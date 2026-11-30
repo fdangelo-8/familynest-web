@@ -124,6 +124,10 @@ test.describe("axe", () => {
     page,
     baseURL,
   }) => {
+    test.skip(
+      isMobile(page),
+      "Sul telefono Giorno mostra sempre tutto il Nest (A4, #537): la lente «Io» vale da 900 px",
+    );
     const others: EventSpec[] = [
       {
         who: "Laura",
