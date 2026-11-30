@@ -8055,15 +8055,15 @@ body {
   margin-inline: var(--space-3);
   padding-inline: var(--space-3);
   border-radius: var(--radius-l);
-  background: var(--color-adesso-tinta);
-  color: var(--color-adesso-testo);
+  background: var(--color-insieme);
+  color: var(--color-insieme-testo);
 }
 .riga-impegno--insieme,
 .riga-impegno--insieme + .riga-impegno {
   border-top: 0;
 }
 .riga-impegno--insieme .riga-impegno__seconda {
-  color: var(--color-adesso-testo);
+  color: var(--color-insieme-testo);
 }
 a.riga-impegno:active {
   background: var(--color-carta-2);

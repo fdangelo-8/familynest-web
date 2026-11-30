@@ -139,7 +139,7 @@ const EVENTS: KeyedEvent[] = keyEvents([
   full("e2", 7, "18:00", "19:00", "Corso di inglese", ["laura"], {
     authorMemberId: "laura",
   }),
-  full("e3", 9, "08:10", "13:00", "Scuola", ["sofia", "tommaso"], {
+  full("e3", 9, "08:10", "12:30", "Scuola", ["sofia", "tommaso"], {
     escortMemberId: "laura",
   }),
   full("e4", 9, "09:30", "11:00", "Riunione di progetto", ["marco"], {

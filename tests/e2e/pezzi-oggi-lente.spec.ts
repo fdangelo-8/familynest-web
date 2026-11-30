@@ -14,7 +14,7 @@ test.use({ locale: "it-IT", timezoneId: "Europe/Rome" });
 /** Tuesday 20 October 2026, 15:52 in Rome (CEST, UTC+2) */
 const TODAY = new Date("2026-10-20T13:52:00Z");
 
-test.describe("nome accessibile del blocco «Occupato» in DesktopWeek (#231)", () => {
+test.describe("nome accessibile del blocco «Occupato» nella settimana (#231)", () => {
   test("il blocco di un altro si legge per intero «Paolo ha un impegno, dalle 9:00 alle 15:00»", async ({
     page,
     baseURL,

@@ -171,7 +171,7 @@ Interruttori e settimana scelta vivono nella pagina (memoria): non si salvano su
 
 ## 6. Stato condiviso tra Giorno, Settimana e Mese
 
-- Filtro (persone scelte) e modo (elenco o corsie) stanno in memoria in un componente client montato da `src/app/(app)/calendario/layout.tsx` (area della pagina): restano passando tra Giorno, Settimana, Mese e messaggio e cambiando settimana; tornano «Tutti» ed «elenco» ricaricando la pagina o uscendo dall'area.
+- Filtro (persone scelte) e modo (elenco o corsie) stanno in memoria in un componente client (`CalendarFilterProvider`) montato in `src/app/(app)/layout.tsx`, sopra il template che fa ricominciare le pagine rivisitate (un layout di `/calendario` lo perderebbe): restano passando tra Giorno, Settimana, Mese e messaggio e cambiando settimana; tornano «Tutti» ed «elenco» ricaricando la pagina o uscendo da `/calendario*` (un foglio sopra la pagina non conta: il provider si azzera da solo).
 - Non vanno nell'indirizzo né in `localStorage`/`sessionStorage`: gli id delle persone non escono dalla memoria della pagina, e non c'è niente da cancellare all'uscita.
 - Una persona che non è più nel Nest si toglie dal filtro in silenzio; se il filtro resta vuoto torna «Tutti».
 - Giorno (A5) e Mese (A6) leggeranno lo stesso stato; A4 lo prepara e lo usa solo nella Settimana e nel messaggio (che lo ignora).
@@ -192,7 +192,7 @@ Settimana **7–13 giugno 2027**; adesso = **mercoledì 9 giugno 2027, 15:52** d
 | --- | ------ | --------------- | --------------------- | -------------- | --------------------------- | ------------------------ |
 | 1   | lun 7  | 10:00–11:00     | Spesa grande          | Marco          |                             |                          |
 | 2   | lun 7  | 18:00–19:00     | Corso di inglese      | Laura          |                             |                          |
-| 3   | mer 9  | 08:10–13:00     | Scuola                | Sofia, Tommaso | porta Laura                 |                          |
+| 3   | mer 9  | 08:10–12:30     | Scuola                | Sofia, Tommaso | porta Laura                 |                          |
 | 4   | mer 9  | 09:30–11:00     | Riunione di progetto  | Marco          |                             | luogo «Milano»           |
 | 5   | mer 9  | 12:30–14:00     | Pranzo con Chiara     | Laura          |                             |                          |
 | 6   | mer 9  | 15:00–16:00     | Appuntamento in banca | Laura          |                             | `busy`, autrice Laura    |

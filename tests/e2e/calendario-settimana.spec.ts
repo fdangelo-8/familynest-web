@@ -71,7 +71,7 @@ const EVENTS: { who: string; spec: EventSpec }[] = [
       title: "Scuola",
       day: day(9),
       from: "8:10",
-      to: "13:00",
+      to: "12:30",
       participants: ["Sofia", "Tommaso"],
       escort: "Laura",
     },
@@ -537,9 +537,13 @@ test.describe("elenco", () => {
     await expect(outline).toContainText("Commercialista");
     await expect(outline).toContainText("Calcio Tommaso");
     await expect(outline).not.toContainText("Danza Sofia");
-    // Only Laura: no outline on Thursday.
+    // Wednesday has no «Alla stessa ora» (the school ends at 12:30, when the
+    // lunch starts).
+    await expect(wednesday.getByTestId("sovrapposti")).toHaveCount(0);
+    // Only Laura: no outline in the whole week.
     await person(page, "Laura").click();
-    await expect(thursday.getByTestId("sovrapposti")).toHaveCount(0);
+    await expect(page.getByTestId("sovrapposti")).toHaveCount(0);
+    await expect(page.getByText("Alla stessa ora")).toHaveCount(0);
 
     // Nuoto Sofia opens its detail, for its day.
     await person(page, "Tutti").click();
@@ -1086,6 +1090,51 @@ test.describe("telefono e computer", () => {
     await send.focus();
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/\/calendario\/messaggio/);
+  });
+});
+
+// ---------------------------------------------------------------- fuso orario
+
+test.describe("fuso orario", () => {
+  test.use({ timezoneId: "America/New_York" });
+
+  test("regola 4: con il browser a New York giorni, «adesso», fasce e «Liberi insieme» restano all'ora di Roma", async ({
+    page,
+    baseURL,
+    week,
+  }) => {
+    await openWeek(page, baseURL, week);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "7 – 13 giugno" }),
+    ).toBeVisible();
+    const heads = (
+      await page.locator(".giorno-settimana__testa").allTextContents()
+    ).map((text) => text.replace(/\s+/g, " ").trim());
+    expect(heads[2]).toBe("Mercoledì 9 oggi, resta 1 impegno");
+    const wednesday = dayBox(page, day(9));
+    await expect(
+      wednesday.getByRole("separator", { name: "Adesso, 15:52" }),
+    ).toBeVisible();
+    await expect(
+      wednesday.getByRole("link", { name: /Nuoto Sofia/ }),
+    ).toContainText("17:00");
+    await expect(wednesday.locator(".riga-impegno--insieme")).toContainText(
+      "18:30",
+    );
+    // The lanes: the bands are those of Rome.
+    await page.getByRole("button", { name: "Vedi a corsie" }).click();
+    const cell = (row: number, column: number) =>
+      page
+        .getByRole("table")
+        .locator("tbody tr")
+        .nth(row)
+        .locator("td")
+        .nth(column)
+        .textContent()
+        .then((text) => text?.trim());
+    expect(await cell(0, 2)).toBe("mattina, pomeriggio"); // Marco, mercoledì
+    expect(await cell(6, 2)).toBe("la sera"); // Liberi insieme, mercoledì
+    expect(await cell(4, 5)).toBe("mattina"); // Biscotto, sabato
   });
 });
 

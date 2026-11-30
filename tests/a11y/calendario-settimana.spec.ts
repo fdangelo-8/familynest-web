@@ -36,7 +36,7 @@ const EVENTS: { who: string; spec: EventSpec }[] = [
       title: "Scuola",
       day: day(9),
       from: "8:10",
-      to: "13:00",
+      to: "12:30",
       participants: ["Sofia", "Tommaso"],
       escort: "Laura",
     },
