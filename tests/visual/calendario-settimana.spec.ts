@@ -154,7 +154,7 @@ async function openWeek(
   page: Page,
   baseURL: string | undefined,
   nest: CasaNest,
-  options: { path?: string; scheme?: "light" | "dark" } = {},
+  options: { path?: string; scheme?: "light" | "dark"; now?: Date } = {},
 ) {
   await page.emulateMedia({
     colorScheme: options.scheme ?? "light",
@@ -163,7 +163,7 @@ async function openWeek(
   await open(page, baseURL, nest, {
     who: "Marco",
     path: options.path ?? `/calendario?settimana=${WEEK}`,
-    now: NOW,
+    now: options.now ?? NOW,
   });
   await waitHydrated(filter(page));
 }
@@ -273,6 +273,26 @@ test("errore, la pagina non si carica", async ({ page, baseURL, week }) => {
     timeout: 30_000,
   });
   await shoot(page, "errore.png");
+});
+
+test("errore di aggiornamento, la settimana resta", async ({
+  page,
+  baseURL,
+  week,
+}) => {
+  // The clock starts at 15:52:00 and stops two minutes later: the last good
+  // reading says «salvati alle 15:52» whatever the speed of the load.
+  await openWeek(page, baseURL, week, {
+    now: new Date(NOW.getTime() + 120_000),
+  });
+  await page.route("**/rest/v1/rpc/list_event_overlaps*", (route) =>
+    route.fulfill({ status: 500, contentType: "application/json", body: "{}" }),
+  );
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await expect(
+    page.getByText(/Vedi gli impegni salvati alle 15:52/),
+  ).toBeVisible({ timeout: 30_000 });
+  await shoot(page, "errore-aggiornamento.png");
 });
 
 test("messaggio, foglio «Che cosa mettere»", async ({
