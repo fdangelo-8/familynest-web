@@ -92,7 +92,7 @@ Variante nuova **`.lente--barra`** (classe in aggiunta a `.selettore.lente`) e p
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | Capsula             | fondo `--color-premuto` (sulla scena di A1: `--color-superficie`), `box-shadow: none`, raggio `--radius-tondo`                            | fondo `--color-premuto` (il `--color-lente` di Fable, §13 della specifica), niente filo, raggio `--radius-tondo`          |
 | Altezza e interno   | `min-height: var(--size-tocco)` (44), padding `--space-1` (4): segmenti alti 36                                                           | segmenti `min-height: var(--size-bottone-s)` (32), padding `calc(var(--space-1) - var(--border-sottile))` (3): capsula 38 |
-| Larghezza           | dal contenuto: segmenti con padding in linea `--space-5`, misurati «Io» 52 e «Nest» 65; la capsula sta a sinistra (`justify-self: start`) | due metà uguali (`minmax(0, 1fr)`), larga quanto la barra meno il suo padding                                             |
+| Larghezza           | dal contenuto, **corretta in C1**: padding in linea `--space-4`, minimo 52 px; capsula 125 px da x=20, a sinistra (`justify-self: start`) | due metà uguali (`minmax(0, 1fr)`), larga quanto la barra meno il suo padding                                             |
 | Segmento scelto     | fondo `--color-pieno`, testo `--color-latte`, raggio `--radius-tondo`                                                                     | uguale                                                                                                                    |
 | Segmento non scelto | fondo trasparente, testo `--color-inchiostro`                                                                                             | fondo trasparente, testo `--color-inchiostro-medio`                                                                       |
 | Testo               | 600 (`--weight-semi`), `--text-corpo-forte-size` / `-line` (15/20)                                                                        | uguale                                                                                                                    |
@@ -154,6 +154,61 @@ Scritte in questa PR in `.claude/skills/design-system/riferimento/componenti.md`
 | `--blur-barra`           | `8px`                                                                                      | sfocatura sotto la capsula (§1, stima)          |
 | `--border-fuoco`         | `2px`                                                                                      | anello del fuoco e campo con il fuoco (§6)      |
 | `--size-marchio-segno`   | `18px`                                                                                     | segno del marchio nella barra laterale (§2)     |
+
+## Correzioni dopo il giro visivo
+
+Risposte ai punti 1–4 del tester visivo (PR #656, secondo giro, commit f397656e). Le tavole vincono sulla specifica: dove sopra c'è scritto altro, valgono questi punti. Misure prese sui pixel delle tavole a 2x e divise per 2; «±1» vuol dire che il bordo cade su un pixel sfumato.
+
+### C1. Lente nella testata del telefono (390 px)
+
+Tavola `telefono/oggi/og1-03`, confermata da `og1-02` e `og1-04` (lì la lente sta sulla scena di A1, ma la capsula ha le stesse misure).
+
+- **Capsula:** 125 × 44, da x=20 a x=145 e da y=14 a y=58 (centro a y=36). Regola: `min-height: var(--size-tocco)`, padding `--space-1`, larghezza dal contenuto.
+- **Segmenti:** alti 36 (y 18–54); «Io» da x=24 a 76 (52), «Nest» da 76 a 141 (65), ±1. Regola: `padding-inline: var(--space-4)` e `min-width: calc(var(--size-tocco) + var(--space-2))` (52), al posto delle due metà uguali.
+- **Testo:** «Io» largo 10,5 a inchiostro, «Nest» 29,5, centrati nel segmento. Regola: 600 · `--text-corpo-forte-*`, come prima.
+- **Margine a sinistra:** 20, non 24: la riga della testata ha i suoi margini, diversi da quelli della pagina. Regola: `padding-inline: max(var(--space-5), var(--area-sicura-sinistra))`, e così a destra.
+- **Cerca e Notifiche:** icone 24 con i centri a x=310 e x=359, y=36; tra le due aree di 44 restano 4–5 px; l'icona di destra sta a 19 dal bordo. Regola: aree 44 (`.btn-icona--nudo`), `gap: var(--space-1)`, `margin-right: calc((var(--size-icona-l) - var(--size-tocco)) / 2)` (−10).
+
+Con queste regole «Io» viene 52 (la larghezza minima vince sul contenuto) e «Nest» circa 64 (testo Figtree 600 a 15 px più 2 × 16). La capsula viene 124–125: rientra nella misura.
+
+**Cosa sbaglia il codice:** 156 × 40 a x=24 vuol dire metà uguali (2 × 74), segmenti alti 32 e margine della pagina al posto di quello della testata. La regola `--space-5` della mia tabella in §4 era sbagliata: con 20 per lato «Nest» verrebbe 72. L'ho corretta in §4 e in `componenti.md`.
+
+Vale per la testata di Oggi in F5 (bianca) e per la barra raccolta, che hanno la stessa riga. Sulla scena di A1 (`og1-02`, `og1-04`) la capsula è uguale ma sta a x=16 con il centro a y=76: la decide A1, non F5. Le testate con il titolo (Calendario, Casa, Spazi) non le ho misurate qui: restano come sono.
+
+### C2. Barra raccolta: 64 px, non 56
+
+**Vale la tavola: 64 px, cioè 8 px sopra e 56 di barra.** Non è l'area sicura né la barra di stato: le tavole del telefono non disegnano la barra di stato (`og1-03` è bianca da y=0 a y=14), e il canvas di Fable scrive «56px + 8px sopra» (`telefono/tokens.json`, `spazi.barra_alta_tb2`; `riferimento/telefono.md`, «Spazi»). La specifica (§4 di `506-guscio-navigazione.md`) aveva preso solo il 56.
+
+| Parte            | Tavola (misurato)                                     | Regola                                                                                                                      |
+| ---------------- | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Spazio sopra     | 8                                                     | `padding-top: calc(var(--space-2) + var(--area-sicura-alto))`: gli 8 restano anche sopra l'area sicura dell'iPhone          |
+| Riga dei comandi | da y=8 a y=64, alta 56; lente e icone centrate a y=36 | `min-height: var(--size-barra-alta)` sulla riga, `align-items: center`                                                      |
+| Filo             | 1 px a y=63, **dentro** i 64                          | `box-shadow: inset 0 calc(-1 * var(--border-sottile)) 0 var(--color-filo-barra)` (oggi è `0 1px 0`, fuori: cadrebbe a y=64) |
+| Altezza totale   | 64 + area sicura                                      | `--size-barra-alta` resta 56: non si cambia il token, si aggiunge `--space-2` come già fa `.testata--dettaglio`             |
+
+Nel browser a 390 (area sicura 0) il riferimento deve avere: filo a y=63, lente da y=14 a 58, icone centrate a y=36. La stessa riga di 8 + 56 vale per la testata di Oggi in F5 (C1), che così non salta quando diventa raccolta.
+
+### C3. Barra a icone (900–1279 px e pannello aperto): niente «Di casa»
+
+**Vale la tavola: nella barra a icone «Di casa» non c'è.** In `computer/oggi/09` (1040) e `computer/oggi/03` (1280 con il pannello aperto) la barra a icone ha, dall'alto: segno, lente, le quattro voci (Oggi, Calendario, Casa, Spazi), poi lo spazio vuoto e in fondo «Chiedi a Nest» (spento fino a B15) e il profilo. Nessun cestino, nessuna Ricette, nessuna Animali. La frase della §5 di `506-guscio-navigazione.md` («"Di casa" senza titoletto») è superata.
+
+- Barra intera (1280 e oltre, pannello chiuso): «Di casa» resta, con il titoletto e Spesa (più Ricette e Animali quando esistono), come `casa/01`.
+- Barra a icone: il secondo `nav` «Di casa» non si scrive (né visibile né nascosto). Spesa si raggiunge dalla voce Casa (`/casa/spesa`) e con il tasto A: nessuna pagina perde l'ingresso.
+- I fumetti e i nomi delle quattro voci non cambiano.
+
+Sull'osservazione collegata del tester (a 960 Oggi ha il + nella pagina e «Nuovo impegno» in alto): `oggi/09` li disegna tutti e due, «Nuovo impegno» nella barra e il + tondo a destra di «La giornata». È corretto; la forma del + nella pagina è di A1.
+
+### C4. Titolo «Casa» una volta sola (1280)
+
+**Si vede quello della barra in alto.** In `computer/casa/01` «Casa» c'è una volta sola, a sinistra della barra in alto (700 · 26/32, alla stessa altezza di Cerca), e nel contenuto non c'è né il titolo né il nome del Nest: le voci di Casa cominciano subito sotto la barra.
+
+Chi tiene il nome accessibile: **l'`h1` della pagina, che resta nel codice ma non si vede.**
+
+- Da 1024 px in su (dove oggi `.intestazione-desktop` di `CasaFrame` si mostra): il blocco `.intestazione` (nome del Nest e `h1` «Casa») prende `.visivamente-nascosto`, non `display: none`. L'`h1` resta l'unico titolo di livello 1, con `tabIndex={-1}` e `data-focus="casa-title"`: il fuoco dopo il cambio di pagina (§9 della specifica) e i test per ruolo e nome («heading "Casa"») non cambiano. Il nome del Nest resta letto subito prima, come oggi.
+- Nella barra in alto il `p.barra-alto__titolo--largo` «Casa» resta visibile e prende `aria-hidden="true"`, così il lettore non dice «Casa» due volte. Si può fare perché lo stesso testo c'è, identico, nell'`h1`.
+- Da 900 a 1023 px non cambia niente: già oggi c'è solo l'`h1` della barra (`--stretto`) e la pagina nasconde il suo.
+- Il filtro delle persone (`PersonFilter layout="desktop"`) non è nella tavola `casa/01`, ma non è un titolo: resta dov'è finché le pagine di Casa non lo ridisegnano.
+- La stessa regola vale per ogni rotta dove il titolo della barra e l'`h1` della pagina sono lo stesso testo (da controllare anche `/notifiche`, che usa lo stesso meccanismo `titleIsHeading`): si vede quello della barra, l'`h1` diventa `.visivamente-nascosto`.
 
 ## Osservazione fuori dalle domande
 
