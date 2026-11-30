@@ -333,6 +333,7 @@
   --size-avatar-scelta: 36px; /* pallino di «Per chi» (F4b) */
   --size-avatar-pila: 28px; /* pallino della pila di avatar (F4b) */
   --size-avatar-tessera: 56px; /* pallino della tessera del Nest (F4b) */
+  --size-tessera-alta: 160px; /* altezza minima delle tessere di Spazi da computer (A16) */
   --size-quadrato-nest: 40px;
   --size-colonna-ora: 48px; /* colonna dell'orario nelle righe */
   --size-colonna-giorni: 72px; /* colonna dei giorni nelle scadenze */
@@ -590,6 +591,12 @@
     --color-ombra: rgba(0, 0, 0, 0.4);
     --color-ombra-forte: rgba(0, 0, 0, 0.6);
   }
+}
+
+/* #672: «sistema» dichiara entrambi i temi al browser (barre di scorrimento e
+   campi nativi seguono il sistema). I colori restano quelli dei blocchi sopra. */
+:root[data-aspetto="sistema"] {
+  color-scheme: light dark;
 }
 
 /* =========================================================

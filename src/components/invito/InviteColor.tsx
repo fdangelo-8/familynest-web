@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { acceptInvitation } from "@/app/invito/actions";
+import { acceptInvitation } from "@/app/(pubblico)/invito/actions";
 import { AccountSentence, SignOutLink } from "@/components/accesso/AccountLine";
 import { Brand, Claim, Stickers } from "@/components/accesso/parts";
 import { Steps } from "@/components/onboarding/Steps";

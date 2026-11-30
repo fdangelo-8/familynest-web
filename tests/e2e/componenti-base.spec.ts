@@ -320,7 +320,7 @@ test.describe("galleria · Componenti di base 2.0", () => {
           (file) =>
             file.endsWith(".tsx") &&
             !file.startsWith("src/components/ui/") &&
-            !file.startsWith("src/app/design-system/"),
+            !file.startsWith("src/app/(pubblico)/design-system/"),
         );
       const found = new Set<string>();
       for (const file of files) {
@@ -1394,7 +1394,7 @@ test.describe("regole statiche", () => {
     }
     expect(registry).toMatch(/#503|F4a/);
     const gallery = readFileSync(
-      join(ROOT, "src/app/design-system/Gallery.tsx"),
+      join(ROOT, "src/app/(pubblico)/design-system/Gallery.tsx"),
       "utf8",
     );
     for (const usage of [

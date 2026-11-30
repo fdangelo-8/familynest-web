@@ -52,7 +52,7 @@ test.describe("controllo statico dei testi", () => {
     for (const file of [
       "src/lib/datetime.ts",
       "src/lib/calendar-sync/google-provider.ts",
-      "src/app/layout.tsx",
+      "src/components/ui/RootDocument/RootDocument.tsx",
     ]) {
       const text = readFileSync(join(ROOT, file), "utf8");
       expect(text, file).not.toContain("it-IT");

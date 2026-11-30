@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { AppearanceSync } from "@/components/ui/AppFrame/AppearanceSync";
 import { BarActionProvider } from "@/components/ui/AppFrame/BarAction";
 import { BottomNav } from "@/components/ui/AppFrame/BottomNav";
 import { DesktopBar } from "@/components/ui/AppFrame/DesktopBar";
@@ -10,6 +11,12 @@ import { Shell } from "@/components/ui/AppFrame/Shell";
 import { ShortcutsProvider } from "@/components/ui/AppFrame/Shortcuts";
 import { SideNav } from "@/components/ui/AppFrame/SideNav";
 import { SkipLink } from "@/components/ui/AppFrame/SkipLink";
+import { ArrivalToast } from "@/components/ui/RootDocument/ArrivalToast";
+import { AccountDocument } from "@/components/ui/RootDocument/AccountDocument";
+import {
+  rootMetadata,
+  rootViewport,
+} from "@/components/ui/RootDocument/RootDocument";
 import { requireNest } from "@/lib/nest-frame";
 
 // The layout is NOT a guard for page content: every page that reads data
@@ -37,6 +44,7 @@ async function AppFrame({
       <NotificationCountProvider initialCount={frame.unreadNotifications}>
         <BarActionProvider>
           <ShortcutsProvider>
+            <AppearanceSync appearance={frame.appearance} />
             <SkipLink />
             <Shell sidebar={<SideNav />}>
               <PhoneHeader />
@@ -52,13 +60,23 @@ async function AppFrame({
   );
 }
 
+// Root layout of the pages with an account: the document reads the look from
+// the cookie (#672), so blocking is allowed here only; the pages of the other
+// group stay static.
+export const instant = false;
+export const metadata = rootMetadata;
+export const viewport = rootViewport;
+
 export default function AppLayout({
   children,
   modal,
 }: Readonly<{ children: React.ReactNode; modal: React.ReactNode }>) {
   return (
-    <Suspense fallback={null}>
-      <AppFrame modal={modal}>{children}</AppFrame>
-    </Suspense>
+    <AccountDocument>
+      <ArrivalToast />
+      <Suspense fallback={null}>
+        <AppFrame modal={modal}>{children}</AppFrame>
+      </Suspense>
+    </AccountDocument>
   );
 }

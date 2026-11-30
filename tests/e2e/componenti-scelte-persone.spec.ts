@@ -912,7 +912,10 @@ test.describe("Diff, documenti e galleria", () => {
     expect(registry).toMatch(/F4b|scelte e persone/i);
 
     // Every data-testid of the examples of the spec (§6) is in the gallery.
-    const gallery = readFileSync("src/app/design-system/Gallery.tsx", "utf8");
+    const gallery = readFileSync(
+      "src/app/(pubblico)/design-system/Gallery.tsx",
+      "utf8",
+    );
     for (const id of [
       "ds-scelte-schede",
       "ds-scelte-schede-errore",

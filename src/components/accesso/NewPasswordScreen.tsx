@@ -2,10 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { finishRecovery } from "@/app/accesso/nuova-password/actions";
+import { finishRecovery } from "@/app/(pubblico)/accesso/nuova-password/actions";
 import { Button } from "@/components/ui/Button/Button";
 import { PasswordField } from "@/components/ui/PasswordField/PasswordField";
-import { useToast } from "@/components/ui/Toast/ToastProvider";
+import { rememberArrivalToast } from "@/lib/arrival-toast";
 import { RECOVERY_EXPIRED_PATH } from "@/lib/auth/recovery-cookie";
 import { createClient } from "@/lib/supabase/client";
 import { AuthLayout, Intro } from "./AuthLayout";
@@ -19,7 +19,6 @@ const TEXT = {
   network:
     "Non siamo riusciti a salvare la password. Controlla la connessione e riprova.",
   limit: "Troppi tentativi di fila. Aspetta qualche minuto e riprova.",
-  saved: "Nuova password salvata.",
 } as const;
 
 type Step = "change" | "others" | "finish";
@@ -32,7 +31,6 @@ type Failure = "same" | "weak" | "gone" | "limit" | "network";
  */
 export function NewPasswordScreen({ email }: { email: string }) {
   const router = useRouter();
-  const { showToast } = useToast();
 
   const [password, setPassword] = useState("");
   const [shown, setShown] = useState(false);
@@ -97,7 +95,12 @@ export function NewPasswordScreen({ email }: { email: string }) {
     if (failure === null) {
       try {
         const { destination } = await finishRecovery();
-        showToast({ text: TEXT.saved, withoutNav: destination !== "/oggi" });
+        // The app and the onboarding have their own root layout: the page is
+        // loaded again and a toast shown here would be lost, so the one that
+        // arrives shows it (`ArrivalToast`).
+        if (!destination.startsWith("/accesso")) {
+          rememberArrivalToast("password-saved");
+        }
         router.replace(destination);
         return;
       } catch {

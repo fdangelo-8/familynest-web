@@ -126,7 +126,7 @@ test.describe("funzioni i18n", () => {
 
   test("CA-2: <html lang> viene da getLocale()", () => {
     const layout = readFileSync(
-      join(process.cwd(), "src/app/layout.tsx"),
+      join(process.cwd(), "src/components/ui/RootDocument/RootDocument.tsx"),
       "utf8",
     );
     expect(layout).toMatch(/lang=\{getLocale\(\)\}/);
