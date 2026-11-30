@@ -957,10 +957,11 @@ test.describe("telefono", () => {
     const response = await page.goto("/oggi");
     const html = await response!.text();
     const lens = page.getByTestId("testata").getByRole("group", { name: LENS });
-    await expect(lens.getByLabel("Giulia", { exact: true })).toBeVisible();
-    await expect(
-      lens.getByLabel("Giulia, Paolo, Leo", { exact: true }),
-    ).toBeVisible();
+    // The lens of the shell is only «Io | Nest», without the dots of the
+    // people (designer's answers of 27/11, §4): what proves the isolation is
+    // the content of the page and of the responses, checked below.
+    await expect(lens.getByRole("button", { name: "Io" })).toBeVisible();
+    await expect(lens.getByRole("button", { name: "Nest" })).toBeVisible();
     const content = (html + (await page.content())).replaceAll(
       "nuoto Sofia giovedì alle 17",
       "",

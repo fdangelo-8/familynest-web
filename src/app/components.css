@@ -452,9 +452,9 @@
 }
 
 /* Barra in basso del telefono: capsula flottante (misure del designer,
-   docs/specifiche/506-guscio-navigazione-grafica.md §1). Il `nav` è fisso e
-   senza altezza: così non è un elemento che si sposta quando i font arrivano
-   (CLS). I 128 px liberi in fondo al contenuto (24 sono già della pagina) li
+   docs/specifiche/506-guscio-navigazione-grafica.md §1). Il `nav` è una
+   fascia fissa trasparente ai tocchi: così non è un elemento in coda al
+   contenuto che si sposta quando i font arrivano (CLS). I 128 px liberi in fondo al contenuto (24 sono già della pagina) li
    tiene l'area, con il padding. */
 .guscio__area:has(> .barra-basso) {
   padding-bottom: calc(
@@ -466,8 +466,13 @@
   left: var(--space-0);
   right: var(--space-0);
   bottom: var(--space-0);
-  height: var(--space-0);
+  height: calc(2 * var(--space-16) - var(--space-6) + var(--area-sicura-basso));
   z-index: var(--z-nav);
+  /* La fascia non riceve né ruba i tocchi: solo la capsula */
+  pointer-events: none;
+}
+.barra-basso__voci {
+  pointer-events: auto;
 }
 .barra-basso__voci {
   position: fixed;
@@ -673,6 +678,17 @@
     line-height: var(--text-corpo-forte-line);
     font-weight: var(--weight-forte);
     color: var(--color-inchiostro);
+  }
+  /* La virgola del nome («Marco, Il tuo Nest») resta in linea e senza
+     misura: una scatola assoluta aggiungerebbe uno spazio prima della virgola
+     nel nome calcolato */
+  .barra-laterale__profilo-nome .visivamente-nascosto {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    font-size: var(--space-0);
   }
   .barra-laterale__profilo-sotto {
     display: block;
