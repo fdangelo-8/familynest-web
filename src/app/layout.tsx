@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Figtree } from "next/font/google";
+import { cookies } from "next/headers";
 import { IconSprite } from "@/components/ui/Icon/IconSprite";
 import { ToastProvider } from "@/components/ui/Toast/ToastProvider";
+import { APPEARANCE_COOKIE, parseAppearance } from "@/lib/appearance";
 import { BRAND, brandDescription, pageTitle } from "@/lib/brand";
 import { getLocale } from "@/lib/i18n";
 import "./globals.css";
@@ -34,11 +36,25 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export default function RootLayout({
+// The look is read from a cookie in the root layout (#672), so no page has a
+// static shell any more: the segment is allowed to block. The look must be on
+// <html> in the first bytes, even with JavaScript off, and an inline script
+// would not do that (decision on #623, CA-9).
+export const instant = false;
+
+export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  // The look comes from a cookie that holds one of three words (#672): the
+  // first paint is right with no script. Anything else is «sistema».
+  const cookieStore = await cookies();
+  const appearance = parseAppearance(cookieStore.get(APPEARANCE_COOKIE)?.value);
   return (
-    <html lang={getLocale()} className={figtree.variable}>
+    <html
+      lang={getLocale()}
+      className={figtree.variable}
+      data-aspetto={appearance}
+    >
       <body>
         <IconSprite />
         <ToastProvider>{children}</ToastProvider>

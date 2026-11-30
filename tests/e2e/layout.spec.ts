@@ -174,6 +174,8 @@ test.describe("regole di navigazione (funzioni pure, §2)", () => {
     expect(phone("/aggiungi")).toBe("oggi");
     expect(phone("/calendario")).toBe("calendario");
     expect(phone("/calendario/mese")).toBe("calendario");
+    expect(phone("/calendario/messaggio")).toBe("calendario");
+    expect(phone("/calendario/pippo")).toBeNull();
     expect(phone("/impegni/abc")).toBe("calendario");
     expect(phone("/casa/spesa")).toBe("casa");
     expect(phone("/casa/scadenze")).toBe("casa");
@@ -229,6 +231,10 @@ test.describe("regole di navigazione (funzioni pure, §2)", () => {
       getNavAriaCurrent(path, "mobile", item);
     expect(current("/calendario", "calendario")).toBe("page");
     expect(current("/calendario/mese", "calendario")).toBe("true");
+    expect(current("/calendario/messaggio", "calendario")).toBe("true");
+    expect(
+      getNavAriaCurrent("/calendario/messaggio", "desktop", "calendario"),
+    ).toBe("true");
     expect(current("/casa/spesa", "casa")).toBe("page");
     expect(current("/casa/da-fare", "casa")).toBe("true");
     expect(current("/spazi", "spazi")).toBe("page");
@@ -269,6 +275,7 @@ test.describe("regole di navigazione (funzioni pure, §2)", () => {
       expect(hasBottomNav(path), path).toBe(true);
     }
     for (const path of [
+      "/calendario/messaggio",
       "/nest",
       "/ricerca",
       "/profilo",
@@ -298,10 +305,21 @@ test.describe("regole di navigazione (funzioni pure, §2)", () => {
       lens: true,
     });
     expect(getBarConfig("/oggi")).not.toHaveProperty("title", "Oggi");
-    expect(getBarConfig("/calendario")).toMatchObject({
-      kind: "section",
-      lens: true,
-      title: "Calendario",
+    // A4 (#537, CA-39): the title, no lens, on the three pages of the calendar.
+    for (const path of [
+      "/calendario",
+      "/calendario/giorno",
+      "/calendario/mese",
+    ]) {
+      expect(getBarConfig(path), path).toMatchObject({
+        kind: "section",
+        lens: false,
+        title: "Calendario",
+      });
+    }
+    expect(getBarConfig("/calendario/messaggio")).toEqual({
+      kind: "detail",
+      fallback: "/calendario",
     });
     expect(getBarConfig("/casa/spesa")).toMatchObject({
       kind: "section",
@@ -374,6 +392,11 @@ test.describe("regole di navigazione (funzioni pure, §2)", () => {
       newEvent: false,
       back: "/calendario",
     });
+    expect(getDesktopBarConfig("/calendario/messaggio")).toEqual({
+      title: "Calendario",
+      newEvent: false,
+      back: "/calendario",
+    });
     expect(getDesktopBarConfig("/spazi/a-tavola").back).toBe("/spazi");
     expect(getDesktopBarConfig("/pippo").title).toBeNull();
   });
@@ -385,6 +408,7 @@ test.describe("regole di navigazione (funzioni pure, §2)", () => {
       "/calendario",
       "/calendario/giorno",
       "/calendario/mese",
+      "/calendario/messaggio",
       "/impegni/abc",
       "/casa",
       "/casa/spesa",

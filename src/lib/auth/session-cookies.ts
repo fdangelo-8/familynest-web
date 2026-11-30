@@ -1,4 +1,5 @@
 import type { NextRequest, NextResponse } from "next/server";
+import { APPEARANCE_COOKIE } from "@/lib/appearance";
 
 /**
  * Deleting the session cookies of the browser, shared by `/auth/signout` and
@@ -31,4 +32,6 @@ export function clearSessionCookies(
       response.cookies.set(cookie.name, "", DELETE_COOKIE_OPTIONS);
     }
   }
+  // The look is a copy of the profile: it leaves with the person (#672).
+  response.cookies.set(APPEARANCE_COOKIE, "", DELETE_COOKIE_OPTIONS);
 }

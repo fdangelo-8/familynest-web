@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
+import { appearanceFromMode, type Appearance } from "@/lib/appearance";
 import { countUnreadNotifications } from "@/lib/notifications";
 import { createClient } from "@/lib/supabase/server";
 import type { NestMember, NestPreferences, NestSelf } from "@/lib/nest-types";
@@ -15,6 +16,8 @@ export type NestFrameData = NestPreferences & {
   me: NestSelf | null;
   /** Unread notifications the bell shows; 0 when they could not be read (no error) */
   unreadNotifications: number;
+  /** Look saved in the profile; null when it could not be read (#672) */
+  appearance: Appearance | null;
   failed: boolean;
 };
 
@@ -23,6 +26,7 @@ const FAILED: NestFrameData = {
   members: [],
   me: null,
   unreadNotifications: 0,
+  appearance: null,
   startLens: "io",
   defaultVisibility: "private",
   failed: true,
@@ -64,7 +68,7 @@ async function loadNestFrame(): Promise<NestFrameData> {
       .order("id", { ascending: true }),
     supabase
       .from("profiles")
-      .select("start_lens, default_event_visibility")
+      .select("start_lens, default_event_visibility, appearance")
       .eq("id", userId)
       .maybeSingle(),
     // The bell: a failed read only means a bell without number.
@@ -93,6 +97,11 @@ async function loadNestFrame(): Promise<NestFrameData> {
     })),
     me: me ? { name: me.name, color: me.color } : null,
     unreadNotifications: unread.ok ? unread.count : 0,
+    // A failed read leaves the look as it is (cookie or «sistema»): no error.
+    appearance:
+      profile.error || !profile.data
+        ? null
+        : appearanceFromMode(profile.data.appearance),
     // A failed read of the preferences never breaks the frame, and never
     // widens what others see: start from «Io» and from «Solo io».
     startLens: preferences.startLens,

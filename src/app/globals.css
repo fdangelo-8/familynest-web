@@ -592,6 +592,12 @@
   }
 }
 
+/* #672: «sistema» dichiara entrambi i temi al browser (barre di scorrimento e
+   campi nativi seguono il sistema). I colori restano quelli dei blocchi sopra. */
+:root[data-aspetto="sistema"] {
+  color-scheme: light dark;
+}
+
 /* =========================================================
    Base (dalla sezione "Base" di docs/mockup/components.css)
    Nel mockup valeva dentro .frame-mobile / .frame-desktop;

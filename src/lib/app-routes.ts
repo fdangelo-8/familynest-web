@@ -157,11 +157,23 @@ const ROUTES: readonly RouteDef[] = [
     (path): RouteDef => ({
       path,
       nav: "calendario",
-      phone: section(true, it.shell.calendar),
+      // No lens in the header: A4 (#537, CA-39) takes it out of the phone.
+      phone: section(false, it.shell.calendar),
       bottomNav: true,
       desktop: { title: it.shell.calendar, newEvent: true },
     }),
   ),
+  // «Manda la settimana» (A4, #537, CA-40): the message of the week. No
+  // bottom navigation (the page has its own foot) and the arrow also on a
+  // computer; «Indietro» without history leads to `/calendario`.
+  {
+    path: "/calendario/messaggio",
+    nav: "calendario",
+    phone: { kind: "detail", fallback: "/calendario" },
+    bottomNav: false,
+    desktop: { title: it.shell.calendar },
+    back: "/calendario",
+  },
   {
     path: "/impegni/[id]",
     nav: "calendario",

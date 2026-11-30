@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { AppearanceSync } from "@/components/ui/AppFrame/AppearanceSync";
 import { BarActionProvider } from "@/components/ui/AppFrame/BarAction";
 import { BottomNav } from "@/components/ui/AppFrame/BottomNav";
 import { DesktopBar } from "@/components/ui/AppFrame/DesktopBar";
@@ -37,6 +38,7 @@ async function AppFrame({
       <NotificationCountProvider initialCount={frame.unreadNotifications}>
         <BarActionProvider>
           <ShortcutsProvider>
+            <AppearanceSync appearance={frame.appearance} />
             <SkipLink />
             <Shell sidebar={<SideNav />}>
               <PhoneHeader />
