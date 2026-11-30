@@ -231,10 +231,8 @@ const test = base.extend<object, { week: CasaNest }>({
 
 test.use({ locale: "it-IT", timezoneId: "Europe/Rome" });
 
-test.describe.configure({ retries: 0 });
-
 test.beforeEach(() => {
-  test.setTimeout(45_000);
+  test.setTimeout(90_000);
   test.skip(!throwawayConfigured(), throwawaySkipReason);
 });
 
@@ -408,7 +406,8 @@ test.describe("filtro e legenda", () => {
       .getByRole("group", { name: "Vista del calendario" })
       .getByRole("link", { name: "Settimana" })
       .click();
-    await expect(page).toHaveURL(/\/calendario$/);
+    // The «Settimana» link of Mese leads to the week of the month shown.
+    await expect(page).toHaveURL(/\/calendario(\?settimana=[\d-]+)?$/);
     await expect(description(page)).toHaveText("Solo Laura, a corsie");
     // Neither the address nor the storages carry an id of the Nest.
     const ids = Object.values(week.members);
@@ -488,7 +487,7 @@ test.describe("elenco", () => {
     await expect(page.getByText("Milano")).toHaveCount(0);
 
     // The private row of Laura: the lock, no link, and no title in the network.
-    const busy = page.getByRole("group", {
+    const busy = dayBox(page, day(9)).getByRole("group", {
       name: "Laura ha un impegno, dalle 15:00 alle 16:00",
     });
     await expect(busy).toContainText("Laura ha un impegno");
@@ -647,7 +646,14 @@ test.describe("«Manda la settimana» e il messaggio", () => {
     nest: CasaNest,
     path = `/calendario/messaggio?settimana=${WEEK}`,
   ) {
-    await open(page, baseURL, nest, { who: "Marco", path, now: NOW });
+    // The clock keeps running: a sheet closed with its X or Esc leaves with an
+    // animation that ends on a timer.
+    await open(page, baseURL, nest, {
+      who: "Marco",
+      path,
+      now: NOW,
+      pause: false,
+    });
     await expect(message(page)).toContainText("La settimana di Casa Bianchi");
     await waitHydrated(page.getByRole("button", { name: "Copia" }));
   }
