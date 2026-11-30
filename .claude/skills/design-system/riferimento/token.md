@@ -325,7 +325,7 @@ Pagine ed elenchi senza ombre. L'ombra «card» del canvas di Fable (`0 1px 2px,
 | `--size-riga-alta`             | `64px`   | righe evento, righe con due testi                                               |
 | `--size-campo`                 | `56px`   | `min-height` dei campi                                                          |
 | `--size-barra`                 | `64px`   | barra di navigazione mobile, bottone Aggiungi (resta fino a F5)                 |
-| `--size-barra-alta`            | `56px`   | barra in basso del design 2.0, più 8 px sopra                                   |
+| `--size-barra-alta`            | `56px`   | barra in alto del telefono (testate): 56 più 8 px sopra, totale 64 (#506, C2)   |
 | `--size-nav-desktop`           | `72px`   | barra di navigazione desktop                                                    |
 | `--size-etichetta`             | `24px`   | etichette piccole e chip piccoli (era 28)                                       |
 | `--size-chip`                  | `36px`   | chip filtro                                                                     |
