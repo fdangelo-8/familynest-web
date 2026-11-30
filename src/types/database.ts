@@ -349,6 +349,43 @@ export type Database = {
           },
         ];
       };
+      data_exports: {
+        Row: {
+          created_at: string;
+          expires_at: string | null;
+          id: string;
+          ready_at: string | null;
+          requested_at: string;
+          size_bytes: number | null;
+          status: Database["public"]["Enums"]["data_export_status"];
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          expires_at?: string | null;
+          id?: string;
+          ready_at?: string | null;
+          requested_at?: string;
+          size_bytes?: number | null;
+          status?: Database["public"]["Enums"]["data_export_status"];
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          expires_at?: string | null;
+          id?: string;
+          ready_at?: string | null;
+          requested_at?: string;
+          size_bytes?: number | null;
+          status?: Database["public"]["Enums"]["data_export_status"];
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       deadline_assignees: {
         Row: {
           created_at: string;
@@ -2102,6 +2139,16 @@ export type Database = {
         };
         Returns: undefined;
       };
+      add_household_member: {
+        Args: {
+          p_birth_date?: string;
+          p_color: Database["public"]["Enums"]["member_color"];
+          p_kind: Database["public"]["Enums"]["member_kind"];
+          p_name: string;
+          p_species?: Database["public"]["Enums"]["pet_species"];
+        };
+        Returns: string;
+      };
       add_shopping_items: {
         Args: { p_assignee_member_ids?: string[]; p_items: Json };
         Returns: string[];
@@ -2122,6 +2169,10 @@ export type Database = {
           p_url?: string;
         };
         Returns: string;
+      };
+      cancel_account_deletion: {
+        Args: Record<PropertyKey, never>;
+        Returns: undefined;
       };
       claim_calendar_outbox_items: {
         Args: {
@@ -2323,6 +2374,7 @@ export type Database = {
         Args: { p_claim_token?: string; p_id: string; p_retry_at: string };
         Returns: undefined;
       };
+      fail_data_export: { Args: { p_id: string }; Returns: undefined };
       fail_push_delivery: {
         Args: {
           p_claim_token: string;
@@ -2354,11 +2406,24 @@ export type Database = {
           title: string;
         }[];
       };
+      finish_data_export: {
+        Args: { p_id: string; p_size_bytes: number };
+        Returns: undefined;
+      };
+      forget_data_export: { Args: { p_id: string }; Returns: undefined };
       get_account_deletion_outcome: {
         Args: Record<PropertyKey, never>;
         Returns: {
           deletes_household: boolean;
           next_admin_member_id: string;
+        }[];
+      };
+      get_account_jobs_health: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          key_present: boolean;
+          not_running: boolean;
+          repeated_errors: boolean;
         }[];
       };
       get_event_calendar_link: {
@@ -2423,6 +2488,13 @@ export type Database = {
           title: string;
         }[];
       };
+      get_my_account_deletion: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          delete_on: string;
+          deletes_household: boolean;
+        }[];
+      };
       get_my_consents: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -2432,6 +2504,17 @@ export type Database = {
           privacy_effective_from: string;
           required_ok: boolean;
           terms_effective_from: string;
+        }[];
+      };
+      get_my_data_export: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          expires_at: string;
+          id: string;
+          ready_at: string;
+          requested_at: string;
+          size_bytes: number;
+          status: Database["public"]["Enums"]["data_export_status"];
         }[];
       };
       get_notification_preferences: {
@@ -2496,6 +2579,19 @@ export type Database = {
           title: string;
         }[];
       };
+      has_consent_evidence_key: {
+        Args: Record<PropertyKey, never>;
+        Returns: boolean;
+      };
+      household_member_calendars: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          calendar_name: string;
+          member_id: string;
+          provider: Database["public"]["Enums"]["calendar_provider"];
+          visibility: Database["public"]["Enums"]["event_visibility"];
+        }[];
+      };
       invitation_preview: {
         Args: { p_token: string };
         Returns: {
@@ -2509,6 +2605,13 @@ export type Database = {
           message: string;
           status: Database["public"]["Enums"]["invitation_preview_status"];
         }[];
+      };
+      invite_adult: {
+        Args: {
+          p_color: Database["public"]["Enums"]["member_color"];
+          p_name: string;
+        };
+        Returns: string;
       };
       list_calendar_events: {
         Args: { p_from: string; p_to: string };
@@ -2545,6 +2648,13 @@ export type Database = {
           is_masked: boolean;
           member_id: string;
           starts_at: string;
+        }[];
+      };
+      list_expired_data_exports: {
+        Args: { p_limit: number };
+        Returns: {
+          export_id: string;
+          object_path: string;
         }[];
       };
       list_household_events: {
@@ -2632,6 +2742,10 @@ export type Database = {
         };
         Returns: undefined;
       };
+      record_invitation_mail: {
+        Args: { p_invitation_id: string };
+        Returns: undefined;
+      };
       register_push_subscription: {
         Args: {
           p_auth?: string;
@@ -2649,6 +2763,11 @@ export type Database = {
       remove_space_interest: {
         Args: { p_space: Database["public"]["Enums"]["space_key"] };
         Returns: undefined;
+      };
+      renew_invitation: { Args: { p_member_id: string }; Returns: undefined };
+      request_account_deletion: {
+        Args: { p_expect_household_deletion: boolean };
+        Returns: string;
       };
       request_ride: {
         Args: {
@@ -2686,6 +2805,13 @@ export type Database = {
           isOneToOne: false;
           isSetofReturn: true;
         };
+      };
+      run_account_job: {
+        Args: {
+          p_at?: string;
+          p_job: Database["public"]["Enums"]["account_job"];
+        };
+        Returns: number;
       };
       run_notification_job: {
         Args: {
@@ -2842,6 +2968,7 @@ export type Database = {
           space: Database["public"]["Enums"]["space_key"];
         }[];
       };
+      start_data_export: { Args: Record<PropertyKey, never>; Returns: string };
       sync_external_calendar_events: {
         Args: {
           p_at?: string;
@@ -2853,6 +2980,13 @@ export type Database = {
         Returns: {
           deleted_count: number;
           imported_count: number;
+        }[];
+      };
+      take_account_deletion_mails: {
+        Args: { p_limit: number };
+        Returns: {
+          deleted_on: string;
+          email: string;
         }[];
       };
       undo_added_shopping_items: {
@@ -2964,6 +3098,7 @@ export type Database = {
       };
     };
     Enums: {
+      account_job: "deletions" | "exports" | "mail_purge" | "evidence_purge";
       appearance_mode: "light" | "dark" | "system";
       calendar_account_status: "active" | "reconnect" | "temporary_error";
       calendar_direction: "two_way" | "incoming";
@@ -2977,6 +3112,7 @@ export type Database = {
         | "usage_analytics"
         | "assistant_questions";
       consent_source: "signup" | "settings" | "first_use" | "update";
+      data_export_status: "preparing" | "ready" | "failed";
       deadline_recurrence:
         | "none"
         | "monthly"
@@ -3038,7 +3174,9 @@ export type Database = {
         | "event_reminder"
         | "ride_reminder"
         | "overlap_tomorrow"
-        | "ride_request";
+        | "ride_request"
+        | "household_handed_over"
+        | "data_export_ready";
       notification_preference:
         | "events"
         | "assigned_todos"
@@ -3226,6 +3364,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      account_job: ["deletions", "exports", "mail_purge", "evidence_purge"],
       appearance_mode: ["light", "dark", "system"],
       calendar_account_status: ["active", "reconnect", "temporary_error"],
       calendar_direction: ["two_way", "incoming"],
@@ -3240,6 +3379,7 @@ export const Constants = {
         "assistant_questions",
       ],
       consent_source: ["signup", "settings", "first_use", "update"],
+      data_export_status: ["preparing", "ready", "failed"],
       deadline_recurrence: [
         "none",
         "monthly",
@@ -3311,6 +3451,8 @@ export const Constants = {
         "ride_reminder",
         "overlap_tomorrow",
         "ride_request",
+        "household_handed_over",
+        "data_export_ready",
       ],
       notification_preference: [
         "events",
