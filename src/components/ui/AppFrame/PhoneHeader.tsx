@@ -66,7 +66,11 @@ export function PhoneHeader({ pathname: given }: { pathname?: string }) {
     return (
       <>
         <header
-          className="testata testata--sezione"
+          className={
+            config.title
+              ? "testata testata--sezione"
+              : "testata testata--sezione testata--lente"
+          }
           data-testid="testata"
           ref={header}
           inert={collapsed}
@@ -84,7 +88,14 @@ export function PhoneHeader({ pathname: given }: { pathname?: string }) {
           {controls}
         </header>
         {collapsed ? (
-          <div className="testata-raccolta" data-testid="testata-raccolta">
+          <div
+            className={
+              config.title
+                ? "testata-raccolta"
+                : "testata-raccolta testata-raccolta--lente"
+            }
+            data-testid="testata-raccolta"
+          >
             {config.title ? (
               <p className="testata-raccolta__titolo">{config.title}</p>
             ) : (

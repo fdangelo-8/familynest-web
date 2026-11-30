@@ -35,7 +35,11 @@ export function DesktopBar({ pathname: given }: { pathname?: string }) {
           <h1 className="barra-alto__titolo barra-alto__titolo--stretto">
             {config.title}
           </h1>
-          <p className="barra-alto__titolo barra-alto__titolo--largo">
+          {/* The h1 of the page says the same, unseen: no double reading */}
+          <p
+            className="barra-alto__titolo barra-alto__titolo--largo"
+            aria-hidden="true"
+          >
             {config.title}
           </p>
         </>

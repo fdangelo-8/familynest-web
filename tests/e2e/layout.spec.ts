@@ -1077,7 +1077,11 @@ test.describe("computer", () => {
     await page.setViewportSize({ width: 1040, height: 800 });
     await openReady(page, baseURL, "/oggi");
     await page.getByRole("link", { name: "Vai al contenuto" }).focus();
-    for (const name of ["Oggi", "Calendario", "Casa", "Spazi", "Spesa"]) {
+    // C3 of the designer: the icon bar has the four entries and no «Di casa».
+    await expect(
+      sidebar(page).getByRole("navigation", { name: "Di casa" }),
+    ).toHaveCount(0);
+    for (const name of ["Oggi", "Calendario", "Casa", "Spazi"]) {
       // Tab until the link of the entry has the focus (the lens comes first).
       await expect(async () => {
         await page.keyboard.press("Tab");
@@ -1110,7 +1114,7 @@ test.describe("computer", () => {
     await page.keyboard.press("Escape");
     await expect(page.locator(".fumetto")).toHaveCount(0);
     await expect(
-      sidebar(page).getByRole("link", { name: "Spesa", exact: true }),
+      sidebar(page).getByRole("link", { name: "Spazi", exact: true }),
     ).toBeFocused();
   });
 

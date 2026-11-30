@@ -135,19 +135,25 @@ export function SideNav({
         })}
       </nav>
 
-      <p className="barra-laterale__titoletto">{it.shell.groupHome}</p>
-      <nav className="barra-laterale__voci" aria-label={it.shell.homeNav}>
-        {homeShortcuts.map((entry) => (
-          <Tooltip key={entry.href} label={entry.label} suppressed={full}>
-            <Link href={entry.href} className="voce-barra">
-              <span className="voce-barra__icona">
-                <Icon name={entry.icon} />
-              </span>
-              <span className="voce-barra__etichetta">{entry.label}</span>
-            </Link>
-          </Tooltip>
-        ))}
-      </nav>
+      {/* «Di casa» only in the full bar (C3 of the designer): the icon bar has
+          no shortcuts, Spesa is reached from the entry Casa and with the key A */}
+      {full ? (
+        <>
+          <p className="barra-laterale__titoletto">{it.shell.groupHome}</p>
+          <nav className="barra-laterale__voci" aria-label={it.shell.homeNav}>
+            {homeShortcuts.map((entry) => (
+              <Tooltip key={entry.href} label={entry.label} suppressed={full}>
+                <Link href={entry.href} className="voce-barra">
+                  <span className="voce-barra__icona">
+                    <Icon name={entry.icon} />
+                  </span>
+                  <span className="voce-barra__etichetta">{entry.label}</span>
+                </Link>
+              </Tooltip>
+            ))}
+          </nav>
+        </>
+      ) : null}
 
       <div className="barra-laterale__fondo">
         <Tooltip label={me ? me.name : yourNest()} suppressed={full}>

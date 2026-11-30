@@ -9,7 +9,8 @@ import { PAGE_TITLE } from "./texts";
 export function PageHeader({ children }: { children: ReactNode }) {
   return (
     <div className="intestazione-desktop">
-      <h1 className="t-titolo-pagina">{PAGE_TITLE}</h1>
+      {/* The title seen is the one of the top bar (C4 of the designer) */}
+      <h1 className="t-titolo-pagina visivamente-nascosto">{PAGE_TITLE}</h1>
       {children}
     </div>
   );

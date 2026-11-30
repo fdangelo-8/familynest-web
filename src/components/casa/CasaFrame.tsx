@@ -277,7 +277,9 @@ export function CasaFrame({
       className="pagina pagina-desktop"
     >
       <div className="intestazione-desktop">
-        <div className="intestazione">
+        {/* From 1024 px the title is the one of the top bar (C4 of the
+            designer): the h1 stays for the name and the focus, unseen */}
+        <div className="intestazione visivamente-nascosto">
           <p className="intestazione__sopra">{nestName}</p>
           <h1
             className="intestazione__titolo t-titolo-pagina"

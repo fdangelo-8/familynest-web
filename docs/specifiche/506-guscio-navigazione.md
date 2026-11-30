@@ -82,7 +82,7 @@ Ingresso ad Aggiungi (corretto nella PR di F5, #656): sul telefono la barra in b
 ## §4 Testate del telefono
 
 - **Sezione** (Oggi, Calendario, Casa, Spazi): a sinistra la lente (Oggi) o il titolo della sezione 700 · 30/36 (Calendario, Casa, Spazi; sul Calendario anche la lente fino ad A4); a destra, nudi, «Cerca» (lente d'ingrandimento → `/ricerca`) e «Notifiche» (campanella → `/notifiche`, pallino `--color-allerta` se ci sono notifiche nuove, nome «Notifiche, N nuove» come oggi). Su Oggi la scena sotto i comandi arriva con A1/F6: in F5 la testata di Oggi è bianca, come la forma raccolta (`og1-03`).
-- **Raccolta quando si scorre** (`og1-03`): quando la testata alta esce dallo schermo resta in cima una barra bianca alta `--size-barra-alta` (56 px) più `var(--area-sicura-alto)`, filo `--color-filo-barra` sotto, con gli stessi comandi nudi. A sinistra: la lente su Oggi, il nome della sezione in stile «titolo della barra» (`--text-titolo-barra-*`) sulle altre **(default: il design mostra solo Oggi)**. Tornando in cima la barra raccolta sparisce. Con movimento ridotto compare e sparisce senza transizione.
+- **Raccolta quando si scorre** (`og1-03`): quando la testata alta esce dallo schermo resta in cima una barra bianca alta 8 + `--size-barra-alta` (56 px) più `var(--area-sicura-alto)` (**C2** di `506-guscio-navigazione-grafica.md`: la tavola dice 64, non 56), filo `--color-filo-barra` dentro l'ultimo pixel, con gli stessi comandi nudi. A sinistra: la lente su Oggi, il nome della sezione in stile «titolo della barra» (`--text-titolo-barra-*`) sulle altre **(default: il design mostra solo Oggi)**. Tornando in cima la barra raccolta sparisce. Con movimento ridotto compare e sparisce senza transizione.
 - **Dettaglio:** freccia indietro D di F4a a sinistra (nome «Indietro»; torna alla pagina precedente dell'app o al ripiego di §2 se non c'è), a destra l'azione della pagina (`BarAction`, come oggi). Il titolo grande è dentro la pagina.
 
 ## §5 Barra laterale (da 900 px, alta almeno 600)
@@ -96,7 +96,7 @@ Intera (248 px, da 1280 px, pannello chiuso), dall'alto:
 5. In fondo «Chiedi a Nest» con `kbd` «K»: nascosto finché B15 non è unita (§3).
 6. Profilo: pallino del colore della persona, nome della persona e sotto «Il tuo Nest»; link a `/nest`, nome accessibile «<Nome>, Il tuo Nest».
 
-A icone (72 px, da 900 a 1279 px o con il pannello aperto): marchio solo segno, lente come pallino della persona (scelta «Io») o del Nest (scelta «Nest»): un clic passa all'altra, nome «Lente: Io» / «Lente: Nest» **(default)**; poi le stesse voci con la sola icona (48 × 48), «Di casa» senza titoletto, Chiedi (se c'è), pallino del profilo. Ogni icona ha il nome completo come nome accessibile e nel fumetto (§7).
+A icone (72 px, da 900 a 1279 px o con il pannello aperto): marchio solo segno, lente come pallino della persona (scelta «Io») o del Nest (scelta «Nest»): un clic passa all'altra, nome «Lente: Io» / «Lente: Nest» **(default)**; poi le stesse voci con la sola icona (48 × 48), niente «Di casa» (**C3** di `506-guscio-navigazione-grafica.md`: resta solo nella barra intera; Spesa si raggiunge da Casa e con il tasto A), Chiedi (se c'è), pallino del profilo. Ogni icona ha il nome completo come nome accessibile e nel fumetto (§7).
 
 Movimento: da intera a icone in 200 ms (`--durata-rapida`, `--curva`); con movimento ridotto subito.
 

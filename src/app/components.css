@@ -430,12 +430,28 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  min-height: calc(var(--size-barra-alta) + var(--area-sicura-alto));
-  padding: var(--area-sicura-alto)
+  /* 8 px sopra e 56 di riga (C2 del designer): gli 8 restano anche sopra
+     l'area sicura; il filo sta dentro, sull'ultimo pixel */
+  min-height: calc(
+    var(--size-barra-alta) + var(--space-2) + var(--area-sicura-alto)
+  );
+  padding: calc(var(--space-2) + var(--area-sicura-alto))
     max(var(--grid-margine-mobile), var(--area-sicura-destra)) var(--space-0)
     max(var(--grid-margine-mobile), var(--area-sicura-sinistra));
   background: var(--color-carta);
-  box-shadow: 0 var(--border-sottile) 0 var(--color-filo-barra);
+  box-shadow: inset 0 calc(-1 * var(--border-sottile)) 0 var(--color-filo-barra);
+}
+/* Con la lente: la riga della testata ha margini di 20, non quelli della
+   pagina, e le due icone stanno a 4 px una dall'altra (C1 del designer) */
+.testata--lente,
+.testata-raccolta--lente {
+  padding-right: max(var(--space-5), var(--area-sicura-destra));
+  padding-left: max(var(--space-5), var(--area-sicura-sinistra));
+}
+.testata--lente .testata__azioni,
+.testata-raccolta--lente .testata__azioni {
+  gap: var(--space-1);
+  margin-right: calc((var(--size-icona-l) - var(--size-tocco)) / 2);
 }
 .testata-raccolta__titolo {
   min-width: var(--space-0);
@@ -728,6 +744,7 @@
     .selettore.lente--barra:not(.selettore--carta)
     .selettore__voce {
     min-height: var(--size-bottone-s);
+    min-width: var(--space-0);
     padding-inline: var(--space-0);
   }
   .barra-laterale
@@ -1102,6 +1119,11 @@
   align-items: flex-end;
   gap: var(--space-6);
 }
+/* Il titolo non si vede (C4: c'è quello della barra in alto): quel che segue
+   resta a destra, dove stava con il titolo a sinistra */
+.intestazione-desktop > .visivamente-nascosto + * {
+  margin-left: auto;
+}
 
 .menu-laterale {
   display: grid;
@@ -1218,14 +1240,15 @@
    selettore e il passaggio del mouse del segmento sono quelli di `.selettore`;
    qui solo l'aspetto, con una specificità che non dipende dall'ordine. */
 .selettore.lente--barra:not(.selettore--carta) {
-  grid-auto-columns: minmax(max-content, 1fr);
+  grid-auto-columns: max-content;
   min-width: var(--space-0);
   background: var(--color-premuto);
   border-radius: var(--radius-tondo);
   box-shadow: none;
 }
 .selettore.lente--barra:not(.selettore--carta) .selettore__voce {
-  padding-inline: var(--space-5);
+  padding-inline: var(--space-4);
+  min-width: calc(var(--size-tocco) + var(--space-2));
   border-radius: var(--radius-tondo);
   font-size: var(--text-corpo-forte-size);
   line-height: var(--text-corpo-forte-line);
