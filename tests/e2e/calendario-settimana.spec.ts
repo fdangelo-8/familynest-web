@@ -1093,6 +1093,86 @@ test.describe("telefono e computer", () => {
   });
 });
 
+// ------------------------------------------------- CA-40: guscio del messaggio
+
+test.describe("guscio di /calendario/messaggio (CA-40)", () => {
+  const MESSAGE = `/calendario/messaggio?settimana=${WEEK}`;
+  const back = (page: Page) =>
+    page
+      .getByRole("link", { name: "Indietro", exact: true })
+      .filter({ visible: true });
+
+  test("CA-40: in una scheda nuova «Indietro» porta a /calendario", async ({
+    page,
+    baseURL,
+    week,
+  }) => {
+    // The clock keeps running: the router goes back with a transition.
+    await openWeek(page, baseURL, week, {
+      path: MESSAGE,
+      settle: false,
+      pause: false,
+    });
+    // A tab opened straight on the message: no page of the app before it.
+    await expect(
+      page.getByRole("heading", {
+        level: 1,
+        name: "Il messaggio della settimana",
+      }),
+    ).toBeVisible();
+    await expect(back(page)).toHaveCount(1);
+    await waitHydrated(page.getByRole("button", { name: "Copia" }));
+    await back(page).click();
+    await expect(page).toHaveURL(/\/calendario$/);
+    // The calendar of today (the week of the clock), with its filter.
+    await expect(filter(page)).toBeVisible();
+  });
+
+  test("CA-40: arrivati da /calendario?settimana=<lunedì>, «Indietro» lo riporta lì", async ({
+    page,
+    baseURL,
+    week,
+  }) => {
+    await openWeek(page, baseURL, week, { pause: false });
+    await page.getByRole("link", { name: "Manda la settimana" }).click();
+    await expect(page).toHaveURL(new RegExp(`messaggio\\?settimana=${WEEK}$`));
+    await waitHydrated(page.getByRole("button", { name: "Copia" }));
+    await back(page).click();
+    await expect(page).toHaveURL(
+      new RegExp(`/calendario\\?settimana=${WEEK}$`),
+    );
+  });
+
+  test("CA-40: a 390 px niente barra in basso; da 900 px freccia, titolo, niente «Nuovo impegno», Calendario attivo", async ({
+    page,
+    baseURL,
+    week,
+  }) => {
+    await openWeek(page, baseURL, week, {
+      path: MESSAGE,
+      settle: false,
+      pause: false,
+    });
+    await expect(back(page)).toHaveCount(1);
+    await expect(page.getByTestId("barra-basso")).toBeHidden();
+    if (isMobile(page)) {
+      await expect(page.getByTestId("barra-laterale")).toBeHidden();
+      return;
+    }
+    const bar = page.getByTestId("barra-alto");
+    await expect(bar.getByRole("link", { name: "Indietro" })).toBeVisible();
+    await expect(bar.getByText("Calendario", { exact: true })).toBeVisible();
+    await expect(bar.getByRole("link", { name: "Nuovo impegno" })).toHaveCount(
+      0,
+    );
+    await expect(
+      page
+        .getByTestId("barra-laterale")
+        .getByRole("link", { name: "Calendario", exact: true }),
+    ).toHaveAttribute("aria-current", "true");
+  });
+});
+
 // ---------------------------------------------------------------- fuso orario
 
 test.describe("fuso orario", () => {

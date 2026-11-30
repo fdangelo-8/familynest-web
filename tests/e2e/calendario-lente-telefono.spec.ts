@@ -43,3 +43,45 @@ test.describe("lente del profilo «Io» sul telefono", () => {
     }
   });
 });
+
+// The threshold is 900 px (ARCHITETTURA §2): 899 is still the phone shape,
+// 900 the first one with the sidebar and its lens.
+for (const [width, phone] of [
+  [899, true],
+  [900, false],
+] as const) {
+  test.describe(`lente del profilo «Io» a ${width} px`, () => {
+    test(`Giorno e Mese ${phone ? "mostrano tutto il Nest" : "seguono la lente del profilo"}`, async ({
+      page,
+      baseURL,
+      bianchi,
+    }) => {
+      test.skip(isMobileProject(), "Larghezza scelta dal test, una sola volta");
+      await page.setViewportSize({ width, height: 800 });
+      await setPreferences(bianchi.users["Giulia"]!, { start_lens: "io" });
+      await createEvent(bianchi, "Paolo", {
+        title: "Cena di Paolo",
+        day: TUE,
+        from: "19:00",
+        to: "20:00",
+      });
+      await open(page, baseURL, bianchi, { who: "Giulia" });
+      if (phone) {
+        await expect(page.getByText("Cena di Paolo").first()).toBeVisible();
+        await expect(
+          page.getByText("impegno degli altri nascosto"),
+        ).toHaveCount(0);
+        await reopen(page, "/calendario/mese?mese=2026-10");
+        await expect(page.getByText("Cena di Paolo").first()).toBeVisible();
+        await expect(
+          page.getByText("impegni degli altri nascosti"),
+        ).toHaveCount(0);
+      } else {
+        await expect(region(page)).toBeVisible();
+        await expect(headNames(page)).toHaveText(["Tu"]);
+        await reopen(page, "/calendario/mese?mese=2026-10");
+        await expect(page.getByText("Cena di Paolo")).toHaveCount(0);
+      }
+    });
+  });
+}
