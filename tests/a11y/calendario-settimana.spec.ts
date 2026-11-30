@@ -184,6 +184,8 @@ async function openWeek(
     who: "Marco",
     path: `/calendario?settimana=${WEEK}`,
     now: NOW,
+    // axe waits on timers of the page: the clock keeps running
+    pause: false,
   });
   await waitHydrated(filter(page));
 }
@@ -243,6 +245,7 @@ test.describe("axe", () => {
       who: "Marco",
       path: `/calendario/messaggio?settimana=${WEEK}`,
       now: NOW,
+      pause: false,
     });
     await expect(page.getByTestId("messaggio-testo")).toContainText(
       "La settimana di Casa Bianchi",

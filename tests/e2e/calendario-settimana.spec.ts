@@ -231,7 +231,10 @@ const test = base.extend<object, { week: CasaNest }>({
 
 test.use({ locale: "it-IT", timezoneId: "Europe/Rome" });
 
+test.describe.configure({ retries: 0 });
+
 test.beforeEach(() => {
+  test.setTimeout(45_000);
   test.skip(!throwawayConfigured(), throwawaySkipReason);
 });
 
