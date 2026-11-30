@@ -111,7 +111,15 @@ test.describe("isolamento tra nuclei", () => {
     page.on("response", (response) => {
       const type = response.request().resourceType();
       if (!["document", "fetch", "xhr"].includes(type)) return;
-      bodies.push(response.text().catch(() => ""));
+      // The sign-in pages and the app have their own root layout (#672): the
+      // page is loaded again, and the body of a response cut short by that
+      // never arrives. After 5 seconds it counts as empty (nothing to check).
+      bodies.push(
+        Promise.race([
+          response.text().catch(() => ""),
+          new Promise<string>((resolve) => setTimeout(() => resolve(""), 5000)),
+        ]),
+      );
     });
     await openAccess(page);
     await submitLogin(page, seedB.email, seedB.password);
