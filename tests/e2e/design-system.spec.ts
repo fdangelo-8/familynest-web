@@ -219,8 +219,8 @@ test.describe("token e base", () => {
     await page.keyboard.press("Tab");
     await expect(target).toBeFocused();
     await expect(target).toHaveCSS("outline-style", "solid");
-    // Chrome rounds 1.5px down to a whole device pixel at 1x.
-    await expect(target).toHaveCSS("outline-width", /^1(\.5)?px$/);
+    // Decision of 30/11 (#506, CA-39): the focus ring is 2px (--border-fuoco).
+    await expect(target).toHaveCSS("outline-width", "2px");
     // #503 (computer.md, question 6): the global ring is --color-azione.
     await expect(target).toHaveCSS("outline-color", "rgb(15, 61, 68)");
     await expect(target).toHaveCSS("outline-offset", "2px");
