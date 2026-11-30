@@ -12,8 +12,6 @@ import {
   FULL,
   holdRequests,
   joinWithInvitation,
-  openEsplora,
-  pinRemove,
   RPC,
   seedClient,
   SOLO,
@@ -307,11 +305,8 @@ test.describe("puntina su mobile", () => {
       expect(await ctx.rowsOfNest()).toEqual([
         { member_id: ctx.memberId, space: "meals" },
       ]);
-      await openEsplora(page, 6);
-      await expect(pinRemove(page, "A tavola")).toHaveAttribute(
-        "aria-pressed",
-        "true",
-      );
+      // A16 (#549): Spazi no longer shows the pins; the saved row above is
+      // the proof that the pin persists.
     });
   });
 

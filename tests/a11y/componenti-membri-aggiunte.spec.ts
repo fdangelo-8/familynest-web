@@ -26,19 +26,13 @@ function withUser(...users: TestUserKey[]) {
   test.skip(!usersConfigured(...users), skipReason(...users));
 }
 
-test("a11y: Esplora (A)", async ({ page, baseURL }) => {
+test("a11y: Spazi (A)", async ({ page, baseURL }) => {
   withUser("A");
   await signInAs(page.context(), baseURL as string, "A");
+  // A16 (#549): /esplora leads to the new Spazi.
   await page.goto("/esplora");
-  await expect(
-    page.getByRole("heading", {
-      level: 1,
-      name: "Cosa può fare la vostra casa",
-    }),
-  ).toBeVisible();
-  await expect(page.locator("ul.griglia-moduli:visible > li")).toHaveCount(10, {
-    timeout: 20_000,
-  });
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Spazi");
+  await expect(page.getByRole("main")).toBeVisible();
   expect(await seriousViolations(page)).toEqual([]);
   const ids = await page.evaluate(() =>
     Array.from(document.querySelectorAll("[id]")).map((n) => n.id),

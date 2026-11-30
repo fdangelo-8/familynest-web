@@ -389,7 +389,7 @@ test.describe("contenuto", () => {
     test.skip(!usersConfigured("A"), skipReason("A"));
     await signInSeeded(page, baseURL, "A");
     await page.goto("/nest");
-    const porta = page.getByRole("link", { name: /Esplora.*Cosa può fare/ });
+    const porta = page.getByRole("main").getByRole("link", { name: /^Spazi/ });
     await expect(porta).toHaveAttribute("href", "/spazi");
     const expected = [
       ["Calendari collegati", "/calendari-collegati"],
@@ -431,9 +431,9 @@ test.describe("contenuto", () => {
     }
     await porta.click();
     await expect(page).toHaveURL(/\/spazi$/);
-    // real page since #28: see tests/e2e/esplora.spec.ts
+    // A16 (#549): Spazi is the page that opens, see tests/e2e/spazi.spec.ts
     await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName(
-      "Cosa può fare la vostra casa",
+      "Spazi",
     );
   });
 
@@ -516,7 +516,8 @@ test.describe("contenuto", () => {
     const listBox = (await list(page).boundingBox())!;
     const listRight = listBox.x + listBox.width;
     const porta = (await page
-      .getByRole("link", { name: /Esplora.*Cosa può fare/ })
+      .getByRole("main")
+      .getByRole("link", { name: /^Spazi/ })
       .boundingBox())!;
     const button = (await invite(page).boundingBox())!;
     expect(porta.x).toBeGreaterThanOrEqual(listRight);

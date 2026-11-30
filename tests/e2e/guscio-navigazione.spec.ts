@@ -198,8 +198,12 @@ test.describe("telefono girato (altezza sotto i 600 px)", () => {
       // shortcuts only with the computer shape
       await page.keyboard.press("c");
       await expect(page).toHaveURL(/\/spazi$/);
-      // the collapsed header at this height too
-      await page.evaluate(() => window.scrollTo(0, 400));
+      // the collapsed header at this height too. A16 (#549): Spazi is short
+      // while no space has its page, so the window gets something to scroll.
+      await page.evaluate(() => {
+        document.body.style.minHeight = "2000px";
+        window.scrollTo(0, 400);
+      });
       await expect(page.getByTestId("testata-raccolta")).toBeVisible();
     });
   }

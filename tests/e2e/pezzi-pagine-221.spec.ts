@@ -177,10 +177,8 @@ test.describe("frasi della puntina in un solo posto (#29, #28)", () => {
 
   test("Esplora usa le stesse funzioni, senza frasi scritte a mano", () => {
     const hook = readFileSync("src/components/esplora/useSpaces.ts", "utf8");
-    const page = readFileSync("src/components/esplora/EsploraPage.tsx", "utf8");
     expect(hook).not.toContain("Non siamo riusciti");
     expect(hook).not.toContain("Puoi fissare");
-    expect(page).not.toContain("Fissa ${");
   });
 });
 

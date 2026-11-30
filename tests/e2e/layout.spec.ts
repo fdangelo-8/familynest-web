@@ -916,6 +916,11 @@ test.describe("telefono", () => {
   }) => {
     withUser("A");
     await openReady(page, baseURL, "/spazi");
+    // A16 (#549): Spazi is short while no space has its page: the test gives
+    // the window something to scroll.
+    await page.evaluate(() => {
+      document.body.style.minHeight = "2000px";
+    });
     await expect(page.getByTestId("testata-raccolta")).toHaveCount(0);
     await page.evaluate(() => window.scrollTo(0, 400));
     const collapsed = page.getByTestId("testata-raccolta");

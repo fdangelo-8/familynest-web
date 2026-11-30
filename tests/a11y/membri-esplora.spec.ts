@@ -316,67 +316,23 @@ test.describe("foglio: aree di tocco da 44 px (mobile)", () => {
   });
 });
 
-test.describe("/esplora e «Chiudi» di /nest (utente A)", () => {
+test.describe("/spazi e «Indietro» di /nest (utente A)", () => {
   test.beforeEach(async ({ context, baseURL }) => {
     test.skip(!hasTestUser("A"), "TEST_USER_A_* non impostati");
     const signedIn = await signInAs(context, baseURL!, "A");
     test.skip(!signedIn, "utente di test A non ancora creato");
   });
 
-  test("/esplora: axe, un solo h1, puntine, tastiera", async ({ page }) => {
-    await page.goto("/esplora");
-    await expect(
-      page.getByRole("heading", {
-        level: 1,
-        name: "Cosa può fare la vostra casa",
-      }),
-    ).toBeVisible();
-    await expect(page.locator("ul.griglia-moduli:visible > li")).toHaveCount(
-      10,
-      { timeout: 20_000 },
-    );
-    await expect(page.locator("h1:visible")).toHaveCount(1);
-    expect(await seriousViolations(page)).toEqual([]);
-
-    // Every pin is a button with aria-pressed, with a decorative icon.
-    const pinButtons = page.locator("ul.griglia-moduli:visible button");
-    await expect(pinButtons).toHaveCount(10);
-    for (const button of await pinButtons.all()) {
-      await expect(button).toHaveAttribute("aria-pressed", /^(true|false)$/);
-      await expect(button.locator("svg")).toHaveAttribute(
-        "aria-hidden",
-        "true",
-      );
-    }
-
-    // Every focus stop shows a ring and the page has no trap.
-    const seen = new Set<string>();
-    for (let i = 0; i < 40; i += 1) {
-      await page.keyboard.press("Tab");
-      const stop = await page.evaluate(() => {
-        const el = document.activeElement;
-        return el && el !== document.body
-          ? `${el.tagName}:${el.getAttribute("aria-label") ?? el.textContent?.trim().slice(0, 30)}:${el.getAttribute("href")}`
-          : "";
-      });
-      if (!stop || seen.has(stop)) break;
-      seen.add(stop);
-      expect(await focusRingVisible(page), `fuoco su ${stop}`).toBe(true);
-    }
-    expect(seen.size).toBeGreaterThan(2);
-  });
-
-  test("/esplora: voci della navigazione da 44 px (mobile)", async ({
+  // A16 (#549): Esplora is gone, `/esplora` and `/spazi` show the new Spazi
+  // (tested in `tests/a11y/spazi.spec.ts`); the bottom bar is still checked.
+  test("/spazi: voci della navigazione da 44 px (mobile)", async ({
     page,
   }, testInfo) => {
     test.skip(testInfo.project.name !== "mobile", "solo a 390 px");
-    await page.goto("/esplora");
+    await page.goto("/spazi");
     await expect(
-      page.getByRole("heading", {
-        level: 1,
-        name: "Cosa può fare la vostra casa",
-      }),
-    ).toBeVisible();
+      page.locator("h1:visible, h1.visivamente-nascosto"),
+    ).toHaveCount(1);
     const nav = page.getByRole("navigation", {
       name: "Navigazione principale",
     });
