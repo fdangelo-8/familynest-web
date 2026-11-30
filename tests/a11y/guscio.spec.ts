@@ -118,7 +118,15 @@ test("guscio: con il movimento ridotto la testata raccolta compare senza transiz
   test.skip(testInfo.project.name !== "mobile", "solo telefono");
   await page.goto("/oggi");
   await expect(page.getByRole("main")).toBeVisible();
-  await page.evaluate(() => window.scrollTo(0, 600));
+  // Oggi shrinks while it loads: measure only once the page is ready, and
+  // check that it really scrolled to 600 px (a short page would clamp it).
+  await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
+  await expect
+    .poll(async () => {
+      await page.evaluate(() => window.scrollTo(0, 600));
+      return page.evaluate(() => Math.round(window.scrollY));
+    })
+    .toBe(600);
   const raccolta = page.getByTestId("testata-raccolta");
   await expect(raccolta).toBeVisible();
   const duration = await raccolta.evaluate(
