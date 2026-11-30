@@ -534,6 +534,10 @@ async function enter(page: Page, address: string, next?: string) {
   await pressConfirm(page);
   await expect(page).toHaveURL(/\/accesso\/mail-confermata/);
   await page.getByRole("link", { name: "Continua", exact: true }).click();
+  // The sign-in pages and the app have their own root layout (#672): leaving
+  // /accesso is a full page load. Waiting for it keeps the next `goto` from
+  // cutting it short (net::ERR_ABORTED).
+  await page.waitForURL((url) => !url.pathname.startsWith("/accesso"));
 }
 
 async function pressConfirm(page: Page) {
