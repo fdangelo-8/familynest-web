@@ -908,6 +908,10 @@ test.describe("stati ed errori", () => {
     ).toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole("button", { name: "Riprova" })).toBeVisible();
     await expect(page.getByRole("link", { name: /Nuoto Sofia/ })).toBeVisible();
+    // The header of today says the rows are the saved ones (decision of 30/11).
+    await expect(dayBox(page, day(9))).toContainText(
+      /oggi, salvato alle 15:5\d/,
+    );
   });
 
   test("CA-32: settimana vuota e settimana libera per Miele", async ({
