@@ -116,17 +116,19 @@ test("guscio: con il movimento ridotto la testata raccolta compare senza transiz
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name !== "mobile", "solo telefono");
-  await page.goto("/oggi");
+  // Oggi of the plain test user is shorter than the screen once it has loaded
+  // (and shrinks while it loads), so the window would not scroll: «Spazi» is
+  // tall at every load, like CA-12 of guscio-navigazione. Measure only when
+  // the page is ready and check that the window really scrolled to 400 px.
+  await page.goto("/spazi");
   await expect(page.getByRole("main")).toBeVisible();
-  // Oggi shrinks while it loads: measure only once the page is ready, and
-  // check that it really scrolled to 600 px (a short page would clamp it).
   await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
   await expect
     .poll(async () => {
-      await page.evaluate(() => window.scrollTo(0, 600));
+      await page.evaluate(() => window.scrollTo(0, 400));
       return page.evaluate(() => Math.round(window.scrollY));
     })
-    .toBe(600);
+    .toBe(400);
   const raccolta = page.getByTestId("testata-raccolta");
   await expect(raccolta).toBeVisible();
   const duration = await raccolta.evaluate(
