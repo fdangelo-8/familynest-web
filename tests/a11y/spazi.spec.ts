@@ -138,16 +138,38 @@ test("Oggi con uno spazio fissato: i link «Spazi» hanno nome, destinazione e a
     timeout: 20_000,
   });
   const main = page.getByRole("main");
+  await expect(
+    main
+      .getByRole("heading", { name: "I tuoi spazi" })
+      .locator("visible=true")
+      .first(),
+  ).toBeVisible({ timeout: 20_000 });
   const links = main
     .getByRole("link", { name: "Spazi", exact: true })
     .locator("visible=true");
   // The «Spazi» link of the section header and the dashed card.
-  expect(await links.count()).toBeGreaterThanOrEqual(2);
+  await expect(links).toHaveCount(2);
   for (const link of await links.all()) {
     await expect(link).toHaveAttribute("href", "/spazi");
+    // Touch area (the link widens it with a ::before): the points 22 px
+    // from the centre, up, down, left and right, still hit the link.
     const box = (await link.boundingBox())!;
-    expect(box.height).toBeGreaterThanOrEqual(44);
-    expect(box.width).toBeGreaterThanOrEqual(44);
+    const cx = box.x + box.width / 2;
+    const cy = box.y + box.height / 2;
+    const hits = await link.evaluate(
+      (el, [x, y]) =>
+        [
+          [0, -22],
+          [0, 22],
+          [-22, 0],
+          [22, 0],
+        ].map(([dx, dy]) => {
+          const hit = document.elementFromPoint(x! + dx!, y! + dy!);
+          return hit === el || el.contains(hit);
+        }),
+      [cx, cy],
+    );
+    expect(hits).toEqual([true, true, true, true]);
   }
   expect(await seriousViolations(page)).toEqual([]);
 });
