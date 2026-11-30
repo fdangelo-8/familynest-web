@@ -429,6 +429,9 @@ test.describe("contenuto", () => {
     await expect(
       page.getByRole("heading", { level: 2, name: "Notifiche" }),
     ).toBeVisible();
+    // No copy of the streamed frame is left hidden in the page (a hydration
+    // that renders the frame again on the client leaves `<div hidden id="S:…">`).
+    await expect(page.locator('div[hidden][id^="S:"]')).toHaveCount(0);
     await expect(notificationsSection(page)).toHaveAttribute("id", "notifiche");
     await expect(notificationsSection(page).getByRole("switch")).toHaveCount(5);
     // The starting values are the ones the database gives A.

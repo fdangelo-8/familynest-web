@@ -349,11 +349,13 @@ test.describe("con un utente usa e getta", () => {
       page,
       /\/nest\?_rsc=/,
     );
-    await page.goto("/oggi");
+    // F5 (#506): the square of the Nest left the header; the entrance is the
+    // row «Il tuo Nest» at the bottom of Spazi.
+    await page.goto("/spazi");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     await clickWhenReady(
-      page.getByRole("link", { name: /^Apri Casa De Santis/ }),
+      page.getByRole("main").getByRole("link", { name: /^Il tuo Nest/ }),
     );
     await expect(page.getByText("Caricamento in corso")).toBeAttached();
     await shoot(page, "nest-caricamento.png", false);

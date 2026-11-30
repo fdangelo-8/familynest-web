@@ -63,7 +63,14 @@ export const dayPath = (day: Day) => `${PATH}?giorno=${day}`;
 
 export const h1 = (page: Page) => page.getByRole("heading", { level: 1 });
 export const lensGroup = (page: Page) =>
-  page.getByRole("group", { name: LENS });
+  // F5 (#506, §5 of the designer's answers): the only lens visible is the one
+  // of the phone header, or from 900 px the one of the sidebar (the one inside
+  // `main` is hidden there); the hidden ones are not in the role tree.
+  page
+    .locator(
+      'header.testata, .testata-raccolta, [data-testid="barra-laterale"], main',
+    )
+    .getByRole("group", { name: LENS });
 export const viewGroup = (page: Page) =>
   page.getByRole("group", { name: "Vista del calendario" });
 export const nextDay = (page: Page) =>

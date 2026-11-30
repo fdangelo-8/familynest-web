@@ -995,9 +995,9 @@ test.describe("galleria · Componenti di base 2.0", () => {
       "outline-offset",
     ]);
     expect(ring["outline-style"]).toBe("solid");
-    // 1,5 px (--border-medio) si disegna come 1 px su uno schermo 1x.
-    expect(parseFloat(ring["outline-width"]!)).toBeGreaterThanOrEqual(1);
-    expect(parseFloat(ring["outline-width"]!)).toBeLessThanOrEqual(1.5);
+    // Decisione del coordinatore del 30/11 (#506, CA-39): l'anello è di 2 px
+    // (--border-fuoco), non più 1,5 px. Si controlla il valore esatto.
+    expect(ring["outline-width"]).toBe("2px");
     expect(ring["outline-color"]).toBe(
       await resolve(page, "color", "--color-fuoco"),
     );

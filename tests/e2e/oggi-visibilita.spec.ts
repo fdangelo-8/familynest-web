@@ -111,7 +111,14 @@ test.describe("lente e visibilità", () => {
     await expect(sec(page, "Prossimo")).toHaveCount(0);
     await expectNeverSeen(page, net.bodies, [title, place]);
 
-    // With the lens «Io» the row is not there.
+    // With the lens «Io» the row is not there. The Tab walk above ends on
+    // «Vai al contenuto», which when focused is drawn over the lens at the top
+    // left of the phone header and takes the click: the focus is let go first
+    // (and the page brought back to the top, as a person would).
+    await page.evaluate(() => {
+      (document.activeElement as HTMLElement | null)?.blur();
+      window.scrollTo(0, 0);
+    });
     await chooseLens(page, "Io");
     await expect(lensButton(page, "Io")).toHaveAttribute(
       "aria-pressed",

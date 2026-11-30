@@ -34,7 +34,10 @@ export async function setPreferences(
 
 /** A button of the lens switch («Io» or «Nest»). */
 export const lensButton = (page: Page, which: "Io" | "Nest") =>
+  // F5 (#506): the only visible lens is the one of the phone header or, from
+  // 900 px, the one of the sidebar.
   page
+    .locator('header.testata, [data-testid="barra-laterale"], main')
     .getByRole("group", { name: LENS_LABEL })
     .getByRole("button", { name: new RegExp(`${which}$`) });
 

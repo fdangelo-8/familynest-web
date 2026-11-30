@@ -173,6 +173,10 @@ test.describe("token", () => {
     for (const name of names) {
       // The two font tokens point to the variable of next/font (CA-2).
       if (name === "--font-titoli" || name === "--font-testo") continue;
+      // The safe areas (F5 #506) are `env()`: the browser gives back the
+      // resolved length («0px»), never the text. Their source is checked by
+      // CA-41 of layout.spec.ts and by a11y/guscio.spec.ts, which read the CSS.
+      if (/^env\(/.test(tokens[name]!.trim())) continue;
       // The browser reports custom properties with var() already resolved.
       let source = tokens[name]!;
       while (/var\((--[a-z0-9-]+)\)/.test(source)) {

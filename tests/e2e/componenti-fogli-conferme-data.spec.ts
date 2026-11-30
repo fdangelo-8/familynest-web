@@ -285,7 +285,9 @@ test.describe("Foglio", () => {
     await expect(dialog).toBeHidden();
   });
 
-  test("CA-40: a 1023 × 844 foglio e calendario salgono dal basso; a 1024 × 500 modale e riquadro", async ({
+  // F5 (#506, D8): the computer shape starts at 900 px of width and 600 of
+  // height (it was 1024 and 500 before); `overlay.ts` reads the same query.
+  test("CA-40: a 899 × 844 e a 1024 × 599 foglio e calendario salgono dal basso; a 900 × 600 e 1280 × 800 modale e riquadro", async ({
     page,
   }) => {
     const opener = tid(page, "ds-foglio-azione").getByRole("button", {
@@ -294,8 +296,9 @@ test.describe("Foglio", () => {
     const dialog = page.getByRole("dialog", { name: "Nuovo impegno" });
     const field = tid(page, "ds-data").getByRole("button", { name: /^Giorno/ });
     for (const [width, height, shape, calendar, other] of [
-      [1023, 844, /foglio/, "calendario-foglio", "calendario-riquadro"],
-      [1024, 500, /modale/, "calendario-riquadro", "calendario-foglio"],
+      [899, 844, /foglio/, "calendario-foglio", "calendario-riquadro"],
+      [900, 600, /modale/, "calendario-riquadro", "calendario-foglio"],
+      [1024, 599, /foglio/, "calendario-foglio", "calendario-riquadro"],
       [1280, 800, /modale/, "calendario-riquadro", "calendario-foglio"],
     ] as const) {
       await page.setViewportSize({ width, height });

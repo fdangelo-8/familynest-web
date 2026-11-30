@@ -135,7 +135,15 @@ test.describe("lente iniziale", () => {
       await expect(inMain).toHaveCount(0);
       await expect(lensGroup(page)).toBeVisible();
     } else {
-      await expect(inMain).toBeVisible();
+      // F5 (#506, §5 of the designer): from 900 px the only lens is the one of
+      // the sidebar; the one inside `main` is not shown.
+      await expect(inMain).toHaveCount(0);
+      await expect(lensGroup(page)).toBeVisible();
+      await expect(
+        page.getByTestId("barra-laterale").getByRole("group", {
+          name: "Punto di vista: solo tu o tutto il Nest",
+        }),
+      ).toBeVisible();
     }
   });
 

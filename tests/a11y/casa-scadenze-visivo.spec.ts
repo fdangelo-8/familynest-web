@@ -227,10 +227,10 @@ test("aree di tocco di almeno 44 px (mobile)", async ({ page }, testInfo) => {
     const voice = group.getByRole(role, { name });
     expect(await hasTouchArea(voice), `voce ${name}`).toBe(true);
   }
-  for (const label of ["Cerca nel Nest", "Notifiche"]) {
+  for (const label of ["Cerca", "Notifiche"]) {
     const control = page
       .getByRole("banner")
-      .getByRole("link", { name: new RegExp(label) });
+      .getByRole("link", { name: new RegExp(`^${label}`) });
     const box = (await control.first().boundingBox())!;
     expect(box.width, label).toBeGreaterThanOrEqual(40);
     expect(await hasTouchArea(control.first()), label).toBe(true);
@@ -307,9 +307,11 @@ test("ordine del focus con le righe: ogni riga è un collegamento nell'ordine de
   // The order of §6 of the specification: the rows come after the switcher
   // and before the navigation at the bottom.
   if (isMobile(testInfo.project.name)) {
+    // F5 (#506): the search link of the phone header is named «Cerca» (it was
+    // «Cerca nel Nest»); it is the first stop after «Vai al contenuto».
     const idx = (re: RegExp) => seen.findIndex((l) => re.test(l));
-    expect(idx(/Cerca nel Nest/)).toBeGreaterThan(0);
-    expect(idx(/^Spesa/)).toBeGreaterThan(idx(/Cerca nel Nest/));
+    expect(idx(/^Cerca$/)).toBeGreaterThan(0);
+    expect(idx(/^Spesa/)).toBeGreaterThan(idx(/^Cerca$/));
     expect(idx(/^Da fare/)).toBe(idx(/^Spesa/) + 1);
     expect(idx(/^Scadenze/)).toBe(idx(/^Da fare/) + 1);
     expect(rows[0]!.index).toBeGreaterThan(idx(/^Scadenze/));

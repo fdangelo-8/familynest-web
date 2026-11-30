@@ -70,11 +70,14 @@ test.describe("axe", () => {
       await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
 
       await page
+        .locator('header.testata, [data-testid="barra-laterale"], main')
         .getByRole("group", { name: /Punto di vista/ })
         .getByRole("button", { name: /Io$/ })
         .click();
       await expect(
-        page.getByRole("button", { name: /Io$/, pressed: true }),
+        page
+          .locator('header.testata, [data-testid="barra-laterale"], main')
+          .getByRole("button", { name: /Io$/, pressed: true }),
       ).toBeVisible();
       await expectClean(page);
     });
@@ -380,11 +383,15 @@ test("ordine del focus e nessuna trappola", async ({ page, baseURL }) => {
     expect(order.length).toBeGreaterThan(8);
 
     const index = (re: RegExp) => order.findIndex((name) => re.test(name));
+    // F5 (#506): from 900 px the lens of the page is not shown (the one of the
+    // sidebar comes first in the order), so after «Settimana successiva» the
+    // next stop of the header is the switcher «Giorno» on every size.
+    const afterNext = index(/Settimana successiva/);
     const mainOrder = [
-      /Settimana precedente/,
-      /Settimana successiva/,
-      isMobile(page) ? /^a:Giorno/ : /^button:.*Io$/,
-    ].map(index);
+      index(/Settimana precedente/),
+      afterNext,
+      index(/^a:Giorno/),
+    ];
     expect(
       mainOrder.every((i) => i >= 0),
       JSON.stringify(order),
@@ -515,12 +522,14 @@ test("aree di tocco di almeno 44 px (mobile)", async ({ page, baseURL }) => {
       [
         "lente Io",
         page
+          .locator('header.testata, [data-testid="barra-laterale"], main')
           .getByRole("group", { name: /Punto di vista/ })
           .getByRole("button", { name: /Io$/ }),
       ],
       [
         "lente Nest",
         page
+          .locator('header.testata, [data-testid="barra-laterale"], main')
           .getByRole("group", { name: /Punto di vista/ })
           .getByRole("button", { name: /Nest$/ }),
       ],
@@ -770,11 +779,14 @@ test("contrasto: testi principali e axe color-contrast", async ({
     };
     expect(await run()).toEqual([]);
     await page
+      .locator('header.testata, [data-testid="barra-laterale"], main')
       .getByRole("group", { name: /Punto di vista/ })
       .getByRole("button", { name: /Io$/ })
       .click();
     await expect(
-      page.getByRole("button", { name: /Io$/, pressed: true }),
+      page
+        .locator('header.testata, [data-testid="barra-laterale"], main')
+        .getByRole("button", { name: /Io$/, pressed: true }),
     ).toBeVisible();
     expect(await run()).toEqual([]);
   });

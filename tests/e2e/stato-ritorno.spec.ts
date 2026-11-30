@@ -114,10 +114,19 @@ async function tap(link: Locator): Promise<void> {
   await link.click();
 }
 
-const nestSquare = (page: Page) =>
-  page.getByRole("link", { name: /^Apri .*: membri, Esplora e impostazioni$/ });
 const mainNav = (page: Page) =>
   page.getByRole("navigation", { name: "Navigazione principale" });
+// F5 (#506): the square of the Nest left the header. The navigation of the
+// frame (the bar below on the phone, the sidebar on the computer) is the
+// element React hydrates on every size, and the Nest is opened with the
+// router like the link of the sidebar or the row «Il tuo Nest» of Spazi.
+const frameNav = mainNav;
+
+/** Opens the Nest by the router once the frame is hydrated (no reload). */
+async function openNest(page: Page): Promise<void> {
+  await waitHydrated(frameNav(page));
+  await navigateInApp(page, "/nest");
+}
 
 /** Opens the calendar by address: the start of every journey. */
 async function startAtCalendar(page: Page): Promise<void> {
@@ -154,7 +163,7 @@ test("CA-1 (dettaglio impegno): il modulo di modifica non si ripresenta aperto n
   // The event has no handy link on both sizes (on the desktop a click only
   // chooses the block): the app's router opens it, like a link would.
   const openEvent = async () => {
-    await waitHydrated(nestSquare(page));
+    await waitHydrated(frameNav(page));
     await navigateInApp(page, `/impegni/${id}?giorno=${romeDay()}`);
   };
 
@@ -199,7 +208,7 @@ test("CA-1 (esci dal Nest): il dialogo di conferma non si ripresenta aperto", as
     page.getByRole("button", { name: `Esci da ${casa.name}` });
 
   // 1. Nest -> Impostazioni, open the confirmation.
-  await tap(nestSquare(page));
+  await openNest(page);
   await expect(page).toHaveURL(/\/nest$/);
   await tap(settingsLink());
   await expect(page).toHaveURL(/\/impostazioni$/);
@@ -236,7 +245,7 @@ test("CA-1 (invita qualcuno): il foglio non si ripresenta aperto e, riaperto, è
   const sheet = () => page.getByRole("dialog", { name: "Invita qualcuno" });
 
   // 1. Nest, open «Invita qualcuno» and write a name.
-  await tap(nestSquare(page));
+  await openNest(page);
   await expect(page).toHaveURL(/\/nest$/);
   await waitHydrated(invite());
   await expect(async () => {
@@ -250,7 +259,7 @@ test("CA-1 (invita qualcuno): il foglio non si ripresenta aperto e, riaperto, è
   await goBackTo(page, /\/calendario/);
 
   // 3. Come back through the square of the Nest.
-  await tap(nestSquare(page));
+  await openNest(page);
   await expect(page).toHaveURL(/\/nest$/);
 
   // 4. Specification (#17): the page, the sheet closed; closing without
@@ -280,7 +289,7 @@ test("CA-1 (un membro): la modifica di nome e colore non si ripresenta aperta n�
     page.getByRole("dialog", { name: "Modifica Laura", exact: true });
 
   // 1. Nest -> Laura, open the edit and write another name.
-  await tap(nestSquare(page));
+  await openNest(page);
   await expect(page).toHaveURL(/\/nest$/);
   await tap(memberLink());
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Laura");
@@ -382,8 +391,7 @@ test("CA-1 (Ricerca, telefono): riaperta ha il fuoco nel campo; il testo rimasto
   });
   await casa.signIn(page, baseURL, "Marco");
   await startAtCalendar(page);
-  const lens = () =>
-    page.getByRole("link", { name: "Cerca nel Nest", exact: true });
+  const lens = () => page.getByRole("link", { name: "Cerca", exact: true });
 
   // 1. Open the search and write a text with results.
   await tap(lens());
@@ -455,7 +463,7 @@ test("CA-1 (dettaglio impegno salvato): tornando con Indietro dopo aver cambiato
   await startAtCalendar(page);
 
   // 1. Open the event (router), change title and day, save.
-  await waitHydrated(nestSquare(page));
+  await waitHydrated(frameNav(page));
   await navigateInApp(page, `/impegni/${id}?giorno=${day}`);
   await expect(h1(page, title)).toBeVisible({ timeout: 20_000 });
   const dialog = await openForm(page);
@@ -513,7 +521,7 @@ test("CA-1 (profilo di un figlio): il foglio di modifica non si ripresenta apert
   await casa.signIn(page, baseURL, "Marco");
   await startAtCalendar(page);
   const open = async () => {
-    await waitHydrated(nestSquare(page));
+    await waitHydrated(frameNav(page));
     await navigateInApp(page, `/figli/${sofia}`);
     await expect(page).toHaveURL(new RegExp(`/figli/${sofia}$`));
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sofia", {
@@ -543,7 +551,7 @@ test("CA-1 (profilo di un figlio): il foglio di modifica non si ripresenta apert
 
 test.describe("lista desideri", () => {
   async function openWishlist(page: Page, childId: string): Promise<void> {
-    await waitHydrated(nestSquare(page));
+    await waitHydrated(frameNav(page));
     await navigateInApp(page, listPath(childId));
     await expect(h1(page, wishH1("Sofia"))).toBeVisible({ timeout: 20_000 });
   }
@@ -739,7 +747,7 @@ test.describe("calendari collegati", () => {
 
 test.describe("profilo", () => {
   async function openProfilePage(page: Page): Promise<void> {
-    await waitHydrated(nestSquare(page));
+    await waitHydrated(frameNav(page));
     await navigateInApp(page, "/profilo");
     await expect(page).toHaveURL(/\/profilo$/);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible({

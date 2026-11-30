@@ -62,10 +62,14 @@ test.describe("nome accessibile del blocco «Occupato» in DesktopWeek (#231)", 
     // Neither the title nor the place reach the page.
     await expect(page.getByText("Riunione segreta")).toHaveCount(0);
     await expect(page.getByText("Ufficio Nord")).toHaveCount(0);
-    // Sanity: the lens switch of the page is the one we set.
+    // Sanity: from 900 px the only lens is the one of the sidebar (F5, #506:
+    // the page one is hidden there), and there is exactly one.
     await expect(
-      page.getByRole("group", { name: LENS_LABEL }).first(),
+      page
+        .getByTestId("barra-laterale")
+        .getByRole("group", { name: LENS_LABEL }),
     ).toBeVisible();
+    await expect(page.getByRole("group", { name: LENS_LABEL })).toHaveCount(1);
   });
 
   test("isolamento: Casa D'Angelo non vede l'«Occupato» di Paolo (Casa Bianchi)", async ({

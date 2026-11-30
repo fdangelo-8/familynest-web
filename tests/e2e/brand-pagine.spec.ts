@@ -52,7 +52,8 @@ test.describe("marchio", () => {
     await expect(page.locator(".quadrato-nest")).toHaveCount(0);
   });
 
-  test("CA-7: Marco su /oggi a 1280 px ha nella barra in alto il link «FamilyNest» col marchio, verso /oggi", async ({
+  // F5 (#506, §5): the mark of the sidebar is not a link and takes no focus.
+  test("CA-7: Marco su /oggi a 1280 px ha nella barra laterale il marchio «FamilyNest» (segno e scritta), che non è un link", async ({
     page,
     baseURL,
   }) => {
@@ -60,13 +61,16 @@ test.describe("marchio", () => {
     needsUsers("A");
     await signInAs(page.context(), baseURL as string, "A");
     await page.goto("/oggi");
-    const link = page
-      .getByRole("link", { name: BRAND.full, exact: true })
-      .filter({ visible: true });
-    await expect(link).toHaveCount(1);
-    await expect(link).toHaveAttribute("href", "/oggi");
-    await expect(link.getByRole("img", { name: BRAND.full })).toBeVisible();
-    await expect(link).toContainText("familynest");
+    await expect(
+      page.getByRole("link", { name: BRAND.full, exact: true }),
+    ).toHaveCount(0);
+    const mark = page
+      .getByTestId("barra-laterale")
+      .getByRole("img", { name: BRAND.full });
+    await expect(mark).toBeVisible();
+    // Sign and lettering are two drawings inside one image.
+    await expect(mark.locator("svg:visible")).toHaveCount(1);
+    await expect(mark.locator("[tabindex]")).toHaveCount(0);
   });
 
   test("CA-8: l'esempio «Il nome» della galleria mostra marchio, «Entra in FamilyNest», «Chiedi a Nest» e «Energia di Nest»", async ({
