@@ -389,7 +389,7 @@ test.describe("contenuto", () => {
     test.skip(!usersConfigured("A"), skipReason("A"));
     await signInSeeded(page, baseURL, "A");
     await page.goto("/nest");
-    const porta = page.getByRole("link", { name: /^Spazi/ });
+    const porta = page.getByRole("main").getByRole("link", { name: /^Spazi/ });
     await expect(porta).toHaveAttribute("href", "/spazi");
     const expected = [
       ["Calendari collegati", "/calendari-collegati"],
@@ -516,6 +516,7 @@ test.describe("contenuto", () => {
     const listBox = (await list(page).boundingBox())!;
     const listRight = listBox.x + listBox.width;
     const porta = (await page
+      .getByRole("main")
       .getByRole("link", { name: /^Spazi/ })
       .boundingBox())!;
     const button = (await invite(page).boundingBox())!;
