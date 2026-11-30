@@ -27,12 +27,16 @@ test.use({
   reducedMotion: "reduce",
 });
 
+const SKIP_LENS =
+  "Sul telefono Mese mostra sempre tutto il Nest (A4, #537): la lente «Io» vale da 900 px";
+
 test.beforeEach(() => {
   test.skip(!throwawayConfigured(), throwawaySkipReason);
   test.setTimeout(180_000);
 });
 
 test("lente Io", async ({ page, baseURL }) => {
+  test.skip(isMobile(page), SKIP_LENS);
   await withNest(MONTH_EVENTS, async (nest) => {
     await openMonth(page, baseURL, nest, { lens: "io" });
     await waitForMonth(page);
@@ -120,6 +124,7 @@ test("giorno con impegni degli altri nascosti (lente Io)", async ({
   page,
   baseURL,
 }) => {
+  test.skip(isMobile(page), SKIP_LENS);
   await withNest(MONTH_EVENTS, async (nest) => {
     await openMonth(page, baseURL, nest, { lens: "io" });
     await waitForMonth(page);
