@@ -7534,7 +7534,7 @@ body {
   .tessere--alte .tessera {
     min-height: var(--size-tessera-alta);
   }
-  .tessere--alte .skeleton {
+  .tessere--alte > .skeleton {
     min-height: var(--size-tessera-alta);
     border-radius: var(--radius-l);
   }

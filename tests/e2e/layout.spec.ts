@@ -554,7 +554,10 @@ test.describe("controlli statici del codice", () => {
     for (const name of ["alto", "basso", "sinistra", "destra"]) {
       expect(globals).toContain(`--area-sicura-${name}:`);
     }
-    const layout = readFileSync("src/app/layout.tsx", "utf8");
+    const layout = readFileSync(
+      "src/components/ui/RootDocument/RootDocument.tsx",
+      "utf8",
+    );
     expect(layout).toContain("viewport-fit");
     const components = readFileSync("src/app/components.css", "utf8");
     // Between the markers of the frame only the variables are used.

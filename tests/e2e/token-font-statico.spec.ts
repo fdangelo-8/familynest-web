@@ -16,7 +16,10 @@ function files(dir: string): string[] {
 }
 
 test("CA-1: layout.tsx carica solo Figtree e in src/ non resta traccia dei vecchi font", () => {
-  const layout = readFileSync("src/app/layout.tsx", "utf8");
+  const layout = readFileSync(
+    "src/components/ui/RootDocument/RootDocument.tsx",
+    "utf8",
+  );
   const imports = [
     ...layout.matchAll(/import\s*\{([^}]*)\}\s*from\s*"next\/font\/google"/g),
   ];

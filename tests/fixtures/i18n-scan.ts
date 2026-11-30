@@ -39,8 +39,8 @@ export type Finding = {
 
 /** Folders never checked (CA-22). */
 export const EXCLUDED_PATHS = [
-  "src/app/design-system",
-  "src/app/fornitore-finto",
+  "src/app/(pubblico)/design-system",
+  "src/app/(pubblico)/fornitore-finto",
   "src/types",
 ] as const;
 
@@ -71,12 +71,12 @@ export const LEGACY_AREAS: readonly string[] = [
   "src/app/(app)/profilo",
   "src/app/(app)/ricerca",
   "src/app/(app)/spazi",
-  "src/app/accesso",
-  "src/app/desideri",
-  "src/app/invito",
+  "src/app/(pubblico)/accesso",
+  "src/app/(pubblico)/desideri",
+  "src/app/(pubblico)/invito",
+  "src/app/(pubblico)/privacy",
+  "src/app/(pubblico)/termini",
   "src/app/onboarding",
-  "src/app/privacy",
-  "src/app/termini",
   "src/components/accesso",
   "src/components/aggiungi",
   "src/components/calendari-collegati",

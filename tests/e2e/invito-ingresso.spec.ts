@@ -1437,8 +1437,8 @@ test.describe("isolamento", () => {
     // OnboardingError before anything else, and OnboardingError has the texts.
     const read = (path: string) =>
       readFileSync(join(process.cwd(), path), "utf8");
-    const welcome = read("src/app/invito/page.tsx");
-    const colour = read("src/app/invito/colore/page.tsx");
+    const welcome = read("src/app/(pubblico)/invito/page.tsx");
+    const colour = read("src/app/(pubblico)/invito/colore/page.tsx");
     const error = read("src/components/onboarding/OnboardingError.tsx");
     const pageError = read("src/components/ui/PageError/PageError.tsx");
 

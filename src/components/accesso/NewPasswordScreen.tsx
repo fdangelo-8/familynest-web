@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { finishRecovery } from "@/app/accesso/nuova-password/actions";
+import { finishRecovery } from "@/app/(pubblico)/accesso/nuova-password/actions";
 import { Button } from "@/components/ui/Button/Button";
 import { PasswordField } from "@/components/ui/PasswordField/PasswordField";
 import { useToast } from "@/components/ui/Toast/ToastProvider";

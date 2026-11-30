@@ -1152,7 +1152,7 @@ test.describe("regole statiche", () => {
       }
     }
     const gallery = readFileSync(
-      join(ROOT, "src/app/design-system/Gallery.tsx"),
+      join(ROOT, "src/app/(pubblico)/design-system/Gallery.tsx"),
       "utf8",
     );
     for (const id of [

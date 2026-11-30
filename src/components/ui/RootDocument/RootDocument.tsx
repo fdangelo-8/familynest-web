@@ -1,13 +1,17 @@
 import type { Metadata, Viewport } from "next";
 import { Figtree } from "next/font/google";
-import { cookies } from "next/headers";
 import { IconSprite } from "@/components/ui/Icon/IconSprite";
 import { ToastProvider } from "@/components/ui/Toast/ToastProvider";
-import { APPEARANCE_COOKIE, parseAppearance } from "@/lib/appearance";
+import type { Appearance } from "@/lib/appearance";
 import { BRAND, brandDescription, pageTitle } from "@/lib/brand";
 import { getLocale } from "@/lib/i18n";
-import "./globals.css";
-import "./components.css";
+import "@/app/globals.css";
+import "@/app/components.css";
+
+// The document (`<html>` and `<body>`) is written once, here, and used by the
+// two root layouts (#672): `(pubblico)` (no account: fixed look «sistema»,
+// static pages) and `(app)` and `onboarding` (signed in: the look comes from a
+// cookie, see `AccountDocument`).
 
 // Fonts are downloaded at build time and served from the app domain:
 // the browser never contacts Google (privacy, decision D-1).
@@ -23,32 +27,23 @@ const figtree = Figtree({
   fallback: ["Figtree Fallback"],
 });
 
-export const metadata: Metadata = {
+export const rootMetadata: Metadata = {
   title: pageTitle(),
   applicationName: BRAND.full,
   description: brandDescription(),
 };
 
 // viewport-fit=cover lets the bars use the safe areas of phones.
-export const viewport: Viewport = {
+export const rootViewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
 };
 
-// The look is read from a cookie in the root layout (#672), so no page has a
-// static shell any more: the segment is allowed to block. The look must be on
-// <html> in the first bytes, even with JavaScript off, and an inline script
-// would not do that (decision on #623, CA-9).
-export const instant = false;
-
-export default async function RootLayout({
+export function RootDocument({
+  appearance,
   children,
-}: Readonly<{ children: React.ReactNode }>) {
-  // The look comes from a cookie that holds one of three words (#672): the
-  // first paint is right with no script. Anything else is «sistema».
-  const cookieStore = await cookies();
-  const appearance = parseAppearance(cookieStore.get(APPEARANCE_COOKIE)?.value);
+}: Readonly<{ appearance: Appearance; children: React.ReactNode }>) {
   return (
     <html
       lang={getLocale()}

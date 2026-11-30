@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { signInAs, skipReason, usersConfigured } from "../fixtures/auth";
 import { APP_VERSION } from "../../src/lib/app-version";
 import {
@@ -102,16 +102,24 @@ test.describe("versione dell'app", () => {
   });
 });
 
-test.describe("senza JavaScript: l'attributo viene dal server", () => {
+const colorSchemeOf = (page: Page) =>
+  page.evaluate(() => getComputedStyle(document.documentElement).colorScheme);
+const paperOf = (page: Page) =>
+  page.evaluate(() =>
+    getComputedStyle(document.documentElement)
+      .getPropertyValue("--color-carta")
+      .trim()
+      .toLowerCase(),
+  );
+
+// The pages with no account follow the system (decision 3 of #623): fixed
+// «sistema», static, no cookie read. A cookie left by someone else changes
+// nothing there.
+test.describe("pagine senza account: sempre «sistema»", () => {
   test.use({ javaScriptEnabled: false });
 
-  for (const [cookie, expected] of [
-    ["scuro", "scuro"],
-    ["chiaro", "chiaro"],
-    ["sistema", "sistema"],
-    ["", "sistema"],
-  ] as const) {
-    test(`CA-9: cookie «${cookie}» su una pagina pubblica dà data-aspetto «${expected}»`, async ({
+  for (const cookie of ["scuro", "chiaro", ""]) {
+    test(`cookie «${cookie}» su /privacy e /termini: data-aspetto «sistema»`, async ({
       page,
       baseURL,
     }) => {
@@ -122,33 +130,28 @@ test.describe("senza JavaScript: l'attributo viene dal server", () => {
             { name: APPEARANCE_COOKIE, value: cookie, url: baseURL as string },
           ]);
       }
-      await page.goto("/privacy");
-      await expect(page.locator("html")).toHaveAttribute(
-        "data-aspetto",
-        expected,
-      );
+      for (const route of ["/privacy", "/termini", "/accesso"]) {
+        await page.goto(route);
+        await expect(page.locator("html"), route).toHaveAttribute(
+          "data-aspetto",
+          "sistema",
+        );
+      }
     });
   }
 
-  test("CA-13: un valore strano nel cookie diventa «sistema» e non finisce nel documento", async ({
-    page,
-    baseURL,
-  }) => {
-    const evil = encodeURIComponent('"><script>window.pwned=1</script>');
-    await page
-      .context()
-      .addCookies([
-        { name: APPEARANCE_COOKIE, value: evil, url: baseURL as string },
-      ]);
-    const response = await page.goto("/privacy");
-    const html = await response!.text();
-    await expect(page.locator("html")).toHaveAttribute(
-      "data-aspetto",
-      "sistema",
-    );
-    expect(html).not.toContain("pwned");
-    expect(html).not.toContain("<script>window");
-  });
+  for (const system of ["light", "dark"] as const) {
+    test(`CA-9, CA-10: «sistema» con il sistema ${system === "dark" ? "scuro" : "chiaro"}: color-scheme «light dark» e colori del sistema`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme: system });
+      await page.goto("/privacy");
+      expect(await colorSchemeOf(page)).toBe("light dark");
+      expect(await paperOf(page)).toBe(
+        system === "dark" ? "#0f1819" : "#ffffff",
+      );
+    });
+  }
 });
 
 test.describe("uscita", () => {
@@ -203,7 +206,51 @@ test.describe("con una persona dentro", () => {
       .toBe("sistema");
   });
 
-  test("CA-9: con il cookie giusto, senza JavaScript, la pagina dell'app ha già l'attributo", async ({
+  // The pages of the app read the cookie on the server: no script runs.
+  for (const [cookie, system, expected, scheme] of [
+    ["scuro", "light", "scuro", "dark"],
+    ["chiaro", "dark", "chiaro", "light"],
+    ["sistema", "dark", "sistema", "light dark"],
+    ["sistema", "light", "sistema", "light dark"],
+    ["", "dark", "sistema", "light dark"],
+  ] as const) {
+    test(`CA-9, CA-10: cookie «${cookie}» e sistema ${system}, senza JavaScript: «${expected}» e color-scheme «${scheme}»`, async ({
+      browser,
+      baseURL,
+    }) => {
+      test.skip(!usersConfigured("A"), skipReason("A"));
+      const context = await browser.newContext({
+        javaScriptEnabled: false,
+        colorScheme: system,
+      });
+      try {
+        await signInAs(context, baseURL as string, "A");
+        if (cookie) {
+          await context.addCookies([
+            {
+              name: APPEARANCE_COOKIE,
+              value: cookie,
+              url: baseURL as string,
+            },
+          ]);
+        }
+        const page = await context.newPage();
+        await page.goto(`${baseURL}/oggi`);
+        await expect(page.locator("html")).toHaveAttribute(
+          "data-aspetto",
+          expected,
+        );
+        expect(await colorSchemeOf(page)).toBe(scheme);
+        const dark =
+          scheme === "dark" || (scheme === "light dark" && system === "dark");
+        expect(await paperOf(page)).toBe(dark ? "#0f1819" : "#ffffff");
+      } finally {
+        await context.close();
+      }
+    });
+  }
+
+  test("CA-13: un valore strano nel cookie diventa «sistema» e non finisce nel documento", async ({
     browser,
     baseURL,
   }) => {
@@ -211,17 +258,38 @@ test.describe("con una persona dentro", () => {
     const context = await browser.newContext({ javaScriptEnabled: false });
     try {
       await signInAs(context, baseURL as string, "A");
+      const evil = encodeURIComponent('"><script>window.pwned=1</script>');
       await context.addCookies([
-        { name: APPEARANCE_COOKIE, value: "scuro", url: baseURL as string },
+        { name: APPEARANCE_COOKIE, value: evil, url: baseURL as string },
       ]);
       const page = await context.newPage();
-      await page.goto(`${baseURL}/oggi`);
+      const response = await page.goto(`${baseURL}/oggi`);
+      const html = await response!.text();
       await expect(page.locator("html")).toHaveAttribute(
         "data-aspetto",
-        "scuro",
+        "sistema",
       );
+      expect(html).not.toContain("pwned");
+      expect(html).not.toContain("<script>window");
     } finally {
       await context.close();
     }
+  });
+});
+
+// The read of the profile happens on the server: the browser cannot make it
+// fail, so CA-14 is checked in the code. A failed read gives `appearance: null`
+// (no `FAILED` frame, no error page) and the sync leaves page and cookie as
+// they are: without a cookie «sistema»; with the cookie «scuro» the page
+// stays dark (the closest to the choice, declared in the PR).
+test.describe("CA-14: lettura del profilo che non va", () => {
+  test("il quadro non fallisce e la pagina resta com'è", () => {
+    const frame = readFileSync("src/lib/nest-frame.ts", "utf8");
+    expect(frame).toMatch(/profile\.error \|\| !profile\.data\s*\? null/);
+    const sync = readFileSync(
+      "src/components/ui/AppFrame/AppearanceSync.tsx",
+      "utf8",
+    );
+    expect(sync).toContain("if (appearance === null) return;");
   });
 });
