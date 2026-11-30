@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import {
+  clearAppearanceCookie,
   clearSessionCookies,
   DELETE_COOKIE_OPTIONS,
 } from "@/lib/auth/session-cookies";
@@ -48,5 +49,6 @@ export async function POST(request: NextRequest) {
   }
 
   clearSessionCookies(request, response);
+  clearAppearanceCookie(response);
   return response;
 }

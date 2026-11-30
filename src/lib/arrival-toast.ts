@@ -8,9 +8,11 @@
  * a closed list is kept, in `sessionStorage` (same tab, gone with it).
  */
 
+import { BRAND } from "@/lib/brand";
+
 export type ArrivalToastKind = "password-saved";
 
-export const ARRIVAL_TOAST_KEY = "familynest.arrival-toast";
+export const ARRIVAL_TOAST_KEY = `${BRAND.slug}.arrival-toast`;
 
 const KINDS: readonly ArrivalToastKind[] = ["password-saved"];
 

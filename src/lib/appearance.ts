@@ -7,13 +7,16 @@
  * `globals.css` (#634). The cookie holds one of three words and nothing else.
  */
 
+import { BRAND } from "@/lib/brand";
+
 export const APPEARANCES = ["chiaro", "scuro", "sistema"] as const;
 export type Appearance = (typeof APPEARANCES)[number];
 
 /** `profiles.appearance` (enum `appearance_mode`). */
 export type AppearanceMode = "light" | "dark" | "system";
 
-export const APPEARANCE_COOKIE = "familynest_aspetto";
+/** `familynest_aspetto`: the name comes from the brand (`BRAND.slug`). */
+export const APPEARANCE_COOKIE = `${BRAND.slug}_aspetto`;
 
 /** One year, in seconds. */
 export const APPEARANCE_MAX_AGE = 60 * 60 * 24 * 365;
