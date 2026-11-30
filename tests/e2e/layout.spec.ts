@@ -305,11 +305,18 @@ test.describe("regole di navigazione (funzioni pure, §2)", () => {
       lens: true,
     });
     expect(getBarConfig("/oggi")).not.toHaveProperty("title", "Oggi");
-    expect(getBarConfig("/calendario")).toMatchObject({
-      kind: "section",
-      lens: true,
-      title: "Calendario",
-    });
+    for (const path of [
+      "/calendario",
+      "/calendario/giorno",
+      "/calendario/mese",
+    ]) {
+      // A4 (#537, CA-39): no lens in the header of the calendar.
+      expect(getBarConfig(path), path).toMatchObject({
+        kind: "section",
+        lens: false,
+        title: "Calendario",
+      });
+    }
     expect(getBarConfig("/calendario/messaggio")).toEqual({
       kind: "detail",
       fallback: "/calendario",

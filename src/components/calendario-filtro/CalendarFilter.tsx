@@ -1,0 +1,142 @@
+"use client";
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+import { Chip } from "@/components/ui/Chip/Chip";
+import { ChipScroll } from "@/components/ui/Chip/ChipScroll";
+import { cx } from "@/components/ui/cx";
+import { Skeleton } from "@/components/ui/Skeleton/Skeleton";
+import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
+import type { MemberColor } from "@/components/ui/Avatar/Avatar";
+import { it as baseIt } from "@/lib/i18n/messages/it";
+import { memberColorClass } from "@/lib/member-colors";
+import { it } from "./messages/it";
+import { toggleChosen, type FilterMode } from "./model";
+
+/**
+ * The state of the calendar that outlives a page (#537, §6): the people filter
+ * and the way of seeing the week. It lives in memory in the layout of the
+ * calendar: it stays when the person goes from Giorno to Settimana, Mese or
+ * the message, and when the week changes; it goes back to «Tutti» and the
+ * list when the page is loaded again. It never goes in the address, in
+ * `localStorage` or in `sessionStorage`: the ids of the people stay in memory.
+ */
+
+type CalendarFilterState = {
+  /** The ids chosen, as the person made the choices; empty means «Tutti» */
+  chosen: readonly string[];
+  mode: FilterMode;
+  /** Tap on a person of the Nest (`rosterIds`: the Nest, in its order) */
+  toggle: (id: string, rosterIds: readonly string[]) => void;
+  /** Tap on «Tutti» */
+  chooseAll: () => void;
+  setMode: (mode: FilterMode) => void;
+};
+
+const CalendarFilterContext = createContext<CalendarFilterState | null>(null);
+
+export function CalendarFilterProvider({ children }: { children: ReactNode }) {
+  const [chosen, setChosen] = useState<readonly string[]>([]);
+  const [mode, setMode] = useState<FilterMode>("elenco");
+
+  const toggle = useCallback((id: string, rosterIds: readonly string[]) => {
+    setChosen((current) => toggleChosen(current, id, rosterIds));
+  }, []);
+  const chooseAll = useCallback(() => setChosen([]), []);
+
+  const value = useMemo(
+    () => ({ chosen, mode, toggle, chooseAll, setMode }),
+    [chosen, mode, toggle, chooseAll],
+  );
+  return (
+    <CalendarFilterContext.Provider value={value}>
+      {children}
+    </CalendarFilterContext.Provider>
+  );
+}
+
+export function useCalendarFilter(): CalendarFilterState {
+  const value = useContext(CalendarFilterContext);
+  if (!value) {
+    throw new Error(
+      "useCalendarFilter must be used inside the calendar layout",
+    );
+  }
+  return value;
+}
+
+export type FilterPerson = {
+  id: string;
+  name: string;
+  color: MemberColor;
+  /** Two letters when someone shares the first one (`memberInitials`) */
+  initials: string;
+};
+
+const SKELETON_COUNT = 6;
+
+/**
+ * «Chi vedi»: «Tutti» and one circle for each person and animal, in the order
+ * of the Nest (`.scelta-persone__pallino`, F4b). With «Tutti» pressed the
+ * circles are full and without a ring; with a filter the ones not chosen are
+ * soft and the chosen ones have the ring. The line scrolls when the circles
+ * do not fit (`ChipScroll`). Without people yet, six skeleton circles.
+ */
+export function FilterRow({
+  people,
+  chosen,
+  loading,
+  onAll,
+  onToggle,
+}: {
+  people: readonly FilterPerson[];
+  /** The ids chosen, already cleaned (`effectiveChosen`); empty means «Tutti» */
+  chosen: readonly string[];
+  loading: boolean;
+  onAll: () => void;
+  onToggle: (id: string) => void;
+}) {
+  const all = chosen.length === 0;
+  return (
+    <ChipScroll
+      aria-label={it.groupLabel}
+      className={cx("filtro-persone", all && "filtro-persone--tutti")}
+      data-testid="filtro-persone"
+    >
+      <Chip pressed={all} onClick={onAll} data-testid="filtro-tutti">
+        {it.everyone}
+      </Chip>
+      {loading ? (
+        <>
+          {Array.from({ length: SKELETON_COUNT }, (_, index) => (
+            <Skeleton key={index} shape="cerchio" />
+          ))}
+          <VisuallyHidden>{baseIt.loading}</VisuallyHidden>
+        </>
+      ) : (
+        people.map((person) => (
+          <button
+            key={person.id}
+            type="button"
+            className={cx(
+              "scelta-persone__pallino",
+              memberColorClass(person.color),
+            )}
+            aria-pressed={chosen.includes(person.id)}
+            aria-label={person.name}
+            // The letters are drawn by CSS from this attribute, so the name
+            // of the button stays the name of the person.
+            data-initials={person.initials}
+            onClick={() => onToggle(person.id)}
+          />
+        ))
+      )}
+    </ChipScroll>
+  );
+}

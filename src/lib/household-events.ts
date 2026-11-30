@@ -36,6 +36,15 @@ export type FullEvent = {
    */
   countsForFreeTime?: boolean;
   /**
+   * Only from `listCalendarEvents` (the calendar 2.0, #537): who picks up
+   * after the event, the two «da decidere» flags and «tutto il giorno».
+   * Missing means «no one», «not undecided», «not all day».
+   */
+  pickupMemberId?: string | null;
+  escortUndecided?: boolean;
+  pickupUndecided?: boolean;
+  allDay?: boolean;
+  /**
    * «Google», «Outlook»: where the event was imported from, said by the
    * database only to its author (null for everybody else, even on a «Tutto il
    * Nest» event). It is the label of the source (#34, §13).
@@ -180,6 +189,167 @@ export async function listHouseholdEvents(
     if (event) events.push(event);
   }
   return { ok: true, events };
+}
+
+type CalendarRow =
+  Database["public"]["Functions"]["list_calendar_events"]["Returns"][number];
+
+/**
+ * The generated types declare the columns non-null; the function returns null
+ * on masked rows (lesson of #96), so they are read through this type.
+ */
+type RawCalendarRow = Omit<
+  CalendarRow,
+  | "id"
+  | "title"
+  | "location"
+  | "escort_member_id"
+  | "pickup_member_id"
+  | "member_ids"
+  | "author_member_id"
+  | "counts_for_free_time"
+  | "all_day"
+  | "escort_undecided"
+  | "pickup_undecided"
+  | "source_provider"
+> & {
+  id: string | null;
+  author_member_id: string | null;
+  title: string | null;
+  location: string | null;
+  escort_member_id: string | null;
+  pickup_member_id: string | null;
+  member_ids: string[] | null;
+  counts_for_free_time?: boolean | null;
+  all_day?: boolean | null;
+  escort_undecided?: boolean | null;
+  pickup_undecided?: boolean | null;
+  source_provider?: CalendarRow["source_provider"] | null;
+};
+
+function toCalendarEvent(raw: RawCalendarRow): HouseholdEvent | null {
+  const base = toEvent(raw as unknown as RawRow);
+  if (!base || base.masked) return base;
+  return {
+    ...base,
+    pickupMemberId: raw.pickup_member_id,
+    escortUndecided: raw.escort_undecided === true,
+    pickupUndecided: raw.pickup_undecided === true,
+    allDay: raw.all_day === true,
+  };
+}
+
+/**
+ * Same as `listHouseholdEvents`, from `list_calendar_events` (the calendar
+ * 2.0, #537): the rows also say who picks up, the two «da decidere» flags
+ * and «tutto il giorno». The location is never read into the event: the week
+ * does not show it.
+ */
+export async function listCalendarEvents(
+  from: Instant,
+  to: Instant,
+  client?: SupabaseClient<Database>,
+): Promise<ListEventsResult> {
+  const fromDate = new Date(from);
+  const toDate = new Date(to);
+  if (
+    Number.isNaN(fromDate.getTime()) ||
+    Number.isNaN(toDate.getTime()) ||
+    toDate <= fromDate
+  ) {
+    return { ok: false };
+  }
+  let rows: unknown;
+  try {
+    const supabase = client ?? createBrowserClient();
+    const { data, error } = await supabase.rpc("list_calendar_events", {
+      p_from: fromDate.toISOString(),
+      p_to: toDate.toISOString(),
+    });
+    if (error || !Array.isArray(data)) return { ok: false };
+    rows = data;
+  } catch {
+    return { ok: false };
+  }
+  const events: HouseholdEvent[] = [];
+  for (const raw of rows as unknown[]) {
+    if (typeof raw !== "object" || raw === null) continue;
+    const event = toCalendarEvent({
+      ...(raw as RawCalendarRow),
+      // Not shown by the week: dropped here, it never reaches the page.
+      location: null,
+    });
+    if (event) events.push(event);
+  }
+  return { ok: true, events };
+}
+
+/**
+ * One row of `list_event_overlaps`: a person and an occurrence that overlaps
+ * another one of the same person. A masked row has no event id.
+ */
+export type EventOverlap = {
+  memberId: string;
+  /** Event id; null on a masked row */
+  eventId: string | null;
+  startsAt: string;
+  endsAt: string;
+  masked: boolean;
+};
+
+export type ListOverlapsResult =
+  { ok: true; overlaps: EventOverlap[] } | { ok: false };
+
+/**
+ * The occurrences of `[from, to)` that overlap another one of the same person
+ * (#537, §4). Never throws: a failure gives `{ ok: false }`.
+ */
+export async function listEventOverlaps(
+  from: Instant,
+  to: Instant,
+  client?: SupabaseClient<Database>,
+): Promise<ListOverlapsResult> {
+  const fromDate = new Date(from);
+  const toDate = new Date(to);
+  if (
+    Number.isNaN(fromDate.getTime()) ||
+    Number.isNaN(toDate.getTime()) ||
+    toDate <= fromDate
+  ) {
+    return { ok: false };
+  }
+  let rows: unknown;
+  try {
+    const supabase = client ?? createBrowserClient();
+    const { data, error } = await supabase.rpc("list_event_overlaps", {
+      p_from: fromDate.toISOString(),
+      p_to: toDate.toISOString(),
+    });
+    if (error || !Array.isArray(data)) return { ok: false };
+    rows = data;
+  } catch {
+    return { ok: false };
+  }
+  const overlaps: EventOverlap[] = [];
+  for (const raw of rows as unknown[]) {
+    if (typeof raw !== "object" || raw === null) continue;
+    const row = raw as {
+      member_id: string | null;
+      event_id: string | null;
+      starts_at: string;
+      ends_at: string;
+      is_masked: boolean | null;
+    };
+    if (typeof row.member_id !== "string") continue;
+    overlaps.push({
+      memberId: row.member_id,
+      eventId: row.is_masked === true ? null : row.event_id,
+      startsAt: row.starts_at,
+      endsAt: row.ends_at,
+      masked: row.is_masked === true,
+    });
+  }
+  return { ok: true, overlaps };
 }
 
 /**

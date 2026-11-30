@@ -18,7 +18,7 @@ export type PeriodEntry = {
 };
 
 /** Members of the Nest and the one of the signed-in user. Null on failure. */
-async function readRoster(client: Client): Promise<Roster | null> {
+export async function readRoster(client: Client): Promise<Roster | null> {
   const { data: session } = await client.auth.getSession();
   const userId = session.session?.user.id;
   if (!userId) return null;
