@@ -70,7 +70,7 @@ jobs:
           fi
 
           # Shared foundations: only from shared/* branches (or admin/*).
-          shared_re='^(src/app/globals\.css$|src/app/layout\.tsx$|src/app/\([^/]+\)/layout\.tsx$|src/components/ui/|src/lib/|package\.json$|package-lock\.json$|next\.config\.|tsconfig\.json$|playwright\.config\.|eslint\.config\.|\.prettierrc)'
+          shared_re='^(src/app/globals\.css$|src/app/layout\.tsx$|src/app/\([^/]+\)/layout\.tsx$|src/app/onboarding/layout\.tsx$|src/components/ui/|src/lib/|package\.json$|package-lock\.json$|next\.config\.|tsconfig\.json$|playwright\.config\.|eslint\.config\.|\.prettierrc)'
           if grep -Eq "$shared_re" files.txt; then
             case "$BRANCH" in
               shared/*|admin/*) ;;
