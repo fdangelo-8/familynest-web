@@ -364,9 +364,7 @@ test.describe("Figtree su /oggi", () => {
     ]) {
       await page.goto(path);
       if (finalPath[path]) {
-        await expect(page, path).toHaveURL(
-          new RegExp(`${finalPath[path]}$`),
-        );
+        await expect(page, path).toHaveURL(new RegExp(`${finalPath[path]}$`));
       }
       await expect(
         page.getByRole("heading", { level: 1 }).first(),
