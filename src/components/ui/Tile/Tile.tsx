@@ -95,6 +95,11 @@ export type TileGridProps = {
   children: ReactNode;
   /** Four tiles per row, also at 1024 and 1040 px (the Nest, computer form only) */
   columns?: 4;
+  /**
+   * Tall tiles (`.tessere--alte`, Spazi on a computer): from 900 px every tile
+   * is at least 160 px high, the content at the top. Under 900 px no change.
+   */
+  tall?: boolean;
   className?: string;
   "data-testid"?: string;
 };
@@ -106,12 +111,18 @@ export type TileGridProps = {
 export function TileGrid({
   children,
   columns,
+  tall,
   className,
   "data-testid": testId,
 }: TileGridProps) {
   return (
     <div
-      className={cx("tessere", columns === 4 && "tessere--quattro", className)}
+      className={cx(
+        "tessere",
+        columns === 4 && "tessere--quattro",
+        tall && "tessere--alte",
+        className,
+      )}
       data-testid={testId}
     >
       {children}

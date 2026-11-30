@@ -7528,6 +7528,16 @@ body {
   .tessere--quattro {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
+  /* A16 (#549), #672: tessere alte di Spazi da computer. Il contenuto resta
+     in alto (align-content: start) e lo spazio libero in fondo; lo scheletro
+     della stessa griglia ha la stessa altezza. Sotto i 900 px nessun cambio. */
+  .tessere--alte .tessera {
+    min-height: var(--size-tessera-alta);
+  }
+  .tessere--alte .skeleton {
+    min-height: var(--size-tessera-alta);
+    border-radius: var(--radius-l);
+  }
 }
 .tessera {
   display: grid;
