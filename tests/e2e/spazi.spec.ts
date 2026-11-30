@@ -193,35 +193,97 @@ test.describe("pagina /spazi", () => {
     ).toHaveCount(0);
     await expect(main.getByText("In arrivo")).toHaveCount(0);
     await expect(main.getByRole("button")).toHaveCount(0);
+    // No tiles, no rows, no «Altri spazi», no group of tiles (CA-1).
+    await expect(
+      main.getByRole("group", { name: "Spazi principali" }),
+    ).toHaveCount(0);
+    await expect(
+      main.getByRole("heading", { name: "Altri spazi" }),
+    ).toHaveCount(0);
+    // None of the old catalogue (CA-3): no link to `/spazi/<space>`.
+    const hrefs = await main
+      .getByRole("link")
+      .evaluateAll((links) =>
+        links.map((a) => (a as HTMLAnchorElement).getAttribute("href")),
+      );
+    expect(hrefs.filter((href) => /^\/spazi\//.test(href ?? ""))).toEqual([]);
     await link.click();
     await expect(page).toHaveURL(/\/nest$/);
   });
 
-  test("CA-2, CA-16: nessuna richiesta ai dati dei membri o delle idee, niente nomi", async ({
+  // The CA says Marco (Nest A): the page asks nothing of the three tables.
+  test("CA-2: Marco, nessuna richiesta a household_members, wishlists, wishlist_items", async ({
     page,
     baseURL,
   }) => {
-    test.skip(!usersConfigured("B"), skipReason("B"));
+    test.skip(!usersConfigured("A"), skipReason("A"));
     const seen: string[] = [];
-    const record = (request: Request) => {
+    page.on("request", (request: Request) => {
       if (["fetch", "xhr"].includes(request.resourceType())) {
         seen.push(request.url());
       }
-    };
-    page.on("request", record);
-    await signInAs(page.context(), baseURL as string, "B");
-    const response = await page.goto("/spazi");
-    await expect(page.getByRole("main")).toBeVisible();
+    });
+    await signInAs(page.context(), baseURL as string, "A");
+    await page.goto("/spazi");
+    await expect(
+      page.getByRole("main").getByRole("link", { name: /^Il tuo Nest/ }),
+    ).toBeVisible();
     await page.waitForLoadState("networkidle");
     for (const table of ["household_members", "wishlists", "wishlist_items"]) {
       expect(seen.filter((url) => url.includes(`/rest/v1/${table}`))).toEqual(
         [],
       );
     }
-    const html = await response!.text();
-    for (const name of ["Marco", "Laura", "Sofia", "Tommaso", "Biscotto"]) {
-      expect(html).not.toContain(name);
+  });
+
+  test("CA-16: l'adulto del Nest B non riceve nomi di membri del Nest A (documento e fetch)", async ({
+    page,
+    baseURL,
+  }) => {
+    test.skip(!usersConfigured("B"), skipReason("B"));
+    const bodies: Promise<string>[] = [];
+    const urls: string[] = [];
+    page.on("response", (response) => {
+      const type = response.request().resourceType();
+      if (["document", "fetch", "xhr"].includes(type)) {
+        urls.push(response.url());
+        bodies.push(response.text().catch(() => ""));
+      }
+    });
+    await signInAs(page.context(), baseURL as string, "B");
+    await page.goto("/spazi");
+    await expect(
+      page.getByRole("main").getByRole("link", { name: /^Il tuo Nest/ }),
+    ).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    const all = (await Promise.all(bodies)).join("\n");
+    expect(all.length).toBeGreaterThan(0);
+    for (const name of [
+      "Marco",
+      "Laura",
+      "Sofia",
+      "Tommaso",
+      "Biscotto",
+      "Miele",
+    ]) {
+      expect(all).not.toContain(name);
     }
+    const text = await page.getByRole("main").innerText();
+    expect(text).not.toMatch(/Marco|Laura|Sofia|Tommaso|Biscotto|Miele/);
+  });
+
+  test("link ex Esplora: la porta di Il tuo Nest è «Spazi» verso /spazi, senza «Esplora»", async ({
+    page,
+    baseURL,
+  }) => {
+    await open(page, baseURL, "A");
+    await page.goto("/nest");
+    const main = page.getByRole("main");
+    const door = main.getByRole("link", { name: /^Spazi/ });
+    await expect(door).toHaveAttribute("href", "/spazi");
+    await expect(main.getByText(/Esplora/)).toHaveCount(0);
+    await door.click();
+    await expect(page).toHaveURL(/\/spazi$/);
   });
 
   test("CA-5: a 390 px la voce Spazi ha aria-current e nessun punto", async ({
@@ -235,6 +297,12 @@ test.describe("pagina /spazi", () => {
     });
     const entry = nav.getByRole("link", { name: "Spazi", exact: true });
     await expect(entry).toHaveAttribute("aria-current", "page");
+    await expect(entry).toHaveAccessibleName("Spazi");
+    // No news dot: neither the dot nor the «ci sono novità» name.
+    await expect(nav.locator(".barra-basso__punto")).toHaveCount(0);
+    await expect(nav.getByRole("link", { name: /novità/ })).toHaveCount(0);
+    // Only the Spazi entry is the current page.
+    await expect(nav.locator('[aria-current="page"]')).toHaveCount(1);
   });
 
   test("CA-14, CA-15: a 1280 px titolo «Spazi», un solo h1, «Il tuo Nest» verso /nest", async ({
@@ -248,6 +316,11 @@ test.describe("pagina /spazi", () => {
     await expect(
       page.getByRole("button", { name: "Nuovo impegno" }),
     ).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Nuovo impegno" })).toHaveCount(
+      0,
+    );
+    // The top bar writes the title «Spazi».
+    await expect(page.getByTestId("barra-alto")).toContainText("Spazi");
     // Nobody has a page yet, so no space is seen: «Il tuo Nest» stays in the
     // page (CA-1, question 6). With a space it is only in the sidebar.
     await expect(
