@@ -7939,10 +7939,82 @@ body {
   font-weight: var(--weight-normale);
   color: var(--color-inchiostro-2);
 }
+/* Selettore Giorno · Settimana · Mese della tavola: fondo grigio, voce scelta
+   bianca con l'ombra corta (non il riquadro con bordo degli altri selettori) */
+.selettore.selettore--vista {
+  min-height: var(--size-tocco);
+  background: var(--color-premuto);
+  box-shadow: none;
+}
+.selettore.selettore--vista .selettore__voce[aria-pressed="true"],
+.selettore.selettore--vista .selettore__voce[aria-selected="true"] {
+  background: var(--color-superficie);
+  color: var(--color-inchiostro);
+  box-shadow: var(--shadow-controllo);
+}
+.settimana__modo.is-nascosto {
+  display: none;
+}
+.settimana__manda {
+  justify-self: start;
+}
+.settimana .avviso > .icona {
+  width: var(--size-icona-l);
+  height: var(--size-icona-l);
+}
+/* Settimana senza impegni (cb1-06): icona nuda, titolo e frase */
+.settimana__vuoto {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  padding-top: var(--space-10);
+}
+.settimana__vuoto-titolo {
+  margin: var(--space-2) var(--space-0) var(--space-0);
+  font-size: var(--text-titolo-sezione-size);
+  line-height: var(--text-titolo-sezione-line);
+  letter-spacing: var(--text-titolo-sezione-tracking);
+  font-weight: var(--weight-pieno);
+}
+.settimana__vuoto-testo {
+  margin: var(--space-0);
+  font-size: var(--text-sottotitolo-size);
+  line-height: var(--text-sottotitolo-line);
+  color: var(--color-inchiostro-2);
+}
+/* Caricamento (cb1-08): testa del giorno e righe con cerchio e due barre */
+.settimana__caricamento {
+  gap: var(--space-8);
+}
+.settimana__scheletro-giorno {
+  display: grid;
+  gap: var(--space-0);
+}
+.settimana__scheletro-giorno > .skeleton {
+  margin-bottom: var(--space-3);
+}
+.settimana__scheletro-riga {
+  display: grid;
+  grid-template-columns: var(--size-controllo) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: center;
+  padding-block: var(--space-4);
+}
+.settimana__scheletro-riga + .settimana__scheletro-riga {
+  border-top: var(--border-sottile) solid var(--color-filo);
+}
+.settimana__scheletro-riga .skeleton--cerchio {
+  width: var(--size-controllo);
+  height: var(--size-controllo);
+}
+.settimana__scheletro-barre {
+  display: grid;
+  gap: var(--space-2);
+}
 .settimana__giorni {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-8);
+  gap: var(--space-6);
 }
 
 /* Filtro delle persone: con «Tutti» i pallini sono pieni e senza anello */
@@ -7986,7 +8058,8 @@ body {
   align-items: baseline;
   gap: var(--space-0) var(--space-2);
   width: 100%;
-  min-height: var(--size-tocco);
+  min-height: var(--text-corpo-line);
+  position: relative;
   padding: var(--space-0);
   border: 0;
   background: transparent;
@@ -7994,6 +8067,14 @@ body {
   text-align: start;
   color: inherit;
   cursor: pointer;
+}
+/* L'area di tocco di 44 px sta nel ::before: la testa del giorno resta alta
+   quanto il testo (la distanza tra i giorni è quella della tavola) */
+.giorno-settimana__apri::before {
+  content: "";
+  position: absolute;
+  inset-inline: var(--space-0);
+  inset-block: calc((var(--text-corpo-line) - var(--size-tocco)) / 2);
 }
 .giorno-settimana__righe {
   display: grid;
@@ -8211,7 +8292,7 @@ a.riga-impegno:active {
   display: block;
   height: calc(var(--space-2) + var(--space-half));
   border-radius: var(--radius-xs);
-  background: var(--color-corsia-vuota);
+  background: var(--color-membro-neutro-tinta);
 }
 .corsie__barra.is-piena {
   background: var(--c-corsia);
@@ -8254,6 +8335,11 @@ a.riga-impegno:active {
 }
 .messaggio__testa h1 {
   margin: var(--space-0);
+  text-wrap: balance;
+}
+/* Interruttore spento come nella tavola (mn1-34): grigio pieno, pallino bianco */
+.messaggio__interruttori .toggle:not([aria-checked="true"]) {
+  background: var(--color-filo-campo);
 }
 .messaggio__sottotitolo {
   margin: var(--space-0);

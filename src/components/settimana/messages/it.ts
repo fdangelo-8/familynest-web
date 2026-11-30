@@ -57,8 +57,10 @@ export const it = {
   togetherNo: "no",
   lanesDayName: "{short} {number}, {long}",
   // States
-  emptyTitle: "Questa settimana è ancora vuota",
-  emptyText: "Gli impegni che aggiungi compaiono qui, giorno per giorno.",
+  emptyTitle: "Una settimana tutta libera",
+  emptyText:
+    "In calendario non c'è niente {range}. Se parti o hai qualcosa in programma, aggiungilo con il + qui sopra.",
+  daySaved: "oggi, salvato alle {time}",
   addEvent: "Aggiungi un impegno",
   updateFailed:
     "Non riusciamo ad aggiornare il calendario. Vedi gli impegni salvati alle {time}.",

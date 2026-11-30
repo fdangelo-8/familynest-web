@@ -918,12 +918,15 @@ test.describe("stati ed errori", () => {
     await openWeek(page, baseURL, week, {
       path: "/calendario?settimana=2021-06-21",
     });
+    await expect(page.getByText("Una settimana tutta libera")).toBeVisible();
     await expect(
-      page.getByText("Questa settimana è ancora vuota"),
+      page.getByText(
+        "In calendario non c'è niente dal 21 al 27 giugno. Se parti o hai qualcosa in programma, aggiungilo con il + qui sopra.",
+      ),
     ).toBeVisible();
     await expect(
       page.getByRole("link", { name: "Aggiungi un impegno" }),
-    ).toBeVisible();
+    ).toHaveCount(0);
     await expect(
       page.getByRole("link", { name: "Manda la settimana" }),
     ).toHaveCount(0);

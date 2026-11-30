@@ -236,7 +236,7 @@ test("vuoto", async ({ page, baseURL, week }) => {
   await openWeek(page, baseURL, week, {
     path: "/calendario?settimana=2021-06-21",
   });
-  await expect(page.getByText("Questa settimana è ancora vuota")).toBeVisible();
+  await expect(page.getByText("Una settimana tutta libera")).toBeVisible();
   await shoot(page, "vuoto.png");
 });
 

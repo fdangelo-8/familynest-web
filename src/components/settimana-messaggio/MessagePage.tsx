@@ -107,12 +107,12 @@ function MessageContent({ nowMs }: { nowMs: number }) {
   const optionRows: {
     key: keyof MessageOptions;
     label: string;
-    icon: "baby" | "car" | "hourglass" | "house";
+    icon: "backpack" | "car" | "circle-help" | "calendar-days";
   }[] = [
-    { key: "kids", label: it.optionKids, icon: "baby" },
+    { key: "kids", label: it.optionKids, icon: "backpack" },
     { key: "rides", label: it.optionRides, icon: "car" },
-    { key: "undecided", label: it.optionUndecided, icon: "hourglass" },
-    { key: "house", label: it.optionHouse, icon: "house" },
+    { key: "undecided", label: it.optionUndecided, icon: "circle-help" },
+    { key: "house", label: it.optionHouse, icon: "calendar-days" },
   ];
 
   return (
@@ -249,7 +249,7 @@ function MessageContent({ nowMs }: { nowMs: number }) {
           </Button>
         }
       >
-        <List>
+        <List className="messaggio__interruttori">
           {optionRows.map((row) => (
             <ListRow
               key={row.key}

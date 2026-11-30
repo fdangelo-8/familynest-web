@@ -315,13 +315,22 @@ for (const scheme of ["light", "dark"] as const) {
         return (x! + 0.05) / (y! + 0.05);
       };
       const page = parse(getComputedStyle(document.body).backgroundColor);
+      const emptyBar = document.querySelector(".corsie__barra:not(.is-piena)");
+      // The bars of the people sit on the empty bar of the lane (decision of
+      // the designer, 30/11): the empty colour in the dark theme is a default
+      // taken from the palette, not drawn.
+      // (in the light theme the bars were measured on the page, as before)
+      const base =
+        emptyBar && lum(page) < 0.5
+          ? parse(getComputedStyle(emptyBar).backgroundColor)
+          : page;
       const result: { who: string; vsPage: number }[] = [];
       for (const bar of document.querySelectorAll(
         ".corsie__riga:not(.corsie__riga--insieme) .corsie__barra.is-piena",
       )) {
         const color = parse(getComputedStyle(bar).backgroundColor);
         const who = bar.closest("tr")?.querySelector("th")?.textContent ?? "?";
-        result.push({ who: who.trim(), vsPage: ratio(color, page) });
+        result.push({ who: who.trim(), vsPage: ratio(color, base) });
       }
       const empty = document.querySelector(".corsie__barra:not(.is-piena)");
       const emptyVsPage = empty
@@ -329,7 +338,7 @@ for (const scheme of ["light", "dark"] as const) {
         : 1;
       return { result, emptyVsPage };
     });
-    // a bar with a person is a graphic with meaning: 3:1 on the page (1.4.11)
+    // a bar with a person is a graphic with meaning: 3:1 on the empty bar (1.4.11)
     expect(
       lanes.result.filter((l) => l.vsPage < 3),
       JSON.stringify(lanes.result),

@@ -35,6 +35,7 @@ import {
   startOfDay,
   toDayKey,
 } from "@/lib/datetime";
+import { cx } from "@/components/ui/cx";
 import { t, toLower } from "@/lib/i18n";
 import { it as baseIt } from "@/lib/i18n/messages/it";
 import { DaySection } from "./DaySection";
@@ -54,13 +55,20 @@ const EMPTY_MEMBERS: never[] = [];
 function LoadingBody() {
   return (
     <SkeletonGroup className="settimana__caricamento">
-      <Skeleton shape="testo-corto" />
-      <Skeleton shape="riga" />
-      <Skeleton shape="riga" />
-      <Skeleton shape="riga" />
-      <Skeleton shape="testo-corto" />
-      <Skeleton shape="riga" />
-      <Skeleton shape="riga" />
+      {[3, 2].map((rows) => (
+        <div key={rows} className="settimana__scheletro-giorno">
+          <Skeleton shape="testo-corto" />
+          {Array.from({ length: rows }, (_, index) => (
+            <div key={index} className="settimana__scheletro-riga">
+              <Skeleton shape="cerchio" />
+              <div className="settimana__scheletro-barre">
+                <Skeleton shape="testo" />
+                <Skeleton shape="testo-corto" />
+              </div>
+            </div>
+          ))}
+        </div>
+      ))}
     </SkeletonGroup>
   );
 }
@@ -200,28 +208,30 @@ function WeekContent({ nowMs }: { nowMs: number }) {
       {baseIt.retry}
     </Button>
   );
+  // «Riprova» sits in the sentence, as in the plate (cb1-07).
   const alert = showAlert ? (
-    <Alert variant="errore" icon="wifi-off" action={retryButton}>
-      {t(it.updateFailed, { time: formatTime(entry?.readAt ?? nowMs) })}
+    <Alert variant="errore" icon="wifi-off">
+      {t(it.updateFailed, { time: formatTime(entry?.readAt ?? nowMs) })}{" "}
+      {retryButton}
     </Alert>
   ) : null;
   const weekError = showWeekError ? (
-    <Alert variant="errore" icon="wifi-off" action={retryButton}>
-      {it.weekFailed}
+    <Alert variant="errore" icon="wifi-off">
+      {it.weekFailed} {retryButton}
     </Alert>
   ) : null;
 
+  // The week with nothing in it (cb1-06): a bare icon, a title and a phrase.
   const emptyState = weekEmpty ? (
-    <EmptyState
-      large
-      title={it.emptyTitle}
-      text={it.emptyText}
-      actions={
-        <Button variant="primary" full href="/aggiungi">
-          {it.addEvent}
-        </Button>
-      }
-    />
+    <div className="settimana__vuoto" data-testid="settimana-vuota">
+      <Icon name="calendar" size="l" />
+      <h2 className="settimana__vuoto-titolo">{it.emptyTitle}</h2>
+      <p className="settimana__vuoto-testo">
+        {t(it.emptyText, {
+          range: toLower(weekAnnouncement(weekKey).replace(/^Settimana /, "")),
+        })}
+      </p>
+    </div>
   ) : filterEmpty && model ? (
     <EmptyState
       large
@@ -283,7 +293,16 @@ function WeekContent({ nowMs }: { nowMs: number }) {
           {model.days.map((day) => (
             <DaySection
               key={day.key}
-              model={day}
+              model={
+                showAlert && day.isToday
+                  ? {
+                      ...day,
+                      info: t(it.daySaved, {
+                        time: formatTime(entry?.readAt ?? nowMs),
+                      }),
+                    }
+                  : day
+              }
               open={openDays.has(day.key)}
               onToggle={toggleDay}
             />
@@ -303,6 +322,7 @@ function WeekContent({ nowMs }: { nowMs: number }) {
             aria-label={it.viewLabel}
             items={switcherItems}
             current="settimana"
+            className="selettore--vista"
           />
         </div>
         <div className="periodo">
@@ -318,11 +338,13 @@ function WeekContent({ nowMs }: { nowMs: number }) {
             <IconButton
               icon="chevron-left"
               aria-label={it.previousWeek}
+              className="btn-icona--nudo"
               onClick={() => go(-1)}
             />
             <IconButton
               icon="chevron-right"
               aria-label={it.nextWeek}
+              className="btn-icona--nudo"
               onClick={() => go(1)}
             />
             <Link
@@ -341,7 +363,7 @@ function WeekContent({ nowMs }: { nowMs: number }) {
           onAll={filter.chooseAll}
           onToggle={(id) => filter.toggle(id, rosterIds)}
         />
-        <div className="settimana__modo">
+        <div className={cx("settimana__modo", model === null && "is-nascosto")}>
           <p
             className="settimana__descrizione"
             aria-live="polite"
@@ -363,6 +385,8 @@ function WeekContent({ nowMs }: { nowMs: number }) {
         {model !== null && !weekEmpty ? (
           <Button
             variant="quieto"
+            small
+            className="settimana__manda"
             icon="message-circle"
             href={`/calendario/messaggio?settimana=${weekKey}`}
           >
