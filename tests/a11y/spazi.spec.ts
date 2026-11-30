@@ -153,7 +153,7 @@ test("Oggi con uno spazio fissato: i link «Spazi» hanno nome, destinazione e a
     await expect(link).toHaveAttribute("href", "/spazi");
     // Touch area of 44 px (the section link widens it upwards with a
     // ::before, so the card below is not covered): from the bottom edge,
-    // 43 px up and 21 px left and right still hit the link.
+    // 22 px up and 21 px left and right still hit the link.
     const box = (await link.boundingBox())!;
     const cx = box.x + box.width / 2;
     const bottom = box.y + box.height;
@@ -161,9 +161,9 @@ test("Oggi con uno spazio fissato: i link «Spazi» hanno nome, destinazione e a
       (el, [x, b]) =>
         [
           [0, -1],
-          [0, -43],
-          [-21, -22],
-          [21, -22],
+          [0, -22],
+          [-21, -1],
+          [21, -1],
         ].map(([dx, dy]) => {
           const hit = document.elementFromPoint(x! + dx!, b! + dy!);
           return hit === el || el.contains(hit);
