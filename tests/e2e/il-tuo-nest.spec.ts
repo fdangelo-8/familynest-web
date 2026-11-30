@@ -431,9 +431,9 @@ test.describe("contenuto", () => {
     }
     await porta.click();
     await expect(page).toHaveURL(/\/spazi$/);
-    // real page since #28: see tests/e2e/esplora.spec.ts
+    // A16 (#549): Spazi is the page that opens, see tests/e2e/spazi.spec.ts
     await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName(
-      "Cosa può fare la vostra casa",
+      "Spazi",
     );
   });
 
