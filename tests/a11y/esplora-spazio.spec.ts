@@ -149,7 +149,8 @@ test("struttura: un solo h1, lista di tre voci, una sola puntina", async ({
       await expect(back).toBeHidden();
     } else {
       await expect(back).toBeVisible();
-      await expect(back).toHaveAttribute("href", "/esplora");
+      // F5 (#506): Esplora is now /spazi (/esplora redirects there).
+      await expect(back).toHaveAttribute("href", "/spazi");
     }
   });
 });

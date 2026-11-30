@@ -1140,45 +1140,28 @@ test.describe("computer", () => {
     await expect(nest).toHaveAttribute("aria-pressed", "true");
   });
 
-  test("le due lenti (barra laterale e pagina) restano allineate: cambiarne una cambia l'altra", async ({
+  // §5 of the designer's answers: from 900 px there is one lens only, the one
+  // of the sidebar; the lens inside the page is not shown (A1 and A4 take it
+  // out of the code). It was the test of the two lenses kept in step.
+  test("da 900 px c'è una sola lente visibile, quella della barra laterale, per Oggi e Calendario", async ({
     page,
     baseURL,
   }) => {
     withUser("A");
-    await openReady(page, baseURL, "/calendario");
-    const side = sidebar(page).getByRole("group", { name: LENS });
-    const own = page.getByRole("main").getByRole("group", { name: LENS });
-    await expect(side).toBeVisible();
-    await expect(own).toBeVisible();
-    const choose = async (from: typeof side, which: "Io" | "Nest") => {
-      const button = from.getByRole("button", {
-        name: new RegExp(`${which}$`),
-      });
-      await expect(async () => {
-        await button.click();
-        await expect(button).toHaveAttribute("aria-pressed", "true", {
-          timeout: 1000,
-        });
-      }).toPass();
-    };
-    await choose(own, "Nest");
-    await expect(side.getByRole("button", { name: /Nest$/ })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    await expect(side.getByRole("button", { name: /Io$/ })).toHaveAttribute(
-      "aria-pressed",
-      "false",
-    );
-    await choose(side, "Io");
-    await expect(own.getByRole("button", { name: /Io$/ })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    await expect(own.getByRole("button", { name: /Nest$/ })).toHaveAttribute(
-      "aria-pressed",
-      "false",
-    );
+    for (const route of ["/oggi", "/calendario"]) {
+      await openReady(page, baseURL, route);
+      await expect(page.getByRole("group", { name: LENS }), route).toHaveCount(
+        1,
+      );
+      await expect(
+        sidebar(page).getByRole("group", { name: LENS }),
+        route,
+      ).toBeVisible();
+      await expect(
+        page.getByRole("main").getByRole("group", { name: LENS }),
+        route,
+      ).toHaveCount(0);
+    }
   });
 
   test("con il pannello aperto e la pagina cambiata, chiuderlo non torna indietro", async ({

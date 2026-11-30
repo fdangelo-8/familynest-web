@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { setAspetto } from "../fixtures/tema";
@@ -134,10 +135,10 @@ test("guscio: le aree sicure sono lette con env() e viewport-fit=cover", async (
     .locator('meta[name="viewport"]')
     .getAttribute("content");
   expect(viewport).toContain("viewport-fit=cover");
-  const bottom = await page.evaluate(() =>
-    getComputedStyle(document.documentElement)
-      .getPropertyValue("--area-sicura-basso")
-      .trim(),
+  // The browser gives the resolved length of an `env()` («0px»), so the
+  // source is read from the stylesheet.
+  const css = readFileSync("src/app/globals.css", "utf8");
+  expect(css).toMatch(
+    /--area-sicura-basso:\s*env\(safe-area-inset-bottom,\s*0px\)/,
   );
-  expect(bottom).toMatch(/env\(safe-area-inset-bottom/);
 });

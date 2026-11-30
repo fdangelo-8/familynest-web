@@ -817,7 +817,13 @@ test.describe("punto 10: «Nuovo impegno» su desktop", () => {
     await page.setViewportSize({ width: 899, height: 800 });
     await openFrame(page, "/oggi");
     await expect(page.getByTestId("barra-alto")).toBeHidden();
-    await expect(visibleAdd(page)).toHaveCount(0);
+    // F5 (#506): on the phone Oggi has its own «+» «Nuovo impegno» (in the
+    // page), so only the one of the bar at the top is looked for here.
+    const barAdd = page.getByTestId("barra-alto").getByRole("link", {
+      name: "Nuovo impegno",
+      exact: true,
+    });
+    await expect(barAdd).toHaveCount(0);
     await expect(
       page
         .getByRole("navigation", { name: "Navigazione principale" })
@@ -825,7 +831,7 @@ test.describe("punto 10: «Nuovo impegno» su desktop", () => {
     ).toHaveCount(4);
 
     await page.setViewportSize({ width: 900, height: 800 });
-    await expect(visibleAdd(page)).toHaveCount(1);
+    await expect(barAdd).toHaveCount(1);
     await expect(page.getByTestId("barra-alto")).toBeVisible();
     await expect(page.getByTestId("barra-basso")).toBeHidden();
   });
