@@ -882,7 +882,8 @@ test.describe("telefono", () => {
     await expect(header.getByRole("link", { name: "Notifiche" })).toBeVisible();
   });
 
-  test("CA-12: scorrendo resta in cima la barra raccolta di 56 px", async ({
+  // C2 of the designer: 8 px above and a row of 56, so 64 in all.
+  test("CA-12: scorrendo resta in cima la barra raccolta di 8 + 56 px", async ({
     page,
     baseURL,
   }) => {
@@ -892,7 +893,7 @@ test.describe("telefono", () => {
     await page.evaluate(() => window.scrollTo(0, 400));
     const collapsed = page.getByTestId("testata-raccolta");
     await expect(collapsed).toBeVisible();
-    expect(Math.round((await collapsed.boundingBox())!.height)).toBe(56);
+    expect(Math.round((await collapsed.boundingBox())!.height)).toBe(64);
     await expect(collapsed.getByRole("link", { name: "Cerca" })).toBeVisible();
     await expect(
       collapsed.getByRole("link", { name: "Notifiche" }),
