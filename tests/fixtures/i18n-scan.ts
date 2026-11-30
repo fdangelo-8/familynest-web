@@ -71,6 +71,7 @@ export const LEGACY_AREAS: readonly string[] = [
   "src/app/(app)/profilo",
   "src/app/(app)/ricerca",
   "src/app/(app)/spazi",
+  "src/app/(pubblico)",
   "src/app/(pubblico)/accesso",
   "src/app/(pubblico)/desideri",
   "src/app/(pubblico)/invito",

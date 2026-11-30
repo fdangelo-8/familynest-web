@@ -104,13 +104,18 @@ test.describe("versione dell'app", () => {
 
 const colorSchemeOf = (page: Page) =>
   page.evaluate(() => getComputedStyle(document.documentElement).colorScheme);
-const paperOf = (page: Page) =>
-  page.evaluate(() =>
+// The build minifies colours (`#fff`): spelled out before the comparison.
+const paperOf = async (page: Page) => {
+  const value = await page.evaluate(() =>
     getComputedStyle(document.documentElement)
       .getPropertyValue("--color-carta")
       .trim()
       .toLowerCase(),
   );
+  return /^#[0-9a-f]{3}$/.test(value)
+    ? `#${[...value.slice(1)].map((c) => c + c).join("")}`
+    : value;
+};
 
 // The pages with no account follow the system (decision 3 of #623): fixed
 // «sistema», static, no cookie read. A cookie left by someone else changes
