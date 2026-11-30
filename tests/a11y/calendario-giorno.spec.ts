@@ -68,7 +68,7 @@ async function expectClean(page: Page) {
 
 const lensGroup = (page: Page) =>
   page
-    .locator("header.testata, main")
+    .locator('header.testata, [data-testid="barra-laterale"], main')
     .getByRole("group", { name: /Punto di vista/ });
 const lensIo = (page: Page) =>
   lensGroup(page)

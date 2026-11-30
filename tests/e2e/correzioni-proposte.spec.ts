@@ -1251,7 +1251,10 @@ test.describe("isolamento tra nuclei", () => {
     await openFrame(page, route);
     // F5 (#506): the Nest of B shows in the profile of the sidebar, not in a square.
     // (Hidden on a phone, but always in the document.)
-    const profile = page.locator('a[aria-label="Giulia, Il tuo Nest"]');
+    // The name comes from the content (no `aria-label`, §3 of the designer).
+    const profile = page
+      .getByTestId("barra-laterale")
+      .locator("a.barra-laterale__profilo", { hasText: "Giulia" });
     await expect(profile.first()).toBeAttached();
     // The fixed example of the quick-add field of Oggi («nuoto Sofia giovedì
     // alle 17», text of the mockup) is not data of the Nest of A.

@@ -180,7 +180,9 @@ export const todoRow = (page: Page, title: string) =>
 // sidebar and the one of the page. The subject of the criteria is the one of
 // the page: in the header on the phone, inside `main` on a computer.
 export const lensGroup = (page: Page) =>
-  page.locator("header.testata, main").getByRole("group", { name: LENS });
+  page
+    .locator('header.testata, [data-testid="barra-laterale"], main')
+    .getByRole("group", { name: LENS });
 
 export const lensButton = (page: Page, which: "Io" | "Nest") =>
   lensGroup(page).getByRole("button", { name: new RegExp(`${which}$`) });
