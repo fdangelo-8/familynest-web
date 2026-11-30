@@ -70,11 +70,11 @@ export function PhoneHeader({ pathname: given }: { pathname?: string }) {
           {/* DOM order is the order of Tab: title or lens, the lens of a
               titled section, then «Cerca» and «Notifiche» */}
           <div className="testata__sinistra">
-            {title ?? (config.lens ? <Lens /> : null)}
+            {title ?? (config.lens ? <Lens variant="barra" /> : null)}
           </div>
           {title && config.lens ? (
             <div className="testata__lente">
-              <Lens />
+              <Lens variant="barra" />
             </div>
           ) : null}
           {controls}
@@ -84,7 +84,7 @@ export function PhoneHeader({ pathname: given }: { pathname?: string }) {
             {config.title ? (
               <p className="testata-raccolta__titolo">{config.title}</p>
             ) : (
-              <Lens />
+              <Lens variant="barra" />
             )}
             <div className="testata__azioni">
               <SearchLink bare />

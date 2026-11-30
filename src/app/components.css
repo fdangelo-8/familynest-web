@@ -451,25 +451,56 @@
   box-shadow: none;
 }
 
-/* Barra in basso del telefono: la capsula è fissa; il segnaposto in coda al
-   contenuto lascia 128 px liberi in fondo (24 sono già della pagina) */
+/* Barra in basso del telefono: capsula flottante (misure del designer,
+   docs/specifiche/506-guscio-navigazione-grafica.md §1). Il `nav` è fisso e
+   senza altezza: così non è un elemento che si sposta quando i font arrivano
+   (CLS). I 128 px liberi in fondo al contenuto (24 sono già della pagina) li
+   tiene l'area, con il padding. */
+.guscio__area:has(> .barra-basso) {
+  padding-bottom: calc(
+    2 * var(--space-16) - var(--space-6) + var(--area-sicura-basso)
+  );
+}
 .barra-basso {
-  height: calc(2 * var(--space-16) - var(--space-6) + var(--area-sicura-basso));
+  position: fixed;
+  left: var(--space-0);
+  right: var(--space-0);
+  bottom: var(--space-0);
+  height: var(--space-0);
+  z-index: var(--z-nav);
 }
 .barra-basso__voci {
   position: fixed;
-  left: max(var(--grid-margine-mobile), var(--area-sicura-sinistra));
-  right: max(var(--grid-margine-mobile), var(--area-sicura-destra));
-  bottom: calc(var(--space-2) + var(--area-sicura-basso));
+  left: max(var(--grid-margine-capsula), var(--area-sicura-sinistra));
+  right: max(var(--grid-margine-capsula), var(--area-sicura-destra));
+  bottom: max(var(--grid-margine-capsula), var(--area-sicura-basso));
   z-index: var(--z-nav);
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  /* Al 100% quattro colonne uguali; con il testo ingrandito ogni colonna tiene
+     almeno la sua etichetta intera, senza sovrapporre le voci (#313) */
+  grid-template-columns: repeat(4, minmax(max-content, 1fr));
   min-height: var(--size-barra);
-  border-radius: var(--radius-tondo);
-  background: var(--color-superficie);
-  box-shadow:
-    inset 0 0 0 var(--border-sottile) var(--color-filo),
-    var(--shadow-barra);
+  border-radius: var(--radius-capsula);
+  background: var(--color-barra);
+  -webkit-backdrop-filter: blur(var(--blur-barra));
+  backdrop-filter: blur(var(--blur-barra));
+  box-shadow: var(--shadow-capsula);
+}
+/* Senza sfocatura, o con la richiesta di meno trasparenza o più contrasto, il
+   fondo è pieno: le etichette restano leggibili (§1 del designer) */
+@supports not (
+  (backdrop-filter: blur(0)) or (-webkit-backdrop-filter: blur(0))
+) {
+  .barra-basso__voci {
+    background: var(--color-superficie);
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .barra-basso__voci {
+    background: var(--color-superficie);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 .barra-basso__voce {
   display: grid;
@@ -505,7 +536,7 @@
   width: var(--size-pallino-urgente);
   height: var(--size-pallino-urgente);
   border-radius: var(--radius-tondo);
-  background: var(--color-allerta);
+  background: var(--color-allerta-pieno);
   box-shadow: 0 0 0 var(--space-half) var(--color-superficie);
 }
 .barra-basso__voce:active {
@@ -527,6 +558,9 @@
   }
   /* L'area del contenuto sta al massimo in 1200 px, al centro dello spazio a
      destra della barra: senza media query, solo con il limite */
+  .guscio__area:has(> .barra-basso) {
+    padding-bottom: var(--space-0);
+  }
   .guscio__area {
     min-height: 100dvh;
     width: 100%;
@@ -561,13 +595,17 @@
     letter-spacing: var(--text-titolo-scheda-tracking);
     color: var(--color-inchiostro);
   }
-  .barra-laterale__scritta,
   .barra-laterale__lente,
   .barra-laterale__titoletto {
     display: none;
   }
-  .barra-laterale__segno {
-    font-weight: var(--weight-pieno);
+  /* A icone del marchio resta il segno; le parole tornano nella barra intera */
+  .barra-laterale__marchio .marchio__famiglia,
+  .barra-laterale__marchio .marchio__nido {
+    display: none;
+  }
+  .barra-laterale__marchio .marchio__segno {
+    margin-inline-end: var(--space-0);
   }
   .barra-laterale__lente-icone {
     display: grid;
@@ -654,10 +692,46 @@
     font-weight: var(--weight-semi);
     color: var(--color-inchiostro-2);
   }
-  .quadrato-nest--statico {
-    cursor: pointer;
-    box-shadow: none;
-    background: transparent;
+  /* Lente a icone: sempre nel riquadro della voce scelta (§3 del designer) */
+  .voce-barra.voce-barra--lente,
+  .voce-barra.voce-barra--lente:not(.is-attiva):hover,
+  .voce-barra.voce-barra--lente:not(.is-attiva):active {
+    background: var(--color-superficie);
+    box-shadow: inset 0 0 0 var(--border-sottile) var(--color-filo);
+    color: var(--color-inchiostro);
+  }
+  /* Pallino con l'iniziale della barra a icone: 28 come la pila di avatar */
+  .barra-laterale .avatar {
+    width: var(--size-avatar-pila);
+    height: var(--size-avatar-pila);
+    font-size: var(--text-avatar-s-size);
+  }
+  /* Lente della barra laterale intera: capsula alta 38, due metà uguali */
+  .barra-laterale .selettore.lente--barra:not(.selettore--carta) {
+    grid-auto-columns: minmax(0, 1fr);
+    min-height: var(--space-0);
+    padding: calc(var(--space-1) - var(--border-sottile));
+  }
+  .barra-laterale
+    .selettore.lente--barra:not(.selettore--carta)
+    .selettore__voce {
+    min-height: var(--size-bottone-s);
+    padding-inline: var(--space-0);
+  }
+  .barra-laterale
+    .selettore.lente--barra:not(.selettore--carta)
+    .selettore__voce:not([aria-pressed="true"]) {
+    color: var(--color-inchiostro-medio);
+  }
+  .barra-laterale
+    .selettore.lente--barra:not(.selettore--carta)
+    .selettore__voce:hover:not([aria-pressed="true"], :disabled) {
+    color: var(--color-inchiostro);
+  }
+  /* Una sola lente da computer: quella della barra laterale (§5 del designer).
+     Le pagine la tolgono dal codice con A1 e A4. */
+  .intestazione-desktop .lente {
+    display: none;
   }
 
   /* Fumetto delle icone */
@@ -848,14 +922,25 @@
     place-items: center start;
     padding-inline: var(--space-3);
   }
-  .guscio:not(.guscio--pannello) .barra-laterale__segno,
   .guscio:not(.guscio--pannello) .barra-laterale__lente-icone {
     display: none;
   }
-  .guscio:not(.guscio--pannello) .barra-laterale__scritta,
   .guscio:not(.guscio--pannello) .barra-laterale__lente,
   .guscio:not(.guscio--pannello) .barra-laterale__titoletto {
     display: block;
+  }
+  .guscio:not(.guscio--pannello)
+    .barra-laterale__marchio
+    :is(.marchio__famiglia, .marchio__nido) {
+    display: inline;
+  }
+  .guscio:not(.guscio--pannello) .barra-laterale__marchio .marchio__segno {
+    margin-inline-end: var(--space-2);
+  }
+  /* Profilo nella barra intera: pallino da 24 con l'iniziale */
+  .guscio:not(.guscio--pannello) .barra-laterale .avatar {
+    width: var(--size-avatar-s);
+    height: var(--size-avatar-s);
   }
   .guscio:not(.guscio--pannello) .barra-laterale__lente .lente {
     justify-self: stretch;
@@ -1115,6 +1200,42 @@
 }
 .lente .selettore__voce[aria-pressed="true"] .avatar {
   --anello: var(--color-inchiostro);
+}
+/* Lente del guscio (F5 #506, docs/specifiche/506-guscio-navigazione-grafica.md
+   §4): solo «Io | Nest», senza pallini e senza filo. Telefono: capsula alta 44
+   con segmenti alti 36 e larghi quanto il contenuto. Barra laterale intera:
+   capsula alta 38 con due metà uguali (più sotto, `.barra-laterale`). Il
+   selettore e il passaggio del mouse del segmento sono quelli di `.selettore`;
+   qui solo l'aspetto, con una specificità che non dipende dall'ordine. */
+.selettore.lente--barra:not(.selettore--carta) {
+  grid-auto-columns: minmax(max-content, 1fr);
+  min-width: var(--space-0);
+  background: var(--color-premuto);
+  border-radius: var(--radius-tondo);
+  box-shadow: none;
+}
+.selettore.lente--barra:not(.selettore--carta) .selettore__voce {
+  padding-inline: var(--space-5);
+  border-radius: var(--radius-tondo);
+  font-size: var(--text-corpo-forte-size);
+  line-height: var(--text-corpo-forte-line);
+  font-weight: var(--weight-semi);
+}
+.selettore.lente--barra:not(.selettore--carta)
+  .selettore__voce:not([aria-pressed="true"]) {
+  background: transparent;
+  color: var(--color-inchiostro);
+}
+.selettore.lente--barra:not(.selettore--carta)
+  .selettore__voce[aria-pressed="true"] {
+  color: var(--color-latte);
+}
+/* Il segmento non scelto resta senza fondo anche con il mouse e premuto */
+.selettore.lente--barra:not(.selettore--carta)
+  .selettore__voce:hover:not([aria-pressed="true"], :disabled),
+.selettore.lente--barra:not(.selettore--carta)
+  .selettore__voce:active:not([aria-pressed="true"], :disabled) {
+  background: transparent;
 }
 
 /* =========================================================
@@ -2398,7 +2519,7 @@ button.riga-lista {
 }
 .campo__input:focus {
   outline: none;
-  box-shadow: inset 0 0 0 var(--border-medio) var(--color-inchiostro);
+  box-shadow: inset 0 0 0 var(--border-fuoco) var(--color-inchiostro);
 }
 .campo__input::placeholder {
   color: var(--color-inchiostro-2);
@@ -2456,7 +2577,7 @@ button.riga-lista {
 }
 .campo-frase:focus {
   outline: none;
-  box-shadow: inset 0 0 0 var(--border-medio) var(--color-inchiostro);
+  box-shadow: inset 0 0 0 var(--border-fuoco) var(--color-inchiostro);
 }
 .campo-frase::placeholder {
   color: var(--color-inchiostro-2);
@@ -3580,6 +3701,30 @@ button.riga-lista {
 }
 .marchio__nido {
   font-weight: var(--weight-pieno);
+}
+/* Segno del marchio (F5 #506, segnaposto 5A): due tratti a filo con le
+   estremità tonde; il secondo sta sopra il tetto con uno stacco del colore
+   del fondo della barra. Percorsi provvisori, ricalcati dalla tavola. */
+.marchio__segno {
+  flex: none;
+  width: var(--size-marchio-segno);
+  height: var(--size-marchio-segno);
+  margin-inline-end: var(--space-2);
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.marchio__segno-tetto {
+  stroke: var(--color-logo-a);
+  stroke-width: 3.5;
+}
+.marchio__segno-secondo {
+  stroke: var(--color-logo-b);
+  stroke-width: 3.5;
+}
+.marchio__segno-stacco {
+  stroke: var(--color-carta-2);
+  stroke-width: 5.5;
 }
 .adesivi {
   display: flex;
@@ -5582,7 +5727,7 @@ button.riga-lista {
 /* Anello di focus sulla scheda intera, anche su «Noi due» (sta fuori dalla
    scheda, sulla pagina chiara) */
 .scheda-modulo:has(> .scheda-modulo__link:focus-visible) {
-  outline: var(--border-medio) solid var(--color-fuoco);
+  outline: var(--border-fuoco) solid var(--color-fuoco);
   outline-offset: var(--space-half);
 }
 
@@ -5923,7 +6068,7 @@ a.parola--insieme:active {
 /* 1. Anello di focus del campo di ricerca: il bordo di 2 px c'è sempre,
       senza anello il focus non si vedrebbe */
 .campo-ricerca:focus-within {
-  outline: var(--border-medio) solid var(--color-fuoco);
+  outline: var(--border-fuoco) solid var(--color-fuoco);
   outline-offset: var(--space-half);
 }
 
@@ -7484,7 +7629,7 @@ body {
   outline: none;
 }
 .pillola-collega:focus-visible::before {
-  outline: var(--border-medio) solid var(--color-info);
+  outline: var(--border-fuoco) solid var(--color-info);
   outline-offset: calc(-1 * var(--space-half));
   border-radius: var(--radius-m);
 }

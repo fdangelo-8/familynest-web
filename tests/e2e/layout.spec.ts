@@ -1414,10 +1414,9 @@ test.describe("computer", () => {
         const s = getComputedStyle(document.activeElement as Element);
         return [s.outlineWidth, s.outlineColor, s.outlineOffset];
       });
-      // The global ring (#634) is `--border-medio` (1.5 px), which the browser
-      // rounds to 1 px on a screen of 1×; §9 of the spec writes «2 px»: reported
-      // in the PR as a difference between the spec and the token.
-      expect(ring, `Tab ${i + 1}`).toEqual(["1px", "rgb(15, 61, 68)", "2px"]);
+      // The ring is `--border-fuoco` (2 px, designer's answer of 27/11, §6 of
+      // docs/specifiche/506-guscio-navigazione-grafica.md), not `--border-medio`.
+      expect(ring, `Tab ${i + 1}`).toEqual(["2px", "rgb(15, 61, 68)", "2px"]);
     }
   });
 

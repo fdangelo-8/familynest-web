@@ -268,6 +268,7 @@
   /* ---------- Griglia ---------- */
   --grid-margine-mobile: 24px;
   --grid-margine-desktop: 40px;
+  --grid-margine-capsula: 14px; /* margini della capsula della barra in basso */
   --grid-colonne-desktop: 12; /* griglia di riferimento per le colonne desktop */
   --grid-gutter: 24px;
   --grid-contenuto-max: 1200px;
@@ -286,6 +287,7 @@
   /* ---------- Bordi ---------- */
   --border-sottile: 1px;
   --border-medio: 1.5px;
+  --border-fuoco: 2px; /* solo l'anello del fuoco e il campo con il fuoco */
   --border-evidenza: 3px; /* filo nero in cima alla scheda in evidenza */
   --border-link: 1.5px; /* sottolineatura dei collegamenti */
 
@@ -293,6 +295,8 @@
   --shadow-nessuna: none;
   --shadow-scheda: 0 1px 2px var(--color-ombra);
   --shadow-barra: 0 8px 24px var(--color-ombra);
+  /* prettier-ignore */
+  --shadow-capsula: 0 0 0 var(--border-sottile) var(--color-filo-barra), 0 8px 24px var(--color-ombra-forte);
   --shadow-foglio: 0 -4px 16px -2px var(--color-ombra-forte);
   --shadow-menu:
     0 1px 2px var(--color-ombra), 0 8px 20px -6px var(--color-ombra-forte);
@@ -347,8 +351,10 @@
   --size-ricerca: 280px; /* campo Cerca della barra in alto */
   --size-contenuto-max: 1200px; /* area del contenuto da computer */
   --size-colonna-tablet: 640px; /* colonna di liste e moduli sotto i 900 px */
-  --shadow-fumetto:
-    0 0 0 1px var(--color-filo), 0 12px 32px rgba(16, 38, 42, 0.18);
+  /* prettier-ignore */
+  --shadow-fumetto: 0 0 0 1px var(--color-filo), 0 12px 32px rgba(16, 38, 42, 0.18);
+  --size-marchio-segno: 18px; /* segno del marchio nella barra laterale */
+  --blur-barra: 8px; /* sfocatura sotto la capsula della barra in basso */
   --text-titolo-computer-size: 1.625rem; /* 26px: titolo della barra in alto */
   --text-titolo-computer-line: 2rem; /* 32px */
   --text-titolo-computer-tracking: -0.4px;

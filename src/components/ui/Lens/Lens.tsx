@@ -34,15 +34,29 @@ export function useLens(): [LensValue, (lens: LensValue) => void] {
   return [lens, setLens];
 }
 
-/** "Io / Nest" point-of-view switch (`.selettore.lente`). */
-export function Lens({ className }: { className?: string }) {
+/**
+ * "Io / Nest" point-of-view switch (`.selettore.lente`).
+ *
+ * `variant="barra"` (`.lente--barra`) is the one of the shell (header of the
+ * phone, collapsed bar, sidebar): only the words «Io | Nest», no dots of the
+ * people and no outline. The pages keep the default one until A1 and A4 take
+ * it out.
+ */
+export function Lens({
+  className,
+  variant,
+}: {
+  className?: string;
+  variant?: "barra";
+}) {
   const { members, me } = useNest();
   const [lens, changeLens] = useLens();
-  const firstThree = members.slice(0, 3);
+  const bar = variant === "barra";
+  const firstThree = bar ? [] : members.slice(0, 3);
 
   return (
     <div
-      className={cx("selettore", "lente", className)}
+      className={cx("selettore", "lente", bar && "lente--barra", className)}
       role="group"
       aria-label="Punto di vista: solo tu o tutto il Nest"
     >
@@ -52,7 +66,7 @@ export function Lens({ className }: { className?: string }) {
         aria-pressed={lens === "io"}
         onClick={() => changeLens("io")}
       >
-        {me ? (
+        {me && !bar ? (
           <span className="avatar-gruppo" role="img" aria-label={me.name}>
             <Avatar name={me.name} color={me.color} size="xs" nameShown />
           </span>

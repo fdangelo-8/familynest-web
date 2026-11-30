@@ -9,14 +9,14 @@ import {
   PROFILE_HREF,
 } from "@/lib/app-routes";
 import { useShellLayout } from "@/lib/breakpoints";
-import { BRAND, brandText, yourNest } from "@/lib/brand";
+import { brandText, yourNest } from "@/lib/brand";
 import { it } from "@/lib/i18n/messages/it";
-import { memberColorClass } from "@/lib/member-colors";
-import type { NestSelf } from "@/lib/nest-types";
+import { Avatar } from "../Avatar/Avatar";
 import { Brand } from "../Brand/Brand";
 import { Icon, type IconName } from "../Icon/Icon";
 import { Lens, useLens } from "../Lens/Lens";
 import { Tooltip } from "../Tooltip/Tooltip";
+import { VisuallyHidden } from "../VisuallyHidden/VisuallyHidden";
 import { cx } from "../cx";
 import { useNest } from "./NestProvider";
 import { useShell } from "./Shell";
@@ -38,47 +38,31 @@ const HOME_SHORTCUTS: ReadonlyArray<{
 ];
 
 /**
- * The dot in the colour of the person (§5: «pallino»), without the initial:
- * the name of the link is written in `aria-label`, and a letter inside would
- * be visible text that the name does not contain (axe).
+ * The lens as one box, in the narrow bar (§3 of the designer's answers): with
+ * «Io» the circle of the person with the initial, with «Nest» the icon of two
+ * people. A click goes to the other choice. The name comes from the content,
+ * not from an `aria-label`: the initial is in `aria-hidden` (the avatar with
+ * `nameShown`) and the hidden text is the name, so axe has no label to
+ * compare with the visible letter.
  */
-function PersonDot({ color }: { color: NestSelf["color"] }) {
-  return (
-    <span
-      className={cx("avatar", "avatar--m", memberColorClass(color))}
-      aria-hidden="true"
-    />
-  );
-}
-
-/** The lens as one dot, in the narrow bar: a click goes to the other choice. */
-function LensDot() {
-  const { me, members } = useNest();
+function LensBox() {
+  const { me } = useNest();
   const [lens, setLens] = useLens();
   const next = lens === "io" ? "nest" : "io";
   const label = lens === "io" ? it.shell.lensMe : brandText(it.shell.lensNest);
-  const first = members[0];
   return (
     <Tooltip label={label}>
       <button
         type="button"
         className="voce-barra voce-barra--lente"
-        aria-label={label}
         onClick={() => setLens(next)}
       >
         {lens === "io" && me ? (
-          <PersonDot color={me.color} />
-        ) : first ? (
-          <span className="quadrato-nest quadrato-nest--statico">
-            {members.slice(0, 4).map((member, index) => (
-              <span
-                key={index}
-                className={`quadrato-nest__punto membro-${member.color}`}
-                aria-hidden="true"
-              />
-            ))}
-          </span>
-        ) : null}
+          <Avatar name={me.name} color={me.color} nameShown />
+        ) : (
+          <Icon name="users" />
+        )}
+        <VisuallyHidden>{label}</VisuallyHidden>
       </button>
     </Tooltip>
   );
@@ -113,24 +97,17 @@ export function SideNav({
 
   return (
     <div className="barra-laterale" data-testid="barra-laterale">
+      {/* The mark is not a link and takes no focus (§5): the sign alone in the
+          narrow bar, the sign and the words in the full one (CSS) */}
       <div className="barra-laterale__marchio">
-        <span className="barra-laterale__scritta">
-          <Brand />
-        </span>
-        <span
-          className="barra-laterale__segno"
-          role="img"
-          aria-label={BRAND.full}
-        >
-          {BRAND.wordmark.nest.charAt(0)}
-        </span>
+        <Brand mark />
       </div>
 
       <div className="barra-laterale__lente">
-        <Lens />
+        <Lens variant="barra" />
       </div>
       <div className="barra-laterale__lente-icone">
-        <LensDot />
+        <LensBox />
       </div>
 
       <nav className="barra-laterale__voci" aria-label={it.shell.mainNav}>
@@ -178,18 +155,18 @@ export function SideNav({
             href={PROFILE_HREF}
             className="barra-laterale__profilo"
             aria-current={getNavAriaCurrent(pathname, "desktop", "profilo")}
-            aria-label={
-              me
-                ? brandText(it.shell.profileName, { name: me.name })
-                : yourNest()
-            }
           >
-            {me ? <PersonDot color={me.color} /> : null}
+            {/* No `aria-label`: the name is «<name>, Il tuo Nest», read from
+                the content. The initial of the circle is in `aria-hidden` and
+                the comma is hidden text (§3 of the designer's answers) */}
+            {me ? <Avatar name={me.name} color={me.color} nameShown /> : null}
             <span className="barra-laterale__profilo-testi">
               {me ? (
-                <span className="barra-laterale__profilo-nome">{me.name}</span>
+                <span className="barra-laterale__profilo-nome">
+                  {me.name}
+                  <VisuallyHidden>,</VisuallyHidden>
+                </span>
               ) : null}{" "}
-              {/* The space keeps the visible text inside the name (axe) */}
               <span className="barra-laterale__profilo-sotto">
                 {yourNest()}
               </span>

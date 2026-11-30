@@ -244,8 +244,9 @@ const ROUTES: readonly RouteDef[] = [
     path: "/nest",
     ...PROFILE_ROW,
     phone: { kind: "detail", fallback: "/spazi" },
+    // On a computer there is no arrow: the sidebar leads here (decision of
+    // 30/11 on #506; the criteria of `membro-nest` and `impostazioni`).
     desktop: { title: yourNest() },
-    back: "/spazi",
   },
   {
     path: "/profilo",
@@ -267,7 +268,6 @@ const ROUTES: readonly RouteDef[] = [
       title: it.shell.settingsTitle,
     },
     desktop: { title: it.shell.settingsTitle },
-    back: "/nest",
   },
   {
     path: "/calendari-collegati",
@@ -281,14 +281,12 @@ const ROUTES: readonly RouteDef[] = [
     ...PROFILE_ROW,
     phone: { kind: "detail", fallback: "/nest" },
     desktop: { title: it.shell.membersTitle },
-    back: "/nest",
   },
   {
     path: "/membri/[id]",
     ...PROFILE_ROW,
     phone: { kind: "detail", fallback: "/nest" },
     desktop: { title: it.shell.membersTitle },
-    back: "/nest",
   },
 ];
 
