@@ -107,29 +107,70 @@ test.describe("isolamento tra nuclei", () => {
     test.skip(!usersConfigured("A", "B"), skipReason("A", "B"));
     const seedB = seedCredentials("B");
     const emailA = process.env.TEST_USER_A_EMAIL as string;
-    const bodies: Promise<string>[] = [];
-    page.on("response", (response) => {
-      const type = response.request().resourceType();
+    // The sign-in pages and the app have their own root layout (#672): leaving
+    // /accesso is a full page load, and the requests of the page left are cut
+    // short. The bodies are read when a request has finished (the body is
+    // complete, no time limit), so a document that arrives in pieces is read
+    // whole. Redirects (3xx) have no body and are skipped; any other read
+    // error fails the test. Failed requests are kept apart: only the ones
+    // aborted by the navigation are allowed.
+    type Read = { url: string; body: string } | { url: string; error: unknown };
+    const reads: Promise<Read | null>[] = [];
+    const failed: { url: string; error: string }[] = [];
+    page.on("requestfinished", (request) => {
+      const type = request.resourceType();
       if (!["document", "fetch", "xhr"].includes(type)) return;
-      // The sign-in pages and the app have their own root layout (#672): the
-      // page is loaded again, and the body of a response cut short by that
-      // never arrives. After 5 seconds it counts as empty (nothing to check).
-      bodies.push(
-        Promise.race([
-          response.text().catch(() => ""),
-          new Promise<string>((resolve) => setTimeout(() => resolve(""), 5000)),
-        ]),
+      reads.push(
+        (async (): Promise<Read | null> => {
+          const url = request.url();
+          try {
+            const response = await request.response();
+            if (response === null) throw new Error("no response");
+            if (response.status() >= 300 && response.status() < 400) {
+              return null;
+            }
+            return { url, body: await response.text() };
+          } catch (error) {
+            return { url, error };
+          }
+        })(),
       );
     });
+    page.on("requestfailed", (request) => {
+      failed.push({
+        url: request.url(),
+        error: request.failure()?.errorText ?? "",
+      });
+    });
+    const oggiRead = page.waitForEvent(
+      "requestfinished",
+      (request) =>
+        request.resourceType() === "document" &&
+        new URL(request.url()).pathname === "/oggi",
+    );
     await openAccess(page);
     await submitLogin(page, seedB.email, seedB.password);
     await expect(page).toHaveURL(/\/oggi$/, { timeout: 15_000 });
-    const all = await Promise.all(bodies);
-    expect(all.length).toBeGreaterThan(0);
-    for (const body of all) {
-      expect(body).not.toContain(SEED_HOME_A);
-      expect(body).not.toContain(emailA);
+    await oggiRead;
+    const all = (await Promise.all(reads)).filter(
+      (read): read is Read => read !== null,
+    );
+    const errors = all.filter((read) => "error" in read);
+    expect(errors.map((read) => read.url)).toEqual([]);
+    const bodies = all.flatMap((read) => ("body" in read ? [read] : []));
+    // Positive check: the document of /oggi was read and is not empty.
+    const oggi = bodies.find(
+      (read) => new URL(read.url).pathname === "/oggi" && read.body.length > 0,
+    );
+    expect(oggi).toBeDefined();
+    expect(bodies.length).toBeGreaterThan(0);
+    for (const read of bodies) {
+      expect(read.body, read.url).not.toContain(SEED_HOME_A);
+      expect(read.body, read.url).not.toContain(emailA);
     }
+    expect(
+      failed.filter((request) => request.error !== "net::ERR_ABORTED"),
+    ).toEqual([]);
   });
 });
 
