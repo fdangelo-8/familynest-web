@@ -19,26 +19,49 @@
 -- can run: no trigger can take the household before the row. So everything else takes the
 -- row first too. Steps not needed are skipped; an order is never inverted.
 --
+-- THE STRENGTH OF STEP 2 (review of #668): at step 2 a function takes only `for key share`
+-- on the row of the member. A stronger lock on that row (`for no key update`, `for
+-- update`, an update or a delete of it) comes only after step 4. Why: step 5 of other
+-- operations updates is_admin of another member (the heir, the couple made equal), which
+-- takes `for no key update` on that row. `for key share` does not conflict with it, so a
+-- function waiting at step 4 never holds a row that the holder of the household needs at
+-- step 5. `for key share` still keeps the row from being deleted and its keys (id,
+-- household_id) from changing, so after step 4 the function reads again what can have
+-- changed (is_admin) and decides on that.
+--
+-- THE LIMIT (what no order avoids): a plain delete or update of a member from the Data
+-- API («Esci dalla casa», «Togli», a change of role) takes the strong lock on its row by
+-- itself, before any trigger. So two of them in the same household at the same moment can
+-- still wait for each other, when step 5 of one (the heir, the couple made equal) updates
+-- the very row the other has locked. For example the third adult leaves while one of the
+-- two left leaves too. PostgreSQL then cancels one of the two transactions (40P01,
+-- deadlock detected) after about one second: that one writes nothing, the other goes
+-- through, and the person can try again. No data is damaged and no rule is broken.
+--
 -- Where each one is:
 -- - household_members_guard_update, household_members_couple_guard (before triggers) and
 --   household_members_after_delete, household_members_couple_after_delete (after
---   triggers): the statement has locked the row (2), the trigger takes the household (4),
---   then the heir or the couple (5). Unchanged, except the new couple trigger.
+--   triggers): the statement has locked the row (2, strong: see the limit), the trigger
+--   takes the household (4), then the heir or the couple (5). Unchanged, except the new
+--   couple trigger.
 -- - invite_adult (#663): the caller with `for key share` (2), the household (4), the role
 --   read again, the new member and its invitation. Already in this order, unchanged.
--- - renew_invitation: the member (2), its invitation (3). Unchanged.
+-- - renew_invitation: the member (2), its invitation (3). Unchanged. Its `for update` is on
+--   an adult without account, whom no step 5 ever updates.
 -- - accept_invitation_with_color: before, `for update of i, m` locked the invitation
 --   before the member (3 before 2, the opposite of renew_invitation). Now: the member (2),
 --   the invitation (3), the household (4) before every check that reads the household,
---   then the couple and the notifications (5). Replaced below.
+--   then the couple and the notifications (5). Replaced below. Its `for update` at step 2
+--   is on the invitee, an adult without account, whom no step 5 ever updates.
 -- - delete_own_account: before, the household (4) and only then the account and the member
---   (deleted by private.delete_account, 1 and 2). Now: the account (1), the member (2),
---   the household (4). Replaced below.
+--   (deleted by private.delete_account, 1 and 2). Now: the account (1), the member
+--   (2, `for key share`), the household (4), then the deletion. Replaced below.
 -- - request_account_deletion: before, the household (4) and only then the member (2).
---   Now: the account (1, `for key share`, the request refers to it), the member (2), the
---   household (4), then the heir (5). Replaced below.
+--   Now: the account (1, `for key share`, the request refers to it), the member (2, `for
+--   key share`), the household (4), the role read again, then the heir (5). Replaced below.
 -- - the job (private.account_deletions → private.delete_account): the account (1), the
---   member by the cascade (2), the household in the triggers (4). Unchanged.
+--   member by the cascade (2, strong: see the limit), the household in the triggers (4).
+--   Unchanged.
 --
 -- The three functions keep signature, return type, checks, errors and results, so
 -- `create or replace` keeps their execute privileges (set again in the
@@ -181,7 +204,8 @@ $$;
 -- ===========================================================================
 -- Same function as 20261127191120 (#513): same signature, checks, errors (P0001, 42501,
 -- 22004, FN003) and deletion through private.delete_account(). Only the lock order
--- changes: the account (1) and the member row (2) before the household (4).
+-- changes: the account (1) and the member row (2, `for key share`) before the household
+-- (4); the row is deleted (strong lock) only after step 4, by private.delete_account().
 create or replace function public.delete_own_account(p_expect_household_deletion boolean)
 returns void
 language plpgsql
@@ -213,11 +237,13 @@ begin
   where u.id = v_uid
   for update;
 
-  -- Step 2: the member row (it goes with the account).
+  -- Step 2: the member row (it goes with the account). Only `for key share`: it cannot be
+  -- deleted nor move to another household meanwhile, and step 5 of another operation can
+  -- still give it the role (see the strength of step 2 at the top).
   select m.household_id into v_household_id
   from public.household_members m
   where m.user_id = v_uid
-  for update;
+  for key share;
 
   if v_household_id is not null then
     -- Step 4: same lock as household_members_after_delete: no other adult of the household
@@ -245,8 +271,8 @@ $$;
 -- ===========================================================================
 -- Same function as 20261127191120 (#513): same signature, checks, errors (P0001, 42501,
 -- 22004, FN003), handover, sessions and result. Only the lock order changes: the account
--- (1, `for key share`: the request refers to it) and the member row (2, `for no key
--- update`: its role may change) before the household (4); the heir after it (5).
+-- (1, `for key share`: the request refers to it) and the member row (2, `for key share`)
+-- before the household (4); the role read again after it; the heir after that (5).
 create or replace function public.request_account_deletion(p_expect_household_deletion boolean)
 returns date
 language plpgsql
@@ -282,15 +308,23 @@ begin
   where u.id = v_uid
   for key share;
 
-  -- Step 2: the member row. Locked, its role cannot change until the end.
-  select m.id, m.household_id, m.is_admin into v_member_id, v_household_id, v_is_admin
+  -- Step 2: the member row. Only `for key share` (see the strength of step 2 at the top):
+  -- it cannot be deleted nor move to another household, but its role can still change
+  -- until step 4, so it is read again after the lock of the household.
+  select m.id, m.household_id into v_member_id, v_household_id
   from public.household_members m
   where m.user_id = v_uid
-  for no key update;
+  for key share;
 
   if v_household_id is not null then
     -- Step 4: same lock as delete_own_account() and the role rules of household_members.
     perform pg_advisory_xact_lock(hashtextextended(v_household_id::text, 0));
+
+    -- The role, read again now: taking a role away and every step 5 of the household
+    -- (heir, couple) wait for this lock. A role given meanwhile only adds an organiser.
+    select m.is_admin into v_is_admin
+    from public.household_members m
+    where m.id = v_member_id;
 
     v_deletes_household := not exists (
       select 1

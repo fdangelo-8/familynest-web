@@ -11,7 +11,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(23);
+select plan(28);
 
 -- ---------------------------------------------------------------------------
 -- accept_invitation_with_color: member (2), invitation (3), household (4), couple (5).
@@ -48,20 +48,24 @@ select ok(
 );
 
 -- ---------------------------------------------------------------------------
--- delete_own_account: account (1), member (2), household (4).
+-- delete_own_account: account (1), member (2, for key share), household (4), deletion.
 -- ---------------------------------------------------------------------------
 select ok(
   position('from auth.users u' in pg_temp.src('public.delete_own_account(boolean)'))
     between 1
-    and position(E'where m.user_id = v_uid\n  for update;' in pg_temp.src('public.delete_own_account(boolean)')),
+    and position(E'where m.user_id = v_uid\n  for key share;' in pg_temp.src('public.delete_own_account(boolean)')),
   'delete_own_account locks the account before the member row'
 );
 select ok(
-  position(E'where m.user_id = v_uid\n  for update;' in pg_temp.src('public.delete_own_account(boolean)'))
+  position(E'where m.user_id = v_uid\n  for key share;' in pg_temp.src('public.delete_own_account(boolean)'))
     between 1
     and position('pg_advisory_xact_lock(hashtextextended(v_household_id::text, 0))'
                  in pg_temp.src('public.delete_own_account(boolean)')),
-  'delete_own_account locks the member row before the household'
+  'delete_own_account locks the member row (for key share) before the household'
+);
+select ok(
+  pg_temp.src('public.delete_own_account(boolean)') !~ 'from public\.household_members m\s+where m\.user_id = v_uid\s+for (no key )?update',
+  'delete_own_account takes no stronger lock than key share on the member row before the household (review of #668)'
 );
 select ok(
   position('pg_advisory_xact_lock(hashtextextended(v_household_id::text, 0))' in pg_temp.src('public.delete_own_account(boolean)'))
@@ -70,20 +74,32 @@ select ok(
 );
 
 -- ---------------------------------------------------------------------------
--- request_account_deletion: account (1), member (2), household (4), heir (5).
+-- request_account_deletion: account (1), member (2, for key share), household (4), the
+-- role read again, heir (5).
 -- ---------------------------------------------------------------------------
 select ok(
-  position('for key share' in pg_temp.src('public.request_account_deletion(boolean)'))
+  position(E'where u.id = v_uid\n  for key share;' in pg_temp.src('public.request_account_deletion(boolean)'))
     between 1
-    and position('for no key update' in pg_temp.src('public.request_account_deletion(boolean)')),
+    and position(E'where m.user_id = v_uid\n  for key share;' in pg_temp.src('public.request_account_deletion(boolean)')),
   'request_account_deletion locks the account before the member row'
 );
 select ok(
-  position('for no key update' in pg_temp.src('public.request_account_deletion(boolean)'))
+  position(E'where m.user_id = v_uid\n  for key share;' in pg_temp.src('public.request_account_deletion(boolean)'))
     between 1
     and position('pg_advisory_xact_lock(hashtextextended(v_household_id::text, 0))'
                  in pg_temp.src('public.request_account_deletion(boolean)')),
-  'request_account_deletion locks the member row before the household'
+  'request_account_deletion locks the member row (for key share) before the household'
+);
+select ok(
+  pg_temp.src('public.request_account_deletion(boolean)') !~ 'for (no key )?update',
+  'request_account_deletion takes no stronger lock than key share (review of #668)'
+);
+select ok(
+  position('pg_advisory_xact_lock(hashtextextended(v_household_id::text, 0))'
+           in pg_temp.src('public.request_account_deletion(boolean)'))
+    between 1
+    and position('select m.is_admin into v_is_admin' in pg_temp.src('public.request_account_deletion(boolean)')),
+  'request_account_deletion reads the role again after the lock of the household'
 );
 select ok(
   position('pg_advisory_xact_lock(hashtextextended(v_household_id::text, 0))'
@@ -214,12 +230,38 @@ select lives_ok(
 select is(
   private.previous_consent_subject_hmacs('reclamo-664@example.com'),
   '{}'::bytea[],
-  'it answers no previous pseudonym'
+  'with only an unreadable previous key it answers no previous pseudonym'
 );
 select results_eq(
   $$ select f.kind::text from private.find_consent_evidence('reclamo-664@example.com') f $$,
   $$ values ('terms_and_privacy'::text) $$,
   'the lookup by hand still finds the proof of the active key'
+);
+
+-- One unreadable key does not hide the others (optional point of the review of #668): two
+-- readable previous keys, one newer and one older than the broken one, each with a proof.
+select vault.create_secret('pgtap-only-newer-key-664', 'consent_evidence_hmac_key_previous_20261120', 'pgTAP only');
+select vault.create_secret('pgtap-only-older-key-664', 'consent_evidence_hmac_key_previous_20261015', 'pgTAP only');
+insert into private.consent_evidence (subject_hmac, kind, granted, source, decided_at, account_deleted_on, purge_after)
+select extensions.hmac(convert_to('reclamo-664@example.com', 'UTF8'), convert_to(k.key, 'UTF8'), 'sha256'),
+       k.kind::public.consent_kind, true, 'signup', now() - k.age, (now() at time zone 'Europe/Rome')::date,
+       ((now() at time zone 'Europe/Rome')::date + interval '5 years')::date
+from (values
+  ('pgtap-only-newer-key-664', 'adult', interval '2 days'),
+  ('pgtap-only-older-key-664', 'usage_analytics', interval '3 days')
+) as k(key, kind, age);
+select is(
+  private.previous_consent_subject_hmacs('reclamo-664@example.com'),
+  array[
+    extensions.hmac(convert_to('reclamo-664@example.com', 'UTF8'), convert_to('pgtap-only-newer-key-664', 'UTF8'), 'sha256'),
+    extensions.hmac(convert_to('reclamo-664@example.com', 'UTF8'), convert_to('pgtap-only-older-key-664', 'UTF8'), 'sha256')
+  ],
+  'the unreadable key is skipped alone: the two other previous keys are still used, newest name first'
+);
+select results_eq(
+  $$ select f.kind::text from private.find_consent_evidence('reclamo-664@example.com') f $$,
+  $$ values ('usage_analytics'::text), ('adult'), ('terms_and_privacy') $$,
+  'the lookup finds the proofs of the active key and of every readable previous key'
 );
 delete from vault.secrets s where s.name = 'consent_evidence_hmac_key';
 select throws_ok(
