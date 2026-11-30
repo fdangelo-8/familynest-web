@@ -182,7 +182,7 @@ Specifica: `docs/specifiche/506-guscio-navigazione.md` (§1–§13) e risposte d
 
 **Classi senza componente nate con F5:**
 
-- **`.btn-icona--pieno`**: il + quadrato pieno. 44 × 44 (`--size-tocco`), `--radius-pulsante`, fondo `--color-azione`, segno `--color-latte` (11,86:1; al buio circa 4,8:1), `--shadow-controllo`. Resta escluso dai cambi di fondo di `.btn-icona` al passaggio del mouse e al premuto: il fondo non cambia, come nella specifica di A1. Fuoco: anello globale. Sempre con un nome accessibile scritto come azione («Nuovo impegno», «Nuova scadenza»). Lo usano Oggi sul telefono (F5) e poi A1, A4, A5, A6 e A9, dove la tavola mette il + pieno accanto al titolo o alle frecce.
+- **`.btn-icona--pieno`**: il + quadrato pieno. 44 × 44 (`--size-tocco`), `--radius-pulsante`, fondo `--color-azione`, segno `--color-latte` (11,86:1; al buio circa 4,8:1), `--shadow-controllo`. Resta escluso dai cambi di fondo di `.btn-icona` al passaggio del mouse e al premuto: il fondo non cambia, come nella specifica di A1. Fuoco: anello globale. Sempre con un nome accessibile scritto come azione («Nuovo impegno», «Nuova scadenza»). Lo usano Oggi sul telefono (F5) e poi A1, A4, A5, A6, A9 e A13 (titoli di gruppo di «Il tuo Nest»), dove la tavola mette il + pieno accanto al titolo o alle frecce.
 - **`.testa-giornata`**: la riga in cima al blocco degli impegni di oggi nella parte da telefono di Oggi. `display: flex`, + a destra (`justify-content: flex-end`), `padding-top: var(--space-10)`. In F5 contiene solo il +; A1 (#534) ci mette a sinistra il titolo «La giornata» e «restano n impegni».
 - **`.btn-icona--nudo`**: icona da 44 senza fondo né ombra, per Cerca e Notifiche sul bianco delle testate.
 - **`.intestazione-desktop__azioni`**: gruppo di azioni a destra dell'intestazione da computer delle pagine.
@@ -214,7 +214,7 @@ Definiti dal designer il 30/11/2026 in `docs/specifiche/551-impostazioni-grafica
 - **Sottotitolo della barra in alto (C6):** `p.barra-alto__sotto` 400 `--text-corpo-*` `--color-inchiostro-2`, `--space-4` dopo il titolo, stessa linea di base; quando manca spazio si stringe Cerca, poi va a capo. Mai puntini.
 - **Finestra da computer (C7):** `Sheet layout="finestra"`: titolo a sinistra 700 18/24, X a destra, larga `--size-finestra`, piede a due gruppi `.foglio__piede--due-gruppi`.
 - **`ListRow avatar` (C8):** pallino 40 (`--size-avatar-riga`) al posto dell'icona, iniziale 700 `--text-avatar-l-size`, padding verticale `--space-4`.
-- **`.riquadro-nest`, `.titolo-gruppo` (C9):** riquadro fermo con bordo `--color-filo-2`, raggio `--radius-l`, padding `--space-5`; titolo di gruppo con il numero 400 `--color-inchiostro-2` e un comando a destra.
+- **`.riquadro-nest`, `.titolo-gruppo` (C9):** riquadro fermo con bordo `--color-filo-2`, raggio `--radius-l`, padding `--space-5`; titolo di gruppo con il numero 400 `--color-inchiostro-2` e un comando a destra, centrato sul titolo; con il comando, `min-height: var(--size-tocco)`, così il titolo sta alla stessa altezza con o senza. Sul telefono il comando è `.btn-icona--pieno` così com'è (A13, tavola Passo 16 `p12-16/11`), da computer il + tondo a filo.
 
 ### Classi senza componente React (per ora)
 
