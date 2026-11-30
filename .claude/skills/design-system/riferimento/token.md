@@ -351,7 +351,9 @@ Pagine ed elenchi senza ombre. L'ombra «card» del canvas di Fable (`0 1px 2px,
 | `--size-colonna-giorni`        | `72px`   | colonna dei giorni nelle scadenze                                               |
 | `--size-cta-aggiungi`          | `128px`  | larghezza del bottone Aggiungi in basso                                         |
 | `--size-pannello-desktop`      | `320px`  |                                                                                 |
-| `--size-menu-desktop`          | `280px`  |                                                                                 |
+| `--size-menu-desktop`          | `280px`  | elenco a sinistra di Impostazioni da computer (A18)                             |
+| `--size-colonna-media`         | `600px`  | **nuovo** (30/11, #623): colonna di Impostazioni e della scheda adulto          |
+| `--size-avatar-riga`           | `40px`   | **nuovo** (30/11, #618): pallino nelle righe di «Il tuo Nest»                   |
 | `--size-modale`                | `880px`  |                                                                                 |
 | `--size-dialogo`               | `400px`  |                                                                                 |
 | `--size-maniglia-l`            | `40px`   |                                                                                 |
