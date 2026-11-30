@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { useCallback, useEffect, useId, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { it } from "@/lib/i18n/messages/it";
 import { useShell } from "../AppFrame/Shell";
@@ -56,13 +49,6 @@ export function Panel({
     onCloseRef.current = onClose;
   });
   const setPanelOpen = shell?.setPanelOpen;
-  // The portal target is kept in local state, set when the panel opens: the
-  // ref of the shell is never read while rendering.
-  const getPanelSlot = shell?.getPanelSlot;
-  const [slot, setSlot] = useState<HTMLElement | null>(null);
-  useEffect(() => {
-    setSlot(open ? (getPanelSlot?.() ?? null) : null);
-  }, [open, getPanelSlot]);
 
   useEffect(() => {
     if (!open) return;
@@ -152,5 +138,5 @@ export function Panel({
   );
 
   if (!shell) return panel;
-  return slot ? createPortal(panel, slot) : null;
+  return shell.panelSlot ? createPortal(panel, shell.panelSlot) : null;
 }

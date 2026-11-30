@@ -13,11 +13,11 @@ import { cx } from "../cx";
 
 type ShellContextValue = {
   /**
-   * The element of the grid where the panel is drawn (a portal target). A
-   * getter on a ref, not state: a state set by the ref callback while the
-   * page hydrates is an update during hydration of the frame.
+   * The element of the grid where the panel is drawn (a portal target). Null
+   * until a panel opens: it is set together with `panelOpen`, never by the ref
+   * callback at mount, which would be a state update while the frame hydrates.
    */
-  getPanelSlot: () => HTMLElement | null;
+  panelSlot: HTMLElement | null;
   /** A panel is open: the sidebar is narrow whatever the window */
   panelOpen: boolean;
   /** The panel tells the shell it is open: the sidebar goes to icons */
@@ -43,21 +43,30 @@ export function Shell({
   sidebar: ReactNode;
   children: ReactNode;
 }) {
-  const panelSlot = useRef<HTMLDivElement | null>(null);
-  const getPanelSlot = useCallback(() => panelSlot.current, []);
-  const [panelOpen, setPanelOpen] = useState(false);
-  const setOpen = useCallback((open: boolean) => setPanelOpen(open), []);
+  const slotRef = useRef<HTMLDivElement | null>(null);
+  const [panel, setPanel] = useState<{
+    open: boolean;
+    slot: HTMLElement | null;
+  }>({ open: false, slot: null });
+  const setOpen = useCallback((open: boolean) => {
+    setPanel({ open, slot: open ? slotRef.current : null });
+  }, []);
   const value = useMemo(
-    () => ({ getPanelSlot, panelOpen, setPanelOpen: setOpen }),
-    [getPanelSlot, panelOpen, setOpen],
+    () => ({
+      panelSlot: panel.slot,
+      panelOpen: panel.open,
+      setPanelOpen: setOpen,
+    }),
+    [panel, setOpen],
   );
+  const panelOpen = panel.open;
 
   return (
     <ShellContext.Provider value={value}>
       <div className={cx("guscio", panelOpen && "guscio--pannello")}>
         {sidebar}
         <div className="guscio__area">{children}</div>
-        <div className="guscio__pannello" ref={panelSlot} />
+        <div className="guscio__pannello" ref={slotRef} />
       </div>
     </ShellContext.Provider>
   );
