@@ -6,7 +6,8 @@ import { Alert } from "@/components/ui/Alert/Alert";
 import { Button } from "@/components/ui/Button/Button";
 import { ErrorMain } from "@/components/ui/AppFrame/ErrorMain";
 import { IconButton } from "@/components/ui/IconButton/IconButton";
-import { Lens, useLens } from "@/components/ui/Lens/Lens";
+import { Lens } from "@/components/ui/Lens/Lens";
+import { useCalendarLens } from "@/components/calendario/useCalendarLens";
 import { useIsDesktop } from "@/components/ui/overlay";
 import { SectionSwitcher } from "@/components/ui/SegmentedControl/SectionSwitcher";
 import { Skeleton, SkeletonGroup } from "@/components/ui/Skeleton/Skeleton";
@@ -78,7 +79,7 @@ function OpeningBody({ desktop }: { desktop: boolean }) {
 function MonthContent({ nowMs }: { nowMs: number }) {
   const searchParams = usePageSearchParams();
   const isDesktop = useIsDesktop();
-  const [lens] = useLens();
+  const lens = useCalendarLens();
 
   const todayKey = toDayKey(nowMs);
   const todayMonth = getMonthStartKey(todayKey);

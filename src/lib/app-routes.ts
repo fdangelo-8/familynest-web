@@ -157,7 +157,9 @@ const ROUTES: readonly RouteDef[] = [
     (path): RouteDef => ({
       path,
       nav: "calendario",
-      phone: section(true, it.shell.calendar),
+      // No lens in the header of the calendar (A4, #537, CA-39): the week has
+      // the filter of the people; Giorno and Mese get it with A5 and A6.
+      phone: section(false, it.shell.calendar),
       bottomNav: true,
       desktop: { title: it.shell.calendar, newEvent: true },
     }),

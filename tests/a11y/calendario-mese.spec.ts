@@ -8,6 +8,7 @@ import {
   waitForMonth,
 } from "../visual/calendario-mese-helpers";
 import {
+  isMobile,
   throwawayConfigured,
   throwawaySkipReason,
   withNest,
@@ -74,11 +75,14 @@ test.describe("axe", () => {
       await openMonth(page, baseURL, nest, { lens: "nest" });
       await waitForMonth(page);
       await expectClean(page);
-      await page.getByRole("button", { name: /Io$/ }).click();
-      await expect(
-        page.getByRole("button", { name: /Io$/, pressed: true }),
-      ).toBeVisible();
-      await expectClean(page);
+      // The phone has no lens any more (A4, #537, CA-39).
+      if (!isMobile(page)) {
+        await page.getByRole("button", { name: /Io$/ }).click();
+        await expect(
+          page.getByRole("button", { name: /Io$/, pressed: true }),
+        ).toBeVisible();
+        await expectClean(page);
+      }
     });
   });
 

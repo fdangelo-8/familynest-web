@@ -13,6 +13,7 @@ import {
   type CasaNest,
   type Day,
 } from "./casa";
+import { waitHydrated } from "./esplora";
 
 // Helpers for the tests of Calendario · Giorno «chi è dove» (#26). Every test
 // builds its own throwaway Nests (fixtures/casa.ts) and events
@@ -248,6 +249,13 @@ export async function reopen(page: Page, url: string): Promise<void> {
 
 /** Clicks a lens button until the client has hydrated and the state changes. */
 export async function chooseLens(page: Page, which: "Io" | "Nest") {
+  // A4 (#537, CA-39): the phone has no lens any more, in the header or in the
+  // page; the people filter of Giorno and Mese comes with A5 and A6. A test
+  // that changes the lens runs from 900 px, where the sidebar has it.
+  test.skip(
+    isMobileProject(),
+    "Sul telefono la lente non c'è più (A4, CA-39): torna con il filtro di A5 e A6",
+  );
   const button = lensGroup(page).getByRole("button", {
     name: new RegExp(`${which}$`),
   });
@@ -265,6 +273,12 @@ export async function chooseLens(page: Page, which: "Io" | "Nest") {
  * a native navigation (LEZIONI).
  */
 export async function hydrated(page: Page) {
+  if (isMobileProject()) {
+    // No lens on the phone (A4, CA-39): hydration is proved on the switcher
+    // of the views, which every page of the calendar has.
+    await waitHydrated(viewGroup(page));
+    return;
+  }
   await chooseLens(page, "Nest");
 }
 

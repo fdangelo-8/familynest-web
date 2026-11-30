@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/Button/Button";
 import { EmptyState } from "@/components/ui/EmptyState/EmptyState";
 import { Icon } from "@/components/ui/Icon/Icon";
 import { IconButton } from "@/components/ui/IconButton/IconButton";
-import { Lens, useLens } from "@/components/ui/Lens/Lens";
+import { Lens } from "@/components/ui/Lens/Lens";
+import { useCalendarLens } from "@/components/calendario/useCalendarLens";
 import { useIsDesktop } from "@/components/ui/overlay";
 import { PageError } from "@/components/ui/PageError/PageError";
 import { SectionSwitcher } from "@/components/ui/SegmentedControl/SectionSwitcher";
@@ -116,7 +117,7 @@ function DayContent({ nowMs }: { nowMs: number }) {
   const searchParams = usePageSearchParams();
   const pathname = usePathname();
   const isDesktop = useIsDesktop();
-  const [lens] = useLens();
+  const lens = useCalendarLens();
 
   const todayKey = toDayKey(nowMs);
   const rawDay = searchParams.get("giorno");
