@@ -349,6 +349,11 @@ test.describe("Figtree su /oggi", () => {
     // The criterion is at 390×844: both projects run it at that size.
     await page.setViewportSize({ width: 390, height: 844 });
     await signInMarco(context, baseURL);
+    // `/casa` answers 200 with the loading screen and then redirects to
+    // `/casa/spesa` with a second document load (page `redirect()` while
+    // streaming): the test must wait for the final address, or the font
+    // wait runs in a context that is destroyed by that load.
+    const finalPath: Record<string, string> = { "/casa": "/casa/spesa" };
     for (const path of [
       "/oggi",
       "/calendario",
@@ -358,6 +363,9 @@ test.describe("Figtree su /oggi", () => {
       "/esplora",
     ]) {
       await page.goto(path);
+      if (finalPath[path]) {
+        await expect(page, path).toHaveURL(new RegExp(`${finalPath[path]}$`));
+      }
       await expect(
         page.getByRole("heading", { level: 1 }).first(),
         path,

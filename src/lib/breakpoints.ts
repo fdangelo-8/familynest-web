@@ -6,7 +6,7 @@
  * in step. The inner rules of the pages (768, 1024) are not part of this.
  */
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
 /** The phone shape: narrower than 900 px, or lower than 600 px. */
 export const PHONE_QUERY = "(max-width: 899px), (max-height: 599px)";
@@ -25,25 +25,21 @@ export function getShellLayout(): ShellLayout {
   return "telefono";
 }
 
-/**
- * The server cannot know the window: the first render is the phone, on the
- * server and in the browser. The real shape is read in an effect, so the frame
- * never has a store update at synchronous priority while it hydrates (that
- * made React render the streamed frame again on the client and left the
- * server copy hidden in the page, `<div hidden id="S:…">`).
- */
+function subscribe(notify: () => void): () => void {
+  const lists = [PHONE_QUERY, ICONS_QUERY, FULL_QUERY].map((query) =>
+    window.matchMedia(query),
+  );
+  for (const list of lists) list.addEventListener("change", notify);
+  return () => {
+    for (const list of lists) list.removeEventListener("change", notify);
+  };
+}
+
+/** The server cannot know the window: the first render is the phone. */
 export function useShellLayout(): ShellLayout {
-  const [layout, setLayout] = useState<ShellLayout>("telefono");
-  useEffect(() => {
-    const update = () => setLayout(getShellLayout());
-    update();
-    const lists = [PHONE_QUERY, ICONS_QUERY, FULL_QUERY].map((query) =>
-      window.matchMedia(query),
-    );
-    for (const list of lists) list.addEventListener("change", update);
-    return () => {
-      for (const list of lists) list.removeEventListener("change", update);
-    };
-  }, []);
-  return layout;
+  return useSyncExternalStore(
+    subscribe,
+    getShellLayout,
+    (): ShellLayout => "telefono",
+  );
 }
