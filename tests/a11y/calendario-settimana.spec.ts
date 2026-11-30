@@ -383,17 +383,14 @@ test("ordine del focus e nessuna trappola", async ({ page, baseURL }) => {
     expect(order.length).toBeGreaterThan(8);
 
     const index = (re: RegExp) => order.findIndex((name) => re.test(name));
-    // From 1280 px the sidebar has a lens before the page: the one of the
-    // page is the first «Io» after «Settimana successiva».
+    // F5 (#506): from 900 px the lens of the page is not shown (the one of the
+    // sidebar comes first in the order), so after «Settimana successiva» the
+    // next stop of the header is the switcher «Giorno» on every size.
     const afterNext = index(/Settimana successiva/);
     const mainOrder = [
       index(/Settimana precedente/),
       afterNext,
-      isMobile(page)
-        ? index(/^a:Giorno/)
-        : order.findIndex(
-            (name, i) => i > afterNext && /^button:.*Io$/.test(name),
-          ),
+      index(/^a:Giorno/),
     ];
     expect(
       mainOrder.every((i) => i >= 0),

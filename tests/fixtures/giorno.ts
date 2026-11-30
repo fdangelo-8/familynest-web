@@ -67,7 +67,9 @@ export const lensGroup = (page: Page) =>
   // of the phone header, or from 900 px the one of the sidebar (the one inside
   // `main` is hidden there); the hidden ones are not in the role tree.
   page
-    .locator('header.testata, [data-testid="barra-laterale"], main')
+    .locator(
+      'header.testata, .testata-raccolta, [data-testid="barra-laterale"], main',
+    )
     .getByRole("group", { name: LENS });
 export const viewGroup = (page: Page) =>
   page.getByRole("group", { name: "Vista del calendario" });

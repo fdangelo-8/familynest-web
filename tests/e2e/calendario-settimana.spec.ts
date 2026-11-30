@@ -71,7 +71,11 @@ const h1 = (page: Page) => page.getByRole("heading", { level: 1 });
 // The lens of the page (phone header, or inside `main`); from 1280 px the
 // sidebar has another one, checked by the test of the two lenses.
 const lensGroup = (page: Page) =>
-  page.locator("header.testata, main").getByRole("group", { name: LENS });
+  page
+    .locator(
+      'header.testata, .testata-raccolta, [data-testid="barra-laterale"], main',
+    )
+    .getByRole("group", { name: LENS });
 const viewGroup = (page: Page) =>
   page.getByRole("group", { name: "Vista del calendario" });
 const nextWeek = (page: Page) =>
@@ -401,7 +405,12 @@ test.describe("struttura", () => {
       await open(page, baseURL, bianchi);
       await expect(page.getByText("Mar, oggi")).toBeVisible();
       const main = page.getByRole("main");
-      await expect(main.getByRole("group", { name: LENS })).toBeVisible();
+      // F5 (#506): the lens of the page is not shown from 900 px; the one of
+      // the sidebar is the only one.
+      await expect(main.getByRole("group", { name: LENS })).toHaveCount(0);
+      await expect(
+        page.getByTestId("barra-laterale").getByRole("group", { name: LENS }),
+      ).toBeVisible();
       // Decision of 31/10: no «Aggiungi» in the page header, only the button
       // of the top bar, which is «Nuovo impegno» since F5 (#506).
       await expect(main.getByRole("link", { name: "Aggiungi" })).toHaveCount(0);

@@ -181,7 +181,9 @@ export const todoRow = (page: Page, title: string) =>
 // not shown there until A1 takes it out of the code).
 export const lensGroup = (page: Page) =>
   page
-    .locator('header.testata, [data-testid="barra-laterale"], main')
+    .locator(
+      'header.testata, .testata-raccolta, [data-testid="barra-laterale"], main',
+    )
     .getByRole("group", { name: LENS });
 
 export const lensButton = (page: Page, which: "Io" | "Nest") =>
