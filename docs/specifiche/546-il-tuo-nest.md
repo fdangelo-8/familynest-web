@@ -2,7 +2,7 @@
 
 Dettagli della issue #546 (analista, 26/11/2026). Nella issue ci sono le regole che decidono i CA; qui testi completi, tabelle dei casi e dati. Se issue e file si contraddicono, vale la issue. Dove questo file decide qualcosa che il design non dice è segnato **(default)** e la domanda è nella issue.
 
-Fonti: `docs/design/telefono/app-fase-b/cb1-15`–`cb1-17`, `cb1-20`–`cb1-22` (Passo 6, valgono sul telefono), `animali/4-10` (Passo 5, solo per gli animali con la foto), `funzioni-fase-c/cc1-23` (aiutanti, fuori perimetro), `avvio/2-di-4-*` e `avvio/4-di-4-invita-laura` (foglio per aggiungere, codice da inquadrare); `docs/design/computer/il-tuo-impostazioni-notifiche/01`–`03` (Passo 11); risposte 18, 19, 28, 76, 123, 140, 141, 178 di `decisioni-fable.md`, «In attesa del Passo 12» (correzione 2) di `docs/design/computer/LEGGIMI.md`; specifiche 196 (§5 colori), 502 (nome), 503, 504 (§4 iniziali), 505 (foglio, dialogo), 506 (rotte); codice di oggi in `src/app/(app)/nest/`, `src/app/(app)/membri/[id]/`, `src/components/membri/`, `src/lib/member-texts.ts`.
+Fonti: `docs/design/telefono/app-fase-b/cb1-15`–`cb1-17`, `cb1-20`–`cb1-22` (Passo 6, valgono sul telefono), `animali/4-10` (Passo 5, solo per gli animali con la foto), `funzioni-fase-c/cc1-23` (aiutanti, fuori perimetro), `avvio/2-di-4-*` e `avvio/4-di-4-invita-laura` (foglio per aggiungere; il codice da inquadrare no, QR rimandato: #677); `docs/design/computer/il-tuo-impostazioni-notifiche/01`–`03` (Passo 11); risposte 18, 19, 28, 76, 123, 140, 141, 178 di `decisioni-fable.md`, «In attesa del Passo 12» (correzione 2) di `docs/design/computer/LEGGIMI.md`; specifiche 196 (§5 colori), 502 (nome), 503, 504 (§4 iniziali), 505 (foglio, dialogo), 506 (rotte); codice di oggi in `src/app/(app)/nest/`, `src/app/(app)/membri/[id]/`, `src/components/membri/`, `src/lib/member-texts.ts`.
 
 ## §1 Chi può fare che cosa
 
@@ -117,26 +117,25 @@ Con il Nest già a 10, «Invita una persona» non apre il modulo e mostra l'avvi
 
 Computer, piede della finestra:
 
-| Comando            | Mail accesa                                                                                              | Mail spenta (finché F9 #509 e B4 #563 non sono uniti)                                   |
-| ------------------ | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| «Copia il link»    | crea l'invito (una volta sola) e copia il link; avviso «Link copiato. Mandalo a <nome> dove preferisci.» | uguale                                                                                  |
-| «Mostra il codice» | crea l'invito e mostra il codice da inquadrare                                                           | uguale                                                                                  |
-| «Annulla»          | chiude senza creare nulla                                                                                | uguale                                                                                  |
-| «Manda l'invito»   | richiede la mail; crea l'invito e manda la mail; avviso «Invito mandato a <nome>.»                       | il campo mail non c'è; crea l'invito e copia il link come «Copia il link» **(default)** |
+| Comando          | Mail accesa                                                                                              | Mail spenta (finché F9 #509 e B4 #563 non sono uniti)                                   |
+| ---------------- | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| «Copia il link»  | crea l'invito (una volta sola) e copia il link; avviso «Link copiato. Mandalo a <nome> dove preferisci.» | uguale                                                                                  |
+| «Annulla»        | chiude senza creare nulla                                                                                | uguale                                                                                  |
+| «Manda l'invito» | richiede la mail; crea l'invito e manda la mail; avviso «Invito mandato a <nome>.»                       | il campo mail non c'è; crea l'invito e copia il link come «Copia il link» **(default)** |
 
-Dopo la creazione la finestra si chiude solo con «Manda l'invito»; con «Copia il link» e «Mostra il codice» resta aperta sull'invito creato (un secondo clic non ne crea un altro).
+Dopo la creazione la finestra si chiude solo con «Manda l'invito»; con «Copia il link» resta aperta sull'invito creato (un secondo clic non ne crea un altro). A sinistra nel piede c'è solo «Copia il link»: al posto di «Mostra il codice» non va niente (decisione di Francesco in #618; QR rimandato: #677).
 
 ### Foglio «Manda l'invito a <nome>» (`cb1-22`, solo telefono)
 
 - «Il tuo messaggio»: area di testo già scritta «Ciao <nome>, ti invito in casa nostra su <NomeApp>: calendario, spesa e cose da fare in un posto solo. Entra da qui:» (nome dell'app da F3), modificabile, massimo 280 caratteri; sotto il testo il segno non modificabile «link dell'invito». Il messaggio **non si salva** (non va in `invitations.message`).
-- Righe: «WhatsApp» → `https://wa.me/?text=<messaggio + spazio + link>`; «Messaggi» → `sms:?&body=<messaggio + spazio + link>`; «Mail» (solo con la mail accesa) → mostra il campo «La sua mail» e «Manda» **(default)**; «Copia il link» → copia solo il link, avviso «Link copiato. Mandalo a <nome> dove preferisci.»; «Mostra il codice da inquadrare» / «Se è qui accanto a te» → vista del codice.
+- Righe: «WhatsApp» → `https://wa.me/?text=<messaggio + spazio + link>`; «Messaggi» → `sms:?&body=<messaggio + spazio + link>`; «Mail» (solo con la mail accesa) → mostra il campo «La sua mail» e «Manda» **(default)**; «Copia il link» → copia solo il link, avviso «Link copiato. Mandalo a <nome> dove preferisci.». Le righe sono solo queste: «Mostra il codice da inquadrare» non c'è e al suo posto non va niente (decisione di Francesco in #618; QR rimandato: #677).
 - Dopo WhatsApp, Messaggi, Mail e Copia il foglio si chiude e `/nest` mostra la persona in «In attesa» **(default)**. X chiude: l'invito resta.
-- La pagina `/invito/<token>`, come tutte le pagine senza account, **segue il tema del sistema** (`data-aspetto="sistema"`: chiara o scura secondo il telefono o il computer; D7 e tavola dell'accesso al buio `computer/accesso-profilo-impostazioni-p12-16/03-accesso-scuro`; decisione 3 di #623). Il codice QR resta scuro su bianco anche al buio (decisione 4 di #618).
+- La pagina `/invito/<token>`, come tutte le pagine senza account, **segue il tema del sistema** (`data-aspetto="sistema"`: chiara o scura secondo il telefono o il computer; D7 e tavola dell'accesso al buio `computer/accesso-profilo-impostazioni-p12-16/03-accesso-scuro`; decisione 3 di #623).
 - Link = `<origine dell'app>/invito/<token>`. Il token non va mai in log, analytics, indirizzi della pagina, né a chi non organizza.
 
 ### Codice da inquadrare
 
-Codice QR del solo link, con «<nome> inquadra il codice con il telefono. Vale ancora N giorni.» **(default**: il codice a numeri di `4-di-4` non esiste più, tolto con `invitations_remove_short_code_column`). Serve il componente QR (richiesta-condivisa C1).
+QR rimandato: #677. Francesco ha deciso che il codice QR non si sviluppa ora (#618): nessuna vista del codice, né sul telefono né sul computer.
 
 ### Mail (risposta 141)
 
@@ -198,7 +197,7 @@ Scritti: `invite_adult` (R1), `renew_invitation` (R2), `delete` su `household_me
 
 **Richieste-condivise:**
 
-- **C1** codice QR: componente in `src/components/ui/` e codificatore in `src/lib/` senza pacchetti nuovi (un pacchetto solo con approvazione di Francesco, §2 di ARCHITETTURA).
+- **C1** codice QR: non serve più (QR rimandato: #677).
 - **C2** foglio «Aggiungi una persona o un animale» 2.0 (`MemberSheet`, `avvio/2-di-4-*`) con la prop per togliere «Adulto» e scegliere il tipo iniziale; serve anche ad A21 #554.
 - **C3** formati in `src/lib/datetime.ts`: «oggi / ieri / il 12 novembre», «vale ancora N giorni», «settembre 2026» (Roma).
 - **C4** classi di disposizione in `components.css`: tessere del Nest a quattro colonne su computer, tessera tratteggiata dell'invito.
