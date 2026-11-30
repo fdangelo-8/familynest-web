@@ -82,8 +82,12 @@ test.describe("percorso del figlio e della lista desideri", () => {
       await ctx.nest.signIn(page, baseURL, "Ugo");
 
       // ---- Dal Nest alle impostazioni della casa, e da lì al profilo di Mia
-      await page.goto("/oggi");
-      const nestLink = page.getByRole("link", { name: /^Apri Casa Prova/ });
+      // F5 (#506): the square of the Nest left the header; the entrance is the
+      // row «Il tuo Nest» at the bottom of Spazi.
+      await page.goto("/spazi");
+      const nestLink = page
+        .getByRole("main")
+        .getByRole("link", { name: /^Il tuo Nest/ });
       await expect(nestLink).toBeVisible({ timeout: 20_000 });
       await nestLink.click();
       await expect(page).toHaveURL(/\/nest$/);

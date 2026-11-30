@@ -561,7 +561,8 @@ test.describe("Esplora «In arrivo»", () => {
     await signInAs(page.context(), baseURL as string, "A");
     const response = await page.goto("/esplora");
     expect(response?.status()).toBe(200);
-    await expect(page).toHaveTitle("FamilyNest · Esplora");
+    // F5 (#506): /esplora redirects to /spazi, whose title is «Spazi».
+    await expect(page).toHaveTitle("FamilyNest · Spazi");
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
     await expect(
       page.getByRole("heading", {
@@ -573,32 +574,30 @@ test.describe("Esplora «In arrivo»", () => {
     await expect(page.getByTestId("pagina-segnaposto")).toHaveCount(0);
   });
 
-  test("la navigazione principale c'è; su mobile «Oggi» è la voce collegata", async ({
+  test("la navigazione principale c'è e «Spazi» è la voce attiva (/esplora porta a /spazi, F5)", async ({
     page,
     baseURL,
-  }, testInfo) => {
+  }) => {
     withUser("A");
     await signInAs(page.context(), baseURL as string, "A");
     await page.goto("/esplora");
+    await expect(page).toHaveURL(/\/spazi$/);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     const nav = page
       .getByRole("navigation", { name: "Navigazione principale" })
       .filter({ visible: true });
     await expect(nav).toBeVisible();
-    if (testInfo.project.name === "mobile") {
-      await expect(nav.getByRole("link", { name: /Oggi/ })).toHaveAttribute(
-        "aria-current",
-        "true",
-      );
-    } else {
-      await expect(nav.locator("[aria-current]")).toHaveCount(0);
-    }
+    await expect(nav.getByRole("link", { name: "Spazi" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    await expect(nav.locator("[aria-current]")).toHaveCount(1);
   });
 
   test("isolamento: B vede la stessa pagina ma il proprio Nest, mai quello di A", async ({
     page,
     baseURL,
-  }, testInfo) => {
+  }) => {
     withUser("B");
     await signInAs(page.context(), baseURL as string, "B");
     await page.goto("/esplora");
@@ -609,56 +608,52 @@ test.describe("Esplora «In arrivo»", () => {
         exact: true,
       }),
     ).toBeVisible();
-    // the Nest square is in the top navigation of the desktop layout only
-    if (testInfo.project.name === "desktop") {
-      await expect(
-        page.getByRole("link", {
-          name: "Apri Casa Bianchi: membri, Esplora e impostazioni",
-        }),
-      ).toBeVisible();
-    }
+    // The square of the Nest left the header (F5, #506): the entrance to the
+    // Nest is the row «Il tuo Nest» at the bottom of the page.
+    await expect(
+      page.getByRole("main").getByRole("link", { name: /^Il tuo Nest/ }),
+    ).toBeVisible();
     const html = await page.content();
     expect(html).not.toContain("D'Angelo");
     expect(html).not.toContain("D&#x27;Angelo");
   });
 });
 
-test.describe("X «Chiudi» del Nest (solo mobile)", () => {
+// F5 (#506): the square of the Nest and its X «Chiudi» are gone. The Nest is
+// opened from the row «Il tuo Nest» of Spazi and the header of the phone has
+// the arrow «Indietro», with `/spazi` as the fallback (§2 of the spec).
+test.describe("Freccia «Indietro» del Nest (solo mobile)", () => {
   test.beforeEach(({}, testInfo) => {
-    test.skip(testInfo.project.name !== "mobile", "La X c'è solo su mobile");
+    test.skip(
+      testInfo.project.name !== "mobile",
+      "Su computer la freccia non c'è: ci si arriva dalla barra laterale",
+    );
   });
 
-  const NEST_A = "Apri Casa D'Angelo: membri, Esplora e impostazioni";
+  test("aperto da /spazi con «Il tuo Nest», «Indietro» torna a /spazi", async ({
+    page,
+    baseURL,
+  }) => {
+    withUser("A");
+    await signInAs(page.context(), baseURL as string, "A");
+    await page.goto("/spazi");
+    await page
+      .getByRole("main")
+      .getByRole("link", { name: /^Il tuo Nest/ })
+      .click();
+    await expect(page).toHaveURL(/\/nest$/);
+    await page.getByLabel("Indietro", { exact: true }).click();
+    await expect(page).toHaveURL(/\/spazi$/);
+  });
 
-  for (const [from, back] of [
-    ["/casa/spesa", /\/casa\/spesa$/],
-    ["/calendario", /\/calendario$/],
-  ] as const) {
-    test(`aperto da ${from}, «Chiudi» torna a ${from}`, async ({
-      page,
-      baseURL,
-    }) => {
-      withUser("A");
-      await signInAs(page.context(), baseURL as string, "A");
-      await page.goto(from);
-      await page
-        .getByRole("link", { name: NEST_A })
-        .filter({ visible: true })
-        .click();
-      await expect(page).toHaveURL(/\/nest$/);
-      await page.getByLabel("Chiudi", { exact: true }).click();
-      await expect(page).toHaveURL(back);
-    });
-  }
-
-  test("aperto direttamente (nessuna pagina precedente), «Chiudi» porta a /oggi", async ({
+  test("aperto direttamente (nessuna pagina precedente), «Indietro» porta a /spazi", async ({
     page,
     baseURL,
   }) => {
     withUser("A");
     await signInAs(page.context(), baseURL as string, "A");
     await page.goto("/nest");
-    await page.getByLabel("Chiudi", { exact: true }).click();
-    await expect(page).toHaveURL(/\/oggi$/);
+    await page.getByLabel("Indietro", { exact: true }).click();
+    await expect(page).toHaveURL(/\/spazi$/);
   });
 });

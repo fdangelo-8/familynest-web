@@ -9,7 +9,9 @@ import { NotificationCountProvider } from "@/components/ui/AppFrame/Notification
 import { PhoneHeader } from "@/components/ui/AppFrame/PhoneHeader";
 import { Shell } from "@/components/ui/AppFrame/Shell";
 import { SideNav } from "@/components/ui/AppFrame/SideNav";
+import { Brand } from "@/components/ui/Brand/Brand";
 import { Button } from "@/components/ui/Button/Button";
+import { Lens } from "@/components/ui/Lens/Lens";
 import { Panel } from "@/components/ui/Panel/Panel";
 import { Tooltip } from "@/components/ui/Tooltip/Tooltip";
 import styles from "./gallery.module.css";
@@ -52,6 +54,7 @@ export function ShellDemo() {
             >
               <h1 className="t-titolo-pagina">Guscio</h1>
               <BottomBarExamples />
+              <LensAndMarkExamples />
               <PanelExample />
               <TooltipExample />
             </main>
@@ -93,6 +96,22 @@ function BottomBarExamples() {
         </Frame>
         <Frame caption="barra-basso · Spazi con novità">
           <BottomNavView pathname="/spazi" spacesNews />
+        </Frame>
+      </div>
+    </section>
+  );
+}
+
+function LensAndMarkExamples() {
+  return (
+    <section className={styles.sezione} id="lente-marchio">
+      <h2 className={styles.titolo}>Lente e marchio del guscio</h2>
+      <div className={styles.esempi}>
+        <Frame caption='lente · variant="barra", solo «Io | Nest»'>
+          <Lens variant="barra" />
+        </Frame>
+        <Frame caption="marchio · mark, il segno prima delle parole">
+          <Brand mark />
         </Frame>
       </div>
     </section>

@@ -599,13 +599,9 @@
   .barra-laterale__titoletto {
     display: none;
   }
-  /* A icone del marchio resta il segno; le parole tornano nella barra intera */
-  .barra-laterale__marchio .marchio__famiglia,
-  .barra-laterale__marchio .marchio__nido {
+  /* A icone del marchio resta il segno; con la barra intera, segno e scritta */
+  .barra-laterale__marchio .marchio__intero {
     display: none;
-  }
-  .barra-laterale__marchio .marchio__segno {
-    margin-inline-end: var(--space-0);
   }
   .barra-laterale__lente-icone {
     display: grid;
@@ -929,13 +925,11 @@
   .guscio:not(.guscio--pannello) .barra-laterale__titoletto {
     display: block;
   }
-  .guscio:not(.guscio--pannello)
-    .barra-laterale__marchio
-    :is(.marchio__famiglia, .marchio__nido) {
-    display: inline;
+  .guscio:not(.guscio--pannello) .barra-laterale__marchio .marchio__intero {
+    display: block;
   }
   .guscio:not(.guscio--pannello) .barra-laterale__marchio .marchio__segno {
-    margin-inline-end: var(--space-2);
+    display: none;
   }
   /* Profilo nella barra intera: pallino da 24 con l'iniziale */
   .guscio:not(.guscio--pannello) .barra-laterale .avatar {
@@ -3702,29 +3696,43 @@ button.riga-lista {
 .marchio__nido {
   font-weight: var(--weight-pieno);
 }
-/* Segno del marchio (F5 #506, segnaposto 5A): due tratti a filo con le
-   estremità tonde; il secondo sta sopra il tetto con uno stacco del colore
-   del fondo della barra. Percorsi provvisori, ricalcati dalla tavola. */
+/* Segno del marchio (F5 #506, segnaposto 5A, SVG ufficiali di Fable): due
+   tratti a filo con le estremità tonde, colori `--color-logo-a` e `-b` (chiari
+   e scuri dai token); la scritta ha il colore del testo intorno. `__intero` è
+   segno e scritta (barra intera, alto 26), `__segno` il segno solo (barra a
+   icone, alto 18). */
+.marchio--segno {
+  display: grid;
+  place-items: center;
+}
+.marchio__intero,
 .marchio__segno {
+  display: block;
   flex: none;
-  width: var(--size-marchio-segno);
-  height: var(--size-marchio-segno);
-  margin-inline-end: var(--space-2);
   fill: none;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.marchio__segno-tetto {
+.marchio__intero {
+  height: calc(var(--size-icona-l) + var(--space-half));
+}
+.marchio__segno {
+  height: var(--size-marchio-segno);
+}
+.marchio__tetto,
+.marchio__secondo {
+  fill: none;
+  stroke-width: 11;
+}
+.marchio__tetto {
   stroke: var(--color-logo-a);
-  stroke-width: 3.5;
 }
-.marchio__segno-secondo {
+.marchio__secondo {
   stroke: var(--color-logo-b);
-  stroke-width: 3.5;
 }
-.marchio__segno-stacco {
-  stroke: var(--color-carta-2);
-  stroke-width: 5.5;
+.marchio__lettere {
+  fill: currentColor;
+  stroke: none;
 }
 .adesivi {
   display: flex;
