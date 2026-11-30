@@ -123,6 +123,11 @@ test("guscio: con il movimento ridotto la testata raccolta compare senza transiz
   await page.goto("/spazi");
   await expect(page.getByRole("main")).toBeVisible();
   await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
+  // A16 (#549): Spazi is short while no space has its page: the test gives
+  // the window something to scroll.
+  await page.evaluate(() => {
+    document.body.style.minHeight = "2000px";
+  });
   await expect
     .poll(async () => {
       await page.evaluate(() => window.scrollTo(0, 400));

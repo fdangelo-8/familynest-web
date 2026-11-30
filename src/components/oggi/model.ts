@@ -34,8 +34,6 @@ import {
   type CalendarDay,
 } from "@/lib/datetime";
 import {
-  getAvailableSpaces,
-  countPinnedAvailable,
   isSpaceAvailable,
   SPACES,
   type MemberCounts,
@@ -547,8 +545,6 @@ export function todoCounterInfo(
 
 export type SpacesView = {
   spaces: SpaceDef[];
-  /** Available spaces that are not pinned (the dashed card) */
-  others: number;
 };
 
 export function memberCounts(members: readonly Member[]): MemberCounts {
@@ -570,13 +566,7 @@ export function buildSpacesView(
     .map((key) => SPACES.find((space) => space.key === key))
     .filter((space): space is SpaceDef => space !== undefined);
   if (shown.length === 0) return null;
-  return {
-    spaces: shown,
-    others: Math.max(
-      0,
-      getAvailableSpaces(counts).length - countPinnedAvailable(pinned, counts),
-    ),
-  };
+  return { spaces: shown };
 }
 
 /* ---------- Starter list ---------- */

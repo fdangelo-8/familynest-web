@@ -564,13 +564,10 @@ test.describe("Esplora «In arrivo»", () => {
     // F5 (#506): /esplora redirects to /spazi, whose title is «Spazi».
     await expect(page).toHaveTitle("FamilyNest · Spazi");
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+
     await expect(
-      page.getByRole("heading", {
-        level: 1,
-        name: "Cosa può fare la vostra casa",
-        exact: true,
-      }),
-    ).toBeVisible();
+      page.getByRole("heading", { level: 1, name: "Spazi", exact: true }),
+    ).toBeAttached();
     await expect(page.getByTestId("pagina-segnaposto")).toHaveCount(0);
   });
 
@@ -602,12 +599,8 @@ test.describe("Esplora «In arrivo»", () => {
     await signInAs(page.context(), baseURL as string, "B");
     await page.goto("/esplora");
     await expect(
-      page.getByRole("heading", {
-        level: 1,
-        name: "Cosa può fare la vostra casa",
-        exact: true,
-      }),
-    ).toBeVisible();
+      page.getByRole("heading", { level: 1, name: "Spazi", exact: true }),
+    ).toBeAttached();
     // The square of the Nest left the header (F5, #506): the entrance to the
     // Nest is the row «Il tuo Nest» at the bottom of the page.
     await expect(

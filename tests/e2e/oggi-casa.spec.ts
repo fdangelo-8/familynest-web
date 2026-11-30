@@ -217,7 +217,7 @@ test.describe("casa", () => {
 });
 
 test.describe("i tuoi spazi", () => {
-  test("CA-30: «I tuoi spazi» mostra «A tavola», la scheda «Esplora» con «Altri 5 spazi» e «Modifica»; Paolo, senza spazi fissati, non ha la sezione", async ({
+  test("CA-30: «I tuoi spazi» mostra «A tavola», la scheda «Spazi» (titolo e scheda); Paolo, senza spazi fissati, non ha la sezione", async ({
     page,
     browser,
     baseURL,
@@ -232,12 +232,17 @@ test.describe("i tuoi spazi", () => {
       const meals = spaces.getByRole("link", { name: /A tavola/ });
       await expect(meals).toContainText("In arrivo");
       await expect(meals).toHaveAttribute("href", "/spazi/a-tavola");
-      const explore = spaces.getByRole("link", { name: /Esplora/ });
-      await expect(explore).toContainText("Altri 5 spazi");
-      await expect(explore).toHaveAttribute("href", "/spazi");
-      const edit = spaces.getByRole("link", { name: "Modifica i tuoi spazi" });
-      await expect(edit).toHaveText("Modifica");
-      await expect(edit).toHaveAttribute("href", "/spazi");
+      // #549 decision of 30/11: the two links that led to the old Esplora
+      // (the header one and the dashed card) are both «Spazi» to `/spazi`.
+      const toSpazi = spaces.getByRole("link", { name: "Spazi", exact: true });
+      await expect(toSpazi).toHaveCount(2);
+      for (const link of await toSpazi.all()) {
+        await expect(link).toHaveAttribute("href", "/spazi");
+      }
+      await expect(
+        spaces.getByRole("link", { name: /Esplora|Modifica/ }),
+      ).toHaveCount(0);
+      await expect(spaces.getByText(/Altri \d+ spazi/)).toHaveCount(0);
     });
 
     const other = await browser.newContext({

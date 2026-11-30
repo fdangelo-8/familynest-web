@@ -105,17 +105,6 @@ export async function waitHydrated(target: Locator) {
     .toBe(true);
 }
 
-/**
- * Opens Esplora and waits for the grid with `count` spaces to be drawn and
- * hydrated. No fixed wait.
- */
-export async function openEsplora(page: Page, count = 10): Promise<void> {
-  await page.goto(PATH);
-  await expect(h1(page)).toBeVisible();
-  await expect(cards(page)).toHaveCount(count, { timeout: 20_000 });
-  await waitHydrated(pins(page).first());
-}
-
 // ------------------------------------------------------------- network traps
 
 const RPC = (name: "pin_space" | "unpin_space") =>

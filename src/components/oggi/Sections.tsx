@@ -1025,12 +1025,8 @@ export function SpacesSection({
         id={`${p}spazi-t`}
         title="I tuoi spazi"
         info={
-          <Link
-            href="/spazi"
-            className="sezione__info sezione__link"
-            aria-label="Modifica i tuoi spazi"
-          >
-            Modifica
+          <Link href="/spazi" className="sezione__info sezione__link">
+            Spazi
           </Link>
         }
       />
@@ -1054,17 +1050,10 @@ export function SpacesSection({
             className="scheda scheda--tratteggiata scheda-spazio"
           >
             <span className="scheda-spazio__icona">
-              <Icon name="compass" />
+              <Icon name="layout-grid" />
             </span>
             <span>
-              <span className="scheda-spazio__titolo">Esplora</span>
-              {view.others > 0 ? (
-                <span className="scheda-spazio__info">
-                  {view.others === 1
-                    ? "Altro 1 spazio"
-                    : `Altri ${view.others} spazi`}
-                </span>
-              ) : null}
+              <span className="scheda-spazio__titolo">Spazi</span>
             </span>
           </Link>
         </li>
