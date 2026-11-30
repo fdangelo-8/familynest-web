@@ -111,7 +111,10 @@ test.describe("lente e visibilità", () => {
     await expect(sec(page, "Prossimo")).toHaveCount(0);
     await expectNeverSeen(page, net.bodies, [title, place]);
 
-    // With the lens «Io» the row is not there.
+    // With the lens «Io» the row is not there. The Tab walk above may have
+    // scrolled the phone header out of the screen (F5: it collapses, and the
+    // header left behind is inert): back to the top, as a person would.
+    await page.evaluate(() => window.scrollTo(0, 0));
     await chooseLens(page, "Io");
     await expect(lensButton(page, "Io")).toHaveAttribute(
       "aria-pressed",

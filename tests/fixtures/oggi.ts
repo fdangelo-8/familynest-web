@@ -176,9 +176,9 @@ export const todoRow = (page: Page, title: string) =>
     has: page.getByRole("checkbox", { name: `Segna come fatto: ${title}` }),
   });
 
-// From 1280 px there are two lenses with the same state: the one of the
-// sidebar and the one of the page. The subject of the criteria is the one of
-// the page: in the header on the phone, inside `main` on a computer.
+// F5 (#506): there is one visible lens per window: the one of the header on
+// the phone and, from 900 px, the one of the sidebar (the one of the page is
+// not shown there until A1 takes it out of the code).
 export const lensGroup = (page: Page) =>
   page
     .locator('header.testata, [data-testid="barra-laterale"], main')
