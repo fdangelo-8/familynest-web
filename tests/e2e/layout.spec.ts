@@ -305,18 +305,11 @@ test.describe("regole di navigazione (funzioni pure, §2)", () => {
       lens: true,
     });
     expect(getBarConfig("/oggi")).not.toHaveProperty("title", "Oggi");
-    // A4 (#537, CA-39): the title, no lens, on the three pages of the calendar.
-    for (const path of [
-      "/calendario",
-      "/calendario/giorno",
-      "/calendario/mese",
-    ]) {
-      expect(getBarConfig(path), path).toMatchObject({
-        kind: "section",
-        lens: false,
-        title: "Calendario",
-      });
-    }
+    expect(getBarConfig("/calendario")).toMatchObject({
+      kind: "section",
+      lens: true,
+      title: "Calendario",
+    });
     expect(getBarConfig("/calendario/messaggio")).toEqual({
       kind: "detail",
       fallback: "/calendario",

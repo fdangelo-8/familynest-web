@@ -157,8 +157,7 @@ const ROUTES: readonly RouteDef[] = [
     (path): RouteDef => ({
       path,
       nav: "calendario",
-      // No lens in the header: A4 (#537, CA-39) takes it out of the phone.
-      phone: section(false, it.shell.calendar),
+      phone: section(true, it.shell.calendar),
       bottomNav: true,
       desktop: { title: it.shell.calendar, newEvent: true },
     }),
