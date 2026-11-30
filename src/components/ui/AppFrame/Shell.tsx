@@ -5,14 +5,19 @@ import {
   useCallback,
   useContext,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
 import { cx } from "../cx";
 
 type ShellContextValue = {
-  /** The element of the grid where the panel is drawn (a portal target) */
-  panelSlot: HTMLElement | null;
+  /**
+   * The element of the grid where the panel is drawn (a portal target). A
+   * getter on a ref, not state: a state set by the ref callback while the
+   * page hydrates is an update during hydration of the frame.
+   */
+  getPanelSlot: () => HTMLElement | null;
   /** A panel is open: the sidebar is narrow whatever the window */
   panelOpen: boolean;
   /** The panel tells the shell it is open: the sidebar goes to icons */
@@ -38,12 +43,13 @@ export function Shell({
   sidebar: ReactNode;
   children: ReactNode;
 }) {
-  const [panelSlot, setPanelSlot] = useState<HTMLElement | null>(null);
+  const panelSlot = useRef<HTMLDivElement | null>(null);
+  const getPanelSlot = useCallback(() => panelSlot.current, []);
   const [panelOpen, setPanelOpen] = useState(false);
   const setOpen = useCallback((open: boolean) => setPanelOpen(open), []);
   const value = useMemo(
-    () => ({ panelSlot, panelOpen, setPanelOpen: setOpen }),
-    [panelSlot, panelOpen, setOpen],
+    () => ({ getPanelSlot, panelOpen, setPanelOpen: setOpen }),
+    [getPanelSlot, panelOpen, setOpen],
   );
 
   return (
@@ -51,7 +57,7 @@ export function Shell({
       <div className={cx("guscio", panelOpen && "guscio--pannello")}>
         {sidebar}
         <div className="guscio__area">{children}</div>
-        <div className="guscio__pannello" ref={setPanelSlot} />
+        <div className="guscio__pannello" ref={panelSlot} />
       </div>
     </ShellContext.Provider>
   );

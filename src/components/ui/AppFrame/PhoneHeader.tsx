@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getBarConfig } from "@/lib/app-routes";
 import { Lens } from "../Lens/Lens";
 import { BarActionSlot } from "./BarAction";
@@ -27,20 +27,24 @@ export function PhoneHeader({ pathname: given }: { pathname?: string }) {
   const pathname = given ?? framePathname;
   const config = getBarConfig(pathname);
   const { count } = useNotificationCount();
-  const [header, setHeader] = useState<HTMLElement | null>(null);
+  // A ref read by an effect, not state set by a ref callback: that would be an
+  // update while the frame hydrates.
+  const header = useRef<HTMLElement | null>(null);
+  const isSection = config.kind === "section";
   const [scrolledAway, setScrolledAway] = useState(false);
 
   useEffect(() => {
-    if (!header) return;
+    const element = header.current;
+    if (!element) return;
     const observer = new IntersectionObserver(([entry]) => {
       if (!entry) return;
       setScrolledAway(
         !entry.isIntersecting && entry.boundingClientRect.bottom <= 0,
       );
     });
-    observer.observe(header);
+    observer.observe(element);
     return () => observer.disconnect();
-  }, [header]);
+  }, [isSection, pathname]);
 
   if (config.kind === "none") return null;
 
@@ -64,7 +68,7 @@ export function PhoneHeader({ pathname: given }: { pathname?: string }) {
         <header
           className="testata testata--sezione"
           data-testid="testata"
-          ref={setHeader}
+          ref={header}
           inert={collapsed}
         >
           {/* DOM order is the order of Tab: title or lens, the lens of a

@@ -138,5 +138,6 @@ export function Panel({
   );
 
   if (!shell) return panel;
-  return shell.panelSlot ? createPortal(panel, shell.panelSlot) : null;
+  const slot = shell.getPanelSlot();
+  return slot ? createPortal(panel, slot) : null;
 }

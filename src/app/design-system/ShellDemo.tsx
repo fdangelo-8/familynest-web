@@ -107,7 +107,7 @@ function LensAndMarkExamples() {
     <section className={styles.sezione} id="lente-marchio">
       <h2 className={styles.titolo}>Lente e marchio del guscio</h2>
       <div className={styles.esempi}>
-        <Frame caption='lente · variant="barra", solo «Io | Nest»'>
+        <Frame caption='lente · variant="barra", solo le due voci'>
           <Lens variant="barra" />
         </Frame>
         <Frame caption="marchio · mark, il segno prima delle parole">
