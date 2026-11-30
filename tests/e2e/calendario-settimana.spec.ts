@@ -250,13 +250,19 @@ async function openWeek(
   page: Page,
   baseURL: string | undefined,
   nest: CasaNest,
-  options: { path?: string; who?: string; settle?: boolean } = {},
+  options: {
+    path?: string;
+    who?: string;
+    settle?: boolean;
+    pause?: boolean;
+  } = {},
 ) {
   await open(page, baseURL, nest, {
     who: options.who ?? "Marco",
     path: options.path ?? PATH,
     now: NOW,
     settle: options.settle,
+    pause: options.pause,
   });
   if (options.settle !== false) await waitHydrated(filter(page));
 }
@@ -390,7 +396,8 @@ test.describe("filtro e legenda", () => {
     baseURL,
     week,
   }) => {
-    await openWeek(page, baseURL, week);
+    // The clock keeps running: the router changes page on timers.
+    await openWeek(page, baseURL, week, { pause: false });
     await person(page, "Laura").click();
     await page.getByRole("button", { name: "Vedi a corsie" }).click();
     await expect(description(page)).toHaveText("Solo Laura, a corsie");
