@@ -11,6 +11,7 @@ import { Shell } from "@/components/ui/AppFrame/Shell";
 import { ShortcutsProvider } from "@/components/ui/AppFrame/Shortcuts";
 import { SideNav } from "@/components/ui/AppFrame/SideNav";
 import { SkipLink } from "@/components/ui/AppFrame/SkipLink";
+import { ArrivalToast } from "@/components/ui/RootDocument/ArrivalToast";
 import { AccountDocument } from "@/components/ui/RootDocument/AccountDocument";
 import {
   rootMetadata,
@@ -72,6 +73,7 @@ export default function AppLayout({
 }: Readonly<{ children: React.ReactNode; modal: React.ReactNode }>) {
   return (
     <AccountDocument>
+      <ArrivalToast />
       <Suspense fallback={null}>
         <AppFrame modal={modal}>{children}</AppFrame>
       </Suspense>

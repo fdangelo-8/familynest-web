@@ -71,7 +71,6 @@ export const LEGACY_AREAS: readonly string[] = [
   "src/app/(app)/profilo",
   "src/app/(app)/ricerca",
   "src/app/(app)/spazi",
-  "src/app/(pubblico)",
   "src/app/(pubblico)/accesso",
   "src/app/(pubblico)/desideri",
   "src/app/(pubblico)/invito",
@@ -700,10 +699,21 @@ function candidateAreas(root: string): string[] {
       if (entry.isDir && !isExcluded(`src/components/${entry.name}`))
         candidates.add(`src/components/${entry.name}`);
   for (const rel of walkDirs(root))
-    if (rel.startsWith("src/app") && existsSync(join(root, rel, "page.tsx")))
+    // A route group (`(pubblico)`) is not a folder with texts of its own: its
+    // pages are checked by their own folders.
+    if (
+      rel.startsWith("src/app") &&
+      !isRouteGroup(rel) &&
+      existsSync(join(root, rel, "page.tsx"))
+    )
       candidates.add(rel);
   if (existsSync(join(root, "src/lib"))) candidates.add("src/lib");
   return [...candidates].sort();
+}
+
+/** True when the last folder of `rel` is a route group, like `(pubblico)`. */
+function isRouteGroup(rel: string): boolean {
+  return /^\([^/]+\)$/.test(rel.split("/").pop() ?? "");
 }
 
 function newAreaFindings(
@@ -719,6 +729,9 @@ function newAreaFindings(
     let covered = false;
     for (let length = parts.length - 1; length > 2; length--) {
       const ancestor = parts.slice(0, length).join("/");
+      // A route group never covers the folders inside it: each folder is
+      // listed (or has its own messages) by itself.
+      if (isRouteGroup(ancestor)) continue;
       if (legacy.has(ancestor) || hasMessages(root, ancestor)) covered = true;
     }
     if (covered) continue;

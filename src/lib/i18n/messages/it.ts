@@ -70,6 +70,7 @@ export const it = {
     checkMail:
       "Se è un indirizzo nuovo, ti abbiamo mandato una mail a <b>{email}</b>. Apri il link che contiene: entri subito in {app}.",
     confirmLead: "Tocca il bottone per confermare la mail ed entrare in {app}.",
+    passwordSaved: "Nuova password salvata.",
     forgotSent:
       "Se <b>{email}</b> è la mail di un account {app}, ti è arrivato un link per scegliere una nuova password.",
     termsSoon:

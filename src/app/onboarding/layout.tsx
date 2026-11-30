@@ -2,6 +2,7 @@ import {
   rootMetadata,
   rootViewport,
 } from "@/components/ui/RootDocument/RootDocument";
+import { ArrivalToast } from "@/components/ui/RootDocument/ArrivalToast";
 import { AccountDocument } from "@/components/ui/RootDocument/AccountDocument";
 
 // Root layout of the onboarding: signed in, so the look comes from the cookie
@@ -13,5 +14,10 @@ export const viewport = rootViewport;
 export default function OnboardingRootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  return <AccountDocument>{children}</AccountDocument>;
+  return (
+    <AccountDocument>
+      <ArrivalToast withoutNav />
+      {children}
+    </AccountDocument>
+  );
 }
