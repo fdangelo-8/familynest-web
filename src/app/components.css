@@ -7902,6 +7902,10 @@ body {
   .settimana {
     max-width: var(--grid-colonna-stretta);
   }
+  /* Da computer «Nuovo impegno» è già nella barra in alto (A4c, #671, ridisegna) */
+  .settimana .btn-icona--pieno {
+    display: none;
+  }
 }
 .settimana .periodo h1,
 .settimana .periodo .settimana__intervallo {
@@ -7918,7 +7922,6 @@ body {
 .settimana .periodo__frecce {
   flex: none;
   align-items: center;
-  gap: var(--space-1);
 }
 .settimana__modo {
   display: flex;

@@ -54,8 +54,9 @@ test.describe("nome accessibile del blocco «Occupato» in DesktopWeek (#231)", 
       const block = page.getByRole("group", { name, exact: true });
       await expect(block).toHaveCount(1);
       await expect(block).toBeVisible();
-      await expect(block.locator(".blocco-orario__titolo")).toHaveText(
-        "Occupato",
+      // The week 2.0 (A4, #537) writes the title of the row, not «Occupato».
+      await expect(block.locator(".riga-impegno__titolo")).toHaveText(
+        "Paolo ha un impegno",
       );
       expect(await block.evaluate((el) => el.tagName)).not.toBe("A");
     }

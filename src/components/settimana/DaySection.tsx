@@ -28,7 +28,7 @@ export function DaySection({
   const bodyId = `giorno-righe-${model.key}`;
   const heading = (
     <>
-      <span className="giorno-settimana__nome">{model.heading}</span>
+      <span className="giorno-settimana__nome">{model.heading}</span>{" "}
       <span className="giorno-settimana__info">{model.info}</span>
     </>
   );

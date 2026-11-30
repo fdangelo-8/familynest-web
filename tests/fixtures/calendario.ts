@@ -23,6 +23,12 @@ export type EventSpec = {
   participants?: string[];
   /** Name of the adult who accompanies */
   escort?: string;
+  /** Name of the adult who picks up (#537) */
+  pickup?: string;
+  /** «Chi porta» is still to decide (#537) */
+  escortUndecided?: boolean;
+  /** «Tutto il giorno»: `from` and `to` are 0:00 of the first and the next day (#537) */
+  allDay?: boolean;
   location?: string;
   /** ISO weekdays (1 = Monday) of a weekly repetition; one must be the day of the start */
   weekdays?: number[];
@@ -61,6 +67,9 @@ export async function createEvent(
     ends_at: endsAt,
     visibility: spec.visibility ?? "household",
     escort_member_id: spec.escort ? memberId(spec.escort) : null,
+    ...(spec.pickup ? { pickup_member_id: memberId(spec.pickup) } : {}),
+    ...(spec.escortUndecided ? { escort_undecided: true } : {}),
+    ...(spec.allDay ? { all_day: true } : {}),
     ...(spec.weekdays
       ? { recurrence: "weekly" as const, recurrence_weekdays: spec.weekdays }
       : {}),

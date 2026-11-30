@@ -604,7 +604,8 @@ async function comesBefore(first: Locator, second: Locator) {
 }
 
 test.describe("punto 9: campanella in Calendario e Casa", () => {
-  test("CA-13: la testata di Calendario ha titolo, lente, Cerca e Notifiche", async ({
+  // A4 (#537, CA-39): the header of the calendar has no lens any more.
+  test("CA-13: la testata di Calendario ha titolo, Cerca e Notifiche, senza lente", async ({
     page,
     context,
     baseURL,
@@ -620,11 +621,10 @@ test.describe("punto 9: campanella in Calendario e Casa", () => {
     const search = bar.getByRole("link", { name: "Cerca" });
     const bell = bar.getByRole("link", { name: "Notifiche" });
     await expect(title).toBeVisible();
-    await expect(lens).toBeVisible();
+    await expect(lens).toHaveCount(0);
     await expect(search).toHaveAttribute("href", "/ricerca");
     await expect(bell).toHaveAttribute("href", "/notifiche");
-    expect(await comesBefore(title, lens)).toBe(true);
-    expect(await comesBefore(lens, search)).toBe(true);
+    expect(await comesBefore(title, search)).toBe(true);
     expect(await comesBefore(search, bell)).toBe(true);
     await expect(async () => {
       await bell.click();
