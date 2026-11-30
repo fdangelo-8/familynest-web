@@ -154,6 +154,7 @@ test("Oggi con uno spazio fissato: i link «Spazi» hanno nome, destinazione e a
     // Touch area of 44 px (the section link widens it upwards with a
     // ::before, so the card below is not covered): from the bottom edge,
     // 22 px up and 21 px left and right still hit the link.
+    await link.scrollIntoViewIfNeeded();
     const box = (await link.boundingBox())!;
     const cx = box.x + box.width / 2;
     const bottom = box.y + box.height;
