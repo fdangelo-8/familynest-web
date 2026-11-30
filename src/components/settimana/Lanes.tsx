@@ -68,7 +68,7 @@ export function Lanes({
                     })}
                     onClick={() => onSelect(day.key)}
                   >
-                    <span className="corsie__giorno-nome">{short}</span>
+                    <span className="corsie__giorno-nome">{short}</span>{" "}
                     <span className="corsie__giorno-numero">{number}</span>
                   </button>
                 </th>

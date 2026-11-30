@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useFramePathname } from "@/components/ui/AppFrame/useFramePathname";
 import { Chip } from "@/components/ui/Chip/Chip";
 import { ChipScroll } from "@/components/ui/Chip/ChipScroll";
 import { cx } from "@/components/ui/cx";
@@ -21,12 +22,25 @@ import { toggleChosen, type FilterMode } from "./model";
 
 /**
  * The state of the calendar that outlives a page (#537, §6): the people filter
- * and the way of seeing the week. It lives in memory in the layout of the
- * calendar: it stays when the person goes from Giorno to Settimana, Mese or
- * the message, and when the week changes; it goes back to «Tutti» and the
- * list when the page is loaded again. It never goes in the address, in
- * `localStorage` or in `sessionStorage`: the ids of the people stay in memory.
+ * and the way of seeing the week. It lives in memory in the layout of the app
+ * (above the template that starts a page over when it is shown again, so a
+ * layout of `/calendario` would lose it): it stays when the person goes from
+ * Giorno to Settimana, Mese or the message, and when the week changes; it
+ * goes back to «Tutti» and the list when the person leaves the calendar (a
+ * sheet over the page does not count) or loads the page again. It never goes
+ * in the address, in `localStorage` or in `sessionStorage`: the ids of the
+ * people stay in memory.
  */
+
+/** True for `/calendario` and every page below it (the message too). */
+function isCalendarPath(pathname: string): boolean {
+  return pathname === "/calendario" || pathname.startsWith("/calendario/");
+}
+
+const START: { chosen: readonly string[]; mode: FilterMode } = {
+  chosen: [],
+  mode: "elenco",
+};
 
 type CalendarFilterState = {
   /** The ids chosen, as the person made the choices; empty means «Tutti» */
@@ -42,17 +56,36 @@ type CalendarFilterState = {
 const CalendarFilterContext = createContext<CalendarFilterState | null>(null);
 
 export function CalendarFilterProvider({ children }: { children: ReactNode }) {
-  const [chosen, setChosen] = useState<readonly string[]>([]);
-  const [mode, setMode] = useState<FilterMode>("elenco");
+  const [state, setState] = useState(START);
+  const { chosen, mode } = state;
+
+  // Leaving the calendar loses the filter (a sheet over a page is not leaving).
+  const framePath = useFramePathname();
+  if (
+    !isCalendarPath(framePath) &&
+    (state.chosen.length > 0 || state.mode !== START.mode)
+  ) {
+    setState(START);
+  }
 
   const toggle = useCallback((id: string, rosterIds: readonly string[]) => {
-    setChosen((current) => toggleChosen(current, id, rosterIds));
+    setState((current) => ({
+      ...current,
+      chosen: toggleChosen(current.chosen, id, rosterIds),
+    }));
   }, []);
-  const chooseAll = useCallback(() => setChosen([]), []);
+  const chooseAll = useCallback(
+    () => setState((current) => ({ ...current, chosen: [] })),
+    [],
+  );
+  const setMode = useCallback(
+    (next: FilterMode) => setState((current) => ({ ...current, mode: next })),
+    [],
+  );
 
   const value = useMemo(
     () => ({ chosen, mode, toggle, chooseAll, setMode }),
-    [chosen, mode, toggle, chooseAll],
+    [chosen, mode, toggle, chooseAll, setMode],
   );
   return (
     <CalendarFilterContext.Provider value={value}>

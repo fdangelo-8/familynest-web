@@ -723,6 +723,8 @@ test.describe("«Manda la settimana» e il messaggio", () => {
       .getByRole("switch", { name: "Chi porta e chi riprende" })
       .click();
     await sheet.getByRole("button", { name: "Chiudi" }).click();
+    // The sheet leaves with an animation: wait for it before opening it again.
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(message(page)).toContainText("Porta Laura");
     await page.getByRole("button", { name: /Che cosa mettere/ }).click();
     await sheet

@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { CalendarFilterProvider } from "@/components/calendario-filtro/CalendarFilter";
 import { AppearanceSync } from "@/components/ui/AppFrame/AppearanceSync";
 import { BarActionProvider } from "@/components/ui/AppFrame/BarAction";
 import { BottomNav } from "@/components/ui/AppFrame/BottomNav";
@@ -46,12 +47,19 @@ async function AppFrame({
           <ShortcutsProvider>
             <AppearanceSync appearance={frame.appearance} />
             <SkipLink />
-            <Shell sidebar={<SideNav />}>
-              <PhoneHeader />
-              <DesktopBar />
-              {frame.failed ? <FrameError /> : children}
-              <BottomNav />
-            </Shell>
+            {/* The people filter and the way of seeing the calendar (#537,
+                §6) live here, above the template that starts a page over when
+                it is shown again: they stay between Giorno, Settimana, Mese
+                and the message, and are lost when the person leaves the
+                calendar or loads the page again. */}
+            <CalendarFilterProvider>
+              <Shell sidebar={<SideNav />}>
+                <PhoneHeader />
+                <DesktopBar />
+                {frame.failed ? <FrameError /> : children}
+                <BottomNav />
+              </Shell>
+            </CalendarFilterProvider>
             {frame.failed ? null : modal}
           </ShortcutsProvider>
         </BarActionProvider>
