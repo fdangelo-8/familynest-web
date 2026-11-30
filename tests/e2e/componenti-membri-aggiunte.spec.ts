@@ -564,7 +564,7 @@ test.describe("Esplora «In arrivo»", () => {
     // F5 (#506): /esplora redirects to /spazi, whose title is «Spazi».
     await expect(page).toHaveTitle("FamilyNest · Spazi");
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
-    // A16 (#549): the page is the new Spazi.
+
     await expect(
       page.getByRole("heading", { level: 1, name: "Spazi", exact: true }),
     ).toBeAttached();

@@ -148,6 +148,7 @@ export function SpacesPage() {
   const alert = view.failed ? (
     <Alert
       variant="errore"
+      icon="wifi-off"
       action={
         <Button variant="link" loading={retrying} onClick={() => void retry()}>
           {it.retry}

@@ -69,13 +69,13 @@ Nomi di animali e figli: uniti con la funzione unica (`joinNames`, «Biscotto e 
 
 Soglie di D8 (risposta 214, `docs/design/tablet/decisioni.md`): barra a icone da 900 a 1279 px, intera da 1280; sotto i 900 px o con la finestra alta meno di 600 vale il telefono (sul tablet in verticale nella colonna di 640 px, 506 §1). Il «da 760 px» di prima è superato.
 
-Spazi su computer non è disegnato (risposta 183 aperta): vale il telefono adattato con `regole.md` §2.
+Spazi su computer è disegnato (Passo 12, risposta 183 chiusa): `docs/design/computer/spazi-p12-16/01`–`05` e `tablet/altre-pagine/04`. Vale la sezione «Computer» di `549-spazi-grafica.md`, che supera la colonna di 720 px provvisoria.
 
-- Una colonna di contenuto larga al massimo 720 px, allineata a sinistra nell'area del contenuto **(default)**.
-- Tessere: griglia che si dispone da sola, tessere larghe almeno 220 px, quante ne entrano nella colonna (`regole.md` §2); restano solo le prime quattro.
-- Righe alte 52–56 px; passaggio del mouse: fondo grigio chiaro (`regole.md` §8); niente azioni che compaiono solo col mouse.
-- Testata e barra in alto: quelle di F5 (titolo «Spazi», Cerca, Notifiche; nessun «Nuovo impegno»).
-- Frecce su e giù tra le righe (`regole.md` §10): **non** in A16 (default; nessuna pagina le ha ancora; arrivano con il riallineamento generale).
+- Quattro tessere in fila (`TileGrid columns={4} tall`), sempre e solo le prime quattro; sotto, a sinistra «Altri spazi» (solo con tessere e righe) a righe, a destra «Esplora» (solo quando un suo spazio ha la rotta, CA-18). Nessuna larghezza massima propria: vale quella del guscio.
+- «Il tuo Nest» non c'è nella pagina quando c'è almeno uno spazio visibile (sta nella barra laterale); con nessuno spazio visibile resta come riga, larga quanto la colonna di sinistra (CA-1, domanda 6).
+- Righe a filo della colonna; passaggio del mouse: `--color-carta-2` (regola di `ListRow`); niente azioni che compaiono solo col mouse.
+- Testata e barra in alto: quelle di F5 (titolo «Spazi», Cerca, Notifiche; nessun «Nuovo impegno», nessuna freccia).
+- Frecce su e giù tra le righe (`regole.md` §10): **non** in A16 (default; arrivano con il riallineamento generale).
 
 ## §6 Dati letti
 

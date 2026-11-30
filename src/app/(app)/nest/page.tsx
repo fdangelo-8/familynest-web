@@ -212,11 +212,7 @@ export default async function Page() {
         <div className="colonna">
           <Link className="porta" href="/spazi">
             <span>
-              <span className="porta__sopra">Esplora</span>
-              <span className="porta__titolo">
-                Cosa può fare
-                <br /> la vostra casa
-              </span>
+              <span className="porta__titolo">Spazi</span>
             </span>
             <span className="porta__freccia">
               <Icon name="arrow-right" />

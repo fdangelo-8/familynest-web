@@ -5,12 +5,9 @@ import {
   throwawaySkipReason,
 } from "../fixtures/throwaway-user";
 import {
-  card,
   failRequests,
   hrefOf,
   holdRequests,
-  linkOf,
-  openEsplora,
   seedClient,
   SOLO,
   toast,
@@ -338,8 +335,9 @@ test.describe("navigazione e disposizione", () => {
   }, testInfo) => {
     test.skip(!isMobile(testInfo.project.name), "Caso a 390 px");
     await signInAs(page.context(), baseURL as string, "A");
-    await openEsplora(page, 10);
-    await linkOf(page, "A tavola").click();
+    // A16 (#549): Spazi no longer lists the old spaces; the page of a space is
+    // opened by its address and «Indietro» falls back to /spazi.
+    await page.goto("/spazi/a-tavola");
     await expect(page).toHaveURL(/\/spazi\/a-tavola$/);
     await expect(spaceTitle(page, "A tavola")).toBeVisible();
     const nav = page.getByRole("navigation", {
@@ -354,7 +352,7 @@ test.describe("navigazione e disposizione", () => {
     await waitHydrated(back);
     await back.click();
     await expect(page).toHaveURL(/\/spazi$/);
-    await expect(card(page, "A tavola")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Spazi");
   });
 
   test("CA-27: aperta direttamente, «Indietro» porta a /esplora", async ({

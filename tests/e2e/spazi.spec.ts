@@ -127,6 +127,22 @@ test.describe("modello: visibilità, tessere e righe", () => {
   });
 });
 
+test.describe("modello: computer", () => {
+  test("CA-17: quattro tessere (anche a 1440 px) e sotto le righe di «Altri spazi»", () => {
+    // The page draws `view.tiles` in one `TileGrid columns={4}` (four columns
+    // from 900 px) and `view.rows` under the title «Altri spazi».
+    const view = buildSpacesView({ routes: ALL, read: NEST_A });
+    expect(view.tiles).toHaveLength(4);
+    expect(names(view.rows)).toEqual([
+      "Compleanni",
+      "Liste dei desideri",
+      "Documenti",
+      "Contatti",
+      "Luoghi",
+    ]);
+  });
+});
+
 test.describe("modello: errore", () => {
   test("CA-12: lettura fallita, spazi come righe senza riga sotto", () => {
     const view = buildSpacesView({
@@ -232,8 +248,27 @@ test.describe("pagina /spazi", () => {
     await expect(
       page.getByRole("button", { name: "Nuovo impegno" }),
     ).toHaveCount(0);
+    // Nobody has a page yet, so no space is seen: «Il tuo Nest» stays in the
+    // page (CA-1, question 6). With a space it is only in the sidebar.
     await expect(
-      page.getByRole("link", { name: /Il tuo Nest/ }).first(),
+      page.getByRole("main").getByRole("link", { name: /^Il tuo Nest/ }),
     ).toHaveAttribute("href", "/nest");
+    await expect(
+      page
+        .getByTestId("barra-laterale")
+        .getByRole("link", { name: /Il tuo Nest/ }),
+    ).toHaveAttribute("href", "/nest");
+    await expect(page.getByRole("link", { name: "Indietro" })).toHaveCount(0);
+  });
+
+  test("CA-18: a 1280 px nessun titolo «Esplora» finché nessuno dei suoi spazi ha la rotta", async ({
+    page,
+    baseURL,
+  }, testInfo) => {
+    test.skip(!isDesktop(testInfo.project.name), "solo a 1280 px");
+    await open(page, baseURL, "A");
+    await expect(
+      page.getByRole("heading", { name: "Esplora", exact: true }),
+    ).toHaveCount(0);
   });
 });

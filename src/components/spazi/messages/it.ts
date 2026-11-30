@@ -24,5 +24,4 @@ export const it = {
   noPets: "Gli animali compaiono con il primo animale.",
   updateFailed: "Non riusciamo ad aggiornare gli Spazi.",
   retry: "Riprova",
-  loading: "Caricamento in corso",
 };

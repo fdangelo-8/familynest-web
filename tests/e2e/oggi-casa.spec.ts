@@ -217,7 +217,7 @@ test.describe("casa", () => {
 });
 
 test.describe("i tuoi spazi", () => {
-  test("CA-30: «I tuoi spazi» mostra «A tavola», la scheda «Esplora» con «Altri 5 spazi» e «Modifica»; Paolo, senza spazi fissati, non ha la sezione", async ({
+  test("CA-30: «I tuoi spazi» mostra «A tavola», la scheda «Spazi» (titolo e scheda); Paolo, senza spazi fissati, non ha la sezione", async ({
     page,
     browser,
     baseURL,
@@ -232,11 +232,14 @@ test.describe("i tuoi spazi", () => {
       const meals = spaces.getByRole("link", { name: /A tavola/ });
       await expect(meals).toContainText("In arrivo");
       await expect(meals).toHaveAttribute("href", "/spazi/a-tavola");
-      const explore = spaces.getByRole("link", { name: /Esplora/ });
-      await expect(explore).toContainText("Altri 5 spazi");
+      const explore = spaces
+        .getByRole("link", { name: "Spazi", exact: true })
+        .last();
       await expect(explore).toHaveAttribute("href", "/spazi");
-      const edit = spaces.getByRole("link", { name: "Modifica i tuoi spazi" });
-      await expect(edit).toHaveText("Modifica");
+      const edit = spaces
+        .getByRole("link", { name: "Spazi", exact: true })
+        .first();
+      await expect(edit).toHaveText("Spazi");
       await expect(edit).toHaveAttribute("href", "/spazi");
     });
 
