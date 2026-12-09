@@ -431,6 +431,8 @@ test.describe("contenuto", () => {
     ).toBeVisible();
     // No copy of the streamed frame is left hidden in the page (a hydration
     // that renders the frame again on the client leaves `<div hidden id="S:…">`).
+    // `openSettings` already waits for the normal case (copy not yet swapped in)
+    // and fails if the copy stays; this check documents the defect on its own.
     await expect(page.locator('div[hidden][id^="S:"]')).toHaveCount(0);
     await expect(notificationsSection(page)).toHaveAttribute("id", "notifiche");
     await expect(notificationsSection(page).getByRole("switch")).toHaveCount(5);
