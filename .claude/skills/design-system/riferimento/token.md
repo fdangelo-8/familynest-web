@@ -437,6 +437,8 @@ Come le media query, non leggono le variabili: si scrivono i numeri, in rem (nel
 
 Con movimento ridotto valgono le regole di `../SKILL.md` («Movimento»): F2 non ne aggiunge.
 
+**Da F6 (#507), da portare nel codice con la sua `richiesta-condivisa`** (dettagli in `docs/specifiche/507-splash-scena-grafica.md` §9): `--durata-breve` `150ms` (salto dello splash, uscita della riga «Aggiorno»), `--durata-splash-breve-ridotto` `1080ms`, `--durata-splash-lungo-ridotto` `1750ms`, `--z-splash` `8`, `--size-splash-segno` `52px`, `--size-scheletro-titolo` `150px`, `--text-splash-nome-*` (`1.625rem` / `2rem` / `-0.019em`), `--text-splash-frase-*` (`1.375rem` / `1.8125rem` / `-0.014em`). I colori delle scene di giorno restano dentro l'SVG, come quelli della notte: le tabelle sono in §A della specifica.
+
 ### Opacità
 
 | Variabile                | Valore | Uso |
