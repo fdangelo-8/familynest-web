@@ -637,7 +637,7 @@ test.describe("Tema scuro, colori e testo", () => {
     );
     expect(start).toBeGreaterThan(0);
     const forbidden =
-      /#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(|\b(white|black)\b/;
+      /#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(|\b(white|black)\b(?!-)/;
     const offenders = css.slice(start).filter((line) => forbidden.test(line));
     expect(offenders).toEqual([]);
     // The rules changed in place: no colour written by hand in the tick of the
