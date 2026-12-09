@@ -758,6 +758,7 @@ export type Database = {
         Row: {
           all_day: boolean;
           author_member_id: string | null;
+          client_request_id: string | null;
           created_at: string;
           ends_at: string;
           escort_member_id: string | null;
@@ -783,6 +784,7 @@ export type Database = {
         Insert: {
           all_day?: boolean;
           author_member_id?: string | null;
+          client_request_id?: string | null;
           created_at?: string;
           ends_at: string;
           escort_member_id?: string | null;
@@ -807,6 +809,7 @@ export type Database = {
         Update: {
           all_day?: boolean;
           author_member_id?: string | null;
+          client_request_id?: string | null;
           created_at?: string;
           ends_at?: string;
           escort_member_id?: string | null;
@@ -2476,6 +2479,7 @@ export type Database = {
       create_event: {
         Args: {
           p_all_day?: boolean;
+          p_client_request_id?: string;
           p_ends_at: string;
           p_escort_member_id?: string;
           p_escort_undecided?: boolean;
