@@ -1113,6 +1113,58 @@ export type Database = {
         };
         Relationships: [];
       };
+      member_join_steps: {
+        Row: {
+          calendar_at: string | null;
+          completed_at: string | null;
+          created_at: string;
+          household_id: string;
+          id: string;
+          member_id: string;
+          notifications_at: string | null;
+          updated_at: string;
+          week_at: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          calendar_at?: string | null;
+          completed_at?: string | null;
+          created_at?: string;
+          household_id: string;
+          id?: string;
+          member_id: string;
+          notifications_at?: string | null;
+          updated_at?: string;
+          week_at?: string | null;
+        };
+        Update: {
+          calendar_at?: string | null;
+          completed_at?: string | null;
+          created_at?: string;
+          household_id?: string;
+          id?: string;
+          member_id?: string;
+          notifications_at?: string | null;
+          updated_at?: string;
+          week_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "member_join_steps_household_id_fkey";
+            columns: ["household_id"];
+            isOneToOne: false;
+            referencedRelation: "households";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "member_join_steps_member_fkey";
+            columns: ["member_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "household_members";
+            referencedColumns: ["id", "household_id"];
+          },
+        ];
+      };
       notification_preferences: {
         Row: {
           assigned_todos: boolean;
@@ -1743,6 +1795,128 @@ export type Database = {
           },
         ];
       };
+      today_card_dismissals: {
+        Row: {
+          card: Database["public"]["Enums"]["today_card"];
+          created_at: string;
+          day: string | null;
+          event_id: string | null;
+          household_id: string;
+          id: string;
+          member_id: string;
+          other_event_id: string | null;
+          subject_member_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          card: Database["public"]["Enums"]["today_card"];
+          created_at?: string;
+          day?: string | null;
+          event_id?: string | null;
+          household_id: string;
+          id?: string;
+          member_id: string;
+          other_event_id?: string | null;
+          subject_member_id?: string | null;
+        };
+        Update: {
+          card?: Database["public"]["Enums"]["today_card"];
+          created_at?: string;
+          day?: string | null;
+          event_id?: string | null;
+          household_id?: string;
+          id?: string;
+          member_id?: string;
+          other_event_id?: string | null;
+          subject_member_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "today_card_dismissals_event_fkey";
+            columns: ["event_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "events";
+            referencedColumns: ["id", "household_id"];
+          },
+          {
+            foreignKeyName: "today_card_dismissals_household_id_fkey";
+            columns: ["household_id"];
+            isOneToOne: false;
+            referencedRelation: "households";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "today_card_dismissals_member_fkey";
+            columns: ["member_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "household_members";
+            referencedColumns: ["id", "household_id"];
+          },
+          {
+            foreignKeyName: "today_card_dismissals_other_event_fkey";
+            columns: ["other_event_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "events";
+            referencedColumns: ["id", "household_id"];
+          },
+          {
+            foreignKeyName: "today_card_dismissals_subject_fkey";
+            columns: ["subject_member_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "household_members";
+            referencedColumns: ["id", "household_id"];
+          },
+        ];
+      };
+      today_tiles: {
+        Row: {
+          created_at: string;
+          household_id: string;
+          id: string;
+          member_id: string;
+          position: number;
+          size: Database["public"]["Enums"]["today_tile_size"];
+          tile: Database["public"]["Enums"]["today_tile"];
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          household_id: string;
+          id?: string;
+          member_id: string;
+          position: number;
+          size?: Database["public"]["Enums"]["today_tile_size"];
+          tile: Database["public"]["Enums"]["today_tile"];
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          household_id?: string;
+          id?: string;
+          member_id?: string;
+          position?: number;
+          size?: Database["public"]["Enums"]["today_tile_size"];
+          tile?: Database["public"]["Enums"]["today_tile"];
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "today_tiles_household_id_fkey";
+            columns: ["household_id"];
+            isOneToOne: false;
+            referencedRelation: "households";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "today_tiles_member_fkey";
+            columns: ["member_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "household_members";
+            referencedColumns: ["id", "household_id"];
+          },
+        ];
+      };
       todo_assignees: {
         Row: {
           created_at: string;
@@ -2255,6 +2429,10 @@ export type Database = {
         Args: { p_deadline_id: string; p_due_date?: string };
         Returns: string;
       };
+      complete_join_step: {
+        Args: { p_step: Database["public"]["Enums"]["join_step"] };
+        Returns: undefined;
+      };
       complete_push_delivery: {
         Args: { p_claim_token: string; p_delivery_id: string };
         Returns: boolean;
@@ -2363,6 +2541,16 @@ export type Database = {
       delete_wishlist_item: { Args: { p_item_id: string }; Returns: undefined };
       disable_wishlist_share_link: {
         Args: { p_member_id: string };
+        Returns: undefined;
+      };
+      dismiss_today_card: {
+        Args: {
+          p_card: Database["public"]["Enums"]["today_card"];
+          p_day?: string;
+          p_event_id?: string;
+          p_other_event_id?: string;
+          p_subject_member_id?: string;
+        };
         Returns: undefined;
       };
       end_my_other_sessions: {
@@ -2517,6 +2705,15 @@ export type Database = {
           status: Database["public"]["Enums"]["data_export_status"];
         }[];
       };
+      get_my_join_steps: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          calendar_done: boolean;
+          completed_at: string;
+          notifications_done: boolean;
+          week_done: boolean;
+        }[];
+      };
       get_notification_preferences: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -2577,6 +2774,16 @@ export type Database = {
           person_name: string;
           place: string;
           title: string;
+        }[];
+      };
+      get_today_layout: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          enabled: boolean;
+          position: number;
+          size: Database["public"]["Enums"]["today_tile_size"];
+          tile: Database["public"]["Enums"]["today_tile"];
+          updated_at: string;
         }[];
       };
       has_consent_evidence_key: {
@@ -2825,6 +3032,10 @@ export type Database = {
         Args: { p_at?: string; p_household_id: string };
         Returns: number;
       };
+      run_today_job: {
+        Args: { p_at?: string; p_household_id: string };
+        Returns: number;
+      };
       run_wishlist_cleanup: {
         Args: { p_household_id: string; p_today?: string };
         Returns: number;
@@ -2949,6 +3160,13 @@ export type Database = {
         Args: {
           p_enabled: boolean;
           p_preference: Database["public"]["Enums"]["notification_preference"];
+        };
+        Returns: undefined;
+      };
+      set_today_layout: {
+        Args: {
+          p_sizes: Database["public"]["Enums"]["today_tile_size"][];
+          p_tiles: Database["public"]["Enums"]["today_tile"][];
         };
         Returns: undefined;
       };
@@ -3130,6 +3348,7 @@ export type Database = {
         "single" | "couple" | "family_with_children" | "roommates";
       invitation_preview_status: "valid" | "invalid";
       invitation_status: "pending" | "accepted" | "revoked";
+      join_step: "calendar" | "notifications" | "week";
       legal_document: "terms" | "privacy";
       lens: "io" | "nest";
       member_color:
@@ -3213,6 +3432,14 @@ export type Database = {
         | "expenses"
         | "children"
         | "pets";
+      today_card:
+        | "morning_digest"
+        | "welcome"
+        | "household_empty"
+        | "member_joined"
+        | "overlap";
+      today_tile: "day" | "my_things" | "shopping" | "deadlines" | "pets";
+      today_tile_size: "expanded" | "count_only";
       wishlist_item_state: "free" | "mine" | "taken";
       wishlist_link_status: "active" | "inactive";
       wishlist_reservation_outcome:
@@ -3403,6 +3630,7 @@ export const Constants = {
       household_type: ["single", "couple", "family_with_children", "roommates"],
       invitation_preview_status: ["valid", "invalid"],
       invitation_status: ["pending", "accepted", "revoked"],
+      join_step: ["calendar", "notifications", "week"],
       legal_document: ["terms", "privacy"],
       lens: ["io", "nest"],
       member_color: [
@@ -3492,6 +3720,15 @@ export const Constants = {
         "children",
         "pets",
       ],
+      today_card: [
+        "morning_digest",
+        "welcome",
+        "household_empty",
+        "member_joined",
+        "overlap",
+      ],
+      today_tile: ["day", "my_things", "shopping", "deadlines", "pets"],
+      today_tile_size: ["expanded", "count_only"],
       wishlist_item_state: ["free", "mine", "taken"],
       wishlist_link_status: ["active", "inactive"],
       wishlist_reservation_outcome: [
