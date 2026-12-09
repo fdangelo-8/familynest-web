@@ -6591,8 +6591,14 @@ body {
 }
 
 /* ---------- Mobile e tablet (fino a 1023 px) ---------- */
+@media (max-width: 899px), (max-height: 599px) {
+  /* The computer shell starts at 900 px (D8): from there the header of the
+     page (title, lens, switcher) is the only one and must stay visible. */
+  .intestazione-desktop {
+    display: none;
+  }
+}
 @media (max-width: 1023px) {
-  .intestazione-desktop,
   .menu-laterale {
     display: none;
   }
