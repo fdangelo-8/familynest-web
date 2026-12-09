@@ -11,7 +11,7 @@ import { Icon } from "@/components/ui/Icon/Icon";
 import { IconButton } from "@/components/ui/IconButton/IconButton";
 import { Lens } from "@/components/ui/Lens/Lens";
 import { useCalendarLens } from "@/components/calendario/useCalendarLens";
-import { useIsDesktop } from "@/components/ui/overlay";
+import { useIsDesktop, useMediaQuery } from "@/components/ui/overlay";
 import { PageError } from "@/components/ui/PageError/PageError";
 import { SectionSwitcher } from "@/components/ui/SegmentedControl/SectionSwitcher";
 import { Skeleton, SkeletonGroup } from "@/components/ui/Skeleton/Skeleton";
@@ -116,7 +116,10 @@ function LoadingBody({ desktop }: { desktop: boolean }) {
 function DayContent({ nowMs }: { nowMs: number }) {
   const searchParams = usePageSearchParams();
   const pathname = usePathname();
-  const isDesktop = useIsDesktop();
+  // The computer shell starts at 900 px, the computer layout of the page at
+  // 1024 px: in between the page draws its phone layout and keeps its h1.
+  const wide = useMediaQuery("(min-width: 1024px)");
+  const isDesktop = useIsDesktop() && wide;
   const lens = useCalendarLens();
 
   const todayKey = toDayKey(nowMs);

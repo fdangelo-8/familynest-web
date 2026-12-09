@@ -8,7 +8,7 @@ import { ErrorMain } from "@/components/ui/AppFrame/ErrorMain";
 import { IconButton } from "@/components/ui/IconButton/IconButton";
 import { Lens } from "@/components/ui/Lens/Lens";
 import { useCalendarLens } from "@/components/calendario/useCalendarLens";
-import { useIsDesktop } from "@/components/ui/overlay";
+import { useIsDesktop, useMediaQuery } from "@/components/ui/overlay";
 import { SectionSwitcher } from "@/components/ui/SegmentedControl/SectionSwitcher";
 import { Skeleton, SkeletonGroup } from "@/components/ui/Skeleton/Skeleton";
 import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
@@ -78,7 +78,10 @@ function OpeningBody({ desktop }: { desktop: boolean }) {
 
 function MonthContent({ nowMs }: { nowMs: number }) {
   const searchParams = usePageSearchParams();
-  const isDesktop = useIsDesktop();
+  // The computer shell starts at 900 px, the computer layout of the page at
+  // 1024 px: in between the page draws its phone layout and keeps its h1.
+  const wide = useMediaQuery("(min-width: 1024px)");
+  const isDesktop = useIsDesktop() && wide;
   const lens = useCalendarLens();
 
   const todayKey = toDayKey(nowMs);
