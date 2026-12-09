@@ -113,6 +113,9 @@ export async function openSettings(page: Page, nestName: string) {
     page.getByRole("heading", { level: 1, name: nestName, exact: true }),
   ).toBeVisible();
   await waitHydrated(switchOf(page, "Spesa"));
+  // While the streamed frame is still waiting to be swapped in, its hidden
+  // copy holds a second `section#notifiche` (strict-mode violation, #669).
+  await expect(page.locator('div[hidden][id^="S:"]')).toHaveCount(0);
 }
 
 /** The five switches as [name, aria-checked], in page order. */

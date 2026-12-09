@@ -69,6 +69,10 @@ async function open(page: Page, url: string, name = "Aggiungi") {
   const dialog = page.getByRole("dialog", { name });
   await expect(dialog).toBeVisible({ timeout: 20_000 });
   await page.evaluate(() => document.fonts.ready);
+  // The sheet fades in and its colors transition: wait for the end of every
+  // finite animation, so the contrast is measured on the final colors and not
+  // on a mix (#669: «T» 4.45:1 measured mid-transition).
+  await waitForAnimationsToEnd(page);
   return dialog;
 }
 
