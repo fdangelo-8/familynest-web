@@ -171,73 +171,79 @@ Un solo font, Figtree, da `next/font/google` (caricamento in `../SKILL.md`, «Ca
 
 Dalla #313 (testo ingrandito, WCAG 1.4.4) dimensioni e interlinee sono in **rem**: px diviso 16. Con la radice a 16 px (impostazione normale) il valore in px è quello del design; con il carattere di sistema o del browser più grande, il testo cresce. Le interlinee sono in rem e non senza unità: senza unità i figli erediterebbero il rapporto e al 100% la geometria cambierebbe (una riga da 22 px diventerebbe 17,6 px). Il tracking resta in `em`. Le iniziali degli avatar (`--text-avatar-*`) restano in px: il cerchio ha una misura fissa e il nome c'è sempre come testo o nome accessibile. Con F2 cambiano titolo di pagina, controllo e tracking dell'etichetta, e nascono titolo di sezione, sottotitolo, titolo della barra ed etichetta piccola; gli altri valori sono quelli del vecchio mockup, perché Fable non ha dato la scala del corpo né i testi grandi di Oggi.
 
-| Variabile                           | Valore      | px a 16 | Uso                                       |
-| ----------------------------------- | ----------- | ------- | ----------------------------------------- |
-| `--text-display-size`               | `2.75rem`   | 44      |                                           |
-| `--text-display-line`               | `3rem`      | 48      |                                           |
-| `--text-display-tracking`           | `-.04em`    | —       |                                           |
-| `--text-display-desktop-size`       | `3.5rem`    | 56      |                                           |
-| `--text-display-desktop-line`       | `3.75rem`   | 60      |                                           |
-| `--text-ora-xl-size`                | `4rem`      | 64      |                                           |
-| `--text-ora-xl-line`                | `3.5rem`    | 56      |                                           |
-| `--text-ora-xl-tracking`            | `-.04em`    | —       |                                           |
-| `--text-ora-l-size`                 | `3.25rem`   | 52      |                                           |
-| `--text-ora-l-line`                 | `3rem`      | 48      |                                           |
-| `--text-ora-l-tracking`             | `-.04em`    | —       |                                           |
-| `--text-numero-size`                | `2.75rem`   | 44      |                                           |
-| `--text-numero-line`                | `3rem`      | 48      |                                           |
-| `--text-numero-tracking`            | `-.04em`    | —       |                                           |
-| `--text-titolo-pagina-size`         | `1.875rem`  | 30      | titolo di pagina, 700                     |
-| `--text-titolo-pagina-line`         | `2.25rem`   | 36      |                                           |
-| `--text-titolo-pagina-tracking`     | `-.02em`    | —       |                                           |
-| `--text-titolo-pagina-desktop-size` | `2.5rem`    | 40      |                                           |
-| `--text-titolo-pagina-desktop-line` | `2.75rem`   | 44      |                                           |
-| `--text-titolo-sezione-size`        | `1.3125rem` | 21      | titolo di sezione, 700                    |
-| `--text-titolo-sezione-line`        | `1.6875rem` | 27      |                                           |
-| `--text-titolo-sezione-tracking`    | `-.012em`   | —       |                                           |
-| `--text-sottotitolo-size`           | `1.0625rem` | 17      | sottotitolo, 400, secondario              |
-| `--text-sottotitolo-line`           | `1.5625rem` | 25      |                                           |
-| `--text-titolo-barra-size`          | `1rem`      | 16      | titolo della barra e dei fogli, 700       |
-| `--text-titolo-barra-line`          | `1.375rem`  | 22      |                                           |
-| `--text-tag-size`                   | `0.75rem`   | 12      | etichetta piccola, 600, alta 24, raggio 6 |
-| `--text-tag-line`                   | `1rem`      | 16      |                                           |
-| `--text-titolo-scheda-size`         | `1.375rem`  | 22      |                                           |
-| `--text-titolo-scheda-line`         | `1.625rem`  | 26      |                                           |
-| `--text-titolo-scheda-tracking`     | `-.02em`    | —       |                                           |
-| `--text-frase-size`                 | `1.375rem`  | 22      |                                           |
-| `--text-frase-line`                 | `1.875rem`  | 30      |                                           |
-| `--text-frase-tracking`             | `-.015em`   | —       |                                           |
-| `--text-sezione-size`               | `0.9375rem` | 15      |                                           |
-| `--text-sezione-line`               | `1.5rem`    | 24      |                                           |
-| `--text-corpo-forte-size`           | `0.9375rem` | 15      |                                           |
-| `--text-corpo-forte-line`           | `1.25rem`   | 20      |                                           |
-| `--text-corpo-size`                 | `0.9375rem` | 15      |                                           |
-| `--text-corpo-line`                 | `1.375rem`  | 22      |                                           |
-| `--text-ora-riga-size`              | `0.9375rem` | 15      |                                           |
-| `--text-ora-riga-line`              | `1.25rem`   | 20      |                                           |
-| `--text-ora-riga-tracking`          | `-.01em`    | —       |                                           |
-| `--text-nota-size`                  | `0.8125rem` | 13      |                                           |
-| `--text-nota-line`                  | `1.125rem`  | 18      |                                           |
-| `--text-etichetta-size`             | `0.75rem`   | 12      |                                           |
-| `--text-etichetta-line`             | `1rem`      | 16      |                                           |
-| `--text-etichetta-tracking`         | `0`         | —       | etichetta dentro il campo, 400            |
-| `--text-micro-size`                 | `0.6875rem` | 11      |                                           |
-| `--text-micro-line`                 | `0.875rem`  | 14      |                                           |
-| `--text-controllo-size`             | `1rem`      | 16      | testo di pulsanti, link, selettori, 600   |
-| `--text-controllo-line`             | `1.375rem`  | 22      | testo di pulsanti, link, selettori        |
-| `--text-numero-m-size`              | `2.25rem`   | 36      | giorni alle scadenze                      |
-| `--text-numero-m-line`              | `2.25rem`   | 36      | giorni alle scadenze                      |
-| `--text-numero-s-size`              | `1.875rem`  | 30      | contatori piccoli                         |
-| `--text-numero-s-line`              | `2.125rem`  | 34      | contatori piccoli                         |
-| `--text-cella-size`                 | `1.125rem`  | 18      | numeri del mese e della striscia          |
-| `--text-cella-line`                 | `1.625rem`  | 26      | numeri del mese e della striscia          |
-| `--text-avatar-xs-size`             | `8px`       | 8       | resta in px (#313)                        |
-| `--text-avatar-s-size`              | `10px`      | 10      | resta in px (#313)                        |
-| `--text-avatar-m-size`              | `13px`      | 13      | resta in px (#313)                        |
-| `--text-avatar-l-size`              | `18px`      | 18      | resta in px (#313)                        |
-| `--text-avatar-xl-size`             | `30px`      | 30      | resta in px (#313)                        |
-| `--tracking-codice`                 | `.12em`     | —       |                                           |
-| `--tracking-maiuscolo`              | `.08em`     | —       |                                           |
+| Variabile                           | Valore      | px a 16 | Uso                                          |
+| ----------------------------------- | ----------- | ------- | -------------------------------------------- |
+| `--text-display-size`               | `2.75rem`   | 44      |                                              |
+| `--text-display-line`               | `3rem`      | 48      |                                              |
+| `--text-display-tracking`           | `-.04em`    | —       |                                              |
+| `--text-display-desktop-size`       | `3.5rem`    | 56      |                                              |
+| `--text-display-desktop-line`       | `3.75rem`   | 60      |                                              |
+| `--text-ora-xl-size`                | `4rem`      | 64      |                                              |
+| `--text-ora-xl-line`                | `3.5rem`    | 56      |                                              |
+| `--text-ora-xl-tracking`            | `-.04em`    | —       |                                              |
+| `--text-ora-l-size`                 | `3.25rem`   | 52      |                                              |
+| `--text-ora-l-line`                 | `3rem`      | 48      |                                              |
+| `--text-ora-l-tracking`             | `-.04em`    | —       |                                              |
+| `--text-numero-size`                | `2.75rem`   | 44      |                                              |
+| `--text-numero-line`                | `3rem`      | 48      |                                              |
+| `--text-numero-tracking`            | `-.04em`    | —       |                                              |
+| `--text-titolo-pagina-size`         | `1.875rem`  | 30      | titolo di pagina, 700                        |
+| `--text-titolo-pagina-line`         | `2.25rem`   | 36      |                                              |
+| `--text-titolo-pagina-tracking`     | `-.02em`    | —       |                                              |
+| `--text-titolo-pagina-desktop-size` | `2.5rem`    | 40      |                                              |
+| `--text-titolo-pagina-desktop-line` | `2.75rem`   | 44      |                                              |
+| `--text-titolo-sezione-size`        | `1.3125rem` | 21      | titolo di sezione, 700                       |
+| `--text-titolo-sezione-line`        | `1.6875rem` | 27      |                                              |
+| `--text-titolo-sezione-tracking`    | `-.012em`   | —       |                                              |
+| `--text-sottotitolo-size`           | `1.0625rem` | 17      | sottotitolo, 400, secondario                 |
+| `--text-sottotitolo-line`           | `1.5625rem` | 25      |                                              |
+| `--text-titolo-barra-size`          | `1rem`      | 16      | titolo della barra e dei fogli, 700          |
+| `--text-titolo-barra-line`          | `1.375rem`  | 22      |                                              |
+| `--text-tag-size`                   | `0.75rem`   | 12      | etichetta piccola, 600, alta 24, raggio 6    |
+| `--text-tag-line`                   | `1rem`      | 16      |                                              |
+| `--text-titolo-scheda-size`         | `1.375rem`  | 22      |                                              |
+| `--text-titolo-scheda-line`         | `1.625rem`  | 26      |                                              |
+| `--text-titolo-scheda-tracking`     | `-.02em`    | —       |                                              |
+| `--text-frase-size`                 | `1.375rem`  | 22      |                                              |
+| `--text-frase-line`                 | `1.875rem`  | 30      |                                              |
+| `--text-frase-tracking`             | `-.015em`   | —       |                                              |
+| `--text-sezione-size`               | `0.9375rem` | 15      |                                              |
+| `--text-sezione-line`               | `1.5rem`    | 24      |                                              |
+| `--text-corpo-forte-size`           | `0.9375rem` | 15      |                                              |
+| `--text-corpo-forte-line`           | `1.25rem`   | 20      |                                              |
+| `--text-corpo-size`                 | `0.9375rem` | 15      |                                              |
+| `--text-corpo-line`                 | `1.375rem`  | 22      |                                              |
+| `--text-ora-riga-size`              | `0.9375rem` | 15      |                                              |
+| `--text-ora-riga-line`              | `1.25rem`   | 20      |                                              |
+| `--text-ora-riga-tracking`          | `-.01em`    | —       |                                              |
+| `--text-nota-size`                  | `0.8125rem` | 13      |                                              |
+| `--text-nota-line`                  | `1.125rem`  | 18      |                                              |
+| `--text-etichetta-size`             | `0.75rem`   | 12      |                                              |
+| `--text-etichetta-line`             | `1rem`      | 16      |                                              |
+| `--text-etichetta-tracking`         | `0`         | —       | etichetta dentro il campo, 400               |
+| `--text-micro-size`                 | `0.6875rem` | 11      |                                              |
+| `--text-micro-line`                 | `0.875rem`  | 14      |                                              |
+| `--text-controllo-size`             | `1rem`      | 16      | testo di pulsanti, link, selettori, 600      |
+| `--text-controllo-line`             | `1.375rem`  | 22      | testo di pulsanti, link, selettori           |
+| `--text-numero-m-size`              | `2.25rem`   | 36      | giorni alle scadenze                         |
+| `--text-numero-m-line`              | `2.25rem`   | 36      | giorni alle scadenze                         |
+| `--text-numero-s-size`              | `1.875rem`  | 30      | contatori piccoli                            |
+| `--text-numero-s-line`              | `2.125rem`  | 34      | contatori piccoli                            |
+| `--text-cella-size`                 | `1.125rem`  | 18      | numeri del mese e della striscia             |
+| `--text-cella-line`                 | `1.625rem`  | 26      | numeri del mese e della striscia             |
+| `--text-avatar-xs-size`             | `8px`       | 8       | resta in px (#313)                           |
+| `--text-avatar-s-size`              | `10px`      | 10      | resta in px (#313)                           |
+| `--text-avatar-m-size`              | `13px`      | 13      | resta in px (#313)                           |
+| `--text-avatar-l-size`              | `18px`      | 18      | resta in px (#313)                           |
+| `--text-avatar-xl-size`             | `30px`      | 30      | resta in px (#313)                           |
+| `--text-splash-nome-size`           | `1.625rem`  | 26      | **nuovo (F6, #507)**: nome nello splash      |
+| `--text-splash-nome-line`           | `2rem`      | 32      | **nuovo (F6, #507)**                         |
+| `--text-splash-nome-tracking`       | `-0.019em`  | −0,5    | **nuovo (F6, #507)**                         |
+| `--text-splash-frase-size`          | `1.375rem`  | 22      | **nuovo (F6, #507)**: frase della lunga, 700 |
+| `--text-splash-frase-line`          | `1.8125rem` | 29      | **nuovo (F6, #507)**                         |
+| `--text-splash-frase-tracking`      | `-0.014em`  | −0,3    | **nuovo (F6, #507)**                         |
+| `--tracking-codice`                 | `.12em`     | —       |                                              |
+| `--tracking-maiuscolo`              | `.08em`     | —       |                                              |
 
 ### Punti di rottura (riferimento: le media query non leggono le variabili)
 
@@ -316,73 +322,77 @@ Pagine ed elenchi senza ombre. L'ombra «card» del canvas di Fable (`0 1px 2px,
 
 ### Misure
 
-| Variabile                      | Valore   | Uso                                                                             |
-| ------------------------------ | -------- | ------------------------------------------------------------------------------- |
-| `--size-tocco`                 | `44px`   | area minima di tocco                                                            |
-| `--size-controllo`             | `40px`   | bottoni icona, selettori, chip grandi                                           |
-| `--size-azione`                | `52px`   | pulsanti principali; campi del vecchio mockup (quelli 2.0 usano `--size-campo`) |
-| `--size-riga`                  | `56px`   | righe di lista                                                                  |
-| `--size-riga-alta`             | `64px`   | righe evento, righe con due testi                                               |
-| `--size-campo`                 | `56px`   | `min-height` dei campi                                                          |
-| `--size-barra`                 | `64px`   | barra di navigazione mobile, bottone Aggiungi (resta fino a F5)                 |
-| `--size-barra-alta`            | `56px`   | barra in alto del telefono (testate): 56 più 8 px sopra, totale 64 (#506, C2)   |
-| `--size-nav-desktop`           | `72px`   | barra di navigazione desktop                                                    |
-| `--size-etichetta`             | `24px`   | etichette piccole e chip piccoli (era 28)                                       |
-| `--size-chip`                  | `36px`   | chip filtro                                                                     |
-| `--size-interruttore-l`        | `44px`   |                                                                                 |
-| `--size-interruttore-a`        | `26px`   |                                                                                 |
-| `--size-interruttore-pallino`  | `20px`   |                                                                                 |
-| `--size-casella`               | `22px`   | checkbox e radio                                                                |
-| `--size-icona-s`               | `16px`   |                                                                                 |
-| `--size-icona-m`               | `20px`   |                                                                                 |
-| `--size-icona-l`               | `24px`   |                                                                                 |
-| `--size-avatar-xs`             | `18px`   |                                                                                 |
-| `--size-avatar-s`              | `24px`   |                                                                                 |
-| `--size-avatar-m`              | `32px`   |                                                                                 |
-| `--size-avatar-l`              | `44px`   |                                                                                 |
-| `--size-avatar-xl`             | `72px`   |                                                                                 |
-| `--size-pastiglia`             | `40px`   | pastiglia (F4b, #504), area di tocco 44                                         |
-| `--size-avatar-scelta`         | `36px`   | pallino di «Per chi» (F4b), area di tocco 44                                    |
-| `--size-avatar-pila`           | `28px`   | pallino della pila di avatar (F4b)                                              |
-| `--size-avatar-tessera`        | `56px`   | pallino della tessera del Nest (F4b)                                            |
-| `--size-tessera-alta`          | `160px`  | altezza minima delle tessere di Spazi da computer (A16, **nuovo**)              |
-| `--size-quadrato-nest`         | `40px`   |                                                                                 |
-| `--size-colonna-ora`           | `48px`   | colonna dell'orario nelle righe                                                 |
-| `--size-colonna-giorni`        | `72px`   | colonna dei giorni nelle scadenze                                               |
-| `--size-cta-aggiungi`          | `128px`  | larghezza del bottone Aggiungi in basso                                         |
-| `--size-pannello-desktop`      | `320px`  |                                                                                 |
-| `--size-menu-desktop`          | `280px`  | elenco a sinistra di Impostazioni da computer (A18)                             |
-| `--size-colonna-media`         | `600px`  | **nuovo** (30/11, #623): colonna di Impostazioni e della scheda adulto          |
-| `--size-avatar-riga`           | `40px`   | **nuovo** (30/11, #618): pallino nelle righe di «Il tuo Nest»                   |
-| `--size-modale`                | `880px`  |                                                                                 |
-| `--size-dialogo`               | `400px`  |                                                                                 |
-| `--size-maniglia-l`            | `40px`   |                                                                                 |
-| `--size-maniglia-a`            | `4px`    |                                                                                 |
-| `--size-adesivo`               | `56px`   |                                                                                 |
-| `--size-qr`                    | `168px`  |                                                                                 |
-| `--size-foto`                  | `64px`   |                                                                                 |
-| `--size-foto-scheda`           | `160px`  |                                                                                 |
-| `--size-ora-calendario`        | `50px`   | altezza di un'ora nella vista Giorno mobile                                     |
-| `--size-ora-desktop`           | `40px`   | altezza di un'ora nella griglia settimana desktop                               |
-| `--size-cella-mese`            | `48px`   |                                                                                 |
-| `--size-pallino`               | `6px`    |                                                                                 |
-| `--size-pallino-urgente`       | `8px`    |                                                                                 |
-| `--size-tacca`                 | `4px`    |                                                                                 |
-| `--size-bottone-s`             | `32px`   | puntina, chiudi nei fogli                                                       |
-| `--size-bottone-icona`         | `36px`   | quadratino con icona dentro bottoni e campi                                     |
-| `--size-scelta`                | `72px`   | schede di scelta, righe scadenza                                                |
-| `--size-radio-pieno`           | `7px`    |                                                                                 |
-| `--size-contatore`             | `136px`  |                                                                                 |
-| `--size-modulo`                | `152px`  |                                                                                 |
-| `--size-porta`                 | `120px`  |                                                                                 |
-| `--size-palette`               | `680px`  |                                                                                 |
-| `--size-colonna-dati`          | `104px`  |                                                                                 |
-| `--size-riga-occupato`         | `6px`    | larghezza delle righe diagonali di «Occupato»                                   |
-| `--size-punto-membro`          | `9px`    | avatar senza iniziale sotto i giorni del mese                                   |
-| `--size-frame-mobile`          | `390px`  |                                                                                 |
-| `--size-frame-mobile-altezza`  | `844px`  |                                                                                 |
-| `--size-frame-desktop`         | `1280px` |                                                                                 |
-| `--size-frame-desktop-altezza` | `800px`  |                                                                                 |
+| Variabile                      | Valore   | Uso                                                                                                                                       |
+| ------------------------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `--size-tocco`                 | `44px`   | area minima di tocco                                                                                                                      |
+| `--size-controllo`             | `40px`   | bottoni icona, selettori, chip grandi                                                                                                     |
+| `--size-azione`                | `52px`   | pulsanti principali; campi del vecchio mockup (quelli 2.0 usano `--size-campo`)                                                           |
+| `--size-riga`                  | `56px`   | righe di lista                                                                                                                            |
+| `--size-riga-alta`             | `64px`   | righe evento, righe con due testi                                                                                                         |
+| `--size-campo`                 | `56px`   | `min-height` dei campi                                                                                                                    |
+| `--size-barra`                 | `64px`   | barra di navigazione mobile, bottone Aggiungi (resta fino a F5)                                                                           |
+| `--size-barra-alta`            | `56px`   | barra in alto del telefono (testate): 56 più 8 px sopra, totale 64 (#506, C2)                                                             |
+| `--size-nav-desktop`           | `72px`   | barra di navigazione desktop                                                                                                              |
+| `--size-etichetta`             | `24px`   | etichette piccole e chip piccoli (era 28)                                                                                                 |
+| `--size-chip`                  | `36px`   | chip filtro                                                                                                                               |
+| `--size-interruttore-l`        | `44px`   |                                                                                                                                           |
+| `--size-interruttore-a`        | `26px`   |                                                                                                                                           |
+| `--size-interruttore-pallino`  | `20px`   |                                                                                                                                           |
+| `--size-casella`               | `22px`   | checkbox e radio                                                                                                                          |
+| `--size-icona-s`               | `16px`   |                                                                                                                                           |
+| `--size-icona-m`               | `20px`   |                                                                                                                                           |
+| `--size-icona-l`               | `24px`   |                                                                                                                                           |
+| `--size-avatar-xs`             | `18px`   |                                                                                                                                           |
+| `--size-avatar-s`              | `24px`   |                                                                                                                                           |
+| `--size-avatar-m`              | `32px`   |                                                                                                                                           |
+| `--size-avatar-l`              | `44px`   |                                                                                                                                           |
+| `--size-avatar-xl`             | `72px`   |                                                                                                                                           |
+| `--size-pastiglia`             | `40px`   | pastiglia (F4b, #504), area di tocco 44                                                                                                   |
+| `--size-avatar-scelta`         | `36px`   | pallino di «Per chi» (F4b), area di tocco 44                                                                                              |
+| `--size-avatar-pila`           | `28px`   | pallino della pila di avatar (F4b)                                                                                                        |
+| `--size-avatar-tessera`        | `56px`   | pallino della tessera del Nest (F4b)                                                                                                      |
+| `--size-tessera-alta`          | `160px`  | altezza minima delle tessere di Spazi da computer (A16, **nuovo**)                                                                        |
+| `--size-quadrato-nest`         | `40px`   |                                                                                                                                           |
+| `--size-colonna-ora`           | `48px`   | colonna dell'orario nelle righe                                                                                                           |
+| `--size-colonna-giorni`        | `72px`   | colonna dei giorni nelle scadenze                                                                                                         |
+| `--size-cta-aggiungi`          | `128px`  | larghezza del bottone Aggiungi in basso                                                                                                   |
+| `--size-pannello-desktop`      | `320px`  |                                                                                                                                           |
+| `--size-menu-desktop`          | `280px`  | elenco a sinistra di Impostazioni da computer (A18)                                                                                       |
+| `--size-colonna-media`         | `600px`  | **nuovo** (30/11, #623): colonna di Impostazioni e della scheda adulto                                                                    |
+| `--size-avatar-riga`           | `40px`   | **nuovo** (30/11, #618): pallino nelle righe di «Il tuo Nest»; lo porta F6 (#507) se #618 non è ancora unito (cerchio di `TodaySkeleton`) |
+| `--size-splash-segno`          | `52px`   | **nuovo (F6, #507)**: segno nello splash                                                                                                  |
+| `--size-scheletro-titolo`      | `150px`  | **nuovo (F6, #507)**: barra del titolo in `TodaySkeleton`                                                                                 |
+| `--size-scheletro-conto`       | `30px`   | **nuovo (F6, #507)**: altezza dei conti in `TodaySkeleton` (CA-27)                                                                        |
+| `--size-scheletro-nota`        | `10px`   | **nuovo (F6, #507)**: seconda barra delle righe in `TodaySkeleton`                                                                        |
+| `--size-modale`                | `880px`  |                                                                                                                                           |
+| `--size-dialogo`               | `400px`  |                                                                                                                                           |
+| `--size-maniglia-l`            | `40px`   |                                                                                                                                           |
+| `--size-maniglia-a`            | `4px`    |                                                                                                                                           |
+| `--size-adesivo`               | `56px`   |                                                                                                                                           |
+| `--size-qr`                    | `168px`  |                                                                                                                                           |
+| `--size-foto`                  | `64px`   |                                                                                                                                           |
+| `--size-foto-scheda`           | `160px`  |                                                                                                                                           |
+| `--size-ora-calendario`        | `50px`   | altezza di un'ora nella vista Giorno mobile                                                                                               |
+| `--size-ora-desktop`           | `40px`   | altezza di un'ora nella griglia settimana desktop                                                                                         |
+| `--size-cella-mese`            | `48px`   |                                                                                                                                           |
+| `--size-pallino`               | `6px`    |                                                                                                                                           |
+| `--size-pallino-urgente`       | `8px`    |                                                                                                                                           |
+| `--size-tacca`                 | `4px`    |                                                                                                                                           |
+| `--size-bottone-s`             | `32px`   | puntina, chiudi nei fogli                                                                                                                 |
+| `--size-bottone-icona`         | `36px`   | quadratino con icona dentro bottoni e campi                                                                                               |
+| `--size-scelta`                | `72px`   | schede di scelta, righe scadenza                                                                                                          |
+| `--size-radio-pieno`           | `7px`    |                                                                                                                                           |
+| `--size-contatore`             | `136px`  |                                                                                                                                           |
+| `--size-modulo`                | `152px`  |                                                                                                                                           |
+| `--size-porta`                 | `120px`  |                                                                                                                                           |
+| `--size-palette`               | `680px`  |                                                                                                                                           |
+| `--size-colonna-dati`          | `104px`  |                                                                                                                                           |
+| `--size-riga-occupato`         | `6px`    | larghezza delle righe diagonali di «Occupato»                                                                                             |
+| `--size-punto-membro`          | `9px`    | avatar senza iniziale sotto i giorni del mese                                                                                             |
+| `--size-frame-mobile`          | `390px`  |                                                                                                                                           |
+| `--size-frame-mobile-altezza`  | `844px`  |                                                                                                                                           |
+| `--size-frame-desktop`         | `1280px` |                                                                                                                                           |
+| `--size-frame-desktop-altezza` | `800px`  |                                                                                                                                           |
 
 Tutte le misure qui sopra restano in px anche dopo la #313: con il testo grande non crescono (barra, avatar, icone, interruttore, casella restano come nel mockup); a crescere sono il testo e le altezze minime dei controlli che lo contengono (`min-height`, vedi `componenti.md`, «Testo ingrandito»).
 
@@ -422,20 +432,25 @@ Come le media query, non leggono le variabili: si scrivono i numeri, in rem (nel
 
 ### Movimento
 
-| Variabile               | Valore                      | Uso                                                                          |
-| ----------------------- | --------------------------- | ---------------------------------------------------------------------------- |
-| `--durata-rapida`       | `200ms`                     |                                                                              |
-| `--durata-normale`      | `300ms`                     |                                                                              |
-| `--durata-ampia`        | `600ms`                     |                                                                              |
-| `--curva`               | `cubic-bezier(.32,.72,0,1)` | curva dei Componenti 2.0                                                     |
-| `--curva-entrata`       | `cubic-bezier(.22,1,.36,1)` | aperture morbide della cima di Oggi                                          |
-| `--curva-scatto`        | `cubic-bezier(.16,1,.3,1)`  | scatti brevi                                                                 |
-| `--durata-apertura`     | `420ms`                     | aperture della cima di Oggi                                                  |
-| `--durata-barra`        | `520ms`                     | movimento della barra                                                        |
-| `--durata-splash-breve` | `1400ms`                    | splash alle riaperture                                                       |
-| `--durata-splash-lungo` | `2900ms`                    | splash alla prima apertura del giorno (dopo le 4:00) o dopo un aggiornamento |
+| Variabile                       | Valore                      | Uso                                                                          |
+| ------------------------------- | --------------------------- | ---------------------------------------------------------------------------- |
+| `--durata-rapida`               | `200ms`                     |                                                                              |
+| `--durata-normale`              | `300ms`                     |                                                                              |
+| `--durata-ampia`                | `600ms`                     |                                                                              |
+| `--curva`                       | `cubic-bezier(.32,.72,0,1)` | curva dei Componenti 2.0                                                     |
+| `--curva-entrata`               | `cubic-bezier(.22,1,.36,1)` | aperture morbide della cima di Oggi                                          |
+| `--curva-scatto`                | `cubic-bezier(.16,1,.3,1)`  | scatti brevi                                                                 |
+| `--durata-apertura`             | `420ms`                     | aperture della cima di Oggi                                                  |
+| `--durata-barra`                | `520ms`                     | movimento della barra                                                        |
+| `--durata-splash-breve`         | `1400ms`                    | splash alle riaperture                                                       |
+| `--durata-splash-lungo`         | `2900ms`                    | splash alla prima apertura del giorno (dopo le 4:00) o dopo un aggiornamento |
+| `--durata-salto`                | `150ms`                     | **nuovo (F6, #507)**: salto dello splash, uscita di `SlowNotice`             |
+| `--durata-splash-breve-ridotto` | `1080ms`                    | **nuovo (F6, #507)**: splash breve con movimento ridotto                     |
+| `--durata-splash-lungo-ridotto` | `1750ms`                    | **nuovo (F6, #507)**: splash lungo con movimento ridotto                     |
 
 Con movimento ridotto valgono le regole di `../SKILL.md` («Movimento»): F2 non ne aggiunge.
+
+I token segnati «nuovo (F6, #507)» in questa e nelle altre tabelle si portano nel codice con la `richiesta-condivisa` di F6 (elenco in `docs/specifiche/507-splash-scena-grafica.md` §9). I colori delle scene di giorno restano dentro l'SVG, come quelli della notte: le tabelle sono in §A della specifica.
 
 ### Opacità
 
@@ -446,13 +461,14 @@ Con movimento ridotto valgono le regole di `../SKILL.md` («Movimento»): F2 non
 
 ### Livelli
 
-| Variabile    | Valore | Uso |
-| ------------ | ------ | --- |
-| `--z-base`   | `1`    |     |
-| `--z-nav`    | `4`    |     |
-| `--z-velo`   | `5`    |     |
-| `--z-foglio` | `6`    |     |
-| `--z-toast`  | `7`    |     |
+| Variabile    | Valore | Uso                                              |
+| ------------ | ------ | ------------------------------------------------ |
+| `--z-base`   | `1`    |                                                  |
+| `--z-nav`    | `4`    |                                                  |
+| `--z-velo`   | `5`    |                                                  |
+| `--z-foglio` | `6`    |                                                  |
+| `--z-toast`  | `7`    |                                                  |
+| `--z-splash` | `8`    | **nuovo (F6, #507)**: splash sopra fogli e toast |
 
 ### Breakpoint
 
