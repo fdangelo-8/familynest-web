@@ -137,12 +137,18 @@ async function readChild(childId: string): Promise<ReadResult> {
           pajamaSize: row?.pajama_size ?? null,
           sizesUpdatedAt: row?.sizes_updated_at ?? null,
         },
-        teachers: teachers.data.map((teacher) => ({
-          id: teacher.id,
-          name: teacher.name,
-          subject: teacher.subject,
-          phone: teacher.phone,
-        })),
+        teachers: teachers.data.flatMap((teacher) =>
+          teacher.id !== null && teacher.name !== null
+            ? [
+                {
+                  id: teacher.id,
+                  name: teacher.name,
+                  subject: teacher.subject,
+                  phone: teacher.phone,
+                },
+              ]
+            : [],
+        ),
         weekEvents: pickWeekEvents(full, childId, now),
         deadline: next ? { title: next.title, dueDate: next.due_date } : null,
         wishlist: {
