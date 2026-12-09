@@ -35,13 +35,17 @@ select is_empty(
 -- changed it on purpose: the member row, then the invitation, then the household (one lock
 -- order), and in a couple both organise (private.household_make_couple_equal); checks,
 -- errors and member_joined unchanged. With #617 it was 5d74a997cc3be12cee1f3ca8865d10cd.
+-- #514 (DB-5, 20261209174553) changed it on purpose, only by adding at the end the row of
+-- «Per cominciare · 3 passi» of who joins (member_join_steps); checks, errors, locks,
+-- couple and member_joined unchanged. With the lock order it was
+-- 38008bb461be5f36800b0d47f19eed1e.
 select results_eq(
   $$ select p.proname::text collate "default", md5(p.prosrc) collate "default"
      from pg_proc p
      where p.oid in ('public.invitation_preview(text)'::regprocedure,
                      'public.accept_invitation_with_color(text, public.member_color)'::regprocedure)
      order by p.proname $$,
-  $$ values ('accept_invitation_with_color', '38008bb461be5f36800b0d47f19eed1e'),
+  $$ values ('accept_invitation_with_color', 'f0db357b71866d0691a562105a5bf73c'),
             ('invitation_preview', 'a0de9ea8dfc88f373f56cb21338a0789') $$,
   '#458, #511, #617, lock order: the code of accept_invitation_with_color (member_joined, couple) and invitation_preview'
 );
