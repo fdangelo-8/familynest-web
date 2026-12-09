@@ -10,16 +10,17 @@ Lo splash esiste solo nell'**app installata**: `isInstalledApp()` vera (vedi §5
 
 Si decide **una volta sola per avvio**, al primo caricamento del documento. Un «avvio» è un contesto di navigazione nuovo: nessun segno di avvio in `sessionStorage`. Ricaricare la pagina, «Esci» che porta a `/accesso`, una navigazione completa dentro l'app: stesso avvio, niente splash.
 
-| Ordine | Condizione (si applica la prima vera)                             | Esito                         |
-| ------ | ----------------------------------------------------------------- | ----------------------------- |
-| 1      | non è l'app installata                                            | niente splash                 |
-| 2      | non è il primo caricamento dell'avvio (segno in `sessionStorage`) | niente splash                 |
-| 3      | la pagina è pubblica (§4)                                         | niente splash                 |
-| 4      | `lastHiddenAt` esiste e adesso − `lastHiddenAt` < 60 s            | niente splash                 |
-| 5      | `lastVersion` esiste ed è diversa da `APP_VERSION`                | lunga con la riga di versione |
-| 6      | `lastLongDay` assente o diverso da `splashDayKey(adesso)`         | lunga                         |
-| 7      | altrimenti                                                        | breve                         |
-| —      | il deposito locale non si legge o lancia un errore                | breve **(default)**           |
+| Ordine | Condizione (si applica la prima vera)                                                                                                | Esito                          |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------ |
+| 1      | non è l'app installata                                                                                                               | niente splash                  |
+| 2      | non è il primo caricamento dell'avvio (segno in `sessionStorage`)                                                                    | niente splash                  |
+| 3      | la pagina è pubblica (§4)                                                                                                            | niente splash                  |
+| 3b     | forma del computer (da 900 px di larghezza e alta almeno 600, D8), anche nell'app installata; la forma si legge al primo caricamento | niente splash (default D-F6-5) |
+| 4      | `lastHiddenAt` esiste e adesso − `lastHiddenAt` < 60 s                                                                               | niente splash                  |
+| 5      | `lastVersion` esiste ed è diversa da `APP_VERSION`                                                                                   | lunga con la riga di versione  |
+| 6      | `lastLongDay` assente o diverso da `splashDayKey(adesso)`                                                                            | lunga                          |
+| 7      | altrimenti                                                                                                                           | breve                          |
+| —      | il deposito locale non si legge o lancia un errore                                                                                   | breve **(default)**            |
 
 - **Ritorno dallo sfondo** (l'app non era chiusa, evento `visibilitychange` → `visible`): niente splash, a qualunque distanza di tempo **(default, domanda 1)**. Si aggiorna solo `lastHiddenAt` quando l'app va in sfondo.
 - `splashDayKey(istante)`: la data di Roma dell'istante, ma se l'ora di Roma è prima delle 04:00 vale la data del giorno prima (risposta 155). Funzione pura in `src/lib/datetime.ts`, corretta anche nei giorni del cambio d'ora.
@@ -99,14 +100,14 @@ Sotto lo splash c'è la pagina su cui l'app si è aperta, senza nessun cambio di
 
 ## 5. Funzioni condivise
 
-| Funzione                                | Dove                       | Note                                                                                                                                                                                                                               |
-| --------------------------------------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `isInstalledApp()`                      | `src/lib/installed-app.ts` | vera con `matchMedia("(display-mode: standalone)")`, `(display-mode: fullscreen)`, `navigator.standalone === true` (iPhone) o guscio nativo (il segno lo aggiunge N0 #591). Usata anche da A1 §8 e da F7. Lato server sempre falsa |
-| `dayMoment(istante)`                    | `src/lib/datetime.ts`      | tabella di A1 §2: mattina 05:00–12:59, pomeriggio 13:00–18:59, sera 19:00–21:59, notte 22:00–04:59, ora di Roma. Nasce qui, A1 la usa                                                                                              |
-| `splashDayKey(istante)`                 | `src/lib/datetime.ts`      | §1                                                                                                                                                                                                                                 |
-| `decideSplash(stato, adesso, versione)` | `src/lib/splash.ts`        | pura, tabella di §1                                                                                                                                                                                                                |
-| `useOnline()`                           | `src/lib/connection.ts`    | `navigator.onLine` più eventi `online`/`offline`; unico punto (nel guscio userà il plugin di rete)                                                                                                                                 |
-| `useSlowAfter(attesa, ms = 2000)`       | `src/lib/connection.ts`    | vera se una lettura è in corso da almeno 2 s (rt1-22)                                                                                                                                                                              |
+| Funzione                                | Dove                       | Note                                                                                                                                                                                                                                                                                                                                                          |
+| --------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `isInstalledApp()`                      | `src/lib/installed-app.ts` | vera con `matchMedia("(display-mode: standalone)")`, `(display-mode: fullscreen)`, `navigator.standalone === true` (iPhone) o guscio nativo (il segno lo aggiunge N0 #591). Usata anche da A1 §8 e da F7. Lato server sempre falsa. Vale a ogni larghezza: la forma del computer la esclude dallo splash `decideSplash` (§1, riga 3b), non `isInstalledApp()` |
+| `dayMoment(istante)`                    | `src/lib/datetime.ts`      | tabella di A1 §2: mattina 05:00–12:59, pomeriggio 13:00–18:59, sera 19:00–21:59, notte 22:00–04:59, ora di Roma. Nasce qui, A1 la usa                                                                                                                                                                                                                         |
+| `splashDayKey(istante)`                 | `src/lib/datetime.ts`      | §1                                                                                                                                                                                                                                                                                                                                                            |
+| `decideSplash(stato, adesso, versione)` | `src/lib/splash.ts`        | pura, tabella di §1                                                                                                                                                                                                                                                                                                                                           |
+| `useOnline()`                           | `src/lib/connection.ts`    | `navigator.onLine` più eventi `online`/`offline`; unico punto (nel guscio userà il plugin di rete)                                                                                                                                                                                                                                                            |
+| `useSlowAfter(attesa, ms = 2000)`       | `src/lib/connection.ts`    | vera se una lettura è in corso da almeno 2 s (rt1-22)                                                                                                                                                                                                                                                                                                         |
 
 ## 6. Chiavi locali
 
