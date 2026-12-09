@@ -49,9 +49,11 @@ Valori del CSS del canvas (`computer/splash.md`). Gli istanti sono dall'avvio de
 | 1100 ms | 450 ms | prima riga della frase sale ed entra (14 px)                             |
 | 1250 ms | 450 ms | seconda riga della frase                                                 |
 | 1900 ms | 300 ms | marchio, nome, frase (e riga di versione) sfumano                        |
-| 2000 ms | 450 ms | il fondo passa `--color-notte` → `--color-cielo-mezzo` → `--color-cielo` |
-| 2450 ms | 50 ms  | il respiro: solo il colore del cielo                                     |
+| 1950 ms | 450 ms | il fondo passa `--color-notte` → `--color-cielo-mezzo` → `--color-cielo` |
+| 2400 ms | 100 ms | il respiro: solo il colore del cielo                                     |
 | 2500 ms | 400 ms | il velo svanisce                                                         |
+
+Il respiro di 100 ms è deciso nel Passo 12 (`docs/design/passi-12-16/decisioni.md`) e supera la tabella del CSS di `computer/splash.md`.
 
 Curve: quelle di `computer/splash.md` (le curve non le verifica nessun test).
 

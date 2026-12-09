@@ -14,7 +14,8 @@ Designer, 09/12/2026. Fondamenta `shared/*`: splash, scena, scheletro di Oggi, r
 
 Vale la tabella del requisito (allegato §1, §4; CA-1…CA-13). Dal lato grafico:
 
-- Solo nell'app installata, su telefono e tablet. Nella scheda del browser e con la forma del computer non c'è mai: la pagina si apre con il suo scheletro (`computer/oggi/note.md`, `computer/web-da-telefono/note.md`).
+- Solo nell'app installata. Nella scheda del browser non c'è mai: la pagina si apre con il suo scheletro (`computer/web-da-telefono/note.md`).
+- **App installata con la forma del computer** (da 900 px e alta almeno 600, D8): il canvas dice «lo splash è solo dell'app sul telefono: sul computer la pagina si apre così» (`computer/oggi/note.md`, `06`), il tablet ha lo splash (`tablet/verticale/05`), il requisito non mette condizioni sulla forma (`isInstalledApp()` a ogni larghezza). È la domanda **D-F6-5** (§9). **Default, quello del canvas:** niente splash con la forma del computer, anche nell'app installata; la forma si legge al primo caricamento, e girare o allargare la finestra durante lo splash non lo interrompe. Per l'analista: una riga nella tabella dell'allegato §1, tra la 3 e la 4 («forma del computer → niente splash»), e un CA (app installata a 1280 × 800 → nessuno splash).
 - Copre la pagina su cui l'app si apre (Oggi, accesso, onboarding, invito) e svanisce sopra di essa. L'indirizzo non cambia.
 - **Primo fotogramma (CA-13):** lo splash è già sullo schermo al primo disegno, grazie allo script del documento comune. Non si vede mai un lampo della pagina prima dello splash. Se nessuno script gira, non c'è splash.
 - Non aspetta i dati e non dura di più se i dati non arrivano (CA-19).
@@ -25,7 +26,7 @@ Fondo `--color-notte` (#0B2A31 nei due temi) su tutto lo schermo, zona sicura co
 
 | Parte                                 | Misure                                                                                                                                                                                               | Colore                                                                     |
 | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| Segno (5A, da `Brand`)                | larghezza `--size-splash-segno` (52), altezza in proporzione al viewBox del segno (`15.5 14.5 65 67`), tratto come nella barra laterale                                                              | tetto `--color-logo-a-notte`, secondo tratto `--color-logo-b-notte` (F6-5) |
+| Segno (5A, da `Brand mark="pila"`)    | larghezza `--size-splash-segno` (52), altezza in proporzione al viewBox del segno (`15.5 14.5 65 67`), tratto come nella barra laterale                                                              | tetto `--color-logo-a-notte`, secondo tratto `--color-logo-b-notte` (F6-5) |
 | Nome (scritta di `Brand`)             | `--space-8` sotto il segno; «family» 400, «nest» 700; `--text-splash-nome-*` (26/32, −0,5 px)                                                                                                        | `--color-latte`                                                            |
 | Frase (solo nella lunga)              | `--space-6` sotto il nome; 700 `--text-splash-frase-*` (22/29, −0,3 px); due righe fisse «La casa,» / «in un posto solo.», in due blocchi (non con `<br>`); con il testo grande vanno a capo da sole | `--color-latte`                                                            |
 | Versione (solo dopo un aggiornamento) | fuori dal gruppo, in basso: `padding-block-end: calc(var(--space-12) + env(safe-area-inset-bottom))`; 400 `--text-corpo-*`                                                                           | `--color-latte-2`                                                          |
@@ -63,7 +64,7 @@ La fine la decide il timer del requisito (CA-3, CA-4). Nel CSS ogni strato ha **
 | 2400 – 2500 | 82,8 – 86,2 | il respiro: solo il colore del cielo                                              |
 | 2500 – 2900 | 86,2 – 100  | il velo svanisce                                                                  |
 
-**Respiro di 100 ms, non 50.** La tabella del CSS in `splash.md` (fondo da 2000, respiro da 2450) è superata dalla decisione del Passo 12 (`docs/design/passi-12-16/decisioni.md`, «Respiro dello splash lungo», e `docs/design/computer/LEGGIMI.md`): il fondo comincia a 1950 e il respiro dura 100 ms. Durata totale e fine non cambiano, quindi nessun CA cambia. L'allegato del requisito (§2, e la nota nella issue) dice ancora 50 ms: va allineato a questa decisione.
+**Respiro di 100 ms.** La tabella del CSS in `splash.md` (fondo da 2000, respiro da 2450) è superata dalla decisione del Passo 12 (`docs/design/passi-12-16/decisioni.md`, «Respiro dello splash lungo», e `docs/design/computer/LEGGIMI.md`): il fondo comincia a 1950 e il respiro dura 100 ms, come nella issue e nell'allegato §2. Durata totale e fine non cambiano.
 
 ### Colore del fondo
 
@@ -71,22 +72,22 @@ Solo token, che cambiano da soli col tema (allegato §3). In chiaro: #0B2A31 →
 
 ### Salto (CA-14, CA-15)
 
-Un tocco o un tasto qualsiasi: lo splash si ferma dov'è e svanisce in `--durata-breve` (150 ms, opacità, `--curva`), con la classe `.splash--salta`. Né il tocco né il tasto arrivano alla pagina sotto. Mai uno stacco.
+Un tocco o un tasto qualsiasi: lo splash si ferma dov'è e svanisce in `--durata-salto` (150 ms, opacità, `--curva`), con la classe `.splash--salta`. Né il tocco né il tasto arrivano alla pagina sotto. Mai uno stacco.
 
 ### Fine
 
-Lo splash si toglie dal DOM: nessuno strato trasparente resta a prendere i tocchi (CA-3, F6-6).
+Lo splash si toglie dal DOM: nessuno strato trasparente resta a prendere i tocchi (CA-3, F6-6). In più, l'ultimo fotogramma di ogni animazione di uscita lascia `.splash` con `visibility: hidden` e `pointer-events: none` (`animation-fill-mode: forwards`). Così, se il codice dell'app non arriva e il timer non parte (CA-13), lo splash svanisce lo stesso e non copre la pagina.
 
 ### Movimento ridotto (CA-16)
 
-Niente disegno del segno, niente frase che sale, niente scala. Segno, nome, frase e versione sono visibili e fermi da 0 ms. Restano solo dissolvenze di 200 ms al massimo (decisione del 13/11):
+Come nel canvas (`splash.md`, «Movimento ridotto»): sono spente tutte le animazioni tranne il fondo e l'uscita. Segno, nome, frase e versione sono visibili e fermi da 0 ms e restano fino all'uscita, quando svaniscono insieme al velo. Restano solo dissolvenze di 200 ms al massimo (decisione del 13/11):
 
-| Versione                                     | Fermo    | Fondo verso il cielo (lineare), con il marchio che sfuma insieme | Velo che svanisce | Fine    |
-| -------------------------------------------- | -------- | ---------------------------------------------------------------- | ----------------- | ------- |
-| Breve (`--durata-splash-breve-ridotto` 1080) | 0 – 800  | 800 – 920                                                        | 920 – 1080        | 1080 ms |
-| Lunga (`--durata-splash-lungo-ridotto` 1750) | 0 – 1400 | 1400 – 1550                                                      | 1550 – 1750       | 1750 ms |
+| Versione                                     | Fermo    | Fondo verso il cielo (lineare) | Velo che svanisce, marchio compreso | Fine    |
+| -------------------------------------------- | -------- | ------------------------------ | ----------------------------------- | ------- |
+| Breve (`--durata-splash-breve-ridotto` 1080) | 0 – 800  | 800 – 920                      | 920 – 1080                          | 1080 ms |
+| Lunga (`--durata-splash-lungo-ridotto` 1750) | 0 – 1400 | 1400 – 1550                    | 1550 – 1750                         | 1750 ms |
 
-Il marchio sfuma insieme al fondo (**designer**: il canvas spegne tutto tranne il fondo, ma un marchio bianco sull'azzurro si leggerebbe male). Il salto resta di 150 ms in opacità. Al buio i tempi sono uguali. Nessun suono, nessuna vibrazione.
+In chiaro, per 120–150 ms, il marchio bianco resta sopra l'azzurro (1,38:1): è la domanda **D-F6-4** (§9). Il salto resta di 150 ms in opacità. Al buio i tempi sono uguali. Nessun suono, nessuna vibrazione.
 
 ## 4. La scena (`TodayScene`)
 
@@ -95,18 +96,18 @@ La struttura è quella del requisito (allegato §7; CA-22…CA-25; F6-1…F6-3).
 - `.scena` riempie il contenitore della pagina. Fondo `--color-scena-fondo` (F6-5), visibile solo prima che l'SVG sia disegnato. I due contenitori `.scena__strato` (`display: block`, con la classe `.solo-chiaro` o `.solo-scuro` proprio lì, come dice 634 §6) stanno uno sopra l'altro nella stessa cella di griglia. `.scena svg` ha `display: block; width: 100%; height: 100%`.
 - Il gradiente del cielo ha un `id` unico per istanza (`useId`): in pagina ci sono due scene.
 - **Cambio di momento (CA-25):** la scena nuova entra con l'opacità da 0 a 1 in `--durata-ampia` (600 ms, `--curva`) sopra la vecchia, che esce quando l'entrata finisce. Con movimento ridotto il cambio è immediato. Al cambio di tema non c'è nessuna transizione (634, CA-10).
-- I confini dei momenti sono quelli di `dayMoment` (CA-26: sera dalle 19:00). La tabella di 534 §2 (sera dalle 18:00) va allineata: vale il CA.
+- I confini dei momenti sono quelli di `dayMoment` (CA-26: mattina 5:00–12:59, pomeriggio 13:00–18:59, sera 19:00–21:59, notte 22:00–4:59). `534-oggi-grafica.md` §2 è allineata in questa PR.
 - Disegno e colori dei quattro momenti, per il telefono e per il tablet: **§A in fondo**. Questi sono i colori delle scene di giorno chiesti dalla domanda 6.
 
 ## 5. Scheletro di Oggi (`TodaySkeleton`)
 
 Dentro `SkeletonGroup` (CA-27). Misure da `og1-12`, a 390 px:
 
-| Parte         | Misure                                                                                                                                                                                                                                                                                                                                                      |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Conti         | tre `.skeleton` alti 30 (`calc(var(--space-8) - var(--border-medio))`), raggio `--radius-s`, griglia `repeat(3, minmax(0, 1fr))`, canalina `--space-4`, a `--space-12` sotto il saluto                                                                                                                                                                      |
-| Titolo        | barra alta `--space-5`, larga `--size-scheletro-titolo` (150), raggio `--radius-s`, a `--space-12` sotto i conti                                                                                                                                                                                                                                            |
-| Quattro righe | alte `--size-riga-alta` (64), con il filo `--color-filo` sotto tutte tranne l'ultima. Cerchio 40 (`--size-avatar-riga`), poi `--space-4`, poi due barre con raggio tondo: la prima alta `--space-3`, la seconda alta 10 (`calc(var(--space-3) - var(--border-medio))`). Larghezze riga per riga: 50/30, 60/35, 50/30, 60/30 % della colonna, come nella PNG |
+| Parte         | Misure                                                                                                                                                                                                                                                                                                                                                                         |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Conti         | tre `.skeleton` alti `--size-scheletro-conto` (30, CA-27), raggio `--radius-s`, griglia `repeat(3, minmax(0, 1fr))`, canalina `--space-4`, a `--space-12` sotto il saluto                                                                                                                                                                                                      |
+| Titolo        | barra alta `--space-5`, larga `--size-scheletro-titolo` (150), raggio `--radius-s`, a `--space-12` sotto i conti                                                                                                                                                                                                                                                               |
+| Quattro righe | alte `--size-riga-alta` (64), con il filo `--color-filo` sotto tutte tranne l'ultima. Cerchio 40 (`--size-avatar-riga`, token di F6 se #618 non è ancora unito), poi `--space-4`, poi due barre con raggio tondo: la prima alta `--space-3`, la seconda alta `--size-scheletro-nota` (10). Larghezze riga per riga: 50/30, 60/35, 50/30, 60/30 % della colonna, come nella PNG |
 
 - Colore `--color-scheletro` nei due temi. Pulsa come `.skeleton`; con movimento ridotto è fermo.
 - Le barre hanno `aria-hidden="true"`; il testo nascosto è «Caricamento in corso».
@@ -120,11 +121,11 @@ Dentro `SkeletonGroup` (CA-27). Misure da `og1-12`, a 390 px:
 
 - griglia `var(--size-icona-m) minmax(0, 1fr)`, `gap: var(--space-2)`; icona `refresh-cw` 20 in `--color-inchiostro-2`, allineata alla prima riga; testo 400 `--text-corpo-*` `--color-inchiostro-2`; nessun fondo, nessun bordo; `--space-4` sopra e sotto;
 - l'icona fa un giro ogni `calc(var(--durata-ampia) * 3)`, lineare; con movimento ridotto è ferma;
-- quando la pagina la toglie sfuma in `--durata-breve`, poi esce dal flusso; il contenuto sotto risale senza animazione.
+- quando la pagina la toglie sfuma in `--durata-salto`, poi esce dal flusso; il contenuto sotto risale senza animazione.
 
 **Senza rete:** il requisito usa l'`Alert variant="offline"` che c'è già (allegato §8). Sul telefono però `rt1-23` (Passo 6, più recente della tavola k3) disegna un avviso **bordato**, e 534 lo prevede già per Oggi. La variante che serve è definita qui, ma la costruisce A1 (#534) con la sua richiesta, perché F6 non ha un criterio per verificarla:
 
-- `.avviso--bordato` (prop `bordered` di `Alert`), insieme a `.avviso--offline`: fondo `--color-superficie`, bordo `--border-sottile` `--color-filo-2`, raggio `--radius-l`, icona `wifi-off` in `--color-inchiostro`, `position: static` (resta dov'è, non si attacca in cima), nessun `lead`. Padding `--space-4`, `--space-3` tra icona e testo. Senza «Riprova».
+- `.avviso--bordato` (prop `bordered` di `Alert`), insieme a `.avviso--offline`: fondo `--color-superficie`, bordo `--border-sottile` `--color-filo-2`, raggio `--radius-l`, icona `wifi-off` in `--color-inchiostro`, `position: static` (resta dov'è, non si attacca in cima), nessun `lead`. Oggi `Alert` mette `it.offlineLead` quando `lead` manca: con `bordered` il lead predefinito si spegne, e resta solo quello passato dalla pagina. Padding `--space-4`, `--space-3` tra icona e testo. Senza «Riprova».
 - Spesa e le altre pagine che usano già `.avviso--offline` restano come sono.
 
 ## 7. Telefono, tablet, computer, chiaro e scuro
@@ -134,7 +135,7 @@ Dentro `SkeletonGroup` (CA-27). Misure da `og1-12`, a 390 px:
 | Telefono 390                            | §2–§3                                                       | `shape="telefono"`                                                                                                                                 |
 | Tablet in verticale 768–899, alto ≥ 600 | stesso fotogramma, centrato                                 | `shape="largo"`, tetto intero (risposta 211)                                                                                                       |
 | Finestra alta meno di 600               | come il telefono                                            | `shape="telefono"`                                                                                                                                 |
-| Computer da 900 (1280)                  | nessuno                                                     | `shape="telefono"` nei riquadri 400 × 172 e 300 × 156 di 534: con `xMidYMax slice` tetto e sole restano dentro (verificato sulle coordinate di §A) |
+| Computer da 900 (1280)                  | nessuno (default di D-F6-5)                                 | `shape="telefono"` nei riquadri 400 × 172 e 300 × 156 di 534: con `xMidYMax slice` tetto e sole restano dentro (verificato sulle coordinate di §A) |
 | Scuro, in ogni forma                    | fondo notte → #0D2238 → #12294A, segno con i token `-notte` | sempre la notte                                                                                                                                    |
 
 ## 8. Accessibilità
@@ -150,7 +151,7 @@ Dentro `SkeletonGroup` (CA-27). Misure da `og1-12`, a 390 px:
   | `SlowNotice`, `--color-inchiostro-2` su `--color-carta`      | 5,86:1 in chiaro, 9,42:1 al buio      |
   | avviso bordato, `--color-inchiostro` su `--color-superficie` | 15,76:1 / 13,49:1                     |
 
-  Il bordo `--color-filo-2` è solo decorativo. Il testo sparisce prima che il fondo cambi colore: durante la dissolvenza non c'è testo sopra i colori di passaggio.
+  Il bordo `--color-filo-2` è solo decorativo. Marchio e fondo si sovrappongono per poco (da 860 a 1020 ms nella breve, da 1950 a 2200 nella lunga): in quei momenti il marchio sta già sfumando ed è all'inizio del passaggio di colore, quindi non c'è niente da leggere. Con il movimento ridotto vale D-F6-4.
 
 - **Lampi:** nessuno. Al buio il fondo resta scuro dall'inizio alla fine (Passo 15).
 - **Scena:** è decorativa, e il momento lo dice già il saluto. Non contiene testo (CA-22).
@@ -161,18 +162,21 @@ Dentro `SkeletonGroup` (CA-27). Misure da `og1-12`, a 390 px:
 
 **Token** (in `src/app/globals.css` e `docs/agenti/design/token.css`, solo in `:root`, uguali nei due temi):
 
-| Token                                              | Valore                                | Uso                                        |
-| -------------------------------------------------- | ------------------------------------- | ------------------------------------------ |
-| `--text-splash-nome-size` / `-line` / `-tracking`  | `1.625rem` / `2rem` / `-0.019em`      | nome nello splash                          |
-| `--text-splash-frase-size` / `-line` / `-tracking` | `1.375rem` / `1.8125rem` / `-0.014em` | frase della lunga                          |
-| `--size-splash-segno`                              | `52px`                                | segno nello splash                         |
-| `--size-scheletro-titolo`                          | `150px`                               | barra del titolo in `TodaySkeleton`        |
-| `--durata-breve`                                   | `150ms`                               | salto dello splash, uscita di `SlowNotice` |
-| `--durata-splash-breve-ridotto`                    | `1080ms`                              | breve con movimento ridotto                |
-| `--durata-splash-lungo-ridotto`                    | `1750ms`                              | lunga con movimento ridotto                |
-| `--z-splash`                                       | `8`                                   | splash sopra fogli e toast                 |
+| Token                                              | Valore                                | Uso                                                                                                           |
+| -------------------------------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `--text-splash-nome-size` / `-line` / `-tracking`  | `1.625rem` / `2rem` / `-0.019em`      | nome nello splash                                                                                             |
+| `--text-splash-frase-size` / `-line` / `-tracking` | `1.375rem` / `1.8125rem` / `-0.014em` | frase della lunga                                                                                             |
+| `--size-splash-segno`                              | `52px`                                | segno nello splash                                                                                            |
+| `--size-scheletro-titolo`                          | `150px`                               | barra del titolo in `TodaySkeleton`                                                                           |
+| `--size-scheletro-conto`                           | `30px`                                | conti di `TodaySkeleton` (CA-27)                                                                              |
+| `--size-scheletro-nota`                            | `10px`                                | seconda barra delle righe di `TodaySkeleton`                                                                  |
+| `--size-avatar-riga`                               | `40px`                                | cerchio di `TodaySkeleton`; è il token di #618, lo porta F6 se #618 non è ancora unito (stesso nome e valore) |
+| `--durata-salto`                                   | `150ms`                               | salto dello splash, uscita di `SlowNotice`                                                                    |
+| `--durata-splash-breve-ridotto`                    | `1080ms`                              | breve con movimento ridotto                                                                                   |
+| `--durata-splash-lungo-ridotto`                    | `1750ms`                              | lunga con movimento ridotto                                                                                   |
+| `--z-splash`                                       | `8`                                   | splash sopra fogli e toast                                                                                    |
 
-**Componenti e classi:** `Splash` (`.splash`, `--breve`, `--lunga`, `--salta`, `__gruppo`, `__frase`, `__riga`, `__versione`); `Brand variant="pila"` (`.marchio--pila`, con segno sopra e scritta sotto, tracciati del segno con `pathLength="101"`); `TodayScene` (`.scena`, `__strato`); `TodaySkeleton` (`.scheletro-oggi`, `__conti`, `__titolo`, `__riga`); `SlowNotice` (`.riga-aggiorno`). In più, per A1, `.avviso--bordato`. Ogni pezzo ha in galleria un esempio con la stessa struttura dell'uso in pagina; per lo splash, un pulsante «Rivedi» per la breve e per la lunga.
+**Componenti e classi:** `Splash` (`.splash`, `--breve`, `--lunga`, `--salta`, `__gruppo`, `__frase`, `__riga`, `__versione`); `Brand` con una sola prop di forma, `mark?: "barra" | "pila"`, al posto di `mark?: boolean`: senza `mark` resta la scritta (`.marchio--scritta`, tutti gli usi di oggi); `mark="barra"` è il segno della barra laterale di oggi (`.marchio--segno`; l'unico uso, `<Brand mark />` in `SideNav`, diventa `<Brand mark="barra" />`); `mark="pila"` è il segno sopra la scritta per lo splash (`.marchio--pila`, tracciati del segno con `pathLength="101"`); `TodayScene` (`.scena`, `__strato`); `TodaySkeleton` (`.scheletro-oggi`, `__conti`, `__titolo`, `__riga`); `SlowNotice` (`.riga-aggiorno`). In più, per A1, `.avviso--bordato`. Ogni pezzo ha in galleria un esempio con la stessa struttura dell'uso in pagina; per lo splash, un pulsante «Rivedi» per la breve e per la lunga.
 
 **Icone:** nessuna nuova (`refresh-cw` e `wifi-off` ci sono già).
 
@@ -182,6 +186,8 @@ Dentro `SkeletonGroup` (CA-27). Misure da `og1-12`, a 390 px:
 
 - **D-F6-1** (domanda 3 della issue): in chiaro, di notte, l'arrivo azzurro accende per un attimo la cima sopra la scena notturna. Il designer suggerisce, di notte in chiaro, lo stesso percorso del buio (#0D2238 → #12294A, con due token nuovi). Default: azzurro, come il canvas.
 - **D-F6-2** (domanda 6): la casa al mattino non è disegnata. Da `tavolozza.md` §4 c'è solo il cielo. Default in §A: colline, casa e sole del pomeriggio, con il sole basso a sinistra (come in `og1-05`).
+- **D-F6-4** (movimento ridotto): il canvas lascia il marchio bianco sopra l'azzurro mentre il fondo cambia (1,38:1 per 120–150 ms). Il designer suggerisce di far sfumare il marchio insieme al fondo, con gli stessi tempi e la stessa fine. Default: il canvas (§3).
+- **D-F6-5** (computer installato): lo splash c'è anche nell'app installata con la forma del computer? Default: no, come dice il canvas (§1). Se resta così, l'analista aggiunge la riga e il CA.
 - **D-F6-3:** i token `--color-scena-*` di F2 non corrispondono alle scene della tavolozza, e la scena non li usa (634 §6). Si tolgono in una pulizia a parte, insieme al test `token-font-valori`.
 
 ---
@@ -206,7 +212,7 @@ Coordinate nel viewBox. Sul telefono sono misurate su `sf1-02`, `og1-06` e `oggi
 
 | Momento    | Cielo (dall'alto al basso) | Sole: centro e colore    | Colline (dietro / davanti) | Casa      | Finestra  |
 | ---------- | -------------------------- | ------------------------ | -------------------------- | --------- | --------- |
-| Mattina    | `#BFE3F2` → `#F8E6D8`      | 95,213 · `#FFF4C8`       | `#7FC3B5` / `#4FA394`      | `#FFFFFF` | `#CFE3EE` |
+| Mattina    | `#BFE3F2` → `#F8E6D8`      | 95,228 · `#FFF4C8`       | `#7FC3B5` / `#4FA394`      | `#FFFFFF` | `#CFE3EE` |
 | Pomeriggio | `#86C8EE` → `#DDF0F8`      | 232,172 · `#FFF4C8`      | `#7FC3B5` / `#4FA394`      | `#FFFFFF` | `#CFE3EE` |
 | Sera       | `#6D5681` → `#D88780`      | 300,230 · `#FFD9A6`      | `#5C7E90` / `#3C6072`      | `#E9E2DC` | `#FFDFA8` |
 | Notte      | `#081A33` → `#1E3A5C`      | luna e stelle, qui sopra | `#1F3F50` / `#16303E`      | `#C9D3DA` | `#FFDFA8` |
@@ -217,7 +223,7 @@ Il tetto è sempre `#0F3D44`. Da dove vengono i colori:
 - sera: misurata su `og1-06` (cielo in alto e all'orizzonte visibile, sole che tramonta dietro la collina);
 - mattina: ricavata (D-F6-2).
 
-Il sole non passa mai sotto i comandi: sullo schermo sta tra x 141 e 278, oppure sotto y 98.
+Il disco del sole (r 28) non passa mai sotto i comandi: sullo schermo il disco sta tra la lente (che finisce a x 145) e il disco di Cerca (che comincia a x 274, cioè 390 − 20 − 44 − 8 − 44), oppure sotto y 92. L'alone (r 46) può sfiorare un disco bianco, come nella tavola `sf1-02`. Il sole della mattina sta a 95,228: centro sullo schermo a 95,140, quindi con l'alone da y 94, sotto la lente (y 48–92). È basso e nasce dietro la collina.
 
 ### Largo (tablet) · `0 0 768 300`
 
