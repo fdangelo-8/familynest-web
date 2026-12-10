@@ -29,16 +29,17 @@ test("Chip radio: role radio e aria-checked dentro un radiogroup, senza aria-pre
   // The chosen radio looks like a pressed chip, the others like unpressed ones.
   const fill = (index: number) =>
     radios.nth(index).evaluate((el) => getComputedStyle(el).backgroundColor);
-  const chosen = await fill(1);
-  const other = await fill(0);
-  expect(chosen).not.toBe(other);
+  // The pointer is away: the hover fill would be another colour.
+  await page.mouse.move(0, 0);
   const pressedChip = page
     .getByTestId("ds-pastiglie")
     .getByRole("button", { pressed: true })
     .first();
-  expect(chosen).toBe(
-    await pressedChip.evaluate((el) => getComputedStyle(el).backgroundColor),
+  const pressedFill = await pressedChip.evaluate(
+    (el) => getComputedStyle(el).backgroundColor,
   );
+  await expect.poll(() => fill(1)).toBe(pressedFill);
+  expect(await fill(0)).not.toBe(pressedFill);
 });
 
 test("Chip senza radio: resta un pulsante con aria-pressed", async ({
