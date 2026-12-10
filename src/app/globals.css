@@ -267,7 +267,7 @@
 
   /* ---------- Griglia ---------- */
   --grid-margine-mobile: 24px;
-  --grid-margine-desktop: 40px;
+  --grid-margine-desktop: 32px;
   --grid-margine-capsula: 14px; /* margini della capsula della barra in basso */
   --grid-colonne-desktop: 12; /* griglia di riferimento per le colonne desktop */
   --grid-gutter: 24px;
