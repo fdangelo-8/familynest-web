@@ -272,18 +272,28 @@ alter table public.balance_consents enable row level security;
 -- balance_area_owners (R6): who takes care of an area (one or more adults). Readable only
 -- while the balance is on. No count.
 -- ---------------------------------------------------------------------------
+-- Its own id, and the key (member_id, area) WITHOUT household_id: a key that covered both
+-- foreign keys (households and household_members) would make the Data API read this table
+-- as a junction between households and household_members, and every embed
+-- households → household_members of the app would become ambiguous (PGRST201). A member
+-- belongs to one household only, so (member_id, area) is the same rule as
+-- (household_id, area, member_id).
 create table public.balance_area_owners (
+  id uuid primary key default gen_random_uuid(),
   household_id uuid not null references public.households (id) on delete cascade,
   area public.balance_area not null,
   member_id uuid not null,
   created_at timestamptz not null default now(),
 
-  constraint balance_area_owners_pkey primary key (household_id, area, member_id),
   constraint balance_area_owners_member_fkey foreign key (member_id, household_id)
-    references public.household_members (id, household_id) on delete cascade
+    references public.household_members (id, household_id) on delete cascade,
+  -- One row per adult and area. Leading column member_id: it serves the composite foreign
+  -- key of the member.
+  constraint balance_area_owners_member_area_key unique (member_id, area)
 );
 
-create index balance_area_owners_member_id_idx on public.balance_area_owners (member_id);
+-- Foreign key towards households, the policies and the replacement of one area.
+create index balance_area_owners_household_area_idx on public.balance_area_owners (household_id, area);
 
 alter table public.balance_area_owners enable row level security;
 

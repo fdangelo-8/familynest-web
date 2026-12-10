@@ -14,6 +14,7 @@ export type Database = {
           area: Database["public"]["Enums"]["balance_area"];
           created_at: string;
           household_id: string;
+          id: string;
           member_id: string;
         };
         ComputedFields: never;
@@ -21,12 +22,14 @@ export type Database = {
           area: Database["public"]["Enums"]["balance_area"];
           created_at?: string;
           household_id: string;
+          id?: string;
           member_id: string;
         };
         Update: {
           area?: Database["public"]["Enums"]["balance_area"];
           created_at?: string;
           household_id?: string;
+          id?: string;
           member_id?: string;
         };
         Relationships: [

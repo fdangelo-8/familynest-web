@@ -8,7 +8,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(32);
+select plan(33);
 
 insert into auth.users (instance_id, id, aud, role, email, raw_user_meta_data, created_at, updated_at)
 values
@@ -33,6 +33,24 @@ select enum_has_labels(
   'public', 'balance_area',
   array['groceries_kitchen', 'school', 'pets', 'home_bills', 'car', 'birthdays_gifts'],
   'the six areas of gm3-02'
+);
+-- No primary or unique key of a table of DB-22 covers both household_id and a member column:
+-- the Data API would read the table as a junction between households and household_members
+-- and every embed households → household_members of the app would become ambiguous (PGRST201,
+-- failure of #708 on the creation of the Nest).
+select is_empty(
+  $$ select c.conrelid::regclass::text || '.' || c.conname
+     from pg_constraint c
+     where c.contype in ('p', 'u')
+       and c.conrelid in ('public.todo_thanks'::regclass, 'public.challenge_participants'::regclass,
+                          'public.balance_consents'::regclass, 'public.balance_area_owners'::regclass,
+                          'public.household_resolutions'::regclass, 'public.wellbeing_habits'::regclass,
+                          'public.challenges'::regclass)
+       and exists (select 1 from pg_attribute a
+                   where a.attrelid = c.conrelid and a.attnum = any (c.conkey) and a.attname = 'household_id')
+       and exists (select 1 from pg_attribute a
+                   where a.attrelid = c.conrelid and a.attnum = any (c.conkey) and a.attname like '%member_id') $$,
+  'no key of DB-22 makes a junction between households and household_members'
 );
 
 -- ---------------------------------------------------------------------------
