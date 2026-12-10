@@ -160,11 +160,13 @@ export function dayTitle(page: Page, day: Day): string {
   return isMobile(page) ? short : `${short} ${monthName(day)}`;
 }
 
+// The title may be followed by the meta («oggi», «domani», «ieri»; A5, #538).
 export const dayHeading = (page: Page, day: Day) =>
   page.getByRole("heading", {
     level: 1,
-    name: dayTitle(page, day),
-    exact: true,
+    name: new RegExp(
+      `^${dayTitle(page, day).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}( |$)`,
+    ),
   });
 
 /** The grid of the day (the region that scrolls). */

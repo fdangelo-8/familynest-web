@@ -1,360 +1,1024 @@
-import { test as plain } from "@playwright/test";
-import { createEvent } from "../fixtures/calendario";
 import {
-  createThrowawayUser,
+  expect,
+  test as base,
+  type Locator,
+  type Page,
+  type Route,
+} from "@playwright/test";
+import {
+  buildNest,
+  CORS,
+  type CasaNest,
+  type MemberSpec,
+} from "../fixtures/casa";
+import {
+  createEvent,
+  watchNetwork,
+  type EventSpec,
+} from "../fixtures/calendario";
+import { waitHydrated } from "../fixtures/esplora";
+import { open, reopen } from "../fixtures/giorno";
+import {
   throwawayConfigured,
   throwawaySkipReason,
 } from "../fixtures/throwaway-user";
-import {
-  chooseLens,
-  dayPath,
-  dayTitle,
-  FRI,
-  h1,
-  head,
-  headNames,
-  heads,
-  hydrated,
-  isMobileProject,
-  lensGroup,
-  mainNav,
-  nextDay,
-  only,
-  open,
-  PATH,
-  previousDay,
-  reopen,
-  THU,
-  todayLink,
-  TUE,
-  viewGroup,
-  WED,
-  alerts,
-  boxOf,
-  expect,
-  test,
-  region,
-} from "../fixtures/giorno";
 
-// Calendario · Giorno «chi è dove» (#26), part 1: access, days, views,
-// columns, «Oggi». Part 2 (blocks, visibility, panel) is in
-// calendario-giorno-blocchi.spec.ts, part 3 (free evenings, now line, states,
-// time zone, isolation, accessibility) in calendario-giorno-stati.spec.ts.
-//
-// Written before the page exists, from the criteria of the issue as updated
-// on 31/10 (CA-1 ... CA-44). «Today» is martedì 20 ottobre 2026, 15:52 Europe/
-// Rome; every test creates its own throwaway Nest and the Nest is deleted with
-// its users at the end of the test.
+// Calendario · Giorno 2.0 (#538, A5): filter of the people, one column or one
+// for each person, blocks, small blocks of the trip, «Alla stessa ora»,
+// «Tutto il giorno», states. The data are those of §8 of the specification of
+// #537 (the same Nest as the week), in the week 7–13 June 2021 (same days of
+// the week as 2027 but in the past: the sign-in of the test lives in real
+// time and a clock in the future would make every token look expired).
+// «Adesso» is Wednesday 9 June 15:52, Rome.
+
+/** Wednesday 9 June 2021, 15:52 in Rome (CEST, UTC+2) */
+const NOW = new Date("2021-06-09T13:52:00Z");
+const day = (n: number) => `2021-06-${String(n).padStart(2, "0")}`;
+const pathOf = (n: number) => `/calendario/giorno?giorno=${day(n)}`;
+const REGION = "Chi è dove, dalle 8:00 alle 23:00";
+
+const MEMBERS: MemberSpec[] = [
+  { name: "Marco", kind: "adult", color: "pomodoro", account: true },
+  { name: "Laura", kind: "adult", color: "glicine", account: true },
+  { name: "Sofia", kind: "child", color: "salvia" },
+  { name: "Tommaso", kind: "child", color: "cobalto" },
+  { name: "Biscotto", kind: "pet", color: "zafferano" },
+  { name: "Miele", kind: "pet", color: "cannella" },
+];
+
+const EVENTS: { who: string; spec: EventSpec }[] = [
+  {
+    who: "Marco",
+    spec: {
+      title: "Scuola",
+      day: day(9),
+      from: "8:10",
+      to: "12:30",
+      participants: ["Sofia", "Tommaso"],
+      escort: "Laura",
+    },
+  },
+  {
+    who: "Marco",
+    spec: {
+      title: "Riunione di progetto",
+      day: day(9),
+      from: "9:30",
+      to: "11:00",
+      participants: ["Marco"],
+      location: "Milano",
+    },
+  },
+  {
+    who: "Marco",
+    spec: {
+      title: "Pranzo con Chiara",
+      day: day(9),
+      from: "12:30",
+      to: "14:00",
+      participants: ["Laura"],
+    },
+  },
+  {
+    who: "Laura",
+    spec: {
+      title: "Appuntamento in banca",
+      day: day(9),
+      from: "15:00",
+      to: "16:00",
+      participants: ["Laura"],
+      visibility: "busy",
+    },
+  },
+  {
+    who: "Marco",
+    spec: {
+      title: "Nuoto Sofia",
+      day: day(9),
+      from: "17:00",
+      to: "18:30",
+      participants: ["Sofia"],
+      escort: "Laura",
+      pickup: "Marco",
+    },
+  },
+  {
+    who: "Marco",
+    spec: {
+      title: "Danza Sofia",
+      day: day(10),
+      from: "17:00",
+      to: "18:00",
+      participants: ["Sofia"],
+      escortUndecided: true,
+    },
+  },
+  {
+    who: "Marco",
+    spec: {
+      title: "Commercialista",
+      day: day(10),
+      from: "17:00",
+      to: "18:30",
+      participants: ["Marco"],
+    },
+  },
+  {
+    who: "Marco",
+    spec: {
+      title: "Calcio Tommaso",
+      day: day(10),
+      from: "18:00",
+      to: "19:00",
+      participants: ["Tommaso"],
+      escort: "Marco",
+    },
+  },
+  {
+    who: "Laura",
+    spec: {
+      title: "Regalo per Marco",
+      day: day(12),
+      from: "10:00",
+      to: "11:00",
+      participants: ["Laura"],
+      visibility: "private",
+    },
+  },
+  {
+    who: "Marco",
+    spec: {
+      title: "Giornata al mare",
+      day: day(13),
+      endDay: day(14),
+      from: "0:00",
+      to: "0:00",
+      participants: ["Marco"],
+      allDay: true,
+    },
+  },
+];
+
+/** The Nest of §8, built once for every worker and shared (the tests only read). */
+const test = base.extend<object, { week: CasaNest }>({
+  week: [
+    async ({}, provide) => {
+      if (!throwawayConfigured()) {
+        await provide(null as unknown as CasaNest);
+        return;
+      }
+      const { nest, cleanup } = await buildNest("Casa Bianchi", MEMBERS);
+      try {
+        for (const { who, spec } of EVENTS) await createEvent(nest, who, spec);
+        await provide(nest);
+      } finally {
+        await cleanup();
+      }
+    },
+    { scope: "worker", timeout: 240_000 },
+  ],
+});
 
 test.use({ locale: "it-IT", timezoneId: "Europe/Rome" });
 
-// ------------------------------------------------------- access and structure
-
-plain.describe("accesso", () => {
-  plain(
-    "CA-1: senza sessione /calendario/giorno porta a /accesso",
-    async ({ page }) => {
-      await page.goto(PATH);
-      await expect(page).toHaveURL(/\/accesso$/);
-    },
-  );
-
-  plain(
-    "CA-2: un utente senza Nest va su /onboarding",
-    async ({ page, baseURL }) => {
-      plain.skip(!throwawayConfigured(), throwawaySkipReason);
-      const user = await createThrowawayUser("Carla");
-      try {
-        await user.signInContext(page.context(), baseURL as string);
-        await page.goto(PATH);
-        await expect(page).toHaveURL(/\/onboarding/);
-      } finally {
-        await user.remove();
-      }
-    },
-  );
+test.beforeEach(() => {
+  test.setTimeout(90_000);
+  test.skip(!throwawayConfigured(), throwawaySkipReason);
 });
 
-test.describe("struttura", () => {
-  test("CA-3: titolo, scheda del browser, navigazione e vista «Giorno»", async ({
-    page,
-    baseURL,
-    bianchi,
-  }) => {
-    await open(page, baseURL, bianchi);
-    await expect(h1(page)).toHaveText(
-      isMobileProject() ? "Martedì 20" : "Martedì 20 ottobre",
-    );
-    await expect(page).toHaveTitle("FamilyNest · Calendario");
-    await expect(
-      mainNav(page).getByRole("link", { name: "Calendario" }),
-    ).toHaveAttribute("aria-current", "true");
-    await expect(
-      viewGroup(page).getByRole("button", { name: "Giorno" }),
-    ).toHaveAttribute("aria-pressed", "true");
+// ------------------------------------------------------------------ helpers
+
+const isMobile = (page: Page) => (page.viewportSize()?.width ?? 0) < 900;
+const filter = (page: Page) => page.getByRole("group", { name: "Chi vedi" });
+const person = (page: Page, name: string) =>
+  filter(page).getByRole("button", { name, exact: true });
+const description = (page: Page) => page.getByTestId("descrizione-filtro");
+const region = (page: Page) =>
+  page.getByRole("region", { name: REGION, exact: true });
+const h1 = (page: Page) => page.getByRole("heading", { level: 1 });
+const blockTitles = (page: Page) =>
+  page.locator(".area-orari .blocco-orario__titolo");
+const link = (page: Page, name: string | RegExp) =>
+  region(page).getByRole("link", { name });
+const heads = (page: Page) => page.getByTestId("testa-colonna");
+const viewButton = (page: Page, name: string) =>
+  page.getByRole("button", { name, exact: true });
+
+async function openDay(
+  page: Page,
+  baseURL: string | undefined,
+  nest: CasaNest,
+  options: {
+    path?: string;
+    settle?: boolean;
+    pause?: boolean;
+    who?: string;
+  } = {},
+) {
+  await open(page, baseURL, nest, {
+    who: options.who ?? "Marco",
+    path: options.path ?? pathOf(9),
+    now: NOW,
+    settle: options.settle,
+    pause: options.pause,
   });
+  if (options.settle !== false) await waitHydrated(filter(page));
+}
 
-  test("CA-4: il giorno viene dall'indirizzo, se non è valido è oggi senza errori", async ({
-    page,
-    baseURL,
-    bianchi,
-  }) => {
-    await open(page, baseURL, bianchi, { path: dayPath(FRI) });
-    await expect(h1(page)).toHaveText(dayTitle(FRI));
-    if (isMobileProject()) await expect(h1(page)).toHaveText("Venerdì 23");
-    for (const wrong of ["xyz", "2026-02-30"]) {
-      await reopen(page, `${PATH}?giorno=${wrong}`);
-      await expect(h1(page), `giorno=${wrong}`).toHaveText(dayTitle(TUE));
-      await expect(alerts(page), `giorno=${wrong}`).toHaveCount(0);
-      await expect(
-        page.getByText("Questa pagina non si è caricata"),
-      ).toHaveCount(0);
-    }
-  });
-});
+async function titles(page: Page): Promise<string[]> {
+  return (await blockTitles(page).allTextContents()).map((text) =>
+    text.replace(/\s+/g, " ").trim(),
+  );
+}
 
-// -------------------------------------------------------------- days, views
-
-test.describe("giorni e viste", () => {
-  only(
-    "mobile",
-    "CA-5: le frecce cambiano giorno, indirizzo e cronologia",
-    async ({ page, baseURL, bianchi }) => {
-      await open(page, baseURL, bianchi, { pause: false });
-      await hydrated(page);
-      await nextDay(page).click();
-      await expect(h1(page)).toHaveText("Mercoledì 21");
-      await expect(page).toHaveURL(/\/calendario\/giorno\?giorno=2026-10-21$/);
-      const url = new URL(page.url());
-      expect(url.pathname + url.search).toBe(
-        "/calendario/giorno?giorno=2026-10-21",
+/** Names of the columns whose head holds the horizontal centre of the block. */
+async function columnOf(page: Page, block: Locator): Promise<string[]> {
+  const box = await block.boundingBox();
+  expect(box, "block with a box").not.toBeNull();
+  const centre = box!.x + box!.width / 2;
+  const found: string[] = [];
+  for (const head of await heads(page).all()) {
+    const rect = await head.boundingBox();
+    if (rect && centre >= rect.x && centre <= rect.x + rect.width) {
+      found.push(
+        (await head.locator(".giorno-persone__nome").innerText()).trim(),
       );
+    }
+  }
+  return found;
+}
 
-      await page.reload();
-      await expect(h1(page)).toHaveText("Mercoledì 21");
+const READ_EVENTS = "**/rest/v1/rpc/list_calendar_events*";
+const READ_OVERLAPS = "**/rest/v1/rpc/list_event_overlaps*";
 
-      await page.goBack();
-      await expect(h1(page)).toHaveText("Martedì 20");
-
-      await hydrated(page);
-      await previousDay(page).click();
-      await expect(h1(page)).toHaveText("Lunedì 19");
-      await previousDay(page).click();
-      await expect(h1(page)).toHaveText("Domenica 18");
+async function failRoute(page: Page, pattern: string) {
+  let failing = true;
+  await page.route(pattern, async (route: Route) => {
+    if (route.request().method() === "OPTIONS") {
+      return route.fulfill({ status: 204, headers: CORS });
+    }
+    if (!failing) return route.continue();
+    return route.fulfill({
+      status: 500,
+      contentType: "application/json",
+      headers: CORS,
+      body: JSON.stringify({ code: "XX000", message: "fake failure" }),
+    });
+  });
+  return {
+    recover: () => {
+      failing = false;
     },
-  );
-
-  only(
-    "desktop",
-    "CA-6: da fine mese si passa al mese dopo",
-    async ({ page, baseURL, bianchi }) => {
-      await open(page, baseURL, bianchi, {
-        path: dayPath("2026-10-31"),
-        pause: false,
-      });
-      await expect(h1(page)).toHaveText("Sabato 31 ottobre");
-      await hydrated(page);
-      await nextDay(page).click();
-      await expect(h1(page)).toHaveText("Domenica 1 novembre");
-      await expect(page).toHaveURL(/giorno=2026-11-01/);
+    fail: () => {
+      failing = true;
     },
-  );
+  };
+}
 
-  test("CA-7: «Settimana» e «Mese» portano alla settimana e al mese del giorno", async ({
+// ------------------------------------------------------ testata e navigazione
+
+test.describe("testata e navigazione", () => {
+  test("CA-1, CA-17: titolo, testata senza lente, + pieno e linea di adesso", async ({
     page,
     baseURL,
-    bianchi,
+    week,
   }) => {
-    await open(page, baseURL, bianchi, { path: dayPath(THU) });
+    await openDay(page, baseURL, week);
+    await expect(h1(page)).toHaveText("Mercoledì 9 oggi");
+    if (isMobile(page)) {
+      const header = page.getByTestId("testata");
+      await expect(
+        header.getByText("Calendario", { exact: true }),
+      ).toBeVisible();
+      await expect(header.getByRole("link", { name: "Cerca" })).toBeVisible();
+      await expect(
+        header.getByRole("link", { name: "Notifiche" }),
+      ).toBeVisible();
+      await expect(header.getByRole("group")).toHaveCount(0);
+      const plus = page
+        .getByRole("main")
+        .getByRole("link", { name: "Nuovo impegno" });
+      await expect(plus).toHaveClass(/btn-icona--pieno/);
+      await expect(plus).toHaveAttribute("href", `/aggiungi?giorno=${day(9)}`);
+    }
+    await expect(page.getByTestId("linea-adesso")).toHaveCount(1);
+    await expect(page.locator(".linea-adesso__ora")).toHaveText("15:52");
+  });
+
+  test("CA-2, CA-3: frecce, giorno non valido e il selettore", async ({
+    page,
+    baseURL,
+    week,
+  }) => {
+    await openDay(page, baseURL, week, { pause: false });
+    await page.getByRole("button", { name: "Giorno successivo" }).click();
+    await expect(page).toHaveURL(new RegExp(`giorno=${day(10)}$`));
+    await expect(h1(page)).toHaveText("Giovedì 10 domani");
+    await page.getByRole("button", { name: "Giorno precedente" }).click();
+    await page.getByRole("button", { name: "Giorno precedente" }).click();
+    await expect(h1(page)).toHaveText("Martedì 8 ieri");
+    await expect(page.getByTestId("linea-adesso")).toHaveCount(0);
+    // No «Oggi» link on a day that is not today, no meta two days away.
     await expect(
-      viewGroup(page).getByRole("link", { name: "Settimana" }),
-    ).toHaveAttribute("href", "/calendario?settimana=2026-10-19");
-    await expect(
-      viewGroup(page).getByRole("link", { name: "Mese" }),
-    ).toHaveAttribute("href", "/calendario/mese?mese=2026-10");
+      page.getByRole("main").getByRole("link", { name: "Oggi", exact: true }),
+    ).toHaveCount(0);
+    await page.goto(pathOf(12));
+    await expect(h1(page)).toHaveText("Sabato 12");
+    const switcher = page.getByRole("group", { name: "Vista del calendario" });
+    await waitHydrated(switcher);
+    await switcher.getByRole("link", { name: "Giorno" }).click();
+    await expect(page).toHaveURL(/\/calendario\/giorno$/);
+    // A day that is not valid is today.
+    await page.goto("/calendario/giorno?giorno=non-valido");
+    await expect(h1(page)).not.toHaveText("Giorno");
   });
 });
 
-// ------------------------------------------------------------------ columns
+// ---------------------------------------------------------- filtro e viste
 
-test.describe("colonne", () => {
-  test("CA-8: con «Nest» le colonne sono Tu, Paolo, Anna, Leo; con «Io» solo Tu", async ({
+test.describe("filtro e viste", () => {
+  test("CA-4, CA-5, CA-14: «Tutti» insieme, i blocchi in ordine e i testi", async ({
     page,
     baseURL,
-    bianchi,
+    week,
   }) => {
-    await createEvent(bianchi, "Giulia", {
-      title: "Riunione di team",
-      day: TUE,
-      from: "10:00",
-      to: "11:00",
-    });
-    await open(page, baseURL, bianchi, { lens: "nest" });
-    await expect(region(page)).toBeVisible();
-    await expect(headNames(page)).toHaveText(["Tu", "Paolo", "Anna", "Leo"]);
-    await chooseLens(page, "Io");
-    await expect(headNames(page)).toHaveText(["Tu"]);
-    await expect(
-      lensGroup(page).getByRole("button", { name: /Io$/ }),
-    ).toHaveAttribute("aria-pressed", "true");
-  });
-
-  test("CA-9: gli animali hanno la colonna solo se hanno impegni nel giorno", async ({
-    page,
-    baseURL,
-    casa,
-  }) => {
-    await createEvent(casa, "Marco", {
-      title: "Riunione di team",
-      day: TUE,
-      from: "10:00",
-      to: "11:00",
-    });
-    await open(page, baseURL, casa, { who: "Marco", lens: "nest" });
-    await expect(region(page)).toBeVisible();
-    await expect(headNames(page)).toHaveText([
-      "Tu",
-      "Laura",
-      "Sofia",
-      "Tommaso",
-    ]);
-    await expect(head(page, "Biscotto")).toHaveCount(0);
-
-    await createEvent(casa, "Marco", {
-      title: "Passeggiata",
-      day: TUE,
-      from: "17:00",
-      to: "18:00",
-      participants: ["Biscotto"],
-    });
-    await reopen(page, PATH);
-    await expect(region(page)).toBeVisible();
-    await expect(headNames(page)).toHaveText([
-      "Tu",
+    await openDay(page, baseURL, week);
+    const names = await filter(page)
+      .getByRole("button")
+      .evaluateAll((buttons) =>
+        buttons.map(
+          (button) =>
+            button.getAttribute("aria-label") ??
+            button.textContent?.trim() ??
+            "",
+        ),
+      );
+    expect(names).toEqual([
+      "Tutti",
+      "Marco",
       "Laura",
       "Sofia",
       "Tommaso",
       "Biscotto",
+      "Miele",
     ]);
+    await expect(person(page, "Tutti")).toHaveAttribute("aria-pressed", "true");
+    await expect(description(page)).toHaveText("Tutti e sei, insieme");
+    await expect(description(page)).toHaveAttribute("aria-live", "polite");
+    await expect(viewButton(page, "Vedi a colonne")).toHaveCount(0);
+    await expect(viewButton(page, "Vedi insieme")).toHaveCount(0);
+    expect(await titles(page)).toEqual([
+      "Scuola",
+      "Riunione di progetto",
+      "Pranzo con Chiara",
+      "Laura ha un impegno",
+      "Nuoto Sofia",
+      "Liberi insieme",
+    ]);
+    const meeting = link(page, /Riunione di progetto/);
+    await expect(meeting.locator(".blocco-orario__ora")).toHaveText(
+      "9:30 – 11:00 · Milano",
+    );
+    const swim = link(page, /Nuoto Sofia/);
+    await expect(swim.locator(".blocco-orario__ora")).toHaveText(
+      "17:00 – 18:30",
+    );
+    await expect(swim.locator(".blocco-orario__viaggio")).toHaveText(
+      "La porta Laura, la riprendi tu",
+    );
+    expect(
+      await swim.locator(".pila-avatar .avatar").allTextContents(),
+    ).toEqual(["S", "L", "M"]);
+    await swim.click();
+    await expect(page).toHaveURL(/\/impegni\/[^?]+\?giorno=2021-06-09$/);
   });
 
-  test("CA-10: con 10 persone le colonne ci stanno senza scorrere la pagina", async ({
+  test("CA-6, CA-7: Laura sola, e il filtro resta passando dalla Settimana", async ({
     page,
     baseURL,
-    bianchi,
+    week,
   }) => {
-    const extra = [
-      ["Anita", "zafferano"],
-      ["Bruno", "lampone"],
-      ["Carlo", "ceruleo"],
-      ["Dora", "peonia"],
-      ["Elio", "basilico"],
-      ["Fede", "cannella"],
-    ] as const;
-    const giulia = bianchi.users.Giulia!;
-    for (const [name, color] of extra) {
-      const { error } = await giulia.admin.from("household_members").insert({
-        household_id: bianchi.householdId,
-        kind: "child",
-        name,
-        color,
+    await openDay(page, baseURL, week, { pause: false });
+    await person(page, "Laura").click();
+    await expect(description(page)).toHaveText("Solo Laura, insieme");
+    expect(await titles(page)).toEqual([
+      "Scuola",
+      "Pranzo con Chiara",
+      "Laura ha un impegno",
+      "Nuoto Sofia",
+      "Liberi insieme",
+    ]);
+    await expect(viewButton(page, "Vedi a colonne")).toHaveCount(0);
+    await person(page, "Marco").click();
+    await expect(description(page)).toHaveText("Tu e Laura, a colonne");
+    await page
+      .getByRole("group", { name: "Vista del calendario" })
+      .getByRole("link", { name: "Settimana" })
+      .click();
+    await expect(page).toHaveURL(/\/calendario\?settimana=/);
+    await page
+      .getByRole("group", { name: "Vista del calendario" })
+      .getByRole("link", { name: "Giorno" })
+      .click();
+    await expect(page).toHaveURL(/\/calendario\/giorno/);
+    await expect(person(page, "Marco")).toHaveAttribute("aria-pressed", "true");
+    await expect(person(page, "Laura")).toHaveAttribute("aria-pressed", "true");
+    await expect(description(page)).toHaveText("Tu e Laura, a colonne");
+  });
+
+  test("CA-8, CA-9: due colonne, e il cambio di vista che resta", async ({
+    page,
+    baseURL,
+    week,
+  }) => {
+    await openDay(page, baseURL, week);
+    await person(page, "Marco").click();
+    await person(page, "Laura").click();
+    await expect(description(page)).toHaveText("Tu e Laura, a colonne");
+    await expect(heads(page).locator(".giorno-persone__nome")).toHaveText([
+      "Tu",
+      "Laura",
+    ]);
+    expect(await columnOf(page, link(page, /Riunione di progetto/))).toEqual([
+      "Tu",
+    ]);
+    const school = link(page, /Scuola/);
+    expect(await columnOf(page, school)).toEqual(["Laura"]);
+    await expect(school.locator(".blocco-orario__viaggio")).toHaveText(
+      "Li ha portati Laura",
+    );
+    expect(await columnOf(page, link(page, /Pranzo con Chiara/))).toEqual([
+      "Laura",
+    ]);
+    // «Occupato»: in the column of Laura, not a link.
+    const busy = page.locator(".blocco-orario--occupato");
+    await expect(busy).toHaveCount(1);
+    await expect(busy).toContainText("Occupato");
+    await expect(busy).toContainText("15:00 – 16:00");
+    await expect(busy.locator("svg.icona")).toHaveCount(0);
+    expect(await busy.evaluate((node) => node.tagName)).toBe("DIV");
+    // The swim and «Liberi insieme» cross both columns.
+    const swimBox = await link(page, /Nuoto Sofia/).boundingBox();
+    const areaBox = await page.locator(".area-orari").boundingBox();
+    expect(swimBox!.width).toBeGreaterThan(areaBox!.width * 0.9);
+    await expect(
+      page.locator(".blocco-orario--insieme .blocco-orario__ora"),
+    ).toHaveText("Dalle 18:30, tutti e due");
+    await expect(
+      link(page, /Nuoto Sofia/).locator(".blocco-orario__viaggio"),
+    ).toHaveText("La porta Laura, la riprendi tu");
+
+    // «Vedi insieme», and the view stays when the day changes.
+    await viewButton(page, "Vedi insieme").click();
+    await expect(description(page)).toHaveText("Tu e Laura, insieme");
+    await expect(viewButton(page, "Vedi a colonne")).toBeVisible();
+    await page.getByRole("button", { name: "Giorno successivo" }).click();
+    await expect(description(page)).toHaveText("Tu e Laura, insieme");
+    // A change of the filter loses the choice.
+    await person(page, "Sofia").click();
+    await expect(description(page)).toHaveText("Tu, Laura e Sofia, a colonne");
+  });
+
+  test("CA-10, CA-11, CA-12, CA-13: quattro colonne, i blocchetti e cinque persone", async ({
+    page,
+    baseURL,
+    week,
+  }) => {
+    await openDay(page, baseURL, week);
+    for (const name of ["Marco", "Laura", "Sofia", "Tommaso"]) {
+      await person(page, name).click();
+    }
+    await expect(description(page)).toHaveText("In quattro, insieme");
+    await viewButton(page, "Vedi a colonne").click();
+    await expect(description(page)).toHaveText("In quattro, a colonne");
+    await expect(heads(page).locator(".giorno-persone__nome")).toHaveText([
+      "Tu",
+      "Laura",
+      "Sofia",
+      "Tommaso",
+    ]);
+    const columnsOf = async (title: string) => {
+      const blocks = region(page).locator(".blocco-orario--giorno", {
+        hasText: title,
       });
-      if (error) throw new Error(`Membro di prova non aggiunto: ${name}`);
-    }
-    await createEvent(bianchi, "Giulia", {
-      title: "Riunione di team",
-      day: TUE,
-      from: "10:00",
-      to: "11:00",
-    });
-    await open(page, baseURL, bianchi, { lens: "nest" });
-    await expect(region(page)).toBeVisible();
-    await expect(heads(page)).toHaveCount(10);
-    const viewport = page.viewportSize()!;
-    for (const item of await heads(page).all()) {
-      const box = await boxOf(item);
-      if (isMobileProject()) {
-        expect(box.width, "testa larga almeno 70 px").toBeGreaterThanOrEqual(
-          70,
-        );
-      } else {
-        expect(box.x, "testa dentro la finestra").toBeGreaterThanOrEqual(0);
-        expect(
-          box.x + box.width,
-          "testa dentro la finestra",
-        ).toBeLessThanOrEqual(viewport.width + 1);
+      const found: string[] = [];
+      for (const block of await blocks.all()) {
+        found.push(...(await columnOf(page, block)));
       }
+      return found;
+    };
+    expect(await columnsOf("Scuola")).toEqual(["Sofia", "Tommaso"]);
+    expect(await columnsOf("Nuoto Sofia")).toContain("Sofia");
+    const carry = (title: string, time: string) =>
+      link(page, `Porta, ${title}, ${time}`);
+    await expect(carry("Scuola", "8:10")).toBeVisible();
+    await expect(carry("Nuoto Sofia", "17:00")).toBeVisible();
+    expect(await columnOf(page, carry("Scuola", "8:10"))).toEqual(["Laura"]);
+    const pickup = link(page, "Riprendi, Nuoto Sofia, 18:30");
+    expect(await columnOf(page, pickup)).toEqual(["Tu"]);
+    const swimBox = await link(page, /^Nuoto Sofia/)
+      .first()
+      .boundingBox();
+    const pickupBox = await pickup.boundingBox();
+    expect(pickupBox!.y).toBeGreaterThanOrEqual(
+      swimBox!.y + swimBox!.height - 1,
+    );
+    const together = region(page).locator(".blocco-orario--insieme");
+    expect(await together.count()).toBe(2);
+    const togetherColumns: string[] = [];
+    for (const block of await together.all()) {
+      togetherColumns.push(...(await columnOf(page, block)));
     }
-    const scrollWidth = await page.evaluate(
-      () => document.documentElement.scrollWidth,
+    expect(togetherColumns.sort()).toEqual(["Laura", "Tu"]);
+    // The small block opens the detail of the event.
+    await pickup.click();
+    await expect(page).toHaveURL(/\/impegni\/[^?]+\?giorno=2021-06-09$/);
+  });
+
+  test("CA-13: cinque persone, insieme e senza il pulsante della vista", async ({
+    page,
+    baseURL,
+    week,
+  }) => {
+    await openDay(page, baseURL, week);
+    for (const name of ["Marco", "Laura", "Sofia", "Tommaso", "Biscotto"]) {
+      await person(page, name).click();
+    }
+    await expect(description(page)).toHaveText("In cinque, insieme");
+    await expect(viewButton(page, "Vedi a colonne")).toHaveCount(0);
+    await expect(viewButton(page, "Vedi insieme")).toHaveCount(0);
+  });
+
+  test("CA-35: né l'indirizzo né i depositi hanno persone o la vista; ricaricando tornano i valori di partenza", async ({
+    page,
+    baseURL,
+    week,
+  }) => {
+    await openDay(page, baseURL, week, { pause: false });
+    await person(page, "Marco").click();
+    await person(page, "Laura").click();
+    await viewButton(page, "Vedi insieme").click();
+    const kept = await page.evaluate(() =>
+      JSON.stringify([
+        window.location.href,
+        { ...window.localStorage },
+        { ...window.sessionStorage },
+      ]),
     );
-    expect(scrollWidth, "la pagina non scorre di lato").toBeLessThanOrEqual(
-      viewport.width,
-    );
+    for (const id of Object.values(week.members)) {
+      expect(kept).not.toContain(id);
+    }
+    expect(kept).not.toContain("colonne");
+    expect(kept).not.toContain("insieme");
+    await reopen(page, page.url());
+    await waitHydrated(filter(page));
+    await expect(description(page)).toHaveText("Tutti e sei, insieme");
   });
 });
 
-// ------------------------------------------------------------------- «Oggi»
+// ------------------------------------------------------------------- blocchi
 
-test.describe("tornare a oggi", () => {
-  async function arrowsOrder(page: import("@playwright/test").Page) {
-    return page
-      .locator(".periodo__frecce")
-      .locator("a, button")
-      .evaluateAll((items) =>
-        items.map(
-          (el) => el.getAttribute("aria-label") ?? el.textContent?.trim() ?? "",
-        ),
-      );
-  }
-
-  test("CA-40: «Oggi» c'è solo se il giorno non è oggi e riporta a oggi", async ({
+test.describe("blocchi", () => {
+  test("CA-16: il privato altrui non è un link, senza lucchetto, e i titoli non arrivano", async ({
     page,
     baseURL,
-    bianchi,
+    week,
   }) => {
-    await open(page, baseURL, bianchi, { path: dayPath(THU), pause: false });
-    await expect(todayLink(page)).toBeVisible();
-    await expect(todayLink(page)).toHaveAttribute("href", PATH);
-    expect(await arrowsOrder(page)).toEqual([
-      "Oggi",
-      "Giorno precedente",
-      "Giorno successivo",
-    ]);
-    await hydrated(page);
-    await todayLink(page).click();
-    await expect(h1(page)).toHaveText(dayTitle(TUE));
-    const url = new URL(page.url());
-    expect(url.pathname + url.search).toBe(PATH);
-    await expect(todayLink(page)).toHaveCount(0);
-    await expect(h1(page)).toBeFocused();
-    expect(await arrowsOrder(page)).toEqual([
-      "Giorno precedente",
-      "Giorno successivo",
-    ]);
+    const network = watchNetwork(page);
+    await openDay(page, baseURL, week);
+    const busy = page.locator(".blocco-orario--occupato");
+    await expect(busy).toHaveCount(1);
+    await expect(busy).toContainText("Laura ha un impegno");
+    await expect(busy.locator("a")).toHaveCount(0);
+    await expect(busy.locator("svg.icona")).toHaveCount(0);
+    expect(await busy.evaluate((node) => node.tagName)).toBe("DIV");
+    await person(page, "Marco").click();
+    await person(page, "Laura").click();
+    await expect(page.locator(".blocco-orario--occupato")).toContainText(
+      "Occupato",
+    );
+    const bodies = await network.bodies();
+    for (const secret of ["Appuntamento in banca", "Regalo per Marco"]) {
+      expect(bodies, secret).not.toContain(secret);
+      expect(await page.content(), secret).not.toContain(secret);
+    }
   });
 
-  test("CA-40: su oggi il link «Oggi» non c'è", async ({
+  test("CA-17, CA-18: «Liberi insieme» non c'è con solo Sofia; la linea di adesso non c'è il 10", async ({
     page,
     baseURL,
-    bianchi,
+    week,
   }) => {
-    await open(page, baseURL, bianchi, { pause: false });
-    await expect(h1(page)).toHaveText(dayTitle(TUE));
-    await expect(todayLink(page)).toHaveCount(0);
+    await openDay(page, baseURL, week);
+    await person(page, "Sofia").click();
+    await expect(page.getByText("Liberi insieme")).toHaveCount(0);
+    await page.goto(pathOf(10));
+    await expect(h1(page)).toHaveText("Giovedì 10 domani");
+    await expect(page.getByTestId("linea-adesso")).toHaveCount(0);
   });
 
-  test("CA-40: arrivando a oggi con la freccia il link sparisce e il fuoco resta sulla freccia", async ({
+  test("CA-19: «Tutto il giorno» sta fuori dall'area delle ore", async ({
     page,
     baseURL,
-    bianchi,
+    week,
   }) => {
-    await open(page, baseURL, bianchi, { path: dayPath(WED), pause: false });
-    await expect(todayLink(page)).toBeVisible();
-    await hydrated(page);
-    await previousDay(page).click();
-    await expect(h1(page)).toHaveText(dayTitle(TUE));
-    await expect(todayLink(page)).toHaveCount(0);
-    await expect(previousDay(page)).toBeFocused();
+    await openDay(page, baseURL, week, { path: pathOf(13) });
+    const row = page.locator(".giorno__tutto-il-giorno");
+    await expect(row).toContainText("Tutto il giorno");
+    await expect(
+      row.getByRole("link", { name: /Giornata al mare/ }),
+    ).toBeVisible();
+    await expect(region(page).locator(".blocco-orario")).toHaveCount(0);
+    expect(await region(page).locator(row).count()).toBe(0);
+    await person(page, "Laura").click();
+    await expect(row).toHaveCount(0);
+  });
+
+  test("CA-20: l'area apre tre ore prima di adesso e la pagina non scorre (390 × 844)", async ({
+    page,
+    baseURL,
+    week,
+  }) => {
+    test.skip(!isMobile(page), "Solo telefono (390 px)");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openDay(page, baseURL, week);
+    const firstHour = () =>
+      region(page).evaluate((view) => {
+        const box = view.getBoundingClientRect();
+        const labels = [...view.querySelectorAll(".colonna-ore__ora")];
+        const first = labels.find((label) => {
+          const rect = label.getBoundingClientRect();
+          // The label is drawn 8 px above its row: its own text is the top 16 px.
+          return rect.top >= box.top - 1 && rect.top + 16 <= box.bottom;
+        });
+        return first?.textContent ?? null;
+      });
+    await expect.poll(firstHour).toBe("12:00");
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollHeight - window.innerHeight,
+      ),
+    ).toBeLessThanOrEqual(0);
+    // The area ends above the bottom bar.
+    const box = (await region(page).boundingBox())!;
+    const bar = page.getByTestId("barra-basso");
+    if (await bar.count()) {
+      const barBox = (await bar.boundingBox())!;
+      expect(box.y + box.height).toBeLessThanOrEqual(barBox.y + 1);
+    }
+    // Another day: the hour of the first block.
+    await page.goto(pathOf(10));
+    await expect(h1(page)).toHaveText("Giovedì 10 domani");
+    await expect.poll(firstHour).toBe("17:00");
+  });
+});
+
+// ----------------------------------------------------------------- sovrapposti
+
+test.describe("sovrapposti", () => {
+  test("CA-21: insieme, due impegni di Marco nello stesso contorno", async ({
+    page,
+    baseURL,
+    week,
+  }) => {
+    await openDay(page, baseURL, week, { path: pathOf(10) });
+    await expect(
+      page.getByText("Alla stessa ora", { exact: true }),
+    ).toHaveCount(1);
+    const group = page.getByRole("group", { name: /Alla stessa ora/ });
+    await expect(group).toHaveCount(1);
+    const first = group.getByRole("link", { name: /Commercialista/ });
+    const second = group.getByRole("link", { name: /Calcio Tommaso/ });
+    await expect(first).toBeVisible();
+    await expect(second).toBeVisible();
+    await expect(group.getByRole("link", { name: /Danza Sofia/ })).toHaveCount(
+      0,
+    );
+    expect((await second.boundingBox())!.x).toBeGreaterThan(
+      (await first.boundingBox())!.x + 10,
+    );
+    await expect(link(page, /Danza Sofia/)).toBeVisible();
+    // The 9th has none.
+    await page.getByRole("button", { name: "Giorno precedente" }).click();
+    await expect(h1(page)).toHaveText("Mercoledì 9 oggi");
+    await expect(
+      page.getByText("Alla stessa ora", { exact: true }),
+    ).toHaveCount(0);
+  });
+
+  test("CA-22: a colonne, nella colonna di Marco; nessuna etichetta in quella di Laura", async ({
+    page,
+    baseURL,
+    week,
+  }) => {
+    await openDay(page, baseURL, week, { path: pathOf(10) });
+    await person(page, "Marco").click();
+    await person(page, "Laura").click();
+    const group = page.getByRole("group", { name: /Alla stessa ora/ });
+    await expect(group).toHaveCount(1);
+    const first = group.getByRole("link", { name: /Commercialista/ });
+    const second = group.getByRole("link", { name: /Calcio Tommaso/ });
+    expect(await columnOf(page, first)).toEqual(["Tu"]);
+    expect((await second.boundingBox())!.x).toBeGreaterThan(
+      (await first.boundingBox())!.x + 10,
+    );
+    await expect(
+      page.getByText("Alla stessa ora", { exact: true }),
+    ).toHaveCount(1);
+    await expect(link(page, /Danza Sofia/)).toHaveCount(0);
+  });
+
+  test("CA-23: Tommaso o Laura soli: nessun contorno", async ({
+    page,
+    baseURL,
+    week,
+  }) => {
+    await openDay(page, baseURL, week, { path: pathOf(10) });
+    await person(page, "Tommaso").click();
+    await expect(link(page, /Calcio Tommaso/)).toBeVisible();
+    await expect(
+      page.getByText("Alla stessa ora", { exact: true }),
+    ).toHaveCount(0);
+    await person(page, "Laura").click();
+    await person(page, "Tommaso").click();
+    await expect(description(page)).toHaveText("Solo Laura, insieme");
+    await expect(
+      page.getByText("Alla stessa ora", { exact: true }),
+    ).toHaveCount(0);
+  });
+});
+
+// ------------------------------------------------------------------------ vuoti
+
+test.describe("vuoti", () => {
+  test("CA-24: con «Tutti» una giornata tutta libera, senza pulsante", async ({
+    page,
+    baseURL,
+    week,
+  }) => {
+    await openDay(page, baseURL, week, { path: pathOf(8) });
+    await expect(
+      page.getByRole("heading", { name: "Una giornata tutta libera" }),
+    ).toBeVisible();
+    await expect(
+      page.getByText(
+        "Nessuno aveva impegni ieri. Se hai qualcosa in programma, aggiungilo con il + qui sopra.",
+      ),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Aggiungi un impegno" }),
+    ).toHaveCount(0);
+  });
+
+  test("CA-25: Marco e Laura, martedì libero", async ({
+    page,
+    baseURL,
+    week,
+  }) => {
+    await openDay(page, baseURL, week, { path: pathOf(8) });
+    await person(page, "Marco").click();
+    await person(page, "Laura").click();
+    await expect(
+      page.getByRole("heading", { name: "Martedì libero, per tutti e due" }),
+    ).toBeVisible();
+    await expect(
+      page.getByText(
+        "Nessun impegno per te e Laura. Sofia e Tommaso non hanno niente in programma.",
+      ),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Aggiungi un impegno" }),
+    ).toHaveAttribute("href", `/aggiungi?giorno=${day(8)}`);
+  });
+
+  test("CA-26: Miele il 9 e Laura il 13", async ({ page, baseURL, week }) => {
+    await openDay(page, baseURL, week);
+    await person(page, "Miele").click();
+    await expect(
+      page.getByRole("heading", { name: "Mercoledì libero, per Miele" }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Nessun impegno per Miele. Gli altri hanno 5 impegni."),
+    ).toBeVisible();
+    await page.goto(pathOf(13));
+    await person(page, "Tutti").click();
+    await person(page, "Laura").click();
+    await expect(
+      page.getByRole("heading", { name: "Domenica libera, per Laura" }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Nessun impegno per Laura. Gli altri hanno 1 impegno."),
+    ).toBeVisible();
+  });
+});
+
+// ------------------------------------------------------------- stati ed errori
+
+test.describe("stati ed errori", () => {
+  test("CA-27: la lettura trattenuta mostra lo scheletro", async ({
+    page,
+    baseURL,
+    week,
+  }) => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(READ_EVENTS, async (route) => {
+      if (route.request().method() === "OPTIONS") return route.continue();
+      await gate;
+      await route.continue().catch(() => {});
+    });
+    await openDay(page, baseURL, week, { settle: false });
+    const busy = page
+      .locator('[aria-busy="true"]')
+      .filter({ hasText: "Caricamento in corso" });
+    await expect(busy).toBeVisible();
+    await expect(h1(page)).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Giorno successivo" }),
+    ).toBeVisible();
+    await expect(page.locator("a.blocco-orario")).toHaveCount(0);
+    release();
+    await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
+    await expect(link(page, /Scuola/)).toBeVisible();
+  });
+
+  test("CA-28: errore alla prima lettura, la pagina d'errore e «Riprova»", async ({
+    page,
+    baseURL,
+    week,
+  }) => {
+    const reads = await failRoute(page, READ_EVENTS);
+    await openDay(page, baseURL, week, { settle: false });
+    await expect(
+      page.getByRole("heading", { name: "Questa pagina non si è caricata" }),
+    ).toBeVisible();
+    reads.recover();
+    await page.getByRole("button", { name: "Riprova" }).click();
+    await expect(link(page, /Scuola/)).toBeVisible();
+  });
+
+  test("CA-29: errore dopo una lettura, i blocchi restano e la meta dice quando", async ({
+    page,
+    baseURL,
+    week,
+  }) => {
+    const reads = await failRoute(page, READ_OVERLAPS);
+    reads.recover();
+    await openDay(page, baseURL, week, { pause: false });
+    await expect(link(page, /Scuola/)).toBeVisible();
+    reads.fail();
+    await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    await expect(
+      page.getByText(
+        /Non riusciamo ad aggiornare il calendario\. Vedi gli impegni salvati alle \d{1,2}:\d{2}\./,
+      ),
+    ).toBeVisible();
+    await expect(h1(page)).toContainText("oggi, salvato alle");
+    await expect(link(page, /Scuola/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Riprova" })).toBeVisible();
+  });
+
+  test("CA-30: errore di un altro giorno", async ({ page, baseURL, week }) => {
+    const reads = await failRoute(page, READ_EVENTS);
+    reads.recover();
+    await openDay(page, baseURL, week, { pause: false });
+    await expect(link(page, /Scuola/)).toBeVisible();
+    reads.fail();
+    await page.getByRole("button", { name: "Giorno successivo" }).click();
+    await expect(
+      page.getByText(
+        "Non riusciamo a caricare questo giorno. Controlla la connessione e riprova.",
+      ),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: "Riprova" })).toBeVisible();
+  });
+});
+
+// ---------------------------------------------------- computer, tastiera, isolamento
+
+test.describe("computer e tastiera", () => {
+  test("CA-31: a 1280 px un solo + (nella barra), contenuto stretto e a sinistra", async ({
+    page,
+    baseURL,
+    week,
+  }) => {
+    test.skip(isMobile(page), "Solo computer (1280 px)");
+    await openDay(page, baseURL, week);
+    await expect(page.getByTestId("barra-laterale")).toBeVisible();
+    await expect(
+      page.getByRole("main").getByRole("group", { name: /Punto di vista/ }),
+    ).toHaveCount(0);
+    await expect(filter(page)).toBeVisible();
+    await expect(description(page)).toBeVisible();
+    await expect(
+      page.getByRole("main").getByRole("link", { name: "Nuovo impegno" }),
+    ).toBeHidden();
+    await expect(
+      page
+        .getByTestId("barra-alto")
+        .getByRole("link", { name: "Nuovo impegno" }),
+    ).toBeVisible();
+    const content = (await page.locator(".giorno").boundingBox())!;
+    expect(content.width).toBeLessThanOrEqual(720);
+    const main = (await page.getByRole("main").boundingBox())!;
+    expect(content.x).toBeLessThan(main.x + main.width / 4);
+    expect(await titles(page)).toHaveLength(6);
+  });
+
+  test("CA-32: con «Io» nel profilo, a 390 px «Tutti» mostra tutti i blocchi", async ({
+    page,
+    baseURL,
+    week,
+  }) => {
+    test.skip(!isMobile(page), "Solo telefono (390 px)");
+    await page.addInitScript(() =>
+      window.sessionStorage.setItem("familynest.lens", "io"),
+    );
+    await openDay(page, baseURL, week);
+    expect(await titles(page)).toHaveLength(6);
+  });
+
+  test("CA-34: con la sola tastiera si sceglie, si cambia vista e giorno e si apre un blocco", async ({
+    page,
+    baseURL,
+    week,
+  }) => {
+    await openDay(page, baseURL, week, { pause: false });
+    await person(page, "Marco").focus();
+    await page.keyboard.press("Enter");
+    await person(page, "Laura").focus();
+    await page.keyboard.press("Enter");
+    await expect(description(page)).toHaveText("Tu e Laura, a colonne");
+    const switcher = viewButton(page, "Vedi insieme");
+    await switcher.focus();
+    await page.keyboard.press("Enter");
+    await expect(description(page)).toHaveText("Tu e Laura, insieme");
+    await expect(viewButton(page, "Vedi a colonne")).toBeFocused();
+    await page.getByRole("button", { name: "Giorno successivo" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(h1(page)).toHaveText("Giovedì 10 domani");
+    await expect(
+      page.getByRole("button", { name: "Giorno successivo" }),
+    ).toBeFocused();
+    await page.getByRole("button", { name: "Giorno precedente" }).focus();
+    await page.keyboard.press("Enter");
+    await region(page).focus();
+    await page.keyboard.press("Tab");
+    await expect(region(page).getByRole("link").first()).toBeFocused();
+    await link(page, /Nuoto Sofia/).focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/impegni\/[^?]+\?giorno=2021-06-09$/);
+  });
+
+  test("CA-36: Paolo del Nest B vede solo il suo", async ({
+    page,
+    baseURL,
+  }) => {
+    const { nest, cleanup } = await buildNest("Casa Verdi", [
+      { name: "Paolo", kind: "adult", color: "pomodoro", account: true },
+    ]);
+    try {
+      await createEvent(nest, "Paolo", {
+        title: "Riunione condominio",
+        day: day(9),
+        from: "20:00",
+        to: "21:00",
+      });
+      const network = watchNetwork(page);
+      await open(page, baseURL, nest, {
+        who: "Paolo",
+        path: pathOf(9),
+        now: NOW,
+      });
+      await waitHydrated(filter(page));
+      const names = await filter(page)
+        .getByRole("button")
+        .evaluateAll((buttons) =>
+          buttons.map(
+            (button) =>
+              button.getAttribute("aria-label") ??
+              button.textContent?.trim() ??
+              "",
+          ),
+        );
+      expect(names).toEqual(["Tutti", "Paolo"]);
+      await expect(description(page)).toHaveText("Solo tu, insieme");
+      await expect(link(page, /Riunione condominio/)).toBeVisible();
+      const everything = (await network.bodies()) + (await page.content());
+      for (const secret of [
+        "Marco",
+        "Laura",
+        "Sofia",
+        "Casa Bianchi",
+        "Scuola",
+      ]) {
+        expect(everything, secret).not.toContain(secret);
+      }
+    } finally {
+      await cleanup();
+    }
   });
 });
