@@ -134,6 +134,7 @@ async function load(frame: NestFrameData): Promise<Loaded | null> {
       events: mine.events,
       assigned_todos: mine.assigned_todos,
       shopping: mine.shopping,
+      birthdays: mine.birthdays,
       free_together: mine.free_together,
       morning_digest: mine.morning_digest,
     },

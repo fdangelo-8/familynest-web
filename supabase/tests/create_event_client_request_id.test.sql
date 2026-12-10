@@ -33,13 +33,13 @@ select ok(
   (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and p.proname = 'create_event') = 1
   and pg_get_function_arguments(
-    'public.create_event(text, timestamptz, timestamptz, public.event_visibility, uuid[], text, uuid, public.event_recurrence, smallint[], date, text, boolean, uuid, boolean, boolean, integer, boolean, public.event_field[], uuid[], uuid, uuid)'::regprocedure
-  ) like '%p_viewer_ids uuid[] DEFAULT NULL::uuid[], p_client_request_id uuid DEFAULT NULL::uuid, p_place_id uuid DEFAULT NULL::uuid',
-  'one create_event: the arguments of DB-1, then p_client_request_id and p_place_id (#530) with a default'
+    'public.create_event(text, timestamptz, timestamptz, public.event_visibility, uuid[], text, uuid, public.event_recurrence, smallint[], date, text, boolean, uuid, boolean, boolean, integer, boolean, public.event_field[], uuid[], uuid, uuid, boolean, boolean)'::regprocedure
+  ) like '%p_viewer_ids uuid[] DEFAULT NULL::uuid[], p_client_request_id uuid DEFAULT NULL::uuid, p_place_id uuid DEFAULT NULL::uuid, p_until_school_end boolean DEFAULT false, p_skip_school_days_off boolean DEFAULT false',
+  'one create_event: the arguments of DB-1, then p_client_request_id, p_place_id (#530) and the school flags (#520) with a default'
 );
 select ok(
-  not has_function_privilege('anon', 'public.create_event(text, timestamptz, timestamptz, public.event_visibility, uuid[], text, uuid, public.event_recurrence, smallint[], date, text, boolean, uuid, boolean, boolean, integer, boolean, public.event_field[], uuid[], uuid, uuid)', 'execute')
-  and has_function_privilege('authenticated', 'public.create_event(text, timestamptz, timestamptz, public.event_visibility, uuid[], text, uuid, public.event_recurrence, smallint[], date, text, boolean, uuid, boolean, boolean, integer, boolean, public.event_field[], uuid[], uuid, uuid)', 'execute'),
+  not has_function_privilege('anon', 'public.create_event(text, timestamptz, timestamptz, public.event_visibility, uuid[], text, uuid, public.event_recurrence, smallint[], date, text, boolean, uuid, boolean, boolean, integer, boolean, public.event_field[], uuid[], uuid, uuid, boolean, boolean)', 'execute')
+  and has_function_privilege('authenticated', 'public.create_event(text, timestamptz, timestamptz, public.event_visibility, uuid[], text, uuid, public.event_recurrence, smallint[], date, text, boolean, uuid, boolean, boolean, integer, boolean, public.event_field[], uuid[], uuid, uuid, boolean, boolean)', 'execute'),
   'create_event is for signed-in users only'
 );
 

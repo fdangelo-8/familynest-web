@@ -7,6 +7,8 @@ import { EmptyState } from "@/components/ui/EmptyState/EmptyState";
 import { PageError } from "@/components/ui/PageError/PageError";
 import { useToast } from "@/components/ui/Toast/ToastProvider";
 import { formatTime } from "@/lib/datetime";
+import { it } from "@/lib/i18n/messages/it";
+import { snoozeChildBirthdayAlert } from "@/lib/notifications";
 import { completeTodo, reopenTodo } from "./data";
 import { Digest } from "./Digest";
 import { buildSections, type RowView } from "./model";
@@ -71,6 +73,13 @@ export function NotificationsPage() {
   const inFlight = useRef<Set<string>>(new Set());
   const [notices, setNotices] = useState<Record<string, SectionNotice>>({});
   const [focusRequest, setFocusRequest] = useState<FocusRequest | null>(null);
+  // «Dopo» of the alerts of birthdays: used or refused since the page opened,
+  // and running (by id of the notification, never shown).
+  const [snoozedIds, setSnoozedIds] = useState<ReadonlySet<string>>(new Set());
+  const [busySnoozes, setBusySnoozes] = useState<ReadonlySet<string>>(
+    new Set(),
+  );
+  const snoozeInFlight = useRef<Set<string>>(new Set());
 
   const sections = useMemo(
     () =>
@@ -190,6 +199,42 @@ export function NotificationsPage() {
     });
   };
 
+  /** «Dopo». A second tap while it runs does nothing; offline it does nothing. */
+  const snooze = async (row: RowView, sectionKey: string) => {
+    const id = row.notificationId;
+    if (!online || snoozeInFlight.current.has(id)) return;
+    snoozeInFlight.current.add(id);
+    toggle(setBusySnoozes, id, true);
+    setNotice(sectionKey, null);
+    const result = await snoozeChildBirthdayAlert(id, getClient());
+    snoozeInFlight.current.delete(id);
+    toggle(setBusySnoozes, id, false);
+
+    if (result === "ok") {
+      toggle(setSnoozedIds, id, true);
+      setFocusRequest({ index: row.index, target: "open" });
+      showToast({ text: it.notifiche.snoozed, icon: null });
+      return;
+    }
+    if (result === "not_snoozable") {
+      toggle(setSnoozedIds, id, true);
+      setNotice(sectionKey, {
+        text: it.notifiche.snoozeGone,
+        icon: "circle-alert",
+      });
+      setFocusRequest({ sectionKey, target: "notice" });
+      return;
+    }
+    // «Dopo» is still there with the focus on it.
+    setNotice(sectionKey, {
+      text:
+        result === "network"
+          ? it.notifiche.snoozeNetwork
+          : it.notifiche.snoozeServer,
+      icon: failureIcon(result),
+    });
+  };
+
   const markAllButton = (
     <Button
       variant="secondary"
@@ -295,6 +340,9 @@ export function NotificationsPage() {
                   isBusy={row.todo !== null && busyTodos.has(row.todo.id)}
                   inactive={!online}
                   onDone={() => void markDone(row, section.key)}
+                  isSnoozeHidden={snoozedIds.has(row.notificationId)}
+                  isSnoozeBusy={busySnoozes.has(row.notificationId)}
+                  onSnooze={() => void snooze(row, section.key)}
                 />
               ))}
             </ul>

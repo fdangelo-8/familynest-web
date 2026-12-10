@@ -30,6 +30,8 @@ const ROWS: ReadonlyArray<{
     title: "Spesa",
     info: "Raggruppate, una volta al giorno",
   },
+  // #715: after «Spesa», as in the design (cb1-45); A18 moves it.
+  { key: "birthdays", icon: "cake", title: "Compleanni" },
   { key: "free_together", icon: "heart", title: "Liberi insieme" },
   { key: "morning_digest", icon: "sunrise", title: "Sintesi del mattino" },
 ];
@@ -43,7 +45,7 @@ function errorText(title: string, reason: Failure): string {
 }
 
 /**
- * The «Notifiche» card: five switches that save right away. The switch moves
+ * The «Notifiche» card: six switches that save right away. The switch moves
  * at once and goes back if the saving fails. Only the caller's own choices.
  */
 export function NotificationSettings({

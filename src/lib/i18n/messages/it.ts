@@ -99,6 +99,37 @@ export const it = {
       "<b>{name}</b> ti chiede di portare, {day} alle {time}: <b>{title}</b>.",
     rideRequestPickup:
       "<b>{name}</b> ti chiede di riprendere, {day} alle {time}: <b>{title}</b>.",
+    // Birthdays and occasions (#715). `{age}` is «7 anni» (see `ageLabel`).
+    birthdaySoon: "Tra {days} giorni <b>{name}</b> compie {age}. {day}.",
+    birthdayTomorrow: "Domani <b>{name}</b> compie {age}.",
+    birthdayToday: "Oggi <b>{name}</b> compie {age}.",
+    childBirthdayFuture: "<b>{name}</b> compie {age} {when}.",
+    childBirthdayPast: "<b>{name}</b> ha compiuto {age} {when}.",
+    occasionFuture: "{what} <b>{who}</b> è {when}.",
+    occasionToday: "Oggi è {what} <b>{who}</b>.",
+    occasionPast: "{what} <b>{who}</b> era {when}.",
+    occasionOtherFuture: "<b>{who}</b> è {when}.",
+    occasionOtherToday: "Oggi è <b>{who}</b>.",
+    occasionOtherPast: "<b>{who}</b> era {when}.",
+    // The word before «di» of each kind: «Il compleanno di», «L'anniversario di».
+    occasionBirthday: "Il compleanno di",
+    occasionAnniversary: "L'anniversario di",
+    occasionNameDay: "L'onomastico di",
+    occasionTodayBirthday: "il compleanno di",
+    occasionTodayAnniversary: "l'anniversario di",
+    occasionTodayNameDay: "l'onomastico di",
+    yearsTogether: {
+      one: "{count} anno insieme.",
+      other: "{count} anni insieme.",
+    },
+    prepareList: "Prepara la lista",
+    later: "Dopo",
+    snoozed: "Te lo ricordiamo tra una settimana.",
+    snoozeGone: "Questo avviso non si può più rimandare.",
+    snoozeNetwork:
+      "Non siamo riusciti a rimandare l'avviso. Controlla la connessione e riprova.",
+    snoozeServer:
+      "Non siamo riusciti a rimandare l'avviso per un problema nostro. Riprova tra qualche minuto.",
   },
   memberColors: {
     pomodoro: "Corallo",

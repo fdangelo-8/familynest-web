@@ -86,8 +86,8 @@ export async function openLeaveDialog(page: Page, nestName: string) {
   return dialog;
 }
 
-/** Waits for the five switches, then moves the pointer away from the page. */
+/** Waits for the six switches (#715 adds «Compleanni»), then moves the pointer away from the page. */
 export async function settle(page: Page) {
-  await expect(page.getByRole("switch")).toHaveCount(5);
+  await expect(page.getByRole("switch")).toHaveCount(6);
   await page.mouse.move(0, 0);
 }

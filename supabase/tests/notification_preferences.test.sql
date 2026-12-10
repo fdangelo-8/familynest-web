@@ -31,7 +31,9 @@ select columns_are(
         'rides', 'event_reminders', 'deadlines', 'gifts', 'digest_events', 'digest_rides', 'digest_deadlines',
         'digest_thanks', 'digest_shopping',
         -- #521 (DB-11): «Compleanni» of cb1-45.
-        'birthdays'],
+        'birthdays',
+        -- #520 (DB-10): «Calendario scolastico» of cc1-11.
+        'school_calendar'],
   'notification_preferences has exactly the planned columns (choices only, nothing personal)'
 );
 select enum_has_labels(
@@ -43,8 +45,10 @@ select enum_has_labels(
         'rides', 'event_reminders', 'deadlines', 'gifts', 'digest_events', 'digest_rides', 'digest_deadlines',
         'digest_thanks', 'digest_shopping',
         -- #521 (DB-11)
-        'birthdays'],
-  'the switches of the page, in order (five of #217, then the eleven of #511, then «Compleanni» of #521)'
+        'birthdays',
+        -- #520 (DB-10)
+        'school_calendar'],
+  'the switches of the page, in order (five of #217, then the eleven of #511, then «Compleanni» of #521, then «Calendario scolastico» of #520)'
 );
 select col_default_is('public', 'notification_preferences', 'events', 'true', '«Impegni e cambi d''orario» on by default');
 select col_default_is('public', 'notification_preferences', 'assigned_todos', 'true', '«Da fare assegnati a me» on by default');
@@ -88,8 +92,10 @@ select is(
   array['events', 'assigned_todos', 'shopping', 'free_together', 'morning_digest', 'quiet_hours', 'hide_content',
         'rides', 'event_reminders', 'deadlines', 'gifts', 'digest_events', 'digest_rides', 'digest_deadlines',
         'digest_thanks', 'digest_shopping', 'delivery_mode', 'evening_digest_time',
-        -- #521 (DB-11): «Compleanni», last.
-        'birthdays']::text[],
+        -- #521 (DB-11): «Compleanni».
+        'birthdays',
+        -- #520 (DB-10): «Calendario scolastico», last.
+        'school_calendar']::text[],
   'the read returns only the choices, the five of #217 first (no id, member or household)'
 );
 select ok(

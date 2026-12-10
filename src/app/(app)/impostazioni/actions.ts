@@ -9,6 +9,7 @@ const PREFERENCES = [
   "events",
   "assigned_todos",
   "shopping",
+  "birthdays",
   "free_together",
   "morning_digest",
 ] as const;

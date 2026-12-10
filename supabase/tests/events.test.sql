@@ -35,7 +35,9 @@ select columns_are(
     -- #692: the id of the request made on the phone (technical, not personal).
     'client_request_id',
     -- #530: the place chosen in «Dove» (only a reference, never the address).
-    'place_id'
+    'place_id',
+    -- #520: «Fino a: Fine della scuola», «Salta i giorni senza scuola», the typical week.
+    'recurrence_until_school_end', 'skip_school_days_off', 'typical_week_year', 'copied_from_event_id'
   ],
   'events has exactly the planned columns (notes added by #109, no health data)'
 );

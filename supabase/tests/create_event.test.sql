@@ -22,22 +22,24 @@ select has_function(
     'boolean', 'uuid', 'boolean', 'boolean', 'integer', 'boolean', 'event_field[]', 'uuid[]',
     -- #692: the id of the request made on the phone, with a default.
     'uuid',
-    -- #530: the place chosen in «Dove», last, with a default.
-    'uuid'
+    -- #530: the place chosen in «Dove», with a default.
+    'uuid',
+    -- #520: «Fino a: Fine della scuola» and «Salta i giorni senza scuola», last, with defaults.
+    'boolean', 'boolean'
   ],
   'create_event exists'
 );
 select ok(
-  not (select p.prosecdef from pg_proc p where p.oid = 'public.create_event(text, timestamptz, timestamptz, public.event_visibility, uuid[], text, uuid, public.event_recurrence, smallint[], date, text, boolean, uuid, boolean, boolean, integer, boolean, public.event_field[], uuid[], uuid, uuid)'::regprocedure),
+  not (select p.prosecdef from pg_proc p where p.oid = 'public.create_event(text, timestamptz, timestamptz, public.event_visibility, uuid[], text, uuid, public.event_recurrence, smallint[], date, text, boolean, uuid, boolean, boolean, integer, boolean, public.event_field[], uuid[], uuid, uuid, boolean, boolean)'::regprocedure),
   'create_event is security invoker: RLS, triggers and constraints apply'
 );
 select ok(
-  (select p.proconfig @> array['search_path=""'] from pg_proc p where p.oid = 'public.create_event(text, timestamptz, timestamptz, public.event_visibility, uuid[], text, uuid, public.event_recurrence, smallint[], date, text, boolean, uuid, boolean, boolean, integer, boolean, public.event_field[], uuid[], uuid, uuid)'::regprocedure),
+  (select p.proconfig @> array['search_path=""'] from pg_proc p where p.oid = 'public.create_event(text, timestamptz, timestamptz, public.event_visibility, uuid[], text, uuid, public.event_recurrence, smallint[], date, text, boolean, uuid, boolean, boolean, integer, boolean, public.event_field[], uuid[], uuid, uuid, boolean, boolean)'::regprocedure),
   'create_event has an empty search_path'
 );
 select ok(
-  not has_function_privilege('anon', 'public.create_event(text, timestamptz, timestamptz, public.event_visibility, uuid[], text, uuid, public.event_recurrence, smallint[], date, text, boolean, uuid, boolean, boolean, integer, boolean, public.event_field[], uuid[], uuid, uuid)', 'execute')
-  and has_function_privilege('authenticated', 'public.create_event(text, timestamptz, timestamptz, public.event_visibility, uuid[], text, uuid, public.event_recurrence, smallint[], date, text, boolean, uuid, boolean, boolean, integer, boolean, public.event_field[], uuid[], uuid, uuid)', 'execute'),
+  not has_function_privilege('anon', 'public.create_event(text, timestamptz, timestamptz, public.event_visibility, uuid[], text, uuid, public.event_recurrence, smallint[], date, text, boolean, uuid, boolean, boolean, integer, boolean, public.event_field[], uuid[], uuid, uuid, boolean, boolean)', 'execute')
+  and has_function_privilege('authenticated', 'public.create_event(text, timestamptz, timestamptz, public.event_visibility, uuid[], text, uuid, public.event_recurrence, smallint[], date, text, boolean, uuid, boolean, boolean, integer, boolean, public.event_field[], uuid[], uuid, uuid, boolean, boolean)', 'execute'),
   'create_event is for signed-in users only'
 );
 select ok(

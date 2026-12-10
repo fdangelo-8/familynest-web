@@ -247,6 +247,6 @@ test.describe("con un utente usa e getta", () => {
     await shoot(page, "impostazioni-caricamento.png", false);
     release();
     await expect(page).toHaveURL(/\/impostazioni$/);
-    await expect(page.getByRole("switch")).toHaveCount(5);
+    await expect(page.getByRole("switch")).toHaveCount(6);
   });
 });

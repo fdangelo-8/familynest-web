@@ -183,3 +183,62 @@ test("«Segna tutte come lette» non riuscito (desktop)", async ({
   await freeze(page);
   await shoot(page, "segna-tutte-errore.png");
 });
+
+// Birthdays and occasions (#715): the rows with the cake, «Prepara la lista»
+// and «Dopo», and the states of «Dopo».
+
+test("compleanni e ricorrenze", async ({ page }) => {
+  await open(page, { scenario: "compleanni", digest: "off" });
+  await expect(page.getByRole("button", { name: "Dopo" })).toHaveCount(1);
+  await expect(
+    page.getByRole("link", { name: "Prepara la lista" }),
+  ).toHaveCount(2);
+  await freeze(page);
+  await shoot(page, "compleanni.png");
+});
+
+test("«Dopo» in corso", async ({ page }) => {
+  await open(page, { scenario: "compleanni", digest: "off", snooze: "slow" });
+  await freeze(page);
+  const after = page.getByRole("button", { name: "Dopo" });
+  await after.click();
+  await expect(after).toHaveAttribute("aria-busy", "true");
+  await shoot(page, "dopo-in-corso.png");
+});
+
+test("«Dopo» riuscito con toast", async ({ page }) => {
+  await open(page, { scenario: "compleanni", digest: "off" });
+  await freeze(page);
+  await page.getByRole("button", { name: "Dopo" }).click();
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: "Te lo ricordiamo tra una settimana." }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Dopo" })).toHaveCount(0);
+  await shoot(page, "dopo-riuscito.png");
+});
+
+test("«Dopo» non più possibile", async ({ page }) => {
+  await open(page, { scenario: "compleanni", digest: "off", snooze: "gone" });
+  await page.getByRole("button", { name: "Dopo" }).click();
+  await expect(
+    page.getByText("Questo avviso non si può più rimandare."),
+  ).toBeVisible();
+  await freeze(page);
+  await shoot(page, "dopo-non-possibile.png");
+});
+
+test("«Dopo» non riuscito per la rete", async ({ page }) => {
+  await open(page, {
+    scenario: "compleanni",
+    digest: "off",
+    snooze: "network",
+  });
+  await page.getByRole("button", { name: "Dopo" }).click();
+  await expect(
+    page.getByText("Non siamo riusciti a rimandare l'avviso."),
+  ).toBeVisible();
+  await freeze(page);
+  await shoot(page, "dopo-errore-rete.png");
+});
