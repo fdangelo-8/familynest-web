@@ -64,7 +64,8 @@ select ok(
 -- ---------------------------------------------------------------------------
 select is(
   enum_range(null::public.today_tile)::text[],
-  array['day', 'my_things', 'shopping', 'deadlines', 'pets'],
+  -- #521 (DB-11, R7): 'birthdays' added at the end, off by default; the first five unchanged.
+  array['day', 'my_things', 'shopping', 'deadlines', 'pets', 'birthdays'],
   'CA-7: today_tile has exactly the values of the issue, in order'
 );
 select is(
@@ -103,7 +104,8 @@ select results_eq(
             ('my_things', true, 2::smallint, 'expanded', null::timestamptz),
             ('shopping', true, 3::smallint, 'expanded', null::timestamptz),
             ('deadlines', true, 4::smallint, 'expanded', null::timestamptz),
-            ('pets', false, null::smallint, 'expanded', null::timestamptz) $$,
+            ('pets', false, null::smallint, 'expanded', null::timestamptz),
+            ('birthdays', false, null::smallint, 'expanded', null::timestamptz) $$,
   'CA-1: Marco gets five rows, four tiles on (1–4, expanded) and pets off'
 );
 
@@ -129,7 +131,8 @@ select results_eq(
             ('shopping', true, 2::smallint, 'expanded'),
             ('deadlines', true, 3::smallint, 'count_only'),
             ('my_things', true, 4::smallint, 'expanded'),
-            ('pets', false, null::smallint, 'expanded') $$,
+            ('pets', false, null::smallint, 'expanded'),
+            ('birthdays', false, null::smallint, 'expanded') $$,
   'CA-2: the tiles come in the saved order, deadlines count_only, pets off'
 );
 select ok(
@@ -150,7 +153,8 @@ select results_eq(
             ('pets', true, 2::smallint, 'expanded'),
             ('my_things', false, null::smallint, 'expanded'),
             ('shopping', false, null::smallint, 'expanded'),
-            ('deadlines', false, null::smallint, 'expanded') $$,
+            ('deadlines', false, null::smallint, 'expanded'),
+            ('birthdays', false, null::smallint, 'expanded') $$,
   'CA-3: only day and pets are on; the other three are off, in the order of the enum'
 );
 
@@ -199,7 +203,8 @@ select results_eq(
             ('pets', true, 2::smallint, 'expanded'),
             ('my_things', false, null::smallint, 'expanded'),
             ('shopping', false, null::smallint, 'expanded'),
-            ('deadlines', false, null::smallint, 'expanded') $$,
+            ('deadlines', false, null::smallint, 'expanded'),
+            ('birthdays', false, null::smallint, 'expanded') $$,
   'CA-4: after every refused save the layout of before stays'
 );
 
@@ -231,7 +236,8 @@ select results_eq(
             ('my_things', true, 2::smallint, 'expanded', null::timestamptz),
             ('shopping', true, 3::smallint, 'expanded', null::timestamptz),
             ('deadlines', true, 4::smallint, 'expanded', null::timestamptz),
-            ('pets', false, null::smallint, 'expanded', null::timestamptz) $$,
+            ('pets', false, null::smallint, 'expanded', null::timestamptz),
+            ('birthdays', false, null::smallint, 'expanded', null::timestamptz) $$,
   'CA-6: Laura still gets the defaults after Marco saved'
 );
 select is_empty(
@@ -266,7 +272,8 @@ select is_empty(
 );
 select results_eq(
   $$ select l.tile::text, l.enabled from public.get_today_layout() l $$,
-  $$ values ('day', true), ('my_things', true), ('shopping', true), ('deadlines', true), ('pets', false) $$,
+  $$ values ('day', true), ('my_things', true), ('shopping', true), ('deadlines', true), ('pets', false),
+            ('birthdays', false) $$,
   'CA-22: get_today_layout gives Giulia her own defaults, nothing of A'
 );
 
