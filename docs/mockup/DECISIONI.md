@@ -90,6 +90,12 @@ Queste decisioni prevalgono sul mockup dove lo contraddicono. Analista, designer
 - **Link revocato (domanda 6):** chi apre un link revocato vede solo «Questo link non è più attivo», senza nomi e senza «Avvisa» (`status 'revoked'`). Rinnovo, rigenerazione e scadenza restano come la tavola 04 (nome della casa, nomi degli adulti, «Avvisa»).
 - Va aggiornata la frase «con un'unica eccezione» della skill `privacy-e-dati-minori` (chi gestisce le skill). Prima della produzione, verifica di un avvocato privacy sulla DPIA della funzione.
 
+## D10 · Proposte visibili agli utenti con account (10/12/2026)
+
+- Francesco ha approvato il 10/12/2026 (opzione A su #565, B6) che una proposta, dopo la lettura del team, sia visibile a tutti gli utenti con un account, senza il nome dell'autore e senza il suo Nest, con voti anonimi. Le proposte non pubblicate le vede solo l'autore.
+- Condizioni del parere di legale-privacy su #565: frase nel modulo su chi vede la proposta e sui dati da non scrivere; link «Segnala»; visibilità ad altri solo con `published_at` non nullo; nome nelle Novità spegnibile in ogni momento; cancellazione dell'account ed esportazione dei dati come nel parere. I testi proposti dal legale si adottano.
+- Nessuna pagina pubblica: chi non ha un account non vede le proposte, che non compaiono nei motori di ricerca.
+
 ## Decisioni aperte del mockup
 
 Restano aperte come scritte in `design-system.md` §14. Finché non vengono decise **non si sviluppano**: accesso premium, contenuti degli spazi di Esplora oltre a ingresso e pagina "In arrivo", "Proponi qualcosa", Citofona, sintesi della domenica, tablet dedicato. Tema scuro e taglie nella lista pubblica sono decisi in D7; il tablet come adattamento delle pagine di telefono e computer, senza pagine sue, è deciso in D8. Per l'apertura del profilo figlio dal calendario e la tendina notifiche su desktop si segue il mockup così com'è.
