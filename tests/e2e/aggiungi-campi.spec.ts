@@ -308,7 +308,9 @@ test.describe("Aggiungi · Da fare e Scadenza · «Chi se ne occupa» e visibili
     baseURL,
     casa,
   }) => {
-    await openAddFromToday(page, baseURL, casa, "Marco");
+    await openAddFromToday(page, baseURL, casa, "Marco", {
+      type: "scadenza",
+    });
     const s = sheet(page);
     await s.field.fill("bollo auto scade il 7 dicembre");
     await expect(s.person("Tu")).toHaveAttribute("aria-pressed", "true");
@@ -376,7 +378,7 @@ test.describe("Aggiungi · Spesa · «Chi se ne occupa» e cambio di tipo", () =
     baseURL,
     casa,
   }) => {
-    await openAddFromToday(page, baseURL, casa, "Marco");
+    await openAddFromToday(page, baseURL, casa, "Marco", { type: "spesa" });
     const s = sheet(page);
     await s.field.fill("latte e pane");
     await expect(s.type("Spesa")).toHaveAttribute("aria-pressed", "true");

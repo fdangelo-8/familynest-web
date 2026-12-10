@@ -153,7 +153,7 @@ test.describe("Aggiungi · Nuovo impegno · frase e «Da verificare»", () => {
 
     const rows = await eventsOf(casa);
     expect(rows).toHaveLength(1);
-    expect(rows[0]!.title).toBe("Nuoto");
+    expect(rows[0]!.title).toBe("Nuoto Sofia");
     expect(new Date(rows[0]!.starts_at).toISOString()).toBe(
       "2026-10-22T15:00:00.000Z",
     );
@@ -251,7 +251,7 @@ test.describe("Aggiungi · Nuovo impegno · sovrapposti", () => {
     expect(await eventsOf(casa)).toHaveLength(1);
   });
 
-  test("CA-11: un impegno privato di un altro non ne rivela il titolo", async ({
+  test("CA-11: un impegno «Occupato» di un altro non ne rivela il titolo", async ({
     page,
     baseURL,
     bianchi,
@@ -260,7 +260,7 @@ test.describe("Aggiungi · Nuovo impegno · sovrapposti", () => {
       title: "Visita riservata",
       starts: "2026-10-20T14:00:00Z",
       ends: "2026-10-20T15:00:00Z",
-      visibility: "private",
+      visibility: "busy",
       who: ["Giulia"],
     });
     await openEvent(page, baseURL, bianchi, "Paolo");

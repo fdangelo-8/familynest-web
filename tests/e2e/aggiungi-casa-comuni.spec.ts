@@ -133,7 +133,7 @@ test.describe("Aggiungi · parti comuni", () => {
     baseURL,
     casa,
   }) => {
-    await openAddFromToday(page, baseURL, casa, "Marco");
+    await openAddFromToday(page, baseURL, casa, "Marco", { type: "spesa" });
     const s = sheet(page);
     await s.field.fill("latte e pane");
     await refuseRpc(page, "add_shopping_items");
@@ -174,7 +174,9 @@ test.describe("Aggiungi · parti comuni", () => {
     baseURL,
     casa,
   }) => {
-    await openAddFromToday(page, baseURL, casa, "Marco");
+    await openAddFromToday(page, baseURL, casa, "Marco", {
+      type: "scadenza",
+    });
     const s = sheet(page);
     await s.field.fill("bollo auto scade il 7 dicembre");
     await s.reminder("7 giorni").click();
