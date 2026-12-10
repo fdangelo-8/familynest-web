@@ -1,122 +1,156 @@
 # #702 · Lista desideri pubblica: rimando all'informativa privacy · specifica grafica
 
-Designer, 10/12/2026. Riguarda `/desideri/[codice]` com'è oggi su `main` (mockup `docs/mockup/23-lista-desideri-pubblica.html`, codice `src/components/desideri/`). Il mockup e le tavole di Fable (`docs/design/*/web-da-telefono-e-senza-account-p12-16/p17-01-*`) non disegnano né il rimando né la riga sulla conservazione del nome: qui si definiscono solo queste due parti. **Nessun token nuovo, nessuna classe nuova, nessun componente condiviso nuovo:** si riusano `.t-nota`, `.t-secondario`, `.legale__link` (`riferimento/componenti.md`, riga di `.legale__link`, #11) e la prop `help` di `TextField`.
+Designer, 10/12/2026, allineata al requisito nel corpo della #702 e al parere di legale-privacy (commento del 10/12). Riguarda `/desideri/[codice]` com'è oggi su `main` (mockup `docs/mockup/23-lista-desideri-pubblica.html`, codice `src/components/desideri/`). Il mockup non disegna né il link né la riga sul nome: qui si definiscono solo queste parti. **Nessun token nuovo, nessuna classe nuova, nessun componente condiviso nuovo.** «Link L» è il link del requisito: testo «Informativa sulla privacy», nome accessibile «Informativa sulla privacy, si apre in una nuova scheda», `href="/privacy"`.
 
-## 1. Il rimando a `/privacy` sulla pagina
+## 1. Link L nella pagina
 
-### Modello
+### Forma
 
-È la frase legale su fondo chiaro che c'è già nell'accesso da computer: `p.t-nota.t-secondario` con dentro un `a.legale__link` (`LegalLine` in `src/components/accesso/parts.tsx`). Qui c'è solo il link alla privacy: chi apre la lista non accetta nessun termine, quindi niente «Continuando accetti» e niente link ai Termini.
-
-```tsx
-<p className="t-nota t-secondario">
-  Per sapere come usiamo i dati, leggi l&apos;
-  <Link className="legale__link" href="/privacy">
-    Informativa sulla privacy
-  </Link>
-  .
-</p>
-```
-
-- Testo esatto: «Per sapere come usiamo i dati, leggi l'Informativa sulla privacy.» con il link solo su «Informativa sulla privacy» (maiuscola come in `LegalLine`: è il titolo della pagina `/privacy`).
-- `next/link`, stessa scheda, nessun `target`. Il `referrer: "no-referrer"` della pagina resta: `/privacy` non riceve il codice della lista.
-- Un solo elemento per pagina, fuori dalle due disposizioni `pubblica-solo-mobile` / `pubblica-solo-desktop` (niente doppioni, niente `id` doppi). Conviene un componente della pagina, per esempio `src/components/desideri/PrivacyLine.tsx`, usato dai quattro punti qui sotto.
-
-### Posizione: ultimo figlio di `main`, in ogni stato
-
-`main` è `.pagina` (sotto 1024 px) o `.pagina-desktop` (da 1024 px): una griglia a una colonna con `gap: var(--space-6)`. La riga è **l'ultimo figlio di `main`**, quindi sta 24 px (`--space-6`) sotto l'ultimo blocco senza regole nuove, allineata a sinistra con il contenuto.
-
-| Stato                               | File                                               | Che cosa c'è sopra la riga                                                              |
-| ----------------------------------- | -------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| Caricamento (apertura della pagina) | `src/app/(pubblico)/desideri/[codice]/loading.tsx` | `PublicSkeleton`. La riga è testo vero, **fuori** dal `SkeletonGroup` (non `aria-busy`) |
-| Caricamento (lettura nel browser)   | `PublicWishlistPage`, `status: "loading"`          | `PublicSkeleton`, come sopra                                                            |
-| Normale, con idee                   | `PublicWishlistPage`, `status: "active"`           | mobile: la riga «Lista creata con…» (`.marchio`); desktop: il blocco `.colonne`         |
-| Vuoto («Ancora nessuna idea»)       | come sopra                                         | mobile: `.marchio`; desktop: il blocco `.colonne` con lo stato vuoto                    |
-| Senza connessione (avviso in testa) | come sopra                                         | invariato: l'avviso sta in testa, la riga resta in fondo                                |
-| Foglio «Lo regalo io» aperto        | come sopra                                         | la riga è dietro il velo, inerte come il resto della pagina (vedi §2 per il foglio)     |
-| Errore di pagina                    | `PublicWishlistPage`, `status: "error"`            | `PageError` con «Riprova»                                                               |
-| Lista non più attiva                | `PublicWishlistPage`, `status: "inactive"`         | `PageError` «Questa lista non è più attiva» con «Chiudi»                                |
-| Codice non valido                   | `src/app/(pubblico)/desideri/not-found.tsx`        | `PageError` «Questa pagina non c'è»                                                     |
-
-Il testo è lo stesso in tutti gli stati: non cita né il nome né la lista, quindi va bene anche dove la lista non si vede.
-
-### 390 px (fino a 1023 px)
-
-- Normale e vuoto: in fondo alla pagina, sotto «Lista creata con FamilyNest», a 24 px. Si legge come il piede della pagina: marchio e poi privacy, tutti e due `.t-nota.t-secondario`. Sotto resta il padding di `.cornice-pubblica > .pagina` (`--space-6` + area sicura): la riga non tocca la barra del browser.
-- Errore, non più attiva, codice non valido: sotto il blocco di `PageError` (che oggi è allineato a sinistra, `components.css` «Errore di pagina: icona nuda… tutto a sinistra»), a 24 px.
-- Caricamento: sotto le tre righe scheletro.
-- Da 768 a 1023 px la colonna è larga al massimo `--grid-colonna-stretta`: la riga la segue.
-
-### 1280 px (da 1024 px)
-
-- Normale e vuoto: sotto tutto il blocco a due colonne (`.colonne.colonne--menu`), a 24 px, allineata al bordo sinistro del contenuto (stesso bordo del titolo). **Non** dentro la colonna di sinistra accanto al marchio: lì finirebbe a metà altezza della pagina, sopra le schede, e non sarebbe il piede.
-- Errore, non più attiva, codice non valido: `main` è `.pagina-desktop--centrata`; la riga sta sotto `PageError` nella stessa colonna stretta, allineata a sinistra come il titolo.
-- Caricamento: sotto lo scheletro a due colonne.
-- La riga non ha larghezza massima propria: è corta e sta su una riga sola a 1280 px.
-
-### Tema scuro
-
-Nessuna regola in più: `--color-inchiostro-2` su `--color-carta` vale il token di ciascun tema, il link eredita il colore (`color: inherit`).
-
-## 2. La riga vicino al nome nel foglio «Lo regalo io»
-
-### Dove
-
-Nel campo «Come ti chiami?» di `GiveSheet` c'è già il testo d'aiuto (`help`, `p.campo__aiuto`, 13/18 `--color-inchiostro-2`) «Lo vedranno solo i genitori. {figlio} no.». La riga nuova **sostituisce quel testo**, nello stesso posto e con lo stesso componente: niente paragrafo in più, niente icona. Il campo la collega già con `aria-describedby`, quindi il lettore di schermo la legge entrando nel campo.
-
-Testo esatto (`help`):
-
-> «Lo vedono solo i genitori di {figlio}, {figlio} no. Lo cancelliamo 30 giorni dopo il compleanno.»
-
-Esempio: «Lo vedono solo i genitori di Sofia, Sofia no. Lo cancelliamo 30 giorni dopo il compleanno.»
-
-- «I genitori» resta la parola del mockup e del resto della pagina (toast «I genitori lo sapranno, {figlio} no.», errore del nome «Scrivi il tuo nome, così i genitori sanno chi lo regala.»): stessa parola per la stessa cosa. Vedi la domanda in §5.
-- «30 giorni dopo il compleanno» viene dalla pulizia quotidiana già nel database (migrazione `20261105101659_schedule_wishlist_cleanup.sql`, #259: la prenotazione con il nome si cancella dal giorno X+31 dell'occasione X). La pagina oggi crea link solo per il compleanno.
-- Con l'errore del nome visibile, l'aiuto resta sopra l'errore come oggi (`FieldShell` li mostra tutti e due).
-
-### Il link alla privacy dentro il foglio
-
-Il foglio è modale: il piede della pagina dietro il velo non si raggiunge. Sotto il campo, prima dell'eventuale `Alert`, nel `form.modulo-foglio`:
+Un link da solo, con la classe di link esistente che ha già l'area da 44 px: `.btn-link` + `.btn-link--secondario` (`min-height: var(--size-tocco)`, `::before` da 44 px per la larghezza, `--text-controllo-*`, `--weight-forte`, colore `--color-inchiostro-2`, sottolineato). È lo stesso aspetto di «Annulla» nel foglio.
 
 ```tsx
-<p className="t-nota t-secondario">
-  <a className="legale__link" href="/privacy" target="_blank" rel="noopener">
+<p>
+  <a
+    className="btn-link btn-link--secondario"
+    href="/privacy"
+    target="_blank"
+    rel="noopener noreferrer"
+  >
     Informativa sulla privacy
     <VisuallyHidden>, si apre in una nuova scheda</VisuallyHidden>
   </a>
 </p>
 ```
 
-- Testo visibile: «Informativa sulla privacy». Nome accessibile: «Informativa sulla privacy, si apre in una nuova scheda» (comincia con il testo visibile: niente `label-content-name-mismatch`). Stesso schema del titolo che porta al negozio (`Title` in `PublicWishlistPage.tsx`).
-- **Nuova scheda di proposito:** nella stessa scheda si perderebbero il foglio e il nome già scritto. `rel="noopener"`; il referrer resta vuoto per la meta della pagina.
-- Distanza dal campo: `.modulo-foglio` è `display: contents`, quindi vale il `gap: var(--space-4)` di `.foglio__contenuto` (16 px), nessuna regola nuova.
-- Durante il salvataggio (`locked`) il link resta attivo: non cambia niente nel foglio.
+- Il `<p>` senza classe serve a tenere il link alla sua larghezza: dentro la griglia di `main` un elemento `inline-flex` si allargherebbe a tutta la riga.
+- Il link si scrive con `<a>` e non con `next/link`, perché si apre in una nuova scheda. Il nome accessibile comincia con il testo visibile, quindi axe non segnala `label-content-name-mismatch`. Lo schema è lo stesso del titolo che porta al negozio (`Title` in `PublicWishlistPage.tsx`).
+- Conviene un solo componente della pagina, per esempio `src/components/desideri/PrivacyLink.tsx`, usato da `loading.tsx` e da `PublicWishlistPage`. Il link del foglio (§2) ha una forma diversa.
+- Questa forma non è quella proposta nel requisito (`.legale` / `.legale__link`): vedi la domanda 1 in §5.
 
-### 390 px e 1280 px
+### Posizione: ultimo figlio di `main`, fuori dallo stato
 
-- 390 px: foglio dal basso (`Sheet`), larghezza piena; testo d'aiuto su due o tre righe, link su una riga. Il bottone «Lo regalo io» resta nel piede fisso del foglio, sotto.
-- 1280 px: modale centrata (da 1024 px, `useIsDesktop`); stesso contenuto, stesso ordine. Nessuna differenza oltre al contenitore.
+`main` è `.pagina` (sotto 1024 px) o `.pagina-desktop` (da 1024 px): è una griglia a una colonna con `gap: var(--space-6)`. Il `<p>` del link è sempre **l'ultimo figlio di `main`**. Sta 24 px sotto l'ultimo blocco e non servono regole nuove.
+
+- In `PublicWishlistPage` il link si scrive **dopo** i quattro rami di `state.status`, fuori da ogni condizione. Non dipende dallo stato, quindi è nell'HTML del server (primo disegno, stato `loading`) e resta lo stesso nodo quando arriva la lista, quando si segna un regalo o quando la pagina va offline. Non sparisce e non si ricrea, perciò il fuoco non si perde.
+- In `loading.tsx` lo stesso `<p>` sta dopo `PublicSkeleton`, fuori dallo `SkeletonGroup`, quindi non sta dentro l'area `aria-busy`. `loading.tsx` e lo scheletro del client hanno lo stesso DOM, perciò il link resta al pixel nel passaggio dall'uno all'altro.
+- Quando arriva la lista, il link resta l'ultimo elemento e scende sotto il contenuto vero. Non può restare allo stesso pixel senza stare in cima o fisso in basso, e né l'una né l'altra cosa è nel mockup: vedi la domanda 2.
+- Non sta dentro `pubblica-solo-mobile` o `pubblica-solo-desktop`, quindi se ne vede sempre uno e c'è un solo `id`.
+
+Che cosa c'è sopra il link, stato per stato:
+
+| Stato                                                     | 390 e 900 px                           | 1280 px                                    |
+| --------------------------------------------------------- | -------------------------------------- | ------------------------------------------ |
+| Caricamento (`loading.tsx` e client)                      | tre righe scheletro                    | scheletro a due colonne                    |
+| Con idee, tutto preso, dopo un regalo segnato             | «Lista creata con FamilyNest»          | il blocco `.colonne.colonne--menu`         |
+| Vuota («Ancora nessuna idea»)                             | «Lista creata con FamilyNest»          | il blocco a due colonne con lo stato vuoto |
+| Offline                                                   | come «con idee»; l'avviso sta in testa | come «con idee»                            |
+| Errore (con «Riprova»)                                    | `PageError`                            | `PageError` nella colonna stretta          |
+| Non più attiva (scaduta, spenta, sconosciuta, malformata) | `PageError` con «Chiudi»               | `PageError` nella colonna stretta          |
+| Foglio «Lo regalo io» aperto                              | dietro il velo, inerte                 | dietro il velo, inerte                     |
+
+`/desideri` senza codice (`desideri/not-found.tsx`) **non** ha il link (domanda 5 del requisito).
+
+### Larghezze
+
+- **390 px:** colonna piena con i margini di `.pagina`. Il link è allineato a sinistra. Il suo testo rientra di 4 px (`--space-1`, padding di `.btn-link`) rispetto al bordo del testo sopra, come ogni `.btn-link` da solo. Sotto il link restano `--space-6` più l'area sicura (`.cornice-pubblica > .pagina`): non tocca la barra del browser.
+- **900 px:** la pagina pubblica usa ancora la disposizione stretta (le due disposizioni cambiano a 1024 px). Dal 768 px la colonna è centrata e larga al massimo `--grid-colonna-stretta`, e il link la segue a sinistra. Il guscio a 900 px è «icone», quindi il foglio è una finestra al centro (§2).
+- **1280 px:** il link sta sotto tutto il blocco a due colonne, allineato al bordo sinistro del contenuto (quello del titolo). Non va nella colonna di sinistra accanto al marchio, dove finirebbe a metà pagina sopra le schede. Negli stati errore e non più attiva (`.pagina-desktop--centrata`) sta sotto `PageError`, nella stessa colonna stretta.
+
+### Chiaro e scuro
+
+Non serve nessuna regola in più. `--color-inchiostro-2` su `--color-carta` vale 5,86:1 in chiaro (`#55686C` su `#FFFFFF`) e 9,42:1 in scuro (`#A9C0BF` su `#0F1819`). La sottolineatura distingue il link senza affidarsi al colore. Passaggio del mouse e premuto non cambiano niente, come per ogni `.btn-link`. Il fuoco usa l'anello globale `--color-fuoco`.
+
+## 2. Il foglio «Lo regalo io»
+
+### Testo d'aiuto del campo
+
+È la prop `help` di `TextField`, già nello stesso posto (`p.campo__aiuto`, `--text-nota-*`, `--color-inchiostro-2`) e già in `aria-describedby`:
+
+> «Lo vedono solo gli adulti di casa, {figlio} no. Lo cancelliamo 30 giorni dopo il compleanno.»
+
+Con l'errore visibile l'aiuto resta sopra l'errore, come oggi (`FieldShell` li mostra tutti e due).
+
+### Errore del nome
+
+Si usa lo stesso testo nel browser (`NAME_ERROR`) e con `invalid_name`:
+
+> «Scrivi il tuo nome, così gli adulti di casa sanno chi lo regala.»
+
+### Riga con il link
+
+Testo deciso dal coordinatore sul parere di legale-privacy (punto 1.4):
+
+> «Chi siamo e i tuoi diritti: Informativa sulla privacy.»
+
+Il link è solo su «Informativa sulla privacy».
+
+```tsx
+<p className="t-nota t-secondario">
+  Chi siamo e i tuoi diritti:{" "}
+  <a
+    className="legale__link"
+    href="/privacy"
+    target="_blank"
+    rel="noopener noreferrer"
+  >
+    Informativa sulla privacy
+    <VisuallyHidden>, si apre in una nuova scheda</VisuallyHidden>
+  </a>
+  .
+</p>
+```
+
+- **Dove:** nel `form.modulo-foglio`, subito dopo il `TextField` (quindi sotto l'aiuto e l'eventuale errore) e prima dell'`Alert` d'errore. `.modulo-foglio` è `display: contents`, quindi la distanza è il `gap: var(--space-4)` di `.foglio__contenuto` (16 px).
+- **Forma:** la frase legale su fondo chiaro già in uso nell'accesso da computer (`p.t-nota.t-secondario` + `a.legale__link`, `riferimento/componenti.md`). È un link dentro una frase: vedi la domanda 3 sull'area di tocco.
+- Aprirlo non chiude il foglio e non svuota il campo. Durante il salvataggio (`locked`) resta attivo.
+- **Larghezze:** a 390 px è un foglio dal basso a tutta larghezza. A 900 e 1280 px è una finestra al centro, con lo stesso contenuto nello stesso ordine. Fondo `--color-superficie`: `--color-inchiostro-2` vale 5,86:1 in chiaro e 8,04:1 in scuro (`#A9C0BF` su `#1A2729`).
+- **Fuoco:** X «Chiudi» → campo «Come ti chiami?» → link L del foglio → «Annulla» (solo da 900 px) → «Lo regalo io». Il fuoco resta intrappolato nel foglio, come oggi.
+
+### Toast dopo il regalo
+
+Prima riga invariata («Segnato a tuo nome.»), seconda riga:
+
+> «Gli adulti di casa lo sapranno, {figlio} no.»
+
+### Come vanno a capo a 390 px
+
+Sono stime: Figtree non c'è in questo ambiente, ho contato circa 0,5 em per carattere. Il tester le verifica sui riferimenti. Nessuno di questi testi ha `nowrap` né puntini (#313).
+
+| Testo                                  | Larghezza utile                                                    | Con «Mia»                                                                   | Con un nome lungo (es. «Maria Vittoria»)          |
+| -------------------------------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------- | ------------------------------------------------- |
+| Aiuto del campo (13 px, 88 caratteri)  | 342 px (390 − 2 × `--space-6`)                                     | 2 righe, la seconda comincia da «Lo cancelliamo» o poco prima               | 2 righe, 3 al massimo con un nome molto lungo     |
+| Errore del nome (13 px, 64 caratteri)  | circa 322 px (icona 16 + `--space-1`)                              | 2 righe; l'icona resta centrata sul blocco, come oggi                       | uguale: non contiene il nome                      |
+| Riga con il link (13 px, 55 caratteri) | 342 px                                                             | 1 riga; se va a capo, si spezza tra le parole del link e resta sottolineato | uguale                                            |
+| Toast, seconda parte (16 px)           | circa 278 px (342 − padding `--space-4` × 2 − icona e `--space-3`) | 2 righe in tutto, come oggi («I genitori…» erano già 2)                     | 3 righe; il toast cresce in altezza, niente tagli |
+
+Il foglio scorre dentro `.foglio__corpo` e il bottone resta nel piede fisso, quindi la riga in più non nasconde niente.
 
 ## 3. Accessibilità
 
-| Punto                        | Valore                                                                                                                                                                                                                                                                |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Contrasto, chiaro            | `--color-inchiostro-2` `#55686C` su `--color-carta` / `--color-superficie` `#FFFFFF`: 5,86:1                                                                                                                                                                          |
-| Contrasto, scuro             | `#A9C0BF` su `--color-carta` `#0F1819`: 9,42:1; su `--color-superficie` `#1A2729` (foglio): 8,04:1                                                                                                                                                                    |
-| Link riconoscibile           | sottolineato (`.legale__link`), non solo per colore (WCAG 1.4.1)                                                                                                                                                                                                      |
-| Area di tocco                | link dentro una frase o una riga di testo: eccezione «in linea» già prevista per `.legale__link`, nessun `::before`. Nel piede è l'unico controllo nel raggio di 24 px (sopra c'è testo o `--space-6` di vuoto), quindi rispetta anche lo spazio minimo di WCAG 2.5.8 |
-| Fuoco                        | anello globale `:focus-visible` (`--color-fuoco`), nessuna regola nuova                                                                                                                                                                                               |
-| Ordine del fuoco, pagina     | ultimo elemento della pagina: dopo l'ultimo «Lo regalo io» / titolo-link del negozio (normale), dopo «Riprova» (errore), dopo «Chiudi» (non più attiva), dopo «Torna a Oggi» (codice non valido). In caricamento è l'unico elemento con il fuoco                      |
-| Ordine del fuoco, foglio     | X «Chiudi» → campo «Come ti chiami?» → «Informativa sulla privacy» → (desktop) «Annulla» → «Lo regalo io». Il fuoco iniziale resta dov'è oggi                                                                                                                         |
-| Lettore di schermo           | l'aiuto del campo si legge con il campo (`aria-describedby`); la riga del piede è un normale paragrafo, nessun ruolo o landmark nuovo                                                                                                                                 |
-| Testo ingrandito 200% (#313) | testo in rem dei token; la frase va a capo, nessun `nowrap`, nessun puntino                                                                                                                                                                                           |
-| Movimento                    | nessuno                                                                                                                                                                                                                                                               |
+- **Area di tocco:** il link L della pagina misura almeno 44 × 44 px a ogni larghezza (`min-height` e `::before` di `.btn-link`), e lo stesso vale in CA-10. Il link del foglio è dentro una frase: vedi la domanda 3.
+- **Contrasti:** quelli di §1 e §2. Il testo non usa mai `--color-inchiostro-3`.
+- **Ordine del fuoco nella pagina:** il link L è l'ultimo elemento. Viene dopo l'ultimo «Lo regalo io» o titolo con link al negozio, dopo «Riprova» nello stato errore e dopo «Chiudi» nello stato non più attiva. In caricamento è l'unico elemento che prende il fuoco.
+- **Lettori di schermo:** il link annuncia la nuova scheda. Nessun ruolo e nessun landmark nuovi.
+- **Testo ingrandito al 200%:** i testi sono in rem e vanno a capo. `.btn-link` ha `min-height` e non `height`.
+- **Movimento:** nessuno.
 
-## 4. Che cosa non cambia
+## 4. Riferimenti visivi che cambiano
 
-Marchio «Lista creata con FamilyNest», testi della testa, righe e schede, toast, errori del foglio, `PublicSkeleton`, metadati `noindex` e `no-referrer`. Nessun test visivo esistente cambia nella parte alta della pagina; cambiano i riferimenti di `/desideri/[codice]` in tutti gli stati (riga in fondo) e del foglio (aiuto e link): il tester visivo li rigenera nella PR.
+In `tests/visual/lista-desideri.spec.ts` cambiano tutti i riferimenti `pubblica-*`, in `__screenshots__/mobile/` (390 px) e in `__screenshots__/desktop/` (1280 px; le varianti `-768` esistono solo in `desktop/`).
 
-## 5. Domande aperte (non bloccanti per la grafica)
+| Riferimento                                                                                                                                                        | Che cosa cambia                                 |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------- |
+| `pubblica-normale`, `-con-foto`, `-tutto-preso`, `-vuota`, `-non-attiva`, `-errore`, `-caricamento`, `-offline`, `pubblica-normale-768`, `pubblica-non-attiva-768` | link L in fondo                                 |
+| `pubblica-regalo-segnato`                                                                                                                                          | link L in fondo e seconda riga del toast        |
+| `pubblica-foglio`, `pubblica-foglio-768`                                                                                                                           | aiuto nuovo e riga con il link                  |
+| `pubblica-foglio-errore`                                                                                                                                           | aiuto, errore del nome nuovo e riga con il link |
 
-1. **Per l'agente legale-privacy e l'analista:** dal database il nome lo leggono tutti gli adulti con account del Nest (policy `wishlist_reservations_select`), non solo i genitori. Se nel Nest può esserci un altro adulto (per esempio una nonna con account), «i genitori» non è esatto per un'informativa. In quel caso il testo diventa «Lo vedono solo gli adulti di casa di {figlio}, {figlio} no. Lo cancelliamo 30 giorni dopo il compleanno.», e per coerenza vanno cambiati nella stessa PR anche il toast e l'errore del nome. La forma grafica non cambia.
-2. Il nome resta anche in questo browser (`localStorage`, per riproporlo la volta dopo). Non lo scrivo nella riga, che resta breve: lo spiega l'informativa.
+Fanno 11 file in `mobile/` e 14 in `desktop/`. I riferimenti della lista dentro l'app (`lista-*`, `foglio-*`, `blocco-*`, ...) non cambiano.
+
+**Nuovi, da decidere al tester visivo:** oggi non ci sono riferimenti della pagina pubblica a 900 px né al buio. Il requisito chiede 900 px e i due temi, quindi propongo `pubblica-normale-900` e `pubblica-foglio-900` (finestra al centro con la disposizione stretta), più `pubblica-normale-scuro` e `pubblica-foglio-scuro` a 390 e 1280 px.
+
+## 5. Domande (non bloccanti; si sviluppa con il default)
+
+1. **Classe del link della pagina.** Il requisito propone `.legale` / `.legale__link`. `.legale` però è la frase delle schermate notte: colore `--color-latte-2` su fondo scuro, testo centrato. Sulla pagina bianca della lista non si leggerebbe. `.legale__link`, da solo, è un link dentro una frase, senza l'area da 44 px (eccezione «in linea» del design system), quindi non rispetta CA-10. **Default:** `a.btn-link.btn-link--secondario`, la classe esistente con l'area da 44 px. Per il coordinatore: va bene così?
+2. **«Stessa posizione» in caricamento e a lista arrivata.** La intendo così: stesso posto nella struttura (ultimo elemento di `main`), stesso pixel tra `loading.tsx` e lo scheletro del client, e nessuna comparsa, sparizione o doppione quando arriva la lista. Il link scende con il contenuto. Tenerlo allo stesso pixel vorrebbe dire metterlo in cima alla pagina o in una barra fissa, cosa che il mockup non ha e che darebbe al link più peso del titolo. **Default:** l'interpretazione qui sopra. Se il requisito intendeva lo stesso pixel, serve una proposta di design.
+3. **Area di tocco del link nel foglio.** La riga «Chi siamo e i tuoi diritti: Informativa sulla privacy.» è una frase con il link dentro. Il design system esclude questi link dai 44 px (eccezione «in linea», come `LegalLine`), e CA-10 misura solo il link della pagina. Per avere 44 px servirebbe un link da solo, cioè un'altra frase. **Default:** eccezione «in linea». Tra il link e il campo ci sono il testo d'aiuto e lo spazio di 16 px, e sotto c'è l'eventuale avviso o il piede del foglio: nessun altro controllo nel raggio di 12 px dal centro del link, quindi WCAG 2.5.8 è rispettato. Se il requisito vuole 44 px anche qui, il link diventa un `.btn-link--secondario` sotto una riga senza link: per il coordinatore.
