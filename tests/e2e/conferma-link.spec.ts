@@ -771,7 +771,10 @@ test.describe("privacy e isolamento", () => {
     page,
   }) => {
     needKeys();
-    await withUser({}, async (user) => {
+    // With a Nest, /calendario is a stable destination. Without one the app
+    // redirects on to /onboarding right after the address becomes /calendario,
+    // and that redirect aborted the following page.goto (ERR_ABORTED).
+    await withUser({ nest: true }, async (user) => {
       const { token, path } = await linkFor(user.email, "/calendario");
       const addresses: string[] = [];
       const consoleLines: string[] = [];
