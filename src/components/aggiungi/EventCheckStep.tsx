@@ -89,7 +89,12 @@ export function EventCheckStep({
             />
           ) : (
             <div className="riga-dedotta__testa">
-              <span className="riga-dedotta__valore">{draft.title}</span>
+              <span
+                className="riga-dedotta__valore"
+                id={`${idPrefix}-titolo-valore`}
+              >
+                {draft.title}
+              </span>
               <Button
                 variant="link"
                 aria-describedby={`${idPrefix}-titolo-valore`}
@@ -146,7 +151,12 @@ export function EventCheckStep({
         <span className="riga-dedotta__etichetta">{text.checkTime}</span>
         <div className="riga-dedotta__corpo">
           <div className="riga-dedotta__testa">
-            <span className="riga-dedotta__valore">{timeText}</span>
+            <span
+              className="riga-dedotta__valore"
+              id={`${idPrefix}-ora-valore`}
+            >
+              {timeText}
+            </span>
             {pending("time") ? (
               <Tag variant="allerta" small>
                 {text.checkVerify}

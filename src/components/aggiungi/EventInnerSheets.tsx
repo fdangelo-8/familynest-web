@@ -16,7 +16,6 @@ import {
   PLACE_MAX,
   REMINDER_CHOICES,
   dayMonthPlain,
-  hasChild,
   type Draft,
   type EventVisibilityChoice,
   type RepeatKind,
@@ -478,5 +477,3 @@ export function VisibilitySheet({
     </InnerSheet>
   );
 }
-
-export { hasChild };

@@ -172,10 +172,6 @@ export const it = {
     overlapMasked: "Occupato",
     overlapUntil: "Fino alle {time}",
     overlapUntilDay: "Fino a {day} alle {time}",
-    // Accessibility
-    close: "Chiudi",
-    peopleLoading: "Caricamento in corso",
-    nameYou: "Tu",
   },
   things: {
     sheetTitleAdd: "Aggiungi",
@@ -214,7 +210,6 @@ export const it = {
     removeTodo: "Elimina cosa da fare",
     thingOne: "1 cosa",
     thingMany: "{count} cose",
-    namesJoin: "{names} e {last}",
     // Errors and states
     saveFailed:
       "Non siamo riusciti a salvare. Controlla la connessione e riprova.",
