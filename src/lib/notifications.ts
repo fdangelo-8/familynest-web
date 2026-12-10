@@ -413,7 +413,12 @@ async function readOccasions(
   }
 }
 
-const OCCASION_KIND_VALUES = ["birthday", "anniversary", "name_day", "other"];
+const OCCASION_KIND_VALUES = [
+  "birthday",
+  "anniversary",
+  "name_day",
+  "other",
+] as const satisfies readonly OccasionInfo["kind"][];
 
 /** An occasion notification joined with its row of `list_occasions`, or null. */
 function toOccasionItem(
@@ -452,7 +457,7 @@ function toOccasionItem(
     occasionDate: day,
     occasion: {
       childId: isChild ? row.child_member_id : null,
-      kind: kind as OccasionInfo["kind"],
+      kind,
       title,
       memberIds: Array.isArray(row.member_ids) ? row.member_ids : [],
       age: isChild ? age : null,

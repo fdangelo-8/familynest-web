@@ -628,8 +628,8 @@ test.describe("notifiche", () => {
       const shoppingStart = await startingOf(user.client, "shopping");
       await user.signInContext(page.context(), baseURL as string);
       await openSettings(page, nest);
-      const four = NOTIFICATIONS.filter((n) => n.column !== "shopping");
-      for (const { column, title } of four) {
+      const turnedOff = NOTIFICATIONS.filter((n) => n.column !== "shopping");
+      for (const { column, title } of turnedOff) {
         await switchOf(page, title).click();
         await expect(switchOf(page, title)).toHaveAttribute(
           "aria-checked",

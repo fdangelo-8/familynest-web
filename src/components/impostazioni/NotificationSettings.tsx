@@ -45,7 +45,7 @@ function errorText(title: string, reason: Failure): string {
 }
 
 /**
- * The «Notifiche» card: five switches that save right away. The switch moves
+ * The «Notifiche» card: six switches that save right away. The switch moves
  * at once and goes back if the saving fails. Only the caller's own choices.
  */
 export function NotificationSettings({
