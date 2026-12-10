@@ -165,12 +165,14 @@ begin
       return v_b - v_a;
     end if;
 
-    -- 29 February: only the leap years (one row per year).
+    -- 29 February: only the leap years (one row per year). The day is 1 February + 28 days,
+    -- never make_date(y, 2, 29): the conditions of a where run in any order, and in the
+    -- other years that day does not exist.
     select count(*)::integer into v_count
     from generate_series(extract(year from p_from)::integer, extract(year from p_to)::integer) as y
     where ((y % 4 = 0 and y % 100 <> 0) or y % 400 = 0)
-      and make_date(y, 2, 29) >= p_from
-      and make_date(y, 2, 29) < p_to;
+      and make_date(y, 2, 1) + 28 >= p_from
+      and make_date(y, 2, 1) + 28 < p_to;
     return v_count;
   end if;
 

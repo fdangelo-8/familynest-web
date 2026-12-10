@@ -29,6 +29,8 @@
 --   event that happens once is changed with set_event_ride().
 -- - A choice made again for the same occurrence and way removes the unread ride_assigned of
 --   whoever was chosen before (it is not true any more), as «Annulla» does.
+-- - When a member leaves the household, the times of a repeating event that had been given to
+--   that member only for that time follow the series again (instead of «nobody»).
 
 -- ===========================================================================
 -- Helpers
@@ -1942,6 +1944,36 @@ begin
   if not exists (select 1 from public.households h where h.id = old.household_id) then
     return old;
   end if;
+
+  -- The events touched (rotations of the member, times chosen for the member), locked
+  -- first and in the order of their ids, before any of their rows changes.
+  perform 1
+  from public.events e
+  where e.household_id = old.household_id
+    and (
+      exists (select 1 from public.event_ride_rotation_members m where m.event_id = e.id and m.member_id = old.id)
+      or exists (
+        select 1
+        from public.event_exceptions x
+        where x.event_id = e.id
+          and (x.escort_member_id = old.id or x.pickup_member_id = old.id)
+      )
+    )
+  order by e.id
+  for update;
+
+  -- A time the member had been chosen for only that time follows the series again (the
+  -- turn or the person of the series), instead of staying without anybody.
+  update public.event_exceptions x
+  set
+    escort_member_id = case when x.escort_member_id = old.id then null else x.escort_member_id end,
+    escort_from_series = x.escort_from_series or x.escort_member_id is not distinct from old.id,
+    pickup_member_id = case when x.pickup_member_id = old.id then null else x.pickup_member_id end,
+    pickup_from_series = x.pickup_from_series or x.pickup_member_id is not distinct from old.id
+  where x.household_id = old.household_id
+    and (x.escort_member_id = old.id or x.pickup_member_id = old.id)
+    and not x.is_cancelled
+    and exists (select 1 from public.events e where e.id = x.event_id and e.recurrence <> 'none');
 
   for v_rotation in
     select distinct m.event_id, m.leg
