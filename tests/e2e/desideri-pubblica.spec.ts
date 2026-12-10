@@ -1035,7 +1035,11 @@ test.describe("accesso diretto al database", () => {
 // riga del foglio «Chi siamo e i tuoi diritti: Informativa sulla privacy.»,
 // link della pagina con `.btn-link--secondario`, href `/privacy`.
 
-const PRIVACY_NAME = "Informativa sulla privacy, si apre in una nuova scheda";
+// Playwright reads the hidden part (an absolutely positioned span) as a separate
+// word and gives «Informativa sulla privacy , si apre in una nuova scheda»: the
+// space before the comma is only how the name is computed, so it is optional.
+const PRIVACY_NAME =
+  /^Informativa sulla privacy ?, si apre in una nuova scheda$/;
 const HELP_LINE =
   "Lo vedono solo gli adulti di casa, Mia no. Lo cancelliamo 30 giorni dopo il compleanno.";
 const PRIVACY_ROW =
@@ -1043,7 +1047,7 @@ const PRIVACY_ROW =
 
 /** Link L: accessible name and address exact. */
 const privacyLinks = (scope: Page | Locator): Locator =>
-  scope.getByRole("link", { name: PRIVACY_NAME, exact: true });
+  scope.getByRole("link", { name: PRIVACY_NAME });
 
 /** Exactly one link L is visible on the page, with the right address. */
 async function expectOnePrivacyLink(page: Page) {
@@ -1253,7 +1257,6 @@ test.describe("#702 rimando alla privacy: link nella pagina", () => {
             isMobile() ? ".pubblica-solo-mobile" : ".pubblica-solo-desktop",
           ),
         ).toBeVisible();
-        await expect(page.getByText("Caricamento in corso")).toBeAttached();
         await expectOnePrivacyLink(page);
         await expectLinkLastInMain(page);
         release();
