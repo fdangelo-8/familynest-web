@@ -71,12 +71,15 @@ select ok(
 );
 select columns_are(
   'public', 'today_card_dismissals',
-  array['id', 'household_id', 'member_id', 'card', 'day', 'subject_member_id', 'event_id', 'other_event_id', 'created_at'],
+  -- #532 (DB-22, R9): milestone_id and challenge_id added for the cards of DB-22.
+  array['id', 'household_id', 'member_id', 'card', 'day', 'subject_member_id', 'event_id', 'other_event_id', 'created_at',
+        'milestone_id', 'challenge_id'],
   'today_card_dismissals has exactly the planned columns (no free text)'
 );
 select ok(
+  -- #532 (DB-22, R9): the signature has two more arguments with a default.
   (select p.prosecdef and p.proconfig @> array['search_path=""']
-     from pg_proc p where p.oid = 'public.dismiss_today_card(public.today_card, date, uuid, uuid, uuid)'::regprocedure)
+     from pg_proc p where p.oid = 'public.dismiss_today_card(public.today_card, date, uuid, uuid, uuid, uuid, uuid)'::regprocedure)
   and (select p.prosecdef and p.proconfig @> array['search_path=""']
      from pg_proc p where p.oid = 'public.run_today_job(uuid, timestamptz)'::regprocedure),
   'dismiss_today_card and run_today_job are security definer with an empty search_path'
