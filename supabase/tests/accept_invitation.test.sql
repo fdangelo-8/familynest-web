@@ -39,13 +39,17 @@ select is_empty(
 -- «Per cominciare · 3 passi» of who joins (member_join_steps); checks, errors, locks,
 -- couple and member_joined unchanged. With the lock order it was
 -- 38008bb461be5f36800b0d47f19eed1e.
+-- #706 (20261210075431) changed accept_invitation_with_color on purpose, only by wrapping
+-- the body in a block that raises the errors of class 23 again without detail (same code
+-- and message); statements, checks, errors and locks unchanged. With #514 it was
+-- f0db357b71866d0691a562105a5bf73c.
 select results_eq(
   $$ select p.proname::text collate "default", md5(p.prosrc) collate "default"
      from pg_proc p
      where p.oid in ('public.invitation_preview(text)'::regprocedure,
                      'public.accept_invitation_with_color(text, public.member_color)'::regprocedure)
      order by p.proname $$,
-  $$ values ('accept_invitation_with_color', 'f0db357b71866d0691a562105a5bf73c'),
+  $$ values ('accept_invitation_with_color', '629f9cbcc3388f8847f4a094dc8cc1a6'),
             ('invitation_preview', 'a0de9ea8dfc88f373f56cb21338a0789') $$,
   '#458, #511, #617, lock order: the code of accept_invitation_with_color (member_joined, couple) and invitation_preview'
 );
