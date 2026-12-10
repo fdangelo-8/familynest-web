@@ -26,8 +26,8 @@
 -- deleted → its rotations and their people. Rotation deleted → its people. A member leaving
 -- the household is taken out of the rotations by the trigger household_members_leave_rotations
 -- (functions migration) before the cascade: positions packed again, the turn starts again;
--- with one person left the way becomes «Sempre la stessa persona», with nobody «Si decide
--- ogni volta».
+-- with one person left the way becomes «Sempre la stessa persona» (events.*_after_rotation
+-- true) and, when that person leaves too, «Si decide ogni volta» (CA-20).
 --
 -- Stored personal data (privacy skill, issue #522): only references to members already in
 -- the household, an order and a day. No free text, no address, no place, no health data. No
@@ -116,6 +116,22 @@ alter table public.event_exceptions
   add constraint event_exceptions_pickup_from_series check (
     not pickup_from_series or (pickup_member_id is null and not pickup_undecided and not is_cancelled)
   );
+
+-- ---------------------------------------------------------------------------
+-- events: a way left with one person by its rotation (CA-20)
+-- ---------------------------------------------------------------------------
+-- true = the way became «Sempre la stessa persona» because the others of its rotation left
+-- the household (trigger household_members_leave_rotations): when that person leaves too,
+-- the way becomes «Si decide ogni volta» instead of «nobody». Any other change of the way
+-- puts it back to false (trigger events_ride_after_rotation_reset). Written only by the
+-- database: no grant to the API roles (the grants of events are per column).
+alter table public.events
+  add column escort_after_rotation boolean not null default false,
+  add column pickup_after_rotation boolean not null default false;
+
+alter table public.events
+  add constraint events_escort_after_rotation check (not escort_after_rotation or escort_member_id is not null),
+  add constraint events_pickup_after_rotation check (not pickup_after_rotation or pickup_member_id is not null);
 
 -- ---------------------------------------------------------------------------
 -- notifications: ride_assigned (R6)

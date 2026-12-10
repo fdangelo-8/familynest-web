@@ -19,7 +19,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(207);
+select plan(240);
 
 -- ---------------------------------------------------------------------------
 -- Data
@@ -215,7 +215,9 @@ select ok(
                        'event_ride_on', 'first_occurrence_on_or_after', 'next_occurrence_days', 'rotation_starts_on',
                        'is_ride_rotation_member', 'ride_people_checked', 'ride_event_checked', 'ride_day_checked',
                        'event_exception_only_rides', 'events_ride_rotations_before_update',
-                       'events_ride_rotations_after_update', 'household_members_leave_rotations')),
+                       'events_ride_rotations_after_update', 'household_members_leave_rotations',
+                       'events_ride_after_rotation_reset', 'events_ride_copy_after_rotation',
+                       'events_copy_ride_rotations')),
   'every new helper has an empty search_path'
 );
 select ok(
@@ -784,6 +786,49 @@ select lives_ok(
   'Marco undoes M5'
 );
 
+-- Decision 3: another person chosen for the same time removes the unread ride_assigned of
+-- whoever was chosen before.
+select lives_ok(
+  $$ select public.set_occurrence_ride('d1220000-0000-4000-8000-000000000001', pg_temp.m(5), 'escort',
+       'a1000000-0000-4000-8000-000000000002', false) $$,
+  'decision 3: Marco chooses Laura for M5'
+);
+reset role;
+select is(
+  (select count(*)::integer from public.notifications n
+   where n.kind = 'ride_assigned' and n.occurrence_date = pg_temp.m(5)
+     and n.recipient_member_id = 'a1000000-0000-4000-8000-000000000002' and n.read_at is null),
+  1,
+  'decision 3: Laura has an unread ride_assigned for M5'
+);
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}';
+set local request.method to 'POST';
+select lives_ok(
+  $$ select public.set_occurrence_ride('d1220000-0000-4000-8000-000000000001', pg_temp.m(5), 'escort',
+       'a1000000-0000-4000-8000-00000000000a', false) $$,
+  'decision 3: then Marco chooses Nonna Anna for M5'
+);
+reset role;
+select is(
+  (select count(*)::integer from public.notifications n
+   where n.kind = 'ride_assigned' and n.occurrence_date = pg_temp.m(5)),
+  0,
+  'decision 3: the ride_assigned of Laura for M5 is gone (Nonna Anna has no account)'
+);
+select results_eq(
+  $$ select n.recipient_member_id, n.occurrence_date from public.notifications n where n.kind = 'ride_assigned' $$,
+  $$ values ('a1000000-0000-4000-8000-000000000002'::uuid, pg_temp.m(2)) $$,
+  'decision 3: the one of M2 stays'
+);
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}';
+set local request.method to 'POST';
+select lives_ok(
+  $$ select public.reset_occurrence_ride('d1220000-0000-4000-8000-000000000001', pg_temp.m(5), 'escort') $$,
+  'Marco undoes M5 again'
+);
+
 -- ---------------------------------------------------------------------------
 -- CA-11, CA-12: «Annulla»
 -- ---------------------------------------------------------------------------
@@ -1104,6 +1149,63 @@ select lives_ok(
 );
 reset role;
 
+-- Laura takes Marco out of her «Solo io»: his time chosen only for him goes back to the series.
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"aaaaaaaa-0000-4000-8000-000000000002","role":"authenticated"}';
+set local request.method to 'POST';
+select lives_ok(
+  $$ select public.set_occurrence_ride('d1220000-0000-4000-8000-000000000008', pg_temp.m(3), 'escort',
+       'a1000000-0000-4000-8000-000000000001', false) $$,
+  'Laura chooses Marco for M3 of her «Solo io»'
+);
+reset role;
+select is(
+  (select count(*)::integer from public.notifications n
+   where n.kind = 'ride_assigned' and n.event_id = 'd1220000-0000-4000-8000-000000000008'
+     and n.recipient_member_id = 'a1000000-0000-4000-8000-000000000001'),
+  1,
+  'Marco gets a ride_assigned for it'
+);
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"aaaaaaaa-0000-4000-8000-000000000002","role":"authenticated"}';
+set local request.method to 'POST';
+select lives_ok(
+  $$ select public.set_event_ride('d1220000-0000-4000-8000-000000000008', 'escort', 'same_person',
+       array['a1000000-0000-4000-8000-000000000002']::uuid[]) $$,
+  'Laura takes Marco out: «Sempre la stessa persona» Laura'
+);
+reset role;
+select results_eq(
+  $$ select x.escort_member_id, x.escort_from_series from public.event_exceptions x
+     where x.event_id = 'd1220000-0000-4000-8000-000000000008' and x.occurrence_date = pg_temp.m(3) $$,
+  $$ values (null::uuid, true) $$,
+  'the time of M3 given to Marco follows the series again (he no longer sees the event)'
+);
+select is(
+  (select count(*)::integer from public.notifications n
+   where n.kind = 'ride_assigned' and n.event_id = 'd1220000-0000-4000-8000-000000000008'),
+  0,
+  'his unread ride_assigned of the «Solo io» is gone'
+);
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}';
+set local request.method to 'POST';
+select is(
+  (select count(*)::integer from public.events e where e.id = 'd1220000-0000-4000-8000-000000000008'),
+  0,
+  'Marco no longer reads Laura''s «Solo io»'
+);
+reset role;
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"aaaaaaaa-0000-4000-8000-000000000002","role":"authenticated"}';
+set local request.method to 'POST';
+select lives_ok(
+  $$ select public.set_event_ride('d1220000-0000-4000-8000-000000000008', 'escort', 'rotation',
+       array['a1000000-0000-4000-8000-000000000001', 'a1000000-0000-4000-8000-000000000002']::uuid[]) $$,
+  'Laura puts Marco back in the rotation of her «Solo io»'
+);
+reset role;
+
 -- ---------------------------------------------------------------------------
 -- CA-16, CA-17: the repetition changes
 -- ---------------------------------------------------------------------------
@@ -1215,6 +1317,12 @@ select results_eq(
 set local role authenticated;
 set local request.jwt.claims to '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}';
 set local request.method to 'POST';
+-- Decision 8: an unread ride_assigned of a time of the new part follows it.
+select lives_ok(
+  $$ select public.set_occurrence_ride('d1220000-0000-4000-8000-000000000004', pg_temp.m(5), 'escort',
+       'a1000000-0000-4000-8000-000000000002', false) $$,
+  'decision 8: Marco chooses Laura for M5 of Calcio (she gets a ride_assigned)'
+);
 select set_config(
   'test.split',
   (select u.id::text from public.update_event(
@@ -1239,6 +1347,28 @@ select results_eq(
             (pg_temp.m(2), 'a1000000-0000-4000-8000-000000000001'::uuid) $$,
   'CA-19: the old part has M1 Laura, M2 Marco'
 );
+reset role;
+select results_eq(
+  $$ select n.event_id, n.read_at is null from public.notifications n
+     where n.kind = 'ride_assigned' and n.occurrence_date = pg_temp.m(5)
+       and n.recipient_member_id = 'a1000000-0000-4000-8000-000000000002' $$,
+  $$ values (current_setting('test.split')::uuid, true) $$,
+  'decision 8: the unread ride_assigned of M5 moved to the new part'
+);
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"aaaaaaaa-0000-4000-8000-000000000002","role":"authenticated"}';
+set local request.method to 'POST';
+select is(
+  (select count(*)::integer from public.notifications n
+   where n.kind = 'ride_assigned' and n.event_id = current_setting('test.split')::uuid
+     and n.occurrence_date = pg_temp.m(5)),
+  1,
+  'decision 8: Laura still reads it'
+);
+reset role;
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}';
+set local request.method to 'POST';
 select lives_ok(
   $$ select * from public.update_event(
        p_event_id => current_setting('test.split')::uuid, p_day => null, p_title => 'Calcio di Sofia',
@@ -1520,6 +1650,147 @@ select is(
 );
 
 -- ---------------------------------------------------------------------------
+-- R3: «Cambio d'orario» reaches who takes the child that time
+-- ---------------------------------------------------------------------------
+-- «Teatro», every Wednesday 19:00–20:00, «Tutto il Nest» (prepared by the owner).
+insert into public.events (id, household_id, author_member_id, title, starts_at, ends_at, visibility, recurrence,
+                           recurrence_weekdays)
+values ('d1220000-0000-4000-8000-000000000010', '11111111-1111-4111-8111-111111111111',
+        'a1000000-0000-4000-8000-000000000001', 'Teatro',
+        pg_temp.at(pg_temp.m(1), '19:00'), pg_temp.at(pg_temp.m(1), '20:00'), 'household', 'weekly', '{3}');
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}';
+set local request.method to 'POST';
+select lives_ok(
+  $$ select public.set_event_ride('d1220000-0000-4000-8000-000000000010', 'escort', 'rotation',
+       array['a1000000-0000-4000-8000-000000000002', 'a1000000-0000-4000-8000-000000000001']::uuid[]) $$,
+  'Teatro: Laura, Marco (M1 Laura, M2 Marco, M3 Laura)'
+);
+select lives_ok(
+  $$ select public.update_event_occurrence('d1220000-0000-4000-8000-000000000010', pg_temp.m(3), 'Teatro',
+       pg_temp.at(pg_temp.m(3), '19:30'), pg_temp.at(pg_temp.m(3), '20:30'), null,
+       'a1000000-0000-4000-8000-000000000002', null, null, false, false) $$,
+  'Marco moves M3 of Teatro to 19:30'
+);
+reset role;
+select results_eq(
+  $$ select n.recipient_member_id, n.occurrence_date from public.notifications n
+     where n.kind = 'event_time_changed' and n.event_id = 'd1220000-0000-4000-8000-000000000010' $$,
+  $$ values ('a1000000-0000-4000-8000-000000000002'::uuid, pg_temp.m(3)) $$,
+  'R3: the change of M3 reaches Laura, who takes the child that time by the turn'
+);
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}';
+set local request.method to 'POST';
+select lives_ok(
+  $$ select * from public.update_event(
+       p_event_id => 'd1220000-0000-4000-8000-000000000010', p_day => null, p_title => 'Teatro',
+       p_starts_at => pg_temp.at(pg_temp.m(1), '19:15'), p_ends_at => pg_temp.at(pg_temp.m(1), '20:15'),
+       p_visibility => 'household', p_member_ids => array[]::uuid[], p_location => null,
+       p_escort_member_id => null, p_recurrence => 'weekly', p_recurrence_weekdays => array[3]::smallint[],
+       p_recurrence_until => null, p_notes => null) $$,
+  'Marco moves the whole Teatro to 19:15'
+);
+reset role;
+select results_eq(
+  $$ select n.recipient_member_id from public.notifications n
+     where n.kind = 'event_time_changed' and n.event_id = 'd1220000-0000-4000-8000-000000000010'
+       and n.occurrence_date is null $$,
+  $$ values ('a1000000-0000-4000-8000-000000000002'::uuid) $$,
+  'R3: the change of the series reaches Laura, who is in its rotation'
+);
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"aaaaaaaa-0000-4000-8000-000000000002","role":"authenticated"}';
+set local request.method to 'POST';
+select ok(
+  (select count(*)::integer from public.notifications n
+   where n.kind = 'event_time_changed' and n.event_id = 'd1220000-0000-4000-8000-000000000010') >= 2,
+  'R3: Laura reads both changes'
+);
+reset role;
+
+-- ---------------------------------------------------------------------------
+-- «Metti in calendario»: a continued series keeps its rotation
+-- ---------------------------------------------------------------------------
+-- «Y» is the school year after the next one, so that Y − 1 and Y are both in the future
+-- (LEZIONI). The official calendars are inserted by the database owner.
+select set_config('test.y', (private.school_year_of((now() at time zone 'Europe/Rome')::date) + 2)::text, true);
+select set_config('test.prev_start', make_date(current_setting('test.y')::integer - 1, 9, 13)::text, true);
+select set_config('test.y_start', make_date(current_setting('test.y')::integer, 9, 14)::text, true);
+insert into public.school_calendar_years (region, school_year, starts_on, ends_on, source_url)
+values
+  ('lombardia', current_setting('test.y')::smallint - 1, current_setting('test.prev_start')::date,
+   make_date(current_setting('test.y')::integer, 6, 9), 'https://www.regione.example/lombardia-prima'),
+  ('lombardia', current_setting('test.y')::smallint, current_setting('test.y_start')::date,
+   make_date(current_setting('test.y')::integer + 1, 6, 10), 'https://www.regione.example/lombardia');
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}';
+set local request.method to 'POST';
+select lives_ok(
+  $$ select public.set_child_school_region(array['a1000000-0000-4000-8000-000000000003']::uuid[], 'lombardia') $$,
+  'Sofia goes to school in Lombardia'
+);
+select lives_ok(
+  $$ select set_config('test.dance', public.create_event(
+       p_title => 'Danza',
+       p_starts_at => ((current_setting('test.prev_start')::date + 17 + time '17:00') at time zone 'Europe/Rome'),
+       p_ends_at => ((current_setting('test.prev_start')::date + 17 + time '18:00') at time zone 'Europe/Rome'),
+       p_visibility => 'household', p_member_ids => array['a1000000-0000-4000-8000-000000000003']::uuid[],
+       p_recurrence => 'weekly',
+       p_recurrence_weekdays => array[extract(isodow from current_setting('test.prev_start')::date + 17)]::smallint[],
+       p_until_school_end => true)::text, true) $$,
+  'Marco creates «Danza» of Sofia in the previous school year, «Fino a: Fine della scuola»'
+);
+select lives_ok(
+  $$ select public.set_event_ride(current_setting('test.dance')::uuid, 'pickup', 'rotation',
+       array['a1000000-0000-4000-8000-000000000001', 'a1000000-0000-4000-8000-000000000002']::uuid[]) $$,
+  'Danza: «Lo riprende» Marco, Laura'
+);
+reset role;
+-- «Lo porta» of Danza is Laura, what a rotation left (written by the owner, as the trigger of
+-- the members leaving does).
+update public.events set escort_member_id = 'a1000000-0000-4000-8000-000000000002', escort_after_rotation = true
+where id = current_setting('test.dance')::uuid;
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}';
+set local request.method to 'POST';
+select lives_ok(
+  $$ select public.apply_typical_week(current_setting('test.y')::integer, array[current_setting('test.dance')::uuid]) $$,
+  '«Metti in calendario» of Y continues Danza'
+);
+select set_config('test.dance_y', (select e.id::text from public.events e
+                                    where e.copied_from_event_id = current_setting('test.dance')::uuid), true);
+select is(
+  pg_temp.people(current_setting('test.dance_y')::uuid, current_setting('test.y_start')::date, 3, 'pickup'),
+  array['a1000000-0000-4000-8000-000000000001', 'a1000000-0000-4000-8000-000000000002',
+        'a1000000-0000-4000-8000-000000000001']::uuid[],
+  'the new series has the same rotation: Marco, Laura, Marco from its first time'
+);
+reset role;
+select results_eq(
+  $$ select r.leg, r.starts_on = (e.starts_at at time zone 'Europe/Rome')::date,
+            array(select m.member_id from public.event_ride_rotation_members m
+                  where m.event_id = r.event_id and m.leg = r.leg order by m.position)
+     from public.event_ride_rotations r
+     join public.events e on e.id = r.event_id
+     where r.event_id = current_setting('test.dance_y')::uuid $$,
+  $$ values ('pickup'::public.ride_leg, true,
+             array['a1000000-0000-4000-8000-000000000001', 'a1000000-0000-4000-8000-000000000002']::uuid[]) $$,
+  'only «Lo riprende» has a rotation, counted from the first time of the new series, in the same order'
+);
+select is(
+  (select count(*)::integer from public.event_ride_rotations r where r.event_id = current_setting('test.dance')::uuid),
+  1,
+  'the old series keeps its rotation'
+);
+select results_eq(
+  $$ select e.escort_member_id, e.escort_after_rotation, e.pickup_member_id, e.pickup_after_rotation
+     from public.events e where e.id = current_setting('test.dance_y')::uuid $$,
+  $$ values ('a1000000-0000-4000-8000-000000000002'::uuid, true, null::uuid, false) $$,
+  'CA-20 on the new series: «Lo porta» Laura is still what a rotation left'
+);
+
+-- ---------------------------------------------------------------------------
 -- CA-21, CA-20, CA-33: members leaving
 -- ---------------------------------------------------------------------------
 set local role authenticated;
@@ -1577,11 +1848,17 @@ select results_eq(
   $$ values ('a1000000-0000-4000-8000-00000000000e'::uuid, false, 0) $$,
   'CA-20: one person left: «Sempre la stessa persona» Tata Bea, no rotation'
 );
+select is(
+  (select e.escort_after_rotation from public.events e where e.id = 'd1220000-0000-4000-8000-000000000006'),
+  true,
+  'CA-20: the event remembers that Tata Bea is what the rotation left'
+);
 delete from public.household_members where id = 'a1000000-0000-4000-8000-00000000000e';
 select results_eq(
-  $$ select e.escort_member_id, e.escort_undecided from public.events e where e.id = 'd1220000-0000-4000-8000-000000000006' $$,
-  $$ values (null::uuid, false) $$,
-  'CA-20: Tata Bea leaves too: nobody takes, as for any «Sempre la stessa persona» (before DB-12 too)'
+  $$ select e.escort_member_id, e.escort_undecided, e.escort_after_rotation
+     from public.events e where e.id = 'd1220000-0000-4000-8000-000000000006' $$,
+  $$ values (null::uuid, true, false) $$,
+  'CA-20: Tata Bea, the last of the rotation, leaves too: «Si decide ogni volta»'
 );
 
 -- Laura deletes her account: she leaves Inglese [Laura, Marco].
@@ -1599,6 +1876,21 @@ select results_eq(
      from public.events e where e.id = 'd1220000-0000-4000-8000-000000000005' $$,
   $$ values ('a1000000-0000-4000-8000-000000000001'::uuid, false, 0) $$,
   'CA-33: Laura leaves: Inglese is always Marco'
+);
+select is(
+  (select e.escort_after_rotation from public.events e where e.id = 'd1220000-0000-4000-8000-000000000005'),
+  true,
+  'CA-20: Marco is what the rotation of Inglese left'
+);
+-- Inglese changed by hand afterwards (by the owner, as the form of the event would): the way
+-- is no longer what the rotation left.
+update public.events set escort_member_id = 'a1000000-0000-4000-8000-00000000000b'
+where id = 'd1220000-0000-4000-8000-000000000005';
+select results_eq(
+  $$ select e.escort_member_id, e.escort_after_rotation from public.events e
+     where e.id = 'd1220000-0000-4000-8000-000000000005' $$,
+  $$ values ('a1000000-0000-4000-8000-00000000000b'::uuid, false) $$,
+  'CA-20: another person chosen for the way: it no longer counts as left by the rotation'
 );
 select is(
   (select count(*)::integer from public.event_ride_rotation_members m where m.member_id = 'a1000000-0000-4000-8000-000000000002'),

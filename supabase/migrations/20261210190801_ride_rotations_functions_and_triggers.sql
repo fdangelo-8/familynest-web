@@ -31,6 +31,15 @@
 --   whoever was chosen before (it is not true any more), as «Annulla» does.
 -- - When a member leaves the household, the times of a repeating event that had been given to
 --   that member only for that time follow the series again (instead of «nobody»).
+-- - CA-20: when the last person of a rotation leaves (the way had become «Sempre la stessa
+--   persona» when the others left), the way becomes «Si decide ogni volta».
+-- - The author takes a person out of a way of a «Solo io», «Occupato» or «Solo alcune
+--   persone» event and she no longer sees it: her coming times chosen only for her follow the
+--   series again, her unread ride_assigned of the event go.
+-- - «Cambio d'orario» also reaches who takes and who picks up that time (the person on turn,
+--   the one chosen for that time); for the whole series, every person of its rotations.
+-- - «Metti in calendario» (apply_typical_week()): a continued series keeps its rotations,
+--   same people and order, from the first person at its first occurrence.
 
 -- ===========================================================================
 -- Helpers
@@ -596,7 +605,8 @@ begin
     escort_member_id, recurrence, recurrence_weekdays, recurrence_until,
     all_day, pickup_member_id, escort_undecided, pickup_undecided, reminder_minutes_before,
     remind_rides, unverified_fields, place_id,
-    recurrence_until_school_end, skip_school_days_off, typical_week_year
+    recurrence_until_school_end, skip_school_days_off, typical_week_year,
+    escort_after_rotation, pickup_after_rotation
   )
   values (
     v_event.household_id, v_event.author_member_id, v_event.title, v_event.location, v_event.notes,
@@ -604,7 +614,8 @@ begin
     v_event.escort_member_id, v_event.recurrence, v_event.recurrence_weekdays, v_event.recurrence_until,
     v_event.all_day, v_event.pickup_member_id, v_event.escort_undecided, v_event.pickup_undecided,
     v_event.reminder_minutes_before, v_event.remind_rides, v_event.unverified_fields, v_event.place_id,
-    v_event.recurrence_until_school_end, v_event.skip_school_days_off, v_event.typical_week_year
+    v_event.recurrence_until_school_end, v_event.skip_school_days_off, v_event.typical_week_year,
+    v_event.escort_after_rotation, v_event.pickup_after_rotation
   )
   returning id into v_new_id;
 
@@ -1321,7 +1332,10 @@ begin
     pickup_undecided = case
       when p_leg <> 'pickup' then e.pickup_undecided
       else p_mode = 'each_time'
-    end
+    end,
+    -- A choice of the way made now: no longer what the rotation left (CA-20).
+    escort_after_rotation = case when p_leg = 'escort' then false else e.escort_after_rotation end,
+    pickup_after_rotation = case when p_leg = 'pickup' then false else e.pickup_after_rotation end
   where e.id = p_event_id;
 
   if p_mode = 'rotation' then
@@ -1331,6 +1345,40 @@ begin
     insert into public.event_ride_rotation_members (event_id, leg, household_id, position, member_id)
     select p_event_id, p_leg, v_household_id, (p.ord - 1)::smallint, p.member_id
     from unnest(v_people) with ordinality as p (member_id, ord);
+  end if;
+
+  -- «Solo io», «Occupato», «Solo alcune persone»: a person taken out of the way who no longer
+  -- sees the event loses the coming times chosen for her only (they follow the series again,
+  -- as when a member leaves the household) and her unread ride_assigned of this event.
+  if v_event.visibility <> 'household' then
+    update public.event_exceptions x
+    set
+      escort_member_id = case when c.escort_out then null else x.escort_member_id end,
+      escort_from_series = x.escort_from_series or c.escort_out,
+      pickup_member_id = case when c.pickup_out then null else x.pickup_member_id end,
+      pickup_from_series = x.pickup_from_series or c.pickup_out
+    from (
+      select
+        y.event_id,
+        y.occurrence_date,
+        coalesce(y.escort_member_id is not null
+                 and not private.event_open_to_member(p_event_id, y.escort_member_id), false) as escort_out,
+        coalesce(y.pickup_member_id is not null
+                 and not private.event_open_to_member(p_event_id, y.pickup_member_id), false) as pickup_out
+      from public.event_exceptions y
+      where y.event_id = p_event_id
+        and y.occurrence_date >= (now() at time zone 'Europe/Rome')::date
+        and not y.is_cancelled
+    ) c
+    where x.event_id = c.event_id
+      and x.occurrence_date = c.occurrence_date
+      and (c.escort_out or c.pickup_out);
+
+    delete from public.notifications n
+    where n.event_id = p_event_id
+      and n.kind = 'ride_assigned'
+      and n.read_at is null
+      and not private.event_open_to_member(p_event_id, n.recipient_member_id);
   end if;
 exception
   when integrity_constraint_violation then
@@ -1927,9 +1975,10 @@ create trigger events_ride_rotations_after_update
 -- Before a member leaves the household (also the deletion of the account, by the cascade):
 -- out of every rotation. With 2 or more people left the positions are packed again and the
 -- turn starts again from the first day with an occurrence from today on (CA-21); with one
--- person left the way becomes «Sempre la stessa persona» with that person, with nobody «Si
--- decide ogni volta» (CA-20). The changed occurrences keep the `set null` of their foreign
--- keys. When the whole household goes, nothing to do: the cascade removes everything.
+-- person left the way becomes «Sempre la stessa persona» with that person (*_after_rotation
+-- true); when that last person leaves too, «Si decide ogni volta» (CA-20). The times chosen
+-- for the member only follow the series again. When the whole household goes, nothing to
+-- do: the cascade removes everything.
 create or replace function private.household_members_leave_rotations()
 returns trigger
 language plpgsql
@@ -1952,6 +2001,8 @@ begin
   where e.household_id = old.household_id
     and (
       exists (select 1 from public.event_ride_rotation_members m where m.event_id = e.id and m.member_id = old.id)
+      or (e.escort_after_rotation and e.escort_member_id = old.id)
+      or (e.pickup_after_rotation and e.pickup_member_id = old.id)
       or exists (
         select 1
         from public.event_exceptions x
@@ -1974,6 +2025,22 @@ begin
     and (x.escort_member_id = old.id or x.pickup_member_id = old.id)
     and not x.is_cancelled
     and exists (select 1 from public.events e where e.id = x.event_id and e.recurrence <> 'none');
+
+  -- CA-20: the last person of a rotation leaves (the way had become «Sempre la stessa
+  -- persona» when the others left): «Si decide ogni volta», not «nobody».
+  update public.events e
+  set
+    escort_member_id = case when e.escort_after_rotation and e.escort_member_id = old.id then null else e.escort_member_id end,
+    escort_undecided = e.escort_undecided or (e.escort_after_rotation and e.escort_member_id = old.id),
+    escort_after_rotation = e.escort_after_rotation and e.escort_member_id <> old.id,
+    pickup_member_id = case when e.pickup_after_rotation and e.pickup_member_id = old.id then null else e.pickup_member_id end,
+    pickup_undecided = e.pickup_undecided or (e.pickup_after_rotation and e.pickup_member_id = old.id),
+    pickup_after_rotation = e.pickup_after_rotation and e.pickup_member_id <> old.id
+  where e.household_id = old.household_id
+    and (
+      (e.escort_after_rotation and e.escort_member_id = old.id)
+      or (e.pickup_after_rotation and e.pickup_member_id = old.id)
+    );
 
   for v_rotation in
     select distinct m.event_id, m.leg
@@ -2023,6 +2090,12 @@ begin
         end,
         pickup_undecided = case
           when v_rotation.leg = 'pickup' then cardinality(v_left) = 0 else e.pickup_undecided
+        end,
+        escort_after_rotation = case
+          when v_rotation.leg = 'escort' then cardinality(v_left) = 1 else e.escort_after_rotation
+        end,
+        pickup_after_rotation = case
+          when v_rotation.leg = 'pickup' then cardinality(v_left) = 1 else e.pickup_after_rotation
         end
       where e.id = v_rotation.event_id;
     end if;
@@ -2040,3 +2113,308 @@ $$;
 create trigger household_members_leave_rotations
   before delete on public.household_members
   for each row execute function private.household_members_leave_rotations();
+
+-- Any change of a way that does not say *_after_rotation itself (create_event(),
+-- update_event(), the `set null` of the foreign key, …) means the way is no longer what the
+-- rotation left: back to false.
+create or replace function private.events_ride_after_rotation_reset()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if new.escort_after_rotation
+     and old.escort_after_rotation
+     and (new.escort_member_id is distinct from old.escort_member_id
+          or new.escort_undecided is distinct from old.escort_undecided) then
+    new.escort_after_rotation := false;
+  end if;
+  if new.pickup_after_rotation
+     and old.pickup_after_rotation
+     and (new.pickup_member_id is distinct from old.pickup_member_id
+          or new.pickup_undecided is distinct from old.pickup_undecided) then
+    new.pickup_after_rotation := false;
+  end if;
+  return new;
+end;
+$$;
+
+create trigger events_ride_after_rotation_reset
+  before update of escort_member_id, escort_undecided, pickup_member_id, pickup_undecided on public.events
+  for each row
+  when (old.escort_after_rotation or old.pickup_after_rotation)
+  execute function private.events_ride_after_rotation_reset();
+
+-- ===========================================================================
+-- «Metti in calendario» (apply_typical_week() of DB-10): a continued series keeps its turns
+-- ===========================================================================
+
+-- A series continued by «Metti in calendario» (copied_from_event_id, written by
+-- apply_typical_week() only) keeps the rotations of the series it continues, as DB-13 does
+-- for «Cosa portare» (events_copy_reusable_list): the same people in the same order, counted
+-- from the first occurrence of the new series from today on, with the first person (as a
+-- rotation saved again, decision 11). Only the ways the new series leaves empty (null and
+-- not «Da decidere»), as the old one did. Before the insert (after the trusted trigger, names
+-- in alphabetical order), a way of the old series that its rotation left to one person keeps
+-- saying so when the new series has the same person (*_after_rotation, CA-20). Owner only
+-- (apply_typical_week() is security definer).
+create or replace function private.events_ride_copy_after_rotation()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+declare
+  v_source public.events;
+begin
+  select e.* into v_source
+  from public.events e
+  where e.id = new.copied_from_event_id
+    and e.household_id = new.household_id;
+
+  if found then
+    new.escort_after_rotation := coalesce(
+      v_source.escort_after_rotation and new.escort_member_id = v_source.escort_member_id, false
+    );
+    new.pickup_after_rotation := coalesce(
+      v_source.pickup_after_rotation and new.pickup_member_id = v_source.pickup_member_id, false
+    );
+  end if;
+  return new;
+end;
+$$;
+
+create trigger events_ride_copy_after_rotation
+  before insert on public.events
+  for each row
+  when (new.copied_from_event_id is not null)
+  execute function private.events_ride_copy_after_rotation();
+
+create or replace function private.events_copy_ride_rotations()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if new.recurrence = 'none' then
+    return null;
+  end if;
+
+  insert into public.event_ride_rotations (event_id, household_id, leg, starts_on, updated_by_member_id)
+  select new.id, r.household_id, r.leg, private.rotation_starts_on(new), r.updated_by_member_id
+  from public.event_ride_rotations r
+  where r.event_id = new.copied_from_event_id
+    and r.household_id = new.household_id
+    and (
+      (r.leg = 'escort' and new.escort_member_id is null and not new.escort_undecided)
+      or (r.leg = 'pickup' and new.pickup_member_id is null and not new.pickup_undecided)
+    )
+  order by r.leg;
+
+  insert into public.event_ride_rotation_members (event_id, leg, household_id, position, member_id)
+  select new.id, m.leg, m.household_id, m.position, m.member_id
+  from public.event_ride_rotation_members m
+  join public.event_ride_rotations r
+    on r.event_id = new.id
+   and r.leg = m.leg
+  where m.event_id = new.copied_from_event_id
+    and m.household_id = new.household_id
+  order by m.leg, m.position;
+
+  return null;
+exception
+  when integrity_constraint_violation then
+    perform private.raise_without_detail(sqlstate, sqlerrm);
+end;
+$$;
+
+create trigger events_copy_ride_rotations
+  after insert on public.events
+  for each row
+  when (new.copied_from_event_id is not null)
+  execute function private.events_copy_ride_rotations();
+
+-- ===========================================================================
+-- «Cambio d'orario» (event_time_changed) also to who takes and who picks up (R3)
+-- ===========================================================================
+
+-- Same function as the notifications_2_part_2 functions migration (with the handler of
+-- class 23 of 20261210075433_errors_without_detail_calendar.sql), plus the people of the
+-- rotations of the event: with «A turno» the columns of the event are empty, and each of
+-- them takes the child on some of the times that changed.
+create or replace function private.events_notify_time_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_actor uuid;
+  v_ids uuid[];
+  v_urgent boolean;
+begin
+  v_actor := private.notification_actor(new.household_id);
+  if v_actor is null then
+    return null;
+  end if;
+
+  with created as (
+    insert into public.notifications (household_id, recipient_member_id, kind, actor_member_id, event_id)
+    select new.household_id, r.member_id, 'event_time_changed', v_actor, new.id
+    from (
+      select new.author_member_id as member_id
+      union
+      select new.escort_member_id
+      union
+      select new.pickup_member_id
+      union
+      select em.member_id
+      from public.event_members em
+      where em.event_id = new.id
+      union
+      -- DB-12: the people of the rotations.
+      select rm.member_id
+      from public.event_ride_rotation_members rm
+      where rm.event_id = new.id
+    ) r
+    where r.member_id is not null
+      and r.member_id <> v_actor
+      and private.notification_recipient_wants(r.member_id, 'events')
+    returning id
+  )
+  select array_agg(c.id) into v_ids from created c;
+
+  if v_ids is null then
+    return null;
+  end if;
+
+  v_urgent := exists (
+      select 1
+      from private.event_occurrence_starts(
+        old.starts_at, old.recurrence, old.recurrence_weekdays, old.recurrence_until, now(), now() + interval '24 hours'
+      ) s (starts_at)
+      where s.starts_at >= now()
+        and s.starts_at <= now() + interval '24 hours'
+    )
+    or exists (
+      select 1
+      from private.event_occurrences(
+        new.id, new.starts_at, new.ends_at, new.recurrence, new.recurrence_weekdays, new.recurrence_until,
+        now(), now() + interval '24 hours', new.all_day
+      ) o
+      where o.starts_at >= now()
+        and o.starts_at <= now() + interval '24 hours'
+    );
+
+  perform private.push_schedule(i.id, v_urgent) from unnest(v_ids) as i (id);
+
+  return null;
+exception
+  when integrity_constraint_violation then
+    perform private.raise_without_detail(sqlstate, sqlerrm);
+end;
+$$;
+
+-- Same function as the notifications_2_part_2 functions migration (with the handler of
+-- class 23), but who takes and who picks up that time are the effective values
+-- (private.event_ride_on(): the person on turn, the person of the series or the one chosen
+-- for that time), instead of the columns of the row, empty when the way follows the series.
+-- The people of the series stay among the recipients, as before.
+create or replace function private.event_exceptions_notify_time_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_actor uuid;
+  v_event public.events;
+  v_before_start timestamptz;
+  v_before_end timestamptz;
+  v_ids uuid[];
+  v_urgent boolean;
+begin
+  if new.is_cancelled or new.starts_at is null or new.ends_at is null then
+    return null;
+  end if;
+
+  v_actor := private.notification_actor(new.household_id);
+  if v_actor is null then
+    return null;
+  end if;
+
+  select e.* into v_event
+  from public.events e
+  where e.id = new.event_id;
+  if not found then
+    return null;
+  end if;
+
+  if tg_op = 'UPDATE' then
+    if not old.is_cancelled and old.starts_at is not null then
+      v_before_start := old.starts_at;
+      v_before_end := old.ends_at;
+    end if;
+  end if;
+  if v_before_start is null then
+    -- Same local time as every occurrence of the series (event_occurrence_starts).
+    v_before_start := (new.occurrence_date + (v_event.starts_at at time zone 'Europe/Rome')::time)
+      at time zone 'Europe/Rome';
+    if v_event.all_day then
+      v_before_end := (
+        new.occurrence_date
+        + ((v_event.ends_at at time zone 'Europe/Rome')::date - (v_event.starts_at at time zone 'Europe/Rome')::date)
+      )::timestamp at time zone 'Europe/Rome';
+    else
+      v_before_end := v_before_start + (v_event.ends_at - v_event.starts_at);
+    end if;
+  end if;
+
+  if new.starts_at = v_before_start and new.ends_at = v_before_end then
+    return null;
+  end if;
+
+  with created as (
+    insert into public.notifications (
+      household_id, recipient_member_id, kind, actor_member_id, event_id, occurrence_date
+    )
+    select new.household_id, r.member_id, 'event_time_changed', v_actor, new.event_id, new.occurrence_date
+    from (
+      select v_event.author_member_id as member_id
+      union
+      select v_event.escort_member_id
+      union
+      select v_event.pickup_member_id
+      union
+      -- DB-12: who takes and who picks up that time.
+      select w.member_id
+      from private.event_ride_on(new.event_id, new.occurrence_date, 'escort') w
+      union
+      select w.member_id
+      from private.event_ride_on(new.event_id, new.occurrence_date, 'pickup') w
+      union
+      select em.member_id
+      from public.event_members em
+      where em.event_id = new.event_id
+    ) r
+    where r.member_id is not null
+      and r.member_id <> v_actor
+      and private.notification_recipient_wants(r.member_id, 'events')
+    returning id
+  )
+  select array_agg(c.id) into v_ids from created c;
+
+  if v_ids is null then
+    return null;
+  end if;
+
+  v_urgent := (v_before_start >= now() and v_before_start <= now() + interval '24 hours')
+    or (new.starts_at >= now() and new.starts_at <= now() + interval '24 hours');
+
+  perform private.push_schedule(i.id, v_urgent) from unnest(v_ids) as i (id);
+
+  return null;
+exception
+  when integrity_constraint_violation then
+    perform private.raise_without_detail(sqlstate, sqlerrm);
+end;
+$$;

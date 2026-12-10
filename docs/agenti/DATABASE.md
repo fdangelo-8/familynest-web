@@ -52,4 +52,4 @@ Fonte di verità: le migrazioni in `supabase/migrations/` (in ordine di nome) e 
 | `reusable_lists`, `reusable_list_items`                         | adulti con account del Nest                     | funzioni di DB-13; cancellazione diretta sotto RLS                               |
 | `reusable_list_uses`, `reusable_list_checks`                    | adulti con account del Nest                     | funzioni di DB-13 e job delle 3:00                                               |
 | `event_reusable_lists`                                          | chi vede l'impegno per intero                   | `set_event_reusable_list`; divisione della serie e «Metti in calendario»         |
-| `event_ride_rotations`, `event_ride_rotation_members`           | adulti del Nest che vedono l'impegno per intero | `set_event_ride`; trigger su impegni e membri; divisione della serie             |
+| `event_ride_rotations`, `event_ride_rotation_members`           | adulti del Nest che vedono l'impegno per intero | `set_event_ride`; trigger su impegni e membri; divisione e «Metti in calendario» |

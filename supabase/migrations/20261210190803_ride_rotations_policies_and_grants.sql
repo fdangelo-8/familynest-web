@@ -199,6 +199,12 @@ revoke execute on function private.events_ride_rotations_after_update()
   from public, anon, authenticated, service_role;
 revoke execute on function private.household_members_leave_rotations()
   from public, anon, authenticated, service_role;
+revoke execute on function private.events_ride_after_rotation_reset()
+  from public, anon, authenticated, service_role;
+revoke execute on function private.events_ride_copy_after_rotation()
+  from public, anon, authenticated, service_role;
+revoke execute on function private.events_copy_ride_rotations()
+  from public, anon, authenticated, service_role;
 
 -- RPC of the pages (the same privileges as request_ride() and list_calendar_events()).
 revoke execute on function public.set_event_ride(uuid, public.ride_leg, public.ride_mode, uuid[]) from public, anon;
