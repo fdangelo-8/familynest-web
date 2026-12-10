@@ -8,7 +8,7 @@ Fonte di verità: le migrazioni in `supabase/migrations/` (in ordine di nome) e 
 - **Chiavi senza ponti.** Nessuna chiave primaria composta che include `household_id` e un membro: PostgREST la prende per tabella ponte e gli embed di `households` → `household_members` diventano ambigui. Ogni tabella ha un `id` proprio e un `unique` sulle colonne.
 - **Retry idempotenti.** Con `p_client_request_id` (colonna unica per autore) o con i passi delle sfide (`challenge_step_requests`), la funzione restituisce il risultato salvato prima di ogni controllo di stato.
 - **Errori senza dettaglio.** Le funzioni che scrivono come proprietario rilanciano gli errori di classe 23 con `private.raise_without_detail`: il messaggio resta, il dettaglio con nomi e valori no. Il test di catalogo controlla ogni funzione `security definer` che scrive.
-- **Codici FN.** Il requisito riserva il codice prima della migrazione. Presi: FN011 (Contatti), FN012 (Luoghi). Riservati: FN013, FN014, FN016, FN017. Libero: FN015.
+- **Codici FN.** Il requisito riserva il codice prima della migrazione. Presi: FN011 (Contatti), FN012 (Luoghi), FN013 (DB-11, PR #712). Riservati: FN014, FN016, FN017; FN015 per B6 (limite di 5 proposte non lette).
 - **Lucchetti in un solo ordine**, scritto nella migrazione `household_lock_order`. Una funzione che aggiorna un altro membro lo prende nello stesso ordine.
 - **Enum solo in aggiunta.** I valori non si rinominano né si tolgono; il commento della migrazione lo dice.
 - **Nessun file nel database.** Le foto restano sul telefono; l'esportazione dei dati è un file privato con scadenza.
@@ -23,6 +23,7 @@ Fonte di verità: le migrazioni in `supabase/migrations/` (in ordine di nome) e 
 | Tabella                                                         | Chi la vede                                     | Chi la scrive                                                                    |
 | --------------------------------------------------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------- |
 | `places`                                                        | adulti con account del Nest                     | adulti del Nest, direttamente sotto RLS                                          |
+| `occasions`, `occasion_members`                                 | adulti con account del Nest                     | solo la funzione `save_occasion`                                                 |
 | `events.place_id`                                               | come l'impegno                                  | `create_event` e `update_event`, più il permesso di colonna                      |
 | `contacts`; `child_teachers` (vista)                            | adulti con account del Nest                     | adulti del Nest, direttamente sotto RLS                                          |
 | `today_tiles`, `today_card_dismissals`, `member_join_steps`     | solo il proprio adulto                          | funzioni `set_today_layout`, `dismiss_today_card`, `complete_join_step`; trigger |
