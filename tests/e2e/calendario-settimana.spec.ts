@@ -10,6 +10,7 @@ import {
   watchNetwork,
   type EventSpec,
 } from "../fixtures/calendario";
+import { labelSources } from "../fixtures/calendari-effetti-visuale";
 import { waitHydrated } from "../fixtures/esplora";
 import { open, reopen } from "../fixtures/giorno";
 import {
@@ -549,6 +550,58 @@ test.describe("elenco", () => {
     await person(page, "Tutti").click();
     await link("Nuoto Sofia").click();
     await expect(page).toHaveURL(/\/impegni\/[^?]+\?giorno=2021-06-09$/);
+  });
+
+  test("decisione del 10/12 (#537): le righe degli impegni importati hanno l'etichetta «Outlook» o «Google»", async ({
+    page,
+    baseURL,
+    week,
+  }) => {
+    // The database says the provider only to the author of a real imported
+    // event: the label is put on the answer of the list by the browser.
+    await labelSources(page, {
+      "Spesa grande": "outlook",
+      "Pranzo con Chiara": "google",
+      "Danza Sofia": "outlook",
+    });
+    await openWeek(page, baseURL, week);
+    const link = (title: string) =>
+      page.getByRole("link", { name: new RegExp(title) });
+    // The label comes first in the second line, before the sentence.
+    await expect(link("Spesa grande")).toContainText("Outlook");
+    await expect(link("Spesa grande")).toContainText("Tu, fino alle 11:00");
+    await expect(link("Pranzo con Chiara")).toContainText("Google");
+    await expect(link("Pranzo con Chiara")).toContainText(
+      "Laura, fino alle 14:00",
+    );
+    // With a sentence of the trip the label stays too.
+    await expect(link("Danza Sofia")).toContainText("Outlook");
+    await expect(link("Danza Sofia")).toContainText(
+      "Chi la porta è da decidere",
+    );
+    // Rows without a source have none; the masked row of someone else neither.
+    await expect(link("Nuoto Sofia")).not.toContainText(/Outlook|Google/);
+    await expect(link("Scuola")).not.toContainText(/Outlook|Google/);
+    const wednesday = dayBox(page, day(9));
+    await expect(
+      wednesday.getByRole("group", { name: /Laura ha un impegno/ }),
+    ).not.toContainText(/Outlook|Google/);
+    // Exactly the rows labelled above, nothing more.
+    await expect(
+      page.locator(".riga-impegno__seconda").getByText("Outlook", {
+        exact: true,
+      }),
+    ).toHaveCount(2);
+    await expect(
+      page.locator(".riga-impegno__seconda").getByText("Google", {
+        exact: true,
+      }),
+    ).toHaveCount(1);
+    // The message for the grandparents never carries the source.
+    await reopen(page, `/calendario/messaggio?settimana=${WEEK}`);
+    await expect(page.getByTestId("messaggio-testo")).not.toContainText(
+      /Outlook|Google/,
+    );
   });
 
   test("CA-15: con solo Sofia scelta non c'è «Liberi insieme»", async ({
