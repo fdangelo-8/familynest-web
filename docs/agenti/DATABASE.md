@@ -4,7 +4,7 @@ Fonte di verità: le migrazioni in `supabase/migrations/` (in ordine di nome) e 
 
 ## Convenzioni
 
-- **Scritture dei dati personali solo con funzioni** `security definer` con `search_path = ''`. Le funzioni verificano Nest, appartenenza, finestra e stato; il client manda solo id.
+- **Scritture dirette sotto RLS** per luoghi, contatti, impegni e profilo, con permessi per colonna, come in `convenzioni-supabase`. Le funzioni `security definer` (con `search_path = ''`) servono dove la regola non si esprime con RLS: sfide, contatori, Oggi personale, consensi. Il client manda solo id; `create_event` è `security invoker`.
 - **Chiavi senza ponti.** Nessuna chiave primaria composta che include `household_id` e un membro: PostgREST la prende per tabella ponte e gli embed di `households` → `household_members` diventano ambigui. Ogni tabella ha un `id` proprio e un `unique` sulle colonne.
 - **Retry idempotenti.** Con `p_client_request_id` (colonna unica per autore) o con i passi delle sfide (`challenge_step_requests`), la funzione restituisce il risultato salvato prima di ogni controllo di stato.
 - **Errori senza dettaglio.** Le funzioni che scrivono come proprietario rilanciano gli errori di classe 23 con `private.raise_without_detail`: il messaggio resta, il dettaglio con nomi e valori no. Il test di catalogo controlla ogni funzione `security definer` che scrive.
@@ -16,14 +16,15 @@ Fonte di verità: le migrazioni in `supabase/migrations/` (in ordine di nome) e 
 - **Prove dei consensi.** Si conserva solo l'impronta HMAC della mail, mai la mail in chiaro.
 - **Lavori `pg_cron`.** Gli `run_*_job` per un Nest ricevono `p_household_id` (obbligatorio). Il lavoro globale gira solo dal job, via `private`. Un istante futuro dà `22023`.
 - **Gli aiutanti** (DB-21) non leggono luoghi né gamification.
-- **Test.** pgTAP per ogni criterio, con isolamento nei due versi. Una regola in due funzioni ha un test di equivalenza. Le modifiche a trigger e funzioni richiedono l'etichetta `suite-completa`.
+- **Test.** pgTAP per ogni criterio, con isolamento nei due versi e il caso anonimo. Una regola in due funzioni ha un test di equivalenza. Le modifiche a trigger e funzioni richiedono l'etichetta `suite-completa`.
 
 ## Tabelle recenti: chi le vede
 
 | Tabella                                                         | Chi la vede                                     | Chi la scrive                                                                    |
 | --------------------------------------------------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------- |
-| `places`, `events.place_id`                                     | adulti con account del Nest                     | adulti del Nest, con funzioni di impegno                                         |
-| `contacts`; `child_teachers` (vista)                            | adulti con account del Nest                     | adulti del Nest                                                                  |
+| `places`                                                        | adulti con account del Nest                     | adulti del Nest, direttamente sotto RLS                                          |
+| `events.place_id`                                               | come l'impegno                                  | `create_event` e `update_event`, più il permesso di colonna                      |
+| `contacts`; `child_teachers` (vista)                            | adulti con account del Nest                     | adulti del Nest, direttamente sotto RLS                                          |
 | `today_tiles`, `today_card_dismissals`, `member_join_steps`     | solo il proprio adulto                          | funzioni `set_today_layout`, `dismiss_today_card`, `complete_join_step`; trigger |
 | `profiles.today_background`, `profiles.today_background_tint`   | solo il proprio profilo                         | il proprio profilo, con permesso di colonna                                      |
 | `events.client_request_id`                                      | solo chi vede l'impegno; il codice non si legge | `create_event`, una volta sola                                                   |
@@ -32,7 +33,7 @@ Fonte di verità: le migrazioni in `supabase/migrations/` (in ordine di nome) e 
 | `challenges`, `challenge_participants`                          | adulti del Nest                                 | funzioni di sfida e job                                                          |
 | `challenge_step_requests`                                       | nessuno                                         | `record_challenge_step`                                                          |
 | `balance_consents`                                              | adulti del Nest                                 | `answer_balance`, `turn_off_balance`                                             |
-| `balance_area_owners`                                           | adulti del Nest, solo se tutti hanno detto sì   | `set_balance_area_owners`                                                        |
+| `balance_area_owners`                                           | adulti del Nest, solo se tutti hanno detto sì   | `set_balance_area_owners`, `turn_off_balance`                                    |
 | `household_resolutions`, `wellbeing_habits`                     | adulti del Nest                                 | funzioni dedicate; abitudini: gli adulti del Nest                                |
 | `private.account_deletion_requests`, `private.consent_evidence` | nessun ruolo delle API                          | server e amministratore del database                                             |
 | `public.data_exports`                                           | solo il proprietario                            | `start_data_export`, `finish_data_export`, `fail_data_export`                    |

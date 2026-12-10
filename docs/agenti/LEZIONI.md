@@ -7,10 +7,10 @@ Una riga per lezione: `errore → regola`. Le lezioni già imposte da hook, CI, 
 - `.select()` dopo una scrittura resta appeso; la rilettura con la stessa query dà il dato vecchio → niente `.select()` dopo le scritture; rileggi con una query diversa.
 - `ALTER TYPE ... ADD VALUE` e l'insert che lo usa nella stessa migrazione; DDL, estensioni e dati insieme → una migrazione per passo.
 - Nomi di colonne supposti → verifica lo schema reale nelle migrazioni.
-- Migrazione già unita modificata → mai: correzioni in migrazioni nuove su un nuovo `db/*`; prima di ogni push controlla che la PR sia aperta.
-- Deploy migrazioni fallito per credenziali → il coordinatore controlla il run `db` su `main` dopo ogni merge `db/*` e apre subito una issue bloccata per Francesco.
+- Migrazione già unita modificata → mai: correzioni in migrazioni nuove su `db/*`; prima di ogni push controlla che la PR sia aperta.
+- Deploy migrazioni fallito per credenziali → il coordinatore controlla il run `db` su `main` dopo ogni merge `db/*` e apre subito una issue per Francesco.
 - `security definer` che si fida del jsonb del client → la fonte è una tabella lato server; il client manda solo id, la funzione verifica appartenenza, finestra e stato.
-- Realtime `DELETE` senza filtro né RLS → arriva a tutti con il solo `id`: la pagina ignora gli id sconosciuti.
+- Realtime `DELETE` senza filtro né RLS → arriva a tutti con il solo `id`: la pagina ignora gli id sconosciuti; la PR dice cosa arriva.
 - Scadenza dei dati affidata a un trigger di scrittura → job `pg_cron`.
 - `grant insert` su `id` → mai: lo genera il database; la coda offline usa un id temporaneo e riconcilia con una lettura separata.
 - Impegni «Solo io» o «Occupato» modificabili da chi li vede → solo l'autore aggiunge persone e cambia l'accompagnatore (`security definer` in `private`, trigger, test per ruolo).
@@ -21,17 +21,16 @@ Una riga per lezione: `errore → regola`. Le lezioni già imposte da hook, CI, 
 - Serie settimanale modificata solo sul giorno del modulo → se la regola resta, sposta i giorni della serie della stessa distanza; il giorno del modulo solo se la regola cambia.
 - Test RLS in un solo verso → prova entrambi, anche con l'amministratore: `update`/`delete` con `returning` danno 0 righe, `insert` con id altrui dà `42501`.
 - Cancellazione account che lascia il registro di Auth (mail, IP) → cancella le righe `auth` nella stessa transazione; se il ruolo non può, la domanda va a Francesco.
-- Lavoro su tutti i Nest esposto a chi chiama → `p_household_id` obbligatorio (`22023`); il lavoro globale gira solo dal job `pg_cron`, via funzione `private`.
+- Lavoro su tutti i Nest esposto a chi chiama → `p_household_id` obbligatorio (`22023`); il lavoro globale solo dal job `pg_cron`, via `private`.
 - Regole di visibilità copiate in due funzioni → una sola fonte in `private`, o test di equivalenza.
 - PR `db/*` che tocca trigger o funzioni → etichetta `suite-completa` prima del merge; la sola `check` non basta.
 - Ruolo e chiamata a `private` in una sola espressione `security invoker` → `service_role` bloccata: il ruolo in un'istruzione a sé; pgTAP con la chiave amministrativa.
-- «Chi ha creato il Nest» → `joined_at = created_at`: solo `create_household` crea un adulto con account in un passo. Mai `is_admin` come criterio; nuove funzioni con membri con account, stesso invariante.
-- Chiave primaria composta con FK verso `households` e `household_members` → PostgREST la legge come tabella ponte: embed ambigui, creazione del Nest rotta → tabella con `id` proprio e `unique` sulle colonne.
+- «Chi ha creato il Nest» → `joined_at = created_at`: solo `create_household` crea un adulto con account in un passo. Mai `is_admin` come criterio.
+- Chiave primaria composta con FK a `households` e `household_members` → PostgREST la legge come tabella ponte: embed ambigui, Nest non creabile → tabella con `id` proprio e `unique`.
 - Retry con `p_client_request_id` già registrato → restituisci il risultato salvato prima di ogni controllo di stato.
-- `security definer` che scrive → blocco `exception when integrity_constraint_violation` che chiama `private.raise_without_detail(sqlstate, sqlerrm)`; il test di catalogo lo controlla.
-- Trigger `security definer` su colonne `not null` → il dettaglio dell'errore contiene la riga: controlla il `null` prima del vincolo.
+- `security definer`, `service_role` o `pg_cron` che scrive (anche `run_scheduled_*`) → blocco `exception when integrity_constraint_violation` con `private.raise_without_detail(sqlstate, sqlerrm)`, controllato dal test di catalogo; niente `language sql`. Le scritture dirette sotto RLS non portano dettaglio.
 - Due funzioni che prendono gli stessi lucchetti in ordine diverso → stallo: un solo ordine scritto nella migrazione, anche se la funzione aggiorna un altro membro.
-- Codice FN nuovo → riservalo nel requisito prima della migrazione. Presi: FN011, FN012. Riservati: FN013 (DB-11), FN014 (DB-10), FN016 (DB-12), FN017 (DB-13). Libero: FN015.
+- Codice FN nuovo → riservalo nel requisito prima della migrazione; elenco in `DATABASE.md`.
 
 ## Sviluppo
 
@@ -54,13 +53,14 @@ Una riga per lezione: `errore → regola`. Le lezioni già imposte da hook, CI, 
 - `aria-current="page"` su tutte le pagine di una sezione → `"true"` per la sezione, `"page"` solo sull'indirizzo esatto (`getNavAriaCurrent`).
 - Costante di un modulo `"use client"` importata dal server → dal server solo `import type`.
 - Scorciatoia globale ignorata con il fuoco in un campo → la specifica dice da quali elementi vale; test da un elemento che non è un campo.
-- Errore di rete distinto dal `code` (presente solo con corpo JSON) → si decide dallo `status`: `0` è rete, il resto è server; il conflitto `23505` a parte.
+- Errore di rete distinto dal `code` → si decide dallo `status`: `0` è rete, il resto è server; `23505` a parte.
 - `aria-pressed`, `aria-busy` messi sul DOM con un effect → prop del componente condiviso via `richiesta-condivisa`; ripiego: `useLayoutEffect` con issue citata.
-- Preferenza letta senza controllare `error` → controlla sempre; il predefinito è il più protettivo («Solo io») e la scelta è visibile prima del salvataggio.
-- Dati locali cancellati solo da «Esci» del profilo → si cancellano in ogni uscita e alla pagina di accesso, con una funzione in `src/lib/`.
+- Preferenza letta senza controllare `error` → controlla sempre; il predefinito è il più protettivo («Solo io») e si vede prima del salvataggio.
+- Dati locali cancellati solo da «Esci» del profilo → si cancellano in ogni uscita, con una funzione in `src/lib/`.
 - Valore non approvato scritto nel codice o nei dati → resta vuoto finché approvato; un test lo verifica.
+- `VisuallyHidden` con spazi a inizio o fine → lo spazio lo mette la struttura; il test normalizza gli spazi.
 - Regex `[^>]*` o `[\s\S]*?` su HTML esterno: tempo quadratico → `indexOf` e tetti di lunghezza; dopo un tag saltato riparti dopo il `>`.
-- PR condivisa che toglie un accesso globale (es. il + della barra in basso) → verifica pagina per pagina e a ogni larghezza che ogni funzione ne abbia un altro; la specifica non dica «già presente» senza controllo.
+- PR condivisa che toglie un accesso globale (es. il + in basso) → verifica pagina per pagina e a ogni larghezza che resti un altro accesso; la specifica non dica «già presente» senza controllo.
 - Layout radice con `cookies()` → tutte le pagine diventano dinamiche; due layout radice → ogni passaggio ricarica la pagina e perde i toast → un solo layout radice; cookie nei layout di sezione.
 
 ## Processo
@@ -76,24 +76,25 @@ Una riga per lezione: `errore → regola`. Le lezioni già imposte da hook, CI, 
 - Scostamento dal criterio deciso in PR → il coordinatore aggiorna il criterio nell'issue prima del test.
 - Criterio con valori oltre i limiti del database → l'analista controlla lunghezze e vincoli.
 - Analista che legge le migrazioni dal checkout locale → il checkout può essere vecchio: `git fetch` e leggi da `origin/main`.
-- Controllo `db` obbligatorio rosso per un test con data passata, mentre la correzione aspetta un'altra PR → PR minima di sblocco, unita per prima.
-- Cambio di un valore predefinito nel database che rompe test di file diversi → prima di aprire la PR cerca i valori vecchi in tutta `tests/`, riferimenti visivi compresi.
+- `db` rosso per un test con data passata, correzione in attesa → PR minima di sblocco, unita per prima.
+- Valore predefinito del database cambiato → cerca i valori vecchi in tutta `tests/`, riferimenti visivi compresi, prima della PR.
 - PR condivisa e PR database dipendenti → unisci in sequenza e rilancia la suite della seconda. Su `db/*` non si tocca `tests/`: se una migrazione cambia test esistenti, prima una `fix/` valida con entrambi i database.
-- Proposta di design approvata in ritardo, o stato «da decidere» → un'issue per ogni punto approvato, subito; prima dello stato rileggi i commenti di Francesco.
-- Push da una copia locale vecchia → annulla il lavoro già unito di altri (riferimenti visivi, test) → `git pull --rebase origin <branch>` prima di ogni push; controlla il diff dei file che non sono tuoi.
+- Design approvato in ritardo o stato «da decidere» → un'issue per ogni punto approvato, subito; prima rileggi i commenti di Francesco.
+- Check che blocca un comando (es. `source` delle variabili) → nessun aggiramento: né variabili in linea, né script, né comandi fuori repo; le prove dopo l'aggiramento non valgono (#656).
+- Push da una copia locale vecchia → annulla il lavoro già unito di altri (riferimenti visivi, test) → `git pull --rebase origin <branch>` prima di ogni push (sul branch condiviso dei tester: `--no-rebase`); controlla il diff dei file che non sono tuoi.
 
 ## Test
 
 - Falsi errori di insert in locale per saturazione del pool → verifica sulla preview prima di dichiarare un bug.
+- Selettori fragili (testi, classi, `.first()`, nomi parziali, campi multipli) → ruolo e nome accessibile con `exact: true`, dentro il contenitore.
 - Token o stili confrontati come stringhe → la build minifica: normalizza i valori prima del confronto.
 - `page.clock.install()` senza fermare il tempo, o orologio fermato che blocca il `goto` → `page.clock.pauseAt` e `runFor`; dopo ogni navigazione fai ripartire e rifermare l'orologio.
 - `height` che dipende da font o andata a capo in CI → escludila solo dove dipende dal testo.
-- Riferimento visivo che cambia (pagina nuova o sotto tolleranza) → la PR elenca i riferimenti che cambiano; il tester li rigenera con `visual-baseline` e controlla il pixel cambiato.
-- Correzione approvata che cambia uno stile del mockup → aggiorna il test con l'elenco delle differenze approvate, citando la decisione; mai disattivarlo.
-- Script che scrive sul remoto e riconosce i test dalla mail → marca i dati (`app_metadata.familynest_test_user`) e cancella solo quelli.
-- Test con utente autenticato saltati in CI → verifica in locale e dillo nell'esito; con le credenziali, i riferimenti visivi si generano subito.
+- Riferimento visivo sotto tolleranza → resta valido. Se cambia (pagina nuova o oltre tolleranza), la PR elenca i riferimenti; il tester li rigenera con `visual-baseline` e controlla il pixel cambiato.
+- Correzione approvata che cambia lo stile del mockup → il test elenca le differenze approvate, citando la decisione; mai disattivarlo.
+- Test con utente autenticato saltati in CI → verifica in locale e dillo nell'esito; con le credenziali i riferimenti visivi si generano subito.
 - Due tester sullo stesso Supabase locale con seed diversi → un solo seed per sessione.
-- Test che leggono il branch o il diff con `origin/main` in checkout superficiale → `git fetch --deepen=N`; se il diff non si calcola il test fallisce, mai con un `return`.
+- Test che leggono il diff con `origin/main` in checkout superficiale → `git fetch --deepen=N`; se il diff non si calcola il test fallisce, mai con un `return`.
 - Puntatore sopra un toast o un elemento (`onMouseEnter` ferma il conto) → `page.mouse.move(0, 0)` prima dello screenshot o di `clock.runFor`.
 - `boundingBox` letto una volta su un elemento che React sostituisce → `expect.poll` finché stabile; area di tocco → `elementFromPoint` nei punti dell'area.
 - Fuoco su un campo con `outline: none` → controlla il contenitore `:focus-within`, se documentato.
@@ -101,16 +102,16 @@ Una riga per lezione: `errore → regola`. Le lezioni già imposte da hook, CI, 
 - Test di isolamento che cercano per nome → id fissi `SEED_HOME_A`/`SEED_HOME_B`; attendi il caricamento prima di verificare un'assenza.
 - Login su utenti condivisi in parallelo → ogni test crea e cancella il proprio utente nel `finally`.
 - axe `label-content-name-mismatch` → il nome accessibile comincia con il testo visibile; i dettagli in `aria-describedby`.
-- Clic o tasti prima dell'idratazione → `waitHydrated` (`tests/fixtures/esplora.ts`), mai attese a tempo; con animazioni → `waitForAnimationsToEnd` (`tests/fixtures/animations.ts`).
-- `page.route` finto → intercetta solo la richiesta da simulare, rispondi 500 subito, `page.unrouteAll()` nel `finally`.
-- Didascalia nel font dei codici che va a capo → didascalie corte, su una riga.
-- Test con la data reale (anche pgTAP) → regex, `pauseAt` o data nel futuro; mai una data passata; finestra del DB su `now()` → data relativa.
-- Fixture che scrivono con il ruolo amministrativo dove serve la sessione utente → la scrittura passa dalla sessione; il ruolo amministrativo solo per preparare, detto nel commento.
+- Clic o tasti prima dell'idratazione → `waitHydrated` (`tests/fixtures/esplora.ts`), mai attese a tempo; animazione o `force: true` → `waitForAnimationsToEnd` (`tests/fixtures/animations.ts`); navigazione trattenuta → `tests/fixtures/held-navigation.ts`.
+- `page.route` finto → intercetta solo la richiesta da simulare (query dell'elenco, non prefetch né navigazione vera), rispondi 500 subito (il client riprova a 1, 2, 4 secondi), `page.unrouteAll()` nel `finally`.
+- Didascalia nel font dei codici che va a capo → didascalie su una riga.
+- Test con data reale (anche pgTAP) → regex, `pauseAt` o data futura; mai una passata; finestra su `now()` → data relativa.
+- Fixture con il ruolo amministrativo dove serve la sessione → la scrittura passa dalla sessione; il ruolo amministrativo solo per preparare, detto nel commento.
 - Privacy controllata solo sul DOM → registra le risposte di rete (documento, fetch, xhr) e cerca nomi, date e id.
-- Testo cercato in tutta la pagina con una palette aperta sopra → controlla solo la superficie in cui il test è aperto.
-- Commenti CSS con «#numero» letti come colori → togli i commenti `/* … */` prima di cercare i colori.
+- Testo cercato in tutta la pagina con una palette aperta → controlla solo la superficie del test.
+- Commenti CSS con «#numero» letti come colori → togli i `/* … */` prima di cercare colori.
 - Adulti con account nelle fixture → `joined_at` dall'orologio del test precede `created_at` del database: in `tests/fixtures/casa.ts` (riga ~329) risultano «creatori»; dai un `joined_at` successivo.
-- E2E con un utente senza Nest → il redirect a `/onboarding` arriva dopo l'indirizzo e annulla il `page.goto` seguente (`ERR_ABORTED`) → usa un utente con Nest; per l'onboarding, `withUser({})` e `toHaveURL(/onboarding/)` prima del `goto`.
+- E2E con utente senza Nest → il redirect a `/onboarding` annulla il `page.goto` seguente (`ERR_ABORTED`) → usa un utente con Nest; per l'onboarding, `withUser({})` e `toHaveURL(/onboarding/)` prima del `goto`.
 - `test-mirato` con una lista lunga di spec → «workflow file issue»: gruppi di 4–5 spec, uno alla volta. Run concorrenti sullo stesso branch con le stesse spec si annullano.
 
 ## Design

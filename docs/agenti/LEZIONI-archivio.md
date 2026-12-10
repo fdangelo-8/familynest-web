@@ -20,9 +20,7 @@ Le lezioni unite in una regola di `LEZIONI.md` durante la compattazione sono nel
 - «Nest» scritto a mano in un componente → `BRAND.short` o `BRAND` da `src/lib/brand.ts`.
   > Imposta da: `tests/e2e/brand-static.spec.ts` (#502, controlli statici sul nome del prodotto).
 - CSS module o `<style>` sotto `(app)` → niente; le classi di disposizione vanno nel blocco del designer di `components.css`, via `richiesta-condivisa`.
-  > Imposta da: `.claude/agents/sviluppatore.md` (righe su stili e checklist) e skill `design-system` (solo token, niente CSS module).
-- `VisuallyHidden` attaccato alla punteggiatura → il nome accessibile è una stringa (`aria-label`); lo spazio lo mette la struttura.
-  > Imposta da: `.claude/agents/sviluppatore.md` (nomi accessibili costruiti come stringa).
+  > Imposta da: `.claude/agents/sviluppatore.md` (righe 43 e 58).
 
 ## Processo
 
@@ -79,10 +77,10 @@ Le lezioni unite in una regola di `LEZIONI.md` durante la compattazione sono nel
   > Imposta da: `.github/workflows/db.yml` (riprova una volta dopo `supabase stop`).
 - Tracce con `if: failure()` → perse se il retry passa → `if: always()`.
   > Imposta da: `.github/workflows/ci.yml` (step di traccia con `if: always()`).
-- Selettori fragili (testi, classi, `.first()`, campi multipli) → ruolo e nome accessibile.
-  > Imposta da: `.claude/skills/test-playwright/SKILL.md` (`getByRole`).
 - `node --env-file` che non sovrascrive le variabili della shell → lo script di seed verifica che l'URL sia locale (`127.0.0.1` o `localhost`) prima di scrivere.
   > Imposta da: `scripts/seed-test-users.ts` (rifiuta un URL non locale).
+- Script che scrive sul remoto e riconosce i test dalla mail → marca i dati (`app_metadata.familynest_test_user`) e cancella solo quelli.
+  > Imposta da: `scripts/seed-test-users.ts` (`TEST_MARKER`, controlli prima di ogni scrittura).
 
 ## Design
 
@@ -93,4 +91,4 @@ Le lezioni unite in una regola di `LEZIONI.md` durante la compattazione sono nel
 - Figlio di griglia senza colonne definite → `grid-template-columns: minmax(0, 1fr)` nel contenitore.
   > Imposta da: `.claude/skills/design-system/SKILL.md` (colonne di griglia `minmax(0, 1fr)`).
 - PR `shared/*` con prop nuove senza skill e galleria → aggiorna `componenti.md`, `registro.md` e la galleria con un esempio per prop.
-  > Imposta da: skill `design-system` (`riferimento/componenti.md`, `registro.md`).
+  > Imposta da: `.claude/agents/sviluppatore.md:67`.
