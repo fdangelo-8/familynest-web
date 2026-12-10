@@ -9,6 +9,95 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      balance_area_owners: {
+        Row: {
+          area: Database["public"]["Enums"]["balance_area"];
+          created_at: string;
+          household_id: string;
+          id: string;
+          member_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          area: Database["public"]["Enums"]["balance_area"];
+          created_at?: string;
+          household_id: string;
+          id?: string;
+          member_id: string;
+        };
+        Update: {
+          area?: Database["public"]["Enums"]["balance_area"];
+          created_at?: string;
+          household_id?: string;
+          id?: string;
+          member_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "balance_area_owners_household_id_fkey";
+            columns: ["household_id"];
+            isOneToOne: false;
+            referencedRelation: "households";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "balance_area_owners_member_fkey";
+            columns: ["member_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "household_members";
+            referencedColumns: ["id", "household_id"];
+          },
+        ];
+      };
+      balance_consents: {
+        Row: {
+          created_at: string;
+          household_id: string;
+          id: string;
+          member_id: string;
+          not_now_at: string | null;
+          not_now_count: number;
+          said_yes_at: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          household_id: string;
+          id?: string;
+          member_id: string;
+          not_now_at?: string | null;
+          not_now_count?: number;
+          said_yes_at?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          household_id?: string;
+          id?: string;
+          member_id?: string;
+          not_now_at?: string | null;
+          not_now_count?: number;
+          said_yes_at?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "balance_consents_household_id_fkey";
+            columns: ["household_id"];
+            isOneToOne: false;
+            referencedRelation: "households";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "balance_consents_member_fkey";
+            columns: ["member_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "household_members";
+            referencedColumns: ["id", "household_id"];
+          },
+        ];
+      };
       calendar_accounts: {
         Row: {
           connected_at: string;
@@ -169,6 +258,160 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "households";
             referencedColumns: ["id"];
+          },
+        ];
+      };
+      challenge_participants: {
+        Row: {
+          challenge_id: string;
+          created_at: string;
+          household_id: string;
+          member_id: string;
+          response: Database["public"]["Enums"]["challenge_response"];
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          challenge_id: string;
+          created_at?: string;
+          household_id: string;
+          member_id: string;
+          response?: Database["public"]["Enums"]["challenge_response"];
+          updated_at?: string;
+        };
+        Update: {
+          challenge_id?: string;
+          created_at?: string;
+          household_id?: string;
+          member_id?: string;
+          response?: Database["public"]["Enums"]["challenge_response"];
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "challenge_participants_challenge_fkey";
+            columns: ["challenge_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "challenges";
+            referencedColumns: ["id", "household_id"];
+          },
+          {
+            foreignKeyName: "challenge_participants_household_id_fkey";
+            columns: ["household_id"];
+            isOneToOne: false;
+            referencedRelation: "households";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "challenge_participants_member_fkey";
+            columns: ["member_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "household_members";
+            referencedColumns: ["id", "household_id"];
+          },
+        ];
+      };
+      challenge_step_requests: {
+        Row: {
+          challenge_id: string;
+          client_request_id: string;
+          created_at: string;
+          household_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          challenge_id: string;
+          client_request_id: string;
+          created_at?: string;
+          household_id: string;
+        };
+        Update: {
+          challenge_id?: string;
+          client_request_id?: string;
+          created_at?: string;
+          household_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "challenge_step_requests_challenge_fkey";
+            columns: ["challenge_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "challenges";
+            referencedColumns: ["id", "household_id"];
+          },
+          {
+            foreignKeyName: "challenge_step_requests_household_id_fkey";
+            columns: ["household_id"];
+            isOneToOne: false;
+            referencedRelation: "households";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      challenges: {
+        Row: {
+          created_at: string;
+          ended_at: string | null;
+          ends_on: string;
+          household_id: string;
+          icon: string;
+          id: string;
+          last_step_at: string | null;
+          progress_count: number;
+          proposed_by_member_id: string | null;
+          status: Database["public"]["Enums"]["challenge_status"];
+          target_count: number | null;
+          template_key: string | null;
+          title: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          ended_at?: string | null;
+          ends_on: string;
+          household_id: string;
+          icon: string;
+          id?: string;
+          last_step_at?: string | null;
+          progress_count?: number;
+          proposed_by_member_id?: string | null;
+          status?: Database["public"]["Enums"]["challenge_status"];
+          target_count?: number | null;
+          template_key?: string | null;
+          title: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          ended_at?: string | null;
+          ends_on?: string;
+          household_id?: string;
+          icon?: string;
+          id?: string;
+          last_step_at?: string | null;
+          progress_count?: number;
+          proposed_by_member_id?: string | null;
+          status?: Database["public"]["Enums"]["challenge_status"];
+          target_count?: number | null;
+          template_key?: string | null;
+          title?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "challenges_household_id_fkey";
+            columns: ["household_id"];
+            isOneToOne: false;
+            referencedRelation: "households";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "challenges_proposed_by_fkey";
+            columns: ["proposed_by_member_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "household_members";
+            referencedColumns: ["id", "household_id"];
           },
         ];
       };
@@ -1019,6 +1262,133 @@ export type Database = {
             foreignKeyName: "household_members_household_id_fkey";
             columns: ["household_id"];
             isOneToOne: false;
+            referencedRelation: "households";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      household_milestones: {
+        Row: {
+          count_value: number | null;
+          created_at: string;
+          household_id: string;
+          id: string;
+          kind: Database["public"]["Enums"]["household_milestone_kind"];
+          reached_at: string;
+          source_id: string | null;
+          template_key: string | null;
+          title_snapshot: string | null;
+          year: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          count_value?: number | null;
+          created_at?: string;
+          household_id: string;
+          id?: string;
+          kind: Database["public"]["Enums"]["household_milestone_kind"];
+          reached_at?: string;
+          source_id?: string | null;
+          template_key?: string | null;
+          title_snapshot?: string | null;
+          year?: number | null;
+        };
+        Update: {
+          count_value?: number | null;
+          created_at?: string;
+          household_id?: string;
+          id?: string;
+          kind?: Database["public"]["Enums"]["household_milestone_kind"];
+          reached_at?: string;
+          source_id?: string | null;
+          template_key?: string | null;
+          title_snapshot?: string | null;
+          year?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "household_milestones_household_id_fkey";
+            columns: ["household_id"];
+            isOneToOne: false;
+            referencedRelation: "households";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      household_resolutions: {
+        Row: {
+          created_at: string;
+          created_by_member_id: string | null;
+          household_id: string;
+          id: string;
+          position: number;
+          template_key: string | null;
+          title: string;
+          year: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by_member_id?: string | null;
+          household_id: string;
+          id?: string;
+          position: number;
+          template_key?: string | null;
+          title: string;
+          year: number;
+        };
+        Update: {
+          created_at?: string;
+          created_by_member_id?: string | null;
+          household_id?: string;
+          id?: string;
+          position?: number;
+          template_key?: string | null;
+          title?: string;
+          year?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "household_resolutions_created_by_fkey";
+            columns: ["created_by_member_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "household_members";
+            referencedColumns: ["id", "household_id"];
+          },
+          {
+            foreignKeyName: "household_resolutions_household_id_fkey";
+            columns: ["household_id"];
+            isOneToOne: false;
+            referencedRelation: "households";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      household_tallies: {
+        Row: {
+          created_at: string;
+          household_id: string;
+          things_done: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          household_id: string;
+          things_done?: number;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          household_id?: string;
+          things_done?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "household_tallies_household_id_fkey";
+            columns: ["household_id"];
+            isOneToOne: true;
             referencedRelation: "households";
             referencedColumns: ["id"];
           },
@@ -1881,39 +2251,52 @@ export type Database = {
       today_card_dismissals: {
         Row: {
           card: Database["public"]["Enums"]["today_card"];
+          challenge_id: string | null;
           created_at: string;
           day: string | null;
           event_id: string | null;
           household_id: string;
           id: string;
           member_id: string;
+          milestone_id: string | null;
           other_event_id: string | null;
           subject_member_id: string | null;
         };
         ComputedFields: never;
         Insert: {
           card: Database["public"]["Enums"]["today_card"];
+          challenge_id?: string | null;
           created_at?: string;
           day?: string | null;
           event_id?: string | null;
           household_id: string;
           id?: string;
           member_id: string;
+          milestone_id?: string | null;
           other_event_id?: string | null;
           subject_member_id?: string | null;
         };
         Update: {
           card?: Database["public"]["Enums"]["today_card"];
+          challenge_id?: string | null;
           created_at?: string;
           day?: string | null;
           event_id?: string | null;
           household_id?: string;
           id?: string;
           member_id?: string;
+          milestone_id?: string | null;
           other_event_id?: string | null;
           subject_member_id?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: "today_card_dismissals_challenge_fkey";
+            columns: ["challenge_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "challenges";
+            referencedColumns: ["id", "household_id"];
+          },
           {
             foreignKeyName: "today_card_dismissals_event_fkey";
             columns: ["event_id", "household_id"];
@@ -1933,6 +2316,13 @@ export type Database = {
             columns: ["member_id", "household_id"];
             isOneToOne: false;
             referencedRelation: "household_members";
+            referencedColumns: ["id", "household_id"];
+          },
+          {
+            foreignKeyName: "today_card_dismissals_milestone_fkey";
+            columns: ["milestone_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "household_milestones";
             referencedColumns: ["id", "household_id"];
           },
           {
@@ -2044,6 +2434,66 @@ export type Database = {
           },
         ];
       };
+      todo_thanks: {
+        Row: {
+          created_at: string;
+          giver_member_id: string;
+          household_id: string;
+          id: string;
+          recipient_dismissed_at: string | null;
+          recipient_member_id: string;
+          todo_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          giver_member_id: string;
+          household_id: string;
+          id?: string;
+          recipient_dismissed_at?: string | null;
+          recipient_member_id: string;
+          todo_id: string;
+        };
+        Update: {
+          created_at?: string;
+          giver_member_id?: string;
+          household_id?: string;
+          id?: string;
+          recipient_dismissed_at?: string | null;
+          recipient_member_id?: string;
+          todo_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "todo_thanks_giver_fkey";
+            columns: ["giver_member_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "household_members";
+            referencedColumns: ["id", "household_id"];
+          },
+          {
+            foreignKeyName: "todo_thanks_household_id_fkey";
+            columns: ["household_id"];
+            isOneToOne: false;
+            referencedRelation: "households";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "todo_thanks_recipient_fkey";
+            columns: ["recipient_member_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "household_members";
+            referencedColumns: ["id", "household_id"];
+          },
+          {
+            foreignKeyName: "todo_thanks_todo_fkey";
+            columns: ["todo_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "todos";
+            referencedColumns: ["id", "household_id"];
+          },
+        ];
+      };
       todos: {
         Row: {
           assignee_member_id: string | null;
@@ -2119,6 +2569,56 @@ export type Database = {
           },
           {
             foreignKeyName: "todos_household_id_fkey";
+            columns: ["household_id"];
+            isOneToOne: false;
+            referencedRelation: "households";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      wellbeing_habits: {
+        Row: {
+          created_at: string;
+          created_by_member_id: string | null;
+          event_id: string;
+          household_id: string;
+          icon: string;
+          id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by_member_id?: string | null;
+          event_id: string;
+          household_id?: string;
+          icon: string;
+          id?: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by_member_id?: string | null;
+          event_id?: string;
+          household_id?: string;
+          icon?: string;
+          id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "wellbeing_habits_created_by_fkey";
+            columns: ["created_by_member_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "household_members";
+            referencedColumns: ["id", "household_id"];
+          },
+          {
+            foreignKeyName: "wellbeing_habits_event_fkey";
+            columns: ["event_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "events";
+            referencedColumns: ["id", "household_id"];
+          },
+          {
+            foreignKeyName: "wellbeing_habits_household_id_fkey";
             columns: ["household_id"];
             isOneToOne: false;
             referencedRelation: "households";
@@ -2481,6 +2981,7 @@ export type Database = {
         };
         Returns: string;
       };
+      answer_balance: { Args: { p_yes: boolean }; Returns: undefined };
       cancel_account_deletion: {
         Args: Record<PropertyKey, never>;
         Returns: undefined;
@@ -2682,11 +3183,14 @@ export type Database = {
         Args: { p_member_id: string };
         Returns: undefined;
       };
+      dismiss_thanks: { Args: { p_thanks_id: string }; Returns: undefined };
       dismiss_today_card: {
         Args: {
           p_card: Database["public"]["Enums"]["today_card"];
+          p_challenge_id?: string;
           p_day?: string;
           p_event_id?: string;
+          p_milestone_id?: string;
           p_other_event_id?: string;
           p_subject_member_id?: string;
         };
@@ -2751,6 +3255,15 @@ export type Database = {
           key_present: boolean;
           not_running: boolean;
           repeated_errors: boolean;
+        }[];
+      };
+      get_balance_state: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          is_active: boolean;
+          my_answer: Database["public"]["Enums"]["balance_answer"];
+          offer_sheet: boolean;
+          yes_member_ids: string[];
         }[];
       };
       get_event_calendar_link: {
@@ -2925,6 +3438,7 @@ export type Database = {
           updated_at: string;
         }[];
       };
+      give_thanks: { Args: { p_todo_id: string }; Returns: undefined };
       has_consent_evidence_key: {
         Args: Record<PropertyKey, never>;
         Returns: boolean;
@@ -3092,6 +3606,17 @@ export type Database = {
         Args: { p_space: Database["public"]["Enums"]["space_key"] };
         Returns: undefined;
       };
+      propose_challenge: {
+        Args: {
+          p_ends_on: string;
+          p_icon: string;
+          p_member_ids: string[];
+          p_target_count: number;
+          p_template_key: string;
+          p_title: string;
+        };
+        Returns: string;
+      };
       record_calendar_sync_result: {
         Args: {
           p_account_id: string;
@@ -3099,6 +3624,10 @@ export type Database = {
           p_outcome: Database["public"]["Enums"]["calendar_sync_outcome"];
         };
         Returns: undefined;
+      };
+      record_challenge_step: {
+        Args: { p_challenge_id: string; p_client_request_id?: string };
+        Returns: number;
       };
       record_invitation_mail: {
         Args: { p_invitation_id: string };
@@ -3145,6 +3674,10 @@ export type Database = {
         };
         Returns: Database["public"]["Enums"]["wishlist_reservation_outcome"];
       };
+      respond_challenge: {
+        Args: { p_accept: boolean; p_challenge_id: string };
+        Returns: undefined;
+      };
       restore_shopping_items: {
         Args: { item_ids: string[] };
         Returns: {
@@ -3169,6 +3702,10 @@ export type Database = {
           p_at?: string;
           p_job: Database["public"]["Enums"]["account_job"];
         };
+        Returns: number;
+      };
+      run_gamification_job: {
+        Args: { p_at?: string; p_household_id: string };
         Returns: number;
       };
       run_notification_job: {
@@ -3228,6 +3765,10 @@ export type Database = {
         Args: { p_account_id: string; p_calendars: Json };
         Returns: number;
       };
+      save_household_resolutions: {
+        Args: { p_template_keys: string[]; p_titles: string[]; p_year: number };
+        Returns: undefined;
+      };
       save_pet_profile: {
         Args: {
           p_color: Database["public"]["Enums"]["member_color"];
@@ -3282,6 +3823,13 @@ export type Database = {
           title: string;
           visibility: Database["public"]["Enums"]["event_visibility"];
         }[];
+      };
+      set_balance_area_owners: {
+        Args: {
+          p_area: Database["public"]["Enums"]["balance_area"];
+          p_member_ids: string[];
+        };
+        Returns: undefined;
       };
       set_consent: {
         Args: {
@@ -3357,6 +3905,10 @@ export type Database = {
           deleted_on: string;
           email: string;
         }[];
+      };
+      turn_off_balance: {
+        Args: Record<PropertyKey, never>;
+        Returns: undefined;
       };
       undo_added_shopping_items: {
         Args: { item_ids: string[] };
@@ -3470,11 +4022,21 @@ export type Database = {
     Enums: {
       account_job: "deletions" | "exports" | "mail_purge" | "evidence_purge";
       appearance_mode: "light" | "dark" | "system";
+      balance_answer: "yes" | "not_now";
+      balance_area:
+        | "groceries_kitchen"
+        | "school"
+        | "pets"
+        | "home_bills"
+        | "car"
+        | "birthdays_gifts";
       calendar_account_status: "active" | "reconnect" | "temporary_error";
       calendar_direction: "two_way" | "incoming";
       calendar_outbox_action: "create" | "update" | "delete";
       calendar_provider: "google" | "outlook";
       calendar_sync_outcome: "ok" | "auth_error" | "temporary_error";
+      challenge_response: "pending" | "accepted";
+      challenge_status: "active" | "succeeded" | "ended";
       consent_kind:
         | "terms_and_privacy"
         | "adult"
@@ -3498,6 +4060,11 @@ export type Database = {
         "none" | "daily" | "weekly" | "biweekly" | "monthly" | "yearly";
       event_visibility: "private" | "busy" | "selected" | "household";
       external_event_origin: "imported" | "sent";
+      household_milestone_kind:
+        | "things_done"
+        | "first_week_together"
+        | "resolution_kept"
+        | "habit_occurrences";
       household_type:
         "single" | "couple" | "family_with_children" | "roommates";
       invitation_preview_status: "valid" | "invalid";
@@ -3524,7 +4091,8 @@ export type Database = {
         | "deadlines_today"
         | "deadlines_tomorrow"
         | "shopping"
-        | "free_together";
+        | "free_together"
+        | "thanks";
       notification_delivery_mode: "each" | "mine_now" | "digest_only";
       notification_job:
         | "free_together"
@@ -3595,7 +4163,12 @@ export type Database = {
         | "welcome"
         | "household_empty"
         | "member_joined"
-        | "overlap";
+        | "overlap"
+        | "milestone"
+        | "challenge_active"
+        | "challenge_end"
+        | "free_together"
+        | "resolutions_january";
       today_tile: "day" | "my_things" | "shopping" | "deadlines" | "pets";
       today_tile_size: "expanded" | "count_only";
       travel_mode: "car" | "walk";
@@ -3752,11 +4325,22 @@ export const Constants = {
     Enums: {
       account_job: ["deletions", "exports", "mail_purge", "evidence_purge"],
       appearance_mode: ["light", "dark", "system"],
+      balance_answer: ["yes", "not_now"],
+      balance_area: [
+        "groceries_kitchen",
+        "school",
+        "pets",
+        "home_bills",
+        "car",
+        "birthdays_gifts",
+      ],
       calendar_account_status: ["active", "reconnect", "temporary_error"],
       calendar_direction: ["two_way", "incoming"],
       calendar_outbox_action: ["create", "update", "delete"],
       calendar_provider: ["google", "outlook"],
       calendar_sync_outcome: ["ok", "auth_error", "temporary_error"],
+      challenge_response: ["pending", "accepted"],
+      challenge_status: ["active", "succeeded", "ended"],
       consent_kind: [
         "terms_and_privacy",
         "adult",
@@ -3793,6 +4377,12 @@ export const Constants = {
       ],
       event_visibility: ["private", "busy", "selected", "household"],
       external_event_origin: ["imported", "sent"],
+      household_milestone_kind: [
+        "things_done",
+        "first_week_together",
+        "resolution_kept",
+        "habit_occurrences",
+      ],
       household_type: ["single", "couple", "family_with_children", "roommates"],
       invitation_preview_status: ["valid", "invalid"],
       invitation_status: ["pending", "accepted", "revoked"],
@@ -3820,6 +4410,7 @@ export const Constants = {
         "deadlines_tomorrow",
         "shopping",
         "free_together",
+        "thanks",
       ],
       notification_delivery_mode: ["each", "mine_now", "digest_only"],
       notification_job: [
@@ -3903,6 +4494,11 @@ export const Constants = {
         "household_empty",
         "member_joined",
         "overlap",
+        "milestone",
+        "challenge_active",
+        "challenge_end",
+        "free_together",
+        "resolutions_january",
       ],
       today_tile: ["day", "my_things", "shopping", "deadlines", "pets"],
       today_tile_size: ["expanded", "count_only"],

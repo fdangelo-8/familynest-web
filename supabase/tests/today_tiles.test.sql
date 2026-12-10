@@ -74,7 +74,9 @@ select is(
 );
 select is(
   enum_range(null::public.today_card)::text[],
-  array['morning_digest', 'welcome', 'household_empty', 'member_joined', 'overlap'],
+  -- #532 (DB-22, R9): five values added at the end, the first five unchanged.
+  array['morning_digest', 'welcome', 'household_empty', 'member_joined', 'overlap',
+        'milestone', 'challenge_active', 'challenge_end', 'free_together', 'resolutions_january'],
   'CA-7: today_card has exactly the values of the issue, in order'
 );
 select is(
