@@ -666,7 +666,11 @@ test.describe("sovrapposizioni", () => {
     const viewport = page.viewportSize()!;
     if (viewport.width >= 1024) {
       expect(Math.round(box.width)).toBe(400);
-      expect(Math.round(viewport.width - (box.x + box.width))).toBe(40);
+      // #725: the desktop shell margin is read from its token (32 px).
+      const tokens = await rootValues(page, ["--grid-margine-desktop"]);
+      const margin = parseInt(tokens["--grid-margine-desktop"] ?? "", 10);
+      expect(margin).toBe(32);
+      expect(Math.round(viewport.width - (box.x + box.width))).toBe(margin);
       expect(Math.round(viewport.height - (box.y + box.height))).toBe(32);
     } else {
       // #196: the page margin on a phone is 24 px (was 20).
