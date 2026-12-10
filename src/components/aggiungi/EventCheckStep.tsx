@@ -39,6 +39,7 @@ export function EventCheckStep({
   todayKey,
   errors,
   onChange,
+  onChangeDay,
   onConfirm,
 }: {
   idPrefix: string;
@@ -51,6 +52,8 @@ export function EventCheckStep({
   todayKey: string;
   errors: DraftErrors;
   onChange: (patch: Partial<Draft>) => void;
+  /** «Giorno» changed: the series moves with it */
+  onChangeDay: (day: string) => void;
   onConfirm: (field: DeducedField) => void;
 }) {
   const [editTitle, setEditTitle] = useState(false);
@@ -60,6 +63,10 @@ export function EventCheckStep({
   const dayNote = `${idPrefix}-giorno-perche`;
   const timeNote = `${idPrefix}-ora-perche`;
   const whoNote = `${idPrefix}-chi-perche`;
+  // The label «Da verificare» and its sentence are the description of the group
+  const dayTag = `${idPrefix}-giorno-da-verificare`;
+  const timeTag = `${idPrefix}-ora-da-verificare`;
+  const whoTag = `${idPrefix}-chi-da-verificare`;
 
   const timeText = draft.allDay ? text.allDay : `${draft.from}–${draft.to}`;
   const startMinutes = minutesOf(draft.from);
@@ -115,7 +122,7 @@ export function EventCheckStep({
               id={`${idPrefix}-giorno`}
               label={text.dayLabel}
               value={draft.day}
-              onChange={(event) => onChange({ day: event.target.value })}
+              onChange={(event) => onChangeDay(event.target.value)}
             />
           ) : (
             <div className="riga-dedotta__testa">
@@ -123,13 +130,17 @@ export function EventCheckStep({
                 {formatFieldDay(draft.day, todayKey)}
               </span>
               {pending("day") ? (
-                <Tag variant="allerta" small>
-                  {text.checkVerify}
-                </Tag>
+                <span id={dayTag}>
+                  <Tag variant="allerta" small>
+                    {text.checkVerify}
+                  </Tag>
+                </span>
               ) : null}
               <Button
                 variant="link"
-                aria-describedby={pending("day") ? dayNote : undefined}
+                aria-describedby={
+                  pending("day") ? `${dayTag} ${dayNote}` : undefined
+                }
                 onClick={() => {
                   setEditDay(true);
                   onConfirm("day");
@@ -158,9 +169,11 @@ export function EventCheckStep({
               {timeText}
             </span>
             {pending("time") ? (
-              <Tag variant="allerta" small>
-                {text.checkVerify}
-              </Tag>
+              <span id={timeTag}>
+                <Tag variant="allerta" small>
+                  {text.checkVerify}
+                </Tag>
+              </span>
             ) : null}
             {pending("time") ? null : (
               <Button
@@ -186,7 +199,10 @@ export function EventCheckStep({
                     })
                   : text.checkTimeAllDay}
               </p>
-              <ChipGroup aria-label={text.checkTime}>
+              <ChipGroup
+                aria-label={text.checkTime}
+                aria-describedby={`${timeTag} ${timeNote}`}
+              >
                 {reading.options.length > 0 ? (
                   reading.options.map((option) => (
                     <Chip
@@ -259,12 +275,21 @@ export function EventCheckStep({
 
       <div className="riga-dedotta">
         <span className="riga-dedotta__etichetta">{text.checkWho}</span>
-        <div className="riga-dedotta__corpo">
+        <div
+          className="riga-dedotta__corpo"
+          role="group"
+          aria-label={text.checkWho}
+          aria-describedby={
+            pending("members") ? `${whoTag} ${whoNote}` : undefined
+          }
+        >
           {pending("members") ? (
             <div className="riga-dedotta__testa">
-              <Tag variant="allerta" small>
-                {text.checkVerify}
-              </Tag>
+              <span id={whoTag}>
+                <Tag variant="allerta" small>
+                  {text.checkVerify}
+                </Tag>
+              </span>
             </div>
           ) : null}
           {pending("members") ? (
@@ -279,6 +304,7 @@ export function EventCheckStep({
             people={meFirst(people, meId)}
             value={draft.memberIds}
             error={errors.people}
+            data-testid="aggiungi-controlla-per-chi"
             onChange={(ids) => {
               onChange({ memberIds: ids });
               onConfirm("members");

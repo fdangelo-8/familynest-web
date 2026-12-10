@@ -42,6 +42,7 @@ import {
   PHRASE_MAX,
   TITLE_MAX,
   addedText,
+  alignSeries,
   cleanTitle,
   conflictCards,
   hasChild,
@@ -56,6 +57,7 @@ import {
   toCreateInput,
   validateDraft,
   visibilitySummary,
+  withDay,
   type DeducedField,
   type Draft,
   type PhraseReading,
@@ -130,6 +132,9 @@ export function EventSheet({
       meId: null,
     }),
   );
+  // The values the sheet opened with: the phrase starts from these, never
+  // from what was typed in the fields before.
+  const [initialDraft] = useState<Draft>(draft);
   const [attempted, setAttempted] = useState(false);
   const [phrase, setPhrase] = useState(startText ?? "");
   const [phraseError, setPhraseError] = useState<string | null>(null);
@@ -191,10 +196,16 @@ export function EventSheet({
     const target = focusTarget.current;
     if (!target) return;
     focusTarget.current = null;
-    const element = target.includes("[")
-      ? document.querySelector<HTMLElement>(target)
-      : document.getElementById(target);
-    element?.focus();
+    // Several candidates, separated by « || »: the first one that exists
+    for (const candidate of target.split(" || ")) {
+      const element = candidate.includes("[")
+        ? document.querySelector<HTMLElement>(candidate)
+        : document.getElementById(candidate);
+      if (element) {
+        element.focus();
+        break;
+      }
+    }
   });
 
   function focusLater(target: string) {
@@ -210,6 +221,11 @@ export function EventSheet({
   function change(patch: Partial<Draft>) {
     setSaveError(null);
     setDraft((current) => ({ ...current, ...patch }));
+  }
+
+  function changeDay(value: string) {
+    setSaveError(null);
+    setDraft((current) => withDay(current, value));
   }
 
   function changeFrom(from: string) {
@@ -242,10 +258,24 @@ export function EventSheet({
     found: ReturnType<typeof validateDraft>,
     prefix: string,
   ) {
-    if (found.title) focusLater(`${prefix}-titolo`);
-    else if (found.time) focusLater(`${prefix}-dalle`);
-    else if (found.people) {
-      focusLater(`[data-testid="aggiungi-per-chi"] button`);
+    const inCheck = prefix.endsWith("-c");
+    if (found.title) {
+      // In the check step the title is a text field only after «Cambia»
+      focusLater(
+        inCheck
+          ? `${prefix}-titolo || [data-testid="aggiungi-controlla"] .riga-dedotta button`
+          : `${prefix}-titolo`,
+      );
+    } else if (found.time) {
+      focusLater(
+        inCheck
+          ? `${prefix}-dalle || [data-testid="aggiungi-cambia-ora"] || [data-testid="aggiungi-altra-ora"]`
+          : `${prefix}-dalle`,
+      );
+    } else if (found.people) {
+      focusLater(
+        `[data-testid="${inCheck ? "aggiungi-controlla-per-chi" : "aggiungi-per-chi"}"] button`,
+      );
     }
   }
 
@@ -263,7 +293,9 @@ export function EventSheet({
       // The people may still be arriving: wait for them (the user is one).
       let list = people;
       let me = meId;
-      let working = source;
+      // The series always agrees with its first day: the database would
+      // refuse it, and the notice of a failed save would be false
+      let working = alignSeries(source);
       if (peopleState.status === "loading" && peopleLoad.current) {
         const loaded = await peopleLoad.current;
         me = loaded.meId;
@@ -365,6 +397,9 @@ export function EventSheet({
   }
 
   function backToFields() {
+    // Back to the fields as they were: the text of the phrase is lost
+    setPhrase("");
+    setPhraseError(null);
     focusTarget.current =
       cleanTitle(draft.title) === ""
         ? `[data-testid="aggiungi-frase-link"]`
@@ -373,7 +408,12 @@ export function EventSheet({
   }
 
   function nextFromPhrase() {
-    const reading = readPhrase(phrase, { base: draft, todayKey, people });
+    // The rest takes the starting values of the sheet, not what was typed
+    const base: Draft = {
+      ...initialDraft,
+      memberIds: meId ? [meId] : initialDraft.memberIds,
+    };
+    const reading = readPhrase(phrase, { base, todayKey, people });
     if (!reading) {
       setPhraseError(text.phraseMissing);
       focusTarget.current = `${ids}-frase`;
@@ -395,6 +435,13 @@ export function EventSheet({
     setSaveError(null);
     setCheck((current) =>
       current ? { ...current, draft: { ...current.draft, ...patch } } : current,
+    );
+  }
+
+  function changeCheckDay(value: string) {
+    setSaveError(null);
+    setCheck((current) =>
+      current ? { ...current, draft: withDay(current.draft, value) } : current,
     );
   }
 
@@ -553,7 +600,7 @@ export function EventSheet({
             label={text.dayLabel}
             className="campo-orari__giorno"
             value={draft.day}
-            onChange={(event) => change({ day: event.target.value })}
+            onChange={(event) => changeDay(event.target.value)}
           />
           {draft.allDay ? null : (
             <FieldGroup columns>
@@ -675,6 +722,7 @@ export function EventSheet({
           todayKey={todayKey}
           errors={checkErrors}
           onChange={changeCheck}
+          onChangeDay={changeCheckDay}
           onConfirm={confirmCheck}
         />
       </>
@@ -761,7 +809,7 @@ export function EventSheet({
               true,
             );
           }}
-          onClose={() => setConflicts(null)}
+          onClose={changeTimeFromOverlap}
         />
       ) : null}
     </>

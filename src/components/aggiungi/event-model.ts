@@ -325,6 +325,42 @@ export function defaultWeekdays(day: string): number[] {
   return [isoWeekdayOf(day)];
 }
 
+/**
+ * The series follows its first day (`events_weekdays_include_start`,
+ * `events_until_after_start`): the weekday of the start is always in the
+ * days, and a last day before the start is dropped.
+ */
+export function alignSeries(draft: Draft): Draft {
+  if (draft.repeat === "none" || !isValidDayKey(draft.day)) return draft;
+  let { weekdays, until } = draft;
+  if (draft.repeat === "weekly" || draft.repeat === "biweekly") {
+    const start = isoWeekdayOf(draft.day);
+    if (!weekdays.includes(start)) {
+      weekdays = [...weekdays, start].sort((a, b) => a - b);
+    }
+  }
+  if (until !== null && until < draft.day) until = null;
+  return weekdays === draft.weekdays && until === draft.until
+    ? draft
+    : { ...draft, weekdays, until };
+}
+
+/**
+ * «Giorno» changed: the weekdays of the series move by the same distance,
+ * and a last day that is now before the start is dropped.
+ */
+export function withDay(draft: Draft, day: string): Draft {
+  if (!isValidDayKey(day)) return { ...draft, day };
+  let weekdays = draft.weekdays;
+  if (isValidDayKey(draft.day) && weekdays.length > 0) {
+    const distance = isoWeekdayOf(day) - isoWeekdayOf(draft.day);
+    weekdays = weekdays
+      .map((weekday) => ((((weekday - 1 + distance) % 7) + 7) % 7) + 1)
+      .sort((a, b) => a - b);
+  }
+  return alignSeries({ ...draft, day, weekdays });
+}
+
 export const REMINDER_CHOICES: ReadonlyArray<{
   minutes: number | null;
   label: string;

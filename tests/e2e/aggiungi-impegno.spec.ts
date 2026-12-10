@@ -1,24 +1,70 @@
-import { expect, test } from "../fixtures/casa";
+import type { Page } from "@playwright/test";
+import { expect, setClock, test } from "../fixtures/casa";
 import {
+  NOW,
   eventDialogOf,
   eventsOf,
   openEvent,
   seedEvent,
   toastOf,
 } from "../fixtures/aggiungi";
+import { dateField, expectDay, pickDay } from "../fixtures/campi-data-ora";
 
 // A2 · Aggiungi (#535): the sheet «Nuovo impegno» with its fields, the phrase,
 // «Controlla e aggiungi» with «Da verificare», and the sheet of the overlaps.
-// The browser clock is fixed at Tuesday 20 October 2026, 15:52 in Rome ([OR]).
-// Every test builds its own throwaway Nests; what is saved is read from the
-// database with the administrative key.
+// The names follow the criteria (CA) of the issue #535; the days are the ones
+// of the browser clock, fixed at Tuesday 20 October 2026, 15:52 in Rome ([OR]),
+// where the issue uses 2037. A test with no CA number proves something the
+// issue does not list. Every test builds its own throwaway Nests; what is
+// saved is read from the database with the administrative key.
 
 test.use({ locale: "it-IT", timezoneId: "Europe/Rome" });
 
-const title = (page: Parameters<typeof eventDialogOf>[0]) =>
+type Dialog = Parameters<typeof eventDialogOf>[0];
+
+const title = (page: Dialog) =>
   eventDialogOf(page).getByRole("textbox", { name: "Titolo" });
-const save = (page: Parameters<typeof eventDialogOf>[0]) =>
+const save = (page: Dialog) =>
   eventDialogOf(page).getByRole("button", { name: "Salva", exact: true });
+const from = (page: Dialog) =>
+  eventDialogOf(page).getByLabel("Dalle", { exact: true });
+const to = (page: Dialog) =>
+  eventDialogOf(page).getByLabel("Alle", { exact: true });
+const day = (page: Dialog) => dateField(eventDialogOf(page), "Giorno");
+
+/** A time field is read on leaving it. */
+async function typeTime(field: ReturnType<typeof from>, value: string) {
+  await field.fill(value);
+  await field.press("Tab");
+}
+
+/** Opens `/aggiungi` by its address (the `?giorno=` of the calendar). */
+async function openByAddress(
+  page: Page,
+  baseURL: string | undefined,
+  nest: Parameters<typeof openEvent>[2],
+  who: string,
+  query: string,
+) {
+  await setClock(page, NOW);
+  await page.addInitScript(() => {
+    window.sessionStorage.setItem("familynest.lens", "io");
+  });
+  await nest.signIn(page, baseURL, who);
+  await page.goto(`/aggiungi${query}`);
+  await expect(eventDialogOf(page)).toBeVisible({ timeout: 20_000 });
+}
+
+async function openPhrase(page: Dialog, text: string) {
+  const dialog = eventDialogOf(page);
+  await dialog.getByRole("button", { name: "Scrivilo con una frase" }).click();
+  await dialog
+    .getByRole("textbox", { name: "Scrivi o detta una frase" })
+    .fill(text);
+}
+
+const checkOf = (page: Dialog) =>
+  page.getByRole("dialog", { name: "Controlla e aggiungi" });
 
 test.describe("Aggiungi · Nuovo impegno · campi", () => {
   test("CA-1: si apre con il fuoco su «Titolo», solo «Marco» scelto e senza selettore «Tipo»", async ({
@@ -29,45 +75,52 @@ test.describe("Aggiungi · Nuovo impegno · campi", () => {
     await openEvent(page, baseURL, casa, "Marco");
     const dialog = eventDialogOf(page);
     await expect(title(page)).toBeFocused();
-    await expect(dialog.getByLabel("Dalle", { exact: true })).toHaveValue(
-      "16:00",
-    );
-    await expect(dialog.getByLabel("Alle", { exact: true })).toHaveValue(
-      "17:00",
-    );
+    await expect(from(page)).toHaveValue("16:00");
+    await expect(to(page)).toHaveValue("17:00");
+    await expectDay(day(page), "2026-10-20");
     await expect(
       dialog.getByRole("button", { name: "Marco", exact: true }),
     ).toHaveAttribute("aria-pressed", "true");
-    await expect(dialog.locator('[aria-pressed="true"]').first()).toBeVisible();
     await expect(dialog.getByRole("group", { name: "Tipo" })).toHaveCount(0);
     await expect(dialog.getByText("Anche su")).toHaveCount(0);
     await expect(dialog.getByText("Cosa portare")).toHaveCount(0);
   });
 
-  test("CA-2: «Dentista» salvato con i valori iniziali crea l'impegno di oggi alle 16:00 per Marco", async ({
+  test("CA-2: «?giorno=» valido è il giorno del foglio, non valido è oggi", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    await openByAddress(page, baseURL, casa, "Marco", "?giorno=2026-12-01");
+    await expectDay(day(page), "2026-12-01");
+    await page.goto("/aggiungi?giorno=2026-13-40");
+    await expect(eventDialogOf(page)).toBeVisible({ timeout: 20_000 });
+    await expectDay(day(page), "2026-10-20");
+  });
+
+  test("CA-3: alle 23:20 Dalle è 23:00 e Alle 23:59", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    await openEvent(page, baseURL, casa, "Marco", {
+      time: new Date("2026-10-20T21:20:00Z"),
+    });
+    await expect(from(page)).toHaveValue("23:00");
+    await expect(to(page)).toHaveValue("23:59");
+  });
+
+  test("CA-4: cambiando Dalle da 16:00 a 17:30 Alle diventa 18:30", async ({
     page,
     baseURL,
     casa,
   }) => {
     await openEvent(page, baseURL, casa, "Marco");
-    await title(page).fill("Dentista");
-    await save(page).click();
-    await expect(eventDialogOf(page)).toHaveCount(0);
-    await expect(toastOf(page)).toContainText("Aggiunto");
-
-    const rows = await eventsOf(casa);
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ title: "Dentista", recurrence: "none" });
-    expect(new Date(rows[0]!.starts_at).toISOString()).toBe(
-      "2026-10-20T14:00:00.000Z",
-    );
-    expect(new Date(rows[0]!.ends_at).toISOString()).toBe(
-      "2026-10-20T15:00:00.000Z",
-    );
-    expect(rows[0]!.memberIds).toEqual([casa.members["Marco"]]);
+    await typeTime(from(page), "17:30");
+    await expect(to(page)).toHaveValue("18:30");
   });
 
-  test("CA-3: senza titolo «Salva» porta all'errore, il fuoco va su «Titolo» e non si salva niente", async ({
+  test("CA-5: senza titolo «Salva» porta all'errore, il fuoco va su «Titolo» e non si salva niente", async ({
     page,
     baseURL,
     casa,
@@ -85,7 +138,83 @@ test.describe("Aggiungi · Nuovo impegno · campi", () => {
     await expect(title(page)).not.toHaveAttribute("aria-invalid", "true");
   });
 
-  test("CA-4: «Annulla» nell'avviso toglie l'impegno appena creato", async ({
+  test("CA-6: Alle prima di Dalle o uguale dà «Finisce prima di cominciare» e non salva", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    await openEvent(page, baseURL, casa, "Marco");
+    await title(page).fill("Dentista");
+    await typeTime(from(page), "17:00");
+    for (const end of ["16:30", "17:00"]) {
+      await typeTime(to(page), end);
+      await save(page).click();
+      await expect(
+        eventDialogOf(page).getByText(
+          "Finisce prima di cominciare: controlla gli orari.",
+        ),
+      ).toBeVisible();
+      await expect(from(page)).toBeFocused();
+    }
+    expect(await eventsOf(casa)).toHaveLength(0);
+  });
+
+  test("CA-7: senza nessuna persona «Salva» dà «Scegli almeno una persona.» e non salva", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    await openEvent(page, baseURL, casa, "Marco");
+    const dialog = eventDialogOf(page);
+    await title(page).fill("Dentista");
+    const marco = dialog.getByRole("button", { name: "Marco", exact: true });
+    await expect(marco).toHaveAttribute("aria-pressed", "true");
+    await marco.click();
+    await expect(marco).toHaveAttribute("aria-pressed", "false");
+    await save(page).click();
+    await expect(dialog.getByText("Scegli almeno una persona.")).toBeVisible();
+    expect(await eventsOf(casa)).toHaveLength(0);
+  });
+
+  test("CA-10: un testo di 101 caratteri incollato nel titolo ne conserva 100", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    await openEvent(page, baseURL, casa, "Marco");
+    await title(page).focus();
+    await page.keyboard.insertText("a".repeat(101));
+    expect(await title(page).inputValue()).toHaveLength(100);
+  });
+
+  test("con i valori iniziali «Dentista» crea l'impegno di oggi alle 16:00 per Marco", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    await openEvent(page, baseURL, casa, "Marco");
+    await title(page).fill("Dentista");
+    await save(page).click();
+    await expect(eventDialogOf(page)).toHaveCount(0);
+    await expect(toastOf(page)).toContainText("Aggiunto");
+
+    const rows = await eventsOf(casa);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      title: "Dentista",
+      recurrence: "none",
+      all_day: false,
+    });
+    expect(new Date(rows[0]!.starts_at).toISOString()).toBe(
+      "2026-10-20T14:00:00.000Z",
+    );
+    expect(new Date(rows[0]!.ends_at).toISOString()).toBe(
+      "2026-10-20T15:00:00.000Z",
+    );
+    expect(rows[0]!.memberIds).toEqual([casa.members["Marco"]]);
+  });
+
+  test("CA-39: «Annulla» nell'avviso toglie l'impegno appena creato", async ({
     page,
     baseURL,
     casa,
@@ -99,7 +228,7 @@ test.describe("Aggiungi · Nuovo impegno · campi", () => {
     await expect.poll(async () => (await eventsOf(casa)).length).toBe(0);
   });
 
-  test("CA-5: Dove e Si ripete dai fogli interni si salvano con l'impegno", async ({
+  test("Dove e Si ripete dai fogli interni si salvano con l'impegno", async ({
     page,
     baseURL,
     casa,
@@ -126,28 +255,80 @@ test.describe("Aggiungi · Nuovo impegno · campi", () => {
     expect(rows[0]).toMatchObject({
       location: "Piscina",
       recurrence: "weekly",
+      recurrence_weekdays: [2],
     });
   });
-});
 
-test.describe("Aggiungi · Nuovo impegno · frase e «Da verificare»", () => {
-  test("CA-6: «Nuoto Sofia giovedì alle 17» porta a «Controlla e aggiungi» e si salva giovedì 22 alle 17:00 con Sofia", async ({
+  test("cambiando «Giorno» dopo «Ogni settimana» il giorno della serie lo segue e si salva", async ({
     page,
     baseURL,
     casa,
   }) => {
     await openEvent(page, baseURL, casa, "Marco");
     const dialog = eventDialogOf(page);
-    await dialog
-      .getByRole("button", { name: "Scrivilo con una frase" })
-      .click();
-    await dialog
-      .getByRole("textbox", { name: "Scrivi o detta una frase" })
-      .fill("Nuoto Sofia giovedì alle 17");
-    await dialog.getByRole("button", { name: "Avanti" }).click();
-    // The title of the sheet is «Controlla e aggiungi» at this step
-    const check = page.getByRole("dialog", { name: "Controlla e aggiungi" });
+    await title(page).fill("Nuoto");
+    await dialog.getByRole("button", { name: /^Si ripete/ }).click();
+    const repeat = page.getByRole("dialog", { name: "Si ripete", exact: true });
+    await repeat.getByRole("button", { name: "Ogni settimana" }).click();
+    await repeat.getByRole("button", { name: "Fatto" }).click();
+    await expect(repeat).toHaveCount(0);
+
+    // Tuesday 20 → Wednesday 21: the series follows
+    await pickDay(day(page), "2026-10-21");
+    await expect(
+      dialog.getByRole("button", { name: /^Si ripete.*mercoledì/i }),
+    ).toBeVisible();
+    await save(page).click();
+    await expect(eventDialogOf(page)).toHaveCount(0);
+    const rows = await eventsOf(casa);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      recurrence: "weekly",
+      recurrence_weekdays: [3],
+    });
+  });
+
+  test("cambiando «Giorno» oltre «Una data» la fine della serie non parte e si salva", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    await openEvent(page, baseURL, casa, "Marco");
+    const dialog = eventDialogOf(page);
+    await title(page).fill("Nuoto");
+    await dialog.getByRole("button", { name: /^Si ripete/ }).click();
+    const repeat = page.getByRole("dialog", { name: "Si ripete", exact: true });
+    await repeat.getByRole("button", { name: "Ogni settimana" }).click();
+    await repeat.getByRole("button", { name: "Una data" }).click();
+    await pickDay(dateField(repeat, "Data di fine"), "2026-11-03");
+    await repeat.getByRole("button", { name: "Fatto" }).click();
+    await expect(repeat).toHaveCount(0);
+
+    await pickDay(day(page), "2026-11-10");
+    await save(page).click();
+    await expect(eventDialogOf(page)).toHaveCount(0);
+    const rows = await eventsOf(casa);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      recurrence: "weekly",
+      recurrence_weekdays: [2],
+      recurrence_until: null,
+    });
+  });
+});
+
+test.describe("Aggiungi · Nuovo impegno · frase e «Da verificare»", () => {
+  test("CA-28: «Nuoto Sofia giovedì dalle 17 alle 18:30» non ha nessun «Da verificare» e si salva con Sofia", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    await openEvent(page, baseURL, casa, "Marco");
+    await openPhrase(page, "Nuoto Sofia giovedì dalle 17 alle 18:30");
+    await eventDialogOf(page).getByRole("button", { name: "Avanti" }).click();
+    const check = checkOf(page);
     await expect(check.getByTestId("aggiungi-controlla")).toBeVisible();
+    await expect(check.getByText("Da verificare")).toHaveCount(0);
     await check.getByRole("button", { name: "Aggiungi così" }).click();
     await expect(check).toHaveCount(0);
 
@@ -157,68 +338,172 @@ test.describe("Aggiungi · Nuovo impegno · frase e «Da verificare»", () => {
     expect(new Date(rows[0]!.starts_at).toISOString()).toBe(
       "2026-10-22T15:00:00.000Z",
     );
-    expect(rows[0]!.memberIds).toContain(casa.members["Sofia"]);
+    expect(new Date(rows[0]!.ends_at).toISOString()).toBe(
+      "2026-10-22T16:30:00.000Z",
+    );
+    expect(rows[0]!.memberIds).toEqual([casa.members["Sofia"]]);
+    expect(rows[0]!.unverified_fields).toEqual([]);
   });
 
-  test("CA-7: una frase senza giorno né ora mostra «Da verificare» sui valori dedotti", async ({
+  test("CA-29: «dentista» mostra «Da verificare» su giorno, ora e persone e si salva tutto il giorno", async ({
     page,
     baseURL,
     casa,
   }) => {
     await openEvent(page, baseURL, casa, "Marco");
-    const dialog = eventDialogOf(page);
-    await dialog
-      .getByRole("button", { name: "Scrivilo con una frase" })
-      .click();
-    await dialog
-      .getByRole("textbox", { name: "Scrivi o detta una frase" })
-      .fill("dentista");
-    await dialog.getByRole("button", { name: "Avanti" }).click();
-    const check = page.getByRole("dialog", { name: "Controlla e aggiungi" });
+    await openPhrase(page, "dentista");
+    await eventDialogOf(page).getByRole("button", { name: "Avanti" }).click();
+    const check = checkOf(page);
     await expect(check.getByTestId("aggiungi-controlla")).toBeVisible();
     await expect(check.getByText("Da verificare").first()).toBeVisible();
     await expect(
       check.getByText("Non l'hai detto: l'ho messo oggi."),
     ).toBeVisible();
+    await expect(
+      check.getByText("Non l'hai detto: l'ho messo per tutto il giorno."),
+    ).toBeVisible();
+    await check.getByRole("button", { name: "Aggiungi così" }).click();
+    await expect(check).toHaveCount(0);
+
+    const rows = await eventsOf(casa);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ title: "Dentista", all_day: true });
+    expect(rows[0]!.unverified_fields).toEqual(
+      expect.arrayContaining(["day", "time"]),
+    );
   });
 
-  test("CA-8: una frase senza titolo dà l'errore sotto il campo e non va avanti", async ({
+  test("CA-30: una frase senza titolo dà l'errore sotto il campo e non va avanti", async ({
     page,
     baseURL,
     casa,
   }) => {
     await openEvent(page, baseURL, casa, "Marco");
     const dialog = eventDialogOf(page);
-    await dialog
-      .getByRole("button", { name: "Scrivilo con una frase" })
-      .click();
+    await openPhrase(page, "domani alle 17");
     await dialog.getByRole("button", { name: "Avanti" }).click();
     await expect(
       dialog.getByRole("textbox", { name: "Scrivi o detta una frase" }),
     ).toHaveAccessibleDescription(/Scrivi che cosa: basta una parola\./);
     expect(await eventsOf(casa)).toHaveLength(0);
   });
-});
 
-test.describe("Aggiungi · Nuovo impegno · sovrapposti", () => {
-  test("CA-9: se Marco è già occupato si apre il foglio dei sovrapposti; «Salva lo stesso» salva", async ({
+  test("«Annulla» e «Compila i campi a mano» svuotano la frase", async ({
     page,
     baseURL,
     casa,
   }) => {
-    await seedEvent(casa, "Marco", {
+    await openEvent(page, baseURL, casa, "Marco");
+    const dialog = eventDialogOf(page);
+    const phrase = dialog.getByRole("textbox", {
+      name: "Scrivi o detta una frase",
+    });
+    for (const way of ["Annulla", "Compila i campi a mano"]) {
+      await openPhrase(page, "pizza con i nonni sabato sera");
+      await dialog.getByRole("button", { name: way }).click();
+      await expect(title(page)).toBeVisible();
+      await dialog
+        .getByRole("button", { name: "Scrivilo con una frase" })
+        .click();
+      await expect(phrase).toHaveValue("");
+      await dialog.getByRole("button", { name: "Annulla" }).click();
+    }
+  });
+
+  test("la frase parte dai valori iniziali, non da quelli già scritti nei campi", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    await openEvent(page, baseURL, casa, "Marco");
+    const dialog = eventDialogOf(page);
+    await dialog.getByRole("button", { name: /^Si ripete/ }).click();
+    const repeat = page.getByRole("dialog", { name: "Si ripete", exact: true });
+    await repeat.getByRole("button", { name: "Ogni settimana" }).click();
+    await repeat.getByRole("button", { name: "Fatto" }).click();
+    await expect(repeat).toHaveCount(0);
+
+    await openPhrase(page, "Nuoto Sofia giovedì alle 17");
+    await dialog.getByRole("button", { name: "Avanti" }).click();
+    const check = checkOf(page);
+    await check.getByRole("button", { name: "Aggiungi così" }).click();
+    await expect(check).toHaveCount(0);
+    const rows = await eventsOf(casa);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ recurrence: "none" });
+  });
+
+  test("«Controlla e aggiungi»: cambiando «Giorno» la ripetizione non resta indietro", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    await openEvent(page, baseURL, casa, "Marco");
+    await openPhrase(page, "Nuoto Sofia giovedì alle 17");
+    await eventDialogOf(page).getByRole("button", { name: "Avanti" }).click();
+    const check = checkOf(page);
+    await check.getByRole("button", { name: "Cambia" }).nth(1).click();
+    await pickDay(dateField(check, "Giorno"), "2026-10-23");
+    await check.getByRole("button", { name: "Aggiungi così" }).click();
+    await expect(check).toHaveCount(0);
+    const rows = await eventsOf(casa);
+    expect(rows).toHaveLength(1);
+    expect(new Date(rows[0]!.starts_at).toISOString()).toBe(
+      "2026-10-23T15:00:00.000Z",
+    );
+  });
+
+  test("«Controlla e aggiungi» senza persone: il fuoco va ai pallini di «Per chi»", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    await openEvent(page, baseURL, casa, "Marco");
+    await openPhrase(page, "Dentista giovedì alle 17");
+    await eventDialogOf(page).getByRole("button", { name: "Avanti" }).click();
+    const check = checkOf(page);
+    const marco = check.getByRole("button", { name: "Marco", exact: true });
+    await expect(marco).toHaveAttribute("aria-pressed", "true");
+    await marco.click();
+    await check.getByRole("button", { name: "Aggiungi così" }).click();
+    await expect(check.getByText("Scegli almeno una persona.")).toBeVisible();
+    await expect(
+      check
+        .getByTestId("aggiungi-controlla-per-chi")
+        .getByRole("button")
+        .first(),
+    ).toBeFocused();
+    expect(await eventsOf(casa)).toHaveLength(0);
+  });
+});
+
+test.describe("Aggiungi · Nuovo impegno · sovrapposti", () => {
+  async function overlapOf(
+    page: Page,
+    baseURL: string | undefined,
+    nest: Parameters<typeof openEvent>[2],
+  ) {
+    await seedEvent(nest, "Marco", {
       title: "Riunione",
       starts: "2026-10-20T14:00:00Z",
       ends: "2026-10-20T15:00:00Z",
       visibility: "household",
       who: ["Marco"],
     });
-    await openEvent(page, baseURL, casa, "Marco");
+    await openEvent(page, baseURL, nest, "Marco");
     await title(page).fill("Dentista");
     await save(page).click();
-
     const overlap = page.getByTestId("aggiungi-sovrapposti");
     await expect(overlap).toBeVisible();
+    return overlap;
+  }
+
+  test("CA-34: se Marco è già occupato si apre il foglio dei sovrapposti; CA-35: «Salva lo stesso» salva una volta", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    const overlap = await overlapOf(page, baseURL, casa);
     await expect(overlap.getByText("Riunione")).toBeVisible();
     await expect(
       overlap.getByRole("button", { name: "Cambia l'orario" }),
@@ -229,29 +514,45 @@ test.describe("Aggiungi · Nuovo impegno · sovrapposti", () => {
     await expect.poll(async () => (await eventsOf(casa)).length).toBe(2);
   });
 
-  test("CA-10: «Cambia l'orario» torna al foglio senza salvare", async ({
+  test("CA-35: «Cambia l'orario» chiude il foglio, porta il fuoco su «Dalle» e non salva", async ({
     page,
     baseURL,
     casa,
   }) => {
-    await seedEvent(casa, "Marco", {
-      title: "Riunione",
-      starts: "2026-10-20T14:00:00Z",
-      ends: "2026-10-20T15:00:00Z",
-      visibility: "household",
-      who: ["Marco"],
-    });
-    await openEvent(page, baseURL, casa, "Marco");
-    await title(page).fill("Dentista");
-    await save(page).click();
-    const overlap = page.getByTestId("aggiungi-sovrapposti");
+    const overlap = await overlapOf(page, baseURL, casa);
     await overlap.getByRole("button", { name: "Cambia l'orario" }).click();
     await expect(overlap).toHaveCount(0);
     await expect(eventDialogOf(page)).toBeVisible();
+    await expect(from(page)).toBeFocused();
     expect(await eventsOf(casa)).toHaveLength(1);
   });
 
-  test("CA-11: un impegno «Occupato» di un altro non ne rivela il titolo", async ({
+  test("la X del foglio dei sovrapposti fa come «Cambia l'orario»: il fuoco va su «Dalle»", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    const overlap = await overlapOf(page, baseURL, casa);
+    await overlap.getByRole("button", { name: "Chiudi" }).click();
+    await expect(overlap).toHaveCount(0);
+    await expect(from(page)).toBeFocused();
+    expect(await eventsOf(casa)).toHaveLength(1);
+  });
+
+  test("Esc sul foglio dei sovrapposti fa come «Cambia l'orario»: il fuoco va su «Dalle»", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    const overlap = await overlapOf(page, baseURL, casa);
+    await page.keyboard.press("Escape");
+    await expect(overlap).toHaveCount(0);
+    await expect(eventDialogOf(page)).toBeVisible();
+    await expect(from(page)).toBeFocused();
+    expect(await eventsOf(casa)).toHaveLength(1);
+  });
+
+  test("CA-36: un impegno «Occupato» di un altro non ne rivela il titolo", async ({
     page,
     baseURL,
     bianchi,
@@ -290,13 +591,51 @@ test.describe("Aggiungi · Nuovo impegno · privacy e isolamento", () => {
     }
   });
 
-  test("CA-32: l'indirizzo del foglio non contiene mai titolo, nomi o date", async ({
+  test("CA-32: la frase non parte con nessuna richiesta prima del salvataggio, né sta nell'indirizzo", async ({
     page,
     baseURL,
     casa,
   }) => {
+    const phrase = "pizza con i nonni sabato sera";
+    const seen: string[] = [];
+    page.on("request", (request) => {
+      seen.push(
+        decodeURIComponent(`${request.url()} ${request.postData() ?? ""}`)
+          .replace(/\+/g, " ")
+          .toLowerCase(),
+      );
+    });
     await openEvent(page, baseURL, casa, "Marco");
-    await title(page).fill("Dentista di Sofia");
-    expect(decodeURIComponent(page.url())).not.toMatch(/dentista|sofia|2026/i);
+    await openPhrase(page, phrase);
+    await eventDialogOf(page).getByRole("button", { name: "Avanti" }).click();
+    const check = checkOf(page);
+    await expect(check.getByTestId("aggiungi-controlla")).toBeVisible();
+    expect(decodeURIComponent(page.url())).not.toMatch(/pizza|nonni|sabato/i);
+
+    // Everything sent up to here: nothing carries the phrase, or a piece of it
+    // that is not the title (the title is only sent when saving)
+    const before = [...seen];
+    for (const request of before) {
+      expect(request).not.toContain("pizza");
+      expect(request).not.toContain("nonni");
+      expect(request).not.toContain("sabato");
+    }
+    const origins = new Set<string>([new URL(baseURL ?? page.url()).host]);
+    origins.add(
+      new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? baseURL ?? "http://x")
+        .host,
+    );
+
+    await check.getByRole("button", { name: "Aggiungi così" }).click();
+    await expect(check).toHaveCount(0);
+    // After saving: the title travels, the whole phrase never does
+    for (const request of seen) {
+      expect(request).not.toContain(phrase);
+      expect(request).not.toContain("sabato sera");
+      const url = request.split(" ")[0] ?? "";
+      if (/^https?:\/\//.test(url)) {
+        expect(origins.has(new URL(url).host)).toBe(true);
+      }
+    }
   });
 });

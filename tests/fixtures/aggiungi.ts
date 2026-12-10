@@ -224,6 +224,10 @@ export type EventRow = {
   ends_at: string;
   visibility: string;
   recurrence: string;
+  recurrence_weekdays: number[] | null;
+  recurrence_until: string | null;
+  all_day: boolean;
+  unverified_fields: string[];
   location: string | null;
   escort_member_id: string | null;
   author_member_id: string | null;
@@ -243,7 +247,7 @@ export async function eventsOf(nest: CasaNest): Promise<EventRow[]> {
   const { data, error } = await admin
     .from("events")
     .select(
-      "id, title, starts_at, ends_at, visibility, recurrence, location, escort_member_id, author_member_id, household_id",
+      "id, title, starts_at, ends_at, visibility, recurrence, recurrence_weekdays, recurrence_until, all_day, unverified_fields, location, escort_member_id, author_member_id, household_id",
     )
     .eq("household_id", nest.householdId)
     .order("created_at", { ascending: true });

@@ -103,7 +103,7 @@ test.describe("Aggiungi · Nuovo impegno · accessibilità", () => {
     expect(await contrastFailures(page)).toEqual([]);
   });
 
-  test("«Controlla e aggiungi»: axe, contrasto e «Da verificare» nel nome accessibile del campo", async ({
+  test("«Controlla e aggiungi»: axe, contrasto e «Da verificare» con la sua frase nella descrizione di giorno, ora e persone", async ({
     page,
     baseURL,
     casa,
@@ -122,6 +122,46 @@ test.describe("Aggiungi · Nuovo impegno · accessibilità", () => {
     await settled(page);
     expect(await blocking(page, DIALOG)).toEqual([]);
     expect(await contrastFailures(page)).toEqual([]);
+
+    // «Da verificare» and its sentence describe the control of each row
+    await expect(
+      check.getByRole("button", { name: "Cambia" }).nth(1),
+    ).toHaveAccessibleDescription(
+      "Da verificare Non l'hai detto: l'ho messo oggi.",
+    );
+    await expect(
+      check.getByRole("group", { name: "Ora", exact: true }),
+    ).toHaveAccessibleDescription(
+      "Da verificare Non l'hai detto: l'ho messo per tutto il giorno.",
+    );
+    await expect(
+      check.getByRole("group", { name: "Per chi", exact: true }).first(),
+    ).toHaveAccessibleDescription(/^Da verificare .+/);
+  });
+
+  test("«Controlla e aggiungi»: il fuoco va al primo errore, anche senza persone", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    await openEvent(page, baseURL, casa, "Marco");
+    const dialog = eventDialogOf(page);
+    await dialog
+      .getByRole("button", { name: "Scrivilo con una frase" })
+      .click();
+    await dialog
+      .getByRole("textbox", { name: "Scrivi o detta una frase" })
+      .fill("Dentista giovedì alle 17");
+    await dialog.getByRole("button", { name: "Avanti" }).click();
+    const check = page.getByRole("dialog", { name: "Controlla e aggiungi" });
+    await check.getByRole("button", { name: "Marco", exact: true }).click();
+    await check.getByRole("button", { name: "Aggiungi così" }).click();
+    await expect(
+      check
+        .getByTestId("aggiungi-controlla-per-chi")
+        .getByRole("button")
+        .first(),
+    ).toBeFocused();
   });
 
   test("foglio interno «Si ripete»: dialogo con il suo nome, axe e contrasto; Esc chiude solo lui e il fuoco torna alla riga", async ({
