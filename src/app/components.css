@@ -8257,6 +8257,12 @@ a.riga-impegno:active {
   outline-offset: calc(2 * var(--border-medio));
   pointer-events: none;
 }
+/* A 3 e 4 colonne niente etichetta (§2.6: una colonna è larga circa 70 px):
+   resta il contorno, e il nome accessibile dei blocchi dice «alla stessa ora» */
+.persone-3 .sovrapposti--giorno > .sovrapposti__etichetta,
+.persone-4 .sovrapposti--giorno > .sovrapposti__etichetta {
+  display: none;
+}
 .sovrapposti--giorno > .sovrapposti__etichetta {
   top: auto;
   right: auto;
@@ -8310,6 +8316,9 @@ a.riga-impegno:active {
   -webkit-line-clamp: 2;
   line-clamp: 2;
   white-space: normal;
+  /* Va a capo solo fra le parole: una parola più larga del blocco si taglia,
+     non si spezza a metà */
+  overflow-wrap: normal;
   overflow: hidden;
   text-overflow: clip;
 }
@@ -8325,6 +8334,12 @@ a.riga-impegno:active {
   line-height: var(--text-nota-line);
   font-weight: var(--weight-normale);
   color: var(--color-inchiostro-2);
+  white-space: normal;
+  overflow-wrap: normal;
+}
+/* L'orario va a capo solo fra le parole («12:00 – / 13:00»), mai dentro una
+   cifra; sotto una larghezza minima sparisce (query di larghezza più sotto) */
+.blocco-orario--giorno .blocco-orario__ora {
   white-space: normal;
 }
 .blocco-orario--giorno > .pila-avatar {
@@ -8417,6 +8432,22 @@ a.blocco-orario.blocco-orario--giorno:active {
    query di contenitore. */
 @container blocco (height < calc(2px + 2.5rem)) {
   .blocco-orario--giorno .blocco-orario__ora {
+    position: absolute;
+    width: var(--border-sottile);
+    height: var(--border-sottile);
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+/* Orario e viaggio spariscono anche quando il blocco è troppo stretto per
+   leggerli interi (parti strette, un blocco `--sopra` a 3 e 4 colonne):
+   larghezza interna (senza il padding di 24 px, come misura la query) minore
+   di 2.5rem. Una colonna da 70 px a 4 colonne (blocco di circa 66 px, 42 px
+   interni) mostra ancora «13:00»; un `--sopra` rientrato (30 px) no. */
+@container blocco (width < 2.5rem) {
+  .blocco-orario--giorno .blocco-orario__ora,
+  .blocco-orario--giorno .blocco-orario__viaggio {
     position: absolute;
     width: var(--border-sottile);
     height: var(--border-sottile);

@@ -3492,8 +3492,11 @@ function DayGrid({
   columns,
   wide,
   giorno,
+  name,
   children,
 }: {
+  /** Name of the example: it makes the label of the region unique */
+  name: string;
   columns: number;
   wide?: boolean;
   /** The Giorno 2.0 classes (A5, #538), with the line of adesso */
@@ -3505,7 +3508,7 @@ function DayGrid({
     <div
       className={giorno ? "vista-giorno vista-giorno--giorno" : "vista-giorno"}
       role="region"
-      aria-label="Chi è dove, dalle 8:00 alle 23:00"
+      aria-label={`Chi è dove, dalle 8:00 alle 23:00 · ${name}`}
       tabIndex={0}
     >
       <div
@@ -3568,7 +3571,7 @@ function DayViewSection() {
   return (
     <Section id="giorno-persone" title="Calendario Giorno, chi è dove">
       <Example caption="giorno-persone--larga">
-        <DayGrid columns={6} wide>
+        <DayGrid columns={6} wide name="sei persone">
           <a
             className="blocco-orario da-9-00 per-1 col-1 largo-1"
             href="#giorno-persone"
@@ -3590,7 +3593,7 @@ function DayViewSection() {
         </DayGrid>
       </Example>
       <Example caption="parte-2-1 e parte-2-2">
-        <DayGrid columns={3}>
+        <DayGrid columns={3} name="parti">
           <a
             className="blocco-orario da-10-00 per-2 col-1 largo-2"
             href="#giorno-persone"
@@ -3615,7 +3618,7 @@ function DayViewSection() {
         </DayGrid>
       </Example>
       <Example caption="blocco-orario--giorno · 2 colonne">
-        <DayGrid columns={2} giorno>
+        <DayGrid columns={2} giorno name="due colonne">
           <a
             className="blocco-orario blocco-orario--giorno membro-pomodoro da-9-00 per-1 col-1 largo-1"
             href="#giorno-persone"
@@ -3651,7 +3654,7 @@ function DayViewSection() {
         </DayGrid>
       </Example>
       <Example caption="viaggio e alla stessa ora">
-        <DayGrid columns={4} giorno>
+        <DayGrid columns={4} giorno name="viaggio e alla stessa ora">
           <a
             className="blocco-orario blocco-orario--giorno blocco-orario--viaggio membro-salvia da-9-00 per-0-25 col-3 largo-1"
             href="#giorno-persone"
@@ -3680,7 +3683,7 @@ function DayViewSection() {
         </DayGrid>
       </Example>
       <Example caption="--giorno · parte-2 e parte-4-4 sopra">
-        <DayGrid columns={1} giorno>
+        <DayGrid columns={1} giorno name="parti affiancate">
           <a
             className="blocco-orario blocco-orario--giorno membro-salvia da-10-00 per-1 col-1 largo-1 parte-2-1"
             href="#giorno-persone"
@@ -3705,7 +3708,7 @@ function DayViewSection() {
         </DayGrid>
       </Example>
       <Example caption="blocco-orario__lucchetto">
-        <DayGrid columns={2}>
+        <DayGrid columns={2} name="lucchetto">
           <a
             className="blocco-orario da-9-00 per-1 col-1 largo-1"
             href="#giorno-persone"
