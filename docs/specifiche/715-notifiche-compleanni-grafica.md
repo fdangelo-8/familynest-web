@@ -62,10 +62,9 @@ E la colonna del testo della riga, che oggi è `1fr`, passa a `minmax(0, 1fr)` (
 
 ```css
 .riga-notifica {
-  grid-template-columns: var(--size-bottone-icona) minmax(
-      0,
-      1fr
-    ) auto; /* #313, #715 */
+  grid-template-columns:
+    var(--size-bottone-icona) minmax(0, 1fr)
+    auto; /* #313, #715 */
 }
 ```
 
