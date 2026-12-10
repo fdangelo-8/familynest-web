@@ -788,6 +788,7 @@ export type Database = {
           notes: string | null;
           pickup_member_id: string | null;
           pickup_undecided: boolean;
+          place_id: string | null;
           recurrence: Database["public"]["Enums"]["event_recurrence"];
           recurrence_until: string | null;
           recurrence_weekdays: number[] | null;
@@ -814,6 +815,7 @@ export type Database = {
           notes?: string | null;
           pickup_member_id?: string | null;
           pickup_undecided?: boolean;
+          place_id?: string | null;
           recurrence?: Database["public"]["Enums"]["event_recurrence"];
           recurrence_until?: string | null;
           recurrence_weekdays?: number[] | null;
@@ -839,6 +841,7 @@ export type Database = {
           notes?: string | null;
           pickup_member_id?: string | null;
           pickup_undecided?: boolean;
+          place_id?: string | null;
           recurrence?: Database["public"]["Enums"]["event_recurrence"];
           recurrence_until?: string | null;
           recurrence_weekdays?: number[] | null;
@@ -877,6 +880,13 @@ export type Database = {
             columns: ["pickup_member_id", "household_id"];
             isOneToOne: false;
             referencedRelation: "household_members";
+            referencedColumns: ["id", "household_id"];
+          },
+          {
+            foreignKeyName: "events_place_fkey";
+            columns: ["place_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "places";
             referencedColumns: ["id", "household_id"];
           },
         ];
@@ -1577,6 +1587,51 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "household_members";
             referencedColumns: ["id", "household_id"];
+          },
+        ];
+      };
+      places: {
+        Row: {
+          address: string | null;
+          category: Database["public"]["Enums"]["place_category"];
+          created_at: string;
+          household_id: string;
+          id: string;
+          name: string;
+          travel_minutes: number | null;
+          travel_mode: Database["public"]["Enums"]["travel_mode"] | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          address?: string | null;
+          category: Database["public"]["Enums"]["place_category"];
+          created_at?: string;
+          household_id?: string;
+          id?: string;
+          name: string;
+          travel_minutes?: number | null;
+          travel_mode?: Database["public"]["Enums"]["travel_mode"] | null;
+          updated_at?: string;
+        };
+        Update: {
+          address?: string | null;
+          category?: Database["public"]["Enums"]["place_category"];
+          created_at?: string;
+          household_id?: string;
+          id?: string;
+          name?: string;
+          travel_minutes?: number | null;
+          travel_mode?: Database["public"]["Enums"]["travel_mode"] | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "places_household_id_fkey";
+            columns: ["household_id"];
+            isOneToOne: false;
+            referencedRelation: "households";
+            referencedColumns: ["id"];
           },
         ];
       };
@@ -2561,6 +2616,7 @@ export type Database = {
           p_notes?: string;
           p_pickup_member_id?: string;
           p_pickup_undecided?: boolean;
+          p_place_id?: string;
           p_recurrence?: Database["public"]["Enums"]["event_recurrence"];
           p_recurrence_until?: string;
           p_recurrence_weekdays?: number[];
@@ -2983,6 +3039,18 @@ export type Database = {
           session_id: string;
         }[];
       };
+      list_place_events: {
+        Args: { p_place_id: string };
+        Returns: {
+          all_day: boolean;
+          event_id: string;
+          next_ends_at: string;
+          next_starts_at: string;
+          recurrence: Database["public"]["Enums"]["event_recurrence"];
+          recurrence_weekdays: number[];
+          title: string;
+        }[];
+      };
       list_push_targets: {
         Args: { p_claim_token: string; p_delivery_id: string };
         Returns: {
@@ -3336,6 +3404,7 @@ export type Database = {
           p_notes: string;
           p_pickup_member_id?: string;
           p_pickup_undecided?: boolean;
+          p_place_id?: string;
           p_recurrence: Database["public"]["Enums"]["event_recurrence"];
           p_recurrence_until: string;
           p_recurrence_weekdays: number[];
@@ -3495,6 +3564,8 @@ export type Database = {
       pet_date_kind: "birth" | "adoption";
       pet_date_precision: "day" | "year";
       pet_species: "dog" | "cat" | "other";
+      place_category:
+        "home" | "school" | "sport" | "activity" | "family" | "shop" | "other";
       push_delivery_kind: "single" | "evening_digest" | "morning_digest";
       push_platform: "web" | "apns" | "fcm";
       ride_leg: "escort" | "pickup";
@@ -3519,6 +3590,7 @@ export type Database = {
         | "overlap";
       today_tile: "day" | "my_things" | "shopping" | "deadlines" | "pets";
       today_tile_size: "expanded" | "count_only";
+      travel_mode: "car" | "walk";
       wishlist_item_state: "free" | "mine" | "taken";
       wishlist_link_status: "active" | "inactive";
       wishlist_reservation_outcome:
@@ -3789,6 +3861,15 @@ export const Constants = {
       pet_date_kind: ["birth", "adoption"],
       pet_date_precision: ["day", "year"],
       pet_species: ["dog", "cat", "other"],
+      place_category: [
+        "home",
+        "school",
+        "sport",
+        "activity",
+        "family",
+        "shop",
+        "other",
+      ],
       push_delivery_kind: ["single", "evening_digest", "morning_digest"],
       push_platform: ["web", "apns", "fcm"],
       ride_leg: ["escort", "pickup"],
@@ -3815,6 +3896,7 @@ export const Constants = {
       ],
       today_tile: ["day", "my_things", "shopping", "deadlines", "pets"],
       today_tile_size: ["expanded", "count_only"],
+      travel_mode: ["car", "walk"],
       wishlist_item_state: ["free", "mine", "taken"],
       wishlist_link_status: ["active", "inactive"],
       wishlist_reservation_outcome: [
