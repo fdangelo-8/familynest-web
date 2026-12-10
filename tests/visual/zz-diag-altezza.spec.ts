@@ -1,9 +1,9 @@
 import { test } from "@playwright/test";
 
-// TEMPORARY diagnostic (issue #730): the tile list example grows 22 px after
-// the first paint of the page. Removed before the PR.
+// TEMPORARY diagnostic (issue #730): the caption of the tile list example.
+// Removed before the PR.
 
-test("diagnostic: tile list after paint", async ({ browser }) => {
+test("diagnostic: caption of the tile list", async ({ browser }) => {
   test.setTimeout(240_000);
   const out: string[] = [];
   const ctx = await browser.newContext({
@@ -19,44 +19,26 @@ test("diagnostic: tile list after paint", async ({ browser }) => {
   await page.waitForTimeout(1000);
   const dump = () =>
     page.evaluate(() => {
-      const ul = document.querySelector('[data-testid="ds-tessere-elenco"]');
-      if (!ul) return ["no ul"];
+      const caps = [...document.querySelectorAll("figcaption")];
+      const target = caps.find((c) => c.textContent?.startsWith("Tile · tessere in elenco"));
       const rows: string[] = [];
-      const all = [ul, ...ul.querySelectorAll("*")];
-      for (const e of all) {
-        const r = e.getBoundingClientRect();
-        const cs = getComputedStyle(e);
-        rows.push(
-          `${e.tagName}.${(e as HTMLElement).className?.toString?.().slice(0, 18)} w=${r.width.toFixed(1)} h=${r.height.toFixed(1)} ff=${cs.fontFamily.slice(0, 18)} fs=${cs.fontSize} lh=${cs.lineHeight} disp=${cs.display}`,
-        );
+      if (target) {
+        const r = target.getBoundingClientRect();
+        const cs = getComputedStyle(target);
+        const range = document.createRange();
+        range.selectNodeContents(target);
+        const lines = [...range.getClientRects()].map((q) => `${q.width.toFixed(1)}x${q.height.toFixed(1)}@${q.top.toFixed(0)}`);
+        rows.push(`caption w=${r.width.toFixed(1)} h=${r.height.toFixed(1)} ff=${cs.fontFamily} fs=${cs.fontSize} lh=${cs.lineHeight} ws=${cs.whiteSpace} ow=${cs.overflowWrap} rects=${lines.join(",")} scrollW=${target.scrollWidth}`);
       }
-      const f = ul.closest("figure");
-      rows.push(`figure h=${f?.getBoundingClientRect().height}`);
+      const multi = caps.filter((c) => c.getBoundingClientRect().height > 30).map((c) => c.textContent?.slice(0, 30));
+      rows.push(`two-line captions: ${multi.length} ${JSON.stringify(multi.slice(0, 12))}`);
       rows.push(`H=${document.documentElement.scrollHeight}`);
       return rows;
     });
-  const before = await dump();
-  out.push(`BEFORE\n${before.join("\n")}`);
-  // Only scrolling to the example, no screenshot
-  await page.locator('[data-testid="ds-tessere-elenco"]').scrollIntoViewIfNeeded();
-  await page.waitForTimeout(500);
-  const afterScroll = await dump();
-  out.push(
-    `AFTER SCROLL (diff lines)\n${afterScroll.filter((l, i) => l !== before[i]).join("\n")}`,
-  );
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await page.screenshot();
-  await page.waitForTimeout(300);
-  const afterShot = await dump();
-  out.push(
-    `AFTER VIEWPORT SHOT (diff lines)\n${afterShot.filter((l, i) => l !== before[i]).join("\n")}`,
-  );
+  out.push(`BEFORE\n${(await dump()).join("\n")}`);
   await page.screenshot({ fullPage: true });
   await page.waitForTimeout(300);
-  const afterFull = await dump();
-  out.push(
-    `AFTER FULL SHOT (diff lines)\n${afterFull.filter((l, i) => l !== before[i]).join("\n")}`,
-  );
+  out.push(`AFTER FULL SHOT\n${(await dump()).join("\n")}`);
   console.log(out.join("\n"));
   await ctx.close();
 });
