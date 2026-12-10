@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/Button/Button";
 import { cx } from "@/components/ui/cx";
 import { Icon } from "@/components/ui/Icon/Icon";
 import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
+import { it } from "@/lib/i18n/messages/it";
 import type { RowView } from "./model";
 
 /** Id of the text of a row: «Fatto» and «Apri» are described by it. */
@@ -21,6 +22,9 @@ export function NotificationRow({
   isBusy,
   inactive,
   onDone,
+  isSnoozeHidden,
+  isSnoozeBusy,
+  onSnooze,
 }: {
   row: RowView;
   /** The thing to do is done (when the page opened, or by «Fatto» since) */
@@ -32,10 +36,16 @@ export function NotificationRow({
   /** Offline: «Fatto» stays but does nothing */
   inactive: boolean;
   onDone: () => void;
+  /** «Dopo» was used or refused since the page opened: it is gone */
+  isSnoozeHidden: boolean;
+  /** «Dopo» is running */
+  isSnoozeBusy: boolean;
+  onSnooze: () => void;
 }) {
   const textId = rowTextId(row);
   const showDone = row.todo !== null && !isDone && !isGone;
   const showOpen = !isGone && (row.todo !== null || row.openHref !== null);
+  const showSnooze = row.birthday?.canSnooze === true && !isSnoozeHidden;
 
   return (
     <li
@@ -75,7 +85,7 @@ export function NotificationRow({
             ),
           )}
         </p>
-        {showDone || showOpen ? (
+        {showDone || showOpen || row.birthday ? (
           <div className="riga-notifica__azioni">
             {showDone ? (
               <Button
@@ -97,6 +107,27 @@ export function NotificationRow({
                 aria-describedby={textId}
               >
                 {row.openLabel}
+              </Button>
+            ) : null}
+            {row.birthday ? (
+              <Button
+                variant="secondary"
+                small
+                href={`/figli/${encodeURIComponent(row.birthday.childId)}/lista-desideri`}
+                aria-describedby={textId}
+              >
+                {it.notifiche.prepareList}
+              </Button>
+            ) : null}
+            {showSnooze ? (
+              <Button
+                variant="link"
+                loading={isSnoozeBusy}
+                inactive={inactive}
+                onClick={onSnooze}
+                aria-describedby={textId}
+              >
+                {it.notifiche.later}
               </Button>
             ) : null}
           </div>

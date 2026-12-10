@@ -11,11 +11,12 @@ import {
   isUrgent,
   startOfDay,
   toDayKey,
+  type Instant,
 } from "@/lib/datetime";
 import { formatEveningDay } from "@/lib/calendar";
 import { formatDayInSentence, joinNames } from "@/lib/event-texts";
 import { it } from "@/lib/i18n/messages/it";
-import { t, type Params } from "@/lib/i18n/translate";
+import { plural, t, type Params } from "@/lib/i18n/translate";
 import { giftTakenParts } from "@/lib/notifications";
 import type {
   NotificationActor,
@@ -59,6 +60,11 @@ export type RowView = {
   openHref: string | null;
   /** Text of the open button: «Apri», or «Vedi l'impegno» for a ride request */
   openLabel: string;
+  /**
+   * «Prepara la lista» (to the wish list of the child) and «Dopo» (kind
+   * «Compleanno che si avvicina», birthday not passed yet)
+   */
+  birthday: { childId: string; canSnooze: boolean } | null;
 };
 
 export type SectionView = {
@@ -125,6 +131,56 @@ function dayInPhrase(dayKey: string, now: Date): string {
   return formatDayInSentence(dayKey, now);
 }
 
+const cakeLead: RowLead = { type: "icon", icon: "cake", together: false };
+
+const capitalize = (value: string): string =>
+  value.charAt(0).toUpperCase() + value.slice(1);
+
+/** `7 anni`, `1 anno`. */
+function ageLabel(age: number): string {
+  return age === 1 ? "1 anno" : `${age} anni`;
+}
+
+/** `domani`, the weekday in the next 6 days, else `sabato 21 novembre` (from tomorrow on). */
+function whenFuture(dayKey: string, days: number, now: Instant): string {
+  if (days === 1) return "domani";
+  if (days >= 2 && days <= 6) return weekdayOf(dayKey);
+  return formatDayInSentence(dayKey, now);
+}
+
+/** `ieri`, else `sabato 14 novembre`. */
+function whenPast(dayKey: string, days: number, now: Instant): string {
+  return days === -1 ? "ieri" : formatDayInSentence(dayKey, now);
+}
+
+/** The words before the name: `what` for a sentence, `todayWhat` after «Oggi è». Null `what` = «Altro». */
+function occasionWords(
+  kind: "birthday" | "anniversary" | "name_day" | "other",
+): {
+  what: string | null;
+  todayWhat: string;
+} {
+  switch (kind) {
+    case "birthday":
+      return {
+        what: it.notifiche.occasionBirthday,
+        todayWhat: it.notifiche.occasionTodayBirthday,
+      };
+    case "anniversary":
+      return {
+        what: it.notifiche.occasionAnniversary,
+        todayWhat: it.notifiche.occasionTodayAnniversary,
+      };
+    case "name_day":
+      return {
+        what: it.notifiche.occasionNameDay,
+        todayWhat: it.notifiche.occasionTodayNameDay,
+      };
+    case "other":
+      return { what: null, todayWhat: "" };
+  }
+}
+
 /** `entro venerdì`, `entro giovedì 29 ottobre`, `scaduto ieri`, `scaduto il 15 ottobre`. */
 function deadlinePhrase(dueDate: string, now: Date): string {
   if (daysUntilDay(dueDate, now) < 0) {
@@ -171,6 +227,7 @@ function toRow(
     todo: null,
     openHref: null,
     openLabel: it.notifiche.open,
+    birthday: null,
   };
   switch (item.kind) {
     case "todo_assigned": {
@@ -330,6 +387,99 @@ function toRow(
         ),
         openHref: occurrenceHref(first),
       };
+    }
+    case "child_birthday_soon": {
+      const days = daysUntilDay(item.occasionDate, now);
+      const { name } = item.child;
+      const age = ageLabel(item.child.age);
+      const params = { name, age };
+      let template: string = it.notifiche.birthdaySoon;
+      if (days === 1) template = it.notifiche.birthdayTomorrow;
+      else if (days === 0) template = it.notifiche.birthdayToday;
+      else if (days < 0) template = it.notifiche.childBirthdayPast;
+      return {
+        ...base,
+        lead: cakeLead,
+        parts: richParts(template, {
+          ...params,
+          days,
+          day: capitalize(formatDayInSentence(item.occasionDate, now)),
+          when: whenPast(item.occasionDate, days, now),
+        }),
+        // After the birthday there is nothing left to prepare or to put off.
+        birthday:
+          days < 0
+            ? null
+            : {
+                childId: item.child.id,
+                canSnooze:
+                  item.daysBefore === 30 && !item.snoozed && days >= 24,
+              },
+      };
+    }
+    case "occasion_reminder": {
+      const days = daysUntilDay(item.occasionDate, now);
+      const { occasion } = item;
+      const when =
+        days < 0
+          ? whenPast(item.occasionDate, days, now)
+          : whenFuture(item.occasionDate, days, now);
+      if (occasion.childId !== null) {
+        if (!occasion.title || occasion.age === null) return null;
+        const template =
+          days === 0
+            ? it.notifiche.birthdayToday
+            : days < 0
+              ? it.notifiche.childBirthdayPast
+              : it.notifiche.childBirthdayFuture;
+        return {
+          ...base,
+          lead: cakeLead,
+          parts: richParts(template, {
+            name: occasion.title,
+            age: ageLabel(occasion.age),
+            when,
+          }),
+        };
+      }
+      // Without a title the names of the members; nobody to name, no row.
+      const who =
+        occasion.title ??
+        joinNames(
+          occasion.memberIds.flatMap((id) => {
+            const member = context.members.find((m) => m.id === id);
+            return member ? [member.name] : [];
+          }),
+        );
+      if (!who) return null;
+      const words = occasionWords(occasion.kind);
+      const isOther = words.what === null;
+      let template: string;
+      if (days < 0) {
+        template = isOther
+          ? it.notifiche.occasionOtherPast
+          : it.notifiche.occasionPast;
+      } else if (days === 0) {
+        template = isOther
+          ? it.notifiche.occasionOtherToday
+          : it.notifiche.occasionToday;
+      } else {
+        template = isOther
+          ? it.notifiche.occasionOtherFuture
+          : it.notifiche.occasionFuture;
+      }
+      let parts = richParts(template, {
+        what: (days === 0 ? words.todayWhat : words.what) ?? "",
+        who,
+        when,
+      });
+      if (occasion.kind === "anniversary" && occasion.years !== null) {
+        parts = [
+          ...parts,
+          text(` ${plural(it.notifiche.yearsTogether, occasion.years)}`),
+        ];
+      }
+      return { ...base, lead: cakeLead, parts };
     }
     case "ride_request":
       return {

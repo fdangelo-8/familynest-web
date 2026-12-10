@@ -419,7 +419,7 @@ test.describe("contenuto", () => {
     await expect(leaveButton(page, NEST_B)).toBeEnabled();
   });
 
-  test("CA-12: cinque interruttori di A, nell'ordine e con i valori di partenza (anche 1280)", async ({
+  test("CA-12: sei interruttori di A, nell'ordine e con i valori di partenza (anche 1280)", async ({
     page,
     baseURL,
   }) => {
@@ -435,7 +435,7 @@ test.describe("contenuto", () => {
     // and fails if the copy stays; this check documents the defect on its own.
     await expect(page.locator('div[hidden][id^="S:"]')).toHaveCount(0);
     await expect(notificationsSection(page)).toHaveAttribute("id", "notifiche");
-    await expect(notificationsSection(page).getByRole("switch")).toHaveCount(5);
+    await expect(notificationsSection(page).getByRole("switch")).toHaveCount(6);
     // The starting values are the ones the database gives A.
     const starting = await startingStates(await seededClient("A"));
     expect(await switchStates(page)).toEqual(
@@ -618,7 +618,7 @@ test.describe("notifiche", () => {
     });
   });
 
-  test("CA-19: quattro interruttori spenti uno alla volta restano spenti dopo il ricaricamento", async ({
+  test("CA-19: cinque interruttori spenti uno alla volta restano spenti dopo il ricaricamento", async ({
     page,
     baseURL,
   }) => {
@@ -647,12 +647,14 @@ test.describe("notifiche", () => {
         String(shoppingStart),
         "false",
         "false",
+        "false",
       ]);
       const row = await prefsOf(adminMemberId);
       expect(row).toEqual({
         events: false,
         assigned_todos: false,
         shopping: shoppingStart,
+        birthdays: false,
         free_together: false,
         morning_digest: false,
       });

@@ -30,6 +30,8 @@ const ROWS: ReadonlyArray<{
     title: "Spesa",
     info: "Raggruppate, una volta al giorno",
   },
+  // #715: after «Spesa», as in the design (cb1-45); A18 moves it.
+  { key: "birthdays", icon: "cake", title: "Compleanni" },
   { key: "free_together", icon: "heart", title: "Liberi insieme" },
   { key: "morning_digest", icon: "sunrise", title: "Sintesi del mattino" },
 ];
