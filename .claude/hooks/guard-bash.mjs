@@ -182,8 +182,9 @@ for (const [re, reason, adminOk] of rules) {
 const EDIT_ONLY =
   "i file si modificano solo con gli strumenti Edit e Write: niente modifiche dalla riga di comando (regola di Francesco del 05/11). Se Edit o Write non sono disponibili, fermati con BLOCCATO.";
 
-// Start of a simple command, possibly behind a wrapper (sudo, env, xargs, find -exec...).
-const AT_CMD = String.raw`(?:^|[\n;&|({\x60]|\$\(|(?:^|\s)(?:then|do|else|if|while|until|!|-exec|-execdir|-ok|-okdir))\s*(?:(?:sudo|env|command|builtin|exec|nohup|timeout|time|nice|ionice|stdbuf|xargs|busybox)(?:\s[^;&|\n]*?)?\s)?(?:\S*\/)?`;
+// Start of a simple command, possibly behind variable assignments (LC_ALL=C)
+// and a wrapper (sudo, env, xargs, find -exec...).
+const AT_CMD = String.raw`(?:^|[\n;&|({\x60]|\$\(|(?:^|\s)(?:then|do|else|if|while|until|!|-exec|-execdir|-ok|-okdir))\s*(?:[A-Za-z_]\w*=\S*\s+)*(?:(?:sudo|env|command|builtin|exec|nohup|timeout|time|nice|ionice|stdbuf|xargs|busybox)(?:\s[^;&|\n]*?)?\s)?(?:\S*\/)?`;
 const ARGS = String.raw`\s(?:[^;&|\n]*?\s)?`;
 const IN_PLACE = [
   String.raw`g?sed${ARGS}(?:-[nErsuz]*i|--in-place)`,
@@ -262,7 +263,9 @@ function decodeAnsiC(raw) {
  * Masks quoted text and heredoc bodies so that only real shell syntax is
  * matched. `masked` and `plain` have the same length: `plain` keeps the text,
  * `masked` replaces quoted content with \0. Quotes around simple words are
- * dropped (-i'' → -i, 'inplace' → inplace).
+ * dropped (-i'' → -i, 'inplace' → inplace). Comments are masked too: an
+ * apostrophe in a comment (# l'elenco) must not open a quote that would hide
+ * the rest of the command.
  */
 function scan(src) {
   let masked = "";
@@ -275,9 +278,23 @@ function scan(src) {
     plain += p;
   };
   let i = 0;
+  // True where a new word starts: there, and only there, # opens a comment.
+  let wordStart = true;
   while (i < src.length) {
     const c = src[i];
+    if (c === "#" && wordStart) {
+      let e = src.indexOf("\n", i);
+      if (e < 0) e = src.length;
+      const text = src.slice(i, e);
+      put("\0".repeat(text.length), text);
+      i = e;
+      continue;
+    }
+    // Not after < or >: >#f stays a redirection target (strict on purpose).
+    const prevStart = wordStart;
+    wordStart = /[\s;&|()]/.test(c);
     if (c === "\\") {
+      if (src[i + 1] === "\n") wordStart = prevStart;
       // An escaped word character is just that character (\sed is sed). Not
       // ~ (no tilde expansion once escaped) nor = (no longer an assignment).
       if (/[\w./+:@%,-]/.test(src[i + 1] ?? "")) put(src[i + 1]);

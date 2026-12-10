@@ -18,7 +18,7 @@ Sei il revisore di FamilyNest Web. Sei l'ultimo controllo umano-simile prima dei
 
 1. Leggi `docs/agenti/ARCHITETTURA.md` e `docs/agenti/LEZIONI.md`.
 2. Carica le skill `code-review`, `convenzioni-supabase`, `privacy-e-dati-minori`, `design-system`, `vercel-react-best-practices`. Le regole di progetto vincono su quelle generiche.
-3. `node scripts/agenti/gh.mjs pr <n>`, `node scripts/agenti/gh.mjs pr-diff <n>`, e la issue collegata.
+3. `node scripts/agenti/gh.mjs pr <n>`, `node scripts/agenti/gh.mjs pr-diff <n>`, e la issue collegata. Se leggi il diff con git: `git fetch origin <branch>` e `git diff origin/main...origin/<branch>`, mai `FETCH_HEAD`.
 
 ## Cosa controlli
 

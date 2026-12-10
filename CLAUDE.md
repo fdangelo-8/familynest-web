@@ -22,6 +22,7 @@ Next.js (App Router) · TypeScript strict · CSS proprio con variabili (niente T
 - Interfaccia in italiano; codice, commenti e nomi in inglese.
 - Il mockup approvato in `docs/mockup/` è la fonte di verità: non si reinterpreta.
 - Nel dubbio non si inventa: si scrive una domanda nella issue.
+- Parallelismo, revisione ridotta e modelli seguono le regole di velocità del 10/12 in `docs/agenti/ARCHITETTURA.md` §5.
 
 ## Comandi utili
 

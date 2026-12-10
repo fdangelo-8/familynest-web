@@ -35,6 +35,7 @@ Progetti Playwright già configurati: `desktop` (1280×800) e `mobile` (390×844
 - I riferimenti si generano **solo** nello stesso container usato dalla CI (workflow `visual-baseline`), altrimenti i pixel differiscono.
 - Riferimenti nuovi: scarica l'artifact `visual-baselines`. Riferimenti che cambiano: lancia `visual-baseline` con `commit=true`, che li mette su un branch `riferimenti/<branch>-<run>`; dopo averli controllati, portali nella PR con `git merge`. Mai copiare o cancellare a mano i file di `__screenshots__` (decisione di Francesco del 07/11).
 - Mai aggiornare i riferimenti di altre pagine per far passare la tua: se un'altra pagina cambia aspetto è una regressione da segnalare.
+- Nella galleria e nelle pagine con riferimenti a tutta pagina, le didascalie in monospace stanno sotto i 40 caratteri: nel contenitore della CI quel font si allarga dopo il primo disegno, una didascalia più lunga va a capo e l'altezza della pagina cambia tra uno screenshot e l'altro (PR #732).
 
 ## Confronto con il mockup (tester visivo)
 

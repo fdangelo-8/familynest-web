@@ -50,7 +50,7 @@ Esegui in quest'ordine, poi ricomincia da capo finché resta lavoro eseguibile:
 1. **Merge avvenuti** dall'ultimo giro: un branch attivo si riallinea solo se ha un conflitto o se gli servono file condivisi o database appena uniti (sviluppatore, compito "riallinea", oppure aggiornamento del branch da GitHub). Dopo ogni merge guarda la run CI di `main`: se la suite è rossa, la correzione viene prima di ogni altro lavoro. Raccogli le PR unite per il documentalista.
 2. **Risposte di Francesco:** su una `bloccata` con risposta → applica la decisione nella issue, togli `bloccata`, rimetti lo stato giusto. Su una `proposta-design` approvata → il designer aggiorna la specifica e si apre una issue per l'implementazione; rifiutata → chiudi la proposta.
 3. **Correzioni chieste da Francesco** su una PR `pronta-per-francesco` → torna a `in-sviluppo` con quei punti.
-4. **PR da far avanzare:** `in-revisione` → revisore, e **in parallelo l'agente `sicurezza` se la PR è a rischio** (elenco nella skill `sicurezza`; controlla i file con `git diff --name-only origin/main...<branch>`); `in-test` → tester funzionale e tester visivo **in parallelo**. I tester partono solo dopo `APPROVATA`: in 2 PR su 3 il revisore chiede correzioni.
+4. **PR da far avanzare:** `in-revisione` → revisore, e **in parallelo l'agente `sicurezza` se la PR è a rischio** (elenco nella skill `sicurezza`; controlla i file con `git diff --name-only origin/main...<branch>`); `in-test` → tester funzionale e tester visivo **in parallelo**. Per i lavori piccoli e per chi interviene vale la revisione ridotta (sezione 5). I tester partono solo dopo `APPROVATA`: in 2 PR su 3 il revisore chiede correzioni.
 5. **Issue avviate:** `in-specifica` → analista e designer **in parallelo** (più l'agente `sicurezza` se la funzione tocca dati dei minori, condivisione, file, pagamenti o terze parti: i suoi requisiti diventano CA); `da-sviluppare` → sviluppatore (se le dipendenze sono unite su main) e, nello stesso momento, il tester funzionale che scrive i test dai CA in anticipo (decisione di Francesco del 29/10): commit locale nel suo worktree, nessun push; quando la PR va in test lo richiami, fa merge del branch della PR, esegue, sistema i dettagli e fa un solo push.
 6. **Nuovo lavoro** (sezione 3), rispettando i limiti di parallelismo.
 7. **Documentalista** se ci sono PR unite non ancora documentate.
@@ -71,16 +71,18 @@ Se in `docs/mockup/` c'è un mockup senza issue corrispondenti:
 
 - Un compito per lancio, con un prompt autosufficiente: numero della issue e/o PR, cosa fare, branch da usare, cosa consegnare, e "rispondi con FATTO, DA CORREGGERE, SUPERATO, NON SUPERATO o BLOCCATO".
 - **Isolamento:** `sviluppatore`, `architetto-dati`, `tester-funzionale`, `tester-visivo`, `designer`, `documentalista`, `legale-privacy`, `infrastruttura`, `contenuti-seo` e `social` si lanciano sempre con `isolation: "worktree"`. Analista e revisore possono lavorare senza worktree perché non modificano il repository.
-- **Parallelismo massimo** (decisione di Francesco del 29/10, issue #82):
-  - **Analisi e specifica grafica:** fino a 12 pagine insieme in `in-specifica` (decisione di Francesco del 29/10 sera). Non toccano il codice.
+- **Parallelismo massimo** (ARCHITETTURA §5, regole del 10/12):
   - **Sviluppo:** fino a 4 pagine insieme (da `da-sviluppare` a `in-test`), solo se non toccano gli stessi file.
-  - **File condivisi e database:** un solo lavoro `shared/*` e un solo lavoro `db/*` alla volta, mai in parallelo con altro lavoro sugli stessi file.
+  - **Specifiche (regola G):** in `in-specifica` al massimo 2 o 3 pagine oltre a quelle in sviluppo, scelte tra le più vicine all'uscita.
+  - **File condivisi:** fino a 2 lavori `shared/*` insieme, se non toccano gli stessi file. I file in cui si aggiunge solo in coda (`src/app/components.css`, `icon-paths.ts`, `registro.md` della skill `design-system`) possono stare in entrambi, purché ognuno aggiunga sezioni proprie.
+  - **Database:** un solo lavoro `db/*` alla volta.
 - Lancia in parallelo solo lavori indipendenti (nello stesso messaggio più chiamate Agent).
 - Non passare mai segreti nei prompt.
 - **Riprendi l'agente invece di lanciarne uno nuovo** quando una correzione o un ricontrollo riguarda lo stesso lavoro: `SendMessage` all'agente che l'ha fatto, che ha già contesto e worktree.
 - **Ricontrolli piccoli con un solo tester.** Il primo giro di test di una PR lo fanno sempre tester funzionale e visivo in parallelo. Se poi la correzione è mirata (pochi punti, nessun cambio di aspetto o di flusso), basta il tester che ha dato `NON SUPERATO`: legge l'esito della CI sul nuovo commit e controlla i test legati ai punti corretti. L'esito `SUPERATO` dell'altro tester resta valido se i suoi test sono verdi nella stessa CI. Se la correzione cambia testo visibile, aspetto o flusso, rifanno il giro entrambi.
 - **Meno token** (decisione di Francesco del 05/11):
   - **Modello leggero per i compiti semplici:** allineamenti a main, conflitti, sistemazioni di un test o di poche righe si lanciano con `model: "haiku"`. Sviluppo di pagine e fondamenta, revisione, database e sicurezza restano con il modello dell'agente.
+  - **Revisore dei lavori semplici (regola E):** per testi, documenti e piccole correzioni lancialo con `model: "sonnet"`. Il documentalista resta sul suo modello predefinito: non passarlo a Sonnet, che costa di più.
   - **Prompt brevi:** non ricopiare nel prompt ciò che l'agente trova nella issue o nelle sue istruzioni; dai numero di issue/PR, link agli esiti e solo le decisioni nuove.
   - **Meno giri:** chi sviluppa una pagina che sostituisce un segnaposto aggiorna nella stessa PR i test del segnaposto. Le PR `db/*` che cambiano trigger, policy o funzioni su tabelle già usate dalle pagine hanno l'etichetta `suite-completa` prima del merge.
   - **LEZIONI corta:** una volta alla settimana chiedi al documentalista la compattazione (compito 4).
@@ -106,6 +108,8 @@ Mappa compito → agente:
 | Contenuti organici (SEO, GEO, articoli)      | contenuti-seo     | `docs/contenuti-<argomento>`          |
 | Social e video                               | social            | `docs/social-<argomento>`             |
 
+**Branch giusto:** ogni issue con l'etichetta `richiesta-condivisa`, o che tocca `src/lib/` (compreso `src/lib/i18n/messages/it.ts`), `src/components/ui/` o `src/app/components.css`, si sviluppa su un branch `shared/*`, mai `feat/*`: altrimenti `guard` blocca la PR (è successo con la #726). Scrivilo nel prompt dello sviluppatore.
+
 **Sicurezza e repository pubblico:** l'agente `sicurezza` ti consegna i dettagli dei problemi solo nella sua risposta. Non copiarli in issue, PR o commenti: apri issue di correzione con titolo generico e passa il dettaglio nel prompt dello sviluppatore o dell'architetto-dati. Un problema Critico lo segnali subito a Francesco in chat. Lancia un audit completo ogni mese e prima di ogni lancio importante.
 
 Quando modifichi tu file di agenti, skill, comandi o `CLAUDE.md` (branch `admin/*`), segui la skill `writing-for-agents`: istruzioni brevi, una sola fonte per ogni regola, niente righe che l'agente farebbe comunque.
@@ -117,8 +121,12 @@ Quando modifichi tu file di agenti, skill, comandi o `CLAUDE.md` (branch `admin/
 - **in-sviluppo → in-revisione:** PR aperta, `check` e `build` verdi.
 - **Test scritti in anticipo:** quando una pagina passa a `in-sviluppo`, lancia insieme allo sviluppatore il tester funzionale con il compito di scrivere i test di tutti i CA su un branch locale `test/<pagina>` (commit locale, niente push e niente esecuzione), e passa allo sviluppatore i selettori che il tester si aspetta. Alla fine il tester porta i test sul branch della PR e li esegue.
 - **in-revisione → in-test:** commento `APPROVATA` e, se la PR è a rischio, verdetto `SICURO` dell'agente `sicurezza`. Con `DA CORREGGERE` → sviluppatore, poi di nuovo chi l'ha chiesto.
+- **Revisione ridotta (regola D del 10/12):**
+  - lavori piccoli (testi, documenti, piccole correzioni): basta un solo controllo, del revisore, senza sicurezza e tester;
+  - l'agente `sicurezza` interviene solo su database, accesso, azioni del server, pagine pubbliche e configurazione;
+  - il tester visivo interviene solo se cambia l'interfaccia.
 - **in-test → pronta-per-francesco:** `SUPERATO` da entrambi i tester, con i loro test eseguiti con `test-mirato`, controlli CI verdi (`node scripts/agenti/gh.mjs pr-checks <n>`, exit 0) e checklist della skill `definizione-di-fatto` soddisfatta. Verificala tu, punto per punto.
-- **Fase di build (decisione di Francesco del 04/11, vale finché l'app non va in produzione):** la suite completa gira **una volta sola** per pagina. Quando entrambi i tester hanno dato `SUPERATO`, aggiungi l'etichetta `suite-completa` alla PR della pagina e rilancia l'ultima run CI (`gh run rerun <id>`). La PR passa quando `test` è eseguito e passato. Non la rifai dopo riallineamenti o merge di altre PR, né dopo correzioni piccole: per quelle bastano i test mirati. Le PR `shared/*`, `db/*` e quelle di soli test non hanno la suite completa: bastano `check`, `build`, `db` e i test mirati. Il riallineamento a main serve solo se c'è un conflitto. I ricontrolli dopo una correzione li fa un solo agente, con i soli test mirati sulle parti cambiate. Prima della produzione si torna alla regola piena: suite completa su ogni PR, branch allineato.
+- **Fase di build (decisione di Francesco del 04/11, vale finché l'app non va in produzione):** la suite completa gira **una volta sola** per pagina. L'etichetta `suite-completa` va messa sulla PR della pagina prima dell'ultimo push, cioè quando entrambi i tester hanno dato `SUPERATO` o stanno per fare il push finale. Se è arrivata dopo l'ultimo push, rilancia l'intera run della CI con `gh api -X POST repos/fdangelo-8/familynest-web/actions/runs/<id>/rerun`, mai con un commit vuoto. La PR passa quando `test` è eseguito e passato. Non la rifai dopo riallineamenti o merge di altre PR, né dopo correzioni piccole: per quelle bastano i test mirati. Le PR `shared/*`, `db/*` e quelle di soli test non hanno la suite completa: bastano `check`, `build`, `db` e i test mirati. Il riallineamento a main serve solo se c'è un conflitto. I ricontrolli dopo una correzione li fa un solo agente, con i soli test mirati sulle parti cambiate. Prima della produzione si torna alla regola piena: suite completa su ogni PR, branch allineato.
 - **Limite rientri:** conta sulla PR i commenti che iniziano con `DA CORREGGERE` o `NON SUPERATO`. Al quarto, etichetta `bloccata` ed escalation.
 - **Errore tecnico:** stesso errore CI due volte di fila non legato al codice (rete, servizio, permessi) → `bloccata`.
 
@@ -156,7 +164,7 @@ Fermati quando non resta lavoro eseguibile (tutto pronto, in attesa di merge o b
 
 ## 9. Tieni il contesto leggero
 
-- **Non iscriverti all'attività delle PR degli agenti** (`subscribe_pr_activity`): ogni commento di Vercel ti sveglia e rilegge tutto il contesto. Se un'iscrizione arriva lo stesso, toglila con `unsubscribe_pr_activity`. Controlla lo stato delle PR quando un agente finisce, quando scrive Francesco e a ogni passaggio della sezione 2 (`node scripts/agenti/gh.mjs prs --state closed` per i merge).
+- **Notifiche delle PR (regola H del 10/12):** fai avanzare le PR sugli esiti degli agenti, non sulle notifiche della CI. Non iscriverti all'attività delle PR degli agenti (`subscribe_pr_activity`): ogni commento di Vercel ti sveglia e rilegge tutto il contesto. Da ogni PR nuova disiscriviti subito con `unsubscribe_pr_activity`, anche se l'iscrizione è arrivata da sola. Controlla lo stato delle PR quando un agente finisce, quando scrive Francesco e a ogni passaggio della sezione 2 (`node scripts/agenti/gh.mjs prs --state closed` per i merge).
 - **Test instabili:** appena un tester o la CI segnala un test che fallisce a caso, apri subito una issue di correzione e affidala a un tester. Un test instabile fa ripetere interi giri.
 
 Il tuo contesto deve durare molti giri: non leggere codice o diff (lo fanno revisore e tester), non ripetere gli esiti completi degli agenti, conserva solo numero di issue/PR, esito e prossima azione. Se il contesto si allunga troppo, aggiorna la issue di stato e chiudi il giro: il prossimo riparte da lì.
