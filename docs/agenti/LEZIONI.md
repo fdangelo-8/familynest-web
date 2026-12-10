@@ -104,7 +104,7 @@ Una riga per lezione: `errore → regola`. Le lezioni già imposte da hook, CI, 
 - axe `label-content-name-mismatch` → il nome accessibile comincia con il testo visibile; i dettagli in `aria-describedby`.
 - Clic o tasti prima dell'idratazione → `waitHydrated` (`tests/fixtures/esplora.ts`), mai attese a tempo; animazione o `force: true` → `waitForAnimationsToEnd` (`tests/fixtures/animations.ts`); navigazione trattenuta → `tests/fixtures/held-navigation.ts`.
 - `page.route` finto → intercetta solo la richiesta da simulare (query dell'elenco, non prefetch né navigazione vera), rispondi 500 subito (il client riprova a 1, 2, 4 secondi), `page.unrouteAll()` nel `finally`.
-- Didascalia nel font dei codici che va a capo → didascalie su una riga.
+- Didascalia nel font dei codici che va a capo → didascalie su una riga. In CI il font `monospace` cambia al primo disegno della pagina (prima più stretto, poi più largo): una didascalia di circa 50 caratteri a 390 px sta su una riga e poi va a capo, e la galleria cresce di 22 px dopo il primo screenshot (#730). Al massimo 40 caratteri.
 - Test con data reale (anche pgTAP) → regex, `pauseAt` o data futura; mai una passata; finestra su `now()` → data relativa.
 - Fixture con il ruolo amministrativo dove serve la sessione → la scrittura passa dalla sessione; il ruolo amministrativo solo per preparare, detto nel commento.
 - Privacy controllata solo sul DOM → registra le risposte di rete (documento, fetch, xhr) e cerca nomi, date e id.
