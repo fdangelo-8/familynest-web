@@ -1402,7 +1402,9 @@ test.describe("#702 rimando alla privacy: foglio «Lo regalo io»", () => {
     await withPublic(async ({ link }) => {
       await openPublic(page, link.code);
       const dialog = await openGive(page, T_I1);
-      const row = dialog.locator("p").filter({ has: privacyLinks(dialog) });
+      const row = dialog
+        .locator("p")
+        .filter({ has: page.locator('a[href="/privacy"]') });
       await expect(row).toHaveCount(1);
       await expect(row).toHaveText(PRIVACY_ROW);
       const anchor = privacyLinks(dialog);
