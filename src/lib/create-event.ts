@@ -90,8 +90,10 @@ export function createEventArgs(input: CreateEventInput): Args {
   }
   if (input.clientRequestId) args.p_client_request_id = input.clientRequestId;
   if (input.placeId) args.p_place_id = input.placeId;
-  if (input.untilSchoolEnd) args.p_until_school_end = true;
-  if (input.skipSchoolDaysOff) args.p_skip_school_days_off = true;
+  // The school flags need a repetition (trigger `events_school_flags`).
+  const repeats = !!input.recurrence && input.recurrence !== "none";
+  if (repeats && input.untilSchoolEnd) args.p_until_school_end = true;
+  if (repeats && input.skipSchoolDaysOff) args.p_skip_school_days_off = true;
   return args;
 }
 

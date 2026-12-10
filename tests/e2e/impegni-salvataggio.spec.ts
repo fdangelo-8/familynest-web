@@ -4,7 +4,7 @@ import {
   saveEvent,
   visibilityToSave,
 } from "@/components/impegni/save";
-import { initialValues } from "@/components/impegni/model";
+import { classifySave, initialValues } from "@/components/impegni/model";
 import type { EventOccurrence } from "@/lib/household-events";
 
 function occurrence(over: Record<string, unknown>): EventOccurrence {
@@ -75,6 +75,15 @@ test("«Solo io» scelto apposta chiude un selected", () => {
   expect(visibilityToSave(occ, chosen)).toBe("private");
 });
 
+test("classifySave: «Solo io» scelto su un selected è una modifica", () => {
+  const occ = occurrence({ visibility: "selected" });
+  const initial = initialValues(occ);
+  expect(classifySave(occ, initial, initial, []).kind).toBe("none");
+  expect(
+    classifySave(occ, initial, { ...initial, visibilityChosen: true }, []).kind,
+  ).not.toBe("none");
+});
+
 test("saveEvent rimanda i flag scolastici con la serie che si ripete", async () => {
   const occ = occurrence({
     untilSchoolEnd: true,
@@ -88,23 +97,35 @@ test("saveEvent rimanda i flag scolastici con la serie che si ripete", async () 
     },
   };
   const times = { start: new Date(occ.startsAt), end: new Date(occ.endsAt) };
+  const members = [
+    { id: "kid", kind: "child" },
+    { id: "mum", kind: "adult" },
+  ] as const;
+  const withKid = { ...initialValues(occ), memberIds: ["kid", "mum"] };
+  await saveEvent(supabase as never, occ, withKid, times, "following", members);
+  expect(args.p_until_school_end).toBe(true);
+  expect(args.p_skip_school_days_off).toBe(true);
+
+  // Tolti tutti i figli da «Per chi»: il trigger risponderebbe 23514, i flag si spengono.
   await saveEvent(
     supabase as never,
     occ,
-    initialValues(occ),
+    { ...withKid, memberIds: ["mum"] },
     times,
     "following",
+    members,
   );
-  expect(args.p_until_school_end).toBe(true);
-  expect(args.p_skip_school_days_off).toBe(true);
+  expect(args.p_until_school_end).toBe(false);
+  expect(args.p_skip_school_days_off).toBe(false);
 
   // Se la serie smette di ripetersi i flag non reggono (23514): si spengono.
   await saveEvent(
     supabase as never,
     occ,
-    { ...initialValues(occ), repeat: "none" },
+    { ...withKid, repeat: "none" },
     times,
     "following",
+    members,
   );
   expect(args.p_until_school_end).toBe(false);
   expect(args.p_skip_school_days_off).toBe(false);

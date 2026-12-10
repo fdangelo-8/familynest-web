@@ -91,6 +91,20 @@ test("create_event: l'avviso a zero minuti si manda, «nessun avviso» no", () =
   ).not.toHaveProperty("p_reminder_minutes_before");
 });
 
+test("i flag scolastici non partono se la serie non si ripete", () => {
+  const args = createEventArgs({
+    title: "T",
+    startsAt: START,
+    endsAt: END,
+    visibility: "busy" as const,
+    memberIds: ["m1"],
+    untilSchoolEnd: true,
+    skipSchoolDaysOff: true,
+  });
+  expect(args).not.toHaveProperty("p_until_school_end");
+  expect(args).not.toHaveProperty("p_skip_school_days_off");
+});
+
 const input = {
   title: "T",
   startsAt: START,

@@ -9,6 +9,7 @@ import {
 import {
   isoWeekdayOf,
   type EventFormValues,
+  type EventMember,
 } from "@/components/evento-modulo/model";
 import { narrowVisibility } from "@/lib/visibility";
 import { initialRepeat, shiftOf } from "./model";
@@ -117,8 +118,15 @@ export function visibilityToSave(
 export function schoolFlagsToSave(
   occ: Pick<EventOccurrence, "untilSchoolEnd" | "skipSchoolDaysOff">,
   recurrence: UpdateEventArgs["p_recurrence"],
+  memberIds: ReadonlyArray<string>,
+  members: ReadonlyArray<Pick<EventMember, "id" | "kind">>,
 ): { p_until_school_end: boolean; p_skip_school_days_off: boolean } {
-  const repeats = recurrence !== "none";
+  // The trigger `events_school_flags` (23514) wants a repetition AND at least
+  // one child among the people of the event.
+  const hasChild = members.some(
+    (m) => m.kind === "child" && memberIds.includes(m.id),
+  );
+  const repeats = recurrence !== "none" && hasChild;
   return {
     p_until_school_end: repeats && occ.untilSchoolEnd === true,
     p_skip_school_days_off: repeats && occ.skipSchoolDaysOff === true,
@@ -140,6 +148,7 @@ export async function saveEvent(
   values: EventFormValues,
   times: { start: Date; end: Date },
   scope: SaveScope,
+  members: ReadonlyArray<Pick<EventMember, "id" | "kind">> = [],
 ): Promise<SaveOutcome> {
   try {
     if (scope === "this") {
@@ -176,7 +185,12 @@ export async function saveEvent(
       // DB-10 (#727): the function turns the school flags off when they are
       // not sent, so the saved values go back as they are. Both need a
       // repetition: a series that stops repeating loses them.
-      ...schoolFlagsToSave(occ, repetition.recurrence),
+      ...schoolFlagsToSave(
+        occ,
+        repetition.recurrence,
+        values.memberIds,
+        members,
+      ),
     } as UpdateEventArgs;
     const { data, error } = await supabase.rpc("update_event", args);
     if (error) return { ok: false, reason: failureReason(error) };
