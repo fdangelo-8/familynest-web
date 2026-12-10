@@ -1024,6 +1024,43 @@ export type Database = {
           },
         ];
       };
+      event_reusable_lists: {
+        Row: {
+          created_at: string;
+          event_id: string;
+          household_id: string;
+          list_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          event_id: string;
+          household_id: string;
+          list_id: string;
+        };
+        Update: {
+          created_at?: string;
+          event_id?: string;
+          household_id?: string;
+          list_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "event_reusable_lists_event_fkey";
+            columns: ["event_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "events";
+            referencedColumns: ["id", "household_id"];
+          },
+          {
+            foreignKeyName: "event_reusable_lists_list_fkey";
+            columns: ["list_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "reusable_lists";
+            referencedColumns: ["id", "household_id"];
+          },
+        ];
+      };
       event_viewers: {
         Row: {
           created_at: string;
@@ -1760,6 +1797,7 @@ export type Database = {
           other_occurrence_date: string | null;
           read_at: string | null;
           recipient_member_id: string;
+          reusable_list_id: string | null;
           ride_leg: Database["public"]["Enums"]["ride_leg"] | null;
           school_region: Database["public"]["Enums"]["school_region"] | null;
           school_year: number | null;
@@ -1791,6 +1829,7 @@ export type Database = {
           other_occurrence_date?: string | null;
           read_at?: string | null;
           recipient_member_id: string;
+          reusable_list_id?: string | null;
           ride_leg?: Database["public"]["Enums"]["ride_leg"] | null;
           school_region?: Database["public"]["Enums"]["school_region"] | null;
           school_year?: number | null;
@@ -1821,6 +1860,7 @@ export type Database = {
           other_occurrence_date?: string | null;
           read_at?: string | null;
           recipient_member_id?: string;
+          reusable_list_id?: string | null;
           ride_leg?: Database["public"]["Enums"]["ride_leg"] | null;
           school_region?: Database["public"]["Enums"]["school_region"] | null;
           school_year?: number | null;
@@ -1885,6 +1925,13 @@ export type Database = {
             columns: ["recipient_member_id", "household_id"];
             isOneToOne: false;
             referencedRelation: "household_members";
+            referencedColumns: ["id", "household_id"];
+          },
+          {
+            foreignKeyName: "notifications_reusable_list_fkey";
+            columns: ["reusable_list_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "reusable_lists";
             referencedColumns: ["id", "household_id"];
           },
           {
@@ -2325,6 +2372,241 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "household_members";
             referencedColumns: ["id", "household_id"];
+          },
+        ];
+      };
+      reusable_list_checks: {
+        Row: {
+          household_id: string;
+          item_id: string;
+          list_id: string;
+          use_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          household_id: string;
+          item_id: string;
+          list_id: string;
+          use_id: string;
+        };
+        Update: {
+          household_id?: string;
+          item_id?: string;
+          list_id?: string;
+          use_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "reusable_list_checks_item_fkey";
+            columns: ["item_id", "list_id"];
+            isOneToOne: false;
+            referencedRelation: "reusable_list_items";
+            referencedColumns: ["id", "list_id"];
+          },
+          {
+            foreignKeyName: "reusable_list_checks_list_fkey";
+            columns: ["list_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "reusable_lists";
+            referencedColumns: ["id", "household_id"];
+          },
+          {
+            foreignKeyName: "reusable_list_checks_use_fkey";
+            columns: ["use_id", "list_id"];
+            isOneToOne: false;
+            referencedRelation: "reusable_list_uses";
+            referencedColumns: ["id", "list_id"];
+          },
+        ];
+      };
+      reusable_list_items: {
+        Row: {
+          created_at: string;
+          household_id: string;
+          id: string;
+          list_id: string;
+          name: string;
+          note: string | null;
+          position: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          household_id: string;
+          id?: string;
+          list_id: string;
+          name: string;
+          note?: string | null;
+          position: number;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          household_id?: string;
+          id?: string;
+          list_id?: string;
+          name?: string;
+          note?: string | null;
+          position?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "reusable_list_items_list_fkey";
+            columns: ["list_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "reusable_lists";
+            referencedColumns: ["id", "household_id"];
+          },
+        ];
+      };
+      reusable_list_template_items: {
+        Row: {
+          created_at: string;
+          id: string;
+          name: string;
+          note: string | null;
+          position: number;
+          template_key: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          name: string;
+          note?: string | null;
+          position: number;
+          template_key: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          name?: string;
+          note?: string | null;
+          position?: number;
+          template_key?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "reusable_list_template_items_template_key_fkey";
+            columns: ["template_key"];
+            isOneToOne: false;
+            referencedRelation: "reusable_list_templates";
+            referencedColumns: ["key"];
+          },
+        ];
+      };
+      reusable_list_templates: {
+        Row: {
+          created_at: string;
+          icon: Database["public"]["Enums"]["reusable_list_icon"];
+          key: string;
+          name: string;
+          position: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          icon: Database["public"]["Enums"]["reusable_list_icon"];
+          key: string;
+          name: string;
+          position: number;
+        };
+        Update: {
+          created_at?: string;
+          icon?: Database["public"]["Enums"]["reusable_list_icon"];
+          key?: string;
+          name?: string;
+          position?: number;
+        };
+        Relationships: [];
+      };
+      reusable_list_uses: {
+        Row: {
+          changed_at: string;
+          created_at: string;
+          event_id: string | null;
+          finished_on: string | null;
+          household_id: string;
+          id: string;
+          list_id: string;
+          occurrence_date: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          changed_at?: string;
+          created_at?: string;
+          event_id?: string | null;
+          finished_on?: string | null;
+          household_id: string;
+          id?: string;
+          list_id: string;
+          occurrence_date?: string | null;
+        };
+        Update: {
+          changed_at?: string;
+          created_at?: string;
+          event_id?: string | null;
+          finished_on?: string | null;
+          household_id?: string;
+          id?: string;
+          list_id?: string;
+          occurrence_date?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "reusable_list_uses_event_fkey";
+            columns: ["event_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "events";
+            referencedColumns: ["id", "household_id"];
+          },
+          {
+            foreignKeyName: "reusable_list_uses_list_fkey";
+            columns: ["list_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "reusable_lists";
+            referencedColumns: ["id", "household_id"];
+          },
+        ];
+      };
+      reusable_lists: {
+        Row: {
+          created_at: string;
+          household_id: string;
+          icon: Database["public"]["Enums"]["reusable_list_icon"];
+          id: string;
+          last_used_on: string | null;
+          name: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          household_id?: string;
+          icon?: Database["public"]["Enums"]["reusable_list_icon"];
+          id?: string;
+          last_used_on?: string | null;
+          name: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          household_id?: string;
+          icon?: Database["public"]["Enums"]["reusable_list_icon"];
+          id?: string;
+          last_used_on?: string | null;
+          name?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "reusable_lists_household_id_fkey";
+            columns: ["household_id"];
+            isOneToOne: false;
+            referencedRelation: "households";
+            referencedColumns: ["id"];
           },
         ];
       };
@@ -3650,6 +3932,10 @@ export type Database = {
         };
         Returns: string;
       };
+      create_reusable_list: {
+        Args: { p_name: string; p_template_key?: string };
+        Returns: string;
+      };
       create_todo: {
         Args: {
           p_assignee_member_ids?: string[];
@@ -3752,6 +4038,7 @@ export type Database = {
         Args: { p_id: string; p_size_bytes: number };
         Returns: undefined;
       };
+      finish_reusable_list: { Args: { p_list_id: string }; Returns: undefined };
       forget_data_export: { Args: { p_id: string }; Returns: undefined };
       get_account_deletion_outcome: {
         Args: Record<PropertyKey, never>;
@@ -3938,6 +4225,7 @@ export type Database = {
           item_count: number;
           kind: Database["public"]["Enums"]["notification_kind"];
           line: Database["public"]["Enums"]["morning_digest_line"];
+          list_name: string;
           notification_id: string;
           person_name: string;
           place: string;
@@ -4202,6 +4490,10 @@ export type Database = {
         Args: { p_space: Database["public"]["Enums"]["space_key"] };
         Returns: undefined;
       };
+      rename_reusable_list: {
+        Args: { p_list_id: string; p_name: string };
+        Returns: undefined;
+      };
       renew_invitation: { Args: { p_member_id: string }; Returns: undefined };
       request_account_deletion: {
         Args: { p_expect_household_deletion: boolean };
@@ -4227,6 +4519,10 @@ export type Database = {
       };
       respond_challenge: {
         Args: { p_accept: boolean; p_challenge_id: string };
+        Returns: undefined;
+      };
+      restart_reusable_list: {
+        Args: { p_list_id: string };
         Returns: undefined;
       };
       restore_shopping_items: {
@@ -4265,6 +4561,10 @@ export type Database = {
           p_household_id: string;
           p_job: Database["public"]["Enums"]["notification_job"];
         };
+        Returns: number;
+      };
+      run_reusable_lists_job: {
+        Args: { p_at?: string; p_household_id: string };
         Returns: number;
       };
       run_shopping_purge: {
@@ -4375,6 +4675,15 @@ export type Database = {
         };
         Returns: undefined;
       };
+      save_reusable_list_item: {
+        Args: {
+          p_item_id: string;
+          p_list_id: string;
+          p_name: string;
+          p_note?: string;
+        };
+        Returns: string;
+      };
       save_school_closure: {
         Args: {
           p_at_time?: string;
@@ -4448,6 +4757,10 @@ export type Database = {
         Args: { p_enabled: boolean; p_event_id: string };
         Returns: undefined;
       };
+      set_event_reusable_list: {
+        Args: { p_event_id: string; p_list_id: string };
+        Returns: undefined;
+      };
       set_new_events_calendar: {
         Args: { p_calendar_id: string };
         Returns: undefined;
@@ -4464,6 +4777,15 @@ export type Database = {
         Args: {
           p_enabled: boolean;
           p_preference: Database["public"]["Enums"]["notification_preference"];
+        };
+        Returns: undefined;
+      };
+      set_reusable_list_item_checked: {
+        Args: {
+          p_checked: boolean;
+          p_event_id?: string;
+          p_item_id: string;
+          p_occurrence_date?: string;
         };
         Returns: undefined;
       };
@@ -4716,7 +5038,8 @@ export type Database = {
         | "push_digests"
         | "push_purge"
         | "birthdays"
-        | "school_year";
+        | "school_year"
+        | "reusable_list_reminders";
       notification_kind:
         | "todo_assigned"
         | "deadline_reminder"
@@ -4734,7 +5057,8 @@ export type Database = {
         | "occasion_reminder"
         | "child_birthday_soon"
         | "school_calendar_published"
-        | "typical_week_review";
+        | "typical_week_review"
+        | "reusable_list_reminder";
       notification_preference:
         | "events"
         | "assigned_todos"
@@ -4762,6 +5086,14 @@ export type Database = {
         "home" | "school" | "sport" | "activity" | "family" | "shop" | "other";
       push_delivery_kind: "single" | "evening_digest" | "morning_digest";
       push_platform: "web" | "apns" | "fcm";
+      reusable_list_icon:
+        | "generic"
+        | "swim"
+        | "beach"
+        | "backpack"
+        | "mountain"
+        | "camping"
+        | "travel";
       ride_leg: "escort" | "pickup";
       school_closure_kind: "all_day" | "leaves_early" | "enters_late";
       school_region:
@@ -5069,6 +5401,7 @@ export const Constants = {
         "push_purge",
         "birthdays",
         "school_year",
+        "reusable_list_reminders",
       ],
       notification_kind: [
         "todo_assigned",
@@ -5088,6 +5421,7 @@ export const Constants = {
         "child_birthday_soon",
         "school_calendar_published",
         "typical_week_review",
+        "reusable_list_reminder",
       ],
       notification_preference: [
         "events",
@@ -5124,6 +5458,15 @@ export const Constants = {
       ],
       push_delivery_kind: ["single", "evening_digest", "morning_digest"],
       push_platform: ["web", "apns", "fcm"],
+      reusable_list_icon: [
+        "generic",
+        "swim",
+        "beach",
+        "backpack",
+        "mountain",
+        "camping",
+        "travel",
+      ],
       ride_leg: ["escort", "pickup"],
       school_closure_kind: ["all_day", "leaves_early", "enters_late"],
       school_region: [

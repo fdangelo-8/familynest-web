@@ -8,7 +8,7 @@ Fonte di verità: le migrazioni in `supabase/migrations/` (in ordine di nome) e 
 - **Chiavi senza ponti.** Nessuna chiave primaria composta che include `household_id` e un membro: PostgREST la prende per tabella ponte e gli embed di `households` → `household_members` diventano ambigui. Ogni tabella ha un `id` proprio e un `unique` sulle colonne.
 - **Retry idempotenti.** Con `p_client_request_id` (colonna unica per autore) o con i passi delle sfide (`challenge_step_requests`), la funzione restituisce il risultato salvato prima di ogni controllo di stato.
 - **Errori senza dettaglio.** Le funzioni che scrivono come proprietario rilanciano gli errori di classe 23 con `private.raise_without_detail`: il messaggio resta, il dettaglio con nomi e valori no. Il test di catalogo controlla ogni funzione `security definer` che scrive.
-- **Codici FN.** Il requisito riserva il codice prima della migrazione. Presi: FN011 (Contatti), FN012 (Luoghi), FN013 (DB-11, PR #712), FN014 (DB-10, 200 chiusure per Nest). Riservati: FN016, FN017; FN015 per B6 (limite di 5 proposte non lette).
+- **Codici FN.** Il requisito riserva il codice prima della migrazione. Presi: FN011 (Contatti), FN012 (Luoghi), FN013 (DB-11, PR #712), FN014 (DB-10, 200 chiusure per Nest), FN017 (DB-13, 50 liste da riusare per Nest e 100 cose per lista). Riservati: FN016; FN015 per B6 (limite di 5 proposte non lette).
 - **Lucchetti in un solo ordine**, scritto nella migrazione `household_lock_order`. Una funzione che aggiorna un altro membro lo prende nello stesso ordine.
 - **Enum solo in aggiunta.** I valori non si rinominano né si tolgono; il commento della migrazione lo dice.
 - **Nessun file nel database.** Le foto restano sul telefono; l'esportazione dei dati è un file privato con scadenza.
@@ -16,6 +16,8 @@ Fonte di verità: le migrazioni in `supabase/migrations/` (in ordine di nome) e 
 - **Prove dei consensi.** Si conserva solo l'impronta HMAC della mail, mai la mail in chiaro.
 - **Lavori `pg_cron`.** Gli `run_*_job` per un Nest ricevono `p_household_id` (obbligatorio). Il lavoro globale gira solo dal job, via `private`. Un istante futuro dà `22023`.
 - **Calendario scolastico** (DB-10). Il giorno senza scuola di un figlio ha una sola regola, `private.school_day_off`; ogni espansione degli impegni passa da `private.event_occurrences` e `private.event_occurrence_on`, che saltano quei giorni per `skip_school_days_off`. La fine di `recurrence_until_school_end` la calcola il database e la ricalcola quando cambiano figli, regione o calendari. I due flag vogliono una ripetizione e almeno un figlio tra i partecipanti: togliere l'ultimo figlio li spegne.
+- **Correggere un anno scolastico ufficiale** (decisione del coordinatore su #520). Lo si elimina e lo si reinserisce, nella stessa migrazione: è il percorso che ricalcola «Fino a: Fine della scuola». Un `update` diretto di `ends_on` non lo ricalcola.
+- **Liste da riusare** (DB-13). Le spunte valgono per un uso solo: il job delle 3:00 di Roma cancella l'uso del giorno prima con le sue spunte e lascia `last_used_on`. Il collegamento a un impegno lo vede solo chi vede l'impegno per intero. Lo seguono la divisione di una serie e la copia di «Metti in calendario». Le liste pronte sono nostre: si scrivono solo con una migrazione, senza voci sanitarie.
 - **Gli aiutanti** (DB-21) non leggono luoghi né gamification.
 - **Test.** pgTAP per ogni criterio, con isolamento nei due versi e il caso anonimo. Una regola in due funzioni ha un test di equivalenza. Le modifiche a trigger e funzioni richiedono l'etichetta `suite-completa`.
 
@@ -45,3 +47,7 @@ Fonte di verità: le migrazioni in `supabase/migrations/` (in ordine di nome) e 
 | `school_closures`, `school_closure_members`                     | adulti con account del Nest                     | `save_school_closure`; cancellazione diretta sotto RLS                           |
 | `school_rides`, `typical_week_runs`                             | adulti con account del Nest                     | `save_school_rides`, `apply_typical_week`                                        |
 | `events.recurrence_until_school_end`, `skip_school_days_off`    | come l'impegno                                  | `create_event`, `update_event`; la fine la calcola il database                   |
+| `reusable_list_templates`, `reusable_list_template_items`       | ogni utente con login                           | solo migrazione                                                                  |
+| `reusable_lists`, `reusable_list_items`                         | adulti con account del Nest                     | funzioni di DB-13; cancellazione diretta sotto RLS                               |
+| `reusable_list_uses`, `reusable_list_checks`                    | adulti con account del Nest                     | funzioni di DB-13 e job delle 3:00                                               |
+| `event_reusable_lists`                                          | chi vede l'impegno per intero                   | `set_event_reusable_list`; divisione della serie e «Metti in calendario»         |
