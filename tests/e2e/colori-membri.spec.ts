@@ -159,11 +159,11 @@ test.describe("colori dei membri (#74, parte 2)", () => {
         "Glicine",
         "Menta",
         "Blu",
-        "Ambra",
-        "Sabbia",
-        "Azzurro",
         "Rosa",
+        "Azzurro",
+        "Sabbia",
         "Ardesia",
+        "Ambra",
         "Cannella",
       ];
       const boxes = [];
@@ -215,11 +215,11 @@ test.describe("colori dei membri (#74, parte 2)", () => {
       "Glicine",
       "Menta",
       "Blu",
-      "Ambra",
-      "Sabbia",
-      "Azzurro",
       "Rosa",
+      "Azzurro",
+      "Sabbia",
       "Ardesia",
+      "Ambra",
       "Cannella",
     ]);
   });
