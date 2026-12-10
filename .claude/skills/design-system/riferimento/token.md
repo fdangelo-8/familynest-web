@@ -351,7 +351,6 @@ Pagine ed elenchi senza ombre. L'ombra «card» del canvas di Fable (`0 1px 2px,
 | `--size-pastiglia`             | `40px`   | pastiglia (F4b, #504), area di tocco 44                                                                                                   |
 | `--size-avatar-scelta`         | `36px`   | pallino di «Per chi» (F4b), area di tocco 44                                                                                              |
 | `--size-avatar-pila`           | `28px`   | pallino della pila di avatar (F4b)                                                                                                        |
-| `--size-avatar-blocco`         | `22px`   | pallino dei blocchi del calendario Giorno, `AvatarStack size="blocco"` (A5, #538, **nuovo**)                                              |
 | `--size-avatar-tessera`        | `56px`   | pallino della tessera del Nest (F4b)                                                                                                      |
 | `--size-tessera-alta`          | `160px`  | altezza minima delle tessere di Spazi da computer (A16, **nuovo**)                                                                        |
 | `--size-quadrato-nest`         | `40px`   |                                                                                                                                           |
@@ -374,7 +373,7 @@ Pagine ed elenchi senza ombre. L'ombra «card» del canvas di Fable (`0 1px 2px,
 | `--size-qr`                    | `168px`  |                                                                                                                                           |
 | `--size-foto`                  | `64px`   |                                                                                                                                           |
 | `--size-foto-scheda`           | `160px`  |                                                                                                                                           |
-| `--size-ora-calendario`        | `56px`   | altezza di un'ora nella vista Giorno mobile (era 50, A5 #538)                                                                             |
+| `--size-ora-calendario`        | `50px`   | altezza di un'ora nella vista Giorno mobile                                                                                               |
 | `--size-ora-desktop`           | `40px`   | altezza di un'ora nella griglia settimana desktop                                                                                         |
 | `--size-cella-mese`            | `48px`   |                                                                                                                                           |
 | `--size-pallino`               | `6px`    |                                                                                                                                           |

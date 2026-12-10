@@ -376,7 +376,8 @@
   --size-qr: 168px;
   --size-foto: 64px;
   --size-foto-scheda: 160px;
-  --size-ora-calendario: 56px; /* altezza di un'ora nella vista Giorno mobile */
+  --size-ora-calendario: 50px; /* altezza di un'ora nella vista Giorno mobile */
+  --size-ora-giorno: 56px; /* ora del Giorno 2.0 (A5, #538); A5 toglie il token sopra */
   --size-ora-desktop: 40px; /* altezza di un'ora nella griglia settimana desktop */
   --size-cella-mese: 48px;
   --size-pallino: 6px;

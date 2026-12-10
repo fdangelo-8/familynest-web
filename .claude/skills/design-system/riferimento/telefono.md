@@ -46,7 +46,7 @@ Restano com'erano (deciso in F2): `--color-notte*`, `--color-latte*`, `--color-o
 
 ### Colori delle persone e degli animali
 
-Il colore della persona ora vive nel pallino con l'iniziale, nel **filo attorno alla foto**, nelle **corsie del calendario** e, come **tinta**, nel fondo del pallino non scelto («Per chi» in `decisioni-p8/ap1-36`) e **nel fondo dei blocchi e dei blocchetti del calendario Giorno, con la corsia come barretta a sinistra** (A5, #538; `.blocco-orario`). Resta vietato su testi, schede e fondi di pagina. Il giallo non è più un colore di persona: vuol dire «adesso» (risposta 73).
+Il colore della persona ora vive nel pallino con l'iniziale, nel **filo attorno alla foto**, nelle **corsie del calendario** e, come **tinta**, nel fondo del pallino non scelto («Per chi» in `decisioni-p8/ap1-36`). Resta vietato su testi, schede e fondi di pagina. Il giallo non è più un colore di persona: vuol dire «adesso» (risposta 73).
 
 | Variabile                 | Colore    | Tinta (`-tinta`)        | Corsia (`-corsia`) | Iniziale sopra | Contrasto | Chi nei dati di prova | Codice del database (vecchio valore)   |
 | ------------------------- | --------- | ----------------------- | ------------------ | -------------- | --------- | --------------------- | -------------------------------------- |
