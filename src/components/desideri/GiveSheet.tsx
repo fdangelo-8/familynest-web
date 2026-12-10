@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/Button/Button";
 import { TextField } from "@/components/ui/Field/Field";
 import { useIsDesktop } from "@/components/ui/overlay";
 import { Sheet } from "@/components/ui/Sheet/Sheet";
-import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
 import { GIVER_NAME_MAX, normalizeGiverName } from "@/lib/public-wishlist";
 
 /** What the page answers to a try of «Lo regalo io» */
@@ -147,9 +146,9 @@ export function GiveSheet({
             href="/privacy"
             target="_blank"
             rel="noopener noreferrer"
+            aria-label="Informativa sulla privacy, si apre in una nuova scheda"
           >
             Informativa sulla privacy
-            <VisuallyHidden>, si apre in una nuova scheda</VisuallyHidden>
           </a>
           .
         </p>
