@@ -1,12 +1,6 @@
 import type { Locator } from "@playwright/test";
 import { expect, test } from "../fixtures/casa";
-import {
-  PHRASE,
-  dialogOf,
-  eventsOf,
-  fieldOf,
-  openAdd,
-} from "../fixtures/aggiungi";
+import { NOW, eventDialogOf, eventsOf, openEvent } from "../fixtures/aggiungi";
 import { chooseLens, lensButton } from "../fixtures/preferenze";
 import {
   COLOR_NETWORK_ERROR,
@@ -36,6 +30,8 @@ import {
 // (CA-10 ... CA-21). Everything here writes, so it uses only throwaway users.
 
 test.use({ locale: "it-IT", timezoneId: "Europe/Rome" });
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 const radioIn = (sheet: Locator, label: RegExp) =>
   sheet.getByRole("radio", { name: label });
@@ -413,24 +409,25 @@ test.describe("effetti su Oggi e su Aggiungi", () => {
       .poll(async () => (await profileOf(marco.id))?.default_event_visibility)
       .toBe("private");
 
+    // Two different days, so the second event does not overlap the first
     const save = async (lens: "io" | "nest") => {
       const add = await page.context().newPage();
-      await openAdd(add, baseURL, casa, "Marco", { lens });
-      await fieldOf(add).fill(PHRASE);
-      await dialogOf(add)
-        .getByRole("button", { name: "Metti in giovedì 22" })
-        .click();
-      await expect(dialogOf(add)).toHaveCount(0);
+      const time = new Date(NOW.getTime() + (lens === "io" ? 0 : 2 * DAY_MS));
+      await openEvent(add, baseURL, casa, "Marco", { lens, time });
+      const sheet = eventDialogOf(add);
+      await sheet.getByRole("textbox", { name: "Titolo" }).fill("Nuoto Sofia");
+      await sheet.getByRole("button", { name: "Salva", exact: true }).click();
+      await expect(sheet).toHaveCount(0);
       await add.close();
     };
 
     await save("io");
     await expect
       .poll(async () => (await eventsOf(casa)).map((r) => r.visibility))
-      .toEqual(["private"]);
+      .toEqual(["busy"]);
     await save("nest");
     await expect
       .poll(async () => (await eventsOf(casa)).map((r) => r.visibility).sort())
-      .toEqual(["household", "private"]);
+      .toEqual(["busy", "household"]);
   });
 });

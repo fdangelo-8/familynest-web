@@ -1,6 +1,6 @@
 import { type Page } from "@playwright/test";
 import { column, setClock } from "../fixtures/casa";
-import { NOW, dialogOf } from "../fixtures/aggiungi";
+import { NOW, eventDialogOf } from "../fixtures/aggiungi";
 import {
   sheet,
   tapRowTitle,
@@ -18,25 +18,34 @@ import { showColumn } from "../fixtures/percorso-casa";
 test.use({ locale: "it-IT", timezoneId: "Europe/Rome" });
 
 /**
- * Opens Add over the current page. On Oggi the entry is «Nuovo impegno» (the
- * «+» of the page on a phone, the button of the top bar on a computer). The
- * pages of Casa have no entry to the sheet of their own (the quick field adds
- * in place): there the app router is asked, as a link of the app would do.
+ * Opens the sheet of Spesa, Da fare and Scadenza over the current page. The
+ * entry «Nuovo impegno» opens the sheet of the events (A2, #535); the other
+ * sheet comes from its address, so the app router is asked, as a link of the
+ * app would do.
  */
 async function openAddFromBar(page: Page): Promise<void> {
-  const entry = page.getByRole("link", { name: "Nuovo impegno", exact: true });
-  if (await entry.isVisible()) {
-    await entry.click();
-  } else {
-    await page.evaluate(() =>
-      (
-        window as unknown as {
-          next: { router: { push: (href: string) => void } };
-        }
-      ).next.router.push("/aggiungi"),
-    );
-  }
+  await page.evaluate(() =>
+    (
+      window as unknown as {
+        next: { router: { push: (href: string) => void } };
+      }
+    ).next.router.push("/aggiungi?tipo=da-fare"),
+  );
   await waitForSheet(page, "add");
+}
+
+/** Opens «Nuovo impegno» from the entry of Oggi, writes a title and saves. */
+async function saveEventFromBar(page: Page): Promise<void> {
+  await expect(async () => {
+    await page
+      .getByRole("link", { name: "Nuovo impegno", exact: true })
+      .click();
+    await expect(eventDialogOf(page)).toBeVisible({ timeout: 2000 });
+  }).toPass();
+  const dialog = eventDialogOf(page);
+  await dialog.getByRole("textbox", { name: "Titolo" }).fill("Nuoto Sofia");
+  await dialog.getByRole("button", { name: "Salva", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
 }
 
 test.describe("Aggiungi più volte di seguito", () => {
@@ -69,18 +78,11 @@ test.describe("Aggiungi più volte di seguito", () => {
     await expect(
       page.getByRole("heading", { level: 1, name: greeting }),
     ).toBeVisible({ timeout: 20_000 });
-    await expect(async () => {
-      await page
-        .getByRole("link", { name: "Nuovo impegno", exact: true })
-        .click();
-      await expect(dialogOf(page)).toBeVisible({ timeout: 2000 });
-    }).toPass();
-    await waitForSheet(page, "add");
-    await sheet(page).field.fill("latte e pane");
-    await sheet(page).button("Aggiungi 2 cose").click();
-    await expect(sheet(page).dialog).toHaveCount(0);
-    await expect(toastWith(page, "2 cose aggiunte alla spesa.")).toBeVisible();
-    await expect(page).toHaveURL(/\/oggi$/);
+    await saveEventFromBar(page);
+    // The new event is shown on its day (A2, #535)
+    await expect(page).toHaveURL(
+      /\/calendario\/giorno\?giorno=\d{4}-\d{2}-\d{2}$/,
+    );
 
     await openAddFromBar(page);
     await sheet(page).field.fill("devo portare le scarpe dal calzolaio");
@@ -99,17 +101,7 @@ test.describe("Aggiungi più volte di seguito", () => {
     await expect(
       page.getByRole("heading", { level: 1, name: greeting }),
     ).toBeVisible({ timeout: 20_000 });
-    await expect(async () => {
-      await page
-        .getByRole("link", { name: "Nuovo impegno", exact: true })
-        .click();
-      await expect(dialogOf(page)).toBeVisible({ timeout: 2000 });
-    }).toPass();
-    await waitForSheet(page, "add");
-    await sheet(page).field.fill("latte e pane");
-    await sheet(page).button("Aggiungi 2 cose").click();
-    await expect(sheet(page).dialog).toHaveCount(0);
-    await expect(toastWith(page, "2 cose aggiunte alla spesa.")).toBeVisible();
+    await saveEventFromBar(page);
 
     await openAddFromBar(page);
     await sheet(page).field.fill("devo portare le scarpe dal calzolaio");
@@ -206,7 +198,7 @@ test.describe("Aggiungi più volte di seguito", () => {
   }) => {
     await setClock(page, NOW);
     await casa.signIn(page, baseURL, "Marco");
-    await page.goto("/aggiungi");
+    await page.goto("/aggiungi?tipo=spesa");
     await waitForSheet(page, "add");
     await expect(page.getByTestId("aggiungi-foglio")).toHaveCount(1);
     await sheet(page).field.fill("latte e pane");

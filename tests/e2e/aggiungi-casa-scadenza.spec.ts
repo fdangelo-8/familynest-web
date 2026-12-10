@@ -10,7 +10,7 @@ import {
   expectNames,
   goneMessage,
   labelText,
-  openAddFromToday,
+  openAddFromToday as openAddOnType,
   openDirect,
   pauseClock,
   secondBrowser,
@@ -25,6 +25,11 @@ import {
 // No test uses a health-related deadline (D1).
 
 test.use({ locale: "it-IT", timezoneId: "Europe/Rome" });
+
+// The sheet no longer works out the type from the phrase (A2, #535): it opens
+// on «Scadenza» from its address.
+const openAddFromToday: typeof openAddOnType = (page, baseURL, nest, who, o) =>
+  openAddOnType(page, baseURL, nest, who, { ...o, type: "scadenza" });
 
 const PHRASE = "bollo auto scade il 7 dicembre";
 

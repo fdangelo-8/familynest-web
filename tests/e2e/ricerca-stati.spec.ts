@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { dialogOf, fieldOf } from "../fixtures/aggiungi";
+import { dialogOf, eventDialogOf, phraseOf } from "../fixtures/aggiungi";
 import {
   alerts,
   allRows,
@@ -72,7 +72,7 @@ test.describe("vuoto e «aggiungilo»", () => {
     }
   });
 
-  test("CA-42: «aggiungilo» apre Aggiungi sul tipo Impegno con il testo già scritto, e l'indirizzo non lo contiene", async ({
+  test("CA-42: «aggiungilo» apre «Nuovo impegno» sul passo frase con il testo già scritto, e l'indirizzo non lo contiene", async ({
     page,
     baseURL,
     nest,
@@ -81,13 +81,8 @@ test.describe("vuoto e «aggiungilo»", () => {
     await typeSearch(page, "piscina olimpica");
     await empty(page).getByRole("link", { name: "aggiungilo" }).click();
 
-    await expect(dialogOf(page)).toBeVisible();
-    await expect(fieldOf(page)).toHaveValue("piscina olimpica");
-    await expect(
-      dialogOf(page)
-        .getByRole("group", { name: "Tipo" })
-        .getByRole("button", { name: "Impegno" }),
-    ).toHaveAttribute("aria-pressed", "true");
+    await expect(eventDialogOf(page)).toBeVisible();
+    await expect(phraseOf(page)).toHaveValue("piscina olimpica");
     await expect(page).toHaveURL(/\/aggiungi$/);
     expect(page.url()).not.toContain("piscina");
   });
@@ -123,8 +118,8 @@ test.describe("tastiera sulla palette (desktop)", () => {
     );
     await input.press("Enter");
 
-    await expect(dialogOf(page)).toBeVisible();
-    await expect(fieldOf(page)).toHaveValue("nuoto");
+    await expect(eventDialogOf(page)).toBeVisible();
+    await expect(phraseOf(page)).toHaveValue("nuoto");
     await expect(page).toHaveURL(/\/aggiungi$/);
   });
 

@@ -1,4 +1,5 @@
 import { expect, type Browser, type Page } from "@playwright/test";
+import { dateField, pickDay, typeTime } from "./campi-data-ora";
 import { addDays, romeDay } from "./casa";
 import { cell, monthReady, rows as monthRows } from "./mese";
 import { mondayOf } from "./oggi";
@@ -64,15 +65,11 @@ export const visibleIn = (page: Page, title: string) =>
 // --------------------------------------------------------------------- Add
 
 const addDialog = (page: Page) =>
-  page.getByRole("dialog", { name: "Aggiungi" });
-const phraseField = (page: Page) =>
-  addDialog(page).getByRole("textbox", { name: "Cosa vuoi aggiungere?" });
-const formDialog = (page: Page) =>
   page.getByRole("dialog", { name: "Nuovo impegno" });
 const savedToast = (page: Page) =>
-  page.getByRole("status").filter({ hasText: "Messo in" });
+  page.getByRole("status").filter({ hasText: "Aggiunto" });
 
-/** Opens the Add sheet from the navigation of Today (clicks until hydrated). */
+/** Opens «Nuovo impegno» from the navigation of Today (clicks until hydrated). */
 async function openAddSheet(page: Page) {
   await openToday(page);
   await expect(async () => {
@@ -81,41 +78,55 @@ async function openAddSheet(page: Page) {
       .click();
     await expect(addDialog(page)).toBeVisible({ timeout: 2000 });
   }).toPass();
-  await expect(phraseField(page)).toBeFocused();
 }
 
-/** «Aggiungi» with a phrase only: one touch on «Metti in ...». */
+/** «Aggiungi» with a phrase: «Scrivilo con una frase», «Avanti», «Aggiungi così». */
 export async function addByPhrase(page: Page, phrase: string) {
   await openAddSheet(page);
-  await phraseField(page).fill(phrase);
-  await addDialog(page)
-    .getByRole("button", { name: /^Metti in / })
+  const dialog = addDialog(page);
+  await dialog.getByRole("button", { name: "Scrivilo con una frase" }).click();
+  await dialog
+    .getByRole("textbox", { name: "Scrivi o detta una frase" })
+    .fill(phrase);
+  await dialog.getByRole("button", { name: "Avanti" }).click();
+  // The title of the sheet is «Controlla e aggiungi» at this step
+  await page
+    .getByRole("dialog", { name: "Controlla e aggiungi" })
+    .getByRole("button", { name: "Aggiungi così" })
     .click();
   await expect(savedToast(page)).toBeVisible();
   await expect(addDialog(page)).toHaveCount(0);
 }
 
-/** «Aggiungi» through the full form, with a place and a weekly repetition. */
+/** «Aggiungi» through the fields, with a place and a weekly repetition. */
 export async function addByForm(
   page: Page,
-  phrase: string,
-  options: { where: string; weekly: boolean },
+  title: string,
+  options: { day: string; from: string; where: string; weekly: boolean },
 ) {
   await openAddSheet(page);
-  await phraseField(page).fill(phrase);
-  const desktop = (page.viewportSize()?.width ?? 0) >= 1024;
-  await addDialog(page)
-    .getByRole("button", {
-      name: desktop ? "Tutti i dettagli" : "Più dettagli",
-    })
-    .click();
-  const form = formDialog(page);
-  await expect(form).toBeVisible();
-  await form.getByLabel("Dove").fill(options.where);
-  if (options.weekly) await form.getByLabel("Si ripete").selectOption("weekly");
-  await form.getByRole("button", { name: /^Metti in / }).click();
+  const dialog = addDialog(page);
+  await dialog.getByRole("textbox", { name: "Titolo" }).fill(title);
+  await pickDay(dateField(dialog, "Giorno"), options.day);
+  await typeTime(dialog.getByLabel("Dalle", { exact: true }), options.from);
+
+  await dialog.getByRole("button", { name: /^Dove/ }).click();
+  const place = page.getByRole("dialog", { name: "Dove", exact: true });
+  await place.getByRole("textbox", { name: "Luogo" }).fill(options.where);
+  await place.getByRole("button", { name: "Fatto" }).click();
+  await expect(place).toHaveCount(0);
+
+  if (options.weekly) {
+    await dialog.getByRole("button", { name: /^Si ripete/ }).click();
+    const repeat = page.getByRole("dialog", { name: "Si ripete", exact: true });
+    await repeat.getByRole("button", { name: "Ogni settimana" }).click();
+    await repeat.getByRole("button", { name: "Fatto" }).click();
+    await expect(repeat).toHaveCount(0);
+  }
+
+  await dialog.getByRole("button", { name: "Salva", exact: true }).click();
   await expect(savedToast(page)).toBeVisible();
-  await expect(formDialog(page)).toHaveCount(0);
+  await expect(addDialog(page)).toHaveCount(0);
 }
 
 // ---------------------------------------------------------------- Calendar
