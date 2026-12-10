@@ -342,6 +342,7 @@ Pagine ed elenchi senza ombre. L'ombra «card» del canvas di Fable (`0 1px 2px,
 | `--size-icona-s`               | `16px`   |                                                                                                                                           |
 | `--size-icona-m`               | `20px`   |                                                                                                                                           |
 | `--size-icona-l`               | `24px`   |                                                                                                                                           |
+| `--size-icona-xl`              | `32px`   | **nuovo (B5, #564)**: icona nuda dello stato vuoto delle Novità (`cc1-40`, `03`), classe `.icona--xl`                                     |
 | `--size-avatar-xs`             | `18px`   |                                                                                                                                           |
 | `--size-avatar-s`              | `24px`   |                                                                                                                                           |
 | `--size-avatar-m`              | `32px`   |                                                                                                                                           |

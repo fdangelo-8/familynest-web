@@ -24,6 +24,7 @@ import {
 } from "@/lib/public-wishlist";
 import { formatWishlistPrice, wishlistInfoLine } from "@/lib/wishlist-texts";
 import { GiveSheet, type GiveResult } from "./GiveSheet";
+import { PrivacyLink } from "./PrivacyLink";
 import { PublicSkeleton } from "./PublicSkeleton";
 
 type State =
@@ -167,7 +168,7 @@ export function PublicWishlistPage({ code }: { code: string }) {
         await load();
         showToast({
           lead: "Segnato a tuo nome.",
-          text: `I genitori lo sapranno, ${childName} no.`,
+          text: `Gli adulti di casa lo sapranno, ${childName} no.`,
           icon: "gift",
           withoutNav: true,
         });
@@ -193,7 +194,7 @@ export function PublicWishlistPage({ code }: { code: string }) {
       case "invalid_name":
         return {
           kind: "name",
-          text: "Scrivi il tuo nome, così i genitori sanno chi lo regala.",
+          text: "Scrivi il tuo nome, così gli adulti di casa sanno chi lo regala.",
         };
       default:
         return {
@@ -256,6 +257,8 @@ export function PublicWishlistPage({ code }: { code: string }) {
             ) : null}
           </>
         ) : null}
+
+        <PrivacyLink />
       </main>
     </div>
   );

@@ -286,16 +286,17 @@ test.describe("token e base", () => {
 });
 
 test.describe("icone", () => {
-  // 83: «layout-grid» (the four squares of Spazi) joined the 80 of the mockup
+  // 91: «layout-grid» (the four squares of Spazi) joined the 80 of the mockup
   // in F5, then «moon» and «monitor» (the choice of the look, #672), then
-  // «backpack», «circle-help», «calendar-days» and «message-circle» (A4, #537).
-  test("CA-12: uno sprite con 87 simboli, senza stethoscope", async ({
+  // the 4 icons added for the Spazi pieces (#724) and «backpack»,
+  // «circle-help», «calendar-days» and «message-circle» (A4, #537).
+  test("CA-12: uno sprite con 91 simboli, senza stethoscope", async ({
     page,
   }) => {
     await expect(
       page.locator('svg.sprite-icone[aria-hidden="true"]'),
     ).toHaveCount(1);
-    await expect(page.locator("svg.sprite-icone symbol")).toHaveCount(87);
+    await expect(page.locator("svg.sprite-icone symbol")).toHaveCount(91);
     await expect(page.locator("#i-stethoscope")).toHaveCount(0);
     await expect(page.locator("#i-calendar")).toHaveCount(1);
   });
