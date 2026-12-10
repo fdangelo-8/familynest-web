@@ -414,6 +414,8 @@ test.describe("AddMemberSheet · come nelle tavole", () => {
       await page.setViewportSize({ width, height });
       await tid(page, "ds-aggiungi-figlio").click();
       const sheet = dialog(page);
+      await expect(sheet).toBeVisible();
+      await waitForAnimationsToEnd(page);
       const group = sheet.getByRole("radiogroup");
       const dots = group.locator(".scelta-colore__pallino");
       await expect(dots).toHaveCount(10);
@@ -480,6 +482,8 @@ test.describe("AddMemberSheet · come nelle tavole", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await tid(page, "ds-aggiungi-figlio").click();
     const sheet = dialog(page);
+    await expect(sheet).toBeVisible();
+    await waitForAnimationsToEnd(page);
     const track = sheet.getByRole("group", { name: "Chi è" });
     const box = (await track.boundingBox())!;
     expect(Math.round(box.x)).toBe(24);
@@ -520,6 +524,7 @@ test.describe("AddMemberSheet · come nelle tavole", () => {
       .getByRole("group", { name: "Che animale è" })
       .getByRole("button");
     await expect(chips).toHaveCount(3);
+    await waitForAnimationsToEnd(page);
     const boxes = await chips.evaluateAll((nodes) =>
       nodes.map((n) => {
         const r = n.getBoundingClientRect();
