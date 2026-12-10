@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SourceLabel } from "@/components/calendario/SourceLabel";
 import { AvatarStack } from "@/components/ui/AvatarStack/AvatarStack";
 import { cx } from "@/components/ui/cx";
 import { Icon } from "@/components/ui/Icon/Icon";
@@ -34,8 +35,16 @@ function RowBody({ row }: { row: EventRow }) {
             </>
           ) : null}
         </span>
-        {row.second ? (
-          <span className="riga-impegno__seconda">{row.second}</span>
+        {row.sourceLabel || row.second ? (
+          <span
+            className={cx(
+              "riga-impegno__seconda",
+              row.sourceLabel && "riga-impegno__seconda--fonte",
+            )}
+          >
+            {row.sourceLabel ? <SourceLabel label={row.sourceLabel} /> : null}
+            {row.second}
+          </span>
         ) : null}
       </span>
       <AvatarStack people={row.dots} />

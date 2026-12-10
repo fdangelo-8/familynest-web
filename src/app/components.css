@@ -8122,6 +8122,18 @@ body {
   font-weight: var(--weight-normale);
   color: var(--color-inchiostro-2);
 }
+/* Etichetta della fonte (Outlook, Google): prima voce della seconda riga, nuda */
+.riga-impegno__seconda--fonte {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-2);
+  row-gap: var(--space-half);
+}
+.riga-impegno .etichetta--piccola {
+  background: transparent;
+  padding-inline: var(--space-0);
+}
 .riga-impegno--passata .riga-impegno__ora,
 .riga-impegno--passata .riga-impegno__titolo,
 .riga-impegno--occupato .riga-impegno__titolo {

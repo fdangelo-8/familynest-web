@@ -105,6 +105,8 @@ export type EventRow = {
   title: string;
   /** Second line, empty when there is nothing to say */
   second: string;
+  /** «Google» / «Outlook» for an imported event, only if the database says it */
+  sourceLabel: string | null;
   /** Name of a masked row for the screen reader */
   accessibleName: string | null;
   dots: DotPerson[];
@@ -224,6 +226,7 @@ function buildRow(input: {
       time: formatTime(startInDay(event, day)),
       title: formatBusyLabel(name),
       second: untilText(event, day, "", false),
+      sourceLabel: null,
       accessibleName: formatBusyAccessibleName(
         name,
         startInDay(event, day),
@@ -285,6 +288,7 @@ function buildRow(input: {
     time: allDay ? null : formatTime(startInDay(event, day)),
     title: full.title,
     second,
+    sourceLabel: full.sourceLabel ?? null,
     accessibleName: null,
     dots,
     href: eventHref(full.id, full.startsAt),
