@@ -64,8 +64,8 @@ select ok(
   and not has_function_privilege('anon', 'public.list_event_overlaps(timestamptz, timestamptz)', 'execute')
   and not has_function_privilege('anon', 'public.confirm_event_fields(uuid, public.event_field[])', 'execute')
   and not has_function_privilege('anon', 'public.get_event_occurrence(uuid, date)', 'execute')
-  and not has_function_privilege('anon', 'public.create_event(text, timestamptz, timestamptz, public.event_visibility, uuid[], text, uuid, public.event_recurrence, smallint[], date, text, boolean, uuid, boolean, boolean, integer, boolean, public.event_field[], uuid[], uuid)', 'execute')
-  and not has_function_privilege('anon', 'public.update_event(uuid, date, text, timestamptz, timestamptz, public.event_visibility, uuid[], text, uuid, public.event_recurrence, smallint[], date, text, boolean, uuid, boolean, boolean, integer, boolean, uuid[])', 'execute')
+  and not has_function_privilege('anon', 'public.create_event(text, timestamptz, timestamptz, public.event_visibility, uuid[], text, uuid, public.event_recurrence, smallint[], date, text, boolean, uuid, boolean, boolean, integer, boolean, public.event_field[], uuid[], uuid, uuid)', 'execute')
+  and not has_function_privilege('anon', 'public.update_event(uuid, date, text, timestamptz, timestamptz, public.event_visibility, uuid[], text, uuid, public.event_recurrence, smallint[], date, text, boolean, uuid, boolean, boolean, integer, boolean, uuid[], uuid)', 'execute')
   and not has_function_privilege('anon', 'public.update_event_occurrence(uuid, date, text, timestamptz, timestamptz, text, uuid, text, uuid, boolean, boolean)', 'execute'),
   'CA-24: anon cannot run any new or changed function'
 );

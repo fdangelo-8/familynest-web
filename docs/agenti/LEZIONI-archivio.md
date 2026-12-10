@@ -19,6 +19,8 @@ Le lezioni unite in una regola di `LEZIONI.md` durante la compattazione sono nel
 
 - «Nest» scritto a mano in un componente → `BRAND.short` o `BRAND` da `src/lib/brand.ts`.
   > Imposta da: `tests/e2e/brand-static.spec.ts` (#502, controlli statici sul nome del prodotto).
+- CSS module o `<style>` sotto `(app)` → niente; le classi di disposizione vanno nel blocco del designer di `components.css`, via `richiesta-condivisa`.
+  > Imposta da: `.claude/agents/sviluppatore.md` (righe 43 e 58).
 
 ## Processo
 
@@ -75,3 +77,18 @@ Le lezioni unite in una regola di `LEZIONI.md` durante la compattazione sono nel
   > Imposta da: `.github/workflows/db.yml` (riprova una volta dopo `supabase stop`).
 - Tracce con `if: failure()` → perse se il retry passa → `if: always()`.
   > Imposta da: `.github/workflows/ci.yml` (step di traccia con `if: always()`).
+- `node --env-file` che non sovrascrive le variabili della shell → lo script di seed verifica che l'URL sia locale (`127.0.0.1` o `localhost`) prima di scrivere.
+  > Imposta da: `scripts/seed-test-users.ts` (rifiuta un URL non locale).
+- Script che scrive sul remoto e riconosce i test dalla mail → marca i dati (`app_metadata.familynest_test_user`) e cancella solo quelli.
+  > Imposta da: `scripts/seed-test-users.ts` (`TEST_MARKER`, controlli prima di ogni scrittura).
+
+## Design
+
+- Regole CSS nuove → nel punto indicato dalla specifica, in fondo al blocco «STATI AGGIUNTI DAL DESIGNER», tra i segnaposti; dove un test vieta i `px`, solo token.
+  > Imposta da: `.claude/skills/design-system/riferimento/componenti.md` e `registro.md` (blocco «STATI AGGIUNTI»).
+- Caricamento con lo stile del disabilitato → `aria-busy` e `aria-disabled`, ma stile di caricamento separato.
+  > Imposta da: `.claude/skills/design-system/SKILL.md` (tabella degli stati, riga «Caricamento»).
+- Figlio di griglia senza colonne definite → `grid-template-columns: minmax(0, 1fr)` nel contenitore.
+  > Imposta da: `.claude/skills/design-system/SKILL.md` (colonne di griglia `minmax(0, 1fr)`).
+- PR `shared/*` con prop nuove senza skill e galleria → aggiorna `componenti.md`, `registro.md` e la galleria con un esempio per prop.
+  > Imposta da: `.claude/agents/sviluppatore.md:67`.

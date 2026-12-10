@@ -36,7 +36,8 @@ select enum_has_labels(
 );
 select enum_has_labels(
   'public', 'morning_digest_line',
-  array['events', 'ride', 'todos', 'deadlines_today', 'deadlines_tomorrow', 'shopping', 'free_together'],
+  -- #532 (DB-22, R2): 'thanks' added at the end.
+  array['events', 'ride', 'todos', 'deadlines_today', 'deadlines_tomorrow', 'shopping', 'free_together', 'thanks'],
   'the lines of the morning digest (rule 6)'
 );
 select col_default_is('public', 'notification_preferences', 'delivery_mode', 'mine_now', '«Subito quelle per me» by default');
