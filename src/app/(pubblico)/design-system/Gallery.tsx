@@ -1090,6 +1090,24 @@ function ChoicesPeopleSection() {
           />
         </TileGrid>
       </Example>
+      <Example caption="Tile · tessere in elenco (Spazi, «Spazi principali»)">
+        <TileGrid listLabel="Spazi principali" data-testid="ds-tessere-elenco">
+          <Tile href="#" icon="chef-hat" title="Ricette" line="8 vostre" />
+          <Tile href="#" icon="folder" title="Documenti" line="3 file" />
+          <Tile
+            href="#"
+            icon="clipboard-check"
+            title="Liste da riusare"
+            line="4 liste"
+          />
+          <Tile
+            href="#"
+            icon="cake"
+            title="Compleanni"
+            line="Il prossimo: Sofia"
+          />
+        </TileGrid>
+      </Example>
       <Example caption={`Tile · tessere del ${BRAND.short} (4 colonne)`} wide>
         <TileGrid columns={4} data-testid="ds-tessere-nest">
           <Tile

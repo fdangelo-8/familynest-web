@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Children, isValidElement, type ReactNode } from "react";
 import { Avatar, type AvatarColor } from "../Avatar/Avatar";
 import { cx } from "../cx";
 import { Icon, type IconName } from "../Icon/Icon";
@@ -100,6 +100,12 @@ export type TileGridProps = {
    * is at least 160 px high, the content at the top. Under 900 px no change.
    */
   tall?: boolean;
+  /**
+   * Makes the grid a list: a `ul` with this accessible name («Spazi
+   * principali»), each child in its own `li`, so a screen reader counts the
+   * tiles. Without it the grid is a plain `div`.
+   */
+  listLabel?: string;
   className?: string;
   "data-testid"?: string;
 };
@@ -112,19 +118,31 @@ export function TileGrid({
   children,
   columns,
   tall,
+  listLabel,
   className,
   "data-testid": testId,
 }: TileGridProps) {
+  const classes = cx(
+    "tessere",
+    columns === 4 && "tessere--quattro",
+    tall && "tessere--alte",
+    className,
+  );
+  if (listLabel !== undefined) {
+    return (
+      <ul className={classes} aria-label={listLabel} data-testid={testId}>
+        {Children.toArray(children).map((child) => (
+          <li
+            key={isValidElement(child) ? (child.key ?? undefined) : undefined}
+          >
+            {child}
+          </li>
+        ))}
+      </ul>
+    );
+  }
   return (
-    <div
-      className={cx(
-        "tessere",
-        columns === 4 && "tessere--quattro",
-        tall && "tessere--alte",
-        className,
-      )}
-      data-testid={testId}
-    >
+    <div className={classes} data-testid={testId}>
       {children}
     </div>
   );

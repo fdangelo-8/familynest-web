@@ -194,7 +194,7 @@ const ROUTES: readonly RouteDef[] = [
   {
     path: "/spazi",
     nav: "spazi",
-    phone: section(false, it.shell.spaces),
+    phone: section(false, it.shell.spaces, true),
     bottomNav: true,
     desktop: { title: it.shell.spaces },
   },
