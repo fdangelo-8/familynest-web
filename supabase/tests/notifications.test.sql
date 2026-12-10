@@ -32,8 +32,10 @@ select columns_are(
         -- #521 (DB-11): the occasion, the child, the day and «Dopo».
         'occasion_id', 'birthday_member_id', 'occasion_date', 'snoozed_at',
         -- #520 (DB-10): the region and the school year.
-        'school_region', 'school_year'],
-  'notifications has exactly the planned columns (references and numbers, no free text; #259 adds the reservation, #511 the rides and the overlaps, #521 the occasions)'
+        'school_region', 'school_year',
+        -- #523 (DB-13): the list attached to the event.
+        'reusable_list_id'],
+  'notifications has exactly the planned columns (references and numbers, no free text; #259 adds the reservation, #511 the rides and the overlaps, #521 the occasions, #523 the list)'
 );
 select is_empty(
   $$ select a.attname
@@ -52,8 +54,10 @@ select enum_has_labels(
         -- #521 (DB-11)
         'occasion_reminder', 'child_birthday_soon',
         -- #520 (DB-10)
-        'school_calendar_published', 'typical_week_review'],
-  'the five kinds of notification of #39, gift_taken of #259, the five of #511, the two of #513, the two of #521 and the two of #520'
+        'school_calendar_published', 'typical_week_review',
+        -- #523 (DB-13)
+        'reusable_list_reminder'],
+  'the five kinds of notification of #39, gift_taken of #259, the five of #511, the two of #513, the two of #521, the two of #520 and the one of #523'
 );
 select enum_has_labels(
   'public', 'notification_job',
@@ -62,8 +66,10 @@ select enum_has_labels(
         -- #521 (DB-11)
         'birthdays',
         -- #520 (DB-10)
-        'school_year'],
-  'the four jobs of #229, the five of #511, the birthdays of #521 and the school year of #520'
+        'school_year',
+        -- #523 (DB-13)
+        'reusable_list_reminders'],
+  'the four jobs of #229, the five of #511, the birthdays of #521, the school year of #520 and the lists of #523'
 );
 select fk_ok(
   'public', 'notifications', 'household_id', 'public', 'households', 'id',
@@ -98,8 +104,8 @@ select is(
   (select array_agg(k.confdeltype::text order by k.conname)
    from pg_constraint k
    where k.conrelid = 'public.notifications'::regclass and k.contype = 'f'),
-  array['c', 'c', 'c', 'c', 'c', 'c', 'c', 'c', 'c', 'c', 'c'],
-  'every foreign key of notifications is on delete cascade (household, recipient, who acted, element of origin, other event and person of #511, occasion and child of #521)'
+  array['c', 'c', 'c', 'c', 'c', 'c', 'c', 'c', 'c', 'c', 'c', 'c'],
+  'every foreign key of notifications is on delete cascade (household, recipient, who acted, element of origin, other event and person of #511, occasion and child of #521, list of #523)'
 );
 select has_index('public', 'notifications', 'notifications_recipient_created_idx', 'index on recipient and time');
 select has_index('public', 'notifications', 'notifications_household_id_idx', 'index on household_id');
