@@ -587,7 +587,11 @@ async function sheetProblems(
     });
     if (!moved) out.push("la rotella non fa scorrere il pannello");
   }
-  const primary = dialog.locator(".btn-primary").locator("visible=true").last();
+  // The sheets with their action in the head (A2, «Salva») have no foot
+  const primary = dialog
+    .locator(".btn-primary, .foglio__azione")
+    .locator("visible=true")
+    .last();
   if ((await primary.count()) === 0) {
     out.push("nessun pulsante principale (.btn-primary) nel pannello");
   } else {

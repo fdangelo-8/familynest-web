@@ -729,7 +729,8 @@ for (const sheet of SHEETS) {
             e.scrollTop = e.scrollHeight;
         }
       });
-      const primary = dialog.locator(".btn-primary").last();
+      // The sheets with their action in the head (A2, «Salva») have no foot
+      const primary = dialog.locator(".btn-primary, .foglio__azione").last();
       await expect(primary).toBeVisible();
       const reach = await primary.evaluate((b) => {
         const r = b.getBoundingClientRect();
