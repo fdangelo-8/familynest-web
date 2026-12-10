@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { waitForAnimationsToEnd } from "../fixtures/animations";
 import { waitHydrated } from "../fixtures/esplora";
 
 // #618, C2: the sheet «Aggiungi una persona o un animale» on the gallery. The
@@ -231,6 +232,17 @@ test.describe("AddMemberSheet · esiti del salvataggio", () => {
       await add(sheet).click();
       await expect(sheet.getByText(text, { exact: true })).toBeVisible();
       await expect(sheet.getByLabel("Nome")).toHaveValue(name);
+      const retry = sheet.getByRole("button", { name: "Riprova", exact: true });
+      if (name === "rete" || name === "server") {
+        // Only a failure that may pass by itself offers «Riprova».
+        await expect(retry).toBeVisible();
+        await expect(report(page)).toHaveAttribute("data-calls", "1");
+        await retry.click();
+        await expect(report(page)).toHaveAttribute("data-calls", "2");
+        await expect(sheet.getByText(text, { exact: true })).toBeVisible();
+      } else {
+        await expect(retry).toHaveCount(0);
+      }
       if (name === "colore") {
         // The colour that was chosen (Menta) is now off.
         await expect(
@@ -248,6 +260,7 @@ test.describe("AddMemberSheet · esiti del salvataggio", () => {
     await sheet.getByLabel("Nome").fill("lento");
     await add(sheet).click();
     await expect(add(sheet)).toHaveAttribute("aria-busy", "true");
+    await waitForAnimationsToEnd(page);
     await add(sheet).click({ force: true });
     await expect(report(page)).toHaveAttribute("data-calls", "1");
     await expect(sheet).toBeHidden();

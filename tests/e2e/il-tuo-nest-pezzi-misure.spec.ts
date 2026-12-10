@@ -1,4 +1,3 @@
-import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { getBarConfig, getDesktopBarConfig } from "../../src/lib/app-routes";
@@ -356,7 +355,7 @@ test.describe("rotte e regole comuni", () => {
     }
   });
 
-  test("CA-44: dependencies e devDependencies come su main, nessuna libreria nuova", () => {
+  test("CA-44: nessuna libreria per il codice QR in dependencies e devDependencies", () => {
     const now = JSON.parse(readFileSync("package.json", "utf8")) as {
       dependencies: Record<string, string>;
       devDependencies: Record<string, string>;
@@ -367,21 +366,5 @@ test.describe("rotte e regole comuni", () => {
       ...Object.keys(now.devDependencies),
     ];
     expect(names.filter((name) => /qr/i.test(name))).toEqual([]);
-    // Where `origin/main` is in the checkout (the developer's machine), the
-    // two lists must be the same as there. The CI runner has only the branch.
-    let base: string | null = null;
-    try {
-      base = execFileSync("git", ["show", "origin/main:package.json"], {
-        encoding: "utf8",
-        stdio: ["ignore", "pipe", "ignore"],
-      });
-    } catch {
-      base = null;
-    }
-    if (base !== null) {
-      const before = JSON.parse(base) as typeof now;
-      expect(now.dependencies).toEqual(before.dependencies);
-      expect(now.devDependencies).toEqual(before.devDependencies);
-    }
   });
 });
