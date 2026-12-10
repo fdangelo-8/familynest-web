@@ -9,6 +9,11 @@
 --   `household_id = (select public.current_household_id())`). Writes only from the functions,
 --   except the direct delete of a list (its things, use, checks and attachments go with it)
 --   and of a thing (its checks go with it).
+-- - reusable_list_uses.event_id and occurrence_date: not readable directly (R5 restricted for
+--   privacy in PR #735). They would tell another adult of the household that an event he does
+--   not see in full exists, with its id and its day. The app reads them through
+--   list_reusable_list_uses(), which empties both when the caller does not see the event in
+--   full (private.can_read_event()); the list and its checks stay visible.
 -- - event_reusable_lists: only who sees the event in full (private.can_read_event(), the same
 --   rule as the policies of the events): who sees «Occupato» does not know of the list.
 --   Writes only from set_event_reusable_list().
@@ -35,7 +40,9 @@ grant select on table public.reusable_list_templates to authenticated;
 grant select on table public.reusable_list_template_items to authenticated;
 grant select, delete on table public.reusable_lists to authenticated;
 grant select, delete on table public.reusable_list_items to authenticated;
-grant select on table public.reusable_list_uses to authenticated;
+-- Every column but event_id and occurrence_date (see above).
+grant select (id, household_id, list_id, finished_on, changed_at, created_at)
+  on table public.reusable_list_uses to authenticated;
 grant select on table public.reusable_list_checks to authenticated;
 grant select on table public.event_reusable_lists to authenticated;
 
@@ -239,6 +246,9 @@ grant execute on function public.restart_reusable_list(uuid) to authenticated;
 
 revoke execute on function public.finish_reusable_list(uuid) from public, anon;
 grant execute on function public.finish_reusable_list(uuid) to authenticated;
+
+revoke execute on function public.list_reusable_list_uses() from public, anon;
+grant execute on function public.list_reusable_list_uses() to authenticated;
 
 revoke execute on function public.set_event_reusable_list(uuid, uuid) from public, anon;
 grant execute on function public.set_event_reusable_list(uuid, uuid) to authenticated;

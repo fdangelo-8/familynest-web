@@ -17,8 +17,9 @@
 --    recipient and the occurrence exists.
 -- 3. push_content() and get_push_content(): the new kind, at the start of the occurrence,
 --    with the title and the place of the event under the rules of DB-2 (only «Tutto il
---    Nest») and the name of the list in one column more, at the end (list_name). «Nascondi il
---    contenuto» hides title, place and name of the list. Composed when read, never saved.
+--    Nest») and the name of the list in one column more, at the end (list_name), under the
+--    same rule: only for an event «Tutto il Nest». «Nascondi il contenuto» hides title,
+--    place and name of the list. Composed when read, never saved.
 -- 4. push_schedule(): the new kind rings at once with «Subito quelle per me» (it is for the
 --    person who prepares the bag, as ride_reminder), never once the occurrence has started.
 -- 5. run_notification_job(): the job 'reusable_list_reminders' for one household (tests).
@@ -296,7 +297,7 @@ $$;
 -- One column more each: the return types change, so both are dropped and created again
 -- (privileges given again in the grants migration). Same rows as the
 -- school_calendar_notifications_functions migration, plus the new kind and list_name (only
--- for the new kind; hidden with «Nascondi il contenuto»).
+-- for the new kind of an event «Tutto il Nest»; hidden with «Nascondi il contenuto»).
 drop function public.get_push_content(uuid, uuid);
 drop function private.push_content(uuid);
 
@@ -413,7 +414,9 @@ as $$
       end as years,
       n.school_region,
       n.school_year,
-      case when n.kind = 'reusable_list_reminder' then rl.name end as list_name
+      -- Same rule as title and place (DB-2): the name of a list may tell what an event is
+      -- about («Borsa visita»), so only for an event «Tutto il Nest».
+      case when n.kind = 'reusable_list_reminder' and e.visibility = 'household' then rl.name end as list_name
     from carried c
     join public.notifications n
       on n.id = c.notification_id

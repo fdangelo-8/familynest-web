@@ -3,7 +3,9 @@
 -- their things (CA-1 … CA-7), the checks of a use (CA-8 … CA-13), the archive of 3:00 (CA-14
 -- … CA-17), «Cosa portare» (CA-18 … CA-21), the deletions (CA-22, CA-30), the isolation in
 -- both directions (CA-24), the reminder of the evening before (CA-26 … CA-29) and «use POST»
--- (CA-32).
+-- (CA-32). From the review of PR #735: the event and the day of a use only to who sees the
+-- event in full (list_reusable_list_uses()), list_name under the rules of DB-2, the choices 2,
+-- 4 and 5 of the coordinator on #523, the job refusing a future instant.
 -- Seed ids: A = Casa D'Angelo 11…, Marco (admin, user aaaaaaaa…01, member a1…01), Laura a1…02
 -- (adult; she accepts her invitation here: user aaaaaaaa…02), Sofia a1…03 (child);
 -- B = Casa Bianchi 22…, Giulia (admin, user bbbbbbbb…01, member b1…01), Leo b1…03 (child).
@@ -16,7 +18,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(193);
+select plan(216);
 
 -- ---------------------------------------------------------------------------
 -- Data
@@ -187,6 +189,21 @@ select ok(
   and has_function_privilege('authenticated', 'public.create_reusable_list(text, text)', 'execute')
   and has_function_privilege('authenticated', 'public.set_event_reusable_list(uuid, uuid)', 'execute'),
   'CA-25: anon cannot execute the RPC of DB-13; authenticated can'
+);
+select ok(
+  not has_column_privilege('authenticated', 'public.reusable_list_uses', 'event_id', 'select')
+  and not has_column_privilege('authenticated', 'public.reusable_list_uses', 'occurrence_date', 'select')
+  and has_column_privilege('authenticated', 'public.reusable_list_uses', 'list_id', 'select')
+  and has_column_privilege('authenticated', 'public.reusable_list_uses', 'finished_on', 'select')
+  and has_column_privilege('authenticated', 'public.reusable_list_uses', 'changed_at', 'select'),
+  'R5 (restricted for privacy): the event and the day of a use are not readable directly'
+);
+select ok(
+  (select p.prosecdef and p.proconfig @> array['search_path=""'] and p.provolatile = 's'
+   from pg_proc p where p.oid = 'public.list_reusable_list_uses()'::regprocedure)
+  and not has_function_privilege('anon', 'public.list_reusable_list_uses()', 'execute')
+  and has_function_privilege('authenticated', 'public.list_reusable_list_uses()', 'execute'),
+  'list_reusable_list_uses(): stable, security definer, empty search_path, only for signed-in users'
 );
 select ok(
   not has_function_privilege('anon', 'public.run_reusable_lists_job(uuid, timestamptz)', 'execute')
@@ -374,7 +391,7 @@ select results_eq(
   $$ select u.event_id, u.occurrence_date, u.finished_on,
             (select count(*)::integer from public.reusable_list_checks c where c.use_id = u.id),
             (select c.item_id from public.reusable_list_checks c where c.use_id = u.id)
-     from public.reusable_list_uses u where u.list_id = current_setting('test.l1')::uuid $$,
+     from public.list_reusable_list_uses() u where u.list_id = current_setting('test.l1')::uuid $$,
   $$ values (null::uuid, null::date, null::date, 1, current_setting('test.costume')::uuid) $$,
   'CA-8: one use without event and one check, read by Laura'
 );
@@ -432,6 +449,9 @@ select results_eq(
   $$ values (current_setting('test.l4')::uuid, '11111111-1111-4111-8111-111111111111'::uuid) $$,
   'CA-18: one row in the attachments'
 );
+-- Attached yesterday (written by the owner): a replaced list keeps created_at.
+update public.event_reusable_lists el set created_at = now() - interval '1 day'
+where el.event_id = 'd1300000-0000-4000-8000-000000000001';
 select results_eq(
   $$ select e.updated_at < now(), (select count(*)::text from public.calendar_outbox) = current_setting('test.outbox')
      from public.events e where e.id = 'd1300000-0000-4000-8000-000000000001' $$,
@@ -472,10 +492,10 @@ select lives_ok(
   'CA-10: Laura checks with Nuoto and O'
 );
 select results_eq(
-  $$ select u.event_id, u.occurrence_date from public.reusable_list_uses u
+  $$ select u.event_id, u.occurrence_date from public.list_reusable_list_uses() u
      where u.list_id = current_setting('test.l4')::uuid $$,
   $$ values ('d1300000-0000-4000-8000-000000000001'::uuid, current_setting('test.o')::date) $$,
-  'CA-10: the use has that event and that day'
+  'CA-10: the use has that event and that day (Laura sees Nuoto in full)'
 );
 select lives_ok(
   $$ select public.set_reusable_list_item_checked(current_setting('test.l4_item')::uuid, true, null, current_setting('test.o')::date) $$,
@@ -535,9 +555,10 @@ select lives_ok(
   'CA-18: another list replaces it'
 );
 select results_eq(
-  $$ select el.list_id from public.event_reusable_lists el where el.event_id = 'd1300000-0000-4000-8000-000000000001' $$,
-  $$ values (current_setting('test.l1')::uuid) $$,
-  'CA-18: still one row, with the new list'
+  $$ select el.list_id, el.created_at = now() - interval '1 day'
+     from public.event_reusable_lists el where el.event_id = 'd1300000-0000-4000-8000-000000000001' $$,
+  $$ values (current_setting('test.l1')::uuid, true) $$,
+  'CA-18: still one row, with the new list and the same created_at'
 );
 select lives_ok(
   $$ select public.set_event_reusable_list('d1300000-0000-4000-8000-000000000001', null) $$,
@@ -590,6 +611,52 @@ select results_eq(
 );
 reset role;
 
+-- R5 restricted for privacy (PR #735): Marco prepares «Cartellina» for his Visita («Solo io»);
+-- Laura sees the list and its checks, never the event nor its day.
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}';
+select lives_ok(
+  $$ select public.set_reusable_list_item_checked(current_setting('test.l5_item')::uuid, true,
+       'd1300000-0000-4000-8000-000000000002', current_setting('test.o')::date) $$,
+  'privacy: Marco prepares «Cartellina» for his Visita'
+);
+select results_eq(
+  $$ select u.event_id, u.occurrence_date from public.list_reusable_list_uses() u
+     where u.list_id = current_setting('test.l5')::uuid $$,
+  $$ values ('d1300000-0000-4000-8000-000000000002'::uuid, current_setting('test.o')::date) $$,
+  'privacy: Marco reads the event and the day of his bag'
+);
+reset role;
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"aaaaaaaa-0000-4000-8000-000000000002","role":"authenticated"}';
+select results_eq(
+  $$ select u.event_id, u.occurrence_date,
+            (select count(*)::integer from public.reusable_list_checks c where c.use_id = u.id),
+            (select c.item_id from public.reusable_list_checks c where c.use_id = u.id)
+     from public.list_reusable_list_uses() u where u.list_id = current_setting('test.l5')::uuid $$,
+  $$ values (null::uuid, null::date, 1, current_setting('test.l5_item')::uuid) $$,
+  'privacy: Laura sees the bag of «Cartellina» and its check, neither Visita nor its day'
+);
+select results_eq(
+  $$ select count(*)::integer from public.reusable_list_uses u where u.list_id = current_setting('test.l5')::uuid $$,
+  $$ values (1) $$,
+  'privacy: Laura reads the use of «Cartellina» directly, without event and day'
+);
+select throws_ok(
+  $$ select u.event_id from public.reusable_list_uses u $$, '42501', null,
+  'privacy: Laura cannot select the event of a use directly'
+);
+select throws_ok(
+  $$ select u.occurrence_date from public.reusable_list_uses u $$, '42501', null,
+  'privacy: nor its day'
+);
+select throws_ok(
+  $$ select count(*) from public.reusable_list_uses u where u.event_id = 'd1300000-0000-4000-8000-000000000002' $$,
+  '42501', null,
+  'privacy: nor filter the uses by event'
+);
+reset role;
+
 -- ---------------------------------------------------------------------------
 -- CA-26 … CA-29: the reminder of the evening before (events prepared by the owner)
 -- ---------------------------------------------------------------------------
@@ -597,6 +664,22 @@ reset role;
 --   Judo (household, nobody takes)            empty list                      CA-28
 --   Inglese (weekly, tomorrow cancelled)      «Danza» list                    CA-28
 --   Musica (household, use with «Fatto»)      «Musica» list with one thing    CA-28
+--   Teatro (household, Nonna Rita takes)      «Danza» list                    choice 2
+-- Nonna Rita: an adult of A without account (prepared by the owner).
+insert into public.household_members (id, household_id, kind, name, color)
+values ('a1000000-0000-4000-8000-000000000009', '11111111-1111-4111-8111-111111111111', 'adult', 'Nonna Rita',
+        'lampone');
+insert into public.events (id, household_id, author_member_id, title, starts_at, ends_at, visibility, recurrence,
+                           recurrence_weekdays, escort_member_id)
+values ('d1300000-0000-4000-8000-000000000009', '11111111-1111-4111-8111-111111111111',
+        'a1000000-0000-4000-8000-000000000001', 'Teatro',
+        (current_setting('test.o')::date + time '15:00') at time zone 'Europe/Rome',
+        (current_setting('test.o')::date + time '16:00') at time zone 'Europe/Rome', 'household', 'none', null,
+        'a1000000-0000-4000-8000-000000000009');
+-- Laura has a browser (choice 5: when the reminder rings).
+insert into public.push_subscriptions (household_id, member_id, platform, endpoint, p256dh, auth)
+values ('11111111-1111-4111-8111-111111111111', 'a1000000-0000-4000-8000-000000000002', 'web',
+        'https://fcm.googleapis.com/fcm/send/laura-523', repeat('L', 87), repeat('l', 22));
 insert into public.events (id, household_id, author_member_id, title, starts_at, ends_at, visibility, recurrence,
                            recurrence_weekdays)
 values
@@ -633,7 +716,8 @@ values
   ('d1300000-0000-4000-8000-000000000004', '11111111-1111-4111-8111-111111111111', 'd1310000-0000-4000-8000-000000000010'),
   ('d1300000-0000-4000-8000-000000000005', '11111111-1111-4111-8111-111111111111', 'd1310000-0000-4000-8000-000000000011'),
   ('d1300000-0000-4000-8000-000000000006', '11111111-1111-4111-8111-111111111111', 'd1310000-0000-4000-8000-000000000010'),
-  ('d1300000-0000-4000-8000-000000000007', '11111111-1111-4111-8111-111111111111', 'd1310000-0000-4000-8000-000000000012');
+  ('d1300000-0000-4000-8000-000000000007', '11111111-1111-4111-8111-111111111111', 'd1310000-0000-4000-8000-000000000012'),
+  ('d1300000-0000-4000-8000-000000000009', '11111111-1111-4111-8111-111111111111', 'd1310000-0000-4000-8000-000000000010');
 insert into public.reusable_list_uses (household_id, list_id, event_id, occurrence_date, finished_on)
 values ('11111111-1111-4111-8111-111111111111', 'd1310000-0000-4000-8000-000000000012',
         'd1300000-0000-4000-8000-000000000007', current_setting('test.o')::date, current_setting('test.d')::date);
@@ -679,6 +763,27 @@ select results_eq(
      order by 1 $$,
   $$ values ('a1000000-0000-4000-8000-000000000001'::uuid), ('a1000000-0000-4000-8000-000000000002'::uuid) $$,
   'CA-27: nobody takes: Marco and Laura get one each'
+);
+select results_eq(
+  $$ select n.recipient_member_id from public.notifications n
+     where n.kind = 'reusable_list_reminder' and n.event_id = 'd1300000-0000-4000-8000-000000000009'
+     order by 1 $$,
+  $$ values ('a1000000-0000-4000-8000-000000000001'::uuid), ('a1000000-0000-4000-8000-000000000002'::uuid) $$,
+  'choice 2: Nonna Rita (an adult without account) takes: every adult who sees Teatro gets one'
+);
+select results_eq(
+  $$ select d.kind::text, d.due_at
+     from private.push_deliveries d
+     join public.notifications n on n.id = d.notification_id
+     where n.kind = 'reusable_list_reminder' and n.event_id = 'd1300000-0000-4000-8000-000000000001' $$,
+  $$ values ('single'::text, current_setting('test.evening')::timestamptz) $$,
+  'choice 5: with «Subito quelle per me» the reminder of Laura rings at once, at 20:00'
+);
+select is_empty(
+  $$ select 1 from private.push_digest_items i
+     join public.notifications n on n.id = i.notification_id
+     where n.kind = 'reusable_list_reminder' $$,
+  'choice 5: no reminder of a list waits for the evening summary'
 );
 select is_empty(
   $$ select 1 from public.notifications n
@@ -729,8 +834,9 @@ select results_eq(
   $$ select n.event_id, n.reusable_list_id from public.notifications n
      where n.kind = 'reusable_list_reminder' order by n.event_id $$,
   $$ values ('d1300000-0000-4000-8000-000000000001'::uuid, current_setting('test.l4')::uuid),
-            ('d1300000-0000-4000-8000-000000000004'::uuid, 'd1310000-0000-4000-8000-000000000010'::uuid) $$,
-  'R9: Laura reads her two reminders'
+            ('d1300000-0000-4000-8000-000000000004'::uuid, 'd1310000-0000-4000-8000-000000000010'::uuid),
+            ('d1300000-0000-4000-8000-000000000009'::uuid, 'd1310000-0000-4000-8000-000000000010'::uuid) $$,
+  'R9: Laura reads her three reminders'
 );
 -- CA-27: «Prima di un tuo impegno» off for Laura.
 select lives_ok(
@@ -771,6 +877,84 @@ select results_eq(
   'R9: the text of the phone is composed when read: event, list and time'
 );
 
+-- list_name follows title and place (DB-2): only «Tutto il Nest», never with «Nascondi il
+-- contenuto». Marco's reminder of Visita («Solo io», «Cartellina»): a delivery written by the
+-- owner (Marco has no device).
+insert into private.push_deliveries (household_id, recipient_member_id, kind, notification_id, due_at)
+select n.household_id, n.recipient_member_id, 'single', n.id, now()
+from public.notifications n
+where n.kind = 'reusable_list_reminder' and n.event_id = 'd1300000-0000-4000-8000-000000000002'
+on conflict do nothing;
+-- The content is read by the sending service, without a user (no claims of a session).
+set local request.jwt.claims to '{"role":"service_role"}';
+select results_eq(
+  $$ select c.kind::text, c.title, c.place, c.list_name, c.is_hidden
+     from private.push_deliveries d
+     join public.notifications n on n.id = d.notification_id
+     cross join lateral private.push_content(d.id) c
+     where n.kind = 'reusable_list_reminder' and n.event_id = 'd1300000-0000-4000-8000-000000000002' $$,
+  $$ values ('reusable_list_reminder'::text, null::text, null::text, null::text, false) $$,
+  'privacy: an event not «Tutto il Nest» gives neither title nor place nor name of the list'
+);
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"aaaaaaaa-0000-4000-8000-000000000002","role":"authenticated"}';
+select lives_ok(
+  $$ select public.set_notification_preference('hide_content', true) $$,
+  'Laura turns on «Nascondi il contenuto»'
+);
+reset role;
+set local request.jwt.claims to '{"role":"service_role"}';
+select results_eq(
+  $$ select c.kind::text, c.title, c.list_name, c.is_hidden
+     from private.push_deliveries d
+     join public.notifications n on n.id = d.notification_id
+     cross join lateral private.push_content(d.id) c
+     where n.kind = 'reusable_list_reminder' and n.event_id = 'd1300000-0000-4000-8000-000000000001' $$,
+  $$ values ('reusable_list_reminder'::text, null::text, null::text, true) $$,
+  'privacy: with «Nascondi il contenuto» neither the title nor the name of the list'
+);
+
+-- Choice 5: a reminder created in the silence of the night (23:00, written by the owner as
+-- the job would) rings at 7:00, and not at all when the occurrence starts by 7:00. Gita
+-- (6:30) and Passeggiata (9:00), tomorrow, without a list attached (no job touches them).
+insert into public.events (id, household_id, author_member_id, title, starts_at, ends_at, visibility, recurrence)
+values
+  ('d1300000-0000-4000-8000-00000000000a', '11111111-1111-4111-8111-111111111111',
+   'a1000000-0000-4000-8000-000000000001', 'Gita',
+   (current_setting('test.o')::date + time '06:30') at time zone 'Europe/Rome',
+   (current_setting('test.o')::date + time '08:00') at time zone 'Europe/Rome', 'household', 'none'),
+  ('d1300000-0000-4000-8000-00000000000b', '11111111-1111-4111-8111-111111111111',
+   'a1000000-0000-4000-8000-000000000001', 'Passeggiata',
+   (current_setting('test.o')::date + time '09:00') at time zone 'Europe/Rome',
+   (current_setting('test.o')::date + time '10:00') at time zone 'Europe/Rome', 'household', 'none');
+insert into public.notifications (household_id, recipient_member_id, kind, event_id, occurrence_date, reusable_list_id,
+                                  created_at)
+values
+  ('11111111-1111-4111-8111-111111111111', 'a1000000-0000-4000-8000-000000000002', 'reusable_list_reminder',
+   'd1300000-0000-4000-8000-00000000000a', current_setting('test.o')::date, 'd1310000-0000-4000-8000-000000000010',
+   (current_setting('test.d')::date + time '23:00') at time zone 'Europe/Rome'),
+  ('11111111-1111-4111-8111-111111111111', 'a1000000-0000-4000-8000-000000000002', 'reusable_list_reminder',
+   'd1300000-0000-4000-8000-00000000000b', current_setting('test.o')::date, 'd1310000-0000-4000-8000-000000000010',
+   (current_setting('test.d')::date + time '23:00') at time zone 'Europe/Rome');
+select results_eq(
+  $$ select d.kind::text, d.due_at
+     from private.push_deliveries d
+     join public.notifications n on n.id = d.notification_id
+     where n.event_id = 'd1300000-0000-4000-8000-00000000000b' $$,
+  $$ values ('single'::text, (current_setting('test.o')::date + time '07:00') at time zone 'Europe/Rome') $$,
+  'choice 5: created at 23:00, the reminder of Passeggiata (9:00) rings at 7:00'
+);
+select is_empty(
+  $$ select 1 from private.push_deliveries d
+     join public.notifications n on n.id = d.notification_id
+     where n.event_id = 'd1300000-0000-4000-8000-00000000000a'
+     union all
+     select 1 from private.push_digest_items i
+     join public.notifications n on n.id = i.notification_id
+     where n.event_id = 'd1300000-0000-4000-8000-00000000000a' $$,
+  'choice 5: the reminder of Gita (6:30) does not ring after the start, nor waits for a summary'
+);
+
 -- The ready-made copy of «Metti in calendario»: a series continued from Danza (written by
 -- the owner, as apply_typical_week() does) keeps its list.
 insert into public.events (id, household_id, author_member_id, title, starts_at, ends_at, visibility, recurrence,
@@ -789,6 +973,19 @@ select results_eq(
 -- ---------------------------------------------------------------------------
 -- CA-20: Marco changes Nuoto «questo e i successivi» from O + 7
 -- ---------------------------------------------------------------------------
+-- Choice 4: «Borsa del corso» already prepared for the occurrence O + 7 of Nuoto (written by
+-- the owner: «Borsa nuoto» already has the use for O).
+insert into public.reusable_lists (id, household_id, name)
+values ('d1310000-0000-4000-8000-000000000013', '11111111-1111-4111-8111-111111111111', 'Borsa del corso');
+insert into public.reusable_list_items (household_id, list_id, name, position)
+values ('11111111-1111-4111-8111-111111111111', 'd1310000-0000-4000-8000-000000000013', 'Occhialini', 1);
+insert into public.reusable_list_uses (id, household_id, list_id, event_id, occurrence_date)
+values ('d1320000-0000-4000-8000-000000000013', '11111111-1111-4111-8111-111111111111',
+        'd1310000-0000-4000-8000-000000000013', 'd1300000-0000-4000-8000-000000000001',
+        current_setting('test.o')::date + 7);
+insert into public.reusable_list_checks (use_id, item_id, list_id, household_id)
+select 'd1320000-0000-4000-8000-000000000013', i.id, i.list_id, i.household_id
+from public.reusable_list_items i where i.list_id = 'd1310000-0000-4000-8000-000000000013';
 set local role authenticated;
 set local request.jwt.claims to '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}';
 select set_config('test.nuoto2', (
@@ -816,13 +1013,22 @@ select results_eq(
   $$ values ('d1300000-0000-4000-8000-000000000001'::uuid, current_setting('test.o')::date) $$,
   'CA-20: the use of O (before the split) stays with the old series'
 );
+select results_eq(
+  $$ select u.event_id, u.occurrence_date,
+            (select count(*)::integer from public.reusable_list_checks c where c.use_id = u.id)
+     from public.reusable_list_uses u where u.id = 'd1320000-0000-4000-8000-000000000013' $$,
+  $$ values (current_setting('test.nuoto2')::uuid, current_setting('test.o')::date + 7, 1) $$,
+  'choice 4: the bag for O + 7 follows its occurrence to the new series, with its check'
+);
 
 -- ---------------------------------------------------------------------------
 -- CA-14 … CA-17: the archive of 3:00 (starting states prepared by the owner)
 -- ---------------------------------------------------------------------------
---   «Cucina» (L7): use without event, 2 checks, last change yesterday      CA-14
+-- The jobs run at an instant in the past (a future instant is refused): the job of yesterday
+-- at 3:00 (D - 1) archives the uses of the day before yesterday (D - 2).
+--   «Cucina» (L7): use without event, 2 checks, last change D - 2          CA-14
 --   «Spiaggia» (L8): use without event, last change today                  CA-14
---   «Montagna» (L9): use without event, no check, no «Fatto», yesterday    CA-16
+--   «Montagna» (L9): use without event, no check, no «Fatto», D - 2        CA-16
 insert into public.reusable_lists (id, household_id, name)
 values
   ('d1310000-0000-4000-8000-000000000007', '11111111-1111-4111-8111-111111111111', 'Cucina'),
@@ -836,21 +1042,21 @@ values
 insert into public.reusable_list_uses (id, household_id, list_id, changed_at)
 values
   ('d1320000-0000-4000-8000-000000000007', '11111111-1111-4111-8111-111111111111',
-   'd1310000-0000-4000-8000-000000000007', (current_setting('test.d')::date - 1 + time '12:00') at time zone 'Europe/Rome'),
+   'd1310000-0000-4000-8000-000000000007', (current_setting('test.d')::date - 2 + time '12:00') at time zone 'Europe/Rome'),
   ('d1320000-0000-4000-8000-000000000008', '11111111-1111-4111-8111-111111111111',
    'd1310000-0000-4000-8000-000000000008', now()),
   ('d1320000-0000-4000-8000-000000000009', '11111111-1111-4111-8111-111111111111',
-   'd1310000-0000-4000-8000-000000000009', (current_setting('test.d')::date - 1 + time '12:00') at time zone 'Europe/Rome');
+   'd1310000-0000-4000-8000-000000000009', (current_setting('test.d')::date - 2 + time '12:00') at time zone 'Europe/Rome');
 insert into public.reusable_list_checks (use_id, item_id, list_id, household_id)
 select 'd1320000-0000-4000-8000-000000000007', i.id, i.list_id, i.household_id
 from public.reusable_list_items i where i.list_id = 'd1310000-0000-4000-8000-000000000007';
-select set_config('test.three', ((current_setting('test.d')::date + time '03:00') at time zone 'Europe/Rome')::text, true);
+select set_config('test.three', ((current_setting('test.d')::date - 1 + time '03:00') at time zone 'Europe/Rome')::text, true);
 
 set local role service_role;
 select is(
   public.run_reusable_lists_job('11111111-1111-4111-8111-111111111111', current_setting('test.three')::timestamptz),
   2,
-  'CA-14, CA-16: the job of today at 3:00 deletes the two uses of yesterday'
+  'CA-14, CA-16: the job of D - 1 at 3:00 deletes the two uses of D - 2'
 );
 select is(
   public.run_reusable_lists_job('11111111-1111-4111-8111-111111111111', current_setting('test.three')::timestamptz),
@@ -863,8 +1069,8 @@ select results_eq(
             (select count(*)::integer from public.reusable_list_checks c where c.list_id = 'd1310000-0000-4000-8000-000000000007'),
             (select l.last_used_on from public.reusable_lists l where l.id = 'd1310000-0000-4000-8000-000000000007'),
             (select count(*)::integer from public.reusable_list_items i where i.list_id = 'd1310000-0000-4000-8000-000000000007') $$,
-  $$ values (0, 0, current_setting('test.d')::date - 1, 2) $$,
-  'CA-14: no use, no check, last_used_on yesterday, the things stay'
+  $$ values (0, 0, current_setting('test.d')::date - 2, 2) $$,
+  'CA-14: no use, no check, last_used_on the day of the use, the things stay'
 );
 select isnt_empty(
   $$ select 1 from public.reusable_list_uses u where u.id = 'd1320000-0000-4000-8000-000000000008' $$,
@@ -874,7 +1080,7 @@ select results_eq(
   $$ select (select count(*)::integer from public.reusable_list_uses u where u.list_id = 'd1310000-0000-4000-8000-000000000009'),
             (select l.last_used_on from public.reusable_lists l where l.id = 'd1310000-0000-4000-8000-000000000009') $$,
   $$ values (0, null::date) $$,
-  'CA-16: a use of yesterday without checks nor «Fatto» is deleted; last_used_on stays null'
+  'CA-16: a past use without checks nor «Fatto» is deleted; last_used_on stays null'
 );
 select results_eq(
   $$ select count(*)::integer from public.reusable_list_uses u
@@ -883,38 +1089,76 @@ select results_eq(
   'the uses of today and the use for O stay'
 );
 
--- CA-15: the use for O (prepared the day before) stays on the day O and goes the day after.
+-- CA-15: a use for an occurrence (prepared the day before) stays on the day of the occurrence
+-- and goes the day after. In the past, prepared by the owner:
+--   «Valigia» (L10): use for Nuoto on D - 2, changed on D - 3, one check     CA-15
+--   «Borsa calcio» (L11): last use today, use with «Fatto» on D - 2          greatest
+insert into public.reusable_lists (id, household_id, name, last_used_on)
+values
+  ('d1310000-0000-4000-8000-000000000014', '11111111-1111-4111-8111-111111111111', 'Valigia', null),
+  ('d1310000-0000-4000-8000-000000000015', '11111111-1111-4111-8111-111111111111', 'Borsa calcio',
+   current_setting('test.d')::date);
+insert into public.reusable_list_items (household_id, list_id, name, position)
+values ('11111111-1111-4111-8111-111111111111', 'd1310000-0000-4000-8000-000000000014', 'Pigiama', 1);
+insert into public.reusable_list_uses (id, household_id, list_id, event_id, occurrence_date, finished_on, changed_at)
+values
+  ('d1320000-0000-4000-8000-000000000014', '11111111-1111-4111-8111-111111111111',
+   'd1310000-0000-4000-8000-000000000014', 'd1300000-0000-4000-8000-000000000001',
+   current_setting('test.d')::date - 2, null,
+   (current_setting('test.d')::date - 3 + time '12:00') at time zone 'Europe/Rome'),
+  ('d1320000-0000-4000-8000-000000000015', '11111111-1111-4111-8111-111111111111',
+   'd1310000-0000-4000-8000-000000000015', null, null, current_setting('test.d')::date - 2,
+   (current_setting('test.d')::date - 2 + time '12:00') at time zone 'Europe/Rome');
+insert into public.reusable_list_checks (use_id, item_id, list_id, household_id)
+select 'd1320000-0000-4000-8000-000000000014', i.id, i.list_id, i.household_id
+from public.reusable_list_items i where i.list_id = 'd1310000-0000-4000-8000-000000000014';
+
 set local role service_role;
 select is(
   public.run_reusable_lists_job('11111111-1111-4111-8111-111111111111',
-                                (current_setting('test.o')::date + time '03:00') at time zone 'Europe/Rome')
-    >= 0,
-  true,
-  'the job of the day O runs'
+                                (current_setting('test.d')::date - 2 + time '03:00') at time zone 'Europe/Rome'),
+  0,
+  'the job of the day of the occurrence deletes nothing'
 );
 reset role;
 select results_eq(
-  $$ select u.occurrence_date from public.reusable_list_uses u where u.list_id = current_setting('test.l4')::uuid $$,
-  $$ values (current_setting('test.o')::date) $$,
-  'CA-15: the job of the day O leaves the use for O'
+  $$ select u.occurrence_date from public.reusable_list_uses u where u.list_id = 'd1310000-0000-4000-8000-000000000014' $$,
+  $$ values (current_setting('test.d')::date - 2) $$,
+  'CA-15: the job of the day of the occurrence leaves its use'
 );
 set local role service_role;
-select lives_ok(
-  $$ select public.run_reusable_lists_job('11111111-1111-4111-8111-111111111111',
-       (current_setting('test.o')::date + 1 + time '03:00') at time zone 'Europe/Rome') $$,
-  'the job of the day O + 1 runs'
+select is(
+  public.run_reusable_lists_job('11111111-1111-4111-8111-111111111111', current_setting('test.three')::timestamptz),
+  2,
+  'the job of the day after deletes the two uses'
 );
 reset role;
 select results_eq(
-  $$ select (select count(*)::integer from public.reusable_list_uses u where u.list_id = current_setting('test.l4')::uuid),
-            (select l.last_used_on from public.reusable_lists l where l.id = current_setting('test.l4')::uuid) $$,
-  $$ values (0, current_setting('test.o')::date) $$,
-  'CA-15: the job of O + 1 archives it with last_used_on = O'
+  $$ select (select count(*)::integer from public.reusable_list_uses u where u.list_id = 'd1310000-0000-4000-8000-000000000014'),
+            (select l.last_used_on from public.reusable_lists l where l.id = 'd1310000-0000-4000-8000-000000000014') $$,
+  $$ values (0, current_setting('test.d')::date - 2) $$,
+  'CA-15: the job of the day after archives it with last_used_on = the day of the occurrence'
 );
 select results_eq(
-  $$ select l.last_used_on from public.reusable_lists l where l.id = current_setting('test.l1')::uuid $$,
+  $$ select l.last_used_on from public.reusable_lists l where l.id = 'd1310000-0000-4000-8000-000000000015' $$,
   $$ values (current_setting('test.d')::date) $$,
   'the archive never moves last_used_on back (greatest)'
+);
+
+-- An instant in the future is refused (DATABASE.md, #658): it would delete at once the uses of
+-- today and the bag for O.
+set local role service_role;
+select throws_ok(
+  $$ select public.run_reusable_lists_job('11111111-1111-4111-8111-111111111111', now() + interval '1 minute') $$,
+  '22023', 'the instant cannot be in the future',
+  'run_reusable_lists_job refuses an instant in the future'
+);
+reset role;
+select results_eq(
+  $$ select count(*)::integer from public.reusable_list_uses u
+     where u.list_id in (current_setting('test.l1')::uuid, current_setting('test.l2')::uuid, current_setting('test.l4')::uuid) $$,
+  $$ values (3) $$,
+  'the uses of today and the use for O are still there'
 );
 
 -- CA-17
@@ -1141,6 +1385,11 @@ select lives_ok(
   $$ select public.set_reusable_list_item_checked(current_setting('test.lb_item')::uuid, true) $$,
   'Giulia checks a thing of her list'
 );
+select results_eq(
+  $$ select u.list_id, u.event_id, u.occurrence_date from public.list_reusable_list_uses() u $$,
+  $$ values (current_setting('test.lb')::uuid, null::uuid, null::date) $$,
+  'CA-24: list_reusable_list_uses() gives Giulia only the use of her household'
+);
 reset role;
 select results_eq(
   $$ select count(*)::integer from public.reusable_lists where id = current_setting('test.l1')::uuid
@@ -1197,6 +1446,7 @@ select throws_ok(
   $$ select public.create_reusable_list('Senza casa') $$, '42501', null, 'a user without household cannot create a list'
 );
 select is_empty($$ select 1 from public.reusable_lists $$, 'a user without household reads no list');
+select is_empty($$ select 1 from public.list_reusable_list_uses() $$, 'a user without household gets no use');
 reset role;
 
 -- ---------------------------------------------------------------------------
@@ -1210,6 +1460,7 @@ select throws_ok($$ select 1 from public.reusable_lists $$, '42501', null, 'CA-2
 select throws_ok($$ select 1 from public.reusable_list_items $$, '42501', null, 'CA-25: nor the things');
 select throws_ok($$ select 1 from public.reusable_list_uses $$, '42501', null, 'CA-25: nor the uses');
 select throws_ok($$ select 1 from public.reusable_list_checks $$, '42501', null, 'CA-25: nor the checks');
+select throws_ok($$ select 1 from public.list_reusable_list_uses() $$, '42501', null, 'CA-25: nor the uses through the function');
 select throws_ok($$ select 1 from public.event_reusable_lists $$, '42501', null, 'CA-25: nor the attachments');
 select throws_ok($$ select public.create_reusable_list('Anonima') $$, '42501', null, 'CA-25: anon cannot create a list');
 select throws_ok(
@@ -1298,8 +1549,8 @@ set local role service_role;
 select is(
   public.run_notification_job('reusable_list_reminders', '11111111-1111-4111-8111-111111111111',
                               current_setting('test.evening')::timestamptz),
-  3,
-  'her reminder of Danza is created, and Musica now reminds Marco and Laura (its use with «Fatto» was archived by the job of O + 1)'
+  1,
+  'her reminder of Danza is created (Musica still has its use with «Fatto»)'
 );
 reset role;
 select isnt_empty(

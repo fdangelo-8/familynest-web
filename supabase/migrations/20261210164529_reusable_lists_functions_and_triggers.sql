@@ -615,6 +615,68 @@ end;
 $$;
 
 -- ===========================================================================
+-- RPC (read): the uses going on
+-- ===========================================================================
+
+-- ---------------------------------------------------------------------------
+-- The uses going on of the lists of the caller's household (ls1-01, ls1-02): one row per list
+-- with a use. event_id and occurrence_date only when the caller sees that event in full
+-- (private.can_read_event(), the rule of event_reusable_lists): a bag prepared by another
+-- adult for an event «Solo io», «Solo alcune persone» or «Occupato» shows its list and its
+-- checks (reusable_list_checks), never the event nor its day (privacy review of PR #735).
+-- The app cannot select those two columns of reusable_list_uses directly (grants
+-- migration): it reads them only here.
+-- 42501 without a signed-in user. A signed-in user without household gets no row.
+-- ---------------------------------------------------------------------------
+create or replace function public.list_reusable_list_uses()
+returns table (
+  id uuid,
+  list_id uuid,
+  event_id uuid,
+  occurrence_date date,
+  finished_on date,
+  changed_at timestamptz
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+#variable_conflict use_column
+declare
+  v_household_id uuid;
+begin
+  if (select auth.uid()) is null then
+    raise exception 'permission denied for function list_reusable_list_uses' using errcode = '42501';
+  end if;
+
+  select m.household_id
+  into v_household_id
+  from public.household_members m
+  where m.user_id = (select auth.uid())
+    and m.kind = 'adult';
+
+  if v_household_id is null then
+    return;
+  end if;
+
+  return query
+    select u.id,
+           u.list_id,
+           case when s.seen then u.event_id end,
+           case when s.seen then u.occurrence_date end,
+           u.finished_on,
+           u.changed_at
+    from public.reusable_list_uses u
+    cross join lateral (
+      select u.event_id is not null and private.can_read_event(u.event_id) as seen
+    ) s
+    where u.household_id = v_household_id
+    order by u.list_id;
+end;
+$$;
+
+-- ===========================================================================
 -- RPC (write): «Cosa portare»
 -- ===========================================================================
 
@@ -689,11 +751,11 @@ begin
     raise exception 'permission denied for function set_event_reusable_list' using errcode = '42501';
   end if;
 
+  -- A replaced list keeps created_at: the column says when the event got «Cosa portare».
   insert into public.event_reusable_lists (event_id, household_id, list_id)
   values (v_event_id, v_household_id, v_list_id)
   on conflict (event_id) do update
-  set list_id = excluded.list_id,
-      created_at = now()
+  set list_id = excluded.list_id
   where public.event_reusable_lists.list_id is distinct from excluded.list_id;
 exception
   when integrity_constraint_violation then
@@ -768,9 +830,10 @@ $$;
 -- ---------------------------------------------------------------------------
 -- RPC for the tests (as run_today_job): runs the archive for ONE household (p_household_id
 -- required: lesson of #237) as if it ran at the instant p_at (default now). Nothing of the
--- other households changes. Executable only by service_role and the database owner
--- (grants). Security definer: service_role has no privilege on the private schema. Only
--- POST through the Data API.
+-- other households changes. An instant in the future is refused (22023, DATABASE.md, #658):
+-- passed by mistake it would delete at once the checks of the household. Executable only by
+-- service_role and the database owner (grants). Security definer: service_role has no
+-- privilege on the private schema. Only POST through the Data API.
 -- ---------------------------------------------------------------------------
 create or replace function public.run_reusable_lists_job(p_household_id uuid, p_at timestamptz default now())
 returns integer
@@ -788,6 +851,9 @@ begin
   end if;
   if p_at is null or not isfinite(p_at) then
     raise exception 'invalid instant' using errcode = '22023';
+  end if;
+  if p_at > now() then
+    raise exception 'the instant cannot be in the future' using errcode = '22023';
   end if;
 
   return private.archive_reusable_list_uses(p_at, p_household_id);

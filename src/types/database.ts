@@ -4407,6 +4407,17 @@ export type Database = {
           token: string;
         }[];
       };
+      list_reusable_list_uses: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          changed_at: string;
+          event_id: string;
+          finished_on: string;
+          id: string;
+          list_id: string;
+          occurrence_date: string;
+        }[];
+      };
       list_school_days_off: {
         Args: { p_from: string; p_to: string };
         Returns: {
