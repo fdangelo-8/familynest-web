@@ -111,19 +111,19 @@ select ok(
 );
 select ok(
   pg_get_function_arguments(
-    'public.create_event(text, timestamptz, timestamptz, public.event_visibility, uuid[], text, uuid, public.event_recurrence, smallint[], date, text, boolean, uuid, boolean, boolean, integer, boolean, public.event_field[], uuid[], uuid, uuid)'::regprocedure
-  ) like '%p_client_request_id uuid DEFAULT NULL::uuid, p_place_id uuid DEFAULT NULL::uuid'
+    'public.create_event(text, timestamptz, timestamptz, public.event_visibility, uuid[], text, uuid, public.event_recurrence, smallint[], date, text, boolean, uuid, boolean, boolean, integer, boolean, public.event_field[], uuid[], uuid, uuid, boolean, boolean)'::regprocedure
+  ) like '%p_client_request_id uuid DEFAULT NULL::uuid, p_place_id uuid DEFAULT NULL::uuid, p_until_school_end boolean DEFAULT false, p_skip_school_days_off boolean DEFAULT false'
   and pg_get_function_arguments(
-    'public.update_event(uuid, date, text, timestamptz, timestamptz, public.event_visibility, uuid[], text, uuid, public.event_recurrence, smallint[], date, text, boolean, uuid, boolean, boolean, integer, boolean, uuid[], uuid)'::regprocedure
-  ) like '%p_viewer_ids uuid[] DEFAULT NULL::uuid[], p_place_id uuid DEFAULT NULL::uuid',
-  'p_place_id is the last argument of both, with a default'
+    'public.update_event(uuid, date, text, timestamptz, timestamptz, public.event_visibility, uuid[], text, uuid, public.event_recurrence, smallint[], date, text, boolean, uuid, boolean, boolean, integer, boolean, uuid[], uuid, boolean, boolean)'::regprocedure
+  ) like '%p_viewer_ids uuid[] DEFAULT NULL::uuid[], p_place_id uuid DEFAULT NULL::uuid, p_until_school_end boolean DEFAULT false, p_skip_school_days_off boolean DEFAULT false',
+  'p_place_id comes last in both before the school flags of #520, with a default'
 );
 select ok(
   (select bool_and(not p.prosecdef and p.proconfig @> array['search_path=""'])
    from pg_proc p
    where p.oid in (
-     'public.create_event(text, timestamptz, timestamptz, public.event_visibility, uuid[], text, uuid, public.event_recurrence, smallint[], date, text, boolean, uuid, boolean, boolean, integer, boolean, public.event_field[], uuid[], uuid, uuid)'::regprocedure,
-     'public.update_event(uuid, date, text, timestamptz, timestamptz, public.event_visibility, uuid[], text, uuid, public.event_recurrence, smallint[], date, text, boolean, uuid, boolean, boolean, integer, boolean, uuid[], uuid)'::regprocedure
+     'public.create_event(text, timestamptz, timestamptz, public.event_visibility, uuid[], text, uuid, public.event_recurrence, smallint[], date, text, boolean, uuid, boolean, boolean, integer, boolean, public.event_field[], uuid[], uuid, uuid, boolean, boolean)'::regprocedure,
+     'public.update_event(uuid, date, text, timestamptz, timestamptz, public.event_visibility, uuid[], text, uuid, public.event_recurrence, smallint[], date, text, boolean, uuid, boolean, boolean, integer, boolean, uuid[], uuid, boolean, boolean)'::regprocedure
    )),
   'create_event and update_event stay security invoker with an empty search_path'
 );
@@ -136,7 +136,9 @@ select is_empty(
        and p.prosrc ~ 'public\.places\M'
        and (n.nspname, p.proname) not in (
          ('private', 'places_before_write'), ('private', 'events_link_place'),
-         ('public', 'create_event'), ('public', 'update_event'), ('public', 'list_place_events')
+         ('public', 'create_event'), ('public', 'update_event'), ('public', 'list_place_events'),
+         -- #520: the place «Scuola» (id and name) for the series of the typical week.
+         ('public', 'apply_typical_week')
        ) $$,
   'no other function reads the places'
 );
@@ -192,10 +194,10 @@ select ok(
 select ok(
   not has_function_privilege('anon', 'public.list_place_events(uuid)', 'execute')
   and has_function_privilege('authenticated', 'public.list_place_events(uuid)', 'execute')
-  and not has_function_privilege('anon', 'public.create_event(text, timestamptz, timestamptz, public.event_visibility, uuid[], text, uuid, public.event_recurrence, smallint[], date, text, boolean, uuid, boolean, boolean, integer, boolean, public.event_field[], uuid[], uuid, uuid)', 'execute')
-  and has_function_privilege('authenticated', 'public.create_event(text, timestamptz, timestamptz, public.event_visibility, uuid[], text, uuid, public.event_recurrence, smallint[], date, text, boolean, uuid, boolean, boolean, integer, boolean, public.event_field[], uuid[], uuid, uuid)', 'execute')
-  and not has_function_privilege('anon', 'public.update_event(uuid, date, text, timestamptz, timestamptz, public.event_visibility, uuid[], text, uuid, public.event_recurrence, smallint[], date, text, boolean, uuid, boolean, boolean, integer, boolean, uuid[], uuid)', 'execute')
-  and has_function_privilege('authenticated', 'public.update_event(uuid, date, text, timestamptz, timestamptz, public.event_visibility, uuid[], text, uuid, public.event_recurrence, smallint[], date, text, boolean, uuid, boolean, boolean, integer, boolean, uuid[], uuid)', 'execute'),
+  and not has_function_privilege('anon', 'public.create_event(text, timestamptz, timestamptz, public.event_visibility, uuid[], text, uuid, public.event_recurrence, smallint[], date, text, boolean, uuid, boolean, boolean, integer, boolean, public.event_field[], uuid[], uuid, uuid, boolean, boolean)', 'execute')
+  and has_function_privilege('authenticated', 'public.create_event(text, timestamptz, timestamptz, public.event_visibility, uuid[], text, uuid, public.event_recurrence, smallint[], date, text, boolean, uuid, boolean, boolean, integer, boolean, public.event_field[], uuid[], uuid, uuid, boolean, boolean)', 'execute')
+  and not has_function_privilege('anon', 'public.update_event(uuid, date, text, timestamptz, timestamptz, public.event_visibility, uuid[], text, uuid, public.event_recurrence, smallint[], date, text, boolean, uuid, boolean, boolean, integer, boolean, uuid[], uuid, boolean, boolean)', 'execute')
+  and has_function_privilege('authenticated', 'public.update_event(uuid, date, text, timestamptz, timestamptz, public.event_visibility, uuid[], text, uuid, public.event_recurrence, smallint[], date, text, boolean, uuid, boolean, boolean, integer, boolean, uuid[], uuid, boolean, boolean)', 'execute'),
   'list_place_events, create_event and update_event: signed-in users only'
 );
 select ok(

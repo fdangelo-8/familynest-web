@@ -205,7 +205,9 @@ select results_eq(
        and t.tgtype & 2 = 2 and t.tgtype & 4 = 4
      order by t.tgname collate "C" $$,
   -- #530: events_place_link (every role) fires after both, on the normalised row.
-  $$ values ('events_before_insert'), ('events_before_write_trusted'), ('events_place_link') $$,
+  -- #520: events_school_flags (every role) fires last, on the normalised row.
+  $$ values ('events_before_insert'), ('events_before_write_trusted'), ('events_place_link'),
+            ('events_school_flags') $$,
   'on events the trusted trigger fires right after the guard of the insert'
 );
 

@@ -84,7 +84,9 @@ select results_eq(
   $$ select * from public.get_notification_preferences() $$,
   $$ values (true, true, true, true, true, true, false, true, true, true, true, true, true, true, true, false,
              'mine_now'::public.notification_delivery_mode, '19:00'::time,
-             -- #521 (DB-11): «Compleanni», on by default, the last column.
+             -- #521 (DB-11): «Compleanni», on by default.
+             true,
+             -- #520 (DB-10): «Calendario scolastico», on by default, the last column.
              true) $$,
   'CA-1: Marco never chose: every default, «Spesa» on'
 );
@@ -100,7 +102,9 @@ select results_eq(
   $$ select * from public.get_notification_preferences() $$,
   $$ values (true, true, true, true, true, true, false, true, true, true, true, true, true, true, true, false,
              'mine_now'::public.notification_delivery_mode, '19:00'::time,
-             -- #521 (DB-11): «Compleanni», on by default, the last column.
+             -- #521 (DB-11): «Compleanni», on by default.
+             true,
+             -- #520 (DB-10): «Calendario scolastico», on by default, the last column.
              true) $$,
   'CA-1: the defaults of the function are the defaults of the columns'
 );
@@ -191,7 +195,9 @@ select results_eq(
   $$ select * from public.get_notification_preferences() $$,
   $$ values (true, true, true, true, true, false, true, false, false, false, false, false, false, false, false, true,
              'mine_now'::public.notification_delivery_mode, '19:00'::time,
-             -- #521 (DB-11): «Compleanni», on by default, the last column.
+             -- #521 (DB-11): «Compleanni», on by default.
+             true,
+             -- #520 (DB-10): «Calendario scolastico», on by default, the last column.
              true) $$,
   'CA-5: Marco reads every new switch the other way round, the rest as before'
 );
