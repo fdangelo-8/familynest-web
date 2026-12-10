@@ -115,13 +115,17 @@ test.describe("«Dopo» sull'avviso del compleanno di un figlio", () => {
       dAt(7, "12:00"),
       async (page) => {
         const again = rows(page).filter({ hasText: "Tra 23 giorni" });
-        await expect(again).toHaveCount(1);
-        await expectSentence(
-          again,
-          `Tra 23 giorni Sofia compie ${AGE} anni. ${capitalDay(d(7), d(30))}.`,
-        );
-        await expect(prepareLink(again)).toBeVisible();
-        await expect(laterButton(again)).toHaveCount(0);
+        // The first alert (put off) and the new one both say 23 days now:
+        // neither of them has «Dopo».
+        await expect(again).toHaveCount(2);
+        for (const row of await again.all()) {
+          await expectSentence(
+            row,
+            `Tra 23 giorni Sofia compie ${AGE} anni. ${capitalDay(d(7), d(30))}.`,
+          );
+          await expect(prepareLink(row)).toBeVisible();
+          await expect(laterButton(row)).toHaveCount(0);
+        }
       },
     );
   });
@@ -181,7 +185,8 @@ test.describe("«Dopo» sull'avviso del compleanno di un figlio", () => {
   }) => {
     await sofiaAlert(casa);
     await nonnaAnnaAlert(casa);
-    await openAt(page, baseURL, casa, "Marco", 0);
+    // The clock keeps running: axe needs the page to answer.
+    await openAt(page, baseURL, casa, "Marco", 0, { pause: false });
     await expect(rows(page)).toHaveCount(2);
 
     const sofiaRow = rows(page).filter({ hasText: "Sofia" });

@@ -339,11 +339,22 @@ export function recordResponses(page: Page): () => Promise<string> {
   page.on("response", (response) => {
     const type = response.request().resourceType();
     if (type !== "document" && type !== "fetch" && type !== "xhr") return;
+    // A stream that never ends (events) has no body to read.
+    if ((response.headers()["content-type"] ?? "").includes("event-stream")) {
+      return;
+    }
+    let timer: NodeJS.Timeout | undefined;
+    const unread = new Promise<string>((resolve) => {
+      timer = setTimeout(() => resolve(""), 5_000);
+    });
     pending.push(
-      response.text().then(
-        (body) => `${response.url()}\n${body}`,
-        () => "",
-      ),
+      Promise.race([
+        response.text().then(
+          (body) => `${response.url()}\n${body}`,
+          () => "",
+        ),
+        unread,
+      ]).finally(() => clearTimeout(timer)),
     );
   });
   return async () => (await Promise.all(pending)).join("\n");

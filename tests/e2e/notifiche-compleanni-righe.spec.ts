@@ -150,7 +150,8 @@ test.describe("righe degli avvisi di compleanni e ricorrenze", () => {
       "Marco",
       dAt(0, "12:00"),
       async (page) => {
-        await expect(rowOf(page, "Oggi Sofia compie")).toBeVisible();
+        // Both alerts (7 days before and the day itself) read «Oggi» now.
+        await expect(rows(page)).toHaveCount(2);
         for (const row of await rows(page).all()) {
           await expectSentence(row, `Oggi Sofia compie ${AGE} anni.`);
           await expectNoActions(row);
@@ -214,7 +215,7 @@ test.describe("righe degli avvisi di compleanni e ricorrenze", () => {
       "Marco",
       dAt(7, "12:00"),
       async (page) => {
-        await expect(rowOf(page, "Oggi è il compleanno di")).toBeVisible();
+        await expect(rows(page)).toHaveCount(2);
         for (const row of await rows(page).all()) {
           await expectSentence(row, "Oggi è il compleanno di Nonna Anna.");
           await expectNoActions(row);
