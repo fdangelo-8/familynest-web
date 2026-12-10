@@ -333,6 +333,7 @@
   --size-avatar-scelta: 36px; /* pallino di «Per chi» (F4b) */
   --size-avatar-pila: 28px; /* pallino della pila di avatar (F4b) */
   --size-avatar-tessera: 56px; /* pallino della tessera del Nest (F4b) */
+  --size-avatar-riga: 40px; /* pallino delle righe con la persona (#618) */
   --size-tessera-alta: 160px; /* altezza minima delle tessere di Spazi da computer (A16) */
   --size-quadrato-nest: 40px;
   --size-colonna-ora: 48px; /* colonna dell'orario nelle righe */
@@ -352,6 +353,8 @@
   --size-ricerca: 280px; /* campo Cerca della barra in alto */
   --size-contenuto-max: 1200px; /* area del contenuto da computer */
   --size-colonna-tablet: 640px; /* colonna di liste e moduli sotto i 900 px */
+  --size-finestra: 560px; /* finestra da computer con la testata a sinistra (#618) */
+  --shadow-finestra: 0 24px 64px var(--color-ombra-forte); /* ombra della finestra: segue il tema */
   /* prettier-ignore */
   --shadow-fumetto: 0 0 0 1px var(--color-filo), 0 12px 32px rgba(16, 38, 42, 0.18);
   --size-marchio-segno: 18px; /* segno del marchio nella barra laterale */

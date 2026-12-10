@@ -33,13 +33,15 @@ const COLORS: Record<string, string> = {
   glicine: "#b9a2ec",
   salvia: "#8fd0a8",
   cobalto: "#3f6fe0",
-  zafferano: "#e8a15c",
-  lampone: "#d9b88f",
-  ceruleo: "#7cc7e0",
   peonia: "#f0a3c0",
+  ceruleo: "#7cc7e0",
+  lampone: "#d9b88f",
   basilico: "#68778d",
+  zafferano: "#e8a15c",
   cannella: "#af8273",
 };
+// Order of the colour choice (#618): Corallo, Glicine, Menta, Blu, Rosa,
+// Azzurro, Sabbia, Ardesia, Ambra, Cannella.
 const TEN = Object.keys(COLORS);
 
 function toHex(rgb: string): string {

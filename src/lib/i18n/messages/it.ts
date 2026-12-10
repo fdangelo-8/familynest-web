@@ -175,6 +175,19 @@ export const it = {
       sun: { short: "Dom", full: "domenica" },
     },
   },
+  // Sheet «Aggiungi una persona o un animale» (`AddMemberSheet`, #618). The
+  // texts shared with `MemberSheet` (name, date, colour, errors) are in
+  // `src/lib/member-texts.ts`.
+  addMember: {
+    title: "Aggiungi una persona o un animale",
+    save: "Aggiungi",
+    speciesLabel: "Che animale è",
+    species: {
+      dog: "Cane",
+      cat: "Gatto",
+      other: "Un altro animale",
+    },
+  },
   // The frame: navigation, bars, shortcuts (F5, #506). Keys of the shortcuts
   // are the letters themselves: they follow the language.
   shell: {

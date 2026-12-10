@@ -2188,6 +2188,12 @@ button.riga-lista {
   height: var(--size-avatar-l);
   font-size: var(--text-avatar-l-size);
 }
+.avatar--riga {
+  width: var(--size-avatar-riga);
+  height: var(--size-avatar-riga);
+  font-size: var(--text-avatar-l-size);
+  font-weight: var(--weight-pieno);
+}
 .avatar--xl {
   width: var(--size-avatar-xl);
   height: var(--size-avatar-xl);
@@ -8679,4 +8685,152 @@ a.riga-impegno:active {
 }
 .riga-dedotta__azione {
   justify-self: start;
+}
+
+/* =========================================================
+   «IL TUO NEST» · PEZZI CONDIVISI (#618, per A13 #546 e A21 #554)
+   Sezione a parte, in fondo al file, per non toccare i blocchi degli altri
+   lavori. Solo variabili. Specifica: docs/specifiche/546-il-tuo-nest-grafica.md,
+   §3, §5, §7 e §8. C6 sottotitolo della barra, C7 finestra da computer,
+   C8 riga con il pallino (.riga-lista--avatar, il pallino è .avatar--riga più
+   sopra), C9 titolo di gruppo e riquadro.
+   ========================================================= */
+
+/* C6 · Sottotitolo della barra in alto: titolo e riga sulla stessa linea di
+   base; se manca spazio la riga va sotto il titolo e la barra cresce, mai
+   tagliata né con i puntini. */
+.barra-alto__testa {
+  flex: 1;
+  min-width: var(--space-0);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-4);
+  padding-block: var(--space-2);
+}
+.barra-alto__testa .barra-alto__titolo {
+  flex: 0 1 auto;
+}
+.barra-alto__sotto {
+  flex: 0 1 auto;
+  min-width: var(--space-0);
+  margin: var(--space-0);
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+
+/* C7 · Finestra da computer (Sheet layout="finestra"): 560 di larghezza, il
+   titolo a sinistra e la X a destra, il piede con un filo sopra. */
+.modale.modale--finestra {
+  grid-template-columns: minmax(0, 1fr);
+  width: var(--size-finestra);
+  max-width: 100%;
+  box-shadow: var(--shadow-finestra);
+}
+.modale--finestra .modale__corpo {
+  padding: var(--space-0);
+  gap: var(--space-0);
+}
+.modale--finestra .foglio__testa {
+  grid-template-columns: minmax(0, 1fr) var(--size-tocco);
+  padding: var(--space-6) var(--space-6) var(--space-0);
+}
+.modale--finestra .foglio__titolo {
+  grid-column: 1;
+  text-align: start;
+  font-size: var(--text-pannello-size);
+  line-height: var(--text-pannello-line);
+  font-weight: var(--weight-pieno);
+}
+.modale--finestra .foglio__chiudi {
+  grid-column: 2;
+  justify-self: end;
+}
+.modale--finestra .foglio__contenuto {
+  padding: var(--space-4) var(--space-6) var(--space-6);
+}
+.modale--finestra .modale__piede {
+  padding: var(--space-4) var(--space-6);
+  border-top: var(--border-sottile) solid var(--color-filo-barra);
+}
+
+/* Piede a due gruppi: «Copia il link» a sinistra, «Annulla» e l'azione a
+   destra. Al testo grande il gruppo di destra va sotto quello di sinistra. */
+.foglio__piede--due-gruppi {
+  flex-wrap: wrap;
+  row-gap: var(--space-3);
+}
+.foglio__piede-gruppo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: var(--space-0);
+}
+.foglio__piede-gruppo--fine {
+  margin-inline-start: auto;
+}
+
+/* C8 · Riga con il pallino da 40: la riga è alta 72 (40 + due volte --space-4) */
+.riga-lista--2.riga-lista--avatar {
+  padding-block: var(--space-4);
+}
+
+/* C9 · Titolo di gruppo: nome a sinistra (con il numero dentro), comando a
+   destra, centrati in verticale. Alto quanto un tocco; da computer, senza il
+   comando, torna alla sua altezza. */
+.titolo-gruppo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--size-tocco);
+}
+.titolo-gruppo__titolo {
+  flex: 1 1 0;
+  min-width: var(--space-0);
+  margin: var(--space-0);
+  font-size: var(--text-titolo-sezione-size);
+  line-height: var(--text-titolo-sezione-line);
+  font-weight: var(--weight-pieno);
+}
+.titolo-gruppo__conto {
+  margin-inline-start: var(--space-2);
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+.titolo-gruppo > :where(button, a) {
+  flex: none;
+}
+@media (min-width: 900px) and (min-height: 600px) {
+  .titolo-gruppo:not(:has(button, a)) {
+    min-height: var(--space-0);
+  }
+}
+
+/* C9 · Riquadro fermo di «solo tu»: non è un comando */
+.riquadro-nest {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border: var(--border-sottile) solid var(--color-filo-2);
+  border-radius: var(--radius-l);
+}
+.riquadro-nest__titolo {
+  margin: var(--space-0);
+  font-size: var(--text-sottotitolo-size);
+  line-height: var(--text-sottotitolo-line);
+  font-weight: var(--weight-pieno);
+}
+.riquadro-nest__testo {
+  margin: var(--space-0);
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
 }

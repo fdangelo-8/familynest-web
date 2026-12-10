@@ -416,17 +416,18 @@ test.describe("onboarding · chi c'è nel Nest · accessibilità", () => {
           await expect(
             colors.getByRole("radio", { name: "Corallo (già di Marco)" }),
           ).toBeDisabled();
+          // In the order of the choice (#618) Rosa is the first free colour.
           await expect(
-            colors.getByRole("radio", { name: "Sabbia" }),
+            colors.getByRole("radio", { name: "Rosa" }),
           ).toBeChecked();
-          await colors.getByRole("radio", { name: "Sabbia" }).focus();
+          await colors.getByRole("radio", { name: "Rosa" }).focus();
           await page.keyboard.press("ArrowRight");
           await expect(
             colors.getByRole("radio", { name: "Azzurro" }),
           ).toBeChecked();
           await page.keyboard.press("ArrowDown");
           await expect(
-            colors.getByRole("radio", { name: "Rosa" }),
+            colors.getByRole("radio", { name: "Sabbia" }),
           ).toBeChecked();
           await page.keyboard.press("ArrowLeft");
           await page.keyboard.press("ArrowLeft");

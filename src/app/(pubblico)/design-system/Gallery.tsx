@@ -65,6 +65,7 @@ import { Tag } from "@/components/ui/Tag/Tag";
 import { Toggle } from "@/components/ui/Toggle/Toggle";
 import { useToast } from "@/components/ui/Toast/ToastProvider";
 import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
+import { IlTuoNestSection } from "./IlTuoNestParts";
 import { ShellDemo } from "./ShellDemo";
 import styles from "./gallery.module.css";
 
@@ -1120,7 +1121,6 @@ function ChoicesPeopleSection() {
             href="#"
             avatar={{ name: "Laura", color: "glicine" }}
             title="Laura"
-            line="Adulta"
           />
           <Tile
             href="#"
@@ -1571,6 +1571,7 @@ export function Gallery() {
       <DayViewSection />
       <EditableRowsSection />
       <MonthSection />
+      <IlTuoNestSection />
       {passwordField ? <PasswordFieldSection /> : null}
       {splitUnico ? <SplitUnicoSection /> : null}
       {pageParts ? <PageParts /> : null}
