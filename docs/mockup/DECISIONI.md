@@ -95,6 +95,7 @@ Queste decisioni prevalgono sul mockup dove lo contraddicono. Analista, designer
 - Francesco ha approvato il 10/12/2026 (opzione A su #565, B6) che una proposta, dopo la lettura del team, sia visibile a tutti gli utenti con un account, senza il nome dell'autore e senza il suo Nest, con voti anonimi. Le proposte non pubblicate le vede solo l'autore.
 - Condizioni del parere di legale-privacy su #565: frase nel modulo su chi vede la proposta e sui dati da non scrivere; link «Segnala»; visibilità ad altri solo con `published_at` non nullo; nome nelle Novità spegnibile in ogni momento; cancellazione dell'account ed esportazione dei dati come nel parere. I testi proposti dal legale si adottano.
 - Nessuna pagina pubblica: chi non ha un account non vede le proposte, che non compaiono nei motori di ricerca.
+- Come per D9, va aggiornata la frase «con un'unica eccezione» della skill `privacy-e-dati-minori` (chi gestisce le skill).
 
 ## Decisioni aperte del mockup
 

@@ -92,7 +92,7 @@ Revisione e test rimandano allo sviluppatore; al quarto rientro la pagina divent
 ## 5. Parallelismo e risorse condivise
 
 - **Fondamenta in sequenza:** design system e stili globali, layout e navigazione, login e sessione, schema base. Nessuna pagina parte prima che le fondamenta siano unite su `main`.
-- **Fino a 12 pagine in specifica e fino a 4 in sviluppo** (da `da-sviluppare` a `in-test`), se non toccano gli stessi file; fino a due lavori `shared/*` e un solo `db/*` alla volta (vedi sotto). Ognuna in un git worktree isolato e su branch `feat/<pagina>` (decisione di Francesco del 29/10, #82).
+- **Fino a 4 pagine in sviluppo** (da `da-sviluppare` a `in-test`) e in specifica al massimo 2-3 oltre quelle già in sviluppo, scelte tra le pagine più vicine allo sviluppo, se non toccano gli stessi file; fino a due lavori `shared/*` e un solo `db/*` alla volta (vedi sotto). Ognuna in un git worktree isolato e su branch `feat/<pagina>` (decisione di Francesco del 29/10, #82).
 - Lo sviluppatore modifica solo `src/app/(app)/<pagina>/`, `src/components/<pagina>/` e i test della pagina.
 
 | Risorsa                                                         | Proprietario                                              | Come si chiede              |
@@ -106,9 +106,9 @@ Revisione e test rimandano allo sviluppatore; al quarto rientro la pagina divent
 **Regole del 10/12/2026 (decisione di Francesco):**
 
 - **Lavori condivisi.** Fino a due `shared/*` alla volta, se non toccano gli stessi file. I file a cui si fanno solo aggiunte (`src/app/components.css`, `icon-paths.ts`, `registro.md` della skill) possono stare in entrambi, se ognuno aggiunge sezioni separate. Sempre un solo `db/*` alla volta.
-- **Prova prima della consegna.** Lo sviluppatore esegue con `test-mirato` le specifiche toccate dalla sua modifica e consegna la PR solo se sono verdi.
+- **Prova prima della consegna.** Lo sviluppatore esegue con `test-mirato` le specifiche toccate dalla sua modifica e consegna la PR solo se sono verdi, scrivendo l'esito nella PR (vedi §9).
 - **Flusso leggero per i lavori piccoli** (testi, documentazione, correzioni piccole): un solo controllo, del revisore, al posto di revisore, sicurezza e due tester. La sicurezza resta per database, login, azioni del server, pagine pubbliche e configurazione. Il tester visivo solo se cambia l'interfaccia.
-- **Modello più economico** per gli agenti di routine (tester, revisore dei lavori semplici, documentalista). Sviluppatori, architetto dati e sicurezza restano sul modello migliore.
+- **Modello del revisore.** Per i lavori semplici (testi, documentazione, correzioni piccole) il revisore può essere lanciato su Sonnet. Tester e documentalista sono già su modelli economici (tabella degli agenti, §3).
 - **Specifiche in anticipo limitato.** Requisiti e specifiche solo per le pagine vicine allo sviluppo: al massimo 2-3 oltre la coda di sviluppo.
 - **Il coordinatore** fa avanzare le PR in base agli esiti degli agenti, non a ogni singola notifica della CI.
 
