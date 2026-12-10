@@ -38,7 +38,7 @@ for (const theme of ["chiaro", "scuro"] as const) {
       await dialog
         .getByRole("button", { name: "Aggiungi", exact: true })
         .click();
-      const name = dialog.getByRole("textbox").first();
+      const name = dialog.getByLabel("Nome");
       await expect(name).toHaveAttribute("aria-invalid", "true");
       expect(await name.getAttribute("aria-describedby")).toBeTruthy();
       expect(await blocking(page)).toEqual([]);
