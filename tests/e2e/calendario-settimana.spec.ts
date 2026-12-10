@@ -560,7 +560,7 @@ test.describe("elenco", () => {
     // The database says the provider only to the author of a real imported
     // event: the label is put on the answer of the list by the browser.
     await labelSources(page, {
-      "Spesa grande": "outlook",
+      "Riunione di progetto": "outlook",
       "Pranzo con Chiara": "google",
       "Danza Sofia": "outlook",
     });
@@ -568,8 +568,10 @@ test.describe("elenco", () => {
     const link = (title: string) =>
       page.getByRole("link", { name: new RegExp(title) });
     // The label comes first in the second line, before the sentence.
-    await expect(link("Spesa grande")).toContainText("Outlook");
-    await expect(link("Spesa grande")).toContainText("Tu, fino alle 11:00");
+    await expect(link("Riunione di progetto")).toContainText("Outlook");
+    await expect(link("Riunione di progetto")).toContainText(
+      "Tu, fino alle 11:00",
+    );
     await expect(link("Pranzo con Chiara")).toContainText("Google");
     await expect(link("Pranzo con Chiara")).toContainText(
       "Laura, fino alle 14:00",
