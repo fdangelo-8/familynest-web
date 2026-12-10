@@ -66,8 +66,12 @@ select is_empty(
                          'public.get_public_wishlist_photo(text, uuid)'::regprocedure,
                          'public.reserve_public_wishlist_item(text, uuid, text, text)'::regprocedure)
        -- The current versions of terms and privacy notice (#513, CA-29): not personal data.
-       and p.oid <> 'public.get_legal_versions()'::regprocedure $$,
-  'the preview, the public wish list and the legal versions are still the only functions anon can execute'
+       and p.oid <> 'public.get_legal_versions()'::regprocedure
+       -- The page of the helper (#531, decision D9): the second page without account.
+       and p.oid not in ('public.get_helper_page(text)'::regprocedure,
+                         'public.respond_helper_occurrence(text, uuid, date, public.ride_leg, public.helper_response)'::regprocedure,
+                         'public.request_helper_relay(text)'::regprocedure) $$,
+  'the preview, the public wish list, the legal versions and the page of the helper are still the only functions anon can execute'
 );
 
 -- ---------------------------------------------------------------------------
