@@ -4580,6 +4580,12 @@ button.riga-lista {
   left: calc(100% / var(--persone) * 9);
 }
 
+/* Blocco del Giorno 2.0: il rientro a sinistra (le regole `parte-*` qui sotto
+   vengono dopo, vincono e lo contengono già) */
+.blocco-orario--giorno {
+  margin-left: var(--rientro);
+}
+
 /* Parti di un blocco che si sovrappone ad altri nella stessa colonna: da usare
    solo con largo-1, dopo le classi largo-*. N = parti, P = la parte del blocco. */
 .parte-2-1 {
@@ -8269,17 +8275,23 @@ a.riga-impegno:active {
    `.linea-adesso--giorno`, `.giorno-persone--giorno`, `.vista-giorno--giorno`.
    ========================================================= */
 /* --rientro: quanto un blocco `--sopra` rientra; le classi largo-* e parte-*
-   lo tolgono dalla larghezza, così il bordo destro non si muove */
-.blocco-orario {
+   lo tolgono dalla larghezza, così il bordo destro non si muove. Il valore
+   predefinito è uno 0 con l'unità (non `0`): serve dentro `calc` con altre
+   lunghezze. Lo ricevono anche il contorno `.sovrapposti--giorno`, che usa le
+   classi `largo-*`, e ogni altro elemento posizionato. */
+.blocco-orario,
+.sovrapposti--giorno {
   --rientro: calc(var(--space-half) * 0);
 }
 .blocco-orario--giorno {
   --tinta: var(--c-tinta, var(--color-membro-neutro-tinta));
   --corsia: var(--c-corsia, var(--color-membro-neutro-corsia));
   --anello: var(--tinta);
-  margin-left: var(--rientro);
+  /* Niente padding in basso: l'area interna (che misurano le query di
+     contenitore) è alta quanto il blocco meno 8 px. Il margin-left sta
+     prima delle regole `parte-*`, che vincono. */
   min-height: calc(var(--h) / 2);
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-3) var(--space-0);
   background: var(--tinta);
   box-shadow: inset var(--border-evidenza) 0 0 var(--corsia);
   grid-template-columns: minmax(0, 1fr) auto;
@@ -8301,6 +8313,12 @@ a.riga-impegno:active {
   overflow: hidden;
   text-overflow: clip;
 }
+/* A 3 e 4 colonne il titolo tiene tre righe (§2.4) */
+.persone-3 .blocco-orario--giorno .blocco-orario__titolo,
+.persone-4 .blocco-orario--giorno .blocco-orario__titolo {
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
 .blocco-orario--giorno .blocco-orario__ora,
 .blocco-orario--giorno .blocco-orario__viaggio {
   font-size: var(--text-nota-size);
@@ -8313,7 +8331,8 @@ a.riga-impegno:active {
   grid-column: 2;
   grid-row: 1 / span 3;
   align-self: start;
-  margin-inline-start: var(--space-2);
+  /* A --space-2 dal bordo destro (il padding è --space-3) */
+  margin-inline: var(--space-2) calc(-1 * var(--space-1));
 }
 /* Il fondo resta la tinta: passaggio del mouse e premuto cambiano solo il
    cursore (un grigio sopra la tinta cambierebbe il colore della persona) */
@@ -8352,7 +8371,8 @@ a.blocco-orario.blocco-orario--giorno:active {
 }
 /* Blocchetto di viaggio («Porta», «Riprende»): pastiglia bassa, una riga */
 .blocco-orario--giorno.blocco-orario--viaggio {
-  min-height: var(--space-5);
+  /* 20 px al 100%, poi segue il testo (#313) */
+  min-height: max(var(--space-5), var(--text-nota-line));
   align-content: center;
   border-radius: var(--radius-capsula);
   padding-block: var(--space-0);
@@ -8387,12 +8407,15 @@ a.blocco-orario.blocco-orario--giorno:active {
   border-bottom-right-radius: var(--space-0);
 }
 /* Le righe che non stanno nel blocco spariscono intere alla vista (#313), ma
-   restano nel nome accessibile. Seconda riga: soglia = --space-2 +
-   --space-half + --space-half + --text-corpo-line + --text-nota-line =
-   10px + 2.5rem (50 px al 100%). Terza riga (il viaggio): più una riga della
-   nota, 12px + 3.625rem (70 px). Le variabili non funzionano nelle query di
-   contenitore. */
-@container blocco (height < calc(10px + 2.5rem)) {
+   restano nel nome accessibile. Le query di contenitore misurano l'area
+   interna, senza il padding (qui 8 px sopra e 0 sotto). Seconda riga: soglia
+   = --text-corpo-line + --space-half + --text-nota-line = 2px + 2.5rem (42 px
+   al 100%, cioè un blocco di 50 px: un'ora, 52 px, mostra titolo e orario,
+   come nella tavola 14; mezz'ora e 45 minuti solo il titolo). Terza riga (il
+   viaggio): più una riga della nota e lo spazio, 4px + 3.625rem (62 px, cioè
+   un blocco di 70 px: da un'ora e mezza). Le variabili non funzionano nelle
+   query di contenitore. */
+@container blocco (height < calc(2px + 2.5rem)) {
   .blocco-orario--giorno .blocco-orario__ora {
     position: absolute;
     width: var(--border-sottile);
@@ -8402,7 +8425,7 @@ a.blocco-orario.blocco-orario--giorno:active {
     white-space: nowrap;
   }
 }
-@container blocco (height < calc(12px + 3.625rem)) {
+@container blocco (height < calc(4px + 3.625rem)) {
   .blocco-orario--giorno .blocco-orario__viaggio {
     position: absolute;
     width: var(--border-sottile);

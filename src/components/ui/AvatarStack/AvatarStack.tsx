@@ -26,7 +26,8 @@ export type AvatarStackProps = {
 /**
  * Pile of avatars (`.pila-avatar`): circles of 28 px overlapped by 8 px with
  * a light ring; with `size="blocco"` (`.pila-avatar--blocco`) circles of 22 px
- * overlapped by 6 px, with the ring in the tint of the block they sit on. Beyond `max` a neutral circle says «+N». It is decoration
+ * overlapped by 4 px, with the ring in the tint of the block they sit on.
+ * Beyond `max` a neutral circle says «+N». It is decoration
  * (`aria-hidden`): the text next to it («Tutti e quattro») is written by the
  * page.
  */
