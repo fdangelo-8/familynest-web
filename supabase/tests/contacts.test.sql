@@ -17,7 +17,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(157);
+select plan(167);
 
 -- ---------------------------------------------------------------------------
 -- 1. Schema
@@ -346,6 +346,47 @@ select results_eq(
   'B sees the change of B2; the author stays B'
 );
 
+-- Leo gets a teacher, so that the isolation of the view is tested on data in both directions.
+select lives_ok(
+  $$ select public.save_child_profile(
+       p_member_id => 'b1000000-0000-4000-8000-000000000003', p_name => 'Leo', p_color => 'zafferano',
+       p_birth_date => '2019-09-05', p_teachers => '[{"name":"Maestra Gialli","subject":"Inglese","phone":"+39 02 000 0000"}]'
+     ) $$,
+  'B gives Leo a teacher'
+);
+do $$
+begin
+  perform set_config('test.gialli_id', (select t.id::text from public.child_teachers t where t.name = 'Maestra Gialli'), true);
+end;
+$$;
+-- The id of a teacher of another household, sent for her own child: refused, nothing changes.
+select throws_ok(
+  $$ select public.save_child_profile(
+       p_member_id => 'b1000000-0000-4000-8000-000000000003', p_name => 'Leo', p_color => 'zafferano',
+       p_birth_date => '2019-09-05',
+       p_teachers => '[{"id":"a7000000-0000-4000-8000-000000000001","name":"Maestra Bianchi","phone":"000 000 000"}]'
+     ) $$,
+  '23514', null,
+  'B cannot take the teacher of Sofia (Casa D''Angelo) with her id: 23514'
+);
+reset role;
+select results_eq(
+  $$ select c.household_id, c.for_member_id, c.teacher_order::integer, c.name, c.role, c.phone, c.email, c.note,
+            c.created_by_member_id
+     from public.contacts c where c.id = 'a7000000-0000-4000-8000-000000000001' $$,
+  $$ values ('11111111-1111-4111-8111-111111111111'::uuid, 'a1000000-0000-4000-8000-000000000003'::uuid, 1,
+             'Maestra Bianchi', 'Italiano e storia', '039 000 0000', null::text, null::text, null::uuid) $$,
+  'the row of Maestra Bianchi is unchanged'
+);
+select results_eq(
+  $$ select t.id::text, t.name, t.sort_order::integer from public.child_teachers t
+     where t.member_id = 'b1000000-0000-4000-8000-000000000003' $$,
+  $$ values (current_setting('test.gialli_id'), 'Maestra Gialli', 1) $$,
+  'the teachers of Leo are unchanged by the refused save'
+);
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"bbbbbbbb-0000-4000-8000-000000000001","role":"authenticated"}';
+
 -- ---------------------------------------------------------------------------
 -- 3. Isolation, B and B2 towards Casa D'Angelo
 -- ---------------------------------------------------------------------------
@@ -450,6 +491,46 @@ select throws_ok(
      values ('Intruso', 'other', '333 000 0000', 'b1000000-0000-4000-8000-000000000003') $$,
   '42501', null,
   'A cannot add a contact «per» Leo'
+);
+-- The view, towards the teacher of Leo (Casa Bianchi has one: the checks are not on an empty
+-- household).
+select is_empty($$ select 1 from public.child_teachers where household_id = '22222222-2222-4222-8222-222222222222' $$,
+  'A reads no teacher of Casa Bianchi through the view');
+select results_eq(
+  $$ with u as (update public.child_teachers set phone = '000 000 000'
+                where member_id = 'b1000000-0000-4000-8000-000000000003' returning 1)
+     select count(*)::integer from u $$,
+  $$ values (0) $$,
+  'A changes no teacher of Leo through the view'
+);
+select results_eq(
+  $$ with u as (update public.contacts set phone = '000 000 000', note = 'rubato'
+                where for_member_id = 'b1000000-0000-4000-8000-000000000003' returning 1)
+     select count(*)::integer from u $$,
+  $$ values (0) $$,
+  'A changes no teacher of Leo from the contacts'
+);
+select results_eq(
+  $$ with d as (delete from public.child_teachers where member_id = 'b1000000-0000-4000-8000-000000000003' returning 1)
+     select count(*)::integer from d $$,
+  $$ values (0) $$,
+  'A deletes no teacher of Leo through the view'
+);
+select throws_ok(
+  $$ insert into public.child_teachers (member_id, sort_order, name) values ('b1000000-0000-4000-8000-000000000003', 2, 'Intrusa') $$,
+  '42501', null,
+  'A cannot add a teacher to Leo through the view'
+);
+select throws_ok(
+  format(
+    $$ select public.save_child_profile(
+         p_member_id => 'a1000000-0000-4000-8000-000000000003', p_name => 'Sofia', p_color => 'salvia',
+         p_birth_date => '2016-12-14',
+         p_teachers => '[{"id":"%s","name":"Maestra Gialli"}]') $$,
+    current_setting('test.gialli_id')
+  ),
+  '23514', null,
+  'A cannot take the teacher of Leo with her id: 23514'
 );
 
 -- ---------------------------------------------------------------------------
@@ -661,6 +742,16 @@ select lives_ok(
      where id = 'a7000000-0000-4000-8000-000000000001' $$,
   'A adds mail and note to Maestra Bianchi from the contacts'
 );
+-- Her creation time (the seed, before this transaction), kept by every save below.
+do $$
+begin
+  perform set_config(
+    'test.bianchi_created_at',
+    (select c.created_at::text from public.contacts c where c.id = 'a7000000-0000-4000-8000-000000000001'),
+    true
+  );
+end;
+$$;
 select lives_ok(
   $$ select public.save_child_profile(
        p_member_id => 'a1000000-0000-4000-8000-000000000003', p_name => 'Sofia', p_color => 'salvia',
@@ -672,11 +763,12 @@ select lives_ok(
   'A saves Sofia with the id of Maestra Bianchi'
 );
 select results_eq(
-  $$ select c.id, c.name, c.role, c.phone, c.teacher_order::integer, c.email, c.note, c.created_by_member_id
+  $$ select c.id, c.name, c.role, c.phone, c.teacher_order::integer, c.email, c.note, c.created_by_member_id,
+            c.created_at = current_setting('test.bianchi_created_at')::timestamptz and c.created_at < now()
      from public.contacts c where c.for_member_id = 'a1000000-0000-4000-8000-000000000003' $$,
   $$ values ('a7000000-0000-4000-8000-000000000001'::uuid, 'Maestra Bianchi', 'Italiano', '039 000 0001', 1,
-             'bianchi@example.it', 'colloqui il giovedì', null::uuid) $$,
-  'CA-12: with the id, the row is the same: new subject and phone, mail, note and author kept'
+             'bianchi@example.it', 'colloqui il giovedì', null::uuid, true) $$,
+  'CA-12: with the id, the row is the same: new subject and phone, mail, note, author and creation time kept'
 );
 select lives_ok(
   $$ select public.save_child_profile(
@@ -692,9 +784,10 @@ select results_eq(
   'places 1 … n in the order of the list (the places of the teachers can be swapped)'
 );
 select results_eq(
-  $$ select c.id, c.email, c.note from public.contacts c where lower(c.name) = 'maestra bianchi' $$,
-  $$ values ('a7000000-0000-4000-8000-000000000001'::uuid, 'bianchi@example.it', 'colloqui il giovedì') $$,
-  'CA-12: without the id but with the same name, the row of Maestra Bianchi is kept with mail and note'
+  $$ select c.id, c.email, c.note, c.created_at = current_setting('test.bianchi_created_at')::timestamptz
+     from public.contacts c where lower(c.name) = 'maestra bianchi' $$,
+  $$ values ('a7000000-0000-4000-8000-000000000001'::uuid, 'bianchi@example.it', 'colloqui il giovedì', true) $$,
+  'CA-12: without the id but with the same name, the row of Maestra Bianchi is kept with mail, note and creation time'
 );
 select results_eq(
   $$ select c.category::text, c.created_by_member_id from public.contacts c where c.name = 'Maestro Rossi' $$,
@@ -882,8 +975,8 @@ select throws_ok($$ delete from public.child_teachers $$, '42501', null, 'CA-4: 
 reset role;
 select results_eq(
   $$ select c.household_id, count(*)::integer from public.contacts c group by c.household_id order by 1 $$,
-  $$ values ('11111111-1111-4111-8111-111111111111'::uuid, 8), ('22222222-2222-4222-8222-222222222222'::uuid, 1) $$,
-  'Casa D''Angelo: 6 teachers, the coach of Tommaso and the long name; Casa Bianchi: the coach of Leo'
+  $$ values ('11111111-1111-4111-8111-111111111111'::uuid, 8), ('22222222-2222-4222-8222-222222222222'::uuid, 2) $$,
+  'Casa D''Angelo: 6 teachers, the coach of Tommaso and the long name; Casa Bianchi: the coach and the teacher of Leo'
 );
 select results_eq(
   $$ select c.name, c.phone, c.note, c.email from public.contacts c where c.id = 'a7000000-0000-4000-8000-000000000001' $$,
@@ -891,9 +984,11 @@ select results_eq(
   'Maestra Bianchi is exactly what A saved (nothing changed by B, B2, C or anon)'
 );
 select results_eq(
-  $$ select c.name, c.phone, c.note from public.contacts c where c.household_id = '22222222-2222-4222-8222-222222222222' $$,
-  $$ values ('Mister Luca', '+39 333 200 3000', 'allenamento martedì e giovedì') $$,
-  'the coach of Leo is exactly what B and B2 saved (nothing changed by A, C or anon)'
+  $$ select c.name, c.phone, c.note, c.teacher_order::integer from public.contacts c
+     where c.household_id = '22222222-2222-4222-8222-222222222222' order by c.name $$,
+  $$ values ('Maestra Gialli', '+39 02 000 0000', null::text, 1),
+            ('Mister Luca', '+39 333 200 3000', 'allenamento martedì e giovedì', null::integer) $$,
+  'the coach and the teacher of Leo are exactly what B and B2 saved (nothing changed by A, C or anon)'
 );
 
 -- ---------------------------------------------------------------------------
@@ -972,9 +1067,10 @@ select lives_ok($$ select public.delete_own_account(false) $$, 'B deletes her ac
 reset role;
 select results_eq(
   $$ select c.name, c.created_by_member_id, c.for_member_id from public.contacts c
-     where c.household_id = '22222222-2222-4222-8222-222222222222' $$,
-  $$ values ('Mister Luca', null::uuid, 'b1000000-0000-4000-8000-000000000003'::uuid) $$,
-  'CA-19: the contact stays with the household, without author'
+     where c.household_id = '22222222-2222-4222-8222-222222222222' order by c.name $$,
+  $$ values ('Maestra Gialli', null::uuid, 'b1000000-0000-4000-8000-000000000003'::uuid),
+            ('Mister Luca', null::uuid, 'b1000000-0000-4000-8000-000000000003'::uuid) $$,
+  'CA-19: the contacts added by B stay with the household, without author'
 );
 
 -- Paolo, last adult with an account of Casa Bianchi, deletes his account: the household goes.
