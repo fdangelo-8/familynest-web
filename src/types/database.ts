@@ -829,6 +829,7 @@ export type Database = {
         Row: {
           created_at: string;
           ends_at: string | null;
+          escort_from_series: boolean;
           escort_member_id: string | null;
           escort_undecided: boolean;
           event_id: string;
@@ -837,6 +838,7 @@ export type Database = {
           location: string | null;
           notes: string | null;
           occurrence_date: string;
+          pickup_from_series: boolean;
           pickup_member_id: string | null;
           pickup_undecided: boolean;
           starts_at: string | null;
@@ -847,6 +849,7 @@ export type Database = {
         Insert: {
           created_at?: string;
           ends_at?: string | null;
+          escort_from_series?: boolean;
           escort_member_id?: string | null;
           escort_undecided?: boolean;
           event_id: string;
@@ -855,6 +858,7 @@ export type Database = {
           location?: string | null;
           notes?: string | null;
           occurrence_date: string;
+          pickup_from_series?: boolean;
           pickup_member_id?: string | null;
           pickup_undecided?: boolean;
           starts_at?: string | null;
@@ -864,6 +868,7 @@ export type Database = {
         Update: {
           created_at?: string;
           ends_at?: string | null;
+          escort_from_series?: boolean;
           escort_member_id?: string | null;
           escort_undecided?: boolean;
           event_id?: string;
@@ -872,6 +877,7 @@ export type Database = {
           location?: string | null;
           notes?: string | null;
           occurrence_date?: string;
+          pickup_from_series?: boolean;
           pickup_member_id?: string | null;
           pickup_undecided?: boolean;
           starts_at?: string | null;
@@ -1061,6 +1067,122 @@ export type Database = {
           },
         ];
       };
+      event_ride_rotation_members: {
+        Row: {
+          created_at: string;
+          event_id: string;
+          household_id: string;
+          id: string;
+          leg: Database["public"]["Enums"]["ride_leg"];
+          member_id: string;
+          position: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          event_id: string;
+          household_id?: string;
+          id?: string;
+          leg: Database["public"]["Enums"]["ride_leg"];
+          member_id: string;
+          position: number;
+        };
+        Update: {
+          created_at?: string;
+          event_id?: string;
+          household_id?: string;
+          id?: string;
+          leg?: Database["public"]["Enums"]["ride_leg"];
+          member_id?: string;
+          position?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "event_ride_rotation_members_event_fkey";
+            columns: ["event_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "events";
+            referencedColumns: ["id", "household_id"];
+          },
+          {
+            foreignKeyName: "event_ride_rotation_members_household_id_fkey";
+            columns: ["household_id"];
+            isOneToOne: false;
+            referencedRelation: "households";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "event_ride_rotation_members_member_fkey";
+            columns: ["member_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "household_members";
+            referencedColumns: ["id", "household_id"];
+          },
+          {
+            foreignKeyName: "event_ride_rotation_members_rotation_fkey";
+            columns: ["event_id", "leg"];
+            isOneToOne: false;
+            referencedRelation: "event_ride_rotations";
+            referencedColumns: ["event_id", "leg"];
+          },
+        ];
+      };
+      event_ride_rotations: {
+        Row: {
+          created_at: string;
+          event_id: string;
+          household_id: string;
+          id: string;
+          leg: Database["public"]["Enums"]["ride_leg"];
+          starts_on: string;
+          updated_at: string;
+          updated_by_member_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          event_id: string;
+          household_id?: string;
+          id?: string;
+          leg: Database["public"]["Enums"]["ride_leg"];
+          starts_on: string;
+          updated_at?: string;
+          updated_by_member_id?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          event_id?: string;
+          household_id?: string;
+          id?: string;
+          leg?: Database["public"]["Enums"]["ride_leg"];
+          starts_on?: string;
+          updated_at?: string;
+          updated_by_member_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "event_ride_rotations_event_fkey";
+            columns: ["event_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "events";
+            referencedColumns: ["id", "household_id"];
+          },
+          {
+            foreignKeyName: "event_ride_rotations_household_id_fkey";
+            columns: ["household_id"];
+            isOneToOne: false;
+            referencedRelation: "households";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "event_ride_rotations_updated_by_fkey";
+            columns: ["updated_by_member_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "household_members";
+            referencedColumns: ["id", "household_id"];
+          },
+        ];
+      };
       event_viewers: {
         Row: {
           created_at: string;
@@ -1113,12 +1235,14 @@ export type Database = {
           copied_from_event_id: string | null;
           created_at: string;
           ends_at: string;
+          escort_after_rotation: boolean;
           escort_member_id: string | null;
           escort_undecided: boolean;
           household_id: string;
           id: string;
           location: string | null;
           notes: string | null;
+          pickup_after_rotation: boolean;
           pickup_member_id: string | null;
           pickup_undecided: boolean;
           place_id: string | null;
@@ -1144,12 +1268,14 @@ export type Database = {
           copied_from_event_id?: string | null;
           created_at?: string;
           ends_at: string;
+          escort_after_rotation?: boolean;
           escort_member_id?: string | null;
           escort_undecided?: boolean;
           household_id?: string;
           id?: string;
           location?: string | null;
           notes?: string | null;
+          pickup_after_rotation?: boolean;
           pickup_member_id?: string | null;
           pickup_undecided?: boolean;
           place_id?: string | null;
@@ -1174,12 +1300,14 @@ export type Database = {
           copied_from_event_id?: string | null;
           created_at?: string;
           ends_at?: string;
+          escort_after_rotation?: boolean;
           escort_member_id?: string | null;
           escort_undecided?: boolean;
           household_id?: string;
           id?: string;
           location?: string | null;
           notes?: string | null;
+          pickup_after_rotation?: boolean;
           pickup_member_id?: string | null;
           pickup_undecided?: boolean;
           place_id?: string | null;
@@ -4082,6 +4210,7 @@ export type Database = {
           author_member_id: string;
           ends_at: string;
           escort_member_id: string;
+          escort_mode: Database["public"]["Enums"]["ride_mode"];
           escort_undecided: boolean;
           id: string;
           is_modified: boolean;
@@ -4090,6 +4219,7 @@ export type Database = {
           notes: string;
           occurrence_date: string;
           pickup_member_id: string;
+          pickup_mode: Database["public"]["Enums"]["ride_mode"];
           pickup_undecided: boolean;
           recurrence: Database["public"]["Enums"]["event_recurrence"];
           recurrence_until: string;
@@ -4319,6 +4449,18 @@ export type Database = {
           starts_at: string;
         }[];
       };
+      list_event_rides: {
+        Args: { p_count: number; p_event_id: string; p_from: string };
+        Returns: {
+          is_once: boolean;
+          leg: Database["public"]["Enums"]["ride_leg"];
+          member_id: string;
+          mode: Database["public"]["Enums"]["ride_mode"];
+          occurrence_date: string;
+          turn_member_id: string;
+          undecided: boolean;
+        }[];
+      };
       list_expired_data_exports: {
         Args: { p_limit: number };
         Returns: {
@@ -4418,6 +4560,21 @@ export type Database = {
           occurrence_date: string;
         }[];
       };
+      list_rides: {
+        Args: { p_from: string; p_to: string };
+        Returns: {
+          child_member_ids: string[];
+          event_id: string;
+          is_once: boolean;
+          leg: Database["public"]["Enums"]["ride_leg"];
+          member_id: string;
+          mode: Database["public"]["Enums"]["ride_mode"];
+          occurrence_date: string;
+          ride_at: string;
+          title: string;
+          undecided: boolean;
+        }[];
+      };
       list_school_days_off: {
         Args: { p_from: string; p_to: string };
         Returns: {
@@ -4455,6 +4612,18 @@ export type Database = {
       pin_space: {
         Args: { p_space: Database["public"]["Enums"]["space_key"] };
         Returns: undefined;
+      };
+      preview_ride_rotation: {
+        Args: {
+          p_count: number;
+          p_event_id: string;
+          p_leg: Database["public"]["Enums"]["ride_leg"];
+          p_member_ids: string[];
+        };
+        Returns: {
+          member_id: string;
+          occurrence_date: string;
+        }[];
       };
       propose_challenge: {
         Args: {
@@ -4527,6 +4696,14 @@ export type Database = {
           p_name: string;
         };
         Returns: Database["public"]["Enums"]["wishlist_reservation_outcome"];
+      };
+      reset_occurrence_ride: {
+        Args: {
+          p_day: string;
+          p_event_id: string;
+          p_leg: Database["public"]["Enums"]["ride_leg"];
+        };
+        Returns: undefined;
       };
       respond_challenge: {
         Args: { p_accept: boolean; p_challenge_id: string };
@@ -4772,6 +4949,15 @@ export type Database = {
         Args: { p_event_id: string; p_list_id: string };
         Returns: undefined;
       };
+      set_event_ride: {
+        Args: {
+          p_event_id: string;
+          p_leg: Database["public"]["Enums"]["ride_leg"];
+          p_member_ids: string[];
+          p_mode: Database["public"]["Enums"]["ride_mode"];
+        };
+        Returns: undefined;
+      };
       set_new_events_calendar: {
         Args: { p_calendar_id: string };
         Returns: undefined;
@@ -4788,6 +4974,16 @@ export type Database = {
         Args: {
           p_enabled: boolean;
           p_preference: Database["public"]["Enums"]["notification_preference"];
+        };
+        Returns: undefined;
+      };
+      set_occurrence_ride: {
+        Args: {
+          p_day: string;
+          p_event_id: string;
+          p_leg: Database["public"]["Enums"]["ride_leg"];
+          p_member_id: string;
+          p_undecided: boolean;
         };
         Returns: undefined;
       };
@@ -5069,7 +5265,8 @@ export type Database = {
         | "child_birthday_soon"
         | "school_calendar_published"
         | "typical_week_review"
-        | "reusable_list_reminder";
+        | "reusable_list_reminder"
+        | "ride_assigned";
       notification_preference:
         | "events"
         | "assigned_todos"
@@ -5106,6 +5303,7 @@ export type Database = {
         | "camping"
         | "travel";
       ride_leg: "escort" | "pickup";
+      ride_mode: "same_person" | "rotation" | "each_time";
       school_closure_kind: "all_day" | "leaves_early" | "enters_late";
       school_region:
         | "abruzzo"
@@ -5433,6 +5631,7 @@ export const Constants = {
         "school_calendar_published",
         "typical_week_review",
         "reusable_list_reminder",
+        "ride_assigned",
       ],
       notification_preference: [
         "events",
@@ -5479,6 +5678,7 @@ export const Constants = {
         "travel",
       ],
       ride_leg: ["escort", "pickup"],
+      ride_mode: ["same_person", "rotation", "each_time"],
       school_closure_kind: ["all_day", "leaves_early", "enters_late"],
       school_region: [
         "abruzzo",
