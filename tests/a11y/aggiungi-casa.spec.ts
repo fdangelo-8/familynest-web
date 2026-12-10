@@ -84,7 +84,7 @@ async function write(
   options: CasaOptions = {},
 ) {
   await installCasaFakes(page, options);
-  const dialog = await open(page, "/aggiungi");
+  const dialog = await open(page, "/aggiungi?tipo=da-fare");
   const field = dialog.getByRole("textbox", { name: "Cosa vuoi aggiungere?" });
   await expect(field).toBeFocused();
   await dialog
@@ -380,7 +380,6 @@ test.describe("Aggiungi · Spesa, Da fare, Scadenza: fuoco", () => {
     const { order, rings } = await stopsUntil(page, "Aggiungi ai da fare");
     expect(order).toEqual([
       "Cosa vuoi aggiungere?",
-      "Impegno",
       "Da fare",
       "Spesa",
       "Scadenza",
@@ -407,7 +406,6 @@ test.describe("Aggiungi · Spesa, Da fare, Scadenza: fuoco", () => {
     const { order, rings } = await stopsUntil(page, "Aggiungi alle scadenze");
     expect(order).toEqual([
       "Cosa vuoi aggiungere?",
-      "Impegno",
       "Da fare",
       "Spesa",
       "Scadenza",
@@ -430,7 +428,6 @@ test.describe("Aggiungi · Spesa, Da fare, Scadenza: fuoco", () => {
     const { order } = await stopsUntil(page, "Aggiungi 3 cose");
     expect(order).toEqual([
       "Cosa vuoi aggiungere?",
-      "Impegno",
       "Da fare",
       "Spesa",
       "Scadenza",
@@ -488,7 +485,7 @@ test.describe("Aggiungi · Spesa, Da fare, Scadenza: aree di tocco", () => {
     const { dialog } = await write(page, "Da fare", TODO_PHRASE);
     const controls: Locator[] = [
       dialog.getByRole("button", { name: "Chiudi" }),
-      ...["Impegno", "Da fare", "Spesa", "Scadenza"].map((name) =>
+      ...["Da fare", "Spesa", "Scadenza"].map((name) =>
         dialog
           .getByRole("group", { name: "Tipo" })
           .getByRole("button", { name }),
