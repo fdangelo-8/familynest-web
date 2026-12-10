@@ -245,61 +245,6 @@ export type Database = {
           },
         ];
       };
-      child_teachers: {
-        Row: {
-          created_at: string;
-          household_id: string;
-          id: string;
-          member_id: string;
-          member_kind: Database["public"]["Enums"]["member_kind"];
-          name: string;
-          phone: string | null;
-          sort_order: number;
-          subject: string | null;
-          updated_at: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          created_at?: string;
-          household_id?: string;
-          id?: string;
-          member_id: string;
-          member_kind?: Database["public"]["Enums"]["member_kind"];
-          name: string;
-          phone?: string | null;
-          sort_order: number;
-          subject?: string | null;
-          updated_at?: string;
-        };
-        Update: {
-          created_at?: string;
-          household_id?: string;
-          id?: string;
-          member_id?: string;
-          member_kind?: Database["public"]["Enums"]["member_kind"];
-          name?: string;
-          phone?: string | null;
-          sort_order?: number;
-          subject?: string | null;
-          updated_at?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "child_teachers_household_id_fkey";
-            columns: ["household_id"];
-            isOneToOne: false;
-            referencedRelation: "households";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "child_teachers_member_fkey";
-            columns: ["member_id", "household_id", "member_kind"];
-            isOneToOne: false;
-            referencedRelation: "household_members";
-            referencedColumns: ["id", "household_id", "kind"];
-          },
-        ];
-      };
       consent_records: {
         Row: {
           created_at: string;
@@ -345,6 +290,80 @@ export type Database = {
             columns: ["terms_version_id"];
             isOneToOne: false;
             referencedRelation: "legal_document_versions";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      contacts: {
+        Row: {
+          category: Database["public"]["Enums"]["contact_category"];
+          created_at: string;
+          created_by_member_id: string | null;
+          email: string | null;
+          for_member_id: string | null;
+          for_member_kind: Database["public"]["Enums"]["member_kind"];
+          household_id: string;
+          id: string;
+          name: string;
+          note: string | null;
+          phone: string | null;
+          role: string | null;
+          teacher_order: number | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          category: Database["public"]["Enums"]["contact_category"];
+          created_at?: string;
+          created_by_member_id?: string | null;
+          email?: string | null;
+          for_member_id?: string | null;
+          for_member_kind?: Database["public"]["Enums"]["member_kind"];
+          household_id?: string;
+          id?: string;
+          name: string;
+          note?: string | null;
+          phone?: string | null;
+          role?: string | null;
+          teacher_order?: number | null;
+          updated_at?: string;
+        };
+        Update: {
+          category?: Database["public"]["Enums"]["contact_category"];
+          created_at?: string;
+          created_by_member_id?: string | null;
+          email?: string | null;
+          for_member_id?: string | null;
+          for_member_kind?: Database["public"]["Enums"]["member_kind"];
+          household_id?: string;
+          id?: string;
+          name?: string;
+          note?: string | null;
+          phone?: string | null;
+          role?: string | null;
+          teacher_order?: number | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "contacts_created_by_fkey";
+            columns: ["created_by_member_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "household_members";
+            referencedColumns: ["id", "household_id"];
+          },
+          {
+            foreignKeyName: "contacts_for_member_fkey";
+            columns: ["for_member_id", "household_id", "for_member_kind"];
+            isOneToOne: false;
+            referencedRelation: "household_members";
+            referencedColumns: ["id", "household_id", "kind"];
+          },
+          {
+            foreignKeyName: "contacts_household_id_fkey";
+            columns: ["household_id"];
+            isOneToOne: false;
+            referencedRelation: "households";
             referencedColumns: ["id"];
           },
         ];
@@ -2298,7 +2317,61 @@ export type Database = {
       };
     };
     Views: {
-      [_ in never]: never;
+      child_teachers: {
+        Row: {
+          created_at: string | null;
+          household_id: string | null;
+          id: string | null;
+          member_id: string | null;
+          member_kind: Database["public"]["Enums"]["member_kind"] | null;
+          name: string | null;
+          phone: string | null;
+          sort_order: number | null;
+          subject: string | null;
+          updated_at: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string | null;
+          household_id?: string | null;
+          id?: string | null;
+          member_id?: string | null;
+          member_kind?: Database["public"]["Enums"]["member_kind"] | null;
+          name?: string | null;
+          phone?: string | null;
+          sort_order?: number | null;
+          subject?: string | null;
+          updated_at?: string | null;
+        };
+        Update: {
+          created_at?: string | null;
+          household_id?: string | null;
+          id?: string | null;
+          member_id?: string | null;
+          member_kind?: Database["public"]["Enums"]["member_kind"] | null;
+          name?: string | null;
+          phone?: string | null;
+          sort_order?: number | null;
+          subject?: string | null;
+          updated_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "contacts_for_member_fkey";
+            columns: ["member_id", "household_id", "member_kind"];
+            isOneToOne: false;
+            referencedRelation: "household_members";
+            referencedColumns: ["id", "household_id", "kind"];
+          },
+          {
+            foreignKeyName: "contacts_household_id_fkey";
+            columns: ["household_id"];
+            isOneToOne: false;
+            referencedRelation: "households";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Functions: {
       accept_invitation_with_color: {
@@ -3334,6 +3407,8 @@ export type Database = {
         | "usage_analytics"
         | "assistant_questions";
       consent_source: "signup" | "settings" | "first_use" | "update";
+      contact_category:
+        "school_sports" | "home" | "family_friends" | "car_paperwork" | "other";
       data_export_status: "preparing" | "ready" | "failed";
       deadline_recurrence:
         | "none"
@@ -3610,6 +3685,13 @@ export const Constants = {
         "assistant_questions",
       ],
       consent_source: ["signup", "settings", "first_use", "update"],
+      contact_category: [
+        "school_sports",
+        "home",
+        "family_friends",
+        "car_paperwork",
+        "other",
+      ],
       data_export_status: ["preparing", "ready", "failed"],
       deadline_recurrence: [
         "none",

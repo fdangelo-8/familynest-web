@@ -24,14 +24,17 @@ select plan(159);
 -- Schema
 -- ---------------------------------------------------------------------------
 select has_table('public', 'child_profiles', 'child_profiles exists');
-select has_table('public', 'child_teachers', 'child_teachers exists');
+-- Since #529 child_teachers is a view on public.contacts (the teachers are contacts).
+select has_view('public', 'child_teachers', 'child_teachers exists (a view on contacts since #529)');
 select ok(
   (select c.relrowsecurity from pg_class c where c.oid = 'public.child_profiles'::regclass),
   'RLS enabled on child_profiles'
 );
 select ok(
-  (select c.relrowsecurity from pg_class c where c.oid = 'public.child_teachers'::regclass),
-  'RLS enabled on child_teachers'
+  (select c.relkind = 'v' and coalesce(c.reloptions @> array['security_invoker=true'], false)
+   from pg_class c where c.oid = 'public.child_teachers'::regclass)
+  and (select c.relrowsecurity from pg_class c where c.oid = 'public.contacts'::regclass),
+  'child_teachers is a security_invoker view: the RLS of contacts applies to the caller'
 );
 select columns_are(
   'public', 'child_profiles',
@@ -65,26 +68,29 @@ select fk_ok(
   'a profile belongs to a child of the same household'
 );
 select fk_ok(
-  'public', 'child_teachers', 'household_id', 'public', 'households', 'id',
-  'child_teachers.household_id references households'
+  'public', 'contacts', 'household_id', 'public', 'households', 'id',
+  'the teachers (contacts) reference households'
 );
 select fk_ok(
-  'public', 'child_teachers', array['member_id', 'household_id', 'member_kind'],
+  'public', 'contacts', array['for_member_id', 'household_id', 'for_member_kind'],
   'public', 'household_members', array['id', 'household_id', 'kind'],
   'a teacher belongs to a child of the same household'
 );
+-- The teachers go with the child through the trigger household_members_delete_teachers
+-- (the other contacts «per» the child stay: set null), tested in the cascades below.
 select is(
-  (select array_agg(k.confdeltype::text order by k.conname)
+  (select array_agg(k.conname || ':' || k.confdeltype::text order by k.conname)
    from pg_constraint k
-   where k.conrelid in ('public.child_profiles'::regclass, 'public.child_teachers'::regclass)
+   where k.conrelid in ('public.child_profiles'::regclass, 'public.contacts'::regclass)
      and k.contype = 'f'),
-  array['c', 'c', 'c', 'c'],
-  'every foreign key of the two tables is on delete cascade'
+  array['child_profiles_household_id_fkey:c', 'child_profiles_member_fkey:c', 'contacts_created_by_fkey:n',
+        'contacts_for_member_fkey:n', 'contacts_household_id_fkey:c'],
+  'profiles and teachers are deleted with the household (cascade), the profile with the child'
 );
 select col_is_unique('public', 'child_profiles', array['member_id'], 'a child has at most one profile');
-select col_is_unique('public', 'child_teachers', array['member_id', 'sort_order'], 'one teacher per place of a child');
+select col_is_unique('public', 'contacts', array['for_member_id', 'teacher_order'], 'one teacher per place of a child');
 select has_index('public', 'child_profiles', 'child_profiles_household_id_idx', 'index on child_profiles.household_id');
-select has_index('public', 'child_teachers', 'child_teachers_household_id_idx', 'index on child_teachers.household_id');
+select has_index('public', 'contacts', 'contacts_household_id_category_idx', 'index on the household of the teachers (contacts)');
 select ok(
   not exists (
     select 1 from pg_publication_tables p
@@ -112,7 +118,7 @@ select ok(
   'the functions of the child profile run as the caller (no security definer)'
 );
 select ok(
-  (select p.prosrc ~ 'pg_advisory_xact_lock' from pg_proc p where p.oid = 'private.child_teachers_before_write()'::regprocedure)
+  (select p.prosrc ~ 'pg_advisory_xact_lock' from pg_proc p where p.oid = 'private.contacts_before_write()'::regprocedure)
   and (select p.prosrc ~ 'pg_advisory_xact_lock' from pg_proc p where p.oid = 'public.save_child_profile(uuid, text, public.member_color, jsonb, date, text, text, time, time, smallint[], text, text, text, text)'::regprocedure),
   'the limit of five teachers is serialised with an advisory lock per child (LEZIONI #192)'
 );
@@ -125,7 +131,10 @@ select is_empty(
        and p.prosrc ~ '(child_profiles|child_teachers)'
        and (n.nspname, p.proname) not in (
          ('public', 'save_child_profile'), ('private', 'child_profiles_before_write'),
-         ('private', 'child_teachers_before_write')
+         -- #529: the trigger of contacts (lock of the teachers of a child) and the writes
+         -- of the view child_teachers.
+         ('private', 'contacts_before_write'), ('private', 'write_child_teacher'),
+         ('private', 'child_teachers_write')
        ) $$,
   'no other function (invitation_preview included) reads the school, the sizes or the teachers'
 );
@@ -175,7 +184,8 @@ select ok(
 );
 select ok(
   not has_function_privilege('authenticated', 'private.child_profiles_before_write()', 'execute')
-  and not has_function_privilege('authenticated', 'private.child_teachers_before_write()', 'execute')
+  and not has_function_privilege('authenticated', 'private.contacts_before_write()', 'execute')
+  and not has_function_privilege('authenticated', 'private.child_teachers_write()', 'execute')
   and not has_function_privilege('anon', 'private.child_school_days_valid(smallint[])', 'execute'),
   'internal functions cannot be called by the app'
 );
