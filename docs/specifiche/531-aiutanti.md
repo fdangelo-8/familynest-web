@@ -1,14 +1,14 @@
 # #531 · DB-21 Aiutanti (nonni e babysitter) · dettagli del requisito
 
-Dettagli della issue #531 (analista, 09/12/2026; v2 dopo le revisioni di sicurezza e privacy del 09/12). Nella issue ci sono le regole che decidono i CA; qui le tabelle complete, l'elenco dei test pgTAP, i casi di calcolo della scadenza, l'ordine dei controlli delle RPC anonime, i privilegi, le notifiche, la pulizia, da dove viene ogni campo della pagina dell'aiutante e i requisiti da riportare nella issue della pagina e in B21. Se issue e file si contraddicono, vale la issue. Dove questo file decide qualcosa che il design non dice è segnato **(default)** e la domanda è nella issue.
+Dettagli della issue #531 (analista, 09/12/2026; v2 dopo le revisioni di sicurezza e privacy del 09/12; v3 del 10/12 con le decisioni di Francesco sulle domande 6 e 7 e le note del coordinatore, §11). Nella issue ci sono le regole che decidono i CA; qui le tabelle complete, l'elenco dei test pgTAP, i casi di calcolo della scadenza, l'ordine dei controlli delle RPC anonime, i privilegi, le notifiche, la pulizia, da dove viene ogni campo della pagina dell'aiutante, le esclusioni verso le altre funzioni e i requisiti da riportare nella issue della pagina e in B21. Se issue e file si contraddicono, vale la issue. Dove questo file decide qualcosa che il design non dice è segnato **(default)** e la domanda è nella issue.
 
-Fonti: `docs/design/telefono/funzioni-fase-c/cc1-20`–`cc1-23`; `docs/design/computer/desideri-e-aiutanti-p12-16/05`–`08`, `11`–`13`; `docs/design/computer/pagine-senza-account/13`–`16`; `docs/design/telefono/web-da-telefono-e-senza-account-p12-16/04`; risposte 34, 51, 55, 56, 182, 190; revisione di sicurezza (commento 7569035149) e controllo legale e privacy (commento 7569047591) della issue #531.
+Fonti: `docs/design/telefono/funzioni-fase-c/cc1-20`–`cc1-23`; `docs/design/computer/desideri-e-aiutanti-p12-16/05`–`08`, `11`–`13`; `docs/design/computer/pagine-senza-account/13`–`16`; `docs/design/telefono/web-da-telefono-e-senza-account-p12-16/04`; risposte 34, 51, 55, 56, 182, 190; revisione di sicurezza (commento 7569035149) e controllo legale e privacy (commento 7569047591) della issue #531; decisioni di Francesco del 10/12, «A a tutto» (commento 7582847877), scritte in `docs/mockup/DECISIONI.md` come **D9**; note del coordinatore (commenti 7575307224, 7575498595, 7575642795, 7575660829, 7577597311).
 
 ## 0. Tabelle e colonne (complete)
 
 **`public.household_helpers`**: `id` uuid pk; `household_id` not null, fk `on delete cascade`, unico (`id`, `household_id`); `name` text not null, normalizzato, 1–40 (si scrive «Anna» o «Nonna Anna»); `relation` `helper_relation` not null; `expires_at` timestamptz **not null**; `last_seen_at` timestamptz null («Ultima visita», scritta solo da `get_helper_page`); `created_by_member_id` null, messo dal database, fk composta `on delete set null`; `created_at`, `updated_at` con trigger. Indici su `household_id`, `created_by_member_id`, `expires_at`. Nessun colore, nessuna mail, nessun telefono.
 
-**`private.helper_links`** (mai esposta dalle API): `id`; `household_id` fk `on delete cascade`; `helper_id` null, fk composta `on delete set null (helper_id)` (il link chiuso sopravvive alla revoca per la pagina «non più attiva» o `revoked`); `token` text not null `default encode(extensions.gen_random_bytes(32), 'hex')`, check `^[0-9a-f]{64}$`, unico, mai mandato dall'app; `closed_at` null; `closed_reason` `renewed` | `revoked` (presente se e solo se `closed_at`; la rigenerazione usa `renewed`); `relay_requested_at` null; `created_at`. Indice unico parziale: **un solo link aperto per aiutante**. Link **attivo** = aperto, aiutante esistente, `now() < expires_at`. RLS attiva, nessun privilegio ai ruoli API.
+**`private.helper_links`** (mai esposta dalle API): `id`; `household_id` fk `on delete cascade`; `helper_id` null, fk composta `on delete set null (helper_id)` (il link chiuso sopravvive alla revoca per lo stato `revoked`); `token` text not null `default encode(extensions.gen_random_bytes(32), 'hex')`, check `^[0-9a-f]{64}$`, unico, mai mandato dall'app; `closed_at` null; `closed_reason` `renewed` | `revoked` (presente se e solo se `closed_at`; la rigenerazione usa `renewed`); `relay_requested_at` null; `created_at`. Indice unico parziale: **un solo link aperto per aiutante**. Link **attivo** = aperto, aiutante esistente, `now() < expires_at`. RLS attiva, nessun privilegio ai ruoli API.
 
 **`private.helper_link_writes`** (registro del limite orario, **default**, §3): `id`; `link_id` fk verso `private.helper_links` `on delete cascade`; `created_at`. Indice su (`link_id`, `created_at`). Nessun dato personale. RLS attiva, nessun privilegio ai ruoli API.
 
@@ -22,27 +22,24 @@ Fonti: `docs/design/telefono/funzioni-fase-c/cc1-20`–`cc1-23`; `docs/design/co
 
 ## 1. Da dove viene ogni campo della pagina dell'aiutante
 
-| Sulla pagina (tavola 13, 14, 16)  | Campo di `get_helper_page`           | Origine                                                                           |
-| --------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------- |
-| «Ciao Anna»                       | `helper_name`                        | `household_helpers.name`                                                          |
-| «Casa Bianchi ti chiede una mano» | `household_name`                     | `households.name`                                                                 |
-| «fino al 18 febbraio»             | `last_valid_day`                     | `(expires_at at time zone 'Europe/Rome')::date - 1`                               |
-| «Gli impegni per te 2»            | `occurrences` (lunghezza)            | occorrenze affidate nei prossimi 7 giorni                                         |
-| «gio 19», «16:30»                 | `starts_at`, `all_day`               | occorrenza (eccezione compresa)                                                   |
-| «Ritorno da scuola»               | `title`                              | occorrenza (eccezione compresa)                                                   |
-| «Sofia e Tommaso»                 | `children`                           | `household_members.name` dei partecipanti `kind = 'child'`, ordine di inserimento |
-| «Scuola»                          | `location`                           | testo dell'occorrenza, così com'è                                                 |
-| «hai detto sì», «Hai detto sì»    | `response`                           | `helper_responses.response`                                                       |
-| «Marco», pallino, «Chiama»        | `emergency[].name`, `color`, `phone` | adulti con account e `emergency_phone`; **solo** con `status = 'active'`          |
-| «Papà di Sofia e Tommaso»         | —                                    | non salvato **(default, domanda 3)**                                              |
-| Pallino neutro «A»                | —                                    | colore fisso `--c-aiutante` (risposta 190), nessuna colonna                       |
+| Sulla pagina (tavola 13, 14, 16)  | Campo di `get_helper_page`           | Origine                                                                                                     |
+| --------------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| «Ciao Anna»                       | `helper_name`                        | `household_helpers.name`                                                                                    |
+| «Casa Bianchi ti chiede una mano» | `household_name`                     | `households.name`                                                                                           |
+| «fino al 18 febbraio»             | `last_valid_day`                     | `(expires_at at time zone 'Europe/Rome')::date - 1`                                                         |
+| «Gli impegni per te 2»            | `occurrences` (lunghezza)            | occorrenze affidate nei prossimi 7 giorni                                                                   |
+| «gio 19», «16:30»                 | `starts_at`, `all_day`               | occorrenza (eccezione compresa)                                                                             |
+| «Ritorno da scuola»               | `title`                              | occorrenza (eccezione compresa)                                                                             |
+| «Sofia e Tommaso»                 | `children`                           | `household_members.name` dei partecipanti `kind = 'child'`, ordine di inserimento                           |
+| «Scuola»                          | `location`                           | testo dell'occorrenza (`events.location` o eccezione), così com'è; mai `place_id` né dati di `places` (§11) |
+| «hai detto sì», «Hai detto sì»    | `response`                           | `helper_responses.response`                                                                                 |
+| «Marco», pallino, «Chiama»        | `emergency[].name`, `color`, `phone` | adulti con account e `emergency_phone`; **solo** con `status = 'active'`                                    |
+| «Papà di Sofia e Tommaso»         | —                                    | non salvato **(default, domanda 3)**                                                                        |
+| Pallino neutro «A»                | —                                    | colore fisso `--c-aiutante` (risposta 190), nessuna colonna                                                 |
 
-Pagina «non più attiva» (tavola 04), link chiuso per **rinnovo o rigenerazione** o **scaduto**: `household_name` («Casa Bianchi»), `adult_names` («Marco o Laura»), `can_relay` (pulsante «Avvisa Marco e Laura»).
+Pagina «non più attiva» (tavola 04), link chiuso per **rinnovo o rigenerazione** o **scaduto**: `status 'closed'`, `household_name` («Casa Bianchi»), `adult_names` («Marco o Laura»), `can_relay` (pulsante «Avvisa Marco e Laura»).
 
-Link chiuso per **revoca** (in attesa di Francesco, domanda 6 della issue):
-
-- **Default consigliato (opzione A):** `{"status": "revoked"}` e nient'altro; la pagina mostra solo «Questo link non è più attivo»; `request_helper_relay` non fa nulla.
-- **Opzione B:** come la tavola 04 (`status 'closed'`, `household_name`, `adult_names`, `can_relay`).
+Link chiuso per **revoca** (decisione di Francesco del 10/12, domanda 6, D9): `{"status": "revoked"}` e nient'altro; la pagina mostra solo «Questo link non è più attivo», senza nome della casa, senza nomi degli adulti e senza «Avvisa»; `request_helper_relay` non fa nulla.
 
 ## 2. Scadenza: casi di calcolo
 
@@ -92,11 +89,11 @@ Registro per il limite orario **(default)**: `private.helper_link_writes` (§0),
 
 ### `get_helper_page` → jsonb
 
-Formato errato o link inesistente → `{"status":"unknown"}`; link chiuso o scaduto → `closed` (o `revoked`, vedi §1); attivo → `active`. Aggiorna `last_seen_at` solo con `active`, al massimo una volta al minuto.
+Formato errato o link inesistente → `{"status":"unknown"}`; link chiuso per rinnovo o rigenerazione, o scaduto → `closed`; link chiuso per revoca → `{"status":"revoked"}` e nient'altro (§1, D9); attivo → `active`. Aggiorna `last_seen_at` solo con `active`, al massimo una volta al minuto.
 
 ### `request_helper_relay` → void
 
-Mai un'eccezione (tranne il metodo). Ha effetto solo su un link `closed` con `can_relay` e una volta per link (`relay_requested_at`); con lock sul link prima di controllare, così due chiamate concorrenti danno una sola notifica. Su link attivo, sconosciuto (o revocato con l'opzione A) non fa nulla e non lo dice.
+Mai un'eccezione (tranne il metodo). Ha effetto solo su un link `closed` con `can_relay` e una volta per link (`relay_requested_at`); con lock sul link prima di controllare, così due chiamate concorrenti danno una sola notifica. Su link attivo, sconosciuto o revocato non fa nulla e non lo dice.
 
 ## 4. Privilegi (migrazione delle policy e dei privilegi)
 
@@ -112,17 +109,17 @@ Le funzioni trigger non hanno `grant` a nessuno. Se una funzione `private` deve 
 
 ## 5. Notifiche
 
-| Tipo                    | Quando                                                                                                                                           | Campi                                                  | Interruttore                   |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------ | ------------------------------ |
-| `helper_accepted`       | l'aiutante risponde «Ok, ci penso io» (esito `saved` con cambio)                                                                                 | `helper_id`, `event_id`, `occurrence_date`, `ride_leg` | `rides` («Viaggi»)             |
-| `helper_declined`       | l'aiutante risponde «Non posso»                                                                                                                  | come sopra                                             | `rides`                        |
-| `helper_expiring`       | job, ultimo giorno valido = oggi + 7                                                                                                             | `helper_id`                                            | nessuno (sempre) **(default)** |
-| `helper_link_requested` | «Avvisa Marco e Laura» da un link chiuso (con l'opzione A della domanda 6, solo per rinnovo, rigenerazione o scadenza: l'aiutante esiste sempre) | `helper_id`                                            | nessuno (sempre) **(default)** |
+| Tipo                    | Quando                                                                                                                           | Campi                                                  | Interruttore                   |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ------------------------------ |
+| `helper_accepted`       | l'aiutante risponde «Ok, ci penso io» (esito `saved` con cambio)                                                                 | `helper_id`, `event_id`, `occurrence_date`, `ride_leg` | `rides` («Viaggi»)             |
+| `helper_declined`       | l'aiutante risponde «Non posso»                                                                                                  | come sopra                                             | `rides`                        |
+| `helper_expiring`       | job, ultimo giorno valido = oggi + 7                                                                                             | `helper_id`                                            | nessuno (sempre) **(default)** |
+| `helper_link_requested` | «Avvisa Marco e Laura» da un link chiuso, solo per rinnovo, rigenerazione o scadenza (mai da revocato: l'aiutante esiste sempre) | `helper_id`                                            | nessuno (sempre) **(default)** |
 
 - Destinatari: tutti gli adulti con account del Nest; `actor_member_id` null.
 - A ogni cambio di risposta la notifica non letta precedente della stessa occorrenza e dello stesso adulto viene sostituita.
 - `helper_expiring`: un indice unico per aiutante, destinatario e `expires_at` la rende idempotente; dopo un rinnovo arriva di nuovo alla nuova scadenza; una rigenerazione non la ripete.
-- **Le notifiche che citano un aiutante spariscono con lui** (fk `notifications.helper_id` `on delete cascade`), sia alla revoca sia alla pulizia. Con l'opzione B della domanda 6, un `helper_link_requested` da link revocato non ha `helper_id` e sparisce con il job esistente delle notifiche (30 giorni).
+- **Le notifiche che citano un aiutante spariscono con lui** (fk `notifications.helper_id` `on delete cascade`), sia alla revoca sia alla pulizia.
 - Contenuto del push: nessun nome dei figli; il nome dell'aiutante e il titolo dell'impegno seguono le regole di «Nascondi il contenuto» di DB-2. Mai il token.
 
 ## 6. Pulizia e monitoraggio
@@ -144,20 +141,21 @@ Le funzioni trigger non hanno `grant` a nessuno. Se una funzione `private` deve 
    6b. **Numeri solo con `active`:** con token `closed`, `revoked` e `unknown` il testo del jsonb non contiene nessun `emergency_phone` del Nest né la chiave `emergency`.
 7. Finestra: occorrenza di oggi non ancora finita e del sesto giorno dopo oggi presenti; del settimo assente; occorrenza cancellata, o con eccezione che mette un adulto o «Da decidere» sul verso → assente. Impegni non affidati, «Solo io», «Occupato» → assenti.
    7b. **Controllo alla lettura:** con il ruolo amministrativo e i trigger disattivati solo per preparare (detto nel commento del test), si lascia una riga di `event_helpers` su un impegno «Solo io», su uno «Occupato», su uno importato e su uno con `visibility` diversa da `household`: nessuno compare in `get_helper_page` e `respond_helper_occurrence` su ognuno dà `unavailable` senza scrivere.
-8. Revoca: il vecchio token dà `revoked` senza altri campi (opzione A; con l'opzione B, `closed` senza impegni né numeri); `respond_helper_occurrence` → `unavailable`; gli impegni esistono con il verso vuoto; le notifiche con quel `helper_id` non esistono più.
+8. Revoca: il vecchio token dà esattamente `{"status":"revoked"}` (nessun'altra chiave: niente `household_name`, `adult_names`, `can_relay`, impegni né numeri); `respond_helper_occurrence` → `unavailable`; `request_helper_relay` non crea notifiche; gli impegni esistono con il verso vuoto; le notifiche con quel `helper_id` non esistono più.
 9. Rinnovo: il vecchio token dà `closed`, il nuovo `active`; scadenze come la tabella del punto 2.
 10. Scadenza: con `expires_at` nel passato → `closed`; rinnovo oltre il tetto di 13 mesi → `23514` e, dopo, stesso token attivo, stessa `expires_at`, nessun link nuovo.
 11. Metodo HTTP: con `request.method` diverso da `POST` (`GET`, `PUT`, `DELETE`, `PATCH`, `HEAD`) ognuna delle 3 RPC anonime rifiuta prima di leggere (nessun `last_seen_at` aggiornato, nessuna scrittura); con `POST` e con metodo assente (SQL diretto) funziona.
     11b. **Sessione ignorata:** per ognuna delle 3 RPC, con lo stesso token, la risposta di `anon`, di un adulto con account del Nest B e di un adulto del Nest A è identica (stesso jsonb, stesso esito, stessi effetti).
 12. Risposte (esiti §3): sì poi no → una riga con `no`, `saved`, una sola notifica non letta per adulto; stessa risposta ripetuta → `saved`, nessuna notifica nuova, `change_count` invariato; occorrenza iniziata → `already_started`; fuori finestra, non affidata, token sconosciuto, chiuso, revocato, di formato errato, parametri null → `unavailable` e nulla salvato; 11° cambio → `too_many_changes`. Nessuno di questi casi solleva un'eccezione.
     12b. **Limite orario:** 30 scritture salvate dello stesso link in meno di 60 minuti (su occorrenze diverse) → la 31ª dà `rate_limited`, nulla salvato, nessuna notifica; con `created_at` del registro spostato oltre 60 minuti la scrittura torna `saved`. Il conteggio avviene dopo `pg_advisory_xact_lock` sul link (verifica nel corpo della funzione o con due sessioni).
-13. «Avvisa»: la prima volta una notifica per ogni adulto con account; la seconda nessuna nuova; su token attivo, sconosciuto (o revocato, opzione A) nessun effetto e nessun errore che lo distingua.
+13. «Avvisa»: da un link chiuso per rinnovo o scadenza, la prima volta una notifica per ogni adulto con account; la seconda nessuna nuova; su token attivo, sconosciuto o revocato nessun effetto e nessun errore che lo distingua.
 14. Limite: 5° aiutante del Nest → codice `FN` documentato; due creazioni concorrenti non superano 4 (lock).
 15. Coerenza con DB-1: affidare un verso azzera persona e «Da decidere» di quel verso; scrivere una persona nel verso toglie l'aiutante; passare l'impegno a «Solo io», «Occupato» o «Solo alcune persone» toglie l'aiutante; impegno importato → errore.
 16. `emergency_phone`: solo l'adulto stesso lo scrive; un adulto senza account, un figlio o un animale non possono averlo; formato errato → errore; non compare nell'anteprima dell'invito né nella lista desideri pubblica; **dopo `set_my_emergency_phone('')` l'adulto non compare in `emergency` alla chiamata successiva di `get_helper_page`**.
 17. Cascate e pulizia: Nest cancellato → 0 righe ovunque; adulto creatore che cancella l'account → `created_by_member_id` null; aiutante scaduto da 31 giorni → cancellato dal job con affidamenti, risposte, link e notifiche, token `unknown`; da 29 giorni → resta. La funzione di pulizia chiamata da `anon`, `authenticated` o `service_role` → `42501`. Un errore forzato nel passo di pulizia conta in `account_job_runs.errors` (o nel registro scelto).
 18. `helper_expiring` creata una sola volta a 7 giorni dall'ultimo giorno valido, anche se il job gira due volte.
 19. Con `service_role` (chiave amministrativa) gli stessi trigger valgono (LEZIONI).
+20. **Esclusioni (§11):** con un impegno affidato collegato a un luogo (`events.place_id` non null, luogo con indirizzo e note), il testo del jsonb di `get_helper_page` non contiene la chiave `place_id`, né l'id, l'indirizzo o le note del luogo; contiene solo il testo `location`. Nel Nest ci sono anche dati di DB-10, ricorrenze, liste da riusare, turni, traguardi e sfide (quelli già esistenti al momento dello sviluppo): nessun loro valore compare nella risposta di nessuna delle 3 RPC anonime. `dismiss_today_card` chiamata da `anon` → `42501`; nessuna funzione nuova di DB-21 crea righe in `today_card_dismissals` o schede di Oggi.
 
 ## 8. Per la issue della pagina dell'aiutante e per B21
 
@@ -171,7 +169,7 @@ Requisiti da copiare nelle issue di pagina quando il coordinatore le apre. Non s
 - **S11 · Testo, non HTML.** Titolo, luogo e nomi mostrati solo come testo; il numero diventa un link `tel:` solo dal formato già validato; nessun altro link costruito dai dati.
 - **P-B · Informativa.** CA: «Data la pagina dell'aiutante in qualunque stato (`active`, `closed`, `revoked`, `unknown`, caricamento ed errore), allora c'è un link visibile all'informativa privacy, sezione per gli aiutanti, che si apre senza account.» Il designer decide dove metterlo senza cambiare il resto della tavola. Il testo breve lo scrive l'agente `legale-privacy`: chi è il titolare; quali dati dell'aiutante ci sono (nome dato dalla famiglia, relazione, risposte, ora dell'ultima visita); chi li vede (solo gli adulti del Nest); quanto restano (fino alla revoca o 30 giorni dopo la scadenza); come esercitare i diritti, compresa l'opposizione (art. 21).
 - **P-B · «Ultima visita» dichiarata.** Il testo dell'informativa sulla pagina dice che gli adulti del Nest vedono l'ora dell'ultima visita (solo l'ultima, mai IP, browser o posizione).
-- **Revocato.** Il testo dello stato `revoked` dipende dalla domanda 6 (default: solo «Questo link non è più attivo»).
+- **Revocato (D9, decisione del 10/12).** Lo stato `revoked` mostra solo «Questo link non è più attivo»: niente nome della casa, niente nomi degli adulti, niente «Avvisa» (oltre al link all'informativa di P-B). CA proposto: «Dato un link revocato, quando l'aiutante apre la pagina, allora vede "Questo link non è più attivo" e la pagina non contiene il nome del Nest, i nomi degli adulti né il pulsante "Avvisa".»
 
 ### B21 Aiutanti, gestione (#392) e affidamento (A2/A3)
 
@@ -183,8 +181,25 @@ Requisiti da copiare nelle issue di pagina quando il coordinatore le apre. Non s
 
 ## 9. Documenti legali (li segnala la privacy, non sono lavoro di DB-21)
 
-`informativa-privacy.md` (sezioni «Nonni e babysitter» e «Per gli aiutanti»), `registro-trattamenti.md`, `dpia.md` (rischio principale: link inoltrato che rivela dove e quando sono i figli; testo libero con dati di salute o di altri bambini; nome del Nest come cognome), `termini.md`, `fornitori.md` (log dell'hosting con il percorso del token: «mai in log» del requisito vale per i nostri log applicativi e il database), `violazioni.md`, `DECISIONI.md` (D9), esportazione A19 (aggiungere aiutanti ed `emergency_phone`). Verifica professionale di un avvocato privacy sulla DPIA prima della produzione (non blocca DB-21).
+`informativa-privacy.md` (sezioni «Nonni e babysitter» e «Per gli aiutanti»), `registro-trattamenti.md`, `dpia.md` (rischio principale: link inoltrato che rivela dove e quando sono i figli; testo libero con dati di salute o di altri bambini; nome del Nest come cognome), `termini.md`, `fornitori.md` (log dell'hosting con il percorso del token: «mai in log» del requisito vale per i nostri log applicativi e il database), `violazioni.md`, esportazione A19 (aggiungere aiutanti ed `emergency_phone`). `DECISIONI.md`: voce D9 scritta il 10/12 (PR #700). Verifica professionale di un avvocato privacy sulla DPIA prima della produzione (non blocca DB-21).
 
-## 10. Condizioni proposte per D9 (domanda 7, decide Francesco)
+## 10. Condizioni di D9 (domanda 7, decisa da Francesco il 10/12/2026)
 
-Codice casuale di almeno 128 bit (qui 256), mai un id, solo nel percorso dell'URL; scadenza sempre presente, al massimo 13 mesi; spegnimento in ogni momento; link nuovo a ogni rinnovo; solo i campi del 5.2 e solo gli impegni affidati dei prossimi 7 giorni; mai profili, età, scuola, maestre, contatti, note, dati sanitari (D1); `noindex`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store`, solo `POST`; informativa raggiungibile dalla pagina; aiutante e link cancellati alla revoca o 30 giorni dopo la scadenza. Dopo la decisione va aggiornata la frase «con un'unica eccezione» della skill `privacy-e-dati-minori` (chi gestisce le skill).
+Francesco ha approvato la pagina dell'aiutante come seconda eccezione a D2, con queste condizioni, riportate parola per parola in `docs/mockup/DECISIONI.md` (D9):
+
+Codice casuale di almeno 128 bit (qui 256), mai un id, solo nel percorso dell'URL; scadenza sempre presente, al massimo 13 mesi; spegnimento in ogni momento; link nuovo a ogni rinnovo; solo i campi del 5.2 e solo gli impegni affidati dei prossimi 7 giorni; mai profili, età, scuola, maestre, contatti, note, dati sanitari (D1); `noindex`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store`, solo `POST`; informativa raggiungibile dalla pagina; aiutante e link cancellati alla revoca o 30 giorni dopo la scadenza.
+
+Dopo la decisione va aggiornata la frase «con un'unica eccezione» della skill `privacy-e-dati-minori` (chi gestisce le skill).
+
+## 11. Esclusioni verso le altre funzioni (note del coordinatore, 10/12)
+
+Vengono dalle analisi di DB-20 (#530), DB-11 (#521), DB-10 (#520), DB-13 (#523), DB-12 (#522) e dalla revisione di sicurezza di DB-22 (#708). Valgono per tutte le funzioni di DB-21 e per quelle che verranno dopo; test 20 del §7.
+
+- **Luoghi (DB-20):** gli aiutanti non hanno accesso a `places`. `get_helper_page` restituisce solo il testo `location` dell'occorrenza (che con un luogo scelto è il suo nome, mai l'indirizzo); mai `events.place_id`, l'id, l'indirizzo o le note del luogo.
+- **`place_id` e righe mascherate:** nessuna funzione nuova restituisce `place_id` insieme a una riga mascherata (impegno mostrato come «Occupato» o con i campi nascosti), né per gli aiutanti né per gli adulti.
+- **Ricorrenze (DB-11):** gli aiutanti non hanno accesso a `occasions` (nome della tabella come la crea DB-11).
+- **Dati di DB-10:** gli aiutanti non leggono calendario scolastico, chiusure, orari né viaggi.
+- **Liste da riusare (DB-13):** gli aiutanti non le vedono.
+- **Turni (DB-12):** gli aiutanti non leggono i turni di chi porta e chi riprende; entrano negli impegni solo tramite `event_helpers` (vedi «Dati e dipendenze» della issue).
+- **Schede di Oggi (DB-5, DB-22):** `dismiss_today_card` e ogni scheda nuova di Oggi sono solo per gli adulti con account del Nest (oggi la funzione richiede una riga di `household_members` con `user_id` della sessione, ed è concessa solo ad `authenticated`). DB-21 non cambia questa regola: un aiutante, che non ha sessione né riga di membro, non può chiamarla né usarla per scoprire quali traguardi o sfide esistono nel Nest. DB-21 non crea schede di Oggi; se in futuro una scheda citerà gli aiutanti, la vedranno solo gli adulti.
+- In pratica: l'aiutante legge e scrive **solo** con le 3 RPC del 5.2 (punto 0 della issue); nessuna policy di queste tabelle lo include e nessuna delle 3 RPC legge le tabelle sopra.

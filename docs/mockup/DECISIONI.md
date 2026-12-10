@@ -83,6 +83,13 @@ Queste decisioni prevalgono sul mockup dove lo contraddicono. Analista, designer
 - **Colori:** al buio la barretta di Tommaso è #4E7BE2 (`--c-tommaso-barra`); due ruoli nuovi per le icone dei Piani, `--c-piano-icona-1` (#FFFFFF / #10262A) e `--c-piano-icona-2` (#BFE5E1 / #0E5A66).
 - Domande 212–219 con le risposte e le regole per chi sviluppa: `docs/design/tablet/decisioni.md`.
 
+## D9 · Pagina dell'aiutante: seconda eccezione controllata (10/12/2026)
+
+- Francesco ha approvato il 10/12/2026 («A a tutto» su #531, domande 6 e 7) la pagina dell'aiutante (nonni e babysitter, DB-21 #531, B21 #392) come **seconda** pagina con dati della famiglia visibile senza account, accanto alla lista desideri di D2. Supera la parola «unica» di D2; le altre condizioni di D2 restano valide. Nessun'altra pagina senza account senza una nuova decisione.
+- Condizioni obbligatorie (`docs/specifiche/531-aiutanti.md` §10): codice casuale di almeno 128 bit (qui 256), mai un id, solo nel percorso dell'URL; scadenza sempre presente, al massimo 13 mesi; spegnimento in ogni momento; link nuovo a ogni rinnovo; solo i campi del 5.2 e solo gli impegni affidati dei prossimi 7 giorni; mai profili, età, scuola, maestre, contatti, note, dati sanitari (D1); `noindex`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store`, solo `POST`; informativa raggiungibile dalla pagina; aiutante e link cancellati alla revoca o 30 giorni dopo la scadenza.
+- **Link revocato (domanda 6):** chi apre un link revocato vede solo «Questo link non è più attivo», senza nomi e senza «Avvisa» (`status 'revoked'`). Rinnovo, rigenerazione e scadenza restano come la tavola 04 (nome della casa, nomi degli adulti, «Avvisa»).
+- Va aggiornata la frase «con un'unica eccezione» della skill `privacy-e-dati-minori` (chi gestisce le skill). Prima della produzione, verifica di un avvocato privacy sulla DPIA della funzione.
+
 ## Decisioni aperte del mockup
 
 Restano aperte come scritte in `design-system.md` §14. Finché non vengono decise **non si sviluppano**: accesso premium, contenuti degli spazi di Esplora oltre a ingresso e pagina "In arrivo", "Proponi qualcosa", Citofona, sintesi della domenica, tablet dedicato. Tema scuro e taglie nella lista pubblica sono decisi in D7; il tablet come adattamento delle pagine di telefono e computer, senza pagine sue, è deciso in D8. Per l'apertura del profilo figlio dal calendario e la tendina notifiche su desktop si segue il mockup così com'è.
