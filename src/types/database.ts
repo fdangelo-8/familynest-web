@@ -1570,6 +1570,7 @@ export type Database = {
       notification_preferences: {
         Row: {
           assigned_todos: boolean;
+          birthdays: boolean;
           created_at: string;
           deadlines: boolean;
           delivery_mode: Database["public"]["Enums"]["notification_delivery_mode"];
@@ -1596,6 +1597,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           assigned_todos?: boolean;
+          birthdays?: boolean;
           created_at?: string;
           deadlines?: boolean;
           delivery_mode?: Database["public"]["Enums"]["notification_delivery_mode"];
@@ -1621,6 +1623,7 @@ export type Database = {
         };
         Update: {
           assigned_todos?: boolean;
+          birthdays?: boolean;
           created_at?: string;
           deadlines?: boolean;
           delivery_mode?: Database["public"]["Enums"]["notification_delivery_mode"];
@@ -1664,6 +1667,7 @@ export type Database = {
       notifications: {
         Row: {
           actor_member_id: string | null;
+          birthday_member_id: string | null;
           created_at: string;
           created_on: string | null;
           days_before: number | null;
@@ -1675,12 +1679,15 @@ export type Database = {
           id: string;
           item_count: number | null;
           kind: Database["public"]["Enums"]["notification_kind"];
+          occasion_date: string | null;
+          occasion_id: string | null;
           occurrence_date: string | null;
           other_event_id: string | null;
           other_occurrence_date: string | null;
           read_at: string | null;
           recipient_member_id: string;
           ride_leg: Database["public"]["Enums"]["ride_leg"] | null;
+          snoozed_at: string | null;
           subject_member_id: string | null;
           todo_id: string | null;
           updated_at: string;
@@ -1689,6 +1696,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           actor_member_id?: string | null;
+          birthday_member_id?: string | null;
           created_at?: string;
           created_on?: never;
           days_before?: number | null;
@@ -1700,12 +1708,15 @@ export type Database = {
           id?: string;
           item_count?: number | null;
           kind: Database["public"]["Enums"]["notification_kind"];
+          occasion_date?: string | null;
+          occasion_id?: string | null;
           occurrence_date?: string | null;
           other_event_id?: string | null;
           other_occurrence_date?: string | null;
           read_at?: string | null;
           recipient_member_id: string;
           ride_leg?: Database["public"]["Enums"]["ride_leg"] | null;
+          snoozed_at?: string | null;
           subject_member_id?: string | null;
           todo_id?: string | null;
           updated_at?: string;
@@ -1713,6 +1724,7 @@ export type Database = {
         };
         Update: {
           actor_member_id?: string | null;
+          birthday_member_id?: string | null;
           created_at?: string;
           created_on?: never;
           days_before?: number | null;
@@ -1724,12 +1736,15 @@ export type Database = {
           id?: string;
           item_count?: number | null;
           kind?: Database["public"]["Enums"]["notification_kind"];
+          occasion_date?: string | null;
+          occasion_id?: string | null;
           occurrence_date?: string | null;
           other_event_id?: string | null;
           other_occurrence_date?: string | null;
           read_at?: string | null;
           recipient_member_id?: string;
           ride_leg?: Database["public"]["Enums"]["ride_leg"] | null;
+          snoozed_at?: string | null;
           subject_member_id?: string | null;
           todo_id?: string | null;
           updated_at?: string;
@@ -1739,6 +1754,13 @@ export type Database = {
           {
             foreignKeyName: "notifications_actor_fkey";
             columns: ["actor_member_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "household_members";
+            referencedColumns: ["id", "household_id"];
+          },
+          {
+            foreignKeyName: "notifications_birthday_member_fkey";
+            columns: ["birthday_member_id", "household_id"];
             isOneToOne: false;
             referencedRelation: "household_members";
             referencedColumns: ["id", "household_id"];
@@ -1763,6 +1785,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "households";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "notifications_occasion_fkey";
+            columns: ["occasion_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "occasions";
+            referencedColumns: ["id", "household_id"];
           },
           {
             foreignKeyName: "notifications_other_event_fkey";
@@ -1798,6 +1827,110 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "wishlist_reservations";
             referencedColumns: ["id", "household_id"];
+          },
+        ];
+      };
+      occasion_members: {
+        Row: {
+          created_at: string;
+          household_id: string;
+          member_id: string;
+          member_kind: Database["public"]["Enums"]["member_kind"];
+          occasion_id: string;
+          occasion_kind: Database["public"]["Enums"]["occasion_kind"];
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          household_id: string;
+          member_id: string;
+          member_kind: Database["public"]["Enums"]["member_kind"];
+          occasion_id: string;
+          occasion_kind: Database["public"]["Enums"]["occasion_kind"];
+        };
+        Update: {
+          created_at?: string;
+          household_id?: string;
+          member_id?: string;
+          member_kind?: Database["public"]["Enums"]["member_kind"];
+          occasion_id?: string;
+          occasion_kind?: Database["public"]["Enums"]["occasion_kind"];
+        };
+        Relationships: [
+          {
+            foreignKeyName: "occasion_members_member_fkey";
+            columns: ["member_id", "household_id", "member_kind"];
+            isOneToOne: false;
+            referencedRelation: "household_members";
+            referencedColumns: ["id", "household_id", "kind"];
+          },
+          {
+            foreignKeyName: "occasion_members_occasion_fkey";
+            columns: ["occasion_id", "household_id", "occasion_kind"];
+            isOneToOne: false;
+            referencedRelation: "occasions";
+            referencedColumns: ["id", "household_id", "kind"];
+          },
+        ];
+      };
+      occasions: {
+        Row: {
+          created_at: string;
+          created_by_member_id: string | null;
+          day: number;
+          household_id: string;
+          id: string;
+          kind: Database["public"]["Enums"]["occasion_kind"];
+          month: number;
+          remind_same_day: boolean;
+          remind_week_before: boolean;
+          title: string | null;
+          updated_at: string;
+          year: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by_member_id?: string | null;
+          day: number;
+          household_id?: string;
+          id?: string;
+          kind: Database["public"]["Enums"]["occasion_kind"];
+          month: number;
+          remind_same_day?: boolean;
+          remind_week_before?: boolean;
+          title?: string | null;
+          updated_at?: string;
+          year?: number | null;
+        };
+        Update: {
+          created_at?: string;
+          created_by_member_id?: string | null;
+          day?: number;
+          household_id?: string;
+          id?: string;
+          kind?: Database["public"]["Enums"]["occasion_kind"];
+          month?: number;
+          remind_same_day?: boolean;
+          remind_week_before?: boolean;
+          title?: string | null;
+          updated_at?: string;
+          year?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "occasions_created_by_fkey";
+            columns: ["created_by_member_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "household_members";
+            referencedColumns: ["id", "household_id"];
+          },
+          {
+            foreignKeyName: "occasions_household_id_fkey";
+            columns: ["household_id"];
+            isOneToOne: false;
+            referencedRelation: "households";
+            referencedColumns: ["id"];
           },
         ];
       };
@@ -3370,6 +3503,7 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: {
           assigned_todos: boolean;
+          birthdays: boolean;
           deadlines: boolean;
           delivery_mode: Database["public"]["Enums"]["notification_delivery_mode"];
           digest_deadlines: boolean;
@@ -3417,6 +3551,7 @@ export type Database = {
       get_push_content: {
         Args: { p_claim_token: string; p_delivery_id: string };
         Returns: {
+          age: number;
           at: string;
           is_hidden: boolean;
           item_count: number;
@@ -3426,6 +3561,7 @@ export type Database = {
           person_name: string;
           place: string;
           title: string;
+          years: number;
         }[];
       };
       get_today_layout: {
@@ -3557,6 +3693,22 @@ export type Database = {
           is_current: boolean;
           last_active_at: string;
           session_id: string;
+        }[];
+      };
+      list_occasions: {
+        Args: { p_from: string; p_to: string };
+        Returns: {
+          age: number;
+          child_member_id: string;
+          kind: Database["public"]["Enums"]["occasion_kind"];
+          member_ids: string[];
+          occasion_id: string;
+          occurs_on: string;
+          remind_same_day: boolean;
+          remind_week_before: boolean;
+          source: string;
+          title: string;
+          years: number;
         }[];
       };
       list_place_events: {
@@ -3769,6 +3921,20 @@ export type Database = {
         Args: { p_template_keys: string[]; p_titles: string[]; p_year: number };
         Returns: undefined;
       };
+      save_occasion: {
+        Args: {
+          p_day?: number;
+          p_kind?: Database["public"]["Enums"]["occasion_kind"];
+          p_member_ids?: string[];
+          p_month?: number;
+          p_occasion_id?: string;
+          p_remind_same_day?: boolean;
+          p_remind_week_before?: boolean;
+          p_title?: string;
+          p_year?: number;
+        };
+        Returns: string;
+      };
       save_pet_profile: {
         Args: {
           p_color: Database["public"]["Enums"]["member_color"];
@@ -3876,6 +4042,10 @@ export type Database = {
           expires_at: string;
           occasion_date: string;
         }[];
+      };
+      snooze_child_birthday_alert: {
+        Args: { p_notification_id: string };
+        Returns: undefined;
       };
       space_interest_counts: {
         Args: Record<PropertyKey, never>;
@@ -4103,7 +4273,8 @@ export type Database = {
         | "ride_reminders"
         | "overlaps"
         | "push_digests"
-        | "push_purge";
+        | "push_purge"
+        | "birthdays";
       notification_kind:
         | "todo_assigned"
         | "deadline_reminder"
@@ -4117,7 +4288,9 @@ export type Database = {
         | "overlap_tomorrow"
         | "ride_request"
         | "household_handed_over"
-        | "data_export_ready";
+        | "data_export_ready"
+        | "occasion_reminder"
+        | "child_birthday_soon";
       notification_preference:
         | "events"
         | "assigned_todos"
@@ -4134,7 +4307,9 @@ export type Database = {
         | "digest_rides"
         | "digest_deadlines"
         | "digest_thanks"
-        | "digest_shopping";
+        | "digest_shopping"
+        | "birthdays";
+      occasion_kind: "birthday" | "anniversary" | "name_day" | "other";
       pet_date_kind: "birth" | "adoption";
       pet_date_precision: "day" | "year";
       pet_species: "dog" | "cat" | "other";
@@ -4169,7 +4344,8 @@ export type Database = {
         | "challenge_end"
         | "free_together"
         | "resolutions_january";
-      today_tile: "day" | "my_things" | "shopping" | "deadlines" | "pets";
+      today_tile:
+        "day" | "my_things" | "shopping" | "deadlines" | "pets" | "birthdays";
       today_tile_size: "expanded" | "count_only";
       travel_mode: "car" | "walk";
       wishlist_item_state: "free" | "mine" | "taken";
@@ -4423,6 +4599,7 @@ export const Constants = {
         "overlaps",
         "push_digests",
         "push_purge",
+        "birthdays",
       ],
       notification_kind: [
         "todo_assigned",
@@ -4438,6 +4615,8 @@ export const Constants = {
         "ride_request",
         "household_handed_over",
         "data_export_ready",
+        "occasion_reminder",
+        "child_birthday_soon",
       ],
       notification_preference: [
         "events",
@@ -4456,7 +4635,9 @@ export const Constants = {
         "digest_deadlines",
         "digest_thanks",
         "digest_shopping",
+        "birthdays",
       ],
+      occasion_kind: ["birthday", "anniversary", "name_day", "other"],
       pet_date_kind: ["birth", "adoption"],
       pet_date_precision: ["day", "year"],
       pet_species: ["dog", "cat", "other"],
@@ -4500,7 +4681,14 @@ export const Constants = {
         "free_together",
         "resolutions_january",
       ],
-      today_tile: ["day", "my_things", "shopping", "deadlines", "pets"],
+      today_tile: [
+        "day",
+        "my_things",
+        "shopping",
+        "deadlines",
+        "pets",
+        "birthdays",
+      ],
       today_tile_size: ["expanded", "count_only"],
       travel_mode: ["car", "walk"],
       wishlist_item_state: ["free", "mine", "taken"],

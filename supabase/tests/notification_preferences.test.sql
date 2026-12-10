@@ -29,7 +29,9 @@ select columns_are(
         'delivery_mode', 'evening_digest_time', 'quiet_hours', 'hide_content',
         -- #511 part 2: the switches of cb1-45 and of the content of the morning digest.
         'rides', 'event_reminders', 'deadlines', 'gifts', 'digest_events', 'digest_rides', 'digest_deadlines',
-        'digest_thanks', 'digest_shopping'],
+        'digest_thanks', 'digest_shopping',
+        -- #521 (DB-11): «Compleanni» of cb1-45.
+        'birthdays'],
   'notification_preferences has exactly the planned columns (choices only, nothing personal)'
 );
 select enum_has_labels(
@@ -39,8 +41,10 @@ select enum_has_labels(
         'quiet_hours', 'hide_content',
         -- #511 part 2
         'rides', 'event_reminders', 'deadlines', 'gifts', 'digest_events', 'digest_rides', 'digest_deadlines',
-        'digest_thanks', 'digest_shopping'],
-  'the switches of the page, in order (five of #217, then the eleven of #511)'
+        'digest_thanks', 'digest_shopping',
+        -- #521 (DB-11)
+        'birthdays'],
+  'the switches of the page, in order (five of #217, then the eleven of #511, then «Compleanni» of #521)'
 );
 select col_default_is('public', 'notification_preferences', 'events', 'true', '«Impegni e cambi d''orario» on by default');
 select col_default_is('public', 'notification_preferences', 'assigned_todos', 'true', '«Da fare assegnati a me» on by default');
@@ -83,7 +87,9 @@ select is(
   (select p.proargnames from pg_proc p where p.oid = 'public.get_notification_preferences()'::regprocedure),
   array['events', 'assigned_todos', 'shopping', 'free_together', 'morning_digest', 'quiet_hours', 'hide_content',
         'rides', 'event_reminders', 'deadlines', 'gifts', 'digest_events', 'digest_rides', 'digest_deadlines',
-        'digest_thanks', 'digest_shopping', 'delivery_mode', 'evening_digest_time']::text[],
+        'digest_thanks', 'digest_shopping', 'delivery_mode', 'evening_digest_time',
+        -- #521 (DB-11): «Compleanni», last.
+        'birthdays']::text[],
   'the read returns only the choices, the five of #217 first (no id, member or household)'
 );
 select ok(
