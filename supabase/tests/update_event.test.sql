@@ -74,15 +74,17 @@ select has_function(
     'text', 'uuid', 'event_recurrence', 'smallint[]', 'date', 'text',
     -- #510: the new values, at the end with defaults.
     'boolean', 'uuid', 'boolean', 'boolean', 'integer', 'boolean', 'uuid[]',
-    -- #530: the place chosen in «Dove», last, with a default.
-    'uuid'
+    -- #530: the place chosen in «Dove», with a default.
+    'uuid',
+    -- #520: «Fino a: Fine della scuola» and «Salta i giorni senza scuola», last, with defaults.
+    'boolean', 'boolean'
   ],
   'update_event exists'
 );
 select ok(
-  not (select p.prosecdef from pg_proc p where p.oid = 'public.update_event(uuid, date, text, timestamptz, timestamptz, public.event_visibility, uuid[], text, uuid, public.event_recurrence, smallint[], date, text, boolean, uuid, boolean, boolean, integer, boolean, uuid[], uuid)'::regprocedure)
-  and not has_function_privilege('anon', 'public.update_event(uuid, date, text, timestamptz, timestamptz, public.event_visibility, uuid[], text, uuid, public.event_recurrence, smallint[], date, text, boolean, uuid, boolean, boolean, integer, boolean, uuid[], uuid)', 'execute')
-  and has_function_privilege('authenticated', 'public.update_event(uuid, date, text, timestamptz, timestamptz, public.event_visibility, uuid[], text, uuid, public.event_recurrence, smallint[], date, text, boolean, uuid, boolean, boolean, integer, boolean, uuid[], uuid)', 'execute'),
+  not (select p.prosecdef from pg_proc p where p.oid = 'public.update_event(uuid, date, text, timestamptz, timestamptz, public.event_visibility, uuid[], text, uuid, public.event_recurrence, smallint[], date, text, boolean, uuid, boolean, boolean, integer, boolean, uuid[], uuid, boolean, boolean)'::regprocedure)
+  and not has_function_privilege('anon', 'public.update_event(uuid, date, text, timestamptz, timestamptz, public.event_visibility, uuid[], text, uuid, public.event_recurrence, smallint[], date, text, boolean, uuid, boolean, boolean, integer, boolean, uuid[], uuid, boolean, boolean)', 'execute')
+  and has_function_privilege('authenticated', 'public.update_event(uuid, date, text, timestamptz, timestamptz, public.event_visibility, uuid[], text, uuid, public.event_recurrence, smallint[], date, text, boolean, uuid, boolean, boolean, integer, boolean, uuid[], uuid, boolean, boolean)', 'execute'),
   'update_event is security invoker and for signed-in users only'
 );
 select ok(

@@ -41,7 +41,9 @@ select columns_are(
   array[
     'id', 'household_id', 'member_id', 'member_kind', 'school_name', 'school_class', 'school_starts_at',
     'school_ends_at', 'school_days', 'school_note', 'shoe_size', 'clothing_size', 'pajama_size',
-    'sizes_updated_at', 'created_at', 'updated_at'
+    'sizes_updated_at', 'created_at', 'updated_at',
+    -- #520 (DB-10): the region (one of 21), never the address or the name of the institute.
+    'school_region'
   ],
   'child_profiles has exactly the planned columns (no address of the school, no health data)'
 );
@@ -134,7 +136,13 @@ select is_empty(
          -- #529: the trigger of contacts (lock of the teachers of a child) and the writes
          -- of the view child_teachers.
          ('private', 'contacts_before_write'), ('private', 'write_child_teacher'),
-         ('private', 'child_teachers_write')
+         ('private', 'child_teachers_write'),
+         -- #520 (DB-10): the region and the school hours only (never name, class, note,
+         -- sizes or teachers), for the school calendar and the typical week.
+         ('public', 'set_child_school_region'), ('public', 'save_child_school_week'),
+         ('public', 'list_school_days_off'), ('public', 'apply_typical_week'),
+         ('private', 'school_day_off'), ('private', 'school_end_until'),
+         ('private', 'school_calendar_years_after_insert'), ('private', 'notifications_school_year')
        ) $$,
   'no other function (invitation_preview included) reads the school, the sizes or the teachers'
 );
