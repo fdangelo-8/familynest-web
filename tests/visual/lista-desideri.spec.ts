@@ -485,4 +485,43 @@ test.describe("con un utente usa e getta", () => {
     await waitForAnimationsToEnd(page);
     await shoot(page, "pubblica-foglio-768.png", false);
   });
+
+  // #702: 900 px (narrow layout, sheet as a centred window) and dark theme.
+  test("#702: pagina pubblica a 900 px", async ({ page }, info) => {
+    test.skip(info.project.name !== "desktop", "una sola volta");
+    await page.setViewportSize({ width: 900, height: 1000 });
+    await publicPage(page);
+    await shoot(page, "pubblica-normale-900.png");
+  });
+
+  test("#702: foglio «Lo regalo io» a 900 px", async ({ page }, info) => {
+    test.skip(info.project.name !== "desktop", "una sola volta");
+    await page.setViewportSize({ width: 900, height: 1000 });
+    await publicPage(page);
+    await page
+      .getByRole("button", { name: /^Lo regalo io/ })
+      .first()
+      .click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await waitForAnimationsToEnd(page);
+    await shoot(page, "pubblica-foglio-900.png", false);
+  });
+
+  test("#702: pagina pubblica, tema scuro", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await publicPage(page);
+    await shoot(page, "pubblica-normale-scuro.png");
+  });
+
+  test("#702: foglio «Lo regalo io», tema scuro", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await publicPage(page);
+    await page
+      .getByRole("button", { name: /^Lo regalo io/ })
+      .first()
+      .click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await waitForAnimationsToEnd(page);
+    await shoot(page, "pubblica-foglio-scuro.png", false);
+  });
 });

@@ -474,6 +474,55 @@ test.describe("con un utente usa e getta", () => {
     await expect(opener).toBeFocused();
   });
 
+  test("#702: axe al buio, pagina pubblica e foglio", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await publicPage(page);
+    await axe(page);
+    await giveButtons(page).first().click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await waitForAnimationsToEnd(page);
+    await axe(page);
+  });
+
+  test("#702: link privacy, fuoco per ultimo, area di tocco, foglio", async ({
+    page,
+  }, info) => {
+    await publicPage(page);
+    const link = page
+      .getByRole("link", {
+        name: "Informativa sulla privacy, si apre in una nuova scheda",
+      })
+      .locator("visible=true");
+    await expect(link).toHaveCount(1);
+    await expect(link).toHaveAttribute("href", "/privacy");
+    // Last focusable element of the page.
+    const last = await page.evaluate(() => {
+      const els = Array.from(
+        document.querySelectorAll<HTMLElement>("a[href], button"),
+      ).filter((e) => e.offsetParent !== null);
+      return els.at(-1)?.getAttribute("href");
+    });
+    expect(last).toBe("/privacy");
+    await tabTo(page, link, 60);
+    expect(await focusRingVisible(page)).toBe(true);
+    if (info.project.name === "mobile") {
+      await touchArea(link, "Informativa sulla privacy");
+    }
+    // Sheet: field, then the privacy link, then the buttons; no trap.
+    await giveButtons(page).first().click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    await waitForAnimationsToEnd(page);
+    await expect(dialog.getByLabel("Come ti chiami?")).toBeFocused();
+    await page.keyboard.press("Tab");
+    expect(await focusedName(page)).toMatch(/^Informativa sulla privacy/);
+    expect(await focusRingVisible(page)).toBe(true);
+    await page.keyboard.press("Tab");
+    expect(await focusedName(page)).toMatch(/^(Annulla|Lo regalo io)/);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+  });
+
   test("aree di tocco a 390 px: pagina pubblica", async ({ page }, info) => {
     test.skip(info.project.name !== "mobile", "solo su mobile");
     await publicPage(page);
