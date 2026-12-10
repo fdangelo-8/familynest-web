@@ -138,7 +138,9 @@ select is_empty(
          ('private', 'places_before_write'), ('private', 'events_link_place'),
          ('public', 'create_event'), ('public', 'update_event'), ('public', 'list_place_events'),
          -- #520: the place «Scuola» (id and name) for the series of the typical week.
-         ('public', 'apply_typical_week')
+         ('public', 'apply_typical_week'),
+         -- #522: only travel_minutes of the place of the event, for the time of «Lo porta».
+         ('public', 'list_rides')
        ) $$,
   'no other function reads the places'
 );
