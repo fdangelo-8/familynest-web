@@ -154,7 +154,12 @@ test.describe("Aggiungi · Nuovo impegno · accessibilità", () => {
       .fill("Dentista giovedì alle 17");
     await dialog.getByRole("button", { name: "Avanti" }).click();
     const check = page.getByRole("dialog", { name: "Controlla e aggiungi" });
-    await check.getByRole("button", { name: "Marco", exact: true }).click();
+    // The phrase named nobody: the whole Nest is chosen. Take everybody off.
+    const chosen = check
+      .getByTestId("aggiungi-controlla-per-chi")
+      .locator('[aria-pressed="true"]');
+    await expect(chosen.first()).toBeVisible();
+    while ((await chosen.count()) > 0) await chosen.first().click();
     await check.getByRole("button", { name: "Aggiungi così" }).click();
     await expect(
       check

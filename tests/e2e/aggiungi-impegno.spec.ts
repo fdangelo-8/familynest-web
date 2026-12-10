@@ -462,9 +462,12 @@ test.describe("Aggiungi · Nuovo impegno · frase e «Da verificare»", () => {
     await openPhrase(page, "Dentista giovedì alle 17");
     await eventDialogOf(page).getByRole("button", { name: "Avanti" }).click();
     const check = checkOf(page);
-    const marco = check.getByRole("button", { name: "Marco", exact: true });
-    await expect(marco).toHaveAttribute("aria-pressed", "true");
-    await marco.click();
+    // The phrase named nobody: the whole Nest is chosen. Take everybody off.
+    const chosen = check
+      .getByTestId("aggiungi-controlla-per-chi")
+      .locator('[aria-pressed="true"]');
+    await expect(chosen.first()).toBeVisible();
+    while ((await chosen.count()) > 0) await chosen.first().click();
     await check.getByRole("button", { name: "Aggiungi così" }).click();
     await expect(check.getByText("Scegli almeno una persona.")).toBeVisible();
     await expect(
