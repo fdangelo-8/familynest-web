@@ -56,8 +56,10 @@ select enum_has_labels(
         -- #520 (DB-10)
         'school_calendar_published', 'typical_week_review',
         -- #523 (DB-13)
-        'reusable_list_reminder'],
-  'the five kinds of notification of #39, gift_taken of #259, the five of #511, the two of #513, the two of #521, the two of #520 and the one of #523'
+        'reusable_list_reminder',
+        -- #522 (DB-12)
+        'ride_assigned'],
+  'the five kinds of notification of #39, gift_taken of #259, the five of #511, the two of #513, the two of #521, the two of #520, the one of #523 and the one of #522'
 );
 select enum_has_labels(
   'public', 'notification_job',

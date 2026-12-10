@@ -206,8 +206,9 @@ select results_eq(
      order by t.tgname collate "C" $$,
   -- #530: events_place_link (every role) fires after both, on the normalised row.
   -- #520: events_school_flags (every role) fires last, on the normalised row.
+  -- #522: events_ride_copy_after_rotation (only for a series continued by apply_typical_week).
   $$ values ('events_before_insert'), ('events_before_write_trusted'), ('events_place_link'),
-            ('events_school_flags') $$,
+            ('events_ride_copy_after_rotation'), ('events_school_flags') $$,
   'on events the trusted trigger fires right after the guard of the insert'
 );
 
