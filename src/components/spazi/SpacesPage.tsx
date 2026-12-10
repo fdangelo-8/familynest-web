@@ -108,7 +108,11 @@ export function SpacesPage() {
     read: status === "error" ? { ok: false } : read,
   });
   const heading = (
-    <h1 ref={headingRef} tabIndex={-1} className="visivamente-nascosto">
+    <h1
+      ref={headingRef}
+      tabIndex={-1}
+      className="visivamente-nascosto h1-pagina-solo-largo"
+    >
       {shared.shell.spaces}
     </h1>
   );

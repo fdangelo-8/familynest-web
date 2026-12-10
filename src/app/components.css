@@ -7940,3 +7940,12 @@ body {
   display: grid;
   gap: var(--border-sottile);
 }
+/* Con `titleIsHeading` il titolo è l'h1 della testata (telefono) o della
+   barra in alto (900-1023 px): l'h1 della pagina resta solo dove la barra ha
+   un `p` (da 1024 px, finestra alta almeno 600). Temporaneo: lo toglie la PR
+   che toglie i ripieghi di Spazi. */
+@media not all and (min-width: 1024px) and (min-height: 600px) {
+  .h1-pagina-solo-largo {
+    display: none;
+  }
+}
