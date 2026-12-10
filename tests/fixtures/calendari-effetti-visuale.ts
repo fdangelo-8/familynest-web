@@ -32,7 +32,11 @@ export async function labelSources(
           : input instanceof URL
             ? input.href
             : input.url;
-      if (!/\/rpc\/(list_household_events|search_household)/.test(url)) {
+      if (
+        !/\/rpc\/(list_household_events|list_calendar_events|search_household)/.test(
+          url,
+        )
+      ) {
         return response;
       }
       try {

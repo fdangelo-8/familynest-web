@@ -216,6 +216,21 @@ Definiti dal designer il 30/11/2026 in `docs/specifiche/551-impostazioni-grafica
 - **`ListRow avatar` (C8):** pallino 40 (`--size-avatar-riga`) al posto dell'icona, iniziale 700 `--text-avatar-l-size`, padding verticale `--space-4`.
 - **`.riquadro-nest`, `.titolo-gruppo` (C9):** riquadro fermo con bordo `--color-filo-2`, raggio `--radius-l`, padding `--space-5`; titolo di gruppo con il numero 400 `--color-inchiostro-2` e un comando a destra, centrato sul titolo; con il comando, `min-height: var(--size-tocco)`, così il titolo sta alla stessa altezza con o senza. Sul telefono il comando è `.btn-icona--pieno` così com'è (A13, tavola Passo 16 `p12-16/11`), da computer il + tondo a filo.
 
+### Calendario · Settimana e messaggio (A4, #537)
+
+Classi senza componente React, in fondo a `src/app/components.css` (blocco «CALENDARIO · SETTIMANA E MESSAGGIO»); specifica in `docs/specifiche/537-calendario-settimana-grafica.md`. Solo variabili. Il codice sta in `src/components/settimana/`, `settimana-messaggio/` e `calendario-filtro/` (ognuna con il suo `messages/it.ts`).
+
+- **Pagina:** `.settimana` (colonna; da 900 px e alta almeno 600 è larga al massimo `--grid-colonna-stretta` e il + `.btn-icona--pieno` sparisce, c'è nella barra in alto), `.settimana__intervallo` (`h1`, 700 `--text-titolo-sezione-*`), `.settimana__modo` e `.settimana__descrizione` (la riga «Tutti e sei, in elenco» con «Vedi a corsie»), `.settimana__giorni`.
+- **Filtro:** la fila usa `ChipScroll`, `Chip` («Tutti») e `.scelta-persone__pallino`; `.filtro-persone--tutti` (con «Tutti» scelto i pallini sono pieni e senza anello). Il componente `CalendarFilterProvider` sta in `src/app/(app)/layout.tsx`, sopra `AppTemplate` (un layout di `/calendario` perderebbe lo stato quando una pagina è rivisitata); tiene filtro e modo in memoria e si azzera da solo quando si esce da `/calendario*` (un foglio sopra la pagina non conta).
+- **Giorno:** `.giorno-settimana` con `__testa` (`h2`), `__nome` (700), `__info` (400, `--color-inchiostro-2`), `__apri` (il pulsante dei giorni passati, `aria-expanded`), `__righe`.
+- **Riga impegno 2.0:** `.riga-impegno` con `__ora`, `__testo`, `__titolo` (600), `__seconda` (400, `--color-inchiostro-2`); pila di pallini con `AvatarStack`; divisore `--color-filo` tra le righe; `--passata` e `--occupato` (400, `--color-inchiostro-2`, lucchetto), `--insieme` (fondo `--color-insieme`, testo `--color-insieme-testo`, rientra di `--space-3`).
+- **Adesso:** `.riga-adesso` (linea 2 px `--color-adesso` con la pastiglia dell'ora `__ora`). **Alla stessa ora:** `.sovrapposti` (contorno 2 px `--color-allerta`, raggio `--radius-l`) con `Tag variant="allerta"` a cavallo del bordo.
+- **Corsie:** `.corsie` con `__tabella` (una `table`: giorni nell'intestazione, persone nelle righe), `__giorno` e `__giorno-pulsante` (`aria-pressed`, numero nel cerchio se scelto), `__riga` (`--insieme`), `__persona`, `__cella`, `__barre` e `__barra` (10 px; piena = `--c-corsia`, «Liberi insieme» = `--color-adesso`; vuota = `--color-corsia-vuota`), `__didascalia`.
+- **Messaggio:** `.messaggio` (colonna di `--size-colonna-tablet`), `__riquadro` (`--color-carta-2`, testo selezionabile), `__riga`, `__vuota`, `__nota`, `__mai`, `__piede` (fisso in fondo con «Copia» e «Manda su WhatsApp»).
+- **Icone nuove nello sprite:** `message-circle` (al posto del logo di WhatsApp, che il design system non usa) e `calendar-days`.
+- **Frasi del viaggio:** `formatTripPhrase` in `src/lib/calendar.ts`, testi in `calendarTrip` di `src/lib/i18n/messages/it.ts`: una sola fonte.
+- **Regola «c'entra»:** `src/components/calendario/involvement.ts` (`involves`), per filtro, corsie, pallini e sovrapposti; A5 e A6 la riusano.
+
 ### Splash, scena, scheletro di Oggi e rete lenta (F6, #507) · da costruire
 
 Definiti dal designer il 09/12/2026 in `docs/specifiche/507-splash-scena-grafica.md` (misure, tempi, colori, stati); regole di decisione, chiavi e selettori in `docs/specifiche/507-splash-scena.md` e nei CA della issue. Li costruisce la `richiesta-condivisa` di F6.

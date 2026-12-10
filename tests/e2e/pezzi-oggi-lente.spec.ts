@@ -14,7 +14,7 @@ test.use({ locale: "it-IT", timezoneId: "Europe/Rome" });
 /** Tuesday 20 October 2026, 15:52 in Rome (CEST, UTC+2) */
 const TODAY = new Date("2026-10-20T13:52:00Z");
 
-test.describe("nome accessibile del blocco «Occupato» in DesktopWeek (#231)", () => {
+test.describe("nome accessibile del blocco «Occupato» nella settimana (#231)", () => {
   test("il blocco di un altro si legge per intero «Paolo ha un impegno, dalle 9:00 alle 15:00»", async ({
     page,
     baseURL,
@@ -54,8 +54,9 @@ test.describe("nome accessibile del blocco «Occupato» in DesktopWeek (#231)", 
       const block = page.getByRole("group", { name, exact: true });
       await expect(block).toHaveCount(1);
       await expect(block).toBeVisible();
-      await expect(block.locator(".blocco-orario__titolo")).toHaveText(
-        "Occupato",
+      // The week 2.0 (A4, #537) writes the title of the row, not «Occupato».
+      await expect(block.locator(".riga-impegno__titolo")).toHaveText(
+        "Paolo ha un impegno",
       );
       expect(await block.evaluate((el) => el.tagName)).not.toBe("A");
     }

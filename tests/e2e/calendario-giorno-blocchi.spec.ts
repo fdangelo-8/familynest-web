@@ -461,6 +461,10 @@ test.describe("visibilità e lente", () => {
     baseURL,
     bianchi,
   }) => {
+    test.skip(
+      isMobileProject(),
+      "Sul telefono Giorno mostra sempre tutto il Nest (A4, #537): la lente «Io» vale da 900 px",
+    );
     await lensEvents(bianchi);
     await open(page, baseURL, bianchi, { lens: "io" });
     await expectOneBlock(page, "Colloquio");

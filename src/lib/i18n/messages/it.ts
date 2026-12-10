@@ -232,6 +232,33 @@ export const it = {
     // Example of the panel in the gallery
     panelClose: "Chiudi",
   },
+  // The sentence of who takes someone to an event and who picks them up
+  // (#537, §2.4): one place, used by the lists of the calendar. `One` is for
+  // one person («la porta»), `Many` for more («li porta»); `Me` when the
+  // reader is the one; `Past` when the leg is already done.
+  calendarTrip: {
+    escortOne: "la porta {name}",
+    escortMany: "li porta {name}",
+    escortMeOne: "la porti tu",
+    escortMeMany: "li porti tu",
+    escortPastOne: "l'ha portata {name}",
+    escortPastMany: "li ha portati {name}",
+    escortPastMeOne: "l'hai portata tu",
+    escortPastMeMany: "li hai portati tu",
+    pickupOne: "la riprende {name}",
+    pickupMany: "li riprende {name}",
+    pickupMeOne: "la riprendi tu",
+    pickupMeMany: "li riprendi tu",
+    pickupPastOne: "l'ha ripresa {name}",
+    pickupPastMany: "li ha ripresi {name}",
+    pickupPastMeOne: "l'hai ripresa tu",
+    pickupPastMeMany: "li hai ripresi tu",
+    escortUndecidedOne: "chi la porta è da decidere",
+    escortUndecidedMany: "chi li porta è da decidere",
+    pickupUndecidedOne: "chi la riprende è da decidere",
+    pickupUndecidedMany: "chi li riprende è da decidere",
+    bothUndecided: "andata e ritorno da decidere",
+  },
   // Sheets, confirmations and date picker (F4c, #505). A group of its own, to
   // keep away from the open notification work that also edits this file.
   sheetsDates: {

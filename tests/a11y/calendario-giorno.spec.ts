@@ -88,12 +88,15 @@ test.describe("axe", () => {
       await expectClean(page);
       await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
 
-      await lensIo(page).click();
-      await expect(
-        page.getByRole("button", { name: /Io$/, pressed: true }).first(),
-      ).toBeVisible();
-      await expect(page.getByTestId("testa-colonna")).toHaveCount(1);
-      await expectClean(page);
+      // The phone has no lens any more (A4, #537, CA-39).
+      if (!isMobile(page)) {
+        await lensIo(page).click();
+        await expect(
+          page.getByRole("button", { name: /Io$/, pressed: true }).first(),
+        ).toBeVisible();
+        await expect(page.getByTestId("testa-colonna")).toHaveCount(1);
+        await expectClean(page);
+      }
     });
   });
 
@@ -121,6 +124,10 @@ test.describe("axe", () => {
     page,
     baseURL,
   }) => {
+    test.skip(
+      isMobile(page),
+      "Sul telefono Giorno mostra sempre tutto il Nest (A4, #537): la lente «Io» vale da 900 px",
+    );
     const others: EventSpec[] = [
       {
         who: "Laura",
@@ -460,13 +467,6 @@ test("aree di tocco di almeno 44 px (mobile)", async ({ page, baseURL }) => {
       ["Giorno", views(page).getByRole("button", { name: "Giorno" })],
       ["Settimana", views(page).getByRole("link", { name: "Settimana" })],
       ["Mese", views(page).getByRole("link", { name: "Mese" })],
-      ["lente Io", lensIo(page)],
-      [
-        "lente Nest",
-        lensGroup(page)
-          .getByRole("button", { name: /Nest$/ })
-          .filter({ visible: true }),
-      ],
     ];
     for (const [name, control] of controls) {
       await expect(control, name).toBeVisible();
@@ -641,15 +641,7 @@ test("contrasto: testi principali e axe color-contrast", async ({
       );
     }
 
-    // The same, as axe measures it, on both lenses.
-    await waitForAnimationsToEnd(page);
-    expect(await violations(page, ["color-contrast"])).toEqual([]);
-    await lensIo(page).click();
-    await expect(
-      page.getByRole("button", { name: /Io$/, pressed: true }).first(),
-    ).toBeVisible();
-    // The lens button changes background and colour with a CSS transition:
-    // axe must not read it halfway (light text on the old light background).
+    // The same, as axe measures it (no lens on the phone: A4, #537, CA-39).
     await waitForAnimationsToEnd(page);
     expect(await violations(page, ["color-contrast"])).toEqual([]);
   });

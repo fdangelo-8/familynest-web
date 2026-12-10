@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { WeekPage } from "@/components/calendario-settimana/WeekPage";
+import { WeekPage } from "@/components/settimana/WeekPage";
 import { requireNest } from "@/lib/nest-frame";
 import { PLACEHOLDERS } from "@/lib/app-routes";
 

@@ -36,6 +36,9 @@ test.use({
   reducedMotion: "reduce",
 });
 
+const SKIP_LENS =
+  "Sul telefono Giorno mostra sempre tutto il Nest (A4, #537): la lente «Io» vale da 900 px";
+
 test.beforeEach(() => {
   test.skip(!throwawayConfigured(), throwawaySkipReason);
   test.setTimeout(180_000);
@@ -55,6 +58,7 @@ test("normale (lente Nest)", async ({ page, baseURL }) => {
 });
 
 test("lente Io", async ({ page, baseURL }) => {
+  test.skip(isMobile(page), SKIP_LENS);
   await withMockupNest(DAY_WEEK, async (nest) => {
     await mockupFrame(page);
     await openDay(page, baseURL, nest, { lens: "io" });
@@ -92,6 +96,7 @@ test("un altro giorno: il link «Oggi»", async ({ page, baseURL }) => {
 });
 
 test("lente Io senza impegni miei", async ({ page, baseURL }) => {
+  test.skip(isMobile(page), SKIP_LENS);
   const others: EventSpec[] = [
     {
       who: "Laura",

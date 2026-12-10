@@ -1125,7 +1125,7 @@ test.describe("regole statiche", () => {
     const start = css.indexOf(".elenco-collega {");
     expect(start).toBeGreaterThan(0);
     expect(css.slice(start)).not.toMatch(
-      /#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(|\bwhite\b|\bblack\b/,
+      /#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(|\bwhite\b(?!-)|\bblack\b(?!-)/,
     );
   });
 

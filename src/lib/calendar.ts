@@ -13,6 +13,7 @@ import type {
   HouseholdEvent,
   MaskedEvent,
 } from "@/lib/household-events";
+import { baseMessages, capitalize, getLocale, t } from "@/lib/i18n";
 
 /**
  * Rules shared by Calendario (#25) and Oggi (#30): lens filter, words of the
@@ -64,6 +65,91 @@ export function formatEscortPhrase(
 ): string {
   if (escort.kind === "me") return many ? "li porti tu" : "la porti tu";
   return many ? `li porta ${escort.name}` : `la porta ${escort.name}`;
+}
+
+/** Who does one leg of a trip: the reader, or a person by name. */
+export type TripPerson = { kind: "me" } | { kind: "member"; name: string };
+
+/** One leg of a trip: decided (a person), «da decidere», or nothing. */
+export type TripLeg = TripPerson | { kind: "undecided" } | null;
+
+/**
+ * The sentence of the trip of an event, in one place (#537, §2.4): `La porta
+ * Laura, la riprendi tu`, `Chi la porta è da decidere`, `Li ha portati
+ * Laura`. `many` is true with more than one person; a leg already done (the
+ * event started, the event ended) is in the past. Empty when there is no
+ * trip. The first letter is a capital.
+ */
+export function formatTripPhrase(trip: {
+  many: boolean;
+  escort: TripLeg;
+  pickup: TripLeg;
+  escortDone: boolean;
+  pickupDone: boolean;
+}): string {
+  const m = baseMessages[getLocale()].calendarTrip;
+  const { many, escort, pickup } = trip;
+  if (escort?.kind === "undecided" && pickup?.kind === "undecided") {
+    return capitalize(m.bothUndecided);
+  }
+  const pick = (one: string, plural: string) => (many ? plural : one);
+  const leg = (
+    value: TripLeg,
+    done: boolean,
+    texts: {
+      one: string;
+      many: string;
+      meOne: string;
+      meMany: string;
+      pastOne: string;
+      pastMany: string;
+      pastMeOne: string;
+      pastMeMany: string;
+      undecidedOne: string;
+      undecidedMany: string;
+    },
+  ): string | null => {
+    if (value === null) return null;
+    if (value.kind === "undecided") {
+      return pick(texts.undecidedOne, texts.undecidedMany);
+    }
+    if (value.kind === "me") {
+      return done
+        ? pick(texts.pastMeOne, texts.pastMeMany)
+        : pick(texts.meOne, texts.meMany);
+    }
+    const text = done
+      ? pick(texts.pastOne, texts.pastMany)
+      : pick(texts.one, texts.many);
+    return t(text, { name: value.name });
+  };
+  const parts = [
+    leg(escort, trip.escortDone, {
+      one: m.escortOne,
+      many: m.escortMany,
+      meOne: m.escortMeOne,
+      meMany: m.escortMeMany,
+      pastOne: m.escortPastOne,
+      pastMany: m.escortPastMany,
+      pastMeOne: m.escortPastMeOne,
+      pastMeMany: m.escortPastMeMany,
+      undecidedOne: m.escortUndecidedOne,
+      undecidedMany: m.escortUndecidedMany,
+    }),
+    leg(pickup, trip.pickupDone, {
+      one: m.pickupOne,
+      many: m.pickupMany,
+      meOne: m.pickupMeOne,
+      meMany: m.pickupMeMany,
+      pastOne: m.pickupPastOne,
+      pastMany: m.pickupPastMany,
+      pastMeOne: m.pickupPastMeOne,
+      pastMeMany: m.pickupPastMeMany,
+      undecidedOne: m.pickupUndecidedOne,
+      undecidedMany: m.pickupUndecidedMany,
+    }),
+  ].filter((part): part is string => part !== null);
+  return parts.length === 0 ? "" : capitalize(parts.join(", "));
 }
 
 /* ---------- Lens ---------- */
@@ -187,6 +273,8 @@ function adultIsBusyFor(
   if (event.visibility === "private") return false;
   if (event.memberIds.includes(adultId)) return true;
   if (event.escortMemberId === adultId) return true;
+  // Who picks up counts as busy (DB-1, #537).
+  if (event.pickupMemberId === adultId) return true;
   return event.visibility === "busy" && event.authorMemberId === adultId;
 }
 

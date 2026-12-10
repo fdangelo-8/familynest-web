@@ -7884,6 +7884,536 @@ body {
 }
 
 /* =========================================================
+   CALENDARIO · SETTIMANA E MESSAGGIO (A4, #537)
+   Disposizione della settimana 2.0 (filtro, elenco, corsie) e della pagina del
+   messaggio. Solo variabili. Specifica: docs/specifiche/537-calendario-
+   settimana-grafica.md. A computer (da 900 px, alti almeno 600) la colonna è
+   quella del telefono, larga al massimo --grid-colonna-stretta, finché A4c
+   (#671) non disegna il computer.
+   ========================================================= */
+.settimana {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  align-content: start;
+  min-width: var(--space-0);
+}
+@media (min-width: 900px) and (min-height: 600px) {
+  .settimana {
+    max-width: var(--grid-colonna-stretta);
+  }
+  /* Da computer «Nuovo impegno» è già nella barra in alto (A4c, #671, ridisegna) */
+  .settimana .btn-icona--pieno {
+    display: none;
+  }
+}
+.settimana .periodo h1,
+.settimana .periodo .settimana__intervallo {
+  white-space: normal;
+}
+.settimana__intervallo {
+  min-width: var(--space-0);
+  margin: var(--space-0);
+  font-size: var(--text-titolo-sezione-size);
+  line-height: var(--text-titolo-sezione-line);
+  letter-spacing: var(--text-titolo-sezione-tracking);
+  font-weight: var(--weight-pieno);
+}
+.settimana .periodo__frecce {
+  flex: none;
+  align-items: center;
+}
+.settimana__modo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+.settimana__descrizione {
+  min-width: var(--space-0);
+  min-height: var(--text-corpo-line);
+  margin: var(--space-0);
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+/* Selettore Giorno · Settimana · Mese della tavola: fondo grigio, voce scelta
+   bianca con l'ombra corta (non il riquadro con bordo degli altri selettori) */
+.selettore.selettore--vista {
+  min-height: var(--size-tocco);
+  background: var(--color-premuto);
+  box-shadow: none;
+}
+.selettore.selettore--vista .selettore__voce[aria-pressed="true"],
+.selettore.selettore--vista .selettore__voce[aria-selected="true"] {
+  background: var(--color-superficie);
+  color: var(--color-inchiostro);
+  box-shadow: var(--shadow-controllo);
+}
+.settimana__modo.is-nascosto {
+  display: none;
+}
+.settimana__manda {
+  justify-self: start;
+}
+.settimana .avviso > .icona {
+  width: var(--size-icona-l);
+  height: var(--size-icona-l);
+}
+/* Settimana senza impegni (cb1-06): icona nuda, titolo e frase */
+.settimana__vuoto {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  padding-top: var(--space-10);
+}
+.settimana__vuoto-titolo {
+  margin: var(--space-2) var(--space-0) var(--space-0);
+  font-size: var(--text-titolo-sezione-size);
+  line-height: var(--text-titolo-sezione-line);
+  letter-spacing: var(--text-titolo-sezione-tracking);
+  font-weight: var(--weight-pieno);
+}
+.settimana__vuoto-testo {
+  margin: var(--space-0);
+  font-size: var(--text-sottotitolo-size);
+  line-height: var(--text-sottotitolo-line);
+  color: var(--color-inchiostro-2);
+}
+/* Caricamento (cb1-08): testa del giorno e righe con cerchio e due barre */
+.settimana__caricamento {
+  gap: var(--space-8);
+}
+.settimana__scheletro-giorno {
+  display: grid;
+  gap: var(--space-0);
+}
+.settimana__scheletro-giorno > .skeleton {
+  margin-bottom: var(--space-3);
+}
+.settimana__scheletro-riga {
+  display: grid;
+  grid-template-columns: var(--size-controllo) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: center;
+  padding-block: var(--space-4);
+}
+.settimana__scheletro-riga + .settimana__scheletro-riga {
+  border-top: var(--border-sottile) solid var(--color-filo);
+}
+.settimana__scheletro-riga .skeleton--cerchio {
+  width: var(--size-controllo);
+  height: var(--size-controllo);
+}
+.settimana__scheletro-barre {
+  display: grid;
+  gap: var(--space-2);
+}
+.settimana__giorni {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+}
+
+/* Filtro delle persone: con «Tutti» i pallini sono pieni e senza anello */
+.filtro-persone--tutti .scelta-persone__pallino:not([aria-pressed="true"]) {
+  background: var(--c);
+  color: var(--c-iniziale);
+}
+.filtro-persone .skeleton--cerchio {
+  flex: none;
+  width: var(--size-avatar-scelta);
+  height: var(--size-avatar-scelta);
+}
+
+/* Un giorno dell'elenco: testa («Mercoledì 25» e la sua riga) e righe */
+.giorno-settimana {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  align-content: start;
+}
+.giorno-settimana__testa {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-0) var(--space-2);
+  margin: var(--space-0);
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-line);
+}
+.giorno-settimana__nome {
+  font-weight: var(--weight-pieno);
+  color: var(--color-inchiostro);
+}
+.giorno-settimana__info {
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+.giorno-settimana__apri {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-0) var(--space-2);
+  width: 100%;
+  min-height: var(--text-corpo-line);
+  position: relative;
+  padding: var(--space-0);
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: start;
+  color: inherit;
+  cursor: pointer;
+}
+/* L'area di tocco di 44 px sta nel ::before: la testa del giorno resta alta
+   quanto il testo (la distanza tra i giorni è quella della tavola) */
+.giorno-settimana__apri::before {
+  content: "";
+  position: absolute;
+  inset-inline: var(--space-0);
+  inset-block: calc((var(--text-corpo-line) - var(--size-tocco)) / 2);
+}
+.giorno-settimana__righe {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Riga impegno 2.0: ora, titolo e seconda riga, pila di pallini; divisore
+   sottile tra le righe dello stesso giorno */
+.riga-impegno {
+  display: grid;
+  grid-template-columns:
+    minmax(var(--size-colonna-ora), max-content) minmax(0, 1fr)
+    auto;
+  gap: var(--space-3);
+  align-items: center;
+  min-height: var(--size-riga-alta);
+  padding-block: var(--space-3);
+  color: var(--color-inchiostro);
+  text-decoration: none;
+}
+.riga-impegno + .riga-impegno {
+  border-top: var(--border-sottile) solid var(--color-filo);
+}
+.riga-impegno__ora {
+  font-family: var(--font-titoli);
+  font-size: var(--text-ora-riga-size);
+  line-height: var(--text-ora-riga-line);
+  letter-spacing: var(--text-ora-riga-tracking);
+  font-weight: var(--weight-normale);
+  font-variant-numeric: tabular-nums;
+}
+.riga-impegno__testo {
+  display: grid;
+  gap: var(--space-half);
+  min-width: var(--space-0);
+}
+.riga-impegno__titolo {
+  font-size: var(--text-corpo-forte-size);
+  line-height: var(--text-corpo-forte-line);
+  font-weight: var(--weight-forte);
+}
+.riga-impegno__seconda {
+  font-size: var(--text-nota-size);
+  line-height: var(--text-nota-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+/* Etichetta della fonte (Outlook, Google): prima voce della seconda riga, nuda */
+.riga-impegno__seconda--fonte {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-2);
+  row-gap: var(--space-half);
+}
+.riga-impegno .etichetta--piccola {
+  background: transparent;
+  padding-inline: var(--space-0);
+}
+.riga-impegno--passata .riga-impegno__ora,
+.riga-impegno--passata .riga-impegno__titolo,
+.riga-impegno--occupato .riga-impegno__titolo {
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+.riga-impegno--occupato .icona {
+  vertical-align: middle;
+}
+/* «Liberi insieme»: riga gialla che rientra di --space-3 da ogni lato */
+.riga-impegno--insieme {
+  margin-inline: var(--space-3);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-l);
+  background: var(--color-insieme);
+  color: var(--color-insieme-testo);
+}
+.riga-impegno--insieme,
+.riga-impegno--insieme + .riga-impegno {
+  border-top: 0;
+}
+.riga-impegno--insieme .riga-impegno__seconda {
+  color: var(--color-insieme-testo);
+}
+a.riga-impegno:active {
+  background: var(--color-carta-2);
+}
+@media (hover: hover) {
+  a.riga-impegno {
+    transition: background var(--durata-rapida) var(--curva);
+  }
+  a.riga-impegno:hover {
+    background: var(--color-carta-2);
+  }
+}
+
+/* «Adesso»: linea gialla a tutta larghezza con l'ora in una pastiglia */
+.riga-adesso {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: var(--space-6);
+}
+.riga-adesso::before {
+  content: "";
+  position: absolute;
+  inset-inline: var(--space-0);
+  top: 50%;
+  height: var(--border-fuoco);
+  transform: translateY(-50%);
+  background: var(--color-adesso);
+}
+.riga-adesso__ora {
+  position: relative;
+  padding: var(--space-half) var(--space-2);
+  border-radius: var(--radius-capsula);
+  background: var(--color-adesso);
+  color: var(--color-adesso-testo);
+  font-size: var(--text-nota-size);
+  line-height: var(--text-nota-line);
+  font-weight: var(--weight-semi);
+  font-variant-numeric: tabular-nums;
+}
+.riga-adesso + .riga-impegno {
+  border-top: 0;
+}
+
+/* Due impegni alla stessa ora: contorno rosso con l'etichetta a cavallo del
+   bordo in alto a destra */
+.sovrapposti {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-block: var(--space-2);
+  margin-inline: var(--space-3);
+  padding-inline: var(--space-3);
+  border: var(--border-fuoco) solid var(--color-allerta);
+  border-radius: var(--radius-l);
+}
+.sovrapposti__etichetta {
+  position: absolute;
+  top: var(--space-0);
+  right: var(--space-3);
+  transform: translateY(-50%);
+}
+.sovrapposti > .sovrapposti__etichetta + .riga-impegno {
+  border-top: 0;
+}
+
+/* A corsie: tabella persona × giorno, tre fasce per giorno */
+.corsie {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+.corsie__tabella {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: var(--space-0);
+}
+.corsie__angolo,
+.corsie__persona {
+  width: calc(var(--size-avatar-m) + var(--space-2));
+  padding: var(--space-0);
+  text-align: start;
+}
+.corsie__persona {
+  vertical-align: middle;
+}
+.corsie__giorno {
+  padding: var(--space-0) var(--space-half);
+  font-weight: var(--weight-normale);
+}
+.corsie__giorno-pulsante {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-half);
+  width: 100%;
+  min-height: var(--size-tocco);
+  padding: var(--space-1) var(--space-0);
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: var(--color-inchiostro-2);
+  cursor: pointer;
+}
+.corsie__giorno-nome {
+  font-size: var(--text-nota-size);
+  line-height: var(--text-nota-line);
+  font-weight: var(--weight-normale);
+}
+.corsie__giorno-numero {
+  display: grid;
+  place-items: center;
+  min-width: var(--size-avatar-m);
+  min-height: var(--size-avatar-m);
+  border-radius: var(--radius-tondo);
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-line);
+  font-weight: var(--weight-semi);
+  color: var(--color-inchiostro);
+  font-variant-numeric: tabular-nums;
+  transition:
+    background var(--durata-rapida) var(--curva),
+    color var(--durata-rapida) var(--curva);
+}
+.corsie__giorno.is-scelto .corsie__giorno-numero {
+  background: var(--color-pieno);
+  color: var(--color-latte);
+}
+.corsie__giorno.is-scelto,
+.corsie__cella.is-scelto {
+  background: var(--color-carta-2);
+}
+.corsie__cella {
+  padding: calc(var(--space-3) - var(--border-sottile)) var(--space-half);
+  border-bottom: var(--border-sottile) solid var(--color-filo);
+}
+.corsie__persona {
+  border-bottom: var(--border-sottile) solid var(--color-filo);
+}
+.corsie__barre {
+  display: grid;
+  gap: var(--space-1);
+}
+.corsie__barra {
+  display: block;
+  height: calc(var(--space-2) + var(--space-half));
+  border-radius: var(--radius-xs);
+  background: var(--color-membro-neutro-tinta);
+}
+.corsie__barra.is-piena {
+  background: var(--c-corsia);
+}
+.corsie__riga--insieme .corsie__barra.is-piena {
+  background: var(--color-adesso);
+}
+.corsie__riga--insieme .icona {
+  color: var(--color-inchiostro);
+}
+.corsie__didascalia {
+  margin: var(--space-0);
+  font-size: var(--text-nota-size);
+  line-height: var(--text-nota-line);
+  color: var(--color-inchiostro-2);
+}
+@media (prefers-reduced-motion: reduce) {
+  .corsie__giorno-numero {
+    transition: none;
+  }
+}
+
+/* Il messaggio della settimana (mn1-33): riquadro, righe B, piede fisso */
+.pagina-messaggio {
+  align-content: space-between;
+  padding-bottom: var(--space-0);
+}
+.messaggio {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  align-content: start;
+  width: 100%;
+  max-width: var(--size-colonna-tablet);
+  margin-inline: auto;
+}
+.messaggio__testa {
+  display: grid;
+  gap: var(--space-2);
+}
+.messaggio__testa h1 {
+  margin: var(--space-0);
+  text-wrap: balance;
+}
+/* Interruttore spento come nella tavola (mn1-34): grigio pieno, pallino bianco */
+.messaggio__interruttori .toggle:not([aria-checked="true"]) {
+  background: var(--color-filo-campo);
+}
+.messaggio__sottotitolo {
+  margin: var(--space-0);
+  font-size: var(--text-sottotitolo-size);
+  line-height: var(--text-sottotitolo-line);
+  color: var(--color-inchiostro-2);
+}
+.messaggio__riquadro {
+  display: grid;
+  gap: var(--space-0);
+  padding: var(--space-6);
+  border-radius: var(--radius-l);
+  background: var(--color-carta-2);
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-line);
+  user-select: text;
+  overflow-wrap: anywhere;
+}
+.messaggio__riga {
+  margin: var(--space-0);
+}
+.messaggio__riga strong {
+  font-weight: var(--weight-pieno);
+}
+.messaggio__vuota {
+  min-height: var(--text-corpo-line);
+}
+.messaggio__nota {
+  margin: var(--space-0);
+  font-size: var(--text-nota-size);
+  line-height: var(--text-nota-line);
+  color: var(--color-inchiostro-2);
+}
+.messaggio__mai {
+  display: grid;
+  gap: var(--space-1);
+  padding-top: var(--space-6);
+}
+.messaggio__mai-titolo {
+  margin: var(--space-0);
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-line);
+  font-weight: var(--weight-semi);
+  color: var(--color-inchiostro-2);
+}
+.messaggio__piede {
+  position: sticky;
+  bottom: var(--space-0);
+  z-index: var(--z-nav);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-inline: calc(-1 * var(--grid-margine-mobile));
+  padding: var(--space-3) var(--grid-margine-mobile)
+    max(var(--space-3), var(--area-sicura-basso));
+  background: var(--color-superficie);
+  box-shadow: 0 calc(-1 * var(--border-sottile)) 0 var(--color-filo-barra);
+}
+
+/* =========================================================
    Notifiche: righe con due bottoni (#715, §2.3 della specifica)
    «Prepara la lista» (alto 40) e «Dopo» (alto 44) nella stessa riga:
    centrati, e a capo con il testo ingrandito. Al 100% le righe di prima

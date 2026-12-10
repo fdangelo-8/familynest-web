@@ -540,7 +540,8 @@ test.describe("con l'utente A", () => {
               }),
           );
         });
-        // Casa has no lens any more: title, «Cerca» and «Notifiche».
+        // Casa and, since A4 (#537, CA-39), Calendario have no lens: title,
+        // «Cerca» and «Notifiche».
         expect(rects.length).toBeGreaterThanOrEqual(3);
         for (const q of rects) {
           expect(q.x, `${route} ${q.s}`).toBeGreaterThanOrEqual(0);
@@ -566,14 +567,12 @@ test.describe("con l'utente A", () => {
           ),
           `scorrimento orizzontale su ${route} a ${width}`,
         ).toBe(true);
-        // The lens is a group labelled for the screen reader, even when "Nest" is cut.
-        if (route === "/calendario") {
-          await expect(
-            page.getByRole("group", {
-              name: "Punto di vista: solo tu o tutto il Nest",
-            }),
-          ).toBeVisible();
-        }
+        // No lens in the header of the calendar (A4, #537, CA-39).
+        await expect(
+          page.getByTestId("testata").getByRole("group", {
+            name: "Punto di vista: solo tu o tutto il Nest",
+          }),
+        ).toHaveCount(0);
         await expectNoBlocking(page);
       }
     });

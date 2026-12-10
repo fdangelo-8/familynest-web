@@ -23,6 +23,12 @@ export type EventSpec = {
   participants?: string[];
   /** Name of the adult who accompanies */
   escort?: string;
+  /** Name of the adult who picks up (#537) */
+  pickup?: string;
+  /** «Chi porta» is still to decide (#537) */
+  escortUndecided?: boolean;
+  /** «Tutto il giorno»: `from` and `to` are 0:00 of the first and the next day (#537) */
+  allDay?: boolean;
   location?: string;
   /** ISO weekdays (1 = Monday) of a weekly repetition; one must be the day of the start */
   weekdays?: number[];
@@ -61,6 +67,9 @@ export async function createEvent(
     ends_at: endsAt,
     visibility: spec.visibility ?? "household",
     escort_member_id: spec.escort ? memberId(spec.escort) : null,
+    ...(spec.pickup ? { pickup_member_id: memberId(spec.pickup) } : {}),
+    ...(spec.escortUndecided ? { escort_undecided: true } : {}),
+    ...(spec.allDay ? { all_day: true } : {}),
     ...(spec.weekdays
       ? { recurrence: "weekly" as const, recurrence_weekdays: spec.weekdays }
       : {}),
@@ -92,6 +101,8 @@ export async function createEvent(
   return id;
 }
 
+const BODY_WAIT_MS = 10_000;
+
 /**
  * Collects the body of every text answer the page receives (documents, JSON of
  * the API, server component payloads), to prove that a text never reached the
@@ -102,7 +113,19 @@ export function watchNetwork(page: Page): { bodies: () => Promise<string> } {
   page.on("response", (response) => {
     const type = response.headers()["content-type"] ?? "";
     if (!/json|text|html|x-component/.test(type)) return;
-    pending.push(response.text().catch(() => ""));
+    // A prefetch of a server component that the page leaves behind (the next
+    // navigation cancels it) can keep `text()` waiting until the end of the
+    // test: in CA-37 of #537 it ate the whole 90 s. An answer that is still not
+    // complete after BODY_WAIT_MS is not a text the user got to read.
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const giveUp = new Promise<string>((resolve) => {
+      timer = setTimeout(() => resolve(""), BODY_WAIT_MS);
+    });
+    pending.push(
+      Promise.race([response.text().catch(() => ""), giveUp]).finally(() =>
+        clearTimeout(timer),
+      ),
+    );
   });
   return {
     bodies: async () => (await Promise.all(pending)).join("\n"),

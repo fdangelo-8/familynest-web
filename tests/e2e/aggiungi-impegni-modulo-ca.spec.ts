@@ -628,11 +628,10 @@ test.describe("Aggiungi · Impegni · modulo · salvataggio", () => {
       [casa.members["Marco"]!, casa.members["Tommaso"]!].sort(),
     );
 
-    // Without reloading, the column of Thursday 29 shows the new event.
-    const column = page
-      .getByRole("heading", { level: 2, name: /^Giovedì 29( |,|$)/ })
-      .locator("xpath=..");
-    await expect(column.getByRole("link", { name: /^Nuoto/ })).toBeVisible();
+    // Without reloading, the day of Thursday 29 in the week (A4, #537: a list
+    // of days, no columns any more) shows the new event.
+    const day = page.getByTestId("giorno-2026-10-29");
+    await expect(day.getByRole("link", { name: /Nuoto/ })).toBeVisible();
   });
 
   test("CA-10: «Ogni settimana» salva la ripetizione senza dialogo", async ({
