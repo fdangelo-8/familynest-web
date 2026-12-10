@@ -12,7 +12,7 @@ import {
 const NAV = { name: "Navigazione principale" };
 
 function dialogOf(page: Page) {
-  return page.getByRole("dialog", { name: "Aggiungi" });
+  return page.getByRole("dialog", { name: "Nuovo impegno" });
 }
 
 /**
@@ -319,10 +319,8 @@ test.describe("Aggiungi sopra la pagina: altri casi", () => {
     await openPage(page, baseURL, "/calendario");
     await openAddOverPage(page, "/calendario");
     const dialog = dialogOf(page);
-    // The phrase field has the focus: while typing, Ctrl+K does nothing.
-    await expect(
-      dialog.getByRole("textbox", { name: "Cosa vuoi aggiungere?" }),
-    ).toBeFocused();
+    // The title field has the focus: while typing, Ctrl+K does nothing.
+    await expect(dialog.getByRole("textbox", { name: "Titolo" })).toBeFocused();
     await page.keyboard.press("Control+k");
     await expect(dialog).toBeVisible();
     await expect(page).toHaveURL(/\/aggiungi$/);

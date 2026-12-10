@@ -1,10 +1,5 @@
 import { expect, test } from "../fixtures/casa";
-import {
-  expectDay,
-  expectNoDay,
-  pickDay,
-  typeTime,
-} from "../fixtures/campi-data-ora";
+import { expectDay, expectNoDay, pickDay } from "../fixtures/campi-data-ora";
 import {
   assigneesOf,
   deadlinesOf,
@@ -23,11 +18,6 @@ import {
   todosOf,
   writesOf,
 } from "../fixtures/aggiungi-casa";
-import {
-  eventsOf,
-  impegnoFields,
-  participantRowsOf,
-} from "../fixtures/aggiungi";
 
 // Aggiungi, the fields written by hand (#333): every type shows the fields it
 // needs from the opening, and the phrase and the fields stay aligned (R1-R7).
@@ -37,57 +27,9 @@ import {
 
 test.use({ locale: "it-IT", timezoneId: "Europe/Rome" });
 
-const PHRASE = "Nuoto Sofia giovedì alle 17";
-
-test.describe("Aggiungi · Impegno · campi", () => {
-  test("CA-4: «Nuoto Sofia giovedì alle 17» riempie Giorno, Dalle, Alle, Chi e Chi lo vede; non ci sono i vecchi bottoni", async ({
-    page,
-    baseURL,
-    casa,
-  }) => {
-    await openAddFromToday(page, baseURL, casa, "Marco", { lens: "nest" });
-    const s = sheet(page);
-    await s.field.fill(PHRASE);
-
-    const f = impegnoFields(page);
-    await expectDay(f.day, "2026-10-22");
-    await expect(f.from).toHaveValue("17:00");
-    await expect(f.to).toHaveValue("18:00");
-    await f.expectWho(["Sofia"]);
-    await f.expectVisibility("Tutti");
-    await expect(s.button("Chi Sofia")).toHaveCount(0);
-    await expect(s.button(/^Chi lo vede /)).toHaveCount(0);
-    await expect(s.dialog.getByText("La porta")).toHaveCount(0);
-  });
-
-  // Specifica grafica §3: «Preso dalla frase» sotto i campi che seguono la frase
-  test("«Preso dalla frase»: sotto Giorno, Dalle, Alle e Chi solo se la frase li dice; sparisce al cambio a mano", async ({
-    page,
-    baseURL,
-    casa,
-  }) => {
-    await openAddFromToday(page, baseURL, casa, "Marco");
-    const s = sheet(page);
-    const f = impegnoFields(page);
-    await expect(s.dialog.getByText("Preso dalla frase")).toHaveCount(0);
-
-    await s.field.fill("nuoto Sofia giovedì dalle 17 alle 19");
-    for (const field of [f.day, f.from, f.to]) {
-      await expect(field).toHaveAccessibleDescription("Preso dalla frase");
-    }
-    await expect(f.who).toHaveAccessibleDescription("Preso dalla frase");
-
-    await pickDay(f.day, "2026-10-23");
-    await expect(f.day).not.toHaveAccessibleDescription("Preso dalla frase");
-    await f.person("Tu").click();
-    await expect(f.who).not.toHaveAccessibleDescription("Preso dalla frase");
-
-    // Only the start of the day: «Alle» is the default hour, not from the phrase
-    await s.field.fill("nuoto giovedì alle 17");
-    await expect(f.from).toHaveAccessibleDescription("Preso dalla frase");
-    await expect(f.to).not.toHaveAccessibleDescription("Preso dalla frase");
-  });
-
+// The Impegno has its own sheet since A2 (#535): its tests are in
+// aggiungi-impegno.spec.ts.
+test.describe("Aggiungi · campi", () => {
   test("«Preso dalla frase» in Da fare: sotto «Entro» e «Chi se ne occupa» solo se la frase li dice", async ({
     page,
     baseURL,
@@ -104,190 +46,6 @@ test.describe("Aggiungi · Impegno · campi", () => {
     await expect(s.who).toHaveAccessibleDescription("Preso dalla frase");
     await s.person("Sofia").click();
     await expect(s.who).not.toHaveAccessibleDescription("Preso dalla frase");
-  });
-
-  test("CA-5: «dentista» con Giorno, Dalle e Alle scelti a mano si salva con quei valori", async ({
-    page,
-    baseURL,
-    casa,
-  }) => {
-    await openAddFromToday(page, baseURL, casa, "Marco");
-    const s = sheet(page);
-    await s.field.fill("dentista");
-    const f = impegnoFields(page);
-    await pickDay(f.day, "2026-10-23");
-    await f.from.fill("16:00");
-    await f.to.fill("17:00");
-    await expect(s.button("Metti in venerdì 23")).toBeVisible();
-    await s.button("Metti in venerdì 23").click();
-
-    await expect(toastOf(page)).toContainText(
-      "Messo in venerdì 23: Dentista alle 16:00.",
-    );
-    const rows = await eventsOf(casa);
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({
-      title: "Dentista",
-      escort_member_id: null,
-    });
-    expect(new Date(rows[0]!.starts_at).toISOString()).toBe(
-      "2026-10-23T14:00:00.000Z",
-    );
-    expect(new Date(rows[0]!.ends_at).toISOString()).toBe(
-      "2026-10-23T15:00:00.000Z",
-    );
-    expect(rows[0]!.memberIds).toEqual([casa.members["Marco"]]);
-  });
-
-  test("CA-6: un campo cambiato a mano resta, finché la frase non riconosce un'altra cosa per quel campo", async ({
-    page,
-    baseURL,
-    casa,
-  }) => {
-    await openAddFromToday(page, baseURL, casa, "Marco");
-    const s = sheet(page);
-    const f = impegnoFields(page);
-    await s.field.fill("nuoto giovedì alle 17");
-    await expectDay(f.day, "2026-10-22");
-    await pickDay(f.day, "2026-10-23");
-
-    await s.field.focus();
-    await s.field.press("End");
-    await s.field.pressSequentially(" in piscina");
-    await expect(s.field).toHaveValue("nuoto giovedì alle 17 in piscina");
-    await expectDay(f.day, "2026-10-23");
-
-    await s.field.fill("nuoto sabato alle 17 in piscina");
-    await expectDay(f.day, "2026-10-24");
-  });
-
-  test("CA-7: «Più dettagli» e «Tutti i dettagli» aprono il modulo con i valori dei campi; chiudendolo il foglio ha gli stessi valori e il fuoco è sul bottone", async ({
-    page,
-    baseURL,
-    casa,
-  }) => {
-    await openAddFromToday(page, baseURL, casa, "Marco");
-    const s = sheet(page);
-    const f = impegnoFields(page);
-    await s.field.fill(PHRASE);
-    await pickDay(f.day, "2026-10-23");
-    await f.person("Tu").click();
-    await f.expectWho(["Tu", "Sofia"]);
-
-    const entry = s.dialog.getByTestId("aggiungi-ingresso-details");
-    await entry.click();
-    const form = page.getByRole("dialog", { name: "Nuovo impegno" });
-    await expect(form).toBeVisible();
-    await expectDay(form.getByLabel("Giorno"), "2026-10-23");
-    const who = form.getByRole("group", { name: "Chi", exact: true });
-    await expect(who.locator('[aria-pressed="true"]')).toHaveCount(2);
-    await expect(
-      who.getByRole("button", { name: "Tu", exact: true }),
-    ).toHaveAttribute("aria-pressed", "true");
-    await expect(
-      who.getByRole("button", { name: "Sofia", exact: true }),
-    ).toHaveAttribute("aria-pressed", "true");
-    // «La porta» is in the form (specifica grafica §4), nobody chosen
-    const porta = form.getByRole("group", { name: "La porta", exact: true });
-    await expect(porta).toBeVisible();
-    await expect(porta.locator('[aria-pressed="true"]')).toHaveCount(0);
-
-    await form.getByRole("button", { name: "Chiudi" }).click();
-    await expect(sheet(page).dialog).toBeVisible();
-    await expectDay(f.day, "2026-10-23");
-    await f.expectWho(["Tu", "Sofia"]);
-    await expect(
-      sheet(page).dialog.getByTestId("aggiungi-ingresso-details"),
-    ).toBeFocused();
-  });
-
-  // CA-2 (sostituito dal §4 della specifica grafica): «La porta» non è nel foglio,
-  // è nel modulo aperto da «Più dettagli» / «Tutti i dettagli».
-  test("CA-2: «La porta» c'è nel modulo, senza nessuno scelto: salvando così l'impegno non ha accompagnatore, scegliendo «Laura» ce l'ha", async ({
-    page,
-    baseURL,
-    casa,
-  }) => {
-    await openAddFromToday(page, baseURL, casa, "Marco");
-    const s = sheet(page);
-    await s.field.fill(PHRASE);
-    await expect(s.dialog.getByText("La porta")).toHaveCount(0);
-    await s.dialog.getByTestId("aggiungi-ingresso-details").click();
-    const form = page.getByRole("dialog", { name: "Nuovo impegno" });
-    await expect(form).toBeVisible();
-    const porta = form.getByRole("group", { name: "La porta", exact: true });
-    await expect(porta).toBeVisible();
-    await expect(porta.locator('[aria-pressed="true"]')).toHaveCount(0);
-    await form.getByRole("button", { name: "Metti in giovedì 22" }).click();
-    await expect(toastOf(page)).toBeVisible();
-    const rows = await eventsOf(casa);
-    expect(rows).toHaveLength(1);
-    expect(rows[0]!.escort_member_id).toBeNull();
-  });
-
-  test("CA-2: scegliendo «Laura» in «La porta» l'impegno ha Laura", async ({
-    page,
-    baseURL,
-    casa,
-  }) => {
-    await openAddFromToday(page, baseURL, casa, "Marco");
-    const s = sheet(page);
-    await s.field.fill(PHRASE);
-    await s.dialog.getByTestId("aggiungi-ingresso-details").click();
-    const form = page.getByRole("dialog", { name: "Nuovo impegno" });
-    await form
-      .getByRole("group", { name: "La porta", exact: true })
-      .getByRole("button", { name: "Laura", exact: true })
-      .click();
-    await form.getByRole("button", { name: "Metti in giovedì 22" }).click();
-    await expect(toastOf(page)).toBeVisible();
-    const rows = await eventsOf(casa);
-    expect(rows[0]!.escort_member_id).toBe(casa.members["Laura"]);
-  });
-
-  test("Errori dei campi dell'impegno: gli stessi testi del modulo, sotto i campi, con il fuoco sul primo, e non si salva niente", async ({
-    page,
-    baseURL,
-    casa,
-  }) => {
-    await openAddFromToday(page, baseURL, casa, "Marco");
-    const s = sheet(page);
-    const f = impegnoFields(page);
-    await s.field.fill("dentista");
-    await s.button("Aggiungi").click();
-
-    await expect(f.day).toHaveAttribute("aria-invalid", "true");
-    await expect(f.day).toHaveAccessibleDescription("Scegli il giorno.");
-    await expect(f.day).toBeFocused();
-    await expect(f.from).toHaveAccessibleDescription("Scegli l'ora d'inizio.");
-    expect(await eventsOf(casa)).toHaveLength(0);
-
-    await pickDay(f.day, "2026-10-23");
-    await typeTime(f.from, "16:00");
-    await s.button("Metti in venerdì 23").click();
-    await expect(f.to).toHaveAccessibleDescription("Scegli l'ora di fine.");
-    await expect(f.to).toBeFocused();
-    expect(await eventsOf(casa)).toHaveLength(0);
-  });
-
-  test("«Chi lo vede»: tre voci sempre visibili e la scelta si salva", async ({
-    page,
-    baseURL,
-    casa,
-  }) => {
-    await openAddFromToday(page, baseURL, casa, "Marco", { lens: "nest" });
-    const s = sheet(page);
-    const f = impegnoFields(page);
-    await s.field.fill(PHRASE);
-    for (const name of ["Solo io", "Occupato", "Tutti"]) {
-      await expect(f.voice(name)).toBeVisible();
-    }
-    await f.voice("Solo io").click();
-    await f.expectVisibility("Solo io");
-    await s.button("Metti in giovedì 22").click();
-    await expect(toastOf(page)).toBeVisible();
-    const rows = await eventsOf(casa);
-    expect(rows[0]).toMatchObject({ visibility: "private" });
   });
 });
 
@@ -435,32 +193,13 @@ test.describe("Aggiungi · Da fare e Scadenza · «Data»", () => {
 
     await s.type("Scadenza").click();
     await expectDay(s.date, "2026-10-27");
-    await s.type("Impegno").click();
+    await s.type("Spesa").click();
     await s.type("Da fare").click();
     await expectNoDay(s.date);
   });
 });
 
 test.describe("Aggiungi · isolamento tra Nest e campi data (F4c)", () => {
-  test("CA-34: Paolo (Nest B) apre «Nuovo impegno»: nel foglio non c'è nessun nome del Nest A", async ({
-    page,
-    baseURL,
-    bianchi,
-  }) => {
-    await openAddFromToday(page, baseURL, bianchi, "Paolo");
-    const f = impegnoFields(page);
-    // The people of the Nest B must be loaded and visible before an absence
-    // is checked, or the test would pass even with a broken isolation.
-    await f.expectWho(["Tu"]);
-    await pickDay(f.day, "2026-10-23");
-    await typeTime(f.from, "17:00");
-    const dialog = page.getByTestId("aggiungi-foglio");
-    await expect(dialog).toBeVisible();
-    for (const nameOfA of ["Marco", "Laura", "Sofia", "Tommaso", "Biscotto"]) {
-      await expect(dialog.getByText(nameOfA, { exact: false })).toHaveCount(0);
-    }
-  });
-
   test("CA-42: «Togli la data» c'è in «Entro» di Da fare e non in «Scade il» né in «Giorno»", async ({
     page,
     baseURL,
@@ -487,13 +226,6 @@ test.describe("Aggiungi · isolamento tra Nest e campi data (F4c)", () => {
     await expect(page.getByTestId("calendario")).toBeVisible();
     await expect(clear).toHaveCount(0);
     await page.keyboard.press("Escape");
-
-    await s.type("Impegno").click();
-    const f = impegnoFields(page);
-    await pickDay(f.day, "2026-10-23");
-    await f.day.click();
-    await expect(page.getByTestId("calendario")).toBeVisible();
-    await expect(clear).toHaveCount(0);
   });
 
   test("CA-43: «Togli la data» su «Entro» salva la cosa da fare senza data", async ({
@@ -734,41 +466,16 @@ test.describe("Aggiungi · privacy", () => {
   });
 });
 
-test.describe("Aggiungi · valori iniziali e persone", () => {
-  test("CA-26: Impegno appena aperto: Giorno, Dalle e Alle vuoti, «Tu» scelto in «Chi», bottone spento; con «Scadenza» «Data» è vuota", async ({
+test.describe("Aggiungi · valori iniziali", () => {
+  test("CA-26: con «Scadenza» «Data» è vuota e il bottone è spento", async ({
     page,
     baseURL,
     casa,
   }) => {
     await openAddFromToday(page, baseURL, casa, "Marco");
     const s = sheet(page);
-    const f = impegnoFields(page);
-    await expect(s.type("Impegno")).toHaveAttribute("aria-pressed", "true");
-    await expectNoDay(f.day);
-    await expect(f.from).toHaveValue("");
-    await expect(f.to).toHaveValue("");
-    await f.expectWho(["Tu"]);
-    await expect(s.button("Aggiungi")).toBeDisabled();
-
     await s.type("Scadenza").click();
     await expectNoDay(s.date);
     await expect(s.button("Aggiungi")).toBeDisabled();
-  });
-
-  test("conteggio dei partecipanti: un impegno ha le persone scelte", async ({
-    page,
-    baseURL,
-    casa,
-  }) => {
-    await openAddFromToday(page, baseURL, casa, "Marco");
-    const s = sheet(page);
-    const f = impegnoFields(page);
-    await s.field.fill("cena venerdì alle 20");
-    await f.person("Laura").click();
-    await f.person("Tommaso").click();
-    await f.expectWho(["Tu", "Laura", "Tommaso"]);
-    await s.button("Metti in venerdì 23").click();
-    await expect(toastOf(page)).toBeVisible();
-    expect(await participantRowsOf(casa)).toBe(3);
   });
 });

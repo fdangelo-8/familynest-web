@@ -637,7 +637,9 @@ const SHEETS: SheetSpec[] = [
     name: "Aggiungi",
     open: async (page) => {
       await page.goto("/aggiungi");
-      await expect(page.getByRole("dialog", { name: "Aggiungi" })).toBeVisible({
+      await expect(
+        page.getByRole("dialog", { name: "Nuovo impegno" }),
+      ).toBeVisible({
         timeout: 30_000,
       });
     },

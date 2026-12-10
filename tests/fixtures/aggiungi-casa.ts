@@ -80,7 +80,7 @@ export function sheet(page: Page, mode: "add" | "edit" = "add") {
     field,
     types,
     /** A voice of the «Tipo» selector. */
-    type: (name: "Impegno" | "Da fare" | "Spesa" | "Scadenza") =>
+    type: (name: "Da fare" | "Spesa" | "Scadenza") =>
       types.getByRole("button", { name, exact: true }),
     /** The region of the labels («Per Sofia»). */
     labels: dialog.locator('[aria-live="polite"]'),
@@ -227,7 +227,11 @@ export async function openAddFromToday(
   baseURL: string | undefined,
   nest: CasaNest,
   who: string,
-  options: { lens?: "io" | "nest"; time?: Date } = {},
+  options: {
+    lens?: "io" | "nest";
+    time?: Date;
+    type?: "da-fare" | "spesa" | "scadenza";
+  } = {},
 ): Promise<void> {
   await openAdd(page, baseURL, nest, who, options);
   await waitForSheet(page, "add");

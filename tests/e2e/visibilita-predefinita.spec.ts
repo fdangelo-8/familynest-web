@@ -1,45 +1,37 @@
 import { expect, test } from "../fixtures/casa";
-import {
-  PHRASE,
-  dialogOf,
-  eventsOf,
-  fieldOf,
-  impegnoFields,
-  openAdd,
-} from "../fixtures/aggiungi";
+import { eventDialogOf, eventsOf, openEvent } from "../fixtures/aggiungi";
 import {
   lensButton,
   setPreferences,
   type DefaultVisibility,
 } from "../fixtures/preferenze";
 
-// Default visibility of a new event in the Add sheet (issue #231, tests e-g of
-// the review): with the lens «Io» it is the one chosen in the profile; with the
-// lens «Nest» it is always «Tutti». When the preferences cannot be read
+// Default visibility of a new event in the sheet «Nuovo impegno» (issue #231,
+// A2 #535): with the lens «Io» «Tutti in casa» only if the profile says so,
+// every other choice starts as «Solo io» (the others see «Occupato»); with the
+// lens «Nest» it is always «Tutti in casa». When the preferences cannot be read
 // the page starts from «Io» and «Solo io». Every test uses its own throwaway
 // Nest; what is saved is read from the database.
 
 test.use({ locale: "it-IT", timezoneId: "Europe/Rome" });
 
-// Since #333 the sheet is the same on desktop and mobile: an Impegno has the
-// group «Chi lo vede» with three voices, the chosen one is aria-pressed.
-const LABELS: Record<DefaultVisibility, string> = {
-  household: "Tutti",
-  busy: "Occupato",
-  private: "Solo io",
-};
+const ROW_LABELS = {
+  household: "Tutti in casa",
+  busy: "Solo io",
+} as const;
 
-/** Types the phrase, checks the pressed voice of «Chi lo vede» and saves. */
+/** Checks the summary of the row «Chi lo vede», writes a title and saves. */
 async function saveWithLabel(
-  page: Parameters<typeof dialogOf>[0],
+  page: Parameters<typeof eventDialogOf>[0],
   expected: string,
 ) {
-  await fieldOf(page).fill(PHRASE);
-  await impegnoFields(page).expectVisibility(expected);
-  await dialogOf(page)
-    .getByRole("button", { name: "Metti in giovedì 22" })
-    .click();
-  await expect(dialogOf(page)).toHaveCount(0);
+  const dialog = eventDialogOf(page);
+  await expect(
+    dialog.getByRole("button", { name: /^Chi lo vede/ }),
+  ).toContainText(expected);
+  await dialog.getByRole("textbox", { name: "Titolo" }).fill("Nuoto Sofia");
+  await dialog.getByRole("button", { name: "Salva", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
 }
 
 test.describe("visibilità predefinita in Aggiungi (#231)", () => {
@@ -47,9 +39,9 @@ test.describe("visibilità predefinita in Aggiungi (#231)", () => {
     id: string;
     lens: "io" | "nest";
     preference: DefaultVisibility;
-    saved: DefaultVisibility;
+    saved: "household" | "busy";
   }[] = [
-    { id: "e", lens: "io", preference: "private", saved: "private" },
+    { id: "e", lens: "io", preference: "private", saved: "busy" },
     { id: "f", lens: "io", preference: "household", saved: "household" },
     { id: "f", lens: "io", preference: "busy", saved: "busy" },
     { id: "g", lens: "nest", preference: "private", saved: "household" },
@@ -58,7 +50,7 @@ test.describe("visibilità predefinita in Aggiungi (#231)", () => {
   ];
 
   for (const item of cases) {
-    test(`${item.id}) lente «${item.lens === "io" ? "Io" : "Nest"}» e ${item.preference}: si vede «${LABELS[item.saved]}» e nel database si salva ${item.saved}`, async ({
+    test(`${item.id}) lente «${item.lens === "io" ? "Io" : "Nest"}» e ${item.preference}: si vede «${ROW_LABELS[item.saved]}» e nel database si salva ${item.saved}`, async ({
       page,
       baseURL,
       casa,
@@ -66,8 +58,8 @@ test.describe("visibilità predefinita in Aggiungi (#231)", () => {
       await setPreferences(casa.users["Marco"]!, {
         default_event_visibility: item.preference,
       });
-      await openAdd(page, baseURL, casa, "Marco", { lens: item.lens });
-      await saveWithLabel(page, LABELS[item.saved]);
+      await openEvent(page, baseURL, casa, "Marco", { lens: item.lens });
+      await saveWithLabel(page, ROW_LABELS[item.saved]);
 
       await expect
         .poll(async () => (await eventsOf(casa)).map((row) => row.visibility))
@@ -93,7 +85,7 @@ test.describe("visibilità predefinita in Aggiungi (#231)", () => {
       .eq("id", marco.id);
     if (error) throw new Error("Profilo di prova non rimosso");
 
-    await openAdd(page, baseURL, casa, "Marco", { lens: null });
+    await openEvent(page, baseURL, casa, "Marco", { lens: null });
     await expect(lensButton(page, "Io")).toHaveAttribute(
       "aria-pressed",
       "true",
@@ -101,7 +93,7 @@ test.describe("visibilità predefinita in Aggiungi (#231)", () => {
     await saveWithLabel(page, "Solo io");
     await expect
       .poll(async () => (await eventsOf(casa)).map((row) => row.visibility))
-      .toEqual(["private"]);
+      .toEqual(["busy"]);
   });
 
   test("isolamento: la preferenza di un utente non vale per un altro Nest", async ({
@@ -111,10 +103,10 @@ test.describe("visibilità predefinita in Aggiungi (#231)", () => {
     bianchi,
   }) => {
     await setPreferences(bianchi.users["Giulia"]!, {
-      default_event_visibility: "private",
+      default_event_visibility: "household",
     });
-    await openAdd(page, baseURL, casa, "Marco", { lens: "io" });
-    await saveWithLabel(page, "Occupato");
+    await openEvent(page, baseURL, casa, "Marco", { lens: "io" });
+    await saveWithLabel(page, "Solo io");
     await expect
       .poll(async () => (await eventsOf(casa)).map((row) => row.visibility))
       .toEqual(["busy"]);

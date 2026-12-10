@@ -1522,7 +1522,9 @@ test.describe("telefono: punto delle novità e ordine del Tab", () => {
     expect([Math.round(box.width), Math.round(box.height)]).toEqual([44, 44]);
     await expect(async () => {
       await entry.click();
-      await expect(page.getByRole("dialog", { name: "Aggiungi" })).toBeVisible({
+      await expect(
+        page.getByRole("dialog", { name: "Nuovo impegno" }),
+      ).toBeVisible({
         timeout: 2000,
       });
     }).toPass();
