@@ -83,7 +83,9 @@ set local request.jwt.claims to '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","
 select results_eq(
   $$ select * from public.get_notification_preferences() $$,
   $$ values (true, true, true, true, true, true, false, true, true, true, true, true, true, true, true, false,
-             'mine_now'::public.notification_delivery_mode, '19:00'::time) $$,
+             'mine_now'::public.notification_delivery_mode, '19:00'::time,
+             -- #521 (DB-11): «Compleanni», on by default, the last column.
+             true) $$,
   'CA-1: Marco never chose: every default, «Spesa» on'
 );
 reset role;
@@ -97,7 +99,9 @@ set local request.jwt.claims to '{"sub":"aaaaaaaa-0000-4000-8000-000000000002","
 select results_eq(
   $$ select * from public.get_notification_preferences() $$,
   $$ values (true, true, true, true, true, true, false, true, true, true, true, true, true, true, true, false,
-             'mine_now'::public.notification_delivery_mode, '19:00'::time) $$,
+             'mine_now'::public.notification_delivery_mode, '19:00'::time,
+             -- #521 (DB-11): «Compleanni», on by default, the last column.
+             true) $$,
   'CA-1: the defaults of the function are the defaults of the columns'
 );
 reset role;
@@ -186,7 +190,9 @@ select lives_ok(
 select results_eq(
   $$ select * from public.get_notification_preferences() $$,
   $$ values (true, true, true, true, true, false, true, false, false, false, false, false, false, false, false, true,
-             'mine_now'::public.notification_delivery_mode, '19:00'::time) $$,
+             'mine_now'::public.notification_delivery_mode, '19:00'::time,
+             -- #521 (DB-11): «Compleanni», on by default, the last column.
+             true) $$,
   'CA-5: Marco reads every new switch the other way round, the rest as before'
 );
 select results_eq(
