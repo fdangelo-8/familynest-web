@@ -18,7 +18,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(50);
+select plan(55);
 
 -- ---------------------------------------------------------------------------
 -- Data
@@ -349,6 +349,27 @@ select is(
   'the reminder of the first birthday is visible'
 );
 
+-- The same rule for the alert child_birthday_soon (the birth date of Tommaso is D - 1).
+insert into public.notifications (id, household_id, recipient_member_id, kind, birthday_member_id, occasion_date, days_before)
+values ('ad716000-0000-4000-8000-000000000005', '11111111-1111-4111-8111-111111111111',
+        'a1000000-0000-4000-8000-000000000001', 'child_birthday_soon', 'a1000000-0000-4000-8000-000000000004',
+        current_setting('test.d')::date - 1, 23),
+       ('ad716000-0000-4000-8000-000000000006', '11111111-1111-4111-8111-111111111111',
+        'a1000000-0000-4000-8000-000000000001', 'child_birthday_soon', 'a1000000-0000-4000-8000-000000000004',
+        private.occasion_date(extract(year from current_setting('test.d')::date - 1)::integer + 1,
+                              extract(month from current_setting('test.d')::date - 1)::integer,
+                              extract(day from current_setting('test.d')::date - 1)::integer), 23);
+select is(
+  private.notification_is_visible('ad716000-0000-4000-8000-000000000005'),
+  false,
+  'an alert child_birthday_soon on the day of birth itself is never visible'
+);
+select is(
+  private.notification_is_visible('ad716000-0000-4000-8000-000000000006'),
+  true,
+  'the alert child_birthday_soon of the first birthday is visible'
+);
+
 -- ---------------------------------------------------------------------------
 -- RDB-2, CA-11 and CA-13: «Dopo» too late
 -- ---------------------------------------------------------------------------
@@ -430,6 +451,53 @@ select results_eq(
   'the alert of 23 days comes back to Marco, visible'
 );
 reset role;
+
+-- ---------------------------------------------------------------------------
+-- RDB-1 on the push: get_push_content() / private.push_content() of an outdated alert
+-- ---------------------------------------------------------------------------
+-- A delivery to Marco for an alert of 30 days about Tommaso, claimed by the sending service
+-- (written here by the database owner, as in occasions.test.sql). The push service has no
+-- signed-in user.
+delete from public.notifications;
+delete from private.push_deliveries;
+select set_config('request.jwt.claims', '', true);
+update public.household_members set birth_date = pg_temp.birth_on(2016, current_setting('test.d')::date + 30)
+where id = 'a1000000-0000-4000-8000-000000000004';
+insert into public.notifications (id, household_id, recipient_member_id, kind, birthday_member_id, occasion_date, days_before)
+values ('ad716000-0000-4000-8000-000000000007', '11111111-1111-4111-8111-111111111111',
+        'a1000000-0000-4000-8000-000000000001', 'child_birthday_soon', 'a1000000-0000-4000-8000-000000000004',
+        current_setting('test.d')::date + 30, 30);
+delete from private.push_deliveries;
+insert into private.push_deliveries (id, household_id, recipient_member_id, kind, notification_id, due_at, claim_token, claimed_until)
+values ('ad716000-0000-4000-8000-0000000000d1', '11111111-1111-4111-8111-111111111111',
+        'a1000000-0000-4000-8000-000000000001', 'single', 'ad716000-0000-4000-8000-000000000007', now(),
+        'ee716000-0000-4000-8000-0000000000d1', now() + interval '5 minutes');
+
+set local role service_role;
+select results_eq(
+  $$ select c.kind::text, c.person_name, c.age
+     from public.get_push_content('ad716000-0000-4000-8000-0000000000d1', 'ee716000-0000-4000-8000-0000000000d1') c $$,
+  $$ values ('child_birthday_soon', 'Tommaso',
+             (extract(year from current_setting('test.d')::date + 30)::integer - 2016)::smallint) $$,
+  'push: the alert of the day in force gives the name and the age of Tommaso'
+);
+reset role;
+
+-- The birth date is corrected after the alert: the push no longer carries it.
+update public.household_members set birth_date = pg_temp.birth_on(2016, current_setting('test.d')::date + 31)
+where id = 'a1000000-0000-4000-8000-000000000004';
+set local role service_role;
+select is_empty(
+  $$ select 1
+     from public.get_push_content('ad716000-0000-4000-8000-0000000000d1', 'ee716000-0000-4000-8000-0000000000d1') c $$,
+  'push: the alert with the outdated day gives no content (no name, no age)'
+);
+reset role;
+select is(
+  (select d.outcome from private.push_deliveries d where d.id = 'ad716000-0000-4000-8000-0000000000d1'),
+  'skipped',
+  'push: the delivery of the outdated alert is closed as skipped'
+);
 
 select * from finish();
 rollback;
