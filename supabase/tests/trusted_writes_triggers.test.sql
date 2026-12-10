@@ -204,7 +204,8 @@ select results_eq(
      where t.tgrelid = 'public.events'::regclass and not t.tgisinternal
        and t.tgtype & 2 = 2 and t.tgtype & 4 = 4
      order by t.tgname collate "C" $$,
-  $$ values ('events_before_insert'), ('events_before_write_trusted') $$,
+  -- #530: events_place_link (every role) fires after both, on the normalised row.
+  $$ values ('events_before_insert'), ('events_before_write_trusted'), ('events_place_link') $$,
   'on events the trusted trigger fires right after the guard of the insert'
 );
 
