@@ -63,3 +63,5 @@ FamilyNest mette in un posto solo quello che una casa oggi organizza con strumen
 ## Controlli automatici
 
 Mai aggirare hook, CI o test. Se un hook blocca un comando o chiede un altro strumento, usi quello strumento oppure ti fermi con `BLOCCATO`: niente script Python o Node, `sed -i`, `tee`, redirezioni o copie di file per ottenere lo stesso effetto. Mai chiavi, password o token in file, commenti, issue, PR o log.
+
+I file li modifichi solo con Edit e Write: mai con `sed -i`, `cat >>`, `tee` o redirezioni, nemmeno sui tuoi file o sui test.

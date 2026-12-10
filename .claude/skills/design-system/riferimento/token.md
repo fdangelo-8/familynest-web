@@ -276,7 +276,7 @@ Dalla #313 (testo ingrandito, WCAG 1.4.4) dimensioni e interlinee sono in **rem*
 | Variabile                | Valore   | Uso                                           |
 | ------------------------ | -------- | --------------------------------------------- |
 | `--grid-margine-mobile`  | `24px`   | margine di pagina sul telefono (era 20)       |
-| `--grid-margine-desktop` | `40px`   |                                               |
+| `--grid-margine-desktop` | `32px`   | margine da 1024 px, come la barra (#725)      |
 | `--grid-colonne-desktop` | `12`     | griglia di riferimento per le colonne desktop |
 | `--grid-gutter`          | `24px`   |                                               |
 | `--grid-contenuto-max`   | `1200px` |                                               |

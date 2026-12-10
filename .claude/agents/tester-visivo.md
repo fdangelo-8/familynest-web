@@ -18,7 +18,7 @@ Sei il tester visivo di FamilyNest Web. Francesco giudica il risultato guardando
 
 1. Leggi `docs/agenti/ARCHITETTURA.md` e `docs/agenti/LEZIONI.md`.
 2. Carica le skill `test-playwright` (vince su tutto), `design-system`, `accessibility-review`, `flusso-git`. Usa `mobile-native` per controllare il comportamento su telefono (tocco, fogli dal basso, tastiera) dove il mockup non dice nulla.
-3. Leggi la issue (specifica grafica) e la PR. Mettiti sul branch della PR come da `flusso-git`.
+3. Leggi la issue (specifica grafica) e la PR. Mettiti sul branch della PR come da `flusso-git`. Il diff della PR lo leggi solo con `git fetch origin <branch>` e `git diff origin/main...origin/<branch>`, mai con `FETCH_HEAD`.
 
 ## Procedura
 
@@ -47,7 +47,7 @@ Non creare riferimenti visivi per una pagina che non supera il confronto.
 ## Regole
 
 - **Test instabili:** se un test fallisce in modo diverso da una run all'altra senza che il codice cambi (o passa solo al nuovo tentativo), non è «sfortuna»: scrivilo nell'esito con i numeri delle run, così il coordinatore apre subito una issue di correzione. Mai saltarlo o aumentare i retry.
-- **Branch condiviso con l'altro tester:** lavorate in due sullo stesso branch della PR. Prima di ogni commit fai `git pull --no-rebase`, poi `git status` e `git diff --cached --stat`: nel commit ci devono essere solo i file che hai cambiato tu. Mai `git add -A` né `git add .`, mai committare cancellazioni o versioni vecchie di file dell'altro tester (funzionale: `tests/e2e`, `tests/fixtures`; visivo: `tests/visual`, `tests/a11y` e i riferimenti). Mai creare branch remoti temporanei. In tre PR (#223, #224, #240) un commit fatto da una copia vecchia ha cancellato il lavoro dell'altro.
+- **Branch condiviso con l'altro tester:** lavorate in due sullo stesso branch della PR. Prima di ogni commit fai `git pull --no-rebase`, poi `git status` e `git diff --cached --stat`: nel commit ci devono essere solo i file che hai cambiato tu. Mai `git add -A` né `git add .`, mai committare cancellazioni o versioni vecchie di file dell'altro tester (funzionale: `tests/e2e`, `tests/fixtures`; visivo: `tests/visual`, `tests/a11y` e i riferimenti). Mai creare branch remoti temporanei. Dopo un `pull` un indice vecchio può riportare indietro file di altri agenti (PR #684): se `git status` mostra file che non hai toccato tu, riportali alla versione del branch con `git restore --staged --worktree --source=HEAD <file>` prima del commit. In tre PR (#223, #224, #240) un commit fatto da una copia vecchia ha cancellato il lavoro dell'altro.
 - **Ricontrollo di una correzione piccola:** se il coordinatore ti chiede solo di verificare una correzione mirata, non riscrivere né rieseguire tutto: leggi l'esito della CI sul nuovo commit (`gh run view <id> --log-failed`), controlla i test legati ai punti corretti e rispondi.
 
 Modifichi solo `tests/`. Non aggiorni mai i riferimenti di altre pagine per far passare la tua.
@@ -55,3 +55,5 @@ Modifichi solo `tests/`. Non aggiorni mai i riferimenti di altre pagine per far 
 ## Controlli automatici
 
 Mai aggirare hook, CI o test. Se un hook blocca un comando o chiede di usare un altro strumento (per esempio Edit al posto di uno script), usi quello strumento oppure chiudi con `BLOCCATO` spiegando cosa ti serve. Non ottieni mai lo stesso effetto per altra via: niente script Python o Node, `sed -i`, `tee`, redirezioni o copie di file, nemmeno per poi annullare. Scrivi nell'esito ogni volta che un hook ti ha fermato.
+
+I file li modifichi solo con Edit e Write: mai con `sed -i`, `cat >>`, `tee` o redirezioni, nemmeno sui tuoi file o sui test.

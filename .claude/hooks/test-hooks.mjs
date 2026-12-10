@@ -365,6 +365,20 @@ const blocked = {
   "${TMPDIR:=...} tra virgolette": [
     'echo "${TMPDIR:=src}" >/dev/null; echo x > $TMPDIR/a.ts',
   ],
+  // #723: an apostrophe in a comment opened a quote that hid the command.
+  "commento con apostrofo prima di >>": [
+    "# aggiungo la sezione dell'elenco\ncat >> src/app/components.css <<'EOF'\n.a {}\nEOF",
+  ],
+  "commento con apostrofo prima di sed -i": [
+    "# sistemo l'attesa\nsed -i 's/a/b/' tests/a.spec.ts",
+  ],
+  "commento in coda con apostrofo": ["ls # l'elenco\necho x > src/a.ts"],
+  // #723: variable assignments before the command name.
+  "assegnazione prima di sed -i": ["LC_ALL=C sed -i 's/a/b/' src/a.ts"],
+  "due assegnazioni prima di sed -i": [
+    "LANG=C LC_ALL='C' sed -i 's/a/b/' src/a.ts",
+  ],
+  "assegnazione prima di tee": ["echo x | A=1 tee src/a.ts"],
 };
 for (const [label, [command, agent]] of Object.entries(blocked))
   expect(label, B, bash(command, agent), true);
@@ -428,9 +442,76 @@ const allowed = {
     `env -i bash -c 'echo x > ${tmpFile}'`,
   ],
   "2>&1 con fd a più cifre": ["npm test 2>&1 >&2"],
+  // #723: comments are not commands; # inside a word is not a comment.
+  "commento che cita una redirezione": ["# mai cat >> src/a.ts\nls"],
+  "commento con apostrofo": ["# controllo l'elenco\nls src"],
+  "cancelletto dentro una parola": [`echo a#b > ${tmpFile}`],
+  "lunghezza di una variabile": ['x=ab; echo "${#x}" ${#x} $#'],
 };
 for (const [label, [command, agent]] of Object.entries(allowed))
   expect(label, B, bash(command, agent), false);
+
+// #723: commands run from an agent's worktree (.claude/worktrees/agent-*/),
+// as the developer in PR #724 and the functional tester in PR #684.
+const worktree = path.join(repo, ".claude", "worktrees", "agent-a1b2c3");
+g("worktree", "add", "-q", "-b", "feat/spazi", worktree);
+const inWorktree = (command, agent, cwd = worktree) => ({
+  ...bash(command, agent),
+  cwd,
+});
+const fromWorktree = {
+  "worktree: cat >> components.css": [
+    "cat >> src/app/components.css <<'EOF'\n.a {}\nEOF",
+    "sviluppatore",
+  ],
+  "worktree: cat >> con commento con apostrofo": [
+    "# aggiungo la sezione dell'elenco\ncat >> src/app/components.css <<'EOF'\n.a {}\nEOF",
+    "sviluppatore",
+  ],
+  "worktree: sed -i su un test": [
+    "sed -i 's/a/b/' tests/e2e/calendario-settimana.spec.ts",
+    "tester-funzionale",
+  ],
+  "worktree: sed -i con commento con apostrofo": [
+    "# tolgo l'attesa\nsed -i 's/a/b/' tests/e2e/calendario-settimana.spec.ts",
+    "tester-funzionale",
+  ],
+  "worktree: sed -i con assegnazione": [
+    "LC_ALL=C sed -i 's/a/b/' tests/e2e/calendario-settimana.spec.ts",
+    "tester-funzionale",
+  ],
+};
+for (const [label, [command, agent]] of Object.entries(fromWorktree))
+  expect(label, B, inWorktree(command, agent), true);
+expect(
+  "worktree: cd dalla radice e cat >>",
+  B,
+  inWorktree(
+    `cd ${worktree} && cat >> src/app/components.css <<'EOF'\n.a {}\nEOF`,
+    "sviluppatore",
+    repo,
+  ),
+  true,
+);
+expect(
+  "worktree: percorso assoluto dalla radice",
+  B,
+  inWorktree(
+    `sed -i 's/a/b/' ${path.join(worktree, "tests/e2e/a.spec.ts")}`,
+    "tester-funzionale",
+    repo,
+  ),
+  true,
+);
+expect(
+  "worktree: lettura ammessa",
+  B,
+  inWorktree(
+    "git status && sed -n '1,5p' src/app/components.css",
+    "sviluppatore",
+  ),
+  false,
+);
 
 // ${TMPDIR:-dir}: allowed only when both the environment value and dir are temp folders.
 const withTmp = { TMPDIR: tmpdir() };

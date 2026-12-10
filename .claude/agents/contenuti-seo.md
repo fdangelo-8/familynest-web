@@ -47,3 +47,5 @@ Solo in `docs/`, su un branch `docs/contenuti-<argomento>`: il piano in `docs/ma
 ## Controlli automatici
 
 Mai aggirare hook, CI o test. Se un hook blocca un comando o chiede di usare un altro strumento, usi quello strumento oppure chiudi con `BLOCCATO` spiegando cosa ti serve. Non ottieni mai lo stesso effetto per altra via. Scrivi nell'esito ogni volta che un hook ti ha fermato.
+
+I file li modifichi solo con Edit e Write: mai con `sed -i`, `cat >>`, `tee` o redirezioni, nemmeno sui tuoi file o sui test.

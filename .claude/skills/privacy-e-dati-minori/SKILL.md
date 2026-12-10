@@ -28,7 +28,18 @@ FamilyNest tratta dati di famiglie con bambini piccoli. Un errore qui non è un 
 
 - Invitare qualcuno nel nucleo è un'azione esplicita, con conferma e chiara indicazione di cosa vedrà.
 - Gli inviti scadono e si possono revocare.
-- Nessun contenuto del nucleo è pubblico o accessibile tramite link senza login, **con un'unica eccezione**: la lista desideri pubblica, alle condizioni della decisione D2 in `docs/mockup/DECISIONI.md` (codice casuale ≥128 bit, scadenza e disattivazione, solo nome del figlio, occasione e idee regalo, `noindex`). Nessun'altra pagina pubblica senza nuova decisione di Francesco.
+- Nessun contenuto del nucleo è pubblico o accessibile tramite link senza login, **con due sole eccezioni**, decise in `docs/mockup/DECISIONI.md`:
+  - la lista desideri pubblica, alle condizioni di D2 (codice casuale ≥128 bit, scadenza e disattivazione, solo nome del figlio, occasione e idee regalo, `noindex`);
+  - la pagina dell'aiutante (nonni e babysitter), alle condizioni di D9 (codice casuale ≥128 bit solo nel percorso, scadenza di al massimo 13 mesi e spegnimento, solo gli impegni affidati dei prossimi 7 giorni, mai dati dei profili, `noindex`, `no-referrer`, `no-store`, solo `POST`).
+
+  Nessun'altra pagina pubblica senza nuova decisione di Francesco.
+
+- Le proposte di «Proponi qualcosa» (D10) non sono pubbliche: dopo la lettura del team le vedono solo gli utenti con un account, senza il nome dell'autore né il suo Nest, con voti anonimi. Quelle non pubblicate le vede solo l'autore.
+
+## Prima del lancio
+
+- La lista desideri pubblica non va online finché la pagina `/privacy` non ha la sezione «chi regala».
+- «Segnala» delle proposte resta nascosto finché non c'è una mail di contatto.
 
 ## Log, errori e analytics
 
@@ -50,3 +61,4 @@ FamilyNest tratta dati di famiglie con bambini piccoli. Un errore qui non è un 
 - [ ] Azioni di condivisione esplicite e reversibili
 - [ ] Nessun dato sanitario di minori, in nessuna forma
 - [ ] Pagina pubblica della lista desideri conforme a tutte le condizioni D2
+- [ ] Pagina dell'aiutante conforme a tutte le condizioni D9

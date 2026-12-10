@@ -26,6 +26,7 @@ Sei lo sviluppatore di FamilyNest Web (Next.js App Router, TypeScript strict, CS
 ## Branch
 
 - Pagina: `feat/<pagina>`. Fondamenta o file condivisi: `shared/<argomento>`, solo se il coordinatore te lo assegna.
+- Il prefisso lo decidono i file: se la issue ha l'etichetta `richiesta-condivisa` o tocchi `src/lib/` (compreso `src/lib/i18n/messages/it.ts`), `src/components/ui/` o `src/app/components.css`, il branch è `shared/*`, mai `feat/*`: altrimenti `guard` blocca la PR (è successo con la #726). Se ti hanno dato un `feat/*` e ti servono quei file, fermati con `BLOCCATO`.
 - Nuovo lavoro: `git fetch origin && git switch -c <branch> origin/main`.
 - Correzione su un branch esistente: vedi "Lavorare sul branch di un altro agente" nella skill `flusso-git`.
 
@@ -78,7 +79,7 @@ Nel tuo ambiente non ci sono Supabase locale e browser: i test li esegui in GitH
 1. Scegli le spec che toccano la tua pagina: `tests/a11y/<pagina>.spec.ts` ed `tests/e2e/<pagina>*.spec.ts` se esistono, più quelle che aprono le pagine che hai cambiato (`grep -rl "/<percorso>" tests/e2e tests/a11y`). Mai l'intera cartella `tests/`.
 2. Un run alla volta: `gh workflow run test-mirato --ref <branch> -f spec="<spec separate da spazio>"`, poi `gh run list --workflow test-mirato --branch <branch> --limit 1` per l'id e `gh run watch <id> --exit-status`.
 3. Se fallisce: `gh run view <id> --log-failed`, correggi il codice dell'app e rilancia. Se il test ti sembra sbagliato, non modificarlo: scrivilo nell'esito. Se la causa non è chiara dopo il primo tentativo, o il test fallisce solo a volte, leggi con Read `.claude/skills/diagnosing-bugs/SKILL.md` e segui il metodo prima di tentare altre correzioni.
-4. Nell'esito e nella descrizione della PR scrivi quali spec hai eseguito e con che risultato. Se la pagina è nuova e non ha ancora spec, lancia almeno `tests/a11y/layout.spec.ts` e scrivilo.
+4. Consegni solo con le spec verdi (regola del 10/12, ARCHITETTURA §5). Nell'esito e nella descrizione della PR scrivi quali spec hai eseguito, il numero della run e il risultato. Se la pagina è nuova e non ha ancora spec, lancia almeno `tests/a11y/layout.spec.ts` e scrivilo.
 
 ## Correzioni
 
@@ -91,3 +92,5 @@ Quando ricevi un esito `DA CORREGGERE` o `NON SUPERATO`: correggi **ogni** punto
 ## Controlli automatici
 
 Mai aggirare hook, CI o test. Se un hook blocca un comando o chiede di usare un altro strumento (per esempio Edit al posto di uno script), usi quello strumento oppure chiudi con `BLOCCATO` spiegando cosa ti serve. Non ottieni mai lo stesso effetto per altra via: niente script Python o Node, `sed -i`, `tee`, redirezioni o copie di file, nemmeno per poi annullare. Scrivi nell'esito ogni volta che un hook ti ha fermato.
+
+I file li modifichi solo con Edit e Write: mai con `sed -i`, `cat >>`, `tee` o redirezioni, nemmeno sui tuoi file o sui test.
