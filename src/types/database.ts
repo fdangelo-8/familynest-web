@@ -986,6 +986,56 @@ export type Database = {
           },
         ];
       };
+      event_helpers: {
+        Row: {
+          created_at: string;
+          event_id: string;
+          helper_id: string;
+          household_id: string;
+          id: string;
+          ride_leg: Database["public"]["Enums"]["ride_leg"];
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          event_id: string;
+          helper_id: string;
+          household_id: string;
+          id?: string;
+          ride_leg: Database["public"]["Enums"]["ride_leg"];
+        };
+        Update: {
+          created_at?: string;
+          event_id?: string;
+          helper_id?: string;
+          household_id?: string;
+          id?: string;
+          ride_leg?: Database["public"]["Enums"]["ride_leg"];
+        };
+        Relationships: [
+          {
+            foreignKeyName: "event_helpers_event_fkey";
+            columns: ["event_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "events";
+            referencedColumns: ["id", "household_id"];
+          },
+          {
+            foreignKeyName: "event_helpers_helper_fkey";
+            columns: ["helper_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "household_helpers";
+            referencedColumns: ["id", "household_id"];
+          },
+          {
+            foreignKeyName: "event_helpers_household_id_fkey";
+            columns: ["household_id"];
+            isOneToOne: false;
+            referencedRelation: "households";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       event_members: {
         Row: {
           created_at: string;
@@ -1452,11 +1502,136 @@ export type Database = {
           },
         ];
       };
+      helper_responses: {
+        Row: {
+          change_count: number;
+          created_at: string;
+          event_id: string;
+          helper_id: string;
+          household_id: string;
+          id: string;
+          occurrence_date: string;
+          responded_at: string;
+          response: Database["public"]["Enums"]["helper_response"];
+          ride_leg: Database["public"]["Enums"]["ride_leg"];
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          change_count?: number;
+          created_at?: string;
+          event_id: string;
+          helper_id: string;
+          household_id: string;
+          id?: string;
+          occurrence_date: string;
+          responded_at?: string;
+          response: Database["public"]["Enums"]["helper_response"];
+          ride_leg: Database["public"]["Enums"]["ride_leg"];
+          updated_at?: string;
+        };
+        Update: {
+          change_count?: number;
+          created_at?: string;
+          event_id?: string;
+          helper_id?: string;
+          household_id?: string;
+          id?: string;
+          occurrence_date?: string;
+          responded_at?: string;
+          response?: Database["public"]["Enums"]["helper_response"];
+          ride_leg?: Database["public"]["Enums"]["ride_leg"];
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "helper_responses_event_fkey";
+            columns: ["event_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "events";
+            referencedColumns: ["id", "household_id"];
+          },
+          {
+            foreignKeyName: "helper_responses_event_helper_fkey";
+            columns: ["event_id", "ride_leg", "helper_id"];
+            isOneToOne: false;
+            referencedRelation: "event_helpers";
+            referencedColumns: ["event_id", "ride_leg", "helper_id"];
+          },
+          {
+            foreignKeyName: "helper_responses_helper_fkey";
+            columns: ["helper_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "household_helpers";
+            referencedColumns: ["id", "household_id"];
+          },
+          {
+            foreignKeyName: "helper_responses_household_id_fkey";
+            columns: ["household_id"];
+            isOneToOne: false;
+            referencedRelation: "households";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      household_helpers: {
+        Row: {
+          created_at: string;
+          created_by_member_id: string | null;
+          expires_at: string;
+          household_id: string;
+          id: string;
+          last_seen_at: string | null;
+          name: string;
+          relation: Database["public"]["Enums"]["helper_relation"];
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by_member_id?: string | null;
+          expires_at: string;
+          household_id: string;
+          id?: string;
+          last_seen_at?: string | null;
+          name: string;
+          relation: Database["public"]["Enums"]["helper_relation"];
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by_member_id?: string | null;
+          expires_at?: string;
+          household_id?: string;
+          id?: string;
+          last_seen_at?: string | null;
+          name?: string;
+          relation?: Database["public"]["Enums"]["helper_relation"];
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "household_helpers_created_by_fkey";
+            columns: ["created_by_member_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "household_members";
+            referencedColumns: ["id", "household_id"];
+          },
+          {
+            foreignKeyName: "household_helpers_household_id_fkey";
+            columns: ["household_id"];
+            isOneToOne: false;
+            referencedRelation: "households";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       household_members: {
         Row: {
           birth_date: string | null;
           color: Database["public"]["Enums"]["member_color"];
           created_at: string;
+          emergency_phone: string | null;
           household_id: string;
           id: string;
           is_admin: boolean;
@@ -1471,6 +1646,7 @@ export type Database = {
           birth_date?: string | null;
           color: Database["public"]["Enums"]["member_color"];
           created_at?: string;
+          emergency_phone?: string | null;
           household_id: string;
           id?: string;
           is_admin?: boolean;
@@ -1484,6 +1660,7 @@ export type Database = {
           birth_date?: string | null;
           color?: Database["public"]["Enums"]["member_color"];
           created_at?: string;
+          emergency_phone?: string | null;
           household_id?: string;
           id?: string;
           is_admin?: boolean;
@@ -1914,6 +2091,8 @@ export type Database = {
           evening_date: string | null;
           event_id: string | null;
           free_from: string | null;
+          helper_expires_at: string | null;
+          helper_id: string | null;
           household_id: string;
           id: string;
           item_count: number | null;
@@ -1946,6 +2125,8 @@ export type Database = {
           evening_date?: string | null;
           event_id?: string | null;
           free_from?: string | null;
+          helper_expires_at?: string | null;
+          helper_id?: string | null;
           household_id: string;
           id?: string;
           item_count?: number | null;
@@ -1977,6 +2158,8 @@ export type Database = {
           evening_date?: string | null;
           event_id?: string | null;
           free_from?: string | null;
+          helper_expires_at?: string | null;
+          helper_id?: string | null;
           household_id?: string;
           id?: string;
           item_count?: number | null;
@@ -2025,6 +2208,13 @@ export type Database = {
             columns: ["event_id", "household_id"];
             isOneToOne: false;
             referencedRelation: "events";
+            referencedColumns: ["id", "household_id"];
+          },
+          {
+            foreignKeyName: "notifications_helper_fkey";
+            columns: ["helper_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "household_helpers";
             referencedColumns: ["id", "household_id"];
           },
           {
@@ -4051,6 +4241,17 @@ export type Database = {
         };
         Returns: string;
       };
+      create_helper: {
+        Args: {
+          p_duration: Database["public"]["Enums"]["helper_access_duration"];
+          p_name: string;
+          p_relation: Database["public"]["Enums"]["helper_relation"];
+        };
+        Returns: {
+          helper_id: string;
+          token: string;
+        }[];
+      };
       create_household: {
         Args: {
           color: Database["public"]["Enums"]["member_color"];
@@ -4237,6 +4438,8 @@ export type Database = {
           visibility: Database["public"]["Enums"]["event_visibility"];
         }[];
       };
+      get_helper_link: { Args: { p_helper_id: string }; Returns: string };
+      get_helper_page: { Args: { p_token: string }; Returns: Json };
       get_legal_versions: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -4652,6 +4855,10 @@ export type Database = {
         Args: { p_invitation_id: string };
         Returns: undefined;
       };
+      regenerate_helper_link: {
+        Args: { p_helper_id: string };
+        Returns: string;
+      };
       register_push_subscription: {
         Args: {
           p_auth?: string;
@@ -4674,11 +4881,19 @@ export type Database = {
         Args: { p_list_id: string; p_name: string };
         Returns: undefined;
       };
+      renew_helper_access: {
+        Args: {
+          p_duration: Database["public"]["Enums"]["helper_access_duration"];
+          p_helper_id: string;
+        };
+        Returns: string;
+      };
       renew_invitation: { Args: { p_member_id: string }; Returns: undefined };
       request_account_deletion: {
         Args: { p_expect_household_deletion: boolean };
         Returns: string;
       };
+      request_helper_relay: { Args: { p_token: string }; Returns: undefined };
       request_ride: {
         Args: {
           p_event_id: string;
@@ -4709,6 +4924,16 @@ export type Database = {
         Args: { p_accept: boolean; p_challenge_id: string };
         Returns: undefined;
       };
+      respond_helper_occurrence: {
+        Args: {
+          p_event_id: string;
+          p_occurrence_date: string;
+          p_response: Database["public"]["Enums"]["helper_response"];
+          p_ride_leg: Database["public"]["Enums"]["ride_leg"];
+          p_token: string;
+        };
+        Returns: Database["public"]["Enums"]["helper_response_outcome"];
+      };
       restart_reusable_list: {
         Args: { p_list_id: string };
         Returns: undefined;
@@ -4732,6 +4957,7 @@ export type Database = {
           isSetofReturn: true;
         };
       };
+      revoke_helper: { Args: { p_helper_id: string }; Returns: undefined };
       run_account_job: {
         Args: {
           p_at?: string;
@@ -4945,6 +5171,14 @@ export type Database = {
         Args: { p_enabled: boolean; p_event_id: string };
         Returns: undefined;
       };
+      set_event_helper: {
+        Args: {
+          p_event_id: string;
+          p_helper_id: string;
+          p_ride_leg: Database["public"]["Enums"]["ride_leg"];
+        };
+        Returns: undefined;
+      };
       set_event_reusable_list: {
         Args: { p_event_id: string; p_list_id: string };
         Returns: undefined;
@@ -4958,6 +5192,7 @@ export type Database = {
         };
         Returns: undefined;
       };
+      set_my_emergency_phone: { Args: { p_phone: string }; Returns: undefined };
       set_new_events_calendar: {
         Args: { p_calendar_id: string };
         Returns: undefined;
@@ -5200,6 +5435,15 @@ export type Database = {
         "none" | "daily" | "weekly" | "biweekly" | "monthly" | "yearly";
       event_visibility: "private" | "busy" | "selected" | "household";
       external_event_origin: "imported" | "sent";
+      helper_access_duration: "one_month" | "three_months" | "until_june";
+      helper_relation: "grandparent" | "babysitter" | "aunt_uncle" | "friend";
+      helper_response: "yes" | "no";
+      helper_response_outcome:
+        | "saved"
+        | "unavailable"
+        | "already_started"
+        | "too_many_changes"
+        | "rate_limited";
       household_milestone_kind:
         | "things_done"
         | "first_week_together"
@@ -5266,7 +5510,11 @@ export type Database = {
         | "school_calendar_published"
         | "typical_week_review"
         | "reusable_list_reminder"
-        | "ride_assigned";
+        | "ride_assigned"
+        | "helper_accepted"
+        | "helper_declined"
+        | "helper_expiring"
+        | "helper_link_requested";
       notification_preference:
         | "events"
         | "assigned_todos"
@@ -5562,6 +5810,16 @@ export const Constants = {
       ],
       event_visibility: ["private", "busy", "selected", "household"],
       external_event_origin: ["imported", "sent"],
+      helper_access_duration: ["one_month", "three_months", "until_june"],
+      helper_relation: ["grandparent", "babysitter", "aunt_uncle", "friend"],
+      helper_response: ["yes", "no"],
+      helper_response_outcome: [
+        "saved",
+        "unavailable",
+        "already_started",
+        "too_many_changes",
+        "rate_limited",
+      ],
       household_milestone_kind: [
         "things_done",
         "first_week_together",
@@ -5632,6 +5890,10 @@ export const Constants = {
         "typical_week_review",
         "reusable_list_reminder",
         "ride_assigned",
+        "helper_accepted",
+        "helper_declined",
+        "helper_expiring",
+        "helper_link_requested",
       ],
       notification_preference: [
         "events",
