@@ -1035,6 +1035,11 @@ function ChoicesPeopleSection() {
           </span>
         </div>
       </Example>
+      <Example caption="AvatarStack · taglia blocco">
+        <div className={styles.riga} data-testid="ds-pila-blocco">
+          <AvatarStack size="blocco" people={stackFour} />
+        </div>
+      </Example>
       <Example caption="Avatar neutro · aiutante">
         <div className={styles.riga} data-testid="ds-aiutante">
           <Avatar name="Anna" color="neutro" size="s" />
@@ -3486,28 +3491,46 @@ const DAY_PEOPLE = [
 function DayGrid({
   columns,
   wide,
+  giorno,
+  name,
   children,
 }: {
+  /** Name of the example: it makes the label of the region unique */
+  name: string;
   columns: number;
   wide?: boolean;
+  /** The Giorno 2.0 classes (A5, #538), with the line of adesso */
+  giorno?: boolean;
   children: ReactNode;
 }) {
   const people = DAY_PEOPLE.slice(0, columns);
   return (
     <div
-      className="vista-giorno"
+      className={giorno ? "vista-giorno vista-giorno--giorno" : "vista-giorno"}
       role="region"
-      aria-label="Chi è dove, dalle 8:00 alle 23:00"
+      aria-label={`Chi è dove, dalle 8:00 alle 23:00 · ${name}`}
       tabIndex={0}
     >
       <div
-        className={`giorno-persone persone-${columns}${wide ? " giorno-persone--larga" : ""}`}
+        className={`giorno-persone persone-${columns}${wide ? " giorno-persone--larga" : ""}${giorno ? " giorno-persone--giorno" : ""}`}
       >
         <div className="giorno-persone__testa" aria-hidden="true">
           <span />
           {people.map((p) => (
-            <div key={p.name} className="giorno-persone__persona">
-              <Avatar name={p.name} color={p.color} size="m" nameShown />
+            <div
+              key={p.name}
+              className={
+                giorno && columns > 2
+                  ? "giorno-persone__persona giorno-persone__persona--impilata"
+                  : "giorno-persone__persona"
+              }
+            >
+              <Avatar
+                name={p.name}
+                color={p.color}
+                size={giorno ? "s" : "m"}
+                nameShown
+              />
               <span className="giorno-persone__nome">{p.label}</span>
             </div>
           ))}
@@ -3521,6 +3544,14 @@ function DayGrid({
             ))}
           </div>
           <div className="area-orari ore-15">
+            {giorno ? (
+              <span
+                className="linea-adesso linea-adesso--giorno da-15-52"
+                aria-hidden="true"
+              >
+                <span className="linea-adesso__ora">15:52</span>
+              </span>
+            ) : null}
             {children}
             {Array.from({ length: columns - 1 }, (_, i) => i + 2).map((k) => (
               <span
@@ -3540,7 +3571,7 @@ function DayViewSection() {
   return (
     <Section id="giorno-persone" title="Calendario Giorno, chi è dove">
       <Example caption="giorno-persone--larga">
-        <DayGrid columns={6} wide>
+        <DayGrid columns={6} wide name="sei persone">
           <a
             className="blocco-orario da-9-00 per-1 col-1 largo-1"
             href="#giorno-persone"
@@ -3562,7 +3593,7 @@ function DayViewSection() {
         </DayGrid>
       </Example>
       <Example caption="parte-2-1 e parte-2-2">
-        <DayGrid columns={3}>
+        <DayGrid columns={3} name="parti">
           <a
             className="blocco-orario da-10-00 per-2 col-1 largo-2"
             href="#giorno-persone"
@@ -3586,8 +3617,98 @@ function DayViewSection() {
           </a>
         </DayGrid>
       </Example>
+      <Example caption="blocco-orario--giorno · 2 colonne">
+        <DayGrid columns={2} giorno name="due colonne">
+          <a
+            className="blocco-orario blocco-orario--giorno membro-pomodoro da-9-00 per-1 col-1 largo-1"
+            href="#giorno-persone"
+          >
+            <span className="blocco-orario__titolo">Palestra</span>
+            <span className="blocco-orario__ora">9:00 – 10:00</span>
+            <AvatarStack size="blocco" people={GALLERY_PEOPLE.slice(0, 1)} />
+          </a>
+          <a
+            className="blocco-orario blocco-orario--giorno membro-neutro da-10-00 per-2 col-1 largo-2"
+            href="#giorno-persone"
+          >
+            <span className="blocco-orario__titolo">Cena dai nonni</span>
+            <span className="blocco-orario__ora">10:00 – 12:00</span>
+            <span className="blocco-orario__viaggio">Porta Laura</span>
+            <AvatarStack size="blocco" people={GALLERY_PEOPLE.slice(0, 2)} />
+          </a>
+          <div className="blocco-orario blocco-orario--giorno blocco-orario--occupato membro-glicine da-9-00 per-3 col-2 largo-1">
+            <span className="blocco-orario__titolo">Occupato</span>
+            <span className="blocco-orario__ora">9:00 – 12:00</span>
+          </div>
+          <div className="blocco-orario blocco-orario--giorno blocco-orario--insieme da-13-00 per-1 col-1 largo-2">
+            <span className="blocco-orario__titolo">Liberi insieme</span>
+            <span className="blocco-orario__ora">13:00 – 14:00</span>
+          </div>
+          <a
+            className="blocco-orario blocco-orario--giorno blocco-orario--tagliato membro-glicine da-8-00 per-1 col-2 largo-1"
+            href="#giorno-persone"
+          >
+            <span className="blocco-orario__titolo">Scuola</span>
+            <span className="blocco-orario__ora">Fino alle 9:00</span>
+          </a>
+        </DayGrid>
+      </Example>
+      <Example caption="viaggio e alla stessa ora">
+        <DayGrid columns={4} giorno name="viaggio e alla stessa ora">
+          <a
+            className="blocco-orario blocco-orario--giorno blocco-orario--viaggio membro-salvia da-9-00 per-0-25 col-3 largo-1"
+            href="#giorno-persone"
+          >
+            <span className="blocco-orario__titolo">Porta</span>
+          </a>
+          <div className="sovrapposti sovrapposti--giorno da-11-00 per-2 col-1 largo-1">
+            <Tag variant="allerta" className="sovrapposti__etichetta">
+              Alla stessa ora
+            </Tag>
+          </div>
+          <a
+            className="blocco-orario blocco-orario--giorno membro-pomodoro da-11-00 per-2 col-1 largo-1"
+            href="#giorno-persone"
+          >
+            <span className="blocco-orario__titolo">Dentista</span>
+            <span className="blocco-orario__ora">11:00</span>
+          </a>
+          <a
+            className="blocco-orario blocco-orario--giorno blocco-orario--sopra membro-pomodoro da-12-00 per-1 col-1 largo-1"
+            href="#giorno-persone"
+          >
+            <span className="blocco-orario__titolo">Riunione</span>
+            <span className="blocco-orario__ora">12:00</span>
+          </a>
+        </DayGrid>
+      </Example>
+      <Example caption="--giorno · parte-2 e sopra">
+        <DayGrid columns={1} giorno name="parti affiancate">
+          <a
+            className="blocco-orario blocco-orario--giorno membro-salvia da-10-00 per-1 col-1 largo-1 parte-2-1"
+            href="#giorno-persone"
+          >
+            <span className="blocco-orario__titolo">Compiti</span>
+            <span className="blocco-orario__ora">10:00 – 11:00</span>
+          </a>
+          <a
+            className="blocco-orario blocco-orario--giorno membro-cobalto da-10-00 per-1 col-1 largo-1 parte-2-2"
+            href="#giorno-persone"
+          >
+            <span className="blocco-orario__titolo">Basket</span>
+            <span className="blocco-orario__ora">10:00 – 11:00</span>
+          </a>
+          <a
+            className="blocco-orario blocco-orario--giorno blocco-orario--sopra membro-cobalto da-10-30 per-1 col-1 largo-1 parte-2-2"
+            href="#giorno-persone"
+          >
+            <span className="blocco-orario__titolo">Riunione</span>
+            <span className="blocco-orario__ora">10:30 – 11:30</span>
+          </a>
+        </DayGrid>
+      </Example>
       <Example caption="blocco-orario__lucchetto">
-        <DayGrid columns={2}>
+        <DayGrid columns={2} name="lucchetto">
           <a
             className="blocco-orario da-9-00 per-1 col-1 largo-1"
             href="#giorno-persone"
