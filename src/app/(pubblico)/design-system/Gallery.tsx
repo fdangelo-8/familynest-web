@@ -3682,7 +3682,7 @@ function DayViewSection() {
           </a>
         </DayGrid>
       </Example>
-      <Example caption="--giorno · parte-2 e parte-4-4 sopra">
+      <Example caption="--giorno · parte-2 e sopra">
         <DayGrid columns={1} giorno name="parti affiancate">
           <a
             className="blocco-orario blocco-orario--giorno membro-salvia da-10-00 per-1 col-1 largo-1 parte-2-1"
@@ -3699,11 +3699,11 @@ function DayViewSection() {
             <span className="blocco-orario__ora">10:00 – 11:00</span>
           </a>
           <a
-            className="blocco-orario blocco-orario--giorno blocco-orario--sopra membro-cobalto da-12-00 per-1 col-1 largo-1 parte-4-4"
+            className="blocco-orario blocco-orario--giorno blocco-orario--sopra membro-cobalto da-10-30 per-1 col-1 largo-1 parte-2-2"
             href="#giorno-persone"
           >
             <span className="blocco-orario__titolo">Riunione</span>
-            <span className="blocco-orario__ora">12:00 – 13:00</span>
+            <span className="blocco-orario__ora">10:30 – 11:30</span>
           </a>
         </DayGrid>
       </Example>

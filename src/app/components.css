@@ -8391,6 +8391,21 @@ a.blocco-orario.blocco-orario--giorno:active {
   align-content: center;
   border-radius: var(--radius-capsula);
   padding-block: var(--space-0);
+  /* Niente overflow nascosto (taglierebbe il ::before): il testo è già
+     tagliato dal titolo, che tiene una riga */
+  overflow: visible;
+}
+/* Area di tocco di 44 px in verticale (§7): ::before trasparente centrato.
+   La pagina non lo usa dove toccherebbe un altro blocco: lì la pastiglia
+   resta della sua misura (almeno 20 px, sopra i 24 di WCAG 2.5.8 in larghezza). */
+.blocco-orario--giorno.blocco-orario--viaggio::before {
+  content: "";
+  position: absolute;
+  left: var(--space-0);
+  right: var(--space-0);
+  top: 50%;
+  height: var(--size-tocco);
+  translate: 0 -50%;
 }
 .blocco-orario--giorno.blocco-orario--viaggio .blocco-orario__titolo {
   font-size: var(--text-nota-size);
