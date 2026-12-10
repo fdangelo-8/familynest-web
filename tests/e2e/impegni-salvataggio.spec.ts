@@ -66,3 +66,46 @@ test("saveEvent manda selected e la regola originali", async () => {
   expect(args.p_visibility).toBe("selected");
   expect(args.p_recurrence).toBe("biweekly");
 });
+
+test("«Solo io» scelto apposta chiude un selected", () => {
+  const occ = occurrence({ visibility: "selected" });
+  const chosen = { ...initialValues(occ), visibilityChosen: true };
+  // Stessa parola di prima ma scelta: si salva quella, non `selected`.
+  expect(chosen.visibility).toBe("private");
+  expect(visibilityToSave(occ, chosen)).toBe("private");
+});
+
+test("saveEvent rimanda i flag scolastici con la serie che si ripete", async () => {
+  const occ = occurrence({
+    untilSchoolEnd: true,
+    skipSchoolDaysOff: true,
+  });
+  let args: Record<string, unknown> = {};
+  const supabase = {
+    rpc: async (_name: string, a: Record<string, unknown>) => {
+      args = a;
+      return { data: [{ id: "e1", day: "2030-03-05" }], error: null };
+    },
+  };
+  const times = { start: new Date(occ.startsAt), end: new Date(occ.endsAt) };
+  await saveEvent(
+    supabase as never,
+    occ,
+    initialValues(occ),
+    times,
+    "following",
+  );
+  expect(args.p_until_school_end).toBe(true);
+  expect(args.p_skip_school_days_off).toBe(true);
+
+  // Se la serie smette di ripetersi i flag non reggono (23514): si spengono.
+  await saveEvent(
+    supabase as never,
+    occ,
+    { ...initialValues(occ), repeat: "none" },
+    times,
+    "following",
+  );
+  expect(args.p_until_school_end).toBe(false);
+  expect(args.p_skip_school_days_off).toBe(false);
+});

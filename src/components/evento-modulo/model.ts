@@ -59,6 +59,12 @@ export type EventFormValues = {
   memberIds: string[];
   escortId: string | null;
   visibility: EventVisibility;
+  /**
+   * The person touched «Chi lo vede» (#583, #686). A `selected` event reads as
+   * «Solo io» without being touched; with this set, the choice is the person's
+   * and it is saved as it is.
+   */
+  visibilityChosen?: boolean;
   notes: string;
 };
 

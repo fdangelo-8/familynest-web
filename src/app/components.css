@@ -8500,3 +8500,183 @@ a.riga-impegno:active {
     display: none;
   }
 }
+
+/* =========================================================
+   A2 · AGGIUNGI (#535; pezzi condivisi #686)
+   Disposizione del foglio «Nuovo impegno», dei sottofogli, di «Controlla e
+   aggiungi» e del foglio dei sovrapposti. Solo variabili. Specifica:
+   docs/specifiche/535-aggiungi-grafica.md, §2. Il foglio è `Sheet tall`;
+   i sottofogli e il foglio dei sovrapposti sono `Sheet` senza `tall`.
+   ========================================================= */
+
+/* Foglio «Nuovo impegno» in finestra (da 1024 px): colonna stretta, tutti gli
+   angoli tondi, il corpo scorre dentro. Vince su `.modale--singola`. */
+.modale.modale--impegno {
+  top: var(--space-8);
+  width: 100%;
+  max-width: var(--grid-colonna-stretta);
+  max-height: calc(100dvh - 2 * var(--space-8));
+}
+
+/* Corpo del foglio: titolo, frase, blocco dei campi, «Tutto il giorno», «Per
+   chi», righe. Le distanze sono quelle della specifica. */
+.nuovo-impegno {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  min-width: var(--space-0);
+}
+.nuovo-impegno__frase {
+  justify-self: start;
+  margin-top: var(--space-3);
+}
+.nuovo-impegno__orari {
+  margin-top: var(--space-4);
+}
+.nuovo-impegno__giorno-intero {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: var(--size-tocco);
+  margin-top: var(--space-3);
+}
+.nuovo-impegno__giorno-intero-testo {
+  flex: 1 1 auto;
+  min-width: var(--space-0);
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-line);
+  font-weight: var(--weight-normale);
+}
+.nuovo-impegno__per-chi {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-12);
+}
+.nuovo-impegno__etichetta {
+  margin: var(--space-0);
+  font-size: var(--text-controllo-size);
+  line-height: var(--text-controllo-line);
+  font-weight: var(--weight-semi);
+  color: var(--color-inchiostro-2);
+}
+.nuovo-impegno__righe {
+  margin-top: var(--space-4);
+}
+
+/* Blocco di campi uniti «Giorno» / «Dalle» / «Alle»: la riga del giorno è
+   alta 68 (campo + --space-3), sotto le ore affiancate in `.campo-unito__colonne` */
+.campo-orari__giorno,
+.campo-orari__giorno .campo__scatola,
+.campo-orari__giorno .campo__scatola .campo__input {
+  min-height: calc(var(--size-campo) + var(--space-3));
+}
+
+/* Fila di pastiglie che va a capo, mai scorre: ore proposte, giorni, persone.
+   Tra due righe resta spazio per le aree di tocco da 44 px. */
+.fila-pastiglie {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-2);
+  min-width: var(--space-0);
+}
+/* Pallini di «Per chi»: passo di 46 (pallino da 36, anello a 2 di distanza) */
+.fila-pastiglie--persone {
+  gap: calc(var(--space-2) + var(--space-half));
+}
+/* Mentre le persone arrivano: sei cerchi da 36 */
+.fila-pastiglie__attesa {
+  width: var(--size-avatar-scelta);
+  height: var(--size-avatar-scelta);
+  border-radius: var(--radius-tondo);
+}
+
+/* Righe «Lo porta» e «Lo riprende» (`.riga-dato`): a filo con le altre righe
+   del foglio, pallino da 24 e nome nel valore, entrano in dissolvenza */
+.riga-dato--a-filo {
+  padding-inline: var(--space-0);
+  border-top: var(--border-sottile) solid var(--color-filo);
+  animation: appare var(--durata-rapida) var(--curva);
+}
+.riga-dato__persona {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: var(--space-0);
+}
+.riga-dato__persona .avatar {
+  flex: none;
+}
+
+/* Foglio dei sovrapposti: una scheda bordata per occorrenza (riga impegno
+   dentro), due pulsanti a tutta larghezza, «Salva lo stesso» al centro */
+.scheda-sovrapposta {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding-inline: var(--space-4);
+  border: var(--border-sottile) solid var(--color-filo-2);
+  border-radius: var(--radius-l);
+}
+.scheda-sovrapposta + .scheda-sovrapposta {
+  margin-top: var(--space-3);
+}
+.sovrapposti-azioni {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+.foglio__piede-riga--centro {
+  justify-content: center;
+}
+
+/* «Controlla e aggiungi»: righe dedotte. Etichetta a sinistra in colonna,
+   a destra il valore con «Da verificare» (`.etichetta--allerta`), la frase del
+   perché e le pastiglie delle ore o i pallini senza nome. */
+.riga-dedotta {
+  display: grid;
+  grid-template-columns: minmax(var(--size-colonna-ora), max-content) minmax(
+      0,
+      1fr
+    );
+  column-gap: var(--space-4);
+  padding-block: var(--space-riga);
+}
+.riga-dedotta + .riga-dedotta {
+  border-top: var(--border-sottile) solid var(--color-filo);
+}
+.riga-dedotta__etichetta {
+  font-size: var(--text-etichetta-size);
+  line-height: var(--text-etichetta-line);
+  color: var(--color-inchiostro-2);
+}
+.riga-dedotta__corpo {
+  display: grid;
+  gap: var(--space-2);
+  min-width: var(--space-0);
+}
+.riga-dedotta__testa {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+.riga-dedotta__valore {
+  min-width: var(--space-0);
+  font-size: var(--text-controllo-size);
+  line-height: var(--text-controllo-line);
+  font-weight: var(--weight-semi);
+  color: var(--color-inchiostro);
+}
+.riga-dedotta__perche {
+  margin: var(--space-0);
+  font-size: var(--text-nota-size);
+  line-height: var(--text-nota-line);
+  color: var(--color-inchiostro-2);
+}
+.riga-dedotta__pallini {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.riga-dedotta__azione {
+  justify-self: start;
+}
