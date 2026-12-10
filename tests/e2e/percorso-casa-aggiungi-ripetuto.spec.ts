@@ -79,7 +79,10 @@ test.describe("Aggiungi più volte di seguito", () => {
       page.getByRole("heading", { level: 1, name: greeting }),
     ).toBeVisible({ timeout: 20_000 });
     await saveEventFromBar(page);
-    await expect(page).toHaveURL(/\/oggi$/);
+    // The new event is shown on its day (A2, #535)
+    await expect(page).toHaveURL(
+      /\/calendario\/giorno\?giorno=\d{4}-\d{2}-\d{2}$/,
+    );
 
     await openAddFromBar(page);
     await sheet(page).field.fill("devo portare le scarpe dal calzolaio");
@@ -195,7 +198,7 @@ test.describe("Aggiungi più volte di seguito", () => {
   }) => {
     await setClock(page, NOW);
     await casa.signIn(page, baseURL, "Marco");
-    await page.goto("/aggiungi");
+    await page.goto("/aggiungi?tipo=spesa");
     await waitForSheet(page, "add");
     await expect(page.getByTestId("aggiungi-foglio")).toHaveCount(1);
     await sheet(page).field.fill("latte e pane");

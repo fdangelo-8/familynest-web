@@ -105,7 +105,9 @@ test.describe("Aggiungi sopra la pagina", () => {
     const link = addEntry(page);
     await openAddOverPage(page, "/calendario");
     await expect(page).toHaveURL(/\/aggiungi$/);
-    await expect(dialogOf(page).getByText("scrivi come parli")).toBeVisible();
+    await expect(
+      dialogOf(page).getByRole("textbox", { name: "Titolo" }),
+    ).toBeVisible();
     // no reload: the value set before opening is still there
     expect(
       await page.evaluate(
