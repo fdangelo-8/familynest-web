@@ -141,7 +141,7 @@ test("a11y: scelta del colore, focus visibile e area di tocco di 44 px", async (
         document.elementFromPoint(x, y)?.getAttribute("aria-label") ?? null,
       { x: cx + dx, y: cy + dy },
     );
-    expect(hit, `punto a ${dx},${dy}`).toBe("Sabbia");
+    expect(hit, `punto a ${dx},${dy}`).toBe("Azzurro");
   }
 });
 
