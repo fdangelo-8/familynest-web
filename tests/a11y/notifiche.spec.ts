@@ -358,3 +358,134 @@ test("aree di tocco di almeno 44 px (mobile)", async ({ page }, testInfo) => {
   const b = await row.getByRole("link", { name: "Apri" }).boundingBox();
   expect(b!.x - (a!.x + a!.width)).toBeGreaterThanOrEqual(8);
 });
+
+// --- birthdays and occasions (#715) ----------------------------------------
+
+const BIRTHDAYS: NotificheFakeOptions = {
+  scenario: "compleanni",
+  digest: "off",
+};
+
+test("axe: compleanni e ricorrenze", async ({ page }) => {
+  await openNotifiche(page, BIRTHDAYS);
+  await expect(page.getByRole("button", { name: "Dopo" })).toBeVisible();
+  await expectNoViolations(page);
+});
+
+test("axe: «Dopo» in corso e riuscito", async ({ page }) => {
+  const fake = await openNotifiche(page, { ...BIRTHDAYS, snooze: "slow" });
+  const after = page.getByRole("button", { name: "Dopo" });
+  await after.click();
+  await expect(after).toHaveAttribute("aria-busy", "true");
+  await expectNoViolations(page);
+  fake.release();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Te lo ricordiamo" }),
+  ).toBeVisible();
+  await expectNoViolations(page);
+});
+
+test("axe: «Dopo» non più possibile", async ({ page }) => {
+  await openNotifiche(page, { ...BIRTHDAYS, snooze: "gone" });
+  await page.getByRole("button", { name: "Dopo" }).click();
+  await expect(page.locator(".avviso[role=alert]")).toContainText(
+    "Questo avviso non si può più rimandare.",
+  );
+  await expectNoViolations(page);
+});
+
+test("axe: «Dopo» con errore di rete", async ({ page }) => {
+  await openNotifiche(page, { ...BIRTHDAYS, snooze: "network" });
+  await page.getByRole("button", { name: "Dopo" }).click();
+  await expect(page.locator(".avviso[role=alert]")).toContainText(
+    "Non siamo riusciti a rimandare l'avviso.",
+  );
+  await expectNoViolations(page);
+});
+
+test("«Prepara la lista» e «Dopo» hanno il nome visibile e descrivono la riga", async ({
+  page,
+}) => {
+  await openNotifiche(page, BIRTHDAYS);
+  const row = page.getByTestId("notifica").first();
+  const prepare = row.getByRole("link", { name: "Prepara la lista" });
+  const after = row.getByRole("button", { name: "Dopo" });
+  await expect(prepare).toHaveAttribute("href", /\/lista-desideri$/);
+  for (const control of [prepare, after]) {
+    await expect(control).toHaveAccessibleDescription(/Sofia compie 7 anni/);
+  }
+  // The reminders have no buttons.
+  await expect(
+    page.getByTestId("notifica").nth(2).locator(".riga-notifica__azioni"),
+  ).toHaveCount(0);
+});
+
+test("fuoco da tastiera: «Prepara la lista», «Dopo», poi la riga dopo; dopo «Dopo» su «Prepara la lista»", async ({
+  page,
+}) => {
+  await openNotifiche(page, BIRTHDAYS);
+  const row = page.getByTestId("notifica").first();
+  const prepare = row.getByRole("link", { name: "Prepara la lista" });
+  const after = row.getByRole("button", { name: "Dopo" });
+  await prepare.focus();
+  expect(await hasFocusRing(prepare)).toBe(true);
+  await page.keyboard.press("Tab");
+  await expect(after).toBeFocused();
+  expect(await hasFocusRing(after)).toBe(true);
+  await page.keyboard.press("Tab");
+  await expect(
+    page
+      .getByTestId("notifica")
+      .nth(1)
+      .getByRole("link", { name: "Prepara la lista" }),
+  ).toBeFocused();
+  await after.focus();
+  await page.keyboard.press("Enter");
+  await expect(prepare).toBeFocused();
+});
+
+test("«Dopo» con errore di rete resta con il fuoco", async ({ page }) => {
+  await openNotifiche(page, { ...BIRTHDAYS, snooze: "network" });
+  const after = page.getByRole("button", { name: "Dopo" });
+  await after.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".avviso[role=alert]")).toBeVisible();
+  await expect(after).toBeFocused();
+});
+
+test("«Dopo» offline resta raggiungibile ma non attivo", async ({
+  page,
+  context,
+}) => {
+  await openNotifiche(page, BIRTHDAYS);
+  await context.setOffline(true);
+  await expect(page.getByTestId("avviso-offline")).toBeVisible();
+  const after = page.getByRole("button", { name: "Dopo" });
+  await expect(after).toHaveAttribute("aria-disabled", "true");
+  await after.focus();
+  await expect(after).toBeFocused();
+});
+
+test("aree di tocco di «Prepara la lista» e «Dopo» (mobile), senza sovrapposizioni", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile", "area di tocco: mobile");
+  await openNotifiche(page, BIRTHDAYS);
+  const row = page.getByTestId("notifica").first();
+  const prepare = row.getByRole("link", { name: "Prepara la lista" });
+  const after = row.getByRole("button", { name: "Dopo" });
+  expect(await hasTouchArea(prepare, 44)).toBe(true);
+  expect(await hasTouchArea(after, 44)).toBe(true);
+  const a = await prepare.boundingBox();
+  const b = await after.boundingBox();
+  // Same line, 8 px apart, no horizontal scroll.
+  expect(Math.abs(a!.y + a!.height / 2 - (b!.y + b!.height / 2))).toBeLessThan(
+    4,
+  );
+  expect(b!.x - (a!.x + a!.width)).toBeGreaterThanOrEqual(8);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+});

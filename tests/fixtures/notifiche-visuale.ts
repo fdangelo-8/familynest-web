@@ -19,9 +19,13 @@ export type NotificheScenario =
   /** Mockup «normale»: today unread, yesterday read */
   | "normale"
   /** Mockup «vuoto»: nothing in the last 30 days */
-  | "vuoto";
+  | "vuoto"
+  /** Birthdays and occasions (#715): two alerts of a child, then three reminders */
+  | "compleanni";
 
 export type NotificheFakeOptions = {
+  /** What «Dopo» finds: ok, held until release() ("slow"), too late (55000), server error, no network */
+  snooze?: "ok" | "slow" | "gone" | "error" | "network";
   scenario?: NotificheScenario;
   /** "on": the summary is there; "off": the switch is off; "error": it fails alone */
   digest?: "on" | "off" | "error";
@@ -140,6 +144,7 @@ export async function installNotificheFake(
   const digestMode = options.digest ?? "on";
   const listMode = options.list ?? "ok";
   const todoMode = options.todo ?? "ok";
+  const snoozeMode = options.snooze ?? "ok";
 
   let members: Member[] = [];
   let resolveMembers: () => void = () => {};
@@ -213,7 +218,66 @@ export async function installNotificheFake(
       actor: null,
       todo: null,
       deadline: null,
+      occasion_id: null,
+      birthday_member_id: null,
+      occasion_date: null,
+      snoozed_at: null,
     };
+    if (scenario === "compleanni") {
+      return [
+        {
+          ...blank,
+          id: uuid(911),
+          kind: "child_birthday_soon",
+          created_at: rome("2026-10-20T09:00"),
+          read_at: null,
+          days_before: 30,
+          birthday_member_id: idOf("Sofia"),
+          occasion_date: "2026-11-19",
+        },
+        {
+          ...blank,
+          id: uuid(912),
+          kind: "child_birthday_soon",
+          created_at: rome("2026-10-20T08:30"),
+          read_at: null,
+          days_before: 23,
+          birthday_member_id: idOf("Tommaso"),
+          occasion_date: "2026-11-12",
+          snoozed_at: rome("2026-10-13T10:00"),
+        },
+        {
+          ...blank,
+          id: uuid(913),
+          kind: "occasion_reminder",
+          created_at: rome("2026-10-20T08:00"),
+          read_at: null,
+          days_before: 0,
+          occasion_id: uuid(620),
+          occasion_date: "2026-10-20",
+        },
+        {
+          ...blank,
+          id: uuid(914),
+          kind: "occasion_reminder",
+          created_at: rome("2026-10-19T09:00"),
+          read_at: rome("2026-10-19T12:00"),
+          days_before: 7,
+          occasion_id: uuid(610),
+          occasion_date: "2026-10-26",
+        },
+        {
+          ...blank,
+          id: uuid(915),
+          kind: "occasion_reminder",
+          created_at: rome("2026-10-19T08:00"),
+          read_at: rome("2026-10-19T12:00"),
+          days_before: 7,
+          birthday_member_id: idOf("Tommaso"),
+          occasion_date: "2026-10-26",
+        },
+      ];
+    }
     // Newest first, like the database.
     return [
       {
@@ -280,6 +344,71 @@ export async function installNotificheFake(
     if (listMode === "slow") await released;
     await membersReady;
     return json(route, 200, rows());
+  });
+
+  // The occasions the birthday and reminder rows are read against.
+  await handle("**/rest/v1/rpc/list_occasions*", async (route) => {
+    await membersReady;
+    const base = {
+      occasion_id: null,
+      child_member_id: null,
+      member_ids: [],
+      title: null,
+      age: null,
+      years: null,
+    };
+    return json(route, 200, [
+      {
+        ...base,
+        child_member_id: idOf("Sofia"),
+        occurs_on: "2026-11-19",
+        kind: "birthday",
+        title: "Sofia",
+        age: 7,
+      },
+      {
+        ...base,
+        child_member_id: idOf("Tommaso"),
+        occurs_on: "2026-11-12",
+        kind: "birthday",
+        title: "Tommaso",
+        age: 4,
+      },
+      {
+        ...base,
+        child_member_id: idOf("Tommaso"),
+        occurs_on: "2026-10-26",
+        kind: "birthday",
+        title: "Tommaso",
+        age: 4,
+      },
+      {
+        ...base,
+        occasion_id: uuid(620),
+        occurs_on: "2026-10-20",
+        kind: "other",
+        title: "Gita al lago con i nonni",
+      },
+      {
+        ...base,
+        occasion_id: uuid(610),
+        occurs_on: "2026-10-26",
+        kind: "anniversary",
+        member_ids: [idOf("Marco"), idOf("Laura")],
+        years: 12,
+      },
+    ]);
+  });
+
+  // «Dopo» (#715): the answers the page tells apart.
+  await handle("**/rest/v1/rpc/snooze_child_birthday_alert*", async (route) => {
+    if (snoozeMode === "slow") await released;
+    if (snoozeMode === "network") return route.abort("failed");
+    if (snoozeMode === "gone") {
+      return json(route, 400, { code: "55000", message: "too late" });
+    }
+    if (snoozeMode === "error") return fail(route);
+    return route.fulfill({ status: 204, headers: CORS, body: "" });
   });
 
   await handle("**/rest/v1/rpc/count_unread_notifications*", (route) =>
