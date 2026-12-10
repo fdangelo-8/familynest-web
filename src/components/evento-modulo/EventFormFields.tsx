@@ -346,7 +346,12 @@ export function EventFormFields({
               aria-pressed={values.visibility === choice.value}
               disabled={locks.visibility}
               aria-disabled={locks.visibility ? true : undefined}
-              onClick={() => onChange({ visibility: choice.value })}
+              onClick={() =>
+                onChange({
+                  visibility: choice.value,
+                  visibilityChosen: true,
+                })
+              }
             >
               <Icon name={choice.icon} size="s" />
               {choice.label}

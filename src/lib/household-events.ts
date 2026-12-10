@@ -386,6 +386,10 @@ export type EventOccurrence = {
   recurrenceWeekdays: number[];
   /** Last day of the series, `YYYY-MM-DD` */
   recurrenceUntil: string | null;
+  /** DB-10: the series runs until the end of the school year */
+  untilSchoolEnd: boolean;
+  /** DB-10: the series skips the days without school */
+  skipSchoolDaysOff: boolean;
   /** First occurrence of the series */
   seriesStartsAt: string;
   seriesEndsAt: string;
@@ -451,6 +455,8 @@ function toOccurrence(raw: RawOccurrence): EventOccurrence | null {
     recurrence: raw.recurrence,
     recurrenceWeekdays: raw.recurrence_weekdays ?? [],
     recurrenceUntil: raw.recurrence_until,
+    untilSchoolEnd: raw.recurrence_until_school_end === true,
+    skipSchoolDaysOff: raw.skip_school_days_off === true,
     seriesStartsAt: raw.series_starts_at,
     seriesEndsAt: raw.series_ends_at,
     isModified: raw.is_modified === true,

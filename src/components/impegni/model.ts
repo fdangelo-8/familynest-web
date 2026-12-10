@@ -367,7 +367,10 @@ export function classifySave(
     norm(initial.place) !== norm(current.place) ||
     norm(initial.notes) !== norm(current.notes);
   const membersChanged = !sameSet(initial.memberIds, current.memberIds);
-  const visibilityChanged = initial.visibility !== current.visibility;
+  // «Solo io» tapped on a `selected` event closes it, though the word is the same.
+  const visibilityChanged =
+    initial.visibility !== current.visibility ||
+    (current.visibilityChosen === true && occ.visibility === "selected");
   const repeatChanged = initial.repeat !== current.repeat;
   const escortChanged = initial.escortId !== current.escortId;
   const anyChange =
