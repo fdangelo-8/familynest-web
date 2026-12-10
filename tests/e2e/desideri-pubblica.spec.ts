@@ -1,10 +1,13 @@
 import { randomBytes } from "node:crypto";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import {
   expect,
   test,
   type Browser,
   type Locator,
   type Page,
+  type Request,
 } from "@playwright/test";
 import { signInAs, skipReason, usersConfigured } from "../fixtures/auth";
 import { addDays, romeDay } from "../fixtures/casa";
@@ -78,7 +81,8 @@ const needsSeed = (...keys: ("A" | "B" | "C")[]) =>
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
-const NAME_ERROR = "Scrivi il tuo nome, così i genitori sanno chi lo regala.";
+const NAME_ERROR =
+  "Scrivi il tuo nome, così gli adulti di casa sanno chi lo regala.";
 const TAKEN_ALERT = "Qualcun altro l'ha appena preso. Scegli un'altra idea.";
 const NETWORK_ALERT =
   "Non siamo riusciti a segnarlo. Controlla la connessione e riprova.";
@@ -486,7 +490,9 @@ test.describe("«Lo regalo io»", () => {
       await expect(input).toBeFocused();
       expect(await input.getAttribute("name")).toBeNull();
       await expect(
-        dialog.getByText("Lo vedranno solo i genitori. Mia no."),
+        dialog.getByText(
+          "Lo vedono solo gli adulti di casa, Mia no. Lo cancelliamo 30 giorni dopo il compleanno.",
+        ),
       ).toBeVisible();
       await expect(giveButton(dialog)).toBeVisible();
       const text = await dialog.innerText();
@@ -519,7 +525,7 @@ test.describe("«Lo regalo io»", () => {
       await expect(titles(page).nth(2)).toContainText(T_I1);
       await expect(toast(page)).toContainText("Segnato a tuo nome.");
       await expect(toast(page)).toContainText(
-        "I genitori lo sapranno, Mia no.",
+        "Gli adulti di casa lo sapranno, Mia no.",
       );
       expect(await reservationsOf(ctx, ctx.ids.I1!)).toEqual([
         { giver_name: "Nonna Rosa" },
@@ -1019,5 +1025,617 @@ test.describe("accesso diretto al database", () => {
       }
       expect(await reservationsOf(ctx, ctx.ids.I1!)).toEqual([]);
     });
+  });
+});
+
+// ------------------------------------------------ rimando alla privacy (#702)
+
+// «#702 CA-n» = criteri della issue #702 (PR #717): link all'informativa nella
+// pagina pubblica e nel foglio «Lo regalo io». Decisioni del coordinatore:
+// riga del foglio «Chi siamo e i tuoi diritti: Informativa sulla privacy.»,
+// link della pagina con `.btn-link--secondario`, href `/privacy`.
+
+// Playwright reads the hidden part (an absolutely positioned span) as a separate
+// word and gives «Informativa sulla privacy , si apre in una nuova scheda»: the
+// space before the comma is only how the name is computed, so it is optional.
+const PRIVACY_NAME =
+  /^Informativa sulla privacy ?, si apre in una nuova scheda$/;
+const HELP_LINE =
+  "Lo vedono solo gli adulti di casa, Mia no. Lo cancelliamo 30 giorni dopo il compleanno.";
+const PRIVACY_ROW =
+  /^Chi siamo e i tuoi diritti: Informativa sulla privacy(, si apre in una nuova scheda)?\.$/;
+
+/** Link L: accessible name and address exact. */
+const privacyLinks = (scope: Page | Locator): Locator =>
+  scope.getByRole("link", { name: PRIVACY_NAME });
+
+/** Exactly one link L is visible on the page, with the right address. */
+async function expectOnePrivacyLink(page: Page) {
+  await expect(page.locator('a[href="/privacy"]:visible')).toHaveCount(1);
+  const link = privacyLinks(page);
+  await expect(link).toHaveCount(1);
+  await expect(link).toBeVisible();
+  await expect(link).toHaveAttribute("href", "/privacy");
+}
+
+/** The link is the last thing inside `main`, in every state. */
+async function expectLinkLastInMain(page: Page) {
+  const isLast = await page
+    .locator("main")
+    .last()
+    .evaluate((main) => {
+      const link = main.querySelector('a[href="/privacy"]');
+      if (!link) return false;
+      let node: Element | null = link;
+      while (node && node.parentElement !== main) node = node.parentElement;
+      return !!node && node === main.lastElementChild;
+    });
+  expect(isLast).toBe(true);
+}
+
+/** Clicks `link`: the new tab and the requests it made to /privacy. */
+async function openInNewTab(page: Page, link: Locator) {
+  const context = page.context();
+  const requests: Request[] = [];
+  context.on("request", (request) => {
+    if (
+      request.resourceType() === "document" &&
+      new URL(request.url()).pathname === "/privacy"
+    ) {
+      requests.push(request);
+    }
+  });
+  const [popup] = await Promise.all([
+    context.waitForEvent("page"),
+    link.click(),
+  ]);
+  await popup.waitForLoadState("domcontentloaded");
+  return { popup, requests };
+}
+
+/** The 44 × 44 px area around the centre of `link` belongs to the link. */
+async function touchAreaFailures(link: Locator): Promise<string[]> {
+  return link.evaluate((el) => {
+    el.scrollIntoView({ block: "center" });
+    const rect = el.getBoundingClientRect();
+    const cx = rect.x + rect.width / 2;
+    const cy = rect.y + rect.height / 2;
+    const failures: string[] = [];
+    for (const dx of [-21, 0, 21]) {
+      for (const dy of [-21, 0, 21]) {
+        const found = document.elementFromPoint(cx + dx, cy + dy);
+        if (!found || !el.contains(found)) failures.push(`${dx},${dy}`);
+      }
+    }
+    return failures;
+  });
+}
+
+/** Texts of the elements an input is described by, in order. */
+async function describedTexts(input: Locator): Promise<string[]> {
+  return input.evaluate((el) =>
+    (el.getAttribute("aria-describedby") ?? "")
+      .split(/\s+/)
+      .filter(Boolean)
+      .map((id) =>
+        (document.getElementById(id)?.textContent ?? "")
+          .replace(/\s+/g, " ")
+          .trim(),
+      ),
+  );
+}
+
+/** Answers the reservation with a fixed outcome of the function. */
+async function answerReserve(page: Page, outcome: string) {
+  await page.route(RPC_RESERVE, async (route) => {
+    if (route.request().method() === "OPTIONS") {
+      await route.fallback();
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      headers: { "access-control-allow-origin": "*" },
+      body: JSON.stringify(outcome),
+    });
+  });
+}
+
+test.describe("#702 rimando alla privacy: link nella pagina", () => {
+  test("#702 CA-1: con idee libere c'è un solo link L visibile", async ({
+    page,
+  }) => {
+    needsThrowaway();
+    await withPublic(async ({ link }) => {
+      await openPublic(page, link.code);
+      await expect(titles(page)).toHaveCount(5);
+      await expectOnePrivacyLink(page);
+      await expectLinkLastInMain(page);
+    });
+  });
+
+  test("#702 CA-2: lista senza idee, «Ancora nessuna idea» e un solo link L", async ({
+    page,
+  }) => {
+    needsThrowaway();
+    await withPublic(
+      async ({ link }) => {
+        await openPublic(page, link.code);
+        await expect(
+          page.getByText("Ancora nessuna idea").filter({ visible: true }),
+        ).toBeVisible();
+        await expectOnePrivacyLink(page);
+        await expectLinkLastInMain(page);
+      },
+      { empty: true },
+    );
+  });
+
+  test("#702 CA-3: link scaduto, disattivato, codice inesistente e «abc» mostrano «non più attiva» e un solo link L", async ({
+    page,
+  }) => {
+    needsThrowaway();
+    await withPublic(async (ctx) => {
+      const expectInactive = async (path: string) => {
+        await page.goto(path);
+        await expect(h1(page), path).toHaveText(NOT_ACTIVE);
+        await expectOnePrivacyLink(page);
+        await expectLinkLastInMain(page);
+      };
+
+      const past = new Date(Date.now() - 60_000).toISOString();
+      const { error: expiredError } = await ctx.admin
+        .from("wishlist_share_links")
+        .update({ expires_at: past })
+        .eq("id", ctx.link.id);
+      expect(expiredError).toBeNull();
+      await expectInactive(publicPath(ctx.link.code));
+
+      const future = new Date(Date.now() + 5 * 86_400_000).toISOString();
+      const { error: disableError } = await ctx.admin
+        .from("wishlist_share_links")
+        .update({ expires_at: future, disabled_at: new Date().toISOString() })
+        .eq("id", ctx.link.id);
+      expect(disableError).toBeNull();
+      await expectInactive(publicPath(ctx.link.code));
+
+      await expectInactive(publicPath(randomBytes(32).toString("hex")));
+      await expectInactive(publicPath("abc"));
+    });
+  });
+
+  test("#702 CA-4: se la lettura risponde 500 compare «Riprova» e un solo link L", async ({
+    page,
+  }) => {
+    needsThrowaway();
+    await withPublic(async (ctx) => {
+      await page.route(RPC_READ_PUBLIC, async (route) => {
+        if (route.request().method() === "OPTIONS") {
+          await route.fallback();
+          return;
+        }
+        await route.fulfill({
+          status: 500,
+          contentType: "application/json",
+          headers: { "access-control-allow-origin": "*" },
+          body: JSON.stringify({ message: "boom" }),
+        });
+      });
+      try {
+        await page.goto(publicPath(ctx.link.code));
+        await expect(
+          page.getByRole("button", { name: "Riprova", exact: true }),
+        ).toBeVisible({ timeout: 30_000 });
+        await expectOnePrivacyLink(page);
+        await expectLinkLastInMain(page);
+      } finally {
+        await page.unrouteAll({ behavior: "ignoreErrors" });
+      }
+    });
+  });
+
+  test("#702 CA-5: con la lettura trattenuta il link L c'è già sullo scheletro e dopo la risposta ce n'è ancora uno, nello stesso posto", async ({
+    page,
+  }) => {
+    needsThrowaway();
+    await withPublic(async (ctx) => {
+      let release: () => void = () => {};
+      const gate = new Promise<void>((resolve) => (release = resolve));
+      await page.route(RPC_READ_PUBLIC, async (route) => {
+        if (route.request().method() !== "OPTIONS") await gate;
+        await route.fallback();
+      });
+      try {
+        const asked = page.waitForRequest(
+          (request) =>
+            RPC_READ_PUBLIC.test(request.url()) && request.method() === "POST",
+        );
+        await page.goto(publicPath(ctx.link.code));
+        await asked;
+        await expect(
+          page.locator(
+            isMobile() ? ".pubblica-solo-mobile" : ".pubblica-solo-desktop",
+          ),
+        ).toBeVisible();
+        await expectOnePrivacyLink(page);
+        await expectLinkLastInMain(page);
+        release();
+        await expect(h1(page)).toHaveText("Il compleanno di Mia");
+        await expect(titles(page)).toHaveCount(5);
+        await expectOnePrivacyLink(page);
+        await expectLinkLastInMain(page);
+      } finally {
+        release();
+        await page.unrouteAll({ behavior: "ignoreErrors" });
+      }
+    });
+  });
+
+  test("#702 CA-5: anche la forma di caricamento del server (loading.tsx) ha il link L, dopo lo scheletro", async () => {
+    const source = readFileSync(
+      join(process.cwd(), "src/app/(pubblico)/desideri/[codice]/loading.tsx"),
+      "utf8",
+    );
+    expect(source).toMatch(/<PublicSkeleton \/>\s*<PrivacyLink \/>\s*<\/main>/);
+  });
+
+  test("#702 CA-6: andando offline compaiono l'avviso e un solo link L", async ({
+    page,
+  }) => {
+    needsThrowaway();
+    await withPublic(async (ctx) => {
+      await openPublic(page, ctx.link.code);
+      await expect(titles(page)).toHaveCount(5);
+      try {
+        await page.context().setOffline(true);
+        await expect(
+          page
+            .getByRole("alert")
+            .filter({
+              hasText:
+                "Sei offline. Per segnare un regalo serve la connessione.",
+            })
+            .filter({ visible: true }),
+        ).toHaveCount(1);
+        await expectOnePrivacyLink(page);
+      } finally {
+        await page.context().setOffline(false);
+      }
+    });
+  });
+
+  test('#702 CA-7: l\'HTML del server ha href="/privacy" e nessun dato della lista', async ({
+    page,
+  }) => {
+    needsThrowaway();
+    await withPublic(async ({ link }) => {
+      const response = await htmlOf(page, publicPath(link.code));
+      expect(response.ok()).toBe(true);
+      const html = await response.text();
+      expect(html).toContain('href="/privacy"');
+      expect(html).not.toMatch(/\bMia\b/);
+      for (const title of [T_I1, T_I2, T_I3, T_I4, T_I5]) {
+        expect(html).not.toContain(title);
+      }
+    });
+  });
+
+  test("#702 CA-8: il link si apre in una nuova scheda su /privacy, senza /accesso, e la lista resta", async ({
+    page,
+  }) => {
+    needsThrowaway();
+    await withPublic(async ({ link }) => {
+      await openPublic(page, link.code);
+      const { popup } = await openInNewTab(page, privacyLinks(page));
+      const url = new URL(popup.url());
+      expect(url.pathname).toBe("/privacy");
+      expect(url.search).toBe("");
+      expect(url.hash).toBe("");
+      await expect(
+        popup.getByRole("heading", {
+          level: 1,
+          name: "Informativa sulla privacy",
+        }),
+      ).toBeVisible();
+      expect(popup.url()).not.toContain("/accesso");
+      expect(new URL(page.url()).pathname).toBe(publicPath(link.code));
+      await expect(h1(page)).toHaveText("Il compleanno di Mia");
+    });
+  });
+
+  test("#702 CA-9: target _blank, rel noopener e noreferrer, nessun Referer e nessun codice verso /privacy", async ({
+    page,
+  }) => {
+    needsThrowaway();
+    await withPublic(async ({ link }) => {
+      await openPublic(page, link.code);
+      const anchor = privacyLinks(page);
+      await expect(anchor).toHaveAttribute("target", "_blank");
+      const rel = (await anchor.getAttribute("rel")) ?? "";
+      expect(rel).toContain("noopener");
+      expect(rel).toContain("noreferrer");
+      const { popup, requests } = await openInNewTab(page, anchor);
+      await expect(popup).toHaveURL(/\/privacy$/);
+      expect(requests.length).toBeGreaterThan(0);
+      for (const request of requests) {
+        const headers = await request.allHeaders();
+        expect(headers["referer"]).toBeUndefined();
+        expect(request.url()).not.toContain(link.code);
+      }
+    });
+  });
+
+  test("#702 CA-10: l'area di tocco del link L è almeno 44 × 44 px, con lista e con «non più attiva»", async ({
+    page,
+  }) => {
+    needsThrowaway();
+    await withPublic(async ({ link }) => {
+      await openPublic(page, link.code);
+      expect(await touchAreaFailures(privacyLinks(page))).toEqual([]);
+      await page.goto(publicPath("abc"));
+      await expect(h1(page)).toHaveText(NOT_ACTIVE);
+      expect(await touchAreaFailures(privacyLinks(page))).toEqual([]);
+    });
+  });
+});
+
+test.describe("#702 rimando alla privacy: foglio «Lo regalo io»", () => {
+  test("#702 CA-11: sotto il campo c'è la riga sui 30 giorni, nell'aria-describedby, e nel foglio non c'è «genitori»", async ({
+    page,
+  }) => {
+    needsThrowaway();
+    await withPublic(async ({ link }) => {
+      await openPublic(page, link.code);
+      const dialog = await openGive(page, T_I1);
+      await expect(dialog.getByText(HELP_LINE, { exact: true })).toBeVisible();
+      expect(await describedTexts(nameField(dialog))).toContain(HELP_LINE);
+      expect((await dialog.innerText()).toLowerCase()).not.toContain(
+        "genitori",
+      );
+    });
+  });
+
+  test("#702 CA-12: nel foglio c'è «Chi siamo e i tuoi diritti: Informativa sulla privacy.» con un link L", async ({
+    page,
+  }) => {
+    needsThrowaway();
+    await withPublic(async ({ link }) => {
+      await openPublic(page, link.code);
+      const dialog = await openGive(page, T_I1);
+      const row = dialog
+        .locator("p")
+        .filter({ has: page.locator('a[href="/privacy"]') });
+      await expect(row).toHaveCount(1);
+      await expect(row).toHaveText(PRIVACY_ROW);
+      const anchor = privacyLinks(dialog);
+      await expect(anchor).toHaveCount(1);
+      await expect(anchor).toHaveAttribute("href", "/privacy");
+      await expect(anchor).toHaveAttribute("target", "_blank");
+      await expect(anchor).toContainText("Informativa sulla privacy");
+    });
+  });
+
+  test("#702 CA-13: il link del foglio apre /privacy in una nuova scheda; foglio, nome e idea restano com'erano", async ({
+    page,
+  }) => {
+    needsThrowaway();
+    await withPublic(async (ctx) => {
+      await openPublic(page, ctx.link.code);
+      const dialog = await openGive(page, T_I1);
+      await nameField(dialog).fill("Nonno Piero");
+      const { popup } = await openInNewTab(page, privacyLinks(dialog));
+      expect(new URL(popup.url()).pathname).toBe("/privacy");
+      await expect(
+        popup.getByRole("heading", {
+          level: 1,
+          name: "Informativa sulla privacy",
+        }),
+      ).toBeVisible();
+      await expect(dialog).toBeVisible();
+      await expect(nameField(dialog)).toHaveValue("Nonno Piero");
+      expect(await reservationsOf(ctx, ctx.ids.I1!)).toEqual([]);
+    });
+  });
+
+  test("#702 CA-14: con il fuoco nel campo Tab va al link L, prima di «Lo regalo io», e non esce dal dialogo", async ({
+    page,
+  }) => {
+    needsThrowaway();
+    await withPublic(async ({ link }) => {
+      await openPublic(page, link.code);
+      const dialog = await openGive(page, T_I1);
+      await expect(nameField(dialog)).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(privacyLinks(dialog)).toBeFocused();
+
+      let sawGive = false;
+      for (let step = 0; step < 8; step += 1) {
+        await page.keyboard.press("Tab");
+        const state = await page.evaluate(() => {
+          const active = document.activeElement;
+          return {
+            inside: !!active && !!active.closest('[role="dialog"]'),
+            give: active?.textContent?.trim() === "Lo regalo io",
+          };
+        });
+        expect(state.inside, `Tab ${step + 2} esce dal dialogo`).toBe(true);
+        if (state.give) sawGive = true;
+      }
+      expect(sawGive).toBe(true);
+    });
+  });
+
+  test("#702 CA-14: «Lo regalo io» viene dopo il link L nell'ordine della tastiera", async ({
+    page,
+  }) => {
+    needsThrowaway();
+    await withPublic(async ({ link }) => {
+      await openPublic(page, link.code);
+      const dialog = await openGive(page, T_I1);
+      const order = await dialog.evaluate((root) => {
+        const focusable = [
+          ...root.querySelectorAll<HTMLElement>(
+            'a[href], button, input, textarea, select, [tabindex]:not([tabindex="-1"])',
+          ),
+        ];
+        const link = focusable.findIndex(
+          (el) => el.getAttribute("href") === "/privacy",
+        );
+        const give = focusable.findIndex(
+          (el) => el.textContent?.trim() === "Lo regalo io",
+        );
+        const field = focusable.findIndex((el) => el.tagName === "INPUT");
+        return { field, link, give };
+      });
+      expect(order.field).toBeGreaterThanOrEqual(0);
+      expect(order.link).toBeGreaterThan(order.field);
+      expect(order.give).toBeGreaterThan(order.link);
+    });
+  });
+
+  test("#702 CA-15: nome vuoto o di soli spazi dà l'errore sotto il campo; riga, link L e descrizioni restano; nulla è salvato", async ({
+    page,
+  }) => {
+    needsThrowaway();
+    await withPublic(async (ctx) => {
+      await openPublic(page, ctx.link.code);
+      const before = await reservationCount(ctx, ctx.listId);
+      const dialog = await openGive(page, T_I1);
+      for (const value of ["", "   "]) {
+        await nameField(dialog).fill(value);
+        await giveButton(dialog).click();
+        await expect(dialog.getByText(NAME_ERROR, { exact: true })).toHaveCount(
+          1,
+        );
+        await expect(
+          dialog.getByText(HELP_LINE, { exact: true }),
+        ).toBeVisible();
+        await expect(privacyLinks(dialog)).toBeVisible();
+        const texts = await describedTexts(nameField(dialog));
+        expect(texts).toContain(HELP_LINE);
+        expect(texts).toContain(NAME_ERROR);
+      }
+      expect(await reservationsOf(ctx, ctx.ids.I1!)).toEqual([]);
+      expect(await reservationCount(ctx, ctx.listId)).toBe(before);
+    });
+  });
+
+  test("#702 CA-16: se la funzione risponde invalid_name compare lo stesso errore e il foglio resta aperto", async ({
+    page,
+  }) => {
+    needsThrowaway();
+    await withPublic(async (ctx) => {
+      await openPublic(page, ctx.link.code);
+      const dialog = await openGive(page, T_I1);
+      await answerReserve(page, "invalid_name");
+      try {
+        await give(dialog, "Nonno Piero");
+        await expect(dialog.getByText(NAME_ERROR, { exact: true })).toHaveCount(
+          1,
+        );
+        await expect(dialog).toBeVisible();
+        expect(await reservationsOf(ctx, ctx.ids.I1!)).toEqual([]);
+      } finally {
+        await page.unrouteAll({ behavior: "ignoreErrors" });
+      }
+    });
+  });
+
+  test("#702 CA-17: se la presa fallisce per rete compare l'avviso; foglio, nome, riga e link L restano", async ({
+    page,
+  }) => {
+    needsThrowaway();
+    await withPublic(async (ctx) => {
+      await openPublic(page, ctx.link.code);
+      const dialog = await openGive(page, T_I1);
+      await abortRequests(page, RPC_RESERVE);
+      try {
+        await give(dialog, "Nonno Piero");
+        await expect(dialog.getByText(NETWORK_ALERT)).toBeVisible();
+        await expect(dialog).toBeVisible();
+        await expect(nameField(dialog)).toHaveValue("Nonno Piero");
+        await expect(
+          dialog.getByText(HELP_LINE, { exact: true }),
+        ).toBeVisible();
+        await expect(privacyLinks(dialog)).toBeVisible();
+        expect(await reservationsOf(ctx, ctx.ids.I1!)).toEqual([]);
+      } finally {
+        await page.unrouteAll({ behavior: "ignoreErrors" });
+      }
+    });
+  });
+
+  test("#702 CA-18: un adulto di un altro Nest non vede «Nonno Piero» né i nomi degli adulti di Mia; l'idea è «Già preso»", async ({
+    page,
+    baseURL,
+  }) => {
+    needsThrowaway();
+    needsSeed("A");
+    await withPublic(async (ctx) => {
+      await insertReservation(
+        ctx,
+        ctx.ids.I1!,
+        ctx.link.id,
+        "Nonno Piero",
+        new Date(),
+      );
+      await signInAs(page.context(), baseURL as string, "A");
+      const responses = recordResponses(page);
+      await openPublic(page, ctx.link.code);
+      await expect(rowOf(page, T_I1)).toContainText("Già preso");
+      const dialog = await openGive(page, T_I2);
+      const seen = `${await pageText(page)}\n${await dialog.innerText()}\n${await responses.text()}`;
+      for (const word of ["Nonno Piero", "Ugo", "Vera"]) {
+        expect(seen, word).not.toMatch(
+          new RegExp(`\\b${escapeRegExp(word)}\\b`),
+        );
+      }
+    });
+  });
+
+  test("#702 CA-19: dopo un regalo il toast dice «gli adulti di casa», l'idea è «Lo regali tu» e c'è ancora un solo link L", async ({
+    page,
+  }) => {
+    needsThrowaway();
+    await withPublic(async (ctx) => {
+      await openPublic(page, ctx.link.code);
+      await give(await openGive(page, T_I1), "Nonno Piero");
+      await expect(toast(page)).toContainText("Segnato a tuo nome.");
+      await expect(toast(page)).toContainText(
+        "Gli adulti di casa lo sapranno, Mia no.",
+      );
+      await expect(rowOf(page, T_I1)).toContainText("Lo regali tu");
+      await expectOnePrivacyLink(page);
+      expect(await reservationsOf(ctx, ctx.ids.I1!)).toEqual([
+        { giver_name: "Nonno Piero" },
+      ]);
+    });
+  });
+
+  test("#702 CA-20: nel sorgente la parola «genitori» non è in nessun testo su chi vede il nome", async () => {
+    const dir = join(process.cwd(), "src/components/desideri");
+    const files = readdirSync(dir).filter((name) => name.endsWith(".tsx"));
+    expect(files.length).toBeGreaterThan(0);
+    const offending: string[] = [];
+    for (const name of files) {
+      const lines = readFileSync(join(dir, name), "utf8").split("\n");
+      lines.forEach((line, index) => {
+        if (
+          /genitori/i.test(line) &&
+          /nome|vedon|vedr|sapr|sanno|regala/i.test(line)
+        ) {
+          offending.push(`${name}:${index + 1}: ${line.trim()}`);
+        }
+      });
+    }
+    expect(offending).toEqual([]);
+    const giveSource = readFileSync(join(dir, "GiveSheet.tsx"), "utf8");
+    const pageSource = readFileSync(
+      join(dir, "PublicWishlistPage.tsx"),
+      "utf8",
+    );
+    expect(giveSource).toContain("Lo vedono solo gli adulti di casa");
+    expect(giveSource).toContain("gli adulti di casa sanno chi lo regala");
+    expect(pageSource).toContain("Gli adulti di casa lo sapranno");
   });
 });
