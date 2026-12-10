@@ -7882,3 +7882,61 @@ body {
     background: var(--color-premuto);
   }
 }
+
+/* =========================================================
+   SPAZI (A16, #549; pezzi condivisi #681)
+   Frase in cima, titolo «Altri spazi», due colonne su computer, «Il tuo
+   Nest» staccato con filo, scheletro delle righe. Misure di
+   docs/specifiche/549-spazi-grafica.md. Le disposizioni per il testo grande
+   usano la query del contenitore `contenuto`, mai una media query.
+   ========================================================= */
+.frase-spazi {
+  margin: var(--space-0);
+  font-size: var(--text-sottotitolo-size);
+  line-height: var(--text-sottotitolo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+/* Titolo di una colonna («Altri spazi», «Esplora»): 700, --space-2 sotto
+   (lo dà il gap di .sezione) */
+.sezione__titolo--colonna {
+  margin: var(--space-0);
+  font-size: var(--text-titolo-sezione-size);
+  line-height: var(--text-titolo-sezione-line);
+  font-weight: var(--weight-pieno);
+}
+/* Due colonne sotto le tessere: --space-10 tra loro, una sotto l'altra
+   quando il contenuto è più stretto di 45rem (testo al 200%) */
+.colonne--spazi {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--space-10);
+  row-gap: var(--space-6);
+  align-items: start;
+  margin-top: var(--space-4);
+}
+@container contenuto (max-width: 45rem) {
+  .colonne--spazi {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* Tessere in elenco (`TileGrid listLabel`): la tessera riempie il suo `li` */
+.tessere > li {
+  display: grid;
+  min-width: var(--space-0);
+}
+/* «Il tuo Nest»: staccato dalle righe, filo sopra e nessuno sotto */
+.nest-staccato {
+  margin-top: var(--space-10);
+  border-top: var(--border-sottile) solid var(--color-filo);
+}
+/* Righe a filo: l'icona sta sul bordo della colonna e la freccia sull'altro,
+   senza il rientro di .riga-lista */
+.lista--flush .riga-lista--2 {
+  padding-inline: var(--space-0);
+}
+/* Scheletro delle righe: stessa misura delle righe vere, filo tra loro */
+.righe-scheletro {
+  display: grid;
+  gap: var(--border-sottile);
+}
