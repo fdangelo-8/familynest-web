@@ -1,69 +1,66 @@
 import { test } from "@playwright/test";
 
-// TEMPORARY diagnostic (issue #730): samples the gallery height and the
-// position of every block over time, with several pages open at once to
-// reproduce the load of the full suite. Removed before the pull request.
+// TEMPORARY diagnostic (issue #730): the first full-page screenshot changes
+// the height of the gallery. Finds which block grows. Removed before the PR.
 
 const FIXED_NOW = new Date("2026-10-20T15:00:00+02:00");
 
-test("diagnostic: gallery height over time under load", async ({
-  browser,
-}) => {
+test("diagnostic: what the first screenshot changes", async ({ browser }) => {
   test.setTimeout(240_000);
-  const ctxs = await Promise.all(
-    Array.from({ length: 8 }, () =>
-      browser.newContext({
-        viewport: { width: 390, height: 844 },
-        locale: "it-IT",
-        timezoneId: "Europe/Rome",
-        reducedMotion: "reduce",
+  const out: string[] = [];
+  for (const mode of ["disabled", "allow", "disabled-noclock"] as const) {
+    const ctx = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      locale: "it-IT",
+      timezoneId: "Europe/Rome",
+      reducedMotion: "reduce",
+    });
+    const page = await ctx.newPage();
+    if (mode !== "disabled-noclock") await page.clock.setFixedTime(FIXED_NOW);
+    await page.goto("/design-system");
+    await page.locator("h1").waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(1500);
+    const snap = () =>
+      page.evaluate(() => ({
+        h: document.documentElement.scrollHeight,
+        ys: [...document.querySelectorAll("figure")].map((e) =>
+          Math.round(e.getBoundingClientRect().bottom + window.scrollY),
+        ),
+      }));
+    const anims = await page.evaluate(() =>
+      document.getAnimations().map((a) => {
+        const e = a.effect as KeyframeEffect | null;
+        const t = e?.target as HTMLElement | null;
+        return `${(a as CSSAnimation).animationName ?? (a as CSSTransition).transitionProperty}|${t?.className}|${a.playState}`;
       }),
-    ),
-  );
-  const results = await Promise.all(
-    ctxs.map(async (ctx, n) => {
-      const page = await ctx.newPage();
-      await page.clock.setFixedTime(FIXED_NOW);
-      await page.goto("/design-system");
-      await page.locator("h1").waitFor();
-      await page.evaluate(() => document.fonts.ready);
-      const snap = () =>
-        page.evaluate(() => ({
-          h: document.documentElement.scrollHeight,
-          fonts: [...document.fonts].map((f) => f.status).join(","),
-          ys: [...document.querySelectorAll("section, figure")].map((e) =>
-            Math.round(e.getBoundingClientRect().bottom + window.scrollY),
-          ),
-        }));
-      const first = await snap();
-      const log: string[] = [`p${n} first h=${first.h} fonts=${first.fonts}`];
-      for (let i = 0; i < 60; i++) {
-        const s = await snap();
-        if (s.h !== first.h) {
-          const at = s.ys.findIndex((y, k) => y !== first.ys[k]);
-          log.push(
-            `p${n} t=${i * 100}ms h=${s.h} first-diff-block=${at} (${s.ys[at]} vs ${first.ys[at]})`,
-          );
-          const html = await page.evaluate((k) => {
-            const e = document.querySelectorAll("section, figure")[k];
-            return e ? e.outerHTML.slice(0, 600) : "";
-          }, at);
-          log.push(html);
-          first.h = s.h;
-          first.ys = s.ys;
-        }
-        await page.waitForTimeout(100);
+    );
+    out.push(`[${mode}] animations before: ${JSON.stringify(anims)}`);
+    let prev = await snap();
+    out.push(`[${mode}] before h=${prev.h}`);
+    for (let k = 0; k < 3; k++) {
+      const buf = await page.screenshot({
+        fullPage: true,
+        animations: mode === "allow" ? "allow" : "disabled",
+      });
+      const now = await snap();
+      out.push(
+        `[${mode}] shot${k} image=${buf.readUInt32BE(20)} scrollHeight after=${now.h}`,
+      );
+      const at = now.ys.findIndex((y, i) => y !== prev.ys[i]);
+      if (at >= 0) {
+        out.push(
+          `[${mode}] first differing block ${at}: bottom ${prev.ys[at]} -> ${now.ys[at]}`,
+        );
+        const html = await page.evaluate((i) => {
+          const e = document.querySelectorAll("figure")[i];
+          return e ? e.outerHTML.slice(0, 900) : "";
+        }, at);
+        out.push(html);
       }
-      for (let k = 0; k < 3; k++) {
-        const buf = await page.screenshot({
-          fullPage: true,
-          animations: "disabled",
-        });
-        log.push(`p${n} shot${k} height=${buf.readUInt32BE(20)}`);
-      }
-      return log.join("\n");
-    }),
-  );
-  console.log(results.join("\n"));
-  await Promise.all(ctxs.map((c) => c.close()));
+      prev = now;
+    }
+    await ctx.close();
+  }
+  console.log(out.join("\n"));
 });
