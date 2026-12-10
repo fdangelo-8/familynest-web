@@ -2982,6 +2982,28 @@ button.riga-lista {
   align-items: center;
   min-height: var(--size-tocco);
 }
+/* Le colonne laterali non scendono sotto --size-tocco nemmeno se vuote (la X da
+   40 px, nessuna azione): due pezzi vuoti larghi quanto l'area di tocco. Il
+   foglio con il titolo a sinistra ha altre colonne e non li usa. */
+.foglio__testa::before,
+.foglio__testa::after {
+  content: "";
+  grid-row: 1;
+  width: var(--size-tocco);
+  height: var(--space-0);
+}
+.foglio__testa::before {
+  grid-column: 1;
+  justify-self: start;
+}
+.foglio__testa::after {
+  grid-column: 3;
+  justify-self: end;
+}
+.foglio--titolo-inizio .foglio__testa::before,
+.foglio--titolo-inizio .foglio__testa::after {
+  content: none;
+}
 .foglio__titolo {
   grid-column: 2;
   grid-row: 1;
@@ -7463,8 +7485,9 @@ body {
   height: var(--size-avatar-scelta);
 }
 /* Taglia piccola (A2, #741: «Controlla e aggiungi»): pallini da 28 come la pila
-   di avatar, iniziale da 10, area di tocco sempre 44 con ::before. Il passo
-   resta quello della taglia normale: le aree da 44 non si sovrappongono. */
+   di avatar, iniziale da 10, area di tocco sempre 44 con ::before. Il passo è
+   44 (28 + 16), non i 46 della taglia normale (36 + 10): le aree da 44 si
+   toccano senza sovrapporsi. */
 .scelta-persone--piccola {
   gap: calc(var(--size-tocco) - var(--size-avatar-pila));
 }

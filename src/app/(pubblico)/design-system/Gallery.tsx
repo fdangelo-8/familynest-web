@@ -584,6 +584,19 @@ function BaseComponentsSection() {
           />
         </List>
       </Example>
+      <Example caption="Riga · icona, valore e freccia">
+        <div data-testid="ds-riga-valore">
+          <List flush>
+            <ListRow
+              onClick={() => undefined}
+              icon="map-pin"
+              title="Dove"
+              value="Piscina comunale"
+              arrow
+            />
+          </List>
+        </div>
+      </Example>
       <Example caption="13 · Scelte veloci e interruttori">
         <div data-testid="base-interruttori">
           <List flush>
@@ -1216,6 +1229,8 @@ function SheetsDialogsDatesSection() {
   const [saving, setSaving] = useState(false);
   const [leaveNow, setLeaveNow] = useState(false);
   const [mutedOpen, setMutedOpen] = useState(false);
+  const [windowOpen, setWindowOpen] = useState(false);
+  const [longTitleOpen, setLongTitleOpen] = useState(false);
   const [footOpen, setFootOpen] = useState(false);
   const [longOpen, setLongOpen] = useState(false);
   const [aboveOpen, setAboveOpen] = useState(false);
@@ -1324,6 +1339,25 @@ function SheetsDialogsDatesSection() {
           </Sheet>
         </div>
       </Example>
+      <Example caption="Sheet · finestra con testata fissa">
+        <div data-testid="ds-foglio-finestra">
+          <Button variant="secondary" onClick={() => setWindowOpen(true)}>
+            Apri finestra lunga
+          </Button>
+          <Sheet
+            open={windowOpen}
+            onClose={() => setWindowOpen(false)}
+            title="Nuovo impegno"
+            tall
+            className="modale--impegno"
+            action={{ label: "Salva", onClick: () => setWindowOpen(false) }}
+          >
+            {Array.from({ length: 40 }, (_, index) => (
+              <p key={index}>Riga {index + 1} del foglio.</p>
+            ))}
+          </Sheet>
+        </div>
+      </Example>
       <Example caption="Sheet · piede fisso · «Annulla» e «Aggiungi»">
         <div data-testid="ds-foglio-piede">
           <Button variant="secondary" onClick={() => setFootOpen(true)}>
@@ -1359,6 +1393,20 @@ function SheetsDialogsDatesSection() {
                 Riga {index + 1} del corpo
               </p>
             ))}
+          </Sheet>
+        </div>
+      </Example>
+      <Example caption="Sheet · titolo lungo, senza azione">
+        <div data-testid="ds-foglio-titolo-lungo">
+          <Button variant="secondary" onClick={() => setLongTitleOpen(true)}>
+            Apri titolo lungo
+          </Button>
+          <Sheet
+            open={longTitleOpen}
+            onClose={() => setLongTitleOpen(false)}
+            title="Un titolo molto lungo che deve andare a capo nel foglio"
+          >
+            <p className="t-corpo">Nessuna azione in testata.</p>
           </Sheet>
         </div>
       </Example>
