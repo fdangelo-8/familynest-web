@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
+import type { ChoosableColor } from "../../src/components/ui/ColorChoice/ColorChoice";
 import {
   avatarGroupLabel,
   avatarItems,
@@ -59,8 +60,29 @@ test.describe("ingresso con invito: testi", () => {
       "Marco ti aveva dato il glicine. I colori spenti sono già di qualcun altro.",
     );
     expect(colorHelp(null, "zafferano")).toBe(
-      "Ti era stato dato l'ambra. I colori spenti sono già di qualcun altro.",
+      "Ti era stata data l'ambra. I colori spenti sono già di qualcun altro.",
     );
+  });
+
+  test("aiuto del colore: articolo e participio concordano con tutti i 10 colori (#598)", () => {
+    const expected: Record<string, string> = {
+      pomodoro: "Ti era stato dato il corallo.",
+      glicine: "Ti era stato dato il glicine.",
+      salvia: "Ti era stata data la menta.",
+      cobalto: "Ti era stato dato il blu.",
+      zafferano: "Ti era stata data l'ambra.",
+      lampone: "Ti era stata data la sabbia.",
+      ceruleo: "Ti era stato dato l'azzurro.",
+      peonia: "Ti era stata data la rosa.",
+      basilico: "Ti era stata data l'ardesia.",
+      cannella: "Ti era stata data la cannella.",
+    };
+    expect(Object.keys(expected)).toHaveLength(10);
+    for (const [color, lead] of Object.entries(expected)) {
+      expect(colorHelp(null, color as ChoosableColor)).toBe(
+        `${lead} I colori spenti sono già di qualcun altro.`,
+      );
+    }
   });
 
   test("la server action non importa valori da moduli client", () => {

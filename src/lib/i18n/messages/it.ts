@@ -143,6 +143,20 @@ export const it = {
     basilico: "Ardesia",
     cannella: "Cannella",
   },
+  // Grammatical gender of each colour name above, "m" or "f" (#598): the
+  // invitation texts agree article and participle with it.
+  memberColorGenders: {
+    pomodoro: "m",
+    glicine: "m",
+    salvia: "f",
+    cobalto: "m",
+    zafferano: "f",
+    lampone: "f",
+    ceruleo: "m",
+    peonia: "f",
+    basilico: "f",
+    cannella: "f",
+  },
   // Choices and people components (F4b, #504). A group of its own, to keep
   // away from the open notification work that also edits this file.
   choicesPeople: {

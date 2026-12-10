@@ -1,4 +1,5 @@
 import type { ChoosableColor } from "@/components/ui/ColorChoice/ColorChoice";
+import { baseMessages, getLocale } from "@/lib/i18n";
 import { memberColorLabel } from "@/lib/member-colors";
 import { calendarDaysUntil, formatTime } from "@/lib/datetime";
 
@@ -63,26 +64,32 @@ export function oneLine(message: string): string {
   return message.replace(/\s*[\r\n]+\s*/g, " ").trim();
 }
 
-// Only the article is written here: the name comes from the messages
-// (`memberColors`), the same one the colour choice reads aloud.
-const ARTICLES: Record<ChoosableColor, string> = {
-  pomodoro: "il",
-  glicine: "il",
-  salvia: "la",
-  cobalto: "il",
-  zafferano: "l'",
-  lampone: "la",
-  ceruleo: "l'",
-  peonia: "la",
-  basilico: "l'",
-  cannella: "la",
-};
+// The name (`memberColors`) and the gender (`memberColorGenders`) both come
+// from the messages; the article and the participle are derived from them.
+export type ColorGender = "m" | "f";
+
+export function colorGender(color: ChoosableColor): ColorGender {
+  return baseMessages[getLocale()].memberColorGenders[color] === "f"
+    ? "f"
+    : "m";
+}
 
 /** «il corallo», «la menta», «l'ambra»… */
 export function colorWithArticle(color: ChoosableColor): string {
-  const article = ARTICLES[color];
   const name = memberColorLabel(color).toLowerCase();
-  return article.endsWith("'") ? `${article}${name}` : `${article} ${name}`;
+  if (/^[aeiouàèéìòù]/.test(name)) return `l'${name}`;
+  return `${colorGender(color) === "f" ? "la" : "il"} ${name}`;
+}
+
+/**
+ * Passive sentence: the colour is the subject, so «stato dato» agrees with it
+ * («Ti era stato dato il blu», «Ti era stata data la menta»). Active forms
+ * («ti aveva dato», «ha appena preso») keep the object after the verb and do
+ * not change.
+ */
+export function colorGivenLead(color: ChoosableColor): string {
+  const f = colorGender(color) === "f";
+  return `Ti era ${f ? "stata data" : "stato dato"} ${colorWithArticle(color)}.`;
 }
 
 /** Help under the colours; it does not change when another colour is chosen. */
@@ -92,6 +99,6 @@ export function colorHelp(
 ): string {
   const given = inviterName
     ? `${inviterName} ti aveva dato ${colorWithArticle(color)}.`
-    : `Ti era stato dato ${colorWithArticle(color)}.`;
+    : colorGivenLead(color);
   return `${given} I colori spenti sono già di qualcun altro.`;
 }
