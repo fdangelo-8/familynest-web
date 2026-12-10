@@ -7,7 +7,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(46);
+select plan(50);
 
 insert into auth.users (instance_id, id, aud, role, email, raw_user_meta_data, created_at, updated_at)
 values
@@ -230,6 +230,31 @@ select throws_ok(
   $$ select public.record_challenge_step(current_setting('test.challenge_id')::uuid) $$,
   '55000', null, 'CA-18: one step more gives 55000'
 );
+-- The queue on the phone sends again a step already counted, after the success (as DB-24).
+set local request.jwt.claims to '{"sub":"a5320000-aaaa-4000-8000-000000000001","role":"authenticated"}';
+select is(
+  public.record_challenge_step(current_setting('test.challenge_id')::uuid, 'a5320000-cccc-4000-8000-000000000001'),
+  3::smallint,
+  'CA-17, CA-18: a client_request_id already counted, sent again after the success, gives the saved count 3'
+);
+select throws_ok(
+  $$ select public.record_challenge_step(current_setting('test.challenge_id')::uuid, 'a5320000-cccc-4000-8000-000000000002') $$,
+  '55000', null, 'a new client_request_id after the success gives 55000'
+);
+reset role;
+select results_eq(
+  $$ select c.progress_count::integer, c.status::text, (select count(*)::integer from public.challenge_step_requests r
+       where r.challenge_id = c.id) from public.challenges c where c.id = current_setting('test.challenge_id')::uuid $$,
+  $$ values (3, 'succeeded', 1) $$,
+  'the retry wrote nothing'
+);
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"a5320000-aaaa-4000-8000-000000000002","role":"authenticated"}';
+select throws_ok(
+  $$ select public.record_challenge_step(current_setting('test.challenge_id')::uuid, 'a5320000-cccc-4000-8000-000000000001') $$,
+  '42501', null, 'the saved count is never given to who does not take part (Anna)'
+);
+set local request.jwt.claims to '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}';
 
 -- ---------------------------------------------------------------------------
 -- CA-20: household B, no direct write.

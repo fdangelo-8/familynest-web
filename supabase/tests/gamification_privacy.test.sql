@@ -7,7 +7,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(41);
+select plan(43);
 
 insert into auth.users (instance_id, id, aud, role, email, raw_user_meta_data, created_at, updated_at)
 values
@@ -53,6 +53,14 @@ select throws_ok(
   '42501', null, 'CA-35: anon, propose_challenge'
 );
 select throws_ok($$ select public.respond_challenge(gen_random_uuid(), true) $$, '42501', null, 'CA-35: anon, respond_challenge');
+select throws_ok(
+  $$ select public.record_challenge_step(gen_random_uuid(), gen_random_uuid()) $$,
+  '42501', null, 'CA-35: anon, record_challenge_step'
+);
+select throws_ok(
+  $$ select public.dismiss_today_card('milestone', p_milestone_id => gen_random_uuid()) $$,
+  '42501', null, 'CA-35: anon, dismiss_today_card (new signature)'
+);
 select throws_ok($$ select public.answer_balance(true) $$, '42501', null, 'CA-35: anon, answer_balance');
 select throws_ok($$ select * from public.get_balance_state() $$, '42501', null, 'CA-35: anon, get_balance_state');
 select throws_ok(

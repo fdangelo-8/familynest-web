@@ -229,7 +229,9 @@ $$;
 -- saving who did it. At the goal the challenge succeeds (ended_at) and the adults who did
 -- not answer are no longer asked.
 -- p_client_request_id (uuid made on the phone for one queued step, as DB-24): the same
--- value counts once; the second call changes nothing and returns the current count.
+-- value counts once; the second call changes nothing and returns the current count, also
+-- when the challenge is no longer in progress (checked after who the caller is, before the
+-- state).
 -- - 42501: the caller is not an adult with an account, the challenge is of another
 --   household or does not exist, or the caller does not take part (accepted);
 -- - 55000: the challenge is no longer in progress, or its end day is past.
@@ -289,10 +291,24 @@ begin
     raise exception 'challenge not available' using errcode = '42501';
   end if;
 
+  -- A step of the queue already counted (as DB-24): the saved result, before the state is
+  -- checked, so a retry after the challenge succeeded or ended still gets the count and
+  -- writes nothing.
+  if p_client_request_id is not null and exists (
+    select 1
+    from public.challenge_step_requests r
+    where r.challenge_id = p_challenge_id
+      and r.client_request_id = p_client_request_id
+  ) then
+    return v_challenge.progress_count;
+  end if;
+
   if v_challenge.status <> 'active' or v_challenge.ends_on < v_today then
     raise exception 'the challenge is no longer in progress' using errcode = '55000';
   end if;
 
+  -- The row of the challenge is locked: the same id cannot arrive in between; the arbiter
+  -- stays anyway.
   if p_client_request_id is not null then
     insert into public.challenge_step_requests (challenge_id, client_request_id, household_id)
     values (p_challenge_id, p_client_request_id, v_household_id)
