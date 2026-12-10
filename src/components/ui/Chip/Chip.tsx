@@ -131,6 +131,7 @@ export function ChipGroup({
   if (scroll) {
     return (
       <ChipScroll
+        role={role}
         aria-label={ariaLabel}
         aria-labelledby={labelledBy}
         aria-describedby={describedBy}

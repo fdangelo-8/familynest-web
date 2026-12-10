@@ -30,7 +30,7 @@ export type SheetAction = {
   busy?: boolean;
   disabled?: boolean;
   /**
-   * Muted look (`.foglio__azione--spenta`) but still touchable: no `disabled`
+   * Muted look (`.btn-link--secondario`) but still touchable: no `disabled`
    * and no `aria-disabled`. For an action whose tap leads to the first error.
    */
   muted?: boolean;
@@ -270,7 +270,7 @@ function SheetActionButton({ action }: { action: SheetAction }) {
         "btn-link",
         "foglio__azione",
         busy && "is-caricamento",
-        muted && !inactive && "foglio__azione--spenta",
+        muted && !inactive && "btn-link--secondario",
       )}
       aria-label={busy ? label : undefined}
       aria-busy={busy || undefined}

@@ -5310,12 +5310,6 @@ div.blocco-orario {
 .foglio__azione-testo {
   visibility: hidden;
 }
-/* A2 (#741): «Salva» senza titolo. Spento ma toccabile (il tocco porta al primo
-   errore): colore secondario, 5,86:1 sul bianco, perché l'opacità del
-   disabilitato scenderebbe sotto 4,5:1. */
-.foglio__azione--spenta {
-  color: var(--color-inchiostro-2);
-}
 .foglio__azione .spinner {
   position: absolute;
   inset: var(--space-0);
