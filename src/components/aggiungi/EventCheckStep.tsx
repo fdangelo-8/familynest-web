@@ -1,0 +1,281 @@
+"use client";
+
+import { useState } from "react";
+import { formatFieldDay } from "../../lib/datetime";
+import { t } from "../../lib/i18n";
+import { Button } from "../ui/Button/Button";
+import { Chip, ChipGroup } from "../ui/Chip/Chip";
+import { DateField, FieldGroup, TextField, TimeField } from "../ui/Field/Field";
+import { PersonPicker } from "../ui/PersonPicker/PersonPicker";
+import { Tag } from "../ui/Tag/Tag";
+import {
+  TITLE_MAX,
+  clockOf,
+  everyoneText,
+  minutesOf,
+  shiftedEnd,
+  type DeducedField,
+  type Draft,
+  type DraftErrors,
+  type PhraseReading,
+} from "./event-model";
+import { it } from "./messages/it";
+import { meFirst, type NestPerson } from "./people";
+
+const text = it.event;
+
+/**
+ * «Controlla e aggiungi» (`mn1-25`): what was understood from the phrase, one
+ * row each. What the phrase did not say is put in with the label «Da
+ * verificare» and a sentence; touching the row confirms it.
+ */
+export function EventCheckStep({
+  idPrefix,
+  draft,
+  reading,
+  unverified,
+  people,
+  meId,
+  todayKey,
+  errors,
+  onChange,
+  onConfirm,
+}: {
+  idPrefix: string;
+  draft: Draft;
+  reading: PhraseReading;
+  /** The fields still to check */
+  unverified: readonly DeducedField[];
+  people: readonly NestPerson[];
+  meId: string | null;
+  todayKey: string;
+  errors: DraftErrors;
+  onChange: (patch: Partial<Draft>) => void;
+  onConfirm: (field: DeducedField) => void;
+}) {
+  const [editTitle, setEditTitle] = useState(false);
+  const [editDay, setEditDay] = useState(false);
+  const [editTime, setEditTime] = useState(false);
+  const pending = (field: DeducedField) => unverified.includes(field);
+  const dayNote = `${idPrefix}-giorno-perche`;
+  const timeNote = `${idPrefix}-ora-perche`;
+  const whoNote = `${idPrefix}-chi-perche`;
+
+  const timeText = draft.allDay ? text.allDay : `${draft.from}–${draft.to}`;
+  const startMinutes = minutesOf(draft.from);
+
+  function chooseOption(option: string) {
+    onChange({
+      allDay: false,
+      from: option,
+      to: shiftedEnd(draft.from, draft.to, option),
+    });
+    onConfirm("time");
+  }
+
+  return (
+    <div className="nuovo-impegno" data-testid="aggiungi-controlla">
+      <div className="riga-dedotta">
+        <span className="riga-dedotta__etichetta">{text.checkWhat}</span>
+        <div className="riga-dedotta__corpo">
+          {editTitle ? (
+            <TextField
+              id={`${idPrefix}-titolo`}
+              label={text.checkWhat}
+              value={draft.title}
+              maxLength={TITLE_MAX}
+              error={errors.title}
+              onChange={(event) => onChange({ title: event.target.value })}
+            />
+          ) : (
+            <div className="riga-dedotta__testa">
+              <span className="riga-dedotta__valore">{draft.title}</span>
+              <Button
+                variant="link"
+                aria-describedby={`${idPrefix}-titolo-valore`}
+                onClick={() => setEditTitle(true)}
+              >
+                {text.change}
+              </Button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="riga-dedotta">
+        <span className="riga-dedotta__etichetta">{text.checkWhen}</span>
+        <div className="riga-dedotta__corpo">
+          {editDay ? (
+            <DateField
+              id={`${idPrefix}-giorno`}
+              label={text.dayLabel}
+              value={draft.day}
+              onChange={(event) => onChange({ day: event.target.value })}
+            />
+          ) : (
+            <div className="riga-dedotta__testa">
+              <span className="riga-dedotta__valore">
+                {formatFieldDay(draft.day, todayKey)}
+              </span>
+              {pending("day") ? (
+                <Tag variant="allerta" small>
+                  {text.checkVerify}
+                </Tag>
+              ) : null}
+              <Button
+                variant="link"
+                aria-describedby={pending("day") ? dayNote : undefined}
+                onClick={() => {
+                  setEditDay(true);
+                  onConfirm("day");
+                }}
+              >
+                {text.change}
+              </Button>
+            </div>
+          )}
+          {pending("day") ? (
+            <p className="riga-dedotta__perche" id={dayNote}>
+              {text.checkDayGuess}
+            </p>
+          ) : null}
+        </div>
+      </div>
+
+      <div className="riga-dedotta">
+        <span className="riga-dedotta__etichetta">{text.checkTime}</span>
+        <div className="riga-dedotta__corpo">
+          <div className="riga-dedotta__testa">
+            <span className="riga-dedotta__valore">{timeText}</span>
+            {pending("time") ? (
+              <Tag variant="allerta" small>
+                {text.checkVerify}
+              </Tag>
+            ) : null}
+            {pending("time") ? null : (
+              <Button
+                variant="link"
+                aria-describedby={`${idPrefix}-ora-valore`}
+                onClick={() => {
+                  setEditTime(true);
+                  onChange({ allDay: false });
+                }}
+                data-testid="aggiungi-cambia-ora"
+              >
+                {text.change}
+              </Button>
+            )}
+          </div>
+          {pending("time") ? (
+            <>
+              <p className="riga-dedotta__perche" id={timeNote}>
+                {reading.band
+                  ? t(text.checkTimeBand, {
+                      word: reading.band.word,
+                      time: reading.options[1] ?? draft.from,
+                    })
+                  : text.checkTimeAllDay}
+              </p>
+              <ChipGroup aria-label={text.checkTime}>
+                {reading.options.length > 0 ? (
+                  reading.options.map((option) => (
+                    <Chip
+                      key={option}
+                      pressed={!draft.allDay && draft.from === option}
+                      onClick={() => chooseOption(option)}
+                    >
+                      {option}
+                    </Chip>
+                  ))
+                ) : (
+                  <Chip
+                    pressed={draft.allDay}
+                    onClick={() => {
+                      onChange({ allDay: true });
+                      onConfirm("time");
+                    }}
+                  >
+                    {text.allDay}
+                  </Chip>
+                )}
+                <Chip
+                  pressed={false}
+                  onClick={() => {
+                    setEditTime(true);
+                    onChange({
+                      allDay: false,
+                      from: Number.isNaN(startMinutes)
+                        ? clockOf(9 * 60)
+                        : draft.from,
+                    });
+                    onConfirm("time");
+                  }}
+                  data-testid="aggiungi-altra-ora"
+                >
+                  {text.checkOtherTime}
+                </Chip>
+              </ChipGroup>
+            </>
+          ) : null}
+          {editTime && !draft.allDay ? (
+            <FieldGroup columns>
+              <TimeField
+                id={`${idPrefix}-dalle`}
+                label={text.fromLabel}
+                value={draft.from}
+                onChange={(event) =>
+                  onChange({
+                    from: event.target.value,
+                    to: shiftedEnd(draft.from, draft.to, event.target.value),
+                  })
+                }
+              />
+              <TimeField
+                id={`${idPrefix}-alle`}
+                label={text.toLabel}
+                value={draft.to}
+                error={errors.time}
+                onChange={(event) => onChange({ to: event.target.value })}
+              />
+            </FieldGroup>
+          ) : null}
+          {!editTime && errors.time ? (
+            <p className="campo__errore" role="alert">
+              {errors.time}
+            </p>
+          ) : null}
+        </div>
+      </div>
+
+      <div className="riga-dedotta">
+        <span className="riga-dedotta__etichetta">{text.checkWho}</span>
+        <div className="riga-dedotta__corpo">
+          {pending("members") ? (
+            <div className="riga-dedotta__testa">
+              <Tag variant="allerta" small>
+                {text.checkVerify}
+              </Tag>
+            </div>
+          ) : null}
+          {pending("members") ? (
+            <p className="riga-dedotta__perche" id={whoNote}>
+              {t(text.checkWhoGuess, {
+                count: everyoneText(reading.everyoneCount),
+              })}
+            </p>
+          ) : null}
+          <PersonPicker
+            label={text.checkWho}
+            people={meFirst(people, meId)}
+            value={draft.memberIds}
+            error={errors.people}
+            onChange={(ids) => {
+              onChange({ memberIds: ids });
+              onConfirm("members");
+            }}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
