@@ -1050,7 +1050,7 @@ test.describe("il tuo colore (08)", () => {
       await expect(
         alertWith(
           page,
-          "Pietro ha appena preso la rosa. Scegli un altro colore.",
+          "Pietro ha appena preso il rosa. Scegli un altro colore.",
         ),
       ).toBeVisible();
       await expect(page).toHaveURL(/\/invito\/colore$/);

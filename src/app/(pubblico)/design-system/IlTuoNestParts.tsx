@@ -17,7 +17,12 @@ import {
 import { TextField } from "@/components/ui/Field/Field";
 import { Icon } from "@/components/ui/Icon/Icon";
 import { List, ListRow } from "@/components/ui/List/List";
-import { AddMemberSheet } from "@/components/ui/MemberSheet/AddMemberSheet";
+import {
+  AddMemberSheet,
+  type AddMemberResult,
+  type AddMemberValues,
+} from "@/components/ui/MemberSheet/AddMemberSheet";
+import { addDaysToDayKey, todayKeyInRome } from "@/lib/datetime";
 import { Sheet, SheetFooterGroups } from "@/components/ui/Sheet/Sheet";
 import styles from "./gallery.module.css";
 
@@ -68,34 +73,68 @@ const TAKEN: ReadonlyArray<TakenColor> = [
   { color: "glicine", by: "Laura" },
 ];
 
-type Opened = "figlio" | "animale" | null;
+/** 120 characters: the line must wrap under the title, never be cut. */
+const LONG_SUBTITLE =
+  "Casa Bianchi con una riga molto lunga per provare che il testo non viene mai tagliato, nemmeno quando manca lo spazio qui";
+
+function BarExample({ testId, text }: { testId: string; text: string }) {
+  return (
+    <div data-testid={testId}>
+      <NestProvider
+        nestName={null}
+        members={[{ name: "Marco", color: "pomodoro" }]}
+        me={{ name: "Marco", color: "pomodoro" }}
+        startLens="io"
+        defaultVisibility="household"
+      >
+        <NotificationCountProvider initialCount={0}>
+          <BarActionProvider>
+            <DesktopBar pathname="/nest" />
+            <BarSubtitle>{text}</BarSubtitle>
+          </BarActionProvider>
+        </NotificationCountProvider>
+      </NestProvider>
+    </div>
+  );
+}
+
+type Opened = "figlio" | "animale" | "limitato" | "solo" | "futuro" | null;
+
+/** Pause, to show a save that takes time. */
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => window.setTimeout(resolve, ms));
+}
 
 export function IlTuoNestSection() {
   const [invite, setInvite] = useState(false);
   const [add, setAdd] = useState<Opened>(null);
+  // What the sheet reported, for the examples: how many times it saved and what.
+  const [calls, setCalls] = useState(0);
+  const [saved, setSaved] = useState(0);
+  const [last, setLast] = useState("");
+  // The name chosen in the example decides the answer of the save (demo only).
+  const save = async (values: AddMemberValues): Promise<AddMemberResult> => {
+    setCalls((n) => n + 1);
+    setLast(JSON.stringify(values));
+    if (values.name === "colore") return { ok: false, reason: "color-taken" };
+    if (values.name === "completo") return { ok: false, reason: "full" };
+    if (values.name === "rete") return { ok: false, reason: "network" };
+    if (values.name === "server") return { ok: false, reason: "server" };
+    if (values.name === "lento") await wait(1500);
+    return { ok: true };
+  };
   const [color, setColor] = useState<ChoosableColor>("glicine");
 
   return (
     <Section id="il-tuo-nest" title="Il tuo Nest (#618)">
       <Example caption="BarSubtitle · barra da computer" wide>
-        <div data-testid="ds-barra-sottotitolo">
-          <NestProvider
-            nestName={null}
-            members={[{ name: "Marco", color: "pomodoro" }]}
-            me={{ name: "Marco", color: "pomodoro" }}
-            startLens="io"
-            defaultVisibility="household"
-          >
-            <NotificationCountProvider initialCount={0}>
-              <BarActionProvider>
-                <DesktopBar pathname="/nest" />
-                <BarSubtitle>
-                  Casa Bianchi · 4 persone, 2 animali, 1 invito in attesa
-                </BarSubtitle>
-              </BarActionProvider>
-            </NotificationCountProvider>
-          </NestProvider>
-        </div>
+        <BarExample
+          testId="ds-barra-sottotitolo"
+          text="Casa Bianchi · 4 persone, 2 animali, 1 invito in attesa"
+        />
+      </Example>
+      <Example caption="BarSubtitle · riga lunga" wide>
+        <BarExample testId="ds-barra-sottotitolo-lungo" text={LONG_SUBTITLE} />
       </Example>
 
       <Example caption="Sheet · layout finestra">
@@ -208,19 +247,91 @@ export function IlTuoNestSection() {
           >
             Aggiungi un animale
           </Button>
+          <Button
+            variant="secondary"
+            aria-haspopup="dialog"
+            data-testid="ds-aggiungi-limitato"
+            onClick={() => setAdd("limitato")}
+          >
+            Aggiungi un figlio o un animale
+          </Button>
+          <Button
+            variant="secondary"
+            aria-haspopup="dialog"
+            data-testid="ds-aggiungi-solo-animale"
+            onClick={() => setAdd("solo")}
+          >
+            Aggiungi solo un animale
+          </Button>
+          <Button
+            variant="secondary"
+            aria-haspopup="dialog"
+            data-testid="ds-aggiungi-futuro"
+            onClick={() => setAdd("futuro")}
+          >
+            Aggiungi con data nel futuro
+          </Button>
         </div>
+        <output
+          data-testid="ds-aggiungi-esito"
+          data-calls={calls}
+          data-saved={saved}
+          data-last={last}
+        >
+          {`Salvataggi: ${saved}`}
+        </output>
         <AddMemberSheet
           open={add !== null}
           onClose={() => setAdd(null)}
-          defaultKind={add === "animale" ? "pet" : "child"}
+          kinds={
+            add === "limitato"
+              ? ["child", "pet"]
+              : add === "solo"
+                ? ["pet"]
+                : undefined
+          }
+          title={
+            add === "limitato" ? "Aggiungi un figlio o un animale" : undefined
+          }
+          defaultKind={
+            add === "animale" || add === "limitato"
+              ? "pet"
+              : add === "solo"
+                ? "adult"
+                : "child"
+          }
           taken={TAKEN}
           initialValues={
             add === "animale"
               ? { color: "zafferano", species: "dog" }
-              : { name: "Sofia", birthDate: "2017-05-14", color: "salvia" }
+              : add === "figlio"
+                ? { name: "Sofia", birthDate: "2017-05-14", color: "salvia" }
+                : add === "futuro"
+                  ? {
+                      name: "Sofia",
+                      birthDate: addDaysToDayKey(todayKeyInRome(), 1),
+                    }
+                  : undefined
           }
-          onSave={() => Promise.resolve({ ok: true })}
+          onSave={save}
+          onSaved={() => setSaved((n) => n + 1)}
         />
+      </Example>
+
+      <Example caption="titolo-gruppo · nome lungo">
+        <div className="titolo-gruppo" data-testid="ds-titolo-gruppo-lungo">
+          <h2 className="titolo-gruppo__titolo">
+            Persone che vivono insieme nella stessa casa grande di campagna{" "}
+            <span className="titolo-gruppo__conto">4</span>
+          </h2>
+          <button
+            type="button"
+            className="btn-icona btn-icona--pieno"
+            aria-label="Invita una persona"
+          >
+            <Icon name="plus" size="l" />
+          </button>
+        </div>
       </Example>
 
       <Example caption="Icone nuove" wide>

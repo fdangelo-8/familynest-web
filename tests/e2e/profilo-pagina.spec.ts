@@ -178,9 +178,9 @@ test.describe("testa e colore, come si leggono", () => {
     );
     expect(names).toEqual([
       "Corallo",
-      "Sabbia",
-      "Azzurro",
       "Rosa",
+      "Azzurro",
+      "Sabbia",
       "Ardesia",
       "Cannella",
       "Glicine (già usato)",

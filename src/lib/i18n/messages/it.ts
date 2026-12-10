@@ -153,7 +153,7 @@ export const it = {
     zafferano: "f",
     lampone: "f",
     ceruleo: "m",
-    peonia: "f",
+    peonia: "m", // «il rosa», come nella tavola 02 (#618)
     basilico: "f",
     cannella: "f",
   },

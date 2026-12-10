@@ -9,6 +9,7 @@ import {
   colorWithArticle,
   MEMBER_COLOR_CODES,
 } from "../../src/lib/member-colors";
+import { colorHelp } from "../../src/components/invito/invite-text";
 import { waitHydrated } from "../fixtures/esplora";
 
 // #618: pieces shared by «Il tuo Nest» (A13 #546, A21 #554). The pure
@@ -68,8 +69,8 @@ test.describe("C3 · formati", () => {
       "il glicine",
       "la menta",
       "il blu",
-      // The article follows the gender of the colour (#734): «la rosa».
-      "la rosa",
+      // «il rosa», as in the tavola 02 of the mockup.
+      "il rosa",
       "l'azzurro",
       "la sabbia",
       "l'ardesia",
@@ -91,6 +92,12 @@ test.describe("C3 · formati", () => {
     expect(
       readFileSync("src/components/invito/invite-text.ts", "utf8"),
     ).not.toMatch(/function colorWithArticle/);
+    // The invitation texts agree with the gender.
+    expect(colorHelp("Marco", "peonia")).toBe(
+      "Marco ti aveva dato il rosa. I colori spenti sono già di qualcun altro.",
+    );
+    expect(colorHelp(null, "peonia")).toContain("Ti era stato dato il rosa.");
+    expect(colorHelp(null, "salvia")).toContain("Ti era stata data la menta.");
   });
 });
 

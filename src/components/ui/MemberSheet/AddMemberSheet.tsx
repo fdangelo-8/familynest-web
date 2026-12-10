@@ -366,7 +366,7 @@ function AddMemberSheetOpen({
                     void submit();
                   }}
                 >
-                  Riprova
+                  {it.retry}
                 </Button>
               )
             }

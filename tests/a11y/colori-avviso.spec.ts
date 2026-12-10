@@ -11,11 +11,11 @@ const COLOR_NAMES = [
   "Glicine",
   "Menta",
   "Blu",
-  "Ambra",
-  "Sabbia",
-  "Azzurro",
   "Rosa",
+  "Azzurro",
+  "Sabbia",
   "Ardesia",
+  "Ambra",
   "Cannella",
 ];
 
@@ -98,11 +98,11 @@ test("a11y: scelta del colore è un radiogroup con nomi e stati", async ({
     "Glicine",
     "Menta",
     "Blu",
-    "Ambra",
-    "Sabbia",
-    "Azzurro",
     "Rosa",
+    "Azzurro",
+    "Sabbia",
     "Ardesia",
+    "Ambra",
     "Cannella",
   ]);
   await expect(radios.first()).toBeDisabled();

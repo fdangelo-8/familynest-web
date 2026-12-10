@@ -348,9 +348,9 @@ test.describe("invito · il tuo colore (08) · accessibilità", () => {
       walked.push(await active());
     }
     expect(walked).toEqual([
-      "Sabbia",
-      "Azzurro",
       "Rosa",
+      "Azzurro",
+      "Sabbia",
       "Ardesia",
       "Cannella",
       "Glicine",
@@ -427,7 +427,7 @@ test.describe("invito · il tuo colore (08) · accessibilità", () => {
       shownText(
         page,
         "alert",
-        "Pietro ha appena preso la rosa. Scegli un altro colore.",
+        "Pietro ha appena preso il rosa. Scegli un altro colore.",
       ),
     ).toBeVisible();
     // The focus goes back to the colour the inviter gave.
