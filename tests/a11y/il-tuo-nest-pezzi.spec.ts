@@ -35,6 +35,7 @@ for (const theme of ["chiaro", "scuro"] as const) {
       await expect(dialog).toBeVisible();
       expect(await blocking(page)).toEqual([]);
       // Error on the name: the field says it with aria-describedby.
+      await dialog.getByLabel("Nome").fill("");
       await dialog
         .getByRole("button", { name: "Aggiungi", exact: true })
         .click();
