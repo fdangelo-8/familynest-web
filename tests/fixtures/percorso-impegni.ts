@@ -89,7 +89,11 @@ export async function addByPhrase(page: Page, phrase: string) {
     .getByRole("textbox", { name: "Scrivi o detta una frase" })
     .fill(phrase);
   await dialog.getByRole("button", { name: "Avanti" }).click();
-  await dialog.getByRole("button", { name: "Aggiungi così" }).click();
+  // The title of the sheet is «Controlla e aggiungi» at this step
+  await page
+    .getByRole("dialog", { name: "Controlla e aggiungi" })
+    .getByRole("button", { name: "Aggiungi così" })
+    .click();
   await expect(savedToast(page)).toBeVisible();
   await expect(addDialog(page)).toHaveCount(0);
 }

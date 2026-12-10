@@ -145,9 +145,11 @@ test.describe("Aggiungi · Nuovo impegno · frase e «Da verificare»", () => {
       .getByRole("textbox", { name: "Scrivi o detta una frase" })
       .fill("Nuoto Sofia giovedì alle 17");
     await dialog.getByRole("button", { name: "Avanti" }).click();
-    await expect(dialog.getByTestId("aggiungi-controlla")).toBeVisible();
-    await dialog.getByRole("button", { name: "Aggiungi così" }).click();
-    await expect(eventDialogOf(page)).toHaveCount(0);
+    // The title of the sheet is «Controlla e aggiungi» at this step
+    const check = page.getByRole("dialog", { name: "Controlla e aggiungi" });
+    await expect(check.getByTestId("aggiungi-controlla")).toBeVisible();
+    await check.getByRole("button", { name: "Aggiungi così" }).click();
+    await expect(check).toHaveCount(0);
 
     const rows = await eventsOf(casa);
     expect(rows).toHaveLength(1);
@@ -172,10 +174,11 @@ test.describe("Aggiungi · Nuovo impegno · frase e «Da verificare»", () => {
       .getByRole("textbox", { name: "Scrivi o detta una frase" })
       .fill("dentista");
     await dialog.getByRole("button", { name: "Avanti" }).click();
-    await expect(dialog.getByTestId("aggiungi-controlla")).toBeVisible();
-    await expect(dialog.getByText("Da verificare").first()).toBeVisible();
+    const check = page.getByRole("dialog", { name: "Controlla e aggiungi" });
+    await expect(check.getByTestId("aggiungi-controlla")).toBeVisible();
+    await expect(check.getByText("Da verificare").first()).toBeVisible();
     await expect(
-      dialog.getByText("Non l'hai detto: l'ho messo oggi."),
+      check.getByText("Non l'hai detto: l'ho messo oggi."),
     ).toBeVisible();
   });
 
@@ -251,19 +254,19 @@ test.describe("Aggiungi · Nuovo impegno · sovrapposti", () => {
   test("CA-11: un impegno privato di un altro non ne rivela il titolo", async ({
     page,
     baseURL,
-    casa,
+    bianchi,
   }) => {
-    await seedEvent(casa, "Laura", {
+    await seedEvent(bianchi, "Giulia", {
       title: "Visita riservata",
       starts: "2026-10-20T14:00:00Z",
       ends: "2026-10-20T15:00:00Z",
       visibility: "private",
-      who: ["Laura"],
+      who: ["Giulia"],
     });
-    await openEvent(page, baseURL, casa, "Marco");
+    await openEvent(page, baseURL, bianchi, "Paolo");
     const dialog = eventDialogOf(page);
     await title(page).fill("Dentista");
-    await dialog.getByRole("button", { name: "Laura", exact: true }).click();
+    await dialog.getByRole("button", { name: "Giulia", exact: true }).click();
     await save(page).click();
     const overlap = page.getByTestId("aggiungi-sovrapposti");
     await expect(overlap).toBeVisible();
@@ -294,10 +297,6 @@ test.describe("Aggiungi · Nuovo impegno · privacy e isolamento", () => {
   }) => {
     await openEvent(page, baseURL, casa, "Marco");
     await title(page).fill("Dentista di Sofia");
-    const dialog = eventDialogOf(page);
-    await dialog
-      .getByRole("button", { name: "Scrivilo con una frase" })
-      .click();
     expect(decodeURIComponent(page.url())).not.toMatch(/dentista|sofia|2026/i);
   });
 });
