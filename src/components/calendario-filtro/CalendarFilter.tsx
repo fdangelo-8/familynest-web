@@ -18,7 +18,7 @@ import type { MemberColor } from "@/components/ui/Avatar/Avatar";
 import { it as baseIt } from "@/lib/i18n/messages/it";
 import { memberColorClass } from "@/lib/member-colors";
 import { it } from "./messages/it";
-import { toggleChosen, type FilterMode } from "./model";
+import { toggleChosen, type DayView, type FilterMode } from "./model";
 
 /**
  * The state of the calendar that outlives a page (#537, §6): the people filter
@@ -37,55 +37,82 @@ function isCalendarPath(pathname: string): boolean {
   return pathname === "/calendario" || pathname.startsWith("/calendario/");
 }
 
-const START: { chosen: readonly string[]; mode: FilterMode } = {
+const START: {
+  chosen: readonly string[];
+  mode: FilterMode;
+  dayView: DayView;
+} = {
   chosen: [],
   mode: "elenco",
+  dayView: "auto",
 };
 
 type CalendarFilterState = {
   /** The ids chosen, as the person made the choices; empty means «Tutti» */
   chosen: readonly string[];
   mode: FilterMode;
+  /**
+   * How the day is seen (#538, rule 1): `auto` until the person changes the
+   * view; back to `auto` at every change of the filter.
+   */
+  dayView: DayView;
   /** Tap on a person of the Nest (`rosterIds`: the Nest, in its order) */
   toggle: (id: string, rosterIds: readonly string[]) => void;
   /** Tap on «Tutti» */
   chooseAll: () => void;
   setMode: (mode: FilterMode) => void;
+  setDayView: (view: DayView) => void;
 };
 
 const CalendarFilterContext = createContext<CalendarFilterState | null>(null);
 
 export function CalendarFilterProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState(START);
-  const { chosen, mode } = state;
+  const { chosen, mode, dayView } = state;
 
   // Leaving the calendar loses the filter (a sheet over a page is not leaving).
   const framePath = useFramePathname();
   if (
     !isCalendarPath(framePath) &&
-    (state.chosen.length > 0 || state.mode !== START.mode)
+    (state.chosen.length > 0 ||
+      state.mode !== START.mode ||
+      state.dayView !== START.dayView)
   ) {
     setState(START);
   }
 
+  // A change of the filter loses the choice of the day view (#538, rule 1).
   const toggle = useCallback((id: string, rosterIds: readonly string[]) => {
     setState((current) => ({
       ...current,
       chosen: toggleChosen(current.chosen, id, rosterIds),
+      dayView: "auto",
     }));
   }, []);
   const chooseAll = useCallback(
-    () => setState((current) => ({ ...current, chosen: [] })),
+    () => setState((current) => ({ ...current, chosen: [], dayView: "auto" })),
     [],
   );
   const setMode = useCallback(
     (next: FilterMode) => setState((current) => ({ ...current, mode: next })),
     [],
   );
+  const setDayView = useCallback(
+    (next: DayView) => setState((current) => ({ ...current, dayView: next })),
+    [],
+  );
 
   const value = useMemo(
-    () => ({ chosen, mode, toggle, chooseAll, setMode }),
-    [chosen, mode, toggle, chooseAll, setMode],
+    () => ({
+      chosen,
+      mode,
+      dayView,
+      toggle,
+      chooseAll,
+      setMode,
+      setDayView,
+    }),
+    [chosen, mode, dayView, toggle, chooseAll, setMode, setDayView],
   );
   return (
     <CalendarFilterContext.Provider value={value}>

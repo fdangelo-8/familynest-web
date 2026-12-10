@@ -3519,6 +3519,7 @@ button.riga-lista {
 }
 .giorno-persone,
 .vista-giorno,
+.giorno,
 .griglia-settimana {
   /* Colonna delle ore: 48 px al 100%, cresce con il testo (#313) */
   --colonna-ore: max(
@@ -3534,16 +3535,31 @@ button.riga-lista {
     ); /* #313 */
   gap: var(--space-1);
 }
+/* Testa di una colonna (A5, #538): pallino da 28 e nome, nudi sul fondo della
+   pagina. Forma affiancata (due colonne): pallino a sinistra e nome a destra.
+   Forma impilata (3 e 4 colonne, `--impilata`): pallino sopra e nome sotto,
+   centrati. */
 .giorno-persone__persona {
-  display: grid;
-  justify-items: center;
-  gap: var(--space-1);
-  padding: var(--space-2) var(--space-0) var(--space-1);
-  border-radius: var(--radius-m);
-  background: var(--color-superficie);
-  box-shadow: inset 0 0 0 var(--border-sottile) var(--color-filo);
-  font-size: var(--text-micro-size);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: var(--space-0);
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-line);
   font-weight: var(--weight-forte);
+}
+.giorno-persone__persona .avatar {
+  flex: none;
+  width: var(--size-avatar-pila);
+  height: var(--size-avatar-pila);
+  font-size: var(--text-avatar-s-size);
+}
+.giorno-persone__persona--impilata {
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: var(--space-1);
+  font-size: var(--text-nota-size);
+  line-height: var(--text-nota-line);
 }
 .giorno-persone__corpo {
   display: grid;
@@ -3575,83 +3591,157 @@ button.riga-lista {
   bottom: var(--space-0);
   box-shadow: inset var(--border-sottile) 0 0 var(--color-filo);
 }
+/* Blocco impegno 2.0 (A5, #538): fondo la tinta della persona (`--c-tinta`),
+   barretta a sinistra nel colore della corsia (`--c-corsia`), niente ombra né
+   bordo. Il colore lo dà una classe `.membro-*` sul blocco (`.membro-neutro`
+   se riguarda più persone). `--rientro`: quanto il blocco si sposta a destra
+   sopra un altro della stessa persona (`--sopra`); le classi `largo-*` e
+   `parte-*` lo tolgono dalla larghezza, così il bordo destro non si muove. */
 .blocco-orario {
+  --rientro: calc(var(--space-half) * 0);
+  --tinta: var(--c-tinta, var(--color-membro-neutro-tinta));
+  --corsia: var(--c-corsia, var(--color-membro-neutro-corsia));
+  --anello: var(--tinta);
   position: absolute;
+  margin-left: var(--rientro);
+  min-height: calc(var(--h) / 2);
   border-radius: var(--radius-s);
-  padding: var(--space-1) var(--space-2);
+  padding: var(--space-2) var(--space-3);
   overflow: hidden;
-  background: var(--color-superficie);
-  box-shadow:
-    inset 0 0 0 var(--border-sottile) var(--color-filo),
-    var(--shadow-scheda);
+  background: var(--tinta);
+  box-shadow: inset var(--border-evidenza) 0 0 var(--corsia);
   display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-content: start;
-  gap: var(--space-half);
+  row-gap: var(--space-half);
   color: var(--color-inchiostro);
   cursor: pointer;
   container: blocco / size; /* #313 */
 }
+.blocco-orario > * {
+  grid-column: 1;
+}
 .blocco-orario__titolo {
-  font-size: var(--text-etichetta-size);
-  line-height: var(--text-etichetta-line);
-  font-weight: var(--weight-pieno);
-  white-space: nowrap;
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-line);
+  font-weight: var(--weight-forte);
+  /* Al massimo due righe e poi i puntini (unico posto ammesso, #313) */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
-.blocco-orario__ora {
-  font-size: var(--text-micro-size);
-  line-height: var(--text-micro-line);
+.blocco-orario__ora,
+.blocco-orario__viaggio {
+  font-size: var(--text-nota-size);
+  line-height: var(--text-nota-line);
+  font-weight: var(--weight-normale);
   color: var(--color-inchiostro-2);
-  white-space: nowrap;
 }
-.blocco-orario .avatar-gruppo {
-  position: absolute;
-  top: var(--space-1);
-  right: var(--space-1);
+/* Pallini in alto a destra, in pila: nella seconda colonna del blocco */
+.blocco-orario > .pila-avatar,
+.blocco-orario > .avatar-gruppo {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  align-self: start;
+  margin-inline-start: var(--space-2);
 }
-.blocco-orario--insieme {
-  background: var(--color-insieme);
-  box-shadow: inset 0 0 0 var(--border-sottile) var(--color-insieme-bordo);
-}
-.blocco-orario--insieme .blocco-orario__titolo,
-.blocco-orario--insieme .blocco-orario__ora {
-  color: var(--color-insieme-testo);
-}
+/* Privato altrui: righe diagonali della tinta e del fondo, non apribile */
 .blocco-orario--occupato {
   background: repeating-linear-gradient(
     135deg,
-    var(--color-occupato-1) 0 var(--size-riga-occupato),
-    var(--color-occupato-2) var(--size-riga-occupato)
+    var(--tinta) 0 var(--size-riga-occupato),
+    var(--color-carta) var(--size-riga-occupato)
       calc(2 * var(--size-riga-occupato))
   );
-  box-shadow: none;
+  cursor: default;
 }
-.blocco-orario--occupato .blocco-orario__titolo {
-  color: var(--color-inchiostro-2);
+/* Liberi insieme: la tavolozza di «insieme», non una persona */
+.blocco-orario--insieme {
+  background: var(--color-insieme);
+  box-shadow: inset var(--border-evidenza) 0 0 var(--color-insieme-bordo);
+  cursor: default;
+}
+.blocco-orario--insieme .blocco-orario__titolo {
+  color: var(--color-inchiostro);
+}
+.blocco-orario--insieme .blocco-orario__ora {
+  color: var(--color-insieme-testo);
+}
+.blocco-orario--insieme {
+  --anello: var(--color-insieme);
+}
+/* Blocchetto di viaggio («Porta», «Riprende»): pastiglia bassa, una riga */
+.blocco-orario--viaggio {
+  min-height: var(--space-5);
+  align-content: center;
+  border-radius: var(--radius-capsula);
+  padding-block: var(--space-0);
+}
+.blocco-orario--viaggio .blocco-orario__titolo {
+  font-size: var(--text-nota-size);
+  line-height: var(--text-nota-line);
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+}
+/* Secondo impegno della stessa persona alla stessa ora: rientra e sta sopra,
+   con un filo del colore della pagina. A 3 e 4 colonne il rientro è minore. */
+.blocco-orario--sopra {
+  --rientro: calc(var(--size-tocco) + var(--space-half));
+  z-index: var(--z-base);
+  box-shadow:
+    0 0 0 var(--border-fuoco) var(--color-carta),
+    inset var(--border-evidenza) 0 0 var(--corsia);
+}
+.persone-3 .blocco-orario--sopra,
+.persone-4 .blocco-orario--sopra {
+  --rientro: var(--space-3);
+}
+/* Impegno che comincia prima delle 8:00 o finisce dopo le 23:00 (o ha più
+   giorni): senza raggio dal lato tagliato */
+.blocco-orario--tagliato {
+  border-top-left-radius: var(--space-0);
+  border-top-right-radius: var(--space-0);
+}
+.blocco-orario--tagliato-basso {
+  border-bottom-left-radius: var(--space-0);
+  border-bottom-right-radius: var(--space-0);
 }
 .blocco-orario--attivo {
   box-shadow:
     inset 0 0 0 var(--border-medio) var(--color-inchiostro),
     inset 0 var(--border-evidenza) 0 var(--color-inchiostro);
 }
+/* Adesso (A5, #538): linea gialla di 2 px dall'inizio della colonna delle ore
+   al margine destro, sopra i blocchi; a sinistra la pastiglia con l'ora
+   (`.linea-adesso__ora`, larga quanto la colonna delle ore). Giallo solo per
+   «adesso». */
 .linea-adesso {
   position: absolute;
-  left: calc(-1 * var(--space-1));
+  left: calc(-1 * (var(--colonna-ore) + var(--space-1)));
   right: var(--space-0);
-  height: var(--space-half);
-  background: var(--color-allerta-pieno);
-  z-index: var(--z-base);
+  height: var(--border-fuoco);
+  background: var(--color-adesso);
+  z-index: calc(var(--z-base) + 1);
+  pointer-events: none;
 }
-.linea-adesso::before {
-  content: "";
+.linea-adesso__ora {
   position: absolute;
   left: var(--space-0);
-  top: calc(-1 * var(--space-1) + var(--space-half) / 2);
-  width: var(--space-2);
-  height: var(--space-2);
-  border-radius: var(--radius-tondo);
-  background: var(--color-allerta-pieno);
+  top: 50%;
+  translate: 0 -50%;
+  display: grid;
+  place-items: center;
+  width: var(--colonna-ore);
+  min-height: var(--size-etichetta);
+  border-radius: var(--radius-capsula);
+  background: var(--color-adesso);
+  color: var(--color-adesso-testo);
+  font-size: var(--text-etichetta-size);
+  line-height: var(--text-etichetta-line);
+  font-weight: var(--weight-forte);
+  font-variant-numeric: tabular-nums;
 }
 
 .griglia-settimana {
@@ -4461,7 +4551,7 @@ button.riga-lista {
   left: calc(100% / var(--persone) * 0 + var(--space-half));
 }
 .largo-1 {
-  width: calc(100% / var(--persone) * 1 - var(--space-1));
+  width: calc(100% / var(--persone) * 1 - var(--space-1) - var(--rientro));
 }
 .persone-2 {
   --persone: 2;
@@ -4470,7 +4560,7 @@ button.riga-lista {
   left: calc(100% / var(--persone) * 1 + var(--space-half));
 }
 .largo-2 {
-  width: calc(100% / var(--persone) * 2 - var(--space-1));
+  width: calc(100% / var(--persone) * 2 - var(--space-1) - var(--rientro));
 }
 .sep-2 {
   left: calc(100% / var(--persone) * 1);
@@ -4482,7 +4572,7 @@ button.riga-lista {
   left: calc(100% / var(--persone) * 2 + var(--space-half));
 }
 .largo-3 {
-  width: calc(100% / var(--persone) * 3 - var(--space-1));
+  width: calc(100% / var(--persone) * 3 - var(--space-1) - var(--rientro));
 }
 .sep-3 {
   left: calc(100% / var(--persone) * 2);
@@ -4494,7 +4584,7 @@ button.riga-lista {
   left: calc(100% / var(--persone) * 3 + var(--space-half));
 }
 .largo-4 {
-  width: calc(100% / var(--persone) * 4 - var(--space-1));
+  width: calc(100% / var(--persone) * 4 - var(--space-1) - var(--rientro));
 }
 .sep-4 {
   left: calc(100% / var(--persone) * 3);
@@ -4513,7 +4603,7 @@ button.riga-lista {
   left: calc(100% / var(--persone) * 4 + var(--space-half));
 }
 .largo-5 {
-  width: calc(100% / var(--persone) * 5 - var(--space-1));
+  width: calc(100% / var(--persone) * 5 - var(--space-1) - var(--rientro));
 }
 .sep-5 {
   left: calc(100% / var(--persone) * 4);
@@ -4525,7 +4615,7 @@ button.riga-lista {
   left: calc(100% / var(--persone) * 5 + var(--space-half));
 }
 .largo-6 {
-  width: calc(100% / var(--persone) * 6 - var(--space-1));
+  width: calc(100% / var(--persone) * 6 - var(--space-1) - var(--rientro));
 }
 .sep-6 {
   left: calc(100% / var(--persone) * 5);
@@ -4537,7 +4627,7 @@ button.riga-lista {
   left: calc(100% / var(--persone) * 6 + var(--space-half));
 }
 .largo-7 {
-  width: calc(100% / var(--persone) * 7 - var(--space-1));
+  width: calc(100% / var(--persone) * 7 - var(--space-1) - var(--rientro));
 }
 .sep-7 {
   left: calc(100% / var(--persone) * 6);
@@ -4549,7 +4639,7 @@ button.riga-lista {
   left: calc(100% / var(--persone) * 7 + var(--space-half));
 }
 .largo-8 {
-  width: calc(100% / var(--persone) * 8 - var(--space-1));
+  width: calc(100% / var(--persone) * 8 - var(--space-1) - var(--rientro));
 }
 .sep-8 {
   left: calc(100% / var(--persone) * 7);
@@ -4561,7 +4651,7 @@ button.riga-lista {
   left: calc(100% / var(--persone) * 8 + var(--space-half));
 }
 .largo-9 {
-  width: calc(100% / var(--persone) * 9 - var(--space-1));
+  width: calc(100% / var(--persone) * 9 - var(--space-1) - var(--rientro));
 }
 .sep-9 {
   left: calc(100% / var(--persone) * 8);
@@ -4573,7 +4663,7 @@ button.riga-lista {
   left: calc(100% / var(--persone) * 9 + var(--space-half));
 }
 .largo-10 {
-  width: calc(100% / var(--persone) * 10 - var(--space-1));
+  width: calc(100% / var(--persone) * 10 - var(--space-1) - var(--rientro));
 }
 .sep-10 {
   left: calc(100% / var(--persone) * 9);
@@ -4582,40 +4672,40 @@ button.riga-lista {
 /* Parti di un blocco che si sovrappone ad altri nella stessa colonna: da usare
    solo con largo-1, dopo le classi largo-*. N = parti, P = la parte del blocco. */
 .parte-2-1 {
-  width: calc(100% / var(--persone) / 2 - var(--space-1));
-  margin-left: calc(100% / var(--persone) / 2 * 0);
+  width: calc(100% / var(--persone) / 2 - var(--space-1) - var(--rientro));
+  margin-left: calc(100% / var(--persone) / 2 * 0 + var(--rientro));
 }
 .parte-2-2 {
-  width: calc(100% / var(--persone) / 2 - var(--space-1));
-  margin-left: calc(100% / var(--persone) / 2 * 1);
+  width: calc(100% / var(--persone) / 2 - var(--space-1) - var(--rientro));
+  margin-left: calc(100% / var(--persone) / 2 * 1 + var(--rientro));
 }
 .parte-3-1 {
-  width: calc(100% / var(--persone) / 3 - var(--space-1));
-  margin-left: calc(100% / var(--persone) / 3 * 0);
+  width: calc(100% / var(--persone) / 3 - var(--space-1) - var(--rientro));
+  margin-left: calc(100% / var(--persone) / 3 * 0 + var(--rientro));
 }
 .parte-3-2 {
-  width: calc(100% / var(--persone) / 3 - var(--space-1));
-  margin-left: calc(100% / var(--persone) / 3 * 1);
+  width: calc(100% / var(--persone) / 3 - var(--space-1) - var(--rientro));
+  margin-left: calc(100% / var(--persone) / 3 * 1 + var(--rientro));
 }
 .parte-3-3 {
-  width: calc(100% / var(--persone) / 3 - var(--space-1));
-  margin-left: calc(100% / var(--persone) / 3 * 2);
+  width: calc(100% / var(--persone) / 3 - var(--space-1) - var(--rientro));
+  margin-left: calc(100% / var(--persone) / 3 * 2 + var(--rientro));
 }
 .parte-4-1 {
-  width: calc(100% / var(--persone) / 4 - var(--space-1));
-  margin-left: calc(100% / var(--persone) / 4 * 0);
+  width: calc(100% / var(--persone) / 4 - var(--space-1) - var(--rientro));
+  margin-left: calc(100% / var(--persone) / 4 * 0 + var(--rientro));
 }
 .parte-4-2 {
-  width: calc(100% / var(--persone) / 4 - var(--space-1));
-  margin-left: calc(100% / var(--persone) / 4 * 1);
+  width: calc(100% / var(--persone) / 4 - var(--space-1) - var(--rientro));
+  margin-left: calc(100% / var(--persone) / 4 * 1 + var(--rientro));
 }
 .parte-4-3 {
-  width: calc(100% / var(--persone) / 4 - var(--space-1));
-  margin-left: calc(100% / var(--persone) / 4 * 2);
+  width: calc(100% / var(--persone) / 4 - var(--space-1) - var(--rientro));
+  margin-left: calc(100% / var(--persone) / 4 * 2 + var(--rientro));
 }
 .parte-4-4 {
-  width: calc(100% / var(--persone) / 4 - var(--space-1));
-  margin-left: calc(100% / var(--persone) / 4 * 3);
+  width: calc(100% / var(--persone) / 4 - var(--space-1) - var(--rientro));
+  margin-left: calc(100% / var(--persone) / 4 * 3 + var(--rientro));
 }
 
 /* Scelta del colore con 10 colori (#74): due righe da 5 a ogni larghezza.
@@ -5130,14 +5220,14 @@ main[tabindex="-1"]:focus {
 /* Righe, schede, striscia e blocchi del Calendario e di Oggi (#88, per #25 e
    #30): passaggio del mouse e premuto, stessa regola e stessi fondi. Solo i
    cliccabili cambiano: Occupato e Liberi insieme (div) e le righe del pannello
-   non sono controlli. */
+   non sono controlli. I blocchi del Giorno (`.blocco-orario`, A5 #538) non
+   cambiano fondo: resta la tinta della persona, cambia solo il cursore. */
 @media (hover: hover) {
   .riga-evento,
   .scheda-spazio,
   .contatore,
   .prossimo,
   .striscia-giorni__giorno,
-  .blocco-orario,
   .passo-partenza,
   .riga-gia-fatti {
     transition: background var(--durata-rapida) var(--curva);
@@ -5147,11 +5237,6 @@ main[tabindex="-1"]:focus {
   a.scheda.contatore:hover,
   a.scheda.scheda-spazio:not(.scheda--tratteggiata):hover,
   button.striscia-giorni__giorno.is-selezionato:hover,
-  a.blocco-orario:not(.blocco-orario--insieme, .blocco-orario--occupato):hover,
-  button.blocco-orario:not(
-      .blocco-orario--insieme,
-      .blocco-orario--occupato
-    ):hover,
   a.passo-partenza:hover {
     background: var(--color-carta);
   }
@@ -5166,11 +5251,6 @@ a.scheda.prossimo:active,
 a.scheda.contatore:active,
 a.scheda.scheda-spazio:not(.scheda--tratteggiata):active,
 button.striscia-giorni__giorno.is-selezionato:active,
-a.blocco-orario:not(.blocco-orario--insieme, .blocco-orario--occupato):active,
-button.blocco-orario:not(
-    .blocco-orario--insieme,
-    .blocco-orario--occupato
-  ):active,
 a.passo-partenza:active {
   background: var(--color-carta);
 }
@@ -5688,61 +5768,160 @@ button.riga-lista {
 
 /* Calendario Giorno «chi è dove» (#26, richiesta condivisa #182): la vista
    scorre dentro di sé, con le teste delle persone ferme in alto. */
+/* A5 (#538): l'area prende tutta l'altezza rimasta nella colonna flessibile
+   `.giorno` (`flex: 1 1 auto`), mai meno di tre ore, e scorre da sola; in
+   fondo lascia lo spazio della barra in basso del guscio. Niente scorrimento
+   orizzontale: al massimo quattro colonne. */
 .vista-giorno {
   position: relative;
-  overflow: auto;
-  max-height: calc(
-    100dvh - var(--space-3) - var(--size-controllo) - env(safe-area-inset-top) -
-      var(--space-4) - var(--size-barra) - var(--space-6) -
-      env(safe-area-inset-bottom)
-  );
-  scroll-padding-top: calc(
-    2 * var(--space-2) + var(--size-avatar-m) + 2 * var(--space-1) +
-      var(--text-micro-line)
+  flex: 1 1 auto;
+  min-height: calc(3 * var(--size-ora-calendario));
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-top: calc(var(--size-avatar-pila) + var(--space-2));
+  /* Qualche pixel in più a destra e a sinistra: il contorno «Alla stessa ora»
+     sta fuori dei blocchi e l'area che scorre non lo taglia */
+  margin-inline: calc(-1 * var(--space-1));
+  padding-inline: var(--space-1);
+  padding-bottom: calc(
+    2 * var(--space-16) - var(--space-6) + var(--area-sicura-basso)
   );
 }
-@media (min-width: 1024px) {
+@media (min-width: 900px) and (min-height: 600px) {
+  /* Forma di passaggio (A4c, #671, decide il computer): niente barra in basso */
   .vista-giorno {
-    max-height: calc(100dvh - var(--size-nav-desktop) - var(--space-6));
+    padding-bottom: var(--space-0);
   }
 }
-/* Teste sopra le ore ferme (z-index base + 1), che stanno sopra i blocchi */
+/* Teste sopra le ore ferme (z-index base + 2), che stanno sopra i blocchi e
+   la linea di adesso, con il filo del colore della pagina sotto */
+.vista-giorno .giorno-persone {
+  gap: var(--space-0);
+}
 .vista-giorno .giorno-persone__testa {
   position: sticky;
   top: var(--space-0);
   z-index: calc(var(--z-base) + 2);
+  align-items: start;
   background: var(--color-carta);
   box-shadow: 0 var(--space-2) 0 var(--color-carta);
 }
-
-/* Da 5 persone, sotto 1024 px: colonne di almeno --size-colonna-giorni, si
-   scorre in orizzontale e le ore restano ferme a sinistra. */
-@media (max-width: 1023px) {
-  .giorno-persone--larga {
-    min-width: calc(
-      var(--colonna-ore) + var(--persone) * var(--size-colonna-giorni) +
-        (var(--persone) - 1) * var(--space-1)
-    );
-  }
-  .giorno-persone--larga .colonna-ore,
-  .giorno-persone--larga .giorno-persone__testa > span:first-child {
-    position: sticky;
-    left: var(--space-0);
-    z-index: calc(var(--z-base) + 1);
-    background: var(--color-carta);
-  }
-  .vista-giorno {
-    scroll-padding-left: var(--colonna-ore);
-  }
+/* Sopra la linea delle 8:00 c'è sempre lo spazio per l'etichetta «Alla stessa
+   ora» (24 px più 8): la linea non si sposta mai. Le ore stanno a --space-1
+   dai blocchi. */
+.vista-giorno .giorno-persone__corpo {
+  column-gap: var(--space-1);
+  padding-top: calc(var(--size-etichetta) + var(--space-2));
+}
+.vista-giorno .colonna-ore__ora {
+  font-weight: var(--weight-normale);
+  line-height: var(--text-etichetta-line);
+  /* centrata sulla sua linea: metà della riga sopra */
+  transform: translateY(calc(-0.5 * var(--text-etichetta-line)));
 }
 
-/* Nome nella testa della colonna: i nomi lunghi vanno a capo (#313) */
-.giorno-persone__persona {
-  min-width: var(--space-0);
-}
+/* Nome nella testa della colonna: i nomi lunghi vanno a capo (#313); a
+   sinistra se affiancato al pallino, al centro se impilato */
 .giorno-persone__nome {
+  min-width: var(--space-0);
   max-width: 100%;
-  text-align: center; /* #313 */
+}
+.giorno-persone__persona--impilata {
+  text-align: center;
+}
+
+/* Pagina del Giorno (A5, #538): come `.settimana`, ma una colonna flessibile
+   alta quanto lo spazio del guscio, con l'area delle ore che scorre dentro. */
+.giorno {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  flex: 1 1 auto;
+  min-width: var(--space-0);
+  min-height: var(--space-0);
+}
+.giorno .periodo h1,
+.giorno .periodo .settimana__intervallo {
+  white-space: normal;
+}
+.giorno .periodo__frecce {
+  flex: none;
+  align-items: center;
+}
+.giorno .avviso > .icona {
+  width: var(--size-icona-l);
+  height: var(--size-icona-l);
+}
+/* Meta della data: «oggi», «domani», «ieri», attenuata */
+.giorno__meta {
+  margin-inline-start: var(--space-2);
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+/* «Tutto il giorno»: fuori dall'area che scorre, a tutta larghezza anche a
+   colonne. A sinistra l'etichetta nella colonna delle ore, a destra gli
+   impegni uno sotto l'altro. */
+.giorno__tutto-il-giorno {
+  display: grid;
+  grid-template-columns: var(--colonna-ore) minmax(0, 1fr);
+  column-gap: var(--space-1);
+  align-items: start;
+  padding-bottom: var(--space-3);
+  border-bottom: var(--border-sottile) solid var(--color-filo);
+}
+.giorno__tutto-il-giorno > span {
+  font-size: var(--text-nota-size);
+  line-height: var(--text-nota-line);
+  color: var(--color-inchiostro-2);
+}
+.giorno__tutto-il-giorno > div {
+  display: grid;
+  gap: var(--space-2);
+}
+.giorno__tutto-il-giorno .blocco-orario {
+  position: static;
+  container: none;
+  align-items: center;
+  min-height: var(--size-tocco);
+}
+.giorno__tutto-il-giorno .blocco-orario > .pila-avatar {
+  align-self: center;
+}
+.giorno__tutto-il-giorno .blocco-orario__titolo {
+  display: block;
+  overflow: visible;
+}
+@media (min-width: 900px) and (min-height: 600px) {
+  .giorno {
+    max-width: var(--grid-colonna-stretta);
+  }
+  /* Da computer «Nuovo impegno» è già nella barra in alto (A4c, #671) */
+  .giorno .btn-icona--pieno {
+    display: none;
+  }
+}
+/* Sotto i 900 px, o con la finestra bassa, la pagina sta nello spazio del
+   guscio: scorre solo l'area delle ore (CA-20, la pagina non scorre). */
+@media (max-width: 899px), (max-height: 599px) {
+  body:has(.giorno) {
+    height: 100dvh;
+  }
+  .guscio__area:has(.giorno) {
+    min-height: var(--space-0);
+    padding-bottom: var(--space-0);
+  }
+  .guscio:has(.giorno) {
+    min-height: var(--space-0);
+  }
+  main:has(> .giorno) {
+    display: flex;
+    flex-direction: column;
+    min-height: var(--space-0);
+    padding-bottom: var(--space-0);
+  }
 }
 
 /* Lucchetto prima del titolo di un impegno «Solo io» */
@@ -6751,12 +6930,25 @@ body {
   }
 }
 
-/* Orario nascosto alla vista quando non sta intero sotto il titolo (#313).
-   Soglia = 2 × --space-1 + --space-half + --text-etichetta-line + --text-micro-line
-   = 10px + 1.875rem. La parte max(…) annulla la soglia fino al 100%
-   (16 px: 10 + 30 − 40 = 0 px, nessun blocco è più basso), e vale 0 dal 125% in su. */
-@container blocco (height < calc(10px + 1.875rem - max(0px, 200px - 10rem))) {
+/* Le righe che non stanno nel blocco spariscono intere alla vista (#313, A5
+   #538), ma restano nel nome accessibile. Seconda riga (l'orario): soglia =
+   --space-2 + --space-half + --space-half + --text-corpo-line +
+   --text-nota-line = 10px + 2.5rem (50 px al 100%: un'ora, 52 px, la mostra;
+   45 minuti no). Terza riga (il viaggio): più una riga della nota e lo
+   spazio, 12px + 3.625rem (70 px al 100%). Le variabili non funzionano nelle
+   query di contenitore. */
+@container blocco (height < calc(10px + 2.5rem)) {
   .blocco-orario__ora {
+    position: absolute;
+    width: var(--border-sottile);
+    height: var(--border-sottile);
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+@container blocco (height < calc(12px + 3.625rem)) {
+  .blocco-orario__viaggio {
     position: absolute;
     width: var(--border-sottile);
     height: var(--border-sottile);
@@ -7508,6 +7700,17 @@ body {
 .pila-avatar .avatar + .avatar {
   margin-inline-start: calc(-1 * var(--space-2));
 }
+/* Taglia dei blocchi del calendario (A5, #538): 22 px, iniziale 700, anello
+   della tinta del blocco (`--anello`, deciso da `.blocco-orario`) */
+.pila-avatar--blocco .avatar {
+  width: var(--size-avatar-blocco);
+  height: var(--size-avatar-blocco);
+  font-weight: var(--weight-pieno);
+  box-shadow: 0 0 0 var(--border-medio) var(--anello, var(--color-superficie));
+}
+.pila-avatar--blocco .avatar + .avatar {
+  margin-inline-start: calc(-1 * var(--space-1));
+}
 
 /* Tessere di Spazi e del Nest: collegamento con bordo sottile, icona nuda in
    alto, titolo e una riga. Due colonne sotto 900 px o con la finestra bassa
@@ -8221,6 +8424,32 @@ a.riga-impegno:active {
 }
 .sovrapposti > .sovrapposti__etichetta + .riga-impegno {
   border-top: 0;
+}
+/* Nel Giorno (A5, #538): il contorno sta nella griglia delle ore, con le
+   classi di posizione dei blocchi del gruppo (`da-*`, `per-*`, `col-*`,
+   `largo-*`). È solo un disegno: 2 px `--border-fuoco` rossi, raggio
+   `--radius-m`, staccato di 3 px dai blocchi (`outline-offset`). L'etichetta
+   «Alla stessa ora» sta sopra il contorno, allineata al suo bordo sinistro, a
+   `--space-1`; lo spazio per lei c'è sempre sopra la linea delle 8:00. */
+.sovrapposti--giorno {
+  position: absolute;
+  display: block;
+  margin: var(--space-0);
+  padding: var(--space-0);
+  border: 0;
+  border-radius: var(--radius-m);
+  outline: var(--border-fuoco) solid var(--color-allerta);
+  outline-offset: calc(2 * var(--border-medio));
+  pointer-events: none;
+}
+.sovrapposti--giorno > .sovrapposti__etichetta {
+  top: auto;
+  right: auto;
+  bottom: calc(
+    100% + 2 * var(--border-medio) + var(--border-fuoco) + var(--space-1)
+  );
+  left: calc(-2 * var(--border-medio) - var(--border-fuoco));
+  transform: none;
 }
 
 /* A corsie: tabella persona × giorno, tre fasce per giorno */
