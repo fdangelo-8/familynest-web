@@ -321,7 +321,7 @@ test.describe("onboarding · chi c'è nel Nest · accessibilità", () => {
             "Figlio o figlia",
             "Animale",
             "Data di nascita",
-            "Sabbia",
+            "Rosa",
             ...(isMobile() ? [] : ["Annulla"]),
             "Aggiungi",
             "Chiudi",
