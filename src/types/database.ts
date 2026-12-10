@@ -429,6 +429,7 @@ export type Database = {
           school_ends_at: string | null;
           school_name: string | null;
           school_note: string | null;
+          school_region: Database["public"]["Enums"]["school_region"] | null;
           school_starts_at: string | null;
           shoe_size: string | null;
           sizes_updated_at: string | null;
@@ -448,6 +449,7 @@ export type Database = {
           school_ends_at?: string | null;
           school_name?: string | null;
           school_note?: string | null;
+          school_region?: Database["public"]["Enums"]["school_region"] | null;
           school_starts_at?: string | null;
           shoe_size?: string | null;
           sizes_updated_at?: string | null;
@@ -466,6 +468,7 @@ export type Database = {
           school_ends_at?: string | null;
           school_name?: string | null;
           school_note?: string | null;
+          school_region?: Database["public"]["Enums"]["school_region"] | null;
           school_starts_at?: string | null;
           shoe_size?: string | null;
           sizes_updated_at?: string | null;
@@ -481,6 +484,55 @@ export type Database = {
           },
           {
             foreignKeyName: "child_profiles_member_fkey";
+            columns: ["member_id", "household_id", "member_kind"];
+            isOneToOne: false;
+            referencedRelation: "household_members";
+            referencedColumns: ["id", "household_id", "kind"];
+          },
+        ];
+      };
+      child_school_day_times: {
+        Row: {
+          created_at: string;
+          ends_at: string;
+          household_id: string;
+          id: string;
+          member_id: string;
+          member_kind: Database["public"]["Enums"]["member_kind"];
+          starts_at: string;
+          weekday: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          ends_at: string;
+          household_id?: string;
+          id?: string;
+          member_id: string;
+          member_kind?: Database["public"]["Enums"]["member_kind"];
+          starts_at: string;
+          weekday: number;
+        };
+        Update: {
+          created_at?: string;
+          ends_at?: string;
+          household_id?: string;
+          id?: string;
+          member_id?: string;
+          member_kind?: Database["public"]["Enums"]["member_kind"];
+          starts_at?: string;
+          weekday?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "child_school_day_times_household_id_fkey";
+            columns: ["household_id"];
+            isOneToOne: false;
+            referencedRelation: "households";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "child_school_day_times_member_fkey";
             columns: ["member_id", "household_id", "member_kind"];
             isOneToOne: false;
             referencedRelation: "household_members";
@@ -1021,6 +1073,7 @@ export type Database = {
           all_day: boolean;
           author_member_id: string | null;
           client_request_id: string | null;
+          copied_from_event_id: string | null;
           created_at: string;
           ends_at: string;
           escort_member_id: string | null;
@@ -1034,11 +1087,14 @@ export type Database = {
           place_id: string | null;
           recurrence: Database["public"]["Enums"]["event_recurrence"];
           recurrence_until: string | null;
+          recurrence_until_school_end: boolean;
           recurrence_weekdays: number[] | null;
           remind_rides: boolean;
           reminder_minutes_before: number | null;
+          skip_school_days_off: boolean;
           starts_at: string;
           title: string;
+          typical_week_year: number | null;
           unverified_fields: Database["public"]["Enums"]["event_field"][];
           updated_at: string;
           visibility: Database["public"]["Enums"]["event_visibility"];
@@ -1048,6 +1104,7 @@ export type Database = {
           all_day?: boolean;
           author_member_id?: string | null;
           client_request_id?: string | null;
+          copied_from_event_id?: string | null;
           created_at?: string;
           ends_at: string;
           escort_member_id?: string | null;
@@ -1061,11 +1118,14 @@ export type Database = {
           place_id?: string | null;
           recurrence?: Database["public"]["Enums"]["event_recurrence"];
           recurrence_until?: string | null;
+          recurrence_until_school_end?: boolean;
           recurrence_weekdays?: number[] | null;
           remind_rides?: boolean;
           reminder_minutes_before?: number | null;
+          skip_school_days_off?: boolean;
           starts_at: string;
           title: string;
+          typical_week_year?: number | null;
           unverified_fields?: Database["public"]["Enums"]["event_field"][];
           updated_at?: string;
           visibility: Database["public"]["Enums"]["event_visibility"];
@@ -1074,6 +1134,7 @@ export type Database = {
           all_day?: boolean;
           author_member_id?: string | null;
           client_request_id?: string | null;
+          copied_from_event_id?: string | null;
           created_at?: string;
           ends_at?: string;
           escort_member_id?: string | null;
@@ -1087,11 +1148,14 @@ export type Database = {
           place_id?: string | null;
           recurrence?: Database["public"]["Enums"]["event_recurrence"];
           recurrence_until?: string | null;
+          recurrence_until_school_end?: boolean;
           recurrence_weekdays?: number[] | null;
           remind_rides?: boolean;
           reminder_minutes_before?: number | null;
+          skip_school_days_off?: boolean;
           starts_at?: string;
           title?: string;
+          typical_week_year?: number | null;
           unverified_fields?: Database["public"]["Enums"]["event_field"][];
           updated_at?: string;
           visibility?: Database["public"]["Enums"]["event_visibility"];
@@ -1102,6 +1166,13 @@ export type Database = {
             columns: ["author_member_id", "household_id"];
             isOneToOne: false;
             referencedRelation: "household_members";
+            referencedColumns: ["id", "household_id"];
+          },
+          {
+            foreignKeyName: "events_copied_from_fkey";
+            columns: ["copied_from_event_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "events";
             referencedColumns: ["id", "household_id"];
           },
           {
@@ -1591,6 +1662,7 @@ export type Database = {
           morning_digest: boolean;
           quiet_hours: boolean;
           rides: boolean;
+          school_calendar: boolean;
           shopping: boolean;
           updated_at: string;
         };
@@ -1618,6 +1690,7 @@ export type Database = {
           morning_digest?: boolean;
           quiet_hours?: boolean;
           rides?: boolean;
+          school_calendar?: boolean;
           shopping?: boolean;
           updated_at?: string;
         };
@@ -1644,6 +1717,7 @@ export type Database = {
           morning_digest?: boolean;
           quiet_hours?: boolean;
           rides?: boolean;
+          school_calendar?: boolean;
           shopping?: boolean;
           updated_at?: string;
         };
@@ -1687,6 +1761,8 @@ export type Database = {
           read_at: string | null;
           recipient_member_id: string;
           ride_leg: Database["public"]["Enums"]["ride_leg"] | null;
+          school_region: Database["public"]["Enums"]["school_region"] | null;
+          school_year: number | null;
           snoozed_at: string | null;
           subject_member_id: string | null;
           todo_id: string | null;
@@ -1716,6 +1792,8 @@ export type Database = {
           read_at?: string | null;
           recipient_member_id: string;
           ride_leg?: Database["public"]["Enums"]["ride_leg"] | null;
+          school_region?: Database["public"]["Enums"]["school_region"] | null;
+          school_year?: number | null;
           snoozed_at?: string | null;
           subject_member_id?: string | null;
           todo_id?: string | null;
@@ -1744,6 +1822,8 @@ export type Database = {
           read_at?: string | null;
           recipient_member_id?: string;
           ride_leg?: Database["public"]["Enums"]["ride_leg"] | null;
+          school_region?: Database["public"]["Enums"]["school_region"] | null;
+          school_year?: number | null;
           snoozed_at?: string | null;
           subject_member_id?: string | null;
           todo_id?: string | null;
@@ -2248,6 +2328,248 @@ export type Database = {
           },
         ];
       };
+      school_calendar_periods: {
+        Row: {
+          created_at: string;
+          ends_on: string;
+          household_id: string | null;
+          id: string;
+          name: string;
+          starts_on: string;
+          year_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          ends_on: string;
+          household_id?: string | null;
+          id?: string;
+          name: string;
+          starts_on: string;
+          year_id: string;
+        };
+        Update: {
+          created_at?: string;
+          ends_on?: string;
+          household_id?: string | null;
+          id?: string;
+          name?: string;
+          starts_on?: string;
+          year_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "school_calendar_periods_household_id_fkey";
+            columns: ["household_id"];
+            isOneToOne: false;
+            referencedRelation: "households";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "school_calendar_periods_year_id_fkey";
+            columns: ["year_id"];
+            isOneToOne: false;
+            referencedRelation: "school_calendar_years";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      school_calendar_years: {
+        Row: {
+          created_at: string;
+          ends_on: string;
+          household_id: string | null;
+          id: string;
+          region: Database["public"]["Enums"]["school_region"];
+          school_year: number;
+          source_url: string | null;
+          starts_on: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          ends_on: string;
+          household_id?: string | null;
+          id?: string;
+          region: Database["public"]["Enums"]["school_region"];
+          school_year: number;
+          source_url?: string | null;
+          starts_on: string;
+        };
+        Update: {
+          created_at?: string;
+          ends_on?: string;
+          household_id?: string | null;
+          id?: string;
+          region?: Database["public"]["Enums"]["school_region"];
+          school_year?: number;
+          source_url?: string | null;
+          starts_on?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "school_calendar_years_household_id_fkey";
+            columns: ["household_id"];
+            isOneToOne: false;
+            referencedRelation: "households";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      school_closure_members: {
+        Row: {
+          closure_id: string;
+          created_at: string;
+          household_id: string;
+          id: string;
+          member_id: string;
+          member_kind: Database["public"]["Enums"]["member_kind"];
+        };
+        ComputedFields: never;
+        Insert: {
+          closure_id: string;
+          created_at?: string;
+          household_id: string;
+          id?: string;
+          member_id: string;
+          member_kind?: Database["public"]["Enums"]["member_kind"];
+        };
+        Update: {
+          closure_id?: string;
+          created_at?: string;
+          household_id?: string;
+          id?: string;
+          member_id?: string;
+          member_kind?: Database["public"]["Enums"]["member_kind"];
+        };
+        Relationships: [
+          {
+            foreignKeyName: "school_closure_members_closure_fkey";
+            columns: ["closure_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "school_closures";
+            referencedColumns: ["id", "household_id"];
+          },
+          {
+            foreignKeyName: "school_closure_members_member_fkey";
+            columns: ["member_id", "household_id", "member_kind"];
+            isOneToOne: false;
+            referencedRelation: "household_members";
+            referencedColumns: ["id", "household_id", "kind"];
+          },
+        ];
+      };
+      school_closures: {
+        Row: {
+          at_time: string | null;
+          created_at: string;
+          created_by_member_id: string | null;
+          ends_on: string;
+          household_id: string;
+          id: string;
+          kind: Database["public"]["Enums"]["school_closure_kind"];
+          reason: string | null;
+          starts_on: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          at_time?: string | null;
+          created_at?: string;
+          created_by_member_id?: string | null;
+          ends_on: string;
+          household_id?: string;
+          id?: string;
+          kind: Database["public"]["Enums"]["school_closure_kind"];
+          reason?: string | null;
+          starts_on: string;
+          updated_at?: string;
+        };
+        Update: {
+          at_time?: string | null;
+          created_at?: string;
+          created_by_member_id?: string | null;
+          ends_on?: string;
+          household_id?: string;
+          id?: string;
+          kind?: Database["public"]["Enums"]["school_closure_kind"];
+          reason?: string | null;
+          starts_on?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "school_closures_created_by_fkey";
+            columns: ["created_by_member_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "household_members";
+            referencedColumns: ["id", "household_id"];
+          },
+          {
+            foreignKeyName: "school_closures_household_id_fkey";
+            columns: ["household_id"];
+            isOneToOne: false;
+            referencedRelation: "households";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      school_rides: {
+        Row: {
+          alternate_member_id: string | null;
+          created_at: string;
+          household_id: string;
+          id: string;
+          leg: Database["public"]["Enums"]["ride_leg"];
+          member_id: string | null;
+          undecided: boolean;
+          weekday: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          alternate_member_id?: string | null;
+          created_at?: string;
+          household_id?: string;
+          id?: string;
+          leg: Database["public"]["Enums"]["ride_leg"];
+          member_id?: string | null;
+          undecided?: boolean;
+          weekday: number;
+        };
+        Update: {
+          alternate_member_id?: string | null;
+          created_at?: string;
+          household_id?: string;
+          id?: string;
+          leg?: Database["public"]["Enums"]["ride_leg"];
+          member_id?: string | null;
+          undecided?: boolean;
+          weekday?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "school_rides_alternate_member_fkey";
+            columns: ["alternate_member_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "household_members";
+            referencedColumns: ["id", "household_id"];
+          },
+          {
+            foreignKeyName: "school_rides_household_id_fkey";
+            columns: ["household_id"];
+            isOneToOne: false;
+            referencedRelation: "households";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "school_rides_member_fkey";
+            columns: ["member_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "household_members";
+            referencedColumns: ["id", "household_id"];
+          },
+        ];
+      };
       shopping_item_assignees: {
         Row: {
           created_at: string;
@@ -2709,6 +3031,49 @@ export type Database = {
           },
         ];
       };
+      typical_week_runs: {
+        Row: {
+          applied_at: string;
+          applied_by_member_id: string | null;
+          created_at: string;
+          household_id: string;
+          id: string;
+          school_year: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          applied_at?: string;
+          applied_by_member_id?: string | null;
+          created_at?: string;
+          household_id: string;
+          id?: string;
+          school_year: number;
+        };
+        Update: {
+          applied_at?: string;
+          applied_by_member_id?: string | null;
+          created_at?: string;
+          household_id?: string;
+          id?: string;
+          school_year?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "typical_week_runs_applied_by_fkey";
+            columns: ["applied_by_member_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "household_members";
+            referencedColumns: ["id", "household_id"];
+          },
+          {
+            foreignKeyName: "typical_week_runs_household_id_fkey";
+            columns: ["household_id"];
+            isOneToOne: false;
+            referencedRelation: "households";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       wellbeing_habits: {
         Row: {
           created_at: string;
@@ -3115,6 +3480,10 @@ export type Database = {
         Returns: string;
       };
       answer_balance: { Args: { p_yes: boolean }; Returns: undefined };
+      apply_typical_week: {
+        Args: { p_continue_event_ids?: string[]; p_school_year: number };
+        Returns: number;
+      };
       cancel_account_deletion: {
         Args: Record<PropertyKey, never>;
         Returns: undefined;
@@ -3262,8 +3631,10 @@ export type Database = {
           p_recurrence_weekdays?: number[];
           p_remind_rides?: boolean;
           p_reminder_minutes_before?: number;
+          p_skip_school_days_off?: boolean;
           p_starts_at: string;
           p_title: string;
+          p_until_school_end?: boolean;
           p_unverified_fields?: Database["public"]["Enums"]["event_field"][];
           p_viewer_ids?: string[];
           p_visibility: Database["public"]["Enums"]["event_visibility"];
@@ -3304,6 +3675,13 @@ export type Database = {
           p_day: string;
           p_event_id: string;
           p_scope: Database["public"]["Enums"]["event_change_scope"];
+        };
+        Returns: undefined;
+      };
+      delete_manual_school_year: {
+        Args: {
+          p_region: Database["public"]["Enums"]["school_region"];
+          p_school_year: number;
         };
         Returns: undefined;
       };
@@ -3428,11 +3806,13 @@ export type Database = {
           pickup_undecided: boolean;
           recurrence: Database["public"]["Enums"]["event_recurrence"];
           recurrence_until: string;
+          recurrence_until_school_end: boolean;
           recurrence_weekdays: number[];
           remind_rides: boolean;
           reminder_minutes_before: number;
           series_ends_at: string;
           series_starts_at: string;
+          skip_school_days_off: boolean;
           starts_at: string;
           title: string;
           unverified_fields: Database["public"]["Enums"]["event_field"][];
@@ -3520,6 +3900,7 @@ export type Database = {
           morning_digest: boolean;
           quiet_hours: boolean;
           rides: boolean;
+          school_calendar: boolean;
           shopping: boolean;
         }[];
       };
@@ -3560,6 +3941,8 @@ export type Database = {
           notification_id: string;
           person_name: string;
           place: string;
+          school_region: Database["public"]["Enums"]["school_region"];
+          school_year: number;
           title: string;
           years: number;
         }[];
@@ -3625,8 +4008,10 @@ export type Database = {
           member_ids: string[];
           pickup_member_id: string;
           pickup_undecided: boolean;
+          recurrence_until_school_end: boolean;
           remind_rides: boolean;
           reminder_minutes_before: number;
+          skip_school_days_off: boolean;
           source_provider: Database["public"]["Enums"]["calendar_provider"];
           starts_at: string;
           title: string;
@@ -3732,6 +4117,20 @@ export type Database = {
           p256dh: string;
           platform: Database["public"]["Enums"]["push_platform"];
           token: string;
+        }[];
+      };
+      list_school_days_off: {
+        Args: { p_from: string; p_to: string };
+        Returns: {
+          at_time: string;
+          closure_id: string;
+          closure_kind: Database["public"]["Enums"]["school_closure_kind"];
+          ends_on: string;
+          member_ids: string[];
+          name: string;
+          period_id: string;
+          source: string;
+          starts_on: string;
         }[];
       };
       mark_external_calendar_failing: {
@@ -3913,6 +4312,16 @@ export type Database = {
         };
         Returns: undefined;
       };
+      save_child_school_week: {
+        Args: {
+          p_day_times?: Json;
+          p_days?: number[];
+          p_ends_at?: string;
+          p_member_id: string;
+          p_starts_at?: string;
+        };
+        Returns: undefined;
+      };
       save_external_calendars: {
         Args: { p_account_id: string; p_calendars: Json };
         Returns: number;
@@ -3920,6 +4329,16 @@ export type Database = {
       save_household_resolutions: {
         Args: { p_template_keys: string[]; p_titles: string[]; p_year: number };
         Returns: undefined;
+      };
+      save_manual_school_year: {
+        Args: {
+          p_ends_on: string;
+          p_periods?: Json;
+          p_region: Database["public"]["Enums"]["school_region"];
+          p_school_year: number;
+          p_starts_on: string;
+        };
+        Returns: string;
       };
       save_occasion: {
         Args: {
@@ -3956,6 +4375,19 @@ export type Database = {
         };
         Returns: undefined;
       };
+      save_school_closure: {
+        Args: {
+          p_at_time?: string;
+          p_closure_id?: string;
+          p_ends_on?: string;
+          p_kind?: Database["public"]["Enums"]["school_closure_kind"];
+          p_member_ids?: string[];
+          p_reason?: string;
+          p_starts_on?: string;
+        };
+        Returns: string;
+      };
+      save_school_rides: { Args: { p_rides: Json }; Returns: undefined };
       search_household: {
         Args: {
           p_from?: string;
@@ -3994,6 +4426,13 @@ export type Database = {
         Args: {
           p_area: Database["public"]["Enums"]["balance_area"];
           p_member_ids: string[];
+        };
+        Returns: undefined;
+      };
+      set_child_school_region: {
+        Args: {
+          p_member_ids: string[];
+          p_region?: Database["public"]["Enums"]["school_region"];
         };
         Returns: undefined;
       };
@@ -4138,8 +4577,10 @@ export type Database = {
           p_recurrence_weekdays: number[];
           p_remind_rides?: boolean;
           p_reminder_minutes_before?: number;
+          p_skip_school_days_off?: boolean;
           p_starts_at: string;
           p_title: string;
+          p_until_school_end?: boolean;
           p_viewer_ids?: string[];
           p_visibility: Database["public"]["Enums"]["event_visibility"];
         };
@@ -4274,7 +4715,8 @@ export type Database = {
         | "overlaps"
         | "push_digests"
         | "push_purge"
-        | "birthdays";
+        | "birthdays"
+        | "school_year";
       notification_kind:
         | "todo_assigned"
         | "deadline_reminder"
@@ -4290,7 +4732,9 @@ export type Database = {
         | "household_handed_over"
         | "data_export_ready"
         | "occasion_reminder"
-        | "child_birthday_soon";
+        | "child_birthday_soon"
+        | "school_calendar_published"
+        | "typical_week_review";
       notification_preference:
         | "events"
         | "assigned_todos"
@@ -4308,7 +4752,8 @@ export type Database = {
         | "digest_deadlines"
         | "digest_thanks"
         | "digest_shopping"
-        | "birthdays";
+        | "birthdays"
+        | "school_calendar";
       occasion_kind: "birthday" | "anniversary" | "name_day" | "other";
       pet_date_kind: "birth" | "adoption";
       pet_date_precision: "day" | "year";
@@ -4318,6 +4763,29 @@ export type Database = {
       push_delivery_kind: "single" | "evening_digest" | "morning_digest";
       push_platform: "web" | "apns" | "fcm";
       ride_leg: "escort" | "pickup";
+      school_closure_kind: "all_day" | "leaves_early" | "enters_late";
+      school_region:
+        | "abruzzo"
+        | "basilicata"
+        | "calabria"
+        | "campania"
+        | "emilia_romagna"
+        | "friuli_venezia_giulia"
+        | "lazio"
+        | "liguria"
+        | "lombardia"
+        | "marche"
+        | "molise"
+        | "piemonte"
+        | "puglia"
+        | "sardegna"
+        | "sicilia"
+        | "toscana"
+        | "bolzano"
+        | "trento"
+        | "umbria"
+        | "valle_d_aosta"
+        | "veneto";
       search_result_kind: "event" | "deadline" | "todo" | "shopping_item";
       session_device: "phone" | "tablet" | "computer" | "unknown";
       space_key:
@@ -4600,6 +5068,7 @@ export const Constants = {
         "push_digests",
         "push_purge",
         "birthdays",
+        "school_year",
       ],
       notification_kind: [
         "todo_assigned",
@@ -4617,6 +5086,8 @@ export const Constants = {
         "data_export_ready",
         "occasion_reminder",
         "child_birthday_soon",
+        "school_calendar_published",
+        "typical_week_review",
       ],
       notification_preference: [
         "events",
@@ -4636,6 +5107,7 @@ export const Constants = {
         "digest_thanks",
         "digest_shopping",
         "birthdays",
+        "school_calendar",
       ],
       occasion_kind: ["birthday", "anniversary", "name_day", "other"],
       pet_date_kind: ["birth", "adoption"],
@@ -4653,6 +5125,30 @@ export const Constants = {
       push_delivery_kind: ["single", "evening_digest", "morning_digest"],
       push_platform: ["web", "apns", "fcm"],
       ride_leg: ["escort", "pickup"],
+      school_closure_kind: ["all_day", "leaves_early", "enters_late"],
+      school_region: [
+        "abruzzo",
+        "basilicata",
+        "calabria",
+        "campania",
+        "emilia_romagna",
+        "friuli_venezia_giulia",
+        "lazio",
+        "liguria",
+        "lombardia",
+        "marche",
+        "molise",
+        "piemonte",
+        "puglia",
+        "sardegna",
+        "sicilia",
+        "toscana",
+        "bolzano",
+        "trento",
+        "umbria",
+        "valle_d_aosta",
+        "veneto",
+      ],
       search_result_kind: ["event", "deadline", "todo", "shopping_item"],
       session_device: ["phone", "tablet", "computer", "unknown"],
       space_key: [
