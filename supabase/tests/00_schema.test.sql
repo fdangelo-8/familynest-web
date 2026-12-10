@@ -59,8 +59,10 @@ select columns_are(
         -- #511 part 1: the days of the morning digest; part 2: its introduction seen (mn1-17).
         'morning_digest_weekdays', 'morning_digest_intro_seen_at',
         -- #513 part 1: date of the password (mn1-09) and appearance (A18 #551).
-        'password_changed_at', 'appearance'],
-  'profiles has exactly the planned columns (no email; preferences of #218, digest of #511, password date and appearance of #513)'
+        'password_changed_at', 'appearance',
+        -- #533 (CA-6): the background of Oggi and its tint; no column for the photo.
+        'today_background', 'today_background_tint'],
+  'profiles has exactly the planned columns (no email; preferences of #218, digest of #511, password date and appearance of #513, background of #533)'
 );
 -- Only exception: the vet of a pet (name, practice, phone) in pet_profiles, allowed by
 -- Francesco's answer 3 of #460 (18/11/2026, with the legal opinion of the same issue): data

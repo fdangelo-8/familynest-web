@@ -57,11 +57,15 @@ select results_eq(
   $$,
   'the three functions are security definer with an empty search_path'
 );
+-- #706: the only call to private allowed is private.raise_without_detail(), which reads
+-- nothing and only raises the errors of class 23 again without detail.
 select ok(
   (select p.prosrc from pg_proc p where p.oid = 'public.complete_starter_list()'::regprocedure)
     like '%public.calendar_accounts%'
-  and (select p.prosrc from pg_proc p where p.oid = 'public.complete_starter_list()'::regprocedure)
-    not like '%private.%',
+  and replace(
+    (select p.prosrc from pg_proc p where p.oid = 'public.complete_starter_list()'::regprocedure),
+    'private.raise_without_detail(', ''
+  ) not like '%private.%',
   'CA-56: complete_starter_list() reads the linked accounts and calls nothing of the schema private'
 );
 select ok(

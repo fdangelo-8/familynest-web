@@ -38,7 +38,7 @@ Misure dalle PNG (780 px, divise per 2). Dove un valore manca nei token è nella
 | Personalizza (`og1-15`)        | Pagina con freccia D, `h1` 700 30/36, sottotitolo 17/25. Gruppi «In Oggi 5» / «Non in Oggi 3» 700 21/27 con conto 400. Righe B con maniglia `grip-vertical` 24 a sinistra (pulsante, area 44), misura a destra in grigio + freccia sottile; righe da aggiungere con il cerchio + 44 a filo.                                                                                                                    |
 | Foglio della misura (`og1-16`) | Foglio F4c: riga con interruttore «In Oggi» (icona `eye`), etichetta «Misura», due schede di scelta A con icona; piede «Annulla» / «Salva».                                                                                                                                                                                                                                                                    |
 
-**Ore della scena e del saluto.** Quattro momenti fissi (risposta 119): mattino 5:00–12:59 «Buongiorno», pomeriggio 13:00–17:59 «Buon pomeriggio», sera 18:00–21:59 «Buonasera», notte 22:00–4:59 «Buona notte» (come `og1-07`; la notte comincia con il silenzio delle 22, risposta 87). `formatGreeting` di `src/lib/datetime.ts` oggi conosce tre momenti: va esteso (richiesta 4). Il cambio avviene al minuto, con la pagina aperta.
+**Ore della scena e del saluto.** Quattro momenti fissi (risposta 119): mattina 5:00–12:59 «Buongiorno», pomeriggio 13:00–18:59 «Buon pomeriggio», sera 19:00–21:59 «Buona sera» (come `og1-06`), notte 22:00–4:59 «Buona notte» (come `og1-07`; la notte comincia con il silenzio delle 22, risposta 87). `formatGreeting` di `src/lib/datetime.ts` oggi conosce tre momenti: va esteso (richiesta 4). Il cambio avviene al minuto, con la pagina aperta.
 
 **Al buio c'è sempre la scena della notte.** Nella fascia della notte la cima mostra sempre una scena notturna, qualunque sfondo sia scelto: la casa e la città hanno la loro (`sf1-03`, `sf1-09`); il mare, lo sfondo semplice e la foto passano alla **casa di notte** (`sf1-03`), perché per loro la notte non è disegnata. Vale anche con il tema scuro (sezione 5), a qualsiasi ora. Di notte la campanella non ha il punto (decisione 87).
 
@@ -96,32 +96,32 @@ La barra dell'app resta in basso; dove la barra del browser sta in basso, quella
 
 Tutti in `src/components/oggi/messages/it.ts` (CA-i18n); i plurali con `{ zero, one, other }`. Chiavi in inglese, indicative.
 
-| Chiave                 | Testo                                                                                                                                          |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `greeting.*`           | «Buongiorno», «Buon pomeriggio», «Buonasera», «Buona notte», «Ciao» (primo giorno su computer e prima dello sblocco senza nome, risposta 150). |
-| `counts.events`        | zero «Nessun impegno» · one «impegno» · other «impegni» (il numero sta sopra)                                                                  |
-| `counts.todos`         | zero «Niente da fare» · «da fare»                                                                                                              |
-| `counts.shopping`      | zero «Spesa vuota» · «in spesa»                                                                                                                |
-| `day.meta`             | «restano {count} impegni» · «resta 1 impegno» · «finiti per oggi» (tutti passati)                                                              |
-| `tomorrow.empty`       | «Domani è libero»                                                                                                                              |
-| `box.todo.empty`       | titolo «Niente da fare per te» · frase «Aggiungi una cosa che tocca a te.»                                                                     |
-| `box.shopping.empty`   | titolo «La spesa è vuota» · frase «Scrivi quello che manca, anche più cose insieme.»                                                           |
-| `box.deadlines.empty`  | titolo «Nessuna scadenza in vista» · frase «Bollo, rinnovi, vaccini di Biscotto: aggiungili e ti avvisiamo prima.»                             |
-| `box.more`             | «Altre {count} cose» · one «Un'altra cosa»                                                                                                     |
-| `box.done`             | «Fatto da te alle {time}» · «Fatto da {name} alle {time}»                                                                                      |
-| `slow`                 | «Aggiorno… Intanto vedi le cose com'erano alle {time}.»                                                                                        |
-| `offline`              | «Senza rete. Vedi le cose com'erano alle {time}; quello che aggiungi parte appena torna.»                                                      |
-| `updateFailed`         | «Non siamo riusciti ad aggiornare. Vedi le cose com'erano alle {time}.» + «Riprova»                                                            |
-| `error.offline`        | «Non riusciamo a caricare la giornata» · «Sembra che manchi la rete. Appena torna, la giornata compare da sola.» · «Riprova»                   |
-| `error.generic`        | «Non riusciamo a caricare la giornata» · «Riprova tra qualche istante. Se non passa, controlla la connessione.» · «Riprova»                    |
-| `check.failed`         | «Non siamo riusciti a segnarlo. Riprova.»                                                                                                      |
-| `customize.offline`    | «Senza rete non possiamo salvare l'ordine. Riprova quando torna.»                                                                              |
-| `customize.saveFailed` | «Non siamo riusciti a salvare. Controlla la connessione e riprova.» + «Riprova»                                                                |
-| `aria.lens`            | gruppo «Che cosa vedi»; voci «Io», «Nest» con `aria-pressed`                                                                                   |
-| `aria.add`             | + della giornata «Nuovo impegno»; + dei riquadri «Aggiungi alla spesa», «Aggiungi una cosa da fare», «Aggiungi una scadenza»                   |
-| `aria.handle`          | «Sposta {name}» · annunci «{name}, posizione {n} di {total}», «{name} spostato in posizione {n}», «Spostamento annullato»                      |
-| `aria.now`             | «Adesso, {time}» sulla linea (`role="separator"`)                                                                                              |
-| `aria.bell`            | «Notifiche» · «Notifiche, {count} nuove»                                                                                                       |
+| Chiave                 | Testo                                                                                                                                           |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `greeting.*`           | «Buongiorno», «Buon pomeriggio», «Buona sera», «Buona notte», «Ciao» (primo giorno su computer e prima dello sblocco senza nome, risposta 150). |
+| `counts.events`        | zero «Nessun impegno» · one «impegno» · other «impegni» (il numero sta sopra)                                                                   |
+| `counts.todos`         | zero «Niente da fare» · «da fare»                                                                                                               |
+| `counts.shopping`      | zero «Spesa vuota» · «in spesa»                                                                                                                 |
+| `day.meta`             | «restano {count} impegni» · «resta 1 impegno» · «finiti per oggi» (tutti passati)                                                               |
+| `tomorrow.empty`       | «Domani è libero»                                                                                                                               |
+| `box.todo.empty`       | titolo «Niente da fare per te» · frase «Aggiungi una cosa che tocca a te.»                                                                      |
+| `box.shopping.empty`   | titolo «La spesa è vuota» · frase «Scrivi quello che manca, anche più cose insieme.»                                                            |
+| `box.deadlines.empty`  | titolo «Nessuna scadenza in vista» · frase «Bollo, rinnovi, vaccini di Biscotto: aggiungili e ti avvisiamo prima.»                              |
+| `box.more`             | «Altre {count} cose» · one «Un'altra cosa»                                                                                                      |
+| `box.done`             | «Fatto da te alle {time}» · «Fatto da {name} alle {time}»                                                                                       |
+| `slow`                 | «Aggiorno… Intanto vedi le cose com'erano alle {time}.»                                                                                         |
+| `offline`              | «Senza rete. Vedi le cose com'erano alle {time}; quello che aggiungi parte appena torna.»                                                       |
+| `updateFailed`         | «Non siamo riusciti ad aggiornare. Vedi le cose com'erano alle {time}.» + «Riprova»                                                             |
+| `error.offline`        | «Non riusciamo a caricare la giornata» · «Sembra che manchi la rete. Appena torna, la giornata compare da sola.» · «Riprova»                    |
+| `error.generic`        | «Non riusciamo a caricare la giornata» · «Riprova tra qualche istante. Se non passa, controlla la connessione.» · «Riprova»                     |
+| `check.failed`         | «Non siamo riusciti a segnarlo. Riprova.»                                                                                                       |
+| `customize.offline`    | «Senza rete non possiamo salvare l'ordine. Riprova quando torna.»                                                                               |
+| `customize.saveFailed` | «Non siamo riusciti a salvare. Controlla la connessione e riprova.» + «Riprova»                                                                 |
+| `aria.lens`            | gruppo «Che cosa vedi»; voci «Io», «Nest» con `aria-pressed`                                                                                    |
+| `aria.add`             | + della giornata «Nuovo impegno»; + dei riquadri «Aggiungi alla spesa», «Aggiungi una cosa da fare», «Aggiungi una scadenza»                    |
+| `aria.handle`          | «Sposta {name}» · annunci «{name}, posizione {n} di {total}», «{name} spostato in posizione {n}», «Spostamento annullato»                       |
+| `aria.now`             | «Adesso, {time}» sulla linea (`role="separator"`)                                                                                               |
+| `aria.bell`            | «Notifiche» · «Notifiche, {count} nuove»                                                                                                        |
 
 ## 5. Tema scuro
 
@@ -141,7 +141,7 @@ Da chiedere con `richiesta-condivisa` (il designer le definisce nella skill nell
 1. **F2, testo dei conti:** `--text-conto-size: 1.5rem`, `--text-conto-line: 1.75rem` (24/28, 700, dal canvas `D-AC1:80–88`); su computer etichetta 13,5/18 (`--text-conto-etichetta-*: 0.84375rem / 1.125rem`).
 2. **F2, scena della notte:** `--color-scena-notte-*` (cielo, case, finestre accese, luna) per la casa e la città. I valori non sono in `tokens.md`: si prendono dal canvas (`P5-SF1`); misurati nelle PNG, da confermare: cielo della città `#0D223D`–`#182A44`, finestre `#FFD9A0`.
 3. **Sprite delle icone:** `grip-vertical` (maniglia), `rows-2` (Esteso), `minus` (Solo il conto), `cake` (riquadro Compleanni, con B9). Gli altri nomi di `og1-15` (`paw-print`, `eye`, `utensils`) ci sono già.
-4. **`src/lib/datetime.ts`:** `formatGreeting` a quattro momenti e una funzione `sceneMoment(now)` (mattino, pomeriggio, sera, notte) con gli stessi confini, usata da scena, saluto e punto della campanella.
+4. **`src/lib/datetime.ts`:** `formatGreeting` a quattro momenti e la funzione `dayMoment(now)` di F6 (#507, CA-26: mattina, pomeriggio, sera, notte) con gli stessi confini, usata da scena, saluto e punto della campanella.
 5. **Componenti nuovi di pagina** (classi in `components.css`, nomi da definire nella skill): `.cima-oggi` (scena + comandi + foglio, aperta e raccolta), `.conti`, `.riquadro-casa` (esteso e «solo il conto»), `.adesso` (linea con la pastiglia), `.riga-personalizza` (con maniglia).
 
 ## 7. Movimenti

@@ -31,7 +31,11 @@ select columns_are(
     'created_at', 'updated_at', 'notes',
     -- #510: «Tutto il giorno», «Lo riprende», «Da decidere», «Avviso», «Da verificare».
     'all_day', 'pickup_member_id', 'escort_undecided', 'pickup_undecided', 'reminder_minutes_before',
-    'remind_rides', 'unverified_fields'
+    'remind_rides', 'unverified_fields',
+    -- #692: the id of the request made on the phone (technical, not personal).
+    'client_request_id',
+    -- #530: the place chosen in «Dove» (only a reference, never the address).
+    'place_id'
   ],
   'events has exactly the planned columns (notes added by #109, no health data)'
 );
