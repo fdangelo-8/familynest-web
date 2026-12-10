@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   formatMonthYear,
   formatPastDay,
+  formatPlainDay,
   formatValidity,
 } from "../../src/lib/datetime";
 import {
@@ -55,6 +56,11 @@ test.describe("C3 · formati", () => {
     expect(
       formatValidity("2027-04-02T08:00:00Z", new Date("2027-03-26T09:00:00Z")),
     ).toBe("vale ancora 7 giorni");
+  });
+
+  test("formatPlainDay: giorno, mese e anno, senza giorno della settimana", () => {
+    expect(formatPlainDay("2017-05-14")).toBe("14 maggio 2017");
+    expect(formatPlainDay("2026-01-01")).toBe("1 gennaio 2026");
   });
 
   test("CA-20: formatMonthYear con e senza maiuscola", () => {

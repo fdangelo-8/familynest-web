@@ -73,6 +73,13 @@ const TAKEN: ReadonlyArray<TakenColor> = [
   { color: "glicine", by: "Laura" },
 ];
 
+/** The tavola of the pet sheet: Corallo, Glicine, Menta and Blu are taken. */
+const TAKEN_PET: ReadonlyArray<TakenColor> = [
+  ...TAKEN,
+  { color: "salvia", by: "Sofia" },
+  { color: "cobalto", by: "Tommaso" },
+];
+
 /** 120 characters: the line must wrap under the title, never be cut. */
 const LONG_SUBTITLE =
   "Casa Bianchi con una riga molto lunga per provare che il testo non viene mai tagliato, nemmeno quando manca lo spazio qui";
@@ -300,7 +307,8 @@ export function IlTuoNestSection() {
                 ? "adult"
                 : "child"
           }
-          taken={TAKEN}
+          taken={add === "animale" ? TAKEN_PET : TAKEN}
+          initialNameError={add === "animale"}
           initialValues={
             add === "animale"
               ? { color: "zafferano", species: "dog" }

@@ -839,6 +839,13 @@ export function formatFieldDay(dayKey: string, todayKey: string): string {
   return year === todayKey.slice(0, 4) ? text : `${text} ${year}`;
 }
 
+/** `14 maggio 2017`: day, month and year, no weekday (a birth date, #618). */
+export function formatPlainDay(dayKey: string): string {
+  const noon = noonOf(dayKey);
+  const month = textPart(noon, { month: "long" }, "month");
+  return `${romeParts(noon).day} ${month} ${dayKey.slice(0, 4)}`;
+}
+
 /** `Novembre`: the month of a day, capital initial. */
 export function formatMonthName(dayKey: string): string {
   return capitalize(textPart(noonOf(dayKey), { month: "long" }, "month"));

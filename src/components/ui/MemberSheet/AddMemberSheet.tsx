@@ -81,6 +81,8 @@ export type AddMemberSheetProps = {
     species?: PetSpecies;
     color?: ChoosableColor;
   };
+  /** Opens with the error of the empty name shown, for the gallery (the tavola of the error). */
+  initialNameError?: boolean;
 };
 
 const ALL_KINDS: ReadonlyArray<MemberKind> = ["adult", "child", "pet"];
@@ -109,6 +111,7 @@ function AddMemberSheetOpen({
   onSave,
   onSaved,
   initialValues,
+  initialNameError,
 }: AddMemberSheetProps) {
   const base = useId();
   const formId = `${base}-form`;
@@ -132,7 +135,9 @@ function AddMemberSheetOpen({
   );
   // Colours found taken while saving (another tab), on top of `taken`.
   const [justTaken, setJustTaken] = useState<ChoosableColor[]>([]);
-  const [nameError, setNameError] = useState<string | undefined>();
+  const [nameError, setNameError] = useState<string | undefined>(
+    initialNameError ? MEMBER_NAME_ERROR : undefined,
+  );
   const [dateError, setDateError] = useState<string | undefined>();
   const [colorError, setColorError] = useState<string | undefined>();
   // No free colour at the opening means the Nest is full.
@@ -241,7 +246,6 @@ function AddMemberSheetOpen({
       open
       onClose={onClose}
       title={title}
-      tall
       footer={
         <SheetFooter
           onCancel={() => {
@@ -269,6 +273,7 @@ function AddMemberSheetOpen({
         {kinds.length > 1 ? (
           <SegmentedControl
             paper
+            className="selettore--pista"
             aria-label={MEMBER_KIND_LABEL}
             value={kind}
             onChange={setKind}
@@ -284,6 +289,7 @@ function AddMemberSheetOpen({
               <Chip
                 key={option.value}
                 icon={option.icon}
+                className="chip--compatta"
                 pressed={species === option.value}
                 onClick={() =>
                   setSpecies((current) =>
@@ -314,6 +320,7 @@ function AddMemberSheetOpen({
             help={MEMBER_BIRTH_HELP}
             max={toDateFieldValue(new Date())}
             clearable
+            plain
             value={birthDate}
             error={dateError}
             onChange={(event) => setBirthDate(event.target.value)}
@@ -322,12 +329,16 @@ function AddMemberSheetOpen({
 
         <div
           ref={colorRef}
-          className={colorError ? "campo campo--errore" : "campo"}
+          className={
+            colorError
+              ? "campo campo--colori-nomi campo--errore"
+              : "campo campo--colori-nomi"
+          }
         >
           <span className="campo__etichetta">{MEMBER_COLOR_LABEL}</span>
           <ColorChoice
             aria-label={MEMBER_COLOR_LABEL}
-            alignStart
+            named
             takenName="comma"
             value={color}
             onChange={(next) => {

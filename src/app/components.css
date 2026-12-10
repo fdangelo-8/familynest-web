@@ -8834,3 +8834,86 @@ a.riga-impegno:active {
   font-weight: var(--weight-normale);
   color: var(--color-inchiostro-2);
 }
+
+/* «Aggiungi una persona o un animale»: varianti delle tavole (#618).
+   Scelta colore con i nomi: pallini da 44, nome sotto, cinque colonne a tutta
+   larghezza (anche nella finestra da computer). */
+.scelta-colore.scelta-colore--nomi {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-0);
+  justify-content: stretch;
+}
+.scelta-colore--nomi .scelta-colore__colore {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: var(--space-1);
+  width: auto;
+  height: auto;
+  min-width: var(--space-0);
+  background: transparent;
+  color: var(--color-inchiostro);
+}
+.scelta-colore__pallino {
+  width: var(--size-tocco);
+  height: var(--size-tocco);
+  border-radius: var(--radius-tondo);
+  background: var(--c);
+}
+.scelta-colore--nomi .scelta-colore__colore[aria-checked="true"] {
+  box-shadow: none;
+}
+.scelta-colore--nomi
+  .scelta-colore__colore[aria-checked="true"]
+  .scelta-colore__pallino {
+  box-shadow:
+    0 0 0 var(--space-half) var(--color-superficie),
+    0 0 0 var(--space-1) var(--color-inchiostro);
+}
+.scelta-colore__nome {
+  max-width: 100%;
+  font-size: var(--text-nota-size);
+  line-height: var(--text-nota-line);
+  overflow-wrap: anywhere;
+}
+/* Spento: il pallino in tinta e il nome quieto, come nella tavola */
+.scelta-colore--nomi .scelta-colore__colore:disabled {
+  opacity: 1;
+}
+.scelta-colore--nomi .scelta-colore__colore:disabled .scelta-colore__nome {
+  opacity: var(--opacity-disabilitato);
+}
+.scelta-colore--nomi .scelta-colore__colore:disabled .scelta-colore__pallino {
+  background: var(--c-tinta);
+}
+/* «Chi è»: pista grigia a tutta larghezza con tre voci uguali; la scelta è una
+   pillola bianca con ombra. */
+.selettore.selettore--pista {
+  min-height: var(--size-tocco);
+  background: var(--color-carta-2);
+  box-shadow: none;
+}
+.selettore--pista .selettore__voce {
+  font-size: var(--text-nota-size);
+  line-height: var(--text-nota-line);
+}
+.selettore--pista {
+  margin-top: var(--space-3);
+}
+/* Blocco del colore: respiro sopra e sotto, come nella tavola (foglio di
+   circa 630 px di altezza su 390 × 844) */
+.campo--colori-nomi {
+  margin-top: var(--space-2);
+  padding-bottom: var(--space-2);
+}
+.campo--colori-nomi .campo__aiuto {
+  margin-top: var(--space-1);
+}
+.scelta-colore--nomi .scelta-colore__nome {
+  padding-bottom: var(--space-half);
+}
+/* Pastiglie della tavola: testo da 13, «Un altro animale» su una riga */
+.chip.chip--compatta {
+  font-size: var(--text-nota-size);
+  line-height: var(--text-nota-line);
+}
