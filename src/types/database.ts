@@ -1576,6 +1576,7 @@ export type Database = {
       };
       household_helpers: {
         Row: {
+          client_request_id: string | null;
           created_at: string;
           created_by_member_id: string | null;
           expires_at: string;
@@ -1588,6 +1589,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          client_request_id?: string | null;
           created_at?: string;
           created_by_member_id?: string | null;
           expires_at: string;
@@ -1599,6 +1601,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          client_request_id?: string | null;
           created_at?: string;
           created_by_member_id?: string | null;
           expires_at?: string;
@@ -4243,6 +4246,7 @@ export type Database = {
       };
       create_helper: {
         Args: {
+          p_client_request_id?: string;
           p_duration: Database["public"]["Enums"]["helper_access_duration"];
           p_name: string;
           p_relation: Database["public"]["Enums"]["helper_relation"];
@@ -4856,7 +4860,7 @@ export type Database = {
         Returns: undefined;
       };
       regenerate_helper_link: {
-        Args: { p_helper_id: string };
+        Args: { p_client_request_id?: string; p_helper_id: string };
         Returns: string;
       };
       register_push_subscription: {
@@ -4883,6 +4887,7 @@ export type Database = {
       };
       renew_helper_access: {
         Args: {
+          p_client_request_id?: string;
           p_duration: Database["public"]["Enums"]["helper_access_duration"];
           p_helper_id: string;
         };

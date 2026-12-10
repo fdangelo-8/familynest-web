@@ -22,7 +22,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(224);
+select plan(235);
 
 -- ---------------------------------------------------------------------------
 -- Data
@@ -68,7 +68,7 @@ create function pg_temp.link_id(p_token text)
 returns uuid
 language sql
 stable
-as $$ select l.id from private.helper_links l where l.token_hash = private.helper_token_hash(p_token) $$;
+as $$ select l.id from private.helper_links l where l.token = p_token $$;
 
 -- The status of a token as the page says it (owner).
 create function pg_temp.status(p_token text)
@@ -242,14 +242,14 @@ select ok(
 select columns_are(
   'public', 'household_helpers',
   array['id', 'household_id', 'name', 'relation', 'expires_at', 'last_seen_at', 'created_by_member_id',
-        'created_at', 'updated_at'],
+        'client_request_id', 'created_at', 'updated_at'],
   '1: household_helpers has exactly the planned columns (no colour, email or phone)'
 );
 select columns_are(
   'private', 'helper_links',
-  array['id', 'household_id', 'helper_id', 'token_hash', 'closed_at', 'closed_reason', 'relay_requested_at',
-        'created_at'],
-  '1: helper_links keeps only the hash of the token, never the token'
+  array['id', 'household_id', 'helper_id', 'token', 'closed_at', 'closed_reason', 'relay_requested_at',
+        'client_request_id', 'created_at'],
+  '1: helper_links has exactly the planned columns (the token, in the private schema)'
 );
 select columns_are(
   'private', 'helper_link_writes',
@@ -315,8 +315,8 @@ select ok(
 -- The functions.
 select set_config(
   'test.rpc51',
-  'public.create_helper(text,public.helper_relation,public.helper_access_duration),public.get_helper_link(uuid),'
-  || 'public.renew_helper_access(uuid,public.helper_access_duration),public.regenerate_helper_link(uuid),'
+  'public.create_helper(text,public.helper_relation,public.helper_access_duration,uuid),public.get_helper_link(uuid),'
+  || 'public.renew_helper_access(uuid,public.helper_access_duration,uuid),public.regenerate_helper_link(uuid,uuid),'
   || 'public.revoke_helper(uuid),public.set_event_helper(uuid,public.ride_leg,uuid),public.set_my_emergency_phone(text)',
   true
 );
@@ -329,10 +329,10 @@ select set_config(
 );
 select set_config(
   'test.private',
-  'private.helper_token_hash(text),private.helper_new_link(uuid,uuid),private.helper_link_of_token(text),'
+  'private.helper_new_link(uuid,uuid,uuid),private.helper_open_token(uuid,uuid),private.helper_link_of_token(text),'
   || 'private.helper_last_valid_day(timestamptz),private.helper_expires_at(date,public.helper_access_duration),'
   || 'private.helper_assigned_occurrences(uuid,uuid),private.helper_caller(),private.helper_locked(uuid,uuid),'
-  || 'private.helper_replace_link(uuid,uuid),private.events_drop_helpers(),'
+  || 'private.helper_replace_link(uuid,uuid,uuid),private.events_drop_helpers(),'
   || 'private.event_ride_rotations_drop_helpers(),private.event_external_links_drop_helpers(),'
   || 'private.purge_household_helpers(timestamptz),private.notify_expiring_helpers(timestamptz)',
   true
@@ -387,8 +387,7 @@ select is_empty(
      from pg_proc p
      where p.oid in (select pg_temp.fns('test.rpc52') union all
                      select 'private.helper_link_of_token(text)'::regprocedure union all
-                     select 'private.helper_assigned_occurrences(uuid,uuid)'::regprocedure union all
-                     select 'private.helper_token_hash(text)'::regprocedure)
+                     select 'private.helper_assigned_occurrences(uuid,uuid)'::regprocedure)
        and p.prosrc ~* 'auth\.|current_household_id|is_household_member|current_member_id|can_read_event|event_open_to_member|household_event_rows_for_member|is_ride_rotation_member|current_user|session_user|request\.jwt' $$,
   'CA-26: the page of the helper never reads the session of the caller'
 );
@@ -407,8 +406,18 @@ select ok(
    where p.oid = 'public.respond_helper_occurrence(text,uuid,date,public.ride_leg,public.helper_response)'::regprocedure)
   and (select strpos(p.prosrc, 'pg_advisory_xact_lock') between 1 and strpos(p.prosrc, 'count(*)')
        from pg_proc p
-       where p.oid = 'public.create_helper(text,public.helper_relation,public.helper_access_duration)'::regprocedure),
-  '12b, 14: the lock comes before every count (answers of a link, helpers of a household)'
+       where p.oid = 'public.create_helper(text,public.helper_relation,public.helper_access_duration,uuid)'::regprocedure)
+  and (select strpos(p.prosrc, 'pg_advisory_xact_lock') between 1 and strpos(p.prosrc, 'h.client_request_id = p_client_request_id')
+       from pg_proc p
+       where p.oid = 'public.create_helper(text,public.helper_relation,public.helper_access_duration,uuid)'::regprocedure),
+  '12b, 14: the lock comes before every count and before the lookup of a repeated request'
+);
+select is_empty(
+  $$ select p.oid::regprocedure::text
+     from pg_proc p
+     where p.oid in ('public.get_helper_link(uuid)'::regprocedure, 'private.helper_open_token(uuid,uuid)'::regprocedure)
+       and p.prosrc ~* 'insert |update |delete |merge |helper_replace_link|helper_new_link|pg_advisory' $$,
+  '5: get_helper_link only reads (no write, no new link)'
 );
 
 -- ---------------------------------------------------------------------------
@@ -425,7 +434,7 @@ from public.create_helper('  Tata   Bea ', 'babysitter', 'three_months') c;
 select set_config('test.h3', c.helper_id::text, true), set_config('test.t3', c.token, true)
 from public.create_helper('Zio Piero', 'aunt_uncle', 'one_month') c;
 select set_config('test.h4', c.helper_id::text, true), set_config('test.t4', c.token, true)
-from public.create_helper('Amica Rita', 'friend', 'until_june') c;
+from public.create_helper('Amica Rita', 'friend', 'until_june', '00000000-0000-4000-8000-0000000005a1') c;
 
 select ok(
   current_setting('test.t1') ~ '^[0-9a-f]{64}$' and current_setting('test.t2') ~ '^[0-9a-f]{64}$'
@@ -458,6 +467,32 @@ select throws_ok(
   'a household has at most 4 helpers',
   'CA-18: a fifth helper gives FN018'
 );
+-- A retry of the creation of Amica Rita after a lost answer (same p_client_request_id).
+select results_eq(
+  $$ select c.helper_id, c.token
+     from public.create_helper('Amica Rita', 'friend', 'until_june', '00000000-0000-4000-8000-0000000005a1') c $$,
+  $$ values (current_setting('test.h4')::uuid, current_setting('test.t4')) $$,
+  'retry: the same request again gives the helper already made and its token, before the limit of 4'
+);
+select results_eq(
+  $$ select c.helper_id, c.token
+     from public.create_helper('Altro nome', 'babysitter', 'one_month', '00000000-0000-4000-8000-0000000005a1') c $$,
+  $$ values (current_setting('test.h4')::uuid, current_setting('test.t4')) $$,
+  'retry: the saved result comes before every other check, also with other arguments'
+);
+select is(
+  (select count(*)::integer from public.household_helpers),
+  4,
+  'retry: no second helper'
+);
+set local request.jwt.claims to '{"sub":"aaaaaaaa-0000-4000-8000-000000000002","role":"authenticated"}';
+select throws_ok(
+  $$ select * from public.create_helper('Amica Rita', 'friend', 'until_june', '00000000-0000-4000-8000-0000000005a1') $$,
+  'FN018',
+  null,
+  'retry: the same value from another adult is another request (here: the limit of 4)'
+);
+set local request.jwt.claims to '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}';
 select throws_ok(
   $$ select * from public.create_helper('   ', 'friend', 'one_month') $$,
   '22023', null, 'create_helper: an empty name gives 22023'
@@ -497,12 +532,12 @@ select is(
   '+39 333 1234567',
   '16: the number is saved with the spaces normalised'
 );
-select is(
-  (select count(*)::integer from private.helper_links l
-   where encode(l.token_hash, 'hex') in (current_setting('test.t1'), current_setting('test.t2'))
-      or l.token_hash = convert_to(current_setting('test.t1'), 'UTF8')),
-  0,
-  'D9: the token itself is never saved'
+select results_eq(
+  $$ select h.name, l.closed_at is null
+     from private.helper_links l join public.household_helpers h on h.id = l.helper_id
+     where l.token in (current_setting('test.t1'), current_setting('test.t4')) order by h.name $$,
+  $$ values ('Amica Rita', true), ('Nonna Anna', true) $$,
+  '§0: each token is the one of the open link of its helper (saved only in the private schema)'
 );
 
 -- Laura (second adult with an account) sees everything.
@@ -514,7 +549,27 @@ select results_eq(
   $$ values (4, 3) $$,
   '2: Laura sees the four helpers and the three ways entrusted'
 );
+-- 5: «Manda di nuovo il link» gives the same link and writes nothing.
 reset role;
+select set_config('test.links_snapshot', (select string_agg(l.id || coalesce(l.closed_at::text, '-'), ',' order by l.id) from private.helper_links l), true);
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"aaaaaaaa-0000-4000-8000-000000000002","role":"authenticated"}';
+select is(public.get_helper_link(current_setting('test.h1')::uuid), current_setting('test.t1'),
+  '5: get_helper_link (Laura) gives the token of the open link');
+set local request.jwt.claims to '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}';
+select is(public.get_helper_link(current_setting('test.h1')::uuid), current_setting('test.t1'),
+  '5: get_helper_link again (Marco) gives the same token');
+set local request.method to 'GET';
+select throws_ok($$ select public.get_helper_link(current_setting('test.h1')::uuid) $$, 'P0001', 'use POST',
+  '5: get_helper_link refuses GET (the token never in a URL)');
+set local request.method to 'POST';
+reset role;
+select results_eq(
+  $$ select (select string_agg(l.id || coalesce(l.closed_at::text, '-'), ',' order by l.id) from private.helper_links l),
+            pg_temp.status(current_setting('test.t1')) $$,
+  $$ values (current_setting('test.links_snapshot'), 'active') $$,
+  '5: no link opened or closed: the helper keeps the link he has'
+);
 
 -- ---------------------------------------------------------------------------
 -- 6, 7, 20, CA-2 – CA-7. The page
@@ -1255,7 +1310,12 @@ select is_empty(
 -- ---------------------------------------------------------------------------
 set local role authenticated;
 set local request.jwt.claims to '{"sub":"aaaaaaaa-0000-4000-8000-000000000002","role":"authenticated"}';
-select set_config('test.t2b', public.renew_helper_access(current_setting('test.h2')::uuid, 'three_months'), true);
+select set_config('test.t2b', public.renew_helper_access(current_setting('test.h2')::uuid, 'three_months', '00000000-0000-4000-8000-0000000005b1'), true);
+select is(
+  public.renew_helper_access(current_setting('test.h2')::uuid, 'three_months', '00000000-0000-4000-8000-0000000005b1'),
+  current_setting('test.t2b'),
+  'retry: the same renewal again gives the same token'
+);
 reset role;
 select results_eq(
   $$ select current_setting('test.t2b') ~ '^[0-9a-f]{64}$' and current_setting('test.t2b') <> current_setting('test.t2'),
@@ -1336,7 +1396,12 @@ where h.id = current_setting('test.h4')::uuid;
 select set_config('test.exp4', (select h.expires_at::text from public.household_helpers h where h.id = current_setting('test.h4')::uuid), true);
 set local role authenticated;
 set local request.jwt.claims to '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}';
-select set_config('test.t4b', public.regenerate_helper_link(current_setting('test.h4')::uuid), true);
+select set_config('test.t4b', public.regenerate_helper_link(current_setting('test.h4')::uuid, '00000000-0000-4000-8000-0000000005c1'), true);
+select is(
+  public.regenerate_helper_link(current_setting('test.h4')::uuid, '00000000-0000-4000-8000-0000000005c1'),
+  current_setting('test.t4b'),
+  'retry: the same «Rigenera il link» again gives the same token, no third link'
+);
 select throws_ok(
   $$ select public.renew_helper_access(current_setting('test.h4')::uuid, 'one_month') $$,
   '23514', null, 'CA-13: there a renewal is refused'
@@ -1346,18 +1411,19 @@ reset role;
 select results_eq(
   $$ select current_setting('test.t4b') ~ '^[0-9a-f]{64}$', pg_temp.status(current_setting('test.t4')),
             pg_temp.status(current_setting('test.t4b')),
-            (select h.expires_at::text from public.household_helpers h where h.id = current_setting('test.h4')::uuid) $$,
-  $$ values (true, 'closed', 'closed', current_setting('test.exp4')) $$,
-  'CA-24, 5b: regenerate near the limit works: the old token is closed, the expiry is the same'
+            (select h.expires_at::text from public.household_helpers h where h.id = current_setting('test.h4')::uuid),
+            (select count(*)::integer from private.helper_links l where l.helper_id = current_setting('test.h4')::uuid) $$,
+  $$ values (true, 'closed', 'active', current_setting('test.exp4'), 2) $$,
+  'CA-24, 5b: regenerate near the limit works: the old token is closed, the new one active, the expiry is the same'
 );
 select results_eq(
-  $$ select pg_temp.status(current_setting('test.t4c')),
+  $$ select current_setting('test.t4c') = current_setting('test.t4b'),
             (select count(distinct t)::integer from unnest(array[current_setting('test.t1'), current_setting('test.t2'),
                current_setting('test.t2b'), current_setting('test.t2c'), current_setting('test.t2d'),
                current_setting('test.t3'), current_setting('test.t4'), current_setting('test.t4b'),
-               current_setting('test.t4c'), current_setting('test.tb1')]) t) $$,
-  $$ values ('active', 10) $$,
-  '5: get_helper_link gives a new active token (the previous one closed); every token is different'
+               current_setting('test.tb1')]) t) $$,
+  $$ values (true, 9) $$,
+  '5: after «Rigenera il link», get_helper_link gives the new token; every token made is different'
 );
 -- CA-12: an expired helper (expiry put at 00:00 today by the owner).
 update public.household_helpers h
@@ -1513,7 +1579,7 @@ select results_eq(
             (select count(*)::integer from public.event_helpers a where a.helper_id = 'b5310000-0000-4000-8000-0000000000a2'),
             (select count(*)::integer from public.helper_responses r where r.helper_id = 'b5310000-0000-4000-8000-0000000000a2'),
             (select count(*)::integer from public.notifications n where n.helper_id = 'b5310000-0000-4000-8000-0000000000a2'),
-            (select count(*)::integer from private.helper_links l where l.token_hash = private.helper_token_hash(current_setting('test.tb2'))),
+            (select count(*)::integer from private.helper_links l where l.token = current_setting('test.tb2')),
             pg_temp.status(current_setting('test.tb2')) $$,
   $$ values (0, 0, 0, 0, 0, 'unknown') $$,
   'CA-20: expired for more than 30 days: helper, ways, answers, notifications and link gone, the token unknown'

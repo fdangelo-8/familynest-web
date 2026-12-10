@@ -117,20 +117,20 @@ create policy helper_responses_delete on public.helper_responses
 -- ===========================================================================
 
 -- 5.1: authenticated only.
-revoke execute on function public.create_helper(text, public.helper_relation, public.helper_access_duration)
+revoke execute on function public.create_helper(text, public.helper_relation, public.helper_access_duration, uuid)
   from public, anon, authenticated, service_role;
-grant execute on function public.create_helper(text, public.helper_relation, public.helper_access_duration)
+grant execute on function public.create_helper(text, public.helper_relation, public.helper_access_duration, uuid)
   to authenticated;
 
 revoke execute on function public.get_helper_link(uuid) from public, anon, authenticated, service_role;
 grant execute on function public.get_helper_link(uuid) to authenticated;
 
-revoke execute on function public.renew_helper_access(uuid, public.helper_access_duration)
+revoke execute on function public.renew_helper_access(uuid, public.helper_access_duration, uuid)
   from public, anon, authenticated, service_role;
-grant execute on function public.renew_helper_access(uuid, public.helper_access_duration) to authenticated;
+grant execute on function public.renew_helper_access(uuid, public.helper_access_duration, uuid) to authenticated;
 
-revoke execute on function public.regenerate_helper_link(uuid) from public, anon, authenticated, service_role;
-grant execute on function public.regenerate_helper_link(uuid) to authenticated;
+revoke execute on function public.regenerate_helper_link(uuid, uuid) from public, anon, authenticated, service_role;
+grant execute on function public.regenerate_helper_link(uuid, uuid) to authenticated;
 
 revoke execute on function public.revoke_helper(uuid) from public, anon, authenticated, service_role;
 grant execute on function public.revoke_helper(uuid) to authenticated;
@@ -157,8 +157,8 @@ grant execute on function public.request_helper_relay(text) to anon, authenticat
 
 -- Private functions of DB-21: nobody of the API (their owner runs them from the functions
 -- above and from the triggers).
-revoke execute on function private.helper_token_hash(text) from public, anon, authenticated, service_role;
-revoke execute on function private.helper_new_link(uuid, uuid) from public, anon, authenticated, service_role;
+revoke execute on function private.helper_new_link(uuid, uuid, uuid) from public, anon, authenticated, service_role;
+revoke execute on function private.helper_open_token(uuid, uuid) from public, anon, authenticated, service_role;
 revoke execute on function private.helper_link_of_token(text) from public, anon, authenticated, service_role;
 revoke execute on function private.helper_last_valid_day(timestamptz) from public, anon, authenticated, service_role;
 revoke execute on function private.helper_expires_at(date, public.helper_access_duration)
@@ -166,7 +166,7 @@ revoke execute on function private.helper_expires_at(date, public.helper_access_
 revoke execute on function private.helper_assigned_occurrences(uuid, uuid) from public, anon, authenticated, service_role;
 revoke execute on function private.helper_caller() from public, anon, authenticated, service_role;
 revoke execute on function private.helper_locked(uuid, uuid) from public, anon, authenticated, service_role;
-revoke execute on function private.helper_replace_link(uuid, uuid) from public, anon, authenticated, service_role;
+revoke execute on function private.helper_replace_link(uuid, uuid, uuid) from public, anon, authenticated, service_role;
 revoke execute on function private.events_drop_helpers() from public, anon, authenticated, service_role;
 revoke execute on function private.event_ride_rotations_drop_helpers() from public, anon, authenticated, service_role;
 revoke execute on function private.event_external_links_drop_helpers() from public, anon, authenticated, service_role;

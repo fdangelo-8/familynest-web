@@ -2,10 +2,10 @@
 -- triggers that keep the ways of the events coherent with DB-1 and DB-12, «Tutti i prossimi»
 -- and the notifications of the helpers.
 --
--- 1. The link: private.helper_token_hash() (the only rule to turn a token into what is
---    saved), private.helper_new_link() (the token is made here and leaves the database only
---    as the result of the function that asked for it), private.helper_link_of_token() (the
---    state of the link of a token: active, closed, revoked; no row = unknown).
+-- 1. The link: private.helper_new_link() (the token is made here by the database and leaves
+--    it only as the result of a function of the adults), private.helper_open_token() (the
+--    token of the open link of a helper, read without writing), private.helper_link_of_token()
+--    (the state of the link of a token: active, closed, revoked; no row = unknown).
 -- 2. The expiry: private.helper_last_valid_day(), private.helper_expires_at() (the rules of
 --    the requirement, file §2; the only place where a duration becomes an expiry).
 -- 3. ONE rule for «occurrence entrusted to this helper», used by get_helper_page() and by
@@ -47,39 +47,51 @@
 -- 1. The link
 -- ===========================================================================
 
--- SHA-256 of a token of 64 lower-case hexadecimal characters; null for anything else (null,
--- malformed): such a token matches no link.
-create or replace function private.helper_token_hash(p_token text)
-returns bytea
-language sql
-immutable
-set search_path = ''
-as $$
-  select case
-    when p_token ~ '^[0-9a-f]{64}$' then extensions.digest(convert_to(p_token, 'UTF8'), 'sha256')
-  end;
-$$;
-
--- A new open link for a helper: 256 random bits from the database, saved only as their
--- hash. Returns the token. The caller has closed the previous open link (one open link per
--- helper) and holds the row of the helper.
-create or replace function private.helper_new_link(p_household_id uuid, p_helper_id uuid)
+-- A new open link for a helper: 256 random bits from the database (default of the column).
+-- Returns the token. The caller has closed the previous open link (one open link per
+-- helper) and holds the row of the helper. p_client_request_id: the request of the adult
+-- that opened it (regenerate_helper_link(), renew_helper_access()), or null.
+create or replace function private.helper_new_link(
+  p_household_id uuid,
+  p_helper_id uuid,
+  p_client_request_id uuid default null
+)
 returns text
 language plpgsql
 volatile
 set search_path = ''
 as $$
 declare
-  v_token text := encode(extensions.gen_random_bytes(32), 'hex');
+  v_token text;
 begin
-  insert into private.helper_links (household_id, helper_id, token_hash)
-  values (p_household_id, p_helper_id, private.helper_token_hash(v_token));
+  insert into private.helper_links (household_id, helper_id, client_request_id)
+  values (p_household_id, p_helper_id, p_client_request_id)
+  returning token into v_token;
 
   return v_token;
 exception
   when integrity_constraint_violation then
     perform private.raise_without_detail(sqlstate, sqlerrm);
 end;
+$$;
+
+-- The token of the open link of a helper while the helper is not expired; null otherwise.
+-- Reads only: «Manda di nuovo il link» never changes the link the helper already has.
+create or replace function private.helper_open_token(p_household_id uuid, p_helper_id uuid)
+returns text
+language sql
+stable
+set search_path = ''
+as $$
+  select l.token
+  from private.helper_links l
+  join public.household_helpers h
+    on h.id = l.helper_id
+   and h.household_id = l.household_id
+  where l.household_id = p_household_id
+    and l.helper_id = p_helper_id
+    and l.closed_at is null
+    and now() < h.expires_at;
 $$;
 
 -- The link of a token and its state, or no row (unknown: malformed, never existed, removed
@@ -116,8 +128,8 @@ as $$
   left join public.household_helpers h
     on h.id = l.helper_id
    and h.household_id = l.household_id
-  where p_token is not null
-    and l.token_hash = private.helper_token_hash(p_token);
+  where p_token ~ '^[0-9a-f]{64}$'
+    and l.token = p_token;
 $$;
 
 -- ===========================================================================
@@ -962,8 +974,8 @@ $$;
 -- Privileges of the new functions: nobody of the API (the policies migration grants nothing
 -- to them). The functions replaced above keep theirs.
 -- ===========================================================================
-revoke execute on function private.helper_token_hash(text) from public, anon, authenticated, service_role;
-revoke execute on function private.helper_new_link(uuid, uuid) from public, anon, authenticated, service_role;
+revoke execute on function private.helper_new_link(uuid, uuid, uuid) from public, anon, authenticated, service_role;
+revoke execute on function private.helper_open_token(uuid, uuid) from public, anon, authenticated, service_role;
 revoke execute on function private.helper_link_of_token(text) from public, anon, authenticated, service_role;
 revoke execute on function private.helper_last_valid_day(timestamptz) from public, anon, authenticated, service_role;
 revoke execute on function private.helper_expires_at(date, public.helper_access_duration)

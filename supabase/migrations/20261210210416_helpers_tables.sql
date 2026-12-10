@@ -12,10 +12,13 @@
 --   last_seen_at («Ultima visita»): only the last time, written by get_helper_page() at most
 --   once a minute; never an address, a browser or a place.
 -- - private.helper_links: the links. Never exposed by the API (private schema, RLS on, no
---   privilege). The token is NEVER saved: only its SHA-256 (token_hash). The token (64
---   hexadecimal characters, 256 random bits made by the database) leaves the database once,
---   from the function that creates the link, and is looked up only by equality of the
---   hash. A link is closed with 'renewed' (renewal or new link) or 'revoked' (the helper is
+--   privilege, not even service_role), as accepted by the security review of 09/12 and by
+--   the decision of the coordinator on #531 (review 1 of PR #743): the token is saved here,
+--   so «Manda di nuovo il link» (get_helper_link()) gives the same link again and only
+--   «Rigenera il link» or a renewal change it. The token (64 lower-case hexadecimal
+--   characters, 256 random bits made by the database) leaves the database only as the
+--   result of the functions of the adults of 5.1, never in a log, an error or a
+--   notification, and is looked up only by equality. A link is closed with 'renewed' (renewal or new link) or 'revoked' (the helper is
 --   removed: every link of the helper, also the ones closed before); helper_id becomes null
 --   when the helper is deleted, so a revoked link still answers «revoked» until the job
 --   removes it (30 days); a link without helper that is not revoked answers «unknown». One
@@ -66,6 +69,10 @@ create table public.household_helpers (
   expires_at timestamptz not null,
   last_seen_at timestamptz,
   created_by_member_id uuid,
+  -- The p_client_request_id of the create_helper() that made the helper (a random uuid of
+  -- the app, not personal data): the same request again by the same adult gives the saved
+  -- helper, never a second one (DATABASE.md, «Retry idempotenti»).
+  client_request_id uuid,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
 
@@ -84,6 +91,9 @@ create index household_helpers_household_id_idx on public.household_helpers (hou
 create index household_helpers_created_by_member_id_idx
   on public.household_helpers (created_by_member_id) where created_by_member_id is not null;
 create index household_helpers_expires_at_idx on public.household_helpers (expires_at);
+create unique index household_helpers_client_request_key
+  on public.household_helpers (created_by_member_id, client_request_id)
+  where client_request_id is not null;
 
 create trigger household_helpers_set_updated_at
   before update on public.household_helpers
@@ -100,17 +110,19 @@ create table private.helper_links (
   id uuid primary key default gen_random_uuid(),
   household_id uuid not null references public.households (id) on delete cascade,
   helper_id uuid,
-  -- SHA-256 of the token (private.helper_token_hash()); the token itself is never saved.
-  token_hash bytea not null,
+  token text not null default encode(extensions.gen_random_bytes(32), 'hex'),
   closed_at timestamptz,
   closed_reason text,
   relay_requested_at timestamptz,
+  -- The p_client_request_id of the regenerate_helper_link() or renew_helper_access() that
+  -- opened the link: the same request again gives the saved result (DATABASE.md).
+  client_request_id uuid,
   created_at timestamptz not null default now(),
 
   constraint helper_links_helper_fkey foreign key (helper_id, household_id)
     references public.household_helpers (id, household_id) on delete set null (helper_id),
-  constraint helper_links_token_hash_key unique (token_hash),
-  constraint helper_links_token_hash_length check (octet_length(token_hash) = 32),
+  constraint helper_links_token_key unique (token),
+  constraint helper_links_token_format check (token ~ '^[0-9a-f]{64}$'),
   constraint helper_links_closed_reason_valid check (closed_reason in ('renewed', 'revoked')),
   constraint helper_links_closed_iff_reason check ((closed_at is null) = (closed_reason is null))
 );
@@ -120,6 +132,9 @@ create unique index helper_links_one_open_key on private.helper_links (helper_id
 create index helper_links_helper_id_idx on private.helper_links (helper_id) where helper_id is not null;
 create index helper_links_household_id_idx on private.helper_links (household_id);
 create index helper_links_closed_at_idx on private.helper_links (closed_at) where closed_at is not null;
+create unique index helper_links_client_request_key
+  on private.helper_links (helper_id, client_request_id)
+  where client_request_id is not null;
 
 alter table private.helper_links enable row level security;
 

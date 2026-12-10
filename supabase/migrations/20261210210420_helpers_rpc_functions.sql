@@ -22,17 +22,23 @@
 -- 5.2 never raises, except P0001 for a method other than POST (checked before reading). Every
 -- other case gives a result (unknown, closed, revoked, unavailable, …): the token and the
 -- arguments never end up in a message of error or in the logs of the database. A token is
--- looked up only by equality of its hash; a malformed token or a null argument is
+-- looked up only by equality; a malformed token or a null argument is
 -- «unknown» / unavailable. The session of the caller is NEVER read (no auth.uid(),
 -- auth.jwt(), current_household_id(), is_household_member(), can_read_event(),
 -- event_open_to_member(), household_event_rows_for_member(), is_ride_rotation_member()):
 -- everything comes from the token, so anon, an adult of another household and an adult of
 -- the same household get the same answer and the same effects.
 --
--- The token is never saved (only its hash, helpers_tables migration). So get_helper_link()
--- cannot read the link again: it gives a NEW token with the same expiry and closes the
--- previous link (as regenerate_helper_link()). Decision taken (modifiable by Francesco):
--- «Manda di nuovo il link» sends a new link, and the old one shows «closed».
+-- The token is saved in private.helper_links (requirement §0, security review of 09/12,
+-- decision of the coordinator on #531): get_helper_link() («Manda di nuovo il link») reads
+-- the token of the open link and writes nothing; only regenerate_helper_link() and
+-- renew_helper_access() open a new link and close the previous one.
+--
+-- Retries (DATABASE.md, «Retry idempotenti»): create_helper(), regenerate_helper_link() and
+-- renew_helper_access() take p_client_request_id. The same value again gives the saved
+-- result (the helper already made, the token of its open link) after the checks of the
+-- caller and of the helper and before every other check: a retry after a lost answer
+-- never makes a second helper, a second link or a second extension.
 --
 -- Lock order (household_lock_order migration, steps 2, 4, 5): the row of the caller (`for
 -- key share`), the lock of the household (only where the number of helpers is counted or a
@@ -103,9 +109,14 @@ begin
 end;
 $$;
 
--- Closes the open link of a helper ('renewed'), then opens a new one. Returns the token. The
--- caller holds the lock of the household and the row of the helper.
-create or replace function private.helper_replace_link(p_household_id uuid, p_helper_id uuid)
+-- Closes the open link of a helper ('renewed'), then opens a new one with the request of the
+-- adult. Returns the token. The caller holds the lock of the household and the row of the
+-- helper.
+create or replace function private.helper_replace_link(
+  p_household_id uuid,
+  p_helper_id uuid,
+  p_client_request_id uuid
+)
 returns text
 language plpgsql
 volatile
@@ -119,7 +130,7 @@ begin
     and l.household_id = p_household_id
     and l.closed_at is null;
 
-  return private.helper_new_link(p_household_id, p_helper_id);
+  return private.helper_new_link(p_household_id, p_helper_id, p_client_request_id);
 exception
   when integrity_constraint_violation then
     perform private.raise_without_detail(sqlstate, sqlerrm);
@@ -132,12 +143,15 @@ $$;
 
 -- A new helper of the caller's household with its link: expiry from today (Europe/Rome) for
 -- p_duration. At most 4 helpers per household, expired ones included (FN018), counted after
--- the lock of the household. Returns the helper and the token (the only time it leaves the
--- database for this link).
+-- the lock of the household. Returns the helper and the token. The same p_client_request_id
+-- again from the same adult (looked up after the lock of the household, so two calls at the
+-- same time make one helper): the helper already made and the token of its open link (null
+-- if that link is no longer open), before every other check.
 create or replace function public.create_helper(
   p_name text,
   p_relation public.helper_relation,
-  p_duration public.helper_access_duration
+  p_duration public.helper_access_duration,
+  p_client_request_id uuid default null
 )
 returns table (helper_id uuid, token text)
 language plpgsql
@@ -160,12 +174,27 @@ begin
 
   select c.member_id, c.household_id into v_member_id, v_household_id from private.helper_caller() c;
 
+  perform pg_advisory_xact_lock(hashtextextended(v_household_id::text, 0));
+
+  -- The same request again: the helper already made by the caller.
+  if p_client_request_id is not null then
+    select h.id into v_helper_id
+    from public.household_helpers h
+    where h.created_by_member_id = v_member_id
+      and h.client_request_id = p_client_request_id;
+
+    if v_helper_id is not null then
+      helper_id := v_helper_id;
+      token := private.helper_open_token(v_household_id, v_helper_id);
+      return next;
+      return;
+    end if;
+  end if;
+
   v_name := btrim(regexp_replace(p_name, '\s+', ' ', 'g'));
   if v_name is null or char_length(v_name) not between 1 and 40 or p_relation is null or p_duration is null then
     raise exception 'a name of 1 to 40 characters, a relation and a duration are required' using errcode = '22023';
   end if;
-
-  perform pg_advisory_xact_lock(hashtextextended(v_household_id::text, 0));
 
   if (select count(*) from public.household_helpers h where h.household_id = v_household_id) >= 4 then
     raise exception 'a household has at most 4 helpers' using errcode = 'FN018';
@@ -176,8 +205,10 @@ begin
     raise exception 'an access lasts at most 13 months' using errcode = '23514';
   end if;
 
-  insert into public.household_helpers (household_id, name, relation, expires_at, created_by_member_id)
-  values (v_household_id, v_name, p_relation, v_expires_at, v_member_id)
+  insert into public.household_helpers (
+    household_id, name, relation, expires_at, created_by_member_id, client_request_id
+  )
+  values (v_household_id, v_name, p_relation, v_expires_at, v_member_id, p_client_request_id)
   returning id into v_helper_id;
 
   v_token := private.helper_new_link(v_household_id, v_helper_id);
@@ -197,8 +228,9 @@ $$;
 
 -- «Rigenera il link» (security review of #531, point 4): a new token with the SAME expiry;
 -- the previous link is closed ('renewed', the page shows «closed»). Never refused for the
--- limit of 13 months. On an expired helper nothing changes and the result is null.
-create or replace function public.regenerate_helper_link(p_helper_id uuid)
+-- limit of 13 months. On an expired helper nothing changes and the result is null. The same
+-- p_client_request_id again for this helper: the token of its open link, nothing written.
+create or replace function public.regenerate_helper_link(p_helper_id uuid, p_client_request_id uuid default null)
 returns text
 language plpgsql
 volatile
@@ -222,20 +254,31 @@ begin
   perform pg_advisory_xact_lock(hashtextextended(v_household_id::text, 0));
   v_helper := private.helper_locked(v_household_id, p_helper_id);
 
+  -- The same request again: the link it opened is already there.
+  if p_client_request_id is not null and exists (
+    select 1
+    from private.helper_links l
+    where l.helper_id = v_helper.id
+      and l.client_request_id = p_client_request_id
+  ) then
+    return private.helper_open_token(v_household_id, v_helper.id);
+  end if;
+
   if now() >= v_helper.expires_at then
     return null;
   end if;
 
-  return private.helper_replace_link(v_household_id, v_helper.id);
+  return private.helper_replace_link(v_household_id, v_helper.id, p_client_request_id);
 exception
   when integrity_constraint_violation then
     perform private.raise_without_detail(sqlstate, sqlerrm);
 end;
 $$;
 
--- «Manda di nuovo il link»: the token is never saved, so the link cannot be read again. It
--- gives a new token with the same expiry and closes the previous link, exactly as
--- regenerate_helper_link(); null when the helper is expired (nothing changes).
+-- «Manda di nuovo il link»: the token of the open link the helper already has, read without
+-- writing anything (requirement §0, test 5); null when the helper is expired. Only an adult
+-- of the household of the helper (42501 otherwise, also when it does not exist). Still only
+-- POST: the token must never end up in the URL of a GET.
 create or replace function public.get_helper_link(p_helper_id uuid)
 returns text
 language plpgsql
@@ -245,7 +288,6 @@ set search_path = ''
 as $$
 declare
   v_household_id uuid;
-  v_helper public.household_helpers;
 begin
   if coalesce(current_setting('request.method', true), '') not in ('', 'POST') then
     raise exception 'use POST' using errcode = 'P0001';
@@ -253,21 +295,16 @@ begin
 
   select c.household_id into v_household_id from private.helper_caller() c;
 
-  if p_helper_id is null then
+  if p_helper_id is null or not exists (
+    select 1
+    from public.household_helpers h
+    where h.id = p_helper_id
+      and h.household_id = v_household_id
+  ) then
     raise exception 'helper not available' using errcode = '42501';
   end if;
 
-  perform pg_advisory_xact_lock(hashtextextended(v_household_id::text, 0));
-  v_helper := private.helper_locked(v_household_id, p_helper_id);
-
-  if now() >= v_helper.expires_at then
-    return null;
-  end if;
-
-  return private.helper_replace_link(v_household_id, v_helper.id);
-exception
-  when integrity_constraint_violation then
-    perform private.raise_without_detail(sqlstate, sqlerrm);
+  return private.helper_open_token(v_household_id, p_helper_id);
 end;
 $$;
 
@@ -278,8 +315,13 @@ $$;
 -- A new expiry for p_duration counted from the last valid day (or from today, when that day
 -- is past: an expired helper too), the open link closed ('renewed') and a new one, in one
 -- transaction. An expiry beyond 13 months from now: 23514, raised before any write (nothing
--- changes: same link, same token, same expiry).
-create or replace function public.renew_helper_access(p_helper_id uuid, p_duration public.helper_access_duration)
+-- changes: same link, same token, same expiry). The same p_client_request_id again for this
+-- helper: the token of its open link, no second extension.
+create or replace function public.renew_helper_access(
+  p_helper_id uuid,
+  p_duration public.helper_access_duration,
+  p_client_request_id uuid default null
+)
 returns text
 language plpgsql
 volatile
@@ -304,6 +346,16 @@ begin
   perform pg_advisory_xact_lock(hashtextextended(v_household_id::text, 0));
   v_helper := private.helper_locked(v_household_id, p_helper_id);
 
+  -- The same request again: the renewal is already done.
+  if p_client_request_id is not null and exists (
+    select 1
+    from private.helper_links l
+    where l.helper_id = v_helper.id
+      and l.client_request_id = p_client_request_id
+  ) then
+    return private.helper_open_token(v_household_id, v_helper.id);
+  end if;
+
   if p_duration is null then
     raise exception 'a duration is required' using errcode = '22023';
   end if;
@@ -320,7 +372,7 @@ begin
   set expires_at = v_expires_at
   where h.id = v_helper.id;
 
-  return private.helper_replace_link(v_household_id, v_helper.id);
+  return private.helper_replace_link(v_household_id, v_helper.id, p_client_request_id);
 exception
   when integrity_constraint_violation then
     perform private.raise_without_detail(sqlstate, sqlerrm);
@@ -624,12 +676,19 @@ begin
 
   select t.* into v_link from private.helper_link_of_token(p_token) t;
 
-  if not found or v_link.status <> 'active' or v_helper.id is null then
-    -- Changed in the meantime: answer as for a link that is not active any more.
-    return case
-      when v_link.status = 'revoked' then jsonb_build_object('status', 'revoked')
-      else jsonb_build_object('status', 'unknown')
-    end;
+  if not found then
+    return jsonb_build_object('status', 'unknown');
+  end if;
+
+  if v_link.status <> 'active' then
+    -- Closed, revoked or removed in the meantime: the answer of that state, with its fields
+    -- («Avvisa» for closed). A link never becomes active again, so this second call stops
+    -- before this point.
+    return public.get_helper_page(p_token);
+  end if;
+
+  if v_helper.id is null then
+    return jsonb_build_object('status', 'unknown');
   end if;
 
   update public.household_helpers h
@@ -921,14 +980,14 @@ $$;
 -- ===========================================================================
 revoke execute on function private.helper_caller() from public, anon, authenticated, service_role;
 revoke execute on function private.helper_locked(uuid, uuid) from public, anon, authenticated, service_role;
-revoke execute on function private.helper_replace_link(uuid, uuid) from public, anon, authenticated, service_role;
+revoke execute on function private.helper_replace_link(uuid, uuid, uuid) from public, anon, authenticated, service_role;
 
-revoke execute on function public.create_helper(text, public.helper_relation, public.helper_access_duration)
+revoke execute on function public.create_helper(text, public.helper_relation, public.helper_access_duration, uuid)
   from public, anon, authenticated, service_role;
 revoke execute on function public.get_helper_link(uuid) from public, anon, authenticated, service_role;
-revoke execute on function public.renew_helper_access(uuid, public.helper_access_duration)
+revoke execute on function public.renew_helper_access(uuid, public.helper_access_duration, uuid)
   from public, anon, authenticated, service_role;
-revoke execute on function public.regenerate_helper_link(uuid) from public, anon, authenticated, service_role;
+revoke execute on function public.regenerate_helper_link(uuid, uuid) from public, anon, authenticated, service_role;
 revoke execute on function public.revoke_helper(uuid) from public, anon, authenticated, service_role;
 revoke execute on function public.set_event_helper(uuid, public.ride_leg, uuid) from public, anon, authenticated, service_role;
 revoke execute on function public.set_my_emergency_phone(text) from public, anon, authenticated, service_role;
