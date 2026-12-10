@@ -8337,10 +8337,10 @@ a.riga-impegno:active {
   white-space: normal;
   overflow-wrap: normal;
 }
-/* L'orario va a capo solo fra le parole («12:00 – / 13:00»), mai dentro una
-   cifra; sotto una larghezza minima sparisce (query di larghezza più sotto) */
+/* L'orario sta sempre su una riga, mai a capo: il titolo ha la precedenza e
+   l'orario sparisce se non ci sta (query di larghezza più sotto) */
 .blocco-orario--giorno .blocco-orario__ora {
-  white-space: normal;
+  white-space: nowrap;
 }
 .blocco-orario--giorno > .pila-avatar {
   grid-column: 2;
@@ -8448,6 +8448,22 @@ a.blocco-orario.blocco-orario--giorno:active {
 @container blocco (width < 2.5rem) {
   .blocco-orario--giorno .blocco-orario__ora,
   .blocco-orario--giorno .blocco-orario__viaggio {
+    position: absolute;
+    width: var(--border-sottile);
+    height: var(--border-sottile);
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+/* Con 1 e 2 colonne la seconda riga è l'intervallo («12:00 – 13:00», circa
+   5.5rem su una riga): sotto 6.5rem di larghezza interna sparisce, così non va
+   mai a capo e non schiaccia il titolo. A 3 e 4 colonne è solo l'ora d'inizio
+   e vale la soglia di sopra. */
+@container blocco (width < 6.5rem) {
+  .giorno-persone--giorno:not(.persone-3, .persone-4)
+    .blocco-orario--giorno
+    .blocco-orario__ora {
     position: absolute;
     width: var(--border-sottile);
     height: var(--border-sottile);
