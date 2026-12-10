@@ -65,7 +65,8 @@ revoke execute on function private.household_tallies_milestones() from public, a
 revoke execute on function private.close_finished_challenges(timestamptz, uuid) from public, anon, authenticated, service_role;
 revoke execute on function private.create_resolution_milestones(timestamptz, uuid) from public, anon, authenticated, service_role;
 revoke execute on function private.event_can_be_habit(uuid, uuid) from public, anon, authenticated, service_role;
-revoke execute on function private.wellbeing_habits_before_insert() from public, anon, authenticated, service_role;
+revoke execute on function private.wellbeing_habits_set_author() from public, anon, authenticated, service_role;
+revoke execute on function private.wellbeing_habits_check_event() from public, anon, authenticated, service_role;
 revoke execute on function private.events_drop_wellbeing_habit() from public, anon, authenticated, service_role;
 revoke execute on function private.create_habit_milestones(timestamptz, uuid) from public, anon, authenticated, service_role;
 revoke execute on function private.create_first_week_milestones(timestamptz, uuid) from public, anon, authenticated, service_role;

@@ -227,14 +227,19 @@ as $$
 $$;
 
 -- ---------------------------------------------------------------------------
--- wellbeing_habits, before insert (every role). For the Data API roles: only an adult with
--- an account (42501), household, author and time set by the database. For every role: the
--- event must be able to be a habit (22023 otherwise: «Solo io», «Occupato», «Solo alcune
--- persone», not repeated, only children, another household or an id that does not exist).
--- Security definer (owner postgres): it checks the participants of the event, which the
--- caller may not read in full; it reads only the row being written and the caller.
+-- wellbeing_habits, before insert, two triggers (they fire in the order of their names):
+-- 1. wellbeing_habits_before_insert_api, only for the Data API roles (condition WHEN on
+--    current_user, evaluated as the role that runs the statement, as todos_before_write_
+--    trusted of #362): only an adult with an account (42501); household, author and time set
+--    by the database, never by the app;
+-- 2. wellbeing_habits_before_insert_check, every role: the event must be able to be a habit
+--    (22023 otherwise: «Solo io», «Occupato», «Solo alcune persone», not repeated, only
+--    children, another household or an id that does not exist).
+-- Both security definer (owner postgres): the participants of the event may not be readable
+-- in full by the caller, and service_role has no usage on the schema private. They read
+-- only the row being written and the caller.
 -- ---------------------------------------------------------------------------
-create or replace function private.wellbeing_habits_before_insert()
+create or replace function private.wellbeing_habits_set_author()
 returns trigger
 language plpgsql
 security definer
@@ -243,28 +248,41 @@ as $$
 declare
   v_member_id uuid;
 begin
-  if current_user in ('authenticated', 'anon') then
-    v_member_id := (select private.current_adult_member_id());
-    if v_member_id is null then
-      raise exception 'new row violates row-level security policy for table "wellbeing_habits"'
-        using errcode = '42501';
-    end if;
-    new.household_id := (select public.current_household_id());
-    new.created_by_member_id := v_member_id;
-    new.created_at := now();
+  v_member_id := (select private.current_adult_member_id());
+  if v_member_id is null then
+    raise exception 'new row violates row-level security policy for table "wellbeing_habits"'
+      using errcode = '42501';
   end if;
-
-  if not private.event_can_be_habit(new.event_id, new.household_id) then
-    raise exception 'this event cannot be a habit' using errcode = '22023';
-  end if;
-
+  new.household_id := (select public.current_household_id());
+  new.created_by_member_id := v_member_id;
+  new.created_at := now();
   return new;
 end;
 $$;
 
-create trigger wellbeing_habits_before_insert
+create trigger wellbeing_habits_before_insert_api
   before insert on public.wellbeing_habits
-  for each row execute function private.wellbeing_habits_before_insert();
+  for each row
+  when (current_user in ('authenticated', 'anon'))
+  execute function private.wellbeing_habits_set_author();
+
+create or replace function private.wellbeing_habits_check_event()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if not private.event_can_be_habit(new.event_id, new.household_id) then
+    raise exception 'this event cannot be a habit' using errcode = '22023';
+  end if;
+  return new;
+end;
+$$;
+
+create trigger wellbeing_habits_before_insert_check
+  before insert on public.wellbeing_habits
+  for each row execute function private.wellbeing_habits_check_event();
 
 -- ---------------------------------------------------------------------------
 -- After update of events (every role): when an event that is a habit stops being «Tutto il
