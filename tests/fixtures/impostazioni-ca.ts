@@ -13,6 +13,7 @@ export const NOTIFICATIONS = [
   { column: "events", title: "Impegni e cambi d'orario" },
   { column: "assigned_todos", title: "Da fare assegnati a me" },
   { column: "shopping", title: "Spesa" },
+  { column: "birthdays", title: "Compleanni" },
   { column: "free_together", title: "Liberi insieme" },
   { column: "morning_digest", title: "Sintesi del mattino" },
 ] as const;
@@ -211,6 +212,7 @@ export type PreferenceRow = {
   events: boolean;
   assigned_todos: boolean;
   shopping: boolean;
+  birthdays: boolean;
   free_together: boolean;
   morning_digest: boolean;
 };
@@ -219,7 +221,9 @@ export type PreferenceRow = {
 export async function prefsOf(memberId: string): Promise<PreferenceRow | null> {
   const { data, error } = await adminClient()
     .from("notification_preferences")
-    .select("events, assigned_todos, shopping, free_together, morning_digest")
+    .select(
+      "events, assigned_todos, shopping, birthdays, free_together, morning_digest",
+    )
     .eq("member_id", memberId)
     .maybeSingle();
   if (error) throw new Error("Lettura delle preferenze di prova fallita");

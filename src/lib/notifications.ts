@@ -162,8 +162,47 @@ export type RideRequestNotification = NotificationBase & {
   leg: RideLeg;
 };
 
+/** What an occasion is, as `list_occasions` gives it for one day (#715). */
+export type OccasionInfo = {
+  /** A birthday of a child of the Nest (`child_member_id`), else an occasion */
+  childId: string | null;
+  kind: "birthday" | "anniversary" | "name_day" | "other";
+  /** The title as written (the name of the child for a child), or null */
+  title: string | null;
+  /** Members of the occasion, in order; the page resolves the names */
+  memberIds: string[];
+  /** Only a child has an age (decision of #521, answer 38) */
+  age: number | null;
+  /** Anniversary years, or null */
+  years: number | null;
+};
+
+/**
+ * The reminder of an occasion: 7 days before or the day itself (#715). The
+ * text is composed when the page is read, from `occasion` and `occasionDate`.
+ */
+export type OccasionReminderNotification = NotificationBase & {
+  kind: "occasion_reminder";
+  /** `YYYY-MM-DD` */
+  occasionDate: string;
+  occasion: OccasionInfo;
+};
+
+/** The birthday of a child is near: 30 days before, or 23 after «Dopo» (#715). */
+export type ChildBirthdaySoonNotification = NotificationBase & {
+  kind: "child_birthday_soon";
+  /** `YYYY-MM-DD` */
+  occasionDate: string;
+  daysBefore: 30 | 23;
+  /** «Dopo» was already chosen on this one */
+  snoozed: boolean;
+  child: { id: string; name: string; age: number };
+};
+
 export type NotificationItem =
   | TodoAssignedNotification
+  | OccasionReminderNotification
+  | ChildBirthdaySoonNotification
   | DeadlineReminderNotification
   | FreeTogetherNotification
   | EventTimeChangedNotification
@@ -259,6 +298,10 @@ type RawNotification = {
   evening_date: string | null;
   free_from: string | null;
   item_count: number | null;
+  occasion_id: string | null;
+  birthday_member_id: string | null;
+  occasion_date: string | null;
+  snoozed_at: string | null;
   actor: { id: string; name: string; color: MemberColor } | null;
   todo: {
     id: string;
@@ -286,6 +329,7 @@ type RawNotification = {
 const COLUMNS = `
   id, kind, created_at, read_at, event_id, occurrence_date, days_before,
   evening_date, free_from, item_count,
+  occasion_id, birthday_member_id, occasion_date, snoozed_at,
   actor:household_members!notifications_actor_fkey(id, name, color),
   todo:todos!notifications_todo_fkey(id, title, due_date, done_at),
   deadline:deadlines!notifications_deadline_fkey(id, title, due_date, note),
@@ -302,6 +346,124 @@ const COLUMNS = `
 
 function toActor(raw: RawNotification["actor"]): NotificationActor | null {
   return raw ? { memberId: raw.id, name: raw.name, color: raw.color } : null;
+}
+
+type OccasionRow =
+  Database["public"]["Functions"]["list_occasions"]["Returns"][number];
+
+/**
+ * The origin of an occasion and its day: the same key for the notification
+ * (`occasion_id` or `birthday_member_id`, `occasion_date`) and for the row of
+ * `list_occasions` (`occasion_id` or `child_member_id`, `occurs_on`).
+ */
+function occasionKey(
+  occasionId: string | null | undefined,
+  childId: string | null | undefined,
+  day: string | null | undefined,
+): string | null {
+  if (!day) return null;
+  if (occasionId) return `o:${occasionId}|${day}`;
+  if (childId) return `c:${childId}|${day}`;
+  return null;
+}
+
+const isOccasionKind = (kind: string): boolean =>
+  kind === "occasion_reminder" || kind === "child_birthday_soon";
+
+/**
+ * One call to `list_occasions` for all the occasion notifications, over the
+ * days they cover. The types say `string` and `number` for columns that can be
+ * null: they are read as nullable.
+ */
+async function readOccasions(
+  rows: readonly RawNotification[],
+  client?: SupabaseClient<Database>,
+): Promise<
+  | { ok: true; found: Map<string, OccasionRow> }
+  | { ok: false; reason: NotificationFailure }
+> {
+  const days = rows
+    .filter((raw) => isOccasionKind(raw.kind))
+    .map((raw) => raw.occasion_date)
+    .filter((day): day is string => day !== null)
+    .sort();
+  const found = new Map<string, OccasionRow>();
+  const first = days[0];
+  const last = days[days.length - 1];
+  if (first === undefined || last === undefined) return { ok: true, found };
+  try {
+    const supabase = client ?? createBrowserClient();
+    const { data, error, status } = await supabase.rpc("list_occasions", {
+      p_from: first,
+      p_to: last,
+    });
+    if (error) return { ok: false, reason: failureOf(status) };
+    if (!Array.isArray(data)) return { ok: false, reason: "server" };
+    for (const row of data) {
+      const key = occasionKey(
+        row.occasion_id,
+        row.child_member_id,
+        row.occurs_on,
+      );
+      if (key) found.set(key, row);
+    }
+    return { ok: true, found };
+  } catch {
+    return { ok: false, reason: "network" };
+  }
+}
+
+const OCCASION_KIND_VALUES = [
+  "birthday",
+  "anniversary",
+  "name_day",
+  "other",
+] as const satisfies readonly OccasionInfo["kind"][];
+
+/** An occasion notification joined with its row of `list_occasions`, or null. */
+function toOccasionItem(
+  raw: RawNotification,
+  found: ReadonlyMap<string, OccasionRow>,
+): NotificationItem | null {
+  const day = raw.occasion_date;
+  const row = found.get(
+    occasionKey(raw.occasion_id, raw.birthday_member_id, day) ?? "",
+  );
+  if (!row || day === null) return null;
+  const base = { id: raw.id, createdAt: raw.created_at, readAt: raw.read_at };
+  const isChild = !row.occasion_id && !!row.child_member_id;
+  const age =
+    typeof row.age === "number" && Number.isFinite(row.age) ? row.age : null;
+  const title = row.title?.trim() ? row.title : null;
+  // A child is shown with an age: without one the row is not shown.
+  if (isChild && (age === null || age < 1 || !title)) return null;
+  if (raw.kind === "child_birthday_soon") {
+    if (!isChild || !row.child_member_id || age === null || !title) return null;
+    if (raw.days_before !== 30 && raw.days_before !== 23) return null;
+    return {
+      ...base,
+      kind: "child_birthday_soon",
+      occasionDate: day,
+      daysBefore: raw.days_before,
+      snoozed: raw.snoozed_at !== null,
+      child: { id: row.child_member_id, name: title, age },
+    };
+  }
+  const kind = OCCASION_KIND_VALUES.find((value) => value === row.kind);
+  if (!kind) return null;
+  return {
+    ...base,
+    kind: "occasion_reminder",
+    occasionDate: day,
+    occasion: {
+      childId: isChild ? row.child_member_id : null,
+      kind,
+      title,
+      memberIds: Array.isArray(row.member_ids) ? row.member_ids : [],
+      age: isChild ? age : null,
+      years: typeof row.years === "number" && row.years >= 1 ? row.years : null,
+    },
+  };
 }
 
 /**
@@ -480,10 +642,17 @@ export async function listNotifications(
     }
   }
 
+  // Birthdays and occasions: one read for all of them. If it fails, the whole
+  // list fails (never a list with a part missing).
+  const occasions = await readOccasions(rows, client);
+  if (!occasions.ok) return { ok: false, reason: occasions.reason };
+
   let items: (NotificationItem | null)[];
   try {
     items = await Promise.all(
       rows.map(async (raw): Promise<NotificationItem | null> => {
+        if (isOccasionKind(raw.kind))
+          return toOccasionItem(raw, occasions.found);
         if (!(OCCURRENCE_KINDS as readonly string[]).includes(raw.kind)) {
           return toItem(raw);
         }
@@ -630,5 +799,37 @@ export async function markNotificationsRead(
     return { ok: true };
   } catch {
     return { ok: false, reason: "network" };
+  }
+}
+
+export type SnoozeResult =
+  | "ok"
+  /** The database refuses: already put off, or too late (`55000`) */
+  | "not_snoozable"
+  | NotificationFailure;
+
+/**
+ * «Dopo» on the alert of 30 days before a birthday of a child (#715): the
+ * alert comes back one week later. Only the id travels; the database decides
+ * who may and when. Never throws.
+ */
+export async function snoozeChildBirthdayAlert(
+  id: string,
+  client?: SupabaseClient<Database>,
+): Promise<SnoozeResult> {
+  try {
+    const supabase = client ?? createBrowserClient();
+    const { error, status } = await supabase.rpc(
+      "snooze_child_birthday_alert",
+      {
+        p_notification_id: id,
+      },
+    );
+    if (!error) return "ok";
+    // `55000` is the answer of the database, whatever the status says.
+    if (error.code === "55000") return "not_snoozable";
+    return failureOf(status);
+  } catch {
+    return "network";
   }
 }

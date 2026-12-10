@@ -288,7 +288,8 @@ test.describe("token e base", () => {
 test.describe("icone", () => {
   // 87: «layout-grid» (the four squares of Spazi) joined the 80 of the mockup
   // in F5, then «moon» and «monitor» (the choice of the look, #672), then
-  // the icons added for the Spazi pieces.
+  // the icons added for the Spazi pieces, among them «cake» (shared by the
+  // birthdays of the notifications, #715).
   test("CA-12: uno sprite con 87 simboli, senza stethoscope", async ({
     page,
   }) => {

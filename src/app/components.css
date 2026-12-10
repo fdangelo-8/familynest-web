@@ -7884,6 +7884,22 @@ body {
 }
 
 /* =========================================================
+   Notifiche: righe con due bottoni (#715, §2.3 della specifica)
+   «Prepara la lista» (alto 40) e «Dopo» (alto 44) nella stessa riga:
+   centrati, e a capo con il testo ingrandito. Al 100% le righe di prima
+   non cambiano di un pixel.
+   ========================================================= */
+.riga-notifica {
+  grid-template-columns:
+    var(--size-bottone-icona) minmax(0, 1fr)
+    auto; /* #313, #715 */
+}
+.riga-notifica__azioni {
+  flex-wrap: wrap; /* #715: testo grande, due bottoni su due righe */
+  align-items: center; /* #715: «Prepara la lista» resta 40, «Dopo» 44 */
+}
+
+/* =========================================================
    SPAZI (A16, #549; pezzi condivisi #681)
    Frase in cima, titolo «Altri spazi», due colonne su computer, «Il tuo
    Nest» staccato con filo, scheletro delle righe. Misure di

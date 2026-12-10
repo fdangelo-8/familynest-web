@@ -82,7 +82,7 @@ async function open(page: Page, heading: string) {
       page.getByRole("heading", { level: 1, name: heading }),
     ).toBeVisible({ timeout: 10_000 });
   }).toPass({ timeout: 60_000 });
-  await expect(page.getByRole("switch")).toHaveCount(5);
+  await expect(page.getByRole("switch")).toHaveCount(6);
   await page.evaluate(() => document.fonts.ready);
 }
 
@@ -221,18 +221,19 @@ test.describe("Impostazioni della casa: utenti del seed", () => {
     expect(order[0]).toMatch(/^Marco, tu/);
     expect(order[1]).toMatch(/^Laura/);
     // Every row leads to a page (adults to /membri, children to /figli, #31):
-    // Laura, the two children and the pet are focus stops, then the five switches.
+    // Laura, the two children and the pet are focus stops, then the six switches.
     expect(order[2]).toMatch(/^Sofia/);
     expect(order[3]).toMatch(/^Tommaso/);
     expect(order[4]).toMatch(/^Biscotto/);
-    expect(order.slice(5, 10)).toEqual([
+    expect(order.slice(5, 11)).toEqual([
       "Impegni e cambi d'orario",
       "Da fare assegnati a me",
       "Spesa",
+      "Compleanni",
       "Liberi insieme",
       "Sintesi del mattino",
     ]);
-    expect(order[10]).toBe("Esci da Casa D'Angelo");
+    expect(order[11]).toBe("Esci da Casa D'Angelo");
   });
 
   test("aree di tocco di almeno 44 px (390 px)", async ({
