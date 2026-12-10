@@ -1647,6 +1647,8 @@ export type Database = {
           morning_digest_weekdays: number[];
           password_changed_at: string | null;
           start_lens: Database["public"]["Enums"]["lens"];
+          today_background: Database["public"]["Enums"]["today_background"];
+          today_background_tint: Database["public"]["Enums"]["today_background_tint"];
           updated_at: string;
         };
         ComputedFields: never;
@@ -1661,6 +1663,8 @@ export type Database = {
           morning_digest_weekdays?: number[];
           password_changed_at?: string | null;
           start_lens?: Database["public"]["Enums"]["lens"];
+          today_background?: Database["public"]["Enums"]["today_background"];
+          today_background_tint?: Database["public"]["Enums"]["today_background_tint"];
           updated_at?: string;
         };
         Update: {
@@ -1674,6 +1678,8 @@ export type Database = {
           morning_digest_weekdays?: number[];
           password_changed_at?: string | null;
           start_lens?: Database["public"]["Enums"]["lens"];
+          today_background?: Database["public"]["Enums"]["today_background"];
+          today_background_tint?: Database["public"]["Enums"]["today_background_tint"];
           updated_at?: string;
         };
         Relationships: [];
@@ -3582,6 +3588,8 @@ export type Database = {
         | "expenses"
         | "children"
         | "pets";
+      today_background: "house" | "sea" | "city" | "plain" | "photo";
+      today_background_tint: "sage" | "sky" | "sand" | "lavender" | "grey";
       today_card:
         | "morning_digest"
         | "welcome"
@@ -3887,6 +3895,8 @@ export const Constants = {
         "children",
         "pets",
       ],
+      today_background: ["house", "sea", "city", "plain", "photo"],
+      today_background_tint: ["sage", "sky", "sand", "lavender", "grey"],
       today_card: [
         "morning_digest",
         "welcome",
