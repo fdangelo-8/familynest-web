@@ -429,7 +429,7 @@ test.describe("con un utente usa e getta", () => {
     await dialog.getByRole("button", { name: "Lo regalo io" }).click();
     await expect(
       dialog.getByText(
-        "Scrivi il tuo nome, così i genitori sanno chi lo regala.",
+        "Scrivi il tuo nome, così gli adulti di casa sanno chi lo regala.",
       ),
     ).toBeVisible();
     await waitForAnimationsToEnd(page);

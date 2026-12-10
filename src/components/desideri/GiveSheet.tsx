@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button/Button";
 import { TextField } from "@/components/ui/Field/Field";
 import { useIsDesktop } from "@/components/ui/overlay";
 import { Sheet } from "@/components/ui/Sheet/Sheet";
+import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
 import { GIVER_NAME_MAX, normalizeGiverName } from "@/lib/public-wishlist";
 
 /** What the page answers to a try of «Lo regalo io» */
@@ -17,7 +18,8 @@ export type GiveResult =
   /** Said under the field */
   | { kind: "name"; text: string };
 
-const NAME_ERROR = "Scrivi il tuo nome, così i genitori sanno chi lo regala.";
+const NAME_ERROR =
+  "Scrivi il tuo nome, così gli adulti di casa sanno chi lo regala.";
 
 /**
  * Sheet «Lo regalo io» (#33 §4; mobile: bottom sheet, from 1024 px: modal).
@@ -131,13 +133,26 @@ export function GiveSheet({
         <TextField
           id={nameId}
           label="Come ti chiami?"
-          help={`Lo vedranno solo i genitori. ${childName} no.`}
+          help={`Lo vedono solo gli adulti di casa, ${childName} no. Lo cancelliamo 30 giorni dopo il compleanno.`}
           autoComplete="off"
           maxLength={GIVER_NAME_MAX}
           value={name}
           error={nameError}
           onChange={(event) => setName(event.target.value)}
         />
+        <p className="t-nota t-secondario">
+          Chi siamo e i tuoi diritti:{" "}
+          <a
+            className="legale__link"
+            href="/privacy"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Informativa sulla privacy
+            <VisuallyHidden>, si apre in una nuova scheda</VisuallyHidden>
+          </a>
+          .
+        </p>
         {alertText ? <Alert variant="errore">{alertText}</Alert> : null}
       </form>
     </Sheet>

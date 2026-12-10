@@ -78,7 +78,8 @@ const needsSeed = (...keys: ("A" | "B" | "C")[]) =>
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
-const NAME_ERROR = "Scrivi il tuo nome, così i genitori sanno chi lo regala.";
+const NAME_ERROR =
+  "Scrivi il tuo nome, così gli adulti di casa sanno chi lo regala.";
 const TAKEN_ALERT = "Qualcun altro l'ha appena preso. Scegli un'altra idea.";
 const NETWORK_ALERT =
   "Non siamo riusciti a segnarlo. Controlla la connessione e riprova.";
@@ -486,7 +487,9 @@ test.describe("«Lo regalo io»", () => {
       await expect(input).toBeFocused();
       expect(await input.getAttribute("name")).toBeNull();
       await expect(
-        dialog.getByText("Lo vedranno solo i genitori. Mia no."),
+        dialog.getByText(
+          "Lo vedono solo gli adulti di casa, Mia no. Lo cancelliamo 30 giorni dopo il compleanno.",
+        ),
       ).toBeVisible();
       await expect(giveButton(dialog)).toBeVisible();
       const text = await dialog.innerText();
@@ -519,7 +522,7 @@ test.describe("«Lo regalo io»", () => {
       await expect(titles(page).nth(2)).toContainText(T_I1);
       await expect(toast(page)).toContainText("Segnato a tuo nome.");
       await expect(toast(page)).toContainText(
-        "I genitori lo sapranno, Mia no.",
+        "Gli adulti di casa lo sapranno, Mia no.",
       );
       expect(await reservationsOf(ctx, ctx.ids.I1!)).toEqual([
         { giver_name: "Nonna Rosa" },
