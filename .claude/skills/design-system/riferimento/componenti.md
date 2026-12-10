@@ -227,6 +227,15 @@ Definiti dal designer il 09/12/2026 in `docs/specifiche/507-splash-scena-grafica
 - **`SlowNotice`** (`.riga-aggiorno`): icona `refresh-cw` 20 che fa un giro in `calc(var(--durata-ampia) * 3)` (ferma con movimento ridotto), testo 400 `--color-inchiostro-2`, `role="status"`, uscita in `--durata-salto`.
 - **`.avviso--bordato`** (prop `bordered` di `Alert`, la costruisce A1 #534): con `.avviso--offline`, fondo `--color-superficie`, bordo `--border-sottile` `--color-filo-2`, raggio `--radius-l`, icona in inchiostro, `position: static`, senza `lead` né «Riprova» (`rt1-23`).
 
+### Pezzi nuovi delle Novità (B5 #564) · da costruire
+
+Definiti dal designer il 10/12/2026 in `docs/specifiche/564-novita-grafica.md` (§10), dove ci sono misure e stati. Li costruisce la `richiesta-condivisa` di B5.
+
+- **`ListRow tag` (R1):** `tag?: string`, un `Tag variant="allerta"` (`.riga-lista__etichetta`) tra il testo e la freccia, centrato sulla riga; nel contenitore `riga` stretto scende sotto il testo. Lo stesso campo `tag` nelle voci di `.elenco-impostazioni`, a `--space-3` dal testo. Lo usa la riga «Novità» («1 nuova», «{n} nuove»): è l'unico rosso fuori da errori e urgente, insieme al punto di Spazi.
+- **`Sheet slowEntrance` (R2):** `.foglio--lento`, `.modale--lento`, `.velo--lento`: stessa animazione di entrata con `--durata-apertura` e `--curva-entrata`, per un foglio che compare senza un gesto. Le regole stanno prima del blocco «Movimento ridotto», che resta la dissolvenza di `--durata-rapida`.
+- **`.icona--xl` (R4):** icona da 32 (`--size-icona-xl`), per l'icona nuda di uno stato vuoto grande (Novità, `cc1-40`).
+- **Icone (R3):** `megaphone`, `lightbulb`, `chef-hat`, `calendar-days` (Lucide 0.460.0). Elenco chiuso delle icone delle righe del foglio delle Novità in §5.3 della specifica.
+
 ### Riquadro di cima e lista di chi entra (B3 #562, B1 #560) · da costruire
 
 Misure complete in `docs/specifiche/562-benvenuto-membro-grafica.md` §1–§3.
