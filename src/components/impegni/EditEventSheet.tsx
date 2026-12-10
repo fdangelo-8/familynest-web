@@ -234,6 +234,7 @@ function EditEventSheetOpen({
       values,
       times,
       scope,
+      members,
     );
     // Without the row there is nothing to send. A split of the series gives a
     // new event: it follows the switch even if the switch did not change.

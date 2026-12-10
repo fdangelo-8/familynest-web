@@ -9,6 +9,7 @@ import {
 import {
   isoWeekdayOf,
   type EventFormValues,
+  type EventMember,
 } from "@/components/evento-modulo/model";
 import { narrowVisibility } from "@/lib/visibility";
 import { initialRepeat, shiftOf } from "./model";
@@ -105,9 +106,31 @@ export function visibilityToSave(
   occ: EventOccurrence,
   values: EventFormValues,
 ): UpdateEventArgs["p_visibility"] {
+  // «Solo io» chosen on purpose (#583, #686): the person closed the event, so
+  // the people chosen before stop seeing it, even if the word did not change.
+  if (values.visibilityChosen) return values.visibility;
   return values.visibility === narrowVisibility(occ.visibility)
     ? (occ.visibility as UpdateEventArgs["p_visibility"])
     : values.visibility;
+}
+
+/** The school flags of the series, as `update_event` wants them (DB-10 #727). */
+export function schoolFlagsToSave(
+  occ: Pick<EventOccurrence, "untilSchoolEnd" | "skipSchoolDaysOff">,
+  recurrence: UpdateEventArgs["p_recurrence"],
+  memberIds: ReadonlyArray<string>,
+  members: ReadonlyArray<Pick<EventMember, "id" | "kind">>,
+): { p_until_school_end: boolean; p_skip_school_days_off: boolean } {
+  // The trigger `events_school_flags` (23514) wants a repetition AND at least
+  // one child among the people of the event.
+  const hasChild = members.some(
+    (m) => m.kind === "child" && memberIds.includes(m.id),
+  );
+  const repeats = recurrence !== "none" && hasChild;
+  return {
+    p_until_school_end: repeats && occ.untilSchoolEnd === true,
+    p_skip_school_days_off: repeats && occ.skipSchoolDaysOff === true,
+  };
 }
 
 const orNull = (text: string): string | null => {
@@ -125,6 +148,7 @@ export async function saveEvent(
   values: EventFormValues,
   times: { start: Date; end: Date },
   scope: SaveScope,
+  members: ReadonlyArray<Pick<EventMember, "id" | "kind">> = [],
 ): Promise<SaveOutcome> {
   try {
     if (scope === "this") {
@@ -158,6 +182,15 @@ export async function saveEvent(
       p_recurrence_weekdays: repetition.weekdays,
       p_recurrence_until: repetition.until,
       p_notes: orNull(values.notes),
+      // DB-10 (#727): the function turns the school flags off when they are
+      // not sent, so the saved values go back as they are. Both need a
+      // repetition: a series that stops repeating loses them.
+      ...schoolFlagsToSave(
+        occ,
+        repetition.recurrence,
+        values.memberIds,
+        members,
+      ),
     } as UpdateEventArgs;
     const { data, error } = await supabase.rpc("update_event", args);
     if (error) return { ok: false, reason: failureReason(error) };
