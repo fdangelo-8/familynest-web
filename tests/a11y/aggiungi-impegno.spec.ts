@@ -130,7 +130,7 @@ test.describe("Aggiungi · Nuovo impegno · accessibilità", () => {
       "Da verificare Non l'hai detto: l'ho messo oggi.",
     );
     await expect(
-      check.getByRole("group", { name: "Ora", exact: true }),
+      check.getByRole("radiogroup", { name: "Ora", exact: true }),
     ).toHaveAccessibleDescription(
       "Da verificare Non l'hai detto: l'ho messo per tutto il giorno.",
     );
