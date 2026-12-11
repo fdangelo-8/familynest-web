@@ -156,7 +156,7 @@ test.describe("righe di Profilo e Nest", () => {
       await expect(row.locator(".riga-lista__info")).toHaveText(
         "Nessuno collegato",
       );
-      await expect(row.locator(".riga-lista__valore")).toHaveText("");
+      await expect(row.locator(".riga-lista__valore")).toHaveCount(0);
 
       await page.goto("/nest");
       const nestRow = page.locator("a.riga-lista", {
@@ -167,7 +167,7 @@ test.describe("righe di Profilo e Nest", () => {
     });
   });
 
-  test("CA-53: con Google collegato il profilo dice «Google» e il numero dei calendari accesi, il Nest «Google · n attivi»", async ({
+  test("CA-53: con Google collegato il profilo dice «Google» senza numero, il Nest «Google · n attivi»", async ({
     page,
     browser,
     baseURL,
@@ -186,7 +186,8 @@ test.describe("righe di Profilo e Nest", () => {
         hasText: "Calendari collegati",
       });
       await expect(row.locator(".riga-lista__info")).toHaveText("Google");
-      await expect(row.locator(".riga-lista__valore")).toHaveText(String(on));
+      // The simplified profile (#550) shows only the services, with no number.
+      await expect(row.locator(".riga-lista__valore")).toHaveCount(0);
 
       await page.goto("/nest");
       const nestRow = page.locator("a.riga-lista", {
