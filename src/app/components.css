@@ -9344,6 +9344,7 @@ a.blocco-orario.blocco-orario--giorno:active {
   column-gap: var(--space-4);
   padding-block: var(--space-riga);
 }
+.riga-dato + .riga-dedotta,
 .riga-dedotta + .riga-dedotta {
   border-top: var(--border-sottile) solid var(--color-filo);
 }
@@ -9614,4 +9615,100 @@ a.blocco-orario.blocco-orario--giorno:active {
 .chip.chip--compatta {
   font-size: var(--text-nota-size);
   line-height: var(--text-nota-line);
+}
+
+/* =========================================================
+   RITOCCHI PER A2 · AGGIUNGI (#755): pezzi condivisi dopo il test visivo
+   di #740. Solo variabili. Tutto è in aggiunta: le pagine che non usano le
+   classi nuove restano uguali.
+   ========================================================= */
+
+/* Campo con segnaposto (`.campo--segnaposto`): l'etichetta resta un segnaposto
+   da 16 px finché il campo è vuoto, anche con il fuoco e con l'errore (rossa).
+   Sale in alto, piccola, solo quando c'è un valore. */
+.campo--segnaposto:not(.campo--alto)
+  .campo__input:placeholder-shown
+  ~ .campo__etichetta {
+  top: calc((var(--size-campo) - var(--text-controllo-line)) / 2);
+  font-size: var(--text-controllo-size);
+  line-height: var(--text-controllo-line);
+}
+.campo--segnaposto.campo--errore
+  .campo__input:placeholder-shown
+  ~ .campo__etichetta {
+  color: var(--color-allerta);
+}
+
+/* Sottofogli (Si ripete, Chi porta e chi riprende): gruppi uno sotto l'altro a
+   24 px; ogni gruppo è l'etichetta (12/16), 8 px e il controllo. */
+.sottofoglio {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+}
+.sottofoglio--ampio {
+  gap: var(--space-8);
+}
+.sottofoglio__gruppo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-2);
+}
+.sottofoglio__etichetta {
+  margin: var(--space-0);
+  font-size: var(--text-etichetta-size);
+  line-height: var(--text-etichetta-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+/* Nel sottofoglio con le file «Lo porta» e «Lo riprende»: etichette da 14 px
+   (--text-micro-line vale 0,875 rem: 14 px, come nella tavola) */
+.sottofoglio--ampio .sottofoglio__etichetta {
+  font-size: var(--text-micro-line);
+  line-height: var(--text-corpo-forte-line);
+}
+/* Righe di lista dentro un sottofoglio: titolo da 16, sotto-testo da 14 */
+.sottofoglio .riga-lista__titolo {
+  font-size: var(--text-controllo-size);
+  line-height: var(--text-controllo-line);
+}
+.sottofoglio .riga-lista__info {
+  font-size: var(--text-micro-line);
+  line-height: var(--text-corpo-forte-line);
+}
+/* Selezione dei giorni e simili dentro un gruppo: l'etichetta del campo sta
+   a 8 px dal controllo, senza spazi in più */
+.sottofoglio .campo {
+  gap: var(--space-2);
+}
+
+/* Foglio dei sovrapposti: 16 px tra la scheda e la frase, 12 px tra la frase
+   e i pulsanti (anche senza la frase, 12 px tra scheda e pulsanti) */
+.sovrapposti-frase {
+  margin: var(--space-4) var(--space-0) var(--space-0);
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-line);
+  color: var(--color-inchiostro-2);
+}
+.scheda-sovrapposta + .sovrapposti-azioni {
+  margin-top: var(--space-3);
+}
+.sovrapposti-frase + .sovrapposti-azioni {
+  margin-top: var(--space-3);
+}
+
+/* Scheda scelta nitida (`.gruppo-scelte--nitido`, tavola ap1-40): bordo di
+   2 px d'inchiostro e fondo quasi bianco (--color-carta-2). Il padding compensa
+   i 2 px: la scheda non si sposta. */
+.gruppo-scelte--nitido .scelta[aria-checked="true"],
+.gruppo-scelte--nitido
+  .scelta[aria-checked="true"]:is(:hover, :active):not(
+    :disabled,
+    [aria-disabled="true"]
+  ) {
+  border-width: var(--space-half);
+  border-color: var(--color-inchiostro);
+  background: var(--color-carta-2);
+  padding: calc(var(--space-4) - var(--space-half));
 }

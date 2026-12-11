@@ -239,7 +239,7 @@ export function FieldGroup({
         .filter((e) => e.text)
         .map((e) => (
           <p className="campo__errore" id={e.id} key={e.id}>
-            <Icon name="circle-alert" size="s" />
+            <Icon name="triangle-alert" size="s" />
             {e.text}
           </p>
         ))}

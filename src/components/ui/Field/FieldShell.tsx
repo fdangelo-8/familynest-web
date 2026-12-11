@@ -90,7 +90,7 @@ export function FieldShell({
       ) : null}
       {error && (!groupErrorId || ownError) ? (
         <p className="campo__errore" id={errorId}>
-          <Icon name="circle-alert" size="s" />
+          <Icon name="triangle-alert" size="s" />
           {error}
         </p>
       ) : null}

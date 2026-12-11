@@ -136,6 +136,174 @@ const TURN_SAMPLE_PEOPLE: readonly TurnPerson[] = [
   { id: "giulia", name: "Giulia", color: "peonia" },
 ];
 
+// #755 (for A2, #535): the touch-ups after the visual test. Shown only with
+// ?ritocchi-a2=1, in a section of its own, so the reference of the whole
+// gallery does not change.
+const VISIBILITY_OPTIONS = [
+  {
+    value: "tutti",
+    title: "Tutti in casa",
+    line: "Compare nel calendario di tutti.",
+    icon: "users",
+  },
+  {
+    value: "solo-io",
+    title: "Solo io",
+    line: "Gli altri vedono soltanto che sei occupato, senza titolo né luogo.",
+    icon: "lock",
+  },
+  {
+    value: "alcune",
+    title: "Solo alcune persone",
+    line: "Scegli chi lo vede; per gli altri sei occupato.",
+    icon: "users-group",
+  },
+] as const;
+
+function RitocchiA2Parts() {
+  const [visibility, setVisibility] = useState<string | null>("tutti");
+  const [days, setDays] = useState<number[]>([2, 4]);
+  const [until, setUntil] = useState("sempre");
+  return (
+    <Section id="ritocchi-a2" title="Ritocchi per Aggiungi (#755)">
+      <Example caption="campo--segnaposto · «Titolo» resta un segnaposto da 16 px, anche a fuoco">
+        <TextField
+          label="Titolo"
+          name="titolo-segnaposto"
+          className="campo--segnaposto"
+          data-testid="ds-segnaposto"
+        />
+      </Example>
+      <Example caption="campo--segnaposto · errore: triangle-alert e segnaposto rosso">
+        <TextField
+          label="Titolo"
+          name="titolo-segnaposto-errore"
+          className="campo--segnaposto"
+          error="Scrivi un titolo per continuare."
+          data-testid="ds-segnaposto-errore"
+        />
+      </Example>
+      <Example caption="campo · senza modificatore: l'etichetta sale appena c'è il fuoco (invariato)">
+        <TextField
+          label="Titolo"
+          name="titolo-normale"
+          data-testid="ds-segnaposto-normale"
+        />
+      </Example>
+      <Example caption="campo--segnaposto · con un valore l'etichetta sale">
+        <TextField
+          label="Titolo"
+          name="titolo-segnaposto-pieno"
+          className="campo--segnaposto"
+          defaultValue="Minibasket Tommaso"
+          data-testid="ds-segnaposto-pieno"
+        />
+      </Example>
+      <Example caption="sottofoglio · gruppi con etichetta, 8 px e controllo, 24 px tra i gruppi">
+        <div className="sottofoglio" data-testid="ds-sottofoglio">
+          <WeekdayPicker
+            label="In quali giorni"
+            value={days}
+            onChange={setDays}
+          />
+          <div className="sottofoglio__gruppo">
+            <p className="sottofoglio__etichetta" id="ds-fino-a">
+              Fino a
+            </p>
+            <ChipGroup role="radiogroup" aria-labelledby="ds-fino-a">
+              {(
+                [
+                  ["sempre", "Sempre"],
+                  ["una-data", "Una data"],
+                ] as const
+              ).map(([id, label]) => (
+                <Chip
+                  key={id}
+                  radio
+                  pressed={until === id}
+                  onClick={() => setUntil(id)}
+                >
+                  {label}
+                </Chip>
+              ))}
+            </ChipGroup>
+          </div>
+        </div>
+      </Example>
+      <Example caption="sottofoglio--ampio · 32 px tra le file, riga con sotto-testo da 14 px">
+        <div
+          className="sottofoglio sottofoglio--ampio"
+          data-testid="ds-sottofoglio-ampio"
+        >
+          {(
+            [
+              ["Lo porta", "Laura", "Di solito, il martedì"],
+              ["Lo riprende", "Marco", "Di solito, il martedì"],
+            ] as const
+          ).map(([label, name, info]) => (
+            <div className="sottofoglio__gruppo" key={label}>
+              <p className="sottofoglio__etichetta">{label}</p>
+              <List flush>
+                <ListRow title={name} text={info} />
+              </List>
+            </div>
+          ))}
+        </div>
+      </Example>
+      <Example caption="riga-dato + riga-dedotta · lo stesso filo tra Giorno e Ora">
+        <List flush data-testid="ds-dato-dedotta">
+          <ValueRow
+            label="Giorno"
+            value="Martedì 20 ottobre"
+            onEdit={() => undefined}
+          />
+          <li className="riga-dedotta">
+            <span className="riga-dedotta__etichetta">Ora</span>
+            <span className="riga-dedotta__corpo">
+              <span className="riga-dedotta__testa">
+                <span className="riga-dedotta__valore">17:00</span>
+              </span>
+            </span>
+          </li>
+        </List>
+      </Example>
+      <Example caption="Foglio dei sovrapposti · 16 px sopra la frase, 12 px sopra i pulsanti">
+        <div data-testid="ds-sovrapposti-foglio">
+          <div className="scheda-sovrapposta">
+            <p className="t-corpo-forte">Commercialista</p>
+          </div>
+          <p className="sovrapposti-frase">
+            Non puoi essere in due posti insieme.
+          </p>
+          <div className="sovrapposti-azioni">
+            <Button full>Cambia l&apos;orario del commercialista</Button>
+            <Button full variant="secondary">
+              Salva lo stesso
+            </Button>
+          </div>
+        </div>
+      </Example>
+      <Example caption="ChoiceGroup · gruppo-scelte--nitido: bordo 2 px d'inchiostro, fondo quasi bianco, icona users-group">
+        <ChoiceGroup
+          label="Chi lo vede"
+          value={visibility}
+          onChange={setVisibility}
+          options={VISIBILITY_OPTIONS}
+          className="gruppo-scelte--nitido"
+          data-testid="ds-scelte-nitide"
+        />
+      </Example>
+      <Example caption="Icona · users-group (gruppo di tre persone)">
+        <div className={styles.riga} data-testid="ds-icona-gruppo">
+          <Icon name="users-group" size="s" />
+          <Icon name="users-group" />
+          <Icon name="users-group" size="l" />
+        </div>
+      </Example>
+    </Section>
+  );
+}
+
 // A picture that cannot be opened, as a data address: no request is made.
 const BROKEN_PHOTO = "data:image/webp;base64,AAAA";
 
@@ -1666,6 +1834,7 @@ export function Gallery() {
   const offlineView = useQueryFlag("avviso-offline");
   const shellDemo = useQueryFlag("guscio");
   const afterA5 = useQueryFlag("giorno-dopo-a5");
+  const a2Touchups = useQueryFlag("ritocchi-a2");
   if (offlineView) return <OfflineNoticeView />;
   if (shellDemo) return <ShellDemo />;
   return (
@@ -1695,6 +1864,7 @@ export function Gallery() {
       {pageParts ? <AccessParts /> : null}
       {pageParts ? <AnimalParts /> : null}
       {afterA5 ? <AfterA5Parts /> : null}
+      {a2Touchups ? <RitocchiA2Parts /> : null}
     </main>
   );
 }
