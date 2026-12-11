@@ -2362,6 +2362,7 @@ export type Database = {
           other_occurrence_date: string | null;
           read_at: string | null;
           recipient_member_id: string;
+          recurring_todo_id: string | null;
           reusable_list_id: string | null;
           ride_leg: Database["public"]["Enums"]["ride_leg"] | null;
           school_region: Database["public"]["Enums"]["school_region"] | null;
@@ -2396,6 +2397,7 @@ export type Database = {
           other_occurrence_date?: string | null;
           read_at?: string | null;
           recipient_member_id: string;
+          recurring_todo_id?: string | null;
           reusable_list_id?: string | null;
           ride_leg?: Database["public"]["Enums"]["ride_leg"] | null;
           school_region?: Database["public"]["Enums"]["school_region"] | null;
@@ -2429,6 +2431,7 @@ export type Database = {
           other_occurrence_date?: string | null;
           read_at?: string | null;
           recipient_member_id?: string;
+          recurring_todo_id?: string | null;
           reusable_list_id?: string | null;
           ride_leg?: Database["public"]["Enums"]["ride_leg"] | null;
           school_region?: Database["public"]["Enums"]["school_region"] | null;
@@ -2501,6 +2504,13 @@ export type Database = {
             columns: ["recipient_member_id", "household_id"];
             isOneToOne: false;
             referencedRelation: "household_members";
+            referencedColumns: ["id", "household_id"];
+          },
+          {
+            foreignKeyName: "notifications_recurring_todo_fkey";
+            columns: ["recurring_todo_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "recurring_todos";
             referencedColumns: ["id", "household_id"];
           },
           {
@@ -3029,6 +3039,162 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "household_members";
             referencedColumns: ["id", "household_id"];
+          },
+        ];
+      };
+      recurring_todo_checks: {
+        Row: {
+          created_at: string;
+          done_at: string;
+          done_by_member_id: string | null;
+          done_on: string;
+          household_id: string;
+          id: string;
+          todo_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          done_at?: string;
+          done_by_member_id?: string | null;
+          done_on: string;
+          household_id: string;
+          id?: string;
+          todo_id: string;
+        };
+        Update: {
+          created_at?: string;
+          done_at?: string;
+          done_by_member_id?: string | null;
+          done_on?: string;
+          household_id?: string;
+          id?: string;
+          todo_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "recurring_todo_checks_done_by_fkey";
+            columns: ["done_by_member_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "household_members";
+            referencedColumns: ["id", "household_id"];
+          },
+          {
+            foreignKeyName: "recurring_todo_checks_todo_fkey";
+            columns: ["todo_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "recurring_todos";
+            referencedColumns: ["id", "household_id"];
+          },
+        ];
+      };
+      recurring_todo_members: {
+        Row: {
+          created_at: string;
+          household_id: string;
+          id: string;
+          member_id: string;
+          position: number | null;
+          todo_id: string;
+          weekday: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          household_id: string;
+          id?: string;
+          member_id: string;
+          position?: number | null;
+          todo_id: string;
+          weekday?: number | null;
+        };
+        Update: {
+          created_at?: string;
+          household_id?: string;
+          id?: string;
+          member_id?: string;
+          position?: number | null;
+          todo_id?: string;
+          weekday?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "recurring_todo_members_member_fkey";
+            columns: ["member_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "household_members";
+            referencedColumns: ["id", "household_id"];
+          },
+          {
+            foreignKeyName: "recurring_todo_members_todo_fkey";
+            columns: ["todo_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "recurring_todos";
+            referencedColumns: ["id", "household_id"];
+          },
+        ];
+      };
+      recurring_todos: {
+        Row: {
+          at_time: string | null;
+          created_at: string;
+          for_member_id: string | null;
+          household_id: string;
+          id: string;
+          notify: boolean;
+          repeat: Database["public"]["Enums"]["recurring_todo_repeat"];
+          rotation: Database["public"]["Enums"]["recurring_todo_rotation"];
+          starts_on: string;
+          time_slot: Database["public"]["Enums"]["recurring_todo_time"];
+          title: string;
+          updated_at: string;
+          weekdays: number[];
+        };
+        ComputedFields: never;
+        Insert: {
+          at_time?: string | null;
+          created_at?: string;
+          for_member_id?: string | null;
+          household_id?: string;
+          id?: string;
+          notify?: boolean;
+          repeat: Database["public"]["Enums"]["recurring_todo_repeat"];
+          rotation: Database["public"]["Enums"]["recurring_todo_rotation"];
+          starts_on: string;
+          time_slot?: Database["public"]["Enums"]["recurring_todo_time"];
+          title: string;
+          updated_at?: string;
+          weekdays: number[];
+        };
+        Update: {
+          at_time?: string | null;
+          created_at?: string;
+          for_member_id?: string | null;
+          household_id?: string;
+          id?: string;
+          notify?: boolean;
+          repeat?: Database["public"]["Enums"]["recurring_todo_repeat"];
+          rotation?: Database["public"]["Enums"]["recurring_todo_rotation"];
+          starts_on?: string;
+          time_slot?: Database["public"]["Enums"]["recurring_todo_time"];
+          title?: string;
+          updated_at?: string;
+          weekdays?: number[];
+        };
+        Relationships: [
+          {
+            foreignKeyName: "recurring_todos_for_member_fkey";
+            columns: ["for_member_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "household_members";
+            referencedColumns: ["id", "household_id"];
+          },
+          {
+            foreignKeyName: "recurring_todos_household_id_fkey";
+            columns: ["household_id"];
+            isOneToOne: false;
+            referencedRelation: "households";
+            referencedColumns: ["id"];
           },
         ];
       };
@@ -5231,6 +5397,22 @@ export type Database = {
           token: string;
         }[];
       };
+      list_recurring_todos: {
+        Args: { p_from: string; p_to: string };
+        Returns: {
+          at_time: string;
+          clock: string;
+          day: string;
+          done_at: string;
+          done_by_member_id: string;
+          for_member_id: string;
+          member_id: string;
+          rotation: Database["public"]["Enums"]["recurring_todo_rotation"];
+          time_slot: Database["public"]["Enums"]["recurring_todo_time"];
+          title: string;
+          todo_id: string;
+        }[];
+      };
       list_reusable_list_uses: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -5302,6 +5484,20 @@ export type Database = {
       pin_space: {
         Args: { p_space: Database["public"]["Enums"]["space_key"] };
         Returns: undefined;
+      };
+      preview_recurring_todo: {
+        Args: {
+          p_member_ids: string[];
+          p_repeat: Database["public"]["Enums"]["recurring_todo_repeat"];
+          p_rotation: Database["public"]["Enums"]["recurring_todo_rotation"];
+          p_todo_id: string;
+          p_weekdays: number[];
+        };
+        Returns: {
+          day: string;
+          member_id: string;
+          turn_restarts: boolean;
+        }[];
       };
       preview_ride_rotation: {
         Args: {
@@ -5465,6 +5661,13 @@ export type Database = {
         };
         Returns: number;
       };
+      run_recurring_todos_job: {
+        Args: { p_at?: string; p_household_id: string };
+        Returns: {
+          checks_deleted: number;
+          notifications_created: number;
+        }[];
+      };
       run_reusable_lists_job: {
         Args: { p_at?: string; p_household_id: string };
         Returns: number;
@@ -5576,6 +5779,22 @@ export type Database = {
           p_vet_phone?: string;
         };
         Returns: undefined;
+      };
+      save_recurring_todo: {
+        Args: {
+          p_at_time: string;
+          p_client_request_id: string;
+          p_for_member_id: string;
+          p_member_ids: string[];
+          p_notify: boolean;
+          p_repeat: Database["public"]["Enums"]["recurring_todo_repeat"];
+          p_rotation: Database["public"]["Enums"]["recurring_todo_rotation"];
+          p_time_slot: Database["public"]["Enums"]["recurring_todo_time"];
+          p_title: string;
+          p_todo_id: string;
+          p_weekdays: number[];
+        };
+        Returns: string;
       };
       save_reusable_list_item: {
         Args: {
@@ -5732,6 +5951,10 @@ export type Database = {
           vote_count: number;
           voted_by_me: boolean;
         }[];
+      };
+      set_recurring_todo_done: {
+        Args: { p_done: boolean; p_todo_id: string };
+        Returns: undefined;
       };
       set_reusable_list_item_checked: {
         Args: {
@@ -6034,7 +6257,8 @@ export type Database = {
         | "helper_accepted"
         | "helper_declined"
         | "helper_expiring"
-        | "helper_link_requested";
+        | "helper_link_requested"
+        | "recurring_todo_turn";
       notification_preference:
         | "events"
         | "assigned_todos"
@@ -6072,6 +6296,9 @@ export type Database = {
         | "not_now";
       push_delivery_kind: "single" | "evening_digest" | "morning_digest";
       push_platform: "web" | "apns" | "fcm";
+      recurring_todo_repeat: "daily" | "weekdays";
+      recurring_todo_rotation: "rotation" | "weekday" | "anyone";
+      recurring_todo_time: "anytime" | "morning" | "evening" | "at";
       release_kind: "small" | "major";
       reusable_list_icon:
         | "generic"
@@ -6425,6 +6652,7 @@ export const Constants = {
         "helper_declined",
         "helper_expiring",
         "helper_link_requested",
+        "recurring_todo_turn",
       ],
       notification_preference: [
         "events",
@@ -6472,6 +6700,9 @@ export const Constants = {
       ],
       push_delivery_kind: ["single", "evening_digest", "morning_digest"],
       push_platform: ["web", "apns", "fcm"],
+      recurring_todo_repeat: ["daily", "weekdays"],
+      recurring_todo_rotation: ["rotation", "weekday", "anyone"],
+      recurring_todo_time: ["anytime", "morning", "evening", "at"],
       release_kind: ["small", "major"],
       reusable_list_icon: [
         "generic",
