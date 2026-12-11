@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRef, type KeyboardEvent } from "react";
 import { Icon, type IconName } from "@/components/ui/Icon/Icon";
+import { Tag } from "@/components/ui/Tag/Tag";
 import { useFramePathname } from "@/components/ui/AppFrame/useFramePathname";
 import { it } from "./messages/it";
 
@@ -12,6 +13,8 @@ export type SettingsNavItem = {
   title: string;
   /** The line under the title; none while it loads */
   line?: string;
+  /** Alert label on the right of the text («2 nuove», B5 #564) */
+  tag?: string;
 };
 
 /**
@@ -75,6 +78,11 @@ export function SettingsNav({ items }: { items: readonly SettingsNavItem[] }) {
                   </span>
                 ) : null}
               </span>
+              {item.tag ? (
+                <span className="elenco-impostazioni__etichetta">
+                  <Tag variant="allerta">{item.tag}</Tag>
+                </span>
+              ) : null}
             </Link>
           </li>
         ))}

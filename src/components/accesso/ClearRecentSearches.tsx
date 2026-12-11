@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { clearLens } from "@/lib/lens";
-import { clearAllRecentSearches } from "@/lib/recent-searches";
+import { clearDeviceData } from "@/lib/device-data";
 
 /**
  * On the sign-in page nobody is signed in: the recent searches kept in this
@@ -12,8 +11,7 @@ import { clearAllRecentSearches } from "@/lib/recent-searches";
  */
 export function ClearRecentSearches() {
   useEffect(() => {
-    clearAllRecentSearches();
-    clearLens();
+    clearDeviceData();
   }, []);
   return null;
 }
