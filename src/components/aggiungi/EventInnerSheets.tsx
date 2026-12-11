@@ -5,6 +5,7 @@ import { t } from "../../lib/i18n";
 import { Avatar } from "../ui/Avatar/Avatar";
 import { ChoiceGroup } from "../ui/ChoiceGroup/ChoiceGroup";
 import { Chip, ChipGroup } from "../ui/Chip/Chip";
+import { RadioChips } from "./RadioChips";
 import { DateField, TextField } from "../ui/Field/Field";
 import { List, ListRow } from "../ui/List/List";
 import { Sheet, SheetFooter } from "../ui/Sheet/Sheet";
@@ -122,17 +123,18 @@ export function RepeatSheet({ draft, onApply, onClose }: InnerProps) {
         return true;
       }}
     >
-      <ChipGroup aria-label={text.repeatTitle}>
+      <RadioChips label={text.repeatTitle}>
         {REPEAT_CHOICES.map((choice) => (
           <Chip
             key={choice.kind}
+            radio
             pressed={repeat === choice.kind}
             onClick={() => setRepeat(choice.kind)}
           >
             {choice.label}
           </Chip>
         ))}
-      </ChipGroup>
+      </RadioChips>
       {days ? (
         <WeekdayPicker
           label={text.repeatDays}
@@ -145,14 +147,14 @@ export function RepeatSheet({ draft, onApply, onClose }: InnerProps) {
       ) : null}
       {repeat !== "none" ? (
         <>
-          <ChipGroup aria-label={text.repeatUntil}>
-            <Chip pressed={always} onClick={() => setAlways(true)}>
+          <RadioChips label={text.repeatUntil}>
+            <Chip radio pressed={always} onClick={() => setAlways(true)}>
               {text.untilAlways}
             </Chip>
-            <Chip pressed={!always} onClick={() => setAlways(false)}>
+            <Chip radio pressed={!always} onClick={() => setAlways(false)}>
               {text.untilDate}
             </Chip>
-          </ChipGroup>
+          </RadioChips>
           {always ? null : (
             <DateField
               label={text.untilDateLabel}
@@ -220,15 +222,18 @@ export function NotesSheet({ draft, onApply, onClose }: InnerProps) {
 function PersonChip({
   person,
   pressed,
+  radio,
   onClick,
 }: {
   person: NestPerson;
   pressed: boolean;
+  radio?: boolean;
   onClick: () => void;
 }) {
   return (
     <Chip
       person
+      radio={radio}
       pressed={pressed}
       onClick={onClick}
       leading={
@@ -263,10 +268,11 @@ function RiderGroup({
       <span className="campo__etichetta" aria-hidden="true">
         {label}
       </span>
-      <ChipGroup aria-label={label}>
+      <RadioChips label={label}>
         {adults.map((person) => (
           <PersonChip
             key={person.id}
+            radio
             person={person}
             pressed={value.id === person.id}
             // A second tap takes the choice away: «Nessuno»
@@ -280,6 +286,7 @@ function RiderGroup({
           />
         ))}
         <Chip
+          radio
           pressed={value.undecided}
           onClick={() =>
             onChange(
@@ -291,7 +298,7 @@ function RiderGroup({
         >
           {text.undecided}
         </Chip>
-      </ChipGroup>
+      </RadioChips>
     </div>
   );
 }
@@ -366,17 +373,18 @@ export function ReminderSheet({ draft, onApply, onClose }: InnerProps) {
         return true;
       }}
     >
-      <ChipGroup aria-label={text.reminderTitle}>
+      <RadioChips label={text.reminderTitle}>
         {REMINDER_CHOICES.map((choice) => (
           <Chip
             key={choice.label}
+            radio
             pressed={reminder === choice.minutes}
             onClick={() => setReminder(choice.minutes)}
           >
             {choice.label}
           </Chip>
         ))}
-      </ChipGroup>
+      </RadioChips>
     </InnerSheet>
   );
 }

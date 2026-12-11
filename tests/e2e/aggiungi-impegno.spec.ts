@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, setClock, test } from "../fixtures/casa";
+import { expect, pauseClock, setClock, test } from "../fixtures/casa";
 import {
   NOW,
   eventDialogOf,
@@ -244,7 +244,7 @@ test.describe("Aggiungi · Nuovo impegno · campi", () => {
 
     await dialog.getByRole("button", { name: /^Si ripete/ }).click();
     const repeat = page.getByRole("dialog", { name: "Si ripete", exact: true });
-    await repeat.getByRole("button", { name: "Ogni settimana" }).click();
+    await repeat.getByRole("radio", { name: "Ogni settimana" }).click();
     await repeat.getByRole("button", { name: "Fatto" }).click();
     await expect(repeat).toHaveCount(0);
 
@@ -259,6 +259,46 @@ test.describe("Aggiungi · Nuovo impegno · campi", () => {
     });
   });
 
+  test("«Si ripete» è un gruppo di radio: le frecce spostano la scelta", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    await openEvent(page, baseURL, casa, "Marco");
+    await eventDialogOf(page)
+      .getByRole("button", { name: /^Si ripete/ })
+      .click();
+    const repeat = page.getByRole("dialog", { name: "Si ripete", exact: true });
+    const group = repeat.getByRole("radiogroup", { name: "Si ripete" });
+    const first = group.getByRole("radio").first();
+    await expect(first).toHaveAttribute("aria-checked", "true");
+    await first.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(group.getByRole("radio").nth(1)).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    await expect(group.getByRole("radio").nth(1)).toBeFocused();
+    await expect(first).toHaveAttribute("aria-checked", "false");
+  });
+
+  test("l'avviso dopo il salvataggio dura 6 secondi", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    await openEvent(page, baseURL, casa, "Marco");
+    await title(page).fill("Dentista");
+    await save(page).click();
+    await expect(toastOf(page)).toBeVisible();
+    await pauseClock(page);
+    // The clock stops about 2 s later: 2 + 2,5 s is still under 6 s
+    await page.clock.runFor(2500);
+    await expect(toastOf(page)).toBeVisible();
+    await page.clock.runFor(2500);
+    await expect(toastOf(page)).toHaveCount(0);
+  });
+
   test("cambiando «Giorno» dopo «Ogni settimana» il giorno della serie lo segue e si salva", async ({
     page,
     baseURL,
@@ -269,7 +309,7 @@ test.describe("Aggiungi · Nuovo impegno · campi", () => {
     await title(page).fill("Nuoto");
     await dialog.getByRole("button", { name: /^Si ripete/ }).click();
     const repeat = page.getByRole("dialog", { name: "Si ripete", exact: true });
-    await repeat.getByRole("button", { name: "Ogni settimana" }).click();
+    await repeat.getByRole("radio", { name: "Ogni settimana" }).click();
     await repeat.getByRole("button", { name: "Fatto" }).click();
     await expect(repeat).toHaveCount(0);
 
@@ -298,8 +338,8 @@ test.describe("Aggiungi · Nuovo impegno · campi", () => {
     await title(page).fill("Nuoto");
     await dialog.getByRole("button", { name: /^Si ripete/ }).click();
     const repeat = page.getByRole("dialog", { name: "Si ripete", exact: true });
-    await repeat.getByRole("button", { name: "Ogni settimana" }).click();
-    await repeat.getByRole("button", { name: "Una data" }).click();
+    await repeat.getByRole("radio", { name: "Ogni settimana" }).click();
+    await repeat.getByRole("radio", { name: "Una data" }).click();
     await pickDay(dateField(repeat, "Data di fine"), "2026-11-03");
     await repeat.getByRole("button", { name: "Fatto" }).click();
     await expect(repeat).toHaveCount(0);
@@ -419,7 +459,7 @@ test.describe("Aggiungi · Nuovo impegno · frase e «Da verificare»", () => {
     const dialog = eventDialogOf(page);
     await dialog.getByRole("button", { name: /^Si ripete/ }).click();
     const repeat = page.getByRole("dialog", { name: "Si ripete", exact: true });
-    await repeat.getByRole("button", { name: "Ogni settimana" }).click();
+    await repeat.getByRole("radio", { name: "Ogni settimana" }).click();
     await repeat.getByRole("button", { name: "Fatto" }).click();
     await expect(repeat).toHaveCount(0);
 

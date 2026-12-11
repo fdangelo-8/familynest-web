@@ -362,6 +362,7 @@ export function EventSheet({
       showToast({
         text: addedText(working, todayKey),
         icon: null,
+        duration: 6000,
         onUndo: () => {
           void (async () => {
             if (await deleteNewEvent(supabase, created.id)) {
@@ -670,7 +671,7 @@ export function EventSheet({
           onClick={() => setInner("visibility")}
         />
         <ListRow
-          icon="pencil"
+          icon="sticky-note"
           title={text.notesRow}
           value={draft.notes.trim() === "" ? undefined : draft.notes}
           arrow
@@ -736,6 +737,8 @@ export function EventSheet({
           action: {
             label: text.save,
             busy: saving,
+            // Looks off without a title, but stays tappable: it explains why
+            muted: cleanTitle(draft.title) === "",
             onClick: () => void save(draft, [], false),
           },
         }

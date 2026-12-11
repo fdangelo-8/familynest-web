@@ -4,7 +4,8 @@ import { useState } from "react";
 import { formatFieldDay } from "../../lib/datetime";
 import { t } from "../../lib/i18n";
 import { Button } from "../ui/Button/Button";
-import { Chip, ChipGroup } from "../ui/Chip/Chip";
+import { Chip } from "../ui/Chip/Chip";
+import { RadioChips } from "./RadioChips";
 import { DateField, FieldGroup, TextField, TimeField } from "../ui/Field/Field";
 import { PersonPicker } from "../ui/PersonPicker/PersonPicker";
 import { Tag } from "../ui/Tag/Tag";
@@ -199,14 +200,15 @@ export function EventCheckStep({
                     })
                   : text.checkTimeAllDay}
               </p>
-              <ChipGroup
-                aria-label={text.checkTime}
-                aria-describedby={`${timeTag} ${timeNote}`}
+              <RadioChips
+                label={text.checkTime}
+                describedBy={`${timeTag} ${timeNote}`}
               >
                 {reading.options.length > 0 ? (
                   reading.options.map((option) => (
                     <Chip
                       key={option}
+                      radio
                       pressed={!draft.allDay && draft.from === option}
                       onClick={() => chooseOption(option)}
                     >
@@ -215,6 +217,7 @@ export function EventCheckStep({
                   ))
                 ) : (
                   <Chip
+                    radio
                     pressed={draft.allDay}
                     onClick={() => {
                       onChange({ allDay: true });
@@ -225,7 +228,7 @@ export function EventCheckStep({
                   </Chip>
                 )}
                 <Chip
-                  pressed={false}
+                  action
                   onClick={() => {
                     setEditTime(true);
                     onChange({
@@ -240,7 +243,7 @@ export function EventCheckStep({
                 >
                   {text.checkOtherTime}
                 </Chip>
-              </ChipGroup>
+              </RadioChips>
             </>
           ) : null}
           {editTime && !draft.allDay ? (
@@ -275,14 +278,7 @@ export function EventCheckStep({
 
       <div className="riga-dedotta">
         <span className="riga-dedotta__etichetta">{text.checkWho}</span>
-        <div
-          className="riga-dedotta__corpo"
-          role="group"
-          aria-label={text.checkWho}
-          aria-describedby={
-            pending("members") ? `${whoTag} ${whoNote}` : undefined
-          }
-        >
+        <div className="riga-dedotta__corpo">
           {pending("members") ? (
             <div className="riga-dedotta__testa">
               <span id={whoTag}>
@@ -301,6 +297,10 @@ export function EventCheckStep({
           ) : null}
           <PersonPicker
             label={text.checkWho}
+            size="small"
+            aria-describedby={
+              pending("members") ? `${whoTag} ${whoNote}` : undefined
+            }
             people={meFirst(people, meId)}
             value={draft.memberIds}
             error={errors.people}

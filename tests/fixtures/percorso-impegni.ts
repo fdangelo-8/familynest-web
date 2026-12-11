@@ -119,7 +119,7 @@ export async function addByForm(
   if (options.weekly) {
     await dialog.getByRole("button", { name: /^Si ripete/ }).click();
     const repeat = page.getByRole("dialog", { name: "Si ripete", exact: true });
-    await repeat.getByRole("button", { name: "Ogni settimana" }).click();
+    await repeat.getByRole("radio", { name: "Ogni settimana" }).click();
     await repeat.getByRole("button", { name: "Fatto" }).click();
     await expect(repeat).toHaveCount(0);
   }
