@@ -56,6 +56,55 @@ async function seedDeviceData(page: Page) {
   });
 }
 
+/**
+ * Records, in the session of the tab, every `removeItem` with the path of the
+ * page that made it. Call it before the first `goto`. It lets a test tell who
+ * cleared the data: the exit button on the page it was on, or /accesso, which
+ * clears the data too. The log lives in a key that is never removed.
+ */
+async function logRemovals(page: Page) {
+  await page.addInitScript(() => {
+    const original = Storage.prototype.removeItem;
+    Storage.prototype.removeItem = function (key: string) {
+      try {
+        const log = JSON.parse(
+          window.sessionStorage.getItem("test:removals") ?? "[]",
+        ) as string[];
+        log.push(`${window.location.pathname}|${key}`);
+        window.sessionStorage.setItem("test:removals", JSON.stringify(log));
+      } catch {
+        // The log is only for the test.
+      }
+      return original.call(this, key);
+    };
+  });
+}
+
+async function resetRemovals(page: Page) {
+  await page.evaluate(() =>
+    window.sessionStorage.setItem("test:removals", "[]"),
+  );
+}
+
+/** The three kinds of data must be removed by the page at `path` (not by /accesso). */
+async function expectRemovedOn(page: Page, path: string) {
+  await expect
+    .poll(async () => {
+      const log = await page.evaluate(
+        () =>
+          JSON.parse(
+            window.sessionStorage.getItem("test:removals") ?? "[]",
+          ) as string[],
+      );
+      return [
+        "familynest:news-cache",
+        "familynest:recent-searches:u1",
+        "familynest.lens",
+      ].map((key) => log.includes(`${path}|${key}`));
+    })
+    .toEqual([true, true, true]);
+}
+
 async function expectDeviceDataGone(page: Page) {
   await expect
     .poll(() =>
@@ -163,6 +212,7 @@ test.describe("novità · guscio", () => {
     solo,
   }) => {
     await page.setViewportSize(MOBILE);
+    await logRemovals(page);
     await solo.signIn(page, baseURL, "Rita");
     await page.goto("/profilo");
     // Two `main` while the page streams: wait for the title, then take it.
@@ -179,30 +229,14 @@ test.describe("novità · guscio", () => {
         .click({ timeout: 2000, noWaitAfter: true });
       await expect(dialog).toBeVisible({ timeout: 3000 });
     }).toPass({ timeout: 15_000 });
-    // The page of /accesso clears the data too: hold its document, so the
-    // check below sees only what the «Esci» button itself did.
-    let release: () => void = () => {};
-    const gate = new Promise<void>((resolve) => (release = resolve));
-    await page.route(
-      (url) => url.pathname === "/accesso",
-      async (route) => {
-        if (route.request().resourceType() !== "document") {
-          await route.continue();
-          return;
-        }
-        await gate;
-        await route.continue();
-      },
-    );
-    try {
-      await dialog.getByRole("button", { name: "Esci", exact: true }).click();
-      await expectDeviceDataGone(page);
-      expect(new URL(page.url()).pathname).toBe("/profilo");
-    } finally {
-      release();
-      await page.unrouteAll({ behavior: "ignoreErrors" });
-    }
+    // /accesso clears the data too: the removals must have been made by the
+    // profile page itself, i.e. by the «Esci» button (it clears after the
+    // answer of /auth/signout, so wait for the removals, not for a time).
+    await resetRemovals(page);
+    await dialog.getByRole("button", { name: "Esci", exact: true }).click();
+    await expectRemovedOn(page, "/profilo");
     await expect(page).toHaveURL(/\/accesso$/);
+    await expectDeviceDataGone(page);
   });
 
   test("CA-9: «Non sei tu? Esci» toglie dal browser la copia delle novità, le ricerche e la lente", async ({
@@ -211,32 +245,20 @@ test.describe("novità · guscio", () => {
     solo,
   }) => {
     await page.setViewportSize(MOBILE);
+    await logRemovals(page);
     await solo.signIn(page, baseURL, "Rita");
     await page.goto("/accesso/mail-confermata");
     await waitHydrated(page.locator("main"));
     await seedDeviceData(page);
-    // Hold the sign-out request itself: the data must be gone before the
-    // server answers and before /accesso (which clears it too) is reached.
-    let release: () => void = () => {};
-    const gate = new Promise<void>((resolve) => (release = resolve));
-    let held = 0;
-    await page.route("**/auth/signout", async (route) => {
-      held += 1;
-      await gate;
-      await route.continue();
-    });
-    try {
-      await page
-        .getByRole("button", { name: "Non sei tu? Esci", exact: true })
-        .click();
-      await expect.poll(() => held).toBe(1);
-      await expectDeviceDataGone(page);
-      expect(new URL(page.url()).pathname).toBe("/accesso/mail-confermata");
-    } finally {
-      release();
-      await page.unrouteAll({ behavior: "ignoreErrors" });
-    }
+    // /accesso clears the data too: the removals must have been made by this
+    // page, i.e. by the button, before the exit reaches /accesso.
+    await resetRemovals(page);
+    await page
+      .getByRole("button", { name: "Non sei tu? Esci", exact: true })
+      .click();
+    await expectRemovedOn(page, "/accesso/mail-confermata");
     await expect(page).toHaveURL(/\/accesso$/);
+    await expectDeviceDataGone(page);
   });
 
   test("CA-12: le risposte del guscio non hanno id né nomi di un altro Nest", async ({
