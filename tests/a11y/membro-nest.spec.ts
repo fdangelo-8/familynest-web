@@ -1,24 +1,23 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { signInAs, skipReason, usersConfigured } from "../fixtures/auth";
-import {
-  IDS,
-  h1,
-  openMember,
-  removeButton,
-  roleSwitch,
-  sendAgain,
-  withRita,
-} from "../fixtures/membro";
+import { openAs, withCouple, withNestA } from "../fixtures/nest-a13";
 import {
   throwawayConfigured,
   throwawaySkipReason,
 } from "../fixtures/throwaway-user";
 
-// "Un membro del Nest" (#18), CA-37: axe on the page of Laura, with the
-// dialog "Togliere Laura dal Nest?" open, and on the page of Biscotto, at 390
-// and 1280 px. More: touch targets (390), order and visibility of the focus,
-// dialog focus handling, and the states with an error message.
+// La scheda di un adulto (`/membri/<id>`, A13, #546), CA-38: axe a 390, 768 e
+// 1280 px, con il foglio del ruolo e la conferma «Togliere Laura dal Nest?»
+// aperti, vista da chi organizza, da chi partecipa e in coppia; aree di tocco
+// a 390 px e fuoco nei dialoghi. Ogni test costruisce il suo Nest.
+
+test.skip(!throwawayConfigured(), throwawaySkipReason);
+
+const WIDTHS = [
+  { width: 390, height: 844 },
+  { width: 768, height: 1024 },
+  { width: 1280, height: 800 },
+] as const;
 
 async function seriousViolations(page: Page) {
   const results = await new AxeBuilder({ page }).analyze();
@@ -40,12 +39,16 @@ async function duplicateIds(page: Page) {
 type Target = { name: string; width: number; height: number };
 
 /** Interactive elements smaller than 44x44 once the invisible ::before area is counted. */
-async function smallTargets(page: Page): Promise<Target[]> {
-  return page.evaluate(() => {
+async function smallTargets(page: Page, root?: string): Promise<Target[]> {
+  return page.evaluate((rootSelector) => {
+    const scope = rootSelector
+      ? document.querySelector(rootSelector)
+      : document;
+    if (!scope) return [];
     const sel =
       'a[href], button, input:not([type="hidden"]), select, textarea, [role="button"], [role="switch"], [role="checkbox"], [role="radio"]';
-    const out: Target[] = [];
-    for (const el of document.querySelectorAll<HTMLElement>(sel)) {
+    const out: { name: string; width: number; height: number }[] = [];
+    for (const el of scope.querySelectorAll<HTMLElement>(sel)) {
       const rect = el.getBoundingClientRect();
       if (rect.width === 0 || rect.height === 0) continue;
       if (el.closest(".visivamente-nascosto, .vai-al-contenuto")) continue;
@@ -63,181 +66,122 @@ async function smallTargets(page: Page): Promise<Target[]> {
       }
     }
     return out;
-  });
+  }, root);
 }
 
-async function focusIsVisible(page: Page): Promise<boolean> {
-  return page.evaluate(() => {
-    const el = document.activeElement as HTMLElement | null;
-    if (!el || el === document.body) return false;
-    const cs = getComputedStyle(el);
-    const outline =
-      cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) > 0;
-    const shadow = cs.boxShadow !== "none";
-    const parent = el.parentElement ? getComputedStyle(el.parentElement) : null;
-    return outline || shadow || (!!parent && parent.boxShadow !== "none");
-  });
-}
+const path = (id: string | undefined) => `/membri/${id}`;
 
-const insideDialog = (page: Page) =>
-  page.evaluate(
-    () => !!document.activeElement?.closest('[role="alertdialog"]'),
-  );
-
-test.use({
-  locale: "it-IT",
-  timezoneId: "Europe/Rome",
-  permissions: ["clipboard-read", "clipboard-write"],
-});
-
-test.describe("Un membro del Nest: accessibilità", () => {
-  test.beforeEach(async ({ page, baseURL }) => {
-    test.skip(!usersConfigured("A"), skipReason("A"));
-    await signInAs(page.context(), baseURL as string, "A");
-  });
-
-  test("CA-37: la pagina di Laura non ha violazioni serious o critical né id doppi", async ({
-    page,
-  }) => {
-    await openMember(page, IDS.laura, "Laura");
-    expect(await seriousViolations(page)).toEqual([]);
-    expect(await duplicateIds(page)).toEqual([]);
-  });
-
-  test("CA-37: il dialogo «Togliere Laura dal Nest?» non ha violazioni né id doppi", async ({
-    page,
-  }) => {
-    await openMember(page, IDS.laura, "Laura");
-    await removeButton(page, "Laura").click();
-    await expect(
-      page.getByRole("alertdialog", { name: "Togliere Laura dal Nest?" }),
-    ).toBeVisible();
-    expect(await seriousViolations(page)).toEqual([]);
-    expect(await duplicateIds(page)).toEqual([]);
-  });
-
-  test("CA-37: la pagina di Biscotto non ha violazioni né id doppi", async ({
-    page,
-  }) => {
-    await openMember(page, IDS.biscotto, "Biscotto");
-    expect(await seriousViolations(page)).toEqual([]);
-    expect(await duplicateIds(page)).toEqual([]);
-  });
-
-  test("aree di tocco di almeno 44 px (390 px)", async ({ page }, info) => {
-    test.skip(info.project.name !== "mobile", "Area di tocco: solo a 390 px");
-    await openMember(page, IDS.laura, "Laura");
-    expect(await smallTargets(page)).toEqual([]);
-  });
-
-  test("tastiera: ordine del focus, anello visibile, interruttore spento saltato", async ({
-    page,
-  }) => {
-    await openMember(page, IDS.laura, "Laura");
-    // Start from the main: the stops before it (bar, menus) are not under test.
-    await page.getByRole("main").evaluate((el) => el.focus());
-    const stops: string[] = [];
-    for (let i = 0; i < 40; i++) {
-      await page.keyboard.press("Tab");
-      const stop = await page.evaluate(() => {
-        const el = document.activeElement as HTMLElement | null;
-        if (!el || el === document.body) return null;
-        return {
-          role: el.getAttribute("role") ?? el.tagName.toLowerCase(),
-          label: (el.getAttribute("aria-label") ?? el.textContent ?? "")
-            .trim()
-            .slice(0, 40),
-        };
-      });
-      if (!stop) break;
-      const label = `${stop.role}: ${stop.label}`;
-      stops.push(label);
-      expect(await focusIsVisible(page), `anello assente su ${label}`).toBe(
-        true,
-      );
-      if (stop.label.startsWith("Togli Laura dal Nest")) break;
-    }
-    const invite = stops.findIndex((s) =>
-      s.includes("Manda di nuovo l'invito"),
-    );
-    const remove = stops.findIndex((s) => s.includes("Togli Laura dal Nest"));
-    expect(invite, stops.join(" | ")).toBeGreaterThan(-1);
-    expect(remove, stops.join(" | ")).toBeGreaterThan(invite);
-    // The switch of an adult without account is disabled: Tab skips it.
-    expect(stops.some((s) => s.startsWith("switch"))).toBe(false);
-  });
-
-  test("tastiera: il dialogo trattiene il focus, Esc lo chiude e lo restituisce", async ({
-    page,
-  }) => {
-    await openMember(page, IDS.laura, "Laura");
-    const trigger = removeButton(page, "Laura");
-    await trigger.focus();
-    await page.keyboard.press("Enter");
-    const dialog = page.getByRole("alertdialog", {
-      name: "Togliere Laura dal Nest?",
-    });
-    await expect(dialog).toBeVisible();
-    await expect(dialog).toHaveAttribute("aria-modal", "true");
-    await expect.poll(() => insideDialog(page)).toBe(true);
-    for (let i = 0; i < 6; i++) {
-      await page.keyboard.press("Tab");
-      expect(await insideDialog(page), `Tab ${i + 1} fuori dal dialogo`).toBe(
-        true,
-      );
-      expect(await focusIsVisible(page)).toBe(true);
-    }
-    for (let i = 0; i < 6; i++) {
-      await page.keyboard.press("Shift+Tab");
-      expect(
-        await insideDialog(page),
-        `Maiusc+Tab ${i + 1} fuori dal dialogo`,
-      ).toBe(true);
-    }
-    await page.keyboard.press("Escape");
-    await expect(dialog).toBeHidden();
-    await expect(trigger).toBeFocused();
-  });
-
-  test("«Manda di nuovo l'invito» si usa con Invio dalla tastiera", async ({
-    page,
-  }) => {
-    await page.addInitScript(() => {
-      Object.defineProperty(Navigator.prototype, "share", {
-        configurable: true,
-        value: undefined,
+test.describe("scheda adulto: accessibilità", () => {
+  for (const size of WIDTHS) {
+    test(`CA-38: la scheda di Laura, vista da Marco, a ${size.width} px non ha violazioni né id doppi`, async ({
+      page,
+      baseURL,
+    }, info) => {
+      test.skip(info.project.name !== "mobile", "Si prova una volta");
+      await page.setViewportSize(size);
+      await withNestA(async (nest) => {
+        await openAs(
+          page,
+          nest.marco,
+          baseURL,
+          path(nest.ids["Laura"]),
+          "Laura",
+        );
+        await expect(
+          page.getByRole("button", { name: "Togli Laura", exact: true }),
+        ).toBeVisible();
+        expect(await seriousViolations(page)).toEqual([]);
+        expect(await duplicateIds(page)).toEqual([]);
       });
     });
-    await openMember(page, IDS.laura, "Laura");
-    await sendAgain(page).focus();
-    await page.keyboard.press("Enter");
-    await expect(
-      page.getByRole("status").filter({ hasText: "Link copiato" }),
-    ).toBeVisible();
-  });
-});
+  }
 
-test.describe("Un membro del Nest: stati con un utente usa e getta", () => {
-  test("pagina di un adulto con account e dialogo: axe senza violazioni", async ({
+  test("CA-38: la scheda di Marco vista da Laura non ha violazioni", async ({
     page,
     baseURL,
   }) => {
-    test.skip(!throwawayConfigured(), throwawaySkipReason);
-    await withRita(
-      async ({ user, ritaId }) => {
-        await user.signInContext(page.context(), baseURL as string);
-        await openMember(page, ritaId, "Rita");
-        await expect(roleSwitch(page)).toBeEnabled();
-        expect(await seriousViolations(page)).toEqual([]);
-        expect(await duplicateIds(page)).toEqual([]);
-        // Switching on and off keeps the switch reachable and named.
-        await roleSwitch(page).focus();
-        await page.keyboard.press("Space");
-        await expect(roleSwitch(page)).toHaveAttribute("aria-checked", "true");
-        expect(await focusIsVisible(page)).toBe(true);
-        await expect(h1(page)).toHaveText("Rita");
-      },
-      { notCouple: true },
-    );
+    await withNestA(async (nest) => {
+      await openAs(
+        page,
+        nest.laura!,
+        baseURL,
+        path(nest.ids["Marco"]),
+        "Marco",
+      );
+      expect(await seriousViolations(page)).toEqual([]);
+      expect(await duplicateIds(page)).toEqual([]);
+    });
+  });
+
+  test("CA-38: la scheda di Luca vista da Anna, in coppia, non ha violazioni", async ({
+    page,
+    baseURL,
+  }) => {
+    await withCouple(async (nest) => {
+      await openAs(page, nest.anna, baseURL, path(nest.ids["Luca"]), "Luca");
+      expect(await seriousViolations(page)).toEqual([]);
+      expect(await duplicateIds(page)).toEqual([]);
+    });
+  });
+
+  test("CA-38: il foglio «Ruolo di Laura» non ha violazioni e tiene il fuoco dentro", async ({
+    page,
+    baseURL,
+  }) => {
+    await withNestA(async (nest) => {
+      await openAs(page, nest.marco, baseURL, path(nest.ids["Laura"]), "Laura");
+      await page.getByRole("button", { name: /^Cambia/ }).click();
+      const sheet = page.getByRole("dialog", { name: "Ruolo di Laura" });
+      await expect(sheet).toBeVisible();
+      await expect(sheet).toHaveAttribute("aria-modal", "true");
+      for (let i = 0; i < 8; i++) {
+        await page.keyboard.press("Tab");
+        expect(
+          await page.evaluate(
+            () => !!document.activeElement?.closest('[role="dialog"]'),
+          ),
+          `Tab ${i + 1} fuori dal foglio`,
+        ).toBe(true);
+      }
+      expect(await seriousViolations(page)).toEqual([]);
+      expect(await duplicateIds(page)).toEqual([]);
+      await page.keyboard.press("Escape");
+      await expect(sheet).toBeHidden();
+      await expect(page.getByRole("button", { name: /^Cambia/ })).toBeFocused();
+    });
+  });
+
+  test("CA-38: la conferma «Togliere Laura dal Nest?» non ha violazioni e Esc restituisce il fuoco", async ({
+    page,
+    baseURL,
+  }) => {
+    await withNestA(async (nest) => {
+      await openAs(page, nest.marco, baseURL, path(nest.ids["Laura"]), "Laura");
+      const trigger = page.getByRole("button", {
+        name: "Togli Laura",
+        exact: true,
+      });
+      await trigger.click();
+      const confirm = page.getByRole("alertdialog", {
+        name: "Togliere Laura dal Nest?",
+      });
+      await expect(confirm).toBeVisible();
+      expect(await seriousViolations(page)).toEqual([]);
+      expect(await duplicateIds(page)).toEqual([]);
+      await page.keyboard.press("Escape");
+      await expect(confirm).toBeHidden();
+      await expect(trigger).toBeFocused();
+    });
+  });
+
+  test("scheda: aree di tocco di almeno 44 px (390 px)", async ({
+    page,
+    baseURL,
+  }, info) => {
+    test.skip(info.project.name !== "mobile", "Area di tocco: solo a 390 px");
+    await withNestA(async (nest) => {
+      await openAs(page, nest.marco, baseURL, path(nest.ids["Laura"]), "Laura");
+      expect(await smallTargets(page)).toEqual([]);
+    });
   });
 });

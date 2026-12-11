@@ -1,1136 +1,1269 @@
-import { readFileSync, readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { createClient } from "@supabase/supabase-js";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { hasAppRoute } from "../../src/lib/app-routes";
 import {
-  expect,
-  test,
-  type Locator,
-  type Page,
-  type Route,
-} from "@playwright/test";
-import { formatAge } from "../../src/lib/datetime";
-import { signInAs, skipReason, usersConfigured } from "../fixtures/auth";
-import { waitForAnimationsToEnd } from "../fixtures/animations";
-import { SEED_HOME_A } from "../fixtures/invito";
+  allInvitations,
+  countActions,
+  cutActions,
+  openAs,
+  pendingInvitation,
+  recordAnswers,
+  SENT_TODAY,
+  SENT_YESTERDAY,
+  withAlone,
+  withCouple,
+  withNestA,
+} from "../fixtures/nest-a13";
 import {
-  createThrowawayUser,
+  checkMessagesFile,
+  describeFindings,
+  scanSource,
+} from "../fixtures/i18n-scan";
+import {
   throwawayConfigured,
   throwawaySkipReason,
-  type ThrowawayUser,
 } from "../fixtures/throwaway-user";
 
-// "Il tuo Nest" (#17), tests written in advance from the acceptance criteria.
-// Seeded users A, B, B2, C only read; every test that writes uses its own
-// throwaway user U (deleted at the end). The Playwright projects are 390
-// (mobile) and 1280 (desktop): a criterion that holds only at 390 is skipped
-// on desktop, and the other way round.
+// «Il tuo Nest» (A13, #546): the page, the invitation, the isolation between
+// Nests. One test per criterion, the code of the criterion in the name. The
+// data of every test is built for it with throwaway users (see
+// tests/fixtures/nest-a13.ts) and deleted at the end. The adult's page is in
+// membro-nest.spec.ts, the animal's page in membro-modifica.spec.ts.
+//
+// Criteria that need the shared pieces of #797 on the computer (CA-7 and CA-11
+// at 1280 px, CA-22, CA-44, CA-45) are written as the criterion says and are
+// expected to pass only after #797.
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-const secretKey = process.env.SUPABASE_SECRET_KEY;
+test.skip(!throwawayConfigured(), throwawaySkipReason);
 
-const FULL_MESSAGE =
+const HOUSEHOLD_FULL_MESSAGE =
   "Il Nest è al completo: ci stanno al massimo 10 tra persone e animali.";
-const NETWORK_ERROR =
-  "Non siamo riusciti a salvare. Controlla la connessione e riprova.";
-const COLORS = [
-  "pomodoro",
-  "glicine",
-  "salvia",
-  "cobalto",
-  "peonia",
-  "ceruleo",
-  "lampone",
-  "basilico",
-  "zafferano",
-  "cannella",
-] as const;
 
-const isMobileProject = (name: string) => name === "mobile";
+const isPhone = (name: string) => name === "mobile";
+const isComputer = (name: string) => name === "desktop";
 
-function onlyMobile(projectName: string) {
-  test.skip(!isMobileProject(projectName), "Criterio valido solo a 390 px");
-}
-
-// ---------------------------------------------------------------- helpers
-
-const list = (page: Page) => page.getByRole("list", { name: "Chi c’è" });
-const rows = (page: Page) => list(page).getByRole("listitem");
-const invite = (page: Page) =>
-  page.getByRole("button", { name: "Invita qualcuno" });
-// TODO(#17): the number next to "Chi c’è" is `.sezione__info` in the graphic spec.
-const count = (page: Page) =>
-  page
-    .locator("section")
-    .filter({ has: page.getByRole("heading", { name: "Chi c’è", level: 2 }) })
-    .locator(".sezione__info");
-
-/** Title, info line and avatar of a row. */
-async function expectRow(
-  row: Locator,
-  title: string,
-  info: string,
-  avatar?: { initial: string; color: string },
-) {
-  await expect(row.getByText(title, { exact: true })).toBeVisible();
-  await expect(row.getByText(info, { exact: true })).toBeVisible();
-  if (avatar) {
-    const a = row.locator(".avatar");
-    await expect(a).toHaveClass(new RegExp(`membro-${avatar.color}\\b`));
-    await expect(a).toHaveText(avatar.initial);
-  }
-}
-
-async function signInSeeded(
-  page: Page,
-  baseURL: string | undefined,
-  key: "A" | "B" | "B2" | "C",
-) {
-  await signInAs(page.context(), baseURL as string, key);
-}
-
-async function withU(
-  body: (user: ThrowawayUser) => Promise<void>,
-  options: { nest?: "single" | "family_with_children" } = {},
-) {
-  const user = await createThrowawayUser("Ilaria De Santis");
-  try {
-    const { error } = await user.client.rpc("create_household", {
-      name: "Casa De Santis",
-      household_type: options.nest ?? "family_with_children",
-      member_name: "Ilaria",
-      color: "pomodoro",
-    });
-    if (error) throw new Error("Nest di prova non creato");
-    await body(user);
-  } finally {
-    await user.remove();
-  }
-}
-
-async function householdId(user: ThrowawayUser) {
-  const { data, error } = await user.client.rpc("current_household_id");
-  if (error || !data) throw new Error("Nest di prova non letto");
-  return data as string;
-}
-
-/** Adds members to the Nest of U, with the client of U (RLS on). */
-async function addMembers(
-  user: ThrowawayUser,
-  specs: { name: string; kind?: "adult" | "child" | "pet"; color: string }[],
-) {
-  const id = await householdId(user);
-  for (const spec of specs) {
-    const { error } = await user.client.from("household_members").insert({
-      household_id: id,
-      kind: spec.kind ?? "child",
-      name: spec.name,
-      color: spec.color as (typeof COLORS)[number],
-    });
-    if (error) throw new Error(`Membro ${spec.name} non inserito`);
-  }
-}
-
-async function members(user: ThrowawayUser) {
-  const { data, error } = await user.client
-    .from("household_members")
-    .select("name, kind, color, birth_date, user_id")
-    .order("created_at");
-  if (error) throw new Error("Lettura dei membri fallita");
-  return data;
-}
-
-async function openNestAs(
-  page: Page,
-  user: ThrowawayUser,
-  baseURL: string | undefined,
-) {
-  await user.signInContext(page.context(), baseURL as string);
-  await page.goto("/nest");
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-}
-
-async function openDialog(page: Page) {
-  await invite(page).click();
-  const dialog = page.getByRole("dialog", { name: "Invita qualcuno" });
-  await expect(dialog).toBeVisible();
-  return dialog;
-}
-
-/** The server action POST of the page (not the Next.js route announcer). */
-const isSave = (route: Route) => {
-  const request = route.request();
-  return request.method() === "POST" && !!request.headers()["next-action"];
-};
-
-/** Files with a server action in the folders of the page. */
-function actionFiles(): string[] {
-  const dirs = [
-    join(process.cwd(), "src/app/(app)/nest"),
-    join(process.cwd(), "src/components/nest"),
-  ];
-  const found: string[] = [];
-  const walk = (dir: string) => {
-    let entries;
-    try {
-      entries = readdirSync(dir, { withFileTypes: true });
-    } catch {
-      return;
-    }
-    for (const entry of entries) {
-      const path = join(dir, entry.name);
-      if (entry.isDirectory()) walk(path);
-      else if (/\.tsx?$/.test(entry.name)) {
-        if (/^\s*["']use server["']/m.test(readFileSync(path, "utf8"))) {
-          found.push(path);
-        }
-      }
-    }
-  };
-  dirs.forEach(walk);
-  return found;
-}
-
-// -------------------------------------------------------------- accesso
-
-test.describe("accesso", () => {
-  test("CA-1: senza sessione /nest porta a /accesso", async ({ page }) => {
-    await page.goto("/nest");
-    await expect(page).toHaveURL(/\/accesso/);
+/** The block of a group, found by the title of its h2. */
+const group = (page: Page, title: string | RegExp) =>
+  page.locator("section").filter({
+    has: page.getByRole("heading", { level: 2, name: title }),
   });
 
-  test("CA-2: utente senza Nest porta a /onboarding", async ({
-    page,
-    baseURL,
-  }) => {
-    test.skip(!usersConfigured("C"), skipReason("C"));
-    await signInSeeded(page, baseURL, "C");
-    await page.goto("/nest");
-    await expect(page).toHaveURL(/\/onboarding/);
+const plus = (page: Page, title: RegExp, name: string) =>
+  group(page, title).getByRole("button", { name, exact: true });
+
+const inviteDialog = (page: Page) =>
+  page.getByRole("dialog").filter({ hasText: "Chi vuoi invitare?" });
+
+const addDialog = (page: Page) =>
+  page.getByRole("dialog", { name: "Aggiungi un figlio o un animale" });
+
+/** Vertical order of the elements on a phone: each one lower than the one before. */
+async function expectTopToBottom(items: Locator[]) {
+  let previous = -1;
+  for (const item of items) {
+    await expect(item).toBeVisible();
+    const box = await item.boundingBox();
+    expect(box, "l'elemento ha un riquadro").not.toBeNull();
+    expect(box!.y).toBeGreaterThan(previous);
+    previous = box!.y;
+  }
+}
+
+// ------------------------------------------------------------------ i18n
+
+test.describe("testi", () => {
+  test("CA-i18n: nessun testo dell'area sta nei componenti, tutti sono in messages/it.ts", () => {
+    const root = process.cwd();
+    const folders = [
+      "src/components/nest",
+      "src/components/membri",
+      "src/app/(app)/nest",
+      "src/app/(app)/membri",
+    ];
+    const files: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(join(root, dir), {
+        withFileTypes: true,
+      })) {
+        const path = `${dir}/${entry.name}`;
+        if (entry.isDirectory()) walk(path);
+        else if (/\.tsx?$/.test(entry.name)) files.push(path);
+      }
+    };
+    folders.forEach(walk);
+    expect(files.length).toBeGreaterThan(10);
+
+    const found = files.flatMap((file) =>
+      file.endsWith("/messages/it.ts")
+        ? checkMessagesFile(readFileSync(join(root, file), "utf8"), file).map(
+            (finding) => ({ ...finding, file }),
+          )
+        : scanSource(readFileSync(join(root, file), "utf8"), { path: file }),
+    );
+    expect(describeFindings(found)).toEqual([]);
+
+    // The texts of the criteria are really in the message files.
+    const nestMessages = readFileSync(
+      join(root, "src/components/nest/messages/it.ts"),
+      "utf8",
+    );
+    for (const text of [
+      "Persone",
+      "In attesa",
+      "Animali",
+      "Invita una persona",
+      "Aggiungi un figlio o un animale",
+      "Chi vuoi invitare?",
+      "Per ora ci sei solo tu",
+    ]) {
+      expect(nestMessages).toContain(text);
+    }
   });
 });
 
-// ------------------------------------------------------------ contenuto
+// ---------------------------------------------------------------- pagina
 
-test.describe("contenuto", () => {
-  test("CA-3: titolo, h1, Chi c’è, Chiudi e cornice mobile", async ({
+test.describe("pagina", () => {
+  test("CA-1: gruppi Persone, In attesa e Animali, nell'ordine, con i due + a 390 px", async ({
     page,
     baseURL,
   }, info) => {
-    onlyMobile(info.project.name);
-    test.skip(!usersConfigured("A"), skipReason("A"));
-    await signInSeeded(page, baseURL, "A");
-    await page.goto("/nest");
-    await expect(page).toHaveTitle("FamilyNest · Il tuo Nest");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      "Casa D'Angelo",
-    );
-    await expect(
-      page.getByRole("heading", { name: "Chi c’è", level: 2 }),
-    ).toBeVisible();
-    await expect(count(page)).toHaveText("5");
-    // F5 (#506): «Il tuo Nest» is a detail page, with «Indietro» (not «Chiudi»).
-    await expect(page.getByRole("link", { name: "Indietro" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Chiudi" })).toHaveCount(0);
-    await expect(
-      page.getByRole("navigation", { name: "Navigazione principale" }),
-    ).toHaveCount(0);
-  });
-
-  test("CA-4: i cinque membri di Casa D'Angelo, in ordine, con avatar", async ({
-    page,
-    baseURL,
-  }) => {
-    test.skip(!usersConfigured("A"), skipReason("A"));
-    await signInSeeded(page, baseURL, "A");
-    await page.goto("/nest");
-    const r = rows(page);
-    await expect(r).toHaveCount(5);
-    await expectRow(r.nth(0), "Marco, tu", "Adulto · il tuo profilo", {
-      initial: "M",
-      color: "pomodoro",
-    });
-    await expectRow(r.nth(1), "Laura", "Adulto · invito in attesa", {
-      initial: "L",
-      color: "glicine",
-    });
-    await expectRow(
-      r.nth(2),
-      "Sofia",
-      `Figlio o figlia, ${formatAge("2016-12-14")}`,
-      { initial: "S", color: "salvia" },
-    );
-    await expectRow(
-      r.nth(3),
-      "Tommaso",
-      `Figlio o figlia, ${formatAge("2020-04-02")}`,
-      { initial: "T", color: "cobalto" },
-    );
-    await expectRow(r.nth(4), "Biscotto", "Animale", {
-      initial: "B",
-      color: "zafferano",
-    });
-  });
-
-  test("CA-5: Casa Bianchi vista da B (amministratrice)", async ({
-    page,
-    baseURL,
-  }, info) => {
-    onlyMobile(info.project.name);
-    test.skip(!usersConfigured("B"), skipReason("B"));
-    await signInSeeded(page, baseURL, "B");
-    await page.goto("/nest");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      "Casa Bianchi",
-    );
-    await expect(count(page)).toHaveText("4");
-    const r = rows(page);
-    await expect(r).toHaveCount(4);
-    await expectRow(r.nth(0), "Giulia, tu", "Adulto · il tuo profilo");
-    await expectRow(r.nth(1), "Paolo", "Adulto");
-    await expectRow(
-      r.nth(2),
-      "Leo",
-      `Figlio o figlia, ${formatAge("2019-09-05")}`,
-    );
-    await expectRow(r.nth(3), "Anna", "Adulto · invito scaduto");
-    await expect(invite(page)).toBeVisible();
-  });
-
-  test("CA-6: B2 (non amministratore) non vede inviti né «Invita qualcuno»", async ({
-    page,
-    baseURL,
-  }, info) => {
-    onlyMobile(info.project.name);
-    test.skip(!usersConfigured("B2"), skipReason("B2"));
-    await signInSeeded(page, baseURL, "B2");
-    await page.goto("/nest");
-    const r = rows(page);
-    await expect(r).toHaveCount(4);
-    await expectRow(r.nth(0), "Giulia", "Adulto");
-    await expectRow(r.nth(1), "Paolo, tu", "Adulto · il tuo profilo");
-    await expectRow(
-      r.nth(2),
-      "Leo",
-      `Figlio o figlia, ${formatAge("2019-09-05")}`,
-    );
-    await expectRow(r.nth(3), "Anna", "Adulto");
-    await expect(page.locator("main")).not.toContainText(/invito/i);
-    await expect(
-      page.getByRole("button", { name: "Invita qualcuno" }),
-    ).toHaveCount(0);
-    await expect(
-      page.getByRole("link", { name: "Invita qualcuno" }),
-    ).toHaveCount(0);
-  });
-
-  test("CA-7: adulto senza invito è «da invitare»", async ({
-    page,
-    baseURL,
-  }, info) => {
-    onlyMobile(info.project.name);
-    test.skip(!throwawayConfigured(), throwawaySkipReason);
-    await withU(async (user) => {
-      await addMembers(user, [
-        { name: "Laura", kind: "adult", color: "glicine" },
-      ]);
-      await openNestAs(page, user, baseURL);
-      await expectRow(rows(page).nth(1), "Laura", "Adulto · da invitare");
-    });
-  });
-
-  // Since #31 the rows of the children are links too (CA-43 of #31, which
-  // replaces CA-8 of #17 and CA-38 of #18).
-  test("CA-43: le righe di adulti, animali e figli sono link, con la freccia", async ({
-    page,
-    baseURL,
-  }) => {
-    test.skip(!usersConfigured("A"), skipReason("A"));
-    await signInSeeded(page, baseURL, "A");
-    await page.goto("/nest");
-    const r = rows(page);
-    await expect(r).toHaveCount(5);
-    const linkOf = (title: string) =>
-      r.filter({ hasText: title }).getByRole("link");
-    await expect(linkOf("Marco, tu")).toHaveAttribute("href", "/profilo");
-    await expect(linkOf("Laura")).toHaveAttribute(
-      "href",
-      "/membri/a1000000-0000-4000-8000-000000000002",
-    );
-    await expect(linkOf("Biscotto")).toHaveAttribute(
-      "href",
-      "/membri/a1000000-0000-4000-8000-000000000005",
-    );
-    await expect(linkOf("Sofia")).toHaveAttribute(
-      "href",
-      "/figli/a1000000-0000-4000-8000-000000000003",
-    );
-    await expect(linkOf("Tommaso")).toHaveAttribute(
-      "href",
-      "/figli/a1000000-0000-4000-8000-000000000004",
-    );
-    // The arrow is on every linked row, children included.
-    for (const title of ["Sofia", "Tommaso", "Laura", "Biscotto"]) {
+    test.skip(!isPhone(info.project.name), "Criterio valido solo a 390 px");
+    await withNestA(async (nest) => {
+      await openAs(page, nest.marco, baseURL);
       await expect(
-        r.filter({ hasText: title }).locator(".riga-lista__valore"),
-      ).toHaveCount(1);
-    }
-    await linkOf("Sofia").click();
-    await expect(page).toHaveURL(
-      /\/figli\/a1000000-0000-4000-8000-000000000003$/,
-    );
+        page.getByRole("heading", { level: 1, name: "Il tuo Nest" }),
+      ).toBeVisible();
+      await expect(page.getByText("Casa Bianchi")).toHaveCount(0);
+
+      const people = page.getByRole("heading", { level: 2, name: "Persone 4" });
+      const waiting = page.getByRole("heading", {
+        level: 2,
+        name: "In attesa 1",
+      });
+      const animals = page.getByRole("heading", {
+        level: 2,
+        name: "Animali 2",
+      });
+      await expectTopToBottom([
+        people,
+        page.getByRole("link", { name: /Marco\s*Tu$/ }),
+        page.getByRole("link", { name: /Laura$/ }),
+        page.getByRole("link", { name: /Sofia\s*9 anni$/ }),
+        page.getByRole("link", { name: /Tommaso\s*6 anni$/ }),
+        waiting,
+        group(page, "In attesa 1").getByText("Giorgia", { exact: true }),
+        animals,
+        page.getByRole("link", { name: /Biscotto\s*Cane · 4 anni$/ }),
+        page.getByRole("link", { name: /Miele\s*Gatto$/ }),
+      ]);
+      await expect(plus(page, /^Persone/, "Invita una persona")).toBeVisible();
+      await expect(
+        plus(page, /^Animali/, "Aggiungi un figlio o un animale"),
+      ).toBeVisible();
+    });
   });
 
-  test("CA-44: Esplora e l'elenco delle impostazioni, con «Profili dei figli»", async ({
+  test("CA-2: righe sotto i nomi, senza le parole del disegno vecchio", async ({
+    page,
+    baseURL,
+  }, info) => {
+    test.skip(!isPhone(info.project.name), "Criterio valido solo a 390 px");
+    await withNestA(async (nest) => {
+      await openAs(page, nest.marco, baseURL);
+      await expect(
+        page.getByRole("link", { name: /Marco\s*Tu$/ }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("link", { name: /Sofia\s*9 anni$/ }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("link", { name: /Tommaso\s*6 anni$/ }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("link", { name: /Biscotto\s*Cane · 4 anni$/ }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("link", { name: /Miele\s*Gatto$/ }),
+      ).toBeVisible();
+      // Laura: the name and nothing else under it.
+      const laura = page.getByRole("link", { name: /Laura$/ });
+      await expect(laura).toBeVisible();
+      expect(await laura.innerText()).toMatch(/^\s*(L\s*)?Laura\s*$/);
+      await expect(
+        page.getByText(/Figlia|Figlio|Adulta|amministratore/),
+      ).toHaveCount(0);
+    });
+  });
+
+  test("CA-3: i pallini mostrano «Mi» per Miele e «M» per Marco", async ({
     page,
     baseURL,
   }) => {
-    test.skip(!usersConfigured("A"), skipReason("A"));
-    await signInSeeded(page, baseURL, "A");
-    await page.goto("/nest");
-    const porta = page.getByRole("main").getByRole("link", { name: /^Spazi/ });
-    await expect(porta).toHaveAttribute("href", "/spazi");
-    const expected = [
-      ["Calendari collegati", "/calendari-collegati"],
-      ["Profili dei figli", "/figli/a1000000-0000-4000-8000-000000000003"],
-      ["Notifiche", "/notifiche"],
-      ["Impostazioni della casa", "/impostazioni"],
-    ] as const;
-    for (const [name, href] of expected) {
+    await withNestA(async (nest) => {
+      await openAs(page, nest.marco, baseURL);
+      const main = page.getByRole("main");
+      const miele = main.getByRole("link", { name: /Miele/ });
+      const marco = main.getByRole("link", { name: /Marco/ });
+      await expect(miele.locator(".avatar")).toHaveText("Mi");
+      await expect(marco.locator(".avatar")).toHaveText("M");
+    });
+  });
+
+  test("CA-4: le righe portano a /membri/<id>, /figli/<id> e /profilo", async ({
+    page,
+    baseURL,
+  }, info) => {
+    test.skip(!isPhone(info.project.name), "Criterio valido solo a 390 px");
+    await withNestA(async (nest) => {
+      await openAs(page, nest.marco, baseURL);
+      await page.getByRole("link", { name: /Laura$/ }).click();
+      await expect(page).toHaveURL(new RegExp(`/membri/${nest.ids["Laura"]}$`));
+
+      await page.goto("/nest");
+      await page.getByRole("link", { name: /Sofia\s*9 anni$/ }).click();
+      await expect(page).toHaveURL(new RegExp(`/figli/${nest.ids["Sofia"]}$`));
+
+      await page.goto("/nest");
+      await page.getByRole("link", { name: /Marco\s*Tu$/ }).click();
+      await expect(page).toHaveURL(/\/profilo$/);
+    });
+  });
+
+  test("CA-5: Giorgia in attesa, con le azioni, la frase e la riga che non è un link", async ({
+    page,
+    baseURL,
+  }) => {
+    await withNestA(async (nest) => {
+      await openAs(page, nest.marco, baseURL);
+      const waiting = group(page, "In attesa 1");
+      await expect(waiting.getByText("Giorgia", { exact: true })).toBeVisible();
+      await expect(
+        waiting.getByText(SENT_YESTERDAY, { exact: true }),
+      ).toBeVisible();
+      await expect(
+        waiting.getByRole("button", {
+          name: "Manda di nuovo l'invito a Giorgia",
+        }),
+      ).toBeVisible();
+      await expect(
+        waiting.getByRole("button", { name: "Annulla l'invito a Giorgia" }),
+      ).toBeVisible();
+      await expect(
+        waiting.getByText(
+          "Finché Giorgia non entra non vede niente. Il suo colore, il rosa, è già tenuto da parte.",
+          { exact: true },
+        ),
+      ).toBeVisible();
+      await expect(waiting.getByRole("link")).toHaveCount(0);
+    });
+  });
+
+  test("CA-5 (invito non ancora mandato): «Invito non ancora mandato» con «Manda l'invito»", async ({
+    page,
+    baseURL,
+  }) => {
+    await withNestA(
+      async (nest) => {
+        await openAs(page, nest.marco, baseURL);
+        const waiting = group(page, "In attesa 1");
+        await expect(
+          waiting.getByText("Invito non ancora mandato", { exact: true }),
+        ).toBeVisible();
+        await expect(
+          waiting.getByRole("button", { name: "Manda l'invito a Giorgia" }),
+        ).toBeVisible();
+      },
+      { giorgia: "unsent" },
+    );
+  });
+
+  test("CA-6: invito scaduto ieri, «Invito scaduto» con «Manda di nuovo» e «Annulla l'invito»", async ({
+    page,
+    baseURL,
+  }) => {
+    await withNestA(
+      async (nest) => {
+        await openAs(page, nest.marco, baseURL);
+        const waiting = group(page, "In attesa 1");
+        await expect(
+          waiting.getByText("Invito scaduto", { exact: true }),
+        ).toBeVisible();
+        await expect(
+          waiting.getByRole("button", {
+            name: "Manda di nuovo l'invito a Giorgia",
+          }),
+        ).toBeVisible();
+        await expect(
+          waiting.getByRole("button", { name: "Annulla l'invito a Giorgia" }),
+        ).toBeVisible();
+      },
+      { giorgia: "expired" },
+    );
+  });
+
+  test("CA-7: Laura vede Giorgia «Invito in attesa», senza azioni, senza «Invita una persona» e senza il token", async ({
+    page,
+    baseURL,
+  }) => {
+    await withNestA(async (nest) => {
+      const [invitation] = await pendingInvitation(
+        nest.marco,
+        nest.ids["Giorgia"]!,
+      );
+      const answers = recordAnswers(page);
+      await openAs(page, nest.laura!, baseURL);
+      const waiting = group(page, "In attesa 1");
+      await expect(
+        waiting.getByText("Invito in attesa", { exact: true }),
+      ).toBeVisible();
+      await expect(waiting.getByText("Giorgia", { exact: true })).toBeVisible();
+      await expect(waiting.getByRole("button")).toHaveCount(0);
+      await expect(
+        page.getByRole("button", { name: "Invita una persona" }),
+      ).toHaveCount(0);
+      await expect(page.getByLabel("Invita una persona")).toHaveCount(0);
+      await expect(page.getByText(SENT_YESTERDAY)).toHaveCount(0);
+
+      const bodies = await answers.text();
+      expect(bodies).toContain("Giorgia");
+      expect(bodies).not.toContain(invitation!.token);
+    });
+  });
+
+  test("CA-8: Elena da sola, a 390 px solo il riquadro e i due pulsanti", async ({
+    page,
+    baseURL,
+  }, info) => {
+    test.skip(!isPhone(info.project.name), "Criterio valido a 390 px");
+    await withAlone(async (elena) => {
+      await openAs(page, elena, baseURL);
+      const people = group(page, "Persone 1");
+      await expect(people).toBeVisible();
+      await expect(people.getByRole("link")).toHaveCount(1);
+      await expect(people.getByRole("button")).toHaveCount(0);
+      await expect(
+        page.getByRole("heading", { name: "Per ora ci sei solo tu" }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Invita una persona", exact: true }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("button", {
+          name: "Aggiungi un figlio o un animale",
+          exact: true,
+        }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("heading", { level: 2, name: /^Animali/ }),
+      ).toHaveCount(0);
+      await expect(page.getByText("Propositi di casa")).toHaveCount(0);
+      await expect(page.getByText("Impostazioni del Nest")).toHaveCount(0);
+      // The words «per ora ci sei solo tu» are only in the box.
+      await expect(page.getByText(/per ora ci sei solo tu/i)).toHaveCount(1);
+    });
+  });
+
+  test("CA-8 (computer): la barra in alto dice «<nome del Nest> · per ora ci sei solo tu»", async ({
+    page,
+    baseURL,
+  }, info) => {
+    test.skip(!isComputer(info.project.name), "Criterio valido a 1280 px");
+    await withAlone(async (elena) => {
+      await openAs(page, elena, baseURL);
       await expect(
         page
-          .locator("main")
-          .getByRole("link", { name: new RegExp(`^${name}`) }),
-      ).toHaveAttribute("href", href);
-    }
-    // on mobile the page slides in (foglio-entra, 300 ms) and moves the links:
-    // wait for the animation, then read all the positions in one go
-    await waitForAnimationsToEnd(page);
-    // «Profili dei figli» goes to the same address as the row of Sofia in
-    // «Chi c’è»: the links are found by name, not by address.
-    const ys: number[] = [];
-    for (const [name] of expected) {
-      const box = await page
-        .locator("main")
-        .getByRole("link", { name: new RegExp(`^${name}`) })
-        .boundingBox();
-      ys.push(box!.y);
-    }
-    expect(ys).toEqual([...ys].sort((a, b) => a - b));
-    await expect(
-      page.locator("main").getByRole("link", { name: /^Profili dei figli/ }),
-    ).toContainText("Sofia, Tommaso");
-    await expect(
-      page
-        .locator("main")
-        .getByRole("link", { name: /^Impostazioni della casa/ }),
-    ).toContainText("Chi c’è e notifiche");
-    for (const absent of ["spazi da scoprire", "attivi", "nuove"]) {
-      await expect(page.locator("main")).not.toContainText(absent);
-    }
-    await porta.click();
-    await expect(page).toHaveURL(/\/spazi$/);
-    // A16 (#549): Spazi is the page that opens, see tests/e2e/spazi.spec.ts
-    await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName(
-      "Spazi",
-    );
-  });
-
-  test("CA-44: in un Nest senza figli «Profili dei figli» non c'è", async ({
-    page,
-    baseURL,
-  }) => {
-    test.skip(!throwawayConfigured(), throwawaySkipReason);
-    await withU(async (user) => {
-      await addMembers(user, [
-        { name: "Briciola", kind: "pet", color: "lampone" },
-      ]);
-      await openNestAs(page, user, baseURL);
-      await expect(rows(page)).toHaveCount(2);
-      await expect(
-        page.locator("main").getByRole("link", { name: /^Notifiche/ }),
+          .getByTestId("barra-alto")
+          .getByText("Casa Rossi · per ora ci sei solo tu", { exact: true }),
       ).toBeVisible();
-      await expect(page.locator("main")).not.toContainText("Profili dei figli");
+    });
+  });
+
+  test("CA-9: Nest in coppia, a 390 px la frase alla pari, «Se la famiglia cresce» e nessun + in Persone", async ({
+    page,
+    baseURL,
+  }, info) => {
+    test.skip(!isPhone(info.project.name), "Criterio valido a 390 px");
+    await withCouple(async (nest) => {
+      await openAs(page, nest.anna, baseURL);
+      const people = group(page, "Persone 2");
+      await expect(people).toBeVisible();
+      await expect(people.getByRole("button")).toHaveCount(0);
       await expect(
-        page.locator("main").getByRole("link", { name: /^Profili dei figli/ }),
+        page.getByText(
+          "In due siete alla pari: ognuno può cambiare le impostazioni.",
+          { exact: true },
+        ),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("link", { name: /^Impostazioni del Nest/ }),
+      ).toBeVisible();
+      const grow = group(page, "Se la famiglia cresce");
+      await expect(grow).toBeVisible();
+      await expect(
+        grow.getByRole("button", { name: "Aggiungi un figlio o un animale" }),
+      ).toBeVisible();
+      await expect(
+        grow.getByRole("button", { name: "Invita una persona" }),
+      ).toBeVisible();
+      await expect(page.getByText(/Anna e Luca · in due/)).toHaveCount(0);
+    });
+  });
+
+  test("CA-9 (computer): la barra in alto dice «Anna e Luca · in due»", async ({
+    page,
+    baseURL,
+  }, info) => {
+    test.skip(!isComputer(info.project.name), "Criterio valido a 1280 px");
+    await withCouple(async (nest) => {
+      await openAs(page, nest.anna, baseURL);
+      await expect(
+        page
+          .getByTestId("barra-alto")
+          .getByText("Anna e Luca · in due", { exact: true }),
+      ).toBeVisible();
+    });
+  });
+
+  test("CA-10: in fondo solo «Impostazioni del Nest», dopo Animali, e nessun pulsante a tutta larghezza", async ({
+    page,
+    baseURL,
+  }, info) => {
+    test.skip(!isPhone(info.project.name), "Criterio valido a 390 px");
+    await withNestA(async (nest) => {
+      await openAs(page, nest.marco, baseURL);
+      const settings = page.getByRole("link", {
+        name: /^Impostazioni del Nest/,
+      });
+      await expect(settings).toHaveAttribute("href", "/impostazioni");
+      await expectTopToBottom([
+        page.getByRole("link", { name: /Miele\s*Gatto$/ }),
+        settings,
+      ]);
+      for (const text of [
+        "Calendari collegati",
+        "Notifiche, privacy, aspetto",
+        "Il vostro piano",
+      ]) {
+        await expect(page.getByText(text)).toHaveCount(0);
+      }
+      // Each command exists once, as the + of its group: no wide button.
+      await expect(
+        page.getByRole("button", { name: "Invita una persona" }),
+      ).toHaveCount(1);
+      await expect(
+        page.getByRole("button", { name: "Aggiungi un figlio o un animale" }),
+      ).toHaveCount(1);
+      await expect(
+        page
+          .locator(".titolo-gruppo")
+          .getByRole("button", { name: "Invita una persona" }),
+      ).toHaveCount(1);
+    });
+  });
+
+  test("CA-11: sul computer la barra, le tessere da quattro, l'h1 nascosto, il + solo in Animali", async ({
+    page,
+    baseURL,
+  }, info) => {
+    test.skip(!isComputer(info.project.name), "Criterio valido a 1280 px");
+    await withNestA(async (nest) => {
+      await openAs(page, nest.marco, baseURL);
+      const bar = page.getByTestId("barra-alto");
+      await expect(bar.getByText("Il tuo Nest", { exact: true })).toBeVisible();
+      await expect(
+        bar.getByText(
+          "Casa Bianchi · 4 persone, 2 animali, 1 invito in attesa",
+          { exact: true },
+        ),
+      ).toBeVisible();
+      await expect(
+        bar.getByRole("button", { name: "Invita una persona" }),
+      ).toBeVisible();
+      await expect(bar.getByRole("link", { name: "Indietro" })).toHaveCount(0);
+      await expect(
+        page.getByRole("link", { name: /^Marco,\s*Il tuo Nest$/ }),
+      ).toHaveAttribute("aria-current", "page");
+
+      // One h1, «Il tuo Nest», not seen.
+      const h1 = page.getByRole("heading", { level: 1 });
+      await expect(h1).toHaveCount(1);
+      await expect(h1).toHaveText("Il tuo Nest");
+      const box = await h1.boundingBox();
+      expect(box === null || (box.width <= 1 && box.height <= 1)).toBe(true);
+
+      // «Persone»: four tiles in one row, no +.
+      const people = group(page, "Persone 4");
+      await expect(people.getByRole("button")).toHaveCount(0);
+      const tiles = people.getByRole("listitem");
+      await expect(tiles).toHaveCount(4);
+      const tops = await tiles.evaluateAll((items) =>
+        items.map((item) => Math.round(item.getBoundingClientRect().top)),
+      );
+      expect(new Set(tops).size).toBe(1);
+
+      // «In attesa»: the dashed tile of Giorgia.
+      const waiting = group(page, "In attesa 1");
+      const tile = waiting.locator(".tessera--attesa");
+      await expect(tile).toContainText("Giorgia");
+      expect(
+        await tile.evaluate((el) => getComputedStyle(el).borderTopStyle),
+      ).toBe("dashed");
+
+      // «Animali»: the + on the same line of the title.
+      const animals = group(page, "Animali 2");
+      const addPlus = animals.getByRole("button", {
+        name: "Aggiungi un figlio o un animale",
+      });
+      await expect(addPlus).toBeVisible();
+
+      const settings = page.getByRole("link", {
+        name: /^Impostazioni del Nest/,
+      });
+      await expect(settings).toContainText(
+        "Chi organizza, aspetto, notifiche, privacy",
+      );
+      const last = await animals.boundingBox();
+      const bottom = await settings.boundingBox();
+      expect(bottom!.y).toBeGreaterThan(last!.y);
+    });
+  });
+
+  test("CA-39: da una scheda nuova «Indietro» porta a /spazi e non c'è la barra in basso", async ({
+    page,
+    baseURL,
+  }, info) => {
+    test.skip(!isPhone(info.project.name), "Criterio valido a 390 px");
+    await withNestA(async (nest) => {
+      await openAs(page, nest.marco, baseURL);
+      await expect(
+        page.getByRole("navigation", { name: "Navigazione principale" }),
       ).toHaveCount(0);
+      await page.getByRole("link", { name: "Indietro", exact: true }).click();
+      await expect(page).toHaveURL(/\/spazi$/);
     });
   });
 
-  test("CA-45: «Indietro» dalla pagina di Sofia torna a /nest, aperta direttamente o da «Sofia»", async ({
+  test("CA-40: «Propositi di casa» c'è solo se la rotta esiste e sta sopra «Impostazioni del Nest»", async ({
     page,
     baseURL,
-  }, info) => {
-    onlyMobile(info.project.name);
-    test.skip(!usersConfigured("A"), skipReason("A"));
-    await signInSeeded(page, baseURL, "A");
-    const sofia = "/figli/a1000000-0000-4000-8000-000000000003";
-    const back = page.getByRole("link", { name: "Indietro", exact: true });
-    const heading = page.getByRole("heading", { level: 1, name: "Sofia" });
-
-    await page.goto(sofia);
-    await expect(heading).toBeVisible();
-    await back.click();
-    await expect(page).toHaveURL(/\/nest$/);
-
-    await rows(page).filter({ hasText: "Sofia" }).getByRole("link").click();
-    await expect(page).toHaveURL(
-      /\/figli\/a1000000-0000-4000-8000-000000000003$/,
-    );
-    await expect(heading).toBeVisible();
-    await back.click();
-    await expect(page).toHaveURL(/\/nest$/);
-  });
-
-  test("CA-10: desktop con navigazione alta, senza X e due colonne", async ({
-    page,
-    baseURL,
-  }, info) => {
-    test.skip(
-      isMobileProject(info.project.name),
-      "Criterio valido solo a 1280 px",
-    );
-    test.skip(!usersConfigured("A"), skipReason("A"));
-    await signInSeeded(page, baseURL, "A");
-    await page.goto("/nest");
-    const nav = page.getByRole("navigation", {
-      name: "Navigazione principale",
+  }) => {
+    await withNestA(async (nest) => {
+      await openAs(page, nest.marco, baseURL);
+      const proposals = page.getByRole("link", { name: /^Propositi di casa/ });
+      if (hasAppRoute("/propositi")) {
+        await expect(proposals).toHaveCount(1);
+        const box = await proposals.boundingBox();
+        const settings = await page
+          .getByRole("link", { name: /^Impostazioni del Nest/ })
+          .boundingBox();
+        expect(box!.y).toBeLessThan(settings!.y);
+        // Right above it: nothing else between the two rows.
+        expect(settings!.y - box!.y).toBeLessThan(120);
+      } else {
+        await expect(proposals).toHaveCount(0);
+        await expect(page.getByText("Propositi di casa")).toHaveCount(0);
+      }
     });
-    await expect(nav).toBeVisible();
-    // TODO(#17): the names of the three links are taken from the navigation
-    // labels ("Oggi", "Calendario", "Casa"); the spec gives no other names.
-    for (const name of ["Oggi", "Calendario", "Casa", "Spazi"]) {
-      const link = nav.getByRole("link", { name });
-      await expect(link).toBeVisible();
-      await expect(link).not.toHaveAttribute("aria-current", /.+/);
-    }
-    // On a computer the pages of the Nest light the profile of the sidebar.
-    await expect(
-      page.getByRole("link", { name: "Marco, Il tuo Nest" }),
-    ).toHaveAttribute("aria-current", "page");
-    await expect(page.getByRole("link", { name: "Chiudi" })).toHaveCount(0);
-    await expect(
-      page.getByRole("navigation", { name: "Impostazioni" }),
-    ).toHaveCount(0);
-    const listBox = (await list(page).boundingBox())!;
-    const listRight = listBox.x + listBox.width;
-    const porta = (await page
-      .getByRole("main")
-      .getByRole("link", { name: /^Spazi/ })
-      .boundingBox())!;
-    const button = (await invite(page).boundingBox())!;
-    expect(porta.x).toBeGreaterThanOrEqual(listRight);
-    expect(button.x).toBeGreaterThanOrEqual(listRight);
   });
 
-  test("CA-11: Nest «Solo io», stato vuoto", async ({ page, baseURL }) => {
-    test.skip(!throwawayConfigured(), throwawaySkipReason);
-    await withU(
-      async (user) => {
-        await openNestAs(page, user, baseURL);
-        await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-          "Casa De Santis",
-        );
-        await expect(count(page)).toHaveText("1");
-        await expect(rows(page)).toHaveCount(1);
-        await expectRow(
-          rows(page).first(),
-          "Ilaria, tu",
-          "Adulto · il tuo profilo",
-        );
-        await expect(invite(page)).toBeEnabled();
-      },
-      { nest: "single" },
-    );
-  });
-});
-
-// ------------------------------------------------------- chiudi (mobile)
-
-test.describe("chiudi", () => {
-  test.beforeEach(({}, info) => {
-    onlyMobile(info.project.name);
-    test.skip(!usersConfigured("A"), skipReason("A"));
-  });
-
-  // F5 (#506): the entrance is the row «Il tuo Nest» of Spazi (phone) and the
-  // profile of the sidebar (computer); the way out is «Indietro».
-  test("CA-12: dal Nest «Indietro» torna alla pagina precedente", async ({
+  test("CA-41: il + di «Persone» apre «Chi vuoi invitare?» a chi organizza", async ({
     page,
     baseURL,
-  }) => {
-    await signInSeeded(page, baseURL, "A");
-    await page.goto("/spazi");
-    await page
-      .getByRole("main")
-      .getByRole("link", { name: /^Il tuo Nest/ })
-      .click();
-    await expect(page).toHaveURL(/\/nest$/);
-    await page.getByRole("link", { name: "Indietro" }).click();
-    await expect(page).toHaveURL(/\/spazi$/);
+  }, info) => {
+    test.skip(!isPhone(info.project.name), "Criterio valido a 390 px");
+    await withNestA(async (nest) => {
+      await openAs(page, nest.marco, baseURL);
+      await plus(page, /^Persone/, "Invita una persona").click();
+      await expect(inviteDialog(page)).toBeVisible();
+      await expect(
+        inviteDialog(page).getByText("Chi vuoi invitare?", { exact: true }),
+      ).toBeVisible();
+    });
   });
 
-  test("CA-13: /nest aperto direttamente, «Indietro» porta a /spazi", async ({
+  test("CA-41: il + di «Persone» apre il foglio dei figli a chi partecipa, senza «Adulto»", async ({
     page,
     baseURL,
-  }) => {
-    await signInSeeded(page, baseURL, "A");
-    await page.goto("/nest");
-    await page.getByRole("link", { name: "Indietro" }).click();
-    await expect(page).toHaveURL(/\/spazi$/);
+  }, info) => {
+    test.skip(!isPhone(info.project.name), "Criterio valido a 390 px");
+    await withNestA(async (nest) => {
+      await openAs(page, nest.laura!, baseURL);
+      await plus(page, /^Persone/, "Aggiungi un figlio o un animale").click();
+      const sheet = addDialog(page);
+      await expect(sheet).toBeVisible();
+      await expect(
+        sheet.getByRole("button", { name: "Figlio o figlia", pressed: true }),
+      ).toBeVisible();
+      await expect(sheet.getByText("Adulto", { exact: true })).toHaveCount(0);
+    });
   });
 
-  // Entry from the bottom (#104): on mobile the main enters with
-  // `foglio-entra`, unless the user asks for reduced motion; on desktop
-  // there is no animation. Nothing else on the page (the children of the
-  // main, the "Invita qualcuno" sheet included) has an animation.
-  for (const reducedMotion of ["reduce", "no-preference"] as const) {
-    test(`CA-14: animazione di entrata della pagina (movimento ${reducedMotion})`, async ({
+  for (const who of ["Marco", "Laura"] as const) {
+    test(`CA-42: ${who} tocca il + di «Animali» e si apre il foglio con «Animale» già scelto`, async ({
       page,
       baseURL,
-    }, info) => {
-      await page.emulateMedia({ reducedMotion });
-      await signInSeeded(page, baseURL, "A");
-      await page.goto("/nest");
-      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-      // During streaming a hidden second <main> may exist for a moment: only
-      // the main of the accessibility tree counts.
-      const main = page.getByRole("main");
-      await expect(main).toHaveCount(1);
-      const expectedMain =
-        isMobileProject(info.project.name) && reducedMotion === "no-preference"
-          ? "foglio-entra"
-          : "none";
-      await expect
-        .poll(() => main.evaluate((el) => getComputedStyle(el).animationName))
-        .toBe(expectedMain);
-      const childNames = await main.evaluate((el) =>
-        Array.from(el.children).map(
-          (node) => getComputedStyle(node).animationName,
-        ),
-      );
-      expect(childNames.length).toBeGreaterThan(0);
-      expect(childNames.every((n) => n === "none")).toBe(true);
+    }) => {
+      await withNestA(async (nest) => {
+        await openAs(page, who === "Marco" ? nest.marco : nest.laura!, baseURL);
+        await plus(page, /^Animali/, "Aggiungi un figlio o un animale").click();
+        const sheet = addDialog(page);
+        await expect(sheet).toBeVisible();
+        await expect(
+          sheet.getByRole("button", { name: "Animale", pressed: true }),
+        ).toBeVisible();
+        await expect(sheet.getByText("Adulto", { exact: true })).toHaveCount(0);
+      });
     });
   }
+
+  test("CA-43: senza animali «Animali» non ha il numero, ha il + e «Nessun animale, per ora.»", async ({
+    page,
+    baseURL,
+  }) => {
+    await withNestA(
+      async (nest) => {
+        await openAs(page, nest.marco, baseURL);
+        await expect(
+          page.getByRole("heading", { level: 2, name: "Animali", exact: true }),
+        ).toBeVisible();
+        const animals = group(page, "Animali");
+        await expect(
+          animals.getByRole("button", {
+            name: "Aggiungi un figlio o un animale",
+          }),
+        ).toBeVisible();
+        await expect(
+          animals.getByText("Nessun animale, per ora.", { exact: true }),
+        ).toBeVisible();
+      },
+      { pets: false },
+    );
+  });
+
+  test("CA-44: a 768 × 1024 px la disposizione del telefono in una colonna da 640 px al centro", async ({
+    page,
+    baseURL,
+  }, info) => {
+    test.skip(!isPhone(info.project.name), "Si prova una volta, a 768 px");
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await withNestA(async (nest) => {
+      await openAs(page, nest.marco, baseURL);
+      await expect(page.getByRole("link", { name: /Laura$/ })).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Invita una persona" }),
+      ).toHaveCount(1);
+      await expect(
+        page.getByRole("button", { name: "Aggiungi un figlio o un animale" }),
+      ).toHaveCount(1);
+      await expect(page.locator(".tessera")).toHaveCount(0);
+      await expect(page.getByText("Casa Bianchi")).toHaveCount(0);
+      const column = await page.locator(".nest").boundingBox();
+      expect(column!.width).toBe(640);
+      expect(Math.round(column!.x)).toBe(64);
+    });
+  });
 });
 
-// ------------------------------------------------------ invita qualcuno
+// ---------------------------------------------------------------- invito
 
-test.describe("invita qualcuno", () => {
-  test("CA-15: il dialogo, i colori e la chiusura senza salvare", async ({
-    page,
-    baseURL,
-  }) => {
-    test.skip(!usersConfigured("A"), skipReason("A"));
-    await signInSeeded(page, baseURL, "A");
-    await page.goto("/nest");
-    const dialog = await openDialog(page);
-    const name = dialog.getByLabel("Nome");
-    await expect(name).toBeFocused();
-    await expect(name).toHaveValue("");
-    await expect(name).toHaveAttribute("placeholder", "Come si chiama?");
-    await expect(dialog.getByRole("group", { name: "Chi è" })).toHaveCount(0);
-    await expect(dialog.getByLabel("Data di nascita")).toHaveCount(0);
-    await expect(dialog.getByRole("radio")).toHaveCount(10);
-    for (const taken of [
-      "Corallo (già di Marco)",
-      "Glicine (già di Laura)",
-      "Menta (già di Sofia)",
-      "Blu (già di Tommaso)",
-      "Ambra (già di Biscotto)",
-    ]) {
-      await expect(dialog.getByRole("radio", { name: taken })).toBeDisabled();
-    }
-    // In the order of the choice (#618) Rosa (peonia) is the first free one.
-    await expect(dialog.getByRole("radio", { name: /^Rosa/ })).toHaveAttribute(
-      "aria-checked",
-      "true",
-    );
-    await expect(
-      dialog.locator('[role="radio"][aria-checked="true"]'),
-    ).toHaveCount(1);
-    await expect(
-      dialog.getByRole("button", { name: "Continua" }),
-    ).toBeVisible();
-    // TODO(#17): the sheet "Chiudi" is a button named "Chiudi" inside the dialog.
-    await dialog.getByRole("button", { name: "Chiudi" }).click();
-    await expect(dialog).toBeHidden();
-    await expect(count(page)).toHaveText("5");
-    await expect(rows(page)).toHaveCount(5);
+test.describe("invito", () => {
+  test.beforeEach(async ({ context, baseURL }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"], {
+      origin: baseURL as string,
+    });
   });
 
-  // Since #18 «Continua» opens the page of the new adult (CA-40 of #18, which
-  // replaces CA-16 of #17).
-  test("CA-16 e CA-40: «Continua» con «  Laura  » e Glicine apre la pagina di Laura", async ({
+  test("CA-12: «Chi vuoi invitare?» col fuoco sul nome, dieci colori, sette spenti, Azzurro scelto", async ({
     page,
     baseURL,
   }, info) => {
-    onlyMobile(info.project.name);
-    test.skip(!throwawayConfigured(), throwawaySkipReason);
-    await withU(async (user) => {
-      await openNestAs(page, user, baseURL);
-      const dialog = await openDialog(page);
-      await expect(dialog).not.toContainText("Per ora aggiungi");
-      await dialog.getByLabel("Nome").fill("  Laura  ");
-      await dialog.getByRole("radio", { name: "Glicine" }).click();
-      await dialog.getByRole("button", { name: "Continua" }).click();
-      await expect(page).toHaveURL(/\/membri\/[0-9a-f-]{36}$/);
-      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Laura");
-      await expect(page.locator(".intestazione__sotto")).toHaveText(
-        "Adulto · da invitare",
-      );
-      await expect(
-        page.getByRole("button", { name: /^Manda l'invito/ }),
-      ).toBeFocused();
-      const saved = (await members(user)).filter((m) => m.name === "Laura");
-      expect(saved).toEqual([
-        {
-          name: "Laura",
-          kind: "adult",
-          color: "glicine",
-          birth_date: null,
-          user_id: null,
-        },
-      ]);
-      const inv = await user.client.from("invitations").select("id");
-      expect(inv.error).toBeNull();
-      expect(inv.data).toEqual([]);
-    });
-  });
-
-  test("CA-17: nome vuoto o solo spazi, errore sotto il campo", async ({
-    page,
-    baseURL,
-  }) => {
-    test.skip(!throwawayConfigured(), throwawaySkipReason);
-    await withU(async (user) => {
-      await openNestAs(page, user, baseURL);
-      const dialog = await openDialog(page);
-      const name = dialog.getByLabel("Nome");
-      for (const typed of ["", "   "]) {
-        await name.fill(typed);
-        await dialog.getByRole("button", { name: "Continua" }).click();
-        await expect(dialog).toBeVisible();
-        const message = dialog.getByText("Scrivi il nome per continuare.");
-        await expect(message).toBeVisible();
-        await expect(name).toHaveAttribute("aria-invalid", "true");
-        const messageId = await message.getAttribute("id");
-        expect(messageId).toBeTruthy();
-        const describedBy = await name.getAttribute("aria-describedby");
-        expect((describedBy ?? "").split(" ")).toContain(messageId);
-        await expect(name).toBeFocused();
-      }
-      expect(await members(user)).toHaveLength(1);
-    });
-  });
-
-  test("CA-18: il nome ha al massimo 40 caratteri", async ({
-    page,
-    baseURL,
-  }, info) => {
-    onlyMobile(info.project.name);
-    test.skip(!throwawayConfigured(), throwawaySkipReason);
-    await withU(async (user) => {
-      await openNestAs(page, user, baseURL);
-      const dialog = await openDialog(page);
-      const name = dialog.getByLabel("Nome");
-      await name.pressSequentially("a".repeat(45));
-      await expect(name).toHaveValue("a".repeat(40));
-      await dialog.getByRole("button", { name: "Continua" }).click();
-      await expect(dialog).toBeHidden();
-      const adults = (await members(user)).filter((m) => m.kind === "adult");
-      expect(adults.map((m) => m.name.length).sort((a, b) => a - b)).toEqual([
-        6, 40,
-      ]);
-    });
-  });
-
-  test("CA-19: colore preso nel frattempo", async ({ page, baseURL }, info) => {
-    onlyMobile(info.project.name);
-    test.skip(!throwawayConfigured(), throwawaySkipReason);
-    await withU(async (user) => {
-      await openNestAs(page, user, baseURL);
-      const dialog = await openDialog(page);
-      await dialog.getByLabel("Nome").fill("Rita");
-      await dialog.getByRole("radio", { name: "Glicine" }).click();
-      await addMembers(user, [{ name: "Intruso", color: "glicine" }]);
-      await dialog.getByRole("button", { name: "Continua" }).click();
+    test.skip(!isPhone(info.project.name), "Criterio valido a 390 px");
+    await withNestA(async (nest) => {
+      await openAs(page, nest.marco, baseURL);
+      await page.getByRole("button", { name: "Invita una persona" }).click();
+      const dialog = inviteDialog(page);
       await expect(dialog).toBeVisible();
-      await expect(dialog.getByLabel("Nome")).toHaveValue("Rita");
       await expect(
-        dialog.getByRole("radio", { name: /^Glicine/ }),
-      ).toBeDisabled();
+        dialog.getByRole("textbox", { name: "Come si chiama" }),
+      ).toBeFocused();
+      await expect(dialog.getByRole("radio")).toHaveCount(10);
+      for (const taken of [
+        "Corallo",
+        "Glicine",
+        "Menta",
+        "Blu",
+        "Ambra",
+        "Cannella",
+        "Rosa",
+      ]) {
+        await expect(
+          dialog.getByRole("radio", { name: new RegExp(`^${taken}`) }),
+        ).toBeDisabled();
+      }
+      for (const free of ["Azzurro", "Sabbia", "Ardesia"]) {
+        await expect(
+          dialog.getByRole("radio", { name: free, exact: true }),
+        ).toBeEnabled();
+      }
       await expect(
-        dialog.locator('[role="radio"][aria-checked="true"]'),
-      ).toHaveCount(0);
+        dialog.getByRole("radio", { name: "Azzurro", exact: true }),
+      ).toBeChecked();
+      await expect(
+        dialog.getByText("Potrà cambiarlo quando entra, tra quelli liberi."),
+      ).toBeVisible();
+      await expect(
+        dialog.getByText("Il link vale 7 giorni e per una persona sola."),
+      ).toBeVisible();
+    });
+  });
+
+  test("CA-13: nome vuoto, nessuna scrittura e «Scrivi il nome per continuare.»", async ({
+    page,
+    baseURL,
+  }, info) => {
+    test.skip(!isPhone(info.project.name), "Criterio valido a 390 px");
+    await withNestA(async (nest) => {
+      const before = (await nest.members()).length;
+      await openAs(page, nest.marco, baseURL);
+      const writes = await countActions(page, "**/nest");
+      await page.getByRole("button", { name: "Invita una persona" }).click();
+      const dialog = inviteDialog(page);
+      await dialog.getByRole("button", { name: "Manda l'invito" }).click();
+      const name = dialog.getByRole("textbox", { name: "Come si chiama" });
+      await expect(
+        dialog.getByText("Scrivi il nome per continuare."),
+      ).toBeVisible();
+      await expect(name).toHaveAttribute("aria-invalid", "true");
+      expect(writes.count).toBe(0);
+      expect((await nest.members()).length).toBe(before);
+    });
+  });
+
+  test("CA-14: un nome di 41 caratteri incollato ne contiene 40", async ({
+    page,
+    baseURL,
+  }, info) => {
+    test.skip(!isPhone(info.project.name), "Criterio valido a 390 px");
+    await withNestA(async (nest) => {
+      await openAs(page, nest.marco, baseURL);
+      await page.getByRole("button", { name: "Invita una persona" }).click();
+      const name = inviteDialog(page).getByRole("textbox", {
+        name: "Come si chiama",
+      });
+      await name.fill("x".repeat(41));
+      await expect(name).toHaveValue("x".repeat(40));
+    });
+  });
+
+  test("CA-15: «  Nonna   Rita » con Sabbia, foglio di invio, «In attesa» e fuoco sul +", async ({
+    page,
+    baseURL,
+  }, info) => {
+    test.skip(!isPhone(info.project.name), "Criterio valido a 390 px");
+    await withNestA(async (nest) => {
+      await openAs(page, nest.marco, baseURL);
+      await page.getByRole("button", { name: "Invita una persona" }).click();
+      const dialog = inviteDialog(page);
+      await dialog
+        .getByRole("textbox", { name: "Come si chiama" })
+        .fill("  Nonna   Rita ");
+      await dialog.getByRole("radio", { name: "Sabbia", exact: true }).click();
+      await dialog.getByRole("button", { name: "Manda l'invito" }).click();
+
+      const send = page.getByRole("dialog", {
+        name: "Manda l'invito a Nonna Rita",
+      });
+      await expect(send).toBeVisible();
+      await expect(
+        send.getByRole("textbox", { name: "Il tuo messaggio" }),
+      ).toHaveValue(
+        /^Ciao Nonna Rita, ti invito in casa nostra su FamilyNest: /,
+      );
+
+      // What the function received: the name without extra spaces, Sabbia.
+      const rita = (await nest.members()).find((m) => m.name === "Nonna Rita");
+      expect(rita).toMatchObject({ kind: "adult", color: "lampone" });
+
+      await send.getByRole("button", { name: "Chiudi" }).click();
+      await expect(send).toBeHidden();
+      const waiting = group(page, "In attesa 2");
+      await expect(
+        waiting.getByText("Nonna Rita", { exact: true }),
+      ).toBeVisible();
+      await expect(
+        waiting.getByText(SENT_TODAY, { exact: true }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Invita una persona" }),
+      ).toBeFocused();
+    });
+  });
+
+  test("CA-16: WhatsApp apre wa.me con il messaggio cambiato e il link, e il messaggio non si salva", async ({
+    page,
+    context,
+    baseURL,
+  }, info) => {
+    test.skip(!isPhone(info.project.name), "Criterio valido a 390 px");
+    // The test never reaches the real service.
+    await context.route("https://wa.me/**", (route) =>
+      route.fulfill({ status: 200, contentType: "text/html", body: "ok" }),
+    );
+    await withNestA(async (nest) => {
+      await openAs(page, nest.marco, baseURL);
+      await page.getByRole("button", { name: "Invita una persona" }).click();
+      const dialog = inviteDialog(page);
+      await dialog
+        .getByRole("textbox", { name: "Come si chiama" })
+        .fill("Nonna Rita");
+      await dialog.getByRole("button", { name: "Manda l'invito" }).click();
+      const send = page.getByRole("dialog", {
+        name: "Manda l'invito a Nonna Rita",
+      });
+      await send
+        .getByRole("textbox", { name: "Il tuo messaggio" })
+        .fill("Vieni da noi, ti aspettiamo!");
+
+      const popup = context.waitForEvent("page");
+      await send.getByRole("button", { name: /WhatsApp/ }).click();
+      const opened = await popup;
+      await opened.waitForURL(/^https:\/\/wa\.me\/\?text=/);
+
+      const rita = (await nest.members()).find((m) => m.name === "Nonna Rita");
+      const [invitation] = await pendingInvitation(nest.marco, rita!.id);
+      const text = new URL(opened.url()).searchParams.get("text");
+      expect(text).toBe(
+        `Vieni da noi, ti aspettiamo! ${baseURL}/invito/${invitation!.token}`,
+      );
+      expect(invitation!.message).toBeNull();
+    });
+  });
+
+  test("CA-17: «Copia il link» mette negli appunti solo il link e dice «Link copiato.»", async ({
+    page,
+    baseURL,
+  }, info) => {
+    test.skip(!isPhone(info.project.name), "Criterio valido a 390 px");
+    await withNestA(async (nest) => {
+      await openAs(page, nest.marco, baseURL);
+      await page.getByRole("button", { name: "Invita una persona" }).click();
+      const dialog = inviteDialog(page);
+      await dialog
+        .getByRole("textbox", { name: "Come si chiama" })
+        .fill("Nonna Rita");
+      await dialog.getByRole("button", { name: "Manda l'invito" }).click();
+      const send = page.getByRole("dialog", {
+        name: "Manda l'invito a Nonna Rita",
+      });
+      await send.getByRole("button", { name: /Copia il link/ }).click();
+      await expect(
+        page.getByText("Link copiato. Mandalo a Nonna Rita dove preferisci."),
+      ).toBeVisible();
+      const rita = (await nest.members()).find((m) => m.name === "Nonna Rita");
+      const [invitation] = await pendingInvitation(nest.marco, rita!.id);
+      const copied = await page.evaluate(() => navigator.clipboard.readText());
+      expect(copied).toBe(`${baseURL}/invito/${invitation!.token}`);
+    });
+  });
+
+  test("CA-19: il colore preso nel frattempo si spegne, compare l'errore e nessun membro è creato", async ({
+    page,
+    baseURL,
+  }, info) => {
+    test.skip(!isPhone(info.project.name), "Criterio valido a 390 px");
+    await withNestA(async (nest) => {
+      await openAs(page, nest.marco, baseURL);
+      await page.getByRole("button", { name: "Invita una persona" }).click();
+      const dialog = inviteDialog(page);
+      await dialog
+        .getByRole("textbox", { name: "Come si chiama" })
+        .fill("Nonna Rita");
+      // Azzurro is the colour chosen: somebody else takes it now.
+      await nest.addDirect({
+        name: "Intruso",
+        kind: "child",
+        color: "ceruleo",
+      });
+      await dialog.getByRole("button", { name: "Manda l'invito" }).click();
       await expect(
         dialog.getByText(
           "Questo colore l'ha appena preso qualcun altro: scegline un altro.",
         ),
       ).toBeVisible();
-      expect((await members(user)).some((m) => m.name === "Rita")).toBe(false);
-
-      await dialog.getByRole("radio", { name: "Blu" }).click();
-      await dialog.getByRole("button", { name: "Continua" }).click();
-      await expect(dialog).toBeHidden();
-      const rita = (await members(user)).find((m) => m.name === "Rita");
-      expect(rita).toMatchObject({ kind: "adult", color: "cobalto" });
-    });
-  });
-
-  test("CA-20: rete interrotta, errore con «Riprova»", async ({
-    page,
-    baseURL,
-  }, info) => {
-    onlyMobile(info.project.name);
-    test.skip(!throwawayConfigured(), throwawaySkipReason);
-    await withU(async (user) => {
-      await openNestAs(page, user, baseURL);
-      const dialog = await openDialog(page);
-      await dialog.getByLabel("Nome").fill("Rita");
-      await page.route("**/nest", async (route) => {
-        if (isSave(route)) await route.abort("connectionfailed");
-        else await route.continue();
-      });
-      await dialog.getByRole("button", { name: "Continua" }).click();
-      await expect(dialog).toBeVisible();
-      await expect(dialog.getByLabel("Nome")).toHaveValue("Rita");
-      const alert = dialog
-        .getByRole("alert")
-        .filter({ hasText: "Non siamo riusciti" });
-      await expect(alert).toContainText(NETWORK_ERROR);
       await expect(
-        alert.getByRole("button", { name: "Riprova" }),
+        dialog.getByRole("radio", { name: /^Azzurro/ }),
+      ).toBeDisabled();
+      await expect(dialog).toBeVisible();
+      expect((await nest.members()).some((m) => m.name === "Nonna Rita")).toBe(
+        false,
+      );
+    });
+  });
+
+  test("CA-20: con dieci membri i + non aprono nessun modulo e compare l'avviso", async ({
+    page,
+    baseURL,
+  }, info) => {
+    test.skip(!isPhone(info.project.name), "Criterio valido a 390 px");
+    await withNestA(async (nest) => {
+      await nest.addDirect({ name: "Ada", kind: "child", color: "ceruleo" });
+      await nest.addDirect({ name: "Bea", kind: "child", color: "lampone" });
+      await nest.addDirect({ name: "Cleo", kind: "child", color: "basilico" });
+      expect((await nest.members()).length).toBe(10);
+      await openAs(page, nest.marco, baseURL);
+      const notice = page.getByText(HOUSEHOLD_FULL_MESSAGE).first();
+
+      await plus(page, /^Persone/, "Invita una persona").click();
+      await expect(notice).toBeVisible();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+
+      await plus(page, /^Animali/, "Aggiungi un figlio o un animale").click();
+      await expect(notice).toBeVisible();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+    });
+  });
+
+  test("CA-20 (computer): con dieci membri «Invita una persona» della barra non apre nulla", async ({
+    page,
+    baseURL,
+  }, info) => {
+    test.skip(!isComputer(info.project.name), "Criterio valido a 1280 px");
+    await withNestA(async (nest) => {
+      await nest.addDirect({ name: "Ada", kind: "child", color: "ceruleo" });
+      await nest.addDirect({ name: "Bea", kind: "child", color: "lampone" });
+      await nest.addDirect({ name: "Cleo", kind: "child", color: "basilico" });
+      await openAs(page, nest.marco, baseURL);
+      await page
+        .getByTestId("barra-alto")
+        .getByRole("button", { name: "Invita una persona" })
+        .click();
+      await expect(
+        page.getByText(HOUSEHOLD_FULL_MESSAGE).first(),
       ).toBeVisible();
-      expect(await members(user)).toHaveLength(1);
-
-      await page.unroute("**/nest");
-      await alert.getByRole("button", { name: "Riprova" }).click();
-      await expect(dialog).toBeHidden();
-      await expect(page).toHaveURL(/\/membri\/[0-9a-f-]{36}$/);
+      await expect(page.getByRole("dialog")).toHaveCount(0);
     });
   });
 
-  test("CA-21: due clic su «Continua» salvano una sola volta", async ({
+  test("CA-21: errore di rete su invite_adult, il modulo resta aperto con i valori e dice l'errore", async ({
     page,
     baseURL,
   }, info) => {
-    onlyMobile(info.project.name);
-    test.skip(!throwawayConfigured(), throwawaySkipReason);
-    await withU(async (user) => {
-      await openNestAs(page, user, baseURL);
-      const dialog = await openDialog(page);
-      await dialog.getByLabel("Nome").fill("Rita");
-      let saves = 0;
-      await page.route("**/nest", async (route) => {
-        if (isSave(route)) {
-          saves += 1;
-          // Slows the answer down by 2 seconds (not a wait of the test).
-          await new Promise((resolve) => setTimeout(resolve, 2000));
-        }
-        await route.continue();
+    test.skip(!isPhone(info.project.name), "Criterio valido a 390 px");
+    await withNestA(async (nest) => {
+      await openAs(page, nest.marco, baseURL);
+      await page.getByRole("button", { name: "Invita una persona" }).click();
+      const dialog = inviteDialog(page);
+      const name = dialog.getByRole("textbox", { name: "Come si chiama" });
+      await name.fill("Nonna Rita");
+      await cutActions(page, "**/nest");
+      await dialog.getByRole("button", { name: "Manda l'invito" }).click();
+      await expect(
+        dialog.getByText(
+          "Non siamo riusciti a preparare l'invito. Controlla la connessione e riprova.",
+        ),
+      ).toBeVisible();
+      await expect(dialog).toBeVisible();
+      await expect(name).toHaveValue("Nonna Rita");
+      await expect(
+        dialog.getByRole("radio", { name: "Azzurro", exact: true }),
+      ).toBeChecked();
+      expect((await nest.members()).some((m) => m.name === "Nonna Rita")).toBe(
+        false,
+      );
+    });
+  });
+
+  test("CA-22: sul computer la finestra non ha il campo mail e «Copia il link» crea un solo invito anche toccato due volte", async ({
+    page,
+    baseURL,
+  }, info) => {
+    test.skip(!isComputer(info.project.name), "Criterio valido a 1280 px");
+    await withNestA(async (nest) => {
+      await openAs(page, nest.marco, baseURL);
+      await page
+        .getByTestId("barra-alto")
+        .getByRole("button", { name: "Invita una persona" })
+        .click();
+      const dialog = inviteDialog(page);
+      await expect(dialog).toBeVisible();
+      await expect(dialog.getByLabel(/mail/i)).toHaveCount(0);
+      await dialog
+        .getByRole("textbox", { name: "Come si chiama" })
+        .fill("Nonno Piero");
+      const copy = dialog.getByRole("button", { name: "Copia il link" });
+      await copy.click();
+      await expect(page.getByText(/Link copiato\./)).toBeVisible();
+      await copy.click();
+
+      const piero = (await nest.members()).filter(
+        (m) => m.name === "Nonno Piero",
+      );
+      expect(piero).toHaveLength(1);
+      expect(await pendingInvitation(nest.marco, piero[0]!.id)).toHaveLength(1);
+    });
+  });
+
+  test("CA-23: «Manda di nuovo» su un invito valido mostra lo stesso link e la stessa scadenza", async ({
+    page,
+    baseURL,
+  }, info) => {
+    test.skip(!isPhone(info.project.name), "Criterio valido a 390 px");
+    await withNestA(async (nest) => {
+      const [before] = await pendingInvitation(
+        nest.marco,
+        nest.ids["Giorgia"]!,
+      );
+      await openAs(page, nest.marco, baseURL);
+      await page
+        .getByRole("button", { name: "Manda di nuovo l'invito a Giorgia" })
+        .click();
+      const send = page.getByRole("dialog", {
+        name: "Manda l'invito a Giorgia",
       });
-      const button = dialog.getByRole("button", { name: "Continua" });
-      await button.click();
-      await expect(button).toHaveAttribute("aria-busy", "true");
-      await button.click({ force: true });
-      await page.keyboard.press("Escape");
-      await expect(dialog).toBeVisible();
-      await expect(dialog).toBeHidden({ timeout: 15_000 });
-      await expect(page).toHaveURL(/\/membri\/[0-9a-f-]{36}$/);
-      expect(saves).toBe(1);
-      expect(
-        (await members(user)).filter((m) => m.name === "Rita"),
-      ).toHaveLength(1);
-    });
-  });
-
-  test("CA-22: Chiudi, Esc o Annulla non salvano e rendono il fuoco", async ({
-    page,
-    baseURL,
-  }, info) => {
-    test.skip(!throwawayConfigured(), throwawaySkipReason);
-    const desktop = !isMobileProject(info.project.name);
-    await withU(async (user) => {
-      await openNestAs(page, user, baseURL);
-      const closers: ((d: Locator) => Promise<void>)[] = [
-        (d) => d.getByRole("button", { name: "Chiudi" }).click(),
-        () => page.keyboard.press("Escape"),
-      ];
-      // "Annulla" exists only on desktop (modal footer).
-      if (desktop) {
-        closers.push((d) => d.getByRole("button", { name: "Annulla" }).click());
-      }
-      for (const close of closers) {
-        const dialog = await openDialog(page);
-        await expect(dialog.getByLabel("Nome")).toHaveValue("");
-        await dialog.getByLabel("Nome").fill("Rita");
-        await close(dialog);
-        await expect(dialog).toBeHidden();
-        await expect(invite(page)).toBeFocused();
-      }
-      expect(await members(user)).toHaveLength(1);
-    });
-  });
-
-  test("CA-23: Nest con 10 membri, «Invita qualcuno» spento", async ({
-    page,
-    baseURL,
-  }, info) => {
-    onlyMobile(info.project.name);
-    test.skip(!throwawayConfigured(), throwawaySkipReason);
-    await withU(async (user) => {
-      await addMembers(
-        user,
-        COLORS.slice(1).map((color, i) => ({ name: `Membro ${i + 1}`, color })),
+      await expect(send).toBeVisible();
+      await send.getByRole("button", { name: /Copia il link/ }).click();
+      await expect(page.getByText(/Link copiato\./)).toBeVisible();
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+        `${baseURL}/invito/${before!.token}`,
       );
-      await openNestAs(page, user, baseURL);
-      await expect(count(page)).toHaveText("10");
-      await expect(rows(page)).toHaveCount(10);
-      await expect(invite(page)).toBeDisabled();
-      await expect(page.getByText(FULL_MESSAGE)).toBeVisible();
+      const after = await pendingInvitation(nest.marco, nest.ids["Giorgia"]!);
+      expect(after).toHaveLength(1);
+      expect(after[0]!.token).toBe(before!.token);
+      expect(after[0]!.expires_at).toBe(before!.expires_at);
     });
   });
 
-  test("CA-24: il decimo membro arriva mentre il dialogo è aperto", async ({
+  test("CA-24: «Manda di nuovo» su un invito scaduto ne crea uno solo, nuovo, di 7 giorni, e revoca il vecchio", async ({
     page,
     baseURL,
   }, info) => {
-    onlyMobile(info.project.name);
-    test.skip(!throwawayConfigured(), throwawaySkipReason);
-    await withU(async (user) => {
-      await addMembers(
-        user,
-        COLORS.slice(1, 9).map((color, i) => ({
-          name: `Membro ${i + 1}`,
-          color,
-        })),
-      );
-      await openNestAs(page, user, baseURL);
-      await expect(rows(page)).toHaveCount(9);
-      const dialog = await openDialog(page);
-      await dialog.getByLabel("Nome").fill("Rita");
-      await addMembers(user, [{ name: "Ultimo", color: COLORS[9] }]);
-      await dialog.getByRole("button", { name: "Continua" }).click();
-      await expect(dialog).toBeVisible();
-      const alert = dialog
-        .getByRole("alert")
-        .filter({ hasText: "Il Nest è al completo" });
-      await expect(alert).toContainText(FULL_MESSAGE);
-      await expect(alert.getByRole("button", { name: "Riprova" })).toHaveCount(
-        0,
-      );
-      expect((await members(user)).some((m) => m.name === "Rita")).toBe(false);
-      await dialog.getByRole("button", { name: "Chiudi" }).click();
-      await expect(dialog).toBeHidden();
-      // The page rereads the server on close: the tenth member, written while
-      // the dialog was open, is now listed and counted (no manual reload).
-      await expect(rows(page)).toHaveCount(10);
-      await expect(count(page)).toHaveText("10");
-      await expect(list(page).getByText("Ultimo")).toBeVisible();
-      await expect(invite(page)).toBeDisabled();
-    });
-  });
-});
+    test.skip(!isPhone(info.project.name), "Criterio valido a 390 px");
+    await withNestA(
+      async (nest) => {
+        const [old] = await pendingInvitation(nest.marco, nest.ids["Giorgia"]!);
+        await openAs(page, nest.marco, baseURL);
+        await page
+          .getByRole("button", { name: "Manda di nuovo l'invito a Giorgia" })
+          .click();
+        await expect(
+          page.getByRole("dialog", { name: "Manda l'invito a Giorgia" }),
+        ).toBeVisible();
 
-// ----------------------------------------------- isolamento e privacy
-
-test.describe("isolamento e privacy", () => {
-  test("CA-25: l'HTML del server contiene solo il Nest di A, senza dati sensibili", async ({
-    page,
-    baseURL,
-  }, info) => {
-    onlyMobile(info.project.name);
-    test.skip(!usersConfigured("A"), skipReason("A"));
-    test.skip(
-      !secretKey || !supabaseUrl,
-      "Chiave amministrativa non impostata",
+        const pending = await pendingInvitation(
+          nest.marco,
+          nest.ids["Giorgia"]!,
+        );
+        expect(pending).toHaveLength(1);
+        expect(pending[0]!.token).not.toBe(old!.token);
+        const days =
+          (Date.parse(pending[0]!.expires_at) - Date.now()) / 86_400_000;
+        expect(days).toBeGreaterThan(6.9);
+        expect(days).toBeLessThan(7.1);
+        const all = await allInvitations(nest.marco, nest.ids["Giorgia"]!);
+        expect(all.find((row) => row.id === old!.id)?.status).toBe("revoked");
+      },
+      { giorgia: "expired" },
     );
-    await signInSeeded(page, baseURL, "A");
-    const response = await page.request.get("/nest");
-    expect(response.ok()).toBe(true);
-    const html = await response.text();
-    // Sanity check: the page is the Nest of A.
-    expect(html).toContain("Marco");
-
-    const admin = createClient(supabaseUrl!, secretKey!, {
-      auth: { persistSession: false },
-    });
-    const emailA = process.env.TEST_USER_A_EMAIL!;
-    const { data: users } = await admin.auth.admin.listUsers({ perPage: 200 });
-    const accountId = users?.users.find((u) => u.email === emailA)?.id;
-    expect(accountId).toBeTruthy();
-    const { data: laura } = await admin
-      .from("household_members")
-      .select("id")
-      .eq("name", "Laura")
-      .eq("household_id", SEED_HOME_A)
-      .limit(1);
-    const { data: invitations } = await admin
-      .from("invitations")
-      .select("token")
-      .eq("member_id", laura![0]!.id);
-    const token = invitations![0]!.token;
-
-    const forbidden: [string, string][] = [
-      ["Giulia", "Giulia"],
-      ["Paolo", "Paolo"],
-      ["Leo", "Leo"],
-      ["Anna", "Anna"],
-      ["Casa Bianchi", "Casa Bianchi"],
-      ["la mail di A", emailA],
-      ["l'id dell'account di A", accountId!],
-      ["il token dell'invito", token],
-      ["la data di Sofia", "2016-12-14"],
-      ["la data di Tommaso", "2020-04-02"],
-    ];
-    for (const [label, text] of forbidden) {
-      expect(html, `L'HTML non deve contenere ${label}`).not.toContain(text);
-    }
   });
 
-  test("CA-26: B2 non può inserire adulti; la server action usa il client dell'utente", async ({}, info) => {
-    onlyMobile(info.project.name);
-    test.skip(!usersConfigured("B2"), skipReason("B2"));
-    test.skip(
-      !secretKey || !supabaseUrl,
-      "Chiave amministrativa non impostata",
-    );
-    const client = createClient(supabaseUrl!, publishableKey!, {
-      auth: { persistSession: false },
-    });
-    const signed = await client.auth.signInWithPassword({
-      email: process.env.TEST_USER_B2_EMAIL!,
-      password: process.env.TEST_USER_B2_PASSWORD!,
-    });
-    expect(signed.error).toBeNull();
-    const { data: nests } = await client.from("households").select("id");
-    expect(nests).toHaveLength(1);
-    const { error } = await client.from("household_members").insert({
-      household_id: nests![0]!.id,
-      kind: "adult",
-      name: "Intruso",
-      color: "lampone",
-    });
-    expect(error).not.toBeNull();
-    const admin = createClient(supabaseUrl!, secretKey!, {
-      auth: { persistSession: false },
-    });
-    const { data: found } = await admin
-      .from("household_members")
-      .select("id")
-      .eq("name", "Intruso");
-    expect(found).toEqual([]);
-
-    // Static check on the server action of the page.
-    // TODO(#17): the file of the server action is not in the spec: every file
-    // with "use server" in the folders of the page is checked.
-    const files = actionFiles();
-    expect(
-      files.length,
-      "Nessuna server action trovata per /nest",
-    ).toBeGreaterThan(0);
-    for (const file of files) {
-      const source = readFileSync(file, "utf8");
-      expect(source).toMatch(/lib\/supabase\/server/);
-      expect(source).toMatch(/createClient/);
-      expect(source).not.toMatch(/SUPABASE_SECRET_KEY/);
-      expect(source).not.toMatch(/supabase\/admin|createAdminClient/);
-    }
-  });
-
-  test("CA-27: U non legge i membri né gli inviti di Casa D'Angelo", async ({
+  test("CA-25: «Annulla l'invito» con conferma toglie Giorgia, libera il colore e spegne il vecchio link", async ({
     page,
     baseURL,
   }, info) => {
-    onlyMobile(info.project.name);
-    test.skip(!throwawayConfigured(), throwawaySkipReason);
-    await withU(async (user) => {
-      const { data: target } = await user.admin
-        .from("households")
-        .select("id")
-        .eq("id", SEED_HOME_A)
-        .single();
-      expect(target).not.toBeNull();
-      const m = await user.client
-        .from("household_members")
-        .select("id")
-        .eq("household_id", target!.id);
-      const i = await user.client
+    test.skip(!isPhone(info.project.name), "Criterio valido a 390 px");
+    await withNestA(async (nest) => {
+      const [old] = await pendingInvitation(nest.marco, nest.ids["Giorgia"]!);
+      await openAs(page, nest.marco, baseURL);
+      await page
+        .getByRole("button", { name: "Annulla l'invito a Giorgia" })
+        .click();
+      const confirm = page.getByRole("alertdialog");
+      await expect(confirm).toBeVisible();
+      await confirm
+        .getByRole("button", { name: "Annulla l'invito", exact: true })
+        .click();
+
+      await expect(page.getByText("Invito annullato.")).toBeVisible();
+      await expect(
+        page.getByRole("heading", { level: 2, name: /^In attesa/ }),
+      ).toHaveCount(0);
+      await expect(page.getByText("Giorgia", { exact: true })).toHaveCount(0);
+
+      expect((await nest.members()).some((m) => m.name === "Giorgia")).toBe(
+        false,
+      );
+      const { data } = await nest.marco.admin
         .from("invitations")
         .select("id")
-        .eq("household_id", target!.id);
-      expect(m.data ?? []).toHaveLength(0);
-      expect(i.data ?? []).toHaveLength(0);
-      await openNestAs(page, user, baseURL);
-      await expect(rows(page)).toHaveCount(1);
-      await expectRow(
-        rows(page).first(),
-        "Ilaria, tu",
-        "Adulto · il tuo profilo",
-      );
-    });
-  });
+        .eq("token", old!.token);
+      expect(data).toEqual([]);
 
-  test("CA-28: il nome non finisce mai nell'indirizzo", async ({
-    page,
-    baseURL,
-  }, info) => {
-    onlyMobile(info.project.name);
-    test.skip(!throwawayConfigured(), throwawaySkipReason);
-    await withU(async (user) => {
-      await openNestAs(page, user, baseURL);
-      const urls: string[] = [];
-      page.on("request", (request) => urls.push(request.url()));
-      const dialog = await openDialog(page);
-      await dialog.getByLabel("Nome").fill("Laura");
-      await dialog.getByRole("button", { name: "Continua" }).click();
-      await expect(dialog).toBeHidden();
-      await expect(page).toHaveURL(/\/membri\/[0-9a-f-]{36}$/);
-      expect(urls.filter((url) => /laura/i.test(url))).toEqual([]);
-      const url = new URL(page.url());
-      expect(url.pathname).toMatch(/^\/membri\/[0-9a-f-]{36}$/);
-      expect(url.search).toBe("");
+      // The colour is free again.
+      await plus(page, /^Persone/, "Invita una persona").click();
+      await expect(
+        inviteDialog(page).getByRole("radio", { name: "Rosa", exact: true }),
+      ).toBeEnabled();
     });
   });
 });
 
-// ------------------------------------------------------------- errore
+// --------------------------------------------------------------- aggiungi
 
-test.describe("errore", () => {
-  test("CA-29: la pagina controlla il Nest prima di leggere e mostra l'errore con «Riprova»", async ({}, info) => {
-    onlyMobile(info.project.name);
-    const source = readFileSync(
-      join(process.cwd(), "src/app/(app)/nest/page.tsx"),
+test.describe("aggiungi un figlio o un animale", () => {
+  test("CA-33: Laura aggiunge Fiocco, gatto, dal + di «Animali» e compare dopo Miele con «Animali 3»", async ({
+    page,
+    baseURL,
+  }) => {
+    await withNestA(async (nest) => {
+      await openAs(page, nest.laura!, baseURL);
+      await plus(page, /^Animali/, "Aggiungi un figlio o un animale").click();
+      const sheet = addDialog(page);
+      await sheet.getByText("Gatto", { exact: true }).click();
+      await sheet.getByRole("textbox", { name: "Nome" }).fill("Fiocco");
+      await sheet
+        .getByRole("button", { name: "Aggiungi", exact: true })
+        .click();
+
+      await expect(
+        page.getByRole("heading", { level: 2, name: "Animali 3" }),
+      ).toBeVisible();
+      const animals = group(page, "Animali 3");
+      const names = await animals.getByRole("link").allInnerTexts();
+      const order = names.map((text) =>
+        ["Biscotto", "Miele", "Fiocco"].find((n) => text.includes(n)),
+      );
+      expect(order).toEqual(["Biscotto", "Miele", "Fiocco"]);
+
+      const fiocco = (await nest.members()).find((m) => m.name === "Fiocco");
+      expect(fiocco).toMatchObject({ kind: "pet" });
+      const { data } = await nest.marco.admin
+        .from("pet_profiles")
+        .select("species")
+        .eq("member_id", fiocco!.id)
+        .single();
+      expect(data?.species).toBe("cat");
+    });
+  });
+});
+
+// ------------------------------------------------------ errore e isolamento
+
+test.describe("errore e isolamento", () => {
+  test("CA-34: la pagina controlla il Nest prima di leggere e, se una lettura fallisce, mostra solo l'errore con «Riprova»", async () => {
+    // A failed read happens on the server, between the app and the database:
+    // the browser cannot make it fail, and the app has no hook for tests.
+    // The test checks the code that decides it (see the note of the PR).
+    const root = process.cwd();
+    const page = readFileSync(
+      join(root, "src/app/(app)/nest/page.tsx"),
       "utf8",
     );
-    const guard = source.indexOf("await requireNest()");
+    const guard = page.indexOf("await requireNest()");
     expect(guard).toBeGreaterThan(-1);
-    // The first reading in the component is the call to `load`.
-    const firstRead = source.indexOf("await load(");
-    expect(firstRead).toBeGreaterThan(guard);
-    // Any failed reading returns null and the page shows the error, no partial content.
-    expect(source).toMatch(/if \(!loaded\) return <NestError/);
-    expect(source).not.toMatch(
+    expect(page.indexOf("loadNest(")).toBeGreaterThan(guard);
+    expect(page).toMatch(/if \(!data\) return <NestError/);
+    expect(page).not.toMatch(
       /SUPABASE_SECRET_KEY|supabase\/admin|createAdminClient/,
     );
-    const error = readFileSync(
-      join(process.cwd(), "src/components/nest/NestError.tsx"),
+
+    const data = readFileSync(
+      join(root, "src/components/nest/data.ts"),
       "utf8",
     );
-    expect(error).toMatch(/ErrorMain/);
-    expect(error).toMatch(/router\.refresh\(\)/);
-    const errorMain = readFileSync(
-      join(process.cwd(), "src/components/ui/AppFrame/ErrorMain.tsx"),
+    // Each of the reads returns null on error: no partial content.
+    const reads = data.match(/\.(error)\) return null/g) ?? [];
+    expect(reads.length).toBeGreaterThanOrEqual(3);
+    expect(data).toMatch(/householdError \|\| !householdId\) return null/);
+
+    const view = readFileSync(
+      join(root, "src/components/nest/NestError.tsx"),
       "utf8",
     );
-    expect(errorMain).toContain("Torna a Oggi");
+    expect(view).toContain("ErrorMain");
+    expect(view).toContain("router.refresh()");
     const pageError = readFileSync(
-      join(process.cwd(), "src/components/ui/PageError/PageError.tsx"),
+      join(root, "src/components/ui/PageError/PageError.tsx"),
       "utf8",
     );
     expect(pageError).toContain("Riprova");
+    // The name of the Nest is read by the page only after the guard and is
+    // never written by the error: it shows only in NestView.
+    expect(view).not.toMatch(/nestName|barLine|BarSubtitle/);
+  });
+
+  test("CA-36: Paolo del Nest B vede solo sé stesso e nessuna risposta contiene nomi o id del Nest A", async ({
+    page,
+    baseURL,
+  }) => {
+    await withNestA(async (nest) => {
+      await withAlone(
+        async (paolo) => {
+          const answers = recordAnswers(page);
+          await openAs(page, paolo, baseURL);
+          await expect(group(page, "Persone 1")).toBeVisible();
+          await expect(
+            group(page, "Persone 1").getByRole("link", { name: /Paolo/ }),
+          ).toBeVisible();
+          await expect(
+            page.getByRole("heading", { level: 2, name: /^In attesa/ }),
+          ).toHaveCount(0);
+
+          const bodies = await answers.text();
+          const forbidden = [
+            "Marco",
+            "Laura",
+            "Sofia",
+            "Tommaso",
+            "Biscotto",
+            "Miele",
+            "Giorgia",
+            "Casa Bianchi",
+            nest.householdId,
+            nest.marco.id,
+            ...Object.values(nest.ids),
+          ];
+          for (const text of forbidden) {
+            expect(
+              bodies,
+              `Le risposte non devono contenere ${text}`,
+            ).not.toContain(text);
+          }
+        },
+        { member: "Paolo", nest: "Casa Verdi" },
+      );
+    });
+  });
+
+  test("CA-37: Paolo non rinnova l'invito di Giorgia né cancella la sua riga, e nel Nest A non cambia nulla", async () => {
+    await withNestA(async (nest) => {
+      await withAlone(
+        async (paolo) => {
+          const giorgiaId = nest.ids["Giorgia"]!;
+          const [before] = await pendingInvitation(nest.marco, giorgiaId);
+
+          const renewed = await paolo.client.rpc("renew_invitation", {
+            p_member_id: giorgiaId,
+          });
+          expect(renewed.error).not.toBeNull();
+
+          const removed = await paolo.client
+            .from("household_members")
+            .delete({ count: "exact" })
+            .eq("id", giorgiaId);
+          expect(removed.error !== null || removed.count === 0).toBe(true);
+
+          const after = await pendingInvitation(nest.marco, giorgiaId);
+          expect(after).toHaveLength(1);
+          expect(after[0]!.token).toBe(before!.token);
+          expect(after[0]!.expires_at).toBe(before!.expires_at);
+          expect((await nest.members()).some((m) => m.name === "Giorgia")).toBe(
+            true,
+          );
+        },
+        { member: "Paolo", nest: "Casa Verdi" },
+      );
+    });
   });
 });
