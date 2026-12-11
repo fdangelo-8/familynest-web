@@ -5,6 +5,19 @@ import type { AppearanceMode } from "@/lib/appearance";
 import type { MemberColor } from "@/components/ui/Avatar/Avatar";
 import { it } from "./messages/it";
 
+/**
+ * The first row of a read, or `null` when the read failed or gave no row: the
+ * page then shows the page error and no switch (a missing row is an error, not
+ * a set of default values).
+ */
+export function firstRow<Row>(
+  error: unknown,
+  data: readonly Row[] | null | undefined,
+): Row | null {
+  if (error || !Array.isArray(data)) return null;
+  return data[0] ?? null;
+}
+
 export type Failure = "network" | "server";
 export type SaveResult = { ok: true } | { ok: false; reason: Failure };
 

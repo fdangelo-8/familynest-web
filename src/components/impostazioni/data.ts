@@ -9,7 +9,7 @@ import {
 import { narrowVisibility } from "@/lib/visibility";
 import { createClient } from "@/lib/supabase/server";
 import type { MemberColor } from "@/components/ui/Avatar/Avatar";
-import type { DeliveryMode, NotificationValues } from "./model";
+import { firstRow, type DeliveryMode, type NotificationValues } from "./model";
 
 /*
  * Reads of the settings pages. Every read takes only the columns the pages
@@ -77,8 +77,7 @@ export const readNotificationValues = cache(
       const { data, error } = await supabase.rpc(
         "get_notification_preferences",
       );
-      if (error || !Array.isArray(data)) return null;
-      const row = data[0];
+      const row = firstRow(error, data);
       if (!row) return null;
       return {
         rides: row.rides,
