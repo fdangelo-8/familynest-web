@@ -163,6 +163,10 @@ export type DayBlock = {
   colorClass: string;
   title: string;
   second: string;
+  /** The second line has words (place, «Fino alle…», «Liberi insieme»): it wraps between them */
+  phrase?: boolean;
+  /** With the place: the time range at the start of `second`, which does not wrap */
+  interval?: string;
   third: string;
   dots: DotPerson[];
   /** Detail address; null when it cannot be opened */
@@ -535,6 +539,10 @@ function eventBlocks(
     kind: "event" as const,
     title: full.title,
     second,
+    phrase:
+      Boolean(place && whenInfo.isRange) ||
+      (!whenInfo.isRange && when !== formatTime(event.startsAt)),
+    interval: place && whenInfo.isRange ? when : undefined,
     third: ctx.compact ? "" : trip,
     href,
   };
@@ -904,6 +912,7 @@ export function buildDay(input: DayInput): DayModel {
         colorClass: memberColorClass("insieme"),
         title: weekIt.together,
         second,
+        phrase: true,
         third: "",
         dots: ctx.compact ? [] : adults.map(memberDot),
         href: null,

@@ -58,15 +58,30 @@ function PieceView({
     piece.underTrip === 1 && "blocco-orario--sotto-viaggio",
     piece.underTrip === 2 && "blocco-orario--sotto-viaggio-15",
   );
-  const content = (
+  const lines = (
     <>
       <span className="blocco-orario__titolo" aria-hidden={decorative}>
         {block.title}
       </span>{" "}
       {block.second ? (
         <>
-          <span className="blocco-orario__ora" aria-hidden={decorative}>
-            {block.second}
+          <span
+            className={cx(
+              "blocco-orario__ora",
+              block.phrase && "blocco-orario__ora--frase",
+            )}
+            aria-hidden={decorative}
+          >
+            {block.interval ? (
+              <>
+                <span className="blocco-orario__intervallo">
+                  {block.interval}
+                </span>{" "}
+                {block.second.slice(block.interval.length).trim()}
+              </>
+            ) : (
+              block.second
+            )}
           </span>{" "}
         </>
       ) : null}
@@ -77,6 +92,17 @@ function PieceView({
           </span>{" "}
         </>
       ) : null}
+    </>
+  );
+  const content = (
+    <>
+      {/* The lines of a block that is not a pill sit in one box: those that do
+          not fit in the height go whole (#762). */}
+      {block.kind === "viaggio" ? (
+        lines
+      ) : (
+        <span className="blocco-orario__righe">{lines}</span>
+      )}
       {block.dots.length > 0 ? (
         <AvatarStack size="blocco" people={block.dots} />
       ) : null}
