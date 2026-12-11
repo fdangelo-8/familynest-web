@@ -1201,7 +1201,11 @@
   font-weight: var(--weight-semi);
   color: var(--color-inchiostro-2);
   cursor: pointer;
-  white-space: nowrap;
+  /* #779: con il testo al 200% label, icona e conteggio vanno a capo dentro la
+     voce invece di sporgere (al 100% non cambia nulla: non c'è overflow) */
+  flex-wrap: wrap;
+  text-align: center;
+  white-space: normal;
 }
 .selettore__voce[aria-pressed="true"],
 .selettore__voce[aria-selected="true"] {
