@@ -30,6 +30,10 @@ export type PersonPickerProps = {
   loading?: boolean;
   /** Error text under the circles, with a sign and words */
   error?: string;
+  /** `small`: circles of 28 px (default `normal`, 36 px). The touch area stays 44 px. */
+  size?: "normal" | "small";
+  /** `id` of a hint outside the picker, added to the description of the group */
+  "aria-describedby"?: string;
   className?: string;
   "data-testid"?: string;
 };
@@ -49,11 +53,15 @@ export function PersonPicker({
   onChange,
   loading,
   error,
+  size = "normal",
+  "aria-describedby": describedBy,
   className,
   "data-testid": testId,
 }: PersonPickerProps) {
   const id = useId();
   const errorId = error ? `${id}-errore` : undefined;
+  const description =
+    [describedBy, errorId].filter(Boolean).join(" ") || undefined;
 
   function toggle(personId: string) {
     const next = new Set(value);
@@ -68,8 +76,12 @@ export function PersonPicker({
         role="group"
         aria-label={label}
         aria-busy={loading ? true : undefined}
-        aria-describedby={errorId}
-        className={cx("scelta-persone", className)}
+        aria-describedby={description}
+        className={cx(
+          "scelta-persone",
+          size === "small" && "scelta-persone--piccola",
+          className,
+        )}
         data-testid={testId}
       >
         {loading ? (
@@ -104,7 +116,7 @@ export function PersonPicker({
       </div>
       {error ? (
         <p className="campo__errore" id={errorId}>
-          <Icon name="circle-alert" size="s" />
+          <Icon name="triangle-alert" size="s" />
           {error}
         </p>
       ) : null}

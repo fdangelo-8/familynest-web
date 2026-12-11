@@ -54,8 +54,11 @@ export function SettingsHome({
   const canEdit = canChange;
   const organizers = people.filter((person) => person.isAdmin);
 
-  async function save(chosen: string[]): Promise<SaveResult> {
-    const result = await setOrganizers(chosen);
+  async function save(
+    chosen: string[],
+    requestId: string,
+  ): Promise<SaveResult> {
+    const result = await setOrganizers(chosen, requestId);
     router.refresh();
     return result;
   }

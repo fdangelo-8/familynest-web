@@ -682,18 +682,3 @@ test.describe("Computer", () => {
     }
   });
 });
-
-test.describe("Notifiche: errore di lettura", () => {
-  test("CA-6: l'ingranaggio di /notifiche porta a /impostazioni/notifiche", async ({
-    page,
-    baseURL,
-  }) => {
-    test.skip(!isMobile(), "Criterio a 390 px");
-    needsSeed();
-    await signInA(page, baseURL);
-    await page.goto("/notifiche");
-    await expect(
-      page.getByRole("link", { name: "Impostazioni delle notifiche" }),
-    ).toHaveAttribute("href", "/impostazioni/notifiche");
-  });
-});

@@ -1,10 +1,11 @@
 import Link from "next/link";
 import type { MouseEvent, ReactNode } from "react";
 import { it } from "@/lib/i18n/messages/it";
+import { Avatar, type AvatarColor } from "../Avatar/Avatar";
 import { Button } from "../Button/Button";
 import { cx } from "../cx";
 import { Icon, type IconName } from "../Icon/Icon";
-import { VisuallyHidden } from "../VisuallyHidden/VisuallyHidden";
+import { Spinner } from "../Spinner/Spinner";
 
 export type ListProps = {
   children: ReactNode;
@@ -58,15 +59,34 @@ type ListRowBase = {
   text?: string;
   /** `id` of the line under the title, for an `aria-describedby` that points at it */
   textId?: string;
-  /** Bare icon on the left, 24 px */
-  icon?: IconName;
   /** `danger`: title and icon in the alert colour («Togli Laura dal Nest») */
   tone?: "danger";
   /** Current value on the right, before the arrow (quick choice) */
   value?: string;
+  /**
+   * The action of the row is running (button rows): `aria-busy` and a spinner
+   * in place of the arrow. The caller ignores a second tap.
+   */
+  busy?: boolean;
 };
 
+/** The circle of a person on the left of a row (#618): 40 px, the initial in 700. */
+export type ListRowAvatar = {
+  name: string;
+  color: AvatarColor;
+  /** Two letters when someone shares the first one (`memberInitials`) */
+  initials?: string;
+  /** Photo of an animal: shown with the thread of its colour */
+  photoSrc?: string;
+};
+
+/** What stands on the left: a bare icon of 24 px, or the circle of a person, never both. */
+type ListRowLead =
+  | { icon?: IconName; avatar?: undefined }
+  | { avatar: ListRowAvatar; icon?: undefined };
+
 export type ListRowProps = ListRowBase &
+  ListRowLead &
   (
     | {
         /** Whole row is one link */
@@ -115,11 +135,13 @@ export function ListRow({
   text,
   textId,
   icon,
+  avatar,
   tone,
   value,
   arrow,
   add,
   trailing,
+  busy,
   "data-testid": testId,
 }: ListRowProps) {
   const interactive = href !== undefined || onClick !== undefined;
@@ -127,6 +149,7 @@ export function ListRow({
     "riga-lista",
     night && "riga-lista--notte",
     title !== undefined && "riga-lista--2",
+    title !== undefined && avatar && "riga-lista--avatar",
     tone === "danger" && "riga-lista--pericolo",
     modifier,
     className,
@@ -139,6 +162,16 @@ export function ListRow({
           <span className="riga-lista__piu" aria-hidden="true">
             <Icon name="plus" size="s" />
           </span>
+        ) : avatar ? (
+          <Avatar
+            name={avatar.name}
+            color={avatar.color}
+            initials={avatar.initials}
+            size="riga"
+            photoSrc={avatar.photoSrc}
+            ring
+            nameShown
+          />
         ) : icon ? (
           <Icon name={icon} size="l" className="riga-lista__icona" />
         ) : null}
@@ -151,7 +184,9 @@ export function ListRow({
           ) : null}
         </span>
         {value ? <span className="riga-lista__valore">{value}</span> : null}
-        {interactive && arrow ? (
+        {busy ? (
+          <Spinner />
+        ) : interactive && arrow ? (
           <Icon name="chevron-right" className="riga-lista__freccia" />
         ) : null}
         {!interactive ? trailing : null}
@@ -180,7 +215,8 @@ export function ListRow({
         <button
           type="button"
           className={cx(rowClasses, "riga-lista--cliccabile")}
-          onClick={onClick}
+          aria-busy={busy || undefined}
+          onClick={busy ? (event) => event.preventDefault() : onClick}
           data-testid={testId}
         >
           {content}
@@ -198,59 +234,71 @@ export function ListRow({
 
 /**
  * «Dato che si cambia» (`.riga-dato`): label on top, value below and a
- * «Modifica» link on the right. The accessible name of the link is «Modifica »
- * followed by the label («Modifica Nome»): it starts with the visible text.
+ * «Modifica» (or «Cambia») link on the right. The accessible name of the link
+ * is the written action followed by the label («Modifica Nome»), built as one
+ * string: it starts with the visible text. Without `onEdit` or `editHref` the
+ * row only shows the value; without `value` it shows only the label. The
+ * single version used by A17 (#550) and A18 (#551): row 2.0, `.riga-dato--2`.
  */
 export function ValueRow({
   label,
   value,
   action = "edit",
   leading,
+  popup,
   onEdit,
   editHref,
   className,
   "data-testid": testId,
 }: {
   label: string;
-  value: string;
-  /** Word of the action: «Modifica» (default) or «Cambia» */
+  value?: string;
+  /** Written action: «Modifica» (default) or «Cambia» */
   action?: "edit" | "change";
-  /** Before the value: the dots of the people (`.riga-dato__persona`) */
+  /** Small element before the value (an `Avatar` size `s`) */
   leading?: ReactNode;
+  /** The action opens a sheet (`aria-haspopup="dialog"`) */
+  popup?: boolean;
   className?: string;
   "data-testid"?: string;
 } & (
   | { onEdit: () => void; editHref?: undefined }
   | { editHref: string; onEdit?: undefined }
-  /** No action: the row only shows the value */
   | { onEdit?: undefined; editHref?: undefined }
 )) {
-  const name = (
-    <>
-      {action === "change" ? it.change : it.edit}{" "}
-      <VisuallyHidden>{label}</VisuallyHidden>
-    </>
-  );
+  const word = action === "change" ? it.change : it.edit;
+  const name = `${word} ${label}`;
   return (
-    <li className={cx("riga-dato", className)} data-testid={testId}>
+    <li
+      className={cx("riga-dato riga-dato--2", className)}
+      data-testid={testId}
+    >
       <span className="riga-dato__testo">
         <span className="riga-dato__etichetta">{label}</span>
-        {leading ? (
-          <span className="riga-dato__persona">
+        {value !== undefined ? (
+          <span
+            className={cx(
+              "riga-dato__valore",
+              leading !== undefined && "riga-dato__valore--con-testa",
+            )}
+          >
             {leading}
-            <span className="riga-dato__valore">{value}</span>
+            <span className="riga-dato__valore-testo">{value}</span>
           </span>
-        ) : (
-          <span className="riga-dato__valore">{value}</span>
-        )}
+        ) : null}
       </span>
       {editHref !== undefined ? (
-        <Button variant="link" href={editHref}>
-          {name}
+        <Button variant="link" href={editHref} aria-label={name}>
+          {word}
         </Button>
       ) : onEdit ? (
-        <Button variant="link" onClick={onEdit}>
-          {name}
+        <Button
+          variant="link"
+          onClick={onEdit}
+          aria-label={name}
+          aria-haspopup={popup ? "dialog" : undefined}
+        >
+          {word}
         </Button>
       ) : null}
     </li>

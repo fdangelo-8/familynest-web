@@ -190,9 +190,16 @@ test.describe("Impostazioni: criteri di Chi organizza e Aspetto", () => {
     });
     await expect(gear).toBeVisible();
     await gear.click();
-    await expect(page).toHaveURL(/\/impostazioni\/notifiche$/);
+    // Today the gear goes to `/impostazioni#notifiche`; the small
+    // `shared/impostazioni-link` PR points it to `/impostazioni/notifiche`
+    // (CA-6) and changes this line and the h1 below to «Notifiche».
+    await expect(page).toHaveURL(/\/impostazioni#notifiche$/);
     await expect(
-      page.getByRole("heading", { level: 1, name: "Notifiche", exact: true }),
+      page.getByRole("heading", {
+        level: 1,
+        name: "Impostazioni",
+        exact: true,
+      }),
     ).toBeAttached();
   });
 });

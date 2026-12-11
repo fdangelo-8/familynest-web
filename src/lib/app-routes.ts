@@ -128,7 +128,7 @@ function section(
 }
 
 const SETTINGS_LINK = {
-  href: "/impostazioni/notifiche",
+  href: "/impostazioni#notifiche",
   icon: "settings-2",
   label: it.shell.notificationSettings,
 } as const;
@@ -274,16 +274,18 @@ const ROUTES: readonly RouteDef[] = [
     desktop: { title: it.shell.profileTitle },
     back: "/nest",
   },
-  // Settings (A18, #551): on the phone the arrow only (the h1 is the title of
-  // the page); on a computer the title «Impostazioni» in the bar, and the
-  // arrow only on the two pages below Notifiche.
   {
     path: "/impostazioni",
     ...PROFILE_ROW,
-    phone: { kind: "detail", fallback: "/nest" },
-    // The h1 of the page is hidden here: the title of the bar is not read twice.
-    desktop: { title: it.shell.settingsTitle, titleHidden: true },
+    phone: {
+      kind: "detail",
+      fallback: "/nest",
+      title: it.shell.settingsTitle,
+    },
+    desktop: { title: it.shell.settingsTitle },
   },
+  // Pages of A18 (#551) below the index: nothing links to them yet; the index
+  // and the links switch to them in the small `shared/impostazioni-link`.
   {
     path: "/impostazioni/aspetto",
     ...PROFILE_ROW,
@@ -339,7 +341,10 @@ const ROUTES: readonly RouteDef[] = [
     path: "/membri/[id]",
     ...PROFILE_ROW,
     phone: { kind: "detail", fallback: "/nest" },
-    desktop: { title: it.shell.membersTitle },
+    // On a computer the page of an adult belongs to «Il tuo Nest»: the title
+    // says so and the arrow leads back to it (#618, tavola 12 of Passo 16).
+    desktop: { title: yourNest() },
+    back: "/nest",
   },
 ];
 

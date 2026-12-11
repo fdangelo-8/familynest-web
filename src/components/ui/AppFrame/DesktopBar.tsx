@@ -4,7 +4,8 @@ import Link from "next/link";
 import { getBarConfig, getDesktopBarConfig } from "@/lib/app-routes";
 import { it } from "@/lib/i18n/messages/it";
 import { Icon } from "../Icon/Icon";
-import { BarActionSlot } from "./BarAction";
+import { useIsDesktop } from "../overlay";
+import { BAR_SUBTITLE_ID, BarActionSlot, useBarSubtitle } from "./BarAction";
 import { BackLink, BarIconLink, NotificationsLink } from "./IconLinks";
 import { useNotificationCount } from "./NotificationCount";
 import { useFramePathname } from "./useFramePathname";
@@ -23,34 +24,50 @@ export function DesktopBar({ pathname: given }: { pathname?: string }) {
   const config = getDesktopBarConfig(pathname);
   const phone = getBarConfig(pathname);
   const { count } = useNotificationCount();
+  // The line after the title exists only with the computer shape (#618).
+  const computerShape = useIsDesktop();
+  const subtitle = useBarSubtitle();
+  const showSubtitle = computerShape && Boolean(config.title) && subtitle;
+
+  const titleNode =
+    config.title && phone.kind !== "none" && phone.titleIsHeading ? (
+      <>
+        {/* Where the h1 of the page is in the phone header (Casa, Notifiche)
+            the page hides its own below 1024 px: the bar carries it there,
+            and from 1024 px a `p` takes its place. */}
+        <h1 className="barra-alto__titolo barra-alto__titolo--stretto">
+          {config.title}
+        </h1>
+        {/* The h1 of the page says the same, unseen: no double reading */}
+        <p
+          className="barra-alto__titolo barra-alto__titolo--largo"
+          aria-hidden="true"
+        >
+          {config.title}
+        </p>
+      </>
+    ) : config.title ? (
+      <p
+        className="barra-alto__titolo"
+        aria-hidden={config.titleHidden ? "true" : undefined}
+      >
+        {config.title}
+      </p>
+    ) : null;
 
   return (
     <div className="barra-alto" data-testid="barra-alto">
       {config.back ? <BackLink fallback={config.back} /> : null}
-      {config.title && phone.kind !== "none" && phone.titleIsHeading ? (
-        <>
-          {/* Where the h1 of the page is in the phone header (Casa, Notifiche)
-              the page hides its own below 1024 px: the bar carries it there,
-              and from 1024 px a `p` takes its place. */}
-          <h1 className="barra-alto__titolo barra-alto__titolo--stretto">
-            {config.title}
-          </h1>
-          {/* The h1 of the page says the same, unseen: no double reading */}
-          <p
-            className="barra-alto__titolo barra-alto__titolo--largo"
-            aria-hidden="true"
-          >
-            {config.title}
+      {showSubtitle ? (
+        <div className="barra-alto__testa">
+          {titleNode}
+          <p className="barra-alto__sotto" id={BAR_SUBTITLE_ID}>
+            {subtitle}
           </p>
-        </>
-      ) : config.title ? (
-        <p
-          className="barra-alto__titolo"
-          aria-hidden={config.titleHidden ? "true" : undefined}
-        >
-          {config.title}
-        </p>
-      ) : null}
+        </div>
+      ) : (
+        titleNode
+      )}
       <div className="barra-alto__azioni">
         <Link
           href="/ricerca"

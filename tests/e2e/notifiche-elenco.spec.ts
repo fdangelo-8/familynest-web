@@ -400,7 +400,7 @@ test.describe("letta e non letta", () => {
       await expect(markAllButton(page)).toHaveCount(0);
       await expect(
         page.getByRole("link", { name: "Impostazioni delle notifiche" }),
-      ).toHaveAttribute("href", "/impostazioni/notifiche");
+      ).toHaveAttribute("href", "/impostazioni#notifiche");
     } else {
       await expect(markAllButton(page)).toBeVisible();
       await expect(

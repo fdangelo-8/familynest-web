@@ -38,11 +38,11 @@ const COLORS = [
   "glicine",
   "salvia",
   "cobalto",
-  "zafferano",
-  "lampone",
-  "ceruleo",
   "peonia",
+  "ceruleo",
+  "lampone",
   "basilico",
+  "zafferano",
   "cannella",
 ] as const;
 
@@ -643,10 +643,11 @@ test.describe("invita qualcuno", () => {
     ]) {
       await expect(dialog.getByRole("radio", { name: taken })).toBeDisabled();
     }
-    // The sixth colour of MEMBER_COLORS (lampone) is the first free one.
-    await expect(
-      dialog.getByRole("radio", { name: /^Sabbia/ }),
-    ).toHaveAttribute("aria-checked", "true");
+    // In the order of the choice (#618) Rosa (peonia) is the first free one.
+    await expect(dialog.getByRole("radio", { name: /^Rosa/ })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
     await expect(
       dialog.locator('[role="radio"][aria-checked="true"]'),
     ).toHaveCount(1);

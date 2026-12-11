@@ -20,7 +20,7 @@ export function AdminSheet({
   onClose,
 }: {
   people: readonly Organizer[];
-  onSave: (chosen: string[]) => Promise<SaveResult>;
+  onSave: (chosen: string[], requestId: string) => Promise<SaveResult>;
   onClose: () => void;
 }) {
   // In a couple both organize and nobody can be taken out (the database would
@@ -36,6 +36,7 @@ export function AdminSheet({
   const [busy, setBusy] = useState(false);
   const [closing, setClosing] = useState(false);
   const saving = useRef(false);
+  const attempt = useRef<{ key: string; id: string } | null>(null);
   const errorRef = useRef<HTMLDivElement>(null);
 
   // Nobody chosen: the focus goes to the message, which is read aloud.
@@ -61,12 +62,19 @@ export function AdminSheet({
     setFailure(null);
     saving.current = true;
     setBusy(true);
+    // A new id for every save; the same one only to retry the same choice
+    // after a network error (the answer may have been lost on the way back).
+    const key = [...chosen].sort().join(",");
+    const requestId =
+      attempt.current?.key === key ? attempt.current.id : crypto.randomUUID();
+    attempt.current = { key, id: requestId };
     let result: SaveResult;
     try {
-      result = await onSave(chosen);
+      result = await onSave(chosen, requestId);
     } catch {
       result = { ok: false, reason: "network" };
     }
+    if (result.ok || result.reason !== "network") attempt.current = null;
     saving.current = false;
     setBusy(false);
     if (result.ok) setClosing(true);
