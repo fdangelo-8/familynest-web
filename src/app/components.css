@@ -379,6 +379,9 @@
   min-height: var(--size-barra-alta);
 }
 .testata__titolo {
+  /* Al 200% il titolo si stringe nella sua colonna e una parola più larga si
+     spezza (break-word del body, #327): non copre le icone (#759) */
+  min-width: var(--space-0);
   font-size: var(--text-titolo-pagina-size);
   line-height: var(--text-titolo-pagina-line);
   letter-spacing: var(--text-titolo-pagina-tracking);
@@ -8459,7 +8462,8 @@ a.riga-impegno:active {
 }
 .blocco-orario--giorno > .pila-avatar {
   grid-column: 2;
-  grid-row: 1 / span 3;
+  /* Era `1 / span 3`: le righe stanno in un solo elemento (__righe, #759) */
+  grid-row: 1;
   align-self: start;
   /* A --space-2 dal bordo destro (il padding è --space-3) */
   margin-inline: var(--space-2) calc(-1 * var(--space-1));
@@ -8569,6 +8573,11 @@ a.blocco-orario.blocco-orario--giorno:active {
   .blocco-orario__titolo {
   -webkit-line-clamp: 1;
   line-clamp: 1;
+}
+/* Titolo figlio diretto del blocco (senza __righe): non più alto dell'area
+   interna. Dentro __righe vale la regola a righe intere (#759). */
+.blocco-orario--giorno.blocco-orario--tocco:not([data-contiguo])
+  > .blocco-orario__titolo {
   max-height: 100cqh;
 }
 /* Secondo impegno della stessa persona alla stessa ora: rientra e sta sopra,
@@ -8583,6 +8592,72 @@ a.blocco-orario.blocco-orario--giorno:active {
 .persone-3 .blocco-orario--giorno.blocco-orario--sopra,
 .persone-4 .blocco-orario--giorno.blocco-orario--sopra {
   --rientro: var(--space-3);
+}
+/* Blocchetto di viaggio sopra un blocco della stessa colonna (#538, #759): la
+   pastiglia non divide la colonna, sta sopra con il filo della pagina, come
+   `--sopra`. Sta sotto la linea di adesso (--z-base + 1). */
+.blocco-orario--giorno.blocco-orario--sopra-blocco {
+  z-index: var(--z-base);
+  box-shadow:
+    0 0 0 var(--border-fuoco) var(--color-carta),
+    inset var(--border-evidenza) 0 0 var(--corsia);
+}
+/* A 3 e 4 colonne «Riprendi» e «Riprende» stanno interi nella pastiglia */
+.persone-3 .blocco-orario--giorno.blocco-orario--viaggio,
+.persone-4 .blocco-orario--giorno.blocco-orario--viaggio {
+  padding-right: var(--space-1);
+}
+/* Blocco con una pastiglia in cima: il testo comincia sotto la pastiglia
+   (stessa altezza di .blocco-orario--viaggio, anche con il testo ingrandito).
+   `-15`: la pastiglia comincia un quarto d'ora dopo il blocco. */
+.blocco-orario--giorno.blocco-orario--sotto-viaggio {
+  padding-top: calc(
+    max(var(--space-5), var(--text-nota-line)) + var(--space-2)
+  );
+}
+.blocco-orario--giorno.blocco-orario--sotto-viaggio-15 {
+  padding-top: calc(
+    var(--h) / 4 + max(var(--space-5), var(--text-nota-line)) + var(--space-2)
+  );
+}
+/* Righe del blocco del Giorno (titolo, seconda riga, frase del viaggio): una
+   colonna flessibile alta quanto l'area interna. Una riga che non sta in
+   altezza passa a una seconda colonna, fuori dal box, e sparisce intera (resta
+   nel nome accessibile). */
+.blocco-orario__righe {
+  display: flex;
+  flex-flow: column wrap;
+  align-content: flex-start;
+  row-gap: var(--space-half);
+  height: 100cqh; /* area interna del blocco, contenitore `size` */
+  min-width: var(--space-0);
+  overflow: hidden;
+}
+.blocco-orario__righe > * {
+  flex: none;
+  width: 100%;
+}
+/* Del titolo solo righe intere; la prima resta sempre (eccezione: un blocco
+   più basso di una riga la mostra tagliata dal bordo) */
+.blocco-orario__righe > .blocco-orario__titolo {
+  max-height: 100cqh; /* ripiego senza round() */
+  max-height: max(
+    var(--text-corpo-line),
+    round(down, 100cqh, var(--text-corpo-line))
+  );
+}
+/* Seconda riga con parole (il luogo, la frase di «Liberi insieme»): va a capo
+   tra le parole, mai tagliata di lato; se non sta in altezza sparisce intera.
+   L'orario solo resta su una riga. Con il luogo l'intervallo non va a capo. */
+.blocco-orario--giorno .blocco-orario__ora--frase {
+  white-space: normal;
+}
+.blocco-orario--giorno .blocco-orario__intervallo {
+  white-space: nowrap;
+}
+/* Dove non si usa: «Tutto il giorno» non ha altezza fissa */
+.giorno__tutto-il-giorno .blocco-orario__righe {
+  display: contents;
 }
 /* Impegno che comincia prima delle 8:00 o finisce dopo le 23:00 (o ha più
    giorni): senza raggio dal lato tagliato */
@@ -8739,6 +8814,19 @@ a.blocco-orario.blocco-orario--giorno:active {
 .giorno-persone--giorno .giorno-persone__corpo {
   column-gap: var(--space-1);
   padding-top: calc(var(--size-etichetta) + var(--space-2));
+}
+/* Separatore delle colonne (#759): un filo verticale di 1 px `--color-filo` al
+   centro dello spazio tra due colonne, dalla testa delle colonne alla fine
+   della griglia. La corsia è larga 0 e `inset box-shadow` su un box largo 0 non
+   si vede: qui ha la larghezza del filo e lo disegna con il fondo. Parte
+   dall'alto dell'area meno lo spazio sopra le 8:00 (la riga dell'etichetta e
+   --space-2). */
+.giorno-persone--giorno .area-orari__corsia {
+  top: calc(-1 * (var(--size-etichetta) + var(--space-2)));
+  width: var(--border-sottile);
+  background: var(--color-filo);
+  box-shadow: none;
+  pointer-events: none;
 }
 .giorno-persone--giorno .colonna-ore__ora {
   font-weight: var(--weight-normale);
