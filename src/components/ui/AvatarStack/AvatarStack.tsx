@@ -14,19 +14,27 @@ export type AvatarStackProps = {
   people: readonly AvatarStackPerson[];
   /** Most circles shown before the neutral «+N»; 4 without it */
   max?: number;
+  /**
+   * `pila` (default) circles of 28 px; `blocco` circles of 22 px, for the
+   * blocks of the calendar (`--size-avatar-blocco`, A5 #538).
+   */
+  size?: "pila" | "blocco";
   className?: string;
   "data-testid"?: string;
 };
 
 /**
  * Pile of avatars (`.pila-avatar`): circles of 28 px overlapped by 8 px with
- * a light ring. Beyond `max` a neutral circle says «+N». It is decoration
+ * a light ring; with `size="blocco"` (`.pila-avatar--blocco`) circles of 22 px
+ * overlapped by 4 px, with the ring in the tint of the block they sit on.
+ * Beyond `max` a neutral circle says «+N». It is decoration
  * (`aria-hidden`): the text next to it («Tutti e quattro») is written by the
  * page.
  */
 export function AvatarStack({
   people,
   max = 4,
+  size = "pila",
   className,
   "data-testid": testId,
 }: AvatarStackProps) {
@@ -34,7 +42,11 @@ export function AvatarStack({
   const hidden = people.length - shown.length;
   return (
     <span
-      className={cx("pila-avatar", className)}
+      className={cx(
+        "pila-avatar",
+        size === "blocco" && "pila-avatar--blocco",
+        className,
+      )}
       aria-hidden="true"
       data-testid={testId}
     >

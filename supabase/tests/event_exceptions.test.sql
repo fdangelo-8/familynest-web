@@ -69,7 +69,9 @@ select columns_are(
     'event_id', 'household_id', 'occurrence_date', 'is_cancelled', 'title', 'location', 'notes',
     'starts_at', 'ends_at', 'escort_member_id', 'created_at', 'updated_at',
     -- #510: «Lo riprende» and «Da decidere» of one occurrence.
-    'pickup_member_id', 'escort_undecided', 'pickup_undecided'
+    'pickup_member_id', 'escort_undecided', 'pickup_undecided',
+    -- #522: the way follows the series («A turno») on a changed occurrence.
+    'escort_from_series', 'pickup_from_series'
   ],
   'event_exceptions has exactly the planned columns (no visibility, no participants, no health data)'
 );

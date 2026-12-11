@@ -40,7 +40,9 @@ select is_empty(
 -- CA-3: exact columns of household_members, no health or fiscal columns anywhere.
 select columns_are(
   'public', 'household_members',
-  array['id', 'household_id', 'kind', 'name', 'color', 'birth_date', 'user_id', 'is_admin', 'joined_at', 'created_at', 'updated_at'],
+  array['id', 'household_id', 'kind', 'name', 'color', 'birth_date', 'user_id', 'is_admin', 'joined_at', 'created_at', 'updated_at',
+        -- #531 (DB-21): the optional number for the emergencies of an adult with an account.
+        'emergency_phone'],
   'CA-3: household_members has exactly the planned columns'
 );
 select columns_are(

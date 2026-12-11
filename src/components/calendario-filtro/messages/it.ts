@@ -9,6 +9,11 @@ export const it = {
   modeLanes: "a corsie",
   seeLanes: "Vedi a corsie",
   seeList: "Vedi l'elenco",
+  // The day (#538): one column or one for each person
+  modeTogether: "insieme",
+  modeColumns: "a colonne",
+  seeTogether: "Vedi insieme",
+  seeColumns: "Vedi a colonne",
   // «Tutti e sei»
   everyoneOf: "Tutti e {n}",
   onlyYou: "Solo tu",

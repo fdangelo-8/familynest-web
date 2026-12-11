@@ -37,7 +37,9 @@ select columns_are(
     -- #530: the place chosen in «Dove» (only a reference, never the address).
     'place_id',
     -- #520: «Fino a: Fine della scuola», «Salta i giorni senza scuola», the typical week.
-    'recurrence_until_school_end', 'skip_school_days_off', 'typical_week_year', 'copied_from_event_id'
+    'recurrence_until_school_end', 'skip_school_days_off', 'typical_week_year', 'copied_from_event_id',
+    -- #522: a way left to one person by its rotation (technical, not personal).
+    'escort_after_rotation', 'pickup_after_rotation'
   ],
   'events has exactly the planned columns (notes added by #109, no health data)'
 );
