@@ -13,7 +13,10 @@
 --   trigger. A later adult does not take a share of the expenses written before.
 -- - private.expense_requests: the p_client_request_id of the expenses written and of the
 --   settlements already made (a random uuid of the app, not personal data), so that the same
---   request sent again writes nothing twice (DATABASE.md, «Retry idempotenti»).
+--   request sent again writes nothing twice (DATABASE.md, «Retry idempotenti»). The row stays
+--   when its expense is deleted or its settlement undone (`set null`, review of PR #770): a
+--   late retry then gets an error instead of writing the expense or the settlement again. It
+--   goes away with the member and with the household.
 --
 -- RLS is enabled here, in the same migration that creates each table. Policies and grants are
 -- in the expenses_policies_and_grants migration: until then RLS denies every row to the API
@@ -108,9 +111,15 @@ create table public.expenses (
   -- Stored normalised (spaces collapsed and trimmed), never empty: no text is null.
   constraint expenses_description_normalized check (description = btrim(regexp_replace(description, '\s+', ' ', 'g'))),
   constraint expenses_description_length check (char_length(description) between 1 and 80),
-  -- A «Solo io» expense is paid by its author and never settled.
+  -- A «Solo io» expense is paid by its author and never settled. The nulls are only the
+  -- instant of a household being deleted, when the cascade can empty one of the two columns
+  -- before it removes the row (a member that leaves takes their «Solo io» expenses with them,
+  -- trigger household_members_delete_expenses).
   constraint expenses_private_paid_by_author check (
-    not is_private or paid_by_member_id is not distinct from created_by_member_id
+    not is_private
+    or paid_by_member_id is null
+    or created_by_member_id is null
+    or paid_by_member_id = created_by_member_id
   ),
   constraint expenses_private_not_settled check (not is_private or settlement_id is null)
 );
@@ -200,7 +209,9 @@ create table private.expense_requests (
   household_id uuid not null references public.households (id) on delete cascade,
   member_id uuid not null,
   client_request_id uuid not null,
-  -- Exactly one of the two: what the request wrote.
+  -- What the request wrote: 'expense' (create_expense()) or 'settlement' (settle_expenses()).
+  target text not null,
+  -- The row it wrote; null once that expense is deleted or that settlement undone.
   expense_id uuid,
   settlement_id uuid,
   created_at timestamptz not null default now(),
@@ -208,10 +219,13 @@ create table private.expense_requests (
   constraint expense_requests_member_fkey foreign key (member_id, household_id)
     references public.household_members (id, household_id) on delete cascade,
   constraint expense_requests_expense_fkey foreign key (expense_id, household_id)
-    references public.expenses (id, household_id) on delete cascade,
+    references public.expenses (id, household_id) on delete set null (expense_id),
   constraint expense_requests_settlement_fkey foreign key (settlement_id, household_id)
-    references public.expense_settlements (id, household_id) on delete cascade,
-  constraint expense_requests_one_target check (num_nonnulls(expense_id, settlement_id) = 1),
+    references public.expense_settlements (id, household_id) on delete set null (settlement_id),
+  constraint expense_requests_target_valid check (
+    (target = 'expense' and settlement_id is null)
+    or (target = 'settlement' and expense_id is null)
+  ),
   -- Also the index of the foreign key towards the member (leading column).
   constraint expense_requests_member_request_key unique (member_id, client_request_id)
 );

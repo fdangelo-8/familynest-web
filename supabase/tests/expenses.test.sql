@@ -12,7 +12,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(127);
+select plan(143);
 
 -- The error of a statement as the caller receives it (code, message, detail, hint).
 create function pg_temp.error_of(p_sql text)
@@ -47,6 +47,38 @@ language sql
 stable
 as $$ select (now() at time zone 'Europe/Rome')::date $$;
 grant execute on function pg_temp.today() to authenticated, anon, service_role;
+
+-- The account of the caller holds together (review of PR #770): on every row paid - share =
+-- balance, the balances add up to zero, and the transfers move exactly each balance.
+create function pg_temp.account_consistent()
+returns boolean
+language sql
+as $$
+  with b as (select * from public.get_expense_balance()),
+  t as (select * from public.get_expense_transfers()),
+  moved as (
+    select x.member_id, sum(x.amount) as net
+    from (
+      select t.to_member_id as member_id, -t.amount_cents as amount from t
+      union all
+      select t.from_member_id, t.amount_cents from t
+    ) x
+    group by x.member_id
+  )
+  select
+    not exists (select 1 from b where b.paid_cents - b.share_cents <> b.balance_cents)
+    and (select coalesce(sum(b.balance_cents), 0) from b) = 0
+    and not exists (
+      select 1
+      from b
+      left join moved m on m.member_id = b.member_id
+      where b.balance_cents + coalesce(m.net, 0) <> 0
+    )
+    and not exists (
+      select 1 from moved m where not exists (select 1 from b where b.member_id = m.member_id)
+    );
+$$;
+grant execute on function pg_temp.account_consistent() to authenticated;
 
 -- ===========================================================================
 -- Schema and privileges
@@ -178,6 +210,35 @@ select ok(
      'private.household_members_delete_expenses()'::regprocedure
    )),
   'the functions that write raise the errors of class 23 without detail'
+);
+
+select ok(
+  not has_function_privilege('authenticated', 'private.expense_lock_adults(uuid)', 'execute')
+  and not has_function_privilege('service_role', 'private.expense_lock_adults(uuid)', 'execute')
+  and not has_function_privilege('anon', 'private.expense_lock_adults(uuid)', 'execute'),
+  'the lock of the adults is for the owner only'
+);
+-- Lock order (review of PR #770): the lock of the expenses, then the adults, then the rows.
+select ok(
+  (select bool_and(
+     strpos(p.prosrc, 'pg_advisory_xact_lock') > 0
+     and strpos(p.prosrc, 'pg_advisory_xact_lock') < strpos(p.prosrc, 'private.expense_lock_adults(v_household_id)')
+     and strpos(p.prosrc, 'private.expense_lock_adults(v_household_id)') < strpos(p.prosrc, 'for update')
+   )
+   from pg_proc p
+   where p.oid in (
+     'public.update_expense(uuid, integer, date, text, public.expense_category, uuid, boolean)'::regprocedure,
+     'public.settle_expenses(uuid[], uuid)'::regprocedure,
+     'public.undo_expense_settlement(uuid)'::regprocedure
+   )),
+  'update, settle and undo lock the household, then the adults, then the rows of the expenses'
+);
+select ok(
+  (select strpos(p.prosrc, 'pg_advisory_xact_lock') < strpos(p.prosrc, 'private.expense_lock_adults(v_household_id)')
+          and strpos(p.prosrc, 'private.expense_lock_adults(v_household_id)') < strpos(p.prosrc, 'insert into public.expenses')
+   from pg_proc p
+   where p.oid = 'public.create_expense(integer, date, text, public.expense_category, uuid, boolean, uuid)'::regprocedure),
+  'create_expense locks the household, then the adults, then writes'
 );
 
 -- ===========================================================================
@@ -370,6 +431,28 @@ select results_eq(
   $$ values ('a1000000-0000-4000-8000-000000000002'::uuid, 'a1000000-0000-4000-8000-000000000001'::uuid, 1715::bigint) $$,
   '«Laura deve 17,15 € a Marco»'
 );
+select ok(pg_temp.account_consistent(), 'a metà: balances and transfers are the same integers');
+
+-- Half a cent: one more cent paid by Laura, 138,51 € in two.
+select set_config('test.atmp', public.create_expense(
+  1, pg_temp.today(), null, 'other', 'a1000000-0000-4000-8000-000000000002',
+  false, 'c5280000-0000-4000-8000-0000000000a5')::text, true);
+select results_eq(
+  $$ select member_id, paid_cents, share_cents, balance_cents from public.get_expense_balance() order by member_id $$,
+  $$ values ('a1000000-0000-4000-8000-000000000001'::uuid, 8640::bigint, 6926::bigint, 1714::bigint),
+            ('a1000000-0000-4000-8000-000000000002'::uuid, 5211::bigint, 6925::bigint, -1714::bigint) $$,
+  'half a cent: 69,255 € each becomes 69,26 + 69,25 (the cent to the smaller member id); paid - share = balance'
+);
+select results_eq(
+  $$ select from_member_id, to_member_id, amount_cents from public.get_expense_transfers() $$,
+  $$ values ('a1000000-0000-4000-8000-000000000002'::uuid, 'a1000000-0000-4000-8000-000000000001'::uuid, 1714::bigint) $$,
+  'half a cent: «Laura deve 17,14 € a Marco», the same number as the balance'
+);
+select ok(pg_temp.account_consistent(), 'half a cent: balances and transfers are the same integers');
+select lives_ok(
+  format($$ delete from public.expenses where id = %L $$, current_setting('test.atmp')),
+  'the cent is deleted'
+);
 
 -- ===========================================================================
 -- Isolation: Casa Bianchi cannot see or touch Casa D'Angelo
@@ -443,16 +526,40 @@ select set_config('test.b2', public.create_expense(
 
 select results_eq(
   $$ select member_id, paid_cents, share_cents, balance_cents from public.get_expense_balance() order by member_id $$,
-  $$ values ('b1000000-0000-4000-8000-000000000001'::uuid, 1000::bigint, 333::bigint, 667::bigint),
+  $$ values ('b1000000-0000-4000-8000-000000000001'::uuid, 1000::bigint, 334::bigint, 666::bigint),
             ('b1000000-0000-4000-8000-000000000002'::uuid, 0::bigint, 333::bigint, -333::bigint),
             ('b1000000-0000-4000-8000-000000000004'::uuid, 0::bigint, 333::bigint, -333::bigint) $$,
-  'with three adults each one takes a third; the «Solo io» expense of Giulia does not count'
+  '10,00 € in three (one cent more than the thirds): the cent goes to the smaller member id; the «Solo io» does not count'
 );
 select results_eq(
   $$ select from_member_id, to_member_id, amount_cents from public.get_expense_transfers() $$,
   $$ values ('b1000000-0000-4000-8000-000000000002'::uuid, 'b1000000-0000-4000-8000-000000000001'::uuid, 333::bigint),
             ('b1000000-0000-4000-8000-000000000004'::uuid, 'b1000000-0000-4000-8000-000000000001'::uuid, 333::bigint) $$,
-  'Paolo and Anna each give their third to Giulia (the cent left by the rounding is not asked)'
+  'Paolo and Anna each give 3,33 € to Giulia: exactly her balance'
+);
+select ok(pg_temp.account_consistent(), '10,00 € in three: balances and transfers are the same integers');
+
+-- 20,00 € in three (one cent less than the rounded thirds): a second expense of 10,00 €.
+select set_config('test.btmp', public.create_expense(
+  1000, pg_temp.today(), null, 'groceries', 'b1000000-0000-4000-8000-000000000001',
+  false, 'c5280000-0000-4000-8000-0000000000b5')::text, true);
+select results_eq(
+  $$ select member_id, paid_cents, share_cents, balance_cents from public.get_expense_balance() order by member_id $$,
+  $$ values ('b1000000-0000-4000-8000-000000000001'::uuid, 2000::bigint, 667::bigint, 1333::bigint),
+            ('b1000000-0000-4000-8000-000000000002'::uuid, 0::bigint, 667::bigint, -667::bigint),
+            ('b1000000-0000-4000-8000-000000000004'::uuid, 0::bigint, 666::bigint, -666::bigint) $$,
+  '20,00 € in three: 6,67 + 6,67 + 6,66, the two cents to the smaller member ids'
+);
+select results_eq(
+  $$ select from_member_id, to_member_id, amount_cents from public.get_expense_transfers() $$,
+  $$ values ('b1000000-0000-4000-8000-000000000002'::uuid, 'b1000000-0000-4000-8000-000000000001'::uuid, 667::bigint),
+            ('b1000000-0000-4000-8000-000000000004'::uuid, 'b1000000-0000-4000-8000-000000000001'::uuid, 666::bigint) $$,
+  '20,00 € in three: Anna gives 6,66 €, exactly her balance (no cent lost)'
+);
+select ok(pg_temp.account_consistent(), '20,00 € in three: balances and transfers are the same integers');
+select lives_ok(
+  format($$ delete from public.expenses where id = %L $$, current_setting('test.btmp')),
+  'the second expense is deleted'
 );
 
 -- Paolo, the other adult with an account of B.
@@ -700,6 +807,11 @@ select is_empty(
   format($$ select 1 from public.expense_settlements where id = %L $$, current_setting('test.s2')),
   'the settlement is gone'
 );
+select throws_ok(
+  format($$ select public.settle_expenses(array[%L]::uuid[], 'c5280000-0000-4000-8000-000000000012') $$,
+         current_setting('test.e4')),
+  '22023', 'the request is no longer valid', 'a late retry of an undone settlement does not settle again'
+);
 select is_empty(
   format($$ select 1 from public.expense_settlement_transfers where settlement_id = %L $$, current_setting('test.s2')),
   'its transfers are gone'
@@ -725,6 +837,15 @@ select lives_ok(
 select is_empty(
   format($$ select 1 from public.expenses where id = %L $$, current_setting('test.e4')),
   'the deleted expense is gone'
+);
+select throws_ok(
+  $$ select public.create_expense(3000, pg_temp.today(), 'Benzina', 'car', 'a1000000-0000-4000-8000-000000000002',
+                                  false, 'c5280000-0000-4000-8000-000000000004') $$,
+  '22023', 'the request is no longer valid', 'a late retry of a deleted expense does not write it again'
+);
+select is_empty(
+  format($$ select 1 from public.expenses where id = %L $$, current_setting('test.e4')),
+  'the deleted expense stays deleted'
 );
 
 -- ===========================================================================

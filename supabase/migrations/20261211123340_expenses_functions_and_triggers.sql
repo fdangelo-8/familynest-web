@@ -29,12 +29,19 @@
 -- - a shared expense is split in equal parts among its participants: the adults of the
 --   household (with or without an account) when it was written or made shared (trigger
 --   expenses_sync_participants). With two adults this is «a metà» (risposta 62);
--- - for each adult: paid = the expenses they paid; share = the sum of their parts; balance =
---   paid - share, rounded to the cent at the end (half away from zero). An expense whose
---   payer left the household counts in no balance (nobody can be asked to pay it back);
--- - the transfers that make everybody even: who owes the most gives to who is owed the most,
---   in this order (ties by member id), until one side is even. With two adults: one transfer
---   («Laura deve 40,40 € a Marco») or none («Siete pari»).
+-- - for each adult, in whole cents (review of PR #770): paid = the expenses they paid; share =
+--   the exact sum of their parts (a fraction), turned into cents ONCE for the whole account
+--   by the largest remainder: everybody gets the cents below their share, and the cents left
+--   (total paid - the sum of those) go one each to the adults with the largest remainder
+--   (ties: the smaller member id). So the shares add up exactly to the total paid, the
+--   balance = paid - share holds on every row, and the balances add up to zero. An expense
+--   whose payer left the household counts in no balance (nobody can be asked to pay it back);
+-- - the transfers that make everybody even, from the same integer balances: who owes the most
+--   gives to who is owed the most, in this order (ties by member id), until one side is even.
+--   Every transfer evens out at least one adult, so with n adults there are at most n-1
+--   transfers (not always the fewest possible). With two adults: one transfer («Laura deve
+--   40,40 € a Marco») or none («Siete pari»). get_expense_balance(), get_expense_transfers()
+--   and the transfers saved by settle_expenses() all use these same numbers.
 --
 -- «SEGNA COME SALDATO» (settle_expenses()): the page sends the ids of the open expenses it
 -- showed; under the lock of the expenses of the household they must be exactly the open
@@ -49,15 +56,26 @@
 --   expense or a settlement of another household, not visible to the caller or that does not
 --   exist (same answer); «Solo io» changed by somebody who is not the author;
 -- - 22023: a value not valid (details in each function); an expense already settled; nothing
---   to settle; a settlement that is not the last one;
+--   to settle; a settlement that is not the last one; a request id already used for the other
+--   kind of request, or whose expense was deleted or whose settlement was undone (a late
+--   retry writes nothing again: 'the request is no longer valid');
 -- - FN022 'the expenses changed': the open expenses are no longer the ones the page showed
 --   (reserved on #528).
 --
--- Lock order (household_lock_order migration): the caller (row of household_members, `for key
--- share`), then the lock of the expenses of the household (`pg_advisory_xact_lock`, a key of
--- its own: hashtextextended('public.expenses:' || household_id, 0)), then the rows of the
--- expenses and of the settlements. A member that leaves locks its own row first (the delete),
--- then their «Solo io» expenses (trigger household_members_delete_expenses): the same order.
+-- Lock order (household_lock_order migration, review of PR #770), the same in every function
+-- of DB-18 that writes:
+--   1. the caller (row of household_members, `for key share`);
+--   2. the lock of the expenses of the household (`pg_advisory_xact_lock`, a key of its own:
+--      hashtextextended('public.expenses:' || household_id, 0));
+--   3. the rows of all the adults of the household, `for key share`, in order of id
+--      (private.expense_lock_adults()): the payers, the participants and the people of the
+--      transfers, before any row of the DB-18 tables that points to them;
+--   4. only then the rows of the expenses and of the settlements.
+-- A member that leaves (or an account deleted) locks its own row first (the delete, strong),
+-- then the rows of the expenses that point to it (their «Solo io» deleted by the trigger
+-- household_members_delete_expenses, the others `set null`): member before expense, as in
+-- step 3 before step 4, so the two never wait for each other in a cycle. A function at step
+-- 3 simply waits for the member to be gone and then reads what is left.
 -- A direct delete of an expense («Elimina») locks only its row; settle_expenses() locks the
 -- open rows before comparing them, so a delete is either before (FN022) or after (the row is
 -- settled and the delete policy no longer matches it).
@@ -77,7 +95,10 @@
 --   and the expenses they paid stay in the total but no longer in the account;
 -- - «Segna come saldato» can be pressed by any adult with an account, also when the account
 --   is already even (the expenses are closed with no transfer); «Annulla» only for the last
---   settlement, by any adult with an account, with no time limit.
+--   settlement, by any adult with an account, with no time limit;
+-- - the cents that do not divide evenly (20,00 € in three) go one each to the adults with the
+--   largest remainder, ties to the smaller member id: the shares always add up to the total,
+--   and each share differs from the exact one by less than one cent.
 
 -- ===========================================================================
 -- 1. The rules
@@ -109,54 +130,102 @@ comment on function private.expense_visible_to_member(boolean, uuid, uuid) is
 
 -- ---------------------------------------------------------------------------
 -- The open account of a household: for each adult in it, what they paid and their share, in
--- cents, not rounded. Only the shared expenses not yet settled, with a payer and at least one
--- participant. Owner only.
+-- whole cents (see the header: one allocation by the largest remainder, so that the shares add
+-- up exactly to what was paid). Only the shared expenses not yet settled, with a payer and at
+-- least one participant.
+-- Exact arithmetic: every part amount/n is scaled by D, the least common multiple of the
+-- numbers of participants of the open expenses, so that every scaled part is an integer; no
+-- division is ever rounded before the allocation. Owner only.
 -- ---------------------------------------------------------------------------
 create or replace function private.expense_open_balances(p_household_id uuid)
-returns table (member_id uuid, paid numeric, share numeric)
-language sql
+returns table (member_id uuid, paid_cents bigint, share_cents bigint)
+language plpgsql
 stable
 set search_path = ''
 as $$
-  with open_expenses as (
-    select e.id, e.amount_cents, e.paid_by_member_id
-    from public.expenses e
+#variable_conflict use_column
+declare
+  v_denominator numeric := 1;
+  v_count numeric;
+begin
+  for v_count in
+    select distinct count(*)::numeric
+    from private.expense_participants p
+    join public.expenses e
+      on e.id = p.expense_id
     where e.household_id = p_household_id
       and e.settlement_id is null
       and not e.is_private
       and e.paid_by_member_id is not null
-  ),
-  parts as (
-    select
-      p.member_id,
-      o.amount_cents::numeric / count(*) over (partition by p.expense_id) as part
-    from private.expense_participants p
-    join open_expenses o
-      on o.id = p.expense_id
-    where p.household_id = p_household_id
-  ),
-  shares as (
-    select parts.member_id, sum(parts.part) as share
-    from parts
-    group by parts.member_id
-  ),
-  paid as (
-    select o.paid_by_member_id as member_id, sum(o.amount_cents)::numeric as paid
-    from open_expenses o
-    where exists (
-      select 1
+    group by p.expense_id
+  loop
+    v_denominator := lcm(v_denominator, v_count);
+  end loop;
+
+  return query
+    with open_expenses as (
+      select e.id, e.amount_cents, e.paid_by_member_id
+      from public.expenses e
+      where e.household_id = p_household_id
+        and e.settlement_id is null
+        and not e.is_private
+        and e.paid_by_member_id is not null
+    ),
+    counts as (
+      select p.expense_id, count(*)::numeric as n
       from private.expense_participants p
-      where p.expense_id = o.id
+      join open_expenses o
+        on o.id = p.expense_id
+      group by p.expense_id
+    ),
+    scaled_shares as (
+      select p.member_id as mid, sum(o.amount_cents * (v_denominator / c.n)) as scaled
+      from private.expense_participants p
+      join open_expenses o
+        on o.id = p.expense_id
+      join counts c
+        on c.expense_id = p.expense_id
+      group by p.member_id
+    ),
+    paid as (
+      select o.paid_by_member_id as mid, sum(o.amount_cents)::bigint as paid
+      from open_expenses o
+      join counts c
+        on c.expense_id = o.id
+      group by o.paid_by_member_id
+    ),
+    people as (
+      select
+        coalesce(s.mid, pd.mid) as mid,
+        coalesce(pd.paid, 0)::bigint as paid,
+        coalesce(s.scaled, 0) as scaled
+      from scaled_shares s
+      full join paid pd
+        on pd.mid = s.mid
+    ),
+    floored as (
+      select
+        pe.mid,
+        pe.paid,
+        floor(pe.scaled / v_denominator)::bigint as share_floor,
+        mod(pe.scaled, v_denominator) as remainder
+      from people pe
+    ),
+    ranked as (
+      select
+        f.mid,
+        f.paid,
+        f.share_floor,
+        row_number() over (order by f.remainder desc, f.mid) as position,
+        (select sum(x.paid) from floored x) - (select sum(x.share_floor) from floored x) as extra
+      from floored f
     )
-    group by o.paid_by_member_id
-  )
-  select
-    coalesce(s.member_id, pd.member_id),
-    coalesce(pd.paid, 0),
-    coalesce(s.share, 0)
-  from shares s
-  full join paid pd
-    on pd.member_id = s.member_id;
+    select
+      r.mid,
+      r.paid,
+      r.share_floor + case when r.position <= r.extra then 1 else 0 end
+    from ranked r;
+end;
 $$;
 
 -- ---------------------------------------------------------------------------
@@ -185,7 +254,7 @@ begin
     coalesce(array_agg(b.balance order by b.balance desc, b.member_id) filter (where b.balance > 0), '{}')
   into v_debtors, v_debts, v_creditors, v_credits
   from (
-    select ob.member_id, round(ob.paid - ob.share)::bigint as balance
+    select ob.member_id, ob.paid_cents - ob.share_cents as balance
     from private.expense_open_balances(p_household_id) ob
   ) b;
 
@@ -235,6 +304,25 @@ as $$
       and m.household_id = p_household_id
       and m.kind = 'adult'
   );
+$$;
+
+-- Step 3 of the lock order (see the header): the rows of all the adults of the household, `for
+-- key share`, in order of id. Called after the lock of the expenses of the household and
+-- before any row of expenses or settlements. Owner only.
+create or replace function private.expense_lock_adults(p_household_id uuid)
+returns void
+language plpgsql
+volatile
+set search_path = ''
+as $$
+begin
+  perform 1
+  from public.household_members m
+  where m.household_id = p_household_id
+    and m.kind = 'adult'
+  order by m.id
+  for key share;
+end;
 $$;
 
 -- ===========================================================================
@@ -303,6 +391,11 @@ security definer
 set search_path = ''
 as $$
 begin
+  -- The whole household is being deleted: its cascade removes every expense and request.
+  if not exists (select 1 from public.households h where h.id = old.household_id) then
+    return old;
+  end if;
+
   delete from public.expenses e
   where e.created_by_member_id = old.id
     and e.is_private;
@@ -329,7 +422,8 @@ create trigger household_members_delete_expenses
 -- 22023: p_client_request_id null; amount null or not between 1 and 10000000 cents; day null,
 -- before 1/1/2000 or after today (Europe/Rome); «Per che cosa» longer than 80 characters;
 -- category null; p_is_private null; the payer is not an adult of the household, or is not the
--- caller for a «Solo io» expense; the request id already used for a settlement.
+-- caller for a «Solo io» expense; the request id already used for a settlement; the request id
+-- of an expense deleted since (a late retry: 'the request is no longer valid').
 -- ---------------------------------------------------------------------------
 create or replace function public.create_expense(
   p_amount_cents integer,
@@ -351,7 +445,7 @@ declare
   v_member_id uuid;
   v_household_id uuid;
   v_description text;
-  v_found boolean;
+  v_target text;
   v_expense_id uuid;
 begin
   if coalesce(current_setting('request.method', true), '') not in ('', 'POST') then
@@ -380,16 +474,21 @@ begin
 
   -- One write at a time per household: the open account and the request ids.
   perform pg_advisory_xact_lock(hashtextextended('public.expenses:' || v_household_id::text, 0));
+  perform private.expense_lock_adults(v_household_id);
 
   -- The same request again: already written.
-  select true, r.expense_id into v_found, v_expense_id
+  select r.target, r.expense_id into v_target, v_expense_id
   from private.expense_requests r
   where r.member_id = v_member_id
     and r.client_request_id = p_client_request_id;
 
-  if v_found then
-    if v_expense_id is null then
+  if v_target is not null then
+    if v_target <> 'expense' then
       raise exception 'the request id is already used' using errcode = '22023';
+    end if;
+    -- The expense was deleted after it was written: a late retry does not write it again.
+    if v_expense_id is null then
+      raise exception 'the request is no longer valid' using errcode = '22023';
     end if;
     return v_expense_id;
   end if;
@@ -433,8 +532,8 @@ begin
   )
   returning id into v_expense_id;
 
-  insert into private.expense_requests (household_id, member_id, client_request_id, expense_id)
-  values (v_household_id, v_member_id, p_client_request_id, v_expense_id);
+  insert into private.expense_requests (household_id, member_id, client_request_id, target, expense_id)
+  values (v_household_id, v_member_id, p_client_request_id, 'expense', v_expense_id);
 
   return v_expense_id;
 exception
@@ -496,6 +595,7 @@ begin
   end if;
 
   perform pg_advisory_xact_lock(hashtextextended('public.expenses:' || v_household_id::text, 0));
+  perform private.expense_lock_adults(v_household_id);
 
   select e.* into v_expense
   from public.expenses e
@@ -572,8 +672,10 @@ $$;
 
 -- ---------------------------------------------------------------------------
 -- «Chi deve a chi · Come ci si arriva» (cc1-31): for each adult in the open account, what they
--- paid, their share and their balance (positive: they are owed; negative: they owe), in
--- cents. The total and «A testa» are read by the page from the rows. Read only.
+-- paid, their share and their balance (positive: they are owed; negative: they owe), in whole
+-- cents: on every row balance_cents = paid_cents - share_cents, and the balances add up to
+-- zero (the same numbers as get_expense_transfers()). The total of the account and «A testa»
+-- are read by the page from the rows. Read only.
 -- 42501: see the header.
 -- ---------------------------------------------------------------------------
 create or replace function public.get_expense_balance()
@@ -599,9 +701,9 @@ begin
   return query
     select
       b.member_id,
-      round(b.paid)::bigint,
-      round(b.share)::bigint,
-      round(b.paid - b.share)::bigint
+      b.paid_cents,
+      b.share_cents,
+      b.paid_cents - b.share_cents
     from private.expense_open_balances(v_household_id) b
     order by b.member_id;
 end;
@@ -646,7 +748,8 @@ $$;
 --
 -- 42501: see the header.
 -- 22023: p_client_request_id null; p_expense_ids null or with more than 10000 ids; nothing to
--- settle; the request id already used for an expense.
+-- settle; the request id already used for an expense; the request id of a settlement undone
+-- since (a late retry: 'the request is no longer valid').
 -- FN022: the open expenses are not exactly p_expense_ids (see the header).
 -- ---------------------------------------------------------------------------
 create or replace function public.settle_expenses(p_expense_ids uuid[], p_client_request_id uuid)
@@ -660,7 +763,7 @@ declare
   v_uid uuid;
   v_member_id uuid;
   v_household_id uuid;
-  v_found boolean;
+  v_target text;
   v_settlement_id uuid;
   v_open uuid[];
   v_sent uuid[];
@@ -693,21 +796,28 @@ begin
   end if;
 
   perform pg_advisory_xact_lock(hashtextextended('public.expenses:' || v_household_id::text, 0));
+  -- Step 3 of the lock order: the adults (payers, participants, people of the transfers)
+  -- before the rows of the expenses, as when an adult is removed (review of PR #770).
+  perform private.expense_lock_adults(v_household_id);
 
   -- The same request again: already settled.
-  select true, r.settlement_id into v_found, v_settlement_id
+  select r.target, r.settlement_id into v_target, v_settlement_id
   from private.expense_requests r
   where r.member_id = v_member_id
     and r.client_request_id = p_client_request_id;
 
-  if v_found then
-    if v_settlement_id is null then
+  if v_target is not null then
+    if v_target <> 'settlement' then
       raise exception 'the request id is already used' using errcode = '22023';
+    end if;
+    -- The settlement was undone after it was made: a late retry does not settle again.
+    if v_settlement_id is null then
+      raise exception 'the request is no longer valid' using errcode = '22023';
     end if;
     return v_settlement_id;
   end if;
 
-  -- The open expenses, locked: nobody changes or deletes them until the end.
+  -- The open expenses, locked (step 4): nobody changes or deletes them until the end.
   perform 1
   from public.expenses e
   where e.household_id = v_household_id
@@ -756,8 +866,8 @@ begin
   set settlement_id = v_settlement_id
   where e.id = any (v_open);
 
-  insert into private.expense_requests (household_id, member_id, client_request_id, settlement_id)
-  values (v_household_id, v_member_id, p_client_request_id, v_settlement_id);
+  insert into private.expense_requests (household_id, member_id, client_request_id, target, settlement_id)
+  values (v_household_id, v_member_id, p_client_request_id, 'settlement', v_settlement_id);
 
   return v_settlement_id;
 exception
@@ -806,6 +916,7 @@ begin
   end if;
 
   perform pg_advisory_xact_lock(hashtextextended('public.expenses:' || v_household_id::text, 0));
+  perform private.expense_lock_adults(v_household_id);
 
   select s.* into v_settlement
   from public.expense_settlements s
