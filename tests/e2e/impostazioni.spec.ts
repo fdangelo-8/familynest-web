@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { signInAs, skipReason, usersConfigured } from "../fixtures/auth";
-import { waitHydrated } from "../fixtures/impostazioni-ca";
+import { settingsNav, waitHydrated } from "../fixtures/impostazioni-ca";
+import { IDS } from "../fixtures/membro";
 import { userWithNest } from "../fixtures/impostazioni";
 import {
   throwawayConfigured,
@@ -680,5 +681,26 @@ test.describe("Computer", () => {
         arrow ? 1 : 0,
       );
     }
+  });
+
+  test("CA-23: «Notifiche» del menu laterale porta a /impostazioni/notifiche", async ({
+    page,
+    baseURL,
+  }) => {
+    test.skip(isMobile(), "Criterio a 1280 px");
+    needsSeed();
+    await signInA(page, baseURL);
+    await page.goto(`/membri/${IDS.laura}`);
+    await expect(h1(page)).toHaveText("Laura");
+    const link = settingsNav(page).getByRole("link", {
+      name: "Notifiche",
+      exact: true,
+    });
+    await waitHydrated(link);
+    await link.click();
+    await expect(page).toHaveURL(/\/impostazioni\/notifiche$/);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Notifiche", exact: true }),
+    ).toBeAttached();
   });
 });

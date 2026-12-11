@@ -204,6 +204,18 @@ function RitocchiA2Parts() {
           data-testid="ds-segnaposto-pieno"
         />
       </Example>
+      <Example caption="campo--frase · alto 83 (#766)">
+        <TextField
+          multiline
+          rows={2}
+          label="Scrivi o detta una frase"
+          name="frase-campo"
+          className="campo--frase"
+          help="Capiamo che cosa, quando e per chi. Controlli tu prima di aggiungere."
+          defaultValue="pizza con i nonni sabato sera"
+          data-testid="ds-campo-frase"
+        />
+      </Example>
       <Example caption="Sottofoglio · Si ripete">
         <div className="sottofoglio" data-testid="ds-sottofoglio">
           <div className="sottofoglio__gruppo">

@@ -200,7 +200,9 @@ test("sopra la pagina (Calendario giorno, giornata libera): aprire Aggiungi e ch
   casa,
 }) => {
   await casa.signIn(page, baseURL, "Marco");
-  // A day with nothing in it: the page has its own «Aggiungi qualcosa».
+  // A day with nothing in it (A5, #538): no button in the empty state, the
+  // opener is the «+» of the page on a phone and the one of the top bar on a
+  // computer.
   const freeDay = addDays(romeDay(), 3);
   await page.goto(`/calendario/giorno?giorno=${freeDay}`);
   await expect(
@@ -209,9 +211,13 @@ test("sopra la pagina (Calendario giorno, giornata libera): aprire Aggiungi e ch
     timeout: 20_000,
   });
   await markNode(page);
-  const opener = page
-    .getByRole("main")
-    .getByRole("link", { name: "Aggiungi qualcosa" });
+  const opener = isMobileProject()
+    ? page
+        .getByRole("main")
+        .getByRole("link", { name: "Nuovo impegno", exact: true })
+    : page
+        .getByTestId("barra-alto")
+        .getByRole("link", { name: "Nuovo impegno", exact: true });
   // The page below stays on the day of the query (today + 3), with the sheet
   // open and after Esc.
   const dayNumber = String(Number(freeDay.slice(8, 10)));
@@ -240,7 +246,6 @@ test("sopra la pagina (Calendario giorno, con impegni): aprire Aggiungi e chiude
     members: ["Marco"],
   });
   await casa.signIn(page, baseURL, "Marco");
-  await shortViewport(page);
   await page.goto(`/calendario/giorno?giorno=${day}`);
   await expect(
     page.getByRole("main").getByRole("heading", { level: 1 }),
@@ -248,9 +253,16 @@ test("sopra la pagina (Calendario giorno, con impegni): aprire Aggiungi e chiude
     timeout: 20_000,
   });
   await markNode(page);
-  const scroll = await scrollDown(page);
-  // No entry of its own to the sheet on this page: the router opens it.
-  await openAndEscape(page, null, scroll);
+  // A5 (#538): the page never scrolls, only the area of the hours does; the
+  // sheet is opened by the «+» of the page (phone) or of the top bar (computer).
+  const opener = isMobileProject()
+    ? page
+        .getByRole("main")
+        .getByRole("link", { name: "Nuovo impegno", exact: true })
+    : page
+        .getByTestId("barra-alto")
+        .getByRole("link", { name: "Nuovo impegno", exact: true });
+  await openAndEscape(page, opener, 0);
 });
 
 test("sopra la pagina (dettaglio impegno): dopo un salvataggio, aprire e chiudere Aggiungi mostra i dati nuovi", async ({

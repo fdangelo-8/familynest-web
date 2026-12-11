@@ -61,7 +61,7 @@ export async function seededClient(key: TestUserKey): Promise<SupabaseClient> {
 }
 
 export const BLOCKED_NOTE =
-  "Sei l'unica persona che gestisce la casa: prima di uscire, dai il ruolo di amministratore a un altro adulto in «Chi c’è».";
+  "Prima scegli chi organizza al posto tuo, in Impostazioni > Chi organizza.";
 export const NORMAL_LEAVE_TEXT =
   "Non vedrai più il calendario, la spesa e le cose da fare della casa. Potrai rientrare solo con un nuovo invito.";
 export const LAST_ADULT_LEAVE_TEXT =
