@@ -768,9 +768,9 @@ test.describe("il tuo colore (08)", () => {
 
   const LAURA_ORDER = [
     "Glicine",
-    "Sabbia",
-    "Azzurro",
     "Rosa",
+    "Azzurro",
+    "Sabbia",
     "Ardesia",
     "Cannella",
     "Corallo (già di Marco)",
@@ -887,13 +887,13 @@ test.describe("il tuo colore (08)", () => {
     await radio(page, "Glicine").focus();
     // Right: free colours in the order shown, then back to the first one.
     const walk = [
-      "Sabbia",
-      "Azzurro",
       "Rosa",
+      "Azzurro",
+      "Sabbia",
       "Ardesia",
       "Cannella",
       "Glicine",
-      "Sabbia",
+      "Rosa",
     ];
     for (const name of walk) {
       await page.keyboard.press("ArrowRight");
@@ -957,11 +957,11 @@ test.describe("il tuo colore (08)", () => {
       const expected = [
         "Blu",
         "Glicine",
-        "Ambra",
-        "Sabbia",
-        "Azzurro",
         "Rosa",
+        "Azzurro",
+        "Sabbia",
         "Ardesia",
+        "Ambra",
         "Cannella",
         "Corallo (già di Ilaria)",
         "Menta (già di Pietro)",
@@ -1050,7 +1050,7 @@ test.describe("il tuo colore (08)", () => {
       await expect(
         alertWith(
           page,
-          "Pietro ha appena preso la rosa. Scegli un altro colore.",
+          "Pietro ha appena preso il rosa. Scegli un altro colore.",
         ),
       ).toBeVisible();
       await expect(page).toHaveURL(/\/invito\/colore$/);

@@ -65,6 +65,7 @@ import { Tag } from "@/components/ui/Tag/Tag";
 import { Toggle } from "@/components/ui/Toggle/Toggle";
 import { useToast } from "@/components/ui/Toast/ToastProvider";
 import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
+import { IlTuoNestSection } from "./IlTuoNestParts";
 import { ShellDemo } from "./ShellDemo";
 import styles from "./gallery.module.css";
 
@@ -134,6 +135,262 @@ const TURN_SAMPLE_PEOPLE: readonly TurnPerson[] = [
   { id: "paolo", name: "Paolo", color: "ceruleo" },
   { id: "giulia", name: "Giulia", color: "peonia" },
 ];
+
+// #755 (for A2, #535): the touch-ups after the visual test. Shown only with
+// ?ritocchi-a2=1, in a section of its own, so the reference of the whole
+// gallery does not change.
+const VISIBILITY_OPTIONS = [
+  {
+    value: "tutti",
+    title: "Tutti in casa",
+    line: "Compare nel calendario di tutti.",
+    icon: "users",
+  },
+  {
+    value: "solo-io",
+    title: "Solo io",
+    line: "Gli altri vedono soltanto che sei occupato, senza titolo né luogo.",
+    icon: "lock",
+  },
+  {
+    value: "alcune",
+    title: "Solo alcune persone",
+    line: "Scegli chi lo vede; per gli altri sei occupato.",
+    icon: "users-group",
+  },
+] as const;
+
+function RitocchiA2Parts() {
+  const [visibility, setVisibility] = useState<string | null>("tutti");
+  const [days, setDays] = useState<number[]>([2]);
+  const [until, setUntil] = useState("sempre");
+  const [repeat, setRepeat] = useState("settimana");
+  const [carrier, setCarrier] = useState("marco");
+  const [pickup, setPickup] = useState("laura");
+  const [notify, setNotify] = useState(true);
+  return (
+    <Section id="ritocchi-a2" title="Ritocchi per Aggiungi (#755)">
+      <Example caption="campo--segnaposto · a fuoco e vuoto">
+        <TextField
+          label="Titolo"
+          name="titolo-segnaposto"
+          className="campo--segnaposto"
+          data-testid="ds-segnaposto"
+        />
+      </Example>
+      <Example caption="campo--segnaposto · errore">
+        <TextField
+          label="Titolo"
+          name="titolo-segnaposto-errore"
+          className="campo--segnaposto"
+          error="Scrivi un titolo per continuare."
+          data-testid="ds-segnaposto-errore"
+        />
+      </Example>
+      <Example caption="campo · sale al fuoco">
+        <TextField
+          label="Titolo"
+          name="titolo-normale"
+          data-testid="ds-segnaposto-normale"
+        />
+      </Example>
+      <Example caption="campo--segnaposto · con un valore">
+        <TextField
+          label="Titolo"
+          name="titolo-segnaposto-pieno"
+          className="campo--segnaposto"
+          defaultValue="Minibasket Tommaso"
+          data-testid="ds-segnaposto-pieno"
+        />
+      </Example>
+      <Example caption="Sottofoglio · Si ripete">
+        <div className="sottofoglio" data-testid="ds-sottofoglio">
+          <div className="sottofoglio__gruppo">
+            <ChipGroup role="radiogroup" aria-label="Si ripete">
+              {(
+                [
+                  ["mai", "Mai"],
+                  ["giorno", "Ogni giorno"],
+                  ["settimana", "Ogni settimana"],
+                  ["due-settimane", "Ogni due settimane"],
+                  ["mese", "Ogni mese"],
+                  ["anno", "Ogni anno"],
+                ] as const
+              ).map(([id, label]) => (
+                <Chip
+                  key={id}
+                  radio
+                  pressed={repeat === id}
+                  onClick={() => setRepeat(id)}
+                >
+                  {label}
+                </Chip>
+              ))}
+            </ChipGroup>
+          </div>
+          <WeekdayPicker
+            className="sottofoglio__gruppo"
+            label="In quali giorni"
+            value={days}
+            onChange={setDays}
+          />
+          <div className="sottofoglio__gruppo">
+            <p className="sottofoglio__etichetta" id="ds-fino-a">
+              Fino a
+            </p>
+            <ChipGroup role="radiogroup" aria-labelledby="ds-fino-a">
+              {(
+                [
+                  ["sempre", "Sempre"],
+                  ["una-data", "Una data"],
+                ] as const
+              ).map(([id, label]) => (
+                <Chip
+                  key={id}
+                  radio
+                  pressed={until === id}
+                  onClick={() => setUntil(id)}
+                >
+                  {label}
+                </Chip>
+              ))}
+            </ChipGroup>
+          </div>
+        </div>
+      </Example>
+      <Example caption="Sottofoglio · Chi porta e chi riprende">
+        <div className="sottofoglio" data-testid="ds-sottofoglio-persone">
+          {(
+            [
+              ["Lo porta", "ds-lo-porta", carrier, setCarrier],
+              ["Lo riprende", "ds-lo-riprende", pickup, setPickup],
+            ] as const
+          ).map(([label, labelId, current, setCurrent]) => (
+            <div className="sottofoglio__gruppo" key={label}>
+              <p className="sottofoglio__etichetta" id={labelId}>
+                {label}
+              </p>
+              <ChipGroup role="radiogroup" aria-labelledby={labelId}>
+                {GALLERY_PEOPLE.filter((p) =>
+                  ["marco", "laura"].includes(p.id),
+                ).map((person) => (
+                  <Chip
+                    key={person.id}
+                    radio
+                    person
+                    pressed={current === person.id}
+                    onClick={() => setCurrent(person.id)}
+                    leading={
+                      <Avatar
+                        name={person.name}
+                        color={person.color}
+                        initials={person.initials}
+                        nameShown
+                      />
+                    }
+                  >
+                    {person.name}
+                  </Chip>
+                ))}
+                {(
+                  [
+                    ["nonna", "Nonna Anna"],
+                    ["da-decidere", "Da decidere"],
+                  ] as const
+                ).map(([id, text]) => (
+                  <Chip
+                    key={id}
+                    radio
+                    pressed={current === id}
+                    onClick={() => setCurrent(id)}
+                  >
+                    {text}
+                  </Chip>
+                ))}
+              </ChipGroup>
+            </div>
+          ))}
+          <List flush>
+            <ListRow
+              icon="bell"
+              title="Avvisa chi porta e chi riprende"
+              text="La sera prima e un'ora prima"
+              trailing={
+                <Toggle
+                  checked={notify}
+                  onChange={setNotify}
+                  aria-label="Avvisa chi porta e chi riprende"
+                />
+              }
+            />
+          </List>
+          <p className="sottofoglio__nota">
+            Vale «di solito». Una volta sola si cambia dall&apos;impegno di quel
+            giorno.
+          </p>
+        </div>
+      </Example>
+      <Example caption="Riga data e riga dedotta · filo">
+        <List flush data-testid="ds-dato-dedotta">
+          <ValueRow
+            label="Giorno"
+            value="Martedì 20 ottobre"
+            onEdit={() => undefined}
+          />
+          <li className="riga-dedotta">
+            <span className="riga-dedotta__etichetta">Ora</span>
+            <span className="riga-dedotta__corpo">
+              <span className="riga-dedotta__testa">
+                <span className="riga-dedotta__valore">17:00</span>
+              </span>
+            </span>
+          </li>
+        </List>
+      </Example>
+      <Example caption="Foglio dei sovrapposti · 8 px e 12 px">
+        <div data-testid="ds-sovrapposti-foglio">
+          <div className="scheda-sovrapposta">
+            <div className="riga-impegno">
+              <span className="riga-impegno__ora">17:40</span>
+              <span className="riga-impegno__testo">
+                <span className="riga-impegno__titolo">
+                  Porti Tommaso a calcio
+                </span>
+                <span className="riga-impegno__seconda">Fino alle 19:00</span>
+              </span>
+              <AvatarStack people={GALLERY_PEOPLE.slice(0, 2)} />
+            </div>
+          </div>
+          <p className="sovrapposti-frase">
+            Non puoi essere in due posti insieme.
+          </p>
+          <div className="sovrapposti-azioni">
+            <Button full>Cambia l&apos;orario del commercialista</Button>
+            <Button full variant="secondary">
+              Salva lo stesso
+            </Button>
+          </div>
+        </div>
+      </Example>
+      <Example caption="ChoiceGroup · Chi lo vede">
+        <ChoiceGroup
+          label="Chi lo vede"
+          value={visibility}
+          onChange={setVisibility}
+          options={VISIBILITY_OPTIONS}
+          data-testid="ds-scelte-visibilita"
+        />
+      </Example>
+      <Example caption="Icona · users-group">
+        <div className={styles.riga} data-testid="ds-icona-gruppo">
+          <Icon name="users-group" size="s" />
+          <Icon name="users-group" />
+          <Icon name="users-group" size="l" />
+        </div>
+      </Example>
+    </Section>
+  );
+}
 
 // A picture that cannot be opened, as a data address: no request is made.
 const BROKEN_PHOTO = "data:image/webp;base64,AAAA";
@@ -1178,7 +1435,6 @@ function ChoicesPeopleSection() {
             href="#"
             avatar={{ name: "Laura", color: "glicine" }}
             title="Laura"
-            line="Adulta"
           />
           <Tile
             href="#"
@@ -1665,6 +1921,8 @@ export function Gallery() {
   const splitUnico = useQueryFlag("split-unico");
   const offlineView = useQueryFlag("avviso-offline");
   const shellDemo = useQueryFlag("guscio");
+  const afterA5 = useQueryFlag("giorno-dopo-a5");
+  const a2Touchups = useQueryFlag("ritocchi-a2");
   if (offlineView) return <OfflineNoticeView />;
   if (shellDemo) return <ShellDemo />;
   return (
@@ -1685,6 +1943,7 @@ export function Gallery() {
       <DayViewSection />
       <EditableRowsSection />
       <MonthSection />
+      <IlTuoNestSection />
       {passwordField ? <PasswordFieldSection /> : null}
       {splitUnico ? <SplitUnicoSection /> : null}
       {pageParts ? <PageParts /> : null}
@@ -1692,6 +1951,8 @@ export function Gallery() {
       {pageParts ? <LinkedCalendarParts /> : null}
       {pageParts ? <AccessParts /> : null}
       {pageParts ? <AnimalParts /> : null}
+      {afterA5 ? <AfterA5Parts /> : null}
+      {a2Touchups ? <RitocchiA2Parts /> : null}
     </main>
   );
 }
@@ -3843,6 +4104,167 @@ function DayViewSection() {
             <span className="blocco-orario__ora">9:00 – 10:00</span>
           </a>
         </DayGrid>
+      </Example>
+    </Section>
+  );
+}
+
+// #748: the shared pieces left after A5 (Giorno 2.0), shown only with
+// ?giorno-dopo-a5=1 so the reference of the whole gallery does not change.
+// «data-contiguo» is what the day page puts on a block that touches another
+// one of its band; here it is written by hand.
+function CurrentTapDemo() {
+  const [taps, setTaps] = useState(0);
+  return (
+    <div className="colonna">
+      <SectionSwitcher
+        aria-label="Vista del calendario"
+        current="giorno"
+        onCurrentClick={() => setTaps((value) => value + 1)}
+        items={[
+          { key: "giorno", label: "Giorno", href: "#giorno-dopo-a5" },
+          { key: "settimana", label: "Settimana", href: "#giorno-dopo-a5" },
+          { key: "mese", label: "Mese", href: "#giorno-dopo-a5" },
+        ]}
+        data-testid="selettore-voce-corrente"
+      />
+      <p
+        className="t-nota t-secondario"
+        role="status"
+        data-testid="selettore-voce-corrente-tocchi"
+      >
+        Toccata la voce attuale: {taps}
+      </p>
+    </div>
+  );
+}
+
+function AfterA5Parts() {
+  return (
+    <Section id="giorno-dopo-a5" title="Calendario Giorno, condivisi dopo A5">
+      <Example caption="blocco-orario--tocco · isolato e contiguo, in un ol">
+        <DayGrid columns={1} giorno name="area di tocco dei blocchi bassi">
+          <ol data-testid="giorno-elenco">
+            <li>
+              <a
+                className="blocco-orario blocco-orario--giorno blocco-orario--tocco membro-pomodoro da-9-00 per-0-5 col-1 largo-1"
+                href="#giorno-dopo-a5"
+                data-testid="blocco-tocco-isolato"
+              >
+                <span className="blocco-orario__titolo">Dentista</span>
+                <span className="blocco-orario__ora">9:00 – 9:30</span>
+              </a>
+            </li>
+            <li>
+              <a
+                className="blocco-orario blocco-orario--giorno blocco-orario--tocco membro-salvia da-11-00 per-0-5 col-1 largo-1"
+                href="#giorno-dopo-a5"
+                data-contiguo=""
+                data-testid="blocco-tocco-contiguo-1"
+              >
+                <span className="blocco-orario__titolo">Scuola</span>
+                <span className="blocco-orario__ora">11:00 – 11:30</span>
+              </a>
+            </li>
+            <li>
+              <a
+                className="blocco-orario blocco-orario--giorno blocco-orario--tocco membro-cobalto da-11-30 per-0-5 col-1 largo-1"
+                href="#giorno-dopo-a5"
+                data-contiguo=""
+                data-testid="blocco-tocco-contiguo-2"
+              >
+                <span className="blocco-orario__titolo">Nuoto</span>
+                <span className="blocco-orario__ora">11:30 – 12:00</span>
+              </a>
+            </li>
+            <li>
+              <a
+                className="blocco-orario blocco-orario--giorno blocco-orario--tocco membro-glicine da-14-00 per-0-75 col-1 largo-1"
+                href="#giorno-dopo-a5"
+                data-testid="blocco-tocco-45"
+              >
+                <span className="blocco-orario__titolo">
+                  Pediatra con un titolo lungo
+                </span>
+                <span className="blocco-orario__ora">14:00 – 14:45</span>
+              </a>
+            </li>
+          </ol>
+        </DayGrid>
+      </Example>
+      <Example caption="blocco-orario--viaggio · isolato e contiguo">
+        <DayGrid
+          columns={1}
+          giorno
+          name="area di tocco dei blocchetti di viaggio"
+        >
+          <a
+            className="blocco-orario blocco-orario--giorno blocco-orario--viaggio membro-salvia da-9-00 per-0-25 col-1 largo-1"
+            href="#giorno-dopo-a5"
+            data-testid="viaggio-isolato"
+          >
+            <span className="blocco-orario__titolo">Porta</span>
+          </a>
+          <a
+            className="blocco-orario blocco-orario--giorno blocco-orario--viaggio membro-salvia da-11-00 per-0-25 col-1 largo-1"
+            href="#giorno-dopo-a5"
+            data-contiguo=""
+            data-testid="viaggio-contiguo"
+          >
+            <span className="blocco-orario__titolo">Porta</span>
+          </a>
+          <a
+            className="blocco-orario blocco-orario--giorno membro-pomodoro da-11-15 per-1 col-1 largo-1"
+            href="#giorno-dopo-a5"
+            data-contiguo=""
+          >
+            <span className="blocco-orario__titolo">Dentista</span>
+            <span className="blocco-orario__ora">11:15 – 12:15</span>
+          </a>
+        </DayGrid>
+      </Example>
+      <Example caption="sovrapposti--giorno · parte-2-2 (il contorno sta sul blocco)">
+        <DayGrid columns={1} giorno name="contorno nella seconda parte">
+          <div
+            className="sovrapposti sovrapposti--giorno da-10-00 per-1 col-1 largo-1 parte-2-2"
+            data-testid="contorno-parte-2-2"
+            aria-hidden="true"
+          >
+            <Tag variant="allerta" className="sovrapposti__etichetta">
+              Alla stessa ora
+            </Tag>
+          </div>
+          <a
+            className="blocco-orario blocco-orario--giorno membro-salvia da-10-00 per-1 col-1 largo-1 parte-2-1"
+            href="#giorno-dopo-a5"
+          >
+            <span className="blocco-orario__titolo">Compiti</span>
+            <span className="blocco-orario__ora">10:00 – 11:00</span>
+          </a>
+          <a
+            className="blocco-orario blocco-orario--giorno membro-cobalto da-10-00 per-1 col-1 largo-1 parte-2-2"
+            href="#giorno-dopo-a5"
+            data-testid="blocco-parte-2-2"
+          >
+            <span className="blocco-orario__titolo">Basket</span>
+            <span className="blocco-orario__ora">10:00 – 11:00</span>
+          </a>
+        </DayGrid>
+      </Example>
+      <Example caption="skeleton--blocco · blocchi dello scheletro posizionati">
+        <SkeletonGroup data-testid="giorno-scheletro-blocchi">
+          <DayGrid columns={2} giorno name="scheletro">
+            <Skeleton shape="blocco" className="da-9-00 per-2 col-1 largo-1" />
+            <Skeleton shape="blocco" className="da-10-00 per-1 col-2 largo-1" />
+            <Skeleton
+              shape="blocco"
+              className="da-12-00 per-1-5 col-1 largo-2"
+            />
+          </DayGrid>
+        </SkeletonGroup>
+      </Example>
+      <Example caption="SectionSwitcher · onCurrentClick">
+        <CurrentTapDemo />
       </Example>
     </Section>
   );

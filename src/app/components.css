@@ -2188,6 +2188,12 @@ button.riga-lista {
   height: var(--size-avatar-l);
   font-size: var(--text-avatar-l-size);
 }
+.avatar--riga {
+  width: var(--size-avatar-riga);
+  height: var(--size-avatar-riga);
+  font-size: var(--text-avatar-l-size);
+  font-weight: var(--weight-pieno);
+}
 .avatar--xl {
   width: var(--size-avatar-xl);
   height: var(--size-avatar-xl);
@@ -2841,14 +2847,16 @@ button.riga-lista {
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")
     center / 100% 100% no-repeat;
 }
+/* Scelta (#755, tavola k2 e ap1-40): bordo di 2 px d'inchiostro e fondo
+   --color-carta-2; mouse e premuto restano --color-scelta-tenue (sotto). */
 .scelta[aria-checked="true"],
 .tessera-scelta[aria-checked="true"] {
-  border-width: var(--border-medio);
+  border-width: var(--border-scelta);
   border-color: var(--color-inchiostro);
-  background: var(--color-scelta-tenue);
+  background: var(--color-carta-2);
 }
 .scelta[aria-checked="true"] {
-  padding: calc(var(--space-4) - var(--border-medio));
+  padding: calc(var(--space-4) - var(--border-scelta));
 }
 .scelta[aria-checked="true"] .scelta__radio,
 .tessera-scelta[aria-checked="true"] .scelta__radio {
@@ -2884,7 +2892,7 @@ button.riga-lista {
   font-weight: var(--weight-semi);
 }
 .tessera-scelta[aria-checked="true"] {
-  padding: calc(var(--space-4) - var(--border-medio));
+  padding: calc(var(--space-4) - var(--border-scelta));
 }
 .tessera-scelta .scelta__radio {
   position: absolute;
@@ -8325,13 +8333,46 @@ a.riga-impegno:active {
 .sovrapposti--giorno {
   position: absolute;
   display: block;
-  margin: var(--space-0);
+  /* Il margine a sinistra non si azzera qui: lo decidono le classi `parte-*`
+     (ripetute sotto, perché `.sovrapposti` viene dopo di loro nel file) */
+  margin-block: var(--space-0);
+  margin-right: var(--space-0);
+  margin-left: var(--rientro);
   padding: var(--space-0);
   border: 0;
   border-radius: var(--radius-m);
   outline: var(--border-fuoco) solid var(--color-allerta);
   outline-offset: calc(2 * var(--border-medio));
   pointer-events: none;
+}
+/* Stesse formule di `.parte-*` (sopra, accanto a `.blocco-orario--giorno`):
+   si cambiano insieme. */
+.sovrapposti--giorno.parte-2-1 {
+  margin-left: calc(100% / var(--persone) / 2 * 0 + var(--rientro));
+}
+.sovrapposti--giorno.parte-2-2 {
+  margin-left: calc(100% / var(--persone) / 2 * 1 + var(--rientro));
+}
+.sovrapposti--giorno.parte-3-1 {
+  margin-left: calc(100% / var(--persone) / 3 * 0 + var(--rientro));
+}
+.sovrapposti--giorno.parte-3-2 {
+  margin-left: calc(100% / var(--persone) / 3 * 1 + var(--rientro));
+}
+.sovrapposti--giorno.parte-3-3 {
+  margin-left: calc(100% / var(--persone) / 3 * 2 + var(--rientro));
+}
+.sovrapposti--giorno.parte-4-1 {
+  margin-left: calc(100% / var(--persone) / 4 * 0 + var(--rientro));
+}
+.sovrapposti--giorno.parte-4-2 {
+  margin-left: calc(100% / var(--persone) / 4 * 1 + var(--rientro));
+}
+.sovrapposti--giorno.parte-4-3 {
+  margin-left: calc(100% / var(--persone) / 4 * 2 + var(--rientro));
+}
+.sovrapposti--giorno.parte-4-4 {
+  margin-left: calc(100% / var(--persone) / 4 * 3 + var(--rientro));
 }
 /* A 3 e 4 colonne niente etichetta (§2.6: una colonna è larga circa 70 px):
    resta il contorno, e il nome accessibile dei blocchi dice «alla stessa ora» */
@@ -8483,11 +8524,54 @@ a.blocco-orario.blocco-orario--giorno:active {
   height: var(--size-tocco);
   translate: 0 -50%;
 }
+/* Il marcatore `data-contiguo` lo mette la pagina sul blocco che tocca un altro
+   blocco della stessa fascia: lì l'area allargata coprirebbe il vicino e non si
+   accende (#748). */
+.blocco-orario--giorno.blocco-orario--viaggio[data-contiguo]::before {
+  content: none;
+}
 .blocco-orario--giorno.blocco-orario--viaggio .blocco-orario__titolo {
   font-size: var(--text-nota-size);
   line-height: var(--text-nota-line);
   -webkit-line-clamp: 1;
   line-clamp: 1;
+}
+/* Blocco basso (mezz'ora: 28 px, fino a 45 minuti): la pagina mette
+   `blocco-orario--tocco` a ogni blocco più basso di 44 px. Dove NON ha
+   `data-contiguo` l'area di tocco sale a 44 px in verticale (§7, #748): un
+   `::before` trasparente centrato, come quello del viaggio. Il taglio dei
+   contenuti passa da `overflow` a `clip-path` (come `.selettore__voce`), che
+   lascia fuori solo il necessario: sopra e sotto metà della differenza da 44
+   px ma mai meno di `--space-1` (un blocco da 38 px lascerebbe 3 px e
+   taglierebbe l'anello del fuoco, che arriva a 4), ai lati 4 px. Il titolo
+   tiene una riga sola e non è più alto dell'area interna del blocco
+   (`100cqh`, il blocco è un contenitore `size`): il testo ingrandito si taglia
+   al bordo come prima, non esce sul fondo della griglia. Con `data-contiguo` il
+   blocco resta com'era: area della sua misura, contenuti tagliati dal bordo. */
+.blocco-orario--giorno.blocco-orario--tocco:not([data-contiguo]) {
+  overflow: visible;
+  clip-path: inset(
+    min(
+        calc((min(100%, var(--size-tocco)) - var(--size-tocco)) / 2),
+        calc(-1 * var(--space-1))
+      )
+      calc(-1 * var(--space-1))
+  );
+}
+.blocco-orario--giorno.blocco-orario--tocco:not([data-contiguo])::before {
+  content: "";
+  position: absolute;
+  left: var(--space-0);
+  right: var(--space-0);
+  top: 50%;
+  height: var(--size-tocco);
+  translate: 0 -50%;
+}
+.blocco-orario--giorno.blocco-orario--tocco:not([data-contiguo])
+  .blocco-orario__titolo {
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+  max-height: 100cqh;
 }
 /* Secondo impegno della stessa persona alla stessa ora: rientra e sta sopra,
    con un filo del colore della pagina. A 3 e 4 colonne il rientro è minore. */
@@ -8692,6 +8776,24 @@ a.blocco-orario.blocco-orario--giorno:active {
   }
 }
 
+/* Elenco dei blocchi in ordine di tempo (§7): un `ol` (o `ul`) dentro l'area
+   delle ore, senza numeri, margini né rientro. I `li` non sono posizionati: i
+   blocchi si posizionano rispetto all'area. */
+.area-orari > ol,
+.area-orari > ul {
+  margin: var(--space-0);
+  padding: var(--space-0);
+  list-style: none;
+}
+/* Scheletro di un blocco dell'area delle ore (#748): posizionato come un blocco
+   vero, con `da-*`, `per-*`, `col-*` e `largo-*`; `--rientro` a zero per le
+   larghezze `largo-*`. */
+.skeleton--blocco {
+  --rientro: calc(var(--space-half) * 0);
+  position: absolute;
+  border-radius: var(--radius-s);
+}
+
 /* Pagina del Giorno: come `.settimana`, ma una colonna flessibile alta quanto
    lo spazio del guscio, con l'area delle ore che scorre dentro. */
 .giorno {
@@ -8775,6 +8877,30 @@ a.blocco-orario.blocco-orario--giorno:active {
     padding-bottom: var(--space-0);
   }
   .guscio:has(.giorno) {
+    min-height: var(--space-0);
+  }
+  main:has(> .giorno) {
+    display: flex;
+    flex-direction: column;
+    min-height: var(--space-0);
+    padding-bottom: var(--space-0);
+  }
+}
+/* Da 900 px (e 600 di altezza) il guscio è una griglia alta almeno quanto la
+   finestra e la pagina scorreva tutta (#748). Stessa catena del telefono: ogni
+   anello dal corpo alla pagina è alto quanto la finestra e può restringersi,
+   così scorre solo l'area delle ore. Solo con `.giorno`: le altre pagine non
+   cambiano. */
+@media (min-width: 900px) and (min-height: 600px) {
+  body:has(.giorno) {
+    height: 100dvh;
+  }
+  .guscio:has(.giorno) {
+    height: 100dvh;
+    min-height: var(--space-0);
+  }
+  .guscio__area:has(.giorno) {
+    height: 100dvh;
     min-height: var(--space-0);
   }
   main:has(> .giorno) {
@@ -9220,6 +9346,7 @@ a.blocco-orario.blocco-orario--giorno:active {
   column-gap: var(--space-4);
   padding-block: var(--space-riga);
 }
+.riga-dato + .riga-dedotta,
 .riga-dedotta + .riga-dedotta {
   border-top: var(--border-sottile) solid var(--color-filo);
 }
@@ -9259,4 +9386,328 @@ a.blocco-orario.blocco-orario--giorno:active {
 }
 .riga-dedotta__azione {
   justify-self: start;
+}
+
+/* =========================================================
+   «IL TUO NEST» · PEZZI CONDIVISI (#618, per A13 #546 e A21 #554)
+   Sezione a parte, in fondo al file, per non toccare i blocchi degli altri
+   lavori. Solo variabili. Specifica: docs/specifiche/546-il-tuo-nest-grafica.md,
+   §3, §5, §7 e §8. C6 sottotitolo della barra, C7 finestra da computer,
+   C8 riga con il pallino (.riga-lista--avatar, il pallino è .avatar--riga più
+   sopra), C9 titolo di gruppo e riquadro.
+   ========================================================= */
+
+/* C6 · Sottotitolo della barra in alto: titolo e riga sulla stessa linea di
+   base; se manca spazio la riga va sotto il titolo e la barra cresce, mai
+   tagliata né con i puntini. */
+.barra-alto__testa {
+  flex: 1;
+  min-width: var(--space-0);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-4);
+  padding-block: var(--space-2);
+}
+.barra-alto__testa .barra-alto__titolo {
+  flex: 0 1 auto;
+}
+.barra-alto__sotto {
+  flex: 0 1 auto;
+  min-width: var(--space-0);
+  margin: var(--space-0);
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+
+/* C7 · Finestra da computer (Sheet layout="finestra"): 560 di larghezza, il
+   titolo a sinistra e la X a destra, il piede con un filo sopra. */
+.modale.modale--finestra {
+  grid-template-columns: minmax(0, 1fr);
+  width: var(--size-finestra);
+  max-width: 100%;
+  box-shadow: var(--shadow-finestra);
+}
+.modale--finestra .modale__corpo {
+  padding: var(--space-0);
+  gap: var(--space-0);
+}
+.modale--finestra .foglio__testa {
+  grid-template-columns: minmax(0, 1fr) var(--size-tocco);
+  padding: var(--space-6) var(--space-6) var(--space-0);
+}
+.modale--finestra .foglio__titolo {
+  grid-column: 1;
+  text-align: start;
+  font-size: var(--text-pannello-size);
+  line-height: var(--text-pannello-line);
+  font-weight: var(--weight-pieno);
+}
+.modale--finestra .foglio__chiudi {
+  grid-column: 2;
+  justify-self: end;
+}
+.modale--finestra .foglio__contenuto {
+  padding: var(--space-4) var(--space-6) var(--space-6);
+}
+.modale--finestra .modale__piede {
+  padding: var(--space-4) var(--space-6);
+  border-top: var(--border-sottile) solid var(--color-filo-barra);
+}
+
+/* Piede a due gruppi: «Copia il link» a sinistra, «Annulla» e l'azione a
+   destra. Al testo grande il gruppo di destra va sotto quello di sinistra. */
+.foglio__piede--due-gruppi {
+  flex-wrap: wrap;
+  row-gap: var(--space-3);
+}
+.foglio__piede-gruppo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: var(--space-0);
+}
+.foglio__piede-gruppo--fine {
+  margin-inline-start: auto;
+}
+
+/* C8 · Riga con il pallino da 40: la riga è alta 72 (40 + due volte --space-4) */
+.riga-lista--2.riga-lista--avatar {
+  padding-block: var(--space-4);
+}
+
+/* C9 · Titolo di gruppo: nome a sinistra (con il numero dentro), comando a
+   destra, centrati in verticale. Alto quanto un tocco; da computer, senza il
+   comando, torna alla sua altezza. */
+.titolo-gruppo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--size-tocco);
+}
+.titolo-gruppo__titolo {
+  flex: 1 1 0;
+  min-width: var(--space-0);
+  margin: var(--space-0);
+  font-size: var(--text-titolo-sezione-size);
+  line-height: var(--text-titolo-sezione-line);
+  font-weight: var(--weight-pieno);
+}
+.titolo-gruppo__conto {
+  margin-inline-start: var(--space-2);
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+.titolo-gruppo > :where(button, a) {
+  flex: none;
+}
+@media (min-width: 900px) and (min-height: 600px) {
+  .titolo-gruppo:not(:has(button, a)) {
+    min-height: var(--space-0);
+  }
+}
+
+/* C9 · Riquadro fermo di «solo tu»: non è un comando */
+.riquadro-nest {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border: var(--border-sottile) solid var(--color-filo-2);
+  border-radius: var(--radius-l);
+}
+.riquadro-nest__titolo {
+  margin: var(--space-0);
+  font-size: var(--text-sottotitolo-size);
+  line-height: var(--text-sottotitolo-line);
+  font-weight: var(--weight-pieno);
+}
+.riquadro-nest__testo {
+  margin: var(--space-0);
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+
+/* «Aggiungi una persona o un animale»: varianti delle tavole (#618).
+   Scelta colore con i nomi: pallini da 44, nome sotto, cinque colonne a tutta
+   larghezza (anche nella finestra da computer). */
+.scelta-colore.scelta-colore--nomi {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-0);
+  justify-content: stretch;
+}
+.scelta-colore--nomi .scelta-colore__colore {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: var(--space-1);
+  width: auto;
+  height: auto;
+  min-width: var(--space-0);
+  background: transparent;
+  color: var(--color-inchiostro);
+}
+.scelta-colore__pallino {
+  width: var(--size-tocco);
+  height: var(--size-tocco);
+  border-radius: var(--radius-tondo);
+  background: var(--c);
+}
+.scelta-colore--nomi .scelta-colore__colore[aria-checked="true"] {
+  box-shadow: none;
+}
+.scelta-colore--nomi
+  .scelta-colore__colore[aria-checked="true"]
+  .scelta-colore__pallino {
+  box-shadow:
+    0 0 0 var(--space-half) var(--color-superficie),
+    0 0 0 var(--space-1) var(--color-inchiostro);
+}
+.scelta-colore__nome {
+  max-width: 100%;
+  font-size: var(--text-nota-size);
+  line-height: var(--text-nota-line);
+  overflow-wrap: anywhere;
+}
+/* Spento: il pallino in tinta e il nome quieto, come nella tavola */
+.scelta-colore--nomi .scelta-colore__colore:disabled {
+  opacity: 1;
+}
+.scelta-colore--nomi .scelta-colore__colore:disabled .scelta-colore__nome {
+  opacity: var(--opacity-disabilitato);
+}
+.scelta-colore--nomi .scelta-colore__colore:disabled .scelta-colore__pallino {
+  background: var(--c-tinta);
+}
+/* «Chi è»: pista grigia a tutta larghezza con tre voci uguali; la scelta è una
+   pillola bianca con ombra. */
+.selettore.selettore--pista {
+  min-height: var(--size-tocco);
+  background: var(--color-carta-2);
+  box-shadow: none;
+}
+.selettore--pista .selettore__voce {
+  font-size: var(--text-nota-size);
+  line-height: var(--text-nota-line);
+}
+.selettore--pista {
+  margin-top: var(--space-3);
+}
+/* Blocco del colore: respiro sopra e sotto, come nella tavola (foglio di
+   circa 630 px di altezza su 390 × 844) */
+.campo--colori-nomi {
+  margin-top: var(--space-2);
+  padding-bottom: var(--space-2);
+}
+.campo--colori-nomi .campo__aiuto {
+  margin-top: var(--space-1);
+}
+.scelta-colore--nomi .scelta-colore__nome {
+  padding-bottom: var(--space-half);
+}
+/* Pastiglie della tavola: testo da 13, «Un altro animale» su una riga */
+.chip.chip--compatta {
+  font-size: var(--text-nota-size);
+  line-height: var(--text-nota-line);
+}
+
+/* =========================================================
+   RITOCCHI PER A2 · AGGIUNGI (#755): pezzi condivisi dopo il test visivo
+   di #740. Solo variabili. Tutto è in aggiunta: le pagine che non usano le
+   classi nuove restano uguali.
+   ========================================================= */
+
+/* Campo con segnaposto (`.campo--segnaposto`): l'etichetta resta un segnaposto
+   da 16 px finché il campo è vuoto, anche con il fuoco e con l'errore (rossa).
+   Sale in alto, piccola, solo quando c'è un valore. */
+.campo--segnaposto:not(.campo--alto)
+  .campo__input:placeholder-shown
+  ~ .campo__etichetta {
+  top: calc((var(--size-campo) - var(--text-controllo-line)) / 2);
+  font-size: var(--text-controllo-size);
+  line-height: var(--text-controllo-line);
+}
+/* Finché il campo è vuoto la riga del valore si allinea all'etichetta
+   centrata: il cursore sta prima della «T» e non la taglia. Con il primo
+   carattere torna alla posizione del valore. */
+.campo--segnaposto:not(.campo--alto)
+  .campo__scatola
+  .campo__input:placeholder-shown {
+  padding-block: calc((var(--size-campo) - var(--text-controllo-line)) / 2);
+}
+
+/* Etichetta di un campo in errore: rossa, piccola o segnaposto (tavola k2) */
+.campo--errore .campo__etichetta {
+  color: var(--color-allerta);
+}
+
+/* Sottofogli (Si ripete, Chi porta e chi riprende; ap1-38, ap1-39): gruppi
+   uno sotto l'altro a 24 px; ogni gruppo è l'etichetta (14/20, 600), 8 px e il
+   controllo. */
+.sottofoglio {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+}
+.sottofoglio__gruppo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-2);
+}
+.sottofoglio .campo {
+  gap: var(--space-2);
+}
+.sottofoglio__gruppo + .sottofoglio__gruppo {
+  margin-top: var(--space-6);
+}
+.sottofoglio__etichetta,
+.sottofoglio__gruppo > .campo__etichetta {
+  margin: var(--space-0);
+  font-size: var(--text-piccolo-size);
+  line-height: var(--text-piccolo-line);
+  font-weight: var(--weight-semi);
+  color: var(--color-inchiostro-2);
+}
+/* La riga con l'interruttore dopo l'ultimo gruppo: 4 px sopra */
+.sottofoglio__gruppo + .riga-lista,
+.sottofoglio__gruppo + .lista {
+  margin-top: var(--space-1);
+}
+/* Righe di lista dentro un sottofoglio: titolo da 16, sotto-testo da 14 */
+.sottofoglio .riga-lista__titolo {
+  font-size: var(--text-controllo-size);
+  line-height: var(--text-controllo-line);
+}
+.sottofoglio .riga-lista__info,
+.sottofoglio__nota {
+  font-size: var(--text-piccolo-size);
+  line-height: var(--text-piccolo-line);
+}
+.sottofoglio__nota {
+  margin: var(--space-1) var(--space-0) var(--space-0);
+  color: var(--color-inchiostro-2);
+}
+
+/* Foglio dei sovrapposti (mn1-21): frase 14/20, 8 px dalla scheda e 12 px dai
+   pulsanti (anche senza la frase, 12 px tra scheda e pulsanti) */
+.sovrapposti-frase {
+  margin: var(--space-2) var(--space-0) var(--space-0);
+  font-size: var(--text-piccolo-size);
+  line-height: var(--text-piccolo-line);
+  color: var(--color-inchiostro-2);
+}
+.scheda-sovrapposta + .sovrapposti-azioni {
+  margin-top: var(--space-3);
+}
+.sovrapposti-frase + .sovrapposti-azioni {
+  margin-top: var(--space-3);
 }

@@ -39,11 +39,11 @@ const COLORS = [
   "glicine",
   "salvia",
   "cobalto",
-  "zafferano",
-  "lampone",
-  "ceruleo",
   "peonia",
+  "ceruleo",
+  "lampone",
   "basilico",
+  "zafferano",
   "cannella",
 ] as const;
 const label = (color: string) => color[0]!.toUpperCase() + color.slice(1);

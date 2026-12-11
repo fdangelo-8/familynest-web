@@ -296,7 +296,9 @@ test.describe("contenuto", () => {
     }
   });
 
-  test("CA-8: a 1280 px ci sono la navigazione principale e «Impostazioni», senza «Indietro»", async ({
+  // #618 (CA-42): from a computer the bar has the arrow «Indietro» to /nest
+  // and the title «Il tuo Nest» (tavola 12 of Passo 16).
+  test("CA-8: a 1280 px ci sono la navigazione principale, «Impostazioni» e «Indietro» verso /nest", async ({
     page,
     baseURL,
   }) => {
@@ -312,7 +314,11 @@ test.describe("contenuto", () => {
     await expect(
       settings.getByRole("link", { name: "Chi c’è" }),
     ).toHaveAttribute("aria-current", "page");
-    await expect(backLink(page)).toBeHidden();
+    const back = backLink(page).filter({ visible: true });
+    await expect(back).toHaveCount(1);
+    await expect(
+      page.getByTestId("barra-alto").getByText("Il tuo Nest", { exact: true }),
+    ).toBeVisible();
     await expect(h1(page)).toHaveCount(1);
   });
 

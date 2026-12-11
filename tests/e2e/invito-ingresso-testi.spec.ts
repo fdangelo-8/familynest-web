@@ -73,7 +73,7 @@ test.describe("ingresso con invito: testi", () => {
       zafferano: "Ti era stata data l'ambra.",
       lampone: "Ti era stata data la sabbia.",
       ceruleo: "Ti era stato dato l'azzurro.",
-      peonia: "Ti era stata data la rosa.",
+      peonia: "Ti era stato dato il rosa.",
       basilico: "Ti era stata data l'ardesia.",
       cannella: "Ti era stata data la cannella.",
     };

@@ -110,11 +110,11 @@ async function checkContrast(page: Page) {
       "glicine",
       "salvia",
       "cobalto",
-      "zafferano",
-      "lampone",
-      "ceruleo",
       "peonia",
+      "ceruleo",
+      "lampone",
       "basilico",
+      "zafferano",
       "cannella",
       "neutro",
     ];
@@ -149,6 +149,12 @@ async function checkContrast(page: Page) {
         "inchiostro su scelta-tenue",
         "--color-inchiostro",
         "--color-scelta-tenue",
+        4.5,
+      );
+      check(
+        "inchiostro su carta-2 (scelta)",
+        "--color-inchiostro",
+        "--color-carta-2",
         4.5,
       );
       check(

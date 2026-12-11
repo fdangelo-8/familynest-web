@@ -63,6 +63,18 @@ export type ColorChoiceProps = {
   disabled?: boolean;
   /** Saving in progress but the group stays active (`aria-busy`), so the arrows keep the focus */
   busy?: boolean;
+  /**
+   * How a taken colour is named: `paren` «Corallo (già di Marco)» (default,
+   * the invitation and the pages that already exist) or `comma` «Corallo,
+   * già di Marco» (the sheet «Aggiungi una persona o un animale», #618).
+   */
+  takenName?: "paren" | "comma";
+  /**
+   * Circles of 44 px with the name of the colour below, five columns across
+   * the whole width (`.scelta-colore--nomi`, tavola «Aggiungi una persona o un
+   * animale», #618). The accessible name is the same as without it.
+   */
+  named?: boolean;
   /** Group left aligned (`.scelta-colore--sinistra`), as in sheets and forms; centered when false */
   alignStart?: boolean;
   /** Marks the group as wrong (`aria-invalid`) */
@@ -86,6 +98,8 @@ export function ColorChoice({
   onChange,
   taken = [],
   order,
+  takenName = "paren",
+  named = false,
   disabled = false,
   busy = false,
   alignStart = false,
@@ -146,6 +160,7 @@ export function ColorChoice({
       className={cx(
         "scelta-colore",
         alignStart && "scelta-colore--sinistra",
+        named && "scelta-colore--nomi",
         className,
       )}
       role="radiogroup"
@@ -160,8 +175,12 @@ export function ColorChoice({
         const name = memberColorLabel(color);
         const label = owner
           ? owner.by
-            ? `${name} (già di ${owner.by})`
-            : `${name} (già usato)`
+            ? takenName === "comma"
+              ? `${name}, già di ${owner.by}`
+              : `${name} (già di ${owner.by})`
+            : takenName === "comma"
+              ? `${name}, già usato`
+              : `${name} (già usato)`
           : name;
         return (
           <button
@@ -179,7 +198,16 @@ export function ColorChoice({
             tabIndex={color === tabStop ? 0 : -1}
             onClick={() => onChange(color)}
             onKeyDown={(event) => onKeyDown(event, index)}
-          />
+          >
+            {named ? (
+              <>
+                <span className="scelta-colore__pallino" aria-hidden="true" />
+                <span className="scelta-colore__nome" aria-hidden="true">
+                  {name}
+                </span>
+              </>
+            ) : null}
+          </button>
         );
       })}
     </div>

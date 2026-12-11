@@ -299,7 +299,10 @@ const ROUTES: readonly RouteDef[] = [
     path: "/membri/[id]",
     ...PROFILE_ROW,
     phone: { kind: "detail", fallback: "/nest" },
-    desktop: { title: it.shell.membersTitle },
+    // On a computer the page of an adult belongs to «Il tuo Nest»: the title
+    // says so and the arrow leads back to it (#618, tavola 12 of Passo 16).
+    desktop: { title: yourNest() },
+    back: "/nest",
   },
 ];
 

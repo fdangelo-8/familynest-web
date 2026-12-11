@@ -26,8 +26,8 @@ export type AvatarProps = {
    * its first letter is shown.
    */
   initials?: string;
-  /** xs 18 px, s 24 px (default), m 32 px, l 44 px, xl 72 px */
-  size?: "xs" | "s" | "m" | "l" | "xl";
+  /** xs 18 px, s 24 px (default), m 32 px, l 44 px, riga 40 px (the row of a person), xl 72 px */
+  size?: "xs" | "s" | "m" | "l" | "riga" | "xl";
   /** 9 px dot without letter */
   dot?: boolean;
   /** Dashed empty avatar (`.avatar--vuoto`) */
@@ -35,7 +35,7 @@ export type AvatarProps = {
   /** True when the name is written next to the avatar: the avatar is then decorative */
   nameShown?: boolean;
   /**
-   * Photo (`.avatar--foto`). Only at `xl` (72 px): at any other size, or with
+   * Photo (`.avatar--foto`). Only at `xl` (72 px) and `riga` (40 px): at any other size, or with
    * `dot` or `empty`, the initial on the colour stays. If the photo does not
    * load, the initial comes back.
    */
@@ -68,7 +68,8 @@ export function Avatar({
   const text = initials?.trim() || firstInitial(name);
   const initial = dot ? "" : size === "xs" ? firstInitial(text) : text;
   const safePhoto = safeImageSrc(photoSrc);
-  const showPhoto = Boolean(safePhoto) && size === "xl" && !dot && !empty;
+  const showPhoto =
+    Boolean(safePhoto) && (size === "xl" || size === "riga") && !dot && !empty;
   return (
     <span
       className={cx(

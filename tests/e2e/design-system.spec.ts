@@ -291,14 +291,16 @@ test.describe("icone", () => {
   // the icons added for the Spazi pieces, among them «cake» (shared by the
   // birthdays of the notifications, #715), and «backpack», «circle-help»,
   // «calendar-days» and «message-circle» (A4, #537), then «calendar-heart»
-  // (A5, #538), then «sticky-note» (A2, #535).
-  test("CA-12: uno sprite con 93 simboli, senza stethoscope", async ({
+  // (A5, #538), then «sticky-note» (A2, #535), then «dog», «cat»,
+  // «message-square», «mail» and «flag» for «Il tuo Nest» (#618), then
+  // «users-group» (three people, «Solo alcune persone» of A2, #755).
+  test("CA-12: uno sprite con 99 simboli, senza stethoscope", async ({
     page,
   }) => {
     await expect(
       page.locator('svg.sprite-icone[aria-hidden="true"]'),
     ).toHaveCount(1);
-    await expect(page.locator("svg.sprite-icone symbol")).toHaveCount(93);
+    await expect(page.locator("svg.sprite-icone symbol")).toHaveCount(99);
     await expect(page.locator("#i-stethoscope")).toHaveCount(0);
     await expect(page.locator("#i-calendar")).toHaveCount(1);
   });
