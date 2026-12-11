@@ -9,6 +9,103 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      app_release_highlights: {
+        Row: {
+          created_at: string;
+          credit_topic: string | null;
+          icon: string;
+          id: string;
+          line: string;
+          position: number;
+          proposal_id: string | null;
+          release_id: string;
+          title: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          credit_topic?: string | null;
+          icon: string;
+          id?: string;
+          line: string;
+          position: number;
+          proposal_id?: string | null;
+          release_id: string;
+          title: string;
+        };
+        Update: {
+          created_at?: string;
+          credit_topic?: string | null;
+          icon?: string;
+          id?: string;
+          line?: string;
+          position?: number;
+          proposal_id?: string | null;
+          release_id?: string;
+          title?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "app_release_highlights_proposal_id_fkey";
+            columns: ["proposal_id"];
+            isOneToOne: false;
+            referencedRelation: "feature_proposals";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "app_release_highlights_release_id_fkey";
+            columns: ["release_id"];
+            isOneToOne: false;
+            referencedRelation: "app_releases";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      app_releases: {
+        Row: {
+          body: string;
+          created_at: string;
+          headline: string;
+          id: string;
+          kind: Database["public"]["Enums"]["release_kind"];
+          proposal_id: string | null;
+          published_at: string;
+          title: string;
+          try_path: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          body: string;
+          created_at?: string;
+          headline: string;
+          id?: string;
+          kind: Database["public"]["Enums"]["release_kind"];
+          proposal_id?: string | null;
+          published_at: string;
+          title: string;
+          try_path?: string | null;
+        };
+        Update: {
+          body?: string;
+          created_at?: string;
+          headline?: string;
+          id?: string;
+          kind?: Database["public"]["Enums"]["release_kind"];
+          proposal_id?: string | null;
+          published_at?: string;
+          title?: string;
+          try_path?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "app_releases_proposal_id_fkey";
+            columns: ["proposal_id"];
+            isOneToOne: false;
+            referencedRelation: "feature_proposals";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       balance_area_owners: {
         Row: {
           area: Database["public"]["Enums"]["balance_area"];
@@ -1502,6 +1599,124 @@ export type Database = {
           },
         ];
       };
+      feature_proposal_steps: {
+        Row: {
+          created_at: string;
+          happened_on: string;
+          id: string;
+          proposal_id: string;
+          status: Database["public"]["Enums"]["proposal_status"];
+          team_note: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          happened_on: string;
+          id?: string;
+          proposal_id: string;
+          status: Database["public"]["Enums"]["proposal_status"];
+          team_note?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          happened_on?: string;
+          id?: string;
+          proposal_id?: string;
+          status?: Database["public"]["Enums"]["proposal_status"];
+          team_note?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "feature_proposal_steps_proposal_id_fkey";
+            columns: ["proposal_id"];
+            isOneToOne: false;
+            referencedRelation: "feature_proposals";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      feature_proposal_votes: {
+        Row: {
+          created_at: string;
+          id: string;
+          proposal_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          proposal_id: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          proposal_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "feature_proposal_votes_proposal_id_fkey";
+            columns: ["proposal_id"];
+            isOneToOne: false;
+            referencedRelation: "feature_proposals";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      feature_proposals: {
+        Row: {
+          area: Database["public"]["Enums"]["proposal_area"] | null;
+          author_user_id: string | null;
+          body: string;
+          client_request_id: string | null;
+          created_at: string;
+          id: string;
+          planned_month: string | null;
+          published_at: string | null;
+          released_at: string | null;
+          status: Database["public"]["Enums"]["proposal_status"];
+          thank_by_name: boolean;
+          thank_by_name_changed_at: string | null;
+          title: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          area?: Database["public"]["Enums"]["proposal_area"] | null;
+          author_user_id?: string | null;
+          body?: string;
+          client_request_id?: string | null;
+          created_at?: string;
+          id?: string;
+          planned_month?: string | null;
+          published_at?: string | null;
+          released_at?: string | null;
+          status?: Database["public"]["Enums"]["proposal_status"];
+          thank_by_name?: boolean;
+          thank_by_name_changed_at?: string | null;
+          title: string;
+          updated_at?: string;
+        };
+        Update: {
+          area?: Database["public"]["Enums"]["proposal_area"] | null;
+          author_user_id?: string | null;
+          body?: string;
+          client_request_id?: string | null;
+          created_at?: string;
+          id?: string;
+          planned_month?: string | null;
+          published_at?: string | null;
+          released_at?: string | null;
+          status?: Database["public"]["Enums"]["proposal_status"];
+          thank_by_name?: boolean;
+          thank_by_name_changed_at?: string | null;
+          title?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       helper_responses: {
         Row: {
           change_count: number;
@@ -1726,6 +1941,46 @@ export type Database = {
             foreignKeyName: "household_milestones_household_id_fkey";
             columns: ["household_id"];
             isOneToOne: false;
+            referencedRelation: "households";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      household_preview_groups: {
+        Row: {
+          created_at: string;
+          enabled_at: string;
+          enabled_by_member_id: string | null;
+          household_id: string;
+          id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          enabled_at: string;
+          enabled_by_member_id?: string | null;
+          household_id: string;
+          id?: string;
+        };
+        Update: {
+          created_at?: string;
+          enabled_at?: string;
+          enabled_by_member_id?: string | null;
+          household_id?: string;
+          id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "household_preview_groups_enabled_by_fkey";
+            columns: ["enabled_by_member_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "household_members";
+            referencedColumns: ["id", "household_id"];
+          },
+          {
+            foreignKeyName: "household_preview_groups_household_id_fkey";
+            columns: ["household_id"];
+            isOneToOne: true;
             referencedRelation: "households";
             referencedColumns: ["id"];
           },
@@ -2583,6 +2838,87 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "households";
             referencedColumns: ["id"];
+          },
+        ];
+      };
+      preview_features: {
+        Row: {
+          created_at: string;
+          ends_on: string;
+          id: string;
+          key: string;
+          name: string;
+          spaces_href: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          ends_on: string;
+          id?: string;
+          key: string;
+          name: string;
+          spaces_href?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          ends_on?: string;
+          id?: string;
+          key?: string;
+          name?: string;
+          spaces_href?: string | null;
+        };
+        Relationships: [];
+      };
+      preview_feedback: {
+        Row: {
+          answer: Database["public"]["Enums"]["preview_answer"];
+          answered_at: string;
+          created_at: string;
+          feature_id: string;
+          household_id: string;
+          id: string;
+          member_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          answer: Database["public"]["Enums"]["preview_answer"];
+          answered_at?: string;
+          created_at?: string;
+          feature_id: string;
+          household_id: string;
+          id?: string;
+          member_id: string;
+        };
+        Update: {
+          answer?: Database["public"]["Enums"]["preview_answer"];
+          answered_at?: string;
+          created_at?: string;
+          feature_id?: string;
+          household_id?: string;
+          id?: string;
+          member_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "preview_feedback_feature_id_fkey";
+            columns: ["feature_id"];
+            isOneToOne: false;
+            referencedRelation: "preview_features";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "preview_feedback_household_id_fkey";
+            columns: ["household_id"];
+            isOneToOne: false;
+            referencedRelation: "households";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "preview_feedback_member_fkey";
+            columns: ["member_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "household_members";
+            referencedColumns: ["id", "household_id"];
           },
         ];
       };
@@ -3677,6 +4013,45 @@ export type Database = {
           },
         ];
       };
+      user_news_states: {
+        Row: {
+          created_at: string;
+          id: string;
+          last_opened_at: string | null;
+          last_sheet_release_id: string | null;
+          sheet_shown_at: string | null;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          last_opened_at?: string | null;
+          last_sheet_release_id?: string | null;
+          sheet_shown_at?: string | null;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          last_opened_at?: string | null;
+          last_sheet_release_id?: string | null;
+          sheet_shown_at?: string | null;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "user_news_states_last_sheet_release_id_fkey";
+            columns: ["last_sheet_release_id"];
+            isOneToOne: false;
+            referencedRelation: "app_releases";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       wellbeing_habits: {
         Row: {
           created_at: string;
@@ -4083,6 +4458,13 @@ export type Database = {
         Returns: string;
       };
       answer_balance: { Args: { p_yes: boolean }; Returns: undefined };
+      answer_preview: {
+        Args: {
+          p_answer: Database["public"]["Enums"]["preview_answer"];
+          p_feature_key: string;
+        };
+        Returns: Database["public"]["Enums"]["preview_answer"];
+      };
       apply_typical_week: {
         Args: { p_continue_event_ids?: string[]; p_school_year: number };
         Returns: number;
@@ -4503,6 +4885,34 @@ export type Database = {
           week_done: boolean;
         }[];
       };
+      get_my_proposals_export: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
+      get_news: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          body: string;
+          credit: string;
+          credit_name: string;
+          headline: string;
+          highlights: Json;
+          id: string;
+          is_new: boolean;
+          kind: Database["public"]["Enums"]["release_kind"];
+          published_at: string;
+          title: string;
+          try_path: string;
+        }[];
+      };
+      get_news_status: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          headline: string;
+          new_count: number;
+          sheet: Json;
+        }[];
+      };
       get_notification_preferences: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -4528,11 +4938,38 @@ export type Database = {
           shopping: boolean;
         }[];
       };
+      get_preview_group: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          enabled: boolean;
+          enabled_at: string;
+          enabled_by_name: string;
+        }[];
+      };
       get_privacy_update: {
         Args: Record<PropertyKey, never>;
         Returns: {
           effective_from: string;
           privacy_version_id: string;
+        }[];
+      };
+      get_proposal: {
+        Args: { p_id: string };
+        Returns: {
+          area: Database["public"]["Enums"]["proposal_area"];
+          body: string;
+          created_at: string;
+          id: string;
+          is_mine: boolean;
+          is_published: boolean;
+          planned_month: string;
+          released_at: string;
+          status: Database["public"]["Enums"]["proposal_status"];
+          steps: Json;
+          thank_by_name: boolean;
+          title: string;
+          vote_count: number;
+          voted_by_me: boolean;
         }[];
       };
       get_public_wishlist: {
@@ -4616,6 +5053,16 @@ export type Database = {
           p_name: string;
         };
         Returns: string;
+      };
+      list_active_preview_features: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          ends_on: string;
+          key: string;
+          my_answer: Database["public"]["Enums"]["preview_answer"];
+          name: string;
+          spaces_href: string;
+        }[];
       };
       list_calendar_events: {
         Args: { p_from: string; p_to: string };
@@ -4708,6 +5155,22 @@ export type Database = {
           visibility: Database["public"]["Enums"]["event_visibility"];
         }[];
       };
+      list_my_proposals: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          area: Database["public"]["Enums"]["proposal_area"];
+          created_at: string;
+          id: string;
+          is_published: boolean;
+          planned_month: string;
+          released_at: string;
+          status: Database["public"]["Enums"]["proposal_status"];
+          thank_by_name: boolean;
+          title: string;
+          vote_count: number;
+          voted_by_me: boolean;
+        }[];
+      };
       list_my_sessions: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -4743,6 +5206,18 @@ export type Database = {
           recurrence: Database["public"]["Enums"]["event_recurrence"];
           recurrence_weekdays: number[];
           title: string;
+        }[];
+      };
+      list_proposals: {
+        Args: { p_filter: string };
+        Returns: {
+          id: string;
+          planned_month: string;
+          released_at: string;
+          status: Database["public"]["Enums"]["proposal_status"];
+          title: string;
+          vote_count: number;
+          voted_by_me: boolean;
         }[];
       };
       list_push_targets: {
@@ -4802,6 +5277,14 @@ export type Database = {
       };
       mark_morning_digest_intro_seen: {
         Args: Record<PropertyKey, never>;
+        Returns: undefined;
+      };
+      mark_news_opened: {
+        Args: Record<PropertyKey, never>;
+        Returns: undefined;
+      };
+      mark_news_sheet_shown: {
+        Args: { p_release_id: string };
         Returns: undefined;
       };
       mark_notifications_read: {
@@ -5227,6 +5710,25 @@ export type Database = {
         };
         Returns: undefined;
       };
+      set_preview_group: {
+        Args: { p_on: boolean };
+        Returns: {
+          enabled: boolean;
+          enabled_at: string;
+          enabled_by_name: string;
+        }[];
+      };
+      set_proposal_thanks: {
+        Args: { p_id: string; p_on: boolean };
+        Returns: boolean;
+      };
+      set_proposal_vote: {
+        Args: { p_proposal_id: string; p_voted: boolean };
+        Returns: {
+          vote_count: number;
+          voted_by_me: boolean;
+        }[];
+      };
       set_reusable_list_item_checked: {
         Args: {
           p_checked: boolean;
@@ -5264,6 +5766,15 @@ export type Database = {
         }[];
       };
       start_data_export: { Args: Record<PropertyKey, never>; Returns: string };
+      submit_proposal: {
+        Args: {
+          p_body: string;
+          p_client_request_id: string;
+          p_thank_by_name: boolean;
+          p_title: string;
+        };
+        Returns: string;
+      };
       sync_external_calendar_events: {
         Args: {
           p_at?: string;
@@ -5545,8 +6056,19 @@ export type Database = {
       pet_species: "dog" | "cat" | "other";
       place_category:
         "home" | "school" | "sport" | "activity" | "family" | "shop" | "other";
+      preview_answer: "ok" | "problem";
+      proposal_area: "today" | "calendar" | "home" | "spaces" | "settings";
+      proposal_status:
+        | "received"
+        | "new"
+        | "reviewing"
+        | "planned"
+        | "in_progress"
+        | "released"
+        | "not_now";
       push_delivery_kind: "single" | "evening_digest" | "morning_digest";
       push_platform: "web" | "apns" | "fcm";
+      release_kind: "small" | "major";
       reusable_list_icon:
         | "generic"
         | "swim"
@@ -5933,8 +6455,20 @@ export const Constants = {
         "shop",
         "other",
       ],
+      preview_answer: ["ok", "problem"],
+      proposal_area: ["today", "calendar", "home", "spaces", "settings"],
+      proposal_status: [
+        "received",
+        "new",
+        "reviewing",
+        "planned",
+        "in_progress",
+        "released",
+        "not_now",
+      ],
       push_delivery_kind: ["single", "evening_digest", "morning_digest"],
       push_platform: ["web", "apns", "fcm"],
+      release_kind: ["small", "major"],
       reusable_list_icon: [
         "generic",
         "swim",
