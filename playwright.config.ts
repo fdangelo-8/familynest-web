@@ -3,6 +3,8 @@ import { defineConfig, devices } from "@playwright/test";
 const externalBaseURL = process.env.PLAYWRIGHT_BASE_URL;
 const baseURL = externalBaseURL || "http://localhost:3000";
 const isCI = !!process.env.CI;
+// Specs of the news (B5 #564): every `novita*.spec.ts`, in their own project.
+const NOVITA_SPECS = /[\\/]novita[^\\/]*\.spec\.ts$/;
 
 export default defineConfig({
   testDir: "./tests",
@@ -26,6 +28,7 @@ export default defineConfig({
   projects: [
     {
       name: "desktop",
+      testIgnore: NOVITA_SPECS,
       use: {
         ...devices["Desktop Chrome"],
         viewport: { width: 1280, height: 800 },
@@ -33,9 +36,27 @@ export default defineConfig({
     },
     {
       name: "mobile",
+      testIgnore: NOVITA_SPECS,
       use: {
         ...devices["Desktop Chrome"],
         viewport: { width: 390, height: 844 },
+      },
+    },
+    // Novità (B5 #564, question 7): the tests create releases, which are
+    // global, with the administrative key and delete them in a `finally`.
+    // Two of them at once would see each other's release, so they run after
+    // all the others (`dependencies`), once (no desktop/mobile pair: each
+    // test sets its own viewport) and one after the other (`fullyParallel`
+    // off; the specs also use `test.describe.configure({ mode: "serial" })`,
+    // which keeps the files of the project on one worker).
+    {
+      name: "novita",
+      testMatch: NOVITA_SPECS,
+      fullyParallel: false,
+      dependencies: ["desktop", "mobile"],
+      use: {
+        ...devices["Desktop Chrome"],
+        viewport: { width: 1280, height: 800 },
       },
     },
   ],

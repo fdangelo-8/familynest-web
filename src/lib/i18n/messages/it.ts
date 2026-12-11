@@ -250,6 +250,23 @@ export const it = {
   // (#537, §2.4): one place, used by the lists of the calendar. `One` is for
   // one person («la porta»), `Many` for more («li porta»); `Me` when the
   // reader is the one; `Past` when the leg is already done.
+  // Novità (B5 #564): the sheet of the first opening and the page.
+  news: {
+    title: "Novità",
+    tag: { one: "{count} nuova", other: "{count} nuove" },
+    monthNew: "{month} · nuova",
+    tryNow: "Prova adesso",
+    suggest: "Suggerisci una funzione",
+    suggestText: "Le novità nascono anche dalle vostre proposte",
+    emptyTitle: "Ancora nessuna novità",
+    offline:
+      "Non riusciamo a leggere le novità. Vedi quelle già scaricate; l'app funziona come sempre.",
+    retry: "Riprova",
+    sheetTitle: "Che cosa c'è di nuovo",
+    sheetAll: "Tutte le novità",
+    sheetGotIt: "Ho capito",
+    thanks: "Grazie a {name}, che ha proposto {topic}.",
+  },
   calendarTrip: {
     escortOne: "la porta {name}",
     escortMany: "li porta {name}",

@@ -288,6 +288,13 @@ const ROUTES: readonly RouteDef[] = [
     phone: { kind: "detail", fallback: "/impostazioni" },
     desktop: { title: it.shell.settingsTitle },
   },
+  // «Novità» (B5, #564): same row as Aspetto.
+  {
+    path: "/impostazioni/novita",
+    ...PROFILE_ROW,
+    phone: { kind: "detail", fallback: "/impostazioni" },
+    desktop: { title: it.shell.settingsTitle },
+  },
   {
     path: "/impostazioni/notifiche",
     ...PROFILE_ROW,

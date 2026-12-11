@@ -5,8 +5,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog/ConfirmDialog";
 import { Button } from "@/components/ui/Button/Button";
 import { brandText, messages } from "@/lib/brand";
 import { getLeaveDialogCopy } from "@/lib/leave-dialog";
-import { clearLens } from "@/lib/lens";
-import { clearAllRecentSearches } from "@/lib/recent-searches";
+import { clearDeviceData } from "@/lib/device-data";
 import type { DeletionOutlook } from "./model";
 
 const SIGN_OUT_TEXT = {
@@ -78,8 +77,7 @@ export function DangerZone({
       // The route answers with a redirect to /accesso and deletes the cookies.
       if (response.type === "opaqueredirect" || response.ok) {
         // The recent searches stay in this browser only: they leave with the person.
-        clearAllRecentSearches();
-        clearLens();
+        clearDeviceData();
         window.location.replace("/accesso");
         return UNTIL_THE_PAGE_CHANGES();
       }
@@ -109,8 +107,7 @@ export function DangerZone({
     }
 
     if (response.ok) {
-      clearAllRecentSearches();
-      clearLens();
+      clearDeviceData();
       // `replace`: going back never returns to a page of an account that is gone.
       window.location.replace(AFTER_DELETION);
       return UNTIL_THE_PAGE_CHANGES();

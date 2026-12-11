@@ -23,6 +23,10 @@
   width: var(--size-icona-l);
   height: var(--size-icona-l);
 }
+.icona--xl {
+  width: var(--size-icona-xl);
+  height: var(--size-icona-xl);
+}
 .sprite-icone {
   position: absolute;
   width: var(--space-0);
@@ -9607,6 +9611,121 @@ a.blocco-orario.blocco-orario--giorno:active {
 }
 .foglio__piede-gruppo--fine {
   margin-inline-start: auto;
+}
+
+/* =========================================================
+   B5 Novità (#564, richiesta condivisa #781): pezzi condivisi.
+   Blocco a sé, con le specifiche grafiche di
+   docs/specifiche/564-novita-grafica.md §2.1, §5 e §10.
+   ========================================================= */
+
+/* R1 · Etichetta («2 nuove») nella riga 2.0, tra il testo e la freccia. Nella
+   riga stretta scende sotto il testo, allineata al testo (come il valore). */
+.riga-lista--2 .riga-lista__etichetta {
+  flex: none;
+}
+@container riga (width < 16rem) {
+  .riga-lista--2 .riga-lista__etichetta {
+    order: 1;
+    flex: 1 0 100%;
+    min-width: 0;
+    margin-block-start: calc(var(--space-half) - var(--space-4));
+  }
+  .riga-lista--2
+    :is(.riga-lista__icona, .riga-lista__piu)
+    + .riga-lista__testo
+    ~ .riga-lista__etichetta {
+    flex-basis: calc(100% - var(--size-icona-l) - var(--space-4));
+    margin-inline-start: calc(var(--size-icona-l) + var(--space-4));
+  }
+}
+/* R1 · La stessa etichetta nella voce dell'elenco da computer, a --space-3
+   dal testo (il gap della voce), centrata sull'altezza della voce. */
+.elenco-impostazioni__etichetta {
+  flex: none;
+}
+
+/* R5 · Finestra più stretta (Sheet layout="finestra-media"): 480 */
+.modale.modale--finestra.modale--finestra-media {
+  width: var(--size-finestra-media);
+}
+
+/* R2 · Entrata lenta (Sheet slowEntrance): il foglio che compare da solo entra
+   più calmo, con la curva delle aperture della cima di Oggi. Solo con il
+   movimento normale: con il movimento ridotto vale la dissolvenza di F4c. */
+@media (prefers-reduced-motion: no-preference) {
+  .foglio--lento,
+  .modale--lento,
+  .velo--lento {
+    animation-duration: var(--durata-apertura);
+    animation-timing-function: var(--curva-entrata);
+  }
+}
+
+/* Foglio «Che cosa c'è di nuovo»: righe con l'icona e, sotto, i ringraziamenti */
+.foglio.novita-foglio .foglio__contenuto {
+  padding-top: var(--space-8);
+  padding-bottom: var(--space-6);
+}
+.modale.novita-foglio .foglio__contenuto {
+  padding-top: var(--space-8);
+  padding-bottom: var(--space-6);
+}
+.modale.novita-foglio .foglio__contenuto:has(.novita-righe__grazie) {
+  padding-bottom: var(--space-4);
+}
+.novita-righe {
+  display: grid;
+  gap: var(--space-5);
+  margin: var(--space-0);
+  padding: var(--space-0);
+  list-style: none;
+}
+.novita-righe > li {
+  display: grid;
+  grid-template-columns: var(--size-icona-l) minmax(0, 1fr);
+  column-gap: var(--space-5);
+  align-items: start;
+}
+.novita-righe__icona {
+  color: var(--color-inchiostro);
+}
+.novita-righe__titolo {
+  font-size: var(--text-titolo-barra-size);
+  line-height: var(--text-titolo-barra-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro);
+}
+.novita-righe__riga {
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-forte-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+.novita-righe__grazie {
+  margin: var(--space-0);
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-forte-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+.novita-righe + .novita-righe__grazie {
+  margin-block-start: var(--space-5);
+}
+.novita-righe__grazie + .novita-righe__grazie {
+  margin-block-start: var(--space-1);
+}
+/* Finestra da computer (tavola 02): colonna dell'icona da 44, testo a 92 dal
+   bordo, righe più larghe, ringraziamenti a --space-10 sotto l'ultima riga */
+.modale .novita-righe {
+  row-gap: var(--space-10);
+}
+.modale .novita-righe > li {
+  grid-template-columns: var(--size-tocco) minmax(0, 1fr);
+  column-gap: var(--space-6);
+}
+.modale .novita-righe + .novita-righe__grazie {
+  margin-block-start: var(--space-10);
 }
 
 /* C8 · Riga con il pallino da 40: la riga è alta 72 (40 + due volte --space-4) */

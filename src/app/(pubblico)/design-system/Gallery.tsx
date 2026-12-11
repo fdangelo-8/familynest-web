@@ -66,6 +66,7 @@ import { Toggle } from "@/components/ui/Toggle/Toggle";
 import { useToast } from "@/components/ui/Toast/ToastProvider";
 import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
 import { IlTuoNestSection } from "./IlTuoNestParts";
+import { NewsSection } from "./NewsParts";
 import { ProfileSettingsSection } from "./ProfileSettingsParts";
 import { ShellDemo } from "./ShellDemo";
 import styles from "./gallery.module.css";
@@ -1959,6 +1960,7 @@ export function Gallery() {
       <MonthSection />
       <IlTuoNestSection />
       <ProfileSettingsSection />
+      <NewsSection />
       {passwordField ? <PasswordFieldSection /> : null}
       {splitUnico ? <SplitUnicoSection /> : null}
       {pageParts ? <PageParts /> : null}

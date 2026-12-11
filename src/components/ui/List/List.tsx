@@ -6,6 +6,7 @@ import { Button } from "../Button/Button";
 import { cx } from "../cx";
 import { Icon, type IconName } from "../Icon/Icon";
 import { Spinner } from "../Spinner/Spinner";
+import { Tag } from "../Tag/Tag";
 
 export type ListProps = {
   children: ReactNode;
@@ -63,6 +64,11 @@ type ListRowBase = {
   tone?: "danger";
   /** Current value on the right, before the arrow (quick choice) */
   value?: string;
+  /**
+   * Alert label between the text and the arrow («2 nuove», B5 #564):
+   * `Tag variant="allerta"`. It drops under the text in a narrow row.
+   */
+  tag?: string;
   /**
    * The action of the row is running (button rows): `aria-busy` and a spinner
    * in place of the arrow. The caller ignores a second tap.
@@ -138,6 +144,7 @@ export function ListRow({
   avatar,
   tone,
   value,
+  tag,
   arrow,
   add,
   trailing,
@@ -184,6 +191,11 @@ export function ListRow({
           ) : null}
         </span>
         {value ? <span className="riga-lista__valore">{value}</span> : null}
+        {tag ? (
+          <span className="riga-lista__etichetta">
+            <Tag variant="allerta">{tag}</Tag>
+          </span>
+        ) : null}
         {busy ? (
           <Spinner />
         ) : interactive && arrow ? (

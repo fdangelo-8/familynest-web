@@ -424,6 +424,7 @@ test.describe("regole di navigazione (funzioni pure, §2)", () => {
       "/profilo",
       "/impostazioni",
       "/impostazioni/aspetto",
+      "/impostazioni/novita",
       "/impostazioni/notifiche",
       "/impostazioni/notifiche/ricezione",
       "/impostazioni/notifiche/sintesi",

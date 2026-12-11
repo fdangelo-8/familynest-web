@@ -242,7 +242,7 @@ Definiti dal designer il 09/12/2026 in `docs/specifiche/507-splash-scena-grafica
 - **`SlowNotice`** (`.riga-aggiorno`): icona `refresh-cw` 20 che fa un giro in `calc(var(--durata-ampia) * 3)` (ferma con movimento ridotto), testo 400 `--color-inchiostro-2`, `role="status"`, uscita in `--durata-salto`.
 - **`.avviso--bordato`** (prop `bordered` di `Alert`, la costruisce A1 #534): con `.avviso--offline`, fondo `--color-superficie`, bordo `--border-sottile` `--color-filo-2`, raggio `--radius-l`, icona in inchiostro, `position: static`, senza `lead` né «Riprova» (`rt1-23`).
 
-### Pezzi nuovi delle Novità (B5 #564) · da costruire
+### Pezzi nuovi delle Novità (B5 #564) · costruiti in #781
 
 Definiti dal designer il 10/12/2026 in `docs/specifiche/564-novita-grafica.md` (§10), dove ci sono misure e stati. Li costruisce la `richiesta-condivisa` di B5.
 
@@ -250,6 +250,7 @@ Definiti dal designer il 10/12/2026 in `docs/specifiche/564-novita-grafica.md` (
 - **`Sheet slowEntrance` (R2):** `.foglio--lento`, `.modale--lento`, `.velo--lento`: stessa animazione di entrata con `--durata-apertura` e `--curva-entrata`, per un foglio che compare senza un gesto. Le regole stanno prima del blocco «Movimento ridotto», che resta la dissolvenza di `--durata-rapida`.
 - **`.icona--xl` (R4):** icona da 32 (`--size-icona-xl`), per l'icona nuda di uno stato vuoto grande (Novità, `cc1-40`).
 - **Icone (R3):** `megaphone`, `lightbulb`, `chef-hat`, `calendar-days` (Lucide 0.460.0). Elenco chiuso delle icone delle righe del foglio delle Novità in §5.3 della specifica.
+- **Come sono stati costruiti (#781):** l'etichetta è un `span.riga-lista__etichetta` (o `.elenco-impostazioni__etichetta`) che contiene il `Tag`, così nella riga stretta il contenitore può occupare la riga sotto senza stirare il fondo rosso; `Icon size="xl"` dà `.icona--xl`; le regole `--lento` stanno in un blocco proprio dentro `@media (prefers-reduced-motion: no-preference)`, quindi non battono il blocco «Movimento ridotto» in qualunque punto del file; `Sheet layout="finestra-media"` (480, `--size-finestra-media`) accanto a `"finestra"`; `Button initialFocus` mette `data-autofocus` (il fuoco di un foglio parte lì); `NewsSheetView` (`ui/NewsSheet/`) è il foglio «Che cosa c'è di nuovo» con `.novita-foglio`, `.novita-righe` (`__icona`, `__titolo`, `__riga`, `__grazie`). Stato nel guscio: `NewsStateProvider` (`ui/AppFrame/NewsState.tsx`) con `useNewsState()` / `useNews()`. Galleria: `#novita`.
 
 ### Riquadro di cima e lista di chi entra (B3 #562, B1 #560) · da costruire
 
