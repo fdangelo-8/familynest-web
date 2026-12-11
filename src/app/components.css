@@ -2324,7 +2324,9 @@ button.riga-lista {
   color: var(--color-inchiostro);
   cursor: pointer;
 }
-.chip[aria-pressed="true"] {
+/* A2 (#741): il gruppo a scelta singola usa role="radio" e aria-checked, con lo
+   stesso aspetto della pastiglia scelta */
+.chip:is([aria-pressed="true"], [aria-checked="true"]) {
   background: var(--color-pieno);
   border-color: transparent; /* il fondo passa sotto il bordo: stesso colore, anche al mouse */
   color: var(--color-latte);
@@ -2334,7 +2336,7 @@ button.riga-lista {
 }
 /* Il pallino della persona tiene il suo colore e la sua iniziale anche nella
    pastiglia scelta, con un anello chiaro per staccarsi dal pieno. */
-.chip--persona[aria-pressed="true"] .avatar {
+.chip--persona:is([aria-pressed="true"], [aria-checked="true"]) .avatar {
   box-shadow: 0 0 0 var(--border-medio) var(--color-latte);
 }
 .chip--statico {
@@ -2347,7 +2349,7 @@ button.riga-lista {
   color: var(--color-inchiostro-2);
   opacity: 1;
 }
-.chip[aria-pressed="true"] .chip__conteggio {
+.chip:is([aria-pressed="true"], [aria-checked="true"]) .chip__conteggio {
   color: var(--color-latte);
 }
 .chip__valore {
@@ -2358,7 +2360,7 @@ button.riga-lista {
 .chip .icona {
   color: var(--color-inchiostro-2);
 }
-.chip[aria-pressed="true"] .icona {
+.chip:is([aria-pressed="true"], [aria-checked="true"]) .icona {
   color: var(--color-latte);
 }
 
@@ -2974,13 +2976,39 @@ button.riga-lista {
   height: calc(100dvh - env(safe-area-inset-top));
   max-height: calc(100dvh - env(safe-area-inset-top));
 }
+/* Le due colonne ai lati sono uguali (il titolo resta al centro) ma non più
+   strette del loro contenuto (#741, #313): con il testo al 200% «Salva» non
+   passa più sotto il titolo, che va a capo nello spazio che resta. A 100% il
+   contenuto sta nei 44 px e le colonne sono quelle di prima. */
 .foglio__testa {
   display: grid;
   grid-template-columns:
-    minmax(var(--size-tocco), 1fr) auto
-    minmax(var(--size-tocco), 1fr);
+    minmax(min-content, 1fr) minmax(0, auto)
+    minmax(min-content, 1fr);
   align-items: center;
   min-height: var(--size-tocco);
+}
+/* Le colonne laterali non scendono sotto --size-tocco nemmeno se vuote (la X da
+   40 px, nessuna azione): due pezzi vuoti larghi quanto l'area di tocco. Il
+   foglio con il titolo a sinistra ha altre colonne e non li usa. */
+.foglio__testa::before,
+.foglio__testa::after {
+  content: "";
+  grid-row: 1;
+  width: var(--size-tocco);
+  height: var(--space-0);
+}
+.foglio__testa::before {
+  grid-column: 1;
+  justify-self: start;
+}
+.foglio__testa::after {
+  grid-column: 3;
+  justify-self: end;
+}
+.foglio--titolo-inizio .foglio__testa::before,
+.foglio--titolo-inizio .foglio__testa::after {
+  content: none;
 }
 .foglio__titolo {
   grid-column: 2;
@@ -4917,7 +4945,7 @@ main[tabindex="-1"]:focus {
   }
   .selettore:not(.selettore--carta)
     .selettore__voce[aria-pressed="true"]:hover:not(:disabled),
-  .chip[aria-pressed="true"]:hover:not(:disabled) {
+  .chip:is([aria-pressed="true"], [aria-checked="true"]):hover:not(:disabled) {
     background: var(--color-azione);
   }
   .btn-icona:hover:not(
@@ -4927,7 +4955,12 @@ main[tabindex="-1"]:focus {
       .btn-icona--piccolo,
       .btn-icona--pieno
     ),
-  .chip:hover:not(:disabled, [aria-pressed="true"], .chip--statico),
+  .chip:hover:not(
+      :disabled,
+      [aria-pressed="true"],
+      [aria-checked="true"],
+      .chip--statico
+    ),
   .scelta:hover:not(:disabled, [aria-disabled="true"]) {
     background: var(--color-carta);
   }
@@ -4997,10 +5030,15 @@ main[tabindex="-1"]:focus {
 }
 .selettore:not(.selettore--carta)
   .selettore__voce[aria-pressed="true"]:active:not(:disabled),
-.chip[aria-pressed="true"]:active:not(:disabled) {
+.chip:is([aria-pressed="true"], [aria-checked="true"]):active:not(:disabled) {
   background: var(--color-azione);
 }
-.chip:active:not(:disabled, [aria-pressed="true"], .chip--statico) {
+.chip:active:not(
+    :disabled,
+    [aria-pressed="true"],
+    [aria-checked="true"],
+    .chip--statico
+  ) {
   background: var(--color-carta);
 }
 .selettore__voce:active:not([aria-pressed="true"], :disabled),
@@ -6212,7 +6250,7 @@ a.parola--insieme:active {
 
 /* 8. Numero dei chip non scelti leggibile (#40 P1, approvata dal
       coordinatore il 04/11; come .selettore__conteggio, #43 punto 18) */
-.chip:not([aria-pressed="true"]) .chip__conteggio {
+.chip:not([aria-pressed="true"], [aria-checked="true"]) .chip__conteggio {
   opacity: 1;
 }
 
@@ -7165,6 +7203,9 @@ body {
 }
 .riga-lista--2 {
   display: flex;
+  /* #741: il valore può passare sotto il titolo (vedi @container riga sotto).
+     Il testo parte da 0 e cresce: a capo si va solo se non c'è altro modo. */
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-4);
   min-height: var(--size-riga-alta);
@@ -7174,7 +7215,7 @@ body {
   text-align: start;
 }
 .riga-lista--2 .riga-lista__testo {
-  flex: 1 1 auto;
+  flex: 1 1 0;
   min-width: 0;
 }
 .riga-lista--2 .riga-lista__titolo {
@@ -7195,6 +7236,25 @@ body {
 .riga-lista--2 .riga-lista__freccia {
   flex: none;
   color: var(--color-inchiostro-3);
+}
+/* #741 · Testo grande (#313): quando la riga è stretta il valore passa sotto il
+   titolo, allineato al testo, e va a capo; la freccia resta in cima a destra.
+   Le regole vanno qui e non più su, perché la riga è il contenitore e una query
+   di contenitore tocca solo i suoi discendenti. */
+@container riga (width < 16rem) {
+  .riga-lista--2 .riga-lista__valore:not(.riga-lista__valore--icona) {
+    order: 1;
+    flex: 1 0 100%;
+    min-width: 0;
+    margin-block-start: calc(var(--space-half) - var(--space-4));
+  }
+  .riga-lista--2
+    :is(.riga-lista__icona, .riga-lista__piu)
+    + .riga-lista__testo
+    ~ .riga-lista__valore:not(.riga-lista__valore--icona) {
+    flex-basis: calc(100% - var(--size-icona-l) - var(--space-4));
+    margin-inline-start: calc(var(--size-icona-l) + var(--space-4));
+  }
 }
 .riga-lista__piu {
   flex: none;
@@ -7429,6 +7489,22 @@ body {
 .scelta-persone .skeleton--cerchio {
   width: var(--size-avatar-scelta);
   height: var(--size-avatar-scelta);
+}
+/* Taglia piccola (A2, #741: «Controlla e aggiungi»): pallini da 28 come la pila
+   di avatar, iniziale da 10, area di tocco sempre 44 con ::before. Il passo è
+   44 (28 + 16), non i 46 della taglia normale (36 + 10): le aree da 44 si
+   toccano senza sovrapporsi. */
+.scelta-persone--piccola {
+  gap: calc(var(--size-tocco) - var(--size-avatar-pila));
+}
+.scelta-persone--piccola .scelta-persone__pallino {
+  width: var(--size-avatar-pila);
+  height: var(--size-avatar-pila);
+  font-size: var(--text-avatar-s-size);
+}
+.scelta-persone--piccola .skeleton--cerchio {
+  width: var(--size-avatar-pila);
+  height: var(--size-avatar-pila);
 }
 
 /* Volti in griglia: pallini da 72, nome e una riga; «Aggiungi» tratteggiato */
@@ -9008,6 +9084,24 @@ a.blocco-orario.blocco-orario--giorno:active {
   width: 100%;
   max-width: var(--grid-colonna-stretta);
   max-height: calc(100dvh - 2 * var(--space-8));
+  /* La testata resta in vista: un campo col fuoco si ferma sotto di lei */
+  scroll-padding-block-start: calc(
+    var(--space-6) + var(--size-tocco) + var(--space-2)
+  );
+}
+/* Testata fissa come nel foglio da telefono (#741): la finestra scorre, la
+   testata no. Il riempimento in alto della finestra passa dal corpo alla
+   testata, così a riposo ogni cosa sta dov'era. */
+.modale.modale--impegno .modale__corpo {
+  padding-block-start: var(--space-0);
+}
+.modale.modale--impegno .foglio__testa {
+  position: sticky;
+  top: var(--space-0);
+  z-index: var(--z-base);
+  padding-block-start: var(--space-6);
+  min-height: calc(var(--size-tocco) + var(--space-6));
+  background: var(--color-superficie);
 }
 
 /* Corpo del foglio: titolo, frase, blocco dei campi, «Tutto il giorno», «Per
