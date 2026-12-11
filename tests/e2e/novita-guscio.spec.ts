@@ -105,7 +105,9 @@ test.describe("novità · guscio", () => {
       await expect(
         page.getByRole("link", { name: "Spazi, ci sono novità" }),
       ).toHaveCount(0);
-      await expect(page.getByRole("alert")).toHaveCount(0);
+      // No warning in the page (Next's own route announcer is not the page).
+      await expect(page.locator("main").getByRole("alert")).toHaveCount(0);
+      await expect(page.locator(".avviso")).toHaveCount(0);
     } finally {
       await page.unrouteAll({ behavior: "ignoreErrors" });
       await unpublish();
