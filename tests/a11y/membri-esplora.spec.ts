@@ -140,7 +140,7 @@ test.describe("scelta del colore: tastiera", () => {
     await expect(salvia).toBeFocused();
     expect(await focusRingVisible(page)).toBe(true);
 
-    // Right: next free colour. Blu, ambra is taken so it is skipped.
+    // Right: next free colour.
     await page.keyboard.press("ArrowRight");
     await expect(group.getByRole("radio", { name: "Blu" })).toBeFocused();
     await expect(group.getByRole("radio", { name: "Blu" })).toHaveAttribute(
@@ -148,7 +148,7 @@ test.describe("scelta del colore: tastiera", () => {
       "true",
     );
     await page.keyboard.press("ArrowRight");
-    await expect(group.getByRole("radio", { name: "Sabbia" })).toBeFocused();
+    await expect(group.getByRole("radio", { name: "Rosa" })).toBeFocused();
     await page.keyboard.press("ArrowDown");
     await expect(group.getByRole("radio", { name: "Azzurro" })).toBeFocused();
     await page.keyboard.press("ArrowLeft");

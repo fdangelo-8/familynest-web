@@ -70,7 +70,7 @@ test.describe("ColorChoice: funzioni di supporto", () => {
       "glicine",
       "salvia",
       "cobalto",
-      "zafferano",
+      "peonia",
     ]);
     expect(memberColorLabel("salvia")).toBe("Menta");
   });
@@ -80,10 +80,10 @@ test.describe("ColorChoice: funzioni di supporto", () => {
     expect(firstFreeColor([{ color: "pomodoro" }, { color: "glicine" }])).toBe(
       "salvia",
     );
-    // the five colours of Casa D'Angelo: the sixth is the first free one
+    // the first five colours of the choice: the sixth is the first free one
     expect(
       firstFreeColor(CHOOSABLE_COLORS.slice(0, 5).map((color) => ({ color }))),
-    ).toBe("lampone");
+    ).toBe("ceruleo");
     expect(
       firstFreeColor(CHOOSABLE_COLORS.map((color) => ({ color }))),
     ).toBeNull();

@@ -71,6 +71,13 @@ export type SheetProps = {
   side?: ReactNode;
   /** Phone only: the sheet reaches up to the safe area (`.foglio--alto`) */
   tall?: boolean;
+  /**
+   * `finestra`: with the computer shape the sheet is the window of «Chi vuoi
+   * invitare?» (`.modale--finestra`): 560 px wide, the title on the left and
+   * the X on the right, `--shadow-finestra`. With the phone shape nothing
+   * changes: bottom sheet, X on the left, title in the middle. Not with `side`.
+   */
+  layout?: "finestra";
   /** While true X, Esc, the veil and the drag do not close the sheet (saving in progress) */
   locked?: boolean;
   /** Turns true when the parent wants the sheet to leave with its exit animation; `onClose` runs after it */
@@ -106,6 +113,7 @@ function SheetContent({
   info,
   side,
   tall,
+  layout,
   locked: lockedProp = false,
   closeRequested = false,
   "aria-describedby": describedBy,
@@ -203,7 +211,8 @@ function SheetContent({
         ref={dialogRef}
         className={cx(
           windowShape ? "modale" : "foglio",
-          windowShape && !side && "modale--singola",
+          windowShape && !side && layout !== "finestra" && "modale--singola",
+          windowShape && !side && layout === "finestra" && "modale--finestra",
           !windowShape && tall && "foglio--alto",
           !windowShape && Boolean(footer) && "foglio--con-piede",
           titleAlign === "start" && "foglio--titolo-inizio",
@@ -289,6 +298,29 @@ function SheetActionButton({ action }: { action: SheetAction }) {
         label
       )}
     </button>
+  );
+}
+
+/**
+ * Foot of the window with two groups (`.foglio__piede--due-gruppi`, #618):
+ * `start` on the left («Copia il link»), `children` on the right («Annulla»
+ * and the main action, `--space-3` apart). When they do not fit, the right
+ * group goes under the left one. Pass it as `footer`.
+ */
+export function SheetFooterGroups({
+  start,
+  children,
+}: {
+  start: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div className="foglio__piede-riga foglio__piede--due-gruppi">
+      <div className="foglio__piede-gruppo">{start}</div>
+      <div className="foglio__piede-gruppo foglio__piede-gruppo--fine">
+        {children}
+      </div>
+    </div>
   );
 }
 

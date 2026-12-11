@@ -114,10 +114,14 @@ export function formatShortWeekday(value: Instant): string {
   return capitalize(weekday.replace(".", ""));
 }
 
-/** `Ottobre 2026`. */
-export function formatMonthYear(value: Instant): string {
+/** `Ottobre 2026`, or `ottobre 2026` with `capitalized: false`. */
+export function formatMonthYear(
+  value: Instant,
+  options: { capitalized?: boolean } = {},
+): string {
+  const { capitalized = true } = options;
   const month = textPart(value, { month: "long" }, "month");
-  return `${capitalize(month)} ${romeParts(value).year}`;
+  return `${capitalized ? capitalize(month) : month} ${romeParts(value).year}`;
 }
 
 /**
@@ -170,6 +174,34 @@ export function formatDaysUntil(
   if (days === -1) return "ieri";
   if (days > 1) return `tra ${days} giorni`;
   return `${-days} giorni fa`;
+}
+
+/**
+ * A day already gone, in a sentence («Invito mandato ieri»): `oggi`, `ieri`,
+ * `il 12 novembre`, `l'8 novembre`, and with the year (`il 12 dicembre 2025`)
+ * only when it is not the year of `now`. Days counted in Rome.
+ */
+export function formatPastDay(at: Instant, now: Instant = new Date()): string {
+  const days = calendarDaysUntil(at, now);
+  if (days === 0) return "oggi";
+  if (days === -1) return "ieri";
+  return withDateArticle(dayAndMonth(at, now));
+}
+
+/**
+ * How long an invitation still holds: `vale ancora 7 giorni`, `vale ancora 1
+ * giorno`, and on the last day `vale fino a oggi alle 18:00`. Days are
+ * calendar days in Rome, so a change of clocks does not move the count.
+ * `null` when `expiresAt` is not after `now`.
+ */
+export function formatValidity(
+  expiresAt: Instant,
+  now: Instant = new Date(),
+): string | null {
+  if (toDate(expiresAt).getTime() <= toDate(now).getTime()) return null;
+  const days = calendarDaysUntil(expiresAt, now);
+  if (days <= 0) return `vale fino a oggi alle ${formatTime(expiresAt)}`;
+  return `vale ancora ${days} ${days === 1 ? "giorno" : "giorni"}`;
 }
 
 /**
@@ -805,6 +837,13 @@ export function formatFieldDay(dayKey: string, todayKey: string): string {
   const text = formatLongDay(noonOf(dayKey));
   const year = dayKey.slice(0, 4);
   return year === todayKey.slice(0, 4) ? text : `${text} ${year}`;
+}
+
+/** `14 maggio 2017`: day, month and year, no weekday (a birth date, #618). */
+export function formatPlainDay(dayKey: string): string {
+  const noon = noonOf(dayKey);
+  const month = textPart(noon, { month: "long" }, "month");
+  return `${romeParts(noon).day} ${month} ${dayKey.slice(0, 4)}`;
 }
 
 /** `Novembre`: the month of a day, capital initial. */

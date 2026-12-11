@@ -153,7 +153,7 @@ export const it = {
     zafferano: "f",
     lampone: "f",
     ceruleo: "m",
-    peonia: "f",
+    peonia: "m", // «il rosa», come nella tavola 02 (#618)
     basilico: "f",
     cannella: "f",
   },
@@ -173,6 +173,19 @@ export const it = {
       fri: { short: "Ven", full: "venerdì" },
       sat: { short: "Sab", full: "sabato" },
       sun: { short: "Dom", full: "domenica" },
+    },
+  },
+  // Sheet «Aggiungi una persona o un animale» (`AddMemberSheet`, #618). The
+  // texts shared with `MemberSheet` (name, date, colour, errors) are in
+  // `src/lib/member-texts.ts`.
+  addMember: {
+    title: "Aggiungi una persona o un animale",
+    save: "Aggiungi",
+    speciesLabel: "Che animale è",
+    species: {
+      dog: "Cane",
+      cat: "Gatto",
+      other: "Un altro animale",
     },
   },
   // The frame: navigation, bars, shortcuts (F5, #506). Keys of the shortcuts

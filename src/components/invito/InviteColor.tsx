@@ -19,7 +19,8 @@ import {
 } from "@/components/ui/ColorChoice/ColorChoice";
 import { Icon } from "@/components/ui/Icon/Icon";
 import { HOUSEHOLD_FULL_MESSAGE } from "@/lib/household-limits";
-import { colorHelp, colorWithArticle } from "./invite-text";
+import { colorWithArticle } from "@/lib/member-colors";
+import { colorHelp } from "./invite-text";
 
 export type InviteColorProps = {
   inviteeName: string;

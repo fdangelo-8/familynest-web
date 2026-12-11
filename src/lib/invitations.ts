@@ -6,6 +6,15 @@
  * data sent to the browser.
  */
 
+/**
+ * Whether an invitation can be sent by mail from the app. Off until the mail
+ * service is ready (F9 #509 and B4 #563): a later PR turns it on. A fixed
+ * value on purpose: it never depends on the environment, a cookie, the
+ * address or the database. While it is `false` the invitation form has no
+ * «La sua mail» field and the sharing sheet has no «Mail» row (#618, A13).
+ */
+export const INVITE_MAIL_AVAILABLE = false;
+
 /** Name of the cookie that carries the token between the link and «Continua». */
 export const INVITE_COOKIE_NAME = "familynest_invito";
 

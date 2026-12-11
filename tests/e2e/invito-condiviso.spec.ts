@@ -232,9 +232,9 @@ test.describe("invito: funzioni condivise", () => {
       ]),
     ).toEqual([
       "glicine",
-      "lampone",
-      "ceruleo",
       "peonia",
+      "ceruleo",
+      "lampone",
       "basilico",
       "cannella",
       "pomodoro",

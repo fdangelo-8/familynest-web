@@ -1,6 +1,5 @@
 import type { ChoosableColor } from "@/components/ui/ColorChoice/ColorChoice";
-import { baseMessages, getLocale } from "@/lib/i18n";
-import { memberColorLabel } from "@/lib/member-colors";
+import { colorGender, colorWithArticle } from "@/lib/member-colors";
 import { calendarDaysUntil, formatTime } from "@/lib/datetime";
 
 /** Pure texts and choices of the invitation pages (#16). Nothing here touches the network. */
@@ -62,23 +61,6 @@ export function expiryLead(expiresAt: string, now: Date = new Date()): string {
 /** Message as saved, with line breaks turned into spaces. */
 export function oneLine(message: string): string {
   return message.replace(/\s*[\r\n]+\s*/g, " ").trim();
-}
-
-// The name (`memberColors`) and the gender (`memberColorGenders`) both come
-// from the messages; the article and the participle are derived from them.
-export type ColorGender = "m" | "f";
-
-export function colorGender(color: ChoosableColor): ColorGender {
-  return baseMessages[getLocale()].memberColorGenders[color] === "f"
-    ? "f"
-    : "m";
-}
-
-/** «il corallo», «la menta», «l'ambra»… */
-export function colorWithArticle(color: ChoosableColor): string {
-  const name = memberColorLabel(color).toLowerCase();
-  if (/^[aeiouàèéìòù]/.test(name)) return `l'${name}`;
-  return `${colorGender(color) === "f" ? "la" : "il"} ${name}`;
 }
 
 /**

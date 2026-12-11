@@ -590,7 +590,7 @@ test.describe("Tessere ed etichetta", () => {
     const grid = tid(page, "ds-tessere-nest");
     await expect(grid.getByRole("link")).toHaveCount(4);
     await expect(
-      grid.getByRole("link", { name: /^Laura\s+Adulta$/ }),
+      grid.getByRole("link", { name: "Laura", exact: true }),
     ).toBeVisible();
     const pending = tid(page, "ds-tessera-attesa");
     await expect(pending).toContainText("Invito mandato ieri");
