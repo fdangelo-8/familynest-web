@@ -91,15 +91,22 @@ async function reloadCasa(page: Page): Promise<void> {
  * entry to the sheet of their own since F5 (the bottom bar lost its «+», the
  * quick field adds in place): the app router is asked, as a link would do.
  */
-async function openAddFromHere(page: Page): Promise<void> {
+async function openAddFromHere(
+  page: Page,
+  kind: "spesa" | "da-fare" | "scadenza",
+): Promise<void> {
   await reloadCasa(page);
+  // Since A2 (#535) a plain «/aggiungi» opens «Nuovo impegno»; Spesa, Da fare
+  // and Scadenza are asked with «?tipo=», as the empty states of Casa do.
   await expect(async () => {
-    await page.evaluate(() =>
-      (
-        window as unknown as {
-          next: { router: { push: (href: string) => void } };
-        }
-      ).next.router.push("/aggiungi"),
+    await page.evaluate(
+      (href) =>
+        (
+          window as unknown as {
+            next: { router: { push: (href: string) => void } };
+          }
+        ).next.router.push(href),
+      `/aggiungi?tipo=${kind}`,
     );
     await expect(dialogOf(page)).toBeVisible({ timeout: 2000 });
   }).toPass();
@@ -203,7 +210,11 @@ test.describe("percorso della casa", () => {
     ).toHaveText(/^48/);
 
     // ---- Da Aggiungi (dalla barra): una spesa, un da fare, una scadenza
-    await openAddFromHere(page);
+    await openAddFromHere(page, "spesa");
+    await expect(sheet(page).type("Spesa")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
     await sheet(page).field.fill("caffè e 6 uova");
     await expectPreview(page, [
       { name: "Caffè" },
@@ -213,7 +224,11 @@ test.describe("percorso della casa", () => {
     await expect(sheet(page).dialog).toHaveCount(0);
     await expect(toastWith(page, "2 cose aggiunte alla spesa.")).toBeVisible();
 
-    await openAddFromHere(page);
+    await openAddFromHere(page, "da-fare");
+    await expect(sheet(page).type("Da fare")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
     await sheet(page).field.fill("comprare la cuffia per Sofia entro giovedì");
     await sheet(page).button("Aggiungi ai da fare").click();
     await expect(sheet(page).dialog).toHaveCount(0);
@@ -221,7 +236,7 @@ test.describe("percorso della casa", () => {
       toastWith(page, "Aggiunto ai da fare: Comprare la cuffia."),
     ).toBeVisible();
 
-    await openAddFromHere(page);
+    await openAddFromHere(page, "scadenza");
     await sheet(page).field.fill("assicurazione casa scade il 24 ottobre");
     await expect(sheet(page).type("Scadenza")).toHaveAttribute(
       "aria-pressed",
