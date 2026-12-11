@@ -346,9 +346,9 @@ test("rotte sotto /impostazioni: freccia sul telefono, titolo da computer; /prof
     expect(hasAppRoute(`/impostazioni/notifiche/${path}`), path).toBe(true);
   }
   expect(hasAppRoute("/impostazioni/inesistente")).toBe(false);
-  // Nothing links to them yet: the gear of /notifiche keeps its address.
+  // The gear of /notifiche leads to the notification settings page.
   expect(getBarConfig("/notifiche")).toMatchObject({
-    link: { href: "/impostazioni#notifiche" },
+    link: { href: "/impostazioni/notifiche" },
   });
 });
 

@@ -748,7 +748,7 @@ test.describe("notifiche", () => {
     });
   });
 
-  test("CA-23: «Notifiche» del menu laterale porta a /impostazioni#notifiche", async ({
+  test("CA-23: «Notifiche» del menu laterale porta a /impostazioni/notifiche", async ({
     page,
     baseURL,
   }) => {
@@ -763,10 +763,9 @@ test.describe("notifiche", () => {
     });
     await waitHydrated(link);
     await link.click();
-    await expect(page).toHaveURL(/\/impostazioni#notifiche$/);
-    await expect(
-      page.getByRole("heading", { level: 2, name: "Notifiche" }),
-    ).toBeInViewport();
+    // The page itself arrives with A18 (#750), which rewrites this spec and
+    // checks the h1 «Notifiche»; here the address is what this PR changes.
+    await expect(page).toHaveURL(/\/impostazioni\/notifiche$/);
   });
 
   test("CA-36 (tastiera): Tab porta il fuoco su «Spesa» e Spazio ne cambia il valore", async ({
