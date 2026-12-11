@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { appearanceToMode } from "@/lib/appearance";
 import { APP_VERSION } from "@/lib/app-version";
 import { t } from "@/lib/i18n";
@@ -43,6 +44,8 @@ export function settingsNavItems(
  * that fails only leaves out the line: the list stays.
  */
 export async function SettingsNavLoader() {
+  // The session read needs the clock: ask for a request-time render first.
+  await connection();
   const [values, profile] = await Promise.all([
     readNotificationValues(),
     readProfile(),

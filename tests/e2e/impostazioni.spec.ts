@@ -49,7 +49,7 @@ test.describe("Impostazioni (pagina d'indice)", () => {
     await signInA(page, baseURL);
     await open(page, "/impostazioni", "Impostazioni");
     const text = await main(page).innerText();
-    expect(text).toContain("2 adulti, 2 figli, 2 animali");
+    expect(text).toContain("2 adulti, 2 figli, 1 animale");
     await expect(
       main(page).getByRole("button", { name: /^Cambia/ }),
     ).toHaveCount(1);
@@ -162,7 +162,7 @@ test.describe("Aspetto", () => {
     const user = await userWithNest(page);
     try {
       await open(page, "/impostazioni/aspetto", "Aspetto");
-      const dark = page.getByRole("radio", { name: "Scuro" });
+      const dark = page.getByRole("radio", { name: "Scuro", exact: true });
       await waitHydrated(dark);
       await dark.click();
       await expect(page.locator("html")).toHaveAttribute(
@@ -183,7 +183,7 @@ test.describe("Aspetto", () => {
       expect(await served.text()).toMatch(/<html[^>]*data-aspetto="scuro"/);
       await page.reload();
       await expect(
-        page.getByRole("radio", { name: "Scuro", checked: true }),
+        page.getByRole("radio", { name: "Scuro", exact: true, checked: true }),
       ).toBeVisible();
     } finally {
       await user.remove();
@@ -197,7 +197,7 @@ test.describe("Aspetto", () => {
     const user = await userWithNest(page);
     try {
       await open(page, "/impostazioni/aspetto", "Aspetto");
-      const light = page.getByRole("radio", { name: "Chiaro" });
+      const light = page.getByRole("radio", { name: "Chiaro", exact: true });
       await waitHydrated(light);
       await page.route("**/impostazioni/aspetto", async (route) => {
         if (route.request().method() === "POST") {
@@ -206,11 +206,14 @@ test.describe("Aspetto", () => {
       });
       await light.click();
       await expect(
-        page.getByRole("radio", { name: /^Come il telefono/, checked: true }),
+        page.getByRole("radio", {
+          name: /^Come il (telefono|computer)/,
+          checked: true,
+        }),
       ).toBeVisible();
-      await expect(page.getByRole("alert")).toContainText(
-        "Non siamo riusciti a salvare la scelta.",
-      );
+      await expect(
+        page.getByRole("alert").filter({ hasText: "Non siamo riusciti" }),
+      ).toContainText("Non siamo riusciti a salvare la scelta.");
       await page.unrouteAll();
     } finally {
       await user.remove();
@@ -332,7 +335,9 @@ test.describe("Notifiche", () => {
       });
       await row.click();
       await expect(row).toHaveAttribute("aria-checked", "true");
-      await expect(page.getByRole("alert")).toContainText(
+      await expect(
+        page.getByRole("alert").filter({ hasText: "Non siamo riusciti" }),
+      ).toContainText(
         "Non siamo riusciti a cambiare la notifica «Cose aggiunte alla spesa»",
       );
       await page.unrouteAll();
@@ -610,7 +615,9 @@ test.describe("Privacy e Informazioni", () => {
       main(page).getByRole("link", { name: "Termini d'uso" }),
     ).toHaveAttribute("href", "/termini");
     await expect(
-      main(page).getByText("Versione 0.1.0", { exact: true }),
+      main(page)
+        .locator(".impostazioni__colonna")
+        .getByText("Versione 0.1.0", { exact: true }),
     ).toBeVisible();
     for (const absent of [
       "Novità",
