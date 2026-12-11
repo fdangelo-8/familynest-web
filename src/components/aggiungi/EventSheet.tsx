@@ -686,6 +686,8 @@ export function EventSheet({
     <div className="nuovo-impegno" data-testid="aggiungi-frase">
       <TextField
         multiline
+        className="campo--frase"
+        rows={2}
         id={`${ids}-frase`}
         label={text.phraseLabel}
         value={phrase}
