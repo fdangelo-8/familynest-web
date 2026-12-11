@@ -14,8 +14,9 @@ import { it } from "./messages/it";
 import { saveColor } from "./save";
 
 /**
- * Sheet «Il tuo colore»: touching a free colour saves it at once and closes the
- * sheet. A colour taken meanwhile (`23505`) turns off and the sheet stays open.
+ * Sheet «Il tuo colore»: touching a free colour (or Enter or Space on it) saves
+ * it at once and closes the sheet; the arrows only move the focus and the
+ * choice. A colour taken meanwhile (`23505`) turns off and the sheet stays open.
  * While the save runs the touched colour has the ring and the others do not
  * answer.
  */
@@ -51,8 +52,23 @@ export function ColorSheet({
     [takenColors],
   );
 
+  // The arrows only move the focus and the choice; a touch, Enter or Space on
+  // a colour saves it (WCAG 3.2.2: the sheet does not close on a move). The
+  // group reports both the same way, so the arrow keys are marked on the way
+  // in and the mark is cleared once the group has handled the key.
+  const viaArrow = useRef(false);
+
+  function onSelect(next: ChoosableColor) {
+    if (viaArrow.current) {
+      viaArrow.current = false;
+      if (!savingRef.current) setShown(next);
+      return;
+    }
+    void choose(next);
+  }
+
   async function choose(next: ChoosableColor) {
-    if (savingRef.current || next === shown) return;
+    if (savingRef.current || next === current) return;
     savingRef.current = true;
     setSaving(true);
     setFailure(null);
@@ -96,7 +112,15 @@ export function ColorSheet({
               : it.colorSheet.errorServer}
           </Alert>
         ) : null}
-        <div className={failure === "taken" ? "campo campo--errore" : "campo"}>
+        <div
+          className={failure === "taken" ? "campo campo--errore" : "campo"}
+          onKeyDownCapture={(event) => {
+            if (event.key.startsWith("Arrow")) viaArrow.current = true;
+          }}
+          onKeyDown={() => {
+            viaArrow.current = false;
+          }}
+        >
           <ColorChoice
             aria-label={it.colorSheet.group}
             alignStart
@@ -107,7 +131,7 @@ export function ColorSheet({
             invalid={failure === "taken" ? true : undefined}
             describedBy={describedBy}
             idPrefix={`${base}-colore`}
-            onChange={(next) => void choose(next)}
+            onChange={onSelect}
           />
           <p className="campo__aiuto" id={helpId}>
             {it.colorSheet.help}

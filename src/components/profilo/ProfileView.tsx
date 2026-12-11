@@ -7,7 +7,7 @@ import { Avatar } from "@/components/ui/Avatar/Avatar";
 import type { ChoosableColor } from "@/components/ui/ColorChoice/ColorChoice";
 import { List, ListRow, ValueRow } from "@/components/ui/List/List";
 import { useToast } from "@/components/ui/Toast/ToastProvider";
-import { formatDayMonth, todayKeyInRome } from "@/lib/datetime";
+import { dayAndMonth, todayKeyInRome } from "@/lib/datetime";
 import { t } from "@/lib/i18n";
 import { memberColorLabel } from "@/lib/member-colors";
 import { ColorSheet } from "./ColorSheet";
@@ -133,7 +133,12 @@ export function ProfileView({
     passwordChangedAt === null
       ? undefined
       : t(it.passwordChanged, {
-          date: formatDayMonth(new Date(passwordChangedAt), today),
+          // Noon of the day «today»: same first paint on the server and in the
+          // browser, even when their clocks disagree about the year.
+          date: dayAndMonth(
+            new Date(passwordChangedAt),
+            new Date(`${today}T12:00:00Z`),
+          ),
         });
   const passwordText = signInText ?? passwordValue;
   const passwordAction =

@@ -10,6 +10,18 @@ import { it } from "./messages/it";
 
 export type Failure = "network" | "server";
 
+/**
+ * The first row of a read, or `null` when the read failed or came back empty:
+ * the page treats both the same way (the page of the error, CA-19).
+ */
+export function firstRow<T>(read: {
+  error: unknown;
+  data: readonly T[] | null;
+}): T | null {
+  if (read.error) return null;
+  return read.data?.[0] ?? null;
+}
+
 /** How the notifications arrive (`notification_delivery_mode`). */
 export type DeliveryMode = keyof typeof it.delivery;
 
@@ -60,7 +72,6 @@ export function signInOf(providers: ReadonlyArray<string>): SignIn {
  * «I tuoi dati» still writes them, so they stay here.
  */
 export type StartLens = "io" | "nest";
-export type DefaultVisibility = "private" | "busy" | "household";
 
 export { digestTimeLabel, toDigestTime } from "@/lib/digest";
 

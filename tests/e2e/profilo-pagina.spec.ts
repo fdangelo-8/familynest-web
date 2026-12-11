@@ -22,7 +22,7 @@ import {
   withRita,
 } from "../fixtures/profilo";
 import { createThrowawayUser } from "../fixtures/throwaway-user";
-import { signInOf } from "@/components/profilo/model";
+import { firstRow, signInOf } from "@/components/profilo/model";
 
 // «Il tuo profilo» (#38, A17 #550, /profilo): access, frame, head, the data,
 // the settings, the states and what the network carries. The seeded users only
@@ -392,11 +392,38 @@ test.describe("stati", () => {
       await expect(busy).toBeAttached();
       await expect(busy).toContainText("Caricamento in corso");
       await expect(h1(page)).toHaveCount(0);
+      // The two ways out are already there, but still: no button yet.
+      await expect(mainOf(page).getByText("Elimina l'account")).toBeVisible();
+      await expect(
+        mainOf(page).getByRole("button", { name: /^Esci|^Elimina/ }),
+      ).toHaveCount(0);
     } finally {
       release();
     }
     await expect(h1(page)).toHaveText("Marco D'Angelo");
     await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0);
+  });
+
+  test("CA-19: se `get_notification_preferences` risponde 500 o non dà righe, la pagina non ha la riga e va all'errore", () => {
+    // The browser cannot make this one read fail (the server makes it, with
+    // the session of the person, and the database function cannot be changed
+    // from a test): the rule that sends the page to the error is tested on
+    // its own, the same one `page.tsx` uses for the reading of the way of
+    // receiving the notifications.
+    expect(
+      firstRow({ error: { message: "boom", code: "500" }, data: null }),
+    ).toBeNull();
+    expect(
+      firstRow({
+        error: { message: "boom", code: "500" },
+        data: [{ delivery_mode: "each" }],
+      }),
+    ).toBeNull();
+    expect(firstRow({ error: null, data: [] })).toBeNull();
+    expect(firstRow({ error: null, data: null })).toBeNull();
+    expect(
+      firstRow({ error: null, data: [{ delivery_mode: "digest_only" }] }),
+    ).toEqual({ delivery_mode: "digest_only" });
   });
 
   test("CA-19: se non si legge il profilo c'è la pagina d'errore con «Riprova», senza mail, nome né righe", async ({

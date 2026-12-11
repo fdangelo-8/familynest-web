@@ -240,7 +240,7 @@ test.describe("colore", () => {
     });
   });
 
-  test("con le frecce il fuoco e la scelta passano al colore dopo «Corallo», si salva e il foglio si chiude", async ({
+  test("le frecce spostano fuoco e scelta senza salvare né chiudere il foglio; Invio salva e chiude", async ({
     page,
     baseURL,
   }) => {
@@ -258,6 +258,19 @@ test.describe("colore", () => {
 
       await colorRadio(page, "Corallo").focus();
       await page.keyboard.press("ArrowRight");
+      // The choice and the focus moved; nothing was saved, the sheet is open.
+      const moved = radios.nth(1);
+      await expect(moved).toBeFocused();
+      await expect(moved).toHaveAttribute("aria-checked", "true");
+      await expect(sheetOf(page, "Il tuo colore")).toBeVisible();
+      expect(await colorOf(user.id)).toBe("pomodoro");
+      await page.keyboard.press("ArrowRight");
+      await page.keyboard.press("ArrowLeft");
+      await expect(moved).toBeFocused();
+      await expect(sheetOf(page, "Il tuo colore")).toBeVisible();
+      expect(await colorOf(user.id)).toBe("pomodoro");
+
+      await page.keyboard.press("Enter");
       await expect(sheetOf(page, "Il tuo colore")).toBeHidden();
       await expect.poll(() => colorOf(user.id)).toBe(nextName.toLowerCase());
     });

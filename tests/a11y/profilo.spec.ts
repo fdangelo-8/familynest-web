@@ -273,11 +273,24 @@ test.describe("pagina (utente A)", () => {
       await route.fulfill({ status: 500, json: { ok: false } });
     });
     const row = page.getByRole("button", { name: /^Esporta i miei dati/ });
+    // CA-16: a repeated tap while it waits sends one single POST.
+    let posts = 0;
+    page.on("request", (request) => {
+      if (
+        request.method() === "POST" &&
+        new URL(request.url()).pathname === "/profilo/dati"
+      ) {
+        posts += 1;
+      }
+    });
     await row.click();
     await expect(row).toHaveAttribute("aria-busy", "true");
+    await row.dblclick();
+    await row.click();
     await axe(page);
     release();
     await expect(alerts(page)).toContainText("per un problema nostro");
+    expect(posts).toBe(1);
     await axe(page);
     await page.unroute("**/profilo/dati");
     const download = page.waitForEvent("download");
@@ -331,18 +344,18 @@ test.describe("pagina (utente A)", () => {
   test("#38: frecce nel foglio dei colori: saltano i colori già usati", async ({
     page,
   }) => {
-    await failWrites(page, "household_members", "server");
     await page.getByRole("button", { name: "Cambia Colore" }).click();
     const group = page.getByRole("radiogroup", { name: "Il tuo colore" });
     await waitForAnimationsToEnd(page);
     await group.locator('[role="radio"][aria-checked="true"]').focus();
     const visited: string[] = [];
-    // The save fails (fake 500): the sheet stays open and the arrows go on.
+    // The arrows do not save: the sheet stays open and they go on.
     for (let i = 0; i < 4; i++) {
       await page.keyboard.press("ArrowRight");
       visited.push(await focusedText(page));
     }
     expect(visited.some((n) => n.includes("(già usato)"))).toBe(false);
+    await expect(group).toBeVisible();
   });
 
   test("#38: aree di tocco di almeno 44 px (390)", async ({

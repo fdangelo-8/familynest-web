@@ -4,7 +4,7 @@ import {
   ProfileView,
   type ProfileViewProps,
 } from "@/components/profilo/ProfileView";
-import { ACCOUNT_PAGE, signInOf } from "@/components/profilo/model";
+import { ACCOUNT_PAGE, firstRow, signInOf } from "@/components/profilo/model";
 import { MEMBER_COLORS } from "@/components/ui/Avatar/Avatar";
 import type { ChoosableColor } from "@/components/ui/ColorChoice/ColorChoice";
 import { PLACEHOLDERS, hasAppRoute } from "@/lib/app-routes";
@@ -67,16 +67,14 @@ async function load(frame: NestFrameData): Promise<Loaded> {
     readLinkedCalendars(supabase),
     supabase.rpc("get_notification_preferences"),
   ]);
-  const outcomeRow = outcome.data?.[0];
-  const preferencesRow = preferences.data?.[0];
+  const outcomeRow = firstRow(outcome);
+  const preferencesRow = firstRow(preferences);
   if (
     profile.error ||
     !profile.data ||
     members.error ||
-    outcome.error ||
     !linked.ok ||
     !outcomeRow ||
-    preferences.error ||
     !preferencesRow
   ) {
     return { status: "error" };
