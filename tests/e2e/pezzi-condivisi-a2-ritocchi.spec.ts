@@ -44,7 +44,7 @@ const labelOf = (input: Locator) => input.locator("~ .campo__etichetta");
 async function openGallery(page: Page) {
   await page.goto("/design-system?ritocchi-a2=1");
   await expect(page.locator("#ritocchi-a2")).toBeVisible();
-  await waitHydrated(page.getByTestId("ds-scelte-nitide"));
+  await waitHydrated(page.getByTestId("ds-scelte-visibilita"));
 }
 
 test.beforeEach(async ({ page }) => {
@@ -267,6 +267,8 @@ test("foglio dei sovrapposti: frase 14/20, 8 px dalla scheda, 12 px dai pulsanti
 }) => {
   const sheet = page.getByTestId("ds-sovrapposti-foglio");
   const card = await box(sheet.locator(".scheda-sovrapposta"));
+  // A real event row inside (board mn1-21): about 65 px, never squashed.
+  expect(card.height).toBeGreaterThanOrEqual(60);
   const phraseLocator = sheet.locator(".sovrapposti-frase");
   const phrase = await box(phraseLocator);
   const actions = await box(sheet.locator(".sovrapposti-azioni"));
@@ -284,7 +286,7 @@ test.describe("scheda scelta", () => {
     page,
   }) => {
     await page.mouse.move(0, 0);
-    const radios = page.getByTestId("ds-scelte-nitide").getByRole("radio");
+    const radios = page.getByTestId("ds-scelte-visibilita").getByRole("radio");
     const chosen = radios.nth(0);
     const other = radios.nth(1);
     expect(px(await css(chosen, "border-top-width"))).toBe(2);
@@ -349,7 +351,7 @@ test("icona users-group: nei percorsi, nello sprite, e disegnata", async ({
   // The choice card shows it.
   await expect(
     page
-      .getByTestId("ds-scelte-nitide")
+      .getByTestId("ds-scelte-visibilita")
       .getByRole("radio", { name: /Solo alcune persone/ })
       .locator("use"),
   ).toHaveAttribute("href", "#i-users-group");

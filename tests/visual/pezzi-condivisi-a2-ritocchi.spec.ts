@@ -35,7 +35,7 @@ const EXAMPLES = [
   ["sottofoglio-persone", "ds-sottofoglio-persone"],
   ["dato-dedotta", "ds-dato-dedotta"],
   ["sovrapposti-foglio", "ds-sovrapposti-foglio"],
-  ["scelte-nitide", "ds-scelte-nitide"],
+  ["scelte-nitide", "ds-scelte-visibilita"],
   ["icona-gruppo", "ds-icona-gruppo"],
 ] as const;
 

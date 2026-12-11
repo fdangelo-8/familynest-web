@@ -170,7 +170,7 @@ function RitocchiA2Parts() {
   const [notify, setNotify] = useState(true);
   return (
     <Section id="ritocchi-a2" title="Ritocchi per Aggiungi (#755)">
-      <Example caption="campo--segnaposto · «Titolo» a fuoco e vuoto">
+      <Example caption="campo--segnaposto · a fuoco e vuoto">
         <TextField
           label="Titolo"
           name="titolo-segnaposto"
@@ -178,7 +178,7 @@ function RitocchiA2Parts() {
           data-testid="ds-segnaposto"
         />
       </Example>
-      <Example caption="campo--segnaposto · errore: triangolo, segnaposto rosso">
+      <Example caption="campo--segnaposto · errore">
         <TextField
           label="Titolo"
           name="titolo-segnaposto-errore"
@@ -187,7 +187,7 @@ function RitocchiA2Parts() {
           data-testid="ds-segnaposto-errore"
         />
       </Example>
-      <Example caption="campo · senza modificatore: sale al fuoco">
+      <Example caption="campo · sale al fuoco">
         <TextField
           label="Titolo"
           name="titolo-normale"
@@ -350,7 +350,16 @@ function RitocchiA2Parts() {
       <Example caption="Foglio dei sovrapposti · 8 px e 12 px">
         <div data-testid="ds-sovrapposti-foglio">
           <div className="scheda-sovrapposta">
-            <p className="t-corpo-forte">Commercialista</p>
+            <div className="riga-impegno">
+              <span className="riga-impegno__ora">17:40</span>
+              <span className="riga-impegno__testo">
+                <span className="riga-impegno__titolo">
+                  Porti Tommaso a calcio
+                </span>
+                <span className="riga-impegno__seconda">Fino alle 19:00</span>
+              </span>
+              <AvatarStack people={GALLERY_PEOPLE.slice(0, 2)} />
+            </div>
           </div>
           <p className="sovrapposti-frase">
             Non puoi essere in due posti insieme.
@@ -363,13 +372,13 @@ function RitocchiA2Parts() {
           </div>
         </div>
       </Example>
-      <Example caption="ChoiceGroup · Chi lo vede, icona users-group">
+      <Example caption="ChoiceGroup · Chi lo vede">
         <ChoiceGroup
           label="Chi lo vede"
           value={visibility}
           onChange={setVisibility}
           options={VISIBILITY_OPTIONS}
-          data-testid="ds-scelte-nitide"
+          data-testid="ds-scelte-visibilita"
         />
       </Example>
       <Example caption="Icona · users-group">

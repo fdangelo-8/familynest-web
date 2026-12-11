@@ -21,7 +21,7 @@ async function openGallery(page: Page, aspetto: "chiaro" | "scuro") {
   await page.evaluate((value) => {
     document.documentElement.setAttribute("data-aspetto", value);
   }, aspetto);
-  await waitHydrated(page.getByTestId("ds-scelte-nitide"));
+  await waitHydrated(page.getByTestId("ds-scelte-visibilita"));
 }
 
 for (const aspetto of ["chiaro", "scuro"] as const) {
@@ -63,7 +63,7 @@ test("aree di tocco: giorni tondi e schede di scelta, almeno 44 px", async ({
   await openGallery(page, "chiaro");
   const targets = [
     page.getByTestId("ds-sottofoglio").locator(".scelta-giorni .chip"),
-    page.getByTestId("ds-scelte-nitide").getByRole("radio"),
+    page.getByTestId("ds-scelte-visibilita").getByRole("radio"),
   ];
   for (const group of targets) {
     const count = await group.count();
