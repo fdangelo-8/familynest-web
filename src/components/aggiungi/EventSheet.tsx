@@ -576,6 +576,7 @@ export function EventSheet({
       {saveAlert}
       <TextField
         id={`${ids}-titolo`}
+        className="campo--segnaposto"
         label={text.titleLabel}
         value={draft.title}
         maxLength={TITLE_MAX}

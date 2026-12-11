@@ -112,7 +112,7 @@ export function ConflictSheet({
             </div>
           </div>
         ))}
-        <p className="t-corpo">{ask}</p>
+        <p className="sovrapposti-frase">{ask}</p>
         <div className="sovrapposti-azioni">
           <Button
             variant="secondary"

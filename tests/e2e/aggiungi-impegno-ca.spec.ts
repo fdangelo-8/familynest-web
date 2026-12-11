@@ -373,6 +373,28 @@ test.describe("A2 · campi e salvataggio", () => {
     await expect(rides.getByText(usual)).toHaveCount(1);
   });
 
+  test("#755: «Titolo» è un segnaposto, i sottofogli usano i gruppi condivisi e i giorni sono tondi da 44 px", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    await openEvent(page, baseURL, casa, "Marco");
+    const dialog = eventDialogOf(page);
+    await expect(dialog.locator(".campo--segnaposto")).toHaveCount(1);
+    const repeat = await openInner(page, "Si ripete", "Si ripete");
+    await repeat
+      .getByRole("radio", { name: "Ogni settimana", exact: true })
+      .click();
+    await expect(repeat.locator(".sottofoglio")).toHaveCount(1);
+    await expect(repeat.locator(".sottofoglio__gruppo")).toHaveCount(3);
+    const chip = repeat.locator(".scelta-giorni .chip").first();
+    const box = await chip.boundingBox();
+    expect(box?.width).toBe(44);
+    expect(box?.height).toBe(44);
+    await repeat.getByRole("button", { name: "Fatto" }).click();
+    await expect(repeat).toHaveCount(0);
+  });
+
   for (const choice of [
     { label: "Nessun avviso", minutes: null },
     { label: "Il giorno prima", minutes: 1440 },

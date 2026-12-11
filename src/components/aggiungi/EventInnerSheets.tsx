@@ -75,7 +75,7 @@ function InnerSheet({
       }
       data-testid={testId}
     >
-      <div className="nuovo-impegno">{children}</div>
+      <div className="sottofoglio">{children}</div>
     </Sheet>
   );
 }
@@ -123,20 +123,23 @@ export function RepeatSheet({ draft, onApply, onClose }: InnerProps) {
         return true;
       }}
     >
-      <RadioChips label={text.repeatTitle}>
-        {REPEAT_CHOICES.map((choice) => (
-          <Chip
-            key={choice.kind}
-            radio
-            pressed={repeat === choice.kind}
-            onClick={() => setRepeat(choice.kind)}
-          >
-            {choice.label}
-          </Chip>
-        ))}
-      </RadioChips>
+      <div className="sottofoglio__gruppo">
+        <RadioChips label={text.repeatTitle}>
+          {REPEAT_CHOICES.map((choice) => (
+            <Chip
+              key={choice.kind}
+              radio
+              pressed={repeat === choice.kind}
+              onClick={() => setRepeat(choice.kind)}
+            >
+              {choice.label}
+            </Chip>
+          ))}
+        </RadioChips>
+      </div>
       {days ? (
         <WeekdayPicker
+          className="sottofoglio__gruppo"
           label={text.repeatDays}
           value={weekdays}
           onChange={(next) =>
@@ -146,8 +149,8 @@ export function RepeatSheet({ draft, onApply, onClose }: InnerProps) {
         />
       ) : null}
       {repeat !== "none" ? (
-        <>
-          <p className="nuovo-impegno__etichetta" aria-hidden="true">
+        <div className="sottofoglio__gruppo">
+          <p className="sottofoglio__etichetta" aria-hidden="true">
             {text.repeatUntil}
           </p>
           <RadioChips label={text.repeatUntil}>
@@ -169,7 +172,7 @@ export function RepeatSheet({ draft, onApply, onClose }: InnerProps) {
               }}
             />
           )}
-        </>
+        </div>
       ) : null}
     </InnerSheet>
   );
@@ -267,10 +270,10 @@ function RiderGroup({
   onChange: (next: Rider) => void;
 }) {
   return (
-    <div className="campo">
-      <span className="nuovo-impegno__etichetta" aria-hidden="true">
+    <div className="sottofoglio__gruppo">
+      <p className="sottofoglio__etichetta" aria-hidden="true">
         {label}
-      </span>
+      </p>
       <RadioChips label={label}>
         {adults.map((person) => (
           <PersonChip
@@ -357,7 +360,7 @@ export function RidesSheet({
         />
       </List>
       {draft.repeat !== "none" ? (
-        <p className="campo__aiuto">{text.ridesUsual}</p>
+        <p className="sottofoglio__nota">{text.ridesUsual}</p>
       ) : null}
     </InnerSheet>
   );
@@ -425,7 +428,7 @@ export function VisibilitySheet({
             value: "selected",
             title: text.visibilitySome,
             line: text.visibilitySomeHint,
-            icon: "eye" as const,
+            icon: "users-group" as const,
           },
         ]
       : []),
@@ -457,10 +460,10 @@ export function VisibilitySheet({
         }}
       />
       {value === "selected" ? (
-        <div className="campo">
-          <span className="nuovo-impegno__etichetta" aria-hidden="true">
+        <div className="sottofoglio__gruppo">
+          <p className="sottofoglio__etichetta" aria-hidden="true">
             {text.visibilitySomeWho}
-          </span>
+          </p>
           <ChipGroup aria-label={text.visibilitySomeWho}>
             {others.map((person) => (
               <PersonChip
