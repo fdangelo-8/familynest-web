@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { ICON_PATHS } from "../../src/components/ui/Icon/icon-paths";
 import { waitForAnimationsToEnd } from "../fixtures/animations";
+import { waitHydrated } from "../fixtures/esplora";
 
 // Shared pieces for A2 · Aggiungi (#741): the optional props of Toast, Sheet,
 // Chip and PersonPicker, and the «sticky-note» icon. All additive: what the
@@ -150,10 +151,18 @@ const overlap = (a: Box, b: Box) =>
   Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y) > 1;
 type Box = { x: number; y: number; width: number; height: number };
 
-const setTextScale = (page: Page, percent: number) =>
-  page.evaluate((value) => {
-    document.documentElement.style.fontSize = `${value}%`;
-  }, percent);
+// The browser font size (32 px = 200%), as a person sets it: it also moves the
+// `rem` of the container queries, which an inline `font-size` on the root does
+// not. The session is never detached (detaching resets the size). It applies
+// to the next navigation, so the page is opened again.
+async function setTextScale(page: Page, percent: number) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Page.setFontSizes", {
+    fontSizes: { standard: (16 * percent) / 100 },
+  });
+  await page.goto("/design-system");
+  await waitHydrated(page.getByTestId("ds-per-chi-piccola"));
+}
 
 for (const width of [360, 390]) {
   test(`testata del foglio al 200% a ${width} px: titolo e «Salva» non si sovrappongono`, async ({
@@ -173,13 +182,11 @@ for (const width of [360, 390]) {
     const close = await box(dialog.locator(".foglio__chiudi"));
     expect(overlap(title, save)).toBe(false);
     expect(overlap(title, close)).toBe(false);
-    expect(
-      await page.evaluate(
-        () =>
-          document.documentElement.scrollWidth -
-          document.documentElement.clientWidth,
-      ),
-    ).toBeLessThanOrEqual(0);
+    // The sheet itself does not scroll sideways (the gallery page does, with
+    // its wide examples).
+    expect(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(
+      0,
+    );
   });
 
   test(`riga a due livelli al 200% a ${width} px: il valore sta sotto il titolo`, async ({
@@ -275,8 +282,12 @@ for (const [name, viewport] of [
       };
     });
     const inner = headBox.width - padding.left - padding.right;
-    // Width unchanged: the whole line minus a touch area on each side.
-    expect(Math.abs(title.width - (inner - 88))).toBeLessThan(1);
+    // Never wider than the line minus a touch area on each side; when the
+    // title wraps (a phone) it takes exactly that.
+    expect(title.width).toBeLessThanOrEqual(inner - 88 + 1);
+    if (viewport.width < 1024) {
+      expect(Math.abs(title.width - (inner - 88))).toBeLessThan(1);
+    }
     // Centred in the head.
     const left = title.x - (headBox.x + padding.left);
     const right =

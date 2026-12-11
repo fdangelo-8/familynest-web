@@ -95,18 +95,20 @@ test("testo al 200% a 390 px: foglio e riga a 2 valori senza violazioni né scor
 }, testInfo) => {
   test.skip(testInfo.project.name !== "mobile", "stato solo da 390 px");
   await page.setViewportSize({ width: 390, height: 844 });
+  // The browser font size, as a person sets it (it moves the `rem` of the
+  // container queries too; an inline font-size on the root would not). It
+  // applies to the next navigation, which `openGallery` makes.
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Page.setFontSizes", { fontSizes: { standard: 32 } });
   await openGallery(page, "chiaro");
-  await page.evaluate(() => {
-    document.documentElement.style.fontSize = "200%";
-  });
   await expectNoSeriousViolations(page);
+  // The row with the value does not scroll sideways (the gallery page does,
+  // with its wide examples).
   expect(
-    await page.evaluate(
-      () =>
-        document.documentElement.scrollWidth -
-        document.documentElement.clientWidth,
-    ),
-  ).toBeLessThanOrEqual(0);
+    await page
+      .getByTestId("ds-riga-valore")
+      .evaluate((el) => el.scrollWidth - el.clientWidth),
+  ).toBe(0);
   await page
     .getByTestId("ds-foglio-azione")
     .getByRole("button", { name: "Apri Nuovo impegno" })
