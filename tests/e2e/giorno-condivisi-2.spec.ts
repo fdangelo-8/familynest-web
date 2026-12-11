@@ -239,14 +239,18 @@ test.describe("#759 punto 2: separatori delle colonne", () => {
     await block.evaluate((el) => el.scrollIntoView({ block: "center" }));
     const hit = await block.evaluate((el) => {
       const region = el.closest(".giorno-persone")!;
-      const line = region
-        .querySelector<HTMLElement>(".area-orari__corsia")!
-        .getBoundingClientRect();
+      const lane = region.querySelector<HTMLElement>(".area-orari__corsia")!;
+      const line = lane.getBoundingClientRect();
       const rect = el.getBoundingClientRect();
+      // The lanes have `pointer-events: none`, so `elementFromPoint` would
+      // skip them even when drawn on top: switch it on for the check only.
+      const previous = lane.style.pointerEvents;
+      lane.style.pointerEvents = "auto";
       const found = document.elementFromPoint(
         line.left + line.width / 2,
         rect.top + rect.height / 2,
       );
+      lane.style.pointerEvents = previous;
       return { inBlock: found !== null && el.contains(found) };
     });
     expect(hit.inBlock).toBe(true);

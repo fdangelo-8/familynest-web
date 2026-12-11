@@ -3670,14 +3670,6 @@ function DayGrid({
             ))}
           </div>
           <div className="area-orari ore-15">
-            {/* Before the blocks, as in the page: the blocks cover the rules */}
-            {Array.from({ length: columns - 1 }, (_, i) => i + 2).map((k) => (
-              <span
-                key={k}
-                className={`area-orari__corsia sep-${k}`}
-                aria-hidden="true"
-              />
-            ))}
             {giorno ? (
               <span
                 className="linea-adesso linea-adesso--giorno da-15-52"
@@ -3687,6 +3679,13 @@ function DayGrid({
               </span>
             ) : null}
             {children}
+            {Array.from({ length: columns - 1 }, (_, i) => i + 2).map((k) => (
+              <span
+                key={k}
+                className={`area-orari__corsia sep-${k}`}
+                aria-hidden="true"
+              />
+            ))}
           </div>
         </div>
       </div>
