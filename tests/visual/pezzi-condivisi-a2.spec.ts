@@ -25,10 +25,12 @@ async function openGallery(page: Page) {
   );
 }
 
+// The browser font size, as a person sets it: it moves the `rem` of the
+// container queries too, an inline font-size on the root would not. It
+// applies to the next navigation, so call it before `openGallery`.
 async function textAt200(page: Page) {
-  await page.evaluate(() => {
-    document.documentElement.style.fontSize = "200%";
-  });
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Page.setFontSizes", { fontSizes: { standard: 32 } });
 }
 
 test.describe("esempi nuovi della galleria", () => {
@@ -76,8 +78,8 @@ test.describe("testo al 200% a 390 px", () => {
     // The 200% states are phone-width states: one project is enough.
     test.skip(testInfo.project.name !== "mobile", "stato solo da 390 px");
     await page.setViewportSize({ width: 390, height: 844 });
-    await openGallery(page);
     await textAt200(page);
+    await openGallery(page);
   });
 
   test("testata del foglio con «Salva»: titolo a capo, «Salva» intero", async ({
@@ -105,20 +107,17 @@ test.describe("testo al 200% a 390 px", () => {
   });
 
   test("riga a 2 valori: il valore passa sotto il titolo", async ({ page }) => {
-    const row = page
-      .locator(".riga-lista--2")
-      .filter({ hasText: "marco.bianchi@esempio.it" });
+    const row = page.getByTestId("ds-riga-valore").locator(".riga-lista");
     await row.scrollIntoViewIfNeeded();
     const title = (await row.locator(".riga-lista__titolo").boundingBox())!;
     const value = (await row.locator(".riga-lista__valore").boundingBox())!;
     expect(value.y).toBeGreaterThanOrEqual(title.y + title.height - 1);
     expect(Math.abs(value.x - title.x)).toBeLessThanOrEqual(1);
-    const overflow = await page.evaluate(
-      () =>
-        document.documentElement.scrollWidth -
-        document.documentElement.clientWidth,
-    );
-    expect(overflow).toBeLessThanOrEqual(0);
+    // The gallery page scrolls sideways with its wide examples, whatever this
+    // PR does: the row itself must not.
+    expect(
+      await row.evaluate((el) => el.scrollWidth - el.clientWidth),
+    ).toBeLessThanOrEqual(0);
     await expect(row).toHaveScreenshot("riga-due-valori-200.png");
   });
 });
