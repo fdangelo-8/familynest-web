@@ -203,9 +203,10 @@ function RitocchiA2Parts() {
           data-testid="ds-segnaposto-pieno"
         />
       </Example>
-      <Example caption="campo--frase · alto 83, senza maniglia (#766)">
+      <Example caption="campo--frase · alto 83 (#766)">
         <TextField
           multiline
+          rows={2}
           label="Scrivi o detta una frase"
           name="frase-campo"
           className="campo--frase"

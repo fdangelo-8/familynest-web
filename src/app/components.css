@@ -2322,9 +2322,8 @@ button.riga-lista {
   border-radius: var(--radius-capsula);
   background: var(--color-superficie);
   border: var(--border-sottile) solid var(--color-filo-2);
-  font-size: var(
-    --text-piccolo-size
-  ); /* 14: il testo di ogni pastiglia nelle tavole (#766) */
+  /* 14: il testo di ogni pastiglia nelle tavole (#766) */
+  font-size: var(--text-piccolo-size);
   line-height: var(--text-piccolo-line);
   font-weight: var(--weight-semi);
   color: var(--color-inchiostro);
@@ -9885,10 +9884,10 @@ a.blocco-orario.blocco-orario--giorno:active {
   margin-top: calc(var(--space-2) + var(--border-sottile));
 }
 
-/* Campo della frase (mn1-24): alto 83 px, senza la maniglia per ridimensionarlo */
+/* Campo della frase (mn1-24): alto almeno 83 px (con `rows={2}`), senza la
+   maniglia; col testo grande o una frase lunga cresce (#313, niente `height`) */
 .campo--frase textarea.campo__input {
   resize: none;
-  height: calc(var(--size-riga-alta) + var(--space-5) - var(--border-sottile));
   min-height: calc(
     var(--size-riga-alta) + var(--space-5) - var(--border-sottile)
   );
