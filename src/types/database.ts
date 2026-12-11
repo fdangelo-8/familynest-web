@@ -1591,6 +1591,190 @@ export type Database = {
           },
         ];
       };
+      expense_settlement_transfers: {
+        Row: {
+          amount_cents: number;
+          created_at: string;
+          from_member_id: string | null;
+          household_id: string;
+          id: string;
+          settlement_id: string;
+          to_member_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_cents: number;
+          created_at?: string;
+          from_member_id?: string | null;
+          household_id: string;
+          id?: string;
+          settlement_id: string;
+          to_member_id?: string | null;
+        };
+        Update: {
+          amount_cents?: number;
+          created_at?: string;
+          from_member_id?: string | null;
+          household_id?: string;
+          id?: string;
+          settlement_id?: string;
+          to_member_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "expense_settlement_transfers_from_fkey";
+            columns: ["from_member_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "household_members";
+            referencedColumns: ["id", "household_id"];
+          },
+          {
+            foreignKeyName: "expense_settlement_transfers_household_id_fkey";
+            columns: ["household_id"];
+            isOneToOne: false;
+            referencedRelation: "households";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "expense_settlement_transfers_settlement_fkey";
+            columns: ["settlement_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "expense_settlements";
+            referencedColumns: ["id", "household_id"];
+          },
+          {
+            foreignKeyName: "expense_settlement_transfers_to_fkey";
+            columns: ["to_member_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "household_members";
+            referencedColumns: ["id", "household_id"];
+          },
+        ];
+      };
+      expense_settlements: {
+        Row: {
+          created_at: string;
+          created_by_member_id: string | null;
+          expense_count: number;
+          first_spent_on: string;
+          household_id: string;
+          id: string;
+          last_spent_on: string;
+          total_cents: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by_member_id?: string | null;
+          expense_count: number;
+          first_spent_on: string;
+          household_id: string;
+          id?: string;
+          last_spent_on: string;
+          total_cents: number;
+        };
+        Update: {
+          created_at?: string;
+          created_by_member_id?: string | null;
+          expense_count?: number;
+          first_spent_on?: string;
+          household_id?: string;
+          id?: string;
+          last_spent_on?: string;
+          total_cents?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "expense_settlements_created_by_fkey";
+            columns: ["created_by_member_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "household_members";
+            referencedColumns: ["id", "household_id"];
+          },
+          {
+            foreignKeyName: "expense_settlements_household_id_fkey";
+            columns: ["household_id"];
+            isOneToOne: false;
+            referencedRelation: "households";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      expenses: {
+        Row: {
+          amount_cents: number;
+          category: Database["public"]["Enums"]["expense_category"];
+          created_at: string;
+          created_by_member_id: string | null;
+          description: string | null;
+          household_id: string;
+          id: string;
+          is_private: boolean;
+          paid_by_member_id: string | null;
+          settlement_id: string | null;
+          spent_on: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_cents: number;
+          category: Database["public"]["Enums"]["expense_category"];
+          created_at?: string;
+          created_by_member_id?: string | null;
+          description?: string | null;
+          household_id: string;
+          id?: string;
+          is_private?: boolean;
+          paid_by_member_id?: string | null;
+          settlement_id?: string | null;
+          spent_on: string;
+          updated_at?: string;
+        };
+        Update: {
+          amount_cents?: number;
+          category?: Database["public"]["Enums"]["expense_category"];
+          created_at?: string;
+          created_by_member_id?: string | null;
+          description?: string | null;
+          household_id?: string;
+          id?: string;
+          is_private?: boolean;
+          paid_by_member_id?: string | null;
+          settlement_id?: string | null;
+          spent_on?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "expenses_created_by_fkey";
+            columns: ["created_by_member_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "household_members";
+            referencedColumns: ["id", "household_id"];
+          },
+          {
+            foreignKeyName: "expenses_household_id_fkey";
+            columns: ["household_id"];
+            isOneToOne: false;
+            referencedRelation: "households";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "expenses_paid_by_fkey";
+            columns: ["paid_by_member_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "household_members";
+            referencedColumns: ["id", "household_id"];
+          },
+          {
+            foreignKeyName: "expenses_settlement_fkey";
+            columns: ["settlement_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "expense_settlements";
+            referencedColumns: ["id", "household_id"];
+          },
+        ];
+      };
       external_calendars: {
         Row: {
           account_id: string;
@@ -4866,6 +5050,18 @@ export type Database = {
         };
         Returns: string;
       };
+      create_expense: {
+        Args: {
+          p_amount_cents: number;
+          p_category: Database["public"]["Enums"]["expense_category"];
+          p_client_request_id: string;
+          p_description: string;
+          p_is_private: boolean;
+          p_paid_by_member_id: string;
+          p_spent_on: string;
+        };
+        Returns: string;
+      };
       create_helper: {
         Args: {
           p_client_request_id?: string;
@@ -5074,6 +5270,23 @@ export type Database = {
           unverified_fields: Database["public"]["Enums"]["event_field"][];
           viewer_ids: string[];
           visibility: Database["public"]["Enums"]["event_visibility"];
+        }[];
+      };
+      get_expense_balance: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          balance_cents: number;
+          member_id: string;
+          paid_cents: number;
+          share_cents: number;
+        }[];
+      };
+      get_expense_transfers: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          amount_cents: number;
+          from_member_id: string;
+          to_member_id: string;
         }[];
       };
       get_helper_link: { Args: { p_helper_id: string }; Returns: string };
@@ -6068,6 +6281,10 @@ export type Database = {
         };
         Returns: undefined;
       };
+      settle_expenses: {
+        Args: { p_client_request_id: string; p_expense_ids: string[] };
+        Returns: string;
+      };
       share_wishlist: {
         Args: { p_member_id: string };
         Returns: {
@@ -6144,6 +6361,10 @@ export type Database = {
       };
       undo_complete_deadline: {
         Args: { p_deadline_id: string; p_due_date: string };
+        Returns: undefined;
+      };
+      undo_expense_settlement: {
+        Args: { p_settlement_id: string };
         Returns: undefined;
       };
       unpin_space: {
@@ -6234,6 +6455,18 @@ export type Database = {
         };
         Returns: undefined;
       };
+      update_expense: {
+        Args: {
+          p_amount_cents: number;
+          p_category: Database["public"]["Enums"]["expense_category"];
+          p_description: string;
+          p_expense_id: string;
+          p_is_private: boolean;
+          p_paid_by_member_id: string;
+          p_spent_on: string;
+        };
+        Returns: undefined;
+      };
       update_shopping_item: {
         Args: {
           p_assignee_member_ids: string[];
@@ -6302,6 +6535,8 @@ export type Database = {
       event_recurrence:
         "none" | "daily" | "weekly" | "biweekly" | "monthly" | "yearly";
       event_visibility: "private" | "busy" | "selected" | "household";
+      expense_category:
+        "groceries" | "home" | "children" | "pets" | "car" | "other";
       external_event_origin: "imported" | "sent";
       helper_access_duration: "one_month" | "three_months" | "until_june";
       helper_relation: "grandparent" | "babysitter" | "aunt_uncle" | "friend";
@@ -6694,6 +6929,14 @@ export const Constants = {
         "yearly",
       ],
       event_visibility: ["private", "busy", "selected", "household"],
+      expense_category: [
+        "groceries",
+        "home",
+        "children",
+        "pets",
+        "car",
+        "other",
+      ],
       external_event_origin: ["imported", "sent"],
       helper_access_duration: ["one_month", "three_months", "until_june"],
       helper_relation: ["grandparent", "babysitter", "aunt_uncle", "friend"],
