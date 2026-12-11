@@ -152,6 +152,12 @@ async function checkContrast(page: Page) {
         4.5,
       );
       check(
+        "inchiostro su carta-2 (scelta)",
+        "--color-inchiostro",
+        "--color-carta-2",
+        4.5,
+      );
+      check(
         "inchiostro su premuto",
         "--color-inchiostro",
         "--color-premuto",

@@ -357,7 +357,7 @@ function AddMemberSheetOpen({
           </p>
           {colorError ? (
             <p className="campo__errore" id={colorErrorId} role="alert">
-              <Icon name="circle-alert" size="s" />
+              <Icon name="triangle-alert" size="s" />
               {colorError}
             </p>
           ) : null}
