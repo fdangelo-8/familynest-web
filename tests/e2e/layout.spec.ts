@@ -343,11 +343,14 @@ test.describe("regole di navigazione (funzioni pure, §2)", () => {
       kind: "detail",
       fallback: "/spazi",
     });
-    expect(getBarConfig("/profilo")).toMatchObject({
+    // A17 (#550): on the phone only the arrow (the title is under the name),
+    // on a computer the title and no arrow (decision of 30/11, tavola `04`).
+    expect(getBarConfig("/profilo")).toEqual({
       kind: "detail",
       fallback: "/nest",
-      title: "Il tuo profilo",
     });
+    expect(getDesktopBarConfig("/profilo").title).toBe("Il tuo profilo");
+    expect(getDesktopBarConfig("/profilo").back).toBeNull();
     // «Notifiche» (#39): the title is the h1, the gear leads to the settings.
     expect(getBarConfig("/notifiche")).toEqual({
       kind: "detail",
@@ -355,7 +358,7 @@ test.describe("regole di navigazione (funzioni pure, §2)", () => {
       title: "Notifiche",
       titleIsHeading: true,
       link: {
-        href: "/impostazioni#notifiche",
+        href: "/impostazioni/notifiche",
         icon: "settings-2",
         label: "Impostazioni delle notifiche",
       },
@@ -423,6 +426,12 @@ test.describe("regole di navigazione (funzioni pure, §2)", () => {
       "/nest",
       "/profilo",
       "/impostazioni",
+      "/impostazioni/aspetto",
+      "/impostazioni/notifiche",
+      "/impostazioni/notifiche/ricezione",
+      "/impostazioni/notifiche/sintesi",
+      "/impostazioni/privacy",
+      "/impostazioni/informazioni",
       "/calendari-collegati",
       "/membri",
       "/membri/abc",
@@ -441,7 +450,7 @@ test.describe("regole di navigazione (funzioni pure, §2)", () => {
       "/impegni",
       "/esplora",
       "/spazi/palestra",
-      "/impostazioni/aspetto",
+      "/impostazioni/inesistente",
       "/ricette",
       "/api/x",
     ]) {

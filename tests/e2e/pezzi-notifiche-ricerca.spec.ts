@@ -719,7 +719,7 @@ test.describe("barra mobile (#39, #40)", () => {
       title: "Notifiche",
       titleIsHeading: true,
       link: {
-        href: "/impostazioni#notifiche",
+        href: "/impostazioni/notifiche",
         icon: "settings-2",
         label: "Impostazioni delle notifiche",
       },
@@ -728,10 +728,10 @@ test.describe("barra mobile (#39, #40)", () => {
 
   test("/ricerca: nessuna barra in alto; le altre pagine di dettaglio non cambiano", () => {
     expect(getBarConfig("/ricerca")).toEqual({ kind: "none" });
+    // A18 (#551): the h1 of the page is the title; the header has the arrow only.
     expect(getBarConfig("/impostazioni")).toEqual({
       kind: "detail",
       fallback: "/nest",
-      title: "Impostazioni",
     });
     // F5 (#506): Esplora is Spazi, a section with «Cerca» and «Notifiche».
     expect(getBarConfig("/spazi")).toMatchObject({

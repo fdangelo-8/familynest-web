@@ -92,6 +92,8 @@ export type BarConfig =
 type Desktop = {
   /** Title of the computer bar (700, 26/32); `null`: none */
   title: string | null;
+  /** The page has its own h1, unseen: the title of the bar is not read (506, C4) */
+  titleHidden?: boolean;
   /** «Nuovo impegno» on the right */
   newEvent?: boolean;
 };
@@ -126,7 +128,7 @@ function section(
 }
 
 const SETTINGS_LINK = {
-  href: "/impostazioni#notifiche",
+  href: "/impostazioni/notifiche",
   icon: "settings-2",
   label: it.shell.notificationSettings,
 } as const;
@@ -264,22 +266,57 @@ const ROUTES: readonly RouteDef[] = [
   {
     path: "/profilo",
     ...PROFILE_ROW,
-    phone: {
-      kind: "detail",
-      fallback: "/nest",
-      title: it.shell.profileTitle,
-    },
+    // Only the arrow on the phone (the title is under the name); no arrow on
+    // a computer: the sidebar leads here (A17, #550, tavola `04`).
+    phone: { kind: "detail", fallback: "/nest" },
     desktop: { title: it.shell.profileTitle },
-    back: "/nest",
   },
+  // Settings (A18, #551): on the phone the arrow only (the h1 is the title of
+  // the page); on a computer the title «Impostazioni» in the bar, and the
+  // arrow only on the two pages below Notifiche.
   {
     path: "/impostazioni",
     ...PROFILE_ROW,
-    phone: {
-      kind: "detail",
-      fallback: "/nest",
-      title: it.shell.settingsTitle,
-    },
+    phone: { kind: "detail", fallback: "/nest" },
+    // The h1 of the page is hidden here: the title of the bar is not read twice.
+    desktop: { title: it.shell.settingsTitle, titleHidden: true },
+  },
+  {
+    path: "/impostazioni/aspetto",
+    ...PROFILE_ROW,
+    phone: { kind: "detail", fallback: "/impostazioni" },
+    desktop: { title: it.shell.settingsTitle },
+  },
+  {
+    path: "/impostazioni/notifiche",
+    ...PROFILE_ROW,
+    phone: { kind: "detail", fallback: "/impostazioni" },
+    desktop: { title: it.shell.settingsTitle },
+  },
+  {
+    path: "/impostazioni/notifiche/ricezione",
+    ...PROFILE_ROW,
+    phone: { kind: "detail", fallback: "/impostazioni/notifiche" },
+    desktop: { title: it.shell.settingsTitle },
+    back: "/impostazioni/notifiche",
+  },
+  {
+    path: "/impostazioni/notifiche/sintesi",
+    ...PROFILE_ROW,
+    phone: { kind: "detail", fallback: "/impostazioni/notifiche" },
+    desktop: { title: it.shell.settingsTitle },
+    back: "/impostazioni/notifiche",
+  },
+  {
+    path: "/impostazioni/privacy",
+    ...PROFILE_ROW,
+    phone: { kind: "detail", fallback: "/impostazioni" },
+    desktop: { title: it.shell.settingsTitle },
+  },
+  {
+    path: "/impostazioni/informazioni",
+    ...PROFILE_ROW,
+    phone: { kind: "detail", fallback: "/impostazioni" },
     desktop: { title: it.shell.settingsTitle },
   },
   {
@@ -487,6 +524,8 @@ export function getBarConfig(pathname: string): BarConfig {
 
 export type DesktopBarConfig = {
   title: string | null;
+  /** The title is not read by a screen reader (the page has an unseen h1) */
+  titleHidden?: true;
   newEvent: boolean;
   /** Fallback of the arrow «Indietro»; `null`: no arrow */
   back: string | null;
@@ -499,6 +538,7 @@ export function getDesktopBarConfig(pathname: string): DesktopBarConfig {
     typeof route.back === "function" ? route.back(params) : route.back;
   return {
     title: route.desktop.title,
+    ...(route.desktop.titleHidden ? { titleHidden: true as const } : {}),
     newEvent: route.desktop.newEvent === true,
     back: back ?? null,
   };
