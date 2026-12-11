@@ -190,6 +190,10 @@ export type DayPiece = {
   /** The piece that carries the text for screen readers and the Tab stop */
   primary: boolean;
   above: boolean;
+  /** Horizontal place: first column, columns taken, and the part (n, p) of it */
+  column: number;
+  span: number;
+  part: { n: number; p: number };
   /**
    * Lower than 44 px and touching another block of its column: its touch area
    * stays the block's own (spec #538 §7). The wider area for the isolated low
@@ -987,6 +991,9 @@ export function buildDay(input: DayInput): DayModel {
       classes: place(block.from, block.to, run.column, run.span, run.slot),
       primary: false,
       above: block.above || run.slot.above,
+      column: run.column,
+      span: run.span,
+      part: { n: run.slot.n, p: run.slot.p },
       touching: false,
     }));
     if (pieces[0]) pieces[0].primary = true;
@@ -1041,12 +1048,28 @@ export function buildDay(input: DayInput): DayModel {
   };
 }
 
-/** Height of a quarter of an hour, in px (`--h` is 56 an hour), and the touch size. */
+/** A quarter of an hour in px: a fourth of the hour height, token `--h` (56 px) */
 const QUARTER_PX = 14;
+/** The touch size in px, token `--size-tocco` */
 const TOUCH_PX = 44;
 
-/** Marks the blocks lower than 44 px that touch another block of their column. */
-function markTouching(pieces: DayPiece[]): void {
+/** Where a piece is across the page, in columns: its column plus its part of it. */
+function horizontalSpan(piece: DayPiece): { start: number; end: number } {
+  const { column, span, part } = piece;
+  return part.n > 1
+    ? {
+        start: column + (part.p - 1) / part.n,
+        end: column + part.p / part.n,
+      }
+    : { start: column, end: column + span };
+}
+
+/**
+ * Marks the blocks lower than 44 px that touch another block above or below
+ * them: the other one overlaps their columns (and part of it) and starts or
+ * ends within a block height of them. Blocks side by side do not count.
+ */
+export function markTouching(pieces: DayPiece[]): void {
   const span = (piece: DayPiece) => {
     const quarters = Math.max(piece.block.to - piece.block.from, 2);
     return { start: piece.block.from, end: piece.block.from + quarters };
@@ -1054,9 +1077,11 @@ function markTouching(pieces: DayPiece[]): void {
   for (const piece of pieces) {
     const mine = span(piece);
     if ((mine.end - mine.start) * QUARTER_PX >= TOUCH_PX) continue;
+    const across = horizontalSpan(piece);
     piece.touching = pieces.some((other) => {
       if (other === piece || other.block.key === piece.block.key) return false;
-      if (!other.block.cols.some((col) => piece.block.cols.includes(col))) {
+      const there = horizontalSpan(other);
+      if (!(there.start < across.end && across.start < there.end)) {
         return false;
       }
       const theirs = span(other);
