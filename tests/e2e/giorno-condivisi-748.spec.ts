@@ -20,7 +20,8 @@ async function whoIsAt(
   edge: "top" | "bottom",
   dy: number,
 ): Promise<boolean> {
-  await block.scrollIntoViewIfNeeded();
+  // centered, so the area under the block is inside the scrolling region
+  await block.evaluate((el) => el.scrollIntoView({ block: "center" }));
   return block.evaluate(
     (el, args) => {
       const rect = el.getBoundingClientRect();

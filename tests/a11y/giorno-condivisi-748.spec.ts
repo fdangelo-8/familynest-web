@@ -43,7 +43,7 @@ for (const [id, label] of [
   }) => {
     await page.goto("/design-system?giorno-dopo-a5=1");
     const block = page.getByTestId(id);
-    await block.scrollIntoViewIfNeeded();
+    await block.evaluate((el) => el.scrollIntoView({ block: "center" }));
     const area = await block.evaluate((el) =>
       parseFloat(getComputedStyle(el, "::before").height),
     );
