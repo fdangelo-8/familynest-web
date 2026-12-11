@@ -216,9 +216,12 @@ function DayContent({ nowMs }: { nowMs: number }) {
   useLayoutEffect(() => {
     hourRef.current = hour;
   });
+  // The heads of the columns come and go with the view: the opening hour is
+  // set again so that its line stays under them (spec 2.2).
+  const viewKey = model ? `${model.view}-${model.columns.length}` : "";
   useLayoutEffect(() => {
     if (viewRef.current) scrollToHour(viewRef.current, hourRef.current);
-  }, [dayKey, showGrid]);
+  }, [dayKey, showGrid, viewKey]);
 
   // The alert and the error go away while the focus was on «Riprova»: the
   // focus would be lost, so it goes to the title.
@@ -425,13 +428,18 @@ function DayContent({ nowMs }: { nowMs: number }) {
             </Link>
           </div>
         </div>
-        <FilterRow
-          people={people}
-          chosen={chosen}
-          loading={roster === null}
-          onAll={filter.chooseAll}
-          onToggle={(id) => filter.toggle(id, rosterIds)}
-        />
+        {/* The filter scrolls sideways (overflow), so as a child of the flex
+            column it would shrink when the area takes the room: its box keeps
+            the height of its content. */}
+        <div>
+          <FilterRow
+            people={people}
+            chosen={chosen}
+            loading={roster === null}
+            onAll={filter.chooseAll}
+            onToggle={(id) => filter.toggle(id, rosterIds)}
+          />
+        </div>
         <div className="settimana__modo">
           {roster === null ? <Skeleton shape="testo-corto" /> : null}
           <p

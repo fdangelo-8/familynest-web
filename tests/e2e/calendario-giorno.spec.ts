@@ -586,6 +586,33 @@ test.describe("filtro e viste", () => {
     await expect(viewButton(page, "Vedi insieme")).toHaveCount(0);
   });
 
+  test("il filtro non si schiaccia e a colonne la prima ora sta sotto la testa", async ({
+    page,
+    baseURL,
+    week,
+  }) => {
+    await openDay(page, baseURL, week, { pause: false });
+    const bar = (await page.getByTestId("filtro-persone").boundingBox())!;
+    const dot = (await person(page, "Marco").boundingBox())!;
+    expect(bar.height).toBeGreaterThanOrEqual(dot.height - 0.5);
+    expect(dot.y + dot.height).toBeLessThanOrEqual(bar.y + bar.height + 0.5);
+    await person(page, "Marco").click();
+    await person(page, "Laura").click();
+    await expect(heads(page)).toHaveCount(2);
+    const underHead = () =>
+      region(page).evaluate((view) => {
+        const head = view
+          .querySelector(".giorno-persone__testa")!
+          .getBoundingClientRect();
+        const label = view
+          .querySelector(".colonna-ore__ora")!
+          .parentElement!.children[4]!.getBoundingClientRect();
+        return label.top + label.height / 2 >= head.bottom - 0.5;
+      });
+    // The line of 12:00 (the fifth label) is not under the sticky head.
+    await expect.poll(underHead).toBe(true);
+  });
+
   test("CA-35: né l'indirizzo né i depositi hanno persone o la vista; ricaricando tornano i valori di partenza", async ({
     page,
     baseURL,
