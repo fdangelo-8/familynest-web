@@ -9166,3 +9166,235 @@ a.blocco-orario.blocco-orario--giorno:active {
 .riga-dedotta__azione {
   justify-self: start;
 }
+
+/* =========================================================
+   A18 · IMPOSTAZIONI (#551)
+   Telefono: una colonna con la freccia sopra. Computer (da 900 px di larghezza
+   e 600 di altezza, D8): a sinistra l'elenco delle voci, a destra una colonna
+   di --size-colonna-media. Solo variabili. Specifica:
+   docs/specifiche/551-impostazioni-grafica.md, §2 e §5.
+   ========================================================= */
+.pagina--impostazioni {
+  padding-bottom: calc(var(--space-10) + var(--area-sicura-basso));
+}
+.impostazioni {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: var(--space-0);
+}
+.impostazioni__elenco,
+.impostazioni__filo {
+  display: none;
+}
+.impostazioni__colonna {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  min-width: var(--space-0);
+}
+/* Titolo della pagina: la misura del telefono anche sul computer */
+.impostazioni__titolo {
+  margin: var(--space-6) 0 var(--space-0);
+  font-size: var(--text-titolo-pagina-size);
+  line-height: var(--text-titolo-pagina-line);
+  font-weight: var(--weight-pieno);
+  letter-spacing: var(--text-titolo-pagina-tracking);
+}
+.impostazioni__frase {
+  margin: var(--space-2) 0 var(--space-0);
+  font-size: var(--text-sottotitolo-size);
+  line-height: var(--text-sottotitolo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+.impostazioni__sezione {
+  margin: var(--space-10) 0 var(--space-3);
+  font-size: var(--text-titolo-sezione-size);
+  line-height: var(--text-titolo-sezione-line);
+  font-weight: var(--weight-pieno);
+  letter-spacing: var(--text-titolo-sezione-tracking);
+}
+.impostazioni__nota {
+  margin: var(--space-3) 0 var(--space-0);
+  font-size: var(--text-nota-size);
+  line-height: var(--text-nota-line);
+  color: var(--color-inchiostro-2);
+}
+.impostazioni__avviso {
+  margin-top: var(--space-3);
+}
+.impostazioni__alto {
+  margin-top: var(--space-3);
+}
+.impostazioni__gruppo {
+  margin-top: var(--space-6);
+}
+.impostazioni__sezione:first-child,
+.impostazioni__titolo + .impostazioni__sezione {
+  margin-top: var(--space-6);
+}
+/* Righe dato: a filo con le altre, valore da 17 ed etichetta da 13 (cb1-43) */
+.impostazioni .riga-dato {
+  padding-inline: var(--space-0);
+}
+.impostazioni .riga-dato__etichetta {
+  font-size: var(--text-nota-size);
+  line-height: var(--text-nota-line);
+}
+.impostazioni .riga-dato__valore {
+  font-size: var(--text-sottotitolo-size);
+  line-height: var(--text-sottotitolo-line);
+  font-weight: var(--weight-normale);
+}
+.impostazioni .riga-dato__persona {
+  margin-top: var(--space-1);
+}
+/* Fogli dell'area: pastiglie che vanno a capo e frase sotto il titolo */
+.impostazioni-foglio {
+  display: grid;
+  gap: var(--space-4);
+}
+.impostazioni-foglio__frase {
+  margin: var(--space-0);
+  color: var(--color-inchiostro-2);
+}
+/* Scheletro: tante forme quante le righe vere */
+.impostazioni__scheletro {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-6);
+}
+.impostazioni__scheletro-riga {
+  display: grid;
+  grid-template-columns: var(--size-icona-l) minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--space-4);
+  min-height: var(--size-riga-alta);
+}
+.impostazioni__scheletro-riga > .skeleton--cerchio {
+  width: var(--size-icona-l);
+  height: var(--size-icona-l);
+}
+.impostazioni__scheletro-testi {
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* Elenco delle voci (computer) */
+.elenco-impostazioni {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-0);
+  padding: var(--space-0);
+  list-style: none;
+}
+.elenco-impostazioni__voce {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--size-riga-alta);
+  padding: var(--space-3);
+  border-radius: var(--radius-pulsante);
+  color: var(--color-inchiostro);
+  text-decoration: none;
+}
+.elenco-impostazioni__icona {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: calc(var(--size-icona-l) + var(--space-3));
+  height: calc(var(--size-icona-l) + var(--space-3));
+  border-radius: var(--radius-s);
+  background: var(--color-carta-2);
+}
+.elenco-impostazioni__testo {
+  display: grid;
+  min-width: var(--space-0);
+}
+.elenco-impostazioni__titolo {
+  font-size: var(--text-corpo-forte-size);
+  line-height: var(--text-corpo-forte-line);
+  font-weight: var(--weight-semi);
+}
+.elenco-impostazioni__sotto {
+  font-size: var(--text-nota-size);
+  line-height: var(--text-nota-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+.elenco-impostazioni__voce[aria-current] {
+  background: var(--color-carta-2);
+}
+.elenco-impostazioni__voce[aria-current] .elenco-impostazioni__icona {
+  background: var(--color-superficie);
+}
+@media (hover: hover) {
+  .elenco-impostazioni__voce {
+    transition: background-color var(--durata-rapida) var(--curva);
+  }
+  .elenco-impostazioni__voce:hover:not([aria-current]) {
+    background: var(--color-carta-2);
+  }
+}
+.elenco-impostazioni__voce:active:not([aria-current]) {
+  background: var(--color-premuto);
+}
+
+@media (min-width: 900px) and (min-height: 600px) {
+  .pagina--impostazioni {
+    max-width: none;
+    margin-inline: var(--space-0);
+    padding: var(--space-6) var(--grid-margine-desktop)
+      calc(var(--space-10) + var(--area-sicura-basso));
+  }
+  .impostazioni {
+    grid-template-columns:
+      minmax(0, var(--size-menu-desktop)) var(--border-sottile)
+      minmax(0, var(--size-colonna-media));
+    column-gap: var(--space-8);
+    align-items: start;
+  }
+  .impostazioni__elenco {
+    display: block;
+    position: sticky;
+    top: calc(var(--size-barra-alto) + var(--space-6));
+  }
+  .impostazioni__filo {
+    display: block;
+    align-self: stretch;
+    background: var(--color-filo);
+  }
+  /* Le righe che la lista di sinistra già ha */
+  .impostazioni__telefono {
+    display: none;
+  }
+  /* Il titolo della pagina d'indice sta nella barra in alto (C4) */
+  .impostazioni__titolo--indice {
+    position: absolute;
+    width: var(--border-sottile);
+    height: var(--border-sottile);
+    margin: var(--space-0);
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .impostazioni__colonna > :first-child:not(.impostazioni__titolo--indice) {
+    margin-top: var(--space-0);
+  }
+  .impostazioni__colonna > .impostazioni__titolo--indice + * {
+    margin-top: var(--space-0);
+  }
+  /* Con poco spazio (pannello aperto) l'elenco va sopra la colonna */
+  @container contenuto (max-width: 45rem) {
+    .impostazioni {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: var(--space-6);
+    }
+    .impostazioni__elenco {
+      position: static;
+    }
+    .impostazioni__filo {
+      display: none;
+    }
+  }
+}

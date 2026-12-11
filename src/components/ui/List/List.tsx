@@ -56,6 +56,8 @@ type ListRowBase = {
    */
   title?: string;
   text?: string;
+  /** `id` of the line under the title, for an `aria-describedby` that points at it */
+  textId?: string;
   /** Bare icon on the left, 24 px */
   icon?: IconName;
   /** `danger`: title and icon in the alert colour («Togli Laura dal Nest») */
@@ -111,6 +113,7 @@ export function ListRow({
   className,
   title,
   text,
+  textId,
   icon,
   tone,
   value,
@@ -141,7 +144,11 @@ export function ListRow({
         ) : null}
         <span className="riga-lista__testo">
           <span className="riga-lista__titolo">{title}</span>
-          {text ? <span className="riga-lista__info">{text}</span> : null}
+          {text ? (
+            <span className="riga-lista__info" id={textId}>
+              {text}
+            </span>
+          ) : null}
         </span>
         {value ? <span className="riga-lista__valore">{value}</span> : null}
         {interactive && arrow ? (
@@ -197,6 +204,8 @@ export function ListRow({
 export function ValueRow({
   label,
   value,
+  action = "edit",
+  leading,
   onEdit,
   editHref,
   className,
@@ -204,32 +213,46 @@ export function ValueRow({
 }: {
   label: string;
   value: string;
+  /** Word of the action: «Modifica» (default) or «Cambia» */
+  action?: "edit" | "change";
+  /** Before the value: the dots of the people (`.riga-dato__persona`) */
+  leading?: ReactNode;
   className?: string;
   "data-testid"?: string;
 } & (
   | { onEdit: () => void; editHref?: undefined }
   | { editHref: string; onEdit?: undefined }
+  /** No action: the row only shows the value */
+  | { onEdit?: undefined; editHref?: undefined }
 )) {
   const name = (
     <>
-      {it.edit} <VisuallyHidden>{label}</VisuallyHidden>
+      {action === "change" ? it.change : it.edit}{" "}
+      <VisuallyHidden>{label}</VisuallyHidden>
     </>
   );
   return (
     <li className={cx("riga-dato", className)} data-testid={testId}>
       <span className="riga-dato__testo">
         <span className="riga-dato__etichetta">{label}</span>
-        <span className="riga-dato__valore">{value}</span>
+        {leading ? (
+          <span className="riga-dato__persona">
+            {leading}
+            <span className="riga-dato__valore">{value}</span>
+          </span>
+        ) : (
+          <span className="riga-dato__valore">{value}</span>
+        )}
       </span>
       {editHref !== undefined ? (
         <Button variant="link" href={editHref}>
           {name}
         </Button>
-      ) : (
+      ) : onEdit ? (
         <Button variant="link" onClick={onEdit}>
           {name}
         </Button>
-      )}
+      ) : null}
     </li>
   );
 }
