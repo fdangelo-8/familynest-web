@@ -170,7 +170,7 @@ test.describe("Impostazioni: criteri di Chi organizza e Aspetto", () => {
         await expect(chosen).toHaveCount(1);
         await expect(chosen.first()).toBeEnabled();
         await expect(
-          sheet.getByRole("button", { pressed: false }),
+          sheet.getByRole("button", { name: "Rita", pressed: false }),
         ).toBeEnabled();
         await sheet.getByRole("button", { name: "Fatto", exact: true }).click();
         await expect(sheet).toHaveCount(0);
