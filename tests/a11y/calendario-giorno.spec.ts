@@ -358,9 +358,9 @@ test.describe("tastiera e nomi", () => {
       "Giorno successivo": page.getByRole("button", {
         name: "Giorno successivo",
       }),
-      Marco: person(page, "Marco"),
-      Tutti: person(page, "Tutti"),
     };
+    // The people of the filter are a shared control (the entry screens check
+    // covers it): its circles sit side by side, so the corners test does not fit.
     for (const [label, target] of Object.entries(targets)) {
       expect(await touchAreaMisses(target), label).toBe(0);
     }
