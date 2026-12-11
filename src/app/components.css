@@ -5768,7 +5768,18 @@ button.riga-lista {
   top: var(--space-0);
   z-index: calc(var(--z-base) + 2);
   background: var(--color-carta);
-  box-shadow: 0 var(--space-2) 0 var(--color-carta);
+}
+/* Fascia di --space-2 sotto le teste: solo sopra le colonne delle persone, non
+   sopra la colonna delle ore, così l'etichetta «12:00» resta intera (#765) */
+.vista-giorno .giorno-persone__testa::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: calc(var(--colonna-ore) + var(--space-1));
+  right: var(--space-0);
+  height: var(--space-2);
+  background: var(--color-carta);
+  pointer-events: none;
 }
 
 /* Da 5 persone, sotto 1024 px: colonne di almeno --size-colonna-giorni, si
@@ -8548,9 +8559,9 @@ a.blocco-orario.blocco-orario--giorno:active {
    lascia fuori solo il necessario: sopra e sotto metà della differenza da 44
    px ma mai meno di `--space-1` (un blocco da 38 px lascerebbe 3 px e
    taglierebbe l'anello del fuoco, che arriva a 4), ai lati 4 px. Il titolo
-   tiene una riga sola e non è più alto dell'area interna del blocco
-   (`100cqh`, il blocco è un contenitore `size`): il testo ingrandito si taglia
-   al bordo come prima, non esce sul fondo della griglia. Con `data-contiguo` il
+   tiene una riga sola; l'altezza del titolo la limita `__righe` (area interna
+   del blocco, `100cqh`): il testo ingrandito si taglia al bordo come prima,
+   non esce sul fondo della griglia. Con `data-contiguo` il
    blocco resta com'era: area della sua misura, contenuti tagliati dal bordo. */
 .blocco-orario--giorno.blocco-orario--tocco:not([data-contiguo]) {
   overflow: visible;
@@ -8575,12 +8586,6 @@ a.blocco-orario.blocco-orario--giorno:active {
   .blocco-orario__titolo {
   -webkit-line-clamp: 1;
   line-clamp: 1;
-}
-/* Titolo figlio diretto del blocco (senza __righe): non più alto dell'area
-   interna. Dentro __righe vale la regola a righe intere (#759). */
-.blocco-orario--giorno.blocco-orario--tocco:not([data-contiguo])
-  > .blocco-orario__titolo {
-  max-height: 100cqh;
 }
 /* Secondo impegno della stessa persona alla stessa ora: rientra e sta sopra,
    con un filo del colore della pagina. A 3 e 4 colonne il rientro è minore. */
@@ -8646,7 +8651,7 @@ a.blocco-orario.blocco-orario--giorno:active {
 }
 /* `@supports`: con `var()` un browser senza round() accetterebbe comunque la
    dichiarazione e la scarterebbe solo al calcolo, perdendo il ripiego */
-@supports (max-height: round(down, 1px, 1px)) {
+@supports (max-height: round(down, 100%, 100%)) {
   .blocco-orario__righe > .blocco-orario__titolo {
     max-height: max(
       var(--text-corpo-line),
