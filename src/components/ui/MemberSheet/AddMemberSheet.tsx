@@ -271,16 +271,18 @@ function AddMemberSheetOpen({
         onSubmit={onSubmit}
       >
         {kinds.length > 1 ? (
-          <SegmentedControl
-            paper
-            className="selettore--pista"
-            aria-label={MEMBER_KIND_LABEL}
-            value={kind}
-            onChange={setKind}
-            options={MEMBER_KIND_OPTIONS.filter((option) =>
-              kinds.includes(option.value),
-            )}
-          />
+          <div className="contenitore-selettore">
+            <SegmentedControl
+              paper
+              className="selettore--pista"
+              aria-label={MEMBER_KIND_LABEL}
+              value={kind}
+              onChange={setKind}
+              options={MEMBER_KIND_OPTIONS.filter((option) =>
+                kinds.includes(option.value),
+              )}
+            />
+          </div>
         ) : null}
 
         {showSpecies ? (

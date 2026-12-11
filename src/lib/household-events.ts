@@ -242,14 +242,17 @@ function toCalendarEvent(raw: RawCalendarRow): HouseholdEvent | null {
 /**
  * Same as `listHouseholdEvents`, from `list_calendar_events` (the calendar
  * 2.0, #537): the rows also say who picks up, the two «da decidere» flags
- * and «tutto il giorno». The location is never read into the event: the week
- * does not show it.
+ * and «tutto il giorno». The location is dropped by default (the week does
+ * not show it); the day asks to keep it with `{ keepLocation: true }` (#538).
+ * A masked row never has one.
  */
 export async function listCalendarEvents(
   from: Instant,
   to: Instant,
   client?: SupabaseClient<Database>,
+  options?: { keepLocation?: boolean },
 ): Promise<ListEventsResult> {
+  const keepLocation = options?.keepLocation === true;
   const fromDate = new Date(from);
   const toDate = new Date(to);
   if (
@@ -277,7 +280,7 @@ export async function listCalendarEvents(
     const event = toCalendarEvent({
       ...(raw as RawCalendarRow),
       // Not shown by the week: dropped here, it never reaches the page.
-      location: null,
+      ...(keepLocation ? {} : { location: null }),
     });
     if (event) events.push(event);
   }

@@ -8,6 +8,13 @@ import { it } from "./messages/it";
 
 export type FilterMode = "elenco" | "corsie";
 
+/**
+ * How the day is seen (#538): `auto` lets the number of people decide, the
+ * other two are the choice of the person (`insieme` is one column, `colonne`
+ * one for each person).
+ */
+export type DayView = "auto" | "insieme" | "colonne";
+
 export type FilterMember = { id: string; name: string };
 
 /** The people of the filter that are still in the Nest, in the order of the Nest. */
@@ -80,16 +87,23 @@ export function describeWho(
   return t(it.many, { n: numberInWords(people.length) });
 }
 
-/** The line under the filter: `Tutti e sei, in elenco`. */
+const MODE_TEXT = {
+  elenco: it.modeList,
+  corsie: it.modeLanes,
+  insieme: it.modeTogether,
+  colonne: it.modeColumns,
+} as const;
+
+/** The line under the filter: `Tutti e sei, in elenco`, `Tu e Laura, a colonne`. */
 export function describeFilter(
   members: readonly FilterMember[],
   chosenIds: readonly string[],
   meId: string | null,
-  mode: FilterMode,
+  mode: FilterMode | Exclude<DayView, "auto">,
 ): string {
   return t(it.description, {
     who: describeWho(members, chosenIds, meId),
-    mode: mode === "corsie" ? it.modeLanes : it.modeList,
+    mode: MODE_TEXT[mode],
   });
 }
 

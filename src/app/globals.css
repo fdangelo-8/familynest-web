@@ -332,6 +332,7 @@
   --size-pastiglia: 40px; /* pastiglie (F4b) */
   --size-avatar-scelta: 36px; /* pallino di «Per chi» (F4b) */
   --size-avatar-pila: 28px; /* pallino della pila di avatar (F4b) */
+  --size-avatar-blocco: 22px; /* pallino dei blocchi del calendario (A5, #538) */
   --size-avatar-tessera: 56px; /* pallino della tessera del Nest (F4b) */
   --size-avatar-riga: 40px; /* pallino delle righe con la persona (#618) */
   --size-tessera-alta: 160px; /* altezza minima delle tessere di Spazi da computer (A16) */
@@ -379,6 +380,7 @@
   --size-foto: 64px;
   --size-foto-scheda: 160px;
   --size-ora-calendario: 50px; /* altezza di un'ora nella vista Giorno mobile */
+  --size-ora-giorno: 56px; /* ora del Giorno 2.0 (A5, #538); A5 toglie il token sopra */
   --size-ora-desktop: 40px; /* altezza di un'ora nella griglia settimana desktop */
   --size-cella-mese: 48px;
   --size-pallino: 6px;
