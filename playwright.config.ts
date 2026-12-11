@@ -47,17 +47,17 @@ export default defineConfig({
     },
     // Novità (B5 #564, question 7): the tests create releases, which are
     // global, with the administrative key and delete them in a `finally`.
-    // Two of them at once would see each other's release, so they run after
-    // all the others (`dependencies`), once (no desktop/mobile pair: each
-    // test sets its own viewport) and one after the other (`fullyParallel`
-    // off; the specs also use `test.describe.configure({ mode: "serial" })`,
+    // Two of them at once would see each other's release, so the project runs
+    // on a single worker (`workers: 1`), test after test (`fullyParallel`
+    // off), once (no desktop/mobile pair: each test sets its own viewport).
+    // In a full run it starts after the other two projects (`dependencies`).
     // Playwright runs a dependency in full whatever the command line asks, so
     // a run that names spec files (`test-mirato`, `visual-baseline`) has no
     // dependencies: it would run every test of the other two projects.
-    // which keeps the files of the project on one worker).
     {
       name: "novita",
       testMatch: NOVITA_SPECS,
+      workers: 1,
       fullyParallel: false,
       dependencies: RUNS_SPEC_FILES ? [] : ["desktop", "mobile"],
       use: {

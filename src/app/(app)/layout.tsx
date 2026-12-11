@@ -45,7 +45,7 @@ async function AppFrame({
       defaultVisibility={frame.defaultVisibility}
     >
       <NotificationCountProvider initialCount={frame.unreadNotifications}>
-        <NewsStateProvider>
+        <NewsStateProvider sheetEnabled={!frame.failed}>
           <BarActionProvider>
             <ShortcutsProvider>
               <AppearanceSync appearance={frame.appearance} />

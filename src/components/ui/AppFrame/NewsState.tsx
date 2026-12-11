@@ -106,7 +106,14 @@ function wait(ms: number): Promise<void> {
  * focus is not in a text field, no deadline of the Nest falls today and every
  * read worked. `mark_news_sheet_shown` is written as soon as it comes up.
  */
-export function NewsStateProvider({ children }: { children: ReactNode }) {
+export function NewsStateProvider({
+  sheetEnabled = true,
+  children,
+}: {
+  /** False when the frame failed: no sheet is decided and nothing is written */
+  sheetEnabled?: boolean;
+  children: ReactNode;
+}) {
   const pathname = useFramePathname();
   const [counts, setCounts] = useState<Counts>(OFF);
   const [sheet, setSheet] = useState<NewsRelease | null>(null);
@@ -120,7 +127,7 @@ export function NewsStateProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     latest.current += 1;
     const mine = latest.current;
-    const arriving = pathname === "/oggi";
+    const arriving = sheetEnabled && pathname === "/oggi";
     const read = pendingWrite.current.then(() => readNewsStatus());
     const arrival = arriving
       ? Promise.all([wait(NEWS_SHEET_DELAY_MS), readDeadlineToday()])
@@ -160,7 +167,7 @@ export function NewsStateProvider({ children }: { children: ReactNode }) {
       // Written as soon as it comes up: no waiting for a tap.
       void markNewsSheetShown(release.id);
     });
-  }, [pathname]);
+  }, [pathname, sheetEnabled]);
 
   const markOpened = useCallback(() => {
     latest.current += 1;

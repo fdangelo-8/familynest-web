@@ -246,10 +246,6 @@ export const it = {
     // Example of the panel in the gallery
     panelClose: "Chiudi",
   },
-  // The sentence of who takes someone to an event and who picks them up
-  // (#537, §2.4): one place, used by the lists of the calendar. `One` is for
-  // one person («la porta»), `Many` for more («li porta»); `Me` when the
-  // reader is the one; `Past` when the leg is already done.
   // Novità (B5 #564): the sheet of the first opening and the page.
   news: {
     title: "Novità",
@@ -267,6 +263,10 @@ export const it = {
     sheetGotIt: "Ho capito",
     thanks: "Grazie a {name}, che ha proposto {topic}.",
   },
+  // The sentence of who takes someone to an event and who picks them up
+  // (#537, §2.4): one place, used by the lists of the calendar. `One` is for
+  // one person («la porta»), `Many` for more («li porta»); `Me` when the
+  // reader is the one; `Past` when the leg is already done.
   calendarTrip: {
     escortOne: "la porta {name}",
     escortMany: "li porta {name}",

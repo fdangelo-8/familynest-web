@@ -1,6 +1,7 @@
 import { hasAppRoute, getBarConfig } from "../../src/lib/app-routes";
 import { expect, test as base, userOf } from "../fixtures/notifiche";
 import { waitHydrated } from "../fixtures/esplora";
+import type { Page } from "@playwright/test";
 
 // B5 Novità, pezzi condivisi (#781, specifica di #564 §2–§5). Le uscite sono
 // globali: il progetto `novita` esegue questi test uno alla volta e dopo gli
@@ -44,6 +45,27 @@ async function publishSmall(
   return async () => {
     await admin.from("app_releases").delete().eq("id", data.id);
   };
+}
+
+/** What this browser keeps for the person: the copy of the news, a recent search, the lens. */
+async function seedDeviceData(page: Page) {
+  await page.evaluate(() => {
+    window.localStorage.setItem("familynest:news-cache", "[]");
+    window.localStorage.setItem("familynest:recent-searches:u1", '["pane"]');
+    window.sessionStorage.setItem("familynest.lens", "nest");
+  });
+}
+
+async function expectDeviceDataGone(page: Page) {
+  await expect
+    .poll(() =>
+      page.evaluate(() => [
+        window.localStorage.getItem("familynest:news-cache"),
+        window.localStorage.getItem("familynest:recent-searches:u1"),
+        window.sessionStorage.getItem("familynest.lens"),
+      ]),
+    )
+    .toEqual([null, null, null]);
 }
 
 test.describe("novità · guscio", () => {
@@ -133,6 +155,50 @@ test.describe("novità · guscio", () => {
         ]),
       )
       .toEqual([null, null, null]);
+  });
+
+  test("CA-9: «Esci» del profilo toglie dal browser la copia delle novità, le ricerche e la lente", async ({
+    page,
+    baseURL,
+    solo,
+  }) => {
+    await page.setViewportSize(MOBILE);
+    await solo.signIn(page, baseURL, "Rita");
+    await page.goto("/profilo");
+    await waitHydrated(page.locator("main"));
+    await seedDeviceData(page);
+    const dialog = page.getByRole("alertdialog", {
+      name: "Uscire da FamilyNest?",
+    });
+    await expect(async () => {
+      await page
+        .getByRole("main")
+        .getByRole("button", { name: "Esci", exact: true })
+        .click({ timeout: 2000, noWaitAfter: true });
+      await expect(dialog).toBeVisible({ timeout: 3000 });
+    }).toPass({ timeout: 15_000 });
+    await dialog.getByRole("button", { name: "Esci", exact: true }).click();
+    await expect(page).toHaveURL(/\/accesso$/);
+    await expectDeviceDataGone(page);
+  });
+
+  test("CA-9: «Non sei tu? Esci» toglie dal browser la copia delle novità, le ricerche e la lente", async ({
+    page,
+    baseURL,
+    solo,
+  }) => {
+    await page.setViewportSize(MOBILE);
+    await solo.signIn(page, baseURL, "Rita");
+    await page.goto("/accesso/mail-confermata");
+    await waitHydrated(page.locator("main"));
+    await seedDeviceData(page);
+    await expect(async () => {
+      await page
+        .getByRole("button", { name: /^(Non sei tu\? )?Esci$/ })
+        .click({ timeout: 2000, noWaitAfter: true });
+      await expect(page).toHaveURL(/\/accesso$/, { timeout: 3000 });
+    }).toPass({ timeout: 15_000 });
+    await expectDeviceDataGone(page);
   });
 
   test("CA-12: le risposte del guscio non hanno id né nomi di un altro Nest", async ({
