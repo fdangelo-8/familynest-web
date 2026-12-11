@@ -1666,6 +1666,7 @@ export function Gallery() {
   const splitUnico = useQueryFlag("split-unico");
   const offlineView = useQueryFlag("avviso-offline");
   const shellDemo = useQueryFlag("guscio");
+  const afterA5 = useQueryFlag("giorno-dopo-a5");
   if (offlineView) return <OfflineNoticeView />;
   if (shellDemo) return <ShellDemo />;
   return (
@@ -1695,6 +1696,7 @@ export function Gallery() {
       {pageParts ? <LinkedCalendarParts /> : null}
       {pageParts ? <AccessParts /> : null}
       {pageParts ? <AnimalParts /> : null}
+      {afterA5 ? <AfterA5Parts /> : null}
     </main>
   );
 }
@@ -3846,6 +3848,167 @@ function DayViewSection() {
             <span className="blocco-orario__ora">9:00 – 10:00</span>
           </a>
         </DayGrid>
+      </Example>
+    </Section>
+  );
+}
+
+// #748: the shared pieces left after A5 (Giorno 2.0), shown only with
+// ?giorno-dopo-a5=1 so the reference of the whole gallery does not change.
+// «data-contiguo» is what the day page puts on a block that touches another
+// one of its band; here it is written by hand.
+function CurrentTapDemo() {
+  const [taps, setTaps] = useState(0);
+  return (
+    <div className="colonna">
+      <SectionSwitcher
+        aria-label="Vista del calendario"
+        current="giorno"
+        onCurrentClick={() => setTaps((value) => value + 1)}
+        items={[
+          { key: "giorno", label: "Giorno", href: "#giorno-dopo-a5" },
+          { key: "settimana", label: "Settimana", href: "#giorno-dopo-a5" },
+          { key: "mese", label: "Mese", href: "#giorno-dopo-a5" },
+        ]}
+        data-testid="selettore-voce-corrente"
+      />
+      <p
+        className="t-nota t-secondario"
+        role="status"
+        data-testid="selettore-voce-corrente-tocchi"
+      >
+        Toccata la voce attuale: {taps}
+      </p>
+    </div>
+  );
+}
+
+function AfterA5Parts() {
+  return (
+    <Section id="giorno-dopo-a5" title="Calendario Giorno, condivisi dopo A5">
+      <Example caption="blocco-orario--tocco · isolato e contiguo, in un ol">
+        <DayGrid columns={1} giorno name="area di tocco dei blocchi bassi">
+          <ol data-testid="giorno-elenco">
+            <li>
+              <a
+                className="blocco-orario blocco-orario--giorno blocco-orario--tocco membro-pomodoro da-9-00 per-0-5 col-1 largo-1"
+                href="#giorno-dopo-a5"
+                data-testid="blocco-tocco-isolato"
+              >
+                <span className="blocco-orario__titolo">Dentista</span>
+                <span className="blocco-orario__ora">9:00 – 9:30</span>
+              </a>
+            </li>
+            <li>
+              <a
+                className="blocco-orario blocco-orario--giorno blocco-orario--tocco membro-salvia da-11-00 per-0-5 col-1 largo-1"
+                href="#giorno-dopo-a5"
+                data-contiguo=""
+                data-testid="blocco-tocco-contiguo-1"
+              >
+                <span className="blocco-orario__titolo">Scuola</span>
+                <span className="blocco-orario__ora">11:00 – 11:30</span>
+              </a>
+            </li>
+            <li>
+              <a
+                className="blocco-orario blocco-orario--giorno blocco-orario--tocco membro-cobalto da-11-30 per-0-5 col-1 largo-1"
+                href="#giorno-dopo-a5"
+                data-contiguo=""
+                data-testid="blocco-tocco-contiguo-2"
+              >
+                <span className="blocco-orario__titolo">Nuoto</span>
+                <span className="blocco-orario__ora">11:30 – 12:00</span>
+              </a>
+            </li>
+            <li>
+              <a
+                className="blocco-orario blocco-orario--giorno blocco-orario--tocco membro-glicine da-14-00 per-0-75 col-1 largo-1"
+                href="#giorno-dopo-a5"
+                data-testid="blocco-tocco-45"
+              >
+                <span className="blocco-orario__titolo">
+                  Pediatra con un titolo lungo
+                </span>
+                <span className="blocco-orario__ora">14:00 – 14:45</span>
+              </a>
+            </li>
+          </ol>
+        </DayGrid>
+      </Example>
+      <Example caption="blocco-orario--viaggio · isolato e contiguo">
+        <DayGrid
+          columns={1}
+          giorno
+          name="area di tocco dei blocchetti di viaggio"
+        >
+          <a
+            className="blocco-orario blocco-orario--giorno blocco-orario--viaggio membro-salvia da-9-00 per-0-25 col-1 largo-1"
+            href="#giorno-dopo-a5"
+            data-testid="viaggio-isolato"
+          >
+            <span className="blocco-orario__titolo">Porta</span>
+          </a>
+          <a
+            className="blocco-orario blocco-orario--giorno blocco-orario--viaggio membro-salvia da-11-00 per-0-25 col-1 largo-1"
+            href="#giorno-dopo-a5"
+            data-contiguo=""
+            data-testid="viaggio-contiguo"
+          >
+            <span className="blocco-orario__titolo">Porta</span>
+          </a>
+          <a
+            className="blocco-orario blocco-orario--giorno membro-pomodoro da-11-15 per-1 col-1 largo-1"
+            href="#giorno-dopo-a5"
+            data-contiguo=""
+          >
+            <span className="blocco-orario__titolo">Dentista</span>
+            <span className="blocco-orario__ora">11:15 – 12:15</span>
+          </a>
+        </DayGrid>
+      </Example>
+      <Example caption="sovrapposti--giorno · parte-2-2 (il contorno sta sul blocco)">
+        <DayGrid columns={1} giorno name="contorno nella seconda parte">
+          <div
+            className="sovrapposti sovrapposti--giorno da-10-00 per-1 col-1 largo-1 parte-2-2"
+            data-testid="contorno-parte-2-2"
+            aria-hidden="true"
+          >
+            <Tag variant="allerta" className="sovrapposti__etichetta">
+              Alla stessa ora
+            </Tag>
+          </div>
+          <a
+            className="blocco-orario blocco-orario--giorno membro-salvia da-10-00 per-1 col-1 largo-1 parte-2-1"
+            href="#giorno-dopo-a5"
+          >
+            <span className="blocco-orario__titolo">Compiti</span>
+            <span className="blocco-orario__ora">10:00 – 11:00</span>
+          </a>
+          <a
+            className="blocco-orario blocco-orario--giorno membro-cobalto da-10-00 per-1 col-1 largo-1 parte-2-2"
+            href="#giorno-dopo-a5"
+            data-testid="blocco-parte-2-2"
+          >
+            <span className="blocco-orario__titolo">Basket</span>
+            <span className="blocco-orario__ora">10:00 – 11:00</span>
+          </a>
+        </DayGrid>
+      </Example>
+      <Example caption="skeleton--blocco · blocchi dello scheletro posizionati">
+        <SkeletonGroup data-testid="giorno-scheletro-blocchi">
+          <DayGrid columns={2} giorno name="scheletro">
+            <Skeleton shape="blocco" className="da-9-00 per-2 col-1 largo-1" />
+            <Skeleton shape="blocco" className="da-10-00 per-1 col-2 largo-1" />
+            <Skeleton
+              shape="blocco"
+              className="da-12-00 per-1-5 col-1 largo-2"
+            />
+          </DayGrid>
+        </SkeletonGroup>
+      </Example>
+      <Example caption="SectionSwitcher · onCurrentClick">
+        <CurrentTapDemo />
       </Example>
     </Section>
   );

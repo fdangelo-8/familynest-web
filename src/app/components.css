@@ -8331,13 +8331,46 @@ a.riga-impegno:active {
 .sovrapposti--giorno {
   position: absolute;
   display: block;
-  margin: var(--space-0);
+  /* Il margine a sinistra non si azzera qui: lo decidono le classi `parte-*`
+     (ripetute sotto, perché `.sovrapposti` viene dopo di loro nel file) */
+  margin-block: var(--space-0);
+  margin-right: var(--space-0);
+  margin-left: var(--rientro);
   padding: var(--space-0);
   border: 0;
   border-radius: var(--radius-m);
   outline: var(--border-fuoco) solid var(--color-allerta);
   outline-offset: calc(2 * var(--border-medio));
   pointer-events: none;
+}
+/* Stesse formule di `.parte-*` (sopra, accanto a `.blocco-orario--giorno`):
+   si cambiano insieme. */
+.sovrapposti--giorno.parte-2-1 {
+  margin-left: calc(100% / var(--persone) / 2 * 0 + var(--rientro));
+}
+.sovrapposti--giorno.parte-2-2 {
+  margin-left: calc(100% / var(--persone) / 2 * 1 + var(--rientro));
+}
+.sovrapposti--giorno.parte-3-1 {
+  margin-left: calc(100% / var(--persone) / 3 * 0 + var(--rientro));
+}
+.sovrapposti--giorno.parte-3-2 {
+  margin-left: calc(100% / var(--persone) / 3 * 1 + var(--rientro));
+}
+.sovrapposti--giorno.parte-3-3 {
+  margin-left: calc(100% / var(--persone) / 3 * 2 + var(--rientro));
+}
+.sovrapposti--giorno.parte-4-1 {
+  margin-left: calc(100% / var(--persone) / 4 * 0 + var(--rientro));
+}
+.sovrapposti--giorno.parte-4-2 {
+  margin-left: calc(100% / var(--persone) / 4 * 1 + var(--rientro));
+}
+.sovrapposti--giorno.parte-4-3 {
+  margin-left: calc(100% / var(--persone) / 4 * 2 + var(--rientro));
+}
+.sovrapposti--giorno.parte-4-4 {
+  margin-left: calc(100% / var(--persone) / 4 * 3 + var(--rientro));
 }
 /* A 3 e 4 colonne niente etichetta (§2.6: una colonna è larga circa 70 px):
    resta il contorno, e il nome accessibile dei blocchi dice «alla stessa ora» */
@@ -8489,11 +8522,54 @@ a.blocco-orario.blocco-orario--giorno:active {
   height: var(--size-tocco);
   translate: 0 -50%;
 }
+/* Il marcatore `data-contiguo` lo mette la pagina sul blocco che tocca un altro
+   blocco della stessa fascia: lì l'area allargata coprirebbe il vicino e non si
+   accende (#748). */
+.blocco-orario--giorno.blocco-orario--viaggio[data-contiguo]::before {
+  content: none;
+}
 .blocco-orario--giorno.blocco-orario--viaggio .blocco-orario__titolo {
   font-size: var(--text-nota-size);
   line-height: var(--text-nota-line);
   -webkit-line-clamp: 1;
   line-clamp: 1;
+}
+/* Blocco basso (mezz'ora: 28 px, fino a 45 minuti): la pagina mette
+   `blocco-orario--tocco` a ogni blocco più basso di 44 px. Dove NON ha
+   `data-contiguo` l'area di tocco sale a 44 px in verticale (§7, #748): un
+   `::before` trasparente centrato, come quello del viaggio. Il taglio dei
+   contenuti passa da `overflow` a `clip-path` (come `.selettore__voce`), che
+   lascia fuori solo il necessario: sopra e sotto metà della differenza da 44
+   px ma mai meno di `--space-1` (un blocco da 38 px lascerebbe 3 px e
+   taglierebbe l'anello del fuoco, che arriva a 4), ai lati 4 px. Il titolo
+   tiene una riga sola e non è più alto dell'area interna del blocco
+   (`100cqh`, il blocco è un contenitore `size`): il testo ingrandito si taglia
+   al bordo come prima, non esce sul fondo della griglia. Con `data-contiguo` il
+   blocco resta com'era: area della sua misura, contenuti tagliati dal bordo. */
+.blocco-orario--giorno.blocco-orario--tocco:not([data-contiguo]) {
+  overflow: visible;
+  clip-path: inset(
+    min(
+        calc((min(100%, var(--size-tocco)) - var(--size-tocco)) / 2),
+        calc(-1 * var(--space-1))
+      )
+      calc(-1 * var(--space-1))
+  );
+}
+.blocco-orario--giorno.blocco-orario--tocco:not([data-contiguo])::before {
+  content: "";
+  position: absolute;
+  left: var(--space-0);
+  right: var(--space-0);
+  top: 50%;
+  height: var(--size-tocco);
+  translate: 0 -50%;
+}
+.blocco-orario--giorno.blocco-orario--tocco:not([data-contiguo])
+  .blocco-orario__titolo {
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+  max-height: 100cqh;
 }
 /* Secondo impegno della stessa persona alla stessa ora: rientra e sta sopra,
    con un filo del colore della pagina. A 3 e 4 colonne il rientro è minore. */
@@ -8698,6 +8774,24 @@ a.blocco-orario.blocco-orario--giorno:active {
   }
 }
 
+/* Elenco dei blocchi in ordine di tempo (§7): un `ol` (o `ul`) dentro l'area
+   delle ore, senza numeri, margini né rientro. I `li` non sono posizionati: i
+   blocchi si posizionano rispetto all'area. */
+.area-orari > ol,
+.area-orari > ul {
+  margin: var(--space-0);
+  padding: var(--space-0);
+  list-style: none;
+}
+/* Scheletro di un blocco dell'area delle ore (#748): posizionato come un blocco
+   vero, con `da-*`, `per-*`, `col-*` e `largo-*`; `--rientro` a zero per le
+   larghezze `largo-*`. */
+.skeleton--blocco {
+  --rientro: calc(var(--space-half) * 0);
+  position: absolute;
+  border-radius: var(--radius-s);
+}
+
 /* Pagina del Giorno: come `.settimana`, ma una colonna flessibile alta quanto
    lo spazio del guscio, con l'area delle ore che scorre dentro. */
 .giorno {
@@ -8781,6 +8875,30 @@ a.blocco-orario.blocco-orario--giorno:active {
     padding-bottom: var(--space-0);
   }
   .guscio:has(.giorno) {
+    min-height: var(--space-0);
+  }
+  main:has(> .giorno) {
+    display: flex;
+    flex-direction: column;
+    min-height: var(--space-0);
+    padding-bottom: var(--space-0);
+  }
+}
+/* Da 900 px (e 600 di altezza) il guscio è una griglia alta almeno quanto la
+   finestra e la pagina scorreva tutta (#748). Stessa catena del telefono: ogni
+   anello dal corpo alla pagina è alto quanto la finestra e può restringersi,
+   così scorre solo l'area delle ore. Solo con `.giorno`: le altre pagine non
+   cambiano. */
+@media (min-width: 900px) and (min-height: 600px) {
+  body:has(.giorno) {
+    height: 100dvh;
+  }
+  .guscio:has(.giorno) {
+    height: 100dvh;
+    min-height: var(--space-0);
+  }
+  .guscio__area:has(.giorno) {
+    height: 100dvh;
     min-height: var(--space-0);
   }
   main:has(> .giorno) {

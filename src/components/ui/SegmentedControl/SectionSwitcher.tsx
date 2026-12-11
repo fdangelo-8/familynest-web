@@ -19,6 +19,12 @@ export type SectionSwitcherProps = {
   /** `key` of the item of the current page */
   current: string;
   className?: string;
+  /**
+   * Optional: called when the pressed button of the current item is tapped
+   * (for example a day page that goes back to today). Without it the button
+   * does nothing, as before.
+   */
+  onCurrentClick?: () => void;
   "data-testid"?: string;
 };
 
@@ -29,12 +35,14 @@ function formatCount(count: number | undefined): string | null {
 
 /**
  * `.selettore` that moves between pages: the current page is a pressed
- * button that does nothing, the others are links.
+ * button that does nothing (unless `onCurrentClick` is given), the others are
+ * links.
  */
 export function SectionSwitcher({
   items,
   current,
   className,
+  onCurrentClick,
   "aria-label": ariaLabel,
   "data-testid": testId,
 }: SectionSwitcherProps) {
@@ -61,6 +69,7 @@ export function SectionSwitcher({
             type="button"
             className="selettore__voce"
             aria-pressed="true"
+            onClick={onCurrentClick}
           >
             {content}
           </button>
