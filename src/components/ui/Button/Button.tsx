@@ -57,6 +57,11 @@ export type ButtonProps = {
    * («Fatto», «Apri» on every row), the row's text explains it.
    */
   "aria-describedby"?: string;
+  /**
+   * Accessible name when the same visible word repeats («Modifica»): it must
+   * start with the visible text («Modifica Nome»).
+   */
+  "aria-label"?: string;
   /** The button opens a dialog or a sheet (`aria-haspopup`) */
   "aria-haspopup"?: "dialog" | "menu" | true;
   /** Two-state button (`aria-pressed`), e.g. «Avvisami». Undefined = plain button */
@@ -83,6 +88,7 @@ export function Button({
   onClick,
   className,
   "aria-describedby": describedBy,
+  "aria-label": ariaLabel,
   "aria-haspopup": hasPopup,
   pressed,
   buttonRef,
@@ -127,6 +133,7 @@ export function Button({
         aria-busy={loading || undefined}
         aria-disabled={inactive || undefined}
         aria-describedby={describedBy}
+        aria-label={ariaLabel}
         aria-haspopup={hasPopup}
         aria-pressed={pressed}
         tabIndex={disabled ? -1 : undefined}
@@ -148,6 +155,7 @@ export function Button({
       aria-busy={loading || undefined}
       aria-disabled={loading || inactiveProp || undefined}
       aria-describedby={describedBy}
+      aria-label={ariaLabel}
       aria-haspopup={hasPopup}
       aria-pressed={pressed}
       onClick={handleClick}

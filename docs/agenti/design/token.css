@@ -357,6 +357,7 @@
   --size-ricerca: 280px; /* campo Cerca della barra in alto */
   --size-contenuto-max: 1200px; /* area del contenuto da computer */
   --size-colonna-tablet: 640px; /* colonna di liste e moduli sotto i 900 px */
+  --size-colonna-media: 600px; /* colonna di destra di Impostazioni da computer */
   --size-finestra: 560px; /* finestra da computer con la testata a sinistra (#618) */
   --shadow-finestra: 0 24px 64px var(--color-ombra-forte); /* ombra della finestra: segue il tema */
   /* prettier-ignore */

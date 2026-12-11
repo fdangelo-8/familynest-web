@@ -66,6 +66,7 @@ import { Toggle } from "@/components/ui/Toggle/Toggle";
 import { useToast } from "@/components/ui/Toast/ToastProvider";
 import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
 import { IlTuoNestSection } from "./IlTuoNestParts";
+import { ProfileSettingsSection } from "./ProfileSettingsParts";
 import { ShellDemo } from "./ShellDemo";
 import styles from "./gallery.module.css";
 
@@ -201,6 +202,18 @@ function RitocchiA2Parts() {
           className="campo--segnaposto"
           defaultValue="Minibasket Tommaso"
           data-testid="ds-segnaposto-pieno"
+        />
+      </Example>
+      <Example caption="campo--frase · alto 83 (#766)">
+        <TextField
+          multiline
+          rows={2}
+          label="Scrivi o detta una frase"
+          name="frase-campo"
+          className="campo--frase"
+          help="Capiamo che cosa, quando e per chi. Controlli tu prima di aggiungere."
+          defaultValue="pizza con i nonni sabato sera"
+          data-testid="ds-campo-frase"
         />
       </Example>
       <Example caption="Sottofoglio · Si ripete">
@@ -1945,6 +1958,7 @@ export function Gallery() {
       <EditableRowsSection />
       <MonthSection />
       <IlTuoNestSection />
+      <ProfileSettingsSection />
       {passwordField ? <PasswordFieldSection /> : null}
       {splitUnico ? <SplitUnicoSection /> : null}
       {pageParts ? <PageParts /> : null}
@@ -4154,8 +4168,10 @@ function AfterA5Parts() {
                 href="#giorno-dopo-a5"
                 data-testid="blocco-tocco-isolato"
               >
-                <span className="blocco-orario__titolo">Dentista</span>
-                <span className="blocco-orario__ora">9:00 – 9:30</span>
+                <span className="blocco-orario__righe">
+                  <span className="blocco-orario__titolo">Dentista</span>{" "}
+                  <span className="blocco-orario__ora">9:00 – 9:30</span>
+                </span>
               </a>
             </li>
             <li>
@@ -4165,8 +4181,10 @@ function AfterA5Parts() {
                 data-contiguo=""
                 data-testid="blocco-tocco-contiguo-1"
               >
-                <span className="blocco-orario__titolo">Scuola</span>
-                <span className="blocco-orario__ora">11:00 – 11:30</span>
+                <span className="blocco-orario__righe">
+                  <span className="blocco-orario__titolo">Scuola</span>{" "}
+                  <span className="blocco-orario__ora">11:00 – 11:30</span>
+                </span>
               </a>
             </li>
             <li>
@@ -4176,8 +4194,10 @@ function AfterA5Parts() {
                 data-contiguo=""
                 data-testid="blocco-tocco-contiguo-2"
               >
-                <span className="blocco-orario__titolo">Nuoto</span>
-                <span className="blocco-orario__ora">11:30 – 12:00</span>
+                <span className="blocco-orario__righe">
+                  <span className="blocco-orario__titolo">Nuoto</span>{" "}
+                  <span className="blocco-orario__ora">11:30 – 12:00</span>
+                </span>
               </a>
             </li>
             <li>
@@ -4186,10 +4206,12 @@ function AfterA5Parts() {
                 href="#giorno-dopo-a5"
                 data-testid="blocco-tocco-45"
               >
-                <span className="blocco-orario__titolo">
-                  Pediatra con un titolo lungo
+                <span className="blocco-orario__righe">
+                  <span className="blocco-orario__titolo">
+                    Pediatra con un titolo lungo
+                  </span>{" "}
+                  <span className="blocco-orario__ora">14:00 – 14:45</span>
                 </span>
-                <span className="blocco-orario__ora">14:00 – 14:45</span>
               </a>
             </li>
           </ol>

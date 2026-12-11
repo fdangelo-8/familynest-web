@@ -66,6 +66,39 @@ export function digestTimeLabel(value: DigestTime): string {
   return `${Number(hour)}:${minutes}`;
 }
 
+/* ---------- Time of the evening summary (A18, #551) ---------- */
+
+/** The times of the evening summary: every quarter of an hour from 7:00 to 21:45 (60 values). */
+export const EVENING_DIGEST_TIMES: readonly string[] = Array.from(
+  { length: 60 },
+  (_, index) => {
+    const minutes = 7 * 60 + index * 15;
+    const hour = String(Math.floor(minutes / 60)).padStart(2, "0");
+    const rest = String(minutes % 60).padStart(2, "0");
+    return `${hour}:${rest}`;
+  },
+);
+
+export const DEFAULT_EVENING_DIGEST_TIME = "19:00";
+
+/** `19:00:00` (the database) or `19:00` to `HH:MM`; the default if it is not one of the allowed times. */
+export function toEveningDigestTime(value: string | null | undefined): string {
+  const short = (value ?? "").slice(0, 5);
+  return EVENING_DIGEST_TIMES.includes(short)
+    ? short
+    : DEFAULT_EVENING_DIGEST_TIME;
+}
+
+/** True for `HH:MM` on a quarter of an hour between 06:00 and 10:00. */
+export function isMorningDigestTime(value: string): value is DigestTime {
+  return (DIGEST_TIMES as readonly string[]).includes(value);
+}
+
+/** True for `HH:MM` on a quarter of an hour between 07:00 and 21:45. */
+export function isEveningDigestTime(value: string): boolean {
+  return EVENING_DIGEST_TIMES.includes(value);
+}
+
 /* ---------- Sentence ---------- */
 
 export const DIGEST_NOTHING =

@@ -831,7 +831,7 @@ test.describe("galleria · Componenti di base 2.0", () => {
     }
   });
 
-  test("CA-21: «Modifica Nome» è un pulsante con testo visibile «Modifica» sottolineato; l'etichetta «Nome» a 12 px sta sopra «Marco»", async ({
+  test("CA-21: «Modifica Nome» è un pulsante con testo visibile «Modifica» sottolineato; l'etichetta «Nome» a 13 px sta sopra «Marco»", async ({
     page,
   }) => {
     const edit = page.getByRole("button", {
@@ -860,7 +860,8 @@ test.describe("galleria · Componenti di base 2.0", () => {
     const value = row.locator(".riga-dato__valore");
     await expect(label).toHaveText("Nome");
     await expect(value).toHaveText("Marco");
-    expect((await style(label, ["font-size"]))["font-size"]).toBe("12px");
+    // A17/A18 (#751): the label of the row 2.0 is `--text-nota` (13 px).
+    expect((await style(label, ["font-size"]))["font-size"]).toBe("13px");
     const l = await rect(label);
     const v = await rect(value);
     expect(l.y + l.height).toBeLessThanOrEqual(v.y + 1);

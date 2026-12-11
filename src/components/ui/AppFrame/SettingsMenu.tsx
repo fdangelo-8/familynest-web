@@ -38,7 +38,7 @@ export function SettingsMenu() {
         <Icon name="users" />
         Chi c’è
       </Link>
-      <Link href="/impostazioni#notifiche" className="menu-laterale__voce">
+      <Link href="/impostazioni/notifiche" className="menu-laterale__voce">
         <Icon name="bell" />
         Notifiche
       </Link>
