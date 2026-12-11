@@ -229,7 +229,7 @@ export function ProfileSettingsSection() {
       <Example caption="Chip · radiogroup con tabindex">
         <ChipGroup
           role="radiogroup"
-          aria-label="Si ripete di nuovo"
+          aria-label="Frequenza"
           data-testid="ds-pastiglie-radio-roving"
         >
           {REPEATS.map(([id, label]) => (
