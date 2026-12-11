@@ -180,7 +180,9 @@ test.describe("novità · galleria", () => {
       const row = rows.getByRole("link").first();
       await expect(row.locator(".etichetta--allerta")).toHaveText("1 nuova");
       const order = await row.evaluate((node) =>
-        Array.from(node.children).map((child) => child.className.toString()),
+        Array.from(node.children).map(
+          (child) => child.getAttribute("class") ?? "",
+        ),
       );
       const at = (part: string) =>
         order.findIndex((value) => value.includes(part));
