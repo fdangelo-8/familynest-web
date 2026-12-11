@@ -5680,6 +5680,10 @@ export type Database = {
         };
         Returns: undefined;
       };
+      set_household_organizers: {
+        Args: { p_client_request_id: string; p_member_ids: string[] };
+        Returns: undefined;
+      };
       set_my_emergency_phone: { Args: { p_phone: string }; Returns: undefined };
       set_new_events_calendar: {
         Args: { p_calendar_id: string };
