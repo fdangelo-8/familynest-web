@@ -16,14 +16,23 @@ const test = base;
 const MOBILE = { width: 390, height: 844 };
 const DESKTOP = { width: 1280, height: 800 };
 
-/** Creates a small release published just now; returns how to delete it. */
+/**
+ * Creates a small release published just after the account of `user` was
+ * made, so it is new for it; returns how to delete it. The instant comes from
+ * the account, not from the clock of the test: the clock of the database may
+ * differ by a few hundred milliseconds.
+ */
 async function publishSmall(
-  admin: ReturnType<typeof userOf>["admin"],
+  user: ReturnType<typeof userOf>,
 ): Promise<() => Promise<void>> {
+  const { admin } = user;
+  const account = await admin.auth.admin.getUserById(user.id);
+  const created = account.data.user?.created_at;
+  if (!created) throw new Error("Account di prova senza data di creazione");
   const { data, error } = await admin
     .from("app_releases")
     .insert({
-      published_at: new Date(Date.now() - 200).toISOString(),
+      published_at: new Date(new Date(created).getTime() + 100).toISOString(),
       kind: "small",
       title: "Prova delle novità",
       body: "Una piccola novità di prova.",
@@ -55,7 +64,7 @@ test.describe("novità · guscio", () => {
       baseURL,
       solo,
     }) => {
-      const unpublish = await publishSmall(userOf(solo, "Rita").admin);
+      const unpublish = await publishSmall(userOf(solo, "Rita"));
       try {
         await page.setViewportSize(viewport);
         await solo.signIn(page, baseURL, "Rita");
@@ -78,7 +87,7 @@ test.describe("novità · guscio", () => {
     baseURL,
     solo,
   }) => {
-    const unpublish = await publishSmall(userOf(solo, "Rita").admin);
+    const unpublish = await publishSmall(userOf(solo, "Rita"));
     try {
       await page.setViewportSize(MOBILE);
       await page.route("**/rest/v1/rpc/get_news_status*", (route) =>
@@ -129,7 +138,7 @@ test.describe("novità · guscio", () => {
     solo,
     nest,
   }) => {
-    const unpublish = await publishSmall(userOf(solo, "Rita").admin);
+    const unpublish = await publishSmall(userOf(solo, "Rita"));
     const bodies: string[] = [];
     try {
       page.on("response", async (response) => {
