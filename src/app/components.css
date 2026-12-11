@@ -5768,7 +5768,19 @@ button.riga-lista {
   top: var(--space-0);
   z-index: calc(var(--z-base) + 2);
   background: var(--color-carta);
-  box-shadow: 0 var(--space-2) 0 var(--color-carta);
+}
+/* Fascia di --space-2 sotto le teste (#765): solo sopra le colonne delle
+   persone, non sopra la colonna delle ore, così l'etichetta «12:00» resta
+   intera. La testa non taglia mai i lati: i nomi lunghi al 200% restano interi. */
+.vista-giorno .giorno-persone__testa::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: calc(var(--colonna-ore) + var(--space-1));
+  right: var(--space-0);
+  height: var(--space-2);
+  background: var(--color-carta);
+  pointer-events: none;
 }
 
 /* Da 5 persone, sotto 1024 px: colonne di almeno --size-colonna-giorni, si
@@ -5786,6 +5798,29 @@ button.riga-lista {
     left: var(--space-0);
     z-index: calc(var(--z-base) + 1);
     background: var(--color-carta);
+  }
+  /* Con la vista scorsa di lato la testa scorre e la fascia entrerebbe nella
+     colonna delle ore (ferma): qui la fascia pende dalla cella vuota sopra le
+     ore, ferma anche lei, e la testa taglia ai lati solo il troppo della fascia
+     (le colonne da 5 persone sono larghe, i nomi ci stanno). */
+  .giorno-persone--larga .giorno-persone__testa {
+    overflow-x: clip;
+  }
+  .giorno-persone--larga .giorno-persone__testa::after {
+    content: none;
+  }
+  .giorno-persone--larga .giorno-persone__testa > span:first-child {
+    align-self: stretch;
+  }
+  .giorno-persone--larga .giorno-persone__testa > span:first-child::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: calc(100% + var(--space-1));
+    width: 100vw;
+    height: var(--space-2);
+    background: var(--color-carta);
+    pointer-events: none;
   }
   .vista-giorno {
     scroll-padding-left: var(--colonna-ore);
@@ -8577,7 +8612,9 @@ a.blocco-orario.blocco-orario--giorno:active {
   line-clamp: 1;
 }
 /* Titolo figlio diretto del blocco (senza __righe): non più alto dell'area
-   interna. Dentro __righe vale la regola a righe intere (#759). */
+   interna. Serve ancora agli esempi della galleria con il titolo figlio diretto
+   (`giorno-condivisi-748`); dentro __righe vale la regola a righe intere (#759).
+   Da togliere quando la galleria userà __righe (#765, punto 3 rinviato). */
 .blocco-orario--giorno.blocco-orario--tocco:not([data-contiguo])
   > .blocco-orario__titolo {
   max-height: 100cqh;
@@ -8646,7 +8683,7 @@ a.blocco-orario.blocco-orario--giorno:active {
 }
 /* `@supports`: con `var()` un browser senza round() accetterebbe comunque la
    dichiarazione e la scarterebbe solo al calcolo, perdendo il ripiego */
-@supports (max-height: round(down, 1px, 1px)) {
+@supports (max-height: round(down, 100%, 100%)) {
   .blocco-orario__righe > .blocco-orario__titolo {
     max-height: max(
       var(--text-corpo-line),

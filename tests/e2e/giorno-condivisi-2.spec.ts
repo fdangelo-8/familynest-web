@@ -305,3 +305,43 @@ test.describe("#759 punto 3: testata al 200%", () => {
     ).toBe(true);
   });
 });
+
+test.describe("#765: la fascia sotto le teste non copre «12:00»", () => {
+  for (const scheme of ["light", "dark"] as const) {
+    test(`con sei persone scorse di lato, «12:00» è intera (${scheme})`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await open(page);
+      const view = page.getByRole("region", { name: /sei persone/ });
+      await view.scrollIntoViewIfNeeded();
+      const scrolled = await view.evaluate((el) => {
+        el.scrollLeft = el.scrollWidth;
+        const head = el
+          .querySelector(".giorno-persone__testa")!
+          .getBoundingClientRect();
+        const label = Array.from(el.querySelectorAll(".colonna-ore__ora")).find(
+          (node) => node.textContent?.trim() === "12:00",
+        )!;
+        // «12:00» just under the head, where the band of 8 px is
+        el.scrollTop += label.getBoundingClientRect().top - (head.bottom + 1);
+        return el.scrollLeft;
+      });
+      expect(scrolled).toBeGreaterThan(0);
+      const box = await view.evaluate((el) => {
+        const label = Array.from(el.querySelectorAll(".colonna-ore__ora")).find(
+          (node) => node.textContent?.trim() === "12:00",
+        )!;
+        const rect = label.getBoundingClientRect();
+        return { x: rect.x, y: rect.y, width: rect.width, height: 16 };
+      });
+      const withBand = await page.screenshot({ clip: box });
+      await page.addStyleTag({
+        content:
+          ".giorno-persone__testa > span:first-child::after { display: none !important; }",
+      });
+      const withoutBand = await page.screenshot({ clip: box });
+      expect(withBand.equals(withoutBand)).toBe(true);
+    });
+  }
+});
