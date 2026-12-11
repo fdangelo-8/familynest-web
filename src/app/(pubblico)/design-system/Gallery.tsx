@@ -3918,6 +3918,18 @@ function AfterA5Parts() {
                 <span className="blocco-orario__ora">11:30 – 12:00</span>
               </a>
             </li>
+            <li>
+              <a
+                className="blocco-orario blocco-orario--giorno blocco-orario--tocco membro-glicine da-14-00 per-0-75 col-1 largo-1"
+                href="#giorno-dopo-a5"
+                data-testid="blocco-tocco-45"
+              >
+                <span className="blocco-orario__titolo">
+                  Pediatra con un titolo lungo
+                </span>
+                <span className="blocco-orario__ora">14:00 – 14:45</span>
+              </a>
+            </li>
           </ol>
         </DayGrid>
       </Example>

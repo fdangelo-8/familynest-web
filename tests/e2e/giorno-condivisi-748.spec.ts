@@ -60,6 +60,40 @@ test.describe("#748 punto 5: area di tocco dei blocchi bassi", () => {
     expect(clamp).toBe("1");
   });
 
+  test("45 minuti (38 px): l'area da 44 px si raggiunge sopra e sotto", async ({
+    page,
+  }) => {
+    await open(page);
+    const block = page.getByTestId("blocco-tocco-45");
+    const box = await block.boundingBox();
+    expect(box?.height ?? 0).toBeGreaterThan(30);
+    expect(box?.height ?? 0).toBeLessThan(44);
+    expect((await before(block)).height).toBeGreaterThanOrEqual(44);
+    expect(await whoIsAt(block, "top", -2.5)).toBe(true);
+    expect(await whoIsAt(block, "bottom", 2.5)).toBe(true);
+  });
+
+  test("testo al 200%: il titolo non esce dal blocco", async ({ page }) => {
+    await page.goto(GALLERY);
+    await page.addStyleTag({ content: "html { font-size: 200%; }" });
+    await page.evaluate(() => document.fonts.ready);
+    for (const id of ["blocco-tocco-isolato", "blocco-tocco-45"]) {
+      const block = page.getByTestId(id);
+      await block.scrollIntoViewIfNeeded();
+      const [blockBox, titleBox] = await Promise.all([
+        block.boundingBox(),
+        block.locator(".blocco-orario__titolo").boundingBox(),
+      ]);
+      expect(blockBox).not.toBeNull();
+      expect(titleBox).not.toBeNull();
+      // the title is cut at the bottom edge of the block, not 8 px under it
+      expect(titleBox!.y + titleBox!.height).toBeLessThanOrEqual(
+        blockBox!.y + blockBox!.height + 0.5,
+      );
+      expect(titleBox!.y).toBeGreaterThanOrEqual(blockBox!.y - 0.5);
+    }
+  });
+
   test("contiguo: nessun ::before, l'area resta quella del blocco", async ({
     page,
   }) => {

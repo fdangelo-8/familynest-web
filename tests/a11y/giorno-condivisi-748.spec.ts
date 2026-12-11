@@ -26,38 +26,49 @@ test("a11y: l'ol dei blocchi è una lista con un elemento per blocco", async ({
 }) => {
   await page.goto("/design-system?giorno-dopo-a5=1");
   const list = page.getByTestId("giorno-elenco");
-  await expect(list.getByRole("listitem")).toHaveCount(3);
-  await expect(list.getByRole("link")).toHaveCount(3);
+  await expect(list.getByRole("listitem")).toHaveCount(4);
+  await expect(list.getByRole("link")).toHaveCount(4);
 });
 
-test("a11y: i blocchi bassi isolati hanno un'area da 44 px e il fuoco si vede", async ({
-  page,
-}) => {
-  await page.goto("/design-system?giorno-dopo-a5=1");
-  const block = page.getByTestId("blocco-tocco-isolato");
-  await block.scrollIntoViewIfNeeded();
-  await block.focus();
-  // the ring of the focus is not cut by the clip-path of the block: it is
-  // inside the cut (4 px on the sides, half the difference from 44 above and
-  // below)
-  const ring = await block.evaluate((el) => {
-    const style = getComputedStyle(el);
-    const rect = el.getBoundingClientRect();
-    const offset = parseFloat(style.outlineOffset);
-    const width = parseFloat(style.outlineWidth);
-    return {
-      style: style.outlineStyle,
-      reach: offset + width,
-      height: rect.height,
-    };
+// The ring of the focus (2 px of offset and 2 of line) must be whole above and
+// below the block, also on 38 px (45 minutes) where half the difference from
+// 44 px is only 3. A band of 3 px just outside the block changes when the
+// ring is drawn: the screenshot with and without the focus differ.
+for (const [id, label] of [
+  ["blocco-tocco-isolato", "da mezz'ora (24 px)"],
+  ["blocco-tocco-45", "da 45 minuti (38 px)"],
+] as const) {
+  test(`a11y: blocco ${label}, area da 44 px e anello del fuoco intero`, async ({
+    page,
+  }) => {
+    await page.goto("/design-system?giorno-dopo-a5=1");
+    const block = page.getByTestId(id);
+    await block.scrollIntoViewIfNeeded();
+    const area = await block.evaluate((el) =>
+      parseFloat(getComputedStyle(el, "::before").height),
+    );
+    expect(area).toBeGreaterThanOrEqual(44);
+    const box = (await block.boundingBox())!;
+    expect(box.height).toBeLessThan(44);
+    const x = box.x + box.width / 2 - 20;
+    const bands = [
+      { x, y: box.y - 4, width: 40, height: 3 },
+      { x, y: box.y + box.height + 1, width: 40, height: 3 },
+    ];
+    await page.mouse.move(0, 0);
+    const without = await Promise.all(
+      bands.map((clip) => page.screenshot({ clip })),
+    );
+    await block.focus();
+    await expect(block).toBeFocused();
+    const style = await block.evaluate(
+      (el) => getComputedStyle(el).outlineStyle,
+    );
+    expect(style).not.toBe("none");
+    const withRing = await Promise.all(
+      bands.map((clip) => page.screenshot({ clip })),
+    );
+    expect(withRing[0]!.equals(without[0]!)).toBe(false);
+    expect(withRing[1]!.equals(without[1]!)).toBe(false);
   });
-  expect(ring.style).not.toBe("none");
-  expect(ring.reach).toBeLessThanOrEqual(4);
-  expect(44 - ring.height).toBeGreaterThanOrEqual(2 * ring.reach);
-  // the area is 44 px high from top to bottom
-  const area = await block.evaluate((el) => {
-    const style = getComputedStyle(el, "::before");
-    return parseFloat(style.height);
-  });
-  expect(area).toBeGreaterThanOrEqual(44);
-});
+}
