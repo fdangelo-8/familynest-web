@@ -165,7 +165,9 @@ test.describe("novità · guscio", () => {
     await page.setViewportSize(MOBILE);
     await solo.signIn(page, baseURL, "Rita");
     await page.goto("/profilo");
-    await waitHydrated(page.locator("main"));
+    // Two `main` while the page streams: wait for the title, then take it.
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await waitHydrated(page.getByRole("main"));
     await seedDeviceData(page);
     const dialog = page.getByRole("alertdialog", {
       name: "Uscire da FamilyNest?",
