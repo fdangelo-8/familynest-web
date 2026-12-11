@@ -53,8 +53,12 @@ L'intervallo è testo (`--text-titolo-sezione-*`, 700), non un comando.
 - ‹ › pulsanti a icona 36, area 44. «Oggi» pulsante quieto (fondo `--color-carta-2`), **sempre
   attivo** come nelle tavole `01` e `09`: sul periodo di oggi non cambia nulla e non si disattiva.
 - «Manda la settimana» e «Chi porta, chi riprende»: pulsanti quieti. Con la lente «Io» hanno l'icona
-  (`share`, `car`) come in `01`; con la lente «Nest» sono **senza icona**, come in `07`. «Manda la
-  settimana» solo in Settimana, **sempre** presente (domanda 8: come A4, `Niente in programma.`).
+  (`share`, `car`) come nella tavola `partenza-messaggio-foto-mail-p12-16/06`; con la lente «Nest»
+  sono **senza icona**, come in `07`. «Manda la settimana» solo in Settimana, **sempre** presente,
+  anche senza impegni dei figli: domanda 8 nel corpo di #671 e A4
+  (`537-calendario-settimana-grafica.md`, «la testa vale in tutti gli stati»), con `Niente in
+programma.` nel messaggio. La nota della tavola `10` del messaggio dice il contrario («il pulsante
+  non c'è»): vale la issue.
   «Chi porta, chi riprende» solo se c'è la rotta dei Turni (`hasAppRoute`).
 - **Una riga sola da 60rem (960) in su.** Sotto, la barra va su due righe fisse: riga 1 ‹ › · «Oggi»
   · intervallo · Giorno · Settimana · Mese (a destra); riga 2 «Manda la settimana» · «Chi porta, chi
@@ -235,11 +239,10 @@ riprova.` + «Riprova»), pulsanti `aria-disabled="true"`.
 - **Cambio periodo:** resta la settimana vecchia finché arriva la nuova, poi gli scheletri dopo 300
   ms. Annuncio di A4 in `aria-live="polite"`.
 - **Vuoto** (tavola `09`, CA-31, domanda 3): la griglia resta; al centro dell'area un riquadro
-  `--color-superficie`, filo `--border-sottile` `--color-filo`, `--radius-l`, padding `--space-6`,
+  `--color-superficie`, `--radius-l`, `--shadow-finestra` (l'ombra della tavola), padding `--space-6`,
   largo al massimo 360, con il titolo e il testo del vuoto di A4 (`Una settimana tutta libera`,
   `--text-sottotitolo-*` 700; testo `--text-corpo-*` `--color-inchiostro-2`). **Nessun pulsante**:
-  «Nuovo impegno» è nella barra in alto. Niente ombra (la skill la vieta sulle schede; la tavola
-  `09` è del passo vecchio). Col filtro attivo: il vuoto filtrato di A4.
+  «Nuovo impegno» è nella barra in alto. Col filtro attivo: il vuoto filtrato di A4.
 - **Errore dopo una lettura** (tavola `11`, CA-30): `Alert` d'errore di A4 **sopra la barra della
   vista**, `Non riusciamo ad aggiornare il calendario. Vedi gli impegni salvati alle {HH:MM}.` +
   «Riprova»; i blocchi restano leggibili e apribili. Senza rete vale lo stesso avviso.
@@ -316,17 +319,15 @@ Testi nuovi (gli altri sono di A4, A5 e della issue):
 | Viaggio da casa             | `{HH:MM}, uscita da casa`                                       |
 | Copia non riuscita          | `Non riusciamo a copiare. Seleziona il testo e copialo a mano.` |
 
-Domande per Francesco (default già scritto sopra):
+Decisioni del coordinatore dell'11/12 (commento su #671, modificabili da Francesco):
 
-- **D1** A 1280 × 800 con la lente «Nest»: CA-1 vuole i sei volti, la tavola `07` «Chi vedo».
-  Default: la tavola (i volti non entrano in una riga); CA-1 andrebbe corretto.
-- **D2** La tavola tablet `08` (1024) non ha «Manda la settimana» né «Chi porta, chi riprende»; la
-  risposta 189 li vuole in vista. Default: in vista, sulla seconda riga della barra (§2).
-- **D3** Il testo del vuoto di A4 dice «aggiungilo con il + qui sopra»: sul computer il + della
-  pagina non c'è, c'è «Nuovo impegno» nella barra in alto. Va bene così o serve una variante?
-- **D4** Trascinare sulla griglia per scegliere l'ora (tavola `09`): fuori (domanda 2); se serve, una
-  issue a parte.
-- **D5** Trattino degli orari: tavole e CA (CA-6, CA-8, CA-11) scrivono `9:30–11:00` senza spazi,
-  `formatTimeRange` di `src/lib/datetime.ts` dà `9:30 – 11:00`. Default: senza spazi nei blocchi,
-  nelle schede e nel fumetto, come i CA; serve una funzione stretta accanto a `formatTimeRange`
-  (punto unico in `src/lib/`), che l'analista conferma.
+- **D1** A 1280 px vale la tavola `07`: «Chi vedo», non i sei volti (in una riga non entrano). CA-1
+  va adeguato a questa scelta.
+- **D2** A 1024 px «Manda la settimana» e «Chi porta, chi riprende» restano (risposta 189), sulla
+  seconda riga della barra (§2), anche se la tavola tablet `08` non li mostra.
+- **D3** Il testo della settimana vuota resta quello di A4, adattato al computer: il + è nella barra in
+  alto («Nuovo impegno»).
+- **D4** Il trascinamento sulla griglia (tavola `09`) resta fuori.
+- **D5** Sul computer gli orari si scrivono senza spazi attorno al trattino, come nelle tavole e nei
+  CA (`9:30–11:00`; `formatTimeRange` dà `9:30 – 11:00`): serve una funzione compatta in
+  `src/lib/`.
