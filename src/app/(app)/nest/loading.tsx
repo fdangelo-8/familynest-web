@@ -1,0 +1,32 @@
+import { Skeleton, SkeletonGroup } from "@/components/ui/Skeleton/Skeleton";
+import { yourNest } from "@/lib/brand";
+import { it } from "@/components/nest/messages/it";
+
+/**
+ * Shown inside the frame while «Il tuo Nest» loads: the title and the title of
+ * the first group are fixed texts; four rows with a circle where the people
+ * come. Nothing else: the rest depends on the state of the Nest.
+ */
+export default function Loading() {
+  return (
+    <main id="contenuto" tabIndex={-1} className="pagina pagina--nest">
+      <div className="nest">
+        <h1 className="t-titolo-pagina nest__titolo">{yourNest()}</h1>
+        <div className="titolo-gruppo">
+          <h2 className="titolo-gruppo__titolo">{it.people}</h2>
+        </div>
+        <SkeletonGroup label={it.loading} className="nest__scheletro">
+          {Array.from({ length: 4 }, (_, index) => (
+            <div className="nest__scheletro-riga" key={index}>
+              <Skeleton shape="cerchio" />
+              <div className="nest__scheletro-testi">
+                <Skeleton shape="testo-corto" />
+                <Skeleton shape="testo" />
+              </div>
+            </div>
+          ))}
+        </SkeletonGroup>
+      </div>
+    </main>
+  );
+}
