@@ -324,13 +324,14 @@ test.describe("testata e navigazione", () => {
     ).toHaveCount(0);
     await page.goto(pathOf(12));
     await expect(h1(page)).toHaveText("Sabato 12");
-    const switcher = page.getByRole("group", { name: "Vista del calendario" });
-    await waitHydrated(switcher);
-    await switcher.getByRole("link", { name: "Giorno" }).click();
-    await expect(page).toHaveURL(/\/calendario\/giorno$/);
+    await expect(
+      page
+        .getByRole("group", { name: "Vista del calendario" })
+        .getByRole("button", { name: "Giorno", pressed: true }),
+    ).toBeVisible();
     // A day that is not valid is today.
     await page.goto("/calendario/giorno?giorno=non-valido");
-    await expect(h1(page)).not.toHaveText("Giorno");
+    await expect(h1(page)).toContainText("oggi");
   });
 });
 
@@ -431,7 +432,7 @@ test.describe("filtro e viste", () => {
     baseURL,
     week,
   }) => {
-    await openDay(page, baseURL, week);
+    await openDay(page, baseURL, week, { pause: false });
     await person(page, "Marco").click();
     await person(page, "Laura").click();
     await expect(description(page)).toHaveText("Tu e Laura, a colonne");
@@ -612,7 +613,7 @@ test.describe("blocchi", () => {
     await openDay(page, baseURL, week);
     await person(page, "Sofia").click();
     await expect(page.getByText("Liberi insieme")).toHaveCount(0);
-    await page.goto(pathOf(10));
+    await reopen(page, pathOf(10));
     await expect(h1(page)).toHaveText("Giovedì 10 domani");
     await expect(page.getByTestId("linea-adesso")).toHaveCount(0);
   });
@@ -628,7 +629,10 @@ test.describe("blocchi", () => {
     await expect(
       row.getByRole("link", { name: /Giornata al mare/ }),
     ).toBeVisible();
-    await expect(region(page).locator(".blocco-orario")).toHaveCount(0);
+    // Only «Liberi insieme» is left in the area.
+    await expect(
+      region(page).locator(".blocco-orario:not(.blocco-orario--insieme)"),
+    ).toHaveCount(0);
     expect(await region(page).locator(row).count()).toBe(0);
     await person(page, "Laura").click();
     await expect(row).toHaveCount(0);
@@ -668,7 +672,7 @@ test.describe("blocchi", () => {
       expect(box.y + box.height).toBeLessThanOrEqual(barBox.y + 1);
     }
     // Another day: the hour of the first block.
-    await page.goto(pathOf(10));
+    await reopen(page, pathOf(10));
     await expect(h1(page)).toHaveText("Giovedì 10 domani");
     await expect.poll(firstHour).toBe("17:00");
   });
@@ -682,7 +686,7 @@ test.describe("sovrapposti", () => {
     baseURL,
     week,
   }) => {
-    await openDay(page, baseURL, week, { path: pathOf(10) });
+    await openDay(page, baseURL, week, { path: pathOf(10), pause: false });
     await expect(
       page.getByText("Alla stessa ora", { exact: true }),
     ).toHaveCount(1);
@@ -801,8 +805,8 @@ test.describe("vuoti", () => {
     await expect(
       page.getByText("Nessun impegno per Miele. Gli altri hanno 5 impegni."),
     ).toBeVisible();
-    await page.goto(pathOf(13));
-    await person(page, "Tutti").click();
+    await reopen(page, pathOf(13));
+    await waitHydrated(filter(page));
     await person(page, "Laura").click();
     await expect(
       page.getByRole("heading", { name: "Domenica libera, per Laura" }),
@@ -830,7 +834,7 @@ test.describe("stati ed errori", () => {
       await gate;
       await route.continue().catch(() => {});
     });
-    await openDay(page, baseURL, week, { settle: false });
+    await openDay(page, baseURL, week, { settle: false, pause: false });
     const busy = page
       .locator('[aria-busy="true"]')
       .filter({ hasText: "Caricamento in corso" });
@@ -851,7 +855,7 @@ test.describe("stati ed errori", () => {
     week,
   }) => {
     const reads = await failRoute(page, READ_EVENTS);
-    await openDay(page, baseURL, week, { settle: false });
+    await openDay(page, baseURL, week, { settle: false, pause: false });
     await expect(
       page.getByRole("heading", { name: "Questa pagina non si è caricata" }),
     ).toBeVisible();

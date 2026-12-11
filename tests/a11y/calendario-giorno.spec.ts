@@ -151,7 +151,13 @@ async function openDay(
   nest: CasaNest,
   path = pathOf(9),
 ) {
-  await open(page, baseURL, nest, { who: "Marco", path, now: NOW });
+  // The clock keeps running: axe waits on timers.
+  await open(page, baseURL, nest, {
+    who: "Marco",
+    path,
+    now: NOW,
+    pause: false,
+  });
   await waitHydrated(filter(page));
 }
 
@@ -292,7 +298,7 @@ test.describe("tastiera e nomi", () => {
     // The decorative head of the columns is hidden from the readers.
     await person(page, "Marco").click();
     await person(page, "Laura").click();
-    await expect(page.getByTestId("testa-colonna").first()).toHaveAttribute(
+    await expect(page.locator(".giorno-persone__testa")).toHaveAttribute(
       "aria-hidden",
       "true",
     );

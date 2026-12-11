@@ -175,7 +175,10 @@ async function touchProblems(page: Page): Promise<Problems> {
       "[role=checkbox]", "[role=switch]", "[role=menuitem]", "[role=option]",
       '[tabindex]:not([tabindex="-1"])',
     ].join(",");
-    const exceptions = ".legale__link, .quadrato-nest--notte, .nav-alto__voce";
+    // .blocco-orario: the height of a block of the day grid is its duration,
+    // 28 px at the least, 20 px the trip pill (spec of #538, section 2.3).
+    const exceptions =
+      ".legale__link, .quadrato-nest--notte, .nav-alto__voce, .blocco-orario";
     const out = [];
     const seen = new Set();
     const grown = (el) => {
