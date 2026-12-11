@@ -7559,6 +7559,18 @@ body {
   width: var(--size-avatar-pila);
   height: var(--size-avatar-pila);
 }
+/* Taglia piccola piatta (#786, «Controlla e aggiungi», mn1-25): come la piccola
+   ma il pallino scelto non ha l'anello, solo il colore pieno al posto della
+   tinta (dentro il foglio la scelta si legge dal colore). Il fuoco da tastiera
+   resta (regola più su). */
+.scelta-persone--piatta .scelta-persone__pallino[aria-pressed="true"] {
+  outline: 0;
+}
+.scelta-persone--piatta
+  .scelta-persone__pallino[aria-pressed="true"]:focus-visible {
+  outline: var(--border-medio) solid var(--color-fuoco);
+  outline-offset: var(--space-1);
+}
 
 /* Volti in griglia: pallini da 72, nome e una riga; «Aggiungi» tratteggiato */
 .volti {
@@ -9372,6 +9384,10 @@ a.blocco-orario.blocco-orario--giorno:active {
 .nuovo-impegno__frase {
   justify-self: start;
   margin-top: var(--space-3);
+  /* Alto come la riga di testo, a filo col foglio (#786): l'area di 44 px
+     resta nel ::before di `.btn-link` */
+  min-height: var(--text-controllo-line);
+  padding-inline: var(--space-0);
 }
 .nuovo-impegno__orari {
   margin-top: var(--space-4);
@@ -9379,15 +9395,15 @@ a.blocco-orario.blocco-orario--giorno:active {
 .nuovo-impegno__giorno-intero {
   display: flex;
   align-items: center;
-  gap: var(--space-4);
+  gap: var(--space-5);
   min-height: var(--size-tocco);
   margin-top: var(--space-3);
 }
 .nuovo-impegno__giorno-intero-testo {
   flex: 1 1 auto;
   min-width: var(--space-0);
-  font-size: var(--text-corpo-size);
-  line-height: var(--text-corpo-line);
+  font-size: var(--text-controllo-size);
+  line-height: var(--text-controllo-line);
   font-weight: var(--weight-normale);
 }
 .nuovo-impegno__per-chi {
@@ -9399,8 +9415,8 @@ a.blocco-orario.blocco-orario--giorno:active {
 }
 .nuovo-impegno__etichetta {
   margin: var(--space-0);
-  font-size: var(--text-controllo-size);
-  line-height: var(--text-controllo-line);
+  font-size: var(--text-piccolo-size);
+  line-height: var(--text-piccolo-line);
   font-weight: var(--weight-semi);
   color: var(--color-inchiostro-2);
 }
@@ -9478,10 +9494,9 @@ a.blocco-orario.blocco-orario--giorno:active {
    perché e le pastiglie delle ore o i pallini senza nome. */
 .riga-dedotta {
   display: grid;
-  grid-template-columns: minmax(var(--size-colonna-ora), max-content) minmax(
-      0,
-      1fr
-    );
+  /* Colonna stretta quanto la parola più lunga («Per chi» va a capo): il
+     contenuto parte a x = 63 come nel mockup (mn1-25, #786) */
+  grid-template-columns: min-content minmax(0, 1fr);
   column-gap: var(--space-4);
   padding-block: var(--space-riga);
 }
@@ -9490,8 +9505,8 @@ a.blocco-orario.blocco-orario--giorno:active {
   border-top: var(--border-sottile) solid var(--color-filo);
 }
 .riga-dedotta__etichetta {
-  font-size: var(--text-etichetta-size);
-  line-height: var(--text-etichetta-line);
+  font-size: var(--text-piccolo-size);
+  line-height: var(--text-piccolo-line);
   color: var(--color-inchiostro-2);
 }
 .riga-dedotta__corpo {
@@ -9514,9 +9529,13 @@ a.blocco-orario.blocco-orario--giorno:active {
 }
 .riga-dedotta__perche {
   margin: var(--space-0);
+  font-size: var(--text-controllo-size);
+  line-height: var(--text-controllo-line);
+  color: var(--color-inchiostro);
+}
+/* «Da verificare» nella riga dedotta: testo da 13 (#786) */
+.riga-dedotta .etichetta--allerta {
   font-size: var(--text-nota-size);
-  line-height: var(--text-nota-line);
-  color: var(--color-inchiostro-2);
 }
 .riga-dedotta__pallini {
   display: flex;
@@ -10413,4 +10432,10 @@ a.blocco-orario.blocco-orario--giorno:active {
   min-height: calc(
     var(--size-riga-alta) + var(--space-5) - var(--border-sottile)
   );
+}
+/* Testo d'aiuto sotto la frase: 14/20 (mn1-24, #786). Gli altri aiuti restano
+   da 13. */
+.campo--frase .campo__aiuto {
+  font-size: var(--text-piccolo-size);
+  line-height: var(--text-piccolo-line);
 }

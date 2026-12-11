@@ -1069,6 +1069,7 @@ function ChoicesPeopleSection() {
   const [forWhom, setForWhom] = useState<string[]>(["tommaso"]);
   const [forWhomTen, setForWhomTen] = useState<string[]>([]);
   const [forWhomSmall, setForWhomSmall] = useState<string[]>(["sofia"]);
+  const [forWhomFlat, setForWhomFlat] = useState<string[]>(["sofia"]);
   const [repeat, setRepeat] = useState("mai");
   const [days, setDays] = useState<number[]>([1, 3, 5]);
   const [filter, setFilter] = useState<string>("tutto");
@@ -1216,6 +1217,16 @@ function ChoicesPeopleSection() {
         <span className="visivamente-nascosto" id="ds-per-chi-piccola-nota">
           Tocca un pallino per sceglierlo.
         </span>
+      </Example>
+      <Example caption="PersonPicker · taglia piccola, piatta">
+        <PersonPicker
+          label="Per chi, taglia piccola piatta"
+          people={GALLERY_PEOPLE}
+          value={forWhomFlat}
+          onChange={setForWhomFlat}
+          size="small-flat"
+          data-testid="ds-per-chi-piatta"
+        />
       </Example>
       <Example caption="PersonPicker · dieci persone, a capo">
         <PersonPicker
