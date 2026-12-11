@@ -9577,6 +9577,13 @@ a.blocco-orario.blocco-orario--giorno:active {
   grid-template-columns: minmax(0, 1fr) var(--size-tocco);
   padding: var(--space-6) var(--space-6) var(--space-0);
 }
+/* La finestra ha due colonne (titolo, X): i pezzi vuoti che tengono larghi i
+   lati del foglio dal basso (::before e ::after) qui aprirebbero una terza
+   colonna e sposterebbero la X. */
+.modale--finestra .foglio__testa::before,
+.modale--finestra .foglio__testa::after {
+  content: none;
+}
 .modale--finestra .foglio__titolo {
   grid-column: 1;
   text-align: start;
@@ -9659,6 +9666,24 @@ a.blocco-orario.blocco-orario--giorno:active {
   .velo--lento {
     animation-duration: var(--durata-apertura);
     animation-timing-function: var(--curva-entrata);
+  }
+}
+
+/* Piede del foglio «Che cosa c'è di nuovo»: quando «Ho capito» scende sotto
+   «Tutte le novità» (testo grande) prende tutta la larghezza (§5.1). La
+   soglia è in rem, quindi segue il testo ingrandito. Il piede è il contenitore
+   `piede` di questo solo foglio. */
+.novita-foglio .foglio__piede,
+.novita-foglio .modale__piede {
+  container: piede / inline-size;
+}
+@container piede (width < 18rem) {
+  .novita-foglio .foglio__piede-gruppo--fine {
+    flex: 1 1 100%;
+    margin-inline-start: var(--space-0);
+  }
+  .novita-foglio .foglio__piede-gruppo--fine .btn-primary {
+    flex: 1 1 auto;
   }
 }
 
