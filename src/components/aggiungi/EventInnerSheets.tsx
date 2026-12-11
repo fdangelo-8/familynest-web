@@ -348,6 +348,7 @@ export function RidesSheet({
       />
       <List flush>
         <ListRow
+          icon="bell"
           title={text.ridesRemind}
           text={text.ridesRemindHint}
           trailing={
