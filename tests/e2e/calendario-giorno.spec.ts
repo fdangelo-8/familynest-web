@@ -324,11 +324,13 @@ test.describe("testata e navigazione", () => {
     ).toHaveCount(0);
     await page.goto(pathOf(12));
     await expect(h1(page)).toHaveText("Sabato 12");
-    await expect(
-      page
-        .getByRole("group", { name: "Vista del calendario" })
-        .getByRole("button", { name: "Giorno", pressed: true }),
-    ).toBeVisible();
+    // Tapping «Giorno» while on Giorno goes back to today (CA-3).
+    await page
+      .getByRole("group", { name: "Vista del calendario" })
+      .getByRole("button", { name: "Giorno", pressed: true })
+      .click();
+    await expect(page).toHaveURL(new RegExp(`giorno=${day(9)}$`));
+    await expect(h1(page)).toHaveText("Mercoledì 9 oggi");
     // A day that is not valid is today.
     await page.goto("/calendario/giorno?giorno=non-valido");
     await expect(h1(page)).toContainText("oggi");
@@ -678,11 +680,31 @@ test.describe("blocchi", () => {
     // Another day: the hour of the first block.
     await reopen(page, pathOf(10));
     await expect(h1(page)).toHaveText("Giovedì 10 domani");
-    // The area opens at 17:00, or as low as it can scroll (the end of the day
-    // is the last 3.5 hours or so on a screen this high).
+    // The area opens with the line of 17:00 at the top (a little room above it
+    // for its label), or as low as it can scroll: on a screen this high the end
+    // of the day comes first, so the CA's «17:00» is that scrollTop (#538).
     await expect
-      .poll(async () => Number.parseInt((await firstHour()) ?? "0", 10))
-      .toBeGreaterThanOrEqual(15);
+      .poll(async () =>
+        region(page).evaluate((view) => {
+          const label = view.querySelectorAll(".colonna-ore__ora")[9]!;
+          const rect = label.getBoundingClientRect();
+          const line =
+            rect.top +
+            rect.height / 2 -
+            view.getBoundingClientRect().top +
+            view.scrollTop;
+          const root = getComputedStyle(document.documentElement);
+          const room =
+            parseFloat(root.getPropertyValue("--space-2")) +
+            parseFloat(root.getPropertyValue("--space-1"));
+          const wanted = Math.min(
+            Math.max(0, line - room),
+            view.scrollHeight - view.clientHeight,
+          );
+          return Math.abs(view.scrollTop - wanted) <= 1.5;
+        }),
+      )
+      .toBe(true);
   });
 });
 

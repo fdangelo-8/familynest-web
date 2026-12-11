@@ -1,5 +1,10 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test as base, type Page } from "@playwright/test";
+import {
+  expect,
+  test as base,
+  type Locator,
+  type Page,
+} from "@playwright/test";
 import {
   buildNest,
   CORS,
@@ -64,6 +69,16 @@ const EVENTS: { who: string; spec: EventSpec }[] = [
       to: "16:00",
       participants: ["Laura"],
       visibility: "busy",
+    },
+  },
+  {
+    who: "Marco",
+    spec: {
+      title: "Dentista",
+      day: day(9),
+      from: "13:15",
+      to: "13:45",
+      participants: ["Marco"],
     },
   },
   {
@@ -159,6 +174,31 @@ async function openDay(
     pause: false,
   });
   await waitHydrated(filter(page));
+}
+
+/**
+ * How many of the four corners of a 44 px box around the centre of the target
+ * answer to something else than the target (elementFromPoint, as the entry
+ * screens check does). 0 means the area is 44 px.
+ */
+async function touchAreaMisses(target: Locator): Promise<number> {
+  await target.scrollIntoViewIfNeeded();
+  return target.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    let miss = 0;
+    for (const [dx, dy] of [
+      [-21, -21],
+      [21, -21],
+      [-21, 21],
+      [21, 21],
+    ] as const) {
+      const hit = document.elementFromPoint(cx + dx, cy + dy);
+      if (!hit || !(el === hit || el.contains(hit))) miss += 1;
+    }
+    return miss;
+  });
 }
 
 async function violations(page: Page) {
@@ -317,9 +357,7 @@ test.describe("tastiera e nomi", () => {
       person(page, "Marco"),
     ];
     for (const target of targets) {
-      const box = (await target.boundingBox())!;
-      expect(box.width, "width").toBeGreaterThanOrEqual(36);
-      expect(box.height, "height").toBeGreaterThanOrEqual(36);
+      expect(await touchAreaMisses(target), await target.innerText()).toBe(0);
     }
     const next = page.getByRole("button", { name: "Giorno successivo" });
     await next.focus();
@@ -330,6 +368,25 @@ test.describe("tastiera e nomi", () => {
     });
     expect(outline.style).not.toBe("none");
     expect(parseFloat(outline.width)).toBeGreaterThan(0);
+  });
+
+  // The wider touch area of the isolated low blocks and of the trip pills is a
+  // shared class (spec #538 section 7): issue #748. Until it is there the test
+  // is fixme; it expects the 44 px, it does not lower them.
+  test.fixme("aree di tocco da 44 px dei blocchi bassi isolati e dei blocchetti di viaggio (#748)", async ({
+    page,
+    baseURL,
+    week,
+  }) => {
+    await openDay(page, baseURL, week);
+    const low = region(page).getByRole("link", { name: /^Dentista/ });
+    expect(await touchAreaMisses(low), "half-hour block").toBe(0);
+    for (const name of ["Marco", "Laura", "Sofia", "Tommaso"]) {
+      await person(page, name).click();
+    }
+    await page.getByRole("button", { name: "Vedi a colonne" }).click();
+    const pill = region(page).getByRole("link", { name: /^Porta, Scuola/ });
+    expect(await touchAreaMisses(pill), "trip pill").toBe(0);
   });
 
   test("l'area che scorre si raggiunge da tastiera", async ({

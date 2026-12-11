@@ -77,12 +77,14 @@ function PieceView({
         <AvatarStack size="blocco" people={block.dots} />
       ) : null}
       {byContent && (block.extra || grouped) ? (
-        <VisuallyHidden>
+        <>
           {" "}
-          {[block.extra, grouped ? it.sameTimeName : ""]
-            .filter(Boolean)
-            .join(", ")}
-        </VisuallyHidden>
+          <VisuallyHidden>
+            {[block.extra, grouped ? it.sameTimeName : ""]
+              .filter(Boolean)
+              .join(", ")}
+          </VisuallyHidden>
+        </>
       ) : null}
     </>
   );
@@ -91,7 +93,7 @@ function PieceView({
   // of the Tab key. The text is read once, by the piece that is the main one.
   if (block.href === null) {
     return (
-      <div className={classes}>
+      <div className={classes} data-contiguo={piece.touching ? "" : undefined}>
         {content}
         {piece.primary ? <VisuallyHidden>{block.name}</VisuallyHidden> : null}
       </div>
@@ -101,6 +103,7 @@ function PieceView({
     <Link
       href={block.href}
       className={classes}
+      data-contiguo={piece.touching ? "" : undefined}
       aria-label={
         byContent
           ? undefined

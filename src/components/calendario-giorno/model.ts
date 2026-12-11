@@ -190,6 +190,12 @@ export type DayPiece = {
   /** The piece that carries the text for screen readers and the Tab stop */
   primary: boolean;
   above: boolean;
+  /**
+   * Lower than 44 px and touching another block of its column: its touch area
+   * stays the block's own (spec #538 §7). The wider area for the isolated low
+   * blocks is a shared class, #748.
+   */
+  touching: boolean;
 };
 
 export type DayEntry =
@@ -215,7 +221,7 @@ export type DayEntry =
 export type AllDayItem = {
   key: string;
   title: string;
-  href: string | null;
+  href: string;
   colorClass: string;
   dots: DotPerson[];
   /** Said after the title, hidden: «tutto il giorno» */
@@ -981,6 +987,7 @@ export function buildDay(input: DayInput): DayModel {
       classes: place(block.from, block.to, run.column, run.span, run.slot),
       primary: false,
       above: block.above || run.slot.above,
+      touching: false,
     }));
     if (pieces[0]) pieces[0].primary = true;
     return pieces;
@@ -1016,6 +1023,11 @@ export function buildDay(input: DayInput): DayModel {
     }
   }
   entries.sort((a, b) => a.from - b.from || a.column - b.column);
+  markTouching(
+    entries.flatMap((entry) =>
+      entry.kind === "group" ? entry.pieces : [entry.piece],
+    ),
+  );
 
   return {
     view,
@@ -1027,6 +1039,30 @@ export function buildDay(input: DayInput): DayModel {
     firstQuarter:
       blocks.length > 0 ? Math.min(...blocks.map((block) => block.from)) : null,
   };
+}
+
+/** Height of a quarter of an hour, in px (`--h` is 56 an hour), and the touch size. */
+const QUARTER_PX = 14;
+const TOUCH_PX = 44;
+
+/** Marks the blocks lower than 44 px that touch another block of their column. */
+function markTouching(pieces: DayPiece[]): void {
+  const span = (piece: DayPiece) => {
+    const quarters = Math.max(piece.block.to - piece.block.from, 2);
+    return { start: piece.block.from, end: piece.block.from + quarters };
+  };
+  for (const piece of pieces) {
+    const mine = span(piece);
+    if ((mine.end - mine.start) * QUARTER_PX >= TOUCH_PX) continue;
+    piece.touching = pieces.some((other) => {
+      if (other === piece || other.block.key === piece.block.key) return false;
+      if (!other.block.cols.some((col) => piece.block.cols.includes(col))) {
+        return false;
+      }
+      const theirs = span(other);
+      return theirs.start <= mine.end && theirs.end >= mine.start;
+    });
+  }
 }
 
 /* ---------- Opening of the area (rule 9) ---------- */

@@ -332,7 +332,7 @@ function DayContent({ nowMs }: { nowMs: number }) {
           {model.allDay.map((item) => (
             <Link
               key={item.key}
-              href={item.href ?? addHref}
+              href={item.href}
               className={cx(
                 "blocco-orario",
                 "blocco-orario--giorno",
@@ -342,8 +342,8 @@ function DayContent({ nowMs }: { nowMs: number }) {
               <span className="blocco-orario__titolo">{item.title}</span>
               {item.dots.length > 0 ? (
                 <AvatarStack size="blocco" people={item.dots} />
-              ) : null}
-              <VisuallyHidden> {item.extra}</VisuallyHidden>
+              ) : null}{" "}
+              <VisuallyHidden>{item.extra}</VisuallyHidden>
             </Link>
           ))}
         </div>
@@ -371,7 +371,17 @@ function DayContent({ nowMs }: { nowMs: number }) {
   return (
     <main id="contenuto" tabIndex={-1} className="pagina pagina-desktop">
       <div className="giorno">
-        <div className="contenitore-selettore">
+        {/* Tapping «Giorno» on the day page goes back to today (CA-3). The
+            pressed voice is the button inside; the click bubbles from it. */}
+        <div
+          className="contenitore-selettore"
+          onClick={(event) => {
+            const target = event.target as HTMLElement;
+            if (target.closest('button[aria-pressed="true"]')) {
+              goTo(todayKey);
+            }
+          }}
+        >
           <SectionSwitcher
             aria-label={weekIt.viewLabel}
             items={switcherItems}
