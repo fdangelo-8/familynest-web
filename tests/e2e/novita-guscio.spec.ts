@@ -179,9 +179,30 @@ test.describe("novità · guscio", () => {
         .click({ timeout: 2000, noWaitAfter: true });
       await expect(dialog).toBeVisible({ timeout: 3000 });
     }).toPass({ timeout: 15_000 });
-    await dialog.getByRole("button", { name: "Esci", exact: true }).click();
+    // The page of /accesso clears the data too: hold its document, so the
+    // check below sees only what the «Esci» button itself did.
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    await page.route(
+      (url) => url.pathname === "/accesso",
+      async (route) => {
+        if (route.request().resourceType() !== "document") {
+          await route.continue();
+          return;
+        }
+        await gate;
+        await route.continue();
+      },
+    );
+    try {
+      await dialog.getByRole("button", { name: "Esci", exact: true }).click();
+      await expectDeviceDataGone(page);
+      expect(new URL(page.url()).pathname).toBe("/profilo");
+    } finally {
+      release();
+      await page.unrouteAll({ behavior: "ignoreErrors" });
+    }
     await expect(page).toHaveURL(/\/accesso$/);
-    await expectDeviceDataGone(page);
   });
 
   test("CA-9: «Non sei tu? Esci» toglie dal browser la copia delle novità, le ricerche e la lente", async ({
@@ -194,13 +215,28 @@ test.describe("novità · guscio", () => {
     await page.goto("/accesso/mail-confermata");
     await waitHydrated(page.locator("main"));
     await seedDeviceData(page);
-    await expect(async () => {
+    // Hold the sign-out request itself: the data must be gone before the
+    // server answers and before /accesso (which clears it too) is reached.
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    let held = 0;
+    await page.route("**/auth/signout", async (route) => {
+      held += 1;
+      await gate;
+      await route.continue();
+    });
+    try {
       await page
-        .getByRole("button", { name: /^(Non sei tu\? )?Esci$/ })
-        .click({ timeout: 2000, noWaitAfter: true });
-      await expect(page).toHaveURL(/\/accesso$/, { timeout: 3000 });
-    }).toPass({ timeout: 15_000 });
-    await expectDeviceDataGone(page);
+        .getByRole("button", { name: "Non sei tu? Esci", exact: true })
+        .click();
+      await expect.poll(() => held).toBe(1);
+      await expectDeviceDataGone(page);
+      expect(new URL(page.url()).pathname).toBe("/accesso/mail-confermata");
+    } finally {
+      release();
+      await page.unrouteAll({ behavior: "ignoreErrors" });
+    }
+    await expect(page).toHaveURL(/\/accesso$/);
   });
 
   test("CA-12: le risposte del guscio non hanno id né nomi di un altro Nest", async ({
