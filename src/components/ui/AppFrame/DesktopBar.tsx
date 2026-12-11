@@ -47,7 +47,12 @@ export function DesktopBar({ pathname: given }: { pathname?: string }) {
         </p>
       </>
     ) : config.title ? (
-      <p className="barra-alto__titolo">{config.title}</p>
+      <p
+        className="barra-alto__titolo"
+        aria-hidden={config.titleHidden ? "true" : undefined}
+      >
+        {config.title}
+      </p>
     ) : null;
 
   return (

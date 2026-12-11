@@ -922,6 +922,80 @@ export type Database = {
           },
         ];
       };
+      documents: {
+        Row: {
+          created_at: string;
+          created_by_member_id: string | null;
+          deadline_id: string | null;
+          household_id: string;
+          id: string;
+          is_private: boolean;
+          mime_type: string;
+          object_path: string;
+          page_count: number | null;
+          size_bytes: number;
+          status: Database["public"]["Enums"]["document_status"];
+          title: string;
+          topic: Database["public"]["Enums"]["document_topic"];
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by_member_id?: string | null;
+          deadline_id?: string | null;
+          household_id: string;
+          id?: string;
+          is_private?: boolean;
+          mime_type: string;
+          object_path?: never;
+          page_count?: number | null;
+          size_bytes: number;
+          status?: Database["public"]["Enums"]["document_status"];
+          title: string;
+          topic: Database["public"]["Enums"]["document_topic"];
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by_member_id?: string | null;
+          deadline_id?: string | null;
+          household_id?: string;
+          id?: string;
+          is_private?: boolean;
+          mime_type?: string;
+          object_path?: never;
+          page_count?: number | null;
+          size_bytes?: number;
+          status?: Database["public"]["Enums"]["document_status"];
+          title?: string;
+          topic?: Database["public"]["Enums"]["document_topic"];
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "documents_created_by_fkey";
+            columns: ["created_by_member_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "household_members";
+            referencedColumns: ["id", "household_id"];
+          },
+          {
+            foreignKeyName: "documents_deadline_fkey";
+            columns: ["deadline_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "deadlines";
+            referencedColumns: ["id", "household_id"];
+          },
+          {
+            foreignKeyName: "documents_household_id_fkey";
+            columns: ["household_id"];
+            isOneToOne: false;
+            referencedRelation: "households";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       event_exceptions: {
         Row: {
           created_at: string;
@@ -4919,6 +4993,10 @@ export type Database = {
         Args: { p_id: string; p_size_bytes: number };
         Returns: undefined;
       };
+      finish_document_upload: {
+        Args: { p_document_id: string };
+        Returns: undefined;
+      };
       finish_reusable_list: { Args: { p_list_id: string }; Returns: undefined };
       forget_data_export: { Args: { p_id: string }; Returns: undefined };
       get_account_deletion_outcome: {
@@ -4943,6 +5021,14 @@ export type Database = {
           my_answer: Database["public"]["Enums"]["balance_answer"];
           offer_sheet: boolean;
           yes_member_ids: string[];
+        }[];
+      };
+      get_document_space: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          max_file_bytes: number;
+          quota_bytes: number;
+          used_bytes: number;
         }[];
       };
       get_event_calendar_link: {
@@ -5256,6 +5342,12 @@ export type Database = {
           unverified_fields: Database["public"]["Enums"]["event_field"][];
           viewer_ids: string[];
           visibility: Database["public"]["Enums"]["event_visibility"];
+        }[];
+      };
+      list_document_files_to_remove: {
+        Args: { p_limit: number };
+        Returns: {
+          object_path: string;
         }[];
       };
       list_event_overlaps: {
@@ -5649,6 +5741,10 @@ export type Database = {
         };
         Returns: number;
       };
+      run_documents_job: {
+        Args: { p_at?: string; p_household_id: string };
+        Returns: number;
+      };
       run_gamification_job: {
         Args: { p_at?: string; p_household_id: string };
         Returns: number;
@@ -5993,6 +6089,22 @@ export type Database = {
         }[];
       };
       start_data_export: { Args: Record<PropertyKey, never>; Returns: string };
+      start_document_upload: {
+        Args: {
+          p_client_request_id: string;
+          p_deadline_id: string;
+          p_is_private: boolean;
+          p_mime_type: string;
+          p_page_count: number;
+          p_size_bytes: number;
+          p_title: string;
+          p_topic: Database["public"]["Enums"]["document_topic"];
+        };
+        Returns: {
+          document_id: string;
+          object_path: string;
+        }[];
+      };
       submit_proposal: {
         Args: {
           p_body: string;
@@ -6062,6 +6174,16 @@ export type Database = {
           p_recurrence_interval_days?: number;
           p_reminder_days: number[];
           p_title: string;
+        };
+        Returns: undefined;
+      };
+      update_document: {
+        Args: {
+          p_deadline_id: string;
+          p_document_id: string;
+          p_is_private: boolean;
+          p_title: string;
+          p_topic: Database["public"]["Enums"]["document_topic"];
         };
         Returns: undefined;
       };
@@ -6172,6 +6294,9 @@ export type Database = {
         | "every_6_months"
         | "yearly"
         | "every_n_days";
+      document_status: "uploading" | "ready";
+      document_topic:
+        "home" | "car" | "school" | "pets" | "warranties" | "bills";
       event_change_scope: "this" | "following";
       event_field: "title" | "day" | "time" | "members" | "location";
       event_recurrence:
@@ -6556,6 +6681,8 @@ export const Constants = {
         "yearly",
         "every_n_days",
       ],
+      document_status: ["uploading", "ready"],
+      document_topic: ["home", "car", "school", "pets", "warranties", "bills"],
       event_change_scope: ["this", "following"],
       event_field: ["title", "day", "time", "members", "location"],
       event_recurrence: [

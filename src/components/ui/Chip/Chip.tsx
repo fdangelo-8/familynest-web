@@ -33,6 +33,12 @@ export type ChipProps = {
    * lunedì»). It must start with the whole visible text.
    */
   "aria-label"?: string;
+  /**
+   * Roving tabindex of a `radiogroup`: `0` on the chosen radio, `-1` on the
+   * others, so Tab reaches one radio and the arrows move the choice. Without
+   * it nothing changes. Not used with `static`.
+   */
+  tabIndex?: 0 | -1;
   /** Ref of the `<button>` (not used with `static`), to move the focus to it */
   buttonRef?: Ref<HTMLButtonElement>;
   className?: string;
@@ -52,6 +58,7 @@ export function Chip({
   disabled,
   static: isStatic,
   "aria-label": ariaLabel,
+  tabIndex,
   buttonRef,
   className,
   "data-testid": testId,
@@ -91,6 +98,7 @@ export function Chip({
       aria-checked={radio && !action ? pressed : undefined}
       aria-pressed={action || radio ? undefined : pressed}
       disabled={disabled}
+      tabIndex={tabIndex}
       onClick={onClick}
       data-testid={testId}
     >

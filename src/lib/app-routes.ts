@@ -92,6 +92,8 @@ export type BarConfig =
 type Desktop = {
   /** Title of the computer bar (700, 26/32); `null`: none */
   title: string | null;
+  /** The page has its own h1, unseen: the title of the bar is not read (506, C4) */
+  titleHidden?: boolean;
   /** «Nuovo impegno» on the right */
   newEvent?: boolean;
 };
@@ -280,6 +282,46 @@ const ROUTES: readonly RouteDef[] = [
       fallback: "/nest",
       title: it.shell.settingsTitle,
     },
+    desktop: { title: it.shell.settingsTitle },
+  },
+  // Pages of A18 (#551) below the index: nothing links to them yet; the index
+  // and the links switch to them in the small `shared/impostazioni-link`.
+  {
+    path: "/impostazioni/aspetto",
+    ...PROFILE_ROW,
+    phone: { kind: "detail", fallback: "/impostazioni" },
+    desktop: { title: it.shell.settingsTitle },
+  },
+  {
+    path: "/impostazioni/notifiche",
+    ...PROFILE_ROW,
+    phone: { kind: "detail", fallback: "/impostazioni" },
+    desktop: { title: it.shell.settingsTitle },
+  },
+  {
+    path: "/impostazioni/notifiche/ricezione",
+    ...PROFILE_ROW,
+    phone: { kind: "detail", fallback: "/impostazioni/notifiche" },
+    desktop: { title: it.shell.settingsTitle },
+    back: "/impostazioni/notifiche",
+  },
+  {
+    path: "/impostazioni/notifiche/sintesi",
+    ...PROFILE_ROW,
+    phone: { kind: "detail", fallback: "/impostazioni/notifiche" },
+    desktop: { title: it.shell.settingsTitle },
+    back: "/impostazioni/notifiche",
+  },
+  {
+    path: "/impostazioni/privacy",
+    ...PROFILE_ROW,
+    phone: { kind: "detail", fallback: "/impostazioni" },
+    desktop: { title: it.shell.settingsTitle },
+  },
+  {
+    path: "/impostazioni/informazioni",
+    ...PROFILE_ROW,
+    phone: { kind: "detail", fallback: "/impostazioni" },
     desktop: { title: it.shell.settingsTitle },
   },
   {
@@ -487,6 +529,8 @@ export function getBarConfig(pathname: string): BarConfig {
 
 export type DesktopBarConfig = {
   title: string | null;
+  /** The title is not read by a screen reader (the page has an unseen h1) */
+  titleHidden?: true;
   newEvent: boolean;
   /** Fallback of the arrow «Indietro»; `null`: no arrow */
   back: string | null;
@@ -499,6 +543,7 @@ export function getDesktopBarConfig(pathname: string): DesktopBarConfig {
     typeof route.back === "function" ? route.back(params) : route.back;
   return {
     title: route.desktop.title,
+    ...(route.desktop.titleHidden ? { titleHidden: true as const } : {}),
     newEvent: route.desktop.newEvent === true,
     back: back ?? null,
   };
