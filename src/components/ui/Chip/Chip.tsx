@@ -12,6 +12,12 @@ export type ChipProps = {
    * `aria-pressed`. For a button whose name already says its state.
    */
   action?: boolean;
+  /**
+   * Single choice in a `ChipGroup` with `role="radiogroup"`: the chip is a
+   * `role="radio"` with `aria-checked` (from `pressed`) and no `aria-pressed`.
+   * Same look as a pressed chip. Ignored with `action`.
+   */
+  radio?: boolean;
   onClick?: () => void;
   /** Person chip (`.chip--persona`): put an `Avatar` as `leading` */
   person?: boolean;
@@ -27,6 +33,12 @@ export type ChipProps = {
    * lunedì»). It must start with the whole visible text.
    */
   "aria-label"?: string;
+  /**
+   * Roving tabindex of a `radiogroup`: `0` on the chosen radio, `-1` on the
+   * others, so Tab reaches one radio and the arrows move the choice. Without
+   * it nothing changes. Not used with `static`.
+   */
+  tabIndex?: 0 | -1;
   /** Ref of the `<button>` (not used with `static`), to move the focus to it */
   buttonRef?: Ref<HTMLButtonElement>;
   className?: string;
@@ -37,6 +49,7 @@ export function Chip({
   children,
   pressed = false,
   action,
+  radio,
   onClick,
   person,
   leading,
@@ -45,6 +58,7 @@ export function Chip({
   disabled,
   static: isStatic,
   "aria-label": ariaLabel,
+  tabIndex,
   buttonRef,
   className,
   "data-testid": testId,
@@ -80,8 +94,11 @@ export function Chip({
       type="button"
       className={classes}
       aria-label={ariaLabel}
-      aria-pressed={action ? undefined : pressed}
+      role={radio && !action ? "radio" : undefined}
+      aria-checked={radio && !action ? pressed : undefined}
+      aria-pressed={action || radio ? undefined : pressed}
       disabled={disabled}
+      tabIndex={tabIndex}
       onClick={onClick}
       data-testid={testId}
     >
@@ -98,6 +115,8 @@ export type ChipGroupProps = {
   /** `id` of the hint or the error of the group */
   "aria-describedby"?: string;
   children: ReactNode;
+  /** `radiogroup` for a single choice made of `Chip radio` (default `group`) */
+  role?: "group" | "radiogroup";
   /**
    * Single line that scrolls sideways (`.gruppo-chip--scorre`). The last chip
    * fades while there is more on the right; the component does it by itself.
@@ -109,6 +128,7 @@ export type ChipGroupProps = {
 
 export function ChipGroup({
   children,
+  role = "group",
   scroll,
   className,
   "aria-label": ariaLabel,
@@ -119,6 +139,7 @@ export function ChipGroup({
   if (scroll) {
     return (
       <ChipScroll
+        role={role}
         aria-label={ariaLabel}
         aria-labelledby={labelledBy}
         aria-describedby={describedBy}
@@ -131,7 +152,7 @@ export function ChipGroup({
   }
   return (
     <div
-      role="group"
+      role={role}
       aria-label={ariaLabel}
       aria-labelledby={labelledBy}
       aria-describedby={describedBy}

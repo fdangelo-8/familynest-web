@@ -13,6 +13,7 @@ import {
 import { createPortal } from "react-dom";
 import {
   formatFieldDay,
+  formatPlainDay,
   isValidDayKey,
   parseTimeInput,
   todayKeyInRome,
@@ -34,6 +35,11 @@ export type DateFieldProps = Omit<TextFieldProps, "type" | "multiline"> & {
    * accepts an empty value; it is never worked out from `required`.
    */
   clearable?: boolean;
+  /**
+   * The value is shown as «14 maggio 2017»: no weekday and always the year
+   * (a birth date). Without it, «Domenica 14 maggio».
+   */
+  plain?: boolean;
 };
 
 /** Space kept between the calendar box and the edge of the window, in px. */
@@ -84,6 +90,7 @@ export function DateField({
   disabled,
   readOnly,
   clearable = false,
+  plain = false,
   "data-testid": testId,
 }: DateFieldProps) {
   const controlled = value !== undefined;
@@ -112,7 +119,11 @@ export function DateField({
     () => todayKeyInRome(),
     () => null,
   );
-  const text = shownDay ? formatFieldDay(shownDay, today ?? shownDay) : "";
+  const text = !shownDay
+    ? ""
+    : plain
+      ? formatPlainDay(shownDay)
+      : formatFieldDay(shownDay, today ?? shownDay);
   const accessibleName = text ? `${label}, ${text}` : label;
 
   const closeBox = (returnFocus: boolean) => {

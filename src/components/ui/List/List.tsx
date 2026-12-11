@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { MouseEvent, ReactNode } from "react";
 import { it } from "@/lib/i18n/messages/it";
+import { Avatar, type AvatarColor } from "../Avatar/Avatar";
 import { Button } from "../Button/Button";
 import { cx } from "../cx";
 import { Icon, type IconName } from "../Icon/Icon";
@@ -56,8 +57,8 @@ type ListRowBase = {
    */
   title?: string;
   text?: string;
-  /** Bare icon on the left, 24 px */
-  icon?: IconName;
+  /** `id` of the line under the title, for an `aria-describedby` that points at it */
+  textId?: string;
   /** `danger`: title and icon in the alert colour («Togli Laura dal Nest») */
   tone?: "danger";
   /** Current value on the right, before the arrow (quick choice) */
@@ -69,7 +70,23 @@ type ListRowBase = {
   busy?: boolean;
 };
 
+/** The circle of a person on the left of a row (#618): 40 px, the initial in 700. */
+export type ListRowAvatar = {
+  name: string;
+  color: AvatarColor;
+  /** Two letters when someone shares the first one (`memberInitials`) */
+  initials?: string;
+  /** Photo of an animal: shown with the thread of its colour */
+  photoSrc?: string;
+};
+
+/** What stands on the left: a bare icon of 24 px, or the circle of a person, never both. */
+type ListRowLead =
+  | { icon?: IconName; avatar?: undefined }
+  | { avatar: ListRowAvatar; icon?: undefined };
+
 export type ListRowProps = ListRowBase &
+  ListRowLead &
   (
     | {
         /** Whole row is one link */
@@ -116,7 +133,9 @@ export function ListRow({
   className,
   title,
   text,
+  textId,
   icon,
+  avatar,
   tone,
   value,
   arrow,
@@ -130,6 +149,7 @@ export function ListRow({
     "riga-lista",
     night && "riga-lista--notte",
     title !== undefined && "riga-lista--2",
+    title !== undefined && avatar && "riga-lista--avatar",
     tone === "danger" && "riga-lista--pericolo",
     modifier,
     className,
@@ -142,12 +162,26 @@ export function ListRow({
           <span className="riga-lista__piu" aria-hidden="true">
             <Icon name="plus" size="s" />
           </span>
+        ) : avatar ? (
+          <Avatar
+            name={avatar.name}
+            color={avatar.color}
+            initials={avatar.initials}
+            size="riga"
+            photoSrc={avatar.photoSrc}
+            ring
+            nameShown
+          />
         ) : icon ? (
           <Icon name={icon} size="l" className="riga-lista__icona" />
         ) : null}
         <span className="riga-lista__testo">
           <span className="riga-lista__titolo">{title}</span>
-          {text ? <span className="riga-lista__info">{text}</span> : null}
+          {text ? (
+            <span className="riga-lista__info" id={textId}>
+              {text}
+            </span>
+          ) : null}
         </span>
         {value ? <span className="riga-lista__valore">{value}</span> : null}
         {busy ? (
@@ -182,7 +216,7 @@ export function ListRow({
           type="button"
           className={cx(rowClasses, "riga-lista--cliccabile")}
           aria-busy={busy || undefined}
-          onClick={onClick}
+          onClick={busy ? (event) => event.preventDefault() : onClick}
           data-testid={testId}
         >
           {content}
@@ -201,9 +235,10 @@ export function ListRow({
 /**
  * «Dato che si cambia» (`.riga-dato`): label on top, value below and a
  * «Modifica» (or «Cambia») link on the right. The accessible name of the link
- * is the written action followed by the label («Modifica Nome»): it starts
- * with the visible text. Without `onEdit` or `editHref` the row only shows
- * the value; without `value` it shows only the label.
+ * is the written action followed by the label («Modifica Nome»), built as one
+ * string: it starts with the visible text. Without `onEdit` or `editHref` the
+ * row only shows the value; without `value` it shows only the label. The
+ * single version used by A17 (#550) and A18 (#551): row 2.0, `.riga-dato--2`.
  */
 export function ValueRow({
   label,

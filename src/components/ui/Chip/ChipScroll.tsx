@@ -5,6 +5,8 @@ import { cx } from "../cx";
 
 export type ChipScrollProps = {
   children: ReactNode;
+  /** `radiogroup` for a single choice made of `Chip radio` (default `group`) */
+  role?: "group" | "radiogroup";
   className?: string;
   "aria-label"?: string;
   "aria-labelledby"?: string;
@@ -20,6 +22,7 @@ export type ChipScrollProps = {
  */
 export function ChipScroll({
   children,
+  role = "group",
   className,
   "aria-label": ariaLabel,
   "aria-labelledby": labelledBy,
@@ -51,7 +54,7 @@ export function ChipScroll({
   return (
     <div
       ref={ref}
-      role="group"
+      role={role}
       aria-label={ariaLabel}
       aria-labelledby={labelledBy}
       aria-describedby={describedBy}

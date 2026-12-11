@@ -38,20 +38,31 @@ type BarActionContextValue = {
   /** Always calls the latest `onClick` of the page */
   press: () => void;
   setOnPress: (handler: (() => void) | null) => void;
+  /** Line after the title of the computer bar (`BarSubtitle`) */
+  subtitle: string | null;
+  setSubtitle: (text: string | null) => void;
 };
 
 const BarActionContext = createContext<BarActionContextValue | null>(null);
 
 export function BarActionProvider({ children }: { children: ReactNode }) {
   const [action, setAction] = useState<BarActionSpec | null>(null);
+  const [subtitle, setSubtitle] = useState<string | null>(null);
   const handler = useRef<(() => void) | null>(null);
   const setOnPress = useCallback((next: (() => void) | null) => {
     handler.current = next;
   }, []);
   const press = useCallback(() => handler.current?.(), []);
   const value = useMemo(
-    () => ({ action, setAction, press, setOnPress }),
-    [action, press, setOnPress],
+    () => ({
+      action,
+      setAction,
+      press,
+      setOnPress,
+      subtitle,
+      setSubtitle,
+    }),
+    [action, press, setOnPress, subtitle],
   );
   return (
     <BarActionContext.Provider value={value}>
@@ -113,6 +124,31 @@ export function BarAction({
   useEffect(() => () => setOnPress?.(null), [setOnPress]);
 
   return null;
+}
+
+/**
+ * Puts a line after the title of the computer bar while the component is
+ * mounted (`p.barra-alto__sotto`, «Casa Bianchi · 4 persone, 2 animali»).
+ * Renders nothing itself. The phone and the tablet in portrait never show
+ * it. The page decides the text because it depends on the data; the bar
+ * gives it the fixed `id` `BAR_SUBTITLE_ID`, so the hidden h1 of the page can
+ * point to it with `aria-describedby`.
+ */
+export function BarSubtitle({ children }: { children: string }) {
+  const setSubtitle = useContext(BarActionContext)?.setSubtitle;
+  useEffect(() => {
+    setSubtitle?.(children);
+    return () => setSubtitle?.(null);
+  }, [setSubtitle, children]);
+  return null;
+}
+
+/** `id` of the line written by `BarSubtitle`. */
+export const BAR_SUBTITLE_ID = "barra-alto-sotto";
+
+/** The line registered by `BarSubtitle`, or `null`. Read by the computer bar. */
+export function useBarSubtitle(): string | null {
+  return useContext(BarActionContext)?.subtitle ?? null;
 }
 
 /** The button of the registered action, or the empty slot that keeps the bar centered. */

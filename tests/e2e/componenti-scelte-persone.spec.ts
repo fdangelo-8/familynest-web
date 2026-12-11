@@ -94,10 +94,11 @@ test.describe("Scelte a schede e a tessere", () => {
     const other = radios(group).nth(0);
     await page.mouse.move(0, 0);
     // The browser snaps a border to whole device pixels: the expected width is
-    // read from a solid border drawn with the same token.
+    // read from a solid border drawn with the same token. The chosen card has
+    // a 2 px ink border and the --color-carta-2 fill (#755, tavola k2).
     const medium = await chosen.evaluate((el) => {
       const probe = document.createElement("span");
-      probe.style.border = "var(--border-medio) solid";
+      probe.style.border = "var(--border-scelta) solid";
       el.appendChild(probe);
       const width = getComputedStyle(probe).borderTopWidth;
       probe.remove();
@@ -108,7 +109,7 @@ test.describe("Scelte a schede e a tessere", () => {
       await resolve(chosen, "var(--color-inchiostro)"),
     );
     expect(await css(chosen, "background-color")).toBe(
-      await resolve(chosen, "var(--color-scelta-tenue)", "background-color"),
+      await resolve(chosen, "var(--color-carta-2)", "background-color"),
     );
     const tick = chosen.locator(".scelta__radio");
     await expect(tick).toBeVisible();
@@ -590,7 +591,7 @@ test.describe("Tessere ed etichetta", () => {
     const grid = tid(page, "ds-tessere-nest");
     await expect(grid.getByRole("link")).toHaveCount(4);
     await expect(
-      grid.getByRole("link", { name: /^Laura\s+Adulta$/ }),
+      grid.getByRole("link", { name: "Laura", exact: true }),
     ).toBeVisible();
     const pending = tid(page, "ds-tessera-attesa");
     await expect(pending).toContainText("Invito mandato ieri");
@@ -666,7 +667,7 @@ test.describe("Tema scuro, colori e testo", () => {
         --color-pieno: rgb(1, 2, 3);
         --color-latte: rgb(4, 5, 6);
         --color-filo-2: rgb(10, 11, 12);
-        --color-scelta-tenue: rgb(13, 14, 15);
+        --color-carta-2: rgb(13, 14, 15);
         --color-membro-menta: rgb(19, 20, 21);
       }`,
     });

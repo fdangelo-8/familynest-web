@@ -34,6 +34,8 @@ export type ToastOptions = {
    * over, "Annulla", replaced by another toast, or `hideToast()`.
    */
   onClose?: () => void;
+  /** Milliseconds before it goes away by itself (default 5000) */
+  duration?: number;
   /** For screens without the bottom navigation: sits lower */
   withoutNav?: boolean;
 };
@@ -98,7 +100,7 @@ function ToastView({
   toast: ToastState;
   onHide: (id: number) => void;
 }) {
-  const remaining = useRef(TOAST_DURATION_MS);
+  const remaining = useRef(toast.duration ?? TOAST_DURATION_MS);
   const startedAt = useRef(0);
   const timer = useRef<number | undefined>(undefined);
 

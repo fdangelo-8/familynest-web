@@ -427,7 +427,7 @@ test.describe("galleria · Componenti di base 2.0", () => {
     expect(after.shadow.inner.color).toBe(ink);
   });
 
-  test("CA-7 (errore): «Telefono» ha bordo e fondo rossi, segno e testo a 13 px, aria collegata, etichetta non rossa", async ({
+  test("CA-7 (errore): «Telefono» ha bordo e fondo rossi, segno e testo a 13 px, aria collegata, etichetta rossa (#755)", async ({
     page,
   }) => {
     const field = base(page, "base-campi-errore");
@@ -468,7 +468,8 @@ test.describe("galleria · Componenti di base 2.0", () => {
     const labelColor = (
       await style(box.locator("label.campo__etichetta"), ["color"])
     ).color;
-    expect(labelColor).not.toBe(alert);
+    // #755 (tavola k2): the label of a field with an error is red too.
+    expect(labelColor).toBe(alert);
   });
 
   test("CA-8: l'etichetta resta collegata al campo (getByLabel «Nome» scrive «Sofia»)", async ({
@@ -859,7 +860,7 @@ test.describe("galleria · Componenti di base 2.0", () => {
     const value = row.locator(".riga-dato__valore");
     await expect(label).toHaveText("Nome");
     await expect(value).toHaveText("Marco");
-    // A17 (#550): the label of the row 2.0 is `--text-nota` (13 px).
+    // A17/A18 (#751): the label of the row 2.0 is `--text-nota` (13 px).
     expect((await style(label, ["font-size"]))["font-size"]).toBe("13px");
     const l = await rect(label);
     const v = await rect(value);

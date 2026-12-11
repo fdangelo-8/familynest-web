@@ -28,6 +28,8 @@ export type ChoiceGroupProps = {
   /** Error text under the group, with a sign and words */
   error?: string;
   disabled?: boolean;
+  /** Saving the choice (`aria-busy` on the group, no style of its own) */
+  busy?: boolean;
   className?: string;
   "data-testid"?: string;
 };
@@ -49,6 +51,7 @@ export function ChoiceGroup({
   variant = "cards",
   error,
   disabled,
+  busy,
   className,
   "data-testid": testId,
 }: ChoiceGroupProps) {
@@ -89,6 +92,7 @@ export function ChoiceGroup({
         className={cx(tiles ? "tessere-scelta" : "gruppo-scelte", className)}
         role="radiogroup"
         aria-label={label}
+        aria-busy={busy || undefined}
         aria-invalid={error ? true : undefined}
         aria-describedby={errorId}
         data-testid={testId}
@@ -125,7 +129,7 @@ export function ChoiceGroup({
       </div>
       {error ? (
         <p className="campo__errore" id={errorId}>
-          <Icon name="circle-alert" size="s" />
+          <Icon name="triangle-alert" size="s" />
           {error}
         </p>
       ) : null}
