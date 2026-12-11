@@ -343,10 +343,9 @@ test.describe("regole di navigazione (funzioni pure, §2)", () => {
       kind: "detail",
       fallback: "/spazi",
     });
-    expect(getBarConfig("/profilo")).toMatchObject({
+    expect(getBarConfig("/profilo")).toEqual({
       kind: "detail",
       fallback: "/nest",
-      title: "Il tuo profilo",
     });
     // «Notifiche» (#39): the title is the h1, the gear leads to the settings.
     expect(getBarConfig("/notifiche")).toEqual({
