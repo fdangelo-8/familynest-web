@@ -3670,6 +3670,14 @@ function DayGrid({
             ))}
           </div>
           <div className="area-orari ore-15">
+            {/* Before the blocks, as in the page: the blocks cover the rules */}
+            {Array.from({ length: columns - 1 }, (_, i) => i + 2).map((k) => (
+              <span
+                key={k}
+                className={`area-orari__corsia sep-${k}`}
+                aria-hidden="true"
+              />
+            ))}
             {giorno ? (
               <span
                 className="linea-adesso linea-adesso--giorno da-15-52"
@@ -3679,13 +3687,6 @@ function DayGrid({
               </span>
             ) : null}
             {children}
-            {Array.from({ length: columns - 1 }, (_, i) => i + 2).map((k) => (
-              <span
-                key={k}
-                className={`area-orari__corsia sep-${k}`}
-                aria-hidden="true"
-              />
-            ))}
           </div>
         </div>
       </div>
@@ -4030,9 +4031,9 @@ function DayTravelAndLines() {
         <DayGrid columns={4} giorno name="viaggio sopra il blocco">
           <ol data-testid="giorno2-elenco">
             <li>
-              <a
+              {/* «Liberi insieme» is not a link in the page: a div, no focus */}
+              <div
                 className="blocco-orario blocco-orario--giorno blocco-orario--insieme blocco-orario--sotto-viaggio membro-pomodoro da-18-30 per-1 col-1 largo-1"
-                href="#giorno-condivisi-2"
                 data-contiguo=""
                 data-testid="giorno2-blocco-sotto"
               >
@@ -4042,7 +4043,7 @@ function DayTravelAndLines() {
                     Dalle 18:30, tu e Laura
                   </span>
                 </span>
-              </a>
+              </div>
             </li>
             <li>
               <a
@@ -4068,7 +4069,7 @@ function DayTravelAndLines() {
                     <span className="blocco-orario__intervallo">
                       12:00 – 13:00
                     </span>{" "}
-                    Da Mario
+                    · Da Mario
                   </span>
                 </span>
               </a>
@@ -4085,6 +4086,16 @@ function DayTravelAndLines() {
             <span className="blocco-orario__righe">
               <span className="blocco-orario__titolo">Compiti</span>{" "}
               <span className="blocco-orario__ora">9:00 – 10:00</span>
+            </span>
+          </a>
+          <a
+            className="blocco-orario blocco-orario--giorno membro-glicine da-12-00 per-1 col-1 largo-2"
+            href="#giorno-condivisi-2"
+            data-testid="giorno2-blocco-largo"
+          >
+            <span className="blocco-orario__righe">
+              <span className="blocco-orario__titolo">Cena dai nonni</span>{" "}
+              <span className="blocco-orario__ora">12:00 – 13:00</span>
             </span>
           </a>
         </DayGrid>

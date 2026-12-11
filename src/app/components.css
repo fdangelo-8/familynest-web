@@ -8640,11 +8640,17 @@ a.blocco-orario.blocco-orario--giorno:active {
 /* Del titolo solo righe intere; la prima resta sempre (eccezione: un blocco
    più basso di una riga la mostra tagliata dal bordo) */
 .blocco-orario__righe > .blocco-orario__titolo {
-  max-height: 100cqh; /* ripiego senza round() */
-  max-height: max(
-    var(--text-corpo-line),
-    round(down, 100cqh, var(--text-corpo-line))
-  );
+  max-height: 100cqh; /* ripiego: senza round() il titolo non supera l'area */
+}
+/* `@supports`: con `var()` un browser senza round() accetterebbe comunque la
+   dichiarazione e la scarterebbe solo al calcolo, perdendo il ripiego */
+@supports (max-height: round(down, 1px, 1px)) {
+  .blocco-orario__righe > .blocco-orario__titolo {
+    max-height: max(
+      var(--text-corpo-line),
+      round(down, 100cqh, var(--text-corpo-line))
+    );
+  }
 }
 /* Seconda riga con parole (il luogo, la frase di «Liberi insieme»): va a capo
    tra le parole, mai tagliata di lato; se non sta in altezza sparisce intera.

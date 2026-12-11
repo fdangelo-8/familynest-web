@@ -22,25 +22,25 @@ test("a11y: la sezione «viaggio e righe intere» non ha violazioni serious o cr
   ).toEqual([]);
 });
 
-test("a11y: i blocchi sono link con il nome intero, anche con righe nascoste", async ({
+test("a11y: i link hanno il nome intero, «Liberi insieme» non è un link", async ({
   page,
 }) => {
   await page.goto("/design-system?giorno-condivisi-2=1");
   const list = page.getByTestId("giorno2-elenco");
   await expect(list.getByRole("listitem")).toHaveCount(3);
-  await expect(list.getByRole("link")).toHaveCount(3);
+  await expect(list.getByRole("link")).toHaveCount(2);
   await expect(
     list.getByRole("link", { name: "Riprendi", exact: true }),
   ).toBeVisible();
   await expect(
     list.getByRole("link", {
-      name: "Pranzo con Chiara 12:00 – 13:00 Da Mario",
+      name: "Pranzo con Chiara 12:00 – 13:00 · Da Mario",
       exact: true,
     }),
   ).toBeVisible();
 });
 
-test("a11y: pastiglia e blocco contigui hanno aree di almeno 20 × 68 px e il fuoco si vede", async ({
+test("a11y: pastiglia e blocco contigui hanno aree di almeno 20 × 60 px e il fuoco si vede", async ({
   page,
 }) => {
   await page.goto("/design-system?giorno-condivisi-2=1");

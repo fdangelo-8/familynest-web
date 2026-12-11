@@ -181,9 +181,13 @@ test.describe("#759 punto 1: righe intere", () => {
     page,
   }) => {
     await open(page);
+    // «Liberi insieme» is a div, not a link, as in the page: its text is whole
+    const block = page.getByTestId("giorno2-blocco-sotto");
+    expect(await block.evaluate((el) => el.tagName)).toBe("DIV");
+    await expect(block).toHaveText("Liberi insieme Dalle 18:30, tu e Laura");
     await expect(
       page.getByRole("link", {
-        name: "Liberi insieme Dalle 18:30, tu e Laura",
+        name: "Pranzo con Chiara 12:00 – 13:00 · Da Mario",
         exact: true,
       }),
     ).toBeVisible();
@@ -227,6 +231,27 @@ test.describe("#759 punto 2: separatori delle colonne", () => {
     });
   }
 
+  test("un blocco su due colonne copre il filo: sotto il punto c'è il blocco", async ({
+    page,
+  }) => {
+    await open(page);
+    const block = page.getByTestId("giorno2-blocco-largo");
+    await block.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    const hit = await block.evaluate((el) => {
+      const region = el.closest(".giorno-persone")!;
+      const line = region
+        .querySelector<HTMLElement>(".area-orari__corsia")!
+        .getBoundingClientRect();
+      const rect = el.getBoundingClientRect();
+      const found = document.elementFromPoint(
+        line.left + line.width / 2,
+        rect.top + rect.height / 2,
+      );
+      return { inBlock: found !== null && el.contains(found) };
+    });
+    expect(hit.inBlock).toBe(true);
+  });
+
   test("il filo è del colore --color-filo", async ({ page }) => {
     await open(page);
     const region = page.getByRole("region", {
@@ -261,6 +286,10 @@ test.describe("#759 punto 3: testata al 200%", () => {
     expect(actionsBox).not.toBeNull();
     expect(titleBox!.x + titleBox!.width).toBeLessThanOrEqual(
       actionsBox!.x + 0.5,
+    );
+    // the word breaks inside its box
+    expect(await title.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+      true,
     );
     // the page does not scroll sideways
     expect(
