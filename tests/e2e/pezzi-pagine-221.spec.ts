@@ -39,10 +39,10 @@ test.describe("barra di dettaglio con titolo (#41, #38)", () => {
       fallback: "/nest",
       title: "Il tuo profilo",
     });
+    // A18 (#551): the title of the page is its h1, the header has the arrow only.
     expect(getBarConfig("/impostazioni")).toEqual({
       kind: "detail",
       fallback: "/nest",
-      title: "Impostazioni",
     });
     expect(getBarConfig("/membri/abc")).toEqual({
       kind: "detail",
