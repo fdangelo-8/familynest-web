@@ -179,6 +179,9 @@ test.describe("Impostazioni: criteri di Chi organizza e Aspetto", () => {
     page,
     baseURL,
   }) => {
+    // At 1280 px the bar of the phone is not there: the way in is the menu on
+    // the left of the pages of the Nest (covered by the layout specs).
+    test.skip(!isMobile(), "L'ingranaggio c'è solo nella barra del telefono");
     test.skip(!usersConfigured("A"), skipReason("A"));
     await signInAs(page.context(), baseURL as string, "A");
     await page.goto("/notifiche");
