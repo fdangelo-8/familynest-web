@@ -185,7 +185,7 @@ test.describe("Impostazioni: criteri di Chi organizza e Aspetto", () => {
     const gear = page.getByRole("link", {
       name: "Impostazioni delle notifiche",
     });
-    await waitHydrated(gear);
+    await expect(gear).toBeVisible();
     await gear.click();
     await expect(page).toHaveURL(/\/impostazioni\/notifiche$/);
     await expect(
@@ -377,7 +377,7 @@ test.describe("Impostazioni: Privacy, link accesi e inviti", () => {
     needsThrowaway();
     await withRita(
       async ({ user, u2, addAdult, invite }) => {
-        const anna = await addAdult("Nonna Anna");
+        const anna = await addAdult("Nonna Anna", "salvia");
         await invite(anna);
 
         await user.signInContext(page.context(), baseURL as string);
