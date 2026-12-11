@@ -48,11 +48,11 @@ test.describe("esempi della galleria", () => {
     });
   }
 
-  test("barra da computer con il titolo non letto", async ({
+  test("barra da computer di una pagina sotto /impostazioni", async ({
     page,
   }, testInfo) => {
     test.skip(testInfo.project.name === "mobile", "la barra c'è da 900 px");
-    const bar = page.getByTestId("ds-barra-impostazioni");
+    const bar = page.getByTestId("ds-barra-impostazioni-aspetto");
     await bar.scrollIntoViewIfNeeded();
     await page.mouse.move(0, 0);
     await expect(bar).toHaveScreenshot("barra-impostazioni.png");

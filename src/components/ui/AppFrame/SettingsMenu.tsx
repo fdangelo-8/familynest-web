@@ -34,11 +34,11 @@ export function SettingsMenu() {
         <Icon name="house" />
         {nestName ?? yourNest()}
       </Link>
-      <Link href="/impostazioni" className="menu-laterale__voce">
+      <Link href="/membri" {...itemProps("membri")}>
         <Icon name="users" />
-        Chi organizza
+        Chi c’è
       </Link>
-      <Link href="/impostazioni/notifiche" className="menu-laterale__voce">
+      <Link href="/impostazioni#notifiche" className="menu-laterale__voce">
         <Icon name="bell" />
         Notifiche
       </Link>

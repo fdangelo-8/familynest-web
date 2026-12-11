@@ -240,7 +240,7 @@ test("la barra mobile ha «Indietro» e l'ingranaggio verso le impostazioni", as
   await openNotifiche(page);
   await expect(
     page.getByRole("link", { name: "Impostazioni delle notifiche" }),
-  ).toHaveAttribute("href", "/impostazioni/notifiche");
+  ).toHaveAttribute("href", "/impostazioni#notifiche");
   await expect(page.getByRole("link", { name: "Indietro" })).toBeVisible();
 });
 

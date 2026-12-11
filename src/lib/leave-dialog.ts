@@ -117,7 +117,7 @@ export function getLeaveDoneToast(
 
 /** Note under «Esci da…» when it is disabled (the only administrator, case B). */
 export const LEAVE_BLOCKED_NOTE =
-  "Prima scegli chi organizza al posto tuo, in Impostazioni > Chi organizza.";
+  "Sei l'unica persona che gestisce la casa: prima di uscire, dai il ruolo di amministratore a un altro adulto in «Chi c’è».";
 
 /** Label of the «Esci da…» button of the page. */
 export function getLeaveButtonLabel(householdName: string): string {

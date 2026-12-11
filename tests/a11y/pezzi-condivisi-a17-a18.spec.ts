@@ -42,7 +42,7 @@ for (const aspetto of ["chiaro", "scuro"] as const) {
   });
 }
 
-test("Chip con tabindex: Tab entra nel gruppo sulla scelta, poi esce; Spazio sceglie, il fuoco si vede", async ({
+test("Chip con tabindex: Tab raggiunge solo la scelta, le frecce, Home e Fine spostano scelta e fuoco", async ({
   page,
 }) => {
   await openGallery(page, "chiaro");
@@ -58,10 +58,35 @@ test("Chip con tabindex: Tab entra nel gruppo sulla scelta, poi esce; Spazio sce
     .nth(0)
     .evaluate((el) => getComputedStyle(el).outlineStyle);
   expect(outline).not.toBe("none");
-  // A radio at -1 still takes the focus from a click and chooses.
-  await radios.nth(1).click();
-  await expect(radios.nth(1)).toHaveAttribute("aria-checked", "true");
-  await expect(radios.nth(1)).toHaveAttribute("tabindex", "0");
+
+  const expectChosen = async (index: number) => {
+    for (let i = 0; i < 3; i += 1) {
+      await expect(radios.nth(i)).toHaveAttribute(
+        "aria-checked",
+        i === index ? "true" : "false",
+      );
+      await expect(radios.nth(i)).toHaveAttribute(
+        "tabindex",
+        i === index ? "0" : "-1",
+      );
+    }
+    await expect(radios.nth(index)).toBeFocused();
+  };
+  await page.keyboard.press("ArrowRight");
+  await expectChosen(1);
+  await page.keyboard.press("ArrowDown");
+  await expectChosen(2);
+  // Past the end it goes round to the first one, and back to the last.
+  await page.keyboard.press("ArrowRight");
+  await expectChosen(0);
+  await page.keyboard.press("ArrowLeft");
+  await expectChosen(2);
+  await page.keyboard.press("Home");
+  await expectChosen(0);
+  await page.keyboard.press("End");
+  await expectChosen(2);
+  await page.keyboard.press("ArrowUp");
+  await expectChosen(1);
 });
 
 test("azioni delle righe: «Cambia Colore» e «Cambia Password» hanno area di tocco da 44 px", async ({
@@ -90,15 +115,10 @@ test("azioni delle righe: «Cambia Colore» e «Cambia Password» hanno area di 
   }
 });
 
-test("barra da computer: il titolo di /impostazioni è nascosto ai lettori di schermo, una sola copia letta", async ({
+test("barra da computer: il titolo di una pagina sotto /impostazioni si legge, senza aria-hidden", async ({
   page,
 }) => {
   await openGallery(page, "chiaro");
-  await expect(
-    page.getByTestId("ds-barra-impostazioni").getByText("Impostazioni", {
-      exact: true,
-    }),
-  ).toHaveAttribute("aria-hidden", "true");
   await expect(
     page
       .getByTestId("ds-barra-impostazioni-aspetto")

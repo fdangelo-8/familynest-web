@@ -216,7 +216,7 @@ export function ListRow({
           type="button"
           className={cx(rowClasses, "riga-lista--cliccabile")}
           aria-busy={busy || undefined}
-          onClick={onClick}
+          onClick={busy ? (event) => event.preventDefault() : onClick}
           data-testid={testId}
         >
           {content}

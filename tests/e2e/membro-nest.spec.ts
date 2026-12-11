@@ -311,15 +311,9 @@ test.describe("contenuto", () => {
     ).toBeVisible();
     const settings = page.getByRole("navigation", { name: "Impostazioni" });
     await expect(settings).toBeVisible();
-    // A17/A18 (#751): «Chi c’è» of the menu became «Chi organizza» and leads
-    // to the settings, where the people who organize are chosen; no entry of
-    // the menu is the current one on the page of a member.
-    const organizers = settings.getByRole("link", { name: "Chi organizza" });
-    await expect(organizers).toHaveAttribute("href", "/impostazioni");
-    await expect(organizers).not.toHaveAttribute("aria-current", /.*/);
-    await expect(settings.getByRole("link", { name: "Chi c’è" })).toHaveCount(
-      0,
-    );
+    await expect(
+      settings.getByRole("link", { name: "Chi c’è" }),
+    ).toHaveAttribute("aria-current", "page");
     const back = backLink(page).filter({ visible: true });
     await expect(back).toHaveCount(1);
     await expect(

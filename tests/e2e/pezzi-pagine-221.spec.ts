@@ -33,16 +33,16 @@ import { SPACES, getSpaceByHref } from "../../src/lib/spaces";
 // functions and CSS text: no browser, no database.
 
 test.describe("barra di dettaglio con titolo (#41, #38)", () => {
-  test("/profilo e /impostazioni non hanno il titolo sul telefono, solo la freccia", () => {
-    // A17 (#550), A18 (#551): the title of the page is its h1 (or the name
-    // under the circle); the header has the arrow only.
+  test("/profilo e /impostazioni hanno il titolo, le altre no", () => {
     expect(getBarConfig("/profilo")).toEqual({
       kind: "detail",
       fallback: "/nest",
+      title: "Il tuo profilo",
     });
     expect(getBarConfig("/impostazioni")).toEqual({
       kind: "detail",
       fallback: "/nest",
+      title: "Impostazioni",
     });
     expect(getBarConfig("/membri/abc")).toEqual({
       kind: "detail",

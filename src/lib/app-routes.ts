@@ -128,7 +128,7 @@ function section(
 }
 
 const SETTINGS_LINK = {
-  href: "/impostazioni/notifiche",
+  href: "/impostazioni#notifiche",
   icon: "settings-2",
   label: it.shell.notificationSettings,
 } as const;
@@ -266,21 +266,26 @@ const ROUTES: readonly RouteDef[] = [
   {
     path: "/profilo",
     ...PROFILE_ROW,
-    // Only the arrow on the phone (the title is under the name); no arrow on
-    // a computer: the sidebar leads here (A17, #550, tavola `04`).
-    phone: { kind: "detail", fallback: "/nest" },
+    phone: {
+      kind: "detail",
+      fallback: "/nest",
+      title: it.shell.profileTitle,
+    },
     desktop: { title: it.shell.profileTitle },
+    back: "/nest",
   },
-  // Settings (A18, #551): on the phone the arrow only (the h1 is the title of
-  // the page); on a computer the title «Impostazioni» in the bar, and the
-  // arrow only on the two pages below Notifiche.
   {
     path: "/impostazioni",
     ...PROFILE_ROW,
-    phone: { kind: "detail", fallback: "/nest" },
-    // The h1 of the page is hidden here: the title of the bar is not read twice.
-    desktop: { title: it.shell.settingsTitle, titleHidden: true },
+    phone: {
+      kind: "detail",
+      fallback: "/nest",
+      title: it.shell.settingsTitle,
+    },
+    desktop: { title: it.shell.settingsTitle },
   },
+  // Pages of A18 (#551) below the index: nothing links to them yet; the index
+  // and the links switch to them in the small `shared/impostazioni-link`.
   {
     path: "/impostazioni/aspetto",
     ...PROFILE_ROW,

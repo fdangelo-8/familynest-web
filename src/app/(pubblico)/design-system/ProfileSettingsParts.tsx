@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { BarActionProvider } from "@/components/ui/AppFrame/BarAction";
 import { DesktopBar } from "@/components/ui/AppFrame/DesktopBar";
 import { NestProvider } from "@/components/ui/AppFrame/NestProvider";
@@ -113,6 +113,31 @@ export function ProfileSettingsSection() {
   const [repeat, setRepeat] = useState("mai");
   const [look, setLook] = useState("sistema");
   const [evening, setEvening] = useState(true);
+  const [night, setNight] = useState(false);
+  const chips = useRef<Array<HTMLButtonElement | null>>([]);
+
+  // Arrows, Home and End move the choice and the focus (WCAG 2.1.1).
+  const onRovingKey = (event: KeyboardEvent<HTMLDivElement>) => {
+    const current = REPEATS.findIndex(([id]) => id === repeat);
+    const last = REPEATS.length - 1;
+    let next: number;
+    if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+      next = current === last ? 0 : current + 1;
+    } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+      next = current === 0 ? last : current - 1;
+    } else if (event.key === "Home") {
+      next = 0;
+    } else if (event.key === "End") {
+      next = last;
+    } else {
+      return;
+    }
+    event.preventDefault();
+    const target = REPEATS[next];
+    if (!target) return;
+    setRepeat(target[0]);
+    chips.current[next]?.focus();
+  };
 
   return (
     <Section id="profilo-impostazioni" title="Profilo e Impostazioni (#751)">
@@ -203,8 +228,8 @@ export function ProfileSettingsSection() {
               textId="ds-riga-interruttore-testo-2"
               trailing={
                 <Toggle
-                  checked={false}
-                  onChange={() => undefined}
+                  checked={night}
+                  onChange={setNight}
                   aria-label="Silenzio di notte"
                   aria-describedby="ds-riga-interruttore-testo-2"
                 />
@@ -227,23 +252,30 @@ export function ProfileSettingsSection() {
       </Example>
 
       <Example caption="Chip · radiogroup con tabindex">
-        <ChipGroup
-          role="radiogroup"
-          aria-label="Frequenza"
-          data-testid="ds-pastiglie-radio-roving"
-        >
-          {REPEATS.map(([id, label]) => (
-            <Chip
-              key={id}
-              radio
-              pressed={repeat === id}
-              tabIndex={repeat === id ? 0 : -1}
-              onClick={() => setRepeat(id)}
-            >
-              {label}
-            </Chip>
-          ))}
-        </ChipGroup>
+        {/* The arrows are handled here, as the pages do: the group is the
+            wrapper's only child, the keys bubble up from the chips. */}
+        <div role="presentation" onKeyDown={onRovingKey}>
+          <ChipGroup
+            role="radiogroup"
+            aria-label="Frequenza"
+            data-testid="ds-pastiglie-radio-roving"
+          >
+            {REPEATS.map(([id, label], index) => (
+              <Chip
+                key={id}
+                radio
+                pressed={repeat === id}
+                tabIndex={repeat === id ? 0 : -1}
+                buttonRef={(node) => {
+                  chips.current[index] = node;
+                }}
+                onClick={() => setRepeat(id)}
+              >
+                {label}
+              </Chip>
+            ))}
+          </ChipGroup>
+        </div>
       </Example>
 
       <Example caption="Icone nuove" wide>
@@ -257,10 +289,7 @@ export function ProfileSettingsSection() {
         </div>
       </Example>
 
-      <Example caption="Barra · titolo non letto" wide>
-        <BarExample testId="ds-barra-impostazioni" pathname="/impostazioni" />
-      </Example>
-      <Example caption="Barra · titolo letto" wide>
+      <Example caption="Barra · pagina sotto Impostazioni" wide>
         <BarExample
           testId="ds-barra-impostazioni-aspetto"
           pathname="/impostazioni/aspetto"

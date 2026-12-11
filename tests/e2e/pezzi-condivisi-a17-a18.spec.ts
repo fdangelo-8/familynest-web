@@ -12,15 +12,17 @@ import {
   isMorningDigestTime,
   toEveningDigestTime,
 } from "../../src/lib/digest";
-import { LEAVE_BLOCKED_NOTE } from "../../src/lib/leave-dialog";
 import { waitHydrated } from "../fixtures/esplora";
 
 // Shared pieces for A17 · Profilo (#550) and A18 · Impostazioni (#551), issue
 // #751: one `ValueRow`, `Button aria-label`, `ListRow busy` and `textId`,
 // `Toggle busy`, `ChoiceGroup busy`, `Chip tabIndex`, nine icons, the token
 // `--size-colonna-media`, the routes of the settings, the title of the bar
-// that is not read, the times of the evening summary. All additive: what the
-// other pages show does not change.
+// that is not read, the times of the evening summary. What pages show today
+// does not change, except the rows `ValueRow` (label 13 px, value 17 px, flush)
+// and `ListRow busy`, which now ignores a second tap. The links, the side menu,
+// the text of the leave note and the bars of /profilo and /impostazioni stay
+// as on main until the small `shared/impostazioni-link`.
 
 test.use({ locale: "it-IT", timezoneId: "Europe/Rome" });
 
@@ -115,6 +117,16 @@ test.describe("galleria", () => {
       .getByRole("button", { name: "Modifica Soprannome", exact: true });
     await expect(button).toHaveText("Modifica");
     await expect(button).toHaveAttribute("aria-label", "Modifica Soprannome");
+  });
+
+  test("ListRow busy: il tocco su «Esporta i miei dati» non chiama onClick, quello sull'altra riga sì", async ({
+    page,
+  }) => {
+    const rows = page.getByTestId("ds-riga-occupata").getByRole("button");
+    await rows.filter({ hasText: "Esporta i miei dati" }).click();
+    await expect(page.getByText("Tocchi: 0", { exact: true })).toBeVisible();
+    await rows.filter({ hasText: "Privacy" }).click();
+    await expect(page.getByText("Tocchi: 1", { exact: true })).toBeVisible();
   });
 
   test("ListRow busy: aria-busy, spinner al posto della freccia, nessuno stile nuovo sull'altra riga", async ({
@@ -218,14 +230,11 @@ test.describe("galleria", () => {
     );
   });
 
-  test("barra da computer: il titolo di /impostazioni non è letto, quello delle pagine sotto sì", async ({
+  test("barra da computer: il titolo di una pagina sotto /impostazioni si legge, senza aria-hidden", async ({
     page,
   }) => {
-    const hidden = page
-      .getByTestId("ds-barra-impostazioni")
-      .locator("p.barra-alto__titolo");
-    await expect(hidden).toHaveText("Impostazioni");
-    await expect(hidden).toHaveAttribute("aria-hidden", "true");
+    // `titleHidden` has no route yet: the small `shared/impostazioni-link`
+    // turns it on for `/impostazioni`, with its own test.
     const read = page
       .getByTestId("ds-barra-impostazioni-aspetto")
       .locator("p.barra-alto__titolo");
@@ -247,27 +256,16 @@ test("token --size-colonna-media: 600 px", async ({ page }) => {
   expect(value).toBe("600px");
 });
 
-test("rotte di Profilo e Impostazioni: telefono solo con la freccia, titolo e freccia da computer", () => {
-  expect(getBarConfig("/profilo")).toEqual({
-    kind: "detail",
-    fallback: "/nest",
-  });
-  expect(getDesktopBarConfig("/profilo")).toEqual({
+test("rotte sotto /impostazioni: freccia sul telefono, titolo da computer; /profilo e /impostazioni non cambiano", () => {
+  // Today's pages keep their bar until A17 and A18 switch them.
+  expect(getBarConfig("/profilo")).toMatchObject({
     title: "Il tuo profilo",
-    newEvent: false,
-    back: null,
   });
-  expect(getBarConfig("/impostazioni")).toEqual({
-    kind: "detail",
-    fallback: "/nest",
-  });
-  // The index has the h1 unseen: the title of the bar is not read.
-  expect(getDesktopBarConfig("/impostazioni")).toEqual({
+  expect(getDesktopBarConfig("/profilo").back).toBe("/nest");
+  expect(getBarConfig("/impostazioni")).toMatchObject({
     title: "Impostazioni",
-    titleHidden: true,
-    newEvent: false,
-    back: null,
   });
+  expect(getDesktopBarConfig("/impostazioni").titleHidden).toBe(undefined);
   for (const path of ["aspetto", "privacy", "informazioni", "notifiche"]) {
     expect(getBarConfig(`/impostazioni/${path}`), path).toEqual({
       kind: "detail",
@@ -291,9 +289,9 @@ test("rotte di Profilo e Impostazioni: telefono solo con la freccia, titolo e fr
     expect(hasAppRoute(`/impostazioni/notifiche/${path}`), path).toBe(true);
   }
   expect(hasAppRoute("/impostazioni/inesistente")).toBe(false);
-  // The gear of /notifiche leads to the page of the notifications.
+  // Nothing links to them yet: the gear of /notifiche keeps its address.
   expect(getBarConfig("/notifiche")).toMatchObject({
-    link: { href: "/impostazioni/notifiche" },
+    link: { href: "/impostazioni#notifiche" },
   });
 });
 
@@ -315,12 +313,4 @@ test("orari del riepilogo della sera: ogni quarto d'ora dalle 7:00 alle 21:45", 
   expect(isMorningDigestTime("06:00")).toBe(true);
   expect(isMorningDigestTime("10:00")).toBe(true);
   expect(isMorningDigestTime("10:15")).toBe(false);
-});
-
-// The link «Chi organizza» of the side menu is checked on the page of a member
-// (`membro-nest.spec.ts`, CA-8): the menu exists only inside the real frame.
-test("«Chi organizza»: la nota di «Esci da…» rimanda alle Impostazioni", () => {
-  expect(LEAVE_BLOCKED_NOTE).toBe(
-    "Prima scegli chi organizza al posto tuo, in Impostazioni > Chi organizza.",
-  );
 });
