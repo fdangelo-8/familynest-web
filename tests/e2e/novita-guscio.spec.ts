@@ -4,9 +4,9 @@ import { waitHydrated } from "../fixtures/esplora";
 import type { Page } from "@playwright/test";
 
 // B5 Novità, pezzi condivisi (#781, specifica di #564 §2–§5). Le uscite sono
-// globali: il progetto `novita` esegue questi test uno alla volta e dopo gli
-// altri; ogni test crea la sua uscita con la chiave amministrativa e la
-// cancella nel `finally`. Un'uscita grande si crea con le sue righe in una
+// globali: il progetto `novita` esegue questi test uno alla volta; ogni test
+// crea la sua uscita con la chiave amministrativa, nuova solo per il suo
+// utente (data del 2020), e la cancella nel `finally`. Un'uscita grande si crea con le sue righe in una
 // sola transazione, cosa che l'API non permette: le uscite grandi (foglio,
 // CA-5…CA-8) le copre #564. Qui si usa un'uscita piccola, che basta per il
 // segno.
@@ -18,22 +18,28 @@ const MOBILE = { width: 390, height: 844 };
 const DESKTOP = { width: 1280, height: 800 };
 
 /**
- * Creates a small release published just after the account of `user` was
- * made, so it is new for it; returns how to delete it. The instant comes from
- * the account, not from the clock of the test: the clock of the database may
- * differ by a few hundred milliseconds.
+ * Creates a small release that is new for `user` and for nobody else; returns
+ * how to delete it. Releases are global, so the test must not make a dot
+ * appear for the accounts of the tests that run at the same time: the account
+ * of `user` is given an old last opening (2020-01-01) and the release an old
+ * date (2020-06-01), later than that opening and earlier than the creation of
+ * any other account of the run. No clock is involved.
  */
 async function publishSmall(
   user: ReturnType<typeof userOf>,
 ): Promise<() => Promise<void>> {
   const { admin } = user;
-  const account = await admin.auth.admin.getUserById(user.id);
-  const created = account.data.user?.created_at;
-  if (!created) throw new Error("Account di prova senza data di creazione");
+  const state = await admin
+    .from("user_news_states")
+    .upsert(
+      { user_id: user.id, last_opened_at: "2020-01-01T00:00:00.000Z" },
+      { onConflict: "user_id" },
+    );
+  if (state.error) throw new Error("Stato delle novità di prova non scritto");
   const { data, error } = await admin
     .from("app_releases")
     .insert({
-      published_at: new Date(new Date(created).getTime() + 100).toISOString(),
+      published_at: "2020-06-01T00:00:00.000Z",
       kind: "small",
       title: "Prova delle novità",
       body: "Una piccola novità di prova.",

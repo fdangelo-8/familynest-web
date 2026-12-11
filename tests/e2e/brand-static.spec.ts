@@ -34,6 +34,8 @@ const TECHNICAL: Record<string, string[]> = {
   "src/lib/calendar-sync/fake-provider.ts": [
     "familynest.calendar-fake-provider",
   ],
+  // B5 Novità (#564, #781): the copy of the news kept in this browser.
+  "src/lib/news.ts": ["familynest:news-cache"],
 };
 
 function messageStrings(tree: unknown, path = ""): [string, string][] {
@@ -61,8 +63,8 @@ test.describe("nome del prodotto: controllo statico", () => {
     expect(offenders).toEqual([]);
   });
 
-  test("CA-2: i 12 file di §3 hanno ogni valore identico, scritto a mano", () => {
-    expect(Object.keys(TECHNICAL)).toHaveLength(12);
+  test("CA-2: i 13 file di §3 hanno ogni valore identico, scritto a mano", () => {
+    expect(Object.keys(TECHNICAL)).toHaveLength(13);
     for (const [file, values] of Object.entries(TECHNICAL)) {
       const source = readFileSync(join(ROOT, file), "utf8");
       expect(source, `${file} non deve usare BRAND`).not.toMatch(/\bBRAND\b/);
