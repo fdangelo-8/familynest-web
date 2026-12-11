@@ -1,61 +1,83 @@
-import type { DigestTime } from "@/lib/digest";
+import { t } from "@/lib/i18n";
 import { joinNames } from "@/lib/spaces";
 import { narrowVisibility, type StoredVisibility } from "@/lib/visibility";
+import { it } from "./messages/it";
 
 /*
  * Plain module (no "use client"): shared by the page, the two routes and the
- * client components of «Il tuo profilo» (#38).
+ * client components of «Il tuo profilo» (#38, #550).
  */
 
 export type Failure = "network" | "server";
 
+/** How the notifications arrive (`notification_delivery_mode`). */
+export type DeliveryMode = keyof typeof it.delivery;
+
+/** The line under «Notifiche»: the way of receiving them. */
+export function deliveryLabel(mode: DeliveryMode): string {
+  return it.delivery[mode];
+}
+
+/** Longest name of the account (`profiles_display_name_length`). */
+export const NAME_MAX_LENGTH = 100;
+
+/**
+ * The page of A19 (#552) with «Mail e password». The mail and password links
+ * show only when `hasAppRoute` knows this address (stated by A19 when it adds
+ * its row to `app-routes.ts`).
+ */
+export const ACCOUNT_PAGE = "/profilo/account";
+
+export type SignIn = {
+  /** The account has a password: the row shows the date, the action is allowed */
+  withMail: boolean;
+  /** «Accedi con Google» when there is no mail sign-in, else `null` */
+  text: string | null;
+};
+
+/**
+ * How the person signs in, from the providers of the identities. Apple and
+ * Google are named in that order; an account with none of the two (or with
+ * the mail) has a password. Only the service names are used, never ids.
+ */
+export function signInOf(providers: ReadonlyArray<string>): SignIn {
+  const withMail =
+    providers.includes("email") ||
+    !(providers.includes("apple") || providers.includes("google"));
+  if (withMail) return { withMail: true, text: null };
+  const names: string[] = [];
+  if (providers.includes("apple")) names.push("Apple");
+  if (providers.includes("google")) names.push("Google");
+  return {
+    withMail: false,
+    text: t(it.signInWith, { services: joinNames(names) }),
+  };
+}
+
+/*
+ * Labels of the values saved in the profile that the page no longer shows
+ * (the starting lens, the default visibility, the morning summary). The file
+ * «I tuoi dati» still writes them, so they stay here.
+ */
 export type StartLens = "io" | "nest";
 export type DefaultVisibility = "private" | "busy" | "household";
 
-// The times of the morning summary live in `src/lib/digest.ts` (Notifiche
-// uses them too); the profile keeps importing them from here.
-export {
-  DEFAULT_DIGEST_TIME,
-  DIGEST_TIMES,
-  digestTimeLabel,
-  toDigestTime,
-  type DigestTime,
-} from "@/lib/digest";
+export { digestTimeLabel, toDigestTime } from "@/lib/digest";
 
-export const LENS_OPTIONS: ReadonlyArray<{
-  value: StartLens;
-  label: string;
-  info: string;
-}> = [
-  { value: "io", label: "Io", info: "Le tue cose e quelle a cui partecipi" },
-  { value: "nest", label: "Nest", info: "Le cose di tutto il Nest" },
-];
+const LENS_LABELS: Record<StartLens, string> = { io: "Io", nest: "Nest" };
 
-export const VISIBILITY_OPTIONS: ReadonlyArray<{
-  value: DefaultVisibility;
-  label: string;
-  info: string;
-}> = [
-  { value: "private", label: "Solo io", info: "Li vedi solo tu" },
-  {
-    value: "busy",
-    label: "Occupato",
-    info: "Gli altri vedono solo che sei occupato",
-  },
-  {
-    value: "household",
-    label: "Tutto il Nest",
-    info: "Tutti nel Nest vedono i dettagli",
-  },
-];
+const VISIBILITY_LABELS: Record<DefaultVisibility, string> = {
+  private: "Solo io",
+  busy: "Occupato",
+  household: "Tutto il Nest",
+};
 
 export function lensLabel(value: StartLens): string {
-  return LENS_OPTIONS.find((o) => o.value === value)?.label ?? "Io";
+  return LENS_LABELS[value] ?? "Io";
 }
 
 export function visibilityLabel(value: StoredVisibility): string {
-  const known = narrowVisibility(value);
-  return VISIBILITY_OPTIONS.find((o) => o.value === known)?.label ?? "Occupato";
+  return VISIBILITY_LABELS[narrowVisibility(value)] ?? "Occupato";
 }
 
 /**
@@ -79,10 +101,4 @@ export type DeletionOutlook = {
   remainingNames: string[];
   /** The one who becomes administrator, when the person is the only one */
   newAdministratorName: string | null;
-};
-
-export type Preferences = {
-  lens: StartLens;
-  digestTime: DigestTime;
-  visibility: DefaultVisibility;
 };

@@ -4,7 +4,7 @@ import { it } from "@/lib/i18n/messages/it";
 import { Button } from "../Button/Button";
 import { cx } from "../cx";
 import { Icon, type IconName } from "../Icon/Icon";
-import { VisuallyHidden } from "../VisuallyHidden/VisuallyHidden";
+import { Spinner } from "../Spinner/Spinner";
 
 export type ListProps = {
   children: ReactNode;
@@ -62,6 +62,11 @@ type ListRowBase = {
   tone?: "danger";
   /** Current value on the right, before the arrow (quick choice) */
   value?: string;
+  /**
+   * The action of the row is running (button rows): `aria-busy` and a spinner
+   * in place of the arrow. The caller ignores a second tap.
+   */
+  busy?: boolean;
 };
 
 export type ListRowProps = ListRowBase &
@@ -117,6 +122,7 @@ export function ListRow({
   arrow,
   add,
   trailing,
+  busy,
   "data-testid": testId,
 }: ListRowProps) {
   const interactive = href !== undefined || onClick !== undefined;
@@ -144,7 +150,9 @@ export function ListRow({
           {text ? <span className="riga-lista__info">{text}</span> : null}
         </span>
         {value ? <span className="riga-lista__valore">{value}</span> : null}
-        {interactive && arrow ? (
+        {busy ? (
+          <Spinner />
+        ) : interactive && arrow ? (
           <Icon name="chevron-right" className="riga-lista__freccia" />
         ) : null}
         {!interactive ? trailing : null}
@@ -173,6 +181,7 @@ export function ListRow({
         <button
           type="button"
           className={cx(rowClasses, "riga-lista--cliccabile")}
+          aria-busy={busy || undefined}
           onClick={onClick}
           data-testid={testId}
         >
@@ -191,45 +200,72 @@ export function ListRow({
 
 /**
  * «Dato che si cambia» (`.riga-dato`): label on top, value below and a
- * «Modifica» link on the right. The accessible name of the link is «Modifica »
- * followed by the label («Modifica Nome»): it starts with the visible text.
+ * «Modifica» (or «Cambia») link on the right. The accessible name of the link
+ * is the written action followed by the label («Modifica Nome»): it starts
+ * with the visible text. Without `onEdit` or `editHref` the row only shows
+ * the value; without `value` it shows only the label.
  */
 export function ValueRow({
   label,
   value,
+  action = "edit",
+  leading,
+  popup,
   onEdit,
   editHref,
   className,
   "data-testid": testId,
 }: {
   label: string;
-  value: string;
+  value?: string;
+  /** Written action: «Modifica» (default) or «Cambia» */
+  action?: "edit" | "change";
+  /** Small element before the value (an `Avatar` size `s`) */
+  leading?: ReactNode;
+  /** The action opens a sheet (`aria-haspopup="dialog"`) */
+  popup?: boolean;
   className?: string;
   "data-testid"?: string;
 } & (
   | { onEdit: () => void; editHref?: undefined }
   | { editHref: string; onEdit?: undefined }
+  | { onEdit?: undefined; editHref?: undefined }
 )) {
-  const name = (
-    <>
-      {it.edit} <VisuallyHidden>{label}</VisuallyHidden>
-    </>
-  );
+  const word = action === "change" ? it.change : it.edit;
+  const name = `${word} ${label}`;
   return (
-    <li className={cx("riga-dato", className)} data-testid={testId}>
+    <li
+      className={cx("riga-dato riga-dato--2", className)}
+      data-testid={testId}
+    >
       <span className="riga-dato__testo">
         <span className="riga-dato__etichetta">{label}</span>
-        <span className="riga-dato__valore">{value}</span>
+        {value !== undefined ? (
+          <span
+            className={cx(
+              "riga-dato__valore",
+              leading !== undefined && "riga-dato__valore--con-testa",
+            )}
+          >
+            {leading}
+            <span className="riga-dato__valore-testo">{value}</span>
+          </span>
+        ) : null}
       </span>
       {editHref !== undefined ? (
-        <Button variant="link" href={editHref}>
-          {name}
+        <Button variant="link" href={editHref} aria-label={name}>
+          {word}
         </Button>
-      ) : (
-        <Button variant="link" onClick={onEdit}>
-          {name}
+      ) : onEdit ? (
+        <Button
+          variant="link"
+          onClick={onEdit}
+          aria-label={name}
+          aria-haspopup={popup ? "dialog" : undefined}
+        >
+          {word}
         </Button>
-      )}
+      ) : null}
     </li>
   );
 }

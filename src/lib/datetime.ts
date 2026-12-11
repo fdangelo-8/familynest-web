@@ -807,6 +807,17 @@ export function formatFieldDay(dayKey: string, todayKey: string): string {
   return year === todayKey.slice(0, 4) ? text : `${text} ${year}`;
 }
 
+/**
+ * `12 settembre`: day and month in Rome, no weekday; the year follows only
+ * when it differs from the one of `todayKey` (`12 settembre 2036`).
+ */
+export function formatDayMonth(value: Instant, todayKey: string): string {
+  const { year, day } = romeParts(value);
+  const month = textPart(value, { month: "long" }, "month");
+  const text = `${day} ${month}`;
+  return String(year) === todayKey.slice(0, 4) ? text : `${text} ${year}`;
+}
+
 /** `Novembre`: the month of a day, capital initial. */
 export function formatMonthName(dayKey: string): string {
   return capitalize(textPart(noonOf(dayKey), { month: "long" }, "month"));

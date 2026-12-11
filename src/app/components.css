@@ -9166,3 +9166,98 @@ a.blocco-orario.blocco-orario--giorno:active {
 .riga-dedotta__azione {
   justify-self: start;
 }
+
+/* =========================================================
+   A17 · PROFILO (#550). Specifica: docs/specifiche/550-profilo-grafica.md.
+   Testa con il pallino grande, «dato che si cambia» 2.0, tre blocchi
+   (i tuoi dati, le tue impostazioni, uscire) e le due colonne del computer
+   (query del contenitore `contenuto`, mai una media query). Solo variabili.
+   ========================================================= */
+
+/* «Dato che si cambia» 2.0: a filo, etichetta 13 sopra e valore 17 sotto.
+   La mail va a capo dove serve, mai tagliata. */
+.riga-dato--2 {
+  padding-inline: var(--space-0);
+}
+.riga-dato--2 .riga-dato__etichetta {
+  font-size: var(--text-nota-size);
+  line-height: var(--text-nota-line);
+}
+.riga-dato--2 .riga-dato__valore {
+  min-width: var(--space-0);
+  font-size: var(--text-sottotitolo-size);
+  line-height: var(--text-sottotitolo-line);
+  font-weight: var(--weight-normale);
+  overflow-wrap: anywhere;
+}
+.riga-dato__valore--con-testa {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.riga-dato__valore--con-testa > .avatar {
+  flex: none;
+}
+
+/* Testa: pallino a sinistra, nome e riga sotto centrati sul pallino. Se il
+   testo è più alto del pallino, il pallino resta in alto. */
+.testa-persona {
+  display: grid;
+  grid-template-columns: var(--size-avatar-xl) minmax(0, 1fr);
+  column-gap: var(--space-4);
+  align-items: start;
+  padding-block: var(--space-6);
+}
+.testa-persona__testi {
+  align-self: center;
+  min-width: var(--space-0);
+}
+.testa-persona__nome {
+  margin: var(--space-0);
+  font-size: var(--text-titolo-pagina-size);
+  line-height: var(--text-titolo-pagina-line);
+  font-weight: var(--weight-pieno);
+  overflow-wrap: anywhere;
+}
+.testa-persona__sotto {
+  margin: var(--space-0);
+  font-size: var(--text-sottotitolo-size);
+  line-height: var(--text-sottotitolo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+
+/* Tre blocchi: una colonna sul telefono, filo in cima ai due blocchi che
+   seguono i dati. Sotto, spazio e area sicura (nessuna barra in basso). */
+.colonne-profilo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding-bottom: calc(var(--space-10) + env(safe-area-inset-bottom));
+}
+.colonne-profilo__colonna {
+  display: grid;
+  align-content: start;
+  min-width: var(--space-0);
+}
+.colonne-profilo__blocco--filo {
+  margin-top: var(--space-8);
+  border-top: var(--border-sottile) solid var(--color-filo);
+}
+@container contenuto (min-width: 56.25rem) {
+  .colonne-profilo {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-8);
+    align-items: start;
+  }
+  /* A destra il primo blocco sta in cima, senza filo; «Esci» ha il suo, più
+     staccato */
+  .colonne-profilo__colonna > .colonne-profilo__blocco--filo:first-child {
+    margin-top: var(--space-0);
+    border-top: 0;
+  }
+  .colonne-profilo__colonna
+    > .colonne-profilo__blocco--filo
+    + .colonne-profilo__blocco--filo {
+    margin-top: var(--space-10);
+  }
+}

@@ -264,13 +264,10 @@ const ROUTES: readonly RouteDef[] = [
   {
     path: "/profilo",
     ...PROFILE_ROW,
-    phone: {
-      kind: "detail",
-      fallback: "/nest",
-      title: it.shell.profileTitle,
-    },
+    // Only the arrow on the phone (the title is under the name); no arrow on
+    // a computer: the sidebar leads here (A17, #550, tavola `04`).
+    phone: { kind: "detail", fallback: "/nest" },
     desktop: { title: it.shell.profileTitle },
-    back: "/nest",
   },
   {
     path: "/impostazioni",

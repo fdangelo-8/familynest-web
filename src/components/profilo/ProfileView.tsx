@@ -1,244 +1,111 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { Alert } from "@/components/ui/Alert/Alert";
 import { Avatar } from "@/components/ui/Avatar/Avatar";
-import {
-  ColorChoice,
-  chosenFirstOrder,
-  type ChoosableColor,
-} from "@/components/ui/ColorChoice/ColorChoice";
-import { cx } from "@/components/ui/cx";
-import { Icon, type IconName } from "@/components/ui/Icon/Icon";
-import { Spinner } from "@/components/ui/Spinner/Spinner";
+import type { ChoosableColor } from "@/components/ui/ColorChoice/ColorChoice";
+import { List, ListRow, ValueRow } from "@/components/ui/List/List";
 import { useToast } from "@/components/ui/Toast/ToastProvider";
-import { ChoiceSheet, TimeSheet } from "./ChoiceSheets";
+import { formatDayMonth, todayKeyInRome } from "@/lib/datetime";
+import { t } from "@/lib/i18n";
+import { memberColorLabel } from "@/lib/member-colors";
+import { ColorSheet } from "./ColorSheet";
 import { DangerZone } from "./DangerZone";
+import { NameSheet } from "./NameSheet";
 import {
-  LENS_OPTIONS,
-  VISIBILITY_OPTIONS,
-  digestTimeLabel,
-  lensLabel,
-  visibilityLabel,
+  ACCOUNT_PAGE,
+  deliveryLabel,
   type DeletionOutlook,
+  type DeliveryMode,
   type Failure,
-  type Preferences,
 } from "./model";
-import {
-  downloadMyData,
-  saveColor,
-  savePreference,
-  type PreferencePatch,
-} from "./save";
+import { it } from "./messages/it";
+import { downloadMyData } from "./save";
 
 export type ProfileViewProps = {
   /** The h1: the name of the account, or the name in the Nest when it is empty */
-  heading: string;
-  /** The line under the name, already written by the server */
-  subtitle: string;
+  name: string;
   /** Name in the Nest: gives the initial of the avatar */
   memberName: string;
   color: ChoosableColor;
   /** Colours of the other members of the Nest, without names */
   taken: ChoosableColor[];
-  preferences: Preferences;
-  /** «Con Google», «Con la mail»… */
-  accessText: string;
+  mail: string | null;
+  /** Instant of the last password change, or `null` */
+  passwordChangedAt: string | null;
+  /** The day in Rome when the page was built: the first render of the browser */
+  todayKey: string;
+  /** «Accedi con Google» when the account has no password; else `null` */
+  signInText: string | null;
+  /** The page of A19 exists: «Modifica» and «Cambia» lead there */
+  accountPageExists: boolean;
+  delivery: DeliveryMode;
   householdName: string;
   outlook: DeletionOutlook;
-  /** Row «Calendari collegati»: the providers, and how many calendars are on */
-  calendars: { info: string; count: number | null };
-};
-
-type PrefKey = keyof Preferences;
-
-const COLOR_ERROR: Record<Failure | "taken", string> = {
-  taken: "Questo colore l'ha appena preso qualcun altro: scegline un altro.",
-  network:
-    "Non siamo riusciti a cambiare il colore. Controlla la connessione e riprova.",
-  server:
-    "Non siamo riusciti a cambiare il colore per un problema nostro. Riprova tra qualche minuto.",
-};
-
-const PREFERENCE_ERROR: Record<Failure, string> = {
-  network:
-    "Non siamo riusciti a salvare la scelta. Controlla la connessione e riprova.",
-  server:
-    "Non siamo riusciti a salvare la scelta per un problema nostro. Riprova tra qualche minuto.",
+  /** Row «Calendari collegati»: the line under it */
+  calendarsInfo: string;
 };
 
 const DATA_ERROR: Record<Failure, string> = {
-  network:
-    "Non siamo riusciti a preparare i tuoi dati. Controlla la connessione e riprova.",
-  server:
-    "Non siamo riusciti a preparare i tuoi dati per un problema nostro. Riprova tra qualche minuto.",
+  network: it.dataErrorNetwork,
+  server: it.dataErrorServer,
 };
 
-const failureIcon = (failure: Failure | "taken"): IconName =>
-  failure === "network" ? "wifi-off" : "circle-alert";
-
-function patchFor<K extends PrefKey>(
-  key: K,
-  value: Preferences[K],
-): PreferencePatch {
-  if (key === "lens") return { start_lens: value as Preferences["lens"] };
-  if (key === "digestTime") {
-    return { morning_digest_time: value as Preferences["digestTime"] };
-  }
-  return {
-    default_event_visibility: value as Preferences["visibility"],
+function subscribeOnline(notify: () => void) {
+  window.addEventListener("online", notify);
+  window.addEventListener("offline", notify);
+  return () => {
+    window.removeEventListener("online", notify);
+    window.removeEventListener("offline", notify);
   };
 }
 
+function subscribeNothing() {
+  return () => {};
+}
+
 /**
- * Content of «Il tuo profilo» (mockup 27): head with the colour, the choices of
- * «Come usi l'app», the account, and the two ways out. Renders a fragment:
- * every block is a direct child of `.colonna`. Colours and preferences are
- * saved at the touch, shown at once and put back if the save fails.
+ * Content of «Il tuo profilo» (A17, #550): the head, then three blocks (the
+ * data, the settings, the way out). On a computer the first block sits on the
+ * left and the other two on the right. The name and the colour change in two
+ * sheets and are shown at once.
  */
 export function ProfileView({
-  heading,
-  subtitle,
+  name: initialName,
   memberName,
   color: initialColor,
-  taken: initialTaken,
-  preferences,
-  accessText,
+  taken,
+  mail,
+  passwordChangedAt,
+  todayKey: serverToday,
+  signInText,
+  accountPageExists,
+  delivery,
   householdName,
   outlook,
-  calendars,
+  calendarsInfo,
 }: ProfileViewProps) {
   const router = useRouter();
   const { showToast } = useToast();
+  const online = useSyncExternalStore(
+    subscribeOnline,
+    () => navigator.onLine,
+    () => true,
+  );
+  // The day is read in the browser, but the first render uses the server's:
+  // the text of the date is the same on both sides.
+  const today = useSyncExternalStore(
+    subscribeNothing,
+    () => todayKeyInRome(),
+    () => serverToday,
+  );
 
-  /* ---------- Colour ---------- */
+  const [name, setName] = useState(initialName);
   const [color, setColor] = useState<ChoosableColor>(initialColor);
-  const [takenColors, setTakenColors] =
-    useState<ChoosableColor[]>(initialTaken);
-  // Computed once when the page opens: the circles do not move under the finger.
-  const [order] = useState(() =>
-    chosenFirstOrder(
-      initialColor,
-      initialTaken.map((c) => ({ color: c })),
-    ),
-  );
-  const [colorBusy, setColorBusy] = useState(false);
-  const [colorError, setColorError] = useState<Failure | "taken" | null>(null);
-  const [focusTick, setFocusTick] = useState(0);
-  const savedColor = useRef<ChoosableColor>(initialColor);
-  const wantedColor = useRef<ChoosableColor>(initialColor);
-  const savingColor = useRef(false);
-  const headRef = useRef<HTMLDivElement>(null);
+  const [sheet, setSheet] = useState<"name" | "color" | null>(null);
 
-  const takenForGroup = useMemo(
-    () => takenColors.map((c) => ({ color: c })),
-    [takenColors],
-  );
-
-  // After a failed save the focus goes to the colour that is chosen again.
-  useEffect(() => {
-    if (focusTick === 0) return;
-    headRef.current
-      ?.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]')
-      ?.focus();
-  }, [focusTick]);
-
-  async function onColorChange(next: ChoosableColor) {
-    if (next === wantedColor.current) return;
-    setColorError(null);
-    setColor(next);
-    wantedColor.current = next;
-    // One write at a time: a colour chosen meanwhile is saved at the end.
-    if (savingColor.current) return;
-    savingColor.current = true;
-    setColorBusy(true);
-    const before = savedColor.current;
-
-    while (wantedColor.current !== savedColor.current) {
-      const target = wantedColor.current;
-      const result = await saveColor(target);
-      if (result.ok) {
-        savedColor.current = target;
-        continue;
-      }
-      wantedColor.current = savedColor.current;
-      setColor(savedColor.current);
-      if (result.reason === "taken") {
-        setTakenColors((list) =>
-          list.includes(target) ? list : [...list, target],
-        );
-      }
-      setColorError(result.reason);
-      setFocusTick((tick) => tick + 1);
-      break;
-    }
-
-    savingColor.current = false;
-    setColorBusy(false);
-    // The Nest square in the frame shows the new colour.
-    if (savedColor.current !== before) router.refresh();
-  }
-
-  /* ---------- Preferences ---------- */
-  const [prefs, setPrefs] = useState<Preferences>(preferences);
-  const prefsRef = useRef<Preferences>(preferences);
-  const [sheet, setSheet] = useState<PrefKey | null>(null);
-  const [closeRequested, setCloseRequested] = useState(false);
-  const [prefBusy, setPrefBusy] = useState<ReadonlySet<PrefKey>>(new Set());
-  const [prefError, setPrefError] = useState<Failure | null>(null);
-  const writeCount = useRef<Record<PrefKey, number>>({
-    lens: 0,
-    digestTime: 0,
-    visibility: 0,
-  });
-
-  function openSheet(key: PrefKey) {
-    setCloseRequested(false);
-    setSheet(key);
-  }
-
-  function showPref<K extends PrefKey>(key: K, value: Preferences[K]) {
-    prefsRef.current = { ...prefsRef.current, [key]: value };
-    setPrefs(prefsRef.current);
-  }
-
-  function markBusy(key: PrefKey, busy: boolean) {
-    setPrefBusy((current) => {
-      const next = new Set(current);
-      if (busy) next.add(key);
-      else next.delete(key);
-      return next;
-    });
-  }
-
-  async function onChoose<K extends PrefKey>(key: K, value: Preferences[K]) {
-    setCloseRequested(true);
-    const before = prefsRef.current[key];
-    // The same option as now: the sheet closes, nothing is written.
-    if (value === before) return;
-    writeCount.current[key] += 1;
-    const mine = writeCount.current[key];
-    setPrefError(null);
-    showPref(key, value);
-    markBusy(key, true);
-
-    const result = await savePreference(patchFor(key, value));
-
-    // A newer choice of the same row took over: it closes the busy state.
-    if (writeCount.current[key] !== mine) return;
-    markBusy(key, false);
-    if (!result.ok) {
-      showPref(key, before);
-      setPrefError(result.reason);
-      return;
-    }
-    // The frame reads the starting lens and the visibility again.
-    router.refresh();
-  }
-
-  /* ---------- «I tuoi dati» ---------- */
+  /* ---------- Export ---------- */
   const [exporting, setExporting] = useState(false);
   const exportingRef = useRef(false);
   const [dataError, setDataError] = useState<Failure | null>(null);
@@ -253,7 +120,7 @@ export function ProfileView({
     setExporting(false);
     if (result.ok) {
       showToast({
-        text: "Dati scaricati: trovi il file tra i download.",
+        text: it.dataDownloaded,
         icon: "download",
         withoutNav: true,
       });
@@ -262,193 +129,136 @@ export function ProfileView({
     }
   }
 
-  const row = (
-    key: PrefKey,
-    icon: IconName,
-    title: string,
-    info: string,
-    value: string,
-  ) => (
-    <li>
-      <button
-        type="button"
-        className="riga-lista riga-lista--cliccabile"
-        aria-haspopup="dialog"
-        aria-busy={prefBusy.has(key) || undefined}
-        onClick={() => openSheet(key)}
-      >
-        <span className="icona-riquadro">
-          <Icon name={icon} />
-        </span>
-        <span className="riga-lista__testo">
-          <span className="riga-lista__titolo">{title}</span>
-          <span className="riga-lista__info">{info}</span>
-        </span>
-        <span className="riga-lista__valore">
-          {value}
-          <Icon name="chevron-right" size="s" />
-        </span>
-      </button>
-    </li>
-  );
+  const passwordValue =
+    passwordChangedAt === null
+      ? undefined
+      : t(it.passwordChanged, {
+          date: formatDayMonth(new Date(passwordChangedAt), today),
+        });
+  const passwordText = signInText ?? passwordValue;
+  const passwordAction =
+    signInText === null && accountPageExists
+      ? { editHref: ACCOUNT_PAGE }
+      : { onEdit: undefined };
 
   return (
     <>
-      <div className="profilo-testa profilo-testa--riga">
-        <Avatar name={memberName} color={color} size="xl" nameShown />
-        <div className="intestazione" ref={headRef}>
-          <h1 className="t-titolo-pagina">{heading}</h1>
-          <p className="intestazione__sotto">{subtitle}</p>
-          <ColorChoice
-            aria-label="Il tuo colore"
-            value={color}
-            order={order}
-            taken={takenForGroup}
-            busy={colorBusy}
-            onChange={(next) => void onColorChange(next)}
-          />
+      {online ? null : <Alert variant="offline">{it.offlineText}</Alert>}
+      <div className="colonne-profilo">
+        <div className="colonne-profilo__colonna">
+          <div className="testa-persona">
+            <Avatar name={memberName} color={color} size="xl" nameShown />
+            <div className="testa-persona__testi">
+              <h1 className="testa-persona__nome">{name}</h1>
+              <p className="testa-persona__sotto">{it.subtitle}</p>
+            </div>
+          </div>
+
+          <section aria-label={it.yourData}>
+            <List flush>
+              <ValueRow
+                label={it.labels.name}
+                value={name}
+                popup
+                onEdit={() => setSheet("name")}
+              />
+              <ValueRow
+                label={it.labels.color}
+                value={memberColorLabel(color)}
+                action="change"
+                popup
+                leading={<Avatar name={memberName} color={color} nameShown />}
+                onEdit={() => setSheet("color")}
+              />
+              <ValueRow
+                label={it.labels.mail}
+                value={mail ?? undefined}
+                {...(accountPageExists
+                  ? { editHref: ACCOUNT_PAGE }
+                  : { onEdit: undefined })}
+              />
+              <ValueRow
+                label={it.labels.password}
+                value={passwordText}
+                action="change"
+                {...passwordAction}
+              />
+            </List>
+          </section>
+        </div>
+
+        <div className="colonne-profilo__colonna">
+          <section
+            className="colonne-profilo__blocco--filo"
+            aria-label={it.yourSettings}
+          >
+            <List flush>
+              <ListRow
+                href="/impostazioni/notifiche"
+                icon="bell"
+                title={it.notifications}
+                text={deliveryLabel(delivery)}
+                arrow
+              />
+              <ListRow
+                href="/calendari-collegati"
+                icon="calendar"
+                title={it.linkedCalendars}
+                text={calendarsInfo}
+                arrow
+              />
+              <ListRow
+                icon="download"
+                title={it.exportData}
+                busy={exporting}
+                onClick={() => void onDownload()}
+                arrow
+              />
+            </List>
+            {dataError ? (
+              <Alert
+                variant="errore"
+                icon={dataError === "network" ? "wifi-off" : "circle-alert"}
+              >
+                {DATA_ERROR[dataError]}
+              </Alert>
+            ) : null}
+          </section>
+
+          <section
+            className="colonne-profilo__blocco--filo"
+            aria-label={it.leave}
+          >
+            <DangerZone
+              householdName={householdName}
+              initialOutlook={outlook}
+            />
+          </section>
         </div>
       </div>
 
-      {colorError ? (
-        <Alert variant="errore" icon={failureIcon(colorError)}>
-          {COLOR_ERROR[colorError]}
-        </Alert>
+      {sheet === "name" ? (
+        <NameSheet
+          initial={name}
+          onClose={() => setSheet(null)}
+          onSaved={(saved) => {
+            setName(saved);
+            router.refresh();
+          }}
+        />
       ) : null}
-
-      <section className="sezione" aria-labelledby="profilo-uso-titolo">
-        <div className="sezione__testa">
-          <h2 className="sezione__titolo" id="profilo-uso-titolo">
-            Come usi l&apos;app
-          </h2>
-        </div>
-        <ul className="scheda lista">
-          {row(
-            "lens",
-            "user-round",
-            "All'apertura",
-            "La lente con cui si apre Oggi",
-            lensLabel(prefs.lens),
-          )}
-          {row(
-            "digestTime",
-            "sunrise",
-            "Sintesi del mattino",
-            "La tua giornata in una frase",
-            digestTimeLabel(prefs.digestTime),
-          )}
-          {row(
-            "visibility",
-            "eye-off",
-            "Visibilità predefinita",
-            "Per le cose che aggiungi con «Io»",
-            visibilityLabel(prefs.visibility),
-          )}
-          <li>
-            <Link
-              className="riga-lista riga-lista--cliccabile"
-              href="/calendari-collegati"
-            >
-              <span className="icona-riquadro">
-                <Icon name="calendar-arrow-down" />
-              </span>
-              <span className="riga-lista__testo">
-                <span className="riga-lista__titolo">Calendari collegati</span>
-                <span className="riga-lista__info">{calendars.info}</span>
-              </span>
-              <span className="riga-lista__valore">
-                {calendars.count}
-                <Icon name="chevron-right" size="s" />
-              </span>
-            </Link>
-          </li>
-        </ul>
-        {prefError ? (
-          <Alert variant="errore" icon={failureIcon(prefError)}>
-            {PREFERENCE_ERROR[prefError]}
-          </Alert>
-        ) : null}
-      </section>
-
-      <section className="sezione" aria-labelledby="profilo-account-titolo">
-        <div className="sezione__testa">
-          <h2 className="sezione__titolo" id="profilo-account-titolo">
-            Account
-          </h2>
-        </div>
-        <ul className="scheda lista">
-          <li>
-            <div className="riga-lista">
-              <span className="icona-riquadro">
-                <Icon name="key-round" />
-              </span>
-              <span className="riga-lista__testo">
-                <span className="riga-lista__titolo">Accesso</span>
-                <span className="riga-lista__info">{accessText}</span>
-              </span>
-            </div>
-          </li>
-          <li>
-            <button
-              type="button"
-              className={cx(
-                "riga-lista riga-lista--cliccabile",
-                exporting && "is-caricamento",
-              )}
-              aria-busy={exporting || undefined}
-              aria-disabled={exporting || undefined}
-              onClick={() => void onDownload()}
-            >
-              <span className="icona-riquadro">
-                <Icon name="download" />
-              </span>
-              <span className="riga-lista__testo">
-                <span className="riga-lista__titolo">I tuoi dati</span>
-                <span className="riga-lista__info">
-                  Scarica tutto quello che hai inserito
-                </span>
-              </span>
-              <span className="riga-lista__valore riga-lista__valore--icona">
-                {exporting ? <Spinner /> : <Icon name="chevron-right" />}
-              </span>
-            </button>
-          </li>
-        </ul>
-        {dataError ? (
-          <Alert variant="errore" icon={failureIcon(dataError)}>
-            {DATA_ERROR[dataError]}
-          </Alert>
-        ) : null}
-      </section>
-
-      <DangerZone householdName={householdName} initialOutlook={outlook} />
-
-      <ChoiceSheet
-        open={sheet === "lens"}
-        closeRequested={closeRequested}
-        onClose={() => setSheet(null)}
-        title="All'apertura"
-        options={LENS_OPTIONS}
-        value={prefs.lens}
-        onChoose={(value) => void onChoose("lens", value)}
-      />
-      <TimeSheet
-        open={sheet === "digestTime"}
-        closeRequested={closeRequested}
-        onClose={() => setSheet(null)}
-        value={prefs.digestTime}
-        onChoose={(value) => void onChoose("digestTime", value)}
-      />
-      <ChoiceSheet
-        open={sheet === "visibility"}
-        closeRequested={closeRequested}
-        onClose={() => setSheet(null)}
-        title="Visibilità predefinita"
-        intro="Vale per gli impegni che aggiungi con «Io». Puoi sempre cambiarla mentre li aggiungi."
-        options={VISIBILITY_OPTIONS}
-        value={prefs.visibility}
-        onChoose={(value) => void onChoose("visibility", value)}
-      />
+      {sheet === "color" ? (
+        <ColorSheet
+          current={color}
+          taken={taken}
+          onClose={() => setSheet(null)}
+          onSaved={(saved) => {
+            setColor(saved);
+            // The Nest square in the frame shows the new colour.
+            router.refresh();
+          }}
+        />
+      ) : null}
     </>
   );
 }
