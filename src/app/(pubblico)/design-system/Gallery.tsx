@@ -584,6 +584,19 @@ function BaseComponentsSection() {
           />
         </List>
       </Example>
+      <Example caption="Riga · icona, valore e freccia">
+        <div data-testid="ds-riga-valore">
+          <List flush>
+            <ListRow
+              onClick={() => undefined}
+              icon="map-pin"
+              title="Dove"
+              value="Piscina comunale"
+              arrow
+            />
+          </List>
+        </div>
+      </Example>
       <Example caption="13 · Scelte veloci e interruttori">
         <div data-testid="base-interruttori">
           <List flush>
@@ -779,6 +792,8 @@ function ChoicesPeopleSection() {
   const [people, setPeople] = useState<string[]>(["sofia", "biscotto"]);
   const [forWhom, setForWhom] = useState<string[]>(["tommaso"]);
   const [forWhomTen, setForWhomTen] = useState<string[]>([]);
+  const [forWhomSmall, setForWhomSmall] = useState<string[]>(["sofia"]);
+  const [repeat, setRepeat] = useState("mai");
   const [days, setDays] = useState<number[]>([1, 3, 5]);
   const [filter, setFilter] = useState<string>("tutto");
   const [food, setFood] = useState(false);
@@ -848,6 +863,30 @@ function ChoicesPeopleSection() {
           ))}
         </ChipGroup>
       </Example>
+      <Example caption="Chip · scelta singola, radiogroup">
+        <ChipGroup
+          role="radiogroup"
+          aria-label="Si ripete"
+          data-testid="ds-pastiglie-radio"
+        >
+          {(
+            [
+              ["mai", "Mai"],
+              ["ogni-giorno", "Ogni giorno"],
+              ["ogni-settimana", "Ogni settimana"],
+            ] as const
+          ).map(([id, label]) => (
+            <Chip
+              key={id}
+              radio
+              pressed={repeat === id}
+              onClick={() => setRepeat(id)}
+            >
+              {label}
+            </Chip>
+          ))}
+        </ChipGroup>
+      </Example>
       <Example caption="Chip · pastiglie delle persone">
         <ChipGroup aria-label="Per chi" data-testid="ds-pastiglie-persone">
           {GALLERY_PEOPLE.filter((p) =>
@@ -887,6 +926,20 @@ function ChoicesPeopleSection() {
           onChange={setForWhom}
           data-testid="ds-per-chi"
         />
+      </Example>
+      <Example caption="PersonPicker · taglia piccola">
+        <PersonPicker
+          label="Per chi, taglia piccola"
+          people={GALLERY_PEOPLE}
+          value={forWhomSmall}
+          onChange={setForWhomSmall}
+          size="small"
+          aria-describedby="ds-per-chi-piccola-nota"
+          data-testid="ds-per-chi-piccola"
+        />
+        <span className="visivamente-nascosto" id="ds-per-chi-piccola-nota">
+          Tocca un pallino per sceglierlo.
+        </span>
       </Example>
       <Example caption="PersonPicker · dieci persone, a capo">
         <PersonPicker
@@ -1175,6 +1228,9 @@ function SheetsDialogsDatesSection() {
   const [actionTitle, setActionTitle] = useState("");
   const [saving, setSaving] = useState(false);
   const [leaveNow, setLeaveNow] = useState(false);
+  const [mutedOpen, setMutedOpen] = useState(false);
+  const [windowOpen, setWindowOpen] = useState(false);
+  const [longTitleOpen, setLongTitleOpen] = useState(false);
   const [footOpen, setFootOpen] = useState(false);
   const [longOpen, setLongOpen] = useState(false);
   const [aboveOpen, setAboveOpen] = useState(false);
@@ -1263,6 +1319,45 @@ function SheetsDialogsDatesSection() {
           </Sheet>
         </div>
       </Example>
+      <Example caption="Sheet · azione spenta ma toccabile">
+        <div data-testid="ds-foglio-azione-spenta">
+          <Button variant="secondary" onClick={() => setMutedOpen(true)}>
+            Apri azione spenta
+          </Button>
+          <Sheet
+            open={mutedOpen}
+            onClose={() => setMutedOpen(false)}
+            title="Nuovo impegno"
+            tall
+            action={{
+              label: "Salva",
+              onClick: () => setMutedOpen(false),
+              muted: true,
+            }}
+          >
+            <p>Il titolo è vuoto.</p>
+          </Sheet>
+        </div>
+      </Example>
+      <Example caption="Sheet · finestra con testata fissa">
+        <div data-testid="ds-foglio-finestra">
+          <Button variant="secondary" onClick={() => setWindowOpen(true)}>
+            Apri finestra lunga
+          </Button>
+          <Sheet
+            open={windowOpen}
+            onClose={() => setWindowOpen(false)}
+            title="Nuovo impegno"
+            tall
+            className="modale--impegno"
+            action={{ label: "Salva", onClick: () => setWindowOpen(false) }}
+          >
+            {Array.from({ length: 40 }, (_, index) => (
+              <p key={index}>Riga {index + 1} del foglio.</p>
+            ))}
+          </Sheet>
+        </div>
+      </Example>
       <Example caption="Sheet · piede fisso · «Annulla» e «Aggiungi»">
         <div data-testid="ds-foglio-piede">
           <Button variant="secondary" onClick={() => setFootOpen(true)}>
@@ -1298,6 +1393,20 @@ function SheetsDialogsDatesSection() {
                 Riga {index + 1} del corpo
               </p>
             ))}
+          </Sheet>
+        </div>
+      </Example>
+      <Example caption="Sheet · titolo lungo, senza azione">
+        <div data-testid="ds-foglio-titolo-lungo">
+          <Button variant="secondary" onClick={() => setLongTitleOpen(true)}>
+            Apri titolo lungo
+          </Button>
+          <Sheet
+            open={longTitleOpen}
+            onClose={() => setLongTitleOpen(false)}
+            title="Un titolo molto lungo che deve andare a capo nel foglio"
+          >
+            <p className="t-corpo">Nessuna azione in testata.</p>
           </Sheet>
         </div>
       </Example>
@@ -3229,6 +3338,18 @@ function OverlaysSection() {
               }
             >
               Mostra toast senza icona
+            </Button>
+            <Button
+              variant="secondary"
+              data-testid="toast-mostra-lungo"
+              onClick={() =>
+                toast.showToast({
+                  text: "Aggiunto.",
+                  duration: 6000,
+                })
+              }
+            >
+              Mostra toast di 6 secondi
             </Button>
             <span className={styles.contatore} data-testid="toast-annullato">
               Annullato: {undone}

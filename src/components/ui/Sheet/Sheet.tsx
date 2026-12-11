@@ -29,6 +29,11 @@ export type SheetAction = {
   /** Saving: the spinner takes the place of the label and the sheet cannot close */
   busy?: boolean;
   disabled?: boolean;
+  /**
+   * Muted look (`.btn-link--secondario`) but still touchable: no `disabled`
+   * and no `aria-disabled`. For an action whose tap leads to the first error.
+   */
+  muted?: boolean;
 };
 
 export type SheetProps = {
@@ -256,12 +261,17 @@ function SheetContent({
 }
 
 function SheetActionButton({ action }: { action: SheetAction }) {
-  const { label, onClick, busy = false, disabled = false } = action;
+  const { label, onClick, busy = false, disabled = false, muted } = action;
   const inactive = busy || disabled;
   return (
     <button
       type="button"
-      className={cx("btn-link", "foglio__azione", busy && "is-caricamento")}
+      className={cx(
+        "btn-link",
+        "foglio__azione",
+        busy && "is-caricamento",
+        muted && !inactive && "btn-link--secondario",
+      )}
       aria-label={busy ? label : undefined}
       aria-busy={busy || undefined}
       aria-disabled={inactive || undefined}
