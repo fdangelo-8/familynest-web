@@ -36,8 +36,10 @@ select columns_are(
         -- #523 (DB-13): the list attached to the event.
         'reusable_list_id',
         -- #531 (DB-21): the helper and the expiry of helper_expiring.
-        'helper_id', 'helper_expires_at'],
-  'notifications has exactly the planned columns (references and numbers, no free text; #259 adds the reservation, #511 the rides and the overlaps, #521 the occasions, #523 the list, #531 the helper)'
+        'helper_id', 'helper_expires_at',
+        -- #515 (DB-6): the thing of every day of recurring_todo_turn.
+        'recurring_todo_id'],
+  'notifications has exactly the planned columns (references and numbers, no free text; #259 adds the reservation, #511 the rides and the overlaps, #521 the occasions, #523 the list, #531 the helper, #515 the thing of every day)'
 );
 select is_empty(
   $$ select a.attname
@@ -62,8 +64,10 @@ select enum_has_labels(
         -- #522 (DB-12)
         'ride_assigned',
         -- #531 (DB-21)
-        'helper_accepted', 'helper_declined', 'helper_expiring', 'helper_link_requested'],
-  'the five kinds of notification of #39, gift_taken of #259, the five of #511, the two of #513, the two of #521, the two of #520, the one of #523, the one of #522 and the four of #531'
+        'helper_accepted', 'helper_declined', 'helper_expiring', 'helper_link_requested',
+        -- #515 (DB-6)
+        'recurring_todo_turn'],
+  'the five kinds of notification of #39, gift_taken of #259, the five of #511, the two of #513, the two of #521, the two of #520, the one of #523, the one of #522, the four of #531 and the one of #515'
 );
 select enum_has_labels(
   'public', 'notification_job',
@@ -110,8 +114,8 @@ select is(
   (select array_agg(k.confdeltype::text order by k.conname)
    from pg_constraint k
    where k.conrelid = 'public.notifications'::regclass and k.contype = 'f'),
-  array['c', 'c', 'c', 'c', 'c', 'c', 'c', 'c', 'c', 'c', 'c', 'c', 'c'],
-  'every foreign key of notifications is on delete cascade (household, recipient, who acted, element of origin, other event and person of #511, occasion and child of #521, list of #523, helper of #531)'
+  array['c', 'c', 'c', 'c', 'c', 'c', 'c', 'c', 'c', 'c', 'c', 'c', 'c', 'c'],
+  'every foreign key of notifications is on delete cascade (household, recipient, who acted, element of origin, other event and person of #511, occasion and child of #521, list of #523, helper of #531, thing of every day of #515)'
 );
 select has_index('public', 'notifications', 'notifications_recipient_created_idx', 'index on recipient and time');
 select has_index('public', 'notifications', 'notifications_household_id_idx', 'index on household_id');
