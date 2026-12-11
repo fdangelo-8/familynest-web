@@ -9640,7 +9640,18 @@ a.blocco-orario.blocco-orario--giorno:active {
   font-weight: var(--weight-normale);
   overflow-wrap: anywhere;
 }
+/* Misure del disegno (profilo.png, cb1-43): dall'etichetta al valore 2 px in
+   più e 1 px in meno sotto il valore (la riga di testo resta da 71 px); la
+   riga con il pallino ha il valore alto 28 (il pallino da 24 sta in una riga
+   da 28) e arriva a 73 px. La riga con la sola etichetta non cambia. */
+.riga-dato--2 .riga-dato__etichetta + .riga-dato__valore {
+  margin-top: var(--space-half);
+}
+.riga-dato--2:has(.riga-dato__valore) {
+  padding-block-end: var(--space-3);
+}
 .riga-dato__valore--con-testa {
+  min-height: calc(var(--size-avatar-s) + var(--space-1));
   display: flex;
   align-items: center;
   gap: var(--space-2);

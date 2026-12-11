@@ -109,6 +109,50 @@ test.describe("galleria", () => {
     });
   });
 
+  test("ValueRow: misure del disegno a 390 px (riga con il pallino 73, di testo 71, solo etichetta 64)", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    const items = page.getByTestId("ds-riga-dato").locator("li.riga-dato");
+    const measure = (index: number) =>
+      items.nth(index).evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        const label = el.querySelector(".riga-dato__etichetta");
+        const value = el.querySelector(".riga-dato__valore");
+        const avatar = el.querySelector(".avatar");
+        const rect = (n: Element | null) => n?.getBoundingClientRect() ?? null;
+        return {
+          height: box.height,
+          labelToValue:
+            label && value
+              ? value.getBoundingClientRect().top -
+                label.getBoundingClientRect().top
+              : null,
+          valueToEnd: value
+            ? box.bottom - value.getBoundingClientRect().bottom
+            : null,
+          avatarTop: rect(avatar) ? rect(avatar)!.top - box.top : null,
+          avatarToEnd: rect(avatar) ? box.bottom - rect(avatar)!.bottom : null,
+        };
+      });
+    // «Colore» with the circle: 73 px, circle 35 px from the top and ~13.5 px
+    // from the rule below.
+    const withCircle = await measure(0);
+    expect(withCircle.height).toBeGreaterThanOrEqual(72.5);
+    expect(withCircle.height).toBeLessThanOrEqual(73.5);
+    expect(Math.abs(withCircle.avatarTop! - 35)).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(withCircle.avatarToEnd! - 13.5)).toBeLessThanOrEqual(0.5);
+    // «Password» with text and action: 71 px, 2 px more between label and
+    // value than the plain 18 px line of the label, 12 px under the value.
+    const text = await measure(2);
+    expect(Math.abs(text.height - 71)).toBeLessThanOrEqual(0.5);
+    expect(text.labelToValue).toBe(20);
+    expect(Math.abs(text.valueToEnd! - 11.5)).toBeLessThanOrEqual(0.5);
+    // «Nota», label only: 64 px, untouched.
+    const labelOnly = await measure(3);
+    expect(labelOnly.height).toBe(64);
+  });
+
   test("Button con aria-label: il testo visibile resta «Modifica», il nome è «Modifica Soprannome»", async ({
     page,
   }) => {
