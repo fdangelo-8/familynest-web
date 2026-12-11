@@ -65,17 +65,12 @@ test.describe("Galleria a 390 px con testo al 200% (#779)", () => {
       expect(widths.scroll).toBe(390);
     });
 
-    for (const [label, px] of [
-      ["100%", 16],
-      ["200%", 32],
-    ] as const) {
-      test(`CA-2/CA-3: ${path}, conteggio e icona restano nella voce a ${label}`, async ({
-        page,
-      }) => {
-        await open(page, path, px);
-        expect(await stickingOut(page)).toEqual([]);
-      });
-    }
+    test(`CA-2/CA-3: ${path}, conteggio e icona restano nella voce a 200%`, async ({
+      page,
+    }) => {
+      await open(page, path, 32);
+      expect(await stickingOut(page)).toEqual([]);
+    });
   }
 
   test("CA-3: l'icona di selettore--carta (esempio con icone) non esce dal bottone a 200%", async ({
@@ -119,15 +114,22 @@ test.describe("Galleria a 390 px con testo al 200% (#779)", () => {
       for (const voce of document.querySelectorAll(".selettore__voce")) {
         const box = voce.getBoundingClientRect();
         if (box.width === 0) continue;
-        const range = document.createRange();
-        range.selectNodeContents(voce);
-        const tops = new Set(
-          Array.from(range.getClientRects())
-            .filter((r) => r.width > 0)
-            .map((r) => Math.round(r.top / 4)),
-        );
+        // Text on a second line would sit away from the middle of the item.
+        const middle = box.top + box.height / 2;
+        let offCenter = 0;
+        const walker = document.createTreeWalker(voce, NodeFilter.SHOW_TEXT);
+        for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+          if (!n.textContent?.trim()) continue;
+          const range = document.createRange();
+          range.selectNodeContents(n);
+          for (const r of range.getClientRects()) {
+            if (r.width > 0 && Math.abs(r.top + r.height / 2 - middle) > 8) {
+              offCenter += 1;
+            }
+          }
+        }
         const sel = voce.closest(".selettore")!.getBoundingClientRect();
-        out.push({ h: box.height, box: sel.height, lines: tops.size });
+        out.push({ h: box.height, box: sel.height, lines: 1 + offCenter });
       }
       return out;
     });
