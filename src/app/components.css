@@ -5768,15 +5768,23 @@ button.riga-lista {
   top: var(--space-0);
   z-index: calc(var(--z-base) + 2);
   background: var(--color-carta);
+  overflow-x: clip; /* taglia la fascia di sotto ai lati, non in basso */
 }
-/* Fascia di --space-2 sotto le teste: solo sopra le colonne delle persone, non
-   sopra la colonna delle ore, così l'etichetta «12:00» resta intera (#765) */
-.vista-giorno .giorno-persone__testa::after {
+/* Fascia di --space-2 sotto le teste (#765): parte dal bordo destro della cella
+   vuota sopra le ore, che da 5 persone sotto 1024 px è ferma a sinistra (sticky).
+   Così la fascia copre solo le colonne delle persone, anche con la vista scorsa
+   di lato, e l'etichetta «12:00» resta intera. La cella arriva fino in fondo
+   alla testa, anche in Giorno (dove le celle stanno in alto). */
+.vista-giorno .giorno-persone__testa > span:first-child {
+  position: relative;
+  align-self: stretch;
+}
+.vista-giorno .giorno-persone__testa > span:first-child::after {
   content: "";
   position: absolute;
   top: 100%;
-  left: calc(var(--colonna-ore) + var(--space-1));
-  right: var(--space-0);
+  left: calc(100% + var(--space-1));
+  width: 100vw;
   height: var(--space-2);
   background: var(--color-carta);
   pointer-events: none;
