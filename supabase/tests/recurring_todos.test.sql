@@ -674,9 +674,15 @@ select throws_ok(
   $$ select * from public.run_recurring_todos_job(null, now()) $$,
   '22023', 'the household is required', 'the job of one household needs the household'
 );
+-- Today at 00:00 of Rome, not now(): never in the future, still day D for the deletion, and
+-- outside every window of the reminders (07:30, 08:00, 19:00, 21:00). With now() between 19:00
+-- and 19:15 or 21:00 and 21:15 of Rome the job sent the reminders of today here, and the checks
+-- of «tocca a te» below found them already sent.
 select results_eq(
-  $$ select checks_deleted from public.run_recurring_todos_job('11111111-1111-4111-8111-111111111111', now()) $$,
-  $$ values (2) $$,
+  $$ select notifications_created, checks_deleted
+     from public.run_recurring_todos_job('11111111-1111-4111-8111-111111111111',
+                                         current_setting('test.d')::date::timestamp at time zone 'Europe/Rome') $$,
+  $$ values (0, 2) $$,
   'today the job deletes the checks of 7 days ago or before (D-7 and 12/11)'
 );
 reset role;
