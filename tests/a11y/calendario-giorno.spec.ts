@@ -286,8 +286,9 @@ test.describe("tastiera e nomi", () => {
     const swim = region(page).getByRole("link", { name: /Nuoto Sofia/ });
     await expect(swim).toBeVisible();
     // The accessible name starts with the visible title (WCAG 2.5.3).
-    const name = (await swim.getAttribute("aria-label")) ?? "";
-    expect(name.startsWith("Nuoto Sofia")).toBe(true);
+    await expect(
+      region(page).getByRole("link", { name: /^Nuoto Sofia 17:00/ }),
+    ).toHaveCount(1);
     // Not in the Tab order.
     const busy = page.locator(".blocco-orario--occupato");
     await expect(busy).toHaveCount(1);
