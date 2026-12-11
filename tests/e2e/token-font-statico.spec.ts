@@ -61,17 +61,20 @@ test("CA-14: MEMBER_COLOR_CODES e MEMBER_COLOR_SHADES seguono l'enum e la tabell
   const enumValues = [...block![1]!.matchAll(/"([a-z]+)"/g)].map(
     (match) => match[1]!,
   );
-  expect([...MEMBER_COLOR_CODES]).toEqual(enumValues);
+  // The same ten codes as the enum; the order is the one of the colour choice
+  // (Corallo, Glicine, Menta, Blu, Rosa, Azzurro, Sabbia, Ardesia, Ambra,
+  // Cannella, #618), not the one of the database.
+  expect([...MEMBER_COLOR_CODES].sort()).toEqual([...enumValues].sort());
   expect([...MEMBER_COLOR_CODES]).toEqual([
     "pomodoro",
     "glicine",
     "salvia",
     "cobalto",
-    "zafferano",
-    "lampone",
-    "ceruleo",
     "peonia",
+    "ceruleo",
+    "lampone",
     "basilico",
+    "zafferano",
     "cannella",
   ]);
   expect(MEMBER_COLOR_SHADES).toEqual({

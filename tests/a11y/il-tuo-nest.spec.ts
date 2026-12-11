@@ -153,11 +153,11 @@ test.describe("Il tuo Nest: accessibilità, stati e tastiera", () => {
         "glicine",
         "salvia",
         "cobalto",
-        "zafferano",
-        "lampone",
-        "ceruleo",
         "peonia",
+        "ceruleo",
+        "lampone",
         "basilico",
+        "zafferano",
         "cannella",
       ] as const;
       for (const [i, color] of colors.entries()) {

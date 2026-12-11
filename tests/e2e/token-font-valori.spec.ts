@@ -486,11 +486,11 @@ test.describe("colori delle persone", () => {
       "Glicine",
       "Menta",
       "Blu",
-      "Ambra",
-      "Sabbia",
-      "Azzurro",
       "Rosa",
+      "Azzurro",
+      "Sabbia",
       "Ardesia",
+      "Ambra",
       "Cannella",
     ];
     for (const [index, name] of wanted.entries()) {

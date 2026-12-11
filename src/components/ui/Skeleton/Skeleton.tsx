@@ -10,7 +10,9 @@ export type SkeletonShape =
   | "scheda"
   | "cerchio"
   | "grande"
-  | "bottone";
+  | "bottone"
+  /** A block of the hours grid: position it with `da-*`, `per-*`, `col-*`, `largo-*` in `className` */
+  | "blocco";
 
 export type SkeletonProps = {
   shape?: SkeletonShape;

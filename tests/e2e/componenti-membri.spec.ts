@@ -96,9 +96,8 @@ test.describe("ColorChoice", () => {
       "aria-checked",
       "true",
     );
-    // zafferano is taken: skipped
     await page.keyboard.press("ArrowDown");
-    await expect(group.getByRole("radio", { name: "Sabbia" })).toBeFocused();
+    await expect(group.getByRole("radio", { name: "Rosa" })).toBeFocused();
     await page.keyboard.press("ArrowLeft");
     await expect(group.getByRole("radio", { name: "Blu" })).toBeFocused();
     await page.keyboard.press("ArrowUp");
