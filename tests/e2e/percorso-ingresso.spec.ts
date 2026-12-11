@@ -215,14 +215,14 @@ test("percorso completo: accesso, onboarding, invito, Nest, uscita e cancellazio
 
     // "Il tuo Nest": both adults, then "Un membro" (Ilaria's page).
     await page.goto("/nest");
-    await expect(h1(page)).toHaveText(NEST);
-    const rows = page
-      .getByRole("list", { name: "Chi c’è" })
-      .getByRole("listitem");
-    await expect(rows).toHaveCount(2);
-    await expect(rows.filter({ hasText: "Ilaria" })).toHaveCount(1);
-    await expect(rows.filter({ hasText: "Marco" })).toHaveCount(1);
-    await rows.filter({ hasText: "Ilaria" }).getByRole("link").click();
+    await expect(h1(page)).toHaveText("Il tuo Nest");
+    await expect(
+      page.getByRole("heading", { level: 2, name: "Persone 2" }),
+    ).toBeVisible();
+    const main = page.getByRole("main");
+    await expect(main.getByRole("link", { name: /^Ilaria/ })).toHaveCount(1);
+    await expect(main.getByRole("link", { name: /^Marco/ })).toHaveCount(1);
+    await main.getByRole("link", { name: /^Ilaria/ }).click();
     await expect(page).toHaveURL(/\/membri\/[0-9a-f-]+$/);
     await expect(h1(page)).toHaveText("Ilaria");
 

@@ -203,7 +203,7 @@ test("CA-1 (esci dal Nest): il dialogo di conferma non si ripresenta aperto", as
   await casa.signIn(page, baseURL, "Marco");
   await startAtCalendar(page);
   const settingsLink = () =>
-    page.getByRole("link", { name: /^Impostazioni della casa/ });
+    page.getByRole("link", { name: /^Impostazioni del Nest/ });
   const leaveButton = () =>
     page.getByRole("button", { name: `Esci da ${casa.name}` });
 
@@ -241,8 +241,11 @@ test("CA-1 (invita qualcuno): il foglio non si ripresenta aperto e, riaperto, è
 }) => {
   await casa.signIn(page, baseURL, "Marco");
   await startAtCalendar(page);
-  const invite = () => page.getByRole("button", { name: "Invita qualcuno" });
-  const sheet = () => page.getByRole("dialog", { name: "Invita qualcuno" });
+  // A13 (#546): «Invita una persona» is the + of «Persone» on the phone and
+  // the button of the top bar on the computer.
+  const invite = () => page.getByRole("button", { name: "Invita una persona" });
+  const sheet = () =>
+    page.getByRole("dialog").filter({ hasText: "Chi vuoi invitare?" });
 
   // 1. Nest, open «Invita qualcuno» and write a name.
   await openNest(page);
@@ -252,8 +255,10 @@ test("CA-1 (invita qualcuno): il foglio non si ripresenta aperto e, riaperto, è
     if (!(await sheet().isVisible())) await invite().click();
     await expect(sheet()).toBeVisible({ timeout: 3000 });
   }).toPass({ timeout: 30_000 });
-  await sheet().getByLabel("Nome").fill("Carla");
-  await expect(sheet().getByLabel("Nome")).toHaveValue("Carla");
+  const nameField = () =>
+    sheet().getByRole("textbox", { name: "Come si chiama" });
+  await nameField().fill("Carla");
+  await expect(nameField()).toHaveValue("Carla");
 
   // 2. Leave.
   await goBackTo(page, /\/calendario/);
@@ -268,7 +273,7 @@ test("CA-1 (invita qualcuno): il foglio non si ripresenta aperto e, riaperto, è
   await expect(sheet()).toHaveCount(0);
   await invite().click();
   await expect(sheet()).toBeVisible();
-  await expect(sheet().getByLabel("Nome")).toHaveValue("");
+  await expect(nameField()).toHaveValue("");
   await expectNotReloaded(page);
 });
 
@@ -282,17 +287,18 @@ test("CA-1 (un membro): la modifica di nome e colore non si ripresenta aperta n�
   await casa.signIn(page, baseURL, "Marco");
   await startAtCalendar(page);
   const memberLink = () =>
-    page.locator(`a[href="/membri/${casa.members["Laura"]}"]`);
+    page.locator(`a[href="/membri/${casa.members["Biscotto"]}"]`);
   const editRow = () =>
     page.getByRole("button", { name: "Modifica nome e colore", exact: true });
   const sheet = () =>
-    page.getByRole("dialog", { name: "Modifica Laura", exact: true });
+    page.getByRole("dialog", { name: "Modifica Biscotto", exact: true });
 
-  // 1. Nest -> Laura, open the edit and write another name.
+  // 1. Nest -> Biscotto (A13: the adults have no edit sheet any more, the
+  // page of an animal keeps it), open the edit and write another name.
   await openNest(page);
   await expect(page).toHaveURL(/\/nest$/);
   await tap(memberLink());
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Laura");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Biscotto");
   await waitHydrated(editRow());
   await expect(async () => {
     if (!(await sheet().isVisible())) await editRow().click();
@@ -300,27 +306,29 @@ test("CA-1 (un membro): la modifica di nome e colore non si ripresenta aperta n�
   }).toPass({ timeout: 30_000 });
   await sheet()
     .getByRole("textbox", { name: "Nome", exact: true })
-    .fill("Lauretta");
+    .fill("Briciola");
   await expect(
     sheet().getByRole("textbox", { name: "Nome", exact: true }),
-  ).toHaveValue("Lauretta");
+  ).toHaveValue("Briciola");
 
   // 2. Leave.
   await goBackTo(page, /\/nest$/);
 
   // 3. Come back through the row of Laura.
   await tap(memberLink());
-  await expect(page).toHaveURL(new RegExp(`/membri/${casa.members["Laura"]}`));
+  await expect(page).toHaveURL(
+    new RegExp(`/membri/${casa.members["Biscotto"]}`),
+  );
 
   // 4. Specification (#18, #144): the member, the sheet closed; reopened it
   // shows the saved name.
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Laura");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Biscotto");
   await expect(sheet()).toHaveCount(0);
   await editRow().click();
   await expect(sheet()).toBeVisible();
   await expect(
     sheet().getByRole("textbox", { name: "Nome", exact: true }),
-  ).toHaveValue("Laura");
+  ).toHaveValue("Biscotto");
   await expectNotReloaded(page);
 });
 
