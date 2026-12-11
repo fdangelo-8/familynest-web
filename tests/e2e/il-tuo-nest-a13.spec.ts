@@ -213,7 +213,8 @@ test.describe("pagina", () => {
           page.getByRole("heading", { level: 2, name: /Animali/ }),
         ).toHaveCount(0);
         await expect(page.getByText("Impostazioni del Nest")).toHaveCount(0);
-        await expect(page.getByText("per ora ci sei solo tu")).toHaveCount(0);
+        // Only the title of the box says it, nowhere else.
+        await expect(page.getByText(/per ora ci sei solo tu/i)).toHaveCount(1);
       },
       { household: "single" },
     );
@@ -349,7 +350,7 @@ test.describe("scheda e aggiunta", () => {
 
       await page.goto("/membri/00000000-0000-4000-8000-000000000000");
       await expect(
-        page.getByRole("heading", { name: "Questa pagina non c'è" }),
+        page.getByRole("heading", { name: /^Questa pagina non c.è$/ }),
       ).toBeVisible();
     });
   });
