@@ -61,7 +61,7 @@ export async function seededClient(key: TestUserKey): Promise<SupabaseClient> {
 }
 
 export const BLOCKED_NOTE =
-  "Sei l'unica persona che gestisce la casa: prima di uscire, dai il ruolo di amministratore a un altro adulto in «Chi c’è».";
+  "Prima scegli chi organizza al posto tuo, in Impostazioni > Chi organizza.";
 export const NORMAL_LEAVE_TEXT =
   "Non vedrai più il calendario, la spesa e le cose da fare della casa. Potrai rientrare solo con un nuovo invito.";
 export const LAST_ADULT_LEAVE_TEXT =
@@ -110,12 +110,13 @@ export async function waitHydrated(target: Locator) {
 /** Opens the page, waits for the h1 (the Nest name) and for hydration. */
 export async function openSettings(page: Page, nestName: string) {
   await page.goto("/impostazioni");
+  // A18 (#551): the page is «Impostazioni»; the Nest name is in the button.
   await expect(
-    page.getByRole("heading", { level: 1, name: nestName, exact: true }),
-  ).toBeVisible();
-  await waitHydrated(switchOf(page, "Spesa"));
-  // While the streamed frame is still waiting to be swapped in, its hidden
-  // copy holds a second `section#notifiche` (strict-mode violation, #669).
+    page.getByRole("heading", { level: 1, name: "Impostazioni", exact: true }),
+  ).toBeAttached();
+  const button = leaveButton(page, nestName);
+  await expect(button).toBeVisible();
+  await waitHydrated(button);
   await expect(page.locator('div[hidden][id^="S:"]')).toHaveCount(0);
 }
 

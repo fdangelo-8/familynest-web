@@ -211,7 +211,7 @@ export function InviteColor({
         />
         {groupError ? (
           <p className="campo__errore" id={errorId}>
-            <Icon name="circle-alert" size="s" />
+            <Icon name="triangle-alert" size="s" />
             {GROUP_ERROR}
           </p>
         ) : null}

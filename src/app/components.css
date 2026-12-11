@@ -2322,7 +2322,9 @@ button.riga-lista {
   border-radius: var(--radius-capsula);
   background: var(--color-superficie);
   border: var(--border-sottile) solid var(--color-filo-2);
-  font-size: var(--text-controllo-size);
+  /* 14: il testo di ogni pastiglia nelle tavole (#766) */
+  font-size: var(--text-piccolo-size);
+  line-height: var(--text-piccolo-line);
   font-weight: var(--weight-semi);
   color: var(--color-inchiostro);
   cursor: pointer;
@@ -5825,6 +5827,13 @@ button.riga-lista {
   .vista-giorno {
     scroll-padding-left: var(--colonna-ore);
   }
+  /* Safari 15 non conosce `overflow-x: clip`: senza taglio la fascia da 100vw
+     allungherebbe lo scorrimento di lato, quindi si toglie (#768) */
+  @supports not (overflow-x: clip) {
+    .giorno-persone--larga .giorno-persone__testa > span:first-child::after {
+      content: none;
+    }
+  }
 }
 
 /* Nome nella testa della colonna: i nomi lunghi vanno a capo (#313) */
@@ -8583,9 +8592,10 @@ a.blocco-orario.blocco-orario--giorno:active {
    lascia fuori solo il necessario: sopra e sotto metà della differenza da 44
    px ma mai meno di `--space-1` (un blocco da 38 px lascerebbe 3 px e
    taglierebbe l'anello del fuoco, che arriva a 4), ai lati 4 px. Il titolo
-   tiene una riga sola e non è più alto dell'area interna del blocco
-   (`100cqh`, il blocco è un contenitore `size`): il testo ingrandito si taglia
-   al bordo come prima, non esce sul fondo della griglia. Con `data-contiguo` il
+   tiene una riga sola; le righe stanno in `.blocco-orario__righe`, alto
+   quanto l'area interna (`100cqh`, il blocco è un contenitore `size`): il
+   testo ingrandito si taglia lì, non esce sul fondo della griglia (regola a
+   righe intere sotto). Con `data-contiguo` il
    blocco resta com'era: area della sua misura, contenuti tagliati dal bordo. */
 .blocco-orario--giorno.blocco-orario--tocco:not([data-contiguo]) {
   overflow: visible;
@@ -8610,14 +8620,6 @@ a.blocco-orario.blocco-orario--giorno:active {
   .blocco-orario__titolo {
   -webkit-line-clamp: 1;
   line-clamp: 1;
-}
-/* Titolo figlio diretto del blocco (senza __righe): non più alto dell'area
-   interna. Serve ancora agli esempi della galleria con il titolo figlio diretto
-   (`giorno-condivisi-748`); dentro __righe vale la regola a righe intere (#759).
-   Da togliere quando la galleria userà __righe (#765, punto 3 rinviato). */
-.blocco-orario--giorno.blocco-orario--tocco:not([data-contiguo])
-  > .blocco-orario__titolo {
-  max-height: 100cqh;
 }
 /* Secondo impegno della stessa persona alla stessa ora: rientra e sta sopra,
    con un filo del colore della pagina. A 3 e 4 colonne il rientro è minore. */
@@ -9387,7 +9389,9 @@ a.blocco-orario.blocco-orario--giorno:active {
 .nuovo-impegno__per-chi {
   display: grid;
   gap: var(--space-3);
-  margin-top: var(--space-12);
+  /* 28 e non 48 (spec): nella tavola ap1-36 il centro di «Per chi» sta 60 px
+     sotto quello di «Tutto il giorno» (#766) */
+  margin-top: calc(var(--space-6) + var(--space-1));
 }
 .nuovo-impegno__etichetta {
   margin: var(--space-0);
@@ -10219,4 +10223,50 @@ a.blocco-orario.blocco-orario--giorno:active {
 }
 .sovrapposti-frase + .sovrapposti-azioni {
   margin-top: var(--space-3);
+}
+
+/* =========================================================
+   RITOCCHI 2 PER A2 · AGGIUNGI (#766): misure dopo il secondo test visivo di
+   #740. Solo variabili.
+   ========================================================= */
+
+/* Sotto il filo della testata ci sono 20 px (8 + 12), come nelle tavole ap1-38,
+   ap1-39, ap1-40, mn1-21, mn1-24, mn1-25. Vale solo per i fogli di A2 con il
+   piede: i sottofogli (`.sottofoglio`), la frase, «Controlla e aggiungi» e i
+   sovrapposti (`.nuovo-impegno`). Gli altri fogli con il piede e il foglio a
+   campi, senza filo, restano a 8. */
+.foglio--con-piede .foglio__contenuto:has(> .sottofoglio, > .nuovo-impegno) {
+  padding-top: calc(var(--space-2) + var(--space-3));
+}
+
+/* La prima riga di «Controlla e aggiungi» non ha il filo sopra: sotto la
+   testata c'è già il suo (mn1-25), in finestra non ce n'è (tavola 11) */
+.nuovo-impegno > .riga-dato--a-filo:first-child {
+  border-top: 0;
+}
+
+/* Righe «Si ripete» … «Note»: passo di 71 px (66 + 4 + filo di 1), come in
+   ap1-36: 1 px in più sopra e sotto, 2 px in più tra titolo e sotto-testo
+   (centri a 22,5 px nella tavola). La riga senza sotto-testo (Note) tiene la
+   sua altezza minima. */
+.nuovo-impegno__righe .riga-lista--2 {
+  padding-block: calc(var(--space-riga) + var(--border-sottile));
+}
+.nuovo-impegno__righe .riga-lista--2 .riga-lista__testo {
+  gap: var(--space-1);
+}
+
+/* Dopo la frase la riga «Compila i campi a mano» sta a 9 px dall'aiuto (mn1-24),
+   non a 16 */
+.nuovo-impegno > .campo--frase + .nuovo-impegno__righe {
+  margin-top: calc(var(--space-2) + var(--border-sottile));
+}
+
+/* Campo della frase (mn1-24): alto almeno 83 px (con `rows={2}`), senza la
+   maniglia; col testo grande o una frase lunga cresce (#313, niente `height`) */
+.campo--frase textarea.campo__input {
+  resize: none;
+  min-height: calc(
+    var(--size-riga-alta) + var(--space-5) - var(--border-sottile)
+  );
 }

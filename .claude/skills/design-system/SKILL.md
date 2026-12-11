@@ -22,7 +22,7 @@ Mail di servizio: `docs/mockup/mail/` (nove modelli HTML e solo testo con le ant
 
 ## Regole sempre valide
 
-- Solo CSS proprio. I valori vivono come variabili in `:root` dentro `src/app/globals.css`; i componenti usano **solo variabili**, mai colori, font o misure scritti a mano. Eccezioni ammesse: `0`, `1`, `100%`, `50%`, `auto`, `env(safe-area-inset-*)`, le larghezze delle media query e delle query di contenitore (le variabili non funzionano lì).
+- Solo CSS proprio. I valori vivono come variabili in `:root` dentro `src/app/globals.css`; i componenti usano **solo variabili**, mai colori, font o misure scritti a mano. Eccezioni ammesse: `0`, `1`, `100%`, `50%`, `auto`, `100vw`, `100dvh`, `env(safe-area-inset-*)`, le larghezze delle media query e delle query di contenitore (le variabili non funzionano lì). Attenzione a `100vw`: comprende la barra di scorrimento verticale e può far scorrere la pagina di lato; si usa solo dove la pagina non scorre, o con `overflow-x: clip` sul contenitore.
 - **Testo ingrandito (#313, WCAG 1.4.4): fino al 200% il testo va a capo, niente si sovrappone, la pagina non scorre in orizzontale; al 100% nessun pixel cambia.** Per questo:
   - Dimensioni e interlinee del testo sono token in **rem** (px del mockup / 16), le interlinee in rem e mai senza unità. Restano in px spaziature, raggi, bordi, ombre, `--size-*` (tranne i tre `--size-*-min`) e le iniziali degli avatar (`--text-avatar-*`). Mai `font-size` in px su `html` o `body`; `-webkit-text-size-adjust: 100%` resta.
   - Un elemento che contiene testo non ha `height`: `min-height` con lo stesso token. `height` resta solo su icone, avatar, interruttore, casella, puntina, `.btn-icona`, pallini.
