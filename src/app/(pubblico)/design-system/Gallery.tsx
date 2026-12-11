@@ -91,18 +91,23 @@ function Example({
   caption,
   children,
   wide = false,
+  selector = false,
 }: {
   caption: string;
   children: ReactNode;
   /** Takes the whole width of the gallery, not one of the two columns */
   wide?: boolean;
+  /** Holds a `.selettore`: gives it the `selettore` container (#779) */
+  selector?: boolean;
 }) {
   return (
     <figure
       className={wide ? `${styles.esempio} ${styles.ampio}` : styles.esempio}
     >
       <figcaption className={styles.didascalia}>{caption}</figcaption>
-      <div>{children}</div>
+      <div className={selector ? "contenitore-selettore" : undefined}>
+        {children}
+      </div>
     </figure>
   );
 }
@@ -2823,7 +2828,7 @@ function ControlsSection() {
       </Section>
 
       <Section id="selettore" title="Selettore">
-        <Example caption="selettore · predefinito">
+        <Example caption="selettore · predefinito" selector>
           <SegmentedControl
             aria-label="Vista del calendario"
             value={view}
@@ -2836,7 +2841,7 @@ function ControlsSection() {
             data-testid="selettore-predefinito"
           />
         </Example>
-        <Example caption="selettore--carta">
+        <Example caption="selettore--carta" selector>
           <SegmentedControl
             aria-label="Chi è"
             paper
@@ -2850,7 +2855,7 @@ function ControlsSection() {
             data-testid="selettore-carta"
           />
         </Example>
-        <Example caption="selettore · con icona (da 1024 px)">
+        <Example caption="selettore · con icona (da 1024 px)" selector>
           <SegmentedControl
             aria-label="Tipo"
             paper
@@ -2865,7 +2870,7 @@ function ControlsSection() {
             data-testid="selettore-icone"
           />
         </Example>
-        <Example caption="selettore · con selettore__conteggio">
+        <Example caption="selettore · con selettore__conteggio" selector>
           <SegmentedControl
             aria-label="Sezione della casa"
             value="spesa"
@@ -2878,7 +2883,7 @@ function ControlsSection() {
             data-testid="selettore-conteggio"
           />
         </Example>
-        <Example caption="selettore · con voci-link">
+        <Example caption="selettore · con voci-link" selector>
           <SectionSwitcher
             aria-label="Sezione della casa"
             current="spesa"
@@ -4133,7 +4138,7 @@ function DayViewSection() {
 function CurrentTapDemo() {
   const [taps, setTaps] = useState(0);
   return (
-    <div className="colonna">
+    <div className="colonna contenitore-selettore">
       <SectionSwitcher
         aria-label="Vista del calendario"
         current="giorno"

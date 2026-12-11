@@ -78,23 +78,64 @@ test.describe("Galleria a 390 px con testo al 200% (#779)", () => {
     }
   }
 
-  test("CA-3: l'icona di selettore--carta non esce dal bottone a 200%", async ({
+  test("CA-3: l'icona di selettore--carta (esempio con icone) non esce dal bottone a 200%", async ({
     page,
   }) => {
     await open(page, "/design-system", 32);
-    const carta = page.locator(".selettore--carta").first();
+    const carta = page.getByTestId("selettore-icone");
     await carta.scrollIntoViewIfNeeded();
-    const outside = await carta.evaluate((root) => {
+    const result = await carta.evaluate((root) => {
       const bad: number[] = [];
+      let icons = 0;
       for (const voce of root.querySelectorAll(".selettore__voce")) {
         const b = voce.getBoundingClientRect();
-        for (const icon of voce.querySelectorAll("svg")) {
+        for (const icon of voce.querySelectorAll("svg.icona--s")) {
+          icons += 1;
           const r = icon.getBoundingClientRect();
           if (r.left < b.left - 1 || r.right > b.right + 1) bad.push(r.left);
         }
       }
-      return bad;
+      return {
+        bad,
+        icons,
+        paper: root.matches(".selettore--carta, .selettore--carta *")
+          ? true
+          : root.querySelector(".selettore--carta") !== null,
+      };
     });
-    expect(outside).toEqual([]);
+    expect(result.paper).toBe(true);
+    expect(result.icons).toBeGreaterThan(0);
+    expect(result.bad).toEqual([]);
+  });
+
+  // At 100% nothing changes: every item stays on one line and 32 px high
+  // (the selector 40 px), as before the fix.
+  test("a 100% le voci restano su una riga e alte come prima", async ({
+    page,
+  }) => {
+    await open(page, "/design-system", 16);
+    const rows = await page.evaluate(() => {
+      const out: Array<{ h: number; box: number; lines: number }> = [];
+      for (const voce of document.querySelectorAll(".selettore__voce")) {
+        const box = voce.getBoundingClientRect();
+        if (box.width === 0) continue;
+        const range = document.createRange();
+        range.selectNodeContents(voce);
+        const tops = new Set(
+          Array.from(range.getClientRects())
+            .filter((r) => r.width > 0)
+            .map((r) => Math.round(r.top / 4)),
+        );
+        const sel = voce.closest(".selettore")!.getBoundingClientRect();
+        out.push({ h: box.height, box: sel.height, lines: tops.size });
+      }
+      return out;
+    });
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) {
+      expect(row.lines).toBe(1);
+      expect(row.h).toBeLessThanOrEqual(32.5);
+      expect(row.box).toBeLessThanOrEqual(40.5);
+    }
   });
 });
