@@ -45,7 +45,8 @@
 --   answer);
 -- - 22023: a value not valid (details in each function);
 -- - FN020 'document space full': the new file does not fit in the space of the household
---   (reserved on #527).
+--   (reserved on #527);
+-- - FN021 'too many uploads open': the caller already has 5 uploads open (review of PR #763).
 --
 -- Lock order (household_lock_order migration): the caller (row of household_members, `for key
 -- share`), then the lock of the documents of the household (`pg_advisory_xact_lock`, a key of
@@ -61,6 +62,8 @@
 -- - when the space is full what is there is still read and downloaded; only new uploads are
 --   refused (cc1-28);
 -- - one file at most 20 MiB = 20971520 bytes; PDF, JPEG, PNG and WebP only;
+-- - at most 5 uploads open at the same time per adult (FN021); one finished, cancelled or
+--   expired frees a place;
 -- - «Solo io» exists (#380: «Visibili a tutti gli adulti del Nest; "Solo io" per i propri»);
 --   the default of the table is «Gli adulti», as drawn (cc1-25, cc1-27), but the RPC wants
 --   the value explicitly. Only the author changes it;
@@ -180,7 +183,11 @@ as $$
     select coalesce(sum(coalesce(private.document_object_size(o.metadata), 0)), 0)
     from storage.objects o
     where o.bucket_id = 'documents'
-      and o.name like p_household_id::text || '/%'
+      -- The names that start with '<household_id>/', as a range in the "C" collation (after
+      -- '/' comes '0'): it uses the index (bucket_id, name COLLATE "C") of storage.objects,
+      -- which a LIKE in the default collation does not.
+      and o.name collate "C" >= p_household_id::text || '/'
+      and o.name collate "C" < p_household_id::text || '0'
       and not exists (
         select 1
         from public.documents d
@@ -320,6 +327,7 @@ create trigger deadlines_unlink_documents
 -- p_is_private null; type not PDF, JPEG, PNG or WebP; size null or not between 1 byte and
 -- 20 MiB; pages not between 1 and 2000; a deadline not allowed (see
 -- private.document_deadline_allowed()).
+-- FN021: the caller already has 5 uploads open (checked before the space).
 -- FN020: the file does not fit in the space of the household.
 -- ---------------------------------------------------------------------------
 create or replace function public.start_document_upload(
@@ -416,6 +424,19 @@ begin
 
   if not private.document_deadline_allowed(v_household_id, v_member_id, p_is_private, p_deadline_id) then
     raise exception 'invalid deadline' using errcode = '22023';
+  end if;
+
+  -- At most 5 uploads open at the same time per adult (review of PR #763): the uploads of the
+  -- caller still 'uploading' and within their hour. Counted under the lock of the documents
+  -- of the household, after the retry above (a retry never counts twice).
+  if (
+    select count(*)
+    from public.documents d
+    where d.household_id = v_household_id
+      and d.created_by_member_id = v_member_id
+      and private.document_upload_open(d.status, d.created_at, now())
+  ) >= 5 then
+    raise exception 'too many uploads open' using errcode = 'FN021';
   end if;
 
   if private.document_space_used(v_household_id) + p_size_bytes > private.document_quota_bytes(v_household_id) then

@@ -11,7 +11,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(147);
+select plan(160);
 
 -- The error of a statement as the caller receives it (code, message, detail, hint).
 create function pg_temp.error_of(p_sql text)
@@ -917,6 +917,91 @@ select is(
   (select count(*)::integer from public.list_document_files_to_remove(100) f
    where f.object_path like '22222222-2222-4222-8222-222222222222/%'),
   2, 'every file of the deleted household still in the bucket (2) goes to the list of the server'
+);
+
+-- ===========================================================================
+-- At most 5 uploads open per adult (FN021, review of PR #763). Marco: his only upload left
+-- («Libretto») expired above, so he has none open.
+-- ===========================================================================
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}';
+select lives_ok(
+  $$ select set_config('test.u' || g.n, s.document_id::text, true)
+     from generate_series(1, 4) as g (n)
+     cross join lateral public.start_document_upload(
+       'Aperto ' || g.n, 'home', false, null, 'application/pdf', 1, null,
+       ('c5270000-0000-4000-8000-0000000001' || lpad(g.n::text, 2, '0'))::uuid) s $$,
+  'Marco opens four uploads'
+);
+select lives_ok(
+  $$ select set_config('test.u5', s.document_id::text, true)
+     from public.start_document_upload('Aperto 5', 'home', false, null, 'application/pdf', 1, null,
+                                       'c5270000-0000-4000-8000-000000000105') s $$,
+  'the fifth upload open goes through'
+);
+select throws_ok(
+  $$ select * from public.start_document_upload('Aperto 6', 'home', false, null, 'application/pdf', 1, null,
+                                                 'c5270000-0000-4000-8000-000000000106') $$,
+  'FN021', 'too many uploads open', 'FN021: the sixth upload open is refused'
+);
+select is(
+  pg_temp.error_of(
+    $$ select * from public.start_document_upload('Aperto 6', 'home', false, null, 'application/pdf', 1, null,
+                                                   'c5270000-0000-4000-8000-000000000106') $$
+  ) - 'state' - 'message',
+  '{"detail": "", "hint": ""}'::jsonb,
+  'FN021 carries no detail and no hint'
+);
+select results_eq(
+  $$ select s.document_id from public.start_document_upload('Aperto 5', 'home', false, null, 'application/pdf', 1, null,
+                                                            'c5270000-0000-4000-8000-000000000105') s $$,
+  format($$ values (%L::uuid) $$, current_setting('test.u5')),
+  'a retry of the fifth (same request id) gives its document and does not count twice'
+);
+select is(
+  (select count(*)::integer from public.documents d where d.status = 'uploading' and d.title like 'Aperto %'),
+  5, 'five uploads open, no sixth row'
+);
+
+select lives_ok(
+  format($$ insert into storage.objects (bucket_id, name, metadata)
+            values ('documents', %L, '{"size": 1, "mimetype": "application/pdf"}') $$,
+         '11111111-1111-4111-8111-111111111111/' || current_setting('test.u1')),
+  'Marco uploads the file of the first'
+);
+select lives_ok(
+  format('select public.finish_document_upload(%L)', current_setting('test.u1')),
+  'and finishes it'
+);
+select lives_ok(
+  $$ select * from public.start_document_upload('Aperto 6', 'home', false, null, 'application/pdf', 1, null,
+                                                 'c5270000-0000-4000-8000-000000000106') $$,
+  'an upload finished frees a place'
+);
+select throws_ok(
+  $$ select * from public.start_document_upload('Aperto 7', 'home', false, null, 'application/pdf', 1, null,
+                                                 'c5270000-0000-4000-8000-000000000107') $$,
+  'FN021', 'too many uploads open', 'five open again: the next is refused'
+);
+reset role;
+update public.documents set created_at = now() - interval '61 minutes' where id = current_setting('test.u2')::uuid;
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}';
+select lives_ok(
+  $$ select * from public.start_document_upload('Aperto 7', 'home', false, null, 'application/pdf', 1, null,
+                                                 'c5270000-0000-4000-8000-000000000107') $$,
+  'an upload expired frees a place, even before the job deletes it'
+);
+select results_eq(
+  format($$ with d as (delete from public.documents where id = %L returning 1) select count(*)::integer from d $$,
+         current_setting('test.u3')),
+  $$ values (1) $$,
+  '«Annulla» of another upload'
+);
+select lives_ok(
+  $$ select * from public.start_document_upload('Aperto 8', 'home', false, null, 'application/pdf', 1, null,
+                                                 'c5270000-0000-4000-8000-000000000108') $$,
+  'an upload cancelled frees a place'
 );
 
 -- ===========================================================================
