@@ -186,29 +186,69 @@ export async function setAppearance(
  */
 export async function setOrganizers(
   chosen: readonly string[],
-  previous: readonly string[],
 ): Promise<ActionResult> {
-  const valid = (ids: readonly string[]) =>
-    Array.isArray(ids) &&
-    ids.every((id) => typeof id === "string" && UUID.test(id));
-  if (!valid(chosen) || !valid(previous) || chosen.length === 0) {
+  if (
+    !Array.isArray(chosen) ||
+    chosen.length === 0 ||
+    !chosen.every((id) => typeof id === "string" && UUID.test(id))
+  ) {
     return INVALID;
   }
-  const entering = chosen.filter((id) => !previous.includes(id));
-  const leaving = previous.filter((id) => !chosen.includes(id));
   try {
     const supabase = await createClient();
-    for (const [ids, isAdmin] of [
-      [entering, true],
-      [leaving, false],
-    ] as const) {
-      if (ids.length === 0) continue;
-      const { error, status, count } = await supabase
+    const { data: userData, error: userError } = await supabase.auth.getUser();
+    if (userError) {
+      return {
+        ok: false,
+        reason:
+          userError.name === "AuthRetryableFetchError" ? "network" : "server",
+      };
+    }
+    if (!userData.user) return INVALID;
+
+    // Who organizes now is read here, never taken from the browser. The rows
+    // are the ones of the caller's Nest (the rules of the table).
+    const {
+      data: rows,
+      error,
+      status,
+    } = await supabase
+      .from("household_members")
+      .select("id, is_admin, kind, user_id");
+    if (error) return { ok: false, reason: failureOf(status) };
+    const adults = rows.filter((r) => r.kind === "adult" && r.user_id !== null);
+    const known = new Set(adults.map((r) => r.id));
+    if (!chosen.every((id) => known.has(id))) return INVALID;
+    // In a couple both organize and nothing can be taken away (the database
+    // would refuse it): nothing to write.
+    if (adults.length === 2) return { ok: true };
+
+    const myId = adults.find((r) => r.user_id === userData.user.id)?.id;
+    const entering = chosen.filter(
+      (id) => !adults.find((r) => r.id === id)?.is_admin,
+    );
+    // The caller leaves last: once they are not an organizer they could not
+    // change the others any more.
+    const leaving = adults
+      .filter((r) => r.is_admin && !chosen.includes(r.id))
+      .map((r) => r.id)
+      .sort((a, b) => Number(a === myId) - Number(b === myId));
+
+    // People enter first, so somebody always organizes; the people who leave
+    // go one at a time, the caller last. If a write fails nothing is lost: the
+    // page reads the values again and shows what is really saved.
+    for (const [id, isAdmin] of [
+      ...entering.map((id) => [id, true] as const),
+      ...leaving.map((id) => [id, false] as const),
+    ]) {
+      const written = await supabase
         .from("household_members")
         .update({ is_admin: isAdmin }, { count: "exact" })
-        .in("id", ids);
-      if (error) return { ok: false, reason: failureOf(status) };
-      if (count !== ids.length) return INVALID;
+        .eq("id", id);
+      if (written.error) {
+        return { ok: false, reason: failureOf(written.status) };
+      }
+      if (written.count !== 1) return INVALID;
     }
     return { ok: true };
   } catch {

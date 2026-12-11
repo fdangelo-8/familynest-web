@@ -13,6 +13,7 @@ export const it = {
   organizes: "Chi organizza",
   organizesHint: "Chi organizza può invitare e cambiare le impostazioni.",
   organizesNone: "Scegli almeno una persona.",
+  organizesCouple: "In due, organizzate entrambi.",
   organizesGroup: "Chi organizza",
   done: "Fatto",
   cancel: "Annulla",

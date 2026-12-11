@@ -25,7 +25,6 @@ export function SettingsHome({
   livesHere,
   adults,
   canChange,
-  meId,
   appearance,
   eveningTime,
   quiet,
@@ -35,8 +34,6 @@ export function SettingsHome({
   lastAdult,
 }: {
   livesHere: string;
-  /** Member id of the caller, to know if they took themselves out */
-  meId: string;
   /** Adults with an account, in the order of the Nest */
   adults: Organizer[];
   canChange: boolean;
@@ -50,27 +47,16 @@ export function SettingsHome({
 }) {
   const router = useRouter();
   const device = useDevice();
-  const [people, setPeople] = useState(adults);
-  const [canEdit, setCanEdit] = useState(canChange);
   const [sheet, setSheet] = useState(false);
+  // Always the values read by the server: after saving, or after a failure
+  // that may have written a part, the page reads them again.
+  const people = adults;
+  const canEdit = canChange;
   const organizers = people.filter((person) => person.isAdmin);
 
-  async function save(
-    chosen: string[],
-    previous: string[],
-  ): Promise<SaveResult> {
-    const result = await setOrganizers(chosen, previous);
-    if (result.ok) {
-      setPeople((current) =>
-        current.map((person) => ({
-          ...person,
-          isAdmin: chosen.includes(person.id),
-        })),
-      );
-      // Whoever took themselves out can no longer change it.
-      if (!chosen.includes(meId)) setCanEdit(false);
-      router.refresh();
-    }
+  async function save(chosen: string[]): Promise<SaveResult> {
+    const result = await setOrganizers(chosen);
+    router.refresh();
     return result;
   }
 

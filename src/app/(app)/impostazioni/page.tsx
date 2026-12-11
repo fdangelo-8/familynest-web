@@ -47,7 +47,6 @@ export default async function Page() {
         isAdmin: m.isAdmin,
       }))}
       canChange={me.isAdmin}
-      meId={me.id}
       appearance={profile.appearance}
       eveningTime={values.evening_digest_time}
       quiet={values.quiet_hours}

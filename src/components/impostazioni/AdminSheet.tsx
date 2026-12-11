@@ -20,11 +20,17 @@ export function AdminSheet({
   onClose,
 }: {
   people: readonly Organizer[];
-  onSave: (chosen: string[], previous: string[]) => Promise<SaveResult>;
+  onSave: (chosen: string[]) => Promise<SaveResult>;
   onClose: () => void;
 }) {
-  const previous = people.filter((p) => p.isAdmin).map((p) => p.id);
-  const [chosen, setChosen] = useState<string[]>(previous);
+  // In a couple both organize and nobody can be taken out (the database would
+  // refuse it): both are chosen and locked.
+  const couple = people.length === 2;
+  const [chosen, setChosen] = useState<string[]>(
+    couple
+      ? people.map((p) => p.id)
+      : people.filter((p) => p.isAdmin).map((p) => p.id),
+  );
   const [empty, setEmpty] = useState(false);
   const [failure, setFailure] = useState<Failure | null>(null);
   const [busy, setBusy] = useState(false);
@@ -57,7 +63,7 @@ export function AdminSheet({
     setBusy(true);
     let result: SaveResult;
     try {
-      result = await onSave(chosen, previous);
+      result = await onSave(chosen);
     } catch {
       result = { ok: false, reason: "network" };
     }
@@ -76,7 +82,9 @@ export function AdminSheet({
       action={{ label: it.done, onClick: () => void done(), busy }}
     >
       <div className="impostazioni-foglio">
-        <p className="impostazioni-foglio__frase">{it.organizesHint}</p>
+        <p className="impostazioni-foglio__frase">
+          {couple ? it.organizesCouple : it.organizesHint}
+        </p>
         {failure ? (
           <Alert
             variant="errore"
@@ -96,6 +104,7 @@ export function AdminSheet({
               key={person.id}
               person
               pressed={chosen.includes(person.id)}
+              disabled={couple}
               leading={
                 <Avatar
                   name={person.name}

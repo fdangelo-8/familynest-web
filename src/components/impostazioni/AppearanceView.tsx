@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { setAppearance } from "@/app/(app)/impostazioni/actions";
 import { ChoiceGroup } from "@/components/ui/ChoiceGroup/ChoiceGroup";
@@ -24,6 +25,7 @@ export function AppearanceView({
   /** First other adult with an account, for the note «può tenere il suo» */
   otherName: string | null;
 }) {
+  const router = useRouter();
   const device = useDevice();
   const reduced = useReducedMotion();
   const [appearance, setLook] = useState(initial);
@@ -43,6 +45,9 @@ export function AppearanceView({
       setLook(previous);
       applyAppearance(previous);
       setFailure(result.reason);
+    } else if (result) {
+      // The list of the computer lives in the layout: it reads the look again.
+      router.refresh();
     }
   }
 
