@@ -64,20 +64,12 @@ export type DefaultVisibility = "private" | "busy" | "household";
 
 export { digestTimeLabel, toDigestTime } from "@/lib/digest";
 
-const LENS_LABELS: Record<StartLens, string> = { io: "Io", nest: "Nest" };
-
-const VISIBILITY_LABELS: Record<DefaultVisibility, string> = {
-  private: "Solo io",
-  busy: "Occupato",
-  household: "Tutto il Nest",
-};
-
 export function lensLabel(value: StartLens): string {
-  return LENS_LABELS[value] ?? "Io";
+  return it.fileLens[value] ?? it.fileLens.io;
 }
 
 export function visibilityLabel(value: StoredVisibility): string {
-  return VISIBILITY_LABELS[narrowVisibility(value)] ?? "Occupato";
+  return it.fileVisibility[narrowVisibility(value)] ?? it.fileVisibility.busy;
 }
 
 /**

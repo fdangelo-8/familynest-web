@@ -70,7 +70,8 @@ import {
   sheetOf as profileSheet,
   signOutButton,
   signOutDialog,
-  valueOf,
+  dataAction,
+  dataValue,
   waitHydrated,
 } from "../fixtures/profilo";
 import { allRows, field, isMobile } from "../fixtures/ricerca";
@@ -756,7 +757,7 @@ test.describe("profilo", () => {
     await waitHydrated(signOutButton(page));
   }
 
-  test("CA-1 (profilo, scelta «All'apertura»): il foglio non si ripresenta aperto", async ({
+  test("CA-1 (profilo, «Modifica Nome»): il foglio del nome non si ripresenta aperto", async ({
     page,
     baseURL,
     casa,
@@ -764,20 +765,20 @@ test.describe("profilo", () => {
     await casa.signIn(page, baseURL, "Marco");
     await startAtCalendar(page);
     await openProfilePage(page);
-    const before = await valueOf(page, "All'apertura").innerText();
-    await valueOf(page, "All'apertura").click();
-    await expect(profileSheet(page, "All'apertura")).toBeVisible();
+    const before = await dataValue(page, "Nome").innerText();
+    await dataAction(page, "Modifica Nome").click();
+    await expect(profileSheet(page, "Il tuo nome")).toBeVisible();
 
     await leaveAndComeBack(page, /\/profilo$/);
 
-    // Specification (#38 §4): the sheets are closed; the choice is the saved one.
+    // Specification (#38 §4): the sheets are closed; the name is the saved one.
     await expect(signOutButton(page)).toBeVisible();
-    await expect(profileSheet(page, "All'apertura")).toHaveCount(0);
-    await expect(valueOf(page, "All'apertura")).toHaveText(before);
+    await expect(profileSheet(page, "Il tuo nome")).toHaveCount(0);
+    await expect(dataValue(page, "Nome")).toHaveText(before);
     await expectNotReloaded(page);
   });
 
-  test("CA-1 (profilo, «Sintesi del mattino»): il foglio dell'orario non si ripresenta aperto", async ({
+  test("CA-1 (profilo, «Cambia Colore»): il foglio del colore non si ripresenta aperto", async ({
     page,
     baseURL,
     casa,
@@ -785,13 +786,13 @@ test.describe("profilo", () => {
     await casa.signIn(page, baseURL, "Marco");
     await startAtCalendar(page);
     await openProfilePage(page);
-    await valueOf(page, "Sintesi del mattino").click();
-    await expect(profileSheet(page, "Sintesi del mattino")).toBeVisible();
+    await dataAction(page, "Cambia Colore").click();
+    await expect(profileSheet(page, "Il tuo colore")).toBeVisible();
 
     await leaveAndComeBack(page, /\/profilo$/);
 
     await expect(signOutButton(page)).toBeVisible();
-    await expect(profileSheet(page, "Sintesi del mattino")).toHaveCount(0);
+    await expect(profileSheet(page, "Il tuo colore")).toHaveCount(0);
     await expectNotReloaded(page);
   });
 

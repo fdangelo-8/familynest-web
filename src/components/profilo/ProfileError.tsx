@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { PageError } from "@/components/ui/PageError/PageError";
+import { it } from "./messages/it";
 
 /**
  * Whole-page error of «Il tuo profilo»: none of the three blocks, no name and
@@ -22,7 +23,7 @@ export function ProfileError() {
             icon="circle-alert"
             retrying={retrying}
             onRetry={() => startTransition(() => router.refresh())}
-            exit={{ label: "Torna a Oggi", href: "/oggi" }}
+            exit={{ label: it.backToToday, href: "/oggi" }}
           />
         </div>
       </div>

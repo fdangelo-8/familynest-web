@@ -28,6 +28,14 @@ export const it = {
     "Non siamo riusciti a preparare i tuoi dati. Controlla la connessione e riprova.",
   dataErrorServer:
     "Non siamo riusciti a preparare i tuoi dati per un problema nostro. Riprova tra qualche minuto.",
+  backToToday: "Torna a Oggi",
+  // Values of the profile that the file «I tuoi dati» still writes.
+  fileLens: { io: "Io", nest: "Nest" },
+  fileVisibility: {
+    private: "Solo io",
+    busy: "Occupato",
+    household: "Tutto il Nest",
+  },
   signOut: "Esci",
   signOutComputer: "Esci da questo computer",
   signOutText:

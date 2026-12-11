@@ -28,10 +28,11 @@ export const COLOR_NETWORK_ERROR =
   "Non siamo riusciti a cambiare il colore. Controlla la connessione e riprova.";
 export const COLOR_TAKEN_ERROR =
   "Questo colore l'ha appena preso qualcun altro: scegline un altro.";
-export const PREFERENCE_SERVER_ERROR =
-  "Non siamo riusciti a salvare la scelta per un problema nostro. Riprova tra qualche minuto.";
-export const PREFERENCE_NETWORK_ERROR =
-  "Non siamo riusciti a salvare la scelta. Controlla la connessione e riprova.";
+export const NAME_SERVER_ERROR =
+  "Non siamo riusciti a salvare il nome per un problema nostro. Riprova tra qualche minuto.";
+export const NAME_NETWORK_ERROR =
+  "Non siamo riusciti a salvare il nome. Controlla la connessione e riprova.";
+export const NAME_EMPTY_ERROR = "Scrivi il tuo nome.";
 export const DATA_SERVER_ERROR =
   "Non siamo riusciti a preparare i tuoi dati per un problema nostro. Riprova tra qualche minuto.";
 export const DATA_NETWORK_ERROR =
@@ -55,34 +56,57 @@ export function needsThrowaway() {
 
 export const h1 = (page: Page) => page.getByRole("heading", { level: 1 });
 export const mainOf = (page: Page) => page.getByRole("main");
-export const subtitle = (page: Page) => page.locator(".intestazione__sotto");
+/** «Il tuo profilo» under the name (A17: no longer the mail and the Nest). */
+export const subtitle = (page: Page) => page.locator(".testa-persona__sotto");
 
+/** The colour group lives in the sheet «Il tuo colore». */
 export const colorGroup = (page: Page) =>
   page.getByRole("radiogroup", { name: "Il tuo colore" });
 export const colorRadio = (page: Page, name: string) =>
   colorGroup(page).getByRole("radio", { name, exact: true });
 /** The avatar of the head of the page. */
 export const headAvatar = (page: Page) =>
-  page.locator(".profilo-testa .avatar").first();
+  page.locator(".testa-persona .avatar").first();
 
-/** A row (`.riga-lista`) of the page, found by its title. */
+/** A row of settings (`.riga-lista`) of the page, found by its title. */
 export const rowOf = (page: Page, title: string) =>
   page
     .locator(".riga-lista")
     .filter({ has: page.getByText(title, { exact: true }) });
-export const valueOf = (page: Page, title: string) =>
-  rowOf(page, title).locator(".riga-lista__valore");
 export const infoOf = (page: Page, title: string) =>
   rowOf(page, title).locator(".riga-lista__info");
+
+/** A row of the data (`.riga-dato`): Nome, Colore, Mail, Password. */
+export const dataRow = (page: Page, label: string) =>
+  page.locator(".riga-dato").filter({
+    has: page.locator(".riga-dato__etichetta", {
+      hasText: new RegExp(`^${label}$`),
+    }),
+  });
+export const dataValue = (page: Page, label: string) =>
+  dataRow(page, label).locator(".riga-dato__valore");
+/** The written action of a data row: «Modifica Nome», «Cambia Colore»… */
+export const dataAction = (page: Page, name: string) =>
+  mainOf(page).getByRole("button", { name, exact: true });
 
 export const sheetOf = (page: Page, title: string) =>
   page.getByRole("dialog", { name: title, exact: true });
 export const alertWith = (page: Page, text: string) =>
   page.getByRole("alert").filter({ hasText: text });
 
+/** Opens the sheet of the colour and waits for the group. */
+export async function openColorSheet(page: Page): Promise<void> {
+  const action = dataAction(page, "Cambia Colore");
+  await waitHydrated(action);
+  await action.click();
+  await expect(sheetOf(page, "Il tuo colore")).toBeVisible();
+}
+
 /** The buttons of the page (the dialogs are outside <main>). */
 export const signOutButton = (page: Page) =>
-  mainOf(page).getByRole("button", { name: "Esci", exact: true });
+  mainOf(page).getByRole("button", {
+    name: /^Esci( da questo computer)?$/,
+  });
 export const deleteButton = (page: Page) =>
   mainOf(page).getByRole("button", { name: "Elimina l'account", exact: true });
 
@@ -204,6 +228,7 @@ export async function colorOf(userId: string): Promise<string | null> {
 }
 
 export type ProfileRow = {
+  display_name: string | null;
   start_lens: string;
   morning_digest_time: string;
   default_event_visibility: string;
@@ -212,7 +237,9 @@ export type ProfileRow = {
 export async function profileOf(userId: string): Promise<ProfileRow | null> {
   const { data, error } = await adminClient()
     .from("profiles")
-    .select("start_lens, morning_digest_time, default_event_visibility")
+    .select(
+      "display_name, start_lens, morning_digest_time, default_event_visibility",
+    )
     .eq("id", userId)
     .maybeSingle();
   if (error) throw new Error("Lettura del profilo di prova fallita");
@@ -230,27 +257,6 @@ export async function savedDigestTime(userId: string): Promise<string> {
   if (!match) throw new Error("Orario della sintesi non letto dal profilo");
   return `${Number(match[1])}:${match[2]}`;
 }
-
-/** The times the digest sheet offers: every quarter hour, 6:00 to 10:00. */
-export const QUARTER_HOUR_TIMES = [
-  "6:00",
-  "6:15",
-  "6:30",
-  "6:45",
-  "7:00",
-  "7:15",
-  "7:30",
-  "7:45",
-  "8:00",
-  "8:15",
-  "8:30",
-  "8:45",
-  "9:00",
-  "9:15",
-  "9:30",
-  "9:45",
-  "10:00",
-];
 
 export async function authUserExists(userId: string): Promise<boolean> {
   const { data, error } = await adminClient().auth.admin.getUserById(userId);
@@ -395,7 +401,7 @@ export type DataFile = {
 /** Taps «I tuoi dati» and reads the file the browser downloads. */
 export async function downloadData(page: Page) {
   const waiting = page.waitForEvent("download");
-  await rowOf(page, "I tuoi dati").click();
+  await rowOf(page, "Esporta i miei dati").click();
   const download = await waiting;
   const path = await download.path();
   const text = await readFile(path, "utf8");
