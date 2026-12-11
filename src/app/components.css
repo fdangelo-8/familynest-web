@@ -9575,7 +9575,7 @@ a.blocco-orario.blocco-orario--giorno:active {
 }
 .modale--finestra .foglio__testa {
   grid-template-columns: minmax(0, 1fr) var(--size-tocco);
-  padding: var(--space-6) var(--space-6) var(--space-0);
+  padding: var(--space-3) var(--space-3) var(--space-0) var(--space-6);
 }
 /* La finestra ha due colonne (titolo, X): i pezzi vuoti che tengono larghi i
    lati del foglio dal basso (::before e ::after) qui aprirebbero una terza
@@ -9596,7 +9596,7 @@ a.blocco-orario.blocco-orario--giorno:active {
   justify-self: end;
 }
 .modale--finestra .foglio__contenuto {
-  padding: var(--space-4) var(--space-6) var(--space-6);
+  padding: var(--space-3) var(--space-6) var(--space-6);
 }
 .modale--finestra .modale__piede {
   padding: var(--space-4) var(--space-6);
@@ -9689,11 +9689,11 @@ a.blocco-orario.blocco-orario--giorno:active {
 
 /* Foglio «Che cosa c'è di nuovo»: righe con l'icona e, sotto, i ringraziamenti */
 .foglio.novita-foglio .foglio__contenuto {
-  padding-top: var(--space-8);
+  padding-top: var(--space-5);
   padding-bottom: var(--space-6);
 }
 .modale.novita-foglio .foglio__contenuto {
-  padding-top: var(--space-8);
+  padding-top: var(--space-5);
   padding-bottom: var(--space-6);
 }
 .modale.novita-foglio .foglio__contenuto:has(.novita-righe__grazie) {
@@ -9750,7 +9750,7 @@ a.blocco-orario.blocco-orario--giorno:active {
   column-gap: var(--space-6);
 }
 .modale .novita-righe + .novita-righe__grazie {
-  margin-block-start: var(--space-10);
+  margin-block-start: var(--space-8);
 }
 
 /* C8 · Riga con il pallino da 40: la riga è alta 72 (40 + due volte --space-4) */
