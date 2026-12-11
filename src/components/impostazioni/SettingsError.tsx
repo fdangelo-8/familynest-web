@@ -2,31 +2,30 @@
 
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
-import { SettingsMenu } from "@/components/ui/AppFrame/SettingsMenu";
 import { PageError } from "@/components/ui/PageError/PageError";
+import { it } from "./messages/it";
 
 /**
- * Whole-page error of the household settings: no partial content. The bar and
- * the side menu stay; «Riprova» reads the page again.
+ * Whole-page error of a settings page: no partial content. The title of the
+ * page stays, «Riprova» reads the page again.
  */
-export function SettingsError() {
+export function SettingsError({ title }: { title: string }) {
   const router = useRouter();
   const [retrying, startTransition] = useTransition();
 
   return (
-    <main id="contenuto" tabIndex={-1} className="pagina pagina-desktop">
-      <div className="colonne colonne--menu">
-        <SettingsMenu />
-        <div className="colonna">
-          <PageError
-            headingLevel={1}
-            icon="circle-alert"
-            retrying={retrying}
-            onRetry={() => startTransition(() => router.refresh())}
-            exit={{ label: "Torna a Oggi", href: "/oggi" }}
-          />
-        </div>
-      </div>
-    </main>
+    <>
+      <h1 className="impostazioni__titolo">{title}</h1>
+      <PageError
+        headingLevel={2}
+        icon="circle-alert"
+        title={it.readingFailedTitle}
+        text={it.readingFailedText}
+        retrying={retrying}
+        onRetry={() => startTransition(() => router.refresh())}
+        exit={{ label: it.backToToday, href: "/oggi" }}
+        className="impostazioni__gruppo"
+      />
+    </>
   );
 }

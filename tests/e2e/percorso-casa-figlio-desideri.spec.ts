@@ -92,14 +92,10 @@ test.describe("percorso del figlio e della lista desideri", () => {
       await nestLink.click();
       await expect(page).toHaveURL(/\/nest$/);
       await expect(h1(page)).toHaveText("Casa Prova");
+      // A18 (#551): «Chi c’è» is no longer in the settings; the row of Mia is in
+      // the list of the Nest.
       await page
-        .getByRole("main")
-        .getByRole("link", { name: /^Impostazioni della casa/ })
-        .click();
-      await expect(page).toHaveURL(/\/impostazioni$/);
-      await expect(h1(page)).toHaveText("Casa Prova");
-      await page
-        .getByRole("region", { name: "Chi c’è" })
+        .getByRole("list", { name: "Chi c’è" })
         .getByRole("link", { name: /^Mia/ })
         .click();
       await expect(page).toHaveURL(new RegExp(`/figli/${ctx.mia}$`));

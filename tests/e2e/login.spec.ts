@@ -550,10 +550,8 @@ async function cookieNames(context: BrowserContext) {
   return (await context.cookies()).map((c) => c.name);
 }
 
-// F5 (#506): the square «Apri <Nest>» is gone from the header. The name of the
-// Nest is the h1 of «Impostazioni della casa».
-const NEST_A = "Casa D'Angelo";
-
+// F5 (#506): the square «Apri <Nest>» is gone from the header; A18 (#551): the
+// h1 of /impostazioni is «Impostazioni».
 test.describe("[CI-utenti] ritorno e sessione", () => {
   test("CA-24: il link di A porta a /oggi", async ({ page }) => {
     needKeys();
@@ -564,8 +562,12 @@ test.describe("[CI-utenti] ritorno e sessione", () => {
       expect(page.url()).not.toContain("token_hash");
       await page.goto("/impostazioni");
       await expect(
-        page.getByRole("heading", { level: 1, name: NEST_A, exact: true }),
-      ).toBeVisible();
+        page.getByRole("heading", {
+          level: 1,
+          name: "Impostazioni",
+          exact: true,
+        }),
+      ).toBeAttached();
     } finally {
       await marco.cleanup();
     }
@@ -790,9 +792,12 @@ test.describe("[CI-utenti] uscita e isolamento", () => {
       await expect(
         page.getByRole("heading", {
           level: 1,
-          name: "Casa Bianchi",
+          name: "Impostazioni",
           exact: true,
         }),
+      ).toBeAttached();
+      await expect(
+        page.getByRole("button", { name: "Esci da Casa Bianchi" }),
       ).toBeVisible();
       const text = await page.locator("body").innerText();
       expect(text).not.toContain("Casa D'Angelo");

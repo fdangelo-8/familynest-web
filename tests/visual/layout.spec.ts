@@ -46,7 +46,7 @@ const PAGES = [
   {
     route: "/impostazioni",
     file: "impostazioni",
-    h1: "Casa D'Angelo",
+    h1: "Impostazioni",
   },
   { route: "/membri", file: "membri", h1: "Chi c’è" },
 ];
