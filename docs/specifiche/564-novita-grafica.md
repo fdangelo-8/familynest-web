@@ -87,9 +87,11 @@ In `03` l'avviso è attaccato all'`h1`; uso i `--space-6` di `01` sotto il titol
 
 ### 5.2 Computer (`02`)
 
-Finestra al centro, la C7 di `546-il-tuo-nest-grafica.md` (`Sheet layout="finestra"`, #618): larga `--size-finestra-media` (480, misurata), titolo a sinistra 700 18/24, X a destra, **nessun filo sotto la testata**, filo sopra il piede, piede a due gruppi `.foglio__piede--due-gruppi` («Tutte le novità» a sinistra, «Ho capito» a destra, pulsante alto 40 come i pulsanti da computer). Velo `--color-velo`, ombra `--shadow-finestra`. Padding laterale `--space-6`, `--space-8` tra la testata e la prima riga.
+Finestra al centro, la C7 di `546-il-tuo-nest-grafica.md` (`Sheet layout="finestra"`, #618): larga `--size-finestra-media` (480, misurata), titolo a sinistra 700 18/24, X a destra, **nessun filo sotto la testata**, filo sopra il piede, piede a due gruppi `.foglio__piede--due-gruppi` («Tutte le novità» a sinistra, «Ho capito» a destra, pulsante alto 40 come i pulsanti da computer). Velo `--color-velo`, ombra `--shadow-finestra`. Testata della C7 corretta (sotto). Corpo: padding laterale `--space-6`, `--space-5` tra la testata e la prima riga.
 
-Righe diverse dal telefono, come in `02`: colonna dell'icona larga `--size-tocco` (44, icona 24 a sinistra), colonne a `--space-6` (il testo parte a 92 dal bordo), righe a `--space-10`; ringraziamenti a `--space-10` sotto l'ultima riga e a `--space-4` sopra il filo del piede.
+**Testata della C7, misurata (correzione dell'11/12, PR #784):** padding `--space-3` sopra e a destra, `--space-6` a sinistra, `--space-0` sotto; la riga resta alta `--size-tocco` (44) con la X da 44 nell'angolo. Risultato: centro del titolo e della X a 34 dal bordo alto, X a 34 dal bordo destro. Tavola `02` (PNG 2×, finestra da 480): titolo e X a 32 dall'alto, X a 33,5 da destra, testo della prima riga con il centro a 87 dall'alto. Con il vecchio `--space-6` sopra e `--space-8` sotto la testata erano 46 e 110. Le stesse misure ci sono nella finestra da 560 di `03` di Il tuo Nest (titolo e X a 31,5–32 dall'alto, X a 34 da destra): la correzione vale per tutta la C7 (vedi `546-il-tuo-nest-grafica.md` §7).
+
+Righe diverse dal telefono, come in `02`: colonna dell'icona larga `--size-tocco` (44, icona 24 a sinistra), colonne a `--space-6` (il testo parte a 92 dal bordo), righe a `--space-10`. Ringraziamenti a `--space-8` sotto l'ultima riga (misurati 35: il token più vicino) e a `--space-4` sopra il filo del piede.
 
 ### 5.3 Icone delle righe: elenco chiuso
 
