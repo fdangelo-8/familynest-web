@@ -5827,6 +5827,13 @@ button.riga-lista {
   .vista-giorno {
     scroll-padding-left: var(--colonna-ore);
   }
+  /* Safari 15 non conosce `overflow-x: clip`: senza taglio la fascia da 100vw
+     allungherebbe lo scorrimento di lato, quindi si toglie (#768) */
+  @supports not (overflow-x: clip) {
+    .giorno-persone--larga .giorno-persone__testa > span:first-child::after {
+      content: none;
+    }
+  }
 }
 
 /* Nome nella testa della colonna: i nomi lunghi vanno a capo (#313) */
@@ -8585,9 +8592,10 @@ a.blocco-orario.blocco-orario--giorno:active {
    lascia fuori solo il necessario: sopra e sotto metà della differenza da 44
    px ma mai meno di `--space-1` (un blocco da 38 px lascerebbe 3 px e
    taglierebbe l'anello del fuoco, che arriva a 4), ai lati 4 px. Il titolo
-   tiene una riga sola e non è più alto dell'area interna del blocco
-   (`100cqh`, il blocco è un contenitore `size`): il testo ingrandito si taglia
-   al bordo come prima, non esce sul fondo della griglia. Con `data-contiguo` il
+   tiene una riga sola; le righe stanno in `.blocco-orario__righe`, alto
+   quanto l'area interna (`100cqh`, il blocco è un contenitore `size`): il
+   testo ingrandito si taglia lì, non esce sul fondo della griglia (regola a
+   righe intere sotto). Con `data-contiguo` il
    blocco resta com'era: area della sua misura, contenuti tagliati dal bordo. */
 .blocco-orario--giorno.blocco-orario--tocco:not([data-contiguo]) {
   overflow: visible;
@@ -8612,14 +8620,6 @@ a.blocco-orario.blocco-orario--giorno:active {
   .blocco-orario__titolo {
   -webkit-line-clamp: 1;
   line-clamp: 1;
-}
-/* Titolo figlio diretto del blocco (senza __righe): non più alto dell'area
-   interna. Serve ancora agli esempi della galleria con il titolo figlio diretto
-   (`giorno-condivisi-748`); dentro __righe vale la regola a righe intere (#759).
-   Da togliere quando la galleria userà __righe (#765, punto 3 rinviato). */
-.blocco-orario--giorno.blocco-orario--tocco:not([data-contiguo])
-  > .blocco-orario__titolo {
-  max-height: 100cqh;
 }
 /* Secondo impegno della stessa persona alla stessa ora: rientra e sta sopra,
    con un filo del colore della pagina. A 3 e 4 colonne il rientro è minore. */
