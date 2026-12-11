@@ -9383,21 +9383,25 @@ a.blocco-orario.blocco-orario--giorno:active {
 }
 .nuovo-impegno__frase {
   justify-self: start;
-  margin-top: var(--space-3);
+  /* Il testo sta a y = 148 nella tavola ap1-36: 14 sotto il campo (e 10 sopra
+     il blocco dei campi, `.nuovo-impegno__orari`) */
+  margin-top: calc(var(--space-3) + var(--space-half));
   /* Alto come la riga di testo, a filo col foglio (#786): l'area di 44 px
      resta nel ::before di `.btn-link` */
   min-height: var(--text-controllo-line);
   padding-inline: var(--space-0);
 }
 .nuovo-impegno__orari {
-  margin-top: var(--space-4);
+  /* 10 sotto la frase: il blocco parte a y = 170 nella tavola ap1-36 (#786) */
+  margin-top: calc(var(--space-3) - var(--space-half));
 }
 .nuovo-impegno__giorno-intero {
   display: flex;
   align-items: center;
   gap: var(--space-5);
   min-height: var(--size-tocco);
-  margin-top: var(--space-3);
+  /* Il centro della riga sta 26 sotto il blocco dei campi (ap1-36, #786) */
+  margin-top: var(--space-1);
 }
 .nuovo-impegno__giorno-intero-testo {
   flex: 1 1 auto;
@@ -9424,12 +9428,24 @@ a.blocco-orario.blocco-orario--giorno:active {
   margin-top: var(--space-4);
 }
 
-/* Blocco di campi uniti «Giorno» / «Dalle» / «Alle»: la riga del giorno è
-   alta 68 (campo + --space-3), sotto le ore affiancate in `.campo-unito__colonne` */
+/* Blocco di campi uniti «Giorno» / «Dalle» / «Alle» (ap1-36): dentro il filo
+   la riga del giorno è alta 67 (campo + --space-3, meno il filo), le ore
+   affiancate 55 (campo meno il filo): in tutto 125 con i due fili esterni e
+   quello in mezzo (#786). */
+.nuovo-impegno__orari .campo-unito__colonne .campo__scatola,
+.nuovo-impegno__orari .campo-unito__colonne .campo__scatola .campo__input {
+  min-height: calc(var(--size-campo) - var(--border-sottile));
+}
 .campo-orari__giorno,
 .campo-orari__giorno .campo__scatola,
 .campo-orari__giorno .campo__scatola .campo__input {
-  min-height: calc(var(--size-campo) + var(--space-3));
+  min-height: calc(var(--size-campo) + var(--space-3) - var(--border-sottile));
+}
+/* Il giorno sta in alto come l'ora sotto: etichetta e valore a 16 e 35 dal
+   filo, i 12 in più restano in fondo */
+.campo-orari__giorno .campo__input--data {
+  display: flex;
+  align-items: flex-start;
 }
 
 /* Fila di pastiglie che va a capo, mai scorre: ore proposte, giorni, persone.
@@ -9494,9 +9510,12 @@ a.blocco-orario.blocco-orario--giorno:active {
    perché e le pastiglie delle ore o i pallini senza nome. */
 .riga-dedotta {
   display: grid;
-  /* Colonna stretta quanto la parola più lunga («Per chi» va a capo): il
-     contenuto parte a x = 63 come nel mockup (mn1-25, #786) */
-  grid-template-columns: min-content minmax(0, 1fr);
+  /* Colonna stretta: 23 (24 meno il filo) o la parola più lunga se è più
+     larga (testo grande); «Per chi» va a capo. Con 24 di margine e 16 di
+     spazio il contenuto parte a x = 63 in ogni riga (mn1-25, #786) */
+  grid-template-columns:
+    minmax(calc(var(--space-6) - var(--border-sottile)), min-content)
+    minmax(0, 1fr);
   column-gap: var(--space-4);
   padding-block: var(--space-riga);
 }
@@ -10413,10 +10432,22 @@ a.blocco-orario.blocco-orario--giorno:active {
    (centri a 22,5 px nella tavola). La riga senza sotto-testo (Note) tiene la
    sua altezza minima. */
 .nuovo-impegno__righe .riga-lista--2 {
-  padding-block: calc(var(--space-riga) + var(--border-sottile));
+  /* Icona 24 + 20: il testo parte a x = 68 (ap1-36, #786) */
+  gap: var(--space-5);
+  padding-block: var(--space-riga);
 }
 .nuovo-impegno__righe .riga-lista--2 .riga-lista__testo {
-  gap: var(--space-1);
+  gap: var(--space-half);
+}
+/* Titolo 16/22 e sotto-testo 14/20 (misurati sulla tavola, #786): l'altezza
+   della riga resta 70 */
+.nuovo-impegno__righe .riga-lista--2 .riga-lista__titolo {
+  font-size: var(--text-controllo-size);
+  line-height: var(--text-controllo-line);
+}
+.nuovo-impegno__righe .riga-lista--2 .riga-lista__info {
+  font-size: var(--text-piccolo-size);
+  line-height: var(--text-piccolo-line);
 }
 
 /* Dopo la frase la riga «Compila i campi a mano» sta a 9 px dall'aiuto (mn1-24),
