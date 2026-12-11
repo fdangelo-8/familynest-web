@@ -108,7 +108,7 @@ export function barLine(input: {
   invites: number;
 }): string {
   if (input.state === "alone") {
-    return t(it.barAlone, { nest: input.nestName });
+    return t(it.barAlone, { house: input.nestName });
   }
   if (input.state === "couple" && input.other) {
     return t(it.barCouple, { first: input.me, second: input.other });
@@ -118,7 +118,7 @@ export function barLine(input: {
   if (input.animals > 0) parts.push(plural(it.countAnimals, input.animals));
   if (input.invites > 0) parts.push(plural(it.countInvites, input.invites));
   return t(it.barCounts, {
-    nest: input.nestName,
+    house: input.nestName,
     parts: parts.join(it.countsSeparator),
   });
 }

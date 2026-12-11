@@ -40,9 +40,9 @@ export const it = {
   cancelFailedServer:
     "Non siamo riusciti ad annullare l'invito per un problema nostro. Riprova tra qualche minuto.",
   // The line of the Nest (computer bar)
-  barAlone: "{nest} · per ora ci sei solo tu",
+  barAlone: "{house} · per ora ci sei solo tu",
   barCouple: "{first} e {second} · in due",
-  barCounts: "{nest} · {parts}",
+  barCounts: "{house} · {parts}",
   countsSeparator: ", ",
   countPeople: { one: "{count} persona", other: "{count} persone" },
   countAnimals: { one: "{count} animale", other: "{count} animali" },
@@ -60,11 +60,11 @@ export const it = {
     "Aggiungi un figlio o un animale: compaiono chi porta e chi riprende, la scuola, le liste dei desideri. Non si perde niente di quello che avete già.",
   // Rows at the bottom
   proposals: "Propositi di casa",
-  settings: "Impostazioni del Nest",
+  settings: "Impostazioni del {nest}",
   settingsLine: "Chi organizza, aspetto, notifiche, privacy",
   // Offline and loading
   offlineText:
-    "Vedi il Nest com'era all'ultimo aggiornamento; inviti e modifiche partono quando torna la connessione.",
+    "Vedi il {nest} com'era all'ultimo aggiornamento; inviti e modifiche partono quando torna la connessione.",
   loading: "Caricamento in corso",
   // Added member
   added: "Aggiunto.",

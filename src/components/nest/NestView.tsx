@@ -33,7 +33,7 @@ import { Tile, TileGrid } from "@/components/ui/Tile/Tile";
 import { useToast } from "@/components/ui/Toast/ToastProvider";
 import { Tooltip } from "@/components/ui/Tooltip/Tooltip";
 import { useIsDesktop } from "@/components/ui/overlay";
-import { yourNest } from "@/lib/brand";
+import { brandText, yourNest } from "@/lib/brand";
 import { HOUSEHOLD_FULL_MESSAGE } from "@/lib/household-limits";
 import { t } from "@/lib/i18n";
 import { InviteFlow, ResendWindow, SendSheet } from "./InviteFlow";
@@ -303,7 +303,7 @@ export function NestView({ data }: { data: NestData }) {
       <div className="nest">
         {online ? null : (
           <Alert variant="offline" className="nest__avviso">
-            {it.offlineText}
+            {brandText(it.offlineText)}
           </Alert>
         )}
 
@@ -464,7 +464,7 @@ export function NestView({ data }: { data: NestData }) {
             <ListRow
               href="/impostazioni"
               icon="settings"
-              title={it.settings}
+              title={brandText(it.settings)}
               text={desktop ? it.settingsLine : undefined}
               arrow
             />

@@ -19,6 +19,7 @@ const TECHNICAL: Record<string, string[]> = {
     "familynest:lists-refreshed",
   ],
   "src/components/ricerca/from-app.ts": ["familynest:search-from-app"],
+  "src/components/membri/texts.ts": ["familynest:focus-invite"],
   "src/lib/public-wishlist.ts": [
     "familynest.wishlist.giver-key",
     "familynest.wishlist.giver-name",

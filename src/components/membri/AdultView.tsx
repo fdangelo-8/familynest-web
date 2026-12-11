@@ -15,6 +15,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog/ConfirmDialog";
 import { List, ValueRow } from "@/components/ui/List/List";
 import { Sheet } from "@/components/ui/Sheet/Sheet";
 import { useToast } from "@/components/ui/Toast/ToastProvider";
+import { brandText } from "@/lib/brand";
 import { t } from "@/lib/i18n";
 import { it } from "./messages/it";
 
@@ -132,7 +133,7 @@ export function AdultView({
       return;
     }
     // The toast lives in the layout: it stays after the page changes.
-    showToast({ lead: name, text: it.removed, withoutNav: true });
+    showToast({ lead: name, text: brandText(it.removed), withoutNav: true });
     // `replace`: going back never returns to the page of someone who is gone.
     router.replace("/nest");
   }
@@ -259,7 +260,7 @@ export function AdultView({
       <ConfirmDialog
         open={confirming}
         onClose={() => setConfirming(false)}
-        title={t(it.removeTitle, { name })}
+        title={brandText(it.removeTitle, { name })}
         text={t(it.removeAdultText, { name })}
         actions={[
           {

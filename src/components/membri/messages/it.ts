@@ -3,7 +3,7 @@
  * the page of an animal, which stays here until its own page arrives.
  */
 export const it = {
-  browserTitle: "Un membro del Nest",
+  browserTitle: "Un membro del {nest}",
   // Head
   roleWithYou: "Organizza con te",
   roleOrganizes: "Organizza",
@@ -37,14 +37,14 @@ export const it = {
   roleFailedServer:
     "Non siamo riusciti a cambiare il ruolo per un problema nostro. Riprova tra qualche minuto.",
   // Taking someone out
-  removeTitle: "Togliere {name} dal Nest?",
+  removeTitle: "Togliere {name} dal {nest}?",
   removeAdultText:
     "{name} non vedrà più la casa. Le cose che ha aggiunto restano; quelle «Solo io» vengono cancellate.",
   removePetText:
     "{name} non comparirà più negli impegni e nelle cose da fare. Gli impegni e le cose da fare restano.",
   removeAction: "Togli {name}",
-  removeButtonPet: "Togli {name} dal Nest",
-  removed: "non è più nel Nest.",
+  removeButtonPet: "Togli {name} dal {nest}",
+  removed: "non è più nel {nest}.",
   removeFailedNetwork:
     "Non siamo riusciti a togliere {name}. Controlla la connessione e riprova.",
   removeFailedServer:
