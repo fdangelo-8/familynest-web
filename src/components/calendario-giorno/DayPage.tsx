@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   FilterRow,
@@ -337,12 +338,12 @@ function DayContent({ nowMs }: { nowMs: number }) {
                 "blocco-orario--giorno",
                 item.colorClass,
               )}
-              aria-label={item.name}
             >
               <span className="blocco-orario__titolo">{item.title}</span>
               {item.dots.length > 0 ? (
                 <AvatarStack size="blocco" people={item.dots} />
               ) : null}
+              <VisuallyHidden> {item.extra}</VisuallyHidden>
             </Link>
           ))}
         </div>

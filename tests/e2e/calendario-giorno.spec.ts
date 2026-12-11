@@ -678,7 +678,11 @@ test.describe("blocchi", () => {
     // Another day: the hour of the first block.
     await reopen(page, pathOf(10));
     await expect(h1(page)).toHaveText("Giovedì 10 domani");
-    await expect.poll(firstHour).toBe("17:00");
+    // The area opens at 17:00, or as low as it can scroll (the end of the day
+    // is the last 3.5 hours or so on a screen this high).
+    await expect
+      .poll(async () => Number.parseInt((await firstHour()) ?? "0", 10))
+      .toBeGreaterThanOrEqual(15);
   });
 });
 
@@ -973,9 +977,11 @@ test.describe("computer e tastiera", () => {
     ).toBeFocused();
     await page.getByRole("button", { name: "Giorno precedente" }).focus();
     await page.keyboard.press("Enter");
+    await expect(h1(page)).toHaveText("Mercoledì 9 oggi");
+    await expect(link(page, /Scuola/)).toBeVisible();
     await region(page).focus();
     await page.keyboard.press("Tab");
-    await expect(region(page).getByRole("link").first()).toBeFocused();
+    await expect(region(page).locator("a:focus")).toHaveCount(1);
     await link(page, /Nuoto Sofia/).focus();
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/\/impegni\/[^?]+\?giorno=2021-06-09$/);

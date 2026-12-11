@@ -3,7 +3,6 @@ import {
   buildNest,
   capitalise,
   dayNumber,
-  monthName,
   weekdayName,
   type CasaNest,
   type Day,
@@ -154,10 +153,9 @@ export const withMockupNest = (
   body: (nest: CasaNest) => Promise<void>,
 ) => withDayNest(MOCKUP_NEST, events, body);
 
-/** The title of the page for a day: «Martedì 20» (phone) or «Martedì 20 ottobre». */
-export function dayTitle(page: Page, day: Day): string {
-  const short = capitalise(`${weekdayName(day)} ${dayNumber(day)}`);
-  return isMobile(page) ? short : `${short} ${monthName(day)}`;
+/** The title of the page for a day: «Martedì 20», on every width (A5, #538). */
+export function dayTitle(_page: Page, day: Day): string {
+  return capitalise(`${weekdayName(day)} ${dayNumber(day)}`);
 }
 
 // The title may be followed by the meta («oggi», «domani», «ieri»; A5, #538).

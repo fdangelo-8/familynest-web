@@ -169,6 +169,12 @@ export type DayBlock = {
   href: string | null;
   /** Accessible name of a link, or the hidden text of a block that is not one */
   name: string;
+  /**
+   * What an event link says after its visible lines (whose it is, the whole
+   * range, the trip): the link is named by its content, so that the name
+   * always holds the visible text (axe, label in name).
+   */
+  extra?: string;
   /** People for whom the block overlaps another one of theirs */
   flagged: readonly string[];
   /** Second and next block of a contour «Alla stessa ora» (or in a crowded stretch) */
@@ -212,7 +218,8 @@ export type AllDayItem = {
   href: string | null;
   colorClass: string;
   dots: DotPerson[];
-  name: string;
+  /** Said after the title, hidden: «tutto il giorno» */
+  extra: string;
 };
 
 export type DayModel = {
@@ -504,7 +511,8 @@ function eventBlocks(
       owner,
       ctx.compact ? trip : "",
     ].filter(Boolean);
-    return extras.length > 0 ? `${lead}, ${extras.join(", ")}` : lead;
+    const extra = extras.join(", ");
+    return { name: extra ? `${lead}, ${extra}` : lead, extra };
   };
   const main = {
     ...base,
@@ -523,7 +531,7 @@ function eventBlocks(
         cols: [0],
         colorClass: togetherColor(full, ctx.people),
         dots: eventDots(full, ctx, true),
-        name: nameOf(""),
+        ...nameOf(""),
         flagged: flaggedFor(ctx.people.map((person) => person.id)),
       },
     ];
@@ -557,7 +565,7 @@ function eventBlocks(
       cols,
       colorClass: owner ? memberColorClass(owner.person.color) : neutral,
       dots,
-      name: nameOf(owner ? (owner.isMe ? it.ownerYou : owner.person.name) : ""),
+      ...nameOf(owner ? (owner.isMe ? it.ownerYou : owner.person.name) : ""),
       flagged: owner ? flaggedFor([owner.person.id]) : [],
     };
   };
@@ -821,7 +829,7 @@ export function buildDay(input: DayInput): DayModel {
       href: eventHref(full.id, full.startsAt),
       colorClass: togetherColor(full, people),
       dots: eventDots(full, ctx, true),
-      name: `${full.title}, ${lowerFirst(weekIt.allDay)}`,
+      extra: lowerFirst(weekIt.allDay),
     };
   });
 
