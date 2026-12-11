@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { setAspetto } from "../fixtures/tema";
 
 // #759: the travel pill above a block and the whole-line rule, in the gallery
 // with ?giorno-condivisi-2=1.
@@ -62,4 +63,20 @@ test("a11y: pastiglia e blocco contigui hanno aree di almeno 20 × 60 px e il fu
     return s.outlineStyle !== "none" && parseFloat(s.outlineWidth) > 0;
   });
   expect(ring).toBe(true);
+});
+
+test("a11y: la sezione al buio non ha violazioni serious o critical", async ({
+  page,
+}) => {
+  await page.goto("/design-system?giorno-condivisi-2=1");
+  await expect(page.locator("#giorno-condivisi-2")).toBeVisible();
+  await setAspetto(page, "scuro");
+  const results = await new AxeBuilder({ page })
+    .include("#giorno-condivisi-2")
+    .analyze();
+  expect(
+    results.violations.filter(
+      (v) => v.impact === "serious" || v.impact === "critical",
+    ),
+  ).toEqual([]);
 });
