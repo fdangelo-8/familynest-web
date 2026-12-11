@@ -26,18 +26,24 @@
 -- settle_expenses()):
 -- - the open account of a household is made of its shared expenses not yet settled; «Solo io»
 --   expenses never enter it (cc1-31);
--- - a shared expense is split in equal parts among its participants: the adults of the
---   household (with or without an account) when it was written or made shared (trigger
---   expenses_sync_participants). With two adults this is «a metà» (risposta 62);
--- - for each adult, in whole cents (review of PR #770): paid = the expenses they paid; share =
---   the exact sum of their parts (a fraction), turned into cents ONCE for the whole account
---   by the largest remainder: everybody gets the cents below their share, and the cents left
---   (total paid - the sum of those) go one each to the adults with the largest remainder
---   (ties: the smaller member id). So the shares add up exactly to the total paid, the
---   balance = paid - share holds on every row, and the balances add up to zero. An expense
---   whose payer left the household counts in no balance (nobody can be asked to pay it back);
+-- - a shared expense is split in equal parts among its participants: the adults WITH AN
+--   ACCOUNT of the household when it was written or made shared (trigger
+--   expenses_sync_participants; decision of Francesco of 11/12 on #528). Adults without an
+--   account never take a part and never pay. With two adults this is «a metà» (risposta 62);
+-- - an adult that leaves the household stays in the open account without a name (decision of
+--   Francesco of 11/12 on #528: their unpaid parts stay pending, they do not pass to who
+--   stays): their parts and the expenses they paid stay as they were (party_id and is_payer
+--   of private.expense_participants), the account of who stays does not change. Their row
+--   and their transfers carry member_id null until the account is settled;
+-- - for each adult (also one who left), in whole cents (review of PR #770): paid = the
+--   expenses they paid; share = the exact sum of their parts (a fraction), turned into cents
+--   ONCE for the whole account by the largest remainder: everybody gets the cents below their
+--   share, and the cents left (total paid - the sum of those) go one each to the adults with
+--   the largest remainder (ties: the smaller party id, the member id of the adult). So the
+--   shares add up exactly to the total paid, the balance = paid - share holds on every row,
+--   and the balances add up to zero;
 -- - the transfers that make everybody even, from the same integer balances: who owes the most
---   gives to who is owed the most, in this order (ties by member id), until one side is even.
+--   gives to who is owed the most, in this order (ties by party id), until one side is even.
 --   Every transfer evens out at least one adult, so with n adults there are at most n-1
 --   transfers (not always the fewest possible). With two adults: one transfer («Laura deve
 --   40,40 € a Marco») or none («Siete pari»). get_expense_balance(), get_expense_transfers()
@@ -85,14 +91,16 @@
 -- - «Quando» is a day from 1/1/2000 to today (Europe/Rome): no expense in the future;
 -- - «Per che cosa» optional, up to 80 characters; «Categoria», «Chi ha pagato» and «Solo io»
 --   required in the RPC (the table default of «Solo io» is off, as drawn);
--- - «Chi ha pagato» is any adult of the household, also without an account (cc1-29 shows the
---   faces of the adults); a «Solo io» expense is always paid by its author;
+-- - «Chi ha pagato» is an adult with an account of the household (consequence of the decision
+--   of Francesco of 11/12: who pays is one of the adults the expense is split among); a «Solo
+--   io» expense is always paid by its author;
 -- - any adult with an account who sees a shared expense changes and deletes it while it is
 --   open; «Solo io» changes only by its author; a settled expense changes and is deleted only
 --   after «Annulla» of its settlement;
--- - an adult that joins later takes no part of the expenses written before; an adult that
---   leaves (or is removed) leaves the open account: their parts are split among the others,
---   and the expenses they paid stay in the total but no longer in the account;
+-- - an adult that joins later (or gets an account later) takes no part of the expenses
+--   written before; an adult that leaves (or is removed, or deletes the account) stays in the
+--   open account without a name: what they owe and what they are owed stays pending until
+--   «Segna come saldato» (decision of Francesco of 11/12 on #528);
 -- - «Segna come saldato» can be pressed by any adult with an account, also when the account
 --   is already even (the expenses are closed with no transfer); «Annulla» only for the last
 --   settlement, by any adult with an account, with no time limit;
@@ -129,16 +137,18 @@ comment on function private.expense_visible_to_member(boolean, uuid, uuid) is
   'Who sees an expense (DB-18 #528): the only rule, used by the policies and the RPC.';
 
 -- ---------------------------------------------------------------------------
--- The open account of a household: for each adult in it, what they paid and their share, in
--- whole cents (see the header: one allocation by the largest remainder, so that the shares add
--- up exactly to what was paid). Only the shared expenses not yet settled, with a payer and at
--- least one participant.
+-- The open account of a household: for each adult in it (also one who left), what they paid
+-- and their share, in whole cents (see the header: one allocation by the largest remainder,
+-- so that the shares add up exactly to what was paid). Only the shared expenses not yet
+-- settled, with their payer among the participants (is_payer).
+-- party_id tells the adults apart (also two adults who left); member_id is null for an adult
+-- who left. party_id never leaves the private functions.
 -- Exact arithmetic: every part amount/n is scaled by D, the least common multiple of the
 -- numbers of participants of the open expenses, so that every scaled part is an integer; no
 -- division is ever rounded before the allocation. Owner only.
 -- ---------------------------------------------------------------------------
 create or replace function private.expense_open_balances(p_household_id uuid)
-returns table (member_id uuid, paid_cents bigint, share_cents bigint)
+returns table (party_id uuid, member_id uuid, paid_cents bigint, share_cents bigint)
 language plpgsql
 stable
 set search_path = ''
@@ -156,7 +166,9 @@ begin
     where e.household_id = p_household_id
       and e.settlement_id is null
       and not e.is_private
-      and e.paid_by_member_id is not null
+      and exists (
+        select 1 from private.expense_participants q where q.expense_id = e.id and q.is_payer
+      )
     group by p.expense_id
   loop
     v_denominator := lcm(v_denominator, v_count);
@@ -164,12 +176,14 @@ begin
 
   return query
     with open_expenses as (
-      select e.id, e.amount_cents, e.paid_by_member_id
+      select e.id, e.amount_cents, q.party_id as payer
       from public.expenses e
+      join private.expense_participants q
+        on q.expense_id = e.id
+       and q.is_payer
       where e.household_id = p_household_id
         and e.settlement_id is null
         and not e.is_private
-        and e.paid_by_member_id is not null
     ),
     counts as (
       select p.expense_id, count(*)::numeric as n
@@ -179,33 +193,31 @@ begin
       group by p.expense_id
     ),
     scaled_shares as (
-      select p.member_id as mid, sum(o.amount_cents * (v_denominator / c.n)) as scaled
+      select p.party_id as pid, sum(o.amount_cents * (v_denominator / c.n)) as scaled
       from private.expense_participants p
       join open_expenses o
         on o.id = p.expense_id
       join counts c
         on c.expense_id = p.expense_id
-      group by p.member_id
+      group by p.party_id
     ),
     paid as (
-      select o.paid_by_member_id as mid, sum(o.amount_cents)::bigint as paid
+      select o.payer as pid, sum(o.amount_cents)::bigint as paid
       from open_expenses o
-      join counts c
-        on c.expense_id = o.id
-      group by o.paid_by_member_id
+      group by o.payer
     ),
     people as (
       select
-        coalesce(s.mid, pd.mid) as mid,
+        coalesce(s.pid, pd.pid) as pid,
         coalesce(pd.paid, 0)::bigint as paid,
         coalesce(s.scaled, 0) as scaled
       from scaled_shares s
       full join paid pd
-        on pd.mid = s.mid
+        on pd.pid = s.pid
     ),
     floored as (
       select
-        pe.mid,
+        pe.pid,
         pe.paid,
         floor(pe.scaled / v_denominator)::bigint as share_floor,
         mod(pe.scaled, v_denominator) as remainder
@@ -213,15 +225,17 @@ begin
     ),
     ranked as (
       select
-        f.mid,
+        f.pid,
         f.paid,
         f.share_floor,
-        row_number() over (order by f.remainder desc, f.mid) as position,
+        row_number() over (order by f.remainder desc, f.pid) as position,
         (select sum(x.paid) from floored x) - (select sum(x.share_floor) from floored x) as extra
       from floored f
     )
     select
-      r.mid,
+      r.pid,
+      -- Null when the adult left the household.
+      (select m.id from public.household_members m where m.id = r.pid and m.household_id = p_household_id),
       r.paid,
       r.share_floor + case when r.position <= r.extra then 1 else 0 end
     from ranked r;
@@ -229,7 +243,8 @@ end;
 $$;
 
 -- ---------------------------------------------------------------------------
--- The transfers that make the open account of a household even (see the header). Owner only.
+-- The transfers that make the open account of a household even (see the header). An adult who
+-- left gives or receives with member_id null. Owner only.
 -- ---------------------------------------------------------------------------
 create or replace function private.expense_open_transfers(p_household_id uuid)
 returns table (from_member_id uuid, to_member_id uuid, amount_cents bigint)
@@ -247,18 +262,20 @@ declare
   v_j integer := 1;
   v_amount bigint;
 begin
+  -- Ordered by balance, ties by party id; the arrays carry the member id (null if left), so
+  -- that cardinality() counts the adults who left too.
   select
-    coalesce(array_agg(b.member_id order by b.balance, b.member_id) filter (where b.balance < 0), '{}'),
-    coalesce(array_agg(-b.balance order by b.balance, b.member_id) filter (where b.balance < 0), '{}'),
-    coalesce(array_agg(b.member_id order by b.balance desc, b.member_id) filter (where b.balance > 0), '{}'),
-    coalesce(array_agg(b.balance order by b.balance desc, b.member_id) filter (where b.balance > 0), '{}')
+    coalesce(array_agg(b.member_id order by b.balance, b.party_id) filter (where b.balance < 0), '{}'),
+    coalesce(array_agg(-b.balance order by b.balance, b.party_id) filter (where b.balance < 0), '{}'),
+    coalesce(array_agg(b.member_id order by b.balance desc, b.party_id) filter (where b.balance > 0), '{}'),
+    coalesce(array_agg(b.balance order by b.balance desc, b.party_id) filter (where b.balance > 0), '{}')
   into v_debtors, v_debts, v_creditors, v_credits
   from (
-    select ob.member_id, ob.paid_cents - ob.share_cents as balance
+    select ob.party_id, ob.member_id, ob.paid_cents - ob.share_cents as balance
     from private.expense_open_balances(p_household_id) ob
   ) b;
 
-  while v_i <= cardinality(v_debtors) and v_j <= cardinality(v_creditors) loop
+  while v_i <= cardinality(v_debts) and v_j <= cardinality(v_credits) loop
     v_amount := least(v_debts[v_i], v_credits[v_j]);
     if v_amount > 0 then
       from_member_id := v_debtors[v_i];
@@ -289,9 +306,9 @@ as $$
   select nullif(btrim(regexp_replace(coalesce(p_description, ''), '\s+', ' ', 'g')), '');
 $$;
 
--- True when p_member_id is an adult (with or without an account) of p_household_id. Owner
--- only.
-create or replace function private.expense_member_is_adult(p_household_id uuid, p_member_id uuid)
+-- True when p_member_id is an adult with an account of p_household_id: who may pay and take
+-- a part (decision of Francesco of 11/12 on #528). Owner only.
+create or replace function private.expense_member_has_account(p_household_id uuid, p_member_id uuid)
 returns boolean
 language sql
 stable
@@ -303,6 +320,7 @@ as $$
     where m.id = p_member_id
       and m.household_id = p_household_id
       and m.kind = 'adult'
+      and m.user_id is not null
   );
 $$;
 
@@ -334,9 +352,17 @@ create trigger expenses_set_updated_at
   for each row execute function public.set_updated_at();
 
 -- ---------------------------------------------------------------------------
--- The participants of a shared expense: written when the expense is written shared, or when a
--- «Solo io» expense becomes shared (the adults of the household at that moment); removed when
--- it becomes «Solo io». Works for every writer (the RPC, service_role in the fixtures).
+-- The participants of a shared expense and its payer:
+-- - written when the expense is written shared, or when a «Solo io» expense becomes shared:
+--   the adults WITH AN ACCOUNT of the household at that moment (decision of Francesco of
+--   11/12 on #528), the payer marked (is_payer);
+-- - removed when it becomes «Solo io»;
+-- - when «Chi ha pagato» changes, the mark moves to the new payer;
+-- - when the payer leaves the household (`set null` of paid_by_member_id by the foreign key),
+--   nothing changes: what they are owed stays pending.
+-- The payer of a shared expense must be one of its participants still in the household
+-- (22023 'invalid payer'): an adult without an account, a child, an adult who joined later,
+-- no payer. Works for every writer (the RPC, service_role in the fixtures).
 -- Security definer: nobody else writes private.expense_participants.
 -- ---------------------------------------------------------------------------
 create or replace function private.expenses_sync_participants()
@@ -349,13 +375,50 @@ begin
   if new.is_private then
     delete from private.expense_participants p
     where p.expense_id = new.id;
-  else
-    insert into private.expense_participants (household_id, expense_id, member_id)
-    select new.household_id, new.id, m.id
+    return null;
+  end if;
+
+  if tg_op = 'INSERT' or old.is_private then
+    insert into private.expense_participants (household_id, expense_id, member_id, party_id, is_payer)
+    select new.household_id, new.id, m.id, m.id, coalesce(m.id = new.paid_by_member_id, false)
     from public.household_members m
     where m.household_id = new.household_id
       and m.kind = 'adult'
-    on conflict (expense_id, member_id) do nothing;
+      and m.user_id is not null
+    on conflict (expense_id, party_id) do nothing;
+  elsif new.paid_by_member_id is null then
+    -- The payer left the household (the foreign key, after their row is gone): their mark
+    -- stays, what they are owed stays pending. A payer emptied while still in the household
+    -- (a direct write of service_role) is refused.
+    if exists (
+      select 1
+      from public.household_members m
+      where m.id = old.paid_by_member_id
+    ) then
+      raise exception 'invalid payer' using errcode = '22023';
+    end if;
+    return null;
+  else
+    -- Two statements: the unique index of the payer is checked row by row.
+    update private.expense_participants p
+    set is_payer = false
+    where p.expense_id = new.id
+      and p.is_payer;
+    update private.expense_participants p
+    set is_payer = true
+    where p.expense_id = new.id
+      and p.member_id = new.paid_by_member_id;
+  end if;
+
+  if not exists (
+    select 1
+    from private.expense_participants p
+    where p.expense_id = new.id
+      and p.is_payer
+      and p.member_id is not null
+      and p.member_id = new.paid_by_member_id
+  ) then
+    raise exception 'invalid payer' using errcode = '22023';
   end if;
   return null;
 exception
@@ -371,18 +434,22 @@ create trigger expenses_sync_participants_insert
   execute function private.expenses_sync_participants();
 
 create trigger expenses_sync_participants_update
-  after update of is_private on public.expenses
+  after update of is_private, paid_by_member_id on public.expenses
   for each row
-  when (old.is_private is distinct from new.is_private)
+  when (
+    old.is_private is distinct from new.is_private
+    or (not new.is_private and old.paid_by_member_id is distinct from new.paid_by_member_id)
+  )
   execute function private.expenses_sync_participants();
 
 -- ---------------------------------------------------------------------------
 -- A member leaves the household (or is removed, or deletes the account): their «Solo io»
 -- expenses are deleted with them (nobody else could ever see them); their shared expenses
--- stay for the household (`set null` of the payer and of the author), their parts go away
--- with them (cascade). Security definer: those expenses are not visible to the caller (for
--- example an organiser removing an adult), and the cascade of an account can run as the auth
--- service.
+-- stay for the household (`set null` of the payer and of the author), their parts stay in
+-- the open account without their name (`set null` of member_id; decision of Francesco of
+-- 11/12 on #528: what they owe stays pending and does not pass to who stays).
+-- Security definer: those expenses are not visible to the caller (for example an organiser
+-- removing an adult), and the cascade of an account can run as the auth service.
 -- ---------------------------------------------------------------------------
 create or replace function private.household_members_delete_expenses()
 returns trigger
@@ -421,8 +488,9 @@ create trigger household_members_delete_expenses
 -- 42501: see the header.
 -- 22023: p_client_request_id null; amount null or not between 1 and 10000000 cents; day null,
 -- before 1/1/2000 or after today (Europe/Rome); «Per che cosa» longer than 80 characters;
--- category null; p_is_private null; the payer is not an adult of the household, or is not the
--- caller for a «Solo io» expense; the request id already used for a settlement; the request id
+-- category null; p_is_private null; the payer is not an adult with an account of the household
+-- (an adult without an account never pays), or is not the caller for a «Solo io» expense; the
+-- request id already used for a settlement; the request id
 -- of an expense deleted since (a late retry: 'the request is no longer valid').
 -- ---------------------------------------------------------------------------
 create or replace function public.create_expense(
@@ -517,7 +585,7 @@ begin
   end if;
 
   if p_paid_by_member_id is null
-     or not private.expense_member_is_adult(v_household_id, p_paid_by_member_id)
+     or not private.expense_member_has_account(v_household_id, p_paid_by_member_id)
      or (p_is_private and p_paid_by_member_id <> v_member_id) then
     raise exception 'invalid payer' using errcode = '22023';
   end if;
@@ -550,8 +618,10 @@ $$;
 -- 42501: see the header; p_is_private different from the saved value and the caller is not
 -- the author.
 -- 22023: the expense is settled; the values as in create_expense(); for a shared expense, the
--- payer is not one of its participants (an adult who joined later), unless it becomes shared
--- now.
+-- payer is not one of its participants still in the household (an adult who joined later or
+-- got an account later), unless it becomes shared now. An expense whose payer left needs a
+-- new payer to be changed: the mark moves to them and what the adult who left was owed for it
+-- goes away with the change.
 -- ---------------------------------------------------------------------------
 create or replace function public.update_expense(
   p_expense_id uuid,
@@ -641,7 +711,7 @@ begin
   end if;
 
   if p_paid_by_member_id is null
-     or not private.expense_member_is_adult(v_household_id, p_paid_by_member_id)
+     or not private.expense_member_has_account(v_household_id, p_paid_by_member_id)
      or (p_is_private and p_paid_by_member_id <> v_member_id)
      or (
        not p_is_private
@@ -675,7 +745,9 @@ $$;
 -- paid, their share and their balance (positive: they are owed; negative: they owe), in whole
 -- cents: on every row balance_cents = paid_cents - share_cents, and the balances add up to
 -- zero (the same numbers as get_expense_transfers()). The total of the account and «A testa»
--- are read by the page from the rows. Read only.
+-- are read by the page from the rows. member_id is null on the row of an adult who left the
+-- household («un adulto uscito dal Nest»): one row for each of them, after the others. Read
+-- only.
 -- 42501: see the header.
 -- ---------------------------------------------------------------------------
 create or replace function public.get_expense_balance()
@@ -705,13 +777,14 @@ begin
       b.share_cents,
       b.paid_cents - b.share_cents
     from private.expense_open_balances(v_household_id) b
-    order by b.member_id;
+    order by b.member_id nulls last, b.party_id;
 end;
 $$;
 
 -- ---------------------------------------------------------------------------
 -- «Laura deve 40,40 € a Marco» (cc1-30, cc1-31): the transfers that make the open account
--- even; none when it is already even. Read only.
+-- even; none when it is already even. from_member_id or to_member_id is null for an adult who
+-- left the household (what they owe or are owed stays pending). Read only.
 -- 42501: see the header.
 -- ---------------------------------------------------------------------------
 create or replace function public.get_expense_transfers()

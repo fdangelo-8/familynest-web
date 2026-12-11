@@ -9,8 +9,12 @@
 -- - expense_settlement_transfers: «Laura ha dato 40,40 € a Marco» (cc1-32, «Già saldati»): the
 --   transfers computed by the database when the settlement was made, kept as they were.
 -- - private.expense_participants: among whom a shared expense is split («si dividono a metà»,
---   cc1-31): the adults of the household when the expense was shared, written only by a
---   trigger. A later adult does not take a share of the expenses written before.
+--   cc1-31) and which of them paid it: the adults WITH AN ACCOUNT of the household when the
+--   expense was shared (decision of Francesco of 11/12, #528), written only by a trigger. A
+--   later adult (or an adult who gets an account later) does not take a share of the
+--   expenses written before. A part stays when its adult leaves the household (decision of
+--   Francesco of 11/12, #528: the unpaid parts stay pending, they do not pass to who stays):
+--   member_id becomes null, party_id keeps telling the parts of that adult apart.
 -- - private.expense_requests: the p_client_request_id of the expenses written and of the
 --   settlements already made (a random uuid of the app, not personal data), so that the same
 --   request sent again writes nothing twice (DATABASE.md, «Retry idempotenti»). The row stays
@@ -29,8 +33,10 @@
 -- Deletions (no soft delete): household deleted → every row (`on delete cascade`). Member that
 -- leaves (also an adult without account removed, or an account deleted): their «Solo io»
 -- expenses are deleted with them (trigger, next migration); their shared expenses stay for the
--- household with «Chi ha pagato» and the author empty (`set null`); their shares go away with
--- them (cascade) and the transfers of the past keep the amount without them (`set null`).
+-- household with «Chi ha pagato» and the author empty (`set null`); their parts stay in the
+-- open account without their name (`set null` of member_id, party_id stays), so what they
+-- owe and what they are owed stays pending and nothing passes to who stays; the transfers of
+-- the past keep the amount without them (`set null`).
 -- Settlement undone (undo_expense_settlement()): its expenses go back to the open account
 -- (`set null`), its transfers go away (cascade).
 --
@@ -87,7 +93,9 @@ create table public.expenses (
   description text,
   -- «Categoria».
   category public.expense_category not null,
-  -- «Chi ha pagato»: an adult of the household. Null only when that adult left.
+  -- «Chi ha pagato»: an adult with an account of the household (one of the participants of a
+  -- shared expense). Null only when that adult left: for a shared expense the payer stays in
+  -- private.expense_participants (is_payer).
   paid_by_member_id uuid,
   -- «Solo io»: only the author sees it and it never enters the account (cc1-29, risposta 61).
   is_private boolean not null default false,
@@ -183,19 +191,33 @@ create table private.expense_participants (
   id uuid primary key default gen_random_uuid(),
   household_id uuid not null references public.households (id) on delete cascade,
   expense_id uuid not null,
-  member_id uuid not null,
+  -- The adult with an account; null once they left the household (their part stays pending).
+  member_id uuid,
+  -- The id of that adult when the part was written. It stays when they leave, so that the
+  -- parts of two adults who left are never merged. No foreign key: the member may be gone.
+  -- Never returned by any function.
+  party_id uuid not null,
+  -- The participant who paid the expense («Chi ha pagato»): exactly one per shared expense
+  -- (trigger expenses_sync_participants). It stays when that adult leaves, so what they are
+  -- owed stays pending too.
+  is_payer boolean not null default false,
   created_at timestamptz not null default now(),
 
   constraint expense_participants_expense_fkey foreign key (expense_id, household_id)
     references public.expenses (id, household_id) on delete cascade,
   constraint expense_participants_member_fkey foreign key (member_id, household_id)
-    references public.household_members (id, household_id) on delete cascade,
+    references public.household_members (id, household_id) on delete set null (member_id),
+  constraint expense_participants_member_is_party check (member_id is null or member_id = party_id),
   -- Also the index of the foreign key towards the expense (leading column).
-  constraint expense_participants_expense_member_key unique (expense_id, member_id)
+  constraint expense_participants_expense_party_key unique (expense_id, party_id)
 );
 
 create index expense_participants_household_id_idx on private.expense_participants (household_id);
-create index expense_participants_member_id_idx on private.expense_participants (member_id);
+create index expense_participants_member_id_idx
+  on private.expense_participants (member_id) where member_id is not null;
+-- At most one payer per expense.
+create unique index expense_participants_one_payer_idx
+  on private.expense_participants (expense_id) where is_payer;
 
 alter table private.expense_participants enable row level security;
 

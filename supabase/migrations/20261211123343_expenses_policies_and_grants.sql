@@ -118,7 +118,7 @@ grant execute on function private.expense_visible_to_member(boolean, uuid, uuid)
 revoke execute on function private.expense_open_balances(uuid) from public, anon, authenticated, service_role;
 revoke execute on function private.expense_open_transfers(uuid) from public, anon, authenticated, service_role;
 revoke execute on function private.expense_description(text) from public, anon, authenticated, service_role;
-revoke execute on function private.expense_member_is_adult(uuid, uuid) from public, anon, authenticated, service_role;
+revoke execute on function private.expense_member_has_account(uuid, uuid) from public, anon, authenticated, service_role;
 revoke execute on function private.expense_lock_adults(uuid) from public, anon, authenticated, service_role;
 revoke execute on function private.expenses_sync_participants() from public, anon, authenticated, service_role;
 revoke execute on function private.household_members_delete_expenses() from public, anon, authenticated, service_role;
