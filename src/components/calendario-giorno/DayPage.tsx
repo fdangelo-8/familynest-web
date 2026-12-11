@@ -204,7 +204,9 @@ function DayContent({ nowMs }: { nowMs: number }) {
   // Opening: the area is already scrolled when it is drawn. The page does not
   // scroll, and a change of view does not move the area.
   const hourRef = useRef(hour);
-  useEffect(() => {
+  // Kept in a layout effect declared first: the one below reads the hour of
+  // this very render (the first block arrives with the data).
+  useLayoutEffect(() => {
     hourRef.current = hour;
   });
   useLayoutEffect(() => {

@@ -491,12 +491,20 @@ function eventBlocks(
     place && whenInfo.isRange ? t(it.withPlace, { time: when, place }) : when;
   const trip = tripOf(full, ctx);
   const href = eventHref(full.id, full.startsAt);
+  // The name starts with the visible lines in their order (axe, label in
+  // name), then says what the block leaves out: the whole range when it shows
+  // the start only, the place, whose it is and the trip.
   const nameOf = (owner: string) => {
-    const head = [full.title, lowerFirst(when), place]
-      .filter(Boolean)
-      .join(", ");
-    const withOwner = owner ? `${head}, ${owner}` : head;
-    return trip ? `${withOwner}. ${trip}.` : withOwner;
+    const shownTrip = ctx.compact ? "" : trip;
+    const lead = [full.title, second, shownTrip].filter(Boolean).join(", ");
+    const startOnly = ctx.compact && when === formatTime(event.startsAt);
+    const extras = [
+      startOnly ? formatTimeRange(event.startsAt, event.endsAt) : "",
+      place && !second.includes(place) ? place : "",
+      owner,
+      ctx.compact ? trip : "",
+    ].filter(Boolean);
+    return extras.length > 0 ? `${lead}, ${extras.join(", ")}` : lead;
   };
   const main = {
     ...base,

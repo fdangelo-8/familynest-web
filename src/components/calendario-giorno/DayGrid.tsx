@@ -25,6 +25,9 @@ const HOURS = Array.from(
   (_, index) => `${8 + index}:00`,
 );
 
+/** Distance from the line of «adesso», in hours, under which its pill covers a label */
+const COVERED_HOURS = 0.4;
+
 function PieceView({
   piece,
   grouped = false,
@@ -195,9 +198,12 @@ export function DayGrid({
       ) : null}
       <div className="giorno-persone__corpo">
         <div className="colonna-ore" aria-hidden="true">
-          {HOURS.map((hour) => (
+          {HOURS.map((hour, index) => (
             <span key={hour} className="colonna-ore__ora">
-              {hour}
+              {/* The pill of «adesso» covers the label next to it: it goes. */}
+              {hours !== null && Math.abs(hours - index) < COVERED_HOURS
+                ? ""
+                : hour}
             </span>
           ))}
         </div>

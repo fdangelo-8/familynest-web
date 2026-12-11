@@ -298,7 +298,9 @@ async function textProblems(page: Page): Promise<Problems> {
       const shown = [];
       for (const l0 of lines) {
         let l = { ...l0 };
-        for (let a = el.parentElement; a && a !== document.body && l; a = a.parentElement) {
+        // From the element itself: its own overflow clips its own text too
+        // (the title of a block of the day, #538, clips a word that is too long).
+        for (let a = el; a && a !== document.body && l; a = a.parentElement) {
           const s = getComputedStyle(a);
           if (s.overflowX === "visible" && s.overflowY === "visible") continue;
           const ar = a.getBoundingClientRect();
