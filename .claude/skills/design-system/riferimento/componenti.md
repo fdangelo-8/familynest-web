@@ -231,6 +231,19 @@ Classi senza componente React, in fondo a `src/app/components.css` (blocco «CAL
 - **Frasi del viaggio:** `formatTripPhrase` in `src/lib/calendar.ts`, testi in `calendarTrip` di `src/lib/i18n/messages/it.ts`: una sola fonte.
 - **Regola «c'entra»:** `src/components/calendario/involvement.ts` (`involves`), per filtro, corsie, pallini e sovrapposti; A5 e A6 la riusano.
 
+### Calendario · computer (A4c, #671) · da costruire
+
+Specifica in `docs/specifiche/671-calendario-computer-grafica.md`. Il mese è fuori (A6). Le viste leggono il contenitore `contenuto` di F5 con container query in rem, mai la finestra: strisce del fine settimana sotto 52rem (e col pannello aperto), elenco di A4 sotto 40rem per settimana e corsie; il giorno resta sempre a colonne (min 96, scorre dentro la sua area). Barra della vista su una riga da 60rem, sotto su due righe fisse; volti in fila da 70rem, sotto «Chi vedo».
+
+- **Ora:** `--size-ora-desktop` passa a 45 px (decisione 215); `--size-ora-tocco` 47 px sotto `[data-gesto="tocco"]`. Colonna ore `--size-colonna-ore` (52). Ore 00–24 nella settimana.
+- **`.blocco-orario--settimana`:** deriva da `.blocco-orario--giorno`; blocco singolo: intervallo (400) e titolo (700) che va a capo; affiancati: sola ora d'inizio e titolo con puntini, metà colonna, contorno `--border-medio` `--color-allerta`. Testo `--text-impegno-*` (12/15), stretto `--text-impegno-stretto-*` (11/13). Alto almeno `--size-tocco` (decisione 217): un blocco cresciuto che toccherebbe il successivo si affianca senza contorno rosso.
+- **`Tooltip variant="impegno"`:** fumetto scuro a due righe (`--color-fumetto`, `--color-latte` / `--color-latte-2`), al passaggio del mouse e subito al fuoco; solo per titoli tagliati; mai al tocco.
+- **Strisce:** `.griglia-settimana__striscia` (44 px, `--color-carta-2`, `button`) e `__segno` (6 × 6 `--c-corsia` all'altezza dell'ora).
+- **`.corsie--blocchi`:** colonna nomi `--size-colonna-nomi` (132), celle min 64, schede alte almeno 44 con titolo (puntini) e ora, tutte, in ordine di tempo; scheda del viaggio `Porta · {titolo}`; `Occupato` a righe `--color-premuto` / `--color-carta-2`, senza barra.
+- **`Occupato` nel giorno a colonne:** `--color-membro-neutro-tinta` piena con barra `--color-membro-neutro-corsia`.
+- **Fumetto a righe:** righe 44 (48 al tocco) per «Chi vedo» (`menuitemcheckbox`) e «Quale settimana».
+- **Icone da aggiungere:** `share`, `external-link`, `arrow-down`.
+
 ### Splash, scena, scheletro di Oggi e rete lenta (F6, #507) · da costruire
 
 Definiti dal designer il 09/12/2026 in `docs/specifiche/507-splash-scena-grafica.md` (misure, tempi, colori, stati); regole di decisione, chiavi e selettori in `docs/specifiche/507-splash-scena.md` e nei CA della issue. Li costruisce la `richiesta-condivisa` di F6.
