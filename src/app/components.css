@@ -2847,14 +2847,16 @@ button.riga-lista {
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")
     center / 100% 100% no-repeat;
 }
+/* Scelta (#755, tavola k2 e ap1-40): bordo di 2 px d'inchiostro e fondo
+   --color-carta-2; mouse e premuto restano --color-scelta-tenue (sotto). */
 .scelta[aria-checked="true"],
 .tessera-scelta[aria-checked="true"] {
-  border-width: var(--border-medio);
+  border-width: var(--border-scelta);
   border-color: var(--color-inchiostro);
-  background: var(--color-scelta-tenue);
+  background: var(--color-carta-2);
 }
 .scelta[aria-checked="true"] {
-  padding: calc(var(--space-4) - var(--border-medio));
+  padding: calc(var(--space-4) - var(--border-scelta));
 }
 .scelta[aria-checked="true"] .scelta__radio,
 .tessera-scelta[aria-checked="true"] .scelta__radio {
@@ -2890,7 +2892,7 @@ button.riga-lista {
   font-weight: var(--weight-semi);
 }
 .tessera-scelta[aria-checked="true"] {
-  padding: calc(var(--space-4) - var(--border-medio));
+  padding: calc(var(--space-4) - var(--border-scelta));
 }
 .tessera-scelta .scelta__radio {
   position: absolute;
@@ -9633,21 +9635,27 @@ a.blocco-orario.blocco-orario--giorno:active {
   font-size: var(--text-controllo-size);
   line-height: var(--text-controllo-line);
 }
-.campo--segnaposto.campo--errore
-  .campo__input:placeholder-shown
-  ~ .campo__etichetta {
+/* Finché il campo è vuoto la riga del valore si allinea all'etichetta
+   centrata: il cursore sta prima della «T» e non la taglia. Con il primo
+   carattere torna alla posizione del valore. */
+.campo--segnaposto:not(.campo--alto)
+  .campo__scatola
+  .campo__input:placeholder-shown {
+  padding-block: calc((var(--size-campo) - var(--text-controllo-line)) / 2);
+}
+
+/* Etichetta di un campo in errore: rossa, piccola o segnaposto (tavola k2) */
+.campo--errore .campo__etichetta {
   color: var(--color-allerta);
 }
 
-/* Sottofogli (Si ripete, Chi porta e chi riprende): gruppi uno sotto l'altro a
-   24 px; ogni gruppo è l'etichetta (12/16), 8 px e il controllo. */
+/* Sottofogli (Si ripete, Chi porta e chi riprende; ap1-38, ap1-39): gruppi
+   uno sotto l'altro a 24 px; ogni gruppo è l'etichetta (14/20, 600), 8 px e il
+   controllo. */
 .sottofoglio {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-6);
-}
-.sottofoglio--ampio {
-  gap: var(--space-8);
+  align-content: start;
 }
 .sottofoglio__gruppo {
   display: grid;
@@ -9655,40 +9663,46 @@ a.blocco-orario.blocco-orario--giorno:active {
   align-content: start;
   gap: var(--space-2);
 }
-.sottofoglio__etichetta {
+.sottofoglio .campo {
+  gap: var(--space-2);
+}
+.sottofoglio__gruppo + .sottofoglio__gruppo {
+  margin-top: var(--space-6);
+}
+.sottofoglio__etichetta,
+.sottofoglio__gruppo > .campo__etichetta {
   margin: var(--space-0);
-  font-size: var(--text-etichetta-size);
-  line-height: var(--text-etichetta-line);
-  font-weight: var(--weight-normale);
+  font-size: var(--text-piccolo-size);
+  line-height: var(--text-piccolo-line);
+  font-weight: var(--weight-semi);
   color: var(--color-inchiostro-2);
 }
-/* Nel sottofoglio con le file «Lo porta» e «Lo riprende»: etichette da 14 px
-   (--text-micro-line vale 0,875 rem: 14 px, come nella tavola) */
-.sottofoglio--ampio .sottofoglio__etichetta {
-  font-size: var(--text-micro-line);
-  line-height: var(--text-corpo-forte-line);
+/* La riga con l'interruttore dopo l'ultimo gruppo: 4 px sopra */
+.sottofoglio__gruppo + .riga-lista,
+.sottofoglio__gruppo + .lista {
+  margin-top: var(--space-1);
 }
 /* Righe di lista dentro un sottofoglio: titolo da 16, sotto-testo da 14 */
 .sottofoglio .riga-lista__titolo {
   font-size: var(--text-controllo-size);
   line-height: var(--text-controllo-line);
 }
-.sottofoglio .riga-lista__info {
-  font-size: var(--text-micro-line);
-  line-height: var(--text-corpo-forte-line);
+.sottofoglio .riga-lista__info,
+.sottofoglio__nota {
+  font-size: var(--text-piccolo-size);
+  line-height: var(--text-piccolo-line);
 }
-/* Selezione dei giorni e simili dentro un gruppo: l'etichetta del campo sta
-   a 8 px dal controllo, senza spazi in più */
-.sottofoglio .campo {
-  gap: var(--space-2);
+.sottofoglio__nota {
+  margin: var(--space-1) var(--space-0) var(--space-0);
+  color: var(--color-inchiostro-2);
 }
 
-/* Foglio dei sovrapposti: 16 px tra la scheda e la frase, 12 px tra la frase
-   e i pulsanti (anche senza la frase, 12 px tra scheda e pulsanti) */
+/* Foglio dei sovrapposti (mn1-21): frase 14/20, 8 px dalla scheda e 12 px dai
+   pulsanti (anche senza la frase, 12 px tra scheda e pulsanti) */
 .sovrapposti-frase {
-  margin: var(--space-4) var(--space-0) var(--space-0);
-  font-size: var(--text-corpo-size);
-  line-height: var(--text-corpo-line);
+  margin: var(--space-2) var(--space-0) var(--space-0);
+  font-size: var(--text-piccolo-size);
+  line-height: var(--text-piccolo-line);
   color: var(--color-inchiostro-2);
 }
 .scheda-sovrapposta + .sovrapposti-azioni {
@@ -9696,19 +9710,4 @@ a.blocco-orario.blocco-orario--giorno:active {
 }
 .sovrapposti-frase + .sovrapposti-azioni {
   margin-top: var(--space-3);
-}
-
-/* Scheda scelta nitida (`.gruppo-scelte--nitido`, tavola ap1-40): bordo di
-   2 px d'inchiostro e fondo quasi bianco (--color-carta-2). Il padding compensa
-   i 2 px: la scheda non si sposta. */
-.gruppo-scelte--nitido .scelta[aria-checked="true"],
-.gruppo-scelte--nitido
-  .scelta[aria-checked="true"]:is(:hover, :active):not(
-    :disabled,
-    [aria-disabled="true"]
-  ) {
-  border-width: var(--space-half);
-  border-color: var(--color-inchiostro);
-  background: var(--color-carta-2);
-  padding: calc(var(--space-4) - var(--space-half));
 }

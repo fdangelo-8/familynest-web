@@ -32,7 +32,7 @@ const EXAMPLES = [
   ["campo-segnaposto", "ds-segnaposto"],
   ["campo-segnaposto-errore", "ds-segnaposto-errore"],
   ["sottofoglio", "ds-sottofoglio"],
-  ["sottofoglio-ampio", "ds-sottofoglio-ampio"],
+  ["sottofoglio-persone", "ds-sottofoglio-persone"],
   ["dato-dedotta", "ds-dato-dedotta"],
   ["sovrapposti-foglio", "ds-sovrapposti-foglio"],
   ["scelte-nitide", "ds-scelte-nitide"],

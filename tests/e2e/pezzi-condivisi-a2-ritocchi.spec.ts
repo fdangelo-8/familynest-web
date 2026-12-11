@@ -109,15 +109,63 @@ test.describe("campo con segnaposto", () => {
   });
 });
 
-test("gli errori dei controlli hanno il triangolo, non il cerchio", async ({
+test("gli errori sotto i controlli hanno il triangolo, non il cerchio", async ({
   page,
 }) => {
-  const choice = page.getByTestId("ds-scelte-schede-errore");
-  const error = choice.locator("xpath=following-sibling::p");
-  await expect(error.locator("use")).toHaveAttribute(
-    "href",
-    "#i-triangle-alert",
+  // Every control of the gallery with an error: Field, FieldShell,
+  // PasswordField, ChoiceGroup, WeekdayPicker, PersonPicker, PhotoField,
+  // TurnPeople.
+  await page.goto("/design-system?pezzi-pagine=1&campo-password=1");
+  await waitHydrated(page.getByTestId("ds-scelte-schede-errore"));
+  const errors = page.locator("p.campo__errore");
+  await expect(errors.first()).toBeAttached();
+  const count = await errors.count();
+  expect(count).toBeGreaterThanOrEqual(8);
+  for (let index = 0; index < count; index += 1) {
+    await expect(errors.nth(index).locator("use")).toHaveAttribute(
+      "href",
+      "#i-triangle-alert",
+    );
+  }
+  for (const text of [
+    "Scegli almeno un giorno.",
+    "Scegli chi fa il turno.",
+    "Scegli una risposta.",
+    "La password è troppo corta: servono almeno 8 caratteri.",
+  ]) {
+    await expect(
+      page.locator("p.campo__errore", { hasText: text }).first(),
+    ).toBeAttached();
+  }
+});
+
+test("l'etichetta di un campo in errore è rossa, anche con un valore", async ({
+  page,
+}) => {
+  const input = page.getByTestId("ds-segnaposto-errore");
+  const label = labelOf(input);
+  expect(await css(label, "color")).toBe(
+    await resolve(label, "var(--color-allerta)"),
   );
+  await input.fill("Minibasket");
+  await expect.poll(async () => px(await css(label, "font-size"))).toBe(12);
+  expect(await css(label, "color")).toBe(
+    await resolve(label, "var(--color-allerta)"),
+  );
+});
+
+test("campo con segnaposto: vuoto, il valore è allineato all'etichetta", async ({
+  page,
+}) => {
+  const input = page.getByTestId("ds-segnaposto");
+  await input.scrollIntoViewIfNeeded();
+  const empty = px(await css(input, "padding-top"));
+  const expected = (56 - 22) / 2;
+  expect(empty).toBeCloseTo(expected, 0);
+  await input.fill("Minibasket");
+  await expect
+    .poll(async () => px(await css(input, "padding-top")))
+    .toBeCloseTo(24, 0);
 });
 
 test("scelta dei giorni: tondi da 44 px", async ({ page }) => {
@@ -136,35 +184,70 @@ test("scelta dei giorni: tondi da 44 px", async ({ page }) => {
 test.describe("disposizione dei sottofogli", () => {
   test("gruppi a 24 px, etichetta a 8 px dal controllo", async ({ page }) => {
     const sub = page.getByTestId("ds-sottofoglio");
-    const first = await box(sub.locator(".campo").first());
-    const second = await box(sub.locator(".sottofoglio__gruppo"));
-    expect(second.y - (first.y + first.height)).toBeCloseTo(24, 0);
-    const label = await box(sub.locator(".sottofoglio__etichetta"));
-    const control = await box(sub.getByRole("radio").first());
-    expect(control.y - (label.y + label.height)).toBeCloseTo(8, 0);
-    // «In quali giorni» has the same 8 px above the weekday circles.
-    const dayLabel = await box(sub.locator(".campo__etichetta").first());
+    const groups = sub.locator(".sottofoglio__gruppo");
+    await expect(groups).toHaveCount(3);
+    for (const index of [0, 1]) {
+      const above = await box(groups.nth(index));
+      const below = await box(groups.nth(index + 1));
+      expect(below.y - (above.y + above.height)).toBeCloseTo(24, 0);
+    }
+    // The first group («Mai» … «Ogni anno») has no label.
+    await expect(groups.nth(0).locator(".sottofoglio__etichetta")).toHaveCount(
+      0,
+    );
+    // «Fino a» and «In quali giorni»: label 14/20, 600, secondary ink, 8 px.
+    const labels = [
+      sub.locator(".sottofoglio__etichetta"),
+      sub.locator(".sottofoglio__gruppo > .campo__etichetta"),
+    ];
+    for (const label of labels) {
+      await expect(label).toHaveCount(1);
+      expect(px(await css(label, "font-size"))).toBe(14);
+      expect(px(await css(label, "line-height"))).toBe(20);
+      expect(await css(label, "font-weight")).toBe("600");
+      expect(await css(label, "color")).toBe(
+        await resolve(label, "var(--color-inchiostro-2)"),
+      );
+    }
+    const fino = await box(labels[0]!);
+    const finoControl = await box(sub.getByRole("radio", { name: "Sempre" }));
+    expect(finoControl.y - (fino.y + fino.height)).toBeCloseTo(8, 0);
+    const dayLabel = await box(labels[1]!);
     const circles = await box(sub.locator(".scelta-giorni"));
     expect(circles.y - (dayLabel.y + dayLabel.height)).toBeCloseTo(8, 0);
-    expect(
-      px(await css(sub.locator(".sottofoglio__etichetta"), "font-size")),
-    ).toBe(12);
   });
 
-  test("file «Lo porta» e «Lo riprende» a 32 px; sotto-testo da 14 px, titolo da 16", async ({
+  test("«Chi porta e chi riprende»: gruppi a 24 px, riga a 4 px, sotto-testo e nota da 14 px", async ({
     page,
   }) => {
-    const sub = page.getByTestId("ds-sottofoglio-ampio");
+    const sub = page.getByTestId("ds-sottofoglio-persone");
     const groups = sub.locator(".sottofoglio__gruppo");
+    await expect(groups).toHaveCount(2);
     const one = await box(groups.nth(0));
     const two = await box(groups.nth(1));
-    expect(two.y - (one.y + one.height)).toBeCloseTo(32, 0);
+    expect(two.y - (one.y + one.height)).toBeCloseTo(24, 0);
+    const list = await box(sub.locator("ul.lista"));
+    expect(list.y - (two.y + two.height)).toBeCloseTo(4, 0);
+    const note = sub.locator(".sottofoglio__nota");
+    const noteBox = await box(note);
+    expect(noteBox.y - (list.y + list.height)).toBeCloseTo(4, 0);
+    expect(px(await css(note, "font-size"))).toBe(14);
+    expect(px(await css(note, "line-height"))).toBe(20);
+    expect(await css(note, "color")).toBe(
+      await resolve(note, "var(--color-inchiostro-2)"),
+    );
     expect(
       px(await css(sub.locator(".riga-lista__info").first(), "font-size")),
     ).toBe(14);
     expect(
       px(await css(sub.locator(".riga-lista__titolo").first(), "font-size")),
     ).toBe(16);
+    await expect(
+      groups.nth(0).getByRole("radio", { name: "Marco", exact: true }),
+    ).toHaveAttribute("aria-checked", "true");
+    await expect(
+      groups.nth(1).getByRole("radio", { name: "Laura", exact: true }),
+    ).toHaveAttribute("aria-checked", "true");
   });
 });
 
@@ -179,18 +262,24 @@ test("riga-dato e riga-dedotta hanno il filo in mezzo", async ({ page }) => {
   expect(px(await css(list.locator(".riga-dato"), "border-top-width"))).toBe(0);
 });
 
-test("foglio dei sovrapposti: 16 px sopra la frase, 12 px sopra i pulsanti", async ({
+test("foglio dei sovrapposti: frase 14/20, 8 px dalla scheda, 12 px dai pulsanti", async ({
   page,
 }) => {
   const sheet = page.getByTestId("ds-sovrapposti-foglio");
   const card = await box(sheet.locator(".scheda-sovrapposta"));
-  const phrase = await box(sheet.locator(".sovrapposti-frase"));
+  const phraseLocator = sheet.locator(".sovrapposti-frase");
+  const phrase = await box(phraseLocator);
   const actions = await box(sheet.locator(".sovrapposti-azioni"));
-  expect(phrase.y - (card.y + card.height)).toBeCloseTo(16, 0);
+  expect(phrase.y - (card.y + card.height)).toBeCloseTo(8, 0);
   expect(actions.y - (phrase.y + phrase.height)).toBeCloseTo(12, 0);
+  expect(px(await css(phraseLocator, "font-size"))).toBe(14);
+  expect(px(await css(phraseLocator, "line-height"))).toBe(20);
+  expect(await css(phraseLocator, "color")).toBe(
+    await resolve(phraseLocator, "var(--color-inchiostro-2)"),
+  );
 });
 
-test.describe("scheda scelta nitida", () => {
+test.describe("scheda scelta", () => {
   test("scelta: bordo 2 px d'inchiostro e fondo carta-2; le altre restano a 1 px", async ({
     page,
   }) => {
@@ -217,7 +306,7 @@ test.describe("scheda scelta nitida", () => {
     expect(px(await css(radios.nth(0), "border-top-width"))).toBe(1);
   });
 
-  test("la scheda di scelta senza il modificatore non cambia", async ({
+  test("è il predefinito: un altro gruppo ha lo stesso aspetto, e col mouse sopra il fondo è scelta-tenue", async ({
     page,
   }) => {
     await page.mouse.move(0, 0);
@@ -225,9 +314,17 @@ test.describe("scheda scelta nitida", () => {
       .getByTestId("ds-scelte-schede")
       .getByRole("radio")
       .nth(1);
+    expect(px(await css(chosen, "border-top-width"))).toBe(2);
     expect(await css(chosen, "background-color")).toBe(
-      await resolve(chosen, "var(--color-scelta-tenue)", "background-color"),
+      await resolve(chosen, "var(--color-carta-2)", "background-color"),
     );
+    await chosen.hover();
+    await expect
+      .poll(() => css(chosen, "background-color"))
+      .toBe(
+        await resolve(chosen, "var(--color-scelta-tenue)", "background-color"),
+      );
+    expect(px(await css(chosen, "border-top-width"))).toBe(2);
   });
 });
 

@@ -162,11 +162,15 @@ const VISIBILITY_OPTIONS = [
 
 function RitocchiA2Parts() {
   const [visibility, setVisibility] = useState<string | null>("tutti");
-  const [days, setDays] = useState<number[]>([2, 4]);
+  const [days, setDays] = useState<number[]>([2]);
   const [until, setUntil] = useState("sempre");
+  const [repeat, setRepeat] = useState("settimana");
+  const [carrier, setCarrier] = useState("marco");
+  const [pickup, setPickup] = useState("laura");
+  const [notify, setNotify] = useState(true);
   return (
     <Section id="ritocchi-a2" title="Ritocchi per Aggiungi (#755)">
-      <Example caption="campo--segnaposto · «Titolo» resta un segnaposto da 16 px, anche a fuoco">
+      <Example caption="campo--segnaposto · «Titolo» a fuoco e vuoto">
         <TextField
           label="Titolo"
           name="titolo-segnaposto"
@@ -174,7 +178,7 @@ function RitocchiA2Parts() {
           data-testid="ds-segnaposto"
         />
       </Example>
-      <Example caption="campo--segnaposto · errore: triangle-alert e segnaposto rosso">
+      <Example caption="campo--segnaposto · errore: triangolo, segnaposto rosso">
         <TextField
           label="Titolo"
           name="titolo-segnaposto-errore"
@@ -183,14 +187,14 @@ function RitocchiA2Parts() {
           data-testid="ds-segnaposto-errore"
         />
       </Example>
-      <Example caption="campo · senza modificatore: l'etichetta sale appena c'è il fuoco (invariato)">
+      <Example caption="campo · senza modificatore: sale al fuoco">
         <TextField
           label="Titolo"
           name="titolo-normale"
           data-testid="ds-segnaposto-normale"
         />
       </Example>
-      <Example caption="campo--segnaposto · con un valore l'etichetta sale">
+      <Example caption="campo--segnaposto · con un valore">
         <TextField
           label="Titolo"
           name="titolo-segnaposto-pieno"
@@ -199,9 +203,33 @@ function RitocchiA2Parts() {
           data-testid="ds-segnaposto-pieno"
         />
       </Example>
-      <Example caption="sottofoglio · gruppi con etichetta, 8 px e controllo, 24 px tra i gruppi">
+      <Example caption="Sottofoglio · Si ripete">
         <div className="sottofoglio" data-testid="ds-sottofoglio">
+          <div className="sottofoglio__gruppo">
+            <ChipGroup role="radiogroup" aria-label="Si ripete">
+              {(
+                [
+                  ["mai", "Mai"],
+                  ["giorno", "Ogni giorno"],
+                  ["settimana", "Ogni settimana"],
+                  ["due-settimane", "Ogni due settimane"],
+                  ["mese", "Ogni mese"],
+                  ["anno", "Ogni anno"],
+                ] as const
+              ).map(([id, label]) => (
+                <Chip
+                  key={id}
+                  radio
+                  pressed={repeat === id}
+                  onClick={() => setRepeat(id)}
+                >
+                  {label}
+                </Chip>
+              ))}
+            </ChipGroup>
+          </div>
           <WeekdayPicker
+            className="sottofoglio__gruppo"
             label="In quali giorni"
             value={days}
             onChange={setDays}
@@ -230,27 +258,79 @@ function RitocchiA2Parts() {
           </div>
         </div>
       </Example>
-      <Example caption="sottofoglio--ampio · 32 px tra le file, riga con sotto-testo da 14 px">
-        <div
-          className="sottofoglio sottofoglio--ampio"
-          data-testid="ds-sottofoglio-ampio"
-        >
+      <Example caption="Sottofoglio · Chi porta e chi riprende">
+        <div className="sottofoglio" data-testid="ds-sottofoglio-persone">
           {(
             [
-              ["Lo porta", "Laura", "Di solito, il martedì"],
-              ["Lo riprende", "Marco", "Di solito, il martedì"],
+              ["Lo porta", "ds-lo-porta", carrier, setCarrier],
+              ["Lo riprende", "ds-lo-riprende", pickup, setPickup],
             ] as const
-          ).map(([label, name, info]) => (
+          ).map(([label, labelId, current, setCurrent]) => (
             <div className="sottofoglio__gruppo" key={label}>
-              <p className="sottofoglio__etichetta">{label}</p>
-              <List flush>
-                <ListRow title={name} text={info} />
-              </List>
+              <p className="sottofoglio__etichetta" id={labelId}>
+                {label}
+              </p>
+              <ChipGroup role="radiogroup" aria-labelledby={labelId}>
+                {GALLERY_PEOPLE.filter((p) =>
+                  ["marco", "laura"].includes(p.id),
+                ).map((person) => (
+                  <Chip
+                    key={person.id}
+                    radio
+                    person
+                    pressed={current === person.id}
+                    onClick={() => setCurrent(person.id)}
+                    leading={
+                      <Avatar
+                        name={person.name}
+                        color={person.color}
+                        initials={person.initials}
+                        nameShown
+                      />
+                    }
+                  >
+                    {person.name}
+                  </Chip>
+                ))}
+                {(
+                  [
+                    ["nonna", "Nonna Anna"],
+                    ["da-decidere", "Da decidere"],
+                  ] as const
+                ).map(([id, text]) => (
+                  <Chip
+                    key={id}
+                    radio
+                    pressed={current === id}
+                    onClick={() => setCurrent(id)}
+                  >
+                    {text}
+                  </Chip>
+                ))}
+              </ChipGroup>
             </div>
           ))}
+          <List flush>
+            <ListRow
+              icon="bell"
+              title="Avvisa chi porta e chi riprende"
+              text="La sera prima e un'ora prima"
+              trailing={
+                <Toggle
+                  checked={notify}
+                  onChange={setNotify}
+                  aria-label="Avvisa chi porta e chi riprende"
+                />
+              }
+            />
+          </List>
+          <p className="sottofoglio__nota">
+            Vale «di solito». Una volta sola si cambia dall&apos;impegno di quel
+            giorno.
+          </p>
         </div>
       </Example>
-      <Example caption="riga-dato + riga-dedotta · lo stesso filo tra Giorno e Ora">
+      <Example caption="Riga data e riga dedotta · filo">
         <List flush data-testid="ds-dato-dedotta">
           <ValueRow
             label="Giorno"
@@ -267,7 +347,7 @@ function RitocchiA2Parts() {
           </li>
         </List>
       </Example>
-      <Example caption="Foglio dei sovrapposti · 16 px sopra la frase, 12 px sopra i pulsanti">
+      <Example caption="Foglio dei sovrapposti · 8 px e 12 px">
         <div data-testid="ds-sovrapposti-foglio">
           <div className="scheda-sovrapposta">
             <p className="t-corpo-forte">Commercialista</p>
@@ -283,17 +363,16 @@ function RitocchiA2Parts() {
           </div>
         </div>
       </Example>
-      <Example caption="ChoiceGroup · gruppo-scelte--nitido: bordo 2 px d'inchiostro, fondo quasi bianco, icona users-group">
+      <Example caption="ChoiceGroup · Chi lo vede, icona users-group">
         <ChoiceGroup
           label="Chi lo vede"
           value={visibility}
           onChange={setVisibility}
           options={VISIBILITY_OPTIONS}
-          className="gruppo-scelte--nitido"
           data-testid="ds-scelte-nitide"
         />
       </Example>
-      <Example caption="Icona · users-group (gruppo di tre persone)">
+      <Example caption="Icona · users-group">
         <div className={styles.riga} data-testid="ds-icona-gruppo">
           <Icon name="users-group" size="s" />
           <Icon name="users-group" />

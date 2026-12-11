@@ -51,9 +51,7 @@ test("campo con segnaposto: il fuoco si vede e l'errore è collegato al campo", 
     "Scrivi un titolo per continuare.",
   );
   // The label is still the accessible name of the field.
-  await expect(
-    page.getByRole("textbox", { name: "Titolo", exact: true }).first(),
-  ).toBeVisible();
+  await expect(input).toHaveAccessibleName("Titolo");
   // The ring of the field with focus is drawn inside the box (2 px).
   const ring = await input.evaluate((el) => getComputedStyle(el).boxShadow);
   expect(ring).not.toBe("none");
