@@ -7571,6 +7571,13 @@ body {
   outline: var(--border-medio) solid var(--color-fuoco);
   outline-offset: var(--space-1);
 }
+/* Colori forzati del sistema: i fondi spariscono, quello scelto torna con l'anello */
+@media (forced-colors: active) {
+  .scelta-persone--piatta .scelta-persone__pallino[aria-pressed="true"] {
+    outline: var(--border-medio) solid CanvasText;
+    outline-offset: var(--space-half);
+  }
+}
 
 /* Volti in griglia: pallini da 72, nome e una riga; «Aggiungi» tratteggiato */
 .volti {
@@ -9391,6 +9398,11 @@ a.blocco-orario.blocco-orario--giorno:active {
   min-height: var(--text-controllo-line);
   padding-inline: var(--space-0);
 }
+/* L'area di tocco di 44 esce di 11 sopra e sotto, ma sotto ci sono 10 px fino
+   al blocco dei campi: sale di 1 px per non coprire «Giorno» */
+.nuovo-impegno__frase::before {
+  top: calc(50% - var(--border-sottile));
+}
 .nuovo-impegno__orari {
   /* 10 sotto la frase: il blocco parte a y = 170 nella tavola ap1-36 (#786) */
   margin-top: calc(var(--space-3) - var(--space-half));
@@ -10427,20 +10439,17 @@ a.blocco-orario.blocco-orario--giorno:active {
   border-top: 0;
 }
 
-/* Righe «Si ripete» … «Note»: passo di 71 px (66 + 4 + filo di 1), come in
-   ap1-36: 1 px in più sopra e sotto, 2 px in più tra titolo e sotto-testo
-   (centri a 22,5 px nella tavola). La riga senza sotto-testo (Note) tiene la
-   sua altezza minima. */
-.nuovo-impegno__righe .riga-lista--2 {
-  /* Icona 24 + 20: il testo parte a x = 68 (ap1-36, #786) */
+/* Righe «Si ripete» … «Note»: passo di 71 px (13 + 22 + 2 + 20 + 13 + filo di
+   1), come in ap1-36; padding e spazio tra titolo e sotto-testo sono quelli di
+   base di `.riga-lista--2`. La riga senza sotto-testo (Note) tiene la sua
+   altezza minima. */
+.nuovo-impegno__righe .riga-lista--2,
+.sottofoglio .riga-lista--2 {
+  /* Icona 24 + 20: il testo parte a x = 68 (ap1-36 e ap1-39, #786) */
   gap: var(--space-5);
-  padding-block: var(--space-riga);
-}
-.nuovo-impegno__righe .riga-lista--2 .riga-lista__testo {
-  gap: var(--space-half);
 }
 /* Titolo 16/22 e sotto-testo 14/20 (misurati sulla tavola, #786): l'altezza
-   della riga resta 70 */
+   della riga resta 70. Nei sottofogli lo fa già `.sottofoglio` più su. */
 .nuovo-impegno__righe .riga-lista--2 .riga-lista__titolo {
   font-size: var(--text-controllo-size);
   line-height: var(--text-controllo-line);
