@@ -2841,7 +2841,7 @@ function ControlsSection() {
             data-testid="selettore-predefinito"
           />
         </Example>
-        <Example caption="selettore--carta" selector>
+        <Example caption="selettore--carta">
           <SegmentedControl
             aria-label="Chi è"
             paper
