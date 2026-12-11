@@ -17,7 +17,7 @@ import {
   type EventSpec,
 } from "../fixtures/calendario";
 import { waitHydrated } from "../fixtures/esplora";
-import { open, reopen } from "../fixtures/giorno";
+import { chooseLens, lensGroup, open, reopen } from "../fixtures/giorno";
 import {
   throwawayConfigured,
   throwawaySkipReason,
@@ -159,6 +159,11 @@ const EVENTS: { who: string; spec: EventSpec }[] = [
   },
 ];
 
+/** Ids of the events created for the worker, by title (for the links, CA-12 and CA-15). */
+const eventIds = new Map<string, string>();
+const detailHref = (title: string, dayOfMonth: number) =>
+  `/impegni/${encodeURIComponent(eventIds.get(title)!)}?giorno=${day(dayOfMonth)}`;
+
 /** The Nest of §8, built once for every worker and shared (the tests only read). */
 const test = base.extend<object, { week: CasaNest }>({
   week: [
@@ -169,7 +174,9 @@ const test = base.extend<object, { week: CasaNest }>({
       }
       const { nest, cleanup } = await buildNest("Casa Bianchi", MEMBERS);
       try {
-        for (const { who, spec } of EVENTS) await createEvent(nest, who, spec);
+        for (const { who, spec } of EVENTS) {
+          eventIds.set(spec.title, await createEvent(nest, who, spec));
+        }
         await provide(nest);
       } finally {
         await cleanup();
@@ -247,6 +254,19 @@ async function columnOf(page: Page, block: Locator): Promise<string[]> {
   }
   return found;
 }
+
+/** The first hour label fully inside the scrolling area (CA-20). */
+const firstHour = (page: Page) =>
+  region(page).evaluate((view) => {
+    const box = view.getBoundingClientRect();
+    const labels = [...view.querySelectorAll(".colonna-ore__ora")];
+    const first = labels.find((label) => {
+      const rect = label.getBoundingClientRect();
+      // The label is drawn 8 px above its row: its own text is the top 16 px.
+      return rect.top >= box.top - 1 && rect.top + 16 <= box.bottom;
+    });
+    return first?.textContent ?? null;
+  });
 
 const READ_EVENTS = "**/rest/v1/rpc/list_calendar_events*";
 const READ_OVERLAPS = "**/rest/v1/rpc/list_event_overlaps*";
@@ -392,8 +412,11 @@ test.describe("filtro e viste", () => {
     expect(
       await swim.locator(".pila-avatar .avatar").allTextContents(),
     ).toEqual(["S", "L", "M"]);
+    await expect(swim).toHaveAttribute("href", detailHref("Nuoto Sofia", 9));
     await swim.click();
-    await expect(page).toHaveURL(/\/impegni\/[^?]+\?giorno=2021-06-09$/);
+    await expect(page).toHaveURL(
+      new RegExp(`${detailHref("Nuoto Sofia", 9).replace("?", "\\?")}$`),
+    );
   });
 
   test("CA-6, CA-7: Laura sola, e il filtro resta passando dalla Settimana", async ({
@@ -464,6 +487,8 @@ test.describe("filtro e viste", () => {
     const swimBox = await link(page, /Nuoto Sofia/).boundingBox();
     const areaBox = await page.locator(".area-orari").boundingBox();
     expect(swimBox!.width).toBeGreaterThan(areaBox!.width * 0.9);
+    const freeBox = await page.locator(".blocco-orario--insieme").boundingBox();
+    expect(freeBox!.width).toBeGreaterThan(areaBox!.width * 0.9);
     await expect(
       page.locator(".blocco-orario--insieme .blocco-orario__ora"),
     ).toHaveText("Dalle 18:30, tutti e due");
@@ -511,7 +536,13 @@ test.describe("filtro e viste", () => {
       return found;
     };
     expect(await columnsOf("Scuola")).toEqual(["Sofia", "Tommaso"]);
-    expect(await columnsOf("Nuoto Sofia")).toContain("Sofia");
+    expect(await columnsOf("Nuoto Sofia")).toEqual(["Sofia"]);
+    expect(await columnsOf("Liberi insieme")).toEqual(
+      expect.not.arrayContaining(["Sofia"]),
+    );
+    expect(await columnsOf("Liberi insieme")).toEqual(
+      expect.not.arrayContaining(["Tommaso"]),
+    );
     const carry = (title: string, time: string) =>
       link(page, `Porta, ${title}, ${time}`);
     await expect(carry("Scuola", "8:10")).toBeVisible();
@@ -534,8 +565,11 @@ test.describe("filtro e viste", () => {
     }
     expect(togetherColumns.sort()).toEqual(["Laura", "Tu"]);
     // The small block opens the detail of the event.
+    await expect(pickup).toHaveAttribute("href", detailHref("Nuoto Sofia", 9));
     await pickup.click();
-    await expect(page).toHaveURL(/\/impegni\/[^?]+\?giorno=2021-06-09$/);
+    await expect(page).toHaveURL(
+      new RegExp(`${detailHref("Nuoto Sofia", 9).replace("?", "\\?")}$`),
+    );
   });
 
   test("CA-13: cinque persone, insieme e senza il pulsante della vista", async ({
@@ -648,18 +682,7 @@ test.describe("blocchi", () => {
     test.skip(!isMobile(page), "Solo telefono (390 px)");
     await page.setViewportSize({ width: 390, height: 844 });
     await openDay(page, baseURL, week);
-    const firstHour = () =>
-      region(page).evaluate((view) => {
-        const box = view.getBoundingClientRect();
-        const labels = [...view.querySelectorAll(".colonna-ore__ora")];
-        const first = labels.find((label) => {
-          const rect = label.getBoundingClientRect();
-          // The label is drawn 8 px above its row: its own text is the top 16 px.
-          return rect.top >= box.top - 1 && rect.top + 16 <= box.bottom;
-        });
-        return first?.textContent ?? null;
-      });
-    await expect.poll(firstHour).toBe("12:00");
+    await expect.poll(() => firstHour(page)).toBe("12:00");
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
     expect(
       await page.evaluate(
@@ -680,31 +703,34 @@ test.describe("blocchi", () => {
     // Another day: the hour of the first block.
     await reopen(page, pathOf(10));
     await expect(h1(page)).toHaveText("Giovedì 10 domani");
-    // The area opens with the line of 17:00 at the top (a little room above it
-    // for its label), or as low as it can scroll: on a screen this high the end
-    // of the day comes first, so the CA's «17:00» is that scrollTop (#538).
+    // Decision of 11/12 (modifiable by Francesco): the area opens with 17:00 at
+    // the top or, if the area ends first, scrolled all the way down. At 390 × 844
+    // the area ends first, so it must be scrolled all the way down.
     await expect
       .poll(async () =>
-        region(page).evaluate((view) => {
-          const label = view.querySelectorAll(".colonna-ore__ora")[9]!;
-          const rect = label.getBoundingClientRect();
-          const line =
-            rect.top +
-            rect.height / 2 -
-            view.getBoundingClientRect().top +
-            view.scrollTop;
-          const root = getComputedStyle(document.documentElement);
-          const room =
-            parseFloat(root.getPropertyValue("--space-2")) +
-            parseFloat(root.getPropertyValue("--space-1"));
-          const wanted = Math.min(
-            Math.max(0, line - room),
-            view.scrollHeight - view.clientHeight,
-          );
-          return Math.abs(view.scrollTop - wanted) <= 1.5;
-        }),
+        region(page).evaluate(
+          (view) => view.scrollHeight - view.clientHeight - view.scrollTop,
+        ),
       )
-      .toBe(true);
+      .toBeLessThanOrEqual(1.5);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  });
+
+  test("CA-20: alle 16:00 la prima ora visibile è 13:00 (390 × 844)", async ({
+    page,
+    baseURL,
+    week,
+  }) => {
+    test.skip(!isMobile(page), "Solo telefono (390 px)");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page, baseURL, week, {
+      who: "Marco",
+      path: pathOf(9),
+      now: new Date("2021-06-09T14:00:00Z"),
+    });
+    await waitHydrated(filter(page));
+    await expect.poll(() => firstHour(page)).toBe("13:00");
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
   });
 });
 
@@ -901,16 +927,25 @@ test.describe("stati ed errori", () => {
   }) => {
     const reads = await failRoute(page, READ_OVERLAPS);
     reads.recover();
-    await openDay(page, baseURL, week, { pause: false });
+    await openDay(page, baseURL, week);
     await expect(link(page, /Scuola/)).toBeVisible();
+    // The first read happened a little before 15:52 (the clock is stopped at
+    // 15:52 after the load): read again at 15:52, then fail the next one.
+    const reread = page.waitForResponse(
+      (response) =>
+        response.url().includes("list_event_overlaps") &&
+        response.request().method() !== "OPTIONS",
+    );
+    await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    await reread;
     reads.fail();
     await page.evaluate(() => window.dispatchEvent(new Event("online")));
     await expect(
       page.getByText(
-        /Non riusciamo ad aggiornare il calendario\. Vedi gli impegni salvati alle \d{1,2}:\d{2}\./,
+        "Non riusciamo ad aggiornare il calendario. Vedi gli impegni salvati alle 15:52.",
       ),
     ).toBeVisible();
-    await expect(h1(page)).toContainText("oggi, salvato alle");
+    await expect(h1(page)).toContainText("oggi, salvato alle 15:52");
     await expect(link(page, /Scuola/)).toBeVisible();
     await expect(page.getByRole("button", { name: "Riprova" })).toBeVisible();
   });
@@ -959,6 +994,11 @@ test.describe("computer e tastiera", () => {
     expect(content.width).toBeLessThanOrEqual(720);
     const main = (await page.getByRole("main").boundingBox())!;
     expect(content.x).toBeLessThan(main.x + main.width / 4);
+    expect(await titles(page)).toHaveLength(6);
+    // A single lens (the sidebar one), and «Io» does not change the blocks.
+    await expect(lensGroup(page)).toHaveCount(1);
+    await chooseLens(page, "Io");
+    await expect(description(page)).toHaveText("Tutti e sei, insieme");
     expect(await titles(page)).toHaveLength(6);
   });
 
@@ -1009,9 +1049,32 @@ test.describe("computer e tastiera", () => {
     await expect(page).toHaveURL(/\/impegni\/[^?]+\?giorno=2021-06-09$/);
   });
 
+  test("CA-34: il blocchetto «Riprendi» si apre con la tastiera", async ({
+    page,
+    baseURL,
+    week,
+  }) => {
+    await openDay(page, baseURL, week);
+    for (const name of ["Marco", "Laura", "Sofia", "Tommaso"]) {
+      await person(page, name).focus();
+      await page.keyboard.press("Enter");
+    }
+    await viewButton(page, "Vedi a colonne").focus();
+    await page.keyboard.press("Enter");
+    await expect(description(page)).toHaveText("In quattro, a colonne");
+    const pickup = link(page, "Riprendi, Nuoto Sofia, 18:30");
+    await pickup.focus();
+    await expect(pickup).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(
+      new RegExp(`${detailHref("Nuoto Sofia", 9).replace("?", "\\?")}$`),
+    );
+  });
+
   test("CA-36: Paolo del Nest B vede solo il suo", async ({
     page,
     baseURL,
+    week,
   }) => {
     const { nest, cleanup } = await buildNest("Casa Verdi", [
       { name: "Paolo", kind: "adult", color: "pomodoro", account: true },
@@ -1052,6 +1115,15 @@ test.describe("computer e tastiera", () => {
         "Scuola",
       ]) {
         expect(everything, secret).not.toContain(secret);
+      }
+      // No id of the Nest A either (household, people, events).
+      const foreignIds = [
+        week.householdId,
+        ...Object.values(week.members),
+        ...eventIds.values(),
+      ];
+      for (const id of foreignIds) {
+        expect(everything, id).not.toContain(id);
       }
     } finally {
       await cleanup();
