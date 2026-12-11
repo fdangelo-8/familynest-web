@@ -482,6 +482,16 @@ test.describe("pagina", () => {
         bar.getByRole("button", { name: "Invita una persona" }),
       ).toBeVisible();
       await expect(bar.getByRole("link", { name: "Indietro" })).toHaveCount(0);
+    });
+  });
+
+  test("CA-11 (profilo e h1): il link del profilo ha aria-current, l'unico h1 «Il tuo Nest» è nascosto alla vista", async ({
+    page,
+    baseURL,
+  }, info) => {
+    test.skip(!isComputer(info.project.name), "Criterio valido a 1280 px");
+    await withNestA(async (nest) => {
+      await openAs(page, nest.marco, baseURL);
       await expect(
         page.getByRole("link", { name: /^Marco,\s*Il tuo Nest$/ }),
       ).toHaveAttribute("aria-current", "page");
@@ -492,6 +502,16 @@ test.describe("pagina", () => {
       await expect(h1).toHaveText("Il tuo Nest");
       const box = await h1.boundingBox();
       expect(box === null || (box.width <= 1 && box.height <= 1)).toBe(true);
+    });
+  });
+
+  test("CA-11 (gruppi): quattro tessere in una riga senza +, la tessera tratteggiata di Giorgia, il + a filo di «Animali», «Impostazioni del Nest» in fondo", async ({
+    page,
+    baseURL,
+  }, info) => {
+    test.skip(!isComputer(info.project.name), "Criterio valido a 1280 px");
+    await withNestA(async (nest) => {
+      await openAs(page, nest.marco, baseURL);
 
       // «Persone»: four tiles in one row, no +.
       const people = group(page, "Persone 4");

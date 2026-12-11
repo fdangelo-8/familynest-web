@@ -305,7 +305,7 @@ test.describe("Il tuo Nest: accessibilità", () => {
           const r = el.getBoundingClientRect();
           const text = (el.getAttribute("aria-label") ?? el.textContent ?? "")
             .trim()
-            .slice(0, 30);
+            .slice(0, 60);
           return {
             key: `${el.tagName}|${text}|${Math.round(r.x)}|${Math.round(r.y)}`,
             label: `${el.tagName.toLowerCase()}: ${text}`,
