@@ -664,13 +664,17 @@ test.describe("blocchi", () => {
         () => document.documentElement.scrollHeight - window.innerHeight,
       ),
     ).toBeLessThanOrEqual(0);
-    // The area ends above the bottom bar.
-    const box = (await region(page).boundingBox())!;
-    const bar = page.getByTestId("barra-basso");
-    if (await bar.count()) {
-      const barBox = (await bar.boundingBox())!;
-      expect(box.y + box.height).toBeLessThanOrEqual(barBox.y + 1);
-    }
+    // The area scrolls on its own and its last hour clears the bottom bar.
+    const bar = (await page.getByTestId("barra-basso").boundingBox())!;
+    await region(page).evaluate((view) => {
+      view.scrollTop = view.scrollHeight;
+    });
+    const last = (await region(page)
+      .locator(".colonna-ore__ora")
+      .last()
+      .boundingBox())!;
+    expect(last.y + last.height).toBeLessThanOrEqual(bar.y + 1);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
     // Another day: the hour of the first block.
     await reopen(page, pathOf(10));
     await expect(h1(page)).toHaveText("Giovedì 10 domani");

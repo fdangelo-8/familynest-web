@@ -34,8 +34,10 @@ function PieceView({
   grouped?: boolean;
 }) {
   const { block } = piece;
-  // A block that is not a link is read once, from the hidden text.
-  const decorative = block.href === null ? true : undefined;
+  // The visible lines are decorative: a link is named by its aria-label (the
+  // title first, then time, place, owner and trip), a block that is not a link
+  // by the hidden text, so each block is read once.
+  const decorative = true;
   const classes = cx(
     "blocco-orario",
     "blocco-orario--giorno",
