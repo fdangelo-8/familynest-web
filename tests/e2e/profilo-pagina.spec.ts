@@ -82,7 +82,7 @@ test.describe("accesso e cornice", () => {
     await expect(page).toHaveURL(/\/nest$/);
   });
 
-  test("CA-20 e CA-25: su desktop la barra ha «Il tuo profilo» come testo (non h1), senza «Indietro»; il profilo della barra laterale è acceso; niente menu delle impostazioni", async ({
+  test("CA-20 e CA-25: su desktop la barra ha «Il tuo profilo» come testo (non h1), con «Indietro» verso /nest; il profilo della barra laterale è acceso; niente menu delle impostazioni", async ({
     page,
     baseURL,
   }) => {
@@ -99,7 +99,11 @@ test.describe("accesso e cornice", () => {
     await expect(
       page.getByRole("heading", { name: "Il tuo profilo" }),
     ).toHaveCount(0);
-    await expect(page.getByRole("link", { name: "Indietro" })).toHaveCount(0);
+    // CA-25: the arrow «Indietro» stays on the bar, towards /nest.
+    await expect(bar.getByRole("link", { name: "Indietro" })).toHaveAttribute(
+      "href",
+      "/nest",
+    );
     await expect(
       page.getByRole("link", { name: "Marco, Il tuo Nest" }),
     ).toHaveAttribute("aria-current", "true");
