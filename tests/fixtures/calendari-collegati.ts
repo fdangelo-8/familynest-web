@@ -583,7 +583,7 @@ export async function openDay(page: Page, day: string) {
   await chooseLens(page, "Nest");
   await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
   await expect(
-    dayRegion(page).or(page.getByText("Una giornata tutta libera", { exact: true })),
+    dayRegion(page).or(page.getByText("Giornata libera", { exact: true })),
   ).toBeVisible();
 }
 
