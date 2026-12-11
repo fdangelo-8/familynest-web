@@ -83,10 +83,10 @@ export function EventCheckStep({
 
   return (
     <div className="nuovo-impegno" data-testid="aggiungi-controlla">
-      <div className="riga-dedotta">
-        <span className="riga-dedotta__etichetta">{text.checkWhat}</span>
-        <div className="riga-dedotta__corpo">
-          {editTitle ? (
+      {/* «Dato che si cambia»: the label above the value, «Cambia» on the right */}
+      <div className="riga-dato riga-dato--a-filo">
+        {editTitle ? (
+          <div className="riga-dato__testo">
             <TextField
               id={`${idPrefix}-titolo`}
               label={text.checkWhat}
@@ -95,39 +95,44 @@ export function EventCheckStep({
               error={errors.title}
               onChange={(event) => onChange({ title: event.target.value })}
             />
-          ) : (
-            <div className="riga-dedotta__testa">
+          </div>
+        ) : (
+          <>
+            <span className="riga-dato__testo">
+              <span className="riga-dato__etichetta">{text.checkWhat}</span>
               <span
-                className="riga-dedotta__valore"
+                className="riga-dato__valore"
                 id={`${idPrefix}-titolo-valore`}
               >
                 {draft.title}
               </span>
-              <Button
-                variant="link"
-                aria-describedby={`${idPrefix}-titolo-valore`}
-                onClick={() => setEditTitle(true)}
-              >
-                {text.change}
-              </Button>
-            </div>
-          )}
-        </div>
+            </span>
+            <Button
+              variant="link"
+              aria-describedby={`${idPrefix}-titolo-valore`}
+              onClick={() => setEditTitle(true)}
+            >
+              {text.change}
+            </Button>
+          </>
+        )}
       </div>
 
-      <div className="riga-dedotta">
-        <span className="riga-dedotta__etichetta">{text.checkWhen}</span>
-        <div className="riga-dedotta__corpo">
-          {editDay ? (
+      <div className="riga-dato riga-dato--a-filo">
+        {editDay ? (
+          <div className="riga-dato__testo">
             <DateField
               id={`${idPrefix}-giorno`}
               label={text.dayLabel}
               value={draft.day}
               onChange={(event) => onChangeDay(event.target.value)}
             />
-          ) : (
-            <div className="riga-dedotta__testa">
-              <span className="riga-dedotta__valore">
+          </div>
+        ) : (
+          <>
+            <span className="riga-dato__testo">
+              <span className="riga-dato__etichetta">{text.checkWhen}</span>
+              <span className="riga-dato__valore">
                 {formatFieldDay(draft.day, todayKey)}
               </span>
               {pending("day") ? (
@@ -137,26 +142,26 @@ export function EventCheckStep({
                   </Tag>
                 </span>
               ) : null}
-              <Button
-                variant="link"
-                aria-describedby={
-                  pending("day") ? `${dayTag} ${dayNote}` : undefined
-                }
-                onClick={() => {
-                  setEditDay(true);
-                  onConfirm("day");
-                }}
-              >
-                {text.change}
-              </Button>
-            </div>
-          )}
-          {pending("day") ? (
-            <p className="riga-dedotta__perche" id={dayNote}>
-              {text.checkDayGuess}
-            </p>
-          ) : null}
-        </div>
+              {pending("day") ? (
+                <span className="riga-dedotta__perche" id={dayNote}>
+                  {text.checkDayGuess}
+                </span>
+              ) : null}
+            </span>
+            <Button
+              variant="link"
+              aria-describedby={
+                pending("day") ? `${dayTag} ${dayNote}` : undefined
+              }
+              onClick={() => {
+                setEditDay(true);
+                onConfirm("day");
+              }}
+            >
+              {text.change}
+            </Button>
+          </>
+        )}
       </div>
 
       <div className="riga-dedotta">

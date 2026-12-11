@@ -641,14 +641,14 @@ export function EventSheet({
         <ListRow
           icon="repeat"
           title={text.repeatRow}
-          value={repeatSummary(draft)}
+          text={repeatSummary(draft)}
           arrow
           onClick={() => setInner("repeat")}
         />
         <ListRow
           icon="map-pin"
           title={text.placeRow}
-          value={draft.place.trim() === "" ? text.placeEmpty : draft.place}
+          text={draft.place.trim() === "" ? text.placeEmpty : draft.place}
           arrow
           onClick={() => setInner("place")}
         />
@@ -658,7 +658,7 @@ export function EventSheet({
           <ListRow
             icon="bell"
             title={text.reminderRow}
-            value={reminderSummary(draft)}
+            text={reminderSummary(draft)}
             arrow
             onClick={() => setInner("reminder")}
           />
@@ -666,14 +666,14 @@ export function EventSheet({
         <ListRow
           icon="eye"
           title={text.visibilityRow}
-          value={visibilitySummary(draft, people)}
+          text={visibilitySummary(draft, people)}
           arrow
           onClick={() => setInner("visibility")}
         />
         <ListRow
           icon="sticky-note"
           title={text.notesRow}
-          value={draft.notes.trim() === "" ? undefined : draft.notes}
+          text={draft.notes.trim() === "" ? undefined : draft.notes}
           arrow
           onClick={() => setInner("notes")}
         />
@@ -774,7 +774,9 @@ export function EventSheet({
       <Sheet
         open={open}
         title={step === "check" ? text.checkTitle : text.sheetTitle}
-        tall
+        // The fields fill the height; the phrase and the check are as tall as
+        // their content
+        tall={step === "fields"}
         className="modale--impegno"
         locked={saving}
         closeRequested={closeRequested}
@@ -800,6 +802,9 @@ export function EventSheet({
       {conflicts ? (
         <ConflictSheet
           title={conflicts.title}
+          eventTitle={cleanTitle(
+            (step === "check" && check ? check.draft : draft).title,
+          )}
           ask={conflicts.ask}
           cards={conflicts.cards}
           people={people}

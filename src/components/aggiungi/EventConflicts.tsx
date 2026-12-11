@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { t } from "../../lib/i18n";
+import { t, toLower } from "../../lib/i18n";
 import { AvatarStack } from "../ui/AvatarStack/AvatarStack";
 import { Button } from "../ui/Button/Button";
 import { Icon } from "../ui/Icon/Icon";
@@ -19,6 +19,7 @@ const text = it.event;
  */
 export function ConflictSheet({
   title,
+  eventTitle,
   ask,
   cards,
   people,
@@ -27,6 +28,8 @@ export function ConflictSheet({
   onClose,
 }: {
   title: string;
+  /** The title of the event being saved: «Cambia l'orario del …» */
+  eventTitle: string;
   ask: string;
   cards: readonly ConflictCard[];
   people: readonly NestPerson[];
@@ -118,7 +121,9 @@ export function ConflictSheet({
             onClick={onChangeTime}
             data-testid="aggiungi-cambia-orario"
           >
-            {text.overlapChange}
+            {eventTitle === ""
+              ? text.overlapChange
+              : t(text.overlapChangeOf, { title: toLower(eventTitle) })}
           </Button>
         </div>
       </div>

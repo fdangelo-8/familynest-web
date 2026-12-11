@@ -168,6 +168,7 @@ export const it = {
     overlapAskMine: "Non puoi essere in due posti. Che cosa preferisci?",
     overlapAskOther: "{name} non può essere in due posti. Che cosa preferisci?",
     overlapChange: "Cambia l'orario",
+    overlapChangeOf: "Cambia l'orario del {title}",
     overlapSave: "Salva lo stesso",
     overlapMasked: "Occupato",
     overlapUntil: "Fino alle {time}",

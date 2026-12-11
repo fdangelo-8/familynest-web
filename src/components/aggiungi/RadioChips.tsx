@@ -43,6 +43,7 @@ export function RadioChips({
     // The keys of the arrows are caught here, on the way up from the chips
     <div onKeyDown={onKeyDown}>
       <ChipGroup
+        className="fila-pastiglie"
         role="radiogroup"
         aria-label={label}
         aria-describedby={describedBy}

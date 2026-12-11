@@ -147,6 +147,9 @@ export function RepeatSheet({ draft, onApply, onClose }: InnerProps) {
       ) : null}
       {repeat !== "none" ? (
         <>
+          <p className="nuovo-impegno__etichetta" aria-hidden="true">
+            {text.repeatUntil}
+          </p>
           <RadioChips label={text.repeatUntil}>
             <Chip radio pressed={always} onClick={() => setAlways(true)}>
               {text.untilAlways}
@@ -265,7 +268,7 @@ function RiderGroup({
 }) {
   return (
     <div className="campo">
-      <span className="campo__etichetta" aria-hidden="true">
+      <span className="nuovo-impegno__etichetta" aria-hidden="true">
         {label}
       </span>
       <RadioChips label={label}>
@@ -455,7 +458,7 @@ export function VisibilitySheet({
       />
       {value === "selected" ? (
         <div className="campo">
-          <span className="campo__etichetta" aria-hidden="true">
+          <span className="nuovo-impegno__etichetta" aria-hidden="true">
             {text.visibilitySomeWho}
           </span>
           <ChipGroup aria-label={text.visibilitySomeWho}>
