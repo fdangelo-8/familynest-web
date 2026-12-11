@@ -250,15 +250,24 @@ test.describe("sincronizzazione", () => {
 
       await u.asRita.signIn(page);
       await openDay(page, day);
+      // The block says only where the free evening starts (rule 7 of #538):
+      // its end shows in its height, which stops at «Riunione serale» (20:00).
       await expect(freeBlocks(page).first()).toContainText(
-        "Liberi insieme dalle 18:00 alle 20:00",
+        "Liberi insieme Dalle 18:00, tu e Ilaria",
       );
+      const heightWithMeeting = (await freeBlocks(page).first().boundingBox())
+        ?.height;
+      expect(heightWithMeeting).toBeGreaterThan(0);
 
       await u.setCalendar("Personale", { counts_for_free_time: false });
       await openDay(page, day);
       await expect(freeBlocks(page).first()).toContainText(
-        "Liberi insieme dalle 18:00 alle 23:00",
+        "Liberi insieme Dalle 18:00, tu e Ilaria",
       );
+      // Without the meeting the free evening runs on until 23:00: taller.
+      const heightWithout = (await freeBlocks(page).first().boundingBox())
+        ?.height;
+      expect(heightWithout).toBeGreaterThan(heightWithMeeting ?? Infinity);
     });
   });
 
