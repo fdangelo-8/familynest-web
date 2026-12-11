@@ -159,9 +159,10 @@ test.describe("galleria", () => {
     await expect(group).toHaveAttribute("aria-busy", "true");
     await expect(group.getByRole("radio")).toHaveCount(3);
     // The other groups of the gallery are not busy.
-    await expect(
-      page.getByRole("radiogroup", { name: "Chi vive con te?" }),
-    ).not.toHaveAttribute("aria-busy", /.*/);
+    await expect(page.getByTestId("ds-scelte-schede")).not.toHaveAttribute(
+      "aria-busy",
+      /.*/,
+    );
   });
 
   test("Chip tabIndex: solo la pastiglia scelta è nell'ordine del Tab, le altre a -1", async ({
