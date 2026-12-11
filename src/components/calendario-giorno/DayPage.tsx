@@ -1,84 +1,79 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { usePageSearchParams } from "@/components/ui/AppFrame/usePageSearchParams";
-import { useLayoutEffect, useEffect, useMemo, useRef, useState } from "react";
+import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  FilterRow,
+  useCalendarFilter,
+} from "@/components/calendario-filtro/CalendarFilter";
+import {
+  describeFilter,
+  describeWhoForText,
+  describeWhoForTitle,
+  effectiveChosen,
+  formatOthersCount,
+} from "@/components/calendario-filtro/model";
+import { it as filterIt } from "@/components/calendario-filtro/messages/it";
+import { useNowMinute } from "@/components/calendario/useNowMinute";
+import { it as weekIt } from "@/components/settimana/messages/it";
+import { withInitials } from "@/components/settimana/model";
 import { Alert } from "@/components/ui/Alert/Alert";
+import { ErrorMain } from "@/components/ui/AppFrame/ErrorMain";
+import { usePageSearchParams } from "@/components/ui/AppFrame/usePageSearchParams";
+import { AvatarStack } from "@/components/ui/AvatarStack/AvatarStack";
 import { Button } from "@/components/ui/Button/Button";
-import { EmptyState } from "@/components/ui/EmptyState/EmptyState";
+import { cx } from "@/components/ui/cx";
 import { Icon } from "@/components/ui/Icon/Icon";
 import { IconButton } from "@/components/ui/IconButton/IconButton";
-import { Lens } from "@/components/ui/Lens/Lens";
-import { useCalendarLens } from "@/components/calendario/useCalendarLens";
-import { useIsDesktop, useMediaQuery } from "@/components/ui/overlay";
-import { PageError } from "@/components/ui/PageError/PageError";
 import { SectionSwitcher } from "@/components/ui/SegmentedControl/SectionSwitcher";
 import { Skeleton, SkeletonGroup } from "@/components/ui/Skeleton/Skeleton";
-import { hasTodayLinkOnError } from "@/lib/app-routes";
-import { narrowVisibility } from "@/lib/visibility";
-import {
-  VISIBILITY_LABELS,
-  eventsOfDay,
-  formatHiddenCount,
-} from "@/lib/calendar";
 import {
   addDaysToDayKey,
   formatDayNumber,
-  formatLongDay,
   formatMonthParam,
   formatTime,
-  fromFieldValues,
+  formatWeekday,
   getCalendarDay,
+  getWeekDays,
   getWeekStartKey,
   isValidDayKey,
   startOfDay,
   toDayKey,
 } from "@/lib/datetime";
-import { buildWeekView } from "@/components/calendario-settimana/model";
-import {
-  type KeyedFullEvent,
-  type Member,
-} from "@/components/calendario/model";
-import { useNowMinute } from "@/components/calendario/useNowMinute";
-import { usePeriodData } from "@/components/calendario/usePeriodData";
+import { t } from "@/lib/i18n";
+import { it as baseIt } from "@/lib/i18n/messages/it";
 import { DayGrid } from "./DayGrid";
-import { EventPanel } from "@/components/calendario/EventPanel";
-import { EveningsPanel } from "@/components/calendario/EveningsPanel";
-import { OthersPanel } from "./DayPanels";
+import { it } from "./messages/it";
 import {
-  buildColumns,
+  GRID_HOURS,
+  buildDay,
   dayAnnouncement,
-  defaultChoice,
+  dayMeta,
   emptyDayText,
-  isFull,
-  layoutDayGrid,
-  panelInfo,
-  type GridPiece,
+  openingHour,
+  othersNothingText,
+  resolveDayView,
+  visiblePeople,
 } from "./model";
+import { useDayData } from "./useDayData";
 
-const EMPTY_MEMBERS: readonly Member[] = [];
+const EMPTY_MEMBERS: never[] = [];
 const PATH = "/calendario/giorno";
-const VIEW_LABEL = "Chi è dove, dalle 8:00 alle 23:00";
 
-/** Scrolls the view (never the page) to one hour before now, or to the top. */
-function scrollView(
-  view: HTMLElement,
-  dayKey: string,
-  isToday: boolean,
-  nowMs: number,
-) {
-  view.scrollLeft = 0;
-  const hours =
-    (nowMs - fromFieldValues(dayKey, "08:00").getTime()) / 3_600_000 - 1;
-  if (!isToday || hours <= 0) {
+/**
+ * Opens the area (never the page) at an hour: the line of that hour sits just
+ * under the heads of the columns, or at the top when the day is together.
+ */
+function scrollToHour(view: HTMLElement, hour: number) {
+  if (hour <= 0) {
     view.scrollTop = 0;
     return;
   }
   const area = view.querySelector<HTMLElement>(".area-orari");
+  if (!area) return;
   const head = view.querySelector<HTMLElement>(".giorno-persone__testa");
-  if (!area || !head) return;
-  const hourHeight = area.offsetHeight / 15;
+  const hourHeight = area.offsetHeight / GRID_HOURS;
   const areaTop =
     area.getBoundingClientRect().top -
     view.getBoundingClientRect().top +
@@ -86,148 +81,150 @@ function scrollView(
   const gap = parseFloat(
     getComputedStyle(document.documentElement).getPropertyValue("--space-2"),
   );
+  // Without the heads the label of the hour (centred on its line) needs a
+  // little room above the line to be seen whole.
+  const slack = head
+    ? 0
+    : parseFloat(
+        getComputedStyle(document.documentElement).getPropertyValue(
+          "--space-1",
+        ),
+      ) || 0;
   view.scrollTop = Math.max(
     0,
-    areaTop + hours * hourHeight - head.offsetHeight - 2 * (gap || 0),
+    areaTop +
+      hour * hourHeight -
+      (head?.offsetHeight ?? 0) -
+      (gap || 0) -
+      slack,
   );
 }
 
-function LoadingBody({ desktop }: { desktop: boolean }) {
-  const view = (
-    <SkeletonGroup>
-      <Skeleton shape="riga" />
-      <Skeleton shape="grande" />
-      <Skeleton shape="grande" />
-    </SkeletonGroup>
-  );
-  if (!desktop) return view;
+function LoadingBody({ hour }: { hour: number }) {
+  // The area with its lines and hours, two blocks of scheleton inside.
+  const viewRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (viewRef.current) scrollToHour(viewRef.current, hour);
+  }, [hour]);
   return (
-    <div className="colonne colonne--pannello">
-      <div className="colonna">{view}</div>
-      <aside className="colonna">
-        <div className="gruppo-skeleton" aria-busy="true">
-          <Skeleton shape="scheda" />
+    <SkeletonGroup>
+      <div
+        ref={viewRef}
+        className="vista-giorno vista-giorno--giorno"
+        data-testid="giorno-scheletro"
+      >
+        <div className="giorno-persone giorno-persone--giorno persone-1">
+          <div className="giorno-persone__corpo">
+            <div className="colonna-ore" aria-hidden="true">
+              {Array.from({ length: GRID_HOURS }, (_, index) => (
+                <span key={index} className="colonna-ore__ora">
+                  {8 + index}:00
+                </span>
+              ))}
+            </div>
+            <div className="area-orari ore-15">
+              <Skeleton
+                shape="blocco"
+                className="da-9-00 per-1 col-1 largo-1 parte-2-1"
+              />
+              <Skeleton
+                shape="blocco"
+                className="da-9-00 per-1-5 col-1 largo-1 parte-2-2"
+              />
+            </div>
+          </div>
         </div>
-      </aside>
-    </div>
+      </div>
+    </SkeletonGroup>
   );
 }
 
 function DayContent({ nowMs }: { nowMs: number }) {
   const searchParams = usePageSearchParams();
-  const pathname = usePathname();
-  // The computer shell starts at 900 px, the computer layout of the page at
-  // 1024 px: in between the page draws its phone layout and keeps its h1.
-  const wide = useMediaQuery("(min-width: 1024px)");
-  const isDesktop = useIsDesktop() && wide;
-  const lens = useCalendarLens();
+  const filter = useCalendarFilter();
 
   const todayKey = toDayKey(nowMs);
   const rawDay = searchParams.get("giorno");
   const dayKey = rawDay !== null && isValidDayKey(rawDay) ? rawDay : todayKey;
   const isToday = dayKey === todayKey;
-  const weekKey = getWeekStartKey(dayKey);
   const day = useMemo(() => getCalendarDay(dayKey), [dayKey]);
 
-  const { entry, roster, failed, retrying, retry } = usePeriodData(weekKey, 7);
-  const members = roster?.members ?? EMPTY_MEMBERS;
+  const { entry, roster, failed, retrying, retry } = useDayData(dayKey);
+  const people = useMemo(
+    () => withInitials(roster?.members ?? EMPTY_MEMBERS),
+    [roster],
+  );
   const meId = roster?.meId ?? null;
+  const rosterIds = useMemo(() => people.map((person) => person.id), [people]);
+  const chosen = useMemo(
+    () => effectiveChosen(filter.chosen, rosterIds),
+    [filter.chosen, rosterIds],
+  );
+  const { view, canSwitch } = resolveDayView({
+    count: visiblePeople(people, chosen).length,
+    chosenCount: chosen.length,
+    choice: filter.dayView,
+  });
 
-  const [choice, setChoice] = useState<{
-    dayKey: string;
-    lens: string;
-    eventKey: string;
-  } | null>(null);
-  const [groupChoice, setGroupChoice] = useState<{
-    dayKey: string;
-    lens: string;
-    pieceKey: string;
-  } | null>(null);
+  const model = useMemo(
+    () =>
+      entry
+        ? buildDay({
+            day,
+            events: entry.events,
+            overlaps: entry.overlaps,
+            members: people,
+            meId,
+            chosen,
+            view,
+            todayKey,
+            nowMs,
+          })
+        : null,
+    [entry, day, people, meId, chosen, view, todayKey, nowMs],
+  );
+
   const [announcedKey, setAnnouncedKey] = useState<string | null>(null);
-
   const headingRef = useRef<HTMLHeadingElement>(null);
   const viewRef = useRef<HTMLDivElement>(null);
 
-  const view = useMemo(
-    () =>
-      entry
-        ? buildWeekView({
-            weekKey,
-            events: entry.events,
-            members,
-            meId,
-            lens,
-            todayKey,
-          })
-        : null,
-    [entry, weekKey, members, meId, lens, todayKey],
-  );
-  const dayView = view?.days.find((candidate) => candidate.day.key === dayKey);
-  // What the Nest lens shows: it decides if the day is empty and who has a column.
-  const nestEvents = useMemo(
-    () => (entry ? eventsOfDay(entry.events, day) : []),
-    [entry, day],
-  );
-  const dayIsEmpty = entry !== undefined && nestEvents.length === 0;
-
-  const columns = useMemo(
-    () => buildColumns({ members, meId, lens, events: nestEvents }),
-    [members, meId, lens, nestEvents],
-  );
-  const pieces = useMemo(
-    () =>
-      dayView && !dayIsEmpty
-        ? layoutDayGrid({
-            day,
-            events: dayView.events,
-            evening: dayView.evening,
-            columns,
-            compact: !isDesktop,
-          })
-        : [],
-    [dayView, dayIsEmpty, day, columns, isDesktop],
-  );
-
-  // Desktop: the chosen event, or the one in progress / the next of the day.
-  const chosen: KeyedFullEvent | null = useMemo(() => {
-    if (!dayView) return null;
-    if (choice?.dayKey === dayKey && choice.lens === lens) {
-      const found = dayView.events.find(
-        (event) => event.key === choice.eventKey,
-      );
-      if (found && isFull(found)) return found;
-    }
-    return defaultChoice(dayView.events, isToday, nowMs);
-  }, [dayView, choice, dayKey, lens, isToday, nowMs]);
-
-  const openPiece: GridPiece | null =
-    groupChoice?.dayKey === dayKey && groupChoice.lens === lens
-      ? (pieces.find((piece) => piece.key === groupChoice.pieceKey) ?? null)
-      : null;
-
+  const showAlert = failed && entry !== undefined;
+  // No reading ever worked on this page: the whole page is in error. After one
+  // worked, a day that cannot be read gets its own notice.
   const showPageError = failed && entry === undefined && roster === null;
   const showDayError = failed && entry === undefined && roster !== null;
-  const showAlert = failed && entry !== undefined;
   const loading = !failed && entry === undefined;
-  const showView = dayView !== undefined && !dayIsEmpty;
-  const adultsCount = members.filter(
-    (member) => member.kind === "adult",
-  ).length;
+  const allEmpty =
+    model !== null && chosen.length === 0 && model.totalCount === 0;
+  const filterEmpty =
+    model !== null && chosen.length > 0 && model.visibleCount === 0;
+  const inGrid = model !== null ? model.entries.length > 0 : false;
+  const showGrid = model !== null && !allEmpty && !filterEmpty && inGrid;
 
-  // Opening: the view is already scrolled to one hour before now. The page
-  // does not scroll, and a change of lens does not move the view.
-  const nowRef = useRef(nowMs);
-  useEffect(() => {
-    nowRef.current = nowMs;
+  const hour = openingHour({
+    isToday,
+    nowMs,
+    dayKey,
+    firstQuarter: model?.firstQuarter ?? null,
   });
-  useLayoutEffect(() => {
-    if (viewRef.current) {
-      scrollView(viewRef.current, dayKey, isToday, nowRef.current);
-    }
-  }, [dayKey, isToday, showView, isDesktop]);
 
-  // The alert goes away while the focus was on «Riprova»: the focus would be
-  // lost, so it goes to the title.
+  // Opening: the area is already scrolled when it is drawn. The page does not
+  // scroll, and a change of view does not move the area.
+  const hourRef = useRef(hour);
+  // Kept in a layout effect declared first: the one below reads the hour of
+  // this very render (the first block arrives with the data).
+  useLayoutEffect(() => {
+    hourRef.current = hour;
+  });
+  // The heads of the columns come and go with the view: the opening hour is
+  // set again so that its line stays under them (spec 2.2).
+  const viewKey = model ? `${model.view}-${model.columns.length}` : "";
+  useLayoutEffect(() => {
+    if (viewRef.current) scrollToHour(viewRef.current, hourRef.current);
+  }, [dayKey, showGrid, viewKey]);
+
+  // The alert and the error go away while the focus was on «Riprova»: the
+  // focus would be lost, so it goes to the title.
   const hadRetry = useRef(false);
   useEffect(() => {
     const hasRetry = showAlert || showPageError || showDayError;
@@ -241,273 +238,240 @@ function DayContent({ nowMs }: { nowMs: number }) {
     hadRetry.current = hasRetry;
   }, [showAlert, showPageError, showDayError]);
 
-  const goTo = (key: string, focusTitle: boolean) => {
+  if (showPageError) {
+    return <ErrorMain onRetry={retry} retrying={retrying} />;
+  }
+
+  const goTo = (key: string) => {
     window.history.pushState(null, "", `${PATH}?giorno=${key}`);
     setAnnouncedKey(key);
-    if (focusTitle) headingRef.current?.focus({ preventScroll: true });
-  };
-  const goToday = () => {
-    window.history.pushState(null, "", PATH);
-    setAnnouncedKey(todayKey);
-    headingRef.current?.focus({ preventScroll: true });
   };
 
+  const weekKey = getWeekStartKey(dayKey);
   const switcherItems = [
-    { key: "giorno", label: "Giorno", href: `${PATH}?giorno=${dayKey}` },
+    {
+      key: "giorno",
+      label: weekIt.viewDay,
+      href: `${PATH}?giorno=${dayKey}`,
+    },
     {
       key: "settimana",
-      label: "Settimana",
+      label: weekIt.viewWeek,
       href: `/calendario?settimana=${weekKey}`,
     },
     {
       key: "mese",
-      label: "Mese",
+      label: weekIt.viewMonth,
       href: `/calendario/mese?mese=${formatMonthParam(startOfDay(dayKey))}`,
     },
   ];
 
-  const title = isDesktop
-    ? formatLongDay(day.start)
-    : formatDayNumber(day.start);
-
-  const period = (
-    <div className="periodo">
-      <h1 className="t-titolo-pagina" tabIndex={-1} ref={headingRef}>
-        {title}
-      </h1>
-      <div className="periodo__frecce">
-        {isToday ? null : (
-          <Button
-            variant="link"
-            href={PATH}
-            onClick={(event) => {
-              if (
-                event.button !== 0 ||
-                event.metaKey ||
-                event.ctrlKey ||
-                event.shiftKey ||
-                event.altKey
-              ) {
-                return;
-              }
-              event.preventDefault();
-              goToday();
-            }}
-          >
-            Oggi
-          </Button>
-        )}
-        <IconButton
-          icon="chevron-left"
-          aria-label="Giorno precedente"
-          onClick={() => goTo(addDaysToDayKey(dayKey, -1), false)}
-        />
-        <IconButton
-          icon="chevron-right"
-          aria-label="Giorno successivo"
-          onClick={() => goTo(addDaysToDayKey(dayKey, 1), false)}
-        />
-      </div>
-    </div>
-  );
-
-  const switcher = (
-    <SectionSwitcher
-      aria-label="Vista del calendario"
-      items={switcherItems}
-      current="giorno"
-    />
-  );
-
-  const status = (
-    <div role="status" className="visivamente-nascosto">
-      {announcedKey === dayKey && dayView
-        ? dayAnnouncement(dayKey, todayKey)
-        : ""}
-    </div>
-  );
+  const meta =
+    showAlert && isToday
+      ? t(it.metaTodaySaved, { time: formatTime(entry?.readAt ?? nowMs) })
+      : dayMeta(dayKey, todayKey);
 
   const retryButton = (
     <Button variant="link" loading={retrying} onClick={retry}>
-      Riprova
+      {baseIt.retry}
     </Button>
   );
+  // «Riprova» sits in the sentence, as in the week (cb1-07).
   const alert = showAlert ? (
-    <Alert variant="errore" icon="wifi-off" action={retryButton}>
-      Non riusciamo ad aggiornare il calendario. Vedi gli impegni salvati alle{" "}
-      {formatTime(entry?.readAt ?? nowMs)}.
+    <Alert variant="errore" icon="wifi-off">
+      {t(weekIt.updateFailed, { time: formatTime(entry?.readAt ?? nowMs) })}{" "}
+      {retryButton}
     </Alert>
   ) : null;
   const dayError = showDayError ? (
-    <Alert variant="errore" icon="wifi-off" action={retryButton}>
-      Non riusciamo a caricare questo giorno. Controlla la connessione e
-      riprova.
+    <Alert variant="errore" icon="wifi-off">
+      {it.dayFailed} {retryButton}
     </Alert>
   ) : null;
 
-  const hiddenCount =
-    lens === "io" && meId !== null && dayView && dayView.events.length === 0
-      ? dayView.hiddenCount
-      : 0;
-  const hiddenLine =
-    hiddenCount > 0 ? (
-      <p className="sezione__info">
-        <Icon name="eye-off" size="s" /> {formatHiddenCount(hiddenCount)}
-      </p>
-    ) : null;
+  const addHref = `/aggiungi?giorno=${dayKey}`;
+  let empty = null;
+  if (allEmpty) {
+    // The day with nothing in it (cb1-06): a bare icon, a title and a phrase.
+    empty = (
+      <div className="settimana__vuoto" data-testid="giorno-vuoto">
+        <Icon name="calendar" size="l" />
+        <h2 className="settimana__vuoto-titolo">{it.emptyTitle}</h2>
+        <p className="settimana__vuoto-testo">
+          {t(it.emptyText, { text: emptyDayText(dayKey, todayKey) })}
+        </p>
+      </div>
+    );
+  } else if (filterEmpty && model) {
+    const who = describeWhoForTitle(people, chosen, meId);
+    const feminine = dayKey === getWeekDays(dayKey)[6]?.key;
+    const others =
+      model.totalCount > 0
+        ? t(it.othersHave, { count: formatOthersCount(model.totalCount) })
+        : othersNothingText(people, chosen);
+    // The free day with a filter (`un-giorno-libero`): icon, title, phrase and
+    // a secondary button.
+    empty = (
+      <div className="settimana__vuoto" data-testid="giorno-libero">
+        <Icon name="calendar-heart" size="l" />
+        <h2 className="settimana__vuoto-titolo">
+          {t(feminine ? it.freeDayTitleFeminine : it.freeDayTitle, {
+            day: formatWeekday(day.start),
+            who,
+          })}
+        </h2>
+        <p className="settimana__vuoto-testo">
+          {t(it.freeDayText, {
+            who: describeWhoForText(people, chosen, meId),
+            others,
+          })}
+        </p>
+        <Button variant="secondary" full href={addHref}>
+          {weekIt.addEvent}
+        </Button>
+      </div>
+    );
+  }
 
-  const emptyState = (
-    <EmptyState
-      icon="calendar"
-      title="Giornata libera"
-      text={emptyDayText(dayKey, todayKey)}
-      actions={<Link href="/aggiungi">Aggiungi qualcosa</Link>}
-      after="."
-    />
-  );
-
-  const grid =
-    showView && dayView ? (
-      <div
-        ref={viewRef}
-        className="vista-giorno"
-        role="region"
-        aria-label={VIEW_LABEL}
-        tabIndex={0}
-      >
-        <DayGrid
-          day={day}
-          columns={columns}
-          pieces={pieces}
-          members={members}
-          meId={meId}
-          desktop={isDesktop}
-          chosenKey={isDesktop ? (chosen?.key ?? null) : null}
-          nowMs={nowMs}
-          isToday={isToday}
-          weekKey={weekKey}
-          onChoose={(eventKey) => {
-            setGroupChoice(null);
-            setChoice({ dayKey, lens, eventKey });
-          }}
-          onOpenGroup={(piece) =>
-            setGroupChoice({ dayKey, lens, pieceKey: piece.key })
-          }
-        />
+  const allDay =
+    model && model.allDay.length > 0 ? (
+      <div className="giorno__tutto-il-giorno">
+        <span>{weekIt.allDay}</span>
+        <div>
+          {model.allDay.map((item) => (
+            <Link
+              key={item.key}
+              href={item.href}
+              className={cx(
+                "blocco-orario",
+                "blocco-orario--giorno",
+                item.colorClass,
+              )}
+            >
+              <span className="blocco-orario__titolo">{item.title}</span>
+              {item.dots.length > 0 ? (
+                <AvatarStack size="blocco" people={item.dots} />
+              ) : null}{" "}
+              <VisuallyHidden>{item.extra}</VisuallyHidden>
+            </Link>
+          ))}
+        </div>
       </div>
     ) : null;
 
-  const body = dayIsEmpty ? emptyState : grid;
-
-  if (showPageError) {
-    return (
-      <main id="contenuto" tabIndex={-1} className="pagina pagina-desktop">
-        {isDesktop ? (
-          <div className="intestazione-desktop">
-            {period}
-            <div className="intestazione-desktop__azioni">
-              <Lens />
-              {switcher}
-            </div>
-          </div>
-        ) : (
-          <>
-            {period}
-            <div className="contenitore-selettore">{switcher}</div>
-          </>
-        )}
-        <PageError
-          headingLevel={2}
-          icon="circle-alert"
-          retrying={retrying}
-          onRetry={retry}
-          exit={
-            hasTodayLinkOnError(pathname)
-              ? { label: "Torna a Oggi", href: "/oggi" }
-              : undefined
-          }
-        />
-        {status}
-      </main>
-    );
-  }
-
-  if (!isDesktop) {
-    return (
-      <main id="contenuto" tabIndex={-1} className="pagina pagina-desktop">
-        {period}
-        <div className="contenitore-selettore">{switcher}</div>
-        {alert}
-        {hiddenLine}
-        {loading ? <LoadingBody desktop={false} /> : null}
-        {dayError}
-        {body}
-        {status}
-      </main>
-    );
-  }
-
-  const adultsPanel =
-    view && !dayIsEmpty && adultsCount >= 2 ? (
-      <EveningsPanel
-        evenings={view.evenings}
-        shownDayKey={dayKey}
-        hasAnyEvent={view.hasAnyEvent}
-        onGo={(key) => goTo(key, true)}
-      />
-    ) : null;
-  const eventPanel =
-    view && !dayIsEmpty ? (
-      openPiece ? (
-        <OthersPanel
-          piece={openPiece}
-          ownerName={columns[openPiece.column]?.member.name ?? ""}
-          isMe={columns[openPiece.column]?.isMe ?? false}
-          day={day}
-          members={members}
-          meId={meId}
+  const grid =
+    showGrid && model ? (
+      <div
+        ref={viewRef}
+        className="vista-giorno vista-giorno--giorno"
+        role="region"
+        aria-label={it.regionLabel}
+        tabIndex={0}
+      >
+        <DayGrid
+          model={model}
+          dayKey={dayKey}
           nowMs={nowMs}
+          isToday={isToday}
         />
-      ) : chosen ? (
-        <EventPanel
-          event={chosen}
-          members={members}
-          info={panelInfo(chosen, dayKey)}
-          note={VISIBILITY_LABELS[narrowVisibility(chosen.visibility)]}
-        />
-      ) : null
+      </div>
     ) : null;
 
   return (
     <main id="contenuto" tabIndex={-1} className="pagina pagina-desktop">
-      <div className="intestazione-desktop">
-        {period}
-        <div className="intestazione-desktop__azioni">
-          <Lens />
-          {switcher}
+      <div className="giorno">
+        {/* Tapping «Giorno» on the day page goes back to today (CA-3). The
+            pressed voice is the button inside; the click bubbles from it. */}
+        <div className="contenitore-selettore">
+          <SectionSwitcher
+            onCurrentClick={() => goTo(todayKey)}
+            aria-label={weekIt.viewLabel}
+            items={switcherItems}
+            current="giorno"
+            className="selettore--vista"
+          />
+        </div>
+        <div className="periodo">
+          <h1
+            className="settimana__intervallo"
+            tabIndex={-1}
+            ref={headingRef}
+            data-testid="intervallo"
+          >
+            {formatDayNumber(day.start)}
+            {meta ? (
+              <>
+                {" "}
+                <span className="giorno__meta">{meta}</span>
+              </>
+            ) : null}
+          </h1>
+          <div className="periodo__frecce">
+            <IconButton
+              icon="chevron-left"
+              aria-label={it.previousDay}
+              className="btn-icona--nudo"
+              onClick={() => goTo(addDaysToDayKey(dayKey, -1))}
+            />
+            <IconButton
+              icon="chevron-right"
+              aria-label={it.nextDay}
+              className="btn-icona--nudo"
+              onClick={() => goTo(addDaysToDayKey(dayKey, 1))}
+            />
+            <Link
+              href={addHref}
+              className="btn-icona btn-icona--pieno"
+              aria-label={baseIt.shell.newEvent}
+            >
+              <Icon name="plus" size="l" />
+            </Link>
+          </div>
+        </div>
+        {/* The filter scrolls sideways (overflow), so as a child of the flex
+            column it would shrink when the area takes the room: its box keeps
+            the height of its content. */}
+        <div>
+          <FilterRow
+            people={people}
+            chosen={chosen}
+            loading={roster === null}
+            onAll={filter.chooseAll}
+            onToggle={(id) => filter.toggle(id, rosterIds)}
+          />
+        </div>
+        <div className="settimana__modo">
+          {roster === null ? <Skeleton shape="testo-corto" /> : null}
+          <p
+            className="settimana__descrizione"
+            aria-live="polite"
+            data-testid="descrizione-filtro"
+          >
+            {roster === null ? "" : describeFilter(people, chosen, meId, view)}
+          </p>
+          {canSwitch && !allEmpty ? (
+            <Button
+              variant="link"
+              onClick={() =>
+                filter.setDayView(view === "colonne" ? "insieme" : "colonne")
+              }
+            >
+              {view === "colonne" ? filterIt.seeTogether : filterIt.seeColumns}
+            </Button>
+          ) : null}
+        </div>
+        {alert}
+        {dayError}
+        {loading ? <LoadingBody hour={hour} /> : null}
+        {allDay}
+        {empty}
+        {grid}
+        <div role="status" className="visivamente-nascosto">
+          {announcedKey === dayKey && model
+            ? dayAnnouncement(dayKey, model.visibleCount)
+            : ""}
         </div>
       </div>
-      {loading ? <LoadingBody desktop /> : null}
-      {dayError ? (
-        <div className="colonne colonne--pannello">
-          <div className="colonna">{dayError}</div>
-          <aside className="colonna" />
-        </div>
-      ) : null}
-      {view ? (
-        <div className="colonne colonne--pannello">
-          <div className="colonna">
-            {alert}
-            {hiddenLine}
-            {body}
-          </div>
-          <aside className="colonna">
-            {eventPanel}
-            {adultsPanel}
-          </aside>
-        </div>
-      ) : null}
-      {status}
     </main>
   );
 }
@@ -518,7 +482,7 @@ export function DayPage() {
   if (nowMs === 0) {
     return (
       <main id="contenuto" tabIndex={-1} className="pagina pagina-desktop">
-        <SkeletonGroup className="colonna">
+        <SkeletonGroup className="giorno">
           <Skeleton shape="titolo" />
           <Skeleton shape="riga" />
           <Skeleton shape="riga" />

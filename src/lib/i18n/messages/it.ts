@@ -13,6 +13,7 @@ export const it = {
   retry: "Riprova",
   // Basic components (#503)
   edit: "Modifica",
+  change: "Cambia",
   showPassword: "Mostra la password",
   offlineLead: "Sei offline.",
   // Product name (#502): `{app}` is the name, `{nest}` is the home. The two

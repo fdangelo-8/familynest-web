@@ -77,7 +77,6 @@ export const LEGACY_AREAS: readonly string[] = [
   "src/components/accesso",
   "src/components/calendari-collegati",
   "src/components/calendario",
-  "src/components/calendario-giorno",
   "src/components/calendario-mese",
   "src/components/calendario-settimana",
   "src/components/casa",
@@ -110,7 +109,6 @@ export const LEGACY_AREAS: readonly string[] = [
  */
 export const LOCALE_LITERAL_LEGACY_FILES: readonly string[] = [
   "src/components/calendari-collegati/model.ts",
-  "src/components/calendario-giorno/model.ts",
   "src/components/calendario-settimana/model.ts",
   "src/components/casa-da-fare/model.ts",
   "src/components/casa-scadenze/model.ts",

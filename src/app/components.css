@@ -379,6 +379,9 @@
   min-height: var(--size-barra-alta);
 }
 .testata__titolo {
+  /* Al 200% il titolo si stringe nella sua colonna e una parola più larga si
+     spezza (break-word del body, #327): non copre le icone (#759) */
+  min-width: var(--space-0);
   font-size: var(--text-titolo-pagina-size);
   line-height: var(--text-titolo-pagina-line);
   letter-spacing: var(--text-titolo-pagina-tracking);
@@ -2319,7 +2322,9 @@ button.riga-lista {
   border-radius: var(--radius-capsula);
   background: var(--color-superficie);
   border: var(--border-sottile) solid var(--color-filo-2);
-  font-size: var(--text-controllo-size);
+  /* 14: il testo di ogni pastiglia nelle tavole (#766) */
+  font-size: var(--text-piccolo-size);
+  line-height: var(--text-piccolo-line);
   font-weight: var(--weight-semi);
   color: var(--color-inchiostro);
   cursor: pointer;
@@ -5765,7 +5770,19 @@ button.riga-lista {
   top: var(--space-0);
   z-index: calc(var(--z-base) + 2);
   background: var(--color-carta);
-  box-shadow: 0 var(--space-2) 0 var(--color-carta);
+}
+/* Fascia di --space-2 sotto le teste (#765): solo sopra le colonne delle
+   persone, non sopra la colonna delle ore, così l'etichetta «12:00» resta
+   intera. La testa non taglia mai i lati: i nomi lunghi al 200% restano interi. */
+.vista-giorno .giorno-persone__testa::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: calc(var(--colonna-ore) + var(--space-1));
+  right: var(--space-0);
+  height: var(--space-2);
+  background: var(--color-carta);
+  pointer-events: none;
 }
 
 /* Da 5 persone, sotto 1024 px: colonne di almeno --size-colonna-giorni, si
@@ -5783,6 +5800,29 @@ button.riga-lista {
     left: var(--space-0);
     z-index: calc(var(--z-base) + 1);
     background: var(--color-carta);
+  }
+  /* Con la vista scorsa di lato la testa scorre e la fascia entrerebbe nella
+     colonna delle ore (ferma): qui la fascia pende dalla cella vuota sopra le
+     ore, ferma anche lei, e la testa taglia ai lati solo il troppo della fascia
+     (le colonne da 5 persone sono larghe, i nomi ci stanno). */
+  .giorno-persone--larga .giorno-persone__testa {
+    overflow-x: clip;
+  }
+  .giorno-persone--larga .giorno-persone__testa::after {
+    content: none;
+  }
+  .giorno-persone--larga .giorno-persone__testa > span:first-child {
+    align-self: stretch;
+  }
+  .giorno-persone--larga .giorno-persone__testa > span:first-child::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: calc(100% + var(--space-1));
+    width: 100vw;
+    height: var(--space-2);
+    background: var(--color-carta);
+    pointer-events: none;
   }
   .vista-giorno {
     scroll-padding-left: var(--colonna-ore);
@@ -5982,7 +6022,7 @@ button.griglia-mese__cella--selezionata {
 }
 
 /* Impostazioni della casa (#41): la sezione raggiunta con un'ancora
-   (/impostazioni#notifiche) si ferma sotto la barra ferma */
+   si ferma sotto la barra ferma */
 .sezione--ancora {
   scroll-margin-top: calc(
     var(--space-3) + env(safe-area-inset-top) + var(--size-controllo) +
@@ -8461,7 +8501,8 @@ a.riga-impegno:active {
 }
 .blocco-orario--giorno > .pila-avatar {
   grid-column: 2;
-  grid-row: 1 / span 3;
+  /* Era `1 / span 3`: le righe stanno in un solo elemento (__righe, #759) */
+  grid-row: 1;
   align-self: start;
   /* A --space-2 dal bordo destro (il padding è --space-3) */
   margin-inline: var(--space-2) calc(-1 * var(--space-1));
@@ -8571,6 +8612,13 @@ a.blocco-orario.blocco-orario--giorno:active {
   .blocco-orario__titolo {
   -webkit-line-clamp: 1;
   line-clamp: 1;
+}
+/* Titolo figlio diretto del blocco (senza __righe): non più alto dell'area
+   interna. Serve ancora agli esempi della galleria con il titolo figlio diretto
+   (`giorno-condivisi-748`); dentro __righe vale la regola a righe intere (#759).
+   Da togliere quando la galleria userà __righe (#765, punto 3 rinviato). */
+.blocco-orario--giorno.blocco-orario--tocco:not([data-contiguo])
+  > .blocco-orario__titolo {
   max-height: 100cqh;
 }
 /* Secondo impegno della stessa persona alla stessa ora: rientra e sta sopra,
@@ -8585,6 +8633,78 @@ a.blocco-orario.blocco-orario--giorno:active {
 .persone-3 .blocco-orario--giorno.blocco-orario--sopra,
 .persone-4 .blocco-orario--giorno.blocco-orario--sopra {
   --rientro: var(--space-3);
+}
+/* Blocchetto di viaggio sopra un blocco della stessa colonna (#538, #759): la
+   pastiglia non divide la colonna, sta sopra con il filo della pagina, come
+   `--sopra`. Sta sotto la linea di adesso (--z-base + 1). */
+.blocco-orario--giorno.blocco-orario--sopra-blocco {
+  z-index: var(--z-base);
+  box-shadow:
+    0 0 0 var(--border-fuoco) var(--color-carta),
+    inset var(--border-evidenza) 0 0 var(--corsia);
+}
+/* A 3 e 4 colonne «Riprendi» e «Riprende» stanno interi nella pastiglia */
+.persone-3 .blocco-orario--giorno.blocco-orario--viaggio,
+.persone-4 .blocco-orario--giorno.blocco-orario--viaggio {
+  padding-right: var(--space-1);
+}
+/* Blocco con una pastiglia in cima: il testo comincia sotto la pastiglia
+   (stessa altezza di .blocco-orario--viaggio, anche con il testo ingrandito).
+   `-15`: la pastiglia comincia un quarto d'ora dopo il blocco. */
+.blocco-orario--giorno.blocco-orario--sotto-viaggio {
+  padding-top: calc(
+    max(var(--space-5), var(--text-nota-line)) + var(--space-2)
+  );
+}
+.blocco-orario--giorno.blocco-orario--sotto-viaggio-15 {
+  padding-top: calc(
+    var(--h) / 4 + max(var(--space-5), var(--text-nota-line)) + var(--space-2)
+  );
+}
+/* Righe del blocco del Giorno (titolo, seconda riga, frase del viaggio): una
+   colonna flessibile alta quanto l'area interna. Una riga che non sta in
+   altezza passa a una seconda colonna, fuori dal box, e sparisce intera (resta
+   nel nome accessibile). */
+.blocco-orario__righe {
+  display: flex;
+  flex-flow: column wrap;
+  align-content: flex-start;
+  row-gap: var(--space-half);
+  height: 100cqh; /* area interna del blocco, contenitore `size` */
+  min-width: var(--space-0);
+  overflow: hidden;
+}
+.blocco-orario__righe > * {
+  flex: none;
+  width: 100%;
+}
+/* Del titolo solo righe intere; la prima resta sempre (eccezione: un blocco
+   più basso di una riga la mostra tagliata dal bordo) */
+.blocco-orario__righe > .blocco-orario__titolo {
+  max-height: 100cqh; /* ripiego: senza round() il titolo non supera l'area */
+}
+/* `@supports`: con `var()` un browser senza round() accetterebbe comunque la
+   dichiarazione e la scarterebbe solo al calcolo, perdendo il ripiego */
+@supports (max-height: round(down, 100%, 100%)) {
+  .blocco-orario__righe > .blocco-orario__titolo {
+    max-height: max(
+      var(--text-corpo-line),
+      round(down, 100cqh, var(--text-corpo-line))
+    );
+  }
+}
+/* Seconda riga con parole (il luogo, la frase di «Liberi insieme»): va a capo
+   tra le parole, mai tagliata di lato; se non sta in altezza sparisce intera.
+   L'orario solo resta su una riga. Con il luogo l'intervallo non va a capo. */
+.blocco-orario--giorno .blocco-orario__ora--frase {
+  white-space: normal;
+}
+.blocco-orario--giorno .blocco-orario__intervallo {
+  white-space: nowrap;
+}
+/* Dove non si usa: «Tutto il giorno» non ha altezza fissa */
+.giorno__tutto-il-giorno .blocco-orario__righe {
+  display: contents;
 }
 /* Impegno che comincia prima delle 8:00 o finisce dopo le 23:00 (o ha più
    giorni): senza raggio dal lato tagliato */
@@ -8741,6 +8861,19 @@ a.blocco-orario.blocco-orario--giorno:active {
 .giorno-persone--giorno .giorno-persone__corpo {
   column-gap: var(--space-1);
   padding-top: calc(var(--size-etichetta) + var(--space-2));
+}
+/* Separatore delle colonne (#759): un filo verticale di 1 px `--color-filo` al
+   centro dello spazio tra due colonne, dalla testa delle colonne alla fine
+   della griglia. La corsia è larga 0 e `inset box-shadow` su un box largo 0 non
+   si vede: qui ha la larghezza del filo e lo disegna con il fondo. Parte
+   dall'alto dell'area meno lo spazio sopra le 8:00 (la riga dell'etichetta e
+   --space-2). */
+.giorno-persone--giorno .area-orari__corsia {
+  top: calc(-1 * (var(--size-etichetta) + var(--space-2)));
+  width: var(--border-sottile);
+  background: var(--color-filo);
+  box-shadow: none;
+  pointer-events: none;
 }
 .giorno-persone--giorno .colonna-ore__ora {
   font-weight: var(--weight-normale);
@@ -9256,7 +9389,9 @@ a.blocco-orario.blocco-orario--giorno:active {
 .nuovo-impegno__per-chi {
   display: grid;
   gap: var(--space-3);
-  margin-top: var(--space-12);
+  /* 28 e non 48 (spec): nella tavola ap1-36 il centro di «Per chi» sta 60 px
+     sotto quello di «Tutto il giorno» (#766) */
+  margin-top: calc(var(--space-6) + var(--space-1));
 }
 .nuovo-impegno__etichetta {
   margin: var(--space-0);
@@ -9620,6 +9755,384 @@ a.blocco-orario.blocco-orario--giorno:active {
 }
 
 /* =========================================================
+   PROFILO E IMPOSTAZIONI · PEZZI CONDIVISI (#751, per A17 #550 e A18 #551)
+   In fondo al file, dopo gli altri lavori, in tre blocchi in quest'ordine:
+   1. «dato che si cambia» 2.0 (una sola classe, `.riga-dato--2`, per le
+      due pagine); 2. A17 · Profilo; 3. A18 · Impostazioni. Solo variabili.
+   ========================================================= */
+
+/* 1 · «Dato che si cambia» 2.0 (`ValueRow`): a filo, etichetta 13 sopra e
+   valore 17 sotto. La mail va a capo dove serve, mai tagliata. Con `leading`
+   (un pallino da 24) il valore sta in riga con il pallino. */
+.riga-dato--2 {
+  padding-inline: var(--space-0);
+}
+.riga-dato--2 .riga-dato__etichetta {
+  font-size: var(--text-nota-size);
+  line-height: var(--text-nota-line);
+}
+.riga-dato--2 .riga-dato__valore {
+  min-width: var(--space-0);
+  font-size: var(--text-sottotitolo-size);
+  line-height: var(--text-sottotitolo-line);
+  font-weight: var(--weight-normale);
+  overflow-wrap: anywhere;
+}
+/* Misure del disegno (profilo.png, cb1-43): dall'etichetta al valore 2 px in
+   più e 1 px in meno sotto il valore (la riga di testo resta da 71 px); la
+   riga con il pallino ha il valore alto 28 (il pallino da 24 sta in una riga
+   da 28) e arriva a 73 px. La riga con la sola etichetta non cambia. */
+.riga-dato--2 .riga-dato__etichetta + .riga-dato__valore {
+  margin-top: var(--space-half);
+}
+.riga-dato--2:has(.riga-dato__valore) {
+  padding-block-start: calc(var(--space-riga) + var(--border-sottile));
+  padding-block-end: calc(var(--space-riga) - var(--space-half));
+}
+/* «Cambia» / «Modifica»: 2 px più in alto che al centro della riga (il
+   disegno lo centra sul filo, non sul blocco spostato dal padding). Solo
+   spostamento visivo: l'altezza della riga non cambia. */
+.riga-dato--2:has(.riga-dato__valore) > .btn-link {
+  position: relative;
+  top: calc(-1 * var(--space-half));
+}
+.riga-dato__valore--con-testa {
+  min-height: calc(var(--size-avatar-s) + var(--space-1));
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.riga-dato__valore--con-testa > .avatar {
+  flex: none;
+}
+
+/* =========================================================
+   2 · A17 · PROFILO (#550). Specifica: docs/specifiche/550-profilo-grafica.md.
+   Testa con il pallino grande, tre blocchi (i tuoi dati, le tue impostazioni,
+   uscire) e le due colonne del computer (query del contenitore `contenuto`,
+   mai una media query).
+   ========================================================= */
+
+/* Testa: pallino a sinistra, nome e riga sotto centrati sul pallino. Se il
+   testo è più alto del pallino, il pallino resta in alto. */
+.testa-persona {
+  display: grid;
+  grid-template-columns: var(--size-avatar-xl) minmax(0, 1fr);
+  column-gap: var(--space-4);
+  align-items: start;
+  padding-block: var(--space-6);
+}
+.testa-persona__testi {
+  align-self: center;
+  min-width: var(--space-0);
+}
+.testa-persona__nome {
+  margin: var(--space-0);
+  font-size: var(--text-titolo-pagina-size);
+  line-height: var(--text-titolo-pagina-line);
+  font-weight: var(--weight-pieno);
+  overflow-wrap: anywhere;
+}
+.testa-persona__sotto {
+  margin: var(--space-0);
+  font-size: var(--text-sottotitolo-size);
+  line-height: var(--text-sottotitolo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+
+/* Tre blocchi: una colonna sul telefono, filo in cima ai due blocchi che
+   seguono i dati. Sotto, spazio e area sicura (nessuna barra in basso). */
+.colonne-profilo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding-bottom: calc(var(--space-10) + env(safe-area-inset-bottom));
+}
+.colonne-profilo__colonna {
+  display: grid;
+  align-content: start;
+  min-width: var(--space-0);
+}
+.colonne-profilo__blocco--filo {
+  margin-top: var(--space-8);
+  border-top: var(--border-sottile) solid var(--color-filo);
+}
+@container contenuto (min-width: 56.25rem) {
+  .colonne-profilo {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-8);
+    align-items: start;
+  }
+  /* A destra il primo blocco sta in cima, senza filo; «Esci» ha il suo, più
+     staccato */
+  .colonne-profilo__colonna > .colonne-profilo__blocco--filo:first-child {
+    margin-top: var(--space-0);
+    border-top: 0;
+  }
+  .colonne-profilo__colonna
+    > .colonne-profilo__blocco--filo
+    + .colonne-profilo__blocco--filo {
+    margin-top: var(--space-10);
+  }
+}
+
+/* Scheletro del profilo (docs/specifiche/550-profilo-grafica.md §4): righe
+   di dati (barra al 25% sopra, al 55% sotto) e righe di impostazioni
+   (cerchio da 24, barre al 40% e al 30%), alte come le righe vere. */
+.scheletro-dato,
+.scheletro-voce {
+  min-height: var(--size-riga-alta);
+}
+.scheletro-dato {
+  display: grid;
+  align-content: center;
+  row-gap: var(--space-2);
+}
+.scheletro-voce {
+  display: grid;
+  grid-template-columns: var(--size-icona-l) minmax(0, 1fr);
+  column-gap: var(--space-4);
+  align-items: center;
+}
+.scheletro-voce > .skeleton--cerchio {
+  width: var(--size-icona-l);
+  height: var(--size-icona-l);
+}
+.scheletro-voce__testi {
+  display: grid;
+  row-gap: var(--space-2);
+  min-width: var(--space-0);
+}
+.scheletro-barra--25 {
+  width: 25%;
+}
+.scheletro-barra--55 {
+  width: 55%;
+}
+.scheletro-barra--40 {
+  width: 40%;
+}
+.scheletro-barra--30 {
+  width: 30%;
+}
+
+/* =========================================================
+   3 · A18 · IMPOSTAZIONI (#551)
+   Telefono: una colonna con la freccia sopra. Computer (da 900 px di larghezza
+   e 600 di altezza, D8): a sinistra l'elenco delle voci, a destra una colonna
+   di --size-colonna-media. Specifica:
+   docs/specifiche/551-impostazioni-grafica.md, §2 e §5.
+   ========================================================= */
+.pagina--impostazioni {
+  padding-bottom: calc(var(--space-10) + var(--area-sicura-basso));
+}
+.impostazioni {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: var(--space-0);
+}
+.impostazioni__elenco,
+.impostazioni__filo {
+  display: none;
+}
+.impostazioni__colonna {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  min-width: var(--space-0);
+}
+/* Titolo della pagina: la misura del telefono anche sul computer */
+.impostazioni__titolo {
+  margin: var(--space-6) 0 var(--space-0);
+  font-size: var(--text-titolo-pagina-size);
+  line-height: var(--text-titolo-pagina-line);
+  font-weight: var(--weight-pieno);
+  letter-spacing: var(--text-titolo-pagina-tracking);
+}
+.impostazioni__frase {
+  margin: var(--space-2) 0 var(--space-0);
+  font-size: var(--text-sottotitolo-size);
+  line-height: var(--text-sottotitolo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+.impostazioni__sezione {
+  margin: var(--space-10) 0 var(--space-3);
+  font-size: var(--text-titolo-sezione-size);
+  line-height: var(--text-titolo-sezione-line);
+  font-weight: var(--weight-pieno);
+  letter-spacing: var(--text-titolo-sezione-tracking);
+}
+.impostazioni__nota {
+  margin: var(--space-3) 0 var(--space-0);
+  font-size: var(--text-nota-size);
+  line-height: var(--text-nota-line);
+  color: var(--color-inchiostro-2);
+}
+.impostazioni__avviso {
+  margin-top: var(--space-3);
+}
+.impostazioni__alto {
+  margin-top: var(--space-3);
+}
+.impostazioni__gruppo {
+  margin-top: var(--space-6);
+}
+.impostazioni__sezione:first-child,
+.impostazioni__titolo + .impostazioni__sezione {
+  margin-top: var(--space-6);
+}
+/* Fogli dell'area: pastiglie che vanno a capo e frase sotto il titolo */
+.impostazioni-foglio {
+  display: grid;
+  gap: var(--space-4);
+}
+.impostazioni-foglio__frase {
+  margin: var(--space-0);
+  color: var(--color-inchiostro-2);
+}
+/* Scheletro: tante forme quante le righe vere */
+.impostazioni__scheletro {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-6);
+}
+.impostazioni__scheletro-riga {
+  display: grid;
+  grid-template-columns: var(--size-icona-l) minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--space-4);
+  min-height: var(--size-riga-alta);
+}
+.impostazioni__scheletro-riga > .skeleton--cerchio {
+  width: var(--size-icona-l);
+  height: var(--size-icona-l);
+}
+.impostazioni__scheletro-testi {
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* Elenco delle voci (computer) */
+.elenco-impostazioni {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-0);
+  padding: var(--space-0);
+  list-style: none;
+}
+.elenco-impostazioni__voce {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--size-riga-alta);
+  padding: var(--space-3);
+  border-radius: var(--radius-pulsante);
+  color: var(--color-inchiostro);
+  text-decoration: none;
+}
+.elenco-impostazioni__icona {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: calc(var(--size-icona-l) + var(--space-3));
+  height: calc(var(--size-icona-l) + var(--space-3));
+  border-radius: var(--radius-s);
+  background: var(--color-carta-2);
+}
+.elenco-impostazioni__testo {
+  display: grid;
+  min-width: var(--space-0);
+}
+.elenco-impostazioni__titolo {
+  font-size: var(--text-corpo-forte-size);
+  line-height: var(--text-corpo-forte-line);
+  font-weight: var(--weight-semi);
+}
+.elenco-impostazioni__sotto {
+  font-size: var(--text-nota-size);
+  line-height: var(--text-nota-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+.elenco-impostazioni__voce[aria-current] {
+  background: var(--color-carta-2);
+}
+.elenco-impostazioni__voce[aria-current] .elenco-impostazioni__icona {
+  background: var(--color-superficie);
+}
+@media (hover: hover) {
+  .elenco-impostazioni__voce {
+    transition: background-color var(--durata-rapida) var(--curva);
+  }
+  .elenco-impostazioni__voce:hover:not([aria-current]) {
+    background: var(--color-carta-2);
+  }
+}
+.elenco-impostazioni__voce:active:not([aria-current]) {
+  background: var(--color-premuto);
+}
+
+@media (min-width: 900px) and (min-height: 600px) {
+  .pagina--impostazioni {
+    max-width: none;
+    margin-inline: var(--space-0);
+    padding: var(--space-6) var(--grid-margine-desktop)
+      calc(var(--space-10) + var(--area-sicura-basso));
+  }
+  .impostazioni {
+    grid-template-columns:
+      minmax(0, var(--size-menu-desktop)) var(--border-sottile)
+      minmax(0, var(--size-colonna-media));
+    column-gap: var(--space-8);
+    align-items: start;
+  }
+  .impostazioni__elenco {
+    display: block;
+    position: sticky;
+    top: calc(var(--size-barra-alto) + var(--space-6));
+  }
+  .impostazioni__filo {
+    display: block;
+    align-self: stretch;
+    background: var(--color-filo);
+  }
+  /* Le righe che la lista di sinistra già ha */
+  .impostazioni__telefono {
+    display: none;
+  }
+  /* Il titolo della pagina d'indice sta nella barra in alto (C4) */
+  .impostazioni__titolo--indice {
+    position: absolute;
+    width: var(--border-sottile);
+    height: var(--border-sottile);
+    margin: var(--space-0);
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .impostazioni__colonna > :first-child:not(.impostazioni__titolo--indice) {
+    margin-top: var(--space-0);
+  }
+  .impostazioni__colonna > .impostazioni__titolo--indice + * {
+    margin-top: var(--space-0);
+  }
+  /* Con poco spazio (pannello aperto) l'elenco va sopra la colonna */
+  @container contenuto (max-width: 45rem) {
+    .impostazioni {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: var(--space-6);
+    }
+    .impostazioni__elenco {
+      position: static;
+    }
+    .impostazioni__filo {
+      display: none;
+    }
+  }
+}
+
+/* =========================================================
    RITOCCHI PER A2 · AGGIUNGI (#755): pezzi condivisi dopo il test visivo
    di #740. Solo variabili. Tutto è in aggiunta: le pagine che non usano le
    classi nuove restano uguali.
@@ -9710,4 +10223,50 @@ a.blocco-orario.blocco-orario--giorno:active {
 }
 .sovrapposti-frase + .sovrapposti-azioni {
   margin-top: var(--space-3);
+}
+
+/* =========================================================
+   RITOCCHI 2 PER A2 · AGGIUNGI (#766): misure dopo il secondo test visivo di
+   #740. Solo variabili.
+   ========================================================= */
+
+/* Sotto il filo della testata ci sono 20 px (8 + 12), come nelle tavole ap1-38,
+   ap1-39, ap1-40, mn1-21, mn1-24, mn1-25. Vale solo per i fogli di A2 con il
+   piede: i sottofogli (`.sottofoglio`), la frase, «Controlla e aggiungi» e i
+   sovrapposti (`.nuovo-impegno`). Gli altri fogli con il piede e il foglio a
+   campi, senza filo, restano a 8. */
+.foglio--con-piede .foglio__contenuto:has(> .sottofoglio, > .nuovo-impegno) {
+  padding-top: calc(var(--space-2) + var(--space-3));
+}
+
+/* La prima riga di «Controlla e aggiungi» non ha il filo sopra: sotto la
+   testata c'è già il suo (mn1-25), in finestra non ce n'è (tavola 11) */
+.nuovo-impegno > .riga-dato--a-filo:first-child {
+  border-top: 0;
+}
+
+/* Righe «Si ripete» … «Note»: passo di 71 px (66 + 4 + filo di 1), come in
+   ap1-36: 1 px in più sopra e sotto, 2 px in più tra titolo e sotto-testo
+   (centri a 22,5 px nella tavola). La riga senza sotto-testo (Note) tiene la
+   sua altezza minima. */
+.nuovo-impegno__righe .riga-lista--2 {
+  padding-block: calc(var(--space-riga) + var(--border-sottile));
+}
+.nuovo-impegno__righe .riga-lista--2 .riga-lista__testo {
+  gap: var(--space-1);
+}
+
+/* Dopo la frase la riga «Compila i campi a mano» sta a 9 px dall'aiuto (mn1-24),
+   non a 16 */
+.nuovo-impegno > .campo--frase + .nuovo-impegno__righe {
+  margin-top: calc(var(--space-2) + var(--border-sottile));
+}
+
+/* Campo della frase (mn1-24): alto almeno 83 px (con `rows={2}`), senza la
+   maniglia; col testo grande o una frase lunga cresce (#313, niente `height`) */
+.campo--frase textarea.campo__input {
+  resize: none;
+  min-height: calc(
+    var(--size-riga-alta) + var(--space-5) - var(--border-sottile)
+  );
 }

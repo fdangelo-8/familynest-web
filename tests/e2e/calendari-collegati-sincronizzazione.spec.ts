@@ -241,8 +241,8 @@ test.describe("sincronizzazione", () => {
         {
           id: "riunione",
           title: "Riunione serale",
-          startsAt: at(day, 20),
-          endsAt: at(day, 21, 30),
+          startsAt: at(day, 18),
+          endsAt: at(day, 20),
         },
       ]);
       await u.fake.sync(u.user.id);
@@ -250,14 +250,18 @@ test.describe("sincronizzazione", () => {
 
       await u.asRita.signIn(page);
       await openDay(page, day);
+      // The block says only where the free evening starts (rule 7 of #538).
+      // The meeting (18:00-20:00) takes the start of the evening, so with it
+      // counted the longest free stretch is 20:00-23:00.
       await expect(freeBlocks(page).first()).toContainText(
-        "Liberi insieme dalle 18:00 alle 20:00",
+        "Liberi insieme Dalle 20:00, tu e Ilaria",
       );
 
+      // Not counted any more: the whole evening is free, from 18:00.
       await u.setCalendar("Personale", { counts_for_free_time: false });
       await openDay(page, day);
       await expect(freeBlocks(page).first()).toContainText(
-        "Liberi insieme dalle 18:00 alle 23:00",
+        "Liberi insieme Dalle 18:00, tu e Ilaria",
       );
     });
   });
