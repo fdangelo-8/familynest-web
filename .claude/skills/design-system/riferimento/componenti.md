@@ -233,16 +233,16 @@ Classi senza componente React, in fondo a `src/app/components.css` (blocco «CAL
 
 ### Calendario · computer (A4c, #671) · da costruire
 
-Specifica in `docs/specifiche/671-calendario-computer-grafica.md`. Le viste leggono il contenitore `contenuto` di F5 con container query in rem (56 / 44 / 36rem), mai la finestra; sotto 36rem si torna all'elenco di A4.
+Specifica in `docs/specifiche/671-calendario-computer-grafica.md`. Il mese è fuori (A6). Le viste leggono il contenitore `contenuto` di F5 con container query in rem, mai la finestra: strisce del fine settimana sotto 52rem (e col pannello aperto), elenco di A4 sotto 40rem per settimana e corsie; il giorno resta sempre a colonne (min 96, scorre dentro la sua area). Barra della vista su una riga da 60rem, sotto su due righe fisse; volti in fila da 70rem, sotto «Chi vedo».
 
-- **Ora:** `--size-ora-desktop` passa a 45 px (decisione 215); `--size-ora-tocco` 47 px sotto `[data-gesto="tocco"]`. Colonna ore `--size-colonna-ore` (52).
-- **`.blocco-orario--settimana`:** deriva da `.blocco-orario--giorno`; prima riga l'orario (400), poi il titolo (700) che va a capo; testo `--text-impegno-*` (12/15), stretto `--text-impegno-stretto-*` (11/13); rientro `--space-1`; cresce se il testo non ci sta. Stessa ora: metà affiancate con contorno `--border-medio` `--color-allerta` e titolo su una riga con puntini.
-- **`Tooltip variant="impegno"`:** fumetto scuro a due righe (`--color-fumetto`, `--color-latte` / `--color-latte-2`), al passaggio del mouse dopo 400 ms e subito al fuoco; solo per titoli troncati; mai al tocco.
-- **Strisce:** `.griglia-settimana__striscia` (44 px, `--color-carta-2`, `button`) e `__segno` (6 × 6 `--c-corsia` all'altezza dell'ora); sabato e domenica col pannello aperto o sotto 44rem.
-- **`.corsie--blocchi`:** colonna nomi `--size-colonna-nomi` (132), celle min 64, blocchi con titolo e orario; «Occupata» a righe `--color-premuto` / `--color-carta-2`.
-- **`.griglia-mese--computer`:** testata 28, righe min 112, testo `--text-impegno-mese-*` (11/18), fino a 3 impegni o 2 + «altri N», icona `graduation-cap` per la scuola.
-- **Popover a righe:** un solo fumetto con righe 44 (48 al tocco) per «Chi vedo» (`menuitemcheckbox`) e per il giorno del mese (decisione 218).
-- **Icone da aggiungere:** `graduation-cap`, `share`, `external-link`, `arrow-down`.
+- **Ora:** `--size-ora-desktop` passa a 45 px (decisione 215); `--size-ora-tocco` 47 px sotto `[data-gesto="tocco"]`. Colonna ore `--size-colonna-ore` (52). Ore 00–24 nella settimana.
+- **`.blocco-orario--settimana`:** deriva da `.blocco-orario--giorno`; blocco singolo: intervallo (400) e titolo (700) che va a capo; affiancati: sola ora d'inizio e titolo con puntini, metà colonna, contorno `--border-medio` `--color-allerta`. Testo `--text-impegno-*` (12/15), stretto `--text-impegno-stretto-*` (11/13). Alto almeno `--size-tocco` (decisione 217): un blocco cresciuto che toccherebbe il successivo si affianca senza contorno rosso.
+- **`Tooltip variant="impegno"`:** fumetto scuro a due righe (`--color-fumetto`, `--color-latte` / `--color-latte-2`), al passaggio del mouse e subito al fuoco; solo per titoli tagliati; mai al tocco.
+- **Strisce:** `.griglia-settimana__striscia` (44 px, `--color-carta-2`, `button`) e `__segno` (6 × 6 `--c-corsia` all'altezza dell'ora).
+- **`.corsie--blocchi`:** colonna nomi `--size-colonna-nomi` (132), celle min 64, schede alte almeno 44 con titolo (puntini) e ora, tutte, in ordine di tempo; scheda del viaggio `Porta · {titolo}`; `Occupato` a righe `--color-premuto` / `--color-carta-2`, senza barra.
+- **`Occupato` nel giorno a colonne:** `--color-membro-neutro-tinta` piena con barra `--color-membro-neutro-corsia`.
+- **Fumetto a righe:** righe 44 (48 al tocco) per «Chi vedo» (`menuitemcheckbox`) e «Quale settimana».
+- **Icone da aggiungere:** `share`, `external-link`, `arrow-down`.
 
 ### Splash, scena, scheletro di Oggi e rete lenta (F6, #507) · da costruire
 

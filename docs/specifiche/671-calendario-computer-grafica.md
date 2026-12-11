@@ -1,393 +1,332 @@
 # A4c · Calendario sul computer (≥ 900 px) — specifica grafica
 
-Issue #671. Designer, 11/12. Fonte di verità: le tavole approvate in
-`docs/design/computer/calendario/`, `docs/design/computer/calendario-p12-16/`,
-`docs/design/computer/partenza-messaggio-foto-mail-p12-16/` (06–10) e, per il tocco,
-`docs/design/tablet/orizzontale-comandi-44-px/` (05–08). Questa specifica dice solo ciò che le tavole
-non dicono: stati mancanti, misure in token, soglie, testi nuovi, accessibilità. Non ridisegna.
-
-Si appoggia a: guscio F5 (#506, `506-guscio-navigazione-grafica.md`), settimana A4 (#537,
-`537-calendario-settimana-grafica.md`), giorno A5 (#538, `538-calendario-giorno-grafica.md`),
-dettaglio A3 (#536), aggiungi A2 (#535). Dove questa specifica tace vale quella del telefono.
+Issue #671. Designer, 11/12, rivista dopo la revisione della PR #782. Fonte di verità: le tavole
+elencate nella issue (§0). Questa specifica dice solo ciò che le tavole non dicono: soglie, misure in
+token, stati, testi nuovi, accessibilità. Dove tace valgono A4 (`537-calendario-settimana*.md`), A5
+(`538-calendario-giorno-grafica.md`) e F5 (`506-guscio-navigazione*.md`). Il **mese è fuori** (A6
+#539, domanda 1 della issue): `/calendario/mese` non cambia.
 
 ## 0. Quali tavole valgono
 
-| Cosa                                 | Tavola che vale                                           | Nota                                                                  |
-| ------------------------------------ | --------------------------------------------------------- | --------------------------------------------------------------------- |
-| Settimana con le ore, 1280           | `calendario-p12-16/01`                                    | barra laterale disegnata a 272: vale F5 (248)                         |
-| Settimana con pannello aperto        | `calendario-p12-16/02`                                    | barra a icone disegnata a 92: vale F5 (72)                            |
-| Settimana a corsie (lente Nest)      | `calendario-p12-16/03`                                    |                                                                       |
-| Giorno a colonne per persona         | `calendario-p12-16/04`                                    | scuola a righe chiare (risposta 195)                                  |
-| Mese                                 | `calendario-p12-16/05`, `06` (1440)                       |                                                                       |
-| Settimana a 1440                     | `calendario/06`                                           |                                                                       |
-| Settimana vuota, caricamento, errore | `calendario/08`, `09`, `10`                               | stati della tavola vecchia, ridisegnati con i token di oggi (§9)      |
-| Regola dei titoli affiancati         | `calendario-p12-16/12`, `13`                              | fumetto scuro                                                         |
-| Messaggio della settimana            | `partenza-messaggio-foto-mail-p12-16/06`–`10`             | "Compleanni e ricorrenze" resta nascosto come in A4 (B9/DB-11)        |
-| Tablet, tocco                        | `tablet/orizzontale-comandi-44-px/05`–`08`                | ora 47 px, comandi 44 px, fumetto del giorno nel mese (decisione 218) |
-| Altezza dell'ora                     | decisione 215: **45 px** sul computer, **47 px** al tocco | il 40 px delle tavole è un errore noto                                |
+| Cosa                                 | Tavola                                                    | Nota                                                |
+| ------------------------------------ | --------------------------------------------------------- | --------------------------------------------------- |
+| Settimana con le ore, 1280           | `calendario-p12-16/01`                                    | barra laterale disegnata a 272: vale F5 (248)       |
+| Settimana con pannello aperto        | `calendario-p12-16/02`, `calendario/06` (1440)            | barra a icone disegnata a 92: vale F5 (72)          |
+| Titoli lunghi: mouse e fuoco         | `calendario-p12-16/03`, `04`                              | fumetto scuro a due righe                           |
+| Corsie (lente Nest)                  | `calendario-p12-16/05`                                    | privati a righe grigie                              |
+| «Chi vedo» a 1280                    | `calendario-p12-16/07`                                    | risposte 189, 201                                   |
+| Giorno a colonne                     | `calendario-p12-16/12`                                    | privati in tinta neutra piena; scuola a righe (195) |
+| Settimana vuota, caricamento, errore | `calendario/09`, `10`, `11`                               | disposizione dalle tavole, testi di A4 (domanda 2)  |
+| Messaggio della settimana            | `partenza-messaggio-foto-mail-p12-16/06`–`10`             | contenuto e forma di A4 §5                          |
+| Tocco, 1024                          | `tablet/orizzontale-comandi-44-px/02`–`04`, `07`, `08`    | comandi 44, ora 47, impegno alto almeno 44          |
+| Altezza dell'ora                     | decisione 215: **45 px** sul computer, **47 px** al tocco | il 40 delle tavole è un errore del foglio           |
 
-## 1. Soglie e disposizione
+Non sono di questa issue: `calendario-p12-16/06` (mese, A6), `13` («Per chi», A2), `calendario/07`–`08`
+(A2).
 
-Le soglie sono quelle di F5 (decisione 214); il calendario non ne aggiunge. Larghezza utile del
-contenuto = finestra − barra − pannello − 2 × `--space-8` (32 px).
+## 1. Soglie
 
-| Finestra  | Barra                                     | Pannello chiuso: contenuto | Pannello aperto: barra a icone + pannello                    |
-| --------- | ----------------------------------------- | -------------------------- | ------------------------------------------------------------ |
-| 900–1279  | 72 (icone)                                | 764–1143                   | pannello `--size-pannello-stretto` (380): contenuto 384–763  |
-| 1280–1439 | 248 (intera)                              | 968–1127                   | 72 + `--size-pannello` (420): contenuto 724–883 (724 a 1280) |
-| ≥ 1440    | 248, contenuto max `--size-contenuto-max` | 1128 → 1200                | 72 + 420: contenuto ≥ 884                                    |
+Soglie della finestra: quelle di F5 (decisione 214). Larghezza del contenuto = finestra − barra −
+pannello − 2 × `--space-8`: 1280 chiuso 968, 1440 chiuso 1128 (max 1200), 1024 chiuso 888, 900 chiuso
+764; con il pannello: 1280 → 724, 1024 → 508, 900 → 384.
 
-Le viste non leggono la finestra: leggono la larghezza del contenitore `contenuto` con container
-query in **rem** (così il testo al 200% fa scattare da solo le forme strette). Soglie del contenitore:
+Le viste leggono la larghezza del contenitore `contenuto` con container query in **rem**, così il
+testo al 200% fa scattare da solo le forme strette. La pagina non scorre mai in orizzontale.
 
-| Contenitore `contenuto` | Settimana con le ore                                                    | Corsie                | Mese                                         | Barra del calendario                                             |
-| ----------------------- | ----------------------------------------------------------------------- | --------------------- | -------------------------------------------- | ---------------------------------------------------------------- |
-| ≥ 56rem (896)           | 7 colonne uguali                                                        | nome 132 + 7 celle    | 7 colonne, fino a 3 impegni                  | volti visibili (≥ 1440, tav. `06`)                               |
-| 44–56rem (704–895)      | 7 colonne; col pannello aperto sab/dom diventano strisce da 44 (§4.4)   | come sopra            | come sopra                                   | volti chiusi in "Chi vedo" (§3.2)                                |
-| 36–44rem (576–703)      | strisce sab/dom anche a pannello chiuso; blocchi in forma stretta 11/13 | nome 96, celle min 64 | fino a 2 impegni + "altri N"                 | "Manda la settimana" e "Chi porta" solo icona con `Tooltip` (§2) |
-| < 36rem (576)           | **elenco** della settimana A4 (`WeekArrangement = "elenco"`)            | elenco A4             | solo pallini (come il mese del telefono, A6) | come sopra                                                       |
+| Contenuto     | Settimana con le ore                                    | Corsie                    | Giorno a colonne                                                                                    |
+| ------------- | ------------------------------------------------------- | ------------------------- | --------------------------------------------------------------------------------------------------- |
+| ≥ 52rem (832) | 7 colonne; col pannello aperto sab/dom a strisce (§4.4) | nome 132 + 7 celle min 64 | una colonna per persona, larga ≥ 96                                                                 |
+| 40–52rem      | sab/dom a strisce anche a pannello chiuso               | come sopra                | come sopra                                                                                          |
+| < 40rem (640) | elenco della settimana di A4 (stessa lente e filtro)    | elenco di A4              | colonne ≥ 96: l'area del giorno scorre in orizzontale al suo interno, con colonna ore e teste ferme |
 
-Mai scorrimento orizzontale della pagina, a nessuna larghezza e a nessuna dimensione del testo.
-Sotto 900 px di finestra o 600 px di altezza vale la forma telefono (A4/A5/A6), non questa.
+Esempi: 1280 col pannello (724 = 45rem) → griglia con strisce, come in `02`; 1024 col pannello (508)
+→ elenco di A4; 1280 col testo al 200% (968 px = 30rem) → elenco di A4. La soglia di 52rem tiene ogni
+colonna dei giorni a ≥ 111 px, così due impegni affiancati sono larghi ≥ 44 ciascuno (§11). Il giorno
+non passa mai alla colonna unica di A5 («sempre a colonne»).
 
-L'area del calendario riempie l'altezza della finestra sotto la barra: scorre solo la griglia (ore,
-celle del mese, corsie), la testata dei giorni e la riga "tutto il giorno" restano ferme
-(`position: sticky` dentro l'area che scorre).
+## 2. Barra della vista
 
-## 2. Barra del calendario (sopra la griglia)
+Ordine da sinistra (tavole `01`, `05`, `07`): ‹ › · «Oggi» · intervallo (`formatDayRange`) o giorno ·
+«Manda la settimana» · «Chi porta, chi riprende» · volti o «Chi vedo» · Giorno · Settimana · Mese.
+L'intervallo è testo (`--text-titolo-sezione-*`, 700), non un comando.
 
-Riga 1 = `DesktopBar` di F5: titolo "Calendario" 26/32 700 (`--text-titolo-computer-*`, già in F5), a destra
-selettore Giorno · Settimana · Mese (`SegmentedControl` esistente, `.selettore`) e
-"+ Nuovo impegno" (primario).
+- ‹ › pulsanti a icona 36, area 44. «Oggi» pulsante quieto (fondo `--color-carta-2`), **sempre
+  attivo** come nelle tavole `01` e `09`: sul periodo di oggi non cambia nulla e non si disattiva.
+- «Manda la settimana» e «Chi porta, chi riprende»: pulsanti quieti. Con la lente «Io» hanno l'icona
+  (`share`, `car`) come in `01`; con la lente «Nest» sono **senza icona**, come in `07`. «Manda la
+  settimana» solo in Settimana, **sempre** presente (domanda 8: come A4, `Niente in programma.`).
+  «Chi porta, chi riprende» solo se c'è la rotta dei Turni (`hasAppRoute`).
+- **Una riga sola da 60rem (960) in su.** Sotto, la barra va su due righe fisse: riga 1 ‹ › · «Oggi»
+  · intervallo · Giorno · Settimana · Mese (a destra); riga 2 «Manda la settimana» · «Chi porta, chi
+  riprende» · «Chi vedo» (a sinistra), distanza `--space-3`. Così la riga non va mai a capo da sola e
+  non scorre. Al 200% la riga 2 può andare a capo tra un pulsante e l'altro.
 
-Riga 2 (tavola `01`): ‹ › (pulsanti a icona 36 px, area 44), intervallo "16–22 novembre"
-(`--text-titolo-sezione`, 700), "Oggi" (pulsante tenue, fondo `--color-carta-2`), poi a destra
-"Manda la settimana" (tenue, icona `share`), "Chi porta, chi riprende" (tenue, icona `car`) e la
-fila dei volti (§3).
-
-- "Oggi" è disattivo (`aria-disabled`, testo `--color-inchiostro-3`) quando il periodo mostrato
-  contiene oggi. Resta visibile: non sparisce.
-- "Chi porta, chi riprende" compare solo quando la pagina Turni esiste (risposta 185); fino ad
-  allora non c'è e non lascia buchi.
-- "Manda la settimana" compare solo nella vista Settimana e solo se nella settimana c'è almeno un
-  impegno dei figli (tavola `10`, come A4). Nelle viste Giorno e Mese non c'è.
-
-### 2.1 Scorciatoie (via `usePageShortcuts` di F5)
-
-←/→ periodo precedente/successivo · T oggi · 1/2/3 Giorno/Settimana/Mese · N nuovo impegno · Esc
-chiude pannello, fumetto o finestra (uno alla volta, il più in alto). Nessuna scorciatoia attiva
-mentre il fuoco è in un campo di testo. Le scorciatoie compaiono nel `title` mai: vanno nella
-finestra "Scorciatoie" di F5 (gruppo "Calendario").
-
-## 3. Fila dei volti, "Chi vedo"
+## 3. Volti e «Chi vedo»
 
 ### 3.1 Volti
 
-È il `CalendarFilter` di A4 in forma orizzontale: avatar 28 px (area 44), senza chip "Tutti". Lista
-vuota = tutti accesi. Stato acceso: avatar pieno; spento: avatar con opacità tramite
-`--color-inchiostro-3` sul bordo e iniziali, fondo `--color-carta-2` (stesso trattamento di A4
-"non scelto"). Primo clic con tutti accesi = vedo solo quella persona (regola `toggleChosen` di A4).
-Ogni volto è un `button` con `aria-pressed` e nome accessibile "Mostra gli impegni di Sofia" /
-"Nascondi gli impegni di Sofia". Dopo i volti, testo `--text-nota` `--color-inchiostro-2` con
-`describeWho` di A4 solo quando il filtro non è «Tutti» (es. "Solo Sofia e Tommaso").
+Filtro di A4 in fila: un `button` per persona con pallino 28 (area 44), `aria-pressed`, nome
+accessibile = nome della persona (stato da `aria-pressed`). Scelto: pallino pieno `--c` con
+`--c-iniziale`. **Non scelto: la regola del pallino** (fondo `--c-tinta`, iniziale `--c-iniziale`,
+Passo 16). Regole di scelta di A4 (lista vuota = tutti). Con la lente «Io»: solo il proprio pallino,
+uno `span`, non un pulsante.
 
-Legenda del mese: "🎓 scuola" (icona `graduation-cap` 16 + "scuola" `--text-nota`) a sinistra dei
-volti, solo nella vista Mese.
+### 3.2 Soglia di «Chi vedo»
 
-### 3.2 "Chi vedo ↓"
+Con la lente «Nest» i volti stanno in fila **da 70rem (1120) di contenuto**; sotto, diventano
+«Chi vedo» + `arrow-down` (pulsante quieto, alto 36, area 44). Esempi: 1440 chiuso (1128) → volti
+(CA-14); 1280 chiuso (968) → «Chi vedo», come la tavola `07` («ci sta di misura», risposte 189 e
+201); 1024 → «Chi vedo» (CA-14, tavola tablet `08`).
 
-Sotto 56rem di contenuto i volti diventano un solo pulsante tenue "Chi vedo" + icona `arrow-down`
-(risposta 189/201). Con filtro attivo l'etichetta diventa "Chi vedo · 2" (numero delle persone
-scelte). Apre un fumetto (`--size-fumetto`, `--shadow-fumetto`) con una riga per persona: avatar
-28, nome, spunta a destra (`check` 20, `--color-pieno`) se scelta; righe 44 px (48 al tocco). Prima
-riga "Tutti" con spunta quando la lista è vuota. Ruolo `menu` con `menuitemcheckbox`; frecce su/giù
-muovono, Spazio/Invio cambia, Esc chiude e torna al pulsante. Il fumetto non si chiude a ogni scelta.
+**Contrasto da decidere:** CA-1 chiede i sei volti a 1280 × 800, la tavola `07` mostra «Chi vedo». A
+1280 la riga con sei volti (≈ 1090 px) non entra in 968: il default segue la tavola. Domanda D1 (§13).
 
-### 3.3 Lente
+«Chi vedo» apre un fumetto (`--size-fumetto`, `--shadow-fumetto`, `--radius-m`) sotto il pulsante: un
+`menu` con una riga `menuitemcheckbox` per persona (pallino 28, nome, spunta `check` a destra), righe
+alte 44 (48 al tocco). Stesso stato del filtro: lista vuota = tutte spuntate. Il fumetto resta aperto
+a ogni scelta; ↑ ↓ muovono, Spazio cambia, Esc chiude e torna al pulsante. Con un filtro attivo il
+pulsante dice `Chi vedo · {n}`.
 
-Lente "Nest" ↔ corsie, lente "Io" ↔ ore (risposta 174). Con la lente "Io" la fila mostra solo il
-tuo volto, non cliccabile (un `span`, non un pulsante): la lente si cambia dal selettore della barra
-laterale come in F5. Domanda aperta D1 (§13).
-
-## 4. Settimana con le ore (lente Io)
+## 4. Settimana con le ore (lente «Io»)
 
 ### 4.1 Griglia
 
-- Ora: `--size-ora-desktop` **45 px** (da 40, decisione 215), al tocco `--size-ora-tocco` 47 px.
-- Intervallo 08:00–23:00 come A5. All'apertura la griglia scorre all'ora intera del primo impegno
-  con orario della settimana (08:00 se non ce n'è o se è prima delle 8); impegni prima delle 8 o
-  dopo le 23 restano visibili come in A5 (`--tagliato`, freccia verso l'alto/basso + orario).
-  Settimana corrente: si apre a "adesso − 3 h", mai prima delle 8 (regola A5).
-- Colonna ore 52 px; etichette 12/16 `--color-inchiostro-2`, sotto la loro linea (`--space-1` dal
-  filo). Linee orarie `--border-sottile` `--color-filo`; nessuna mezz'ora disegnata.
-- Testata dei giorni: nome 13 px 400 `--color-inchiostro-2` ("lun"), numero 17 px 700. Oggi:
-  numero in cerchio 28 `--color-pieno`, testo `--color-latte`. Colonna di oggi senza fondo.
-- Riga "tutto il giorno": alta 26 (cresce con le chip, max 3 righe poi "altri N"). Chip fondo
-  `--color-carta-2`, 12 px, stella ✦ (`sparkle` 12) per le ricorrenze. Se non c'è nulla tutta la
-  settimana, la riga non c'è.
-- Linea "adesso": `--color-adesso` 2 px con pallino 8 solo sulla colonna di oggi (non attraversa
-  le altre). Etichetta accessibile "Adesso, 15:40" (testo A4 esistente).
+- Ora `--size-ora-desktop` **45 px** (da 40, decisione 215); al tocco `--size-ora-tocco` 47 px. Righe
+  leggere sulle ore, `--border-sottile` `--color-filo`.
+- **Ore 00–24** in un'area che scorre da sola, alta fino al fondo della finestra; la pagina non scorre
+  (CA-9). All'apertura e a ogni cambio di settimana, in cima l'ora intera del primo impegno con orario
+  visibile della settimana; senza impegni, le 08:00. Nessuna regola «adesso − 3 h» nella settimana.
+- Colonna ore `--size-colonna-ore` (52): etichette `--text-tag-*` 400 `--color-inchiostro-2` appena
+  sotto la loro riga.
+- Teste dei giorni e riga «Tutto il giorno» ferme sopra l'area che scorre. Testa: nome 13 px
+  (`--text-nota-*`) 400 `--color-inchiostro-2`, numero `--text-corpo-*` 700; oggi: numero nel cerchio
+  28 `--color-pieno` con `--color-latte`.
+- «Tutto il giorno»: riga alta almeno 26 (area 44 per voce), voci fondo `--color-carta-2`,
+  `--text-tag-*`; si apre come un blocco. Se nella settimana non c'è niente, la riga non c'è.
+- «Adesso»: linea `--color-adesso` 2 px con pallino 8, solo sulla colonna di oggi.
 
-### 4.2 Blocco impegno — nuova variante `.blocco-orario--settimana`
+### 4.2 Blocco — variante `.blocco-orario--settimana`
 
 Deriva da `.blocco-orario--giorno` (A5): tinta `--c-tinta`, barra sinistra `--border-evidenza`
-(3 px) `--c-corsia`, raggio `--radius-s` (8), rientro 4 px (`--space-1`) da ogni linea di colonna.
+`--c-corsia`, raggio `--radius-s`, rientro `--space-1` dalle righe della colonna, padding `--space-1`
+× `--space-2`. Testo `--text-impegno-*` (12/15); quando la colonna è sotto 100 px,
+`--text-impegno-stretto-*` (11/13).
 
-| Parte   | Normale                                        | Stretta (colonna < 100 px o contenitore < 44rem) |
-| ------- | ---------------------------------------------- | ------------------------------------------------ |
-| Riga 1  | orario d'inizio 12/15 400 `--color-inchiostro` | 11/13                                            |
-| Riga 2+ | titolo 12/15 **700**, va a capo                | 11/13, va a capo                                 |
-| Padding | `--space-1` × `--space-2` (4 × 8)              | `--space-1` × `--space-1`                        |
+- **Blocco singolo:** riga 1 l'intervallo `HH:MM–HH:MM` (400, `formatTimeRange`), poi il titolo (700)
+  che va a capo intero (CA-6). Il blocco è alto quanto la durata, **almeno `--size-tocco` (44)**, e
+  cresce se il testo non ci sta.
+- **Affiancati** (`list_event_overlaps`): metà colonna ciascuno (`.parte-N-P` di A5) dentro un solo
+  contorno `--border-medio` `--color-allerta` (raggio `--radius-s`); in ogni parte la sola ora
+  d'inizio e il titolo su una riga con i puntini (CA-7).
+- **Blocco che, cresciuto a 44, toccherebbe il successivo** della stessa colonna: i due si mettono a
+  metà colonna come gli affiancati, **senza** contorno rosso (non sono alla stessa ora).
+- Più parti di quante ne stiano a 44 di larghezza: si vedono le prime e l'ultima parte diventa
+  `altri {n}` (link 600 `--text-tag-*`, area 44 × 44) che apre `/calendario/giorno?giorno=`.
+- Viaggi: blocchetti `Porti` / `Riprendi` di A5 regola 4 all'ora `ride_at`, alti almeno 44.
+- «Liberi insieme»: blocco di A5 (`dalle HH:MM` / `Liberi insieme`), alto almeno 44 (nota del
+  tablet), non apribile.
+- Con la lente «Io» non ci sono privati degli altri (CA-5).
 
-Il blocco è alto quanto la sua durata; **se il testo ha bisogno di più spazio il blocco cresce** e
-copre la cella sotto (`--sopra`, ombra `--shadow-fumetto` leggera come A5). Un impegno di 30 min
-mostra solo "17:40 Nuoto" su una riga con puntini.
+### 4.3 Fumetto dell'impegno — `Tooltip variant="impegno"`
 
-Impegno privato di un altro ("Occupata"): fondo `--color-membro-neutro-tinta`, barra
-`--color-membro-neutro-corsia`, testo "Occupata" 400 + orario. Diverso dal telefono (A5 righe della
-tinta): seguo le tavole del computer. Insieme / viaggio: modificatori A5 invariati.
+Per i titoli tagliati (affiancati qui, schede nelle corsie §5). Fondo `--color-fumetto`, titolo
+`--color-latte` 700 `--text-nota-*`, seconda riga `--color-latte-2` `--text-tag-*`, raggio
+`--radius-s`, padding `--space-2` × `--space-3`, larghezza max `--size-fumetto`; sotto il blocco a
+`--space-1`, sopra se sotto non c'è posto. Testo (CA-8): titolo, poi
+`{Giorno N}, HH:MM–HH:MM · alla stessa ora di «{altro titolo}»` (nelle corsie senza la parte dopo
+« · »). Compare al passaggio del mouse e **subito** al fuoco; Esc lo toglie e il fuoco resta; non
+riceve il fuoco; collegato con `aria-describedby`. Al tocco non c'è: il tocco apre il pannello.
 
-### 4.3 Impegni alla stessa ora
+### 4.4 Sabato e domenica a strisce
 
-Due (o più) metà affiancate (`.parte-N-P` di A5), ciascuna con contorno `--border-medio` (1.5 px)
-`--color-allerta` (misurato sulla tavola `02`). Nessuna etichetta "Alla stessa ora" nella settimana;
-resta nel dettaglio e nel nome accessibile. Titoli su una riga con puntini (regola Passo 13).
+Col pannello aperto (e sotto 52rem) sabato e domenica sono strisce larghe `--size-tocco` (44), fondo
+`--color-carta-2` (risposta 177, CA-16). Nella striscia: testa con nome e numero; un segno 6 × 6
+(`--radius-tondo`) `--c-corsia` per impegno, all'altezza della sua ora. La striscia è un `button`
+alto quanto l'area: nome `{Sabato 12}, {n} impegni. Apri il fine settimana`. Clic o Invio riaprono
+**tutte e due** le colonne finché il pannello resta aperto (CA-18); chiuso il pannello torna tutto
+com'era. Nessuna animazione di larghezza.
 
-**Fumetto dell'impegno** (tavole `12`, `13`): nuova variante `Tooltip variant="impegno"`.
-Fondo `--color-fumetto`, titolo `--color-latte` 13/18 700, riga 2 `--color-latte-2` 12/16
-("Giovedì 19, 17:40 – 19:00 · alla stessa ora del commercialista"), raggio `--radius-s`,
-padding `--space-2` × `--space-3`, larghezza max `--size-fumetto`, sotto il blocco a `--space-1`,
-si ribalta sopra se non c'è posto. Compare al passaggio del mouse dopo 400 ms e **subito** al fuoco
-da tastiera; sparisce all'uscita o con Esc. Solo per blocchi il cui titolo è troncato. Non è
-interattivo. Al tocco non c'è: il tocco apre il dettaglio.
+### 4.5 Clic
 
-### 4.4 Pannello aperto: sabato e domenica in strisce
+- Clic o Invio su un blocco apribile → pannello (§7); il blocco ha l'anello `--border-fuoco`
+  `--color-inchiostro` e `aria-current="true"`.
+- Doppio clic su un'ora vuota → `/aggiungi?giorno=<giorno>`, solo il giorno (CA-10, domanda 4).
+  Nessun trascinamento.
 
-Con il pannello aperto (e in ogni caso sotto 44rem) sabato e domenica diventano strisce da
-**44 px** (`--size-tocco`), fondo `--color-carta-2` (risposta 177). Nella striscia: testata con
-"sab" + numero (numero solo, 15 px 700), stella ✦ se c'è una ricorrenza, e per ogni impegno un
-segno 6 × 6 (raggio pieno) del colore `--c-corsia` all'altezza della sua ora. Gli altri cinque
-giorni si spartiscono il resto (≈ 115 px a 1280).
+## 5. Corsie (lente «Nest»)
 
-La striscia è un `button` alto tutta la colonna: nome "Sabato 21, 3 impegni. Apri la colonna".
-Clic o Invio la riapre a larghezza piena finché il pannello resta aperto; chiudendo il pannello
-torna tutto normale. Classi nuove: `.griglia-settimana__striscia`, `__segno`.
+Tabella `.corsie` di A4, nuova variante `.corsie--blocchi` (tavola `05`): colonna dei nomi
+`--size-colonna-nomi` (132; pallino 28 + nome `--text-corpo-*` 600), celle min 64, colonna di oggi
+fondo `--color-carta-2`, righe divise da `--color-filo`.
 
-### 4.5 Interazioni
+- **Scheda:** come il blocco §4.2 (tinta, barra, raggio), alta almeno 44. Riga 1 il titolo (700) su
+  una riga con i puntini, riga 2 l'ora d'inizio (400), che può andare a capo. Una sotto l'altra in
+  ordine di tempo, distanza `--space-1`. **Tutte le schede**, nessun «altri N»: la riga si allunga
+  (CA-11).
+- **Scheda del viaggio** (domanda 6): nella riga di chi porta o riprende, con la sua tinta. Riga 1
+  `Porta · {titolo}` / `Riprende · {titolo}` (`Porti · {titolo}` / `Riprendi · {titolo}` per sé),
+  riga 2 l'ora `ride_at`; se `ride_at` è l'uscita da casa, `{HH:MM}, uscita da casa` (tavola `05`:
+  «8:10, uscita da casa»). Si apre sull'impegno.
+- **`Occupato`** (privato di un altro, decisione del 25/11 «neutro»): righe diagonali
+  `--color-premuto` / `--color-carta-2` (`--size-riga-occupato`, tavola `05`), riga 1 `Occupato` 400
+  `--color-inchiostro-2`, riga 2 `HH:MM–HH:MM`; niente barra della persona; non è un comando (CA-21).
+  La tavola scrive «Occupata»: vale `Occupato` della issue.
+- Sotto la tabella le sere di «Liberi insieme», `--text-nota-*` `--color-inchiostro-2`:
+  `Mercoledì dalle 18:30: liberi insieme`; più giorni uniti da « e ». Se non ce ne sono, niente riga.
+  (Compleanni e ricorrenze della tavola: B9, fuori.)
 
-- Clic su un impegno: apre il dettaglio nel `Panel` di F5 (§7) e il blocco prende l'anello
-  `--border-fuoco` (2 px) `--color-inchiostro` (selezionato, `aria-current="true"`).
-- Doppio clic su un'ora vuota: apre "Nuovo impegno" (A2) con giorno e ora già scelti. Mai solo
-  questo: c'è anche il pulsante e N.
-- Trascinare sulla griglia per scegliere l'ora: **non fa parte di questa issue** (le tavole lo
-  citano solo nel testo dello stato vuoto). Vedi D3.
-- Frecce ↑/↓ con il fuoco su un blocco: impegno precedente/successivo nel tempo; ←/→ stesso orario
-  del giorno prima/dopo. Nel pannello: frecce ‹ › nella testata per l'impegno precedente/successivo.
+## 6. Giorno a colonne (tavola `12`)
 
-## 5. Settimana a corsie (lente Nest)
+Una colonna per persona del filtro, `Tu` prima; con «Io» la sola `Tu`. Testa: pallino 28 + nome
+(`--text-nota-*` 600). Colonne `minmax(6rem, 1fr)` (96 px): sotto, scorre l'area del giorno, non la
+pagina (§1). Ora 45 px; ore, apertura, «Tutto il giorno», «Liberi insieme», sovrapposti e viaggi come
+A5 regole 3–9 con i blocchi di §4.2.
 
-Tabella `.corsie` di A4 con la nuova variante `.corsie--blocchi`: colonna nomi 132 px (avatar 28 +
-nome 15/20 600), celle min 64 px, colonna di oggi fondo `--color-carta-2`. Ogni impegno è un blocco
-con tinta e barra (come §4.2) con titolo su una riga con puntini e orario sulla seconda (12/15).
-"Occupata" di un altro: righe diagonali `--color-premuto` / `--color-carta-2`
-(`--size-riga-occupato`), testo "Occupata" + orario. Più di 3 impegni in una cella: 2 + "altri N"
-(link 12/15 600 `--color-pieno`, apre il fumetto del giorno §6.3).
+- **Scuola** (risposta 195): fascia a righe della tinta della persona e `--color-superficie`, testo
+  `Scuola` + intervallo `--text-impegno-*`.
+- **`Occupato`** di un altro: tinta neutra piena `--color-membro-neutro-tinta` con barra
+  `--color-membro-neutro-corsia` (tavola `12`), testo `Occupato` 400 `--color-inchiostro-2` +
+  intervallo, non apribile.
 
-Didascalia sotto la tabella (tavola `03`): `--text-nota` `--color-inchiostro-2`, voci separate da
-" · ". Ricorrenze e "liberi insieme" della settimana; se non c'è nulla la didascalia non c'è.
-
-## 6. Giorno e Mese
-
-### 6.1 Giorno a colonne per persona (tavola `04`)
-
-Una colonna per persona visibile (filtro), testata avatar 28 + nome ("Tu" per te). Blocchi come
-§4.2. Scuola = fascia a righe della tinta della persona e `--color-superficie` (risposta 195),
-testo "Scuola" + orario 12/15 400. "Occupata" di un altro: tinta neutra piena
-`--color-membro-neutro-tinta` + barra grigia. Ora 45 px, intervallo e apertura come A5.
-Oltre 6 persone, o colonne sotto 112 px: si passa al Giorno 2.0 di A5 (colonna unica, `.sovrapposti--giorno`).
-
-### 6.2 Mese (tavole `05`, `06`)
-
-Griglia nuova `.griglia-mese--computer`: testata 28 px (lun … dom, `--text-nota` 600
-`--color-inchiostro-2`), 5 o 6 righe che riempiono l'altezza (min 112 px per riga, poi scorre).
-
-- Numero 15/20 700, in alto a sinistra; oggi in cerchio 28 `--color-pieno`.
-- Icona `graduation-cap` 14 `--color-inchiostro-2` accanto al numero nei giorni di scuola di
-  almeno un figlio visibile (risposta 175). Feriali senza scuola: fondo `--color-carta-2` e nota
-  "niente scuola" 11/18 `--color-inchiostro-2` (solo se ci sono figli).
-- Giorni fuori mese: fondo `--color-carta-2`, numero `--color-inchiostro-3`, impegni non mostrati.
-- "Liberi insieme": tutta la cella `--color-insieme`.
-- Ricorrenza in alto a destra "✦ Chiara" 11/18 (puntini se lunga).
-- "● alla stessa ora": pallino 6 `--color-allerta` + testo 11/18.
-- Impegni 11/18: "17:00 Nuoto Sofia", barra 3 px `--c-corsia` e tinta; impegni di casa barra
-  `--color-membro-neutro-corsia`. Prima quelli senza orario. Fino a 3, altrimenti 2 + "altri 3".
-- Clic sulla cella vuota / sul numero: apre il Giorno di quella data. Clic su un impegno: dettaglio
-  nel pannello. Doppio clic su cella vuota: "Nuovo impegno" quel giorno.
-
-### 6.3 Fumetto del giorno (decisione 218)
-
-Al tocco su tablet, e con il mouse su "altri N": fumetto `--size-fumetto` con titolo
-"Giovedì 19 novembre" 15/20 700 e righe 48 px (orario 12/15, titolo 15/20, avatar 24). Ultima riga
-"Apri il giorno" (link). Esc o clic fuori chiude e il fuoco torna alla cella.
+Privati grigi in tutte e due le viste (non a righe della tinta come A5 sul telefono): fonti tavola
+`12` (Passo 15), tavola `05` e decisione del 25/11 «neutro».
 
 ## 7. Pannello del dettaglio
 
-`Panel` di F5 (`--size-pannello` / `--size-pannello-stretto`). Contenuto, righe e testi: A3 (#536),
-qui solo la disposizione (tavole `02`, `04`). Testata: titolo dell'impegno (va a capo, max 3 righe),
-X, frecce ‹ › per il precedente/successivo (nomi "Impegno precedente", "Impegno successivo"),
-sottotitolo data. Piede: "Elimina" (link `--color-allerta`) a sinistra, "Modifica" (secondario) e
-"Fatto" (primario) a destra. "Fatto" chiude il pannello (D2). Aprire il pannello porta la barra a
-icone (F5) e la settimana alle strisce (§4.4). Il fuoco va al titolo del pannello; chiudendo torna
-al blocco.
+`Panel` di F5 (§7 di 506). Testata: `h2` titolo dell'impegno (va a capo, 700 · 18/24), «Chiudi»;
+sotto il giorno (`Oggi, mercoledì 9 giugno`, `--text-corpo-*` `--color-inchiostro-2`). Corpo: righe
+del dettaglio di A3 (#536). Piede: «Elimina» (link pericolo) a sinistra; «Modifica» (secondario) e
+«Fatto» (primario) a destra; «Fatto» chiude. Prima di A3 (domanda 5): «Modifica» porta a `eventHref`,
+«Elimina» non c'è. Con il fuoco nel pannello ↑ ↓ passano all'impegno apribile prima o dopo (CA-17).
+Chiusura e ritorno del fuoco: F5 §7 (CA-18, CA-19).
 
-## 8. Messaggio della settimana sul computer
+## 8. Messaggio della settimana (finestra)
 
-Sul computer è una finestra (`Sheet layout="finestra"`, `--size-finestra` 560), non la pagina
-`/calendario/messaggio` del telefono (D4). Testi e struttura: tavole `07`–`10`.
+`Sheet layout="finestra"` (`--size-finestra` 560) sopra il calendario; l'indirizzo non cambia.
+Contenuto e forma come A4 §5; disposizione dalle tavole `06`–`10`. `/calendario/messaggio` aperto
+direttamente resta la pagina di A4.
 
-- Piede: "Apri WhatsApp" secondario (icona `external-link`) a sinistra, "Copia" primario (`copy`)
-  a destra (risposta 194).
-- "Che cosa mettere": seconda finestra uguale, interruttori A4 (icone `backpack`, `car`,
-  `circle-help`, `calendar-days`), sezione "Mai dentro", piede "Fatto". "Compleanni e ricorrenze"
-  nascosto (B9/DB-11). "Fatto" torna alla prima finestra col fuoco su "Cambia".
-- "Quale settimana": fumetto con 4 righe (questa, la prossima, fra due settimane, la scorsa),
-  spunta sulla scelta.
-- Dopo "Copia": la finestra si chiude e resta il `Toast` "Copiato. Incollalo dove vuoi." con
-  azione "Apri WhatsApp", 5 s (tavola `09`), fuoco di ritorno su "Manda la settimana".
-- Senza rete (tavola `10`): `Alert` offline dentro la finestra, icona `wifi-off`, testo della
-  tavola. "Copia" resta attivo.
-- Preparazione: il riquadro mostra 4 righe scheletro (`--color-carta-2` su `--color-superficie`),
-  "Copia" disattivo finché il testo non c'è.
-- Errore di preparazione: `Alert` errore con il testo A4 esistente "Non riusciamo a preparare il
-  messaggio. Controlla la connessione e riprova." + "Riprova"; "Copia" disattivo.
-- Copia fallita: testo nuovo per il computer "Non riusciamo a copiare. Seleziona il testo e copialo
-  a mano." (il testo A4 dice "tieni premuto", che col mouse non vale) e il testo del riquadro viene
+- Piede: «Apri WhatsApp» secondario (`external-link`) a sinistra, «Copia» primario (`copy`) a destra.
+- «Che cosa mettere»: seconda finestra uguale con gli interruttori di A4 (icone `backpack`, `car`,
+  `circle-help`, `calendar-days`) e «Mai dentro»; piede «Fatto», che torna alla prima col fuoco su
+  «Cambia». «Compleanni e ricorrenze» non c'è (B9).
+- «Quale settimana»: «Cambia» apre un fumetto (`menu`, righe 44) con le scelte di A4: la settimana di
+  partenza, `Questa settimana, {intervallo}`, `La prossima, {intervallo}`, senza doppioni, in ordine di
+  tempo; spunta sulla scelta.
+- Dopo «Copia»: la finestra si chiude, `Toast` `Copiato. Incollalo dove vuoi.` con «Apri WhatsApp»
+  per 5 s, fuoco su «Manda la settimana».
+- Preparazione: nel riquadro 4 righe scheletro; «Copia» e «Apri WhatsApp» `aria-disabled`.
+- **Senza rete con la settimana letta** (CA-27): `Alert` offline (`wifi-off`) in cima al corpo:
+  `Senza rete. Il messaggio è fatto con la settimana com'era alle {HH:MM}: rileggilo prima di
+mandarlo.` + «Riprova»; testo dai dati letti, «Copia» attiva.
+- **Nessun dato:** l'errore di A4 (`Non riusciamo a preparare il messaggio. Controlla la connessione e
+riprova.` + «Riprova»), pulsanti `aria-disabled="true"`.
+- Copia non riuscita (testo nuovo, col mouse «tieni premuto» non vale):
+  `Non riusciamo a copiare. Seleziona il testo e copialo a mano.`, e il testo del riquadro viene
   selezionato.
 
 ## 9. Stati
 
-- **Normale:** le tavole.
-- **Caricamento (prima volta):** barra, intervallo, testata dei giorni e ore compaiono subito; al
-  posto dei blocchi, scheletri `--color-carta-2` raggio `--radius-s` (2–3 per colonna, posizioni
-  fisse 9:00 / 13:00 / 17:00, alti 1 ora). Nessuno spinner, nulla si sposta all'arrivo. Mese: 1
-  riga scheletro per cella. Corsie: 1 per cella su 3 colonne. Nessuna pulsazione con
-  `prefers-reduced-motion`. `aria-busy="true"` sull'area.
-- **Cambio periodo:** la griglia vecchia resta finché arriva la nuova (al massimo 300 ms, poi gli
-  scheletri). Annuncio A4 "{settimana}, {n impegni}" in `aria-live="polite"`.
-- **Vuoto, settimana:** griglia intera; al centro dell'area una scheda `--color-superficie`,
-  `--radius-m`, `--shadow-finestra`, larga 360: titolo "Settimana ancora vuota" 17/24 700, testo
-  "Aggiungi il primo impegno, o fai doppio clic su un'ora per sceglierla." e "+ Nuovo impegno"
-  (secondario). Il testo della tavola diceva "trascina": vedi D3.
-- **Vuoto, filtro attivo:** scheda uguale con "Settimana libera, per {who}" (testo A4) e pulsante
-  tenue "Mostra tutti".
-- **Vuoto, giorno:** testo A5 esistente, centrato nell'area.
-- **Vuoto, mese:** nessuna scheda, la griglia vuota parla da sola; solo l'annuncio
-  "Novembre, nessun impegno".
-- **Errore, prima volta:** `PageError` nell'area: "Non riusciamo a caricare questa settimana.
-  Controlla la connessione e riprova." (A4) + "Riprova". Barra e testata restano. Mese e giorno:
-  "…questo mese…" / "…questo giorno…".
-- **Errore, dati già visti:** `Alert` errore sopra la griglia, icona `triangle-alert`: "Il
-  calendario non si aggiorna. Vedi la settimana com'era alle 15:40." + "Riprova" (tavola
-  `calendario/10`). La settimana resta leggibile e cliccabile.
-- **Senza rete:** come sopra con `Alert` offline (`wifi-off`): "Senza rete. Vedi la settimana
-  com'era alle 15:40." "+ Nuovo impegno" si comporta come deciso in A2 senza rete.
+- **Caricamento** (tavola `10`, CA-29): barra, teste dei giorni, ore e righe subito; scheletri
+  `--color-carta-2` raggio `--radius-s` al posto dei blocchi (2 per colonna, alle 9:00 e alle 15:00,
+  alti 1 ora; nelle corsie una scheda per cella nelle prime 3 colonne). Contenitore `aria-busy="true"`
+  con `Caricamento in corso` nascosto. Nessuno spinner, nulla si sposta all'arrivo. Pulsazione degli
+  scheletri come da skill (dissolvenza con `prefers-reduced-motion`).
+- **Cambio periodo:** resta la settimana vecchia finché arriva la nuova, poi gli scheletri dopo 300
+  ms. Annuncio di A4 in `aria-live="polite"`.
+- **Vuoto** (tavola `09`, CA-31, domanda 3): la griglia resta; al centro dell'area un riquadro
+  `--color-superficie`, filo `--border-sottile` `--color-filo`, `--radius-l`, padding `--space-6`,
+  largo al massimo 360, con il titolo e il testo del vuoto di A4 (`Una settimana tutta libera`,
+  `--text-sottotitolo-*` 700; testo `--text-corpo-*` `--color-inchiostro-2`). **Nessun pulsante**:
+  «Nuovo impegno» è nella barra in alto. Niente ombra (la skill la vieta sulle schede; la tavola
+  `09` è del passo vecchio). Col filtro attivo: il vuoto filtrato di A4.
+- **Errore dopo una lettura** (tavola `11`, CA-30): `Alert` d'errore di A4 **sopra la barra della
+  vista**, `Non riusciamo ad aggiornare il calendario. Vedi gli impegni salvati alle {HH:MM}.` +
+  «Riprova»; i blocchi restano leggibili e apribili. Senza rete vale lo stesso avviso.
+- **Prima lettura fallita:** `PageError` con «Riprova» al posto dell'area; barra della vista visibile.
 - **Testo lungo:** titoli fino a 120 caratteri vanno a capo nei blocchi singoli (il blocco cresce);
-  puntini solo negli affiancati, nelle corsie e nel mese, sempre con fumetto e nome accessibile
-  intero. Nomi lunghi: nei volti solo l'avatar, in "Chi vedo" il nome va a capo. Ricorrenze lunghe
-  nel mese: puntini.
-- **Testo al 200%:** i rem fanno scattare le soglie del §1: a 1280 con testo al 200% il contenitore
-  vale circa 30rem, quindi elenco della settimana A4 e mese a pallini. L'ora non cresce con il
-  testo (resta 45 px); il blocco sì. Pannello: il contenuto scorre, il piede resta.
-- **Disattivo:** "Oggi" sul periodo corrente; "Copia" mentre il messaggio si prepara. Nient'altro:
-  le azioni non permesse (impegni di altri in sola lettura) non si mostrano (A3).
-- **Tema scuro:** solo token: barre e tinte dai `.membro-*` scuri (Tommaso #4E7BE2 è già nel
-  token), scheletri `--color-carta-2` scuro, fumetto `--color-fumetto` scuro (#2F4448).
+  puntini solo negli affiancati e nelle schede delle corsie, sempre col fumetto e il nome accessibile
+  intero. Nomi lunghi nelle corsie e nelle teste del giorno: vanno a capo.
+- **Testo al 200%:** scattano le soglie del §1 (a 1280: elenco di A4, barra su due righe, «Chi
+  vedo»). L'ora non cresce col testo; i blocchi sì. Nel pannello il corpo scorre, il piede resta.
+- **Disattivo:** solo «Copia» e «Apri WhatsApp» mentre il messaggio si prepara o senza dati.
+- **Scuro:** solo token; barre dai `.membro-*` scuri (Tommaso `--color-membro-blu-corsia`), fumetto
+  `--color-fumetto` scuro, scheletri `--color-carta-2` scuro.
 
 ## 10. Movimento
 
-Solo `--durata-*` esistenti. Apertura pannello: già in F5 (la griglia si restringe senza animare
-le colonne). Strisce sab/dom: nessuna animazione di larghezza, cambio istantaneo. Fumetti: comparsa
-in opacità `--durata-rapida`. Cambio periodo: nessuno scorrimento laterale. Con
-`prefers-reduced-motion` tutto istantaneo.
+Pannello: come F5. Strisce e cambio periodo: istantanei. Fumetti: opacità in `--durata-rapida`.
+Nessuno spostamento con `prefers-reduced-motion`.
 
 ## 11. Accessibilità
 
-- **Ordine del fuoco**: barra laterale → barra del calendario (‹ › intervallo, Oggi, Manda la
-  settimana, Chi porta, volti / Chi vedo, selettore, Nuovo impegno) → griglia → pannello (quando
-  aperto, il fuoco ci entra; non è intrappolato, F5). Nella griglia un solo punto di tabulazione
-  (roving tabindex): Tab entra sul primo impegno visibile, le frecce si muovono (§4.5), Tab esce.
-- **Aree di tocco**: ogni comando ≥ 44 × 44 (decisione 217). Avatar 28 e ‹ › 36 crescono con area
-  invisibile; blocchi da 30 min alti 22 px: area di clic estesa a 44 verso il basso solo se non
-  copre un altro blocco, altrimenti resta (al tocco l'ora è 47 e il blocco da 1 h è 44). Strisce 44.
-  Test con `elementFromPoint`.
-- **Nomi**: blocchi come A5 ("Nuoto, Sofia, mercoledì 18, 17:00 – 18:00, alla stessa ora di …").
-  "Occupata": "Laura è occupata, mercoledì 18, 21:00 – 22:30". Celle del mese: "Giovedì 19
-  novembre, 3 impegni, scuola". Fumetto dell'impegno collegato con `aria-describedby`.
-- **Contrasti** (chiaro / scuro, tutti già verificati in A4/A5 salvo dove indicato):
-  testo `--color-inchiostro` su tinte membro ≥ 7:1; `--color-inchiostro-2` su `--color-carta-2`
-  ≥ 4.5:1; `--color-latte` su `--color-pieno` ≥ 4.5:1; `--color-latte` / `--color-latte-2` su
-  `--color-fumetto` ≥ 7:1 / ≥ 4.5:1 (da verificare in scuro, D5); contorno `--color-allerta` su
-  tinte ≥ 3:1 (componente grafico); segni delle strisce `--c-corsia` su `--color-carta-2` ≥ 3:1
-  (Mi giallo da verificare, D5). Righe "Occupata" non portano testo sotto la soglia: il testo sta
-  su una pastiglia `--color-superficie`.
-- Il colore non è mai l'unico segnale: stessa ora = contorno **e** voce nel nome; scuola = icona
-  con nome "scuola"; oggi = cerchio **e** `aria-current="date"`.
+- **Tabulazione** (CA-23, F5 §9): barra laterale → barra in alto → barra della vista (‹ ›, «Oggi»,
+  «Manda la settimana», «Chi porta, chi riprende», volti o «Chi vedo», selettore) → contenuto →
+  pannello per ultimo. Nel contenuto **ogni** blocco, blocchetto, scheda e striscia apribile è
+  raggiungibile con Tab: griglia per giorno e poi per ora; corsie nell'ordine della tabella (persona,
+  giorno, ora). «Occupato» e «Liberi insieme» non ricevono il fuoco.
+- **Tasti:** ← → periodo (CA-22), tranne con il fuoco in un campo, nel selettore Giorno · Settimana ·
+  Mese, nel menu «Chi vedo» o in una finestra (lì le frecce sono del comando). I blocchi non usano ←
+  →. Nel pannello ↑ ↓ cambiano impegno; ← → cambiano periodo e chiudono il pannello, fuoco sulla
+  freccia premuta. **T, 1, 2, 3 si spengono con l'interruttore «Scorciatoie a una lettera» di F5**
+  (WCAG 2.1.4); ← → restano. Elencate in «?» nel gruppo «Calendario».
+- **Aree** (decisione 217, CA-33): ogni comando ≥ 44 × 44 su ogni formato. Blocchi, blocchetti,
+  schede, «Liberi insieme» alti almeno 44 (§4.2, nota del tablet); due parti affiancate larghe ≥ 44
+  grazie alle soglie del §1 e alla regola di `altri {n}`; strisce larghe 44; pallini 28 e ‹ › 36 con
+  area allargata; voci di «Tutto il giorno» con area alta 44. Nessuna eccezione.
+- **Nomi:** blocchi come A5 (`{titolo}, {Giorno N}, HH:MM–HH:MM`, più `, alla stessa ora di
+«{altro}»` quando serve); `Occupato` letto come testo, `{Nome} è occupato, {Giorno N},
+HH:MM–HH:MM`; strisce §4.4; oggi `aria-current="date"`.
+- **Contrasti:** testo `--color-inchiostro` su tinte ≥ 7:1; `--color-inchiostro-2` su
+  `--color-premuto` (5,1:1), `--color-carta-2` (5,40:1) e `--color-membro-neutro-tinta` (5,1:1);
+  `--color-latte` su `--color-pieno` e su `--color-fumetto` ≥ 4,5:1; contorno `--color-allerta` e
+  segni `--c-corsia` ≥ 3:1 (decisione del 25/11). Il colore non è mai l'unico segno: stessa ora =
+  contorno + nome accessibile.
 
 ## 12. Pezzi nuovi (`richiesta-condivisa`)
 
-| Pezzo                                                          | Tipo           | Valore / descrizione                                                 |
-| -------------------------------------------------------------- | -------------- | -------------------------------------------------------------------- |
-| `--size-ora-desktop`                                           | token cambiato | 40px → **45px** (decisione 215); `.griglia-settimana` vecchia lo usa |
-| `--size-ora-tocco`                                             | token nuovo    | 47px (`[data-gesto="tocco"]`)                                        |
-| `--text-impegno-size/line`                                     | token nuovo    | 0.75rem / 0.9375rem (12/15)                                          |
-| `--text-impegno-stretto-size/line`                             | token nuovo    | 0.6875rem / 0.8125rem (11/13)                                        |
-| `--text-impegno-mese-size/line`                                | token nuovo    | 0.6875rem / 1.125rem (11/18)                                         |
-| `--size-colonna-ore`                                           | token nuovo    | 52px                                                                 |
-| `--size-colonna-nomi`                                          | token nuovo    | 132px (corsie)                                                       |
-| `.blocco-orario--settimana`                                    | variante       | §4.2                                                                 |
-| `Tooltip variant="impegno"`                                    | variante       | §4.3, fumetto scuro a due righe                                      |
-| `.griglia-settimana__striscia`, `__segno`                      | classi nuove   | §4.4                                                                 |
-| `.corsie--blocchi`                                             | variante       | §5                                                                   |
-| `.griglia-mese--computer`                                      | variante       | §6.2                                                                 |
-| Fumetto del giorno, fumetto "Chi vedo"                         | componente     | un solo `Popover` con righe 44/48 (se F5 non ne ha già uno)          |
-| Icone `graduation-cap`, `share`, `external-link`, `arrow-down` | sprite         | da aggiungere                                                        |
+| Pezzo                                        | Tipo           | Valore / descrizione                                                  |
+| -------------------------------------------- | -------------- | --------------------------------------------------------------------- |
+| `--size-ora-desktop`                         | token cambiato | 40px → **45px** (decisione 215)                                       |
+| `--size-ora-tocco`                           | token nuovo    | 47px, sotto `[data-gesto="tocco"]`                                    |
+| `--text-impegno-size/line`                   | token nuovo    | 0.75rem / 0.9375rem (12/15)                                           |
+| `--text-impegno-stretto-size/line`           | token nuovo    | 0.6875rem / 0.8125rem (11/13)                                         |
+| `--size-colonna-ore`                         | token nuovo    | 52px                                                                  |
+| `--size-colonna-nomi`                        | token nuovo    | 132px                                                                 |
+| `.blocco-orario--settimana`                  | variante       | §4.2                                                                  |
+| `Tooltip variant="impegno"`                  | variante       | §4.3 (la issue: `Tooltip` con seconda riga)                           |
+| `.griglia-settimana__striscia`, `__segno`    | classi nuove   | §4.4                                                                  |
+| `.corsie--blocchi`                           | variante       | §5                                                                    |
+| Fumetto a righe                              | componente     | «Chi vedo» e «Quale settimana» (righe 44/48), se F5 non ne ha già uno |
+| `Toast` con azione a testo libero            | variante       | «Apri WhatsApp» (la issue, punto 2)                                   |
+| Icone `share`, `external-link`, `arrow-down` | sprite         | da aggiungere                                                         |
 
-Le definizioni stanno nella skill `design-system`, `riferimento/componenti.md`, sezione
-"Calendario · computer (A4c, #671)".
+Definizioni nella skill `design-system`, `riferimento/componenti.md`, sezione «Calendario · computer
+(A4c, #671)».
 
-## 13. Testi nuovi
+## 13. Testi e domande
 
-| Dove                        | Testo                                                                                               |
-| --------------------------- | --------------------------------------------------------------------------------------------------- |
-| Settimana vuota             | "Settimana ancora vuota" / "Aggiungi il primo impegno, o fai doppio clic su un'ora per sceglierla." |
-| Filtro vuoto, azione        | "Mostra tutti"                                                                                      |
-| Mese, feriale senza scuola  | "niente scuola"                                                                                     |
-| Mese, più impegni           | "altri {n}"                                                                                         |
-| Fumetto del giorno          | "Apri il giorno"                                                                                    |
-| Chi vedo                    | "Chi vedo", "Chi vedo · {n}", "Tutti"                                                               |
-| Volti (nome accessibile)    | "Mostra gli impegni di {nome}" / "Nascondi gli impegni di {nome}"                                   |
-| Striscia (nome accessibile) | "{Giorno} {n}, {k} impegni. Apri la colonna"                                                        |
-| Pannello                    | "Impegno precedente", "Impegno successivo"                                                          |
-| Errore mese / giorno        | "Non riusciamo a caricare questo mese. Controlla la connessione e riprova." / "…questo giorno…"     |
-| Senza rete                  | "Senza rete. Vedi la settimana com'era alle {ora}."                                                 |
-| Copia fallita (computer)    | "Non riusciamo a copiare. Seleziona il testo e copialo a mano."                                     |
-| Quale settimana             | "Questa settimana", "La prossima", "Fra due settimane", "La scorsa"                                 |
-| Annuncio mese vuoto         | "{Mese}, nessun impegno"                                                                            |
-| Scorciatoie (gruppo F5)     | "Periodo prima / dopo", "Oggi", "Giorno, Settimana, Mese", "Nuovo impegno"                          |
+Testi nuovi (gli altri sono di A4, A5 e della issue):
 
-## 14. Domande aperte
+| Dove                        | Testo                                                           |
+| --------------------------- | --------------------------------------------------------------- |
+| «Chi vedo» con filtro       | `Chi vedo · {n}`                                                |
+| Troppe parti affiancate     | `altri {n}`                                                     |
+| Striscia (nome accessibile) | `{Giorno N}, {n} impegni. Apri il fine settimana`               |
+| Viaggio da casa             | `{HH:MM}, uscita da casa`                                       |
+| Copia non riuscita          | `Non riusciamo a copiare. Seleziona il testo e copialo a mano.` |
 
-- **D1** Lente "Io": il volto singolo deve essere un comando (es. passare alla lente Nest)? Proposta:
-  no, solo informativo.
-- **D2** "Fatto" nel pannello chiude e basta? (A3 non lo definisce per il computer.)
-- **D3** Lo stato vuoto della tavola dice "trascina sulla griglia": il trascinamento non è
-  specificato da nessuna issue. Ho scritto "fai doppio clic su un'ora". Se Francesco vuole il
-  trascinamento serve una issue a parte.
-- **D4** `/calendario/messaggio` aperta da link a ≥ 900 px: apre il calendario con la finestra
-  aperta (proposta) o resta pagina?
-- **D5** Contrasti in tema scuro di `--color-latte-2` su `--color-fumetto` scuro e del segno giallo
-  di Miele sulle strisce: il tester visivo li misura; se sotto soglia, il segno prende un bordo
-  `--color-inchiostro-3`.
-- **D6** I segni della scuola dipendono dai dati DB-10 (#520): l'analista conferma che bastano.
-- **D7** Trattino degli orari: le tavole scrivono "17:40–19:00" senza spazi; si tiene
-  `formatTimeRange` condiviso (con spazi) come A4/A5.
+Domande per Francesco (default già scritto sopra):
+
+- **D1** A 1280 × 800 con la lente «Nest»: CA-1 vuole i sei volti, la tavola `07` «Chi vedo».
+  Default: la tavola (i volti non entrano in una riga); CA-1 andrebbe corretto.
+- **D2** La tavola tablet `08` (1024) non ha «Manda la settimana» né «Chi porta, chi riprende»; la
+  risposta 189 li vuole in vista. Default: in vista, sulla seconda riga della barra (§2).
+- **D3** Il testo del vuoto di A4 dice «aggiungilo con il + qui sopra»: sul computer il + della
+  pagina non c'è, c'è «Nuovo impegno» nella barra in alto. Va bene così o serve una variante?
+- **D4** Trascinare sulla griglia per scegliere l'ora (tavola `09`): fuori (domanda 2); se serve, una
+  issue a parte.
+- **D5** Trattino degli orari: tavole e CA (CA-6, CA-8, CA-11) scrivono `9:30–11:00` senza spazi,
+  `formatTimeRange` di `src/lib/datetime.ts` dà `9:30 – 11:00`. Default: senza spazi nei blocchi,
+  nelle schede e nel fumetto, come i CA; serve una funzione stretta accanto a `formatTimeRange`
+  (punto unico in `src/lib/`), che l'analista conferma.
