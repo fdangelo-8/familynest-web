@@ -154,24 +154,11 @@ export const monthRowsOf = (page: Page, title: string) =>
   monthRows(page).filter({ hasText: title });
 
 /**
- * Opens the detail of an event from the day view: on the phone the block is the
- * link; on the desktop a click chooses the block and the panel «Impegno» has
- * the link to the detail.
+ * Opens the detail of an event from the day view: on phone and desktop alike
+ * the block is a link to the detail (#538, no side panel any more).
  */
 export async function openDetailFromDay(page: Page, title: string) {
-  const block = eventBlocks(page, title);
-  if ((page.viewportSize()?.width ?? 0) < 1024) {
-    await block.click();
-    return;
-  }
-  const panel = page
-    .getByRole("heading", { level: 2, name: "Impegno", exact: true })
-    .locator("xpath=ancestor::section[1]");
-  await expect(async () => {
-    await block.click();
-    await expect(panel).toContainText(title, { timeout: 1000 });
-  }).toPass();
-  await panel.getByRole("link").first().click();
+  await eventBlocks(page, title).click();
 }
 
 // ------------------------------------------------------------------ Search
