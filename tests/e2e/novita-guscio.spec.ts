@@ -94,10 +94,11 @@ test.describe("novità · guscio", () => {
         route.fulfill({ status: 500, body: "{}" }),
       );
       await solo.signIn(page, baseURL, "Rita");
+      // The answer comes while the page loads: wait for it from before.
+      const answered = page.waitForResponse("**/rest/v1/rpc/get_news_status*");
       await page.goto("/oggi");
       await waitHydrated(page.locator("main"));
-      // The client retries at 1, 2 and 4 seconds: wait for the answer.
-      await page.waitForResponse("**/rest/v1/rpc/get_news_status*");
+      await answered;
       await expect(
         page.getByRole("link", { name: "Spazi", exact: true }),
       ).toBeVisible();
