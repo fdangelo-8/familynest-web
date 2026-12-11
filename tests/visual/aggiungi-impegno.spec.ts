@@ -77,7 +77,7 @@ for (const scheme of ["light", "dark"] as const) {
       await dialog.getByRole("textbox", { name: "Titolo" }).fill("Nuoto");
       await dialog.getByRole("button", { name: "Sofia", exact: true }).click();
       await expect(
-        dialog.getByRole("button", { name: /^Lo porta/ }),
+        dialog.getByRole("button", { name: "Cambia Lo porta" }),
       ).toBeVisible();
       await shoot(page, `compilato${suffix}.png`);
     });
@@ -101,7 +101,7 @@ for (const scheme of ["light", "dark"] as const) {
     }) => {
       const dialog = await open(page, baseURL, casa);
       await dialog.getByRole("button", { name: "Sofia", exact: true }).click();
-      await dialog.getByRole("button", { name: /^Lo porta/ }).click();
+      await dialog.getByRole("button", { name: "Cambia Lo porta" }).click();
       const inner = page.getByRole("dialog", {
         name: "Chi porta e chi riprende",
         exact: true,
@@ -197,7 +197,7 @@ test.describe("Aggiungi · Nuovo impegno, testo al 200%", () => {
     await dialog.getByRole("textbox", { name: "Titolo" }).fill("Nuoto");
     await dialog.getByRole("button", { name: "Sofia", exact: true }).click();
     await expect(
-      dialog.getByRole("button", { name: /^Lo porta/ }),
+      dialog.getByRole("button", { name: "Cambia Lo porta" }),
     ).toBeVisible();
     await shoot(page, "compilato-testo-200.png");
   });
