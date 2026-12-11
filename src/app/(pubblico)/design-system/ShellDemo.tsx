@@ -29,6 +29,13 @@ export function ShellDemo() {
     () => new URLSearchParams(window.location.search).get("rotta") ?? "/spazi",
     () => "/spazi",
   );
+  // `?guscio=1&giorno=1` puts the frame of the Giorno page (`.giorno`) in the
+  // shell, to measure that only the area of the hours scrolls (#748).
+  const dayFrame = useSyncExternalStore(
+    subscribeNever,
+    () => new URLSearchParams(window.location.search).get("giorno") === "1",
+    () => false,
+  );
   return (
     <NestProvider
       nestName={null}
@@ -46,18 +53,22 @@ export function ShellDemo() {
           <Shell sidebar={<SideNav pathname={route} />}>
             <PhoneHeader pathname={route} />
             <DesktopBar pathname={route} />
-            <main
-              id="contenuto"
-              tabIndex={-1}
-              className={styles.pagina}
-              data-testid="guscio-contenuto"
-            >
-              <h1 className="t-titolo-pagina">Guscio</h1>
-              <BottomBarExamples />
-              <LensAndMarkExamples />
-              <PanelExample />
-              <TooltipExample />
-            </main>
+            {dayFrame ? (
+              <DayFrameExample />
+            ) : (
+              <main
+                id="contenuto"
+                tabIndex={-1}
+                className={styles.pagina}
+                data-testid="guscio-contenuto"
+              >
+                <h1 className="t-titolo-pagina">Guscio</h1>
+                <BottomBarExamples />
+                <LensAndMarkExamples />
+                <PanelExample />
+                <TooltipExample />
+              </main>
+            )}
             <BottomNavView pathname={route} />
           </Shell>
         </BarActionProvider>
@@ -69,6 +80,57 @@ export function ShellDemo() {
 // The address never changes while the page is open.
 function subscribeNever() {
   return () => {};
+}
+
+/**
+ * The frame of the Giorno page: `.giorno` as the only child of `main`, with the
+ * area of the hours that must scroll by itself (the page does not).
+ */
+function DayFrameExample() {
+  const hours = Array.from({ length: 15 }, (_, index) => `${8 + index}:00`);
+  return (
+    <main
+      id="contenuto"
+      tabIndex={-1}
+      className="pagina pagina-desktop"
+      data-testid="guscio-contenuto"
+    >
+      <div className="giorno" data-testid="giorno-cornice">
+        <h1 className="t-titolo-pagina">Mercoledì 9</h1>
+        <div
+          className="vista-giorno vista-giorno--giorno"
+          role="region"
+          aria-label="Ore del giorno"
+          tabIndex={0}
+          data-testid="giorno-cornice-area"
+        >
+          <div className="giorno-persone giorno-persone--giorno persone-1">
+            <div className="giorno-persone__corpo">
+              <div className="colonna-ore" aria-hidden="true">
+                {hours.map((hour) => (
+                  <span key={hour} className="colonna-ore__ora">
+                    {hour}
+                  </span>
+                ))}
+              </div>
+              <div className="area-orari ore-15">
+                <ol>
+                  <li>
+                    <a
+                      className="blocco-orario blocco-orario--giorno membro-pomodoro da-9-00 per-1 col-1 largo-1"
+                      href="#contenuto"
+                    >
+                      <span className="blocco-orario__titolo">Palestra</span>
+                    </a>
+                  </li>
+                </ol>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  );
 }
 
 function Frame({
