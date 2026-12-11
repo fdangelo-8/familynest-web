@@ -550,6 +550,12 @@ test.describe("filtro e viste", () => {
     expect(await columnOf(page, carry("Scuola", "8:10"))).toEqual(["Laura"]);
     const pickup = link(page, "Riprendi, Nuoto Sofia, 18:30");
     expect(await columnOf(page, pickup)).toEqual(["Tu"]);
+    // The pill marks a moment: it takes the column, it does not share it.
+    expect(await pickup.getAttribute("class")).not.toMatch(/parte-/);
+    const headBox = (await heads(page).first().boundingBox())!;
+    expect((await pickup.boundingBox())!.width).toBeGreaterThan(
+      headBox.width * 0.8,
+    );
     const swimBox = await link(page, /^Nuoto Sofia/)
       .first()
       .boundingBox();

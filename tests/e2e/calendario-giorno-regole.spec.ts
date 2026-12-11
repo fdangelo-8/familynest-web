@@ -29,6 +29,8 @@ function piece(
     part: place.part ?? { n: 1, p: 1 },
     touching: false,
     low: false,
+    overBlock: false,
+    underTrip: 0,
   };
 }
 

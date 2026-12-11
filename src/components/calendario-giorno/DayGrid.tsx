@@ -54,6 +54,9 @@ function PieceView({
     block.cutBottom && "blocco-orario--tagliato-basso",
     piece.above && "blocco-orario--sopra",
     piece.low && "blocco-orario--tocco",
+    piece.overBlock && "blocco-orario--sopra-blocco",
+    piece.underTrip === 1 && "blocco-orario--sotto-viaggio",
+    piece.underTrip === 2 && "blocco-orario--sotto-viaggio-15",
   );
   const content = (
     <>

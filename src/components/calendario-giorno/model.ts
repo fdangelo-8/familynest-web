@@ -202,6 +202,10 @@ export type DayPiece = {
   touching: boolean;
   /** Lower than 44 px: gets `blocco-orario--tocco` (the wider area, #748) */
   low: boolean;
+  /** A trip pill that sits over a block of its column */
+  overBlock: boolean;
+  /** A block with a trip pill on top: 1 same start, 2 a quarter later, 0 none */
+  underTrip: 0 | 1 | 2;
 };
 
 export type DayEntry =
@@ -955,6 +959,8 @@ export function buildDay(input: DayInput): DayModel {
   });
   for (const block of blocks) {
     if (groupOf.has(block.key)) continue;
+    // A trip pill marks a moment: it does not share the column (spec #538).
+    if (block.kind === "viaggio") continue;
     units.push({
       id: block.key,
       cols: block.cols,
@@ -973,7 +979,9 @@ export function buildDay(input: DayInput): DayModel {
       slot: Slot;
     }[] = [];
     for (const column of block.cols) {
-      const slot = slots.get(`${unitId}|${column}`);
+      const slot =
+        slots.get(`${unitId}|${column}`) ??
+        (block.kind === "viaggio" ? { n: 1, p: 1, above: false } : undefined);
       if (!slot) continue;
       const last = runs[runs.length - 1];
       if (
@@ -998,6 +1006,8 @@ export function buildDay(input: DayInput): DayModel {
       part: { n: run.slot.n, p: run.slot.p },
       touching: false,
       low: false,
+      overBlock: false,
+      underTrip: 0,
     }));
     if (pieces[0]) pieces[0].primary = true;
     return pieces;
@@ -1032,12 +1042,17 @@ export function buildDay(input: DayInput): DayModel {
       });
     }
   }
-  entries.sort((a, b) => a.from - b.from || a.column - b.column);
-  markTouching(
-    entries.flatMap((entry) =>
-      entry.kind === "group" ? entry.pieces : [entry.piece],
-    ),
+  const isTrip = (entry: DayEntry) =>
+    entry.kind === "piece" && entry.piece.block.kind === "viaggio" ? 1 : 0;
+  // At the same start and column the block comes before the trip pill.
+  entries.sort(
+    (a, b) => a.from - b.from || a.column - b.column || isTrip(a) - isTrip(b),
   );
+  const allPieces = entries.flatMap((entry) =>
+    entry.kind === "group" ? entry.pieces : [entry.piece],
+  );
+  markTouching(allPieces);
+  markTripOverBlocks(allPieces);
 
   return {
     view,
@@ -1091,6 +1106,35 @@ export function markTouching(pieces: DayPiece[]): void {
       const theirs = span(other);
       return theirs.start <= mine.end && theirs.end >= mine.start;
     });
+  }
+}
+
+/** Height of a trip pill in px, token `--space-5` (at 100% text) */
+const PILL_PX = 20;
+
+/**
+ * A trip pill that crosses a block of its column sits over it
+ * (`overBlock`), and the block starts its text under the pill: `underTrip` is
+ * 1 when the pill starts with the block, 2 a quarter of an hour later.
+ */
+function markTripOverBlocks(pieces: DayPiece[]): void {
+  for (const pill of pieces) {
+    if (pill.block.kind !== "viaggio") continue;
+    const pillTop = pill.block.from * QUARTER_PX;
+    const pillBottom = pillTop + PILL_PX;
+    const across = horizontalSpan(pill);
+    for (const other of pieces) {
+      if (other === pill || other.block.kind === "viaggio") continue;
+      const there = horizontalSpan(other);
+      if (!(there.start < across.end && across.start < there.end)) continue;
+      const top = other.block.from * QUARTER_PX;
+      const bottom =
+        top + Math.max(other.block.to - other.block.from, 2) * QUARTER_PX;
+      if (!(pillTop < bottom && top < pillBottom)) continue;
+      pill.overBlock = true;
+      if (pill.block.from === other.block.from) other.underTrip = 1;
+      else if (pill.block.from === other.block.from + 1) other.underTrip = 2;
+    }
   }
 }
 
