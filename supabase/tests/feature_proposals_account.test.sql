@@ -12,7 +12,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(25);
+select plan(33);
 
 insert into auth.users (instance_id, id, aud, role, email, raw_user_meta_data, created_at, updated_at)
 select '00000000-0000-0000-0000-000000000000', ('51604000-0000-4000-8000-0000000000' || u.n)::uuid,
@@ -70,7 +70,29 @@ values
   ('51604400-0000-4000-8000-0000000000a1', now() - interval '1 day', 'small', 'Uscita di Anna', 'Testo.', 'Uscita di Anna',
    '51604300-0000-4000-8000-000000000a1f'),
   ('51604400-0000-4000-8000-0000000000a3', now() - interval '1 day', 'small', 'Uscita di Ada', 'Testo.', 'Uscita di Ada',
-   '51604300-0000-4000-8000-000000000a3f');
+   '51604300-0000-4000-8000-000000000a3f'),
+  ('51604400-0000-4000-8000-0000000000f1', now() - interval '2 days', 'major', 'Uscita grande', 'Testo.', 'Uscita grande',
+   null);
+-- A row of the sheet linked to the new proposal of A1: its proposal_id becomes null when A1
+-- is deleted (the deferred check of the rows must not fail, security review of PR #746).
+insert into public.app_release_highlights (release_id, position, icon, title, line, proposal_id, credit_topic)
+values ('51604400-0000-4000-8000-0000000000f1', 1, 'sparkles', 'Nuova', 'Grazie.',
+        '51604300-0000-4000-8000-000000000a1c', 'la proposta');
+
+-- The deferred checks of the releases, run now (as at the end of the transaction) by the
+-- current role: 'ok' or the SQLSTATE. Created in pg_temp: gone with the session.
+create function pg_temp.deferred_checks()
+returns text
+language plpgsql
+as $$
+begin
+  set constraints public.app_releases_highlights_count, public.app_release_highlights_count immediate;
+  set constraints public.app_releases_highlights_count, public.app_release_highlights_count deferred;
+  return 'ok';
+exception when others then
+  return sqlstate;
+end;
+$$;
 
 insert into public.preview_features (id, key, name, ends_on)
 values ('51604500-0000-4000-8000-000000000001', 'menu-settimana', 'Menu della settimana', current_date + 30);
@@ -101,8 +123,8 @@ select is(
   (select p - 'created_at' - 'published_at' - 'released_at' - 'steps'
    from jsonb_array_elements(public.get_my_proposals_export() -> 'proposals') p
    where p ->> 'title' = 'Rilasciata a1'),
-  '{"area": null, "body": "Il testo di a1", "title": "Rilasciata a1", "status": "released", "thank_by_name": true}'::jsonb,
-  'CA-51: with title, description, area, status and flag'
+  '{"area": null, "body": "Il testo di a1", "title": "Rilasciata a1", "status": "released", "thank_by_name": true, "thank_by_name_changed_at": null}'::jsonb,
+  'CA-51: with title, description, area, status, flag and the date of the choice (proof of the consent)'
 );
 select is(
   (select jsonb_array_length(p -> 'steps') || ' ' || (p -> 'steps' -> 1 ->> 'team_note')
@@ -138,6 +160,26 @@ select is(
   '{"news": null, "votes": [], "proposals": [], "preview_answers": []}'::jsonb,
   'CA-51: B1 receives only his own data (nothing)'
 );
+
+-- ---------------------------------------------------------------------------
+-- The name only for a published proposal (review of PR #746)
+-- ---------------------------------------------------------------------------
+select is(
+  (select row(n.credit, n.credit_name) from public.get_news() n where n.id = '51604400-0000-4000-8000-0000000000a1'),
+  row('name'::text, 'Anna'::text),
+  'the release of the proposal of A1 (published, name on) is credited with her name'
+);
+reset role;
+update public.feature_proposals set published_at = null where id = '51604300-0000-4000-8000-000000000a1f';
+set local role authenticated;
+select is(
+  (select row(n.credit, n.credit_name) from public.get_news() n where n.id = '51604400-0000-4000-8000-0000000000a1'),
+  row('anonymous'::text, null::text),
+  'withdrawn by the team, the same proposal gives no name any more'
+);
+reset role;
+update public.feature_proposals set published_at = now() - interval '10 days' where id = '51604300-0000-4000-8000-000000000a1f';
+set local role authenticated;
 
 -- ---------------------------------------------------------------------------
 -- CA-50: a request of deletion, during the 14 days
@@ -199,12 +241,34 @@ select is(
   row(null::uuid, true),
   'CA-48: Nest A stays in the group, turned on by nobody'
 );
+select is(
+  (select row(h.proposal_id, h.credit_topic) from public.app_release_highlights h
+   where h.release_id = '51604400-0000-4000-8000-0000000000f1'),
+  row(null::uuid, 'la proposta'::text),
+  'CA-48: the row of the sheet linked to a deleted proposal keeps its topic, without proposal'
+);
 set local role authenticated;
 set local request.jwt.claims to '{"sub":"51604000-0000-4000-8000-0000000000b1","role":"authenticated"}';
 select is(
   (select row(n.credit, n.credit_name) from public.get_news() n where n.id = '51604400-0000-4000-8000-0000000000a1'),
   row('anonymous'::text, null::text),
   'CA-48: the release of the proposal of A1 is credited «Proposta da una famiglia» (anonymous)'
+);
+select is(
+  (select n.highlights -> 0 ->> 'credit' from public.get_news() n where n.id = '51604400-0000-4000-8000-0000000000f1'),
+  'none',
+  'CA-48: the row of the sheet has no credit any more'
+);
+-- Security review of PR #746: the deferred checks run as the role current at the end of the
+-- transaction (supabase_auth_admin, when the account is deleted from the Auth panel; the
+-- tests cannot take that role). anon has no privilege at all on the releases: the checks
+-- still pass, so the deletion always completes.
+set local role anon;
+set local request.jwt.claims to '{"role":"anon"}';
+select is(
+  pg_temp.deferred_checks(),
+  'ok',
+  'the deferred checks of the releases pass also as a role without any privilege on them'
 );
 reset role;
 
@@ -244,11 +308,31 @@ select is(
   'CA-49: the release of the proposal of A3 is anonymous'
 );
 select is(
+  (select row(g.is_mine, g.thank_by_name, g.body) from public.get_proposal('51604300-0000-4000-8000-000000000a3f') g),
+  row(false, null::boolean, ''::text),
+  'get_proposal of a released proposal without author: is_mine false (never null)'
+);
+select is(
   (select array_agg(l.id::text order by l.id) from public.list_proposals('done') l where l.id::text like '51604300%'),
   array['51604300-0000-4000-8000-000000000a1f', '51604300-0000-4000-8000-000000000a3f'],
   'the released proposals of deleted accounts are still listed'
 );
 reset role;
+
+-- The deferred checks of the releases do not depend on the role (security review of PR #746).
+select ok(
+  (select p.prosecdef and p.proconfig @> array['search_path=""']
+   from pg_proc p where p.oid = 'private.app_releases_check_highlights()'::regprocedure),
+  'the function of the deferred checks is security definer with an empty search_path'
+);
+select is(
+  (select array_agg(a.attname::text)
+   from pg_trigger t
+   join pg_attribute a on a.attrelid = t.tgrelid and a.attnum = any (t.tgattr::smallint[])
+   where t.tgrelid = 'public.app_release_highlights'::regclass and t.tgname = 'app_release_highlights_count'),
+  array['release_id'],
+  'the check of the rows is queued by an update only when release_id changes (not by proposal_id set to null)'
+);
 
 -- The household is deleted: its row of the group goes with it.
 delete from public.households where id = '51604100-0000-4000-8000-00000000000a';

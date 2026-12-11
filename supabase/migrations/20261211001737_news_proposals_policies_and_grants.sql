@@ -1,34 +1,38 @@
 -- Issue #516 (DB-7 «Novità» and «Proposte», point 3): policies and privileges, explicit: every
--- privilege given by default is revoked before any grant.
+-- privilege given by default to anon and authenticated is revoked before any grant.
 --
 -- Who sees what:
 -- - app_releases, app_release_highlights: ours, the same for everybody. Every signed-in user
 --   reads the published ones (published_at <= now(); a highlight with its published release)
 --   directly, without the column proposal_id (column privileges: reading it gives 42501).
---   Never anon. No write from the API (service_role included): only a migration or the team
---   from Supabase (database owner).
+--   Never anon. No write from anon or authenticated (CA-6 as updated in #516): only a
+--   migration, the team from Supabase, or the administrative key (service_role).
 -- - feature_proposals, feature_proposal_votes, feature_proposal_steps, user_news_states,
---   household_preview_groups, preview_features, preview_feedback: no privilege for any API
---   role (42501 for every direct select, insert, update and delete; service_role included).
---   RLS on, no policy for these tables except the explicit denials below, so that a
---   privilege given by mistake still returns no row. The app reads and writes only through
---   the functions of the rpc_functions migration; the team moderates from Supabase.
--- - Functions: the public ones of DB-7 to authenticated only (never anon, nor service_role);
---   the private ones to nobody of the API.
+--   household_preview_groups, preview_features, preview_feedback: no privilege for anon and
+--   authenticated (42501 for every direct select, insert, update and delete). RLS on, with
+--   the explicit denials below, so that a privilege given by mistake still returns no row.
+--   The app reads and writes only through the functions of the rpc_functions migration.
+-- - service_role keeps its privileges on the 9 tables, as on every other table of public
+--   (review of PR #746): the tests of B5 and B6 prepare their releases, proposals and
+--   features in preview with the administrative key and remove them in the `finally`. Its
+--   updates go through the triggers like the ones of the team.
+-- - Functions: the public ones of DB-7 to authenticated only (never anon, nor service_role:
+--   the fixtures call them with the session of the user); the private ones to nobody of the
+--   API.
 -- Every policy is `to authenticated`; no policy of DB-7 reads a table that reads it back.
 
 -- ===========================================================================
 -- Tables
 -- ===========================================================================
-revoke all on table public.app_releases from public, anon, authenticated, service_role;
-revoke all on table public.app_release_highlights from public, anon, authenticated, service_role;
-revoke all on table public.user_news_states from public, anon, authenticated, service_role;
-revoke all on table public.feature_proposals from public, anon, authenticated, service_role;
-revoke all on table public.feature_proposal_votes from public, anon, authenticated, service_role;
-revoke all on table public.feature_proposal_steps from public, anon, authenticated, service_role;
-revoke all on table public.household_preview_groups from public, anon, authenticated, service_role;
-revoke all on table public.preview_features from public, anon, authenticated, service_role;
-revoke all on table public.preview_feedback from public, anon, authenticated, service_role;
+revoke all on table public.app_releases from public, anon, authenticated;
+revoke all on table public.app_release_highlights from public, anon, authenticated;
+revoke all on table public.user_news_states from public, anon, authenticated;
+revoke all on table public.feature_proposals from public, anon, authenticated;
+revoke all on table public.feature_proposal_votes from public, anon, authenticated;
+revoke all on table public.feature_proposal_steps from public, anon, authenticated;
+revoke all on table public.household_preview_groups from public, anon, authenticated;
+revoke all on table public.preview_features from public, anon, authenticated;
+revoke all on table public.preview_feedback from public, anon, authenticated;
 
 -- Every column but proposal_id.
 grant select (id, published_at, kind, title, body, headline, try_path, created_at)

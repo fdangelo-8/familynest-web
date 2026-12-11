@@ -10,7 +10,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(65);
+select plan(70);
 
 -- The SQLSTATE of a statement, or 'ok'. Created in pg_temp: gone with the session.
 create function pg_temp.state_of(p_sql text)
@@ -512,21 +512,55 @@ select is(
   'CA-6: authenticated cannot write releases, rows and states, nor read the states'
 );
 
+-- CA-6 (updated in #516, review of PR #746): the administrative key prepares and removes the
+-- data of the tests of B5, as on every other table of public.
 set local role service_role;
 set local request.jwt.claims to '{"role":"service_role"}';
 select is(
-  (select array_agg(pg_temp.state_of(x.sql) order by x.n)
-   from (values
-     (1, $q$ insert into public.app_releases (published_at, kind, title, body, headline) values (now(), 'small', 'T', 'B', 'H') $q$),
-     (2, $q$ update public.app_releases set title = 'X' where true $q$),
-     (3, $q$ delete from public.app_release_highlights where true $q$),
-     (4, $q$ insert into public.user_news_states (user_id) values ('51601000-0000-4000-8000-0000000000a1') $q$),
-     (5, $q$ update public.user_news_states set last_opened_at = null where true $q$)
-   ) as x (n, sql)),
-  array['42501', '42501', '42501', '42501', '42501'],
-  'CA-6: service_role cannot write releases, rows and states either'
+  pg_temp.state_at_commit($$
+    with r as (
+      insert into public.app_releases (id, published_at, kind, title, body, headline, proposal_id)
+      values ('51601400-0000-4000-8000-0000000000e9', now() - interval '600 days', 'major', 'Di prova', 'Testo.', 'Di prova',
+              '51601300-0000-4000-8000-0000000000b1')
+      returning id
+    )
+    insert into public.app_release_highlights (release_id, position, icon, title, line, proposal_id, credit_topic)
+    select r.id, p, 'sun', 'Riga ' || p, 'Linea.', case when p = 1 then '51601300-0000-4000-8000-0000000000b1'::uuid end,
+           case when p = 1 then 'la spesa' end
+    from r, generate_series(1, 2) p $$),
+  'ok',
+  'CA-6: service_role creates a major release with its rows (the check at the end of the transaction passes)'
+);
+select is(
+  (select row(r.proposal_id, (select count(*)::integer from public.app_release_highlights h where h.release_id = r.id))
+   from public.app_releases r where r.id = '51601400-0000-4000-8000-0000000000e9'),
+  row('51601300-0000-4000-8000-0000000000b1'::uuid, 2),
+  'CA-6: service_role reads it back, proposal_id included'
+);
+select is(
+  pg_temp.state_of($$ select public.get_news() $$),
+  '42501',
+  'service_role cannot call the functions of the app (they need the session of the user)'
+);
+select is(
+  pg_temp.state_at_commit($$ delete from public.app_releases where id = '51601400-0000-4000-8000-0000000000e9' $$),
+  'ok',
+  'CA-6: service_role deletes what it created'
+);
+select is(
+  (select count(*)::integer from public.app_release_highlights h where h.release_id = '51601400-0000-4000-8000-0000000000e9'),
+  0,
+  'CA-6: the rows go with the release'
 );
 reset role;
+select ok(
+  not has_table_privilege('anon', 'public.app_releases', 'insert')
+  and not has_table_privilege('authenticated', 'public.app_releases', 'insert')
+  and not has_table_privilege('anon', 'public.user_news_states', 'insert')
+  and not has_table_privilege('authenticated', 'public.user_news_states', 'insert')
+  and has_table_privilege('service_role', 'public.user_news_states', 'insert'),
+  'CA-6: no write privilege for anon and authenticated; service_role keeps the ones of public'
+);
 
 -- Only POST.
 set local role authenticated;

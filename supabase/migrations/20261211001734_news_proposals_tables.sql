@@ -42,7 +42,10 @@
 --
 -- RLS is enabled here, in the same migration that creates each table. Policies and grants are
 -- in the news_proposals_policies_and_grants migration: until then RLS denies every row and
--- the privileges given by default are revoked below.
+-- the privileges given by default to anon and authenticated are revoked below. service_role
+-- keeps them, as on every other table of public: the tests of B5 and B6 prepare and remove
+-- their releases, proposals and features in preview with the administrative key (review of
+-- PR #746, CA-6 updated in #516).
 
 -- ---------------------------------------------------------------------------
 -- feature_proposals
@@ -87,7 +90,7 @@ create unique index feature_proposals_client_request_key
 
 alter table public.feature_proposals enable row level security;
 
-revoke all on table public.feature_proposals from public, anon, authenticated, service_role;
+revoke all on table public.feature_proposals from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- feature_proposal_votes
@@ -106,7 +109,7 @@ create index feature_proposal_votes_user_id_idx on public.feature_proposal_votes
 
 alter table public.feature_proposal_votes enable row level security;
 
-revoke all on table public.feature_proposal_votes from public, anon, authenticated, service_role;
+revoke all on table public.feature_proposal_votes from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- feature_proposal_steps
@@ -132,7 +135,7 @@ create index feature_proposal_steps_proposal_happened_idx
 
 alter table public.feature_proposal_steps enable row level security;
 
-revoke all on table public.feature_proposal_steps from public, anon, authenticated, service_role;
+revoke all on table public.feature_proposal_steps from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- app_releases
@@ -171,7 +174,7 @@ create index app_releases_proposal_id_idx on public.app_releases (proposal_id) w
 
 alter table public.app_releases enable row level security;
 
-revoke all on table public.app_releases from public, anon, authenticated, service_role;
+revoke all on table public.app_releases from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- app_release_highlights
@@ -220,7 +223,7 @@ create index app_release_highlights_proposal_id_idx
 
 alter table public.app_release_highlights enable row level security;
 
-revoke all on table public.app_release_highlights from public, anon, authenticated, service_role;
+revoke all on table public.app_release_highlights from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- user_news_states
@@ -247,7 +250,7 @@ create trigger user_news_states_set_updated_at
 
 alter table public.user_news_states enable row level security;
 
-revoke all on table public.user_news_states from public, anon, authenticated, service_role;
+revoke all on table public.user_news_states from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- household_preview_groups
@@ -270,7 +273,7 @@ create index household_preview_groups_enabled_by_member_id_idx
 
 alter table public.household_preview_groups enable row level security;
 
-revoke all on table public.household_preview_groups from public, anon, authenticated, service_role;
+revoke all on table public.household_preview_groups from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- preview_features
@@ -301,7 +304,7 @@ create table public.preview_features (
 
 alter table public.preview_features enable row level security;
 
-revoke all on table public.preview_features from public, anon, authenticated, service_role;
+revoke all on table public.preview_features from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- preview_feedback
@@ -329,4 +332,4 @@ create index preview_feedback_household_id_idx on public.preview_feedback (house
 
 alter table public.preview_feedback enable row level security;
 
-revoke all on table public.preview_feedback from public, anon, authenticated, service_role;
+revoke all on table public.preview_feedback from public, anon, authenticated;

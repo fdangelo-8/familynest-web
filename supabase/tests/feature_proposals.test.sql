@@ -10,7 +10,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(78);
+select plan(85);
 
 -- The SQLSTATE of a statement, or 'ok'. Created in pg_temp: gone with the session.
 create function pg_temp.state_of(p_sql text)
@@ -547,17 +547,75 @@ select is(
   array['42501'],
   'anon: 42501 from every function of the proposals'
 );
+-- The administrative key (review of PR #746, CA-6 updated in #516): it prepares the data of
+-- the tests of B6, its changes of status go through the trigger, it removes what it created.
 set local role service_role;
 set local request.jwt.claims to '{"role":"service_role"}';
 select is(
-  (select array_agg(distinct pg_temp.state_of(format(x.sql, t)))
-   from unnest(array['feature_proposals', 'feature_proposal_votes', 'feature_proposal_steps', 'household_preview_groups',
-                     'preview_features', 'preview_feedback', 'user_news_states']) t,
-        (values ('select 1 from public.%I'), ('delete from public.%I where true')) as x (sql)),
-  array['42501'],
-  'service_role: 42501 on the 7 tables'
+  (select array_agg(pg_temp.state_of(x.sql) order by x.n)
+   from (values
+     (1, $q$ insert into public.feature_proposals (id, author_user_id, title, body)
+             values ('51602300-0000-4000-8000-0000000000e9', '51602000-0000-4000-8000-0000000000a2', 'Di prova', 'Testo di prova') $q$),
+     (2, $q$ insert into public.feature_proposal_votes (proposal_id, user_id)
+             values ('51602300-0000-4000-8000-0000000000e9', '51602000-0000-4000-8000-0000000000b1') $q$),
+     (3, $q$ insert into public.preview_features (id, key, name, ends_on)
+             values ('51602500-0000-4000-8000-0000000000e9', 'prova-chiave', 'Prova', current_date + 7) $q$),
+     (4, $q$ update public.feature_proposals set status = 'new' where id = '51602300-0000-4000-8000-0000000000e9' $q$)
+   ) as x (n, sql)),
+  array['ok', 'ok', 'ok', 'ok'],
+  'service_role creates a proposal, a vote and a feature in preview, and moves the proposal to new'
+);
+select is(
+  (select row(p.status, p.published_at = now(), p.released_at,
+              (select array_agg(s.status) from public.feature_proposal_steps s where s.proposal_id = p.id))
+   from public.feature_proposals p where p.id = '51602300-0000-4000-8000-0000000000e9'),
+  row('new'::public.proposal_status, true, null::timestamptz, array['new']::public.proposal_status[]),
+  'the change of status by service_role fires the trigger: published now, a step new'
+);
+select lives_ok(
+  $$ update public.feature_proposals set status = 'released' where id = '51602300-0000-4000-8000-0000000000e9' $$,
+  'service_role moves it to released'
+);
+select is(
+  (select row(p.released_at = now(),
+              (select array_agg(s.status order by s.status) from public.feature_proposal_steps s where s.proposal_id = p.id))
+   from public.feature_proposals p where p.id = '51602300-0000-4000-8000-0000000000e9'),
+  row(true, array['new', 'released']::public.proposal_status[]),
+  'the trigger sets released_at and writes the step released'
+);
+select is(
+  pg_temp.state_of($$ select public.list_proposals('top') $$),
+  '42501',
+  'service_role cannot call the functions of the app (they need the session of the user)'
+);
+select is(
+  (select array_agg(pg_temp.state_of(x.sql) order by x.n)
+   from (values
+     (1, $q$ delete from public.feature_proposals where id = '51602300-0000-4000-8000-0000000000e9' $q$),
+     (2, $q$ delete from public.preview_features where id = '51602500-0000-4000-8000-0000000000e9' $q$)
+   ) as x (n, sql)),
+  array['ok', 'ok'],
+  'service_role deletes what it created'
+);
+select is(
+  (select count(*)::integer from public.feature_proposals p where p.id = '51602300-0000-4000-8000-0000000000e9')
+  + (select count(*)::integer from public.feature_proposal_steps s where s.proposal_id = '51602300-0000-4000-8000-0000000000e9')
+  + (select count(*)::integer from public.feature_proposal_votes v where v.proposal_id = '51602300-0000-4000-8000-0000000000e9')
+  + (select count(*)::integer from public.preview_features f where f.id = '51602500-0000-4000-8000-0000000000e9'),
+  0,
+  'nothing of it is left (steps and votes go with the proposal)'
 );
 reset role;
+select ok(
+  (select bool_and(not has_table_privilege('anon', ('public.' || t)::regclass, x.p)
+                   and not has_table_privilege('authenticated', ('public.' || t)::regclass, x.p)
+                   and has_table_privilege('service_role', ('public.' || t)::regclass, x.p))
+   from unnest(array['app_releases', 'app_release_highlights', 'user_news_states', 'feature_proposals',
+                     'feature_proposal_votes', 'feature_proposal_steps', 'household_preview_groups',
+                     'preview_features', 'preview_feedback']) t,
+        (values ('insert'), ('update'), ('delete')) as x (p)),
+  'the 9 tables: no write privilege for anon and authenticated; service_role keeps the ones of public'
+);
 
 -- ---------------------------------------------------------------------------
 -- CA-38, CA-40, CA-41: the team

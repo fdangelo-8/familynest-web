@@ -7,8 +7,9 @@
 -- - private.proposal_credit(p_proposal_id): the thanks of a release or of a highlight:
 --   'none' (no proposal), 'anonymous' (a proposal, but no name), 'name' with the CURRENT
 --   household_members.name of the author, only when thank_by_name is on, the author still
---   exists and has a row in household_members. Only get_news() and the sheet of
---   get_news_status() use it: the name never leaves the database in another way.
+--   exists and has a row in household_members, and the proposal is published (a proposal
+--   withdrawn by the team gives 'anonymous'; review of PR #746). Only get_news() and the
+--   sheet of get_news_status() use it: the name never leaves the database in another way.
 -- - private.news_baseline(p_uid): from when a release is «new» for an account:
 --   user_news_states.last_opened_at, or the creation of the account when never opened.
 -- - private.news_highlights(p_release_id): the highlights of a release as get_news() and the
@@ -33,9 +34,10 @@
 --   * published_at set back to null by the team withdraws the proposal: nothing to do here,
 --     every function reads it through private.proposal_visible();
 --   * updated_at = now().
---   It runs as the owner of the table: the team (database owner) and the cascade of the
---   foreign key (which runs as the owner of feature_proposals). No API role can update the
---   table.
+--   It runs as the role of the update: the team (database owner), service_role (the
+--   administrative key of the tests of B5 and B6, which has the privileges of the table), or
+--   the owner of feature_proposals for the cascade of the foreign key (also when
+--   supabase_auth_admin deletes the account). anon and authenticated cannot update the table.
 --
 -- The database never reads the texts of a proposal: the moderation follows the written rules
 -- of legale-privacy (docs/legale/) before every publication.
@@ -84,6 +86,7 @@ begin
   where p.id = p_proposal_id
     and p.thank_by_name
     and p.author_user_id is not null
+    and p.published_at is not null
   limit 1;
 
   if v_name is null then
@@ -152,18 +155,22 @@ $$;
 -- A major release has 1 to 3 highlights, a small one none (end of the transaction)
 -- ===========================================================================
 
+-- Security definer (security review of PR #746): a deferred trigger runs at the end of the
+-- transaction as the role that is current then, which may have no privilege on these tables
+-- (for example supabase_auth_admin deleting an account from the Auth panel, whose cascade
+-- reaches the releases). It reads only, so it needs no block for the errors of class 23.
 create or replace function private.app_releases_check_highlights()
 returns trigger
 language plpgsql
+security definer
 set search_path = ''
 as $$
 declare
   v_release_ids uuid[];
 begin
+  -- OLD is null for a new row: both ids, the null one matches nothing.
   if tg_table_name = 'app_releases' then
     v_release_ids := array[new.id];
-  elsif tg_op = 'INSERT' then
-    v_release_ids := array[new.release_id];
   elsif tg_op = 'DELETE' then
     v_release_ids := array[old.release_id];
   else
@@ -194,8 +201,10 @@ create constraint trigger app_releases_highlights_count
   deferrable initially deferred
   for each row execute function private.app_releases_check_highlights();
 
+-- Only when a row arrives, leaves or moves to another release: the proposal_id set to null by
+-- the deletion of a proposal (or of an account) does not even queue the check.
 create constraint trigger app_release_highlights_count
-  after insert or update or delete on public.app_release_highlights
+  after insert or delete or update of release_id on public.app_release_highlights
   deferrable initially deferred
   for each row execute function private.app_releases_check_highlights();
 

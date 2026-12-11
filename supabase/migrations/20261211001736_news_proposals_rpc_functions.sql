@@ -441,7 +441,8 @@ begin
   return query
   select p.id, p.title, p.body, p.area, p.status, p.planned_month, p.created_at, p.released_at,
          v.vote_count, v.voted_by_me,
-         p.author_user_id = v_uid,
+         -- Never null: a released proposal whose author deleted the account has no author.
+         coalesce(p.author_user_id = v_uid, false),
          p.published_at is not null,
          case when p.author_user_id = v_uid then p.thank_by_name end,
          coalesce(
@@ -697,6 +698,8 @@ begin
                  'area', p.area,
                  'status', p.status,
                  'thank_by_name', p.thank_by_name,
+                 -- The proof of the consent about the name (review of PR #746).
+                 'thank_by_name_changed_at', p.thank_by_name_changed_at,
                  'created_at', p.created_at,
                  'published_at', p.published_at,
                  'released_at', p.released_at,
