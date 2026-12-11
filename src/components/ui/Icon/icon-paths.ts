@@ -159,6 +159,9 @@ export const ICON_PATHS = {
     '<circle cx="12" cy="8" r="5" /> <path d="M20 21a8 8 0 0 0-16 0" />',
   users:
     '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /> <circle cx="9" cy="7" r="4" /> <path d="M22 21v-2a4 4 0 0 0-3-3.87" /> <path d="M16 3.13a4 4 0 0 1 0 7.75" />',
+  // users-group: Tabler Icons, MIT License, (c) Paweł Kuna
+  "users-group":
+    '<circle cx="7" cy="5" r="2" /> <circle cx="17" cy="5" r="2" /> <circle cx="12" cy="13" r="2" /> <path d="M3 13v-1a2 2 0 0 1 2-2h2" /> <path d="M17 10h2a2 2 0 0 1 2 2v1" /> <path d="M8 21v-1a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v1" />',
   utensils:
     '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" /> <path d="M7 2v20" /> <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" />',
   "wifi-off":
