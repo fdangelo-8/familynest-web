@@ -755,6 +755,9 @@ test.describe("blocchi", () => {
       path: pathOf(9),
       now: new Date("2021-06-09T14:00:00Z"),
     });
+    // The first load happened at 15:58 (the clock is stopped at 16:00 after it):
+    // open the page again with the clock at 16:00.
+    await reopen(page, pathOf(9));
     await waitHydrated(filter(page));
     await expect.poll(() => firstHour(page)).toBe("13:00");
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
