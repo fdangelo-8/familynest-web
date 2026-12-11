@@ -200,6 +200,8 @@ export type DayPiece = {
    * blocks is a shared class, #748.
    */
   touching: boolean;
+  /** Lower than 44 px: gets `blocco-orario--tocco` (the wider area, #748) */
+  low: boolean;
 };
 
 export type DayEntry =
@@ -995,6 +997,7 @@ export function buildDay(input: DayInput): DayModel {
       span: run.span,
       part: { n: run.slot.n, p: run.slot.p },
       touching: false,
+      low: false,
     }));
     if (pieces[0]) pieces[0].primary = true;
     return pieces;
@@ -1077,6 +1080,7 @@ export function markTouching(pieces: DayPiece[]): void {
   for (const piece of pieces) {
     const mine = span(piece);
     if ((mine.end - mine.start) * QUARTER_PX >= TOUCH_PX) continue;
+    piece.low = true;
     const across = horizontalSpan(piece);
     piece.touching = pieces.some((other) => {
       if (other === piece || other.block.key === piece.block.key) return false;

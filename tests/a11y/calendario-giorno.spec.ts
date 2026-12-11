@@ -375,10 +375,9 @@ test.describe("tastiera e nomi", () => {
     expect(parseFloat(outline.width)).toBeGreaterThan(0);
   });
 
-  // The wider touch area of the isolated low blocks and of the trip pills is a
-  // shared class (spec #538 section 7): issue #748. Until it is there the test
-  // is fixme; it expects the 44 px, it does not lower them.
-  test.fixme("aree di tocco da 44 px dei blocchi bassi isolati e dei blocchetti di viaggio (#748)", async ({
+  // The wider touch area of the isolated low blocks and of the trip pills is
+  // the shared `blocco-orario--tocco` (spec #538 section 7, #748).
+  test("aree di tocco da 44 px dei blocchi bassi isolati e dei blocchetti di viaggio", async ({
     page,
     baseURL,
     week,

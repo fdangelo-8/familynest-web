@@ -28,6 +28,7 @@ function piece(
     span: place.span ?? 1,
     part: place.part ?? { n: 1, p: 1 },
     touching: false,
+    low: false,
   };
 }
 

@@ -123,8 +123,14 @@ function LoadingBody({ hour }: { hour: number }) {
               ))}
             </div>
             <div className="area-orari ore-15">
-              <Skeleton shape="riga" />
-              <Skeleton shape="scheda" />
+              <Skeleton
+                shape="blocco"
+                className="da-9-00 per-1 col-1 largo-1 parte-2-1"
+              />
+              <Skeleton
+                shape="blocco"
+                className="da-9-00 per-1-5 col-1 largo-1 parte-2-2"
+              />
             </div>
           </div>
         </div>
@@ -373,16 +379,9 @@ function DayContent({ nowMs }: { nowMs: number }) {
       <div className="giorno">
         {/* Tapping «Giorno» on the day page goes back to today (CA-3). The
             pressed voice is the button inside; the click bubbles from it. */}
-        <div
-          className="contenitore-selettore"
-          onClick={(event) => {
-            const target = event.target as HTMLElement;
-            if (target.closest('button[aria-pressed="true"]')) {
-              goTo(todayKey);
-            }
-          }}
-        >
+        <div className="contenitore-selettore">
           <SectionSwitcher
+            onCurrentClick={() => goTo(todayKey)}
             aria-label={weekIt.viewLabel}
             items={switcherItems}
             current="giorno"

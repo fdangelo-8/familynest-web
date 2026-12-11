@@ -53,6 +53,7 @@ function PieceView({
     block.cutTop && "blocco-orario--tagliato",
     block.cutBottom && "blocco-orario--tagliato-basso",
     piece.above && "blocco-orario--sopra",
+    piece.low && "blocco-orario--tocco",
   );
   const content = (
     <>
@@ -241,7 +242,7 @@ export function DayGrid({
                   />
                 ))
             : null}
-          <ul>
+          <ol>
             {model.entries.map((entry, index) => (
               <Fragment key={entry.key}>
                 {lineIndex === index ? line : null}
@@ -249,7 +250,7 @@ export function DayGrid({
               </Fragment>
             ))}
             {lineIndex === -1 ? line : null}
-          </ul>
+          </ol>
         </div>
       </div>
     </div>
