@@ -3,7 +3,7 @@ import { signInAs, skipReason, usersConfigured } from "../fixtures/auth";
 import { createList, insertLink } from "../fixtures/desideri";
 import { userWithNest } from "../fixtures/impostazioni";
 import { waitHydrated } from "../fixtures/impostazioni-ca";
-import { withMemberNest, withRita } from "../fixtures/membro";
+import { memberById, withMemberNest, withRita } from "../fixtures/membro";
 import {
   throwawayConfigured,
   throwawaySkipReason,
@@ -148,6 +148,36 @@ test.describe("Impostazioni: criteri di Chi organizza e Aspetto", () => {
       await expect(chips.first()).toBeDisabled();
       await expect(chips.last()).toBeDisabled();
     });
+  });
+
+  test("con un animale in casa non è una coppia: solo chi organizza è scelto e «Fatto» non dà il ruolo all'altro", async ({
+    page,
+    baseURL,
+  }) => {
+    needsThrowaway();
+    await withRita(
+      async ({ user, ritaId }) => {
+        await user.signInContext(page.context(), baseURL as string);
+        await open(page, "/impostazioni", "Impostazioni");
+        const change = main(page).getByRole("button", { name: /^Cambia/ });
+        await waitHydrated(change);
+        await change.click();
+        const sheet = page.getByRole("dialog", { name: "Chi organizza" });
+        await expect(
+          sheet.getByText("In due, organizzate entrambi.", { exact: true }),
+        ).toHaveCount(0);
+        const chosen = sheet.getByRole("button", { pressed: true });
+        await expect(chosen).toHaveCount(1);
+        await expect(chosen.first()).toBeEnabled();
+        await expect(
+          sheet.getByRole("button", { pressed: false }),
+        ).toBeEnabled();
+        await sheet.getByRole("button", { name: "Fatto", exact: true }).click();
+        await expect(sheet).toHaveCount(0);
+        expect((await memberById(ritaId))?.is_admin).toBe(false);
+      },
+      { notCouple: true },
+    );
   });
 
   test("a 1280 px, dopo «Scuro» la riga di Aspetto nell'elenco si aggiorna", async ({

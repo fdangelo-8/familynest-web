@@ -32,6 +32,7 @@ export function SettingsHome({
   nestName,
   blocked,
   lastAdult,
+  couple,
 }: {
   livesHere: string;
   /** Adults with an account, in the order of the Nest */
@@ -44,6 +45,8 @@ export function SettingsHome({
   nestName: string;
   blocked: boolean;
   lastAdult: boolean;
+  /** Exactly two members, both adults with an account */
+  couple: boolean;
 }) {
   const router = useRouter();
   const device = useDevice();
@@ -146,6 +149,7 @@ export function SettingsHome({
       {sheet ? (
         <AdminSheet
           people={people}
+          couple={couple}
           onSave={save}
           onClose={() => setSheet(false)}
         />

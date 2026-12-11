@@ -125,12 +125,18 @@ export function appearanceLabel(mode: AppearanceMode, device: Device): string {
   return device === "computer" ? it.likeComputer : it.likePhone;
 }
 
-export function failureText(
-  reason: Failure,
-  network: string,
-  server: string,
-): string {
-  return reason === "network" ? network : server;
+/**
+ * A couple, as the database sees it (`private.household_is_couple`): exactly
+ * two members and both are adults with an account. Two adults with an account
+ * and a child or a pet are not a couple.
+ */
+export function isCouple(
+  members: readonly { kind: string; hasAccount: boolean }[],
+): boolean {
+  return (
+    members.length === 2 &&
+    members.every((member) => member.kind === "adult" && member.hasAccount)
+  );
 }
 
 /** A write that failed: status 0 or an offline browser is the network. */

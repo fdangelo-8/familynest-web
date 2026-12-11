@@ -1,5 +1,22 @@
 import { expect, test } from "@playwright/test";
-import { firstRow } from "@/components/impostazioni/model";
+import { firstRow, isCouple } from "@/components/impostazioni/model";
+
+test.describe("isCouple", () => {
+  const adult = { kind: "adult", hasAccount: true };
+
+  test("due adulti con account e nessun altro sono una coppia", () => {
+    expect(isCouple([adult, adult])).toBe(true);
+  });
+
+  test("un animale, un figlio o un adulto senza account non è una coppia", () => {
+    expect(isCouple([adult, adult, { kind: "pet", hasAccount: false }])).toBe(
+      false,
+    );
+    expect(isCouple([adult, { kind: "child", hasAccount: false }])).toBe(false);
+    expect(isCouple([adult, { kind: "adult", hasAccount: false }])).toBe(false);
+    expect(isCouple([adult])).toBe(false);
+  });
+});
 
 // A18 (#551), CA-29: «error or no row = error page». The read of the
 // preferences runs on the server and cannot be made to answer 500 from the

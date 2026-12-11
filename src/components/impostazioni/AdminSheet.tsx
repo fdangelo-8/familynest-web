@@ -16,16 +16,19 @@ import type { Failure, Organizer, SaveResult } from "./model";
  */
 export function AdminSheet({
   people,
+  couple,
   onSave,
   onClose,
 }: {
   people: readonly Organizer[];
+  /** Exactly two members, both adults with an account (decided by the server) */
+  couple: boolean;
   onSave: (chosen: string[], requestId: string) => Promise<SaveResult>;
   onClose: () => void;
 }) {
   // In a couple both organize and nobody can be taken out (the database would
-  // refuse it): both are chosen and locked.
-  const couple = people.length === 2;
+  // refuse it): both are chosen and locked. Otherwise only who organizes is
+  // chosen at the start.
   const [chosen, setChosen] = useState<string[]>(
     couple
       ? people.map((p) => p.id)

@@ -7,7 +7,7 @@ import {
   readProfile,
 } from "@/components/impostazioni/data";
 import { it } from "@/components/impostazioni/messages/it";
-import { livesHereText } from "@/components/impostazioni/model";
+import { isCouple, livesHereText } from "@/components/impostazioni/model";
 import { APP_VERSION } from "@/lib/app-version";
 import { pageTitle } from "@/lib/brand";
 import { requireNest } from "@/lib/nest-frame";
@@ -54,6 +54,7 @@ export default async function Page() {
       nestName={frame.nestName}
       blocked={me.isAdmin && !otherAdmin && othersWithAccount}
       lastAdult={!othersWithAccount}
+      couple={isCouple(members)}
     />
   );
 }
