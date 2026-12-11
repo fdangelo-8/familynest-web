@@ -351,13 +351,18 @@ test.describe("tastiera e nomi", () => {
     week,
   }) => {
     await openDay(page, baseURL, week);
-    const targets = [
-      page.getByRole("button", { name: "Giorno precedente" }),
-      page.getByRole("button", { name: "Giorno successivo" }),
-      person(page, "Marco"),
-    ];
-    for (const target of targets) {
-      expect(await touchAreaMisses(target), await target.innerText()).toBe(0);
+    const targets = {
+      "Giorno precedente": page.getByRole("button", {
+        name: "Giorno precedente",
+      }),
+      "Giorno successivo": page.getByRole("button", {
+        name: "Giorno successivo",
+      }),
+      Marco: person(page, "Marco"),
+      Tutti: person(page, "Tutti"),
+    };
+    for (const [label, target] of Object.entries(targets)) {
+      expect(await touchAreaMisses(target), label).toBe(0);
     }
     const next = page.getByRole("button", { name: "Giorno successivo" });
     await next.focus();
