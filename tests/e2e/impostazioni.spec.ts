@@ -690,8 +690,10 @@ test.describe("Computer", () => {
     test.skip(isMobile(), "Criterio a 1280 px");
     needsSeed();
     await signInA(page, baseURL);
-    await page.goto(`/membri/${IDS.laura}`);
-    await expect(h1(page)).toHaveText("Laura");
+    // A13 (#546): the page of an adult has no side menu any more; the page
+    // of an animal (Biscotto) keeps it until A25a.
+    await page.goto(`/membri/${IDS.biscotto}`);
+    await expect(h1(page)).toHaveText("Biscotto");
     const link = settingsNav(page).getByRole("link", {
       name: "Notifiche",
       exact: true,
