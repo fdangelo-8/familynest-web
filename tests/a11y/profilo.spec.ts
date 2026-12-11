@@ -111,7 +111,9 @@ test.describe("pagina (utente A)", () => {
     await expect(
       page.getByRole("button", { name: "Cambia Colore", exact: true }),
     ).toBeVisible();
-    await expect(page.getByRole("link", { name: /^Notifiche/ })).toBeVisible();
+    await expect(
+      page.locator("main").getByRole("link", { name: /^Notifiche/ }),
+    ).toBeVisible();
     await expect(
       page.getByRole("link", {
         name: "Calendari collegati Nessuno collegato",
@@ -351,7 +353,7 @@ test.describe("pagina (utente A)", () => {
       page.getByRole("link", { name: "Indietro" }),
       page.getByRole("button", { name: "Modifica Nome", exact: true }),
       page.getByRole("button", { name: "Cambia Colore", exact: true }),
-      page.getByRole("link", { name: /^Notifiche/ }),
+      page.locator("main").getByRole("link", { name: /^Notifiche/ }),
       page.getByRole("link", { name: /^Calendari collegati/ }),
       page.getByRole("button", { name: /^Esporta i miei dati/ }),
       signOutRow(page),

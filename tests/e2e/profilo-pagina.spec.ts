@@ -92,7 +92,7 @@ test.describe("accesso e cornice", () => {
     await page.goto(PATH);
     await expect(h1(page)).toBeVisible();
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
-    const bar = page.locator("header").filter({ visible: true });
+    const bar = page.getByTestId("barra-alto");
     await expect(
       bar.getByText("Il tuo profilo", { exact: true }),
     ).toBeVisible();
@@ -324,19 +324,21 @@ test.describe("impostazioni", () => {
     baseURL,
   }) => {
     needsThrowaway();
-    await withMemberNest(async ({ user, adminMemberId }) => {
+    await withMemberNest(async ({ user, adminMemberId, householdId }) => {
       await user.signInContext(page.context(), baseURL as string);
       for (const [mode, text] of [
         ["each", "Una per una"],
         ["digest_only", "Solo il riepilogo"],
       ] as const) {
         // Fixture: the preference is prepared with the administrative key.
-        const saved = await user.admin
-          .from("notification_preferences")
-          .upsert(
-            { member_id: adminMemberId, delivery_mode: mode },
-            { onConflict: "member_id" },
-          );
+        const saved = await user.admin.from("notification_preferences").upsert(
+          {
+            household_id: householdId,
+            member_id: adminMemberId,
+            delivery_mode: mode,
+          },
+          { onConflict: "member_id" },
+        );
         expect(saved.error).toBeNull();
         await page.goto(PATH);
         await expect(infoOf(page, "Notifiche")).toHaveText(text);
@@ -481,13 +483,15 @@ test.describe("isolamento e privacy", () => {
   }) => {
     needsThrowaway();
     await withRita(
-      async ({ user, u2, adminMemberId }) => {
-        const saved = await user.admin
-          .from("notification_preferences")
-          .upsert(
-            { member_id: adminMemberId, delivery_mode: "each" },
-            { onConflict: "member_id" },
-          );
+      async ({ user, u2, adminMemberId, householdId }) => {
+        const saved = await user.admin.from("notification_preferences").upsert(
+          {
+            household_id: householdId,
+            member_id: adminMemberId,
+            delivery_mode: "each",
+          },
+          { onConflict: "member_id" },
+        );
         expect(saved.error).toBeNull();
         await u2.signInContext(page.context(), baseURL as string);
         const bodies = recordBodies(page);

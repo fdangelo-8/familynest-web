@@ -84,7 +84,7 @@ export const dataRow = (page: Page, label: string) =>
     }),
   });
 export const dataValue = (page: Page, label: string) =>
-  dataRow(page, label).locator(".riga-dato__valore");
+  dataRow(page, label).locator(".riga-dato__valore-testo");
 /** The written action of a data row: «Modifica Nome», «Cambia Colore»… */
 export const dataAction = (page: Page, name: string) =>
   mainOf(page).getByRole("button", { name, exact: true });
