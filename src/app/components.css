@@ -9648,7 +9648,8 @@ a.blocco-orario.blocco-orario--giorno:active {
   margin-top: var(--space-half);
 }
 .riga-dato--2:has(.riga-dato__valore) {
-  padding-block-end: var(--space-3);
+  padding-block-start: calc(var(--space-riga) + var(--border-sottile));
+  padding-block-end: calc(var(--space-riga) - var(--space-half));
 }
 .riga-dato__valore--con-testa {
   min-height: calc(var(--size-avatar-s) + var(--space-1));

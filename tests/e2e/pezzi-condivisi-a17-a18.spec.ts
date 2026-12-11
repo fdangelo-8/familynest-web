@@ -121,33 +121,46 @@ test.describe("galleria", () => {
         const value = el.querySelector(".riga-dato__valore");
         const avatar = el.querySelector(".avatar");
         const rect = (n: Element | null) => n?.getBoundingClientRect() ?? null;
+        // Box of the written text (not of the line box), as the visual tester.
+        const textRect = (n: Element) => {
+          const range = document.createRange();
+          range.selectNodeContents(n);
+          return range.getBoundingClientRect();
+        };
+        const valueText = el.querySelector(".riga-dato__valore-testo");
         return {
           height: box.height,
+          labelTop: label ? textRect(label).top - box.top : null,
           labelToValue:
             label && value
               ? value.getBoundingClientRect().top -
                 label.getBoundingClientRect().top
               : null,
-          valueToEnd: value
-            ? box.bottom - value.getBoundingClientRect().bottom
+          valueToEnd: valueText
+            ? box.bottom - textRect(valueText).bottom
             : null,
           avatarTop: rect(avatar) ? rect(avatar)!.top - box.top : null,
           avatarToEnd: rect(avatar) ? box.bottom - rect(avatar)!.bottom : null,
         };
       });
-    // «Colore» with the circle: 73 px, circle 35 px from the top and ~13.5 px
-    // from the rule below.
+    // The tester reads the ink: 1.5 px below the top of the label's text box
+    // and 2 px above the bottom of the value's text box. Design: label top
+    // 17.5 px under the rule (text box 16), value bottom 16 px above the next
+    // rule (text box 14).
+    // «Colore» with the circle: 73 px, label top 17 px (text box 15.5), circle
+    // ~13.5 px from the rule below.
     const withCircle = await measure(0);
     expect(withCircle.height).toBeGreaterThanOrEqual(72.5);
     expect(withCircle.height).toBeLessThanOrEqual(73.5);
-    expect(Math.abs(withCircle.avatarTop! - 35)).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(withCircle.labelTop! - 15.5)).toBeLessThanOrEqual(0.5);
     expect(Math.abs(withCircle.avatarToEnd! - 13.5)).toBeLessThanOrEqual(0.5);
     // «Password» with text and action: 71 px, 2 px more between label and
-    // value than the plain 18 px line of the label, 12 px under the value.
+    // value than the plain 18 px line of the label.
     const text = await measure(2);
     expect(Math.abs(text.height - 71)).toBeLessThanOrEqual(0.5);
     expect(text.labelToValue).toBe(20);
-    expect(Math.abs(text.valueToEnd! - 11.5)).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(text.labelTop! + 1.5 - 17.5)).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(text.valueToEnd! + 2 - 16)).toBeLessThanOrEqual(0.5);
     // «Nota», label only: 64 px, untouched.
     const labelOnly = await measure(3);
     expect(labelOnly.height).toBe(64);
