@@ -320,7 +320,7 @@ test("rotte sotto /impostazioni: freccia sul telefono, titolo da computer; /prof
     kind: "detail",
     fallback: "/nest",
   });
-  expect(getDesktopBarConfig("/profilo").back).toBe(undefined);
+  expect(getDesktopBarConfig("/profilo").back).toBeNull();
   // /impostazioni (A18): its title is the h1 of the page, so the bar has none
   // on the phone and the one of the computer is not read.
   expect(getBarConfig("/impostazioni")).toEqual({
