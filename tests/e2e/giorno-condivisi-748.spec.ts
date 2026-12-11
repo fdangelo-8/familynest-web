@@ -91,17 +91,43 @@ test.describe("#748 punto 5: area di tocco dei blocchi bassi", () => {
     for (const id of ["blocco-tocco-isolato", "blocco-tocco-45"]) {
       const block = page.getByTestId(id);
       await block.scrollIntoViewIfNeeded();
-      const [blockBox, titleBox] = await Promise.all([
+      const lines = block.locator(".blocco-orario__righe");
+      await expect(lines).toHaveCount(1);
+      const [blockBox, linesBox, overflow] = await Promise.all([
         block.boundingBox(),
-        block.locator(".blocco-orario__titolo").boundingBox(),
+        lines.boundingBox(),
+        lines.evaluate((el) => getComputedStyle(el).overflow),
       ]);
       expect(blockBox).not.toBeNull();
-      expect(titleBox).not.toBeNull();
-      // the title is cut at the bottom edge of the block, not 8 px under it
-      expect(titleBox!.y + titleBox!.height).toBeLessThanOrEqual(
+      expect(linesBox).not.toBeNull();
+      // the box of the lines cuts, and it stays inside the block
+      expect(overflow).toBe("hidden");
+      expect(linesBox!.y).toBeGreaterThanOrEqual(blockBox!.y - 0.5);
+      expect(linesBox!.y + linesBox!.height).toBeLessThanOrEqual(
         blockBox!.y + blockBox!.height + 0.5,
       );
-      expect(titleBox!.y).toBeGreaterThanOrEqual(blockBox!.y - 0.5);
+      // whole lines only: any child but the title is wholly in or wholly out
+      const partial = await lines.evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        return Array.from(el.children)
+          .filter((child) => !child.classList.contains("blocco-orario__titolo"))
+          .filter((child) => {
+            const r = child.getBoundingClientRect();
+            const inside =
+              r.top >= box.top - 0.5 && r.bottom <= box.bottom + 0.5;
+            const outside =
+              r.top >= box.bottom - 0.5 ||
+              r.bottom <= box.top + 0.5 ||
+              r.left >= box.right - 0.5;
+            return !inside && !outside;
+          }).length;
+      });
+      expect(partial).toBe(0);
+      // the title starts inside the box of the lines
+      const titleTop = await lines
+        .locator(".blocco-orario__titolo")
+        .evaluate((el) => el.getBoundingClientRect().top);
+      expect(titleTop).toBeGreaterThanOrEqual(linesBox!.y - 0.5);
     }
   });
 

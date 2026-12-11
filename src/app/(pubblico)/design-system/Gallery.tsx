@@ -4168,8 +4168,10 @@ function AfterA5Parts() {
                 href="#giorno-dopo-a5"
                 data-testid="blocco-tocco-isolato"
               >
-                <span className="blocco-orario__titolo">Dentista</span>
-                <span className="blocco-orario__ora">9:00 – 9:30</span>
+                <span className="blocco-orario__righe">
+                  <span className="blocco-orario__titolo">Dentista</span>{" "}
+                  <span className="blocco-orario__ora">9:00 – 9:30</span>
+                </span>
               </a>
             </li>
             <li>
@@ -4179,8 +4181,10 @@ function AfterA5Parts() {
                 data-contiguo=""
                 data-testid="blocco-tocco-contiguo-1"
               >
-                <span className="blocco-orario__titolo">Scuola</span>
-                <span className="blocco-orario__ora">11:00 – 11:30</span>
+                <span className="blocco-orario__righe">
+                  <span className="blocco-orario__titolo">Scuola</span>{" "}
+                  <span className="blocco-orario__ora">11:00 – 11:30</span>
+                </span>
               </a>
             </li>
             <li>
@@ -4190,8 +4194,10 @@ function AfterA5Parts() {
                 data-contiguo=""
                 data-testid="blocco-tocco-contiguo-2"
               >
-                <span className="blocco-orario__titolo">Nuoto</span>
-                <span className="blocco-orario__ora">11:30 – 12:00</span>
+                <span className="blocco-orario__righe">
+                  <span className="blocco-orario__titolo">Nuoto</span>{" "}
+                  <span className="blocco-orario__ora">11:30 – 12:00</span>
+                </span>
               </a>
             </li>
             <li>
@@ -4200,10 +4206,12 @@ function AfterA5Parts() {
                 href="#giorno-dopo-a5"
                 data-testid="blocco-tocco-45"
               >
-                <span className="blocco-orario__titolo">
-                  Pediatra con un titolo lungo
+                <span className="blocco-orario__righe">
+                  <span className="blocco-orario__titolo">
+                    Pediatra con un titolo lungo
+                  </span>{" "}
+                  <span className="blocco-orario__ora">14:00 – 14:45</span>
                 </span>
-                <span className="blocco-orario__ora">14:00 – 14:45</span>
               </a>
             </li>
           </ol>

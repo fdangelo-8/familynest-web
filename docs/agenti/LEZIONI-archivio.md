@@ -92,3 +92,11 @@ Le lezioni unite in una regola di `LEZIONI.md` durante la compattazione sono nel
   > Imposta da: `.claude/skills/design-system/SKILL.md` (colonne di griglia `minmax(0, 1fr)`).
 - PR `shared/*` con prop nuove senza skill e galleria → aggiorna `componenti.md`, `registro.md` e la galleria con un esempio per prop.
   > Imposta da: `.claude/agents/sviluppatore.md:67`.
+- Check che blocca un comando → nessun aggiramento: né variabili in linea, né script, né comandi fuori repo; le prove dopo l'aggiramento non valgono.
+  > Imposta da: CLAUDE.md (decisione del 05/11) e hook in `.claude/settings.json`.
+- Test che leggono il diff con `origin/main` in checkout superficiale → `git fetch --deepen=N`; se il diff non si calcola il test fallisce, mai con un `return`.
+  > Imposta da: `tests/e2e/design-system.spec.ts` (CA-22).
+- Adulti con account nelle fixture → `joined_at` successivo a `created_at` del database, altrimenti risultano «creatori» (`tests/fixtures/casa.ts`).
+  > Imposta da: `tests/fixtures/casa.ts`.
+- Clic o tasti prima dell'idratazione → `waitHydrated` (`tests/fixtures/esplora.ts`), mai attese a tempo; animazione o `force: true` → `waitForAnimationsToEnd` (`tests/fixtures/animations.ts`); navigazione trattenuta → `tests/fixtures/held-navigation.ts`.
+  > Imposta da: fixture `tests/fixtures/esplora.ts`, `animations.ts`, `held-navigation.ts`.
