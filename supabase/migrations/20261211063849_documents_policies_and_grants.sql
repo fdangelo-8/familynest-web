@@ -111,6 +111,8 @@ revoke execute on function private.document_title(text) from public, anon, authe
 revoke execute on function private.purge_document_uploads(timestamptz, uuid) from public, anon, authenticated, service_role;
 revoke execute on function private.run_scheduled_documents_jobs(timestamptz) from public, anon, authenticated, service_role;
 revoke execute on function private.household_members_delete_documents() from public, anon, authenticated, service_role;
+revoke execute on function private.deadlines_unlink_documents() from public, anon, authenticated, service_role;
+revoke execute on function private.document_object_size(jsonb) from public, anon, authenticated, service_role;
 
 -- RPC of the pages: only authenticated (never anon, nor service_role or public).
 revoke execute on function public.start_document_upload(

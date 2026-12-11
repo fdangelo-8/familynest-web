@@ -15,9 +15,10 @@
 --
 -- HOW A DOCUMENT IS UPLOADED (three steps, the space checked once, atomically):
 -- 1. start_document_upload(): under the lock of the documents of the household, the bytes
---    already used (every row of the household, uploads in progress included) plus the size of
---    the new file must stay within the space of the household (200 MB); otherwise FN020 and
---    nothing is written. The row is saved as 'uploading' with the declared size: from now on
+--    already used (private.document_space_used(): the real files under <household_id>/ in the
+--    bucket, also those without a row until the server removes them, plus the bookings without
+--    a file yet) plus the size of the new file must stay within the space of the household
+--    (200 MB); otherwise FN020 and nothing is written. The row is saved as 'uploading' with the declared size: from now on
 --    those bytes are reserved. Returns the id and the path of the file.
 -- 2. The app uploads the file with the session of the author to documents/<object_path>
 --    (Storage API, no upsert). The insert policy of the bucket accepts only that path, only
@@ -25,7 +26,8 @@
 --    files over 20 MiB and types other than PDF and images.
 -- 3. finish_document_upload(): the file must be there with exactly the declared size and type
 --    (otherwise 22023 and the row stays 'uploading'); the row becomes 'ready' and the adults
---    see it. The bytes counted never grow after step 1, so no second check of the space.
+--    see it. A file bigger than booked can still reach the bucket (up to 20 MiB): it is never
+--    finished, and its real size counts in the space until the server removes it.
 -- An upload not finished within the hour is deleted by the job (every 15 minutes). A file whose
 -- row is gone (document deleted, upload expired, household or account deleted) is listed for
 -- the server by list_document_files_to_remove(): Storage removes a file only through its API.
@@ -67,6 +69,9 @@
 --   adults); a «Solo io» document only its author;
 -- - a deadline is linked only when the caller sees it; a document for the adults only to a
 --   deadline for the adults (otherwise the others would see a link to something hidden);
+-- - a deadline that later becomes «Solo io» is unlinked from every document except the «Solo
+--   io» documents of its own author (trigger deadlines_unlink_documents); the change of the
+--   deadline is never blocked;
 -- - the expiry («Scadenza collegata») is always a deadline of Scadenze: no date of its own in
 --   the document; a deadline deleted leaves the document without the link;
 -- - the shared documents of a member that leaves stay for the household without author; their
@@ -135,16 +140,53 @@ as $$
   select case when p_household_id is null then null else 209715200::bigint end;
 $$;
 
--- The bytes used by a household: every document, uploads in progress included. Owner only.
+-- The real size of a file of Storage, from its metadata (written by the Storage API); null
+-- when missing or not a number. Owner only.
+create or replace function private.document_object_size(p_metadata jsonb)
+returns bigint
+language sql
+immutable
+set search_path = ''
+as $$
+  select case
+    when coalesce(p_metadata ->> 'size', '') ~ '^[0-9]{1,18}$' then (p_metadata ->> 'size')::bigint
+  end;
+$$;
+
+-- The bytes used by a household (review of PR #763): what is really in the bucket under
+-- <household_id>/, until the server removes it, plus what is booked and not yet there.
+-- - every row of documents: the larger of the bytes booked and the real size of its file
+--   (a ready document: the same; an upload without file: the booking; an upload whose file
+--   is bigger than booked: the file);
+-- - every file under <household_id>/ without a row (a document deleted, an upload cancelled
+--   or expired, a «Solo io» document of a member that left): its real size, until the server
+--   removes it through the Storage API (list_document_files_to_remove()).
+-- Owner only.
 create or replace function private.document_space_used(p_household_id uuid)
 returns bigint
 language sql
 stable
 set search_path = ''
 as $$
-  select coalesce(sum(d.size_bytes), 0)::bigint
-  from public.documents d
-  where d.household_id = p_household_id;
+  select (
+    select coalesce(sum(greatest(d.size_bytes, coalesce(private.document_object_size(o.metadata), 0))), 0)
+    from public.documents d
+    left join storage.objects o
+      on o.bucket_id = 'documents'
+     and o.name = d.object_path
+    where d.household_id = p_household_id
+  )::bigint
+  + (
+    select coalesce(sum(coalesce(private.document_object_size(o.metadata), 0)), 0)
+    from storage.objects o
+    where o.bucket_id = 'documents'
+      and o.name like p_household_id::text || '/%'
+      and not exists (
+        select 1
+        from public.documents d
+        where d.object_path = o.name
+      )
+  )::bigint;
 $$;
 
 -- ---------------------------------------------------------------------------
@@ -225,6 +267,42 @@ $$;
 create trigger household_members_delete_documents
   before delete on public.household_members
   for each row execute function private.household_members_delete_documents();
+
+-- ---------------------------------------------------------------------------
+-- A deadline becomes «Solo io» (update_deadline() or any other way): from now on only its
+-- author sees it, so the link is removed from every document that is not a «Solo io»
+-- document of that same author (the documents for the adults and the «Solo io» documents of
+-- the others). The change of the deadline always goes through. The documents stay.
+-- Lock order: the statement has locked the row of the deadline; the trigger then locks the
+-- rows of the documents. update_document() locks a document and then only reads the deadline
+-- (`for key share` of its foreign key, which does not conflict with an update of is_private).
+-- Security definer: those documents can be invisible to the author of the deadline and the
+-- app has no update privilege on documents.
+-- ---------------------------------------------------------------------------
+create or replace function private.deadlines_unlink_documents()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  update public.documents d
+  set deadline_id = null
+  where d.deadline_id = new.id
+    and d.household_id = new.household_id
+    and not (d.is_private and d.created_by_member_id is not distinct from new.created_by_member_id);
+  return null;
+exception
+  when integrity_constraint_violation then
+    perform private.raise_without_detail(sqlstate, sqlerrm);
+end;
+$$;
+
+create trigger deadlines_unlink_documents
+  after update of is_private on public.deadlines
+  for each row
+  when (new.is_private and not old.is_private)
+  execute function private.deadlines_unlink_documents();
 
 -- ===========================================================================
 -- 3. RPC of the pages
@@ -438,9 +516,7 @@ begin
     raise exception 'the file is missing' using errcode = '22023';
   end if;
 
-  if coalesce(v_metadata ->> 'size', '') ~ '^[0-9]{1,18}$' then
-    v_size := (v_metadata ->> 'size')::bigint;
-  end if;
+  v_size := private.document_object_size(v_metadata);
 
   if v_size is distinct from v_document.size_bytes
      or (v_metadata ->> 'mimetype') is distinct from v_document.mime_type then
@@ -552,8 +628,9 @@ end;
 $$;
 
 -- ---------------------------------------------------------------------------
--- «Lo spazio dei documenti» (cc1-28): the bytes used by the household (every document,
--- «Solo io» of the others and uploads in progress included: only the total, never which), the
+-- «Lo spazio dei documenti» (cc1-28): the bytes used by the household
+-- (private.document_space_used(): the files in the bucket, also those waiting for the server,
+-- and the bookings; «Solo io» of the others included: only the total, never which), the
 -- space of the household and the limit of one file. The bytes per topic are read by the page
 -- from the rows it sees. Read only.
 -- 42501: see the header.

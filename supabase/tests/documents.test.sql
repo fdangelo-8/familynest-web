@@ -11,7 +11,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(137);
+select plan(147);
 
 -- The error of a statement as the caller receives it (code, message, detail, hint).
 create function pg_temp.error_of(p_sql text)
@@ -524,8 +524,54 @@ select lives_ok(
 );
 
 -- ===========================================================================
+-- A linked deadline that later becomes «Solo io»
+-- ===========================================================================
+reset role;
+-- Fixtures as the owner: a «Solo io» document of Giulia and one of Paolo, both linked to the
+-- deadline for the adults of Giulia (b5…01), as doc1.
+insert into public.documents (id, household_id, title, topic, is_private, created_by_member_id, deadline_id, status,
+                              mime_type, size_bytes)
+values
+  ('c5270000-0000-4000-8000-0000000000e1', '22222222-2222-4222-8222-222222222222', 'Ricevuta caldaia', 'home', true,
+   'b1000000-0000-4000-8000-000000000001', 'b5000000-0000-4000-8000-000000000001', 'ready', 'application/pdf', 1),
+  ('c5270000-0000-4000-8000-0000000000e2', '22222222-2222-4222-8222-222222222222', 'Preventivo caldaia', 'home', true,
+   'b1000000-0000-4000-8000-000000000002', 'b5000000-0000-4000-8000-000000000001', 'ready', 'application/pdf', 1);
+
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"bbbbbbbb-0000-4000-8000-000000000001","role":"authenticated"}';
+select lives_ok(
+  $$ select public.update_deadline(
+       p_deadline_id => 'b5000000-0000-4000-8000-000000000001',
+       p_title => 'Revisione della caldaia',
+       p_due_date => (now() at time zone 'Europe/Rome')::date + 20,
+       p_assignee_member_ids => array[]::uuid[],
+       p_note => null,
+       p_for_member_id => null,
+       p_is_private => true,
+       p_reminder_days => array[7]::smallint[]) $$,
+  'Giulia makes her deadline «Solo io»: the documents linked to it never block the change'
+);
+reset role;
+select results_eq(
+  $$ select d.id, d.deadline_id from public.documents d
+     where d.id in (current_setting('test.doc1')::uuid, 'c5270000-0000-4000-8000-0000000000e1',
+                    'c5270000-0000-4000-8000-0000000000e2')
+     order by d.id $$,
+  format($$ values ('c5270000-0000-4000-8000-0000000000e1'::uuid, 'b5000000-0000-4000-8000-000000000001'::uuid),
+                   ('c5270000-0000-4000-8000-0000000000e2'::uuid, null::uuid),
+                   (%L::uuid, null::uuid)
+            order by 1 $$, current_setting('test.doc1')),
+  'the link stays only on the «Solo io» document of the author; the document for the adults and the «Solo io» of Paolo lose it'
+);
+select is(
+  (select d.is_private from public.deadlines d where d.id = 'b5000000-0000-4000-8000-000000000001'),
+  true, 'the deadline is «Solo io»'
+);
+
+-- ===========================================================================
 -- Another household (Marco, Casa D'Angelo): isolation in both directions
 -- ===========================================================================
+set local role authenticated;
 set local request.jwt.claims to '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}';
 select is_empty($$ select 1 from public.documents $$, 'Marco sees 0 documents of Casa Bianchi');
 select is_empty(
@@ -594,9 +640,7 @@ insert into public.documents (household_id, title, topic, created_by_member_id, 
 select '22222222-2222-4222-8222-222222222222', 'Archivio', 'home', 'b1000000-0000-4000-8000-000000000001', 'ready',
        'application/pdf', least(20971520, r.rest - (g.n - 1) * 20971520)
 from (
-  select 209715200 - 1000 - coalesce(sum(d.size_bytes), 0) as rest
-  from public.documents d
-  where d.household_id = '22222222-2222-4222-8222-222222222222'
+  select 209715200 - 1000 - private.document_space_used('22222222-2222-4222-8222-222222222222') as rest
 ) r
 cross join lateral generate_series(1, ceil(r.rest / 20971520.0)::integer) as g (n);
 
@@ -699,6 +743,23 @@ select throws_ok(
   '42501', null, 'authenticated cannot run the job'
 );
 
+-- The space counts the files in the bucket, also without their row (review of PR #763).
+reset role;
+select set_config('test.used', private.document_space_used('22222222-2222-4222-8222-222222222222')::text, true);
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"bbbbbbbb-0000-4000-8000-000000000001","role":"authenticated"}';
+select results_eq(
+  format($$ with d as (delete from public.documents where id = %L returning 1) select count(*)::integer from d $$,
+         current_setting('test.doc3')),
+  $$ values (1) $$,
+  '«Annulla»: Giulia cancels an upload whose file is already in the bucket'
+);
+select results_eq(
+  $$ select s.used_bytes from public.get_document_space() s $$,
+  format($$ values (%s::bigint) $$, current_setting('test.used')),
+  'the cancelled upload still counts with its file until the server removes it'
+);
+
 set local role service_role;
 set local request.jwt.claims to '{"role":"service_role"}';
 select throws_ok(
@@ -711,8 +772,28 @@ select throws_ok(
 );
 select is(
   public.run_documents_job('22222222-2222-4222-8222-222222222222'),
-  3, 'the job deletes the three expired uploads of Casa Bianchi'
+  2, 'the job deletes the two expired uploads of Casa Bianchi'
 );
+reset role;
+select is(
+  private.document_space_used('22222222-2222-4222-8222-222222222222'),
+  current_setting('test.used')::bigint - 1,
+  'the expired upload with a file still counts its file; the one without a file frees its booking (1 byte)'
+);
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"bbbbbbbb-0000-4000-8000-000000000001","role":"authenticated"}';
+select results_eq(
+  $$ select s.quota_bytes - s.used_bytes from public.get_document_space() s $$,
+  $$ values (999::bigint) $$,
+  '999 bytes are free, counting the files without a row (the rows alone would leave 3000)'
+);
+select throws_ok(
+  $$ select * from public.start_document_upload('Mille', 'home', false, null, 'application/pdf', 1000, null,
+                                                 'c5270000-0000-4000-8000-000000000030') $$,
+  'FN020', 'document space full', 'FN020: the files of the cancelled and of the expired upload still take space'
+);
+set local role service_role;
+set local request.jwt.claims to '{"role":"service_role"}';
 select results_eq(
   $$ select d.id from public.documents d
      where d.household_id = '22222222-2222-4222-8222-222222222222' and d.status = 'uploading' $$,
@@ -770,6 +851,33 @@ select ok(
   'its file goes to the list of the server'
 );
 
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"bbbbbbbb-0000-4000-8000-000000000001","role":"authenticated"}';
+select throws_ok(
+  $$ select * from public.start_document_upload('Mille', 'home', false, null, 'application/pdf', 1000, null,
+                                                 'c5270000-0000-4000-8000-000000000030') $$,
+  'FN020', 'document space full', 'FN020: the file of the deleted document still takes space'
+);
+
+-- The server removes the three files (as the Storage API does: the rows of storage.objects go).
+reset role;
+set local storage.allow_delete_query to 'true';
+delete from storage.objects o
+where o.bucket_id = 'documents'
+  and o.name in (
+    '22222222-2222-4222-8222-222222222222/' || current_setting('test.doc2'),
+    '22222222-2222-4222-8222-222222222222/' || current_setting('test.doc3'),
+    '22222222-2222-4222-8222-222222222222/' || current_setting('test.doc7')
+  );
+set local storage.allow_delete_query to 'false';
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"bbbbbbbb-0000-4000-8000-000000000001","role":"authenticated"}';
+select lives_ok(
+  $$ select * from public.start_document_upload('Mille', 'home', false, null, 'application/pdf', 1000, null,
+                                                 'c5270000-0000-4000-8000-000000000030') $$,
+  'once the server has removed the files, their space is free again'
+);
+
 -- ===========================================================================
 -- A member that leaves; the household deleted
 -- ===========================================================================
@@ -808,7 +916,7 @@ select is_empty(
 select is(
   (select count(*)::integer from public.list_document_files_to_remove(100) f
    where f.object_path like '22222222-2222-4222-8222-222222222222/%'),
-  5, 'every file of the deleted household (5) goes to the list of the server'
+  2, 'every file of the deleted household still in the bucket (2) goes to the list of the server'
 );
 
 -- ===========================================================================
