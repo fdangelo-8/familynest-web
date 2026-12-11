@@ -32,8 +32,9 @@ test("a11y: l'ol dei blocchi è una lista con un elemento per blocco", async ({
 
 // The ring of the focus (2 px of offset and 2 of line) must be whole above and
 // below the block, also on 38 px (45 minutes) where half the difference from
-// 44 px is only 3. A band of 3 px just outside the block changes when the
-// ring is drawn: the screenshot with and without the focus differ.
+// 44 px is only 3. A band of 1 px on the outermost row (4 px from the block)
+// changes only if the ring reaches its full width: the screenshot with and
+// without the focus differ.
 for (const [id, label] of [
   ["blocco-tocco-isolato", "da mezz'ora (24 px)"],
   ["blocco-tocco-45", "da 45 minuti (38 px)"],
@@ -51,9 +52,13 @@ for (const [id, label] of [
     const box = (await block.boundingBox())!;
     expect(box.height).toBeLessThan(44);
     const x = box.x + box.width / 2 - 20;
+    // 1 px on the outermost row of the ring: 4 px from the block, above and
+    // below. If the cut were tighter than 4 px this row would not be drawn.
+    const top = Math.round(box.y);
+    const bottom = Math.round(box.y + box.height);
     const bands = [
-      { x, y: box.y - 4, width: 40, height: 3 },
-      { x, y: box.y + box.height + 1, width: 40, height: 3 },
+      { x, y: top - 4, width: 40, height: 1 },
+      { x, y: bottom + 3, width: 40, height: 1 },
     ];
     await page.mouse.move(0, 0);
     const without = await Promise.all(

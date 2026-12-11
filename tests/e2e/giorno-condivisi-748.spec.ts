@@ -75,9 +75,19 @@ test.describe("#748 punto 5: area di tocco dei blocchi bassi", () => {
   });
 
   test("testo al 200%: il titolo non esce dal blocco", async ({ page }) => {
+    // The browser font size (32 px = 200%), as a person sets it: it also moves
+    // the `rem` of the container queries. It applies to the next navigation,
+    // so the page is opened first and then again. The session is never
+    // detached (detaching resets the size).
+    await page.goto("/design-system");
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Page.setFontSizes", { fontSizes: { standard: 32 } });
     await page.goto(GALLERY);
-    await page.addStyleTag({ content: "html { font-size: 200%; }" });
+    await expect(page.locator("h1")).toHaveText("Design system");
     await page.evaluate(() => document.fonts.ready);
+    expect(
+      await page.evaluate(() => getComputedStyle(document.body).fontSize),
+    ).toBe("30px");
     for (const id of ["blocco-tocco-isolato", "blocco-tocco-45"]) {
       const block = page.getByTestId(id);
       await block.scrollIntoViewIfNeeded();
