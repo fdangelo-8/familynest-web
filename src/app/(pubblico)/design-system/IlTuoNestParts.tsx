@@ -22,6 +22,7 @@ import {
   type AddMemberResult,
   type AddMemberValues,
 } from "@/components/ui/MemberSheet/AddMemberSheet";
+import { yourNest } from "@/lib/brand";
 import { addDaysToDayKey, todayKeyInRome } from "@/lib/datetime";
 import { Sheet, SheetFooterGroups } from "@/components/ui/Sheet/Sheet";
 import styles from "./gallery.module.css";
@@ -133,7 +134,7 @@ export function IlTuoNestSection() {
   const [color, setColor] = useState<ChoosableColor>("glicine");
 
   return (
-    <Section id="il-tuo-nest" title="Il tuo Nest (#618)">
+    <Section id="il-tuo-nest" title={`${yourNest()} (#618)`}>
       <Example caption="BarSubtitle · barra da computer" wide>
         <BarExample
           testId="ds-barra-sottotitolo"
