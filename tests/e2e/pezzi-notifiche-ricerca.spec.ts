@@ -719,7 +719,7 @@ test.describe("barra mobile (#39, #40)", () => {
       title: "Notifiche",
       titleIsHeading: true,
       link: {
-        href: "/impostazioni#notifiche",
+        href: "/impostazioni/notifiche",
         icon: "settings-2",
         label: "Impostazioni delle notifiche",
       },
@@ -731,7 +731,6 @@ test.describe("barra mobile (#39, #40)", () => {
     expect(getBarConfig("/impostazioni")).toEqual({
       kind: "detail",
       fallback: "/nest",
-      title: "Impostazioni",
     });
     // F5 (#506): Esplora is Spazi, a section with «Cerca» and «Notifiche».
     expect(getBarConfig("/spazi")).toMatchObject({

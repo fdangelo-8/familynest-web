@@ -319,10 +319,16 @@ test("rotte sotto /impostazioni: freccia sul telefono, titolo da computer; /prof
     title: "Il tuo profilo",
   });
   expect(getDesktopBarConfig("/profilo").back).toBe("/nest");
-  expect(getBarConfig("/impostazioni")).toMatchObject({
-    title: "Impostazioni",
+  // /impostazioni (A18): its title is the h1 of the page, so the bar has none
+  // on the phone and the one of the computer is not read.
+  expect(getBarConfig("/impostazioni")).toEqual({
+    kind: "detail",
+    fallback: "/nest",
   });
-  expect(getDesktopBarConfig("/impostazioni").titleHidden).toBe(undefined);
+  expect(getDesktopBarConfig("/impostazioni")).toMatchObject({
+    title: "Impostazioni",
+    titleHidden: true,
+  });
   for (const path of ["aspetto", "privacy", "informazioni", "notifiche"]) {
     expect(getBarConfig(`/impostazioni/${path}`), path).toEqual({
       kind: "detail",
@@ -346,9 +352,9 @@ test("rotte sotto /impostazioni: freccia sul telefono, titolo da computer; /prof
     expect(hasAppRoute(`/impostazioni/notifiche/${path}`), path).toBe(true);
   }
   expect(hasAppRoute("/impostazioni/inesistente")).toBe(false);
-  // Nothing links to them yet: the gear of /notifiche keeps its address.
+  // The gear of /notifiche leads to the notification settings page.
   expect(getBarConfig("/notifiche")).toMatchObject({
-    link: { href: "/impostazioni#notifiche" },
+    link: { href: "/impostazioni/notifiche" },
   });
 });
 

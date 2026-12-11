@@ -125,7 +125,9 @@ test.describe("Impostazioni della casa: utenti del seed", () => {
     await open(page, "Casa Bianchi");
     const leave = page.getByRole("button", { name: "Esci da Casa Bianchi" });
     await expect(leave).toBeDisabled();
-    await expect(leave).toHaveAccessibleDescription(/Sei l'unica persona/);
+    await expect(leave).toHaveAccessibleDescription(
+      /Prima scegli chi organizza al posto tuo/,
+    );
     expect(await seriousViolations(page)).toEqual([]);
     expect(await duplicateIds(page)).toEqual([]);
   });

@@ -128,7 +128,7 @@ function section(
 }
 
 const SETTINGS_LINK = {
-  href: "/impostazioni#notifiche",
+  href: "/impostazioni/notifiche",
   icon: "settings-2",
   label: it.shell.notificationSettings,
 } as const;
@@ -277,15 +277,11 @@ const ROUTES: readonly RouteDef[] = [
   {
     path: "/impostazioni",
     ...PROFILE_ROW,
-    phone: {
-      kind: "detail",
-      fallback: "/nest",
-      title: it.shell.settingsTitle,
-    },
-    desktop: { title: it.shell.settingsTitle },
+    // The title is the h1 of the page itself (A18, #551).
+    phone: { kind: "detail", fallback: "/nest" },
+    desktop: { title: it.shell.settingsTitle, titleHidden: true },
   },
-  // Pages of A18 (#551) below the index: nothing links to them yet; the index
-  // and the links switch to them in the small `shared/impostazioni-link`.
+  // Pages of A18 (#551) below the index.
   {
     path: "/impostazioni/aspetto",
     ...PROFILE_ROW,

@@ -355,7 +355,7 @@ test.describe("regole di navigazione (funzioni pure, §2)", () => {
       title: "Notifiche",
       titleIsHeading: true,
       link: {
-        href: "/impostazioni#notifiche",
+        href: "/impostazioni/notifiche",
         icon: "settings-2",
         label: "Impostazioni delle notifiche",
       },

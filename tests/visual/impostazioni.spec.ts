@@ -80,7 +80,7 @@ test.describe("utenti del seed", () => {
       page.getByRole("button", { name: "Esci da Casa Bianchi" }),
     ).toBeDisabled();
     await expect(
-      page.getByText("Sei l'unica persona che gestisce"),
+      page.getByText("Prima scegli chi organizza al posto tuo"),
     ).toBeVisible();
     await settle(page);
     await shoot(page, "impostazioni-caso-b.png");
