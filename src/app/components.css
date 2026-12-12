@@ -9853,8 +9853,7 @@ ol.novita-uscite {
   display: flex;
   justify-content: flex-start;
 }
-.novita-uscita__prova > .btn-tenue,
-.novita-uscita__prova > .btn {
+.novita-uscita__prova > .btn-tenue {
   flex: none;
   width: auto;
 }
@@ -9898,7 +9897,7 @@ ol.novita-uscite {
 .novita-avviso {
   margin-block-start: var(--space-6);
 }
-.avviso__testo .btn-link {
+.novita-avviso .avviso__testo .btn-link {
   display: inline;
   min-height: var(--space-0);
   padding: var(--space-0);

@@ -255,6 +255,8 @@ export const it = {
     suggest: "Suggerisci una funzione",
     suggestText: "Le novità nascono anche dalle vostre proposte",
     emptyTitle: "Ancora nessuna novità",
+    emptyText:
+      "Qui trovi che cosa cambia nell'app, una volta al mese circa: una riga e il modo di provarlo. Niente pubblicità.",
     offline:
       "Non riusciamo a leggere le novità. Vedi quelle già scaricate; l'app funziona come sempre.",
     retry: "Riprova",

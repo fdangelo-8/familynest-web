@@ -214,17 +214,19 @@ export function NewsSection() {
           <div className="novita-vuoto">
             <Icon name="megaphone" size="xl" className="novita-vuoto__icona" />
             <h2 className="novita-vuoto__titolo">{it.news.emptyTitle}</h2>
-            <p className="novita-vuoto__frase">{it.news.suggestText}</p>
+            <p className="novita-vuoto__frase">{it.news.emptyText}</p>
           </div>
-          <div className="novita-scheletro" aria-hidden="true">
-            <div className="skeleton novita-scheletro__mese" />
-            <div className="novita-scheletro__riquadro">
-              <div className="skeleton novita-scheletro__titolo" />
-              <div className="skeleton novita-scheletro__testo" />
-              <div className="skeleton novita-scheletro__testo novita-scheletro__testo--corto" />
-              <div className="skeleton novita-scheletro__prova" />
-            </div>
-          </div>
+          <ol className="novita-uscite" aria-busy="true">
+            <li aria-hidden="true">
+              <div className="skeleton novita-scheletro__mese" />
+              <div className="novita-scheletro__riquadro">
+                <div className="skeleton novita-scheletro__titolo" />
+                <div className="skeleton novita-scheletro__testo" />
+                <div className="skeleton novita-scheletro__testo novita-scheletro__testo--corto" />
+                <div className="skeleton novita-scheletro__prova" />
+              </div>
+            </li>
+          </ol>
         </div>
       </Example>
       <Example caption="Sheet slowEntrance (420 ms)">
