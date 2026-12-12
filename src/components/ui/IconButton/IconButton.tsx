@@ -18,10 +18,11 @@ export type IconButtonProps = {
   /** Toggle state, for example a pinned item */
   pressed?: boolean;
   /**
-   * The button opens and closes a part of the page (`aria-expanded`). With
-   * `icon="plus"` and `.btn-icona--pieno` the sign turns by 45 degrees into a
-   * cross when open; with reduced motion it is swapped for a cross, without
-   * movement (Casa 2.0 #813, S6). The name does not change.
+   * The button opens and closes a part of the page (`aria-expanded`). Only
+   * with `icon="plus"` (and `.btn-icona--pieno`) the sign turns by 45 degrees
+   * into a cross when open; with reduced motion it is swapped for a cross,
+   * without movement (Casa 2.0 #813, S6). With any other icon only the
+   * attribute changes and one icon is drawn. The name does not change.
    */
   expanded?: boolean;
   /** `id` of the part that `expanded` opens (`aria-controls`) */
@@ -57,6 +58,7 @@ export function IconButton({
   buttonRef,
   "data-testid": testId,
 }: IconButtonProps) {
+  const turns = expanded !== undefined && icon === "plus";
   return (
     <button
       ref={buttonRef}
@@ -78,13 +80,8 @@ export function IconButton({
       onClick={onClick}
       data-testid={testId}
     >
-      <Icon
-        name={icon}
-        className={expanded !== undefined ? "icona--apri" : undefined}
-      />
-      {expanded !== undefined ? (
-        <Icon name="x" className="icona--chiudi" />
-      ) : null}
+      <Icon name={icon} className={turns ? "icona--apri" : undefined} />
+      {turns ? <Icon name="x" className="icona--chiudi" /> : null}
       {dot ? <span className="btn-icona__punto" aria-hidden="true" /> : null}
     </button>
   );

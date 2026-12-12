@@ -4,7 +4,6 @@ import { it } from "@/lib/i18n/messages/it";
 import { Alert } from "../Alert/Alert";
 import { cx } from "../cx";
 import { Icon, type IconName } from "../Icon/Icon";
-import { Skeleton } from "../Skeleton/Skeleton";
 
 export type CasaEntryKey = "spesa" | "da-fare" | "scadenze" | "liste";
 
@@ -74,9 +73,9 @@ export function CasaLayout({
                   <span className="casa-voce__testo">
                     <span className="casa-voce__titolo">{title}</span>
                     {entry.sub === null ? (
-                      <Skeleton
-                        shape="testo-corto"
-                        className="casa-voce__scheletro"
+                      <span
+                        className="skeleton casa-voce__scheletro"
+                        aria-hidden="true"
                       />
                     ) : (
                       <span className="casa-voce__sotto">{entry.sub}</span>

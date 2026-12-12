@@ -11283,7 +11283,7 @@ a.lista-ingresso__passo:active {
   text-decoration: none;
 }
 .casa-voce[aria-current="page"] {
-  background: var(--color-carta-2);
+  background: var(--color-premuto);
 }
 .casa-voce__icona {
   display: grid;
@@ -11293,9 +11293,6 @@ a.lista-ingresso__passo:active {
   height: calc(var(--size-bottone-s) + 2 * var(--border-sottile));
   border-radius: var(--radius-s);
   background: var(--color-carta-2);
-}
-.casa-voce[aria-current="page"] .casa-voce__icona {
-  background: var(--color-carta);
 }
 .casa-voce__testo {
   display: grid;
@@ -11314,6 +11311,7 @@ a.lista-ingresso__passo:active {
   color: var(--color-inchiostro-2);
 }
 .casa-voce .casa-voce__scheletro {
+  display: block;
   width: calc(2 * var(--space-12));
   height: var(--text-corpo-line);
 }
@@ -11322,11 +11320,28 @@ a.lista-ingresso__passo:active {
     transition: background-color var(--durata-rapida) var(--curva);
   }
   .casa-voce:not([aria-current="page"]):hover {
-    background: var(--color-carta);
+    background: var(--color-carta-2);
   }
 }
 .casa-voce:not([aria-current="page"]):active {
-  background: var(--color-carta);
+  background: var(--color-carta-2);
+}
+/* La riga con la spunta: mouse e premuto sul titolo-pulsante in
+   --color-carta-2, da bordo a bordo. Più specifica delle regole condivise di
+   .riga-lista--modificabile (che danno --color-carta e restano come sono). */
+@media (hover: hover) {
+  .riga-lista--spunta.riga-lista--modificabile:has(
+      > .riga-lista__testo
+        > :is(button, a).riga-lista__titolo:hover:not(:disabled)
+    ) {
+    background-color: var(--color-carta-2);
+  }
+}
+.riga-lista--spunta.riga-lista--modificabile:has(
+    > .riga-lista__testo
+      > :is(button, a).riga-lista__titolo:active:not(:disabled)
+  ) {
+  background-color: var(--color-carta-2);
 }
 @media (min-width: 900px) and (min-height: 600px) {
   .casa-cornice {

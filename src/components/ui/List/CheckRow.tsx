@@ -4,6 +4,7 @@ import { Avatar, type AvatarColor } from "../Avatar/Avatar";
 import { Checkbox } from "../Checkbox/Checkbox";
 import { cx } from "../cx";
 import { Icon } from "../Icon/Icon";
+import { VisuallyHidden } from "../VisuallyHidden/VisuallyHidden";
 
 export type CheckRowPerson = {
   name: string;
@@ -35,8 +36,12 @@ export type CheckRowProps = {
   hiddenText?: string;
   /** The padlock before the circle («solo tu») */
   locked?: boolean;
-  /** Circle of the person on the right (28 px); absent = no circle */
-  person?: CheckRowPerson;
+  /**
+   * Circles of the people on the right (28 px), side by side with a gap and
+   * no overlap, in the order given; absent or empty = no circle. Decoration:
+   * the names are in `hiddenText`.
+   */
+  people?: ReadonlyArray<CheckRowPerson>;
   /** Done: the title goes to 400 in the secondary colour */
   done?: boolean;
   /** Placed on the `li` and on the title button, for pages and tests */
@@ -63,7 +68,7 @@ export function CheckRow({
   infoTone,
   hiddenText,
   locked,
-  person,
+  people,
   done,
   itemKey,
   editId,
@@ -99,18 +104,12 @@ export function CheckRow({
             onClick={onOpen}
           >
             {title}
-            {hiddenText ? (
-              <span className="visivamente-nascosto">{hiddenText}</span>
-            ) : null}
           </button>
         ) : (
-          <span className="riga-lista__titolo">
-            {title}
-            {hiddenText ? (
-              <span className="visivamente-nascosto">{hiddenText}</span>
-            ) : null}
-          </span>
+          <span className="riga-lista__titolo">{title}</span>
         )}
+        {/* Outside the button: its aria-label would replace what is inside */}
+        {hiddenText ? <VisuallyHidden>{hiddenText}</VisuallyHidden> : null}
         {info ? (
           <span
             className={cx(
@@ -122,22 +121,23 @@ export function CheckRow({
           </span>
         ) : null}
       </span>
-      {locked || person ? (
+      {locked || (people && people.length > 0) ? (
         <span className="riga-lista__coda">
           {locked ? (
             <span className="riga-lista__lucchetto" aria-hidden="true">
               <Icon name="lock" size="s" />
             </span>
           ) : null}
-          {person ? (
+          {people?.map((person, index) => (
             <Avatar
+              key={index}
               name={person.name}
               color={person.color}
               initials={person.initials}
               size="pila"
               nameShown
             />
-          ) : null}
+          ))}
         </span>
       ) : null}
     </li>

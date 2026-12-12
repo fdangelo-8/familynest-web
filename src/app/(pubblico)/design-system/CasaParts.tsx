@@ -112,6 +112,22 @@ function PlusAndField() {
   );
 }
 
+/** The computer field alone, with its own text: the first one marked with N. */
+function LiveComputerField() {
+  const [text, setText] = useState("");
+  return (
+    <QuickAddField
+      layout="computer"
+      label="Aggiungi una cosa da fare"
+      shortcutHint="N"
+      value={text}
+      onChange={setText}
+      onSubmit={noop}
+      data-testid="ds-casa-campo-computer"
+    />
+  );
+}
+
 function ComputerColumn({
   offline,
   pending,
@@ -216,9 +232,24 @@ export function CasaSection() {
               openLabel="Modifica: Chiamare l'idraulico"
               info="Entro venerdì"
               hiddenText=", tocca a Marco"
-              person={{ name: "Marco", color: "pomodoro" }}
+              people={[{ name: "Marco", color: "pomodoro" }]}
               done={checked}
               data-testid="ds-casa-riga-principale"
+            />
+            <CheckRow
+              checked={false}
+              onCheckedChange={noop}
+              checkLabel="Segna come fatto: Portare i vetri alla campana"
+              title="Portare i vetri alla campana"
+              onOpen={noop}
+              openLabel="Modifica: Portare i vetri alla campana"
+              info="Sabato"
+              hiddenText=", toccano a Laura e Marco"
+              people={[
+                { name: "Laura", color: "glicine" },
+                { name: "Marco", color: "pomodoro" },
+              ]}
+              data-testid="ds-casa-riga-due"
             />
             <CheckRow
               checked={false}
@@ -228,8 +259,8 @@ export function CasaSection() {
               onOpen={noop}
               openLabel="Modifica: Rinnovare la tessera della biblioteca"
               locked
-              info="solo tu"
-              person={{ name: "Laura", color: "glicine" }}
+              info="Solo tu"
+              people={[{ name: "Laura", color: "glicine" }]}
               data-testid="ds-casa-riga-privata"
             />
             <CheckRow
@@ -241,7 +272,7 @@ export function CasaSection() {
               openLabel="Modifica: Restituire la scala"
               info="Scaduta ieri"
               infoTone="allerta"
-              person={{ name: "Tommaso", color: "cobalto" }}
+              people={[{ name: "Tommaso", color: "cobalto" }]}
               data-testid="ds-casa-riga-scaduta"
             />
             <CheckRow
@@ -261,7 +292,7 @@ export function CasaSection() {
               onOpen={noop}
               openLabel="Modifica: Pagare la mensa"
               info="Fatta da Laura, lunedì"
-              person={{ name: "Laura", color: "glicine" }}
+              people={[{ name: "Laura", color: "glicine" }]}
               data-testid="ds-casa-riga-fatta"
             />
           </List>
@@ -277,7 +308,7 @@ export function CasaSection() {
               onOpen={noop}
               openLabel="Modifica: Prenotare la visita dal dentista per tutti e quattro prima della fine del mese"
               info="Per Tommaso · entro sabato"
-              person={{ name: "Sofia", color: "salvia" }}
+              people={[{ name: "Sofia", color: "salvia" }]}
               data-testid="ds-casa-riga-lunga"
             />
           </List>
@@ -296,19 +327,22 @@ export function CasaSection() {
         </Example>
 
         <Example caption="QuickAddField · computer (48, + e tasto N)">
-          <QuickAddField
-            layout="computer"
-            label="Aggiungi una cosa da fare"
-            shortcutHint="N"
-            value=""
-            onChange={noop}
-            onSubmit={noop}
-            data-testid="ds-casa-campo-computer"
-          />
+          <LiveComputerField />
         </Example>
 
         <Example caption="Il + pieno che ruota in × · campo del telefono">
           <PlusAndField />
+        </Example>
+
+        <Example caption="IconButton expanded · senza + (una sola icona)">
+          <div data-testid="ds-casa-espanso-altro">
+            <IconButton
+              icon="chevron-down"
+              aria-label="Mostra le cose fatte"
+              expanded={false}
+              onClick={noop}
+            />
+          </div>
         </Example>
 
         <Example caption="Icone nuove">

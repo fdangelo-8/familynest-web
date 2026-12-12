@@ -188,17 +188,112 @@ test("S4 campo del computer: alto 48, + a sinistra, tasto N che sparisce con il 
   const field = tid(page, "ds-casa-campo-computer");
   expect((await field.boundingBox())?.height).toBe(48);
   await expect(field.locator("svg.campo-rapido-2__piu")).toHaveCount(1);
-  const key = field.locator(".tasto");
+  const key = field.locator(".tasto.tasto--accanto");
   await expect(key).toHaveText("N");
-  await expect(key).toBeVisible();
   const input = field.getByRole("textbox", {
     name: "Aggiungi una cosa da fare",
     exact: true,
   });
   await waitHydrated(input);
+  // Like the other keys of the frame: seen with a mouse, hidden on touch
+  await page.evaluate(() => {
+    document.documentElement.dataset.gesto = "tocco";
+    delete document.documentElement.dataset.tastiera;
+  });
+  await expect(key).toBeHidden();
+  await page.evaluate(() => {
+    document.documentElement.dataset.gesto = "puntatore";
+  });
+  await expect(key).toBeVisible();
   await input.focus();
   await expect(key).toBeHidden();
   await expect(input).toHaveAttribute("aria-keyshortcuts", "N");
+});
+
+test("S2 testo nascosto «, tocca a Marco»: fuori dal pulsante, nell'albero di accessibilità", async ({
+  page,
+}) => {
+  await openGallery(page, 390);
+  const row = tid(page, "ds-casa-riga-principale");
+  const button = row.getByRole("button", {
+    name: "Modifica: Chiamare l'idraulico",
+    exact: true,
+  });
+  await expect(button).toBeVisible();
+  // not inside the button, whose aria-label would replace it
+  await expect(button.locator(".visivamente-nascosto")).toHaveCount(0);
+  const text = row.locator(".riga-lista__testo");
+  await expect(text.locator("> .visivamente-nascosto")).toHaveText(
+    ", tocca a Marco",
+  );
+  const tree = await text.ariaSnapshot();
+  expect(tree).toContain("Modifica: Chiamare l'idraulico");
+  expect(tree).toContain(", tocca a Marco");
+});
+
+test("S2 due persone: due pallini da 28 affiancati, nell'ordine dato, senza sovrapposizione", async ({
+  page,
+}) => {
+  await openGallery(page, 390);
+  const row = tid(page, "ds-casa-riga-due");
+  const circles = row.locator(".avatar");
+  await expect(circles).toHaveCount(2);
+  await expect(circles.nth(0)).toHaveText("L");
+  await expect(circles.nth(1)).toHaveText("M");
+  const a = await circles.nth(0).boundingBox();
+  const b = await circles.nth(1).boundingBox();
+  expect(a!.width).toBe(28);
+  expect(b!.width).toBe(28);
+  expect(b!.x - (a!.x + a!.width)).toBe(12);
+  expect(Math.abs(a!.y - b!.y)).toBeLessThan(1);
+  const rowBox = await row.boundingBox();
+  expect(b!.x + b!.width).toBeLessThanOrEqual(rowBox!.x + rowBox!.width + 0.5);
+});
+
+test("S6 IconButton expanded senza +: una sola icona, nessuna ×", async ({
+  page,
+}) => {
+  await openGallery(page, 390);
+  const button = tid(page, "ds-casa-espanso-altro").getByRole("button", {
+    name: "Mostra le cose fatte",
+    exact: true,
+  });
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+  await expect(button.locator("svg")).toHaveCount(1);
+  await expect(button.locator(".icona--chiudi")).toHaveCount(0);
+});
+
+test("mouse sulla riga con la spunta e sulle voci di Casa: --color-carta-2; voce scelta --color-premuto", async ({
+  page,
+}, testInfo) => {
+  test.skip(
+    testInfo.project.name === "mobile",
+    "il mouse non c'è sul telefono",
+  );
+  await openGallery(page, 1280);
+  const colorOf = (variable: string) =>
+    page.evaluate((name) => {
+      const probe = document.createElement("span");
+      probe.style.backgroundColor = `var(${name})`;
+      document.body.append(probe);
+      const value = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      return value;
+    }, variable);
+  const carta2 = await colorOf("--color-carta-2");
+  const premuto = await colorOf("--color-premuto");
+  const row = tid(page, "ds-casa-riga-principale");
+  await row.getByRole("button", { name: /Modifica/ }).hover();
+  await expect(row).toHaveCSS("background-color", carta2);
+  const links = tid(page, "ds-casa-cornice").getByRole("link");
+  await expect(links.nth(1)).toHaveCSS("background-color", premuto);
+  await links.nth(0).hover();
+  await expect(links.nth(0)).toHaveCSS("background-color", carta2);
+  // the square of the icon stays --color-carta-2 in the chosen entry too
+  await expect(links.nth(1).locator(".casa-voce__icona")).toHaveCSS(
+    "background-color",
+    carta2,
+  );
 });
 
 test("S6 + che ruota in ×: aria-expanded cambia, il nome no; Invio aggiunge e lascia il fuoco; Esc chiude e riporta il fuoco sul +", async ({
@@ -330,13 +425,70 @@ test("S7 tasto N: porta il fuoco nel campo; non da un campo; compare nell'elenco
   await expect(field).toBeFocused();
   // the letter is not typed in the field
   await expect(field).toHaveValue("");
-  // from a field the letters of the frame do nothing: «o» would go to Oggi
-  await page.keyboard.press("o");
-  await expect(page).toHaveURL(/\/design-system/);
+  // from a field the key is a letter like the others: it is written
+  await page.keyboard.press("n");
+  await expect(field).toHaveValue("n");
   await expect(field).toBeFocused();
   await field.evaluate((element) => (element as HTMLInputElement).blur());
   await page.keyboard.press("?");
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
   await expect(dialog).toContainText("Aggiungi una cosa da fare");
+});
+
+test("S7 tasto N con un foglio aperto: il fuoco non si sposta", async ({
+  page,
+}) => {
+  await openGallery(page, 1280);
+  const field = tid(page, "ds-casa-campo-computer").getByRole("textbox");
+  await waitHydrated(field);
+  await page.evaluate(() => {
+    const layer = document.createElement("div");
+    layer.setAttribute("role", "dialog");
+    layer.setAttribute("aria-label", "Prova");
+    document.body.append(layer);
+  });
+  await page.locator("body").click({ position: { x: 5, y: 5 } });
+  await page.keyboard.press("n");
+  await expect(field).not.toBeFocused();
+});
+
+test("S7 tasto N con le scorciatoie spente: non fa niente", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.localStorage.setItem("single-letter-shortcuts", "off");
+  });
+  await openGallery(page, 1280);
+  const field = tid(page, "ds-casa-campo-computer").getByRole("textbox");
+  await waitHydrated(field);
+  await page.locator("body").click({ position: { x: 5, y: 5 } });
+  await page.keyboard.press("n");
+  await expect(field).not.toBeFocused();
+});
+
+test("S7 con il pulsante «Nuovo» nella barra: N preme il pulsante e non va al campo", async ({
+  page,
+}) => {
+  await openGallery(page, 1280);
+  const field = tid(page, "ds-casa-campo-computer").getByRole("textbox");
+  await waitHydrated(field);
+  await page.evaluate(() => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = "Nuovo";
+    button.setAttribute("data-azione-barra", "");
+    button.id = "prova-barra";
+    button.addEventListener("click", () => {
+      button.dataset.premuto = "si";
+    });
+    document.body.prepend(button);
+  });
+  await page.locator("body").click({ position: { x: 5, y: 5 } });
+  await page.keyboard.press("n");
+  await expect(page.locator("#prova-barra")).toHaveAttribute(
+    "data-premuto",
+    "si",
+  );
+  await expect(field).not.toBeFocused();
 });

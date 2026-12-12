@@ -118,7 +118,7 @@ export function QuickAddField({
         </label>
         {input}
         {layout === "computer" && shortcutHint ? (
-          <kbd className="tasto" aria-hidden="true">
+          <kbd className="tasto tasto--accanto" aria-hidden="true">
             {shortcutHint}
           </kbd>
         ) : null}

@@ -197,7 +197,6 @@ export const it = {
     daFare: "Da fare",
     scadenze: "Scadenze",
     liste: "Liste da riusare",
-    todoZero: "Niente da fare",
     // No connection in Casa: the lead replaces «Sei offline.»
     offlineLead: "Sei senza rete.",
     offline:
