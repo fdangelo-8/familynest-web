@@ -357,70 +357,80 @@ test.describe("novità · il segno", () => {
         const row = settingsRow(page);
         await expect(row).toContainText(U2.headline);
         await expect(row).toContainText("2 nuove");
-        if (label === "390") {
-          // the dot is in the bar at the bottom
-          await expect(spacesDot(page)).toBeVisible();
-          await expect(
-            spacesDot(page).locator('[class$="__punto"]'),
-          ).toHaveCount(1);
-        } else {
-          await open(page, "/spazi");
-          await expect(spacesDot(page)).toBeVisible();
-          await expect(
-            spacesDot(page).locator('[class$="__punto"]'),
-          ).toHaveCount(1);
-        }
+        // The phone has no bar at the bottom on /impostazioni (profile family
+        // of pages, `bottomNav: false`): the dot is checked on /spazi, where
+        // the bar (390 px) and the sidebar (1280 px) exist.
+        await open(page, "/spazi");
+        await expect(spacesDot(page)).toBeVisible();
+        await expect(spacesDot(page).locator('[class$="__punto"]')).toHaveCount(
+          1,
+        );
       } finally {
         await news.undo();
       }
     });
   }
 
-  test("CA-2: aprendo la pagina e tornando indietro il segno è spento, senza ricaricare, e lo stato è scritto", async ({
-    page,
-    baseURL,
-    coppia,
-    vicini,
-  }) => {
-    const news = await seedNews(coppia, vicini);
-    try {
-      await page.setViewportSize(MOBILE);
-      await coppia.signIn(page, baseURL, "Marco");
-      await open(page, "/impostazioni");
-      await expect(settingsRow(page)).toContainText("2 nuove");
-      await expect(spacesDot(page)).toBeVisible();
-      // A mark that a real reload would erase
-      await page.evaluate(() => {
-        (window as unknown as { __sameDocument: boolean }).__sameDocument =
-          true;
-      });
-      const opened = markedOpened(page);
-      await settingsRow(page).click();
-      await expect(page).toHaveURL(/\/impostazioni\/novita$/);
-      await expect(h1(page)).toBeVisible();
-      await expect(cardOf(page, U2.title)).toBeVisible();
-      await opened;
-      await page.goBack();
-      await expect(page).toHaveURL(/\/impostazioni$/);
-      await expect(settingsRow(page)).toBeVisible();
-      await expect(settingsRow(page)).not.toContainText(/nuova|nuove/);
-      await expect(settingsRow(page)).not.toContainText(U2.headline);
-      await expect(spacesPlain(page)).toBeVisible();
-      await expect(spacesDot(page)).toHaveCount(0);
-      expect(
-        await page.evaluate(
-          () =>
-            (window as unknown as { __sameDocument?: boolean }).__sameDocument,
-        ),
-      ).toBe(true);
-      // the database remembers it: Marco's last opening moved forward
-      await expect
-        .poll(() => lastOpened(userOf(coppia, "Marco")))
-        .toBeGreaterThan(Date.parse(U2_AT));
-    } finally {
-      await news.undo();
-    }
-  });
+  for (const [label, viewport] of [
+    ["390", MOBILE],
+    ["1280", DESKTOP],
+  ] as const) {
+    test(`CA-2: aprendo la pagina e tornando indietro il segno è spento, senza ricaricare, e lo stato è scritto a ${label} px`, async ({
+      page,
+      baseURL,
+      coppia,
+      vicini,
+    }) => {
+      const news = await seedNews(coppia, vicini);
+      const wide = label === "1280";
+      try {
+        await page.setViewportSize(viewport);
+        await coppia.signIn(page, baseURL, "Marco");
+        await open(page, "/impostazioni");
+        await expect(settingsRow(page)).toContainText("2 nuove");
+        // The phone has no bar on /impostazioni: there the dot is read on
+        // /spazi after the visit (the state is in the database); on the
+        // computer the sidebar is on the page itself.
+        if (wide) await expect(spacesDot(page)).toBeVisible();
+        // A mark that a real reload would erase
+        await page.evaluate(() => {
+          (window as unknown as { __sameDocument: boolean }).__sameDocument =
+            true;
+        });
+        const opened = markedOpened(page);
+        await settingsRow(page).click();
+        await expect(page).toHaveURL(/\/impostazioni\/novita$/);
+        await expect(h1(page)).toBeVisible();
+        await expect(cardOf(page, U2.title)).toBeVisible();
+        await opened;
+        await page.goBack();
+        await expect(page).toHaveURL(/\/impostazioni$/);
+        await expect(settingsRow(page)).toBeVisible();
+        await expect(settingsRow(page)).not.toContainText(/nuova|nuove/);
+        await expect(settingsRow(page)).not.toContainText(U2.headline);
+        if (wide) {
+          await expect(spacesPlain(page)).toBeVisible();
+          await expect(spacesDot(page)).toHaveCount(0);
+        }
+        expect(
+          await page.evaluate(
+            () =>
+              (window as unknown as { __sameDocument?: boolean })
+                .__sameDocument,
+          ),
+        ).toBe(true);
+        // the database remembers it: Marco's last opening moved forward
+        await expect
+          .poll(() => lastOpened(userOf(coppia, "Marco")))
+          .toBeGreaterThan(Date.parse(U2_AT));
+        await open(page, "/spazi");
+        await expect(spacesPlain(page)).toBeVisible();
+        await expect(spacesDot(page)).toHaveCount(0);
+      } finally {
+        await news.undo();
+      }
+    });
+  }
 
   test("CA-3: chi ha aperto la pagina tra U1 e U2 vede «1 nuova»", async ({
     page,
@@ -524,10 +534,15 @@ test.describe("novità · il segno", () => {
       await answered;
       await expect(settingsRow(page)).toBeVisible();
       await expect(settingsRow(page)).not.toContainText(/nuova|nuove/);
+      await expect(main(page).getByRole("alert")).toHaveCount(0);
+      await expect(page.locator(".avviso")).toHaveCount(0);
+      // The phone has no bar on /impostazioni: Spazi is checked on its page
+      const again = page.waitForResponse(NEWS_STATUS);
+      await open(page, "/spazi");
+      await again;
       await expect(spacesPlain(page)).toBeVisible();
       await expect(spacesDot(page)).toHaveCount(0);
       await expect(main(page).getByRole("alert")).toHaveCount(0);
-      await expect(page.locator(".avviso")).toHaveCount(0);
     } finally {
       await page.unrouteAll({ behavior: "ignoreErrors" });
       await news.undo();
@@ -1119,6 +1134,7 @@ test.describe("novità · isolamento e privacy", () => {
         await coppia.signInContext(laura, baseURL, "Laura");
         await open(lauraPage, "/impostazioni");
         await expect(settingsRow(lauraPage)).toContainText("2 nuove");
+        await open(lauraPage, "/spazi");
         await expect(spacesDot(lauraPage)).toBeVisible();
       } finally {
         await laura.close();
