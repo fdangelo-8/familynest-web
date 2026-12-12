@@ -689,6 +689,10 @@ test.describe("strappo e Annulla", () => {
     ]);
     await tearByClick(page);
     await expect(takenSection(page)).toHaveCount(0);
+    // «Annulla» only after the tear is written: the restore follows it.
+    await expect
+      .poll(async () => (await readShopping("A")).taken, { timeout: 15_000 })
+      .toEqual([]);
     await toast(page).getByRole("button", { name: "Annulla" }).click();
     await expect(titles(takenSection(page))).toHaveText([
       "Gamma",
@@ -716,6 +720,10 @@ test.describe("strappo e Annulla", () => {
     await takeShopping("A", ["Latte"]);
     await openSpesa(page, baseURL, "A");
     await tearByClick(page);
+    // «Annulla» only after the tear is written: the restore follows it.
+    await expect
+      .poll(async () => (await readShopping("A")).taken, { timeout: 15_000 })
+      .toEqual([]);
     await toast(page).getByRole("button", { name: "Annulla" }).click();
     await expect(blade(page)).toBeFocused();
   });
@@ -986,6 +994,7 @@ test.describe("tempo reale", () => {
     browser,
     baseURL,
   }, testInfo) => {
+    test.slow(); // the wait for the realtime server can take up to 20 s
     await addShopping("B", ["Biscotti"]);
     const realtimeListens = watchRealtime(page);
     await openSpesa(page, baseURL, "B");
@@ -1050,6 +1059,7 @@ test.describe("tempo reale", () => {
     browser,
     baseURL,
   }, testInfo) => {
+    test.slow(); // the wait for the realtime server can take up to 20 s
     await addShopping("B", ["Yogurt", "Biscotti", "Mele"]);
     const realtimeListens = watchRealtime(page);
     await openSpesa(page, baseURL, "B");
@@ -1092,6 +1102,7 @@ test.describe("tempo reale", () => {
     page,
     baseURL,
   }) => {
+    test.slow(); // the wait for the realtime server can take up to 20 s
     await addShopping("A", ["Latte", "Pane"]);
     await takeShopping("A", ["Pane"]);
     const realtimeListens = watchRealtime(page);

@@ -6,6 +6,8 @@ import {
   PAGE_TITLE,
   PATH,
   adminClient,
+  anyDataRow,
+  anyDataValue,
   dataAction,
   dataRow,
   dataValue,
@@ -264,7 +266,7 @@ test.describe("cima e dati", () => {
       await page.goto(PATH);
       await expect(h1(page)).toBeVisible();
       await expect(dataRow(page, "Password")).toBeVisible();
-      await expect(dataValue(page, "Password")).toHaveCount(0);
+      await expect(anyDataValue(page, "Password")).toHaveCount(0);
 
       const recent = new Date(Date.now() - 3 * DAY);
       await write(recent.toISOString());
@@ -479,7 +481,7 @@ test.describe("stati", () => {
       expect(text).not.toContain("Ilaria De Santis");
       await expect(rowOf(page, "Esporta i miei dati")).toHaveCount(0);
       await expect(rowOf(page, "Notifiche")).toHaveCount(0);
-      await expect(dataRow(page, "Nome")).toHaveCount(0);
+      await expect(anyDataRow(page, "Nome")).toHaveCount(0);
       await expect(
         mainOf(page).getByRole("button", { name: /^Esci/ }),
       ).toHaveCount(0);

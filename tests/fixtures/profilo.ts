@@ -81,6 +81,9 @@ export const infoOf = (page: Page, title: string) =>
  * page streams in, the row can exist twice for an instant right after the h1 is
  * visible: one copy is in the page, the other one is not in the accessibility
  * tree (hidden streaming copy, #817). Only the visible one is the row.
+ * Use `dataRow` and `dataValue` only for checks in the positive; for «there is
+ * no such row» (privacy) use `anyDataRow` and `anyDataValue`, which also count
+ * the hidden rows.
  */
 export const dataRow = (page: Page, label: string) =>
   page.locator(".riga-dato:visible").filter({
@@ -90,6 +93,15 @@ export const dataRow = (page: Page, label: string) =>
   });
 export const dataValue = (page: Page, label: string) =>
   dataRow(page, label).locator(".riga-dato__valore-testo");
+/** Every row with this label, hidden ones included: for absence checks. */
+export const anyDataRow = (page: Page, label: string) =>
+  page.locator(".riga-dato").filter({
+    has: page.locator(".riga-dato__etichetta", {
+      hasText: new RegExp(`^${label}$`),
+    }),
+  });
+export const anyDataValue = (page: Page, label: string) =>
+  anyDataRow(page, label).locator(".riga-dato__valore-testo");
 /** The written action of a data row: «Modifica Nome», «Cambia Colore»… */
 export const dataAction = (page: Page, name: string) =>
   mainOf(page).getByRole("button", { name, exact: true });
