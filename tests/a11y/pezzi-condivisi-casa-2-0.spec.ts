@@ -58,10 +58,13 @@ test("aree di tocco: spunta, titolo-pulsante e + hanno almeno 44 px", async ({
   ]) {
     // the area answers a tap 21 px above and below the centre (44 px high)
     await control.scrollIntoViewIfNeeded();
+    // (the title: the area is the column of the text, centred on the row)
     const hits = await control.evaluate((element) => {
       const rect = element.getBoundingClientRect();
       const x = rect.x + Math.min(rect.width / 2, 10);
-      const centre = rect.y + rect.height / 2;
+      const around = element.closest(".riga-lista__testo") ?? element;
+      const box = around.getBoundingClientRect();
+      const centre = box.y + box.height / 2;
       return [-21, 0, 21].map((delta) => {
         const found = document.elementFromPoint(x, centre + delta);
         return found === element || element.contains(found);

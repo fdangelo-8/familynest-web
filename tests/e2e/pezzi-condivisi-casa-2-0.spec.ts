@@ -330,11 +330,10 @@ test("S7 tasto N: porta il fuoco nel campo; non da un campo; compare nell'elenco
   await expect(field).toBeFocused();
   // the letter is not typed in the field
   await expect(field).toHaveValue("");
-  // from a field the key is a letter like the others
-  await page.keyboard.press("n");
-  await expect(field).toHaveValue("n");
-  await page.keyboard.press("Escape");
-  await page.locator("body").click({ position: { x: 5, y: 5 } });
+  // from a field the letters of the frame do nothing: «o» would go to Oggi
+  await page.keyboard.press("o");
+  await expect(page).toHaveURL(/\/design-system/);
+  await expect(field).toBeFocused();
   await field.evaluate((element) => (element as HTMLInputElement).blur());
   await page.keyboard.press("?");
   const dialog = page.getByRole("dialog");
