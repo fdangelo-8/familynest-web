@@ -250,11 +250,12 @@ export async function reopen(page: Page, url: string): Promise<void> {
 /** Clicks a lens button until the client has hydrated and the state changes. */
 export async function chooseLens(page: Page, which: "Io" | "Nest") {
   // A4 (#537, CA-39): the phone has no lens any more, in the header or in the
-  // page; the people filter of Giorno and Mese comes with A5 and A6. A test
-  // that changes the lens runs from 900 px, where the sidebar has it.
+  // page; the people filter of the calendar (A5, merged in #747) replaces it.
+  // A test that changes the lens runs from 900 px, where the sidebar has it;
+  // helpers that only need a ready page use `hydrated` and never skip.
   test.skip(
     isMobileProject(),
-    "Sul telefono la lente non c'è più (A4, CA-39): torna con il filtro di A5 e A6",
+    "Sul telefono la lente non c'è più (A4, CA-39): c'è il filtro persone di A5",
   );
   const button = lensGroup(page).getByRole("button", {
     name: new RegExp(`${which}$`),
