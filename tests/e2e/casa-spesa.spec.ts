@@ -695,8 +695,10 @@ test.describe("strappo e Annulla", () => {
       "Beta",
       "Alfa",
     ]);
+    // The page updates first and the server follows: wait for the database
+    // (same wait as CA-20 and CA-22), then reload.
     await expect
-      .poll(async () => (await readShopping("A")).taken)
+      .poll(async () => (await readShopping("A")).taken, { timeout: 15_000 })
       .toEqual(["Gamma", "Beta", "Alfa"]);
     await page.reload();
     await expect(titles(takenSection(page))).toHaveText([
