@@ -75,6 +75,11 @@ const save = (page: Page) =>
 async function shot(page: Page, name: string, fullPage = false) {
   // The pointer sits on the last button tapped: no hover state in the shot.
   await page.mouse.move(0, 0);
+  if (fullPage) {
+    // The bar at the bottom of the phone is fixed: in a whole-page shot it
+    // would sit in the middle of the page and cover the rows under it.
+    await page.addStyleTag({ content: ".barra-basso { visibility: hidden; }" });
+  }
   await expect(page).toHaveScreenshot(name, { fullPage });
 }
 
