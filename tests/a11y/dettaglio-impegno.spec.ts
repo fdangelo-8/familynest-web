@@ -683,6 +683,9 @@ test.describe("tastiera", () => {
     // Reaching it with Tab is CA-43 of the functional tests (tests/e2e/impegno-a3-chiusura.spec.ts):
     // here it is the ring, the name and the key that count.
     const undo = toast.getByRole("button", { name: "Annulla", exact: true });
+    // A key first: the last input was the mouse, and a script focus after a
+    // mouse click does not show the ring (`:focus-visible`).
+    await page.keyboard.press("Shift");
     await undo.focus();
     await expect(undo).toBeFocused();
     expect(await focusRing(page)).not.toBe("nessuno");
