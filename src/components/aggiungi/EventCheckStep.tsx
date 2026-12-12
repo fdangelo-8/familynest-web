@@ -302,7 +302,7 @@ export function EventCheckStep({
           ) : null}
           <PersonPicker
             label={text.checkWho}
-            size="small"
+            size="small-flat"
             aria-describedby={
               pending("members") ? `${whoTag} ${whoNote}` : undefined
             }
