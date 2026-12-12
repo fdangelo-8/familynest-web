@@ -406,7 +406,15 @@ export function EventDetailPage({
           onFadeEnd={() => void finishRef.current(state.occurrence)}
           onEdit={(focusOn) => setEditing({ focusOn })}
           onRides={() => setRidesOpen(true)}
-          onVisibility={() => setVisibilityOpen(true)}
+          // On a repeating event «update_event» would clear its exceptions and
+          // copy the values of this time into the series: «Cambia» opens
+          // «Modifica», where the save dialog asks which times (#825 will give
+          // a function that changes only who sees it).
+          onVisibility={() =>
+            state.occurrence.recurrence !== "none" && !state.link.isImported
+              ? setEditing({})
+              : setVisibilityOpen(true)
+          }
           onRemove={() => setDeleteOpen(true)}
         />
       ) : null}

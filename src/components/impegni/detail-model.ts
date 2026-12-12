@@ -221,19 +221,26 @@ export function repeatText(occ: DetailOccurrence, now: Instant): string | null {
   return occ.isModified ? `${rule}, questa volta con modifiche` : rule;
 }
 
-/** «30 minuti», «Un'ora», «2 ore», «Un giorno»: the choice of the list of the reminders. */
+/**
+ * The labels approved for the list of A2 (the word «prima» comes from the
+ * sentence): 10, 30, 60, 120 and 1440 minutes. Any other value is written in
+ * minutes.
+ */
 export function reminderChoice(minutes: number): string {
-  if (minutes <= 0) return "All'ora dell'impegno";
-  if (minutes < 60) return minutes === 1 ? "Un minuto" : `${minutes} minuti`;
-  if (minutes < 1440) {
-    const hours = minutes / 60;
-    if (Number.isInteger(hours)) return hours === 1 ? "Un'ora" : `${hours} ore`;
-    return `${minutes} minuti`;
+  switch (minutes) {
+    case 10:
+      return "10 minuti";
+    case 30:
+      return "30 minuti";
+    case 60:
+      return "Un'ora";
+    case 120:
+      return "Due ore";
+    case 1440:
+      return "Il giorno";
+    default:
+      return `${minutes} minuti`;
   }
-  const days = minutes / 1440;
-  if (Number.isInteger(days))
-    return days === 1 ? "Un giorno" : `${days} giorni`;
-  return `${minutes} minuti`;
 }
 
 /**

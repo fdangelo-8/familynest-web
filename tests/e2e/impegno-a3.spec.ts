@@ -24,6 +24,7 @@ import {
   weekdayName,
 } from "../fixtures/casa";
 import { instant, textRx, dayLabel } from "../fixtures/impegni";
+import { openWeek, weekLinks } from "../fixtures/percorso-impegni";
 
 // Impegno (A3, #536): detail, «Cambia» of the rides, Modifica, delete with
 // «Annulla», private events, «Da verificare», states and isolation. Every test
@@ -283,9 +284,14 @@ test.describe("dettaglio", () => {
     const id = await createNuoto(bianchi);
     await open(page, baseURL, bianchi, "Giulia", id);
     await expect(h1(page, NUOTO)).toBeVisible();
-    await h1(page, NUOTO).focus();
+    // The order starts from «Indietro», then «Modifica» and the page.
+    const back = page
+      .getByRole("link", { name: "Indietro", exact: true })
+      .or(page.getByRole("button", { name: "Indietro", exact: true }))
+      .filter({ visible: true });
+    await back.first().focus();
     const names: string[] = [];
-    for (let step = 0; step < 4; step++) {
+    for (let step = 0; step < 5; step++) {
       await page.keyboard.press("Tab");
       names.push(
         await page.evaluate(
@@ -296,7 +302,8 @@ test.describe("dettaglio", () => {
         ),
       );
     }
-    expect(names).toEqual([
+    expect(names.map((name) => name.trim())).toEqual([
+      "Modifica",
       "Cambia chi lo porta",
       "Cambia chi lo riprende",
       "Indicazioni per Piscina comunale, si apre in un'altra scheda",
@@ -574,14 +581,18 @@ test.describe("elimina", () => {
     const remove = button(page, "Elimina l'impegno");
     await remove.click();
     const dialog = confirmDialog(page);
-    await expect(dialog).toContainText(`Eliminare «${NUOTO}»?`);
-    await expect(dialog).toContainText(
-      /Si ripete ogni \S+\. .+ non lo vedr(à|anno) più\. Per qualche secondo potrai annullare\./,
+    await expect(dialog).toHaveAccessibleName(`Eliminare «${NUOTO}»?`);
+    // Giulia is who deletes: Leo and Paolo are who would not see it any more.
+    await expect(dialog).toHaveAccessibleDescription(
+      new RegExp(
+        `^Si ripete ogni ${weekdayName(SECOND)}\\. (Leo e Paolo|Paolo e Leo) non lo vedranno più\\. Per qualche secondo potrai annullare\\.$`,
+      ),
     );
-    await expect(
-      buttonOf(dialog, `Solo ${weekdayName(SECOND)} ${dayNumber(SECOND)}`),
-    ).toBeVisible();
-    await expect(buttonOf(dialog, "Questo e tutti i prossimi")).toBeVisible();
+    await expect(dialog.getByRole("button")).toHaveText([
+      `Solo ${weekdayName(SECOND)} ${dayNumber(SECOND)}`,
+      "Questo e tutti i prossimi",
+      "Annulla",
+    ]);
     await expect(buttonOf(dialog, "Annulla")).toBeFocused();
     await buttonOf(dialog, "Annulla").click();
     await expect(dialog).toBeHidden();
@@ -612,12 +623,17 @@ test.describe("elimina", () => {
     );
     await expect(toast).toBeVisible();
     await expect(toast.getByRole("button", { name: "Annulla" })).toBeVisible();
-    // Nothing has left yet.
+    // The Calendar already leaves the time out, but nothing has left yet.
+    await expect(weekLinks(page, NUOTO)).toHaveCount(0);
     expect(await stillThere(bianchi, id, SECOND)).toBe(1);
     await expect
       .poll(() => stillThere(bianchi, id, SECOND), { timeout: 15_000 })
       .toBe(0);
     expect(await stillThere(bianchi, id, THIRD)).toBe(1);
+    await openWeek(page, SECOND);
+    await expect(weekLinks(page, NUOTO)).toHaveCount(0);
+    await openWeek(page, THIRD);
+    await expect(weekLinks(page, NUOTO)).toHaveCount(1);
   });
 
   test("CA-25: «Annulla» entro 5 secondi non cancella niente", async ({
@@ -636,8 +652,11 @@ test.describe("elimina", () => {
     await toast.getByRole("button", { name: "Annulla" }).focus();
     await page.keyboard.press("Enter");
     await expect(toast).toBeHidden();
+    // The time is back in the Calendar and stays there.
+    await expect(weekLinks(page, NUOTO)).toHaveCount(1);
     await page.waitForTimeout(7_000);
     expect(await stillThere(bianchi, id, SECOND)).toBe(1);
+    await expect(weekLinks(page, NUOTO)).toHaveCount(1);
   });
 
   test("CA-26: «Questo e tutti i prossimi»", async ({
@@ -696,6 +715,8 @@ test.describe("elimina", () => {
       ),
     ).toBeVisible({ timeout: 15_000 });
     expect(await stillThere(bianchi, id, SECOND)).toBe(1);
+    // The time is back in the Calendar.
+    await expect(weekLinks(page, NUOTO)).toHaveCount(1);
     await page.unrouteAll();
   });
 });
@@ -736,6 +757,36 @@ test.describe("privato", () => {
         { exact: true },
       ),
     ).toBeVisible();
+  });
+
+  test("CA-31 su una serie: «Cambia chi lo vede» apre «Modifica» e non tocca le eccezioni", async ({
+    page,
+    baseURL,
+    bianchi,
+  }) => {
+    // «Lo porta» changed for one time only: the exception must stay.
+    const id = await createNuoto(bianchi, { visibility: "busy" });
+    await open(page, baseURL, bianchi, "Giulia", id, SECOND);
+    await button(page, "Cambia chi lo porta").click();
+    const rides = dialogOf(page, "Chi porta e chi riprende");
+    await rides
+      .getByRole("group", { name: "Lo porta", exact: true })
+      .getByRole("button", { name: "Giulia", exact: true })
+      .click();
+    await buttonOf(rides, "Fatto").click();
+    await expect(rides).toBeHidden();
+    await expect(row(page, "impegno-riga-porta")).toContainText("Giulia");
+
+    await button(page, "Cambia chi lo vede").click();
+    await expect(dialogOf(page, "Modifica l'impegno")).toBeVisible();
+    await expect(dialogOf(page, "Chi lo vede")).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(dialogOf(page, "Modifica l'impegno")).toBeHidden();
+
+    await page.reload();
+    await expect(row(page, "impegno-riga-porta")).toContainText("Giulia");
+    await page.goto(detailPath(id, THIRD));
+    await expect(row(page, "impegno-riga-porta")).toContainText("Paolo");
   });
 
   test("CA-31: «Tutti in casa» toglie l'anteprima", async ({

@@ -217,9 +217,7 @@ test.describe("percorso: aggiungo, ritrovo, modifico, elimino", () => {
       await expect(h1(page, YOGA)).toBeVisible();
       await waitHydrated(h1(page, YOGA));
       await page.getByRole("button", { name: "Elimina l'impegno" }).click();
-      await confirmDialog(page)
-        .getByRole("button", { name: /^(Elimina|Questo e tutti i prossimi)$/ })
-        .click();
+      await buttonOf(confirmDialog(page), "Elimina").click();
       await expect(toastOf(page, `Eliminato: ${YOGA}.`)).toBeVisible();
       await u.waitForEvents(YOGA, 0);
 
