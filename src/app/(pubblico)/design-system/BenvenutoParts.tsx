@@ -34,6 +34,9 @@ function pause(ms: number): Promise<void> {
 
 export function BenvenutoSection() {
   const focusRef = useRef<HTMLHeadingElement>(null);
+  const errorFocusRef = useRef<HTMLHeadingElement>(null);
+  const slowFocusRef = useRef<HTMLHeadingElement>(null);
+  const [saved, setSaved] = useState(0);
   const [failed, setFailed] = useState(false);
   const [closedCount, setClosedCount] = useState(0);
   return (
@@ -72,6 +75,14 @@ export function BenvenutoSection() {
         </Example>
         <Example caption="TodayNotice · «In casa», con azione; la chiusura non salvata lo fa tornare">
           <div className="colonna" data-testid="ds-notice-errore">
+            <h3
+              className="t-sezione"
+              tabIndex={-1}
+              ref={errorFocusRef}
+              data-testid="ds-notice-errore-fuoco"
+            >
+              Laura
+            </h3>
             {failed ? (
               <Alert variant="errore">
                 Non riusciamo a salvare. Controlla la connessione e riprova.
@@ -88,8 +99,39 @@ export function BenvenutoSection() {
                 setFailed(true);
                 return false;
               }}
+              onClosed={() => errorFocusRef.current?.focus()}
               data-testid="ds-notice-in-casa"
             />
+          </div>
+        </Example>
+        <Example caption="TodayNotice · salvataggio lento: il riquadro è già uscito e il fuoco già sul titolo">
+          <div className="colonna" data-testid="ds-notice-lento">
+            <h3
+              className="t-sezione"
+              tabIndex={-1}
+              ref={slowFocusRef}
+              data-testid="ds-notice-lento-fuoco"
+            >
+              Sofia
+            </h3>
+            <TodayNotice
+              icon="house"
+              label="Sei in Casa Bianchi"
+              title="È ancora tutto da riempire"
+              text="Comincia da un impegno o dalla prima riga della spesa."
+              onClose={async () => {
+                await pause(1500);
+                setSaved((n) => n + 1);
+              }}
+              onClosed={() => slowFocusRef.current?.focus()}
+              data-testid="ds-notice-lento-riquadro"
+            />
+            <span
+              className="t-nota t-secondario"
+              data-testid="ds-notice-salvati"
+            >
+              Salvati: {saved}
+            </span>
           </div>
         </Example>
         <Example caption="TodayNotice · senza rete: X disattivata, spiegata dall'avviso">
@@ -210,27 +252,29 @@ export function BenvenutoSection() {
                 <p className="lista-ingresso__meta">3 su 3</p>
               </div>
               <ul className="lista-ingresso__passi">
-                {["Porta qui il tuo calendario", "Scegli quando avvisarti"].map(
-                  (title) => (
-                    <li key={title}>
-                      <div className="lista-ingresso__passo lista-ingresso__passo--fatto">
-                        <span
-                          className="lista-ingresso__tondo"
-                          aria-hidden="true"
-                        >
-                          <Icon name="check" size="s" />
+                {[
+                  "Porta qui il tuo calendario",
+                  "Scegli quando avvisarti",
+                  "Guarda la settimana di tutti",
+                ].map((title) => (
+                  <li key={title}>
+                    <div className="lista-ingresso__passo lista-ingresso__passo--fatto">
+                      <span
+                        className="lista-ingresso__tondo"
+                        aria-hidden="true"
+                      >
+                        <Icon name="check" size="s" />
+                      </span>
+                      <span className="lista-ingresso__testo">
+                        <span className="lista-ingresso__titolo">
+                          {title}
+                          <VisuallyHidden>, fatto</VisuallyHidden>
                         </span>
-                        <span className="lista-ingresso__testo">
-                          <span className="lista-ingresso__titolo">
-                            {title}
-                            <VisuallyHidden>, fatto</VisuallyHidden>
-                          </span>
-                          <span className="lista-ingresso__sotto">Fatto</span>
-                        </span>
-                      </div>
-                    </li>
-                  ),
-                )}
+                        <span className="lista-ingresso__sotto">Fatto</span>
+                      </span>
+                    </div>
+                  </li>
+                ))}
               </ul>
             </section>
             <p className="lista-ingresso__fine">

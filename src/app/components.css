@@ -10701,9 +10701,9 @@ ol.novita-uscite {
 /* Chiusura non salvata: torna dov'era con una dissolvenza, senza scorrere */
 .riquadro-cima--ritorno {
   transition: none;
-  animation: riquadro-cima-ritorno var(--durata-salto) var(--curva);
+  animation: riquadro-cima-dissolvenza var(--durata-salto) var(--curva);
 }
-@keyframes riquadro-cima-ritorno {
+@keyframes riquadro-cima-dissolvenza {
   from {
     opacity: 0;
   }
@@ -10716,13 +10716,13 @@ ol.novita-uscite {
     transition: opacity var(--durata-salto) var(--curva) !important;
   }
   .riquadro-cima--ritorno {
-    animation: riquadro-cima-ritorno var(--durata-salto) var(--curva) !important;
+    animation: riquadro-cima-dissolvenza var(--durata-salto) var(--curva) !important;
   }
   .riquadro-cima--uscita {
     transform: none;
   }
   .lista-ingresso__fine {
-    animation: riquadro-cima-ritorno var(--durata-salto) var(--curva) !important;
+    animation: riquadro-cima-dissolvenza var(--durata-salto) var(--curva) !important;
   }
 }
 
@@ -10838,7 +10838,7 @@ a.lista-ingresso__passo:active {
   line-height: var(--text-corpo-forte-line);
   font-weight: var(--weight-normale);
   color: var(--color-inchiostro-2);
-  animation: riquadro-cima-ritorno var(--durata-salto) var(--curva);
+  animation: riquadro-cima-dissolvenza var(--durata-salto) var(--curva);
 }
 @media (prefers-reduced-motion: reduce) {
   .lista-ingresso__tondo,

@@ -62,7 +62,7 @@ test("#812: la X ha il nome «Chiudi» e descrive il titolo del suo riquadro", a
   ).toBeVisible();
 });
 
-test("#812: chiusura non salvata, il riquadro torna al suo posto e il fuoco resta sulla X", async ({
+test("#812: chiusura non salvata, il riquadro torna al suo posto e il fuoco resta sul titolo", async ({
   page,
 }) => {
   await open(page);
@@ -76,8 +76,60 @@ test("#812: chiusura non salvata, il riquadro torna al suo posto e il fuoco rest
   );
   await expect(notice).toBeVisible();
   await expect(notice).not.toHaveClass(/riquadro-cima--uscita/);
-  await expect(close).toBeFocused();
+  await expect(page.getByTestId("ds-notice-errore-fuoco")).toBeFocused();
+  await expect(close).not.toBeFocused();
   await expect(close).toBeEnabled();
+});
+
+test("#812: con il salvataggio lento il riquadro è già fuori dal flusso e il fuoco sul titolo", async ({
+  page,
+}) => {
+  await open(page);
+  const notice = page.getByTestId("ds-notice-lento-riquadro");
+  await notice.getByRole("button", { name: "Chiudi", exact: true }).click();
+  await expect(notice).toHaveCount(0);
+  await expect(page.getByTestId("ds-notice-lento-fuoco")).toBeFocused();
+  // Saving is still running
+  await expect(page.getByTestId("ds-notice-salvati")).toHaveText("Salvati: 0");
+  await expect(page.getByTestId("ds-notice-salvati")).toHaveText("Salvati: 1");
+  await expect(notice).toHaveCount(0);
+});
+
+test.describe("secondo tentativo dopo una chiusura non salvata", () => {
+  test.use({ reducedMotion: "no-preference" });
+
+  test("#812: l'uscita dura di nuovo 200 ms", async ({ page }) => {
+    await open(page);
+    const notice = page.getByTestId("ds-notice-in-casa");
+    const close = notice.getByRole("button", { name: "Chiudi", exact: true });
+    // Time from the click to the moment the notice leaves the page
+    const timeToLeave = () =>
+      page.evaluate(
+        () =>
+          new Promise<number>((resolve) => {
+            const element = document.querySelector(
+              '[data-testid="ds-notice-in-casa"]',
+            );
+            const start = performance.now();
+            const observer = new MutationObserver(() => {
+              if (element && !element.isConnected) {
+                observer.disconnect();
+                resolve(performance.now() - start);
+              }
+            });
+            observer.observe(document.body, { childList: true, subtree: true });
+          }),
+      );
+    const first = timeToLeave();
+    await close.click();
+    expect(await first).toBeGreaterThanOrEqual(180);
+    // The notice comes back (fade, no transition) and is closed again
+    await expect(notice).toBeVisible();
+    await expect(notice).toHaveClass(/riquadro-cima--ritorno/);
+    const second = timeToLeave();
+    await notice.getByRole("button", { name: "Chiudi", exact: true }).click();
+    expect(await second).toBeGreaterThanOrEqual(180);
+  });
 });
 
 test("#812: stato disattivato, X spenta e spiegata dall'avviso, il clic non fa niente", async ({

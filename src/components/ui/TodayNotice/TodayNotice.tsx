@@ -13,7 +13,7 @@ import { cx } from "../cx";
 import { Icon, type IconName } from "../Icon/Icon";
 import { IconButton } from "../IconButton/IconButton";
 
-type Phase = "shown" | "leaving" | "back" | "gone";
+type Phase = "shown" | "leaving" | "away" | "back" | "done";
 
 export type TodayNoticeProps = {
   /** Sprite icon of the small row (`house`, `user-plus`) */
@@ -25,15 +25,16 @@ export type TodayNoticeProps = {
   /** Optional quiet link under the text («Guarda chi c'è») */
   action?: { label: string; href: string };
   /**
-   * Shows the X when given. Called as soon as the notice starts to leave;
-   * `false` (or a rejection) means the closing was not saved: the notice
-   * comes back where it was and the page shows its own error.
+   * Shows the X when given. Saves the closing: called after the exit (200 ms)
+   * and after `onClosed`. `false` (or a rejection) means it was not saved: the
+   * notice comes back where it was, with a fade, and the page shows its own
+   * error. The page removes the notice from its data once this succeeds.
    */
   onClose?: () => boolean | void | Promise<boolean | void>;
   /**
-   * Called once the notice has left for good (after the exit): the page
-   * moves the focus here (the `h1`). The page removes the notice from its
-   * data in this callback, not in `onClose`, or the exit would be cut.
+   * Called when the exit is over and the notice has left the flow, whatever
+   * the result of the saving (which may still be running): the page moves
+   * the focus here (the `h1`). The focus stays there if saving fails.
    */
   onClosed?: () => void;
   /** The X is inactive (no connection) */
@@ -52,6 +53,23 @@ function toMilliseconds(value: string): number {
   const n = Number.parseFloat(first);
   if (Number.isNaN(n)) return 0;
   return first.endsWith("ms") ? n : n * 1000;
+}
+
+/**
+ * Motion of the notice, read from the tokens: `--durata-rapida` and `--curva`,
+ * and with reduced motion the fade of `--durata-salto` with no movement.
+ */
+function motionTokens() {
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const root = getComputedStyle(document.documentElement);
+  const duration = toMilliseconds(root.getPropertyValue("--durata-rapida"));
+  const fade = toMilliseconds(root.getPropertyValue("--durata-salto"));
+  return {
+    reduce,
+    duration,
+    exit: reduce ? fade : duration,
+    easing: root.getPropertyValue("--curva").trim() || "ease",
+  };
 }
 
 function wait(ms: number): Promise<void> {
@@ -92,15 +110,20 @@ export function TodayNotice({
     closedRef.current = onClosed;
   }, [onClosed]);
 
-  // When the notice is gone, whatever sat under it rises to its place with
-  // `transform` only (never animating the height).
+  const saveRef = useRef(onClose);
   useLayoutEffect(() => {
-    if (phase !== "gone") return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const root = getComputedStyle(document.documentElement);
-    const duration = toMilliseconds(root.getPropertyValue("--durata-rapida"));
-    const easing = root.getPropertyValue("--curva").trim() || "ease";
-    if (!reduce.matches && duration > 0) {
+    saveRef.current = onClose;
+  }, [onClose]);
+
+  // Once the exit is over the notice leaves the flow: whatever sat under it
+  // rises to its place with `transform` only (never animating the height),
+  // the page moves the focus, and only then the closing is saved. If saving
+  // fails the notice comes back with a fade and the focus stays where the
+  // page put it.
+  useLayoutEffect(() => {
+    if (phase !== "away") return;
+    const { duration, easing, reduce } = motionTokens();
+    if (!reduce && duration > 0) {
       for (const { element, top } of moved.current) {
         const delta = top - element.getBoundingClientRect().top;
         if (delta === 0) continue;
@@ -112,6 +135,16 @@ export function TodayNotice({
     }
     moved.current = [];
     closedRef.current?.();
+    void (async () => {
+      let saved = false;
+      try {
+        saved = (await saveRef.current?.()) !== false;
+      } catch {
+        saved = false;
+      }
+      busy.current = false;
+      setPhase(saved ? "done" : "back");
+    })();
   }, [phase]);
 
   async function close() {
@@ -119,36 +152,24 @@ export function TodayNotice({
     if (!onClose || disabled || busy.current || !element) return;
     busy.current = true;
     setPhase("leaving");
-    const exit = wait(
-      toMilliseconds(getComputedStyle(element).transitionDuration),
-    );
-    let saved = false;
-    try {
-      saved = (await onClose()) !== false;
-    } catch {
-      saved = false;
-    }
-    await exit;
-    busy.current = false;
-    if (saved) {
-      const below: Moved[] = [];
-      for (
-        let next = element.nextElementSibling;
-        next;
-        next = next.nextElementSibling
-      ) {
-        if (next instanceof HTMLElement) {
-          below.push({ element: next, top: next.getBoundingClientRect().top });
-        }
+    // From the tokens, never from this element: after a failure it carries
+    // `--ritorno`, which has no transition.
+    await wait(motionTokens().exit);
+    const below: Moved[] = [];
+    for (
+      let next = element.nextElementSibling;
+      next;
+      next = next.nextElementSibling
+    ) {
+      if (next instanceof HTMLElement) {
+        below.push({ element: next, top: next.getBoundingClientRect().top });
       }
-      moved.current = below;
-      setPhase("gone");
-    } else {
-      setPhase("back");
     }
+    moved.current = below;
+    setPhase("away");
   }
 
-  if (phase === "gone") return null;
+  if (phase === "away" || phase === "done") return null;
 
   return (
     <section
