@@ -36,6 +36,52 @@ const LOAD_FAILED =
 
 type Seed = { name: string; quantity?: string; assignees?: string[] };
 
+/**
+ * Tells when the realtime server really listens to the database for this page.
+ * The channel is «SUBSCRIBED» for the app as soon as it joins, but the server
+ * starts watching the table a moment later and says so with the system message
+ * «Subscribed to PostgreSQL»; a change made before that is never sent (the
+ * flake of #780). Call it before the page is opened.
+ */
+function watchRealtime(page: Page): () => boolean {
+  let listening = false;
+  page.on("websocket", (socket) => {
+    if (!/\/realtime\/v1\/websocket/.test(socket.url())) return;
+    socket.on("framereceived", ({ payload }) => {
+      const text = typeof payload === "string" ? payload : payload.toString();
+      // Frame of the protocol v2: [join_ref, ref, topic, event, payload].
+      let frame: unknown;
+      try {
+        frame = JSON.parse(text);
+      } catch {
+        return;
+      }
+      if (!Array.isArray(frame)) return;
+      const [, , topic, event, body] = frame as [
+        unknown,
+        unknown,
+        unknown,
+        unknown,
+        { message?: unknown; status?: unknown } | null,
+      ];
+      if (
+        typeof topic === "string" &&
+        topic.startsWith("realtime:shopping-items-") &&
+        event === "system" &&
+        body?.status === "ok" &&
+        body.message === "Subscribed to PostgreSQL"
+      ) {
+        listening = true;
+      }
+    });
+    // A closed socket is no longer listening: the app opens another one.
+    socket.on("close", () => {
+      listening = false;
+    });
+  });
+  return () => listening;
+}
+
 function clientOf(nest: CasaNest, who: string) {
   const user = nest.users[who];
   if (!user) throw new Error(`${who} non ha un account di prova`);
@@ -588,8 +634,12 @@ test.describe("Aggiungi · modifica della Spesa · chi se ne occupa", () => {
     bianchi,
   }, testInfo) => {
     await seed(bianchi, "Giulia", [{ name: "Mele" }]);
+    const realtimeListens = watchRealtime(page);
     await openCasaPage(page, baseURL, bianchi, "Paolo", "/casa/spesa");
     await expect(titlesOf(toTake(page))).toHaveText(["Mele"]);
+    // Giulia changes the row only when the server is already watching the
+    // table: the 5 seconds are counted from the change, not from the page.
+    await expect.poll(realtimeListens, { timeout: 20_000 }).toBe(true);
     const giulia = await secondBrowser(
       browser,
       baseURL,

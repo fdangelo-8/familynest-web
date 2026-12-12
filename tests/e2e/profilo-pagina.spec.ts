@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type Request } from "@playwright/test";
 import { signInAs } from "../fixtures/auth";
 import {
   IDS,
@@ -379,17 +379,42 @@ test.describe("stati", () => {
       await gate;
       await route.continue();
     });
-    const prefetched = page.waitForRequest(
-      (request) =>
-        new URL(request.url()).pathname === PATH &&
-        !!request.headers()["next-router-prefetch"],
-    );
+    // The prefetch of a page is several requests (the route tree, then its
+    // segments, the one with the loading boundary among them). Clicking before
+    // all are in the router cache makes the navigation ask for the missing
+    // segment itself, and that request is held: no skeleton at all (the
+    // flake of #780). So count the prefetch requests of the page and click
+    // only when they are all done and no new one starts.
+    const prefetch = { started: 0, ended: 0 };
+    const isPagePrefetch = (request: Request) =>
+      new URL(request.url()).pathname === PATH &&
+      !!request.headers()["next-router-prefetch"];
+    page.on("request", (request) => {
+      if (isPagePrefetch(request)) prefetch.started += 1;
+    });
+    page.on("requestfinished", (request) => {
+      if (isPagePrefetch(request)) prefetch.ended += 1;
+    });
+    page.on("requestfailed", (request) => {
+      if (isPagePrefetch(request)) prefetch.ended += 1;
+    });
+    let startedBefore = -1;
+    const prefetchSettled = () => {
+      const quiet =
+        prefetch.started > 0 &&
+        prefetch.started === prefetch.ended &&
+        prefetch.started === startedBefore;
+      startedBefore = prefetch.started;
+      return quiet;
+    };
 
     try {
       await page.goto("/nest");
       const link = page.getByRole("link", { name: /Marco, tu/ }).first();
       await expect(link).toBeVisible();
-      await prefetched;
+      await expect
+        .poll(prefetchSettled, { intervals: [200], timeout: 15_000 })
+        .toBe(true);
       await link.click();
       const busy = page.locator('[aria-busy="true"]').first();
       await expect(busy).toBeAttached();
