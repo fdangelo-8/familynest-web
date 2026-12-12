@@ -65,6 +65,7 @@ import { Tag } from "@/components/ui/Tag/Tag";
 import { Toggle } from "@/components/ui/Toggle/Toggle";
 import { useToast } from "@/components/ui/Toast/ToastProvider";
 import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
+import { BenvenutoSection } from "./BenvenutoParts";
 import { IlTuoNestSection } from "./IlTuoNestParts";
 import { NewsSection } from "./NewsParts";
 import { ProfileSettingsSection } from "./ProfileSettingsParts";
@@ -1954,6 +1955,7 @@ export function Gallery() {
   const afterA5 = useQueryFlag("giorno-dopo-a5");
   const travelAndLines = useQueryFlag("giorno-condivisi-2");
   const a2Touchups = useQueryFlag("ritocchi-a2");
+  const welcomeParts = useQueryFlag("riquadri-benvenuto");
   if (offlineView) return <OfflineNoticeView />;
   if (shellDemo) return <ShellDemo />;
   return (
@@ -1987,6 +1989,7 @@ export function Gallery() {
       {afterA5 ? <AfterA5Parts /> : null}
       {travelAndLines ? <DayTravelAndLines /> : null}
       {a2Touchups ? <RitocchiA2Parts /> : null}
+      {welcomeParts ? <BenvenutoSection /> : null}
     </main>
   );
 }

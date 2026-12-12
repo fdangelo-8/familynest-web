@@ -17,6 +17,8 @@ export type IconButtonProps = {
   "aria-disabled"?: boolean;
   /** Toggle state, for example a pinned item */
   pressed?: boolean;
+  /** `id`s of the text that describes the button (a title, a notice) */
+  "aria-describedby"?: string;
   /** The button opens a dialog or a sheet (`aria-haspopup`) */
   "aria-haspopup"?: "dialog" | "menu" | true;
   /** Ref of the `<button>`, to move the focus to it */
@@ -40,6 +42,7 @@ export function IconButton({
   "aria-label": ariaLabel,
   "aria-disabled": ariaDisabled,
   "aria-haspopup": hasPopup,
+  "aria-describedby": describedBy,
   buttonRef,
   "data-testid": testId,
 }: IconButtonProps) {
@@ -58,6 +61,7 @@ export function IconButton({
       aria-disabled={ariaDisabled || undefined}
       aria-pressed={pressed}
       aria-haspopup={hasPopup}
+      aria-describedby={describedBy}
       onClick={onClick}
       data-testid={testId}
     >
