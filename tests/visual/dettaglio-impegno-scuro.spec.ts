@@ -75,9 +75,8 @@ test("scuro: foglio «Chi porta e chi riprende»", async ({ page }) => {
 
 test("scuro: foglio «Modifica l'impegno»", async ({ page }) => {
   await open(page);
-  await main(page)
-    .getByRole("button", { name: "Modifica", exact: true })
-    .click();
+  // On the phone «Modifica» is in the bar, outside `main`.
+  await page.getByRole("button", { name: "Modifica", exact: true }).click();
   await expect(
     page.getByRole("dialog", { name: "Modifica l'impegno", exact: true }),
   ).toBeVisible();

@@ -59,9 +59,8 @@ async function open(
 const main = (page: Page) => page.getByRole("main");
 
 async function openEdit(page: Page) {
-  await main(page)
-    .getByRole("button", { name: "Modifica", exact: true })
-    .click();
+  // On the phone «Modifica» is in the bar, outside `main`.
+  await page.getByRole("button", { name: "Modifica", exact: true }).click();
   await expect(
     page.getByRole("dialog", { name: "Modifica l'impegno", exact: true }),
   ).toBeVisible();

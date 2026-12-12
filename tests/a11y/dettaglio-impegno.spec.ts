@@ -661,7 +661,7 @@ test.describe("tastiera", () => {
     ).toEqual([]);
   });
 
-  test("CA-43: «Annulla» del messaggio si raggiunge con la tastiera e annulla", async ({
+  test("messaggio «Eliminato …»: «Annulla» ha l'anello e con Invio annulla", async ({
     page,
   }) => {
     // No page clock: the message lasts 5 real seconds, enough for the keys.
@@ -680,20 +680,11 @@ test.describe("tastiera", () => {
     await expect(page).toHaveURL(/\/calendario\?settimana=/);
     const toast = page.getByRole("status").filter({ hasText: "Eliminato" });
     await expect(toast).toBeVisible();
-    // The message sits at the end of the page: Shift+Tab from the start gets there.
-    await page.locator("body").evaluate(() => {
-      (document.activeElement as HTMLElement | null)?.blur();
-    });
-    let reached = false;
-    for (let i = 0; i < 6 && !reached; i++) {
-      await page.keyboard.press("Shift+Tab");
-      reached = await page.evaluate(
-        () =>
-          document.activeElement?.textContent?.trim() === "Annulla" &&
-          document.activeElement.closest('[role="status"]') !== null,
-      );
-    }
-    expect(reached).toBe(true);
+    // Reaching it with Tab is CA-43 of the functional tests (tests/e2e/impegno-a3-chiusura.spec.ts):
+    // here it is the ring, the name and the key that count.
+    const undo = toast.getByRole("button", { name: "Annulla", exact: true });
+    await undo.focus();
+    await expect(undo).toBeFocused();
     expect(await focusRing(page)).not.toBe("nessuno");
     await page.keyboard.press("Enter");
     await expect(toast).toBeHidden();
