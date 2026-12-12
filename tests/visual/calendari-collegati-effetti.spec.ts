@@ -324,9 +324,7 @@ test.describe("righe «Calendari collegati» di Profilo e Nest", () => {
     });
   }
 
-  test("Il tuo profilo: «Outlook, Google» e il numero dei calendari", async ({
-    page,
-  }) => {
+  test("Il tuo profilo: «Outlook, Google», senza numero", async ({ page }) => {
     await linked(page, async () => {
       await page.goto("/profilo");
       const row = page.locator("a.riga-lista", {
@@ -335,7 +333,8 @@ test.describe("righe «Calendari collegati» di Profilo e Nest", () => {
       await expect(row.locator(".riga-lista__info")).toHaveText(
         "Outlook, Google",
       );
-      await expect(row.locator(".riga-lista__valore")).toHaveText("3");
+      // The simplified profile (#550, tavola 04) shows only the services.
+      await expect(row.locator(".riga-lista__valore")).toHaveCount(0);
       await expect(
         page.getByRole("heading", { level: 1 }).locator("visible=true").first(),
       ).toBeVisible();

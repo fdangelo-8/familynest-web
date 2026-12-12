@@ -2,12 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
-import { SettingsMenu } from "@/components/ui/AppFrame/SettingsMenu";
 import { PageError } from "@/components/ui/PageError/PageError";
+import { it } from "./messages/it";
 
 /**
- * Whole-page error of «Il tuo profilo»: no partial content, no name and no
- * mail. The bar and the side menu stay; «Riprova» reads the page again.
+ * Whole-page error of «Il tuo profilo»: none of the three blocks, no name and
+ * no mail. On a computer it sits in the left column. «Riprova» reads the page
+ * again.
  */
 export function ProfileError() {
   const router = useRouter();
@@ -15,15 +16,14 @@ export function ProfileError() {
 
   return (
     <main id="contenuto" tabIndex={-1} className="pagina pagina-desktop">
-      <div className="colonne colonne--menu">
-        <SettingsMenu />
-        <div className="colonna">
+      <div className="colonne-profilo">
+        <div className="colonne-profilo__colonna">
           <PageError
             headingLevel={1}
             icon="circle-alert"
             retrying={retrying}
             onRetry={() => startTransition(() => router.refresh())}
-            exit={{ label: "Torna a Oggi", href: "/oggi" }}
+            exit={{ label: it.backToToday, href: "/oggi" }}
           />
         </div>
       </div>

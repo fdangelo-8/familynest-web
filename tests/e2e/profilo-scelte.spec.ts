@@ -1,4 +1,3 @@
-import type { Locator } from "@playwright/test";
 import { expect, test } from "../fixtures/casa";
 import {
   PHRASE,
@@ -12,38 +11,54 @@ import {
   COLOR_NETWORK_ERROR,
   COLOR_SERVER_ERROR,
   COLOR_TAKEN_ERROR,
-  PREFERENCE_NETWORK_ERROR,
-  PREFERENCE_SERVER_ERROR,
-  QUARTER_HOUR_TIMES,
+  NAME_EMPTY_ERROR,
+  NAME_NETWORK_ERROR,
+  NAME_SERVER_ERROR,
+  adminClient,
   alertWith,
   breakWrites,
-  colorGroup,
   colorOf,
   colorRadio,
   countRefreshes,
+  dataAction,
+  dataValue,
+  h1,
   headAvatar,
   needsThrowaway,
+  openColorSheet,
   openProfile,
   profileOf,
-  savedDigestTime,
   sheetOf,
-  valueOf,
   waitHydrated,
   withMemberNest,
 } from "../fixtures/profilo";
 
-// "Il tuo profilo" (#38): the colour and the three choices of "Come usi l'app"
-// (CA-10 ... CA-21). Everything here writes, so it uses only throwaway users.
+// «Il tuo profilo» (#38, A17 #550): the name and the colour, each in its sheet
+// (CA-4 ... CA-10). Everything here writes, so it uses only throwaway users.
+// The lens, the morning summary and the default visibility are no longer on
+// this page (they moved to Impostazioni with A18, #551): only the effects of
+// the saved values on Oggi and on Aggiungi stay here, with the values prepared
+// in the database.
 
 test.use({ locale: "it-IT", timezoneId: "Europe/Rome" });
 
-const radioIn = (sheet: Locator, label: RegExp) =>
-  sheet.getByRole("radio", { name: label });
+async function openNameSheet(page: import("@playwright/test").Page) {
+  const action = dataAction(page, "Modifica Nome");
+  await waitHydrated(action);
+  await action.click();
+  const sheet = sheetOf(page, "Il tuo nome");
+  await expect(sheet).toBeVisible();
+  return {
+    sheet,
+    field: sheet.getByRole("textbox", { name: "Nome", exact: true }),
+    save: sheet.getByRole("button", { name: "Salva", exact: true }),
+  };
+}
 
-// ------------------------------------------------------------------ colore
+// -------------------------------------------------------------------- nome
 
-test.describe("colore", () => {
-  test("CA-10: toccare «Sabbia» lo sceglie subito, lo salva e la pagina rilegge", async ({
+test.describe("nome", () => {
+  test("CA-4: «Modifica Nome» apre il foglio con il fuoco nel campo e il valore attuale", async ({
     page,
     baseURL,
   }) => {
@@ -51,33 +66,181 @@ test.describe("colore", () => {
     await withMemberNest(async ({ user }) => {
       await user.signInContext(page.context(), baseURL as string);
       await openProfile(page);
-      await waitHydrated(colorRadio(page, "Sabbia"));
+      const { field } = await openNameSheet(page);
+      await expect(field).toBeFocused();
+      await expect(field).toHaveValue("Ilaria De Santis");
+    });
+  });
+
+  test("CA-5: «  Ilaria Rossi  » si salva senza spazi, il foglio si chiude, h1 e riga cambiano e il nome nel Nest no", async ({
+    page,
+    baseURL,
+  }) => {
+    needsThrowaway();
+    await withMemberNest(async ({ user }) => {
+      await user.signInContext(page.context(), baseURL as string);
+      await openProfile(page);
+      const { sheet, field, save } = await openNameSheet(page);
+      await field.fill("  Ilaria Rossi  ");
+      await save.click();
+
+      await expect(sheet).toBeHidden();
+      await expect(h1(page)).toHaveText("Ilaria Rossi");
+      await expect(dataValue(page, "Nome")).toHaveText("Ilaria Rossi");
+      await expect
+        .poll(async () => (await profileOf(user.id))?.display_name)
+        .toBe("Ilaria Rossi");
+      const member = await user.admin
+        .from("household_members")
+        .select("name")
+        .eq("user_id", user.id)
+        .single();
+      expect(member.data?.name).toBe("Ilaria");
+      // The focus goes back to the action that opened the sheet.
+      await expect(dataAction(page, "Modifica Nome")).toBeFocused();
+    });
+  });
+
+  test("CA-6: un nome vuoto o di soli spazi non parte: errore sotto il campo e aria-invalid", async ({
+    page,
+    baseURL,
+  }) => {
+    needsThrowaway();
+    await withMemberNest(async ({ user }) => {
+      await user.signInContext(page.context(), baseURL as string);
+      await openProfile(page);
+      let writes = 0;
+      page.on("request", (request) => {
+        if (
+          request.method() === "PATCH" &&
+          /\/rest\/v1\/profiles/.test(request.url())
+        ) {
+          writes += 1;
+        }
+      });
+      const { sheet, field, save } = await openNameSheet(page);
+      for (const value of ["", "   "]) {
+        await field.fill(value);
+        await save.click();
+        await expect(sheet.getByText(NAME_EMPTY_ERROR)).toBeVisible();
+        await expect(field).toHaveAttribute("aria-invalid", "true");
+        await expect(field).toBeFocused();
+      }
+      expect(writes).toBe(0);
+      expect((await profileOf(user.id))?.display_name).toBe("Ilaria De Santis");
+    });
+  });
+
+  test("CA-7: il campo non accetta più di 100 caratteri", async ({
+    page,
+    baseURL,
+  }) => {
+    needsThrowaway();
+    await withMemberNest(async ({ user }) => {
+      await user.signInContext(page.context(), baseURL as string);
+      await openProfile(page);
+      const { field } = await openNameSheet(page);
+      await field.fill("");
+      await field.pressSequentially("x".repeat(101));
+      await expect(field).toHaveValue("x".repeat(100));
+    });
+  });
+
+  test("CA-8: se il salvataggio dà 500 il foglio resta aperto con il testo e l'avviso del server", async ({
+    page,
+    baseURL,
+  }) => {
+    needsThrowaway();
+    await withMemberNest(async ({ user }) => {
+      await user.signInContext(page.context(), baseURL as string);
+      await breakWrites(page, "profiles", "server");
+      await openProfile(page);
+      const { sheet, field, save } = await openNameSheet(page);
+      await field.fill("Ilaria Rossi");
+      await save.click();
+      await expect(alertWith(page, NAME_SERVER_ERROR)).toHaveText(
+        NAME_SERVER_ERROR,
+      );
+      await expect(sheet).toBeVisible();
+      await expect(field).toHaveValue("Ilaria Rossi");
+      expect((await profileOf(user.id))?.display_name).toBe("Ilaria De Santis");
+    });
+  });
+
+  test("CA-8: se il salvataggio non arriva (rete) l'avviso parla di connessione", async ({
+    page,
+    baseURL,
+  }) => {
+    needsThrowaway();
+    await withMemberNest(async ({ user }) => {
+      await user.signInContext(page.context(), baseURL as string);
+      await breakWrites(page, "profiles", "network");
+      await openProfile(page);
+      const { sheet, field, save } = await openNameSheet(page);
+      await field.fill("Ilaria Rossi");
+      await save.click();
+      await expect(alertWith(page, NAME_NETWORK_ERROR)).toHaveText(
+        NAME_NETWORK_ERROR,
+      );
+      await expect(sheet).toBeVisible();
+      await expect(h1(page)).toHaveText("Ilaria De Santis");
+    });
+  });
+
+  test("Esc chiude il foglio senza cambiare niente", async ({
+    page,
+    baseURL,
+  }) => {
+    needsThrowaway();
+    await withMemberNest(async ({ user }) => {
+      await user.signInContext(page.context(), baseURL as string);
+      await openProfile(page);
+      const { sheet, field } = await openNameSheet(page);
+      await field.fill("Altro nome");
+      await page.keyboard.press("Escape");
+      await expect(sheet).toBeHidden();
+      await expect(h1(page)).toHaveText("Ilaria De Santis");
+      expect((await profileOf(user.id))?.display_name).toBe("Ilaria De Santis");
+    });
+  });
+});
+
+// ------------------------------------------------------------------ colore
+
+test.describe("colore", () => {
+  test("CA-9: «Sabbia» si sceglie nel foglio, si salva, il foglio si chiude e la riga dice «Sabbia»", async ({
+    page,
+    baseURL,
+  }) => {
+    needsThrowaway();
+    await withMemberNest(async ({ user }) => {
+      await user.signInContext(page.context(), baseURL as string);
+      await openProfile(page);
       const refreshes = countRefreshes(page);
+      await expect(dataValue(page, "Colore")).toHaveText("Corallo");
+      await expect(headAvatar(page)).toHaveClass(/membro-pomodoro/);
+
+      await openColorSheet(page);
       await expect(colorRadio(page, "Corallo")).toHaveAttribute(
         "aria-checked",
         "true",
       );
-      await expect(headAvatar(page)).toHaveClass(/membro-pomodoro/);
-
+      await waitHydrated(colorRadio(page, "Sabbia"));
       await colorRadio(page, "Sabbia").click();
-      await expect(colorRadio(page, "Sabbia")).toHaveAttribute(
-        "aria-checked",
-        "true",
-      );
+
+      await expect(sheetOf(page, "Il tuo colore")).toBeHidden();
+      await expect(dataValue(page, "Colore")).toHaveText("Sabbia");
       await expect(headAvatar(page)).toHaveClass(/membro-lampone/);
       await expect.poll(() => colorOf(user.id)).toBe("lampone");
       // router.refresh(): the frame reads the new colour.
       await expect.poll(refreshes).toBeGreaterThan(0);
 
       await page.reload();
-      await expect(colorRadio(page, "Sabbia")).toHaveAttribute(
-        "aria-checked",
-        "true",
-      );
+      await expect(dataValue(page, "Colore")).toHaveText("Sabbia");
     });
   });
 
-  test("CA-11: con le frecce il fuoco e la scelta passano al colore dopo «Corallo» e si salva; Tab esce dal gruppo", async ({
+  test("le frecce spostano fuoco e scelta senza salvare né chiudere il foglio; Invio salva e chiude", async ({
     page,
     baseURL,
   }) => {
@@ -85,34 +248,35 @@ test.describe("colore", () => {
     await withMemberNest(async ({ user }) => {
       await user.signInContext(page.context(), baseURL as string);
       await openProfile(page);
-      await waitHydrated(colorRadio(page, "Corallo"));
-      // In a Nest where nobody else has a colour the circle after «Corallo» is
-      // the second of the base order («Glicine»); with other colours taken it
-      // is the next free one (for Marco: «Sabbia»). The test reads it.
-      const radios = colorGroup(page).getByRole("radio");
-      const next = radios.nth(1);
-      const nextName = (await next.getAttribute("aria-label")) as string;
+      await openColorSheet(page);
+      const radios = sheetOf(page, "Il tuo colore").getByRole("radio");
+      const nextName = (await radios
+        .nth(1)
+        .getAttribute("aria-label")) as string;
       expect(nextName).toBeTruthy();
       expect(nextName).not.toMatch(/già usato/);
 
       await colorRadio(page, "Corallo").focus();
-      await expect(colorRadio(page, "Corallo")).toBeFocused();
-
       await page.keyboard.press("ArrowRight");
-      await expect(next).toBeFocused();
-      await expect(next).toHaveAttribute("aria-checked", "true");
-      await expect(colorRadio(page, "Corallo")).toHaveAttribute(
-        "aria-checked",
-        "false",
-      );
-      await expect.poll(() => colorOf(user.id)).toBe(nextName.toLowerCase());
+      // The choice and the focus moved; nothing was saved, the sheet is open.
+      const moved = radios.nth(1);
+      await expect(moved).toBeFocused();
+      await expect(moved).toHaveAttribute("aria-checked", "true");
+      await expect(sheetOf(page, "Il tuo colore")).toBeVisible();
+      expect(await colorOf(user.id)).toBe("pomodoro");
+      await page.keyboard.press("ArrowRight");
+      await page.keyboard.press("ArrowLeft");
+      await expect(moved).toBeFocused();
+      await expect(sheetOf(page, "Il tuo colore")).toBeVisible();
+      expect(await colorOf(user.id)).toBe("pomodoro");
 
-      await page.keyboard.press("Tab");
-      await expect(colorGroup(page).locator(":focus")).toHaveCount(0);
+      await page.keyboard.press("Enter");
+      await expect(sheetOf(page, "Il tuo colore")).toBeHidden();
+      await expect.poll(() => colorOf(user.id)).toBe(nextName.toLowerCase());
     });
   });
 
-  test("CA-12: se qualcuno prende il colore intanto, resta il vecchio e compare l'avviso", async ({
+  test("CA-10: se qualcuno prende il colore intanto il foglio resta aperto con l'avviso e quel colore si spegne", async ({
     page,
     baseURL,
   }) => {
@@ -120,6 +284,7 @@ test.describe("colore", () => {
     await withMemberNest(async ({ user, addPet }) => {
       await user.signInContext(page.context(), baseURL as string);
       await openProfile(page);
+      await openColorSheet(page);
       await waitHydrated(colorRadio(page, "Azzurro"));
       await expect(colorRadio(page, "Azzurro")).toBeEnabled();
 
@@ -130,6 +295,7 @@ test.describe("colore", () => {
       await expect(alertWith(page, COLOR_TAKEN_ERROR)).toHaveText(
         COLOR_TAKEN_ERROR,
       );
+      await expect(sheetOf(page, "Il tuo colore")).toBeVisible();
       await expect(colorRadio(page, "Corallo")).toHaveAttribute(
         "aria-checked",
         "true",
@@ -139,7 +305,7 @@ test.describe("colore", () => {
     });
   });
 
-  test("CA-13: se il salvataggio dà 500 resta il colore di prima e c'è l'avviso del server", async ({
+  test("se il salvataggio dà 500 resta il colore di prima e c'è l'avviso del server", async ({
     page,
     baseURL,
   }) => {
@@ -148,12 +314,14 @@ test.describe("colore", () => {
       await user.signInContext(page.context(), baseURL as string);
       await breakWrites(page, "household_members", "server");
       await openProfile(page);
-      await waitHydrated(colorRadio(page, "Sabbia"));
       const refreshes = countRefreshes(page);
+      await openColorSheet(page);
+      await waitHydrated(colorRadio(page, "Sabbia"));
 
       await colorRadio(page, "Sabbia").click();
-      const alert = alertWith(page, COLOR_SERVER_ERROR);
-      await expect(alert).toHaveText(COLOR_SERVER_ERROR);
+      await expect(alertWith(page, COLOR_SERVER_ERROR)).toHaveText(
+        COLOR_SERVER_ERROR,
+      );
       await expect(colorRadio(page, "Corallo")).toHaveAttribute(
         "aria-checked",
         "true",
@@ -165,7 +333,7 @@ test.describe("colore", () => {
     });
   });
 
-  test("CA-13: se il salvataggio non arriva (rete) il testo parla di connessione", async ({
+  test("se il salvataggio non arriva (rete) il testo parla di connessione", async ({
     page,
     baseURL,
   }) => {
@@ -174,6 +342,7 @@ test.describe("colore", () => {
       await user.signInContext(page.context(), baseURL as string);
       await breakWrites(page, "household_members", "network");
       await openProfile(page);
+      await openColorSheet(page);
       await waitHydrated(colorRadio(page, "Sabbia"));
 
       await colorRadio(page, "Sabbia").click();
@@ -189,190 +358,25 @@ test.describe("colore", () => {
   });
 });
 
-// ------------------------------------------------------------ Come usi l'app
-
-test.describe("Come usi l'app: scelte", () => {
-  test("CA-15: «All'apertura» = «Nest» chiude il foglio, si salva e la pagina rilegge", async ({
-    page,
-    baseURL,
-  }) => {
-    needsThrowaway();
-    await withMemberNest(async ({ user }) => {
-      await user.signInContext(page.context(), baseURL as string);
-      await openProfile(page);
-      const refreshes = countRefreshes(page);
-      await valueOf(page, "All'apertura").click();
-      const sheet = sheetOf(page, "All'apertura");
-      await expect(sheet).toBeVisible();
-      await radioIn(sheet, /^Nest/).click();
-
-      await expect(sheet).toBeHidden();
-      await expect(valueOf(page, "All'apertura")).toHaveText("Nest");
-      await expect
-        .poll(async () => (await profileOf(user.id))?.start_lens)
-        .toBe("nest");
-      // router.refresh() after a saved preference (note of the coordinator).
-      await expect.poll(refreshes).toBeGreaterThan(0);
-
-      await page.reload();
-      await expect(valueOf(page, "All'apertura")).toHaveText("Nest");
-    });
-  });
-
-  // The time chosen at the start is the one the database holds (read from it):
-  // the page must show it, and it must be one of the quarter-hour times.
-  test("CA-16: «Sintesi del mattino» ha diciassette orari a quarti d'ora come chip, quello salvato è scelto; un altro si salva", async ({
-    page,
-    baseURL,
-  }) => {
-    needsThrowaway();
-    await withMemberNest(async ({ user }) => {
-      const saved = await savedDigestTime(user.id);
-      expect(QUARTER_HOUR_TIMES).toContain(saved);
-      const target = saved === "8:30" ? "9:00" : "8:30";
-      await user.signInContext(page.context(), baseURL as string);
-      await openProfile(page);
-      await valueOf(page, "Sintesi del mattino").click();
-      const sheet = sheetOf(page, "Sintesi del mattino");
-      await expect(sheet).toBeVisible();
-      const chips = sheet.getByRole("button", { name: /^\d{1,2}:\d{2}$/ });
-      await expect(chips).toHaveText(QUARTER_HOUR_TIMES);
-      const pressed = await chips.evaluateAll((els) =>
-        els
-          .filter((el) => el.getAttribute("aria-pressed") === "true")
-          .map((el) => el.textContent),
-      );
-      expect(pressed).toEqual([saved]);
-
-      await chips.filter({ hasText: new RegExp(`^${target}$`) }).click();
-      await expect(sheet).toBeHidden();
-      await expect(valueOf(page, "Sintesi del mattino")).toHaveText(target);
-      await expect
-        .poll(async () => (await profileOf(user.id))?.morning_digest_time)
-        .toMatch(new RegExp(`^0${target}`));
-    });
-  });
-
-  test("CA-17: «Visibilità predefinita» ha tre scelte, «Occupato» scelta; «Solo io» si salva", async ({
-    page,
-    baseURL,
-  }) => {
-    needsThrowaway();
-    await withMemberNest(async ({ user }) => {
-      await user.signInContext(page.context(), baseURL as string);
-      await openProfile(page);
-      const refreshes = countRefreshes(page);
-      await valueOf(page, "Visibilità predefinita").click();
-      const sheet = sheetOf(page, "Visibilità predefinita");
-      await expect(sheet).toBeVisible();
-      const radios = sheet.getByRole("radio");
-      await expect(radios).toHaveCount(3);
-      await expect(radioIn(sheet, /^Solo io/)).toBeVisible();
-      await expect(radioIn(sheet, /^Occupato/)).toHaveAttribute(
-        "aria-checked",
-        "true",
-      );
-      await expect(radioIn(sheet, /^Tutto il Nest/)).toBeVisible();
-
-      await radioIn(sheet, /^Solo io/).click();
-      await expect(sheet).toBeHidden();
-      await expect(valueOf(page, "Visibilità predefinita")).toHaveText(
-        "Solo io",
-      );
-      await expect
-        .poll(async () => (await profileOf(user.id))?.default_event_visibility)
-        .toBe("private");
-      await expect.poll(refreshes).toBeGreaterThan(0);
-    });
-  });
-
-  test("CA-18: Esc chiude il foglio senza cambiare niente", async ({
-    page,
-    baseURL,
-  }) => {
-    needsThrowaway();
-    await withMemberNest(async ({ user }) => {
-      await user.signInContext(page.context(), baseURL as string);
-      await openProfile(page);
-      await valueOf(page, "All'apertura").click();
-      const sheet = sheetOf(page, "All'apertura");
-      await expect(sheet).toBeVisible();
-      await page.keyboard.press("Escape");
-      await expect(sheet).toBeHidden();
-      await expect(valueOf(page, "All'apertura")).toHaveText("Io");
-      expect((await profileOf(user.id))?.start_lens).toBe("io");
-    });
-  });
-
-  test("CA-19: se il salvataggio dà 500 la riga resta «Io» e c'è l'avviso del server", async ({
-    page,
-    baseURL,
-  }) => {
-    needsThrowaway();
-    await withMemberNest(async ({ user }) => {
-      await user.signInContext(page.context(), baseURL as string);
-      await breakWrites(page, "profiles", "server");
-      await openProfile(page);
-      const refreshes = countRefreshes(page);
-      await valueOf(page, "All'apertura").click();
-      const sheet = sheetOf(page, "All'apertura");
-      await expect(sheet).toBeVisible();
-      await radioIn(sheet, /^Nest/).click();
-
-      await expect(alertWith(page, PREFERENCE_SERVER_ERROR)).toHaveText(
-        PREFERENCE_SERVER_ERROR,
-      );
-      await expect(valueOf(page, "All'apertura")).toHaveText("Io");
-      expect((await profileOf(user.id))?.start_lens).toBe("io");
-      expect(refreshes()).toBe(0);
-    });
-  });
-
-  test("CA-19: se il salvataggio non arriva (rete) il testo parla di connessione", async ({
-    page,
-    baseURL,
-  }) => {
-    needsThrowaway();
-    await withMemberNest(async ({ user }) => {
-      const saved = await savedDigestTime(user.id);
-      await user.signInContext(page.context(), baseURL as string);
-      await breakWrites(page, "profiles", "network");
-      await openProfile(page);
-      await valueOf(page, "Sintesi del mattino").click();
-      const sheet = sheetOf(page, "Sintesi del mattino");
-      await expect(sheet).toBeVisible();
-      await sheet.getByRole("button", { name: /^9:00$/ }).click();
-
-      await expect(alertWith(page, PREFERENCE_NETWORK_ERROR)).toHaveText(
-        PREFERENCE_NETWORK_ERROR,
-      );
-      // The failed save leaves the value the database already held.
-      await expect(valueOf(page, "Sintesi del mattino")).toHaveText(saved);
-      expect(await savedDigestTime(user.id)).toBe(saved);
-    });
-  });
-});
-
 // ------------------------------------------- effetti fuori da questa pagina
 
 test.describe("effetti su Oggi e su Aggiungi", () => {
-  test("CA-20: «All'apertura» = «Nest» scelto nel profilo apre Oggi sulla lente «Nest» alla prossima apertura", async ({
+  test("«All'apertura» = «Nest» salvato nel profilo apre Oggi sulla lente «Nest» alla prossima apertura", async ({
     page,
     baseURL,
     browser,
   }) => {
     needsThrowaway();
     await withMemberNest(async ({ user }) => {
+      // Fixture: the value moved to Impostazioni (A18); here it is prepared
+      // with the administrative key.
+      const saved = await user.admin
+        .from("profiles")
+        .update({ start_lens: "nest" })
+        .eq("id", user.id);
+      expect(saved.error).toBeNull();
       await user.signInContext(page.context(), baseURL as string);
-      await openProfile(page);
-      await valueOf(page, "All'apertura").click();
-      await radioIn(sheetOf(page, "All'apertura"), /^Nest/).click();
-      await expect(valueOf(page, "All'apertura")).toHaveText("Nest");
-      await expect
-        .poll(async () => (await profileOf(user.id))?.start_lens)
-        .toBe("nest");
 
-      // A new session of the browser: the lens starts from the profile.
       const fresh = await browser.newContext({
         baseURL,
         viewport: page.viewportSize() ?? undefined,
@@ -398,20 +402,20 @@ test.describe("effetti su Oggi e su Aggiungi", () => {
     });
   });
 
-  test("CA-21: la visibilità scelta nel profilo vale in Aggiungi con la lente «Io», non con «Nest»", async ({
+  test("la visibilità predefinita salvata nel profilo vale in Aggiungi con la lente «Io», non con «Nest»", async ({
     page,
     baseURL,
     casa,
   }) => {
     const marco = casa.users["Marco"]!;
     await casa.signIn(page, baseURL, "Marco");
-    await openProfile(page);
-    await valueOf(page, "Visibilità predefinita").click();
-    await radioIn(sheetOf(page, "Visibilità predefinita"), /^Solo io/).click();
-    await expect(valueOf(page, "Visibilità predefinita")).toHaveText("Solo io");
-    await expect
-      .poll(async () => (await profileOf(marco.id))?.default_event_visibility)
-      .toBe("private");
+    // Fixture: the value moved to Impostazioni (A18); here it is prepared with
+    // the administrative key.
+    const saved = await adminClient()
+      .from("profiles")
+      .update({ default_event_visibility: "private" })
+      .eq("id", marco.id);
+    expect(saved.error).toBeNull();
 
     const save = async (lens: "io" | "nest") => {
       const add = await page.context().newPage();
