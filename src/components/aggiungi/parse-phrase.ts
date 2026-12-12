@@ -4,15 +4,21 @@ import {
   isValidDayKey,
   toDayKey,
 } from "../../lib/datetime";
+import { capitalize, toLower } from "../../lib/i18n";
+import { it } from "./messages/it";
 
 /**
  * Reads a phrase like «Nuoto Sofia giovedì alle 17» (issue #20, requisito §4).
  * Pure code that runs in the browser: the text never leaves the app. Day and
  * time are read in Rome. Only the first day expression and the first time
- * expression count; everything else stays in the title.
+ * expression count; everything else stays in the title. A part of the day
+ * («sera», «pomeriggio») is read too (A2, #535): it is not a time, so the
+ * answer carries it apart.
  */
 
 export type PhraseMember = { id: string; name: string };
+
+export type DayBand = "morning" | "afternoon" | "evening";
 
 export type ParsedPhrase = {
   /** The phrase without day and time, first letter in capitals; may be empty */
@@ -23,6 +29,15 @@ export type ParsedPhrase = {
   time: { start: number; end: number | null } | null;
   /** Recognized members, in the order of `members` */
   memberIds: string[];
+  /** The part of the day written («sera»), with the word as typed, capitalised */
+  band: { kind: DayBand; word: string } | null;
+};
+
+/** Minute of the day a part of the day stands for (A2: 9:00, 16:00, 20:00) */
+export const BAND_MINUTES: Record<DayBand, number> = {
+  morning: 9 * 60,
+  afternoon: 16 * 60,
+  evening: 20 * 60,
 };
 
 const NOT_WORD = String.raw`[\p{L}\p{N}]`;
@@ -59,10 +74,17 @@ type DayCandidate = Span & { dayKey: string };
 type TimeCandidate = Span & { startMinutes: number; endMinutes: number | null };
 
 const RELATIVE = new RegExp(`${BEFORE}(dopodomani|domani|oggi)${AFTER}`, "giu");
-const WEEKDAY = new RegExp(
-  `${BEFORE}(luned[iìí]|marted[iìí]|mercoled[iìí]|gioved[iìí]|venerd[iìí]|sabato|domenica)${AFTER}`,
-  "giu",
-);
+const WEEKDAY = new RegExp(`${BEFORE}(${it.words.weekdays})${AFTER}`, "giu");
+/** «stamattina» and «stasera» say the day too (today); the others only the band. */
+const BAND = new RegExp(`${BEFORE}(${it.words.bands})${AFTER}`, "giu");
+const BAND_KIND: Record<string, DayBand> = {
+  stamattina: "morning",
+  mattina: "morning",
+  pomeriggio: "afternoon",
+  stasera: "evening",
+  sera: "evening",
+};
+const BAND_TODAY = new Set(["stamattina", "stasera"]);
 const MONTH_DAY = new RegExp(
   String.raw`(?<![\p{L}\p{N}/.:])(\d{1,2})\s+(${MONTHS.join("|")})${AFTER}`,
   "giu",
@@ -204,8 +226,7 @@ function escapeRegExp(text: string): string {
 }
 
 function capitalizeFirst(text: string): string {
-  const first = text.charAt(0);
-  return first.toLocaleUpperCase("it-IT") + text.slice(1);
+  return capitalize(text);
 }
 
 /** Whole-word, case-insensitive check; words of the name may be split by any spaces. */
@@ -229,12 +250,45 @@ export function parsePhrase(
 ): ParsedPhrase {
   const text = phrase.replace(/\s+/g, " ");
 
-  const day = leftmost(dayCandidates(text, todayKey));
+  let day = leftmost(dayCandidates(text, todayKey));
   let time = leftmost(timeCandidates(text));
   // A time that overlaps the day expression is part of it, not a time.
   if (day && time && time.start < day.end && time.end > day.start) time = null;
 
+  // The part of the day: the first one written, outside the day and the time.
+  const bandMatch =
+    [...text.matchAll(BAND)].find((match) => {
+      const start = match.index ?? 0;
+      const end = start + match[0].length;
+      const inside = (span: Span | null) =>
+        span !== null && start < span.end && end > span.start;
+      return !inside(day) && !inside(time);
+    }) ?? null;
+  const bandWord = bandMatch ? bandMatch[1]!.toLowerCase() : null;
+  const band =
+    bandMatch && bandWord
+      ? {
+          kind: BAND_KIND[bandWord]!,
+          word: capitalize(bandMatch[1]!),
+        }
+      : null;
+  // «stasera», «stamattina»: the day is today, said by the word itself.
+  if (!day && bandMatch && bandWord && BAND_TODAY.has(bandWord)) {
+    day = {
+      start: bandMatch.index ?? 0,
+      end: (bandMatch.index ?? 0) + bandMatch[0].length,
+      dayKey: todayKey,
+    };
+  }
+
   const cuts: Span[] = [];
+  const bandCut: Span | null =
+    bandMatch && !(day && day.start === (bandMatch.index ?? 0))
+      ? {
+          start: bandMatch.index ?? 0,
+          end: (bandMatch.index ?? 0) + bandMatch[0].length,
+        }
+      : null;
   if (day) {
     let start = day.start;
     for (;;) {
@@ -245,6 +299,7 @@ export function parsePhrase(
     cuts.push({ start, end: day.end });
   }
   if (time) cuts.push({ start: time.start, end: time.end });
+  if (bandCut) cuts.push(bandCut);
   cuts.sort((a, b) => a.start - b.start);
 
   let rest = "";
@@ -260,7 +315,7 @@ export function parsePhrase(
   const seen = new Set<string>();
   const memberIds: string[] = [];
   for (const member of members) {
-    const key = member.name.trim().toLocaleLowerCase("it-IT");
+    const key = toLower(member.name.trim());
     if (seen.has(key)) continue;
     seen.add(key);
     if (mentions(text, member.name)) memberIds.push(member.id);
@@ -271,6 +326,7 @@ export function parsePhrase(
     dayKey: day ? day.dayKey : null,
     time: time ? { start: time.startMinutes, end: time.endMinutes } : null,
     memberIds,
+    band,
   };
 }
 

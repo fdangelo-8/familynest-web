@@ -637,7 +637,9 @@ const SHEETS: SheetSpec[] = [
     name: "Aggiungi",
     open: async (page) => {
       await page.goto("/aggiungi");
-      await expect(page.getByRole("dialog", { name: "Aggiungi" })).toBeVisible({
+      await expect(
+        page.getByRole("dialog", { name: "Nuovo impegno" }),
+      ).toBeVisible({
         timeout: 30_000,
       });
     },
@@ -727,7 +729,8 @@ for (const sheet of SHEETS) {
             e.scrollTop = e.scrollHeight;
         }
       });
-      const primary = dialog.locator(".btn-primary").last();
+      // The sheets with their action in the head (A2, «Salva») have no foot
+      const primary = dialog.locator(".btn-primary, .foglio__azione").last();
       await expect(primary).toBeVisible();
       const reach = await primary.evaluate((b) => {
         const r = b.getBoundingClientRect();

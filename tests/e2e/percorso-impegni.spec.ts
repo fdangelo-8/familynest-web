@@ -92,7 +92,9 @@ test.describe("percorso: aggiungo, ritrovo, modifico, elimino", () => {
       expect((people ?? []).map((row) => row.member_id)).toContain(u.ritaId);
 
       // 2. Aggiungi con il modulo: dopodomani alle 18, con luogo, ogni settimana.
-      await addByForm(page, `${CUCINA} dopodomani alle 18`, {
+      await addByForm(page, CUCINA, {
+        day: dayAfter,
+        from: "18:00",
         where: DOVE,
         weekly: true,
       });

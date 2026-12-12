@@ -593,7 +593,11 @@ async function sheetProblems(
     });
     if (!moved) out.push("la rotella non fa scorrere il pannello");
   }
-  const primary = dialog.locator(".btn-primary").locator("visible=true").last();
+  // The sheets with their action in the head (A2, «Salva») have no foot
+  const primary = dialog
+    .locator(".btn-primary, .foglio__azione")
+    .locator("visible=true")
+    .last();
   if ((await primary.count()) === 0) {
     out.push("nessun pulsante principale (.btn-primary) nel pannello");
   } else {
@@ -1287,12 +1291,12 @@ const scenes: Scene[] = [
       const open = async () => {
         await page.goto("/aggiungi");
         await expect(
-          page.getByRole("dialog", { name: "Aggiungi" }),
+          page.getByRole("dialog", { name: "Nuovo impegno" }),
         ).toBeVisible({ timeout: 20_000 });
         await ready(page);
       };
       await check(open, {
-        open: async (p) => p.getByRole("dialog", { name: "Aggiungi" }),
+        open: async (p) => p.getByRole("dialog", { name: "Nuovo impegno" }),
       });
     },
   },
@@ -1310,12 +1314,10 @@ const scenes: Scene[] = [
       await installCasaFakes(page, {});
       const dialog = () => page.getByRole("dialog", { name: "Aggiungi" });
       const open = async () => {
-        await page.goto("/aggiungi");
+        await page.goto(
+          `/aggiungi?tipo=${type === "Da fare" ? "da-fare" : "scadenza"}`,
+        );
         await expect(dialog()).toBeVisible({ timeout: 20_000 });
-        await dialog()
-          .getByRole("group", { name: "Tipo" })
-          .getByRole("button", { name: type })
-          .click();
         await expect(
           dialog().getByRole("group", { name: "Chi lo vede" }),
         ).toBeVisible();
@@ -1343,7 +1345,7 @@ const scenes: Scene[] = [
         },
         {
           open: async (p) => {
-            const dialog = p.getByRole("dialog", { name: "Aggiungi" });
+            const dialog = p.getByRole("dialog", { name: "Nuovo impegno" });
             await expect(async () => {
               await p.locator('a[href^="/aggiungi"]:visible').first().click();
               await expect(dialog).toBeVisible({ timeout: 2000 });

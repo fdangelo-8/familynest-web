@@ -177,7 +177,8 @@ export async function contrastFailures(page: Page) {
         const placeholder = getComputedStyle(field, "::placeholder").color;
         const fieldBg = parse(getComputedStyle(field).backgroundColor);
         const fg = parse(placeholder);
-        if (!field.value && fg && fieldBg) {
+        // A field without a placeholder shows no placeholder text to measure
+        if (!field.value && field.placeholder.trim() !== "" && fg && fieldBg) {
           const r = ratio(over(fg, fieldBg), fieldBg);
           if (r < 4.5) bad.push(`placeholder ${r.toFixed(2)}:1 < 4.5`);
         }
