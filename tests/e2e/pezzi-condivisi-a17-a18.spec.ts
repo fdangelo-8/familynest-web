@@ -314,11 +314,13 @@ test("token --size-colonna-media: 600 px", async ({ page }) => {
 });
 
 test("rotte sotto /impostazioni: freccia sul telefono, titolo da computer; /profilo e /impostazioni non cambiano", () => {
-  // Today's pages keep their bar until A17 and A18 switch them.
-  expect(getBarConfig("/profilo")).toMatchObject({
-    title: "Il tuo profilo",
+  // /profilo (A17, #787): the phone bar has only the arrow, the computer bar
+  // has no «Indietro» (the mockup wins).
+  expect(getBarConfig("/profilo")).toEqual({
+    kind: "detail",
+    fallback: "/nest",
   });
-  expect(getDesktopBarConfig("/profilo").back).toBe("/nest");
+  expect(getDesktopBarConfig("/profilo").back).toBeNull();
   // /impostazioni (A18): its title is the h1 of the page, so the bar has none
   // on the phone and the one of the computer is not read.
   expect(getBarConfig("/impostazioni")).toEqual({

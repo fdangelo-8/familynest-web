@@ -5,8 +5,8 @@ export type { IconName };
 
 export type IconProps = {
   name: IconName;
-  /** s = 16 px, m = 20 px (default), l = 24 px */
-  size?: "s" | "m" | "l";
+  /** s = 16 px, m = 20 px (default), l = 24 px, xl = 32 px */
+  size?: "s" | "m" | "l" | "xl";
   className?: string;
 };
 
@@ -17,6 +17,7 @@ export function Icon({ name, size = "m", className }: IconProps) {
         "icona",
         size === "s" && "icona--s",
         size === "l" && "icona--l",
+        size === "xl" && "icona--xl",
         className,
       )}
       aria-hidden="true"

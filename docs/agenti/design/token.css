@@ -327,6 +327,7 @@
   --size-icona-s: 16px;
   --size-icona-m: 20px;
   --size-icona-l: 24px;
+  --size-icona-xl: 32px; /* icona nuda dello stato vuoto di Novità (B5 #564) */
   --size-avatar-xs: 18px;
   --size-avatar-s: 24px;
   --size-avatar-m: 32px;
@@ -359,6 +360,7 @@
   --size-colonna-tablet: 640px; /* colonna di liste e moduli sotto i 900 px */
   --size-colonna-media: 600px; /* colonna di destra di Impostazioni da computer */
   --size-finestra: 560px; /* finestra da computer con la testata a sinistra (#618) */
+  --size-finestra-media: 480px; /* finestra da computer più stretta: foglio di Novità (B5 #564) */
   --shadow-finestra: 0 24px 64px var(--color-ombra-forte); /* ombra della finestra: segue il tema */
   /* prettier-ignore */
   --shadow-fumetto: 0 0 0 1px var(--color-filo), 0 12px 32px rgba(16, 38, 42, 0.18);

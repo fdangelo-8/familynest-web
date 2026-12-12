@@ -54,7 +54,7 @@ test.describe("accesso e cornice", () => {
     await expect(page).toHaveURL(/\/onboarding/);
   });
 
-  test("CA-3: su mobile la barra ha il titolo, «Indietro» porta a /nest e il titolo del browser è giusto", async ({
+  test("CA-3: su mobile la barra non ha il titolo, «Indietro» porta a /nest e il titolo del browser è giusto", async ({
     page,
     baseURL,
   }) => {
@@ -65,7 +65,7 @@ test.describe("accesso e cornice", () => {
     await expect(h1(page)).toBeVisible();
     await expect(page).toHaveTitle(PAGE_TITLE);
     const bar = page.locator("header").filter({ visible: true });
-    await expect(bar).toContainText("Il tuo profilo");
+    await expect(bar).not.toContainText("Il tuo profilo");
     const back = bar.getByLabel("Indietro", { exact: true });
     await expect(back).toBeVisible();
     await back.click();

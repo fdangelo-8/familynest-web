@@ -30,8 +30,11 @@ export type PersonPickerProps = {
   loading?: boolean;
   /** Error text under the circles, with a sign and words */
   error?: string;
-  /** `small`: circles of 28 px (default `normal`, 36 px). The touch area stays 44 px. */
-  size?: "normal" | "small";
+  /**
+   * `small`: circles of 28 px (default `normal`, 36 px). `small-flat`: the same
+   * without the ring on the chosen circle. The touch area stays 44 px.
+   */
+  size?: "normal" | "small" | "small-flat";
   /** `id` of a hint outside the picker, added to the description of the group */
   "aria-describedby"?: string;
   className?: string;
@@ -79,7 +82,9 @@ export function PersonPicker({
         aria-describedby={description}
         className={cx(
           "scelta-persone",
-          size === "small" && "scelta-persone--piccola",
+          (size === "small" || size === "small-flat") &&
+            "scelta-persone--piccola",
+          size === "small-flat" && "scelta-persone--piatta",
           className,
         )}
         data-testid={testId}
