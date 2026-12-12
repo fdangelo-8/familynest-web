@@ -123,7 +123,9 @@ test("S2 riga senza id: titolo come testo, nessun pulsante; privata con lucchett
 }) => {
   await openGallery(page, 390);
   const waiting = tid(page, "ds-casa-riga-attesa");
-  await expect(waiting.getByRole("button")).toHaveCount(1); // only the tick
+  // only the tick: the title of a thing not saved yet is not a button
+  await expect(waiting.getByRole("button")).toHaveCount(0);
+  await expect(waiting.getByRole("checkbox")).toHaveCount(1);
   await expect(waiting.locator(".riga-lista__info")).toHaveText(
     "In attesa di connessione",
   );
@@ -317,10 +319,11 @@ test("S7 tasto N: porta il fuoco nel campo; non da un campo; compare nell'elenco
   page,
 }) => {
   await openGallery(page, 1280);
-  const field = tid(page, "ds-casa-campo-computer-cornice").getByRole(
-    "textbox",
-    { name: "Aggiungi una cosa da fare", exact: true },
-  );
+  // The first field marked with the key in the page is the one that answers.
+  const field = tid(page, "ds-casa-campo-computer").getByRole("textbox", {
+    name: "Aggiungi una cosa da fare",
+    exact: true,
+  });
   await waitHydrated(field);
   await page.locator("body").click({ position: { x: 5, y: 5 } });
   await page.keyboard.press("n");

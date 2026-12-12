@@ -11331,7 +11331,7 @@ a.lista-ingresso__passo:active {
 @media (min-width: 900px) and (min-height: 600px) {
   .casa-cornice {
     grid-template-columns:
-      minmax(0, var(--size-colonna-casa)) auto
+      minmax(0, var(--size-colonna-casa)) var(--border-sottile)
       minmax(0, var(--size-colonna-media));
     column-gap: var(--space-8);
     align-items: start;

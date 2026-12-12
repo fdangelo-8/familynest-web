@@ -57,6 +57,7 @@ test("aree di tocco: spunta, titolo-pulsante e + hanno almeno 44 px", async ({
     page.getByTestId("ds-casa-piu-bottone"),
   ]) {
     // the area answers a tap 21 px above and below the centre (44 px high)
+    await control.scrollIntoViewIfNeeded();
     const hits = await control.evaluate((element) => {
       const rect = element.getBoundingClientRect();
       const x = rect.x + Math.min(rect.width / 2, 10);
@@ -122,6 +123,6 @@ test("campo del computer: il fuoco da tastiera si vede come anello interno", asy
   await input.focus();
   const shadow = await field.evaluate((e) => getComputedStyle(e).boxShadow);
   expect(shadow).toContain("inset");
-  // the 2 px ring (medium border), not the 1 px line of the resting field
-  expect(shadow).toMatch(/\b2px\b/);
+  // the ring of --border-medio (1.5 px), not the 1 px line of the resting field
+  expect(shadow).toMatch(/\b1\.5px\b/);
 });

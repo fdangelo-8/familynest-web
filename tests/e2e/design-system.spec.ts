@@ -295,13 +295,14 @@ test.describe("icone", () => {
   // «message-square», «mail» and «flag» for «Il tuo Nest» (#618), then
   // «users-group» (three people, «Solo alcune persone» of A2, #755), then the
   // eight of Impostazioni (A18, #551) and «trash-2» of Profilo (A17, #550).
-  test("CA-12: uno sprite con 110 simboli, senza stethoscope", async ({
+  // Then «list-checks» and «alarm-clock» of Casa 2.0 (#813).
+  test("CA-12: uno sprite con 112 simboli, senza stethoscope", async ({
     page,
   }) => {
     await expect(
       page.locator('svg.sprite-icone[aria-hidden="true"]'),
     ).toHaveCount(1);
-    await expect(page.locator("svg.sprite-icone symbol")).toHaveCount(110);
+    await expect(page.locator("svg.sprite-icone symbol")).toHaveCount(112);
     await expect(page.locator("#i-stethoscope")).toHaveCount(0);
     await expect(page.locator("#i-calendar")).toHaveCount(1);
   });

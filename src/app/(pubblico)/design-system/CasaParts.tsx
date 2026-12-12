@@ -299,6 +299,7 @@ export function CasaSection() {
           <QuickAddField
             layout="computer"
             label="Aggiungi una cosa da fare"
+            shortcutHint="N"
             value=""
             onChange={noop}
             onSubmit={noop}
