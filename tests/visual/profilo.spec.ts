@@ -71,6 +71,14 @@ test.describe("utenti del seed", () => {
     await shoot(page, "profilo-normale.png");
   });
 
+  test("#550: normale, scuro (Marco)", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await signIn(page, "A");
+    await openProfile(page, "Marco D'Angelo");
+    await expect(page.getByText("Nessuno collegato")).toBeVisible();
+    await shoot(page, "profilo-normale-scuro.png");
+  });
+
   test("#38: caricamento (scheletro)", async ({ page }) => {
     await signIn(page, "A");
     let release: () => void = () => {};
