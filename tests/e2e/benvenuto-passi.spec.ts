@@ -21,6 +21,14 @@ import type { ThrowawayUser } from "../fixtures/throwaway-user";
 type Db = SupabaseClient<Database>;
 const typed = (user: ThrowawayUser) => user.client as unknown as Db;
 
+const COLORS: Record<string, Database["public"]["Enums"]["member_color"]> = {
+  Elena: "lampone",
+  Giulio: "peonia",
+  Anna: "basilico",
+  Bruno: "cannella",
+  Carla: "ceruleo",
+};
+
 type Added = { memberId: string; user: ThrowawayUser };
 
 /** Adds an adult with an account to the Nest, with or without the list. */
@@ -39,7 +47,8 @@ async function addAdult(
       household_id: nest.householdId,
       kind: "adult",
       name,
-      color: "lampone",
+      // One colour per member in a Nest: Marco has «pomodoro».
+      color: COLORS[name] ?? "lampone",
       user_id: user.id,
       joined_at: joinedAt.toISOString(),
     })
@@ -81,7 +90,9 @@ async function recordingClient(user: ThrowawayUser) {
         headers: { Authorization: `Bearer ${token}` },
         fetch: async (input, init) => {
           const response = await fetch(input, init);
-          bodies.push(await response.clone().text());
+          // Only the data reads: the sign-in answer is about the reader.
+          if (String(input).includes("/rest/v1/"))
+            bodies.push(await response.clone().text());
           return response;
         },
       },
