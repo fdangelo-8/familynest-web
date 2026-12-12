@@ -23,6 +23,7 @@ import {
   takeShopping,
   tearShopping,
   test,
+  watchRealtime,
 } from "../fixtures/spesa";
 
 // Casa · Spesa (#21, PR #79): one test for every acceptance criterion.
@@ -688,14 +689,20 @@ test.describe("strappo e Annulla", () => {
     ]);
     await tearByClick(page);
     await expect(takenSection(page)).toHaveCount(0);
+    // «Annulla» only after the tear is written: the restore follows it.
+    await expect
+      .poll(async () => (await readShopping("A")).taken, { timeout: 15_000 })
+      .toEqual([]);
     await toast(page).getByRole("button", { name: "Annulla" }).click();
     await expect(titles(takenSection(page))).toHaveText([
       "Gamma",
       "Beta",
       "Alfa",
     ]);
+    // The page updates first and the server follows: wait for the database
+    // (same wait as CA-20 and CA-22), then reload.
     await expect
-      .poll(async () => (await readShopping("A")).taken)
+      .poll(async () => (await readShopping("A")).taken, { timeout: 15_000 })
       .toEqual(["Gamma", "Beta", "Alfa"]);
     await page.reload();
     await expect(titles(takenSection(page))).toHaveText([
@@ -713,6 +720,10 @@ test.describe("strappo e Annulla", () => {
     await takeShopping("A", ["Latte"]);
     await openSpesa(page, baseURL, "A");
     await tearByClick(page);
+    // «Annulla» only after the tear is written: the restore follows it.
+    await expect
+      .poll(async () => (await readShopping("A")).taken, { timeout: 15_000 })
+      .toEqual([]);
     await toast(page).getByRole("button", { name: "Annulla" }).click();
     await expect(blade(page)).toBeFocused();
   });
@@ -983,8 +994,12 @@ test.describe("tempo reale", () => {
     browser,
     baseURL,
   }, testInfo) => {
+    test.slow(); // the wait for the realtime server can take up to 20 s
     await addShopping("B", ["Biscotti"]);
+    const realtimeListens = watchRealtime(page);
     await openSpesa(page, baseURL, "B");
+    // Paolo writes only when the server is already watching the table (#729).
+    await expect.poll(realtimeListens, { timeout: 20_000 }).toBe(true);
     const second = await openSecond(browser, baseURL, testInfo, "B2");
     try {
       await expect(toTakeSection(page).locator(".sezione__info")).toHaveText(
@@ -1044,8 +1059,12 @@ test.describe("tempo reale", () => {
     browser,
     baseURL,
   }, testInfo) => {
+    test.slow(); // the wait for the realtime server can take up to 20 s
     await addShopping("B", ["Yogurt", "Biscotti", "Mele"]);
+    const realtimeListens = watchRealtime(page);
     await openSpesa(page, baseURL, "B");
+    // Paolo writes only when the server is already watching the table (#729).
+    await expect.poll(realtimeListens, { timeout: 20_000 }).toBe(true);
     const second = await openSecond(browser, baseURL, testInfo, "B2");
     try {
       await second.page
@@ -1083,12 +1102,16 @@ test.describe("tempo reale", () => {
     page,
     baseURL,
   }) => {
+    test.slow(); // the wait for the realtime server can take up to 20 s
     await addShopping("A", ["Latte", "Pane"]);
     await takeShopping("A", ["Pane"]);
+    const realtimeListens = watchRealtime(page);
     await openSpesa(page, baseURL, "A");
     const pane = page.getByRole("checkbox", { name: "Rimetti in lista: Pane" });
     await pane.focus();
     await expect(pane).toBeFocused();
+    // The change is made only when the server is already watching the table.
+    await expect.poll(realtimeListens, { timeout: 20_000 }).toBe(true);
     await tearShopping("A");
     await expect(takenSection(page)).toHaveCount(0, { timeout: 6000 });
     await expect(toTakeHeading(page)).toBeFocused();
