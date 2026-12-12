@@ -262,6 +262,9 @@ export const it = {
     sheetAll: "Tutte le novità",
     sheetGotIt: "Ho capito",
     thanks: "Grazie a {name}, che ha proposto {topic}.",
+    // Thanks of a release on the page (B5 #564, #801)
+    creditNamed: "Proposta da {name}. Grazie.",
+    creditFamily: "Proposta da una famiglia. Grazie.",
   },
   // The sentence of who takes someone to an event and who picks them up
   // (#537, §2.4): one place, used by the lists of the calendar. `One` is for

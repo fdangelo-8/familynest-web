@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { SettingsNav } from "@/components/impostazioni/SettingsNav";
+import { Alert } from "@/components/ui/Alert/Alert";
 import { Button } from "@/components/ui/Button/Button";
 import { Icon } from "@/components/ui/Icon/Icon";
 import { List, ListRow } from "@/components/ui/List/List";
@@ -150,6 +151,81 @@ export function NewsSection() {
             arrow
           />
         </List>
+      </Example>
+      <Example caption="Pagina: uscite, avviso, vuoto, scheletro (#801)" wide>
+        <div data-testid="ds-novita-pagina">
+          <Alert
+            variant="errore"
+            icon="wifi-off"
+            role="status"
+            className="novita-avviso"
+          >
+            {it.news.offline}{" "}
+            <button type="button" className="btn-link">
+              {it.news.retry}
+            </button>
+          </Alert>
+          <ol className="novita-uscite">
+            <li>
+              <h2 className="novita-uscita__mese">Novembre 2026 · nuova</h2>
+              <div className="novita-uscita">
+                <h3 className="novita-uscita__titolo" id="ds-novita-titolo">
+                  Ricette e animali
+                </h3>
+                <p className="novita-uscita__testo">
+                  Arrivano le ricette e gli animali di casa.
+                </p>
+                <p className="novita-uscita__grazie">
+                  {it.news.creditNamed.replace("{name}", "Laura")}
+                </p>
+                <div className="novita-uscita__prova">
+                  <Button
+                    variant="tenue"
+                    href="#novita"
+                    aria-describedby="ds-novita-titolo"
+                  >
+                    {it.news.tryNow}
+                  </Button>
+                </div>
+              </div>
+            </li>
+            <li>
+              <h2 className="novita-uscita__mese">Ottobre 2026</h2>
+              <div className="novita-uscita">
+                <h3 className="novita-uscita__titolo">Calendario condiviso</h3>
+                <p className="novita-uscita__testo">
+                  Tutti vedono gli impegni di casa.
+                </p>
+                <p className="novita-uscita__grazie">{it.news.creditFamily}</p>
+              </div>
+            </li>
+          </ol>
+          <div className="novita-suggerisci">
+            <List flush>
+              <ListRow
+                href="#novita"
+                icon="lightbulb"
+                title={it.news.suggest}
+                text={it.news.suggestText}
+                arrow
+              />
+            </List>
+          </div>
+          <div className="novita-vuoto">
+            <Icon name="megaphone" size="xl" className="novita-vuoto__icona" />
+            <h2 className="novita-vuoto__titolo">{it.news.emptyTitle}</h2>
+            <p className="novita-vuoto__frase">{it.news.suggestText}</p>
+          </div>
+          <div className="novita-scheletro" aria-hidden="true">
+            <div className="skeleton novita-scheletro__mese" />
+            <div className="novita-scheletro__riquadro">
+              <div className="skeleton novita-scheletro__titolo" />
+              <div className="skeleton novita-scheletro__testo" />
+              <div className="skeleton novita-scheletro__testo novita-scheletro__testo--corto" />
+              <div className="skeleton novita-scheletro__prova" />
+            </div>
+          </div>
+        </div>
       </Example>
       <Example caption="Sheet slowEntrance (420 ms)">
         <Button

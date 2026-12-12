@@ -9803,6 +9803,140 @@ a.blocco-orario.blocco-orario--giorno:active {
   margin-block-start: var(--space-8);
 }
 
+/* B5 Novità (#564, richiesta condivisa #801): la pagina. Misure di
+   docs/specifiche/564-novita-grafica.md §3 e §4. */
+
+/* Elenco delle uscite: --space-6 sopra il primo e tra una e l'altra */
+ol.novita-uscite {
+  display: grid;
+  gap: var(--space-6);
+  margin: var(--space-6) var(--space-0) var(--space-0);
+  padding: var(--space-0);
+  list-style: none;
+}
+/* Mese («Novembre 2026» o «Novembre 2026 · nuova») */
+.novita-uscita__mese {
+  margin: var(--space-0) var(--space-0) var(--space-2);
+  font-size: var(--text-corpo-forte-size);
+  line-height: var(--text-corpo-forte-line);
+  font-weight: var(--weight-forte);
+  color: var(--color-inchiostro-2);
+}
+/* Riquadro: non è cliccabile, nessuna ombra */
+.novita-uscita {
+  padding: var(--space-4);
+  border: var(--border-sottile) solid var(--color-filo-2);
+  border-radius: var(--radius-l);
+  background: transparent;
+}
+.novita-uscita__titolo {
+  margin: var(--space-0);
+  font-size: var(--text-titolo-barra-size);
+  line-height: var(--text-titolo-barra-line);
+  font-weight: var(--weight-forte);
+  color: var(--color-inchiostro);
+}
+.novita-uscita__testo,
+.novita-uscita__grazie {
+  margin: var(--space-0);
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+.novita-uscita__grazie {
+  margin-block-start: var(--space-3);
+}
+/* «Prova adesso»: a sinistra, largo quanto il testo */
+.novita-uscita__prova {
+  margin-block-start: var(--space-3);
+  display: flex;
+  justify-content: flex-start;
+}
+.novita-uscita__prova > .btn-tenue,
+.novita-uscita__prova > .btn {
+  flex: none;
+  width: auto;
+}
+
+/* Vuoto, tutto a sinistra: icona nuda, titolo, frase, «Suggerisci…» */
+.novita-vuoto {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-block-start: var(--space-12);
+  text-align: start;
+}
+.novita-vuoto__icona {
+  color: var(--color-inchiostro);
+}
+.novita-vuoto__titolo {
+  margin: var(--space-4) var(--space-0) var(--space-0);
+  font-size: var(--text-titolo-sezione-size);
+  line-height: var(--text-titolo-sezione-line);
+  font-weight: var(--weight-pieno);
+  color: var(--color-inchiostro);
+}
+.novita-vuoto__frase {
+  margin: var(--space-1) var(--space-0) var(--space-0);
+  font-size: var(--text-sottotitolo-size);
+  line-height: var(--text-sottotitolo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+.novita-vuoto + .novita-suggerisci {
+  margin-block-start: var(--space-6);
+}
+
+/* «Suggerisci una funzione»: --space-4 sotto l'ultimo riquadro o l'avviso */
+.novita-suggerisci {
+  margin-block-start: var(--space-4);
+}
+
+/* Avviso senza rete: --space-6 sotto l'h1 (§4.1), «Riprova» dentro il testo,
+   nel colore del testo e sottolineato; l'avviso scorre con la pagina */
+.novita-avviso {
+  margin-block-start: var(--space-6);
+}
+.avviso__testo .btn-link {
+  display: inline;
+  min-height: var(--space-0);
+  padding: var(--space-0);
+  font: inherit;
+  font-weight: var(--weight-forte);
+  color: inherit;
+}
+
+/* Scheletro (§4): mese 30%, riquadro con tre barre e il pulsante */
+.novita-scheletro__mese {
+  width: 30%;
+  height: var(--space-4);
+  margin-block-end: var(--space-2);
+}
+.novita-scheletro__riquadro {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: var(--border-sottile) solid var(--color-filo-2);
+  border-radius: var(--radius-l);
+}
+.novita-scheletro__titolo {
+  width: 50%;
+  height: var(--space-4);
+}
+.novita-scheletro__testo {
+  width: 90%;
+  height: var(--space-3);
+}
+.novita-scheletro__testo--corto {
+  width: 70%;
+}
+.novita-scheletro__prova {
+  width: 30%;
+  height: var(--size-controllo);
+  border-radius: var(--radius-m);
+}
+
 /* C8 · Riga con il pallino da 40: la riga è alta 72 (40 + due volte --space-4) */
 .riga-lista--2.riga-lista--avatar {
   padding-block: var(--space-4);
