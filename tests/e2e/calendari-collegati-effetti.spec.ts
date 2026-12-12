@@ -500,7 +500,8 @@ test.describe("«Anche su» nel modulo dell'impegno", () => {
       await page.getByRole("button", { name: "Elimina l'impegno" }).click();
       await buttonOf(confirmDialog(page), "Elimina").click();
       await expect(page).toHaveURL(/\/calendario/);
-      expect(await u.events(NUOTO)).toHaveLength(0);
+      // The deletion leaves after the 5 seconds in which it can be undone.
+      await u.waitForEvents(NUOTO, 0);
 
       await waitForLog(
         u,
