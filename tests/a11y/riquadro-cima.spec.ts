@@ -42,7 +42,9 @@ test("#812: dopo una chiusura non salvata il riquadro tornato non ha violazioni"
     )
     .toBe(true);
   await notice.getByRole("button", { name: "Chiudi", exact: true }).click();
-  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(
+    page.getByTestId("ds-notice-errore").getByRole("alert"),
+  ).toBeVisible();
   await expect(notice).toBeVisible();
   expect(await blocking(page)).toEqual([]);
 });

@@ -69,7 +69,9 @@ test("#812: chiusura non salvata, il riquadro torna al suo posto e il fuoco rest
   const notice = page.getByTestId("ds-notice-in-casa");
   const close = notice.getByRole("button", { name: "Chiudi", exact: true });
   await close.click();
-  await expect(page.getByRole("alert")).toContainText(
+  await expect(
+    page.getByTestId("ds-notice-errore").getByRole("alert"),
+  ).toContainText(
     "Non riusciamo a salvare. Controlla la connessione e riprova.",
   );
   await expect(notice).toBeVisible();
@@ -181,7 +183,7 @@ test("#812: «Per cominciare», righe non fatte come link e riga fatta senza lin
   await expect(list.getByRole("link")).toHaveCount(2);
   await expect(
     list.getByRole("link", { name: "Scegli quando avvisarti", exact: true }),
-  ).toBeVisible();
+  ).toHaveAccessibleDescription("Decidi quando ricevere i promemoria");
   // The done row is not a link and says «fatto» to a screen reader
   await expect(list.getByRole("listitem").first()).toContainText(
     "Porta qui il tuo calendario, fatto",

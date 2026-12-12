@@ -10708,12 +10708,21 @@ ol.novita-uscite {
     opacity: 0;
   }
 }
+/* Movimento ridotto: la regola globale spegne ogni transizione con
+   `!important`; qui restano le dissolvenze brevi (decisione del 13/11), con
+   lo stesso `!important` e dopo di quella, senza nessuno spostamento. */
 @media (prefers-reduced-motion: reduce) {
   .riquadro-cima {
-    transition: opacity var(--durata-salto) var(--curva);
+    transition: opacity var(--durata-salto) var(--curva) !important;
+  }
+  .riquadro-cima--ritorno {
+    animation: riquadro-cima-ritorno var(--durata-salto) var(--curva) !important;
   }
   .riquadro-cima--uscita {
     transform: none;
+  }
+  .lista-ingresso__fine {
+    animation: riquadro-cima-ritorno var(--durata-salto) var(--curva) !important;
   }
 }
 

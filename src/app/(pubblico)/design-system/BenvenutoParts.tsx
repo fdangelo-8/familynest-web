@@ -148,6 +148,7 @@ export function BenvenutoSection() {
                   <a
                     className="lista-ingresso__passo"
                     href="#riquadri-benvenuto"
+                    aria-describedby="ds-passo-avvisi-sotto"
                   >
                     <span className="lista-ingresso__tondo" aria-hidden="true">
                       <Icon name="check" size="s" />
@@ -156,7 +157,11 @@ export function BenvenutoSection() {
                       <span className="lista-ingresso__titolo">
                         Scegli quando avvisarti
                       </span>
-                      <span className="lista-ingresso__sotto">
+                      <span
+                        className="lista-ingresso__sotto"
+                        id="ds-passo-avvisi-sotto"
+                        aria-hidden="true"
+                      >
                         Decidi quando ricevere i promemoria
                       </span>
                     </span>
@@ -166,6 +171,7 @@ export function BenvenutoSection() {
                   <a
                     className="lista-ingresso__passo"
                     href="#riquadri-benvenuto"
+                    aria-describedby="ds-passo-settimana-sotto"
                   >
                     <span className="lista-ingresso__tondo" aria-hidden="true">
                       <Icon name="check" size="s" />
@@ -174,7 +180,11 @@ export function BenvenutoSection() {
                       <span className="lista-ingresso__titolo">
                         Guarda la settimana di tutti
                       </span>
-                      <span className="lista-ingresso__sotto">
+                      <span
+                        className="lista-ingresso__sotto"
+                        id="ds-passo-settimana-sotto"
+                        aria-hidden="true"
+                      >
                         Il calendario della casa
                       </span>
                     </span>
