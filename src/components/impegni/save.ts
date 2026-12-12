@@ -1,7 +1,16 @@
+import { createBrowserClient } from "@supabase/ssr";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { addDaysToDayKey } from "@/lib/datetime";
-import type { EventOccurrence } from "@/lib/household-events";
+import { getPublicEnv } from "@/lib/env";
 import type { Database } from "@/types/database";
+import type { EventOccurrence as BaseOccurrence } from "@/lib/household-events";
+import type { DetailExtras, EventField } from "./occurrence";
+
+/**
+ * The occurrence a save works on: the one of the detail has the columns of
+ * DB-1 (rides, reminder, chosen people); without them the defaults are sent.
+ */
+type EventOccurrence = BaseOccurrence & Partial<DetailExtras>;
 import {
   failureReason,
   type FailureReason,
@@ -149,8 +158,28 @@ export async function saveEvent(
   times: { start: Date; end: Date },
   scope: SaveScope,
   members: ReadonlyArray<Pick<EventMember, "id" | "kind">> = [],
+  /**
+   * «Chi lo vede» as the sheet of A3 chooses it («Solo alcune persone» is not
+   * a value of the form): the word and the people who see it. Without it the
+   * form's choice is saved and the author's chosen people go back as read.
+   */
+  visibilityChoice?: {
+    visibility: UpdateEventArgs["p_visibility"];
+    viewerIds: ReadonlyArray<string>;
+  },
 ): Promise<SaveOutcome> {
   try {
+    const visibility =
+      visibilityChoice?.visibility ?? visibilityToSave(occ, values);
+    const viewerIds = visibilityChoice?.viewerIds ?? occ.viewerIds ?? null;
+    // The database puts back the default of every column the call leaves
+    // out: «Lo riprende», «Da decidere» and the other ones go back as read.
+    const escortChanged = values.escortId !== occ.escortMemberId;
+    const rides = {
+      p_pickup_member_id: occ.pickupMemberId ?? null,
+      p_escort_undecided: escortChanged ? false : occ.escortUndecided === true,
+      p_pickup_undecided: occ.pickupUndecided === true,
+    };
     if (scope === "this") {
       const args = {
         p_event_id: occ.id,
@@ -161,6 +190,7 @@ export async function saveEvent(
         p_location: orNull(values.place),
         p_escort_member_id: values.escortId,
         p_notes: orNull(values.notes),
+        ...rides,
       } as UpdateOccurrenceArgs;
       const { error } = await supabase.rpc("update_event_occurrence", args);
       if (error) return { ok: false, reason: failureReason(error) };
@@ -174,7 +204,7 @@ export async function saveEvent(
       p_title: values.title.trim(),
       p_starts_at: times.start.toISOString(),
       p_ends_at: times.end.toISOString(),
-      p_visibility: visibilityToSave(occ, values),
+      p_visibility: visibility,
       p_member_ids: values.memberIds,
       p_location: orNull(values.place),
       p_escort_member_id: values.escortId,
@@ -182,6 +212,15 @@ export async function saveEvent(
       p_recurrence_weekdays: repetition.weekdays,
       p_recurrence_until: repetition.until,
       p_notes: orNull(values.notes),
+      ...rides,
+      p_all_day: occ.allDay === true,
+      p_reminder_minutes_before: occ.reminderMinutesBefore ?? null,
+      p_remind_rides: occ.remindRides === true,
+      // Only «Solo alcune persone» carries chosen people; for anybody but
+      // the author the database keeps them as they are.
+      ...(visibility === "selected" && viewerIds && viewerIds.length > 0
+        ? { p_viewer_ids: [...viewerIds] }
+        : {}),
       // DB-10 (#727): the function turns the school flags off when they are
       // not sent, so the saved values go back as they are. Both need a
       // repetition: a series that stops repeating loses them.
@@ -207,14 +246,37 @@ export async function saveEvent(
 export type { DeleteScope } from "@/lib/pending-deletions";
 import type { DeleteScope } from "@/lib/pending-deletions";
 
-/** Deletes the open occurrence («this»), or it and the following ones. Never throws. */
+/**
+ * A client of the signed-in user whose requests are sent with `keepalive`, so
+ * the browser finishes them even if the page goes away (#793). The session is
+ * the one of the browser cookies; `isSingleton: false` leaves the shared
+ * client of the page as it is. `supabase-js` has no `keepalive` for a single
+ * call, so the `fetch` of the client adds it.
+ */
+export function createKeepaliveClient(): Client {
+  const { supabaseUrl, supabasePublishableKey } = getPublicEnv();
+  return createBrowserClient<Database>(supabaseUrl, supabasePublishableKey, {
+    isSingleton: false,
+    global: {
+      fetch: (input, init) => fetch(input, { ...init, keepalive: true }),
+    },
+  });
+}
+
+/**
+ * Deletes the open occurrence («this»), or it and the following ones. Never
+ * throws. With `keepalive` the request outlives the page (the page is going
+ * away: the deletion «in attesa» is sent on `pagehide`).
+ */
 export async function deleteEvent(
   supabase: Client,
-  occ: EventOccurrence,
+  occ: Pick<EventOccurrence, "id" | "occurrenceDate">,
   scope: DeleteScope,
+  options: { keepalive?: boolean } = {},
 ): Promise<"ok" | "missing" | "failed"> {
   try {
-    const { error } = await supabase.rpc("delete_event_occurrence", {
+    const client = options.keepalive ? createKeepaliveClient() : supabase;
+    const { error } = await client.rpc("delete_event_occurrence", {
       p_event_id: occ.id,
       p_day: occ.occurrenceDate,
       p_scope: scope,
@@ -224,4 +286,84 @@ export async function deleteEvent(
   } catch {
     return "failed";
   }
+}
+
+/** «Lo porta» and «Lo riprende» of one occurrence. */
+export type RidesValue = {
+  escortId: string | null;
+  escortUndecided: boolean;
+  pickupId: string | null;
+  pickupUndecided: boolean;
+};
+
+/**
+ * «Fatto» of the sheet «Chi porta e chi riprende»: changes only this
+ * occurrence (`update_event_occurrence`), the other values go back as read.
+ * Never throws.
+ */
+export async function saveRides(
+  supabase: Client,
+  occ: EventOccurrence,
+  rides: RidesValue,
+): Promise<SaveOutcome> {
+  try {
+    const args = {
+      p_event_id: occ.id,
+      p_day: occ.occurrenceDate,
+      p_title: occ.title,
+      p_starts_at: occ.startsAt,
+      p_ends_at: occ.endsAt,
+      p_location: occ.location,
+      p_notes: occ.notes,
+      p_escort_member_id: rides.escortUndecided ? null : rides.escortId,
+      p_escort_undecided: rides.escortUndecided,
+      p_pickup_member_id: rides.pickupUndecided ? null : rides.pickupId,
+      p_pickup_undecided: rides.pickupUndecided,
+    } as UpdateOccurrenceArgs;
+    const { error } = await supabase.rpc("update_event_occurrence", args);
+    if (error) return { ok: false, reason: failureReason(error) };
+    return { ok: true, id: occ.id, day: occ.occurrenceDate };
+  } catch {
+    return { ok: false, reason: "failed" };
+  }
+}
+
+/**
+ * «Sì, confermo»: the fields that the phrase guessed are confirmed. Without
+ * `fields` all of them (the function takes null as «all»). Never throws.
+ */
+export async function confirmFields(
+  supabase: Client,
+  eventId: string,
+  fields?: ReadonlyArray<EventField>,
+): Promise<boolean> {
+  try {
+    const { error } = await supabase.rpc(
+      "confirm_event_fields",
+      fields
+        ? { p_event_id: eventId, p_fields: [...fields] }
+        : { p_event_id: eventId },
+    );
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
+/** The «Da verificare» fields that a save changed: they are confirmed with it. */
+export function changedUnverified(
+  occ: Pick<EventOccurrence, "unverifiedFields">,
+  initial: EventFormValues,
+  current: EventFormValues,
+): EventField[] {
+  const changed: Record<EventField, boolean> = {
+    title: initial.title.trim() !== current.title.trim(),
+    day: initial.day !== current.day,
+    time: initial.from !== current.from || initial.to !== current.to,
+    members:
+      initial.memberIds.length !== current.memberIds.length ||
+      initial.memberIds.some((id) => !current.memberIds.includes(id)),
+    location: initial.place.trim() !== current.place.trim(),
+  };
+  return (occ.unverifiedFields ?? []).filter((field) => changed[field]);
 }

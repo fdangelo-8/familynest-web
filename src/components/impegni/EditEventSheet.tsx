@@ -1,24 +1,15 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
 import { Alert } from "@/components/ui/Alert/Alert";
-import { Button } from "@/components/ui/Button/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog/ConfirmDialog";
-import { useIsDesktop } from "@/components/ui/overlay";
 import { Sheet } from "@/components/ui/Sheet/Sheet";
-import { useToast } from "@/components/ui/Toast/ToastProvider";
 import type { Instant } from "@/lib/datetime";
-import {
-  deleteDialogTitle,
-  deleteToast,
-  saveDialogTitle,
-} from "@/lib/event-texts";
-import type {
-  EventCalendarLink,
-  EventOccurrence,
-} from "@/lib/household-events";
+import type { EventCalendarLink } from "@/lib/household-events";
+import { t } from "@/lib/i18n";
+import { it } from "@/lib/i18n/messages/it";
 import { createClient } from "@/lib/supabase/client";
+import type { DetailOccurrence as EventOccurrence } from "./occurrence";
 import {
   EventFormFields,
   focusField,
@@ -43,42 +34,37 @@ import {
 } from "./also-on";
 import {
   allDialogText,
-  calendarHref,
   choiceDialogText,
   classifySave,
-  deleteTextOf,
   dayTakenText,
   endDayOffset,
   escortRefusedText,
   initialValues,
-  isFirstOccurrence,
   locksFor,
   peopleLockedHelp,
   repeatOptions,
 } from "./model";
 import {
-  deleteEvent,
+  changedUnverified,
+  confirmFields,
   saveEvent,
   type SaveOutcome,
   type SaveScope,
 } from "./save";
 
-const SAVE_FAILED =
-  "Non riusciamo a salvare le modifiche. Controlla la connessione e riprova.";
+const m = it.impegno;
+const SAVE_FAILED = m.saveFailed;
 const ALSO_ON_FAILED =
   "Non siamo riusciti a mandare l'impegno al calendario esterno. Controlla la connessione e riprova.";
-const DELETE_FAILED =
-  "Non riusciamo a eliminare l'impegno. Controlla la connessione e riprova.";
-
-/** How long the delete dialog stays busy while the calendar opens. */
-const NAVIGATION_WAIT_MS = 8000;
 
 type Times = { start: Date; end: Date };
 
 type DialogState =
   | { type: "choice"; text: string; times: Times }
-  | { type: "all"; text: string; times: Times }
-  | { type: "delete"; text: string };
+  | { type: "all"; text: string; times: Times };
+
+/** Where the focus goes when the form opens (the «Cambia» of «Da verificare»). */
+export type EditFocus = "day" | "from" | "people" | "place";
 
 export type EditEventSheetProps = {
   open: boolean;
@@ -93,6 +79,8 @@ export type EditEventSheetProps = {
   /** The calendar of «Dove vanno i nuovi impegni» of the signed-in user */
   alsoOnTarget: AlsoOnTarget | null;
   now: Instant;
+  /** Field that gets the focus when the sheet opens; the title if missing */
+  focusOn?: EditFocus;
   /**
    * The change is saved. The page reads the occurrence again, updates the
    * address and shows the toast; the sheet leaves when this resolves.
@@ -125,14 +113,12 @@ function EditEventSheetOpen({
   link,
   alsoOnTarget,
   now,
+  focusOn,
   onSaved,
   onMissing,
 }: EditEventSheetProps) {
   const base = useId();
   const formId = `${base}-modulo`;
-  const router = useRouter();
-  const { showToast } = useToast();
-  const desktop = useIsDesktop();
   // What the sheet works on stays as it was when it opened, even if the page
   // reads the occurrence again while the sheet is leaving.
   const [occurrence] = useState(openedOccurrence);
@@ -236,6 +222,13 @@ function EditEventSheetOpen({
       scope,
       members,
     );
+    // A field of «Da verificare» that was changed and saved is confirmed.
+    if (outcome.ok) {
+      const fields = changedUnverified(occurrence, initial, values);
+      if (fields.length > 0) {
+        await confirmFields(supabase(), outcome.id, fields);
+      }
+    }
     // Without the row there is nothing to send. A split of the series gives a
     // new event: it follows the switch even if the switch did not change.
     const split = outcome.ok && outcome.id !== occurrence.id;
@@ -279,36 +272,6 @@ function EditEventSheetOpen({
     const { outcome, retry } = await saveWithAlsoOn(scope, times);
     const result = await settle(outcome, retry);
     return result === "failed" ? false : undefined;
-  }
-
-  async function deleteInDialog(scope: "this" | "following") {
-    const result = await deleteEvent(supabase(), occurrence, scope);
-    if (result === "missing") {
-      onMissing();
-      return undefined;
-    }
-    if (result === "failed") return false;
-    const toastScope =
-      occurrence.recurrence === "none"
-        ? "all"
-        : scope === "this"
-          ? "one"
-          : "following";
-    showToast({
-      ...deleteToast(
-        toastScope,
-        occurrence.title,
-        occurrence.occurrenceDate,
-        isFirstOccurrence(occurrence),
-        now,
-      ),
-    });
-    router.push(calendarHref(occurrence.startsAt));
-    // The dialog stays busy until the calendar is there.
-    await new Promise((resolve) =>
-      window.setTimeout(resolve, NAVIGATION_WAIT_MS),
-    );
-    return undefined;
   }
 
   /** Only the switch of «Anche su» changed: nothing of the event is saved. */
@@ -411,100 +374,62 @@ function EditEventSheetOpen({
     }
   }, [dialog, base]);
 
-  const save = (
-    <Button
-      type="submit"
-      form={formId}
-      full={!desktop}
-      icon="check"
-      loading={saving}
-      data-testid="impegno-salva"
-    >
-      Salva le modifiche
-    </Button>
-  );
-  const remove = (
-    <Button
-      variant="pericolo"
-      inactive={saving}
-      onClick={() =>
-        setDialog({
-          type: "delete",
-          text: deleteTextOf(occurrence, members, meId, now),
-        })
-      }
-      data-testid="impegno-elimina"
-    >
-      Elimina impegno
-    </Button>
-  );
-  // An imported event is deleted on its calendar, never from here.
-  const footer = imported ? (
-    save
-  ) : desktop ? (
-    <>
-      {remove}
-      {save}
-    </>
-  ) : (
-    <>
-      {save}
-      {remove}
-    </>
-  );
+  // The «Cambia» of a «Da verificare» row opens the form on that field. Both
+  // frames wait: the sheet puts the focus on itself while it enters.
+  useEffect(() => {
+    if (!focusOn) return;
+    let second = 0;
+    const first = window.requestAnimationFrame(() => {
+      second = window.requestAnimationFrame(() => {
+        if (focusOn === "place") {
+          document.getElementById(`${base}-dove`)?.focus();
+        } else {
+          focusField(base, focusOn);
+        }
+      });
+    });
+    return () => {
+      window.cancelAnimationFrame(first);
+      window.cancelAnimationFrame(second);
+    };
+  }, [focusOn, base]);
 
-  const repeats = occurrence.recurrence !== "none";
   const dialogActions =
     dialog?.type === "choice"
       ? [
           {
-            label: "Salva tutti i prossimi",
-            variant: "secondary" as const,
-            onClick: () => saveInDialog("following", dialog.times),
-          },
-          {
-            label: "Salva solo questo",
+            label: m.saveOnlyThis,
             variant: "primary" as const,
             onClick: () => saveInDialog("this", dialog.times),
+          },
+          {
+            label: m.saveAllNext,
+            variant: "secondary" as const,
+            onClick: () => saveInDialog("following", dialog.times),
           },
         ]
       : dialog?.type === "all"
         ? [
             {
-              label: "Salva tutti i prossimi",
+              label: m.saveAllNext,
               variant: "primary" as const,
               onClick: () => saveInDialog("following", dialog.times),
             },
           ]
-        : repeats
-          ? [
-              {
-                label: "Elimina tutti i prossimi",
-                variant: "secondary" as const,
-                onClick: () => deleteInDialog("following"),
-              },
-              {
-                label: "Elimina solo questo",
-                variant: "pericolo-pieno" as const,
-                onClick: () => deleteInDialog("this"),
-              },
-            ]
-          : [
-              {
-                label: "Elimina impegno",
-                variant: "pericolo-pieno" as const,
-                onClick: () => deleteInDialog("this"),
-              },
-            ];
+        : [];
 
   return (
     <>
       <Sheet
         open
         onClose={onClose}
-        title="Modifica impegno"
+        title={m.editTitle}
         tall
-        footer={footer}
+        action={{
+          label: m.save,
+          onClick: submit,
+          busy: saving,
+        }}
         locked={saving || dialog !== null}
         closeRequested={leaving}
         data-testid="impegno-modulo"
@@ -535,7 +460,10 @@ function EditEventSheetOpen({
             readOnlyDetails={
               imported
                 ? {
-                    text: `Si cambia su ${link.providerLabel ?? "il calendario di origine"}`,
+                    text: t(m.changeOnProvider, {
+                      provider:
+                        link.providerLabel ?? "il calendario di origine",
+                    }),
                   }
                 : undefined
             }
@@ -552,14 +480,10 @@ function EditEventSheetOpen({
         open={dialog !== null}
         aboveSheet
         onClose={() => setDialog(null)}
-        title={
-          dialog?.type === "delete"
-            ? deleteDialogTitle(occurrence.title)
-            : saveDialogTitle(occurrence.title)
-        }
+        title={t(m.saveTitle, { title: occurrence.title })}
         text={dialog?.text ?? ""}
         actions={dialogActions}
-        errorText={dialog?.type === "delete" ? DELETE_FAILED : SAVE_FAILED}
+        errorText={SAVE_FAILED}
         data-testid="impegno-dialogo"
       />
     </>
