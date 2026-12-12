@@ -66,6 +66,7 @@ import { Toggle } from "@/components/ui/Toggle/Toggle";
 import { useToast } from "@/components/ui/Toast/ToastProvider";
 import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
 import { BenvenutoSection } from "./BenvenutoParts";
+import { CasaSection } from "./CasaParts";
 import { IlTuoNestSection } from "./IlTuoNestParts";
 import { ImpegnoSection } from "./ImpegnoParts";
 import { NewsSection } from "./NewsParts";
@@ -1958,6 +1959,7 @@ export function Gallery() {
   const a2Touchups = useQueryFlag("ritocchi-a2");
   const welcomeParts = useQueryFlag("riquadri-benvenuto");
   const a3Parts = useQueryFlag("impegno-a3");
+  const casaParts = useQueryFlag("casa-2-0");
   if (offlineView) return <OfflineNoticeView />;
   if (shellDemo) return <ShellDemo />;
   return (
@@ -1993,6 +1995,7 @@ export function Gallery() {
       {a2Touchups ? <RitocchiA2Parts /> : null}
       {welcomeParts ? <BenvenutoSection /> : null}
       {a3Parts ? <ImpegnoSection /> : null}
+      {casaParts ? <CasaSection /> : null}
     </main>
   );
 }

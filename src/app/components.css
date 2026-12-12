@@ -2201,6 +2201,13 @@ button.riga-lista {
   font-size: var(--text-avatar-l-size);
   font-weight: var(--weight-pieno);
 }
+/* Casa 2.0 (#813, S3): il pallino da 28 a destra delle righe, iniziale 700 */
+.avatar--pila {
+  width: var(--size-avatar-pila);
+  height: var(--size-avatar-pila);
+  font-size: var(--text-avatar-m-size);
+  font-weight: var(--weight-pieno);
+}
 .avatar--xl {
   width: var(--size-avatar-xl);
   height: var(--size-avatar-xl);
@@ -11110,4 +11117,277 @@ a.lista-ingresso__passo:active {
 .impegno__scheletro-riga > .skeleton:last-child {
   width: 55%;
   height: var(--text-controllo-line);
+}
+
+/* =========================================================
+   CASA 2.0 (#813, richiesta condivisa per A8 #541, poi A7 #540 e A9 #542).
+   Specifica: docs/specifiche/541-da-fare-grafica.md §2, §4 e §8 (S1–S7).
+   Solo variabili. Le misure del computer sono quelle di
+   docs/design/computer/casa/02-casa-da-fare.png.
+   ========================================================= */
+
+/* S1 · Titoletto di gruppo («Laura · 3»): un h3 quieto. Il gruppo
+   (.gruppo-righe) dà le distanze: 20 sopra, 4 sotto. */
+.titoletto-gruppo {
+  margin: var(--space-0);
+  font-size: var(--text-sezione-size);
+  line-height: var(--text-sezione-line);
+  font-weight: var(--weight-forte);
+  color: var(--color-inchiostro-2);
+}
+.titoletto-gruppo__conto {
+  font-weight: inherit;
+}
+.gruppo-righe {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-block-start: var(--space-5);
+}
+.gruppo-righe > .titoletto-gruppo {
+  margin-block-end: var(--space-1);
+}
+/* Il primo gruppo sotto il titolo o il campo non ha lo spazio sopra */
+.gruppo-righe:first-child {
+  margin-block-start: var(--space-0);
+}
+
+/* S2 · Riga con la spunta: spunta, testo, coda (lucchetto e pallino da 28).
+   Resta su una riga anche al testo grande: il testo va a capo, la spunta e il
+   pallino restano ai lati (contenitore `riga`). Il titolo fatto è a 400, come
+   in tutte le tavole di Casa; vale solo qui. */
+.riga-lista--spunta {
+  flex-wrap: nowrap;
+  gap: var(--space-3);
+  padding-block: var(--space-4);
+}
+.riga-lista--2.riga-lista--spunta .riga-lista__titolo {
+  display: block;
+  padding: var(--space-0);
+  border: 0;
+  background: transparent;
+  color: var(--color-inchiostro);
+  font-family: inherit;
+  font-weight: var(--weight-semi);
+  text-align: start;
+}
+/* 15 su un'interlinea di 18: due righe di testo fanno la riga da 72 della
+   tavola (20 + 2 + 18 + due volte --space-4) */
+.riga-lista--spunta .riga-lista__info {
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-nota-line);
+  font-weight: var(--weight-normale);
+}
+.riga-lista--spunta .riga-lista__info--allerta {
+  font-weight: var(--weight-semi);
+}
+.riga-lista--2.riga-lista--spunta.riga-lista--fatto .riga-lista__titolo {
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+.riga-lista__coda {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-3);
+}
+@media (min-width: 900px) and (min-height: 600px) {
+  .riga-lista--spunta {
+    padding-block: var(--space-6);
+  }
+}
+
+/* S4 · Campo rapido 2.0. Telefono: alto 56, senza il + dentro. Computer: alto
+   48, con il + nudo a sinistra e il tasto «N» a destra, visibile finché il
+   campo non ha il fuoco. Il fuoco è l'anello interno del contenitore (il campo
+   di testo ha outline: none). */
+.campo-rapido-2 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: var(--space-0);
+  padding-inline: var(--space-4);
+  background: var(--color-superficie);
+  box-shadow: inset 0 0 0 var(--border-sottile) var(--color-filo-campo);
+}
+.campo-rapido-2:focus-within {
+  box-shadow: inset 0 0 0 var(--border-medio) var(--color-inchiostro);
+}
+.campo-rapido-2--telefono {
+  min-height: var(--size-campo);
+  border-radius: var(--radius-m);
+}
+.campo-rapido-2--computer {
+  min-height: var(--space-12);
+  border-radius: var(--radius-pulsante);
+}
+.campo-rapido-2__piu {
+  color: var(--color-inchiostro-2);
+}
+.campo-rapido-2__input {
+  flex: 1 1 0;
+  align-self: stretch;
+  min-width: var(--space-0);
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: var(--text-controllo-size);
+  line-height: var(--text-controllo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro);
+}
+.campo-rapido-2__input::placeholder {
+  color: var(--color-inchiostro-2);
+}
+.campo-rapido-2 .tasto {
+  flex: none;
+}
+.campo-rapido-2:focus-within .tasto {
+  display: none;
+}
+
+/* S5 · Cornice di Casa 2.0. Sul telefono e sotto i 900 px c'è solo la lista
+   (le voci sono le schede, SectionSwitcher); da computer, a sinistra le voci
+   in 296, un filo, a destra la lista in 600. Al testo grande le due colonne
+   restano: le voci si stringono e vanno a capo. */
+.casa-cornice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: var(--space-0);
+}
+.casa-voci,
+.casa-cornice__filo {
+  display: none;
+}
+.casa-cornice__lista {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  min-width: var(--space-0);
+}
+.casa-voci__lista {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-0);
+  padding: var(--space-0);
+  list-style: none;
+}
+.casa-voce {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  min-height: calc(var(--size-azione) + var(--space-4));
+  padding: var(--space-3) var(--space-6);
+  border-radius: var(--radius-l);
+  color: var(--color-inchiostro);
+  text-decoration: none;
+}
+.casa-voce[aria-current="page"] {
+  background: var(--color-premuto);
+}
+.casa-voce__icona {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: calc(var(--size-bottone-s) + 2 * var(--border-sottile));
+  height: calc(var(--size-bottone-s) + 2 * var(--border-sottile));
+  border-radius: var(--radius-s);
+  background: var(--color-carta-2);
+}
+.casa-voce__testo {
+  display: grid;
+  flex: 1 1 0;
+  min-width: var(--space-0);
+}
+.casa-voce__titolo {
+  font-size: var(--text-corpo-forte-size);
+  line-height: var(--text-corpo-forte-line);
+  font-weight: var(--weight-semi);
+}
+.casa-voce__sotto {
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+.casa-voce .casa-voce__scheletro {
+  display: block;
+  width: calc(2 * var(--space-12));
+  height: var(--text-corpo-line);
+}
+@media (hover: hover) {
+  .casa-voce {
+    transition: background-color var(--durata-rapida) var(--curva);
+  }
+  .casa-voce:not([aria-current="page"]):hover {
+    background: var(--color-carta-2);
+  }
+}
+.casa-voce:not([aria-current="page"]):active {
+  background: var(--color-carta-2);
+}
+/* La riga con la spunta: mouse e premuto sul titolo-pulsante in
+   --color-carta-2, da bordo a bordo. Più specifica delle regole condivise di
+   .riga-lista--modificabile (che danno --color-carta e restano come sono). */
+@media (hover: hover) {
+  .riga-lista--spunta.riga-lista--modificabile:has(
+      > .riga-lista__testo
+        > :is(button, a).riga-lista__titolo:hover:not(:disabled)
+    ) {
+    background-color: var(--color-carta-2);
+  }
+}
+.riga-lista--spunta.riga-lista--modificabile:has(
+    > .riga-lista__testo
+      > :is(button, a).riga-lista__titolo:active:not(:disabled)
+  ) {
+  background-color: var(--color-carta-2);
+}
+@media (min-width: 900px) and (min-height: 600px) {
+  .casa-cornice {
+    grid-template-columns:
+      minmax(0, var(--size-colonna-casa)) var(--border-sottile)
+      minmax(0, var(--size-colonna-media));
+    column-gap: var(--space-8);
+    align-items: start;
+  }
+  .casa-voci {
+    display: block;
+  }
+  .casa-cornice__filo {
+    display: block;
+    align-self: stretch;
+    width: var(--border-sottile);
+    background: var(--color-filo);
+  }
+}
+
+/* S6 · Il + pieno che ruota in × quando il campo è aperto (aria-expanded):
+   45 gradi in --durata-apertura con --curva-entrata. Il nome non cambia. Con
+   movimento ridotto niente rotazione: il segno passa da + a ×. */
+.btn-icona--pieno .icona--apri,
+.btn-icona--pieno .icona--chiudi {
+  width: var(--size-icona-l);
+  height: var(--size-icona-l);
+}
+.btn-icona--pieno .icona--chiudi {
+  display: none;
+}
+.btn-icona--pieno[aria-expanded] .icona--apri {
+  transition: transform var(--durata-apertura) var(--curva-entrata);
+}
+.btn-icona--pieno[aria-expanded="true"] .icona--apri {
+  transform: rotate(45deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn-icona--pieno[aria-expanded] .icona--apri {
+    transition: none;
+  }
+  .btn-icona--pieno[aria-expanded="true"] .icona--apri {
+    display: none;
+    transform: none;
+  }
+  .btn-icona--pieno[aria-expanded="true"] .icona--chiudi {
+    display: block;
+  }
 }

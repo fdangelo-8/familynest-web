@@ -67,6 +67,20 @@ function findBarButton(): HTMLElement | null {
 }
 
 /**
+ * The quick-add field that a page marks with `data-tasto-nuovo` (the value is
+ * its name, shown in the list of «?»): «N» moves the focus there when the bar
+ * has no «Nuovo» button (Casa 2.0 #813, S7).
+ */
+function findNewField(): HTMLElement | null {
+  const candidates =
+    document.querySelectorAll<HTMLElement>("[data-tasto-nuovo]");
+  for (const element of candidates) {
+    if (element.offsetParent !== null) return element;
+  }
+  return null;
+}
+
+/**
  * Single handler of the keyboard shortcuts (§8) and the window «Scorciatoie
  * da tastiera». Also writes on `html` how the last input was made
  * (`data-gesto`: «tocco» or «puntatore») and whether a key was pressed
@@ -87,6 +101,7 @@ export function ShortcutsProvider({ children }: { children: ReactNode }) {
     readonly (readonly PageShortcut[])[]
   >([]);
   const [hasNewEvent, setHasNewEvent] = useState(false);
+  const [newFieldLabel, setNewFieldLabel] = useState<string | null>(null);
 
   const register = useCallback((shortcuts: readonly PageShortcut[]) => {
     setPageShortcuts((current) => [...current, shortcuts]);
@@ -139,7 +154,11 @@ export function ShortcutsProvider({ children }: { children: ReactNode }) {
       const key = event.key;
       if (key === it.shell.keyHelp) {
         event.preventDefault();
-        setHasNewEvent(findBarButton() !== null);
+        const barButton = findBarButton();
+        setHasNewEvent(barButton !== null);
+        setNewFieldLabel(
+          barButton ? null : (findNewField()?.dataset.tastoNuovo ?? null),
+        );
         setHelpOpen(true);
         return;
       }
@@ -153,8 +172,13 @@ export function ShortcutsProvider({ children }: { children: ReactNode }) {
       else if (is(it.shell.keySearch)) go("/ricerca");
       else if (is(it.shell.keyNew)) {
         const button = findBarButton();
-        if (!button) return;
-        button.click();
+        if (button) {
+          button.click();
+        } else {
+          const field = findNewField();
+          if (!field) return;
+          field.focus();
+        }
       } else if (is(it.shell.keyAsk)) {
         // Off until B15 (#386): `ASSISTANT_AVAILABLE`.
         if (!ASSISTANT_AVAILABLE) return;
@@ -172,7 +196,9 @@ export function ShortcutsProvider({ children }: { children: ReactNode }) {
     { key: it.shell.keySpaces, label: it.shell.goSpaces },
     ...(hasNewEvent
       ? [{ key: it.shell.keyNew, label: it.shell.pressNew }]
-      : []),
+      : newFieldLabel
+        ? [{ key: it.shell.keyNew, label: newFieldLabel }]
+        : []),
     { key: it.shell.keySearch, label: it.shell.openSearch },
     ...(ASSISTANT_AVAILABLE
       ? [{ key: it.shell.keyAsk, label: brandText(it.shell.openAsk) }]

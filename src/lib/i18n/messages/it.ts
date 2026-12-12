@@ -189,6 +189,23 @@ export const it = {
       other: "Un altro animale",
     },
   },
+  // Casa 2.0 (#813): the entries of Casa on the computer. The line under each
+  // title is written by the page that knows the numbers.
+  casaFrame: {
+    navLabel: "Sezioni di Casa",
+    spesa: "Spesa",
+    daFare: "Da fare",
+    scadenze: "Scadenze",
+    liste: "Liste da riusare",
+    // No connection in Casa: the lead replaces «Sei offline.»
+    offlineLead: "Sei senza rete.",
+    offline:
+      "Puoi continuare a spuntare e ad aggiungere: parte tutto appena torna la connessione.",
+    // End of the line under a row that has not left yet, and the same text
+    // alone (capital letter) when the line is empty
+    pending: "in attesa di connessione",
+    pendingAlone: "In attesa di connessione",
+  },
   // The frame: navigation, bars, shortcuts (F5, #506). Keys of the shortcuts
   // are the letters themselves: they follow the language.
   shell: {
