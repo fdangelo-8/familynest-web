@@ -58,7 +58,10 @@ async function signOutFromProfile(page: Page) {
     name: "Uscire da FamilyNest?",
   });
   await clickUntil(
-    page.getByRole("main").getByRole("button", { name: "Esci", exact: true }),
+    // «Esci» on the phone, «Esci da questo computer» on a computer (A17).
+    page
+      .getByRole("main")
+      .getByRole("button", { name: /^Esci( da questo computer)?$/ }),
     () => expect(dialog).toBeVisible({ timeout: 3000 }),
   );
   await dialog.getByRole("button", { name: "Esci", exact: true }).click();
