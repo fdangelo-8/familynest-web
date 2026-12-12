@@ -417,6 +417,7 @@
   --durata-rapida: 200ms;
   --durata-normale: 300ms;
   --durata-ampia: 600ms;
+  --durata-salto: 150ms; /* dissolvenze brevi e movimento ridotto */
   --curva: cubic-bezier(0.32, 0.72, 0, 1);
   --curva-entrata: cubic-bezier(0.22, 1, 0.36, 1);
   --curva-scatto: cubic-bezier(0.16, 1, 0.3, 1); /* scatti brevi */

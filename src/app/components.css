@@ -10614,6 +10614,285 @@ ol.novita-uscite {
 }
 
 /* =========================================================
+   B3 · BENVENUTO DEL NUOVO MEMBRO (#562, richiesta condivisa #812)
+   Riquadro di cima (TodayNotice, condiviso con B1 #560), «Per cominciare» di
+   chi entra e vuoto di «La giornata» nella casa vuota. Solo token: al buio
+   cambiano da soli. Misure: docs/specifiche/562-benvenuto-membro-grafica.md.
+   ========================================================= */
+
+/* Riquadro di cima. La X sta nella seconda colonna ed è l'ultima nel DOM, così
+   il fuoco passa prima dal contenuto. */
+.riquadro-cima {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  padding: var(--space-4);
+  border-radius: var(--radius-l);
+  background: var(--color-carta-2);
+  transition:
+    opacity var(--durata-rapida) var(--curva),
+    transform var(--durata-rapida) var(--curva);
+}
+.riquadro-cima > * {
+  grid-column: 1 / -1;
+}
+.riquadro-cima__sopra {
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin: var(--space-0);
+  color: var(--color-inchiostro-2);
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-line);
+  font-weight: var(--weight-normale);
+}
+.riquadro-cima__icona {
+  flex: none;
+  /* L'icona sta sulla prima riga del testo, anche quando va a capo */
+  margin-top: calc((var(--text-corpo-line) - var(--size-icona-m)) / 2);
+  color: var(--color-inchiostro-2);
+}
+.riquadro-cima__etichetta {
+  min-width: var(--space-0);
+}
+/* 44 di area, segno a 26 dal bordo; i margini negativi tengono la riga
+   piccola alta quanto il suo testo */
+.riquadro-cima__chiudi {
+  grid-column: 2;
+  grid-row: 1;
+  margin: calc(-1 * var(--space-3));
+  margin-left: var(--space-0);
+  color: var(--color-inchiostro-2);
+}
+.riquadro-cima__titolo {
+  margin: var(--space-2) var(--space-0) var(--space-0);
+  font-size: var(--text-sottotitolo-size);
+  line-height: var(--text-sottotitolo-line);
+  font-weight: var(--weight-pieno);
+  color: var(--color-inchiostro);
+}
+.riquadro-cima__testo {
+  margin: var(--space-1) var(--space-0) var(--space-0);
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-forte-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+/* Il fondo del pulsante è quello del riquadro: a riposo si vede solo il testo */
+.riquadro-cima__azione {
+  justify-self: start;
+  margin-top: var(--space-2);
+  text-decoration: none;
+}
+@media (hover: hover) {
+  .riquadro-cima__azione:hover:not(:disabled, [aria-disabled="true"]) {
+    background: var(--color-premuto);
+  }
+}
+/* Chiusura: il riquadro sale e si dissolve; quello che sta sotto lo segue con
+   il solo `transform` (lo fa il componente) */
+.riquadro-cima--uscita {
+  opacity: 0;
+  transform: translateY(calc(-1 * var(--space-3)));
+  pointer-events: none;
+}
+/* Chiusura non salvata: torna dov'era con una dissolvenza, senza scorrere */
+.riquadro-cima--ritorno {
+  transition: none;
+  animation: riquadro-cima-dissolvenza var(--durata-salto) var(--curva);
+}
+@keyframes riquadro-cima-dissolvenza {
+  from {
+    opacity: 0;
+  }
+}
+/* Movimento ridotto: la regola globale spegne ogni transizione con
+   `!important`; qui restano le dissolvenze brevi (decisione del 13/11), con
+   lo stesso `!important` e dopo di quella, senza nessuno spostamento. */
+@media (prefers-reduced-motion: reduce) {
+  .riquadro-cima {
+    transition: opacity var(--durata-salto) var(--curva) !important;
+  }
+  .riquadro-cima--ritorno {
+    animation: riquadro-cima-dissolvenza var(--durata-salto) var(--curva) !important;
+  }
+  .riquadro-cima--uscita {
+    transform: none;
+  }
+  .lista-ingresso__fine {
+    animation: riquadro-cima-dissolvenza var(--durata-salto) var(--curva) !important;
+  }
+}
+
+/* «Per cominciare» di chi entra. Separata da .lista-partenza (chi crea). */
+.lista-ingresso {
+  padding: var(--space-6) var(--space-4) var(--space-2);
+  border: var(--border-sottile) solid var(--color-filo);
+  border-radius: var(--radius-l);
+  background: var(--color-superficie);
+}
+.lista-ingresso__testa {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-0) var(--space-2);
+  margin-bottom: var(--space-1);
+}
+.lista-ingresso__nome {
+  margin: var(--space-0);
+  font-size: var(--text-sottotitolo-size);
+  line-height: var(--text-sottotitolo-line);
+  font-weight: var(--weight-pieno);
+  color: var(--color-inchiostro);
+}
+.lista-ingresso__meta {
+  margin: var(--space-0);
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+.lista-ingresso__passi {
+  margin: var(--space-0);
+  padding: var(--space-0);
+  list-style: none;
+}
+.lista-ingresso__passi > li + li {
+  border-top: var(--border-sottile) solid var(--color-filo);
+}
+.lista-ingresso__passo {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--space-4);
+  padding: var(--space-3) var(--space-0);
+  min-height: var(--size-tocco);
+  color: inherit;
+  text-decoration: none;
+}
+a.lista-ingresso__passo {
+  cursor: pointer;
+}
+.lista-ingresso__testo {
+  display: grid;
+  min-width: var(--space-0);
+}
+.lista-ingresso__titolo {
+  font-size: var(--text-titolo-barra-size);
+  line-height: var(--text-titolo-barra-line);
+  font-weight: var(--weight-forte);
+  color: var(--color-inchiostro);
+  transition: color var(--durata-rapida) var(--curva);
+}
+.lista-ingresso__sotto {
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+/* Il tondo ha il disegno di .tondo-spunta ma non è un controllo: nessuna area
+   di tocco, il passo si segna da solo */
+.lista-ingresso__tondo {
+  display: grid;
+  place-items: center;
+  width: var(--size-icona-l);
+  height: var(--size-icona-l);
+  border: var(--border-medio) solid var(--color-filo-campo);
+  border-radius: var(--radius-tondo);
+  background: var(--color-superficie);
+  color: var(--color-latte);
+  transition:
+    background-color var(--durata-salto) var(--curva),
+    border-color var(--durata-salto) var(--curva);
+}
+.lista-ingresso__tondo .icona {
+  opacity: 0;
+  transition: opacity var(--durata-salto) var(--curva);
+}
+.lista-ingresso__passo--fatto .lista-ingresso__tondo {
+  border-color: transparent;
+  background: var(--color-pieno);
+}
+.lista-ingresso__passo--fatto .lista-ingresso__tondo .icona {
+  opacity: 1;
+}
+/* Fatto: si attenua con il colore, non con l'opacità, e non si barra */
+.lista-ingresso__passo--fatto .lista-ingresso__titolo {
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+@media (hover: hover) {
+  a.lista-ingresso__passo:hover {
+    background: var(--color-premuto);
+  }
+}
+a.lista-ingresso__passo:active {
+  background: var(--color-premuto);
+}
+/* Frase finale: fuori dal riquadro, con tre passi su tre */
+.lista-ingresso__fine {
+  margin: var(--space-3) var(--space-0) var(--space-0);
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-forte-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+  animation: riquadro-cima-dissolvenza var(--durata-salto) var(--curva);
+}
+@media (prefers-reduced-motion: reduce) {
+  .lista-ingresso__tondo,
+  .lista-ingresso__tondo .icona {
+    transition: none;
+  }
+}
+
+/* «La giornata» nella casa vuota: non è tutto un pulsante, solo quello in fondo */
+.giornata-vuota--casa {
+  display: grid;
+  justify-items: start;
+  padding: var(--space-4);
+  border: var(--border-sottile) solid var(--color-filo-2);
+  border-radius: var(--radius-l);
+  background: var(--color-superficie);
+}
+.giornata-vuota--casa__icona {
+  color: var(--color-inchiostro);
+}
+.giornata-vuota--casa__titolo {
+  margin: var(--space-4) var(--space-0) var(--space-0);
+  font-size: var(--text-sottotitolo-size);
+  line-height: var(--text-sottotitolo-line);
+  font-weight: var(--weight-pieno);
+  color: var(--color-inchiostro);
+}
+.giornata-vuota--casa__testo {
+  margin: var(--space-1) var(--space-0) var(--space-0);
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-forte-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+/* Largo quanto il testo, mai a tutta larghezza; col testo grande va a capo dentro */
+.giornata-vuota--casa__azione {
+  width: auto;
+  max-width: 100%;
+  margin-top: var(--space-6);
+  padding-inline: var(--space-6);
+}
+
+/* Oggi sul computer con «Per cominciare»: colonna destra da 5 parti su 12.
+   Sotto i 1280 px una colonna sola (l'ordine lo decide la pagina). */
+.colonne--benvenuto {
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+}
+@media (max-width: 1279px) {
+  .colonne--benvenuto {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* =========================================================
    A3 · IMPEGNO (#536, richiesta condivisa #808): dettaglio nuovo, pagina
    «occupato», riquadro «Da verificare», scheletro. Specifica:
    docs/specifiche/536-impegno-grafica.md; misure prese dalle tavole cb1-01,

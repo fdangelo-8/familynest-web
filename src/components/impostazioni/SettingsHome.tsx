@@ -18,7 +18,9 @@ import {
 } from "./model";
 import { OfflineNotice } from "./Parts";
 import { appearanceToMode, type Appearance } from "@/lib/appearance";
-import { t } from "@/lib/i18n";
+import { useNewsState } from "@/components/ui/AppFrame/NewsState";
+import { plural, t } from "@/lib/i18n";
+import { it as texts } from "@/lib/i18n/messages/it";
 
 /** `/impostazioni`: who lives here, who organizes and, on the phone, the rows to the pages (§2). */
 export function SettingsHome({
@@ -50,6 +52,7 @@ export function SettingsHome({
 }) {
   const router = useRouter();
   const device = useDevice();
+  const news = useNewsState();
   const [sheet, setSheet] = useState(false);
   // Always the values read by the server: after saving, or after a failure
   // that may have written a part, the page reads them again.
@@ -128,6 +131,18 @@ export function SettingsHome({
 
         <h2 className="impostazioni__sezione">{it.other}</h2>
         <List flush>
+          <ListRow
+            href="/impostazioni/novita"
+            icon="megaphone"
+            title={texts.news.title}
+            text={news && news.newCount > 0 ? news.headline : undefined}
+            tag={
+              news && news.newCount > 0
+                ? plural(texts.news.tag, news.newCount)
+                : undefined
+            }
+            arrow
+          />
           <ListRow
             href="/impostazioni/informazioni"
             icon="info"
