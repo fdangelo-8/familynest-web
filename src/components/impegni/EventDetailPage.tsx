@@ -331,9 +331,15 @@ export function EventDetailPage({
     router.push(calendarHref(occurrence.startsAt));
   };
 
+  // While the event is read the word is there but off, as in the bar.
   const modifyLink =
-    wide && ready && canEdit ? (
-      <Button variant="link" icon="pencil" onClick={openEdit}>
+    wide && (state.status === "loading" || (ready && canEdit)) ? (
+      <Button
+        variant="link"
+        icon="pencil"
+        inactive={!ready}
+        onClick={ready ? openEdit : undefined}
+      >
         {it.edit}
       </Button>
     ) : null;
@@ -354,7 +360,12 @@ export function EventDetailPage({
         />
       ) : null}
 
-      {state.status === "loading" ? <DetailSkeleton /> : null}
+      {state.status === "loading" ? (
+        <>
+          {modifyLink}
+          <DetailSkeleton />
+        </>
+      ) : null}
 
       {state.status === "error" ? (
         <PageError
@@ -703,8 +714,11 @@ function DetailBody({
         <Row
           label={m.rowVisibility}
           value={visibilityText(occurrence, members, meId)}
+          // The author changes it here when it is not «Tutti in casa» (cb1-04,
+          // an imported event too); from «Tutti in casa» it goes with «Modifica».
           action={
-            isAuthor
+            isAuthor &&
+            (occurrence.visibility !== "household" || link.isImported)
               ? {
                   kind: "button",
                   label: it.change,

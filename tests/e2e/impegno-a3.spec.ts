@@ -65,6 +65,7 @@ type Extra = {
   day?: string;
   from?: string;
   to?: string;
+  endDay?: string;
 };
 
 /** Creates an event with the session of `who`, with the columns of DB-1. */
@@ -84,7 +85,7 @@ async function create(
   const { data, error } = await user.client.rpc("create_event", {
     p_title: extra.title ?? NUOTO,
     p_starts_at: instant(day, extra.from ?? "17:00").toISOString(),
-    p_ends_at: instant(day, extra.to ?? "18:30").toISOString(),
+    p_ends_at: instant(extra.endDay ?? day, extra.to ?? "18:30").toISOString(),
     p_visibility: extra.visibility ?? "household",
     p_member_ids: extra.members.map(id),
     p_location: extra.place,
@@ -174,12 +175,8 @@ test.describe("dettaglio", () => {
       "Chi porta e chi riprende",
       "Dettagli",
     ]);
-    await expect(row(page, "impegno-riga-porta")).toContainText(
-      "Lo portaPaolo",
-    );
-    await expect(row(page, "impegno-riga-riprende")).toContainText(
-      "Lo riprendeGiulia",
-    );
+    await expect(row(page, "impegno-riga-porta")).toContainText("Paolo");
+    await expect(row(page, "impegno-riga-riprende")).toContainText("Giulia");
     const labels = main
       .locator(".impegno__righe .riga-dato__etichetta")
       .allTextContents();
@@ -258,7 +255,8 @@ test.describe("dettaglio", () => {
       title: "Gita",
       allDay: true,
       from: "00:00",
-      to: "23:59",
+      to: "00:00",
+      endDay: addDays(FIRST, 1),
     });
     await open(page, baseURL, bianchi, "Giulia", id);
     await expect(

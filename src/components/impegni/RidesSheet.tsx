@@ -92,7 +92,8 @@ function RidesSheetOpen({
     choice: Choice,
     change: (next: Choice) => void,
   ) => {
-    const labelId = `${base}-${label}`;
+    // An id has no spaces: `aria-labelledby` would read it as several.
+    const labelId = `${base}-${label.replace(/\s+/g, "-")}`;
     return (
       <div className="campo">
         <span className="campo__etichetta" id={labelId}>
