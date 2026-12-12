@@ -239,6 +239,53 @@ export async function holdsFor(
   expect(failed, message).toBe(false);
 }
 
+/**
+ * Tells when the realtime server really listens to the database for this page.
+ * The channel is «SUBSCRIBED» for the app as soon as it joins, but the server
+ * starts watching the table a moment later and says so with the system message
+ * «Subscribed to PostgreSQL»; a change made before that is never sent (the
+ * flake of #780, #729). Call it before the page is opened, then wait with
+ * `expect.poll(listens).toBe(true)` before a second person writes.
+ */
+export function watchRealtime(page: Page): () => boolean {
+  let listening = false;
+  page.on("websocket", (socket) => {
+    if (!/\/realtime\/v1\/websocket/.test(socket.url())) return;
+    socket.on("framereceived", ({ payload }) => {
+      const text = typeof payload === "string" ? payload : payload.toString();
+      // Frame of the protocol v2: [join_ref, ref, topic, event, payload].
+      let frame: unknown;
+      try {
+        frame = JSON.parse(text);
+      } catch {
+        return;
+      }
+      if (!Array.isArray(frame)) return;
+      const [, , topic, event, body] = frame as [
+        unknown,
+        unknown,
+        unknown,
+        unknown,
+        { message?: unknown; status?: unknown } | null,
+      ];
+      if (
+        typeof topic === "string" &&
+        topic.startsWith("realtime:shopping-items-") &&
+        event === "system" &&
+        body?.status === "ok" &&
+        body.message === "Subscribed to PostgreSQL"
+      ) {
+        listening = true;
+      }
+    });
+    // A closed socket is no longer listening: the app opens another one.
+    socket.on("close", () => {
+      listening = false;
+    });
+  });
+  return () => listening;
+}
+
 /** Value of a size token in pixels (for example `--size-tocco`). */
 export async function tokenPx(page: Page, token: string): Promise<number> {
   return page.evaluate((name) => {

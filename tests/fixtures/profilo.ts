@@ -76,9 +76,14 @@ export const rowOf = (page: Page, title: string) =>
 export const infoOf = (page: Page, title: string) =>
   rowOf(page, title).locator(".riga-lista__info");
 
-/** A row of the data (`.riga-dato`): Nome, Colore, Mail, Password. */
+/**
+ * A row of the data (`.riga-dato`): Nome, Colore, Mail, Password. While the
+ * page streams in, the row can exist twice for an instant right after the h1 is
+ * visible: one copy is in the page, the other one is not in the accessibility
+ * tree (hidden streaming copy, #817). Only the visible one is the row.
+ */
 export const dataRow = (page: Page, label: string) =>
-  page.locator(".riga-dato").filter({
+  page.locator(".riga-dato:visible").filter({
     has: page.locator(".riga-dato__etichetta", {
       hasText: new RegExp(`^${label}$`),
     }),

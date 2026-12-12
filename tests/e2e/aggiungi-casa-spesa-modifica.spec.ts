@@ -12,6 +12,7 @@ import {
   toastWith,
 } from "../fixtures/aggiungi-casa";
 import { waitForAnimationsToEnd } from "../fixtures/animations";
+import { watchRealtime } from "../fixtures/spesa";
 
 // Aggiungi · modifica della Spesa (#335): CA-1 ... CA-31. Every test builds its
 // own throwaway Nests (fixtures `casa` = Casa D'Angelo, `bianchi` = Casa Bianchi)
@@ -35,52 +36,6 @@ const LOAD_FAILED =
 // ------------------------------------------------------------------ helpers
 
 type Seed = { name: string; quantity?: string; assignees?: string[] };
-
-/**
- * Tells when the realtime server really listens to the database for this page.
- * The channel is «SUBSCRIBED» for the app as soon as it joins, but the server
- * starts watching the table a moment later and says so with the system message
- * «Subscribed to PostgreSQL»; a change made before that is never sent (the
- * flake of #780). Call it before the page is opened.
- */
-function watchRealtime(page: Page): () => boolean {
-  let listening = false;
-  page.on("websocket", (socket) => {
-    if (!/\/realtime\/v1\/websocket/.test(socket.url())) return;
-    socket.on("framereceived", ({ payload }) => {
-      const text = typeof payload === "string" ? payload : payload.toString();
-      // Frame of the protocol v2: [join_ref, ref, topic, event, payload].
-      let frame: unknown;
-      try {
-        frame = JSON.parse(text);
-      } catch {
-        return;
-      }
-      if (!Array.isArray(frame)) return;
-      const [, , topic, event, body] = frame as [
-        unknown,
-        unknown,
-        unknown,
-        unknown,
-        { message?: unknown; status?: unknown } | null,
-      ];
-      if (
-        typeof topic === "string" &&
-        topic.startsWith("realtime:shopping-items-") &&
-        event === "system" &&
-        body?.status === "ok" &&
-        body.message === "Subscribed to PostgreSQL"
-      ) {
-        listening = true;
-      }
-    });
-    // A closed socket is no longer listening: the app opens another one.
-    socket.on("close", () => {
-      listening = false;
-    });
-  });
-  return () => listening;
-}
 
 function clientOf(nest: CasaNest, who: string) {
   const user = nest.users[who];
