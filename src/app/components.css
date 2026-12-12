@@ -10479,3 +10479,230 @@ a.blocco-orario.blocco-orario--giorno:active {
   font-size: var(--text-piccolo-size);
   line-height: var(--text-piccolo-line);
 }
+
+/* =========================================================
+   A3 · IMPEGNO (#536, richiesta condivisa #808): dettaglio nuovo, pagina
+   «occupato», riquadro «Da verificare», scheletro. Specifica:
+   docs/specifiche/536-impegno-grafica.md; misure prese dalle tavole cb1-01,
+   cb1-04, cb1-05 e mn1-26 (780 px di larghezza = 2x). Dove la tavola e la
+   tabella della specifica non coincidono, qui vale la tavola; gli scarti sono
+   scritti accanto alla regola. Solo variabili. Il blocco «Dettaglio impegno
+   (#19, #165)» più su è della grafica precedente e resta com'è.
+   La testata (freccia, «Modifica») è quella del guscio (F5): qui c'è solo il
+   contenuto. Le righe «dato che si cambia» sono `.riga-dato--2` (A17).
+   ========================================================= */
+
+/* Pagina: una colonna sola, così il `gap` di `.pagina` non tocca i blocchi */
+.impegno {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  min-width: var(--space-0);
+}
+.pagina--impegno {
+  padding-bottom: calc(
+    var(--space-8) + var(--space-1) + var(--area-sicura-basso)
+  );
+}
+
+/* Titolo grande (h1) e, 8 px sotto, giorno e orari (tavola cb1-01: titolo a
+   y = 72, giorno a y = 116). Vanno a capo, mai puntini. */
+.impegno__titolo {
+  margin: var(--space-0);
+  font-size: var(--text-titolo-pagina-size);
+  line-height: var(--text-titolo-pagina-line);
+  font-weight: var(--weight-pieno);
+  letter-spacing: var(--text-titolo-pagina-tracking);
+  overflow-wrap: anywhere;
+}
+.impegno__quando {
+  margin: var(--space-2) var(--space-0) var(--space-0);
+  font-size: var(--text-sottotitolo-size);
+  line-height: var(--text-sottotitolo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+
+/* Sezioni (h2): 21/27, 40 px sopra e 8 sotto. La tabella della specifica dice
+   48 e 16: la tavola cb1-01 ne misura 38 e 7 (da «Mercoledì…» a «Chi porta…»
+   e da «Marco» a «Dettagli»), come in Impostazioni. */
+.impegno__sezione {
+  margin: var(--space-10) var(--space-0) var(--space-2);
+  font-size: var(--text-titolo-sezione-size);
+  line-height: var(--text-titolo-sezione-line);
+  font-weight: var(--weight-pieno);
+  letter-spacing: var(--text-titolo-sezione-tracking);
+}
+
+/* Righe di una sezione: elenco senza punti, filo tra una riga e l'altra.
+   Con il testo grande «Cambia» scende sotto il valore (la base di 12rem cresce
+   con il testo e non lascia più posto accanto), e i pallini vanno a capo. */
+.impegno__righe {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: var(--space-0);
+  padding: var(--space-0);
+  list-style: none;
+  min-width: var(--space-0);
+}
+.impegno__righe > .riga-dato {
+  flex-wrap: wrap;
+  row-gap: var(--space-0);
+}
+.impegno__righe > .riga-dato + .riga-dato {
+  border-top: var(--border-sottile) solid var(--color-filo);
+}
+.impegno__righe .riga-dato__testo {
+  flex: 1 1 12rem;
+}
+.impegno__righe .riga-dato__valore--con-testa {
+  flex-wrap: wrap;
+}
+/* Nota: gli a capo scritti restano, una parola lunghissima non esce dalla riga */
+.riga-dato__valore--nota {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* «Elimina l'impegno»: collegamento rosso a sinistra, ultimo della pagina.
+   Sopra 8 px: nella tavola il testo sta 28 px sotto la riga (la specifica dice
+   32 sopra). Il testo parte dal margine della pagina, senza i 4 px di `.btn-link`. */
+.impegno .btn-pericolo.impegno__elimina {
+  justify-self: start;
+  margin-top: var(--space-2);
+  padding-inline: var(--space-0);
+}
+
+/* «Che cosa vedono gli altri» (cb1-04): scheda bordata con la riga impegno
+   «occupato» dentro (lucchetto 16 dopo il testo, pallino a destra) e, sotto,
+   la frase 14/20 (la specifica dice 13/18, la tavola misura 20 di interlinea). */
+.impegno__anteprima {
+  padding-inline: var(--space-4);
+  border: var(--border-sottile) solid var(--color-filo);
+  border-radius: var(--radius-l);
+}
+.impegno__didascalia {
+  margin: var(--space-2) var(--space-0) var(--space-0);
+  font-size: var(--text-piccolo-size);
+  line-height: var(--text-piccolo-line);
+  color: var(--color-inchiostro-2);
+}
+
+/* «Da verificare» (mn1-26): riquadro bordato sotto il giorno, 12 px sopra
+   (la specifica dice 24, la tavola misura 11). Icona `circle-help` da 20 alla
+   prima riga, testo 14/20, «Sì, confermo» nel testo, sottolineato a 600. */
+.verifica-impegno {
+  display: grid;
+  grid-template-columns: var(--size-icona-m) minmax(0, 1fr);
+  column-gap: var(--space-3);
+  align-items: start;
+  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-sottile) solid var(--color-filo-2);
+  border-radius: var(--radius-l);
+  background: var(--color-superficie);
+  font-size: var(--text-piccolo-size);
+  line-height: var(--text-piccolo-line);
+  color: var(--color-inchiostro);
+  transition: opacity var(--durata-rapida) var(--curva);
+}
+.verifica-impegno > .icona {
+  color: var(--color-inchiostro);
+}
+/* Dopo la conferma sparisce in dissolvenza; il contenuto sotto sale subito */
+.verifica-impegno--uscita {
+  opacity: 0;
+}
+.verifica-impegno__conferma {
+  position: relative;
+  display: inline;
+  margin: var(--space-0);
+  padding: var(--space-0);
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  font-weight: var(--weight-semi);
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: var(--space-link);
+  text-decoration-thickness: var(--border-link);
+  cursor: pointer;
+}
+/* Area di tocco di 44 px in altezza, senza cambiare il disegno */
+.verifica-impegno__conferma::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, var(--size-tocco));
+  height: var(--size-tocco);
+  transform: translate(-50%, -50%);
+}
+.verifica-impegno__conferma[aria-busy="true"] {
+  cursor: default;
+}
+/* Movimento ridotto: la dissolvenza resta (come per i fogli), il resto no */
+@media (prefers-reduced-motion: reduce) {
+  .verifica-impegno.verifica-impegno--uscita {
+    transition: opacity var(--durata-rapida) var(--curva) !important;
+  }
+}
+
+/* «Occupato» visto da un altro (cb1-05): testo 17/25 e, 8 px sotto, il testo
+   piccolo 14/20 (la specifica dice 13/18, la tavola misura 20 di interlinea).
+   Sta nel foglio e nella pagina dell'indirizzo; sulla pagina «Ho capito» ha 24 px
+   sopra. */
+.impegno-occupato {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  margin: var(--space-0);
+}
+.impegno-occupato__testo {
+  margin: var(--space-0);
+  font-size: var(--text-sottotitolo-size);
+  line-height: var(--text-sottotitolo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro);
+}
+.impegno-occupato__nota {
+  margin: var(--space-0);
+  font-size: var(--text-piccolo-size);
+  line-height: var(--text-piccolo-line);
+  color: var(--color-inchiostro-2);
+}
+.impegno__occupato-azione {
+  margin-top: var(--space-6);
+}
+
+/* Scheletro (spec grafica §3): titolo (barra alta 36, larga 60%), giorno (alta
+   25, larga 80%), poi tre righe con l'etichetta (12) e il valore (22). Le barre
+   sono `.skeleton` dentro `.impegno`; qui solo le misure. */
+.impegno__scheletro-titolo {
+  width: 60%;
+  height: var(--text-titolo-pagina-line);
+  border-radius: var(--radius-m);
+}
+.impegno__scheletro-quando {
+  width: 80%;
+  height: var(--text-sottotitolo-line);
+  margin-top: var(--space-2);
+}
+.impegno__scheletro-riga {
+  display: grid;
+  row-gap: var(--space-2);
+  padding-block: var(--space-riga);
+}
+.impegno__scheletro-righe {
+  margin-top: var(--space-10);
+}
+.impegno__scheletro-riga > .skeleton:first-child {
+  width: 25%;
+  height: var(--space-3);
+}
+.impegno__scheletro-riga > .skeleton:last-child {
+  width: 55%;
+  height: var(--text-controllo-line);
+}

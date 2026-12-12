@@ -308,4 +308,141 @@ export const it = {
     actionFailed:
       "Non siamo riusciti a completare l'azione. Controlla la connessione e riprova.",
   },
+  // A3 · Impegno (#536, richiesta condivisa #808): detail, edit, delete and
+  // private events. Texts of `docs/specifiche/536-impegno.md` §1. `{names}` is a
+  // list already joined with «e» (`joinNames`); days and times come formatted
+  // from `src/lib/datetime.ts`. «Ho capito» is `news.sheetGotIt`, «Annulla» is
+  // `cancel`, «Indietro» is `back`, «Modifica» is `edit`, «Cambia» is `change`.
+  impegno: {
+    // Sections and rows of the detail
+    sectionRides: "Chi porta e chi riprende",
+    sectionDetails: "Dettagli",
+    rowCarry: "Lo porta",
+    rowPickup: "Lo riprende",
+    rowDay: "Giorno",
+    rowTime: "Ora",
+    rowWho: "Per chi",
+    rowWhere: "Dove",
+    rowNote: "Nota",
+    rowVisibility: "Chi lo vede",
+    rowRepeat: "Si ripete",
+    rowReminder: "Avviso",
+    rowOrigin: "Origine",
+    undecided: "Da decidere",
+    nobody: "Nessuno",
+    everyone: "Tutti",
+    // Accessible names of the actions: each starts with the visible word
+    changeCarry: "Cambia chi lo porta",
+    changePickup: "Cambia chi lo riprende",
+    changeDay: "Cambia il giorno",
+    changeTime: "Cambia l'ora",
+    changeWho: "Cambia per chi",
+    changePlace: "Cambia il luogo",
+    changeVisibility: "Cambia chi lo vede",
+    directions: "Indicazioni",
+    directionsFor: "Indicazioni per {place}, si apre in un'altra scheda",
+    openLink: "Apri",
+    openLinkName: "Apri il collegamento, si apre in un'altra scheda",
+    remove: "Elimina l'impegno",
+    saved: "Modifiche salvate",
+    // Under the title. `{day}` is «Mercoledì 13 gennaio»; `{from}` and `{to}`
+    // are days («mercoledì 13 gennaio») for the event on more days.
+    whenTimed: "{day}, dalle {from} alle {to}",
+    whenAt: "{day}, alle {time}",
+    whenAllDay: "{day}, tutto il giorno",
+    whenAllDayMany: "Da {from} a {to}, tutto il giorno",
+    // «Chi lo vede»
+    visibilityHousehold: "Tutti in casa",
+    visibilityMe: "Solo io",
+    visibilitySome: "Solo alcune persone",
+    visibilitySomeNamed: "Solo alcune persone: {names}",
+    // «Si ripete»: the rule comes from `formatRecurrence`; the last day is
+    // `{until}` = «al 9 giugno» or «all'8 dicembre»
+    repeatUntil: "{rule}, fino {until}",
+    repeatYearly: "Ogni anno",
+    repeatBiweekly: "Ogni due settimane",
+    // «Avviso»: `{choice}` is the label of the list of A2 («30 minuti»)
+    reminderWithMe: "{choice} prima, a {names} e a te",
+    reminderOthers: "{choice} prima, a {names}",
+    reminderMe: "{choice} prima, a te",
+    reminderRides:
+      "{base}; la sera prima e un'ora prima a chi porta e chi riprende",
+    // Title of a private event for those who cannot see it (open question 1
+    // of #536: until Francesco decides, this one everywhere)
+    maskedTitle: "Occupato · {name}",
+    // Private event seen by its author (cb1-04)
+    othersSee: "Che cosa vedono gli altri",
+    othersSeeUntil: "Fino alle {time}",
+    othersSeeMany:
+      "{names} vedono solo l'orario e la parola «occupato». Titolo, luogo e note restano tuoi. Vale anche per le notifiche.",
+    othersSeeOne:
+      "{name} vede solo l'orario e la parola «occupato». Titolo, luogo e note restano tuoi. Vale anche per le notifiche.",
+    // Private event seen by someone else (cb1-05); the button is `news.sheetGotIt`
+    maskedText:
+      "{day}, dalle {from} alle {to}. {name} ha scelto di non mostrare che cos'è: tu vedi solo che in quell'ora non c'è.",
+    maskedSmall:
+      "Se ti serve proprio quell'ora, chiediglielo: da qui non si può spostare né aprire.",
+    // «Da verificare» (mn1-26). `{field}` is a name of `verifyField`;
+    // `verifyOneFeminine` is for «L'ora». `{fields}` is «L'ora e «per chi»»:
+    // the first name from `verifyField`, the next ones from `verifyFieldNext`.
+    verifyOne: "{field} l'abbiamo dedotto dalla tua frase. Va bene?",
+    verifyOneFeminine: "{field} l'abbiamo dedotta dalla tua frase. Va bene?",
+    verifyMany: "{fields} li abbiamo dedotti dalla tua frase. Vanno bene?",
+    verifyConfirm: "Sì, confermo",
+    verifyMark: "{value} · da verificare",
+    verifyField: {
+      title: "Il titolo",
+      day: "Il giorno",
+      time: "L'ora",
+      members: "«Per chi»",
+      location: "Il luogo",
+    },
+    verifyFieldNext: {
+      title: "il titolo",
+      day: "il giorno",
+      time: "l'ora",
+      members: "«per chi»",
+      location: "il luogo",
+    },
+    // After «Sì, confermo» (grafica §3)
+    confirmed: "Confermato.",
+    confirmFailed: "Non siamo riusciti a confermare. Riprova.",
+    // Sheet «Modifica l'impegno»
+    editTitle: "Modifica l'impegno",
+    save: "Salva",
+    saveFailed:
+      "Non riusciamo a salvare le modifiche. Controlla la connessione e riprova.",
+    changeOnProvider: "Si cambia su {provider}",
+    // Dialog for saving a repeated event: the title and the sentences come
+    // from `src/lib/event-texts.ts`; here the buttons and the names added to
+    // «Hai cambiato …»
+    saveTitle: "Salvare le modifiche a «{title}»?",
+    saveOnlyThis: "Salva solo questo",
+    saveAllNext: "Salva tutti i prossimi",
+    changedAllDay: "tutto il giorno",
+    changedReminder: "l'avviso",
+    changedViewers: "le persone che lo vedono",
+    // Sheet «Chi porta e chi riprende» opened from the detail (ap1-39)
+    ridesOnlyOnce: "Vale solo per {day}. Per tutte le volte usa «Modifica».",
+    ridesDone: "Fatto",
+    // Delete
+    deleteTitle: "Eliminare «{title}»?",
+    deleteRepeats: "Si ripete {rule}.",
+    deleteSeesOne: "{name} non lo vedrà più.",
+    deleteSeesMany: "{names} non lo vedranno più.",
+    deleteGone: "Sparisce dal calendario.",
+    deleteUndo: "Per qualche secondo potrai annullare.",
+    deleteOnlyDay: "Solo {day}",
+    deleteAllNext: "Questo e tutti i prossimi",
+    deleteOne: "Elimina",
+    deletedAll: "Eliminato: {title}.",
+    deletedOne: "Eliminato {day}: {title}.",
+    deletedFrom: "Eliminato da {day} in poi: {title}.",
+    deleteFailed:
+      "Non riusciamo a eliminare l'impegno. Controlla la connessione e riprova.",
+    // Event that is gone
+    goneTitle: "Questo impegno non c'è più",
+    goneText: "Forse l'ha eliminato chi l'aveva creato.",
+    goneAction: "Vai al calendario",
+  },
 } satisfies MessageTree;
