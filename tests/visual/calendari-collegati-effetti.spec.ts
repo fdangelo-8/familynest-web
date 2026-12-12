@@ -324,9 +324,7 @@ test.describe("righe «Calendari collegati» di Profilo e Nest", () => {
     });
   }
 
-  test("Il tuo profilo: «Outlook, Google», senza numero", async ({
-    page,
-  }) => {
+  test("Il tuo profilo: «Outlook, Google», senza numero", async ({ page }) => {
     await linked(page, async () => {
       await page.goto("/profilo");
       const row = page.locator("a.riga-lista", {
