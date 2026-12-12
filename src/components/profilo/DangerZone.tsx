@@ -6,8 +6,7 @@ import { List, ListRow } from "@/components/ui/List/List";
 import { brandText, messages } from "@/lib/brand";
 import { useShellLayout } from "@/lib/breakpoints";
 import { getLeaveDialogCopy } from "@/lib/leave-dialog";
-import { clearLens } from "@/lib/lens";
-import { clearAllRecentSearches } from "@/lib/recent-searches";
+import { clearDeviceData } from "@/lib/device-data";
 import { it } from "./messages/it";
 import type { DeletionOutlook } from "./model";
 
@@ -81,8 +80,7 @@ export function DangerZone({
       // The route answers with a redirect to /accesso and deletes the cookies.
       if (response.type === "opaqueredirect" || response.ok) {
         // The recent searches stay in this browser only: they leave with the person.
-        clearAllRecentSearches();
-        clearLens();
+        clearDeviceData();
         window.location.replace("/accesso");
         return UNTIL_THE_PAGE_CHANGES();
       }
@@ -112,8 +110,7 @@ export function DangerZone({
     }
 
     if (response.ok) {
-      clearAllRecentSearches();
-      clearLens();
+      clearDeviceData();
       // `replace`: going back never returns to a page of an account that is gone.
       window.location.replace(AFTER_DELETION);
       return UNTIL_THE_PAGE_CHANGES();

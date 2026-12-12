@@ -68,6 +68,8 @@ export type ButtonProps = {
   pressed?: boolean;
   /** Ref of the `<button>` (not used with `href`), to move the focus back to it */
   buttonRef?: Ref<HTMLButtonElement>;
+  /** In a sheet or a dialog: the focus starts here (`data-autofocus`) */
+  initialFocus?: boolean;
   children: ReactNode;
   "data-testid"?: string;
 };
@@ -92,6 +94,7 @@ export function Button({
   "aria-haspopup": hasPopup,
   pressed,
   buttonRef,
+  initialFocus,
   children,
   "data-testid": testId,
 }: ButtonProps) {
@@ -138,6 +141,7 @@ export function Button({
         aria-pressed={pressed}
         tabIndex={disabled ? -1 : undefined}
         onClick={handleClick}
+        data-autofocus={initialFocus ? "" : undefined}
         data-testid={testId}
       >
         {content}
@@ -159,6 +163,7 @@ export function Button({
       aria-haspopup={hasPopup}
       aria-pressed={pressed}
       onClick={handleClick}
+      data-autofocus={initialFocus ? "" : undefined}
       data-testid={testId}
     >
       {content}

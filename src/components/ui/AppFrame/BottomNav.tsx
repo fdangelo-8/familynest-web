@@ -10,6 +10,7 @@ import {
 import { it } from "@/lib/i18n/messages/it";
 import { cx } from "../cx";
 import { Icon } from "../Icon/Icon";
+import { useNewsState } from "./NewsState";
 import { useFramePathname } from "./useFramePathname";
 
 /**
@@ -62,11 +63,17 @@ export function BottomNavView({
 
 /**
  * Bottom navigation of the app, drawn only with the phone shape (CSS) and on
- * the routes that have it. The news dot waits for DB-7 (#516) and B5 (#564):
- * until then it is always off.
+ * the routes that have it. The dot on Spazi follows the state of the news
+ * (B5 #564): it goes off when the page of the news is opened.
  */
 export function BottomNav() {
   const pathname = useFramePathname();
+  const news = useNewsState();
   if (!hasBottomNav(pathname)) return null;
-  return <BottomNavView pathname={pathname} />;
+  return (
+    <BottomNavView
+      pathname={pathname}
+      spacesNews={news !== null && news.newCount > 0}
+    />
+  );
 }

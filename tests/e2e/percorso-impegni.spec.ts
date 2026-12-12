@@ -161,6 +161,8 @@ test.describe("percorso: aggiungo, ritrovo, modifico, elimino", () => {
       // ... e sparisce ovunque: settimana, giorno (due volte), mese.
       await openWeek(page, dayAfter);
       await expect(weekLinks(page, CUCINA)).toHaveCount(0);
+      // Yoga is tomorrow: on a Saturday that is another week than dayAfter's.
+      await openWeek(page, tomorrow);
       await expect(weekLinks(page, YOGA).first()).toBeVisible();
       await openDay(page, dayAfter);
       await expect(eventBlocks(page, CUCINA)).toHaveCount(0);

@@ -76,8 +76,16 @@ export type SheetProps = {
    * invitare?» (`.modale--finestra`): 560 px wide, the title on the left and
    * the X on the right, `--shadow-finestra`. With the phone shape nothing
    * changes: bottom sheet, X on the left, title in the middle. Not with `side`.
+   * `finestra-media`: the same window, 480 px wide (`--size-finestra-media`).
    */
-  layout?: "finestra";
+  layout?: "finestra" | "finestra-media";
+  /**
+   * The sheet comes up by itself, without a tap (the news at the first
+   * opening, B5 #564): a calmer entrance, `--durata-apertura` with
+   * `--curva-entrata` (`.foglio--lento`, `.modale--lento`, `.velo--lento`).
+   * The exit is the usual one; with reduced motion nothing changes.
+   */
+  slowEntrance?: boolean;
   /** While true X, Esc, the veil and the drag do not close the sheet (saving in progress) */
   locked?: boolean;
   /** Turns true when the parent wants the sheet to leave with its exit animation; `onClose` runs after it */
@@ -114,6 +122,7 @@ function SheetContent({
   side,
   tall,
   layout,
+  slowEntrance = false,
   locked: lockedProp = false,
   closeRequested = false,
   "aria-describedby": describedBy,
@@ -199,6 +208,7 @@ function SheetContent({
         className={cx(
           "velo",
           aboveSheet && "velo--sopra-foglio",
+          slowEntrance && "velo--lento",
           closing && "is-uscita",
         )}
         onClick={requestClose}
@@ -211,8 +221,14 @@ function SheetContent({
         ref={dialogRef}
         className={cx(
           windowShape ? "modale" : "foglio",
-          windowShape && !side && layout !== "finestra" && "modale--singola",
-          windowShape && !side && layout === "finestra" && "modale--finestra",
+          windowShape && !side && !layout && "modale--singola",
+          windowShape && !side && layout && "modale--finestra",
+          windowShape &&
+            !side &&
+            layout === "finestra-media" &&
+            "modale--finestra-media",
+          windowShape && slowEntrance && "modale--lento",
+          !windowShape && slowEntrance && "foglio--lento",
           !windowShape && tall && "foglio--alto",
           !windowShape && Boolean(footer) && "foglio--con-piede",
           titleAlign === "start" && "foglio--titolo-inizio",

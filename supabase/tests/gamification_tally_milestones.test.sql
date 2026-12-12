@@ -10,6 +10,15 @@ create extension if not exists pgtap with schema extensions;
 
 select plan(24);
 
+-- The pg_cron job of DB-22 runs at minute 23 of every hour on the test database too, for every
+-- household, in its own transaction: at that minute it gave Casa Bianchi (second adult joined
+-- 20 days ago) its first_week_together while this file ran, and CA-10 read it. So, first, the
+-- milestones are locked against every other writer until the rollback (the job waits), then
+-- the first_week_together that a run of the job before this file may have committed is
+-- removed (owner, rolled back): every milestone read below comes from this file.
+lock table public.household_milestones in share row exclusive mode;
+delete from public.household_milestones where kind = 'first_week_together';
+
 insert into auth.users (instance_id, id, aud, role, email, raw_user_meta_data, created_at, updated_at)
 values
   ('00000000-0000-0000-0000-000000000000', 'a5320000-aaaa-4000-8000-000000000001', 'authenticated',

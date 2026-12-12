@@ -14,12 +14,7 @@ import {
   type FakeEvent,
 } from "./calendar-fake";
 import { addDays, romeDay, romeInstant, weekdayIndex } from "./casa";
-import {
-  chooseLens,
-  dayPath,
-  h1 as dayH1,
-  region as dayRegion,
-} from "./giorno";
+import { dayPath, h1 as dayH1, hydrated, region as dayRegion } from "./giorno";
 import { withInviteNest, type InviteNest } from "./invito";
 import { openMember, removeButton, withRita, type RitaNest } from "./membro";
 import {
@@ -580,7 +575,8 @@ export async function linkInBackground(
 export async function openDay(page: Page, day: string) {
   await page.goto(dayPath(day));
   await expect(dayH1(page)).toBeVisible({ timeout: 20_000 });
-  await chooseLens(page, "Nest");
+  // Lens «Nest» from 900 px up; on the phone it waits for hydration, no skip.
+  await hydrated(page);
   await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
   await expect(
     dayRegion(page).or(

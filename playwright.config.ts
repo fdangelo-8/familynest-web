@@ -3,6 +3,8 @@ import { defineConfig, devices } from "@playwright/test";
 const externalBaseURL = process.env.PLAYWRIGHT_BASE_URL;
 const baseURL = externalBaseURL || "http://localhost:3000";
 const isCI = !!process.env.CI;
+// Specs of the news (B5 #564): every `novita*.spec.ts`, in their own project.
+const NOVITA_SPECS = /[\\/]novita[^\\/]*\.spec\.ts$/;
 
 export default defineConfig({
   testDir: "./tests",
@@ -26,6 +28,7 @@ export default defineConfig({
   projects: [
     {
       name: "desktop",
+      testIgnore: NOVITA_SPECS,
       use: {
         ...devices["Desktop Chrome"],
         viewport: { width: 1280, height: 800 },
@@ -33,9 +36,28 @@ export default defineConfig({
     },
     {
       name: "mobile",
+      testIgnore: NOVITA_SPECS,
       use: {
         ...devices["Desktop Chrome"],
         viewport: { width: 390, height: 844 },
+      },
+    },
+    // Novità (B5 #564, question 7): the tests create releases, which are
+    // global, with the administrative key and delete them in a `finally`.
+    // They run test after test (`fullyParallel` off, `workers: 1`), once (no
+    // desktop/mobile pair: each test sets its own viewport). There is no
+    // `dependencies`: Playwright would run the other two projects in full in
+    // the shard that takes this one. Isolation comes from the data instead: a
+    // test gives the release an old date and its own user an old last opening,
+    // so the release is new for that user only and no other test sees a dot.
+    {
+      name: "novita",
+      testMatch: NOVITA_SPECS,
+      workers: 1,
+      fullyParallel: false,
+      use: {
+        ...devices["Desktop Chrome"],
+        viewport: { width: 1280, height: 800 },
       },
     },
   ],

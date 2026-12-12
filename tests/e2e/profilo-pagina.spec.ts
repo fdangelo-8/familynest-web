@@ -63,7 +63,7 @@ test.describe("accesso e cornice", () => {
     await expect(page).toHaveURL(/\/onboarding/);
   });
 
-  test("CA-3: su mobile «Indietro» senza cronologia porta a /nest, senza barra in basso e con il titolo del browser giusto", async ({
+  test("CA-3: su mobile la barra non ha il titolo, «Indietro» senza cronologia porta a /nest, senza barra in basso e con il titolo del browser giusto", async ({
     page,
     baseURL,
   }) => {
@@ -76,13 +76,15 @@ test.describe("accesso e cornice", () => {
     await expect(
       page.getByRole("navigation", { name: "Navigazione principale" }),
     ).toHaveCount(0);
-    const back = page.getByRole("link", { name: "Indietro", exact: true });
+    const bar = page.locator("header").filter({ visible: true });
+    await expect(bar).not.toContainText("Il tuo profilo");
+    const back = bar.getByLabel("Indietro", { exact: true });
     await expect(back).toBeVisible();
     await back.click();
     await expect(page).toHaveURL(/\/nest$/);
   });
 
-  test("CA-20 e CA-25: su desktop la barra ha «Il tuo profilo» come testo (non h1), con «Indietro» verso /nest; il profilo della barra laterale è acceso; niente menu delle impostazioni", async ({
+  test("CA-20 e CA-25: su desktop la barra ha «Il tuo profilo» come testo (non h1), senza «Indietro»; il profilo della barra laterale è acceso; niente menu delle impostazioni", async ({
     page,
     baseURL,
   }) => {
@@ -99,11 +101,8 @@ test.describe("accesso e cornice", () => {
     await expect(
       page.getByRole("heading", { name: "Il tuo profilo" }),
     ).toHaveCount(0);
-    // CA-25: the arrow «Indietro» stays on the bar, towards /nest.
-    await expect(bar.getByRole("link", { name: "Indietro" })).toHaveAttribute(
-      "href",
-      "/nest",
-    );
+    // CA-25 (#787): no «Indietro» on a computer, the sidebar leads here.
+    await expect(page.getByRole("link", { name: "Indietro" })).toHaveCount(0);
     await expect(
       page.getByRole("link", { name: "Marco, Il tuo Nest" }),
     ).toHaveAttribute("aria-current", "true");
