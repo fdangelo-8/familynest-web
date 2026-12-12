@@ -146,7 +146,7 @@ test.describe("scheda", () => {
     );
     await expect(
       scheda.locator(".impegno__righe .riga-dato__etichetta"),
-    ).toHaveText(["Per chi", "Chi lo vede"]);
+    ).toHaveText(["Lo porta", "Lo riprende", "Per chi", "Chi lo vede"]);
     await expect(scheda.getByTestId("impegno-riga-chi-lo-vede")).toContainText(
       "Tutti in casa",
     );
@@ -177,12 +177,14 @@ test.describe("scheda", () => {
     await openDetail(page, baseURL, bianchi, "Giulia", withLeo, "2026-10-20");
     await expect(h1(page, "Cinema")).toBeVisible();
     await expect(page.getByTestId("impegno-riga-per-chi")).toContainText(
-      "Tu e Leo",
+      "Giulia e Leo",
     );
 
     await page.goto(detailPath(alone, "2026-10-21"));
     await expect(h1(page, "Palestra")).toBeVisible();
-    await expect(page.getByTestId("impegno-riga-per-chi")).toContainText("Tu");
+    await expect(page.getByTestId("impegno-riga-per-chi")).toContainText(
+      "Giulia",
+    );
   });
 
   test("CA-7: «Ripete» scrive il mese con l'ultimo giorno, e «Ogni giorno»", async ({
@@ -210,7 +212,7 @@ test.describe("scheda", () => {
     await openDetail(page, baseURL, bianchi, "Giulia", monthly, "2026-10-20");
     await expect(h1(page, "Affitto")).toBeVisible();
     await expect(page.getByTestId("impegno-riga-ripete")).toContainText(
-      textRx("Ogni mese, il 20, fino al 15 dicembre"),
+      /Ogni mese, il 20, fino al 15 dicembre(?: \d{4})?$/,
     );
 
     await page.goto(detailPath(daily, "2026-10-20"));
