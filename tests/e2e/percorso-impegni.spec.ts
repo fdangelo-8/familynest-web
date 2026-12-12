@@ -149,11 +149,10 @@ test.describe("percorso: aggiungo, ritrovo, modifico, elimino", () => {
       await expect(page).toHaveURL(new RegExp(`/impegni/${cucina.id}`));
       await expect(h1(page, CUCINA)).toBeVisible();
       await waitHydrated(h1(page, CUCINA));
-      const edit = await openForm(page);
-      await buttonOf(edit, "Elimina impegno").click();
+      await page.getByRole("button", { name: "Elimina l'impegno" }).click();
       const confirm = confirmDialog(page);
       await expect(confirm).toBeVisible();
-      await buttonOf(confirm, "Elimina tutti i prossimi").click();
+      await buttonOf(confirm, "Questo e tutti i prossimi").click();
       await expect(page).toHaveURL(/\/calendario\?settimana=/);
       await expect(toastOf(page, `Eliminato: ${CUCINA}.`)).toBeVisible();
       await u.waitForEvents(CUCINA, 0);
@@ -217,9 +216,10 @@ test.describe("percorso: aggiungo, ritrovo, modifico, elimino", () => {
       await expect(page).toHaveURL(new RegExp(`/impegni/${yoga.id}`));
       await expect(h1(page, YOGA)).toBeVisible();
       await waitHydrated(h1(page, YOGA));
-      const last = await openForm(page);
-      await buttonOf(last, "Elimina impegno").click();
-      await buttonOf(confirmDialog(page), "Elimina impegno").click();
+      await page.getByRole("button", { name: "Elimina l'impegno" }).click();
+      await confirmDialog(page)
+        .getByRole("button", { name: /^(Elimina|Questo e tutti i prossimi)$/ })
+        .click();
       await expect(toastOf(page, `Eliminato: ${YOGA}.`)).toBeVisible();
       await u.waitForEvents(YOGA, 0);
 
