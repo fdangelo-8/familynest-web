@@ -227,7 +227,8 @@ test("S2 testo nascosto «, tocca a Marco»: fuori dal pulsante, nell'albero di 
     ", tocca a Marco",
   );
   const tree = await text.ariaSnapshot();
-  expect(tree).toContain("Modifica: Chiamare l'idraulico");
+  // (the snapshot is YAML: the apostrophe is written twice)
+  expect(tree).toMatch(/button "Modifica: Chiamare l'+idraulico"/);
   expect(tree).toContain(", tocca a Marco");
 });
 
