@@ -418,9 +418,10 @@ export const it = {
     saveFailed:
       "Non riusciamo a salvare le modifiche. Controlla la connessione e riprova.",
     changeOnProvider: "Si cambia su {provider}",
-    // Dialog for saving a repeated event: the title and the sentences come
-    // from `src/lib/event-texts.ts`; here the buttons and the names added to
-    // «Hai cambiato …»
+    // Dialog for saving a repeated event: the sentences come from
+    // `src/lib/event-texts.ts`; here the title, the buttons and the names
+    // added to «Hai cambiato …». The page picks one source for the title,
+    // the delete toasts and the repeat rule (these keys or `event-texts.ts`).
     saveTitle: "Salvare le modifiche a «{title}»?",
     saveOnlyThis: "Salva solo questo",
     saveAllNext: "Salva tutti i prossimi",

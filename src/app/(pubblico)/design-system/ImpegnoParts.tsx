@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { Avatar } from "@/components/ui/Avatar/Avatar";
+import { AvatarStack } from "@/components/ui/AvatarStack/AvatarStack";
 import { Button } from "@/components/ui/Button/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog/ConfirmDialog";
 import { Icon } from "@/components/ui/Icon/Icon";
@@ -206,18 +207,19 @@ export function ImpegnoSection() {
           <p className="impegno__quando">
             {t(m.whenAt, { day: "Sabato 21 novembre", time: "20:00" })}
           </p>
-          <section
+          <div
             className={
               verifyGone
                 ? "verifica-impegno verifica-impegno--uscita"
                 : "verifica-impegno"
             }
-            aria-label="Da verificare"
             data-testid="ds-impegno-riquadro"
           >
             <Icon name="circle-help" />
             <p className="verifica-impegno__testo">
-              {t(m.verifyOneFeminine, { field: m.verifyField.time })}{" "}
+              {t(m.verifyMany, {
+                fields: `${m.verifyField.time} e ${m.verifyFieldNext.members}`,
+              })}{" "}
               <button
                 type="button"
                 className="verifica-impegno__conferma"
@@ -226,7 +228,7 @@ export function ImpegnoSection() {
                 {m.verifyConfirm}
               </button>
             </p>
-          </section>
+          </div>
           <h4 className="impegno__sezione">{m.sectionDetails}</h4>
           <ul className="impegno__righe">
             <DetailRow
@@ -293,7 +295,7 @@ export function ImpegnoSection() {
                   {t(m.othersSeeUntil, { time: "17:00" })}
                 </span>
               </span>
-              <Avatar name="Marco" color="pomodoro" size="m" nameShown />
+              <AvatarStack people={[{ name: "Marco", color: "pomodoro" }]} />
             </div>
           </div>
           <p className="impegno__didascalia">

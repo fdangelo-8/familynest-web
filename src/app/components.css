@@ -10668,8 +10668,8 @@ ol.novita-uscite {
 }
 
 /* Righe di una sezione: elenco senza punti, filo tra una riga e l'altra.
-   Con il testo grande «Cambia» scende sotto il valore (la base di 12rem cresce
-   con il testo e non lascia più posto accanto), e i pallini vanno a capo. */
+   Le righe si comportano come `.riga-dato--2` di A17 e A18 («Cambia» a destra,
+   il testo va a capo); al testo grande i pallini vanno a capo. */
 .impegno__righe {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -10678,15 +10678,8 @@ ol.novita-uscite {
   list-style: none;
   min-width: var(--space-0);
 }
-.impegno__righe > .riga-dato {
-  flex-wrap: wrap;
-  row-gap: var(--space-0);
-}
 .impegno__righe > .riga-dato + .riga-dato {
   border-top: var(--border-sottile) solid var(--color-filo);
-}
-.impegno__righe .riga-dato__testo {
-  flex: 1 1 12rem;
 }
 .impegno__righe .riga-dato__valore--con-testa {
   flex-wrap: wrap;
