@@ -49,7 +49,34 @@ function watchRealtime(page: Page): () => boolean {
     if (!/\/realtime\/v1\/websocket/.test(socket.url())) return;
     socket.on("framereceived", ({ payload }) => {
       const text = typeof payload === "string" ? payload : payload.toString();
-      if (text.includes("Subscribed to PostgreSQL")) listening = true;
+      // Frame of the protocol v2: [join_ref, ref, topic, event, payload].
+      let frame: unknown;
+      try {
+        frame = JSON.parse(text);
+      } catch {
+        return;
+      }
+      if (!Array.isArray(frame)) return;
+      const [, , topic, event, body] = frame as [
+        unknown,
+        unknown,
+        unknown,
+        unknown,
+        { message?: unknown; status?: unknown } | null,
+      ];
+      if (
+        typeof topic === "string" &&
+        topic.startsWith("realtime:shopping-items-") &&
+        event === "system" &&
+        body?.status === "ok" &&
+        body.message === "Subscribed to PostgreSQL"
+      ) {
+        listening = true;
+      }
+    });
+    // A closed socket is no longer listening: the app opens another one.
+    socket.on("close", () => {
+      listening = false;
     });
   });
   return () => listening;

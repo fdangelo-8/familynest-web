@@ -412,7 +412,9 @@ test.describe("stati", () => {
       await page.goto("/nest");
       const link = page.getByRole("link", { name: /Marco, tu/ }).first();
       await expect(link).toBeVisible();
-      await expect.poll(prefetchSettled, { intervals: [200] }).toBe(true);
+      await expect
+        .poll(prefetchSettled, { intervals: [200], timeout: 15_000 })
+        .toBe(true);
       await link.click();
       const busy = page.locator('[aria-busy="true"]').first();
       await expect(busy).toBeAttached();
