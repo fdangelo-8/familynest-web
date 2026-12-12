@@ -291,7 +291,10 @@ test.describe("dettaglio", () => {
       .filter({ visible: true });
     await back.first().focus();
     const names: string[] = [];
-    for (let step = 0; step < 5; step++) {
+    // From 1024 px the bar of the desktop has «Cerca» and «Notifiche» between.
+    const shell =
+      (page.viewportSize()?.width ?? 0) >= 1024 ? ["Cerca/", "Notifiche"] : [];
+    for (let step = 0; step < 5 + shell.length; step++) {
       await page.keyboard.press("Tab");
       names.push(
         await page.evaluate(
@@ -303,6 +306,7 @@ test.describe("dettaglio", () => {
       );
     }
     expect(names.map((name) => name.trim())).toEqual([
+      ...shell,
       "Modifica",
       "Cambia chi lo porta",
       "Cambia chi lo riprende",
