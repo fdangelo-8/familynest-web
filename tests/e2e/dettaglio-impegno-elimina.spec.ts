@@ -81,7 +81,8 @@ test.describe("il toast con un titolo lungo", () => {
     await expect(page).toHaveURL(/\/calendario\?settimana=2026-10-19$/);
     const toast = toastOf(page, "Eliminato:");
     await expect(toast).toBeVisible();
-    await expect(toast.locator("b")).toHaveText(title);
+    // The message is one line of text (the title is not in bold any more).
+    await expect(toast).toContainText(title);
 
     const look = await toast.evaluate((element) => {
       const box = element.getBoundingClientRect();
@@ -89,14 +90,18 @@ test.describe("il toast con un titolo lungo", () => {
       for (const node of [element, ...element.querySelectorAll("*")]) {
         if (getComputedStyle(node).textOverflow === "ellipsis") ellipsis = true;
       }
-      const title = element.querySelector("b");
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const tops = new Set(
+        [...range.getClientRects()].map((rect) => Math.round(rect.top)),
+      );
       return {
         ellipsis,
         left: box.left,
         right: box.right,
         width: window.innerWidth,
         overflows: element.scrollWidth > element.clientWidth + 1,
-        lines: title ? title.getClientRects().length : 0,
+        lines: tops.size,
       };
     });
     expect(look.ellipsis).toBe(false);

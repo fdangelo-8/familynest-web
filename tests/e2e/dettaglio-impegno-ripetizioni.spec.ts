@@ -128,12 +128,12 @@ test.describe("salvare tutti i prossimi", () => {
     await pressSave(page);
     await buttonOf(confirmDialog(page), ALL).click();
     await expect(editDialog(page)).toBeHidden();
-    await expect(card(page)).toContainText("17:30 – 19:00");
+    await expect(card(page)).toContainText("dalle 17:30 alle 19:00");
 
     for (const day of ["2026-10-20", "2026-10-22"]) {
       await page.goto(detailPath(id, day));
       await expect(h1(page, NUOTO)).toBeVisible();
-      await expect(card(page)).toContainText("17:30 – 19:00");
+      await expect(card(page)).toContainText("dalle 17:30 alle 19:00");
     }
   });
 
@@ -267,9 +267,10 @@ test.describe("il dialogo del salvataggio", () => {
     await expect(confirm).toHaveAccessibleDescription(
       textRx(`${NUOTO_RULE} ${AFTER_TEXT} ${BEFORE_TEXT}`),
     );
+    // A3: «Salva solo questo» is the first, primary choice.
     await expect(confirm.getByRole("button")).toHaveText([
-      ALL,
       ONLY,
+      ALL,
       "Annulla",
     ]);
     await expect(buttonOf(confirm, "Annulla")).toBeFocused();
@@ -474,7 +475,7 @@ test.describe("il dialogo del salvataggio", () => {
       await expect(confirmDialog(page)).toHaveCount(0);
       await expect(editDialog(page)).toBeVisible();
       await expect(fieldOf(dialog, "Titolo")).toHaveValue("Nuoto");
-      await expect(buttonOf(dialog, "Salva le modifiche")).toBeFocused();
+      await expect(buttonOf(dialog, "Salva")).toBeFocused();
       expect((await eventRow(casa, id))?.title).toBe(NUOTO);
     });
   }

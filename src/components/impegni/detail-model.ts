@@ -216,7 +216,9 @@ export function repeatText(occ: DetailOccurrence, now: Instant): string | null {
   if (occ.recurrence === "yearly") return m.repeatYearly;
   if (occ.recurrence === "biweekly") return m.repeatBiweekly;
   const rule = formatRecurrence(recurrenceInfoOf(occ), now);
-  return rule === "" ? null : rule;
+  if (rule === "") return null;
+  // A time moved on its own keeps saying so, as before A3.
+  return occ.isModified ? `${rule}, questa volta con modifiche` : rule;
 }
 
 /** «30 minuti», «Un'ora», «2 ore», «Un giorno»: the choice of the list of the reminders. */
