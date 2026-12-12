@@ -69,26 +69,43 @@ test.describe("scheda", () => {
     await openDetail(page, baseURL, casa, "Marco", id, "2026-10-20");
     await expect(h1(page, NUOTO)).toBeVisible();
     const scheda = card(page);
-    await expect(scheda).toContainText(textRx("Martedì 20 ottobre", false));
-    await expect(scheda).toContainText("17:00 – 18:30");
-    await expect(scheda.getByText("Sofia", { exact: true })).toBeVisible();
+    await expect(scheda).toContainText(
+      textRx("Martedì 20 ottobre, dalle 17:00 alle 18:30", false),
+    );
+    // The page of A3 (cb1-01): rides first, then the details.
+    await expect(scheda.getByRole("heading", { level: 2 })).toHaveText([
+      "Chi porta e chi riprende",
+      "Dettagli",
+    ]);
     await expect(
-      scheda.getByText("Impegno di Sofia, creato da te", { exact: true }),
-    ).toBeVisible();
-    await expect(scheda.getByRole("term")).toHaveText([
+      scheda.locator(".impegno__righe .riga-dato__etichetta"),
+    ).toHaveText([
+      "Lo porta",
+      "Lo riprende",
+      "Per chi",
       "Dove",
-      "Ripete",
-      "La porta",
+      "Nota",
       "Chi lo vede",
-      "Note",
+      "Si ripete",
     ]);
-    await expect(scheda.getByRole("definition")).toHaveText([
+    await expect(scheda.getByTestId("impegno-riga-per-chi")).toContainText(
+      "Sofia",
+    );
+    await expect(scheda.getByTestId("impegno-riga-porta")).toContainText(
+      "Laura",
+    );
+    await expect(scheda.getByTestId("impegno-riga-dove")).toContainText(
       "Piscina comunale, Lissone",
-      "Ogni martedì e giovedì",
-      /Laura$/,
-      "Tutto il Nest",
+    );
+    await expect(scheda.getByTestId("impegno-riga-nota")).toContainText(
       "Portare la cuffia",
-    ]);
+    );
+    await expect(scheda.getByTestId("impegno-riga-chi-lo-vede")).toContainText(
+      "Tutti in casa",
+    );
+    await expect(scheda.getByTestId("impegno-riga-ripete")).toContainText(
+      "Ogni martedì e giovedì",
+    );
     await expect(scheda.getByText("Avviso", { exact: true })).toHaveCount(0);
     await expect(page).toHaveTitle("FamilyNest · Impegno");
     await expect(
@@ -104,8 +121,9 @@ test.describe("scheda", () => {
     const id = await createNuoto(casa);
     await openDetail(page, baseURL, casa, "Marco", id, "2026-10-22");
     await expect(h1(page, NUOTO)).toBeVisible();
-    await expect(card(page)).toContainText(textRx("Giovedì 22 ottobre", false));
-    await expect(card(page)).toContainText("17:00 – 18:30");
+    await expect(card(page)).toContainText(
+      textRx("Giovedì 22 ottobre, dalle 17:00 alle 18:30", false),
+    );
   });
 
   test("CA-5: senza luogo, accompagnatore, ripetizione e note, la tabella ha solo «Chi lo vede»", async ({
@@ -123,12 +141,15 @@ test.describe("scheda", () => {
     await openDetail(page, baseURL, bianchi, "Giulia", id, "2026-10-20");
     await expect(h1(page, "Inglese")).toBeVisible();
     const scheda = card(page);
-    await expect(scheda.getByText("Leo", { exact: true })).toBeVisible();
+    await expect(scheda.getByTestId("impegno-riga-per-chi")).toContainText(
+      "Leo",
+    );
     await expect(
-      scheda.getByText("Impegno di Leo, creato da Paolo", { exact: true }),
-    ).toBeVisible();
-    await expect(scheda.getByRole("term")).toHaveText(["Chi lo vede"]);
-    await expect(scheda.getByRole("definition")).toHaveText(["Tutto il Nest"]);
+      scheda.locator(".impegno__righe .riga-dato__etichetta"),
+    ).toHaveText(["Lo porta", "Lo riprende", "Per chi", "Chi lo vede"]);
+    await expect(scheda.getByTestId("impegno-riga-chi-lo-vede")).toContainText(
+      "Tutti in casa",
+    );
     await expect(page.getByRole("link", { name: /Indicazioni/ })).toHaveCount(
       0,
     );
@@ -155,21 +176,15 @@ test.describe("scheda", () => {
     });
     await openDetail(page, baseURL, bianchi, "Giulia", withLeo, "2026-10-20");
     await expect(h1(page, "Cinema")).toBeVisible();
-    await expect(
-      card(page).getByText("Tu e Leo", { exact: true }),
-    ).toBeVisible();
-    await expect(
-      card(page).getByText("Impegno tuo e di Leo, creato da Paolo", {
-        exact: true,
-      }),
-    ).toBeVisible();
+    await expect(page.getByTestId("impegno-riga-per-chi")).toContainText(
+      "Giulia e Leo",
+    );
 
     await page.goto(detailPath(alone, "2026-10-21"));
     await expect(h1(page, "Palestra")).toBeVisible();
-    await expect(card(page).getByText("Tu", { exact: true })).toBeVisible();
-    await expect(
-      card(page).getByText("Impegno tuo, creato da te", { exact: true }),
-    ).toBeVisible();
+    await expect(page.getByTestId("impegno-riga-per-chi")).toContainText(
+      "Giulia",
+    );
   });
 
   test("CA-7: «Ripete» scrive il mese con l'ultimo giorno, e «Ogni giorno»", async ({
@@ -196,13 +211,13 @@ test.describe("scheda", () => {
     });
     await openDetail(page, baseURL, bianchi, "Giulia", monthly, "2026-10-20");
     await expect(h1(page, "Affitto")).toBeVisible();
-    await expect(card(page).getByRole("definition").first()).toHaveText(
-      textRx("Ogni mese, il 20, fino al 15 dicembre"),
+    await expect(page.getByTestId("impegno-riga-ripete")).toContainText(
+      /Ogni mese, il 20, fino al 15 dicembre(?: \d{4})?$/,
     );
 
     await page.goto(detailPath(daily, "2026-10-20"));
     await expect(h1(page, "Passeggiata")).toBeVisible();
-    await expect(card(page).getByRole("definition").first()).toHaveText(
+    await expect(page.getByTestId("impegno-riga-ripete")).toContainText(
       "Ogni giorno",
     );
   });
@@ -222,8 +237,10 @@ test.describe("scheda", () => {
     });
     await openDetail(page, baseURL, bianchi, "Giulia", id, "2026-10-19");
     await expect(h1(page, "Veglia")).toBeVisible();
-    await expect(card(page)).toContainText(textRx("Lunedì 19 ottobre", false));
-    await expect(card(page)).toContainText("22:00 – 1:00 (martedì 20)");
+    await expect(card(page)).toContainText(
+      textRx("Lunedì 19 ottobre, dalle 22:00 di lunedì 19", false),
+    );
+    await expect(card(page)).toContainText("all'1:00 di martedì 20");
   });
 
   test.describe("fuso del browser", () => {
@@ -244,9 +261,8 @@ test.describe("scheda", () => {
       await openDetail(page, baseURL, bianchi, "Giulia", id, "2026-10-25");
       await expect(h1(page, "Cena")).toBeVisible();
       await expect(card(page)).toContainText(
-        textRx("Domenica 25 ottobre", false),
+        textRx("Domenica 25 ottobre, dalle 20:00 alle 21:00", false),
       );
-      await expect(card(page)).toContainText("20:00 – 21:00");
     });
   });
 });
@@ -421,10 +437,7 @@ test.describe("chi lo apre e isolamento", () => {
     });
     await openDetail(page, baseURL, bianchi, "Giulia", id, "2026-10-20");
     await expect(h1(page, "Sorpresa")).toBeVisible();
-    await expect(
-      card(page).getByText("Chi lo vede", { exact: true }),
-    ).toBeVisible();
-    await expect(card(page).getByRole("definition").last()).toHaveText(
+    await expect(page.getByTestId("impegno-riga-chi-lo-vede")).toContainText(
       "Solo io",
     );
   });
@@ -494,25 +507,8 @@ test.describe("azioni della scheda", () => {
     await expect(directions).toHaveAttribute("rel", /noreferrer/);
   });
 
-  test.describe("desktop", () => {
-    test.skip(
-      ({ viewport }) => (viewport?.width ?? 0) < 1024,
-      "«← Torna al calendario» c'è solo da 1024 px",
-    );
-
-    test("CA-18: «← Torna al calendario» porta alla settimana della volta", async ({
-      page,
-      baseURL,
-      casa,
-    }) => {
-      const id = await createNuoto(casa);
-      await openDetail(page, baseURL, casa, "Marco", id, "2026-10-20");
-      await expect(h1(page, NUOTO)).toBeVisible();
-      await expect(
-        page.getByRole("link", { name: "Torna al calendario" }),
-      ).toHaveAttribute("href", "/calendario?settimana=2026-10-19");
-    });
-  });
+  // The link «← Torna al calendario» of the desktop card is gone with A3 (#536):
+  // the spec has the arrow of the bar and «Modifica», and the Tab order of CA-41.
 
   test.describe("mobile", () => {
     test.skip(

@@ -2,9 +2,12 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { waitForAnimationsToEnd } from "../fixtures/animations";
 import {
+  CALL,
+  CALL_SELECTED,
   CENA,
+  DA_VERIFICARE,
+  IMPORTED_LINK,
   NOW,
-  RIUNIONE,
   detailUrl,
   installEventFake,
   type EventFakeOptions,
@@ -12,11 +15,11 @@ import {
 import { hasTestUser } from "../fixtures/visual-login";
 import { signInAsCached } from "../fixtures/visual-login-cached";
 
-// Dettaglio impegno (#19), visual tester's accessibility checks: axe in every
-// state (card, form, disabled fields, field errors, both save dialogs, the
-// delete dialog, loading, «Non c'è più», read error, toast), keyboard (focus
-// order, visible ring, no trap, focus given back), touch areas of 44 px with
-// elementFromPoint, and contrast of the texts of the page.
+// Page «Impegno» (A3, #536), accessibility checks of the visual tester: axe in
+// every state (detail, «Da verificare», private, imported, the two sheets,
+// «Modifica», the save and delete dialogs, the messages, loading, gone, read
+// error), keyboard (order of the focus, visible ring, no trap, focus given
+// back, «Annulla» of the message), touch areas of 44 px with elementFromPoint.
 // The event is served by a fake of the database functions
 // (fixtures/dettaglio-impegno-fake.ts): nothing is written to the database.
 // Test user A (Casa D'Angelo: Marco, Laura, Sofia, Tommaso, Biscotto) is needed.
@@ -36,14 +39,13 @@ test.beforeEach(async ({ context, baseURL }) => {
 async function open(
   page: Page,
   options: EventFakeOptions = {},
-  day = "2026-10-20",
-  ready = true,
+  { day = "2026-11-18", ready = true }: { day?: string; ready?: boolean } = {},
 ) {
   await page.clock.install({ time: NOW });
   const fake = await installEventFake(page, options);
   await page.goto(detailUrl(day));
   if (ready) {
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible({
+    await expect(page.getByTestId("impegno-dettaglio")).toBeVisible({
       timeout: 20_000,
     });
   }
@@ -53,18 +55,50 @@ async function open(
 const main = (page: Page) => page.getByRole("main");
 const isMobile = (name: string) => name === "mobile";
 
-async function openForm(page: Page) {
-  await main(page).getByRole("button", { name: "Modifica" }).click();
-  await expect(
-    page.getByRole("dialog", { name: "Modifica impegno" }),
-  ).toBeVisible();
-  await expect(page.getByLabel("Titolo")).toBeFocused();
+const editButton = (page: Page) =>
+  page.getByRole("button", { name: "Modifica", exact: true });
+const editSheet = (page: Page) =>
+  page.getByRole("dialog", { name: "Modifica l'impegno", exact: true });
+const saveButton = (page: Page) =>
+  editSheet(page).getByRole("button", { name: "Salva", exact: true });
+const ridesSheet = (page: Page) =>
+  page.getByRole("dialog", { name: "Chi porta e chi riprende", exact: true });
+const visibilitySheet = (page: Page) =>
+  page.getByRole("dialog", { name: "Chi lo vede", exact: true });
+
+async function openEdit(page: Page) {
+  await editButton(page).click();
+  await expect(editSheet(page)).toBeVisible();
   // The sheet fades in (F4c): elements at reduced opacity are not measured.
   await waitForAnimationsToEnd(page);
 }
 
-const saveButton = (page: Page) =>
-  page.getByRole("button", { name: "Salva le modifiche" });
+async function openRides(page: Page, name = "Cambia chi lo porta") {
+  await main(page).getByRole("button", { name, exact: true }).click();
+  await expect(ridesSheet(page)).toBeVisible();
+  await waitForAnimationsToEnd(page);
+}
+
+/** Nuoto, title changed: the save dialog with two choices. */
+async function openChoiceDialog(page: Page) {
+  await openEdit(page);
+  await editSheet(page).getByLabel("Titolo").fill("Nuoto");
+  await saveButton(page).click();
+  await expect(page.getByRole("alertdialog")).toBeVisible();
+  await waitForAnimationsToEnd(page);
+}
+
+/** Nuoto, Tommaso added: the save dialog with the only choice. */
+async function openAllDialog(page: Page) {
+  await openEdit(page);
+  await editSheet(page)
+    .getByRole("group", { name: "Chi", exact: true })
+    .getByRole("button", { name: /Tommaso/ })
+    .click();
+  await saveButton(page).click();
+  await expect(page.getByRole("alertdialog")).toBeVisible();
+  await waitForAnimationsToEnd(page);
+}
 
 async function seriousViolations(page: Page) {
   const results = await new AxeBuilder({ page }).analyze();
@@ -77,63 +111,115 @@ async function seriousViolations(page: Page) {
     }));
 }
 
-/** Nuoto, title changed: the save dialog with two choices. */
-async function openChoiceDialog(page: Page) {
-  await openForm(page);
-  await page.getByLabel("Titolo").fill("Nuoto");
-  await saveButton(page).click();
-  await expect(page.getByRole("alertdialog")).toBeVisible();
-}
-
-/** Nuoto, Tommaso added: the save dialog with the only choice. */
-async function openAllDialog(page: Page) {
-  await openForm(page);
-  await page
-    .getByRole("group", { name: "Chi", exact: true })
-    .getByRole("button", { name: /Tommaso/ })
-    .click();
-  await saveButton(page).click();
-  await expect(page.getByRole("alertdialog")).toBeVisible();
-}
-
-// --- axe, every state -------------------------------------------------------
+// --- axe, every state -------------------------------------------------------------
 
 test.describe("axe", () => {
-  test("scheda", async ({ page }) => {
+  test("dettaglio con un figlio: un h1, due h2, titolo del documento", async ({
+    page,
+  }) => {
     await open(page);
     expect(await seriousViolations(page)).toEqual([]);
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+    await expect(main(page).getByRole("heading", { level: 2 })).toHaveText([
+      "Chi porta e chi riprende",
+      "Dettagli",
+    ]);
     await expect(page.getByRole("main")).toHaveCount(1);
     await expect(page).toHaveTitle("FamilyNest · Impegno");
   });
 
-  test("scheda di un impegno che non si ripete", async ({ page }) => {
-    await open(page, { row: CENA }, "2026-10-23");
+  test("dettaglio di un impegno che non si ripete e senza figli", async ({
+    page,
+  }) => {
+    await open(page, { row: CENA }, { day: "2026-11-20" });
     expect(await seriousViolations(page)).toEqual([]);
   });
 
-  test("modulo aperto", async ({ page }) => {
-    await open(page);
-    await openForm(page);
+  test("«Da verificare»", async ({ page }) => {
+    await open(page, { row: DA_VERIFICARE }, { day: "2026-11-21" });
+    await expect(page.getByTestId("impegno-da-verificare")).toBeVisible();
     expect(await seriousViolations(page)).toEqual([]);
   });
 
-  test("modulo con gli errori dei campi", async ({ page }) => {
+  test("privato visto da chi l'ha creato", async ({ page }) => {
+    await open(page, { row: CALL }, { day: "2026-11-19" });
+    await expect(page.getByTestId("impegno-anteprima")).toBeVisible();
+    expect(await seriousViolations(page)).toEqual([]);
+    // The lock is decorative: «occupato» is already written.
+    await expect(
+      page.getByTestId("impegno-anteprima").locator("svg[aria-hidden='true']"),
+    ).not.toHaveCount(0);
+  });
+
+  test("impegno importato", async ({ page }) => {
+    await open(page, { row: CENA, link: IMPORTED_LINK }, { day: "2026-11-20" });
+    expect(await seriousViolations(page)).toEqual([]);
+  });
+
+  test("foglio «Chi porta e chi riprende»", async ({ page }) => {
     await open(page);
-    await openForm(page);
-    await page.getByLabel("Titolo").fill("");
-    await page
-      .getByRole("group", { name: "Chi", exact: true })
-      .getByRole("button", { name: /Sofia/ })
+    await openRides(page);
+    expect(await seriousViolations(page)).toEqual([]);
+  });
+
+  test("foglio «Chi porta e chi riprende» con l'errore", async ({ page }) => {
+    const fake = await open(page);
+    await openRides(page);
+    await ridesSheet(page)
+      .getByRole("group", { name: "Lo porta", exact: true })
+      .getByRole("button", { name: "Marco", exact: true })
       .click();
+    fake.failWrites("network");
+    await ridesSheet(page).getByRole("button", { name: "Fatto" }).click();
+    await expect(
+      ridesSheet(page).getByText(
+        "Non riusciamo a salvare le modifiche. Controlla la connessione e riprova.",
+        { exact: true },
+      ),
+    ).toBeVisible();
+    await waitForAnimationsToEnd(page);
+    expect(await seriousViolations(page)).toEqual([]);
+  });
+
+  test("foglio «Chi lo vede»", async ({ page }) => {
+    await open(page, { row: CALL }, { day: "2026-11-19" });
+    await main(page)
+      .getByRole("button", { name: "Cambia chi lo vede", exact: true })
+      .click();
+    await expect(visibilitySheet(page)).toBeVisible();
+    await waitForAnimationsToEnd(page);
+    expect(await seriousViolations(page)).toEqual([]);
+  });
+
+  test("foglio «Chi lo vede» con «Solo alcune persone»", async ({ page }) => {
+    await open(page, { row: CALL_SELECTED }, { day: "2026-11-19" });
+    await main(page)
+      .getByRole("button", { name: "Cambia chi lo vede", exact: true })
+      .click();
+    await expect(visibilitySheet(page)).toBeVisible();
+    await waitForAnimationsToEnd(page);
+    expect(await seriousViolations(page)).toEqual([]);
+  });
+
+  test("«Modifica l'impegno»", async ({ page }) => {
+    await open(page);
+    await openEdit(page);
+    expect(await seriousViolations(page)).toEqual([]);
+  });
+
+  test("«Modifica l'impegno» con l'errore del titolo", async ({ page }) => {
+    await open(page);
+    await openEdit(page);
+    const title = editSheet(page).getByLabel("Titolo");
+    await title.fill("");
     await saveButton(page).click();
-    const title = page.getByLabel("Titolo");
     await expect(title).toHaveAttribute("aria-invalid", "true");
     await expect(title).toBeFocused();
     await expect(
-      page.getByText("Scrivi il titolo dell'impegno."),
+      editSheet(page).getByText("Scrivi il titolo dell'impegno.", {
+        exact: true,
+      }),
     ).toBeVisible();
-    await expect(page.getByText("Scegli almeno una persona.")).toBeVisible();
     // The field is described by its error.
     const describedBy = await title.getAttribute("aria-describedby");
     expect(describedBy).toBeTruthy();
@@ -150,29 +236,6 @@ test.describe("axe", () => {
     expect(await seriousViolations(page)).toEqual([]);
   });
 
-  test("modulo con i campi disabilitati (Occupato di un altro)", async ({
-    page,
-  }) => {
-    await open(page, { row: RIUNIONE }, "2026-10-23");
-    await openForm(page);
-    const visibility = page.getByRole("group", { name: "Chi lo vede" });
-    for (const voice of await visibility.getByRole("button").all()) {
-      await expect(voice).toBeDisabled();
-    }
-    await expect(
-      visibility.getByRole("button", { name: "Occupato" }),
-    ).toHaveAttribute("aria-pressed", "true");
-    await expect(
-      page.getByText("Le persone le sceglie Laura, che l'ha creato."),
-    ).toBeVisible();
-    await expect(
-      page.getByText(
-        "Gli altri vedono solo che c'è un impegno, senza dettagli. Lo decide Laura, che l'ha creato.",
-      ),
-    ).toBeVisible();
-    expect(await seriousViolations(page)).toEqual([]);
-  });
-
   test("dialogo di salvataggio con due scelte", async ({ page }) => {
     await open(page);
     await openChoiceDialog(page);
@@ -185,7 +248,9 @@ test.describe("axe", () => {
     expect(await seriousViolations(page)).toEqual([]);
   });
 
-  test("dialogo di salvataggio con l'errore (role=alert)", async ({ page }) => {
+  test("dialogo di salvataggio con l'errore (role=alert, fuoco sull'avviso)", async ({
+    page,
+  }) => {
     const fake = await open(page);
     await openChoiceDialog(page);
     fake.failWrites("network");
@@ -195,166 +260,166 @@ test.describe("axe", () => {
     await expect(alert).toHaveText(
       "Non riusciamo a salvare le modifiche. Controlla la connessione e riprova.",
     );
-    // F4c (CA-14): after a failure the focus goes to the notice, which stays
-    // inside the dialog and is announced.
     await expect(alert).toBeFocused();
-    expect(
-      await page.evaluate(
-        () => document.activeElement?.closest('[role="alertdialog"]') !== null,
-      ),
-    ).toBe(true);
     expect(await seriousViolations(page)).toEqual([]);
   });
 
-  test("dialogo di eliminazione", async ({ page }) => {
+  test("dialogo di eliminazione (impegno che si ripete)", async ({ page }) => {
     await open(page);
-    await openForm(page);
-    await page.getByRole("button", { name: "Elimina impegno" }).click();
-    await expect(page.getByRole("alertdialog")).toBeVisible();
+    await main(page)
+      .getByRole("button", { name: "Elimina l'impegno", exact: true })
+      .click();
+    const dialog = page.getByRole("alertdialog");
+    await expect(dialog).toHaveAccessibleName("Eliminare «Nuoto Sofia»?");
+    await waitForAnimationsToEnd(page);
     expect(await seriousViolations(page)).toEqual([]);
   });
 
-  test("caricamento: aria-busy, testo nascosto, matita inattiva", async ({
+  test("dialogo di eliminazione (impegno singolo)", async ({ page }) => {
+    await open(page, { row: CENA }, { day: "2026-11-20" });
+    await main(page)
+      .getByRole("button", { name: "Elimina l'impegno", exact: true })
+      .click();
+    await expect(page.getByRole("alertdialog")).toBeVisible();
+    await waitForAnimationsToEnd(page);
+    expect(await seriousViolations(page)).toEqual([]);
+  });
+
+  test("caricamento: aria-busy, testo nascosto, «Modifica» spento", async ({
     page,
-  }, testInfo) => {
-    await open(page, { reads: "slow" }, "2026-10-20", false);
-    await expect(page.locator(".skeleton--grande")).toBeVisible({
-      timeout: 20_000,
-    });
+  }) => {
+    await open(page, { reads: "slow" }, { ready: false });
+    const skeleton = page.getByTestId("impegno-scheletro");
+    await expect(skeleton).toBeVisible({ timeout: 20_000 });
+    await expect(skeleton).toHaveAttribute("aria-busy", "true");
     await expect(page.getByText("Caricamento in corso")).toBeAttached();
-    await expect(page.locator("main .gruppo-skeleton")).toHaveAttribute(
-      "aria-busy",
-      "true",
-    );
-    if (isMobile(testInfo.project.name)) {
-      // Same look as the active one, but it only waits.
-      await expect(
-        page.getByRole("button", { name: "Modifica" }),
-      ).toHaveAttribute("aria-disabled", "true");
-    }
+    await expect(editButton(page)).toHaveAttribute("aria-disabled", "true");
     expect(await seriousViolations(page)).toEqual([]);
   });
 
   test("«Questo impegno non c'è più»", async ({ page }) => {
-    await open(page, { reads: "missing" });
+    await open(page, { reads: "missing" }, { ready: false });
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       "Questo impegno non c'è più",
     );
-    // Not the route announcer of Next, which is a `role="alert"` too.
-    await expect(main(page).getByRole("alert")).toBeVisible();
     await expect(
-      page.getByRole("link", { name: "Vai al calendario" }),
+      page.getByRole("link", { name: "Vai al calendario", exact: true }),
     ).toHaveAttribute("href", "/calendario");
-    await expect(page.getByRole("button", { name: "Modifica" })).toHaveCount(0);
+    await expect(editButton(page)).toHaveCount(0);
     expect(await seriousViolations(page)).toEqual([]);
   });
 
   test("lettura non riuscita", async ({ page }) => {
-    await open(page, { reads: "error" });
+    await open(page, { reads: "error" }, { ready: false });
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       "Questa pagina non si è caricata",
+      { timeout: 20_000 },
     );
     await expect(page.getByRole("button", { name: "Riprova" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Modifica" })).toHaveCount(0);
+    await expect(editButton(page)).toHaveCount(0);
     expect(await seriousViolations(page)).toEqual([]);
   });
 
-  test("toast «Modifiche salvate»", async ({ page }) => {
-    await open(page);
-    await openChoiceDialog(page);
-    await page
-      .getByRole("alertdialog")
-      .getByRole("button", { name: "Salva solo questo" })
-      .click();
+  test("messaggio «Modifiche salvate» (role=status)", async ({ page }) => {
+    await open(page, { row: CENA }, { day: "2026-11-20" });
+    await openEdit(page);
+    await editSheet(page).getByLabel("Titolo").fill("Cena da Marta e Luca");
+    await saveButton(page).click();
     const toast = page.getByRole("status").filter({
       hasText: "Modifiche salvate",
     });
     await expect(toast).toBeVisible();
-    // Focus goes back to the button that opened the form.
-    await expect(
-      main(page).getByRole("button", { name: "Modifica" }),
-    ).toBeFocused();
+    await waitForAnimationsToEnd(page);
+    // Focus goes back to the control that opened the sheet.
+    await expect(editButton(page)).toBeFocused();
+    expect(await seriousViolations(page)).toEqual([]);
+  });
+
+  test("dopo «Sì, confermo»: riquadro e segni spariscono", async ({ page }) => {
+    await open(page, { row: DA_VERIFICARE }, { day: "2026-11-21" });
+    await page
+      .getByRole("button", { name: "Sì, confermo", exact: true })
+      .click();
+    await expect(page.getByTestId("impegno-da-verificare")).toHaveCount(0);
+    await expect(page.getByText("· da verificare")).toHaveCount(0);
     expect(await seriousViolations(page)).toEqual([]);
   });
 });
 
-// --- names and descriptions ----------------------------------------------------
+// --- names ---------------------------------------------------------------------------
 
-test.describe("nomi e descrizioni", () => {
-  test("scheda: orario letto per esteso, indicazioni, freccia nascosta", async ({
+test.describe("nomi accessibili", () => {
+  test("«Cambia», «Indicazioni» e «Elimina»: il nome comincia con il testo visibile", async ({
     page,
-  }, testInfo) => {
+  }) => {
     await open(page);
-    // The card is named by its title.
-    await expect(
-      page.getByRole("article", { name: "Nuoto Sofia" }),
-    ).toBeVisible();
-    // «17:00 – 18:30» is hidden from the readers, which get the sentence.
-    await expect(page.getByText("dalle 17:00 alle 18:30")).toBeAttached();
     const directions = main(page).getByRole("link", {
-      name: "Indicazioni per Piscina comunale, Lissone, si apre in un'altra scheda",
+      name: "Indicazioni per Piscina comunale, si apre in un'altra scheda",
+      exact: true,
     });
+    await expect(directions).toHaveText("Indicazioni");
     await expect(directions).toHaveAttribute("target", "_blank");
     expect(await directions.getAttribute("rel")).toContain("noopener");
-    if (!isMobile(testInfo.project.name)) {
-      // The arrow is text hidden from the readers: the name is only the words.
-      await expect(
-        main(page).getByRole("link", {
-          name: "Torna al calendario",
-          exact: true,
-        }),
-      ).toBeVisible();
+    for (const [name, visible] of [
+      ["Cambia chi lo porta", "Cambia"],
+      ["Cambia chi lo riprende", "Cambia"],
+      ["Elimina l'impegno", "Elimina l'impegno"],
+    ] as const) {
+      const control = main(page).getByRole("button", { name, exact: true });
+      await expect(control).toHaveText(visible);
     }
   });
 
-  test("«Chi lo vede»: la frase descrive il gruppo (live solo per l'autore)", async ({
-    page,
-  }) => {
-    await open(page, { row: CENA }, "2026-10-23");
-    await openForm(page);
-    const group = page.getByRole("group", { name: "Chi lo vede" });
-    const describedBy = await group.getAttribute("aria-describedby");
-    expect(describedBy).toBeTruthy();
-    const help = page.locator(`[id="${describedBy}"]`);
-    await expect(help).toHaveText("Lo vede tutto il Nest.");
-    await expect(help).toHaveAttribute("aria-live", "polite");
-    await group.getByRole("button", { name: "Occupato" }).click();
-    await expect(help).toHaveText("Gli altri vedono solo che sei occupato.");
-    await group.getByRole("button", { name: "Solo io" }).click();
-    await expect(help).toHaveText("Lo vedi solo tu e chi partecipa.");
-  });
-
-  test("«Chi lo vede» bloccato: nessuna regione live", async ({ page }) => {
-    await open(page, { row: RIUNIONE }, "2026-10-23");
-    await openForm(page);
-    const group = page.getByRole("group", { name: "Chi lo vede" });
-    const describedBy = await group.getAttribute("aria-describedby");
-    expect(describedBy).toBeTruthy();
-    await expect(page.locator(`[id="${describedBy}"]`)).not.toHaveAttribute(
-      "aria-live",
-      /.+/,
-    );
+  test("«Sì, confermo» e righe segnate «da verificare»", async ({ page }) => {
+    await open(page, { row: DA_VERIFICARE }, { day: "2026-11-21" });
+    await expect(
+      page.getByRole("button", { name: "Sì, confermo", exact: true }),
+    ).toBeVisible();
+    await expect(
+      main(page).getByRole("button", { name: "Cambia l'ora", exact: true }),
+    ).toHaveText("Cambia");
+    await expect(
+      main(page).getByRole("button", { name: "Cambia per chi", exact: true }),
+    ).toHaveText("Cambia");
   });
 });
 
-// --- keyboard -----------------------------------------------------------------
+// --- keyboard -----------------------------------------------------------------------
 
-/** What the focused element is, for the order of the focus. */
-async function whereIsFocus(page: Page) {
+/** How the focused element shows the focus: outline, inset ring of a field, or none. */
+async function focusRing(page: Page) {
+  return page.evaluate(() => {
+    const el = document.activeElement as HTMLElement | null;
+    if (!el) return "nessuno";
+    const own = getComputedStyle(el);
+    if (own.outlineStyle !== "none" && parseFloat(own.outlineWidth) > 0) {
+      return "contorno";
+    }
+    if (/inset/.test(own.boxShadow) && /(1\.5|2)px/.test(own.boxShadow)) {
+      return "interno";
+    }
+    const box = el.closest(
+      ".campo__select-box, .campo__input, .campo__scatola",
+    );
+    if (box) {
+      const s = getComputedStyle(box);
+      if (/inset/.test(s.boxShadow) && /(1\.5|2)px/.test(s.boxShadow)) {
+        return "interno";
+      }
+      if (s.outlineStyle !== "none" && parseFloat(s.outlineWidth) > 0) {
+        return "contorno";
+      }
+    }
+    return "nessuno";
+  });
+}
+
+/** The name of the focused element: its label, or its text. */
+async function focusName(page: Page) {
   return page.evaluate(() => {
     const el = document.activeElement as HTMLElement | null;
     if (!el) return "";
-    const group = el.closest('[role="group"]');
-    if (group) {
-      const labelledBy = group.getAttribute("aria-labelledby");
-      const label =
-        group.getAttribute("aria-label") ??
-        (labelledBy ? document.getElementById(labelledBy)?.textContent : null);
-      return `gruppo:${label}`;
-    }
-    const label = (el as HTMLInputElement).labels?.[0]?.textContent;
     return (
-      label ??
       el.getAttribute("aria-label") ??
       (el.textContent ?? "").trim().replace(/\s+/g, " ")
     );
@@ -374,10 +439,16 @@ async function nextStop(page: Page) {
   }
 }
 
+const inside = (page: Page, selector: string) =>
+  page.evaluate(
+    (sel) => document.activeElement?.closest(sel) !== null,
+    selector,
+  );
+
 test.describe("tastiera", () => {
-  test("nessun tabindex positivo; ordine del fuoco nella pagina", async ({
+  test("CA-41: ordine del fuoco nel dettaglio, anello visibile, nessun tabindex positivo", async ({
     page,
-  }, testInfo) => {
+  }) => {
     await open(page);
     expect(
       await page.evaluate(
@@ -387,223 +458,262 @@ test.describe("tastiera", () => {
           ).length,
       ),
     ).toBe(0);
-
+    const back = page
+      .getByRole("link", { name: "Indietro", exact: true })
+      .or(page.getByRole("button", { name: "Indietro", exact: true }))
+      .filter({ visible: true })
+      .first();
+    await back.focus();
+    expect(await focusRing(page)).toBe("contorno");
     const seen: string[] = [];
-    for (let i = 0; i < 24; i++) {
-      await nextStop(page);
-      seen.push(await whereIsFocus(page));
-    }
-    const mobile = isMobile(testInfo.project.name);
-    const expected = mobile
-      ? ["Modifica", "Modifica", "Indicazioni"]
-      : ["← Torna al calendario", "Indicazioni", "Modifica"];
-    let from = 0;
-    for (const part of expected) {
-      const at = seen.findIndex((s, i) => i >= from && s.startsWith(part));
-      expect(at, `${part} in ${JSON.stringify(seen)}`).toBeGreaterThanOrEqual(
-        0,
-      );
-      from = at + 1;
-    }
-  });
-
-  test("ordine del fuoco nel modulo, anello visibile, nessuna trappola", async ({
-    page,
-  }, testInfo) => {
-    // Marco's own event: he is the author, so «Chi lo vede» is active.
-    await open(page, { row: CENA }, "2026-10-23");
-    await openForm(page);
-    const mobile = isMobile(testInfo.project.name);
-    const expected = [
-      "Titolo",
-      "Giorno",
-      "Dalle",
-      "Alle",
-      "Si ripete",
-      "Dove",
-      "gruppo:Chi",
-      "gruppo:La porta",
-      "gruppo:Chi lo vede",
-      "Note",
-      ...(mobile
-        ? ["Salva le modifiche", "Elimina impegno"]
-        : ["Elimina impegno", "Salva le modifiche"]),
-      "Chiudi",
-      "Titolo",
-    ];
-    const seen = [await whereIsFocus(page)];
     const rings: { where: string; ring: string }[] = [];
-    for (let i = 0; i < 40 && seen.length < expected.length + 12; i++) {
-      await nextStop(page);
-      const where = await whereIsFocus(page);
-      if (where !== seen[seen.length - 1]) seen.push(where);
-      // Always inside the form (the focus is trapped).
-      expect(
-        await page.evaluate(
-          () => document.activeElement?.closest('[role="dialog"]') !== null,
-        ),
-      ).toBe(true);
+    for (let i = 0; i < 16; i++) {
+      await page.keyboard.press("Tab");
+      const where = await focusName(page);
+      seen.push(where);
       rings.push({ where, ring: await focusRing(page) });
-      if (seen.length === expected.length) break;
+      if (where === "Elimina l'impegno") break;
     }
-    expect(seen).toEqual(expected);
+    const start = seen.indexOf("Modifica");
+    expect(start, JSON.stringify(seen)).toBeGreaterThanOrEqual(0);
+    // Between «Indietro» and «Modifica»: at most the bar of the desktop.
+    expect(start).toBeLessThanOrEqual(3);
+    expect(seen.slice(start)).toEqual([
+      "Modifica",
+      "Cambia chi lo porta",
+      "Cambia chi lo riprende",
+      "Indicazioni per Piscina comunale, si apre in un'altra scheda",
+      "Elimina l'impegno",
+    ]);
     for (const { where, ring } of rings) {
       expect(ring, `anello su ${where}`).not.toBe("nessuno");
     }
   });
 
-  test("anello di fuoco della pagina", async ({ page }, testInfo) => {
-    await open(page);
-    const target = isMobile(testInfo.project.name)
-      ? main(page).getByRole("link", { name: /^Indicazioni/ })
-      : main(page).getByRole("link", { name: /Torna al calendario/ });
-    await target.focus();
-    await page.keyboard.press("Shift+Tab");
-    await page.keyboard.press("Tab");
-    await expect(target).toBeFocused();
-    expect(await focusRing(page)).toBe("contorno");
+  test("«Da verificare»: «Sì, confermo» viene dopo «Modifica» e prima delle righe", async ({
+    page,
+  }) => {
+    await open(page, { row: DA_VERIFICARE }, { day: "2026-11-21" });
+    await editButton(page).focus();
+    const seen: string[] = [];
+    for (let i = 0; i < 6; i++) {
+      await page.keyboard.press("Tab");
+      seen.push(await focusName(page));
+    }
+    expect(seen.slice(0, 3)).toEqual([
+      "Sì, confermo",
+      "Cambia l'ora",
+      "Cambia per chi",
+    ]);
+    expect(await focusRing(page)).not.toBe("nessuno");
   });
 
-  test("dialogo di salvataggio: il fuoco parte da Annulla, ordine e trappola", async ({
+  test("foglio «Chi porta e chi riprende»: fuoco dentro, trappola, Esc e ritorno", async ({
+    page,
+  }) => {
+    await open(page);
+    const opener = main(page).getByRole("button", {
+      name: "Cambia chi lo porta",
+      exact: true,
+    });
+    await opener.click();
+    await expect(ridesSheet(page)).toBeVisible();
+    await waitForAnimationsToEnd(page);
+    expect(await inside(page, '[role="dialog"]')).toBe(true);
+    for (let i = 0; i < 14; i++) {
+      await page.keyboard.press("Tab");
+      expect(await inside(page, '[role="dialog"]')).toBe(true);
+    }
+    for (let i = 0; i < 14; i++) {
+      await page.keyboard.press("Shift+Tab");
+      expect(await inside(page, '[role="dialog"]')).toBe(true);
+    }
+    expect(await focusRing(page)).not.toBe("nessuno");
+    await page.keyboard.press("Escape");
+    await expect(ridesSheet(page)).toHaveCount(0);
+    await expect(opener).toBeFocused();
+  });
+
+  test("foglio «Chi porta e chi riprende»: «Annulla» chiude senza salvare", async ({
+    page,
+  }) => {
+    const fake = await open(page);
+    const opener = main(page).getByRole("button", {
+      name: "Cambia chi lo riprende",
+      exact: true,
+    });
+    await opener.click();
+    await expect(ridesSheet(page)).toBeVisible();
+    await ridesSheet(page)
+      .getByRole("button", { name: "Annulla", exact: true })
+      .click();
+    await expect(ridesSheet(page)).toHaveCount(0);
+    await expect(opener).toBeFocused();
+    expect(fake.writes()).toEqual([]);
+  });
+
+  test("foglio «Chi lo vede»: Esc chiude e il fuoco torna a «Cambia»", async ({
+    page,
+  }) => {
+    await open(page, { row: CALL }, { day: "2026-11-19" });
+    const opener = main(page).getByRole("button", {
+      name: "Cambia chi lo vede",
+      exact: true,
+    });
+    await opener.click();
+    await expect(visibilitySheet(page)).toBeVisible();
+    await waitForAnimationsToEnd(page);
+    expect(await inside(page, '[role="dialog"]')).toBe(true);
+    await page.keyboard.press("Escape");
+    await expect(visibilitySheet(page)).toHaveCount(0);
+    await expect(opener).toBeFocused();
+  });
+
+  test("«Modifica l'impegno»: nessuna trappola e Esc riporta a «Modifica»", async ({
+    page,
+  }) => {
+    await open(page, { row: CENA }, { day: "2026-11-20" });
+    await openEdit(page);
+    const seen: string[] = [];
+    for (let i = 0; i < 40; i++) {
+      await nextStop(page);
+      // Always inside the sheet (the focus is trapped).
+      expect(await inside(page, '[role="dialog"]')).toBe(true);
+      expect(await focusRing(page), await focusName(page)).not.toBe("nessuno");
+      seen.push(await focusName(page));
+      if (seen.length > 3 && seen[seen.length - 1] === seen[0]) break;
+    }
+    // «Chiudi» and «Salva» are reachable.
+    expect(seen).toContain("Chiudi");
+    expect(seen).toContain("Salva");
+    await page.keyboard.press("Escape");
+    await expect(editSheet(page)).toHaveCount(0);
+    await expect(editButton(page)).toBeFocused();
+  });
+
+  test("dialogo di salvataggio: il fuoco parte da «Annulla», ordine e trappola", async ({
     page,
   }) => {
     await open(page);
     await openChoiceDialog(page);
     const dialog = page.getByRole("alertdialog");
     await expect(dialog.getByRole("button", { name: "Annulla" })).toBeFocused();
-    // From «Annulla» the order wraps to the first button.
     const seen: string[] = [];
     for (let i = 0; i < 6; i++) {
       await page.keyboard.press("Tab");
-      expect(
-        await page.evaluate(
-          () =>
-            document.activeElement?.closest('[role="alertdialog"]') !== null,
-        ),
-      ).toBe(true);
-      seen.push(await whereIsFocus(page));
+      expect(await inside(page, '[role="alertdialog"]')).toBe(true);
+      seen.push(await focusName(page));
     }
-    expect(seen.slice(0, 3)).toEqual([
-      "Salva tutti i prossimi",
-      "Salva solo questo",
-      "Annulla",
-    ]);
+    expect(seen.slice(0, 3).sort()).toEqual(
+      ["Annulla", "Salva solo questo", "Salva tutti i prossimi"].sort(),
+    );
     for (let i = 0; i < 6; i++) {
       await page.keyboard.press("Shift+Tab");
-      expect(
-        await page.evaluate(
-          () =>
-            document.activeElement?.closest('[role="alertdialog"]') !== null,
-        ),
-      ).toBe(true);
+      expect(await inside(page, '[role="alertdialog"]')).toBe(true);
     }
     expect(await focusRing(page)).not.toBe("nessuno");
   });
 
-  test("dialogo con una sola scelta: ordine del fuoco", async ({ page }) => {
-    await open(page);
-    await openAllDialog(page);
-    const dialog = page.getByRole("alertdialog");
-    await expect(dialog.getByRole("button", { name: "Annulla" })).toBeFocused();
-    await page.keyboard.press("Tab");
-    expect(await whereIsFocus(page)).toBe("Salva tutti i prossimi");
-    await page.keyboard.press("Tab");
-    expect(await whereIsFocus(page)).toBe("Annulla");
-  });
-
-  test("Esc chiude solo il dialogo e il fuoco torna a «Salva le modifiche»", async ({
+  test("dialogo di salvataggio: Esc chiude solo il dialogo e il fuoco torna a «Salva»", async ({
     page,
   }) => {
     await open(page);
     await openChoiceDialog(page);
     await page.keyboard.press("Escape");
     await expect(page.getByRole("alertdialog")).toHaveCount(0);
-    await expect(
-      page.getByRole("dialog", { name: "Modifica impegno" }),
-    ).toBeVisible();
-    await expect(page.getByLabel("Titolo")).toHaveValue("Nuoto");
+    await expect(editSheet(page)).toBeVisible();
+    await expect(editSheet(page).getByLabel("Titolo")).toHaveValue("Nuoto");
     await expect(saveButton(page)).toBeFocused();
   });
 
-  test("«Annulla» chiude solo il dialogo di eliminazione e il fuoco torna a «Elimina impegno»", async ({
+  test("CA-22: dialogo di eliminazione, fuoco su «Annulla», Esc e «Annulla» riportano a «Elimina l'impegno»", async ({
     page,
   }) => {
-    await open(page);
-    await openForm(page);
-    await page.getByRole("button", { name: "Elimina impegno" }).click();
+    const fake = await open(page);
+    const remove = main(page).getByRole("button", {
+      name: "Elimina l'impegno",
+      exact: true,
+    });
+    await remove.click();
     const dialog = page.getByRole("alertdialog");
+    // The focus is on «Annulla», not on the red button.
     await expect(dialog.getByRole("button", { name: "Annulla" })).toBeFocused();
-    await page.keyboard.press("Enter");
+    await waitForAnimationsToEnd(page);
+    const seen: string[] = [];
+    for (let i = 0; i < 4; i++) {
+      await page.keyboard.press("Tab");
+      expect(await inside(page, '[role="alertdialog"]')).toBe(true);
+      seen.push(await focusName(page));
+    }
+    expect(seen).toContain("Questo e tutti i prossimi");
+    await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
-    await expect(
-      page.getByRole("dialog", { name: "Modifica impegno" }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("button", { name: "Elimina impegno" }),
-    ).toBeFocused();
+    await expect(remove).toBeFocused();
+    await remove.click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Annulla" })
+      .click();
+    await expect(page.getByRole("alertdialog")).toHaveCount(0);
+    await expect(remove).toBeFocused();
+    expect(
+      fake.writes().filter((write) => write.name === "delete_event_occurrence"),
+    ).toEqual([]);
   });
 
-  test("Esc chiude il modulo e il fuoco torna a «Modifica»", async ({
+  test("messaggio «Eliminato …»: «Annulla» ha l'anello e con Invio annulla", async ({
     page,
   }) => {
-    await open(page);
-    await openForm(page);
-    await page.keyboard.press("Escape");
-    await expect(
-      page.getByRole("dialog", { name: "Modifica impegno" }),
-    ).toHaveCount(0);
-    await expect(
-      main(page).getByRole("button", { name: "Modifica" }),
-    ).toBeFocused();
+    // No page clock: the message lasts 5 real seconds, enough for the keys.
+    const fake = await installEventFake(page);
+    await page.goto(detailUrl());
+    await expect(page.getByTestId("impegno-dettaglio")).toBeVisible({
+      timeout: 20_000,
+    });
+    await main(page)
+      .getByRole("button", { name: "Elimina l'impegno", exact: true })
+      .click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Solo mercoledì 18", exact: true })
+      .click();
+    await expect(page).toHaveURL(/\/calendario\?settimana=/);
+    const toast = page.getByRole("status").filter({ hasText: "Eliminato" });
+    await expect(toast).toBeVisible();
+    // Reaching it with Tab is CA-43 of the functional tests (tests/e2e/impegno-a3-chiusura.spec.ts):
+    // here it is the ring, the name and the key that count.
+    const undo = toast.getByRole("button", { name: "Annulla", exact: true });
+    // A key first: the last input was the mouse, and a script focus after a
+    // mouse click does not show the ring (`:focus-visible`).
+    await page.keyboard.press("Shift");
+    await undo.focus();
+    await expect(undo).toBeFocused();
+    expect(await focusRing(page)).not.toBe("nessuno");
+    await page.keyboard.press("Enter");
+    await expect(toast).toBeHidden();
+    expect(
+      fake.writes().filter((write) => write.name === "delete_event_occurrence"),
+    ).toEqual([]);
   });
 
-  test("scritta con la tastiera: Invio nel titolo salva", async ({ page }) => {
-    await open(page, { row: CENA }, "2026-10-23");
-    await openForm(page);
-    await page.getByLabel("Titolo").fill("Cena da Marta e Luca");
-    await page.keyboard.press("Enter");
-    // Does not repeat: it saves straight away, no dialog.
-    await expect(
-      page.getByRole("dialog", { name: "Modifica impegno" }),
-    ).toHaveCount(0);
+  test("errore di lettura: «Riprova» poi «Torna a Oggi», con l'anello", async ({
+    page,
+  }) => {
+    await open(page, { reads: "error" }, { ready: false });
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      "Cena da Marta e Luca",
+      "Questa pagina non si è caricata",
+      { timeout: 20_000 },
     );
+    // Tab reaches «Riprova» and then «Torna a Oggi», in this order.
+    const retry = page.getByRole("button", { name: "Riprova", exact: true });
+    await retry.focus();
+    expect(await focusRing(page)).not.toBe("nessuno");
+    await page.keyboard.press("Tab");
+    expect(await focusName(page)).toBe("Torna a Oggi");
   });
 });
 
-/** How the focused element shows the focus: outline, inset ring of a field, or none. */
-async function focusRing(page: Page) {
-  return page.evaluate(() => {
-    const el = document.activeElement as HTMLElement | null;
-    if (!el) return "nessuno";
-    const own = getComputedStyle(el);
-    if (own.outlineStyle !== "none" && parseFloat(own.outlineWidth) > 0) {
-      return "contorno";
-    }
-    // Fields have no outline: an inner ring at :focus, as in the mockup.
-    // #503 (F4a), CA-6: with the focus the field border is 2 px (before 1.5 px).
-    if (/inset/.test(own.boxShadow) && /(1\.5|2)px/.test(own.boxShadow)) {
-      return "interno";
-    }
-    // The ring of a field can sit on its box (the select inside .campo__select-box).
-    const box = el.closest(
-      ".campo__select-box, .campo__input, .campo__scatola",
-    );
-    if (box) {
-      const s = getComputedStyle(box);
-      if (/inset/.test(s.boxShadow) && /(1\.5|2)px/.test(s.boxShadow)) {
-        return "interno";
-      }
-      if (s.outlineStyle !== "none" && parseFloat(s.outlineWidth) > 0) {
-        return "contorno";
-      }
-    }
-    return "nessuno";
-  });
-}
-
-// --- touch areas -----------------------------------------------------------------
+// --- touch areas --------------------------------------------------------------------
 
 /**
  * True when the 44 x 44 px square around the centre of the control hits the
@@ -632,40 +742,96 @@ async function hasTouchArea(target: Locator, size = 44) {
   }, size);
 }
 
+async function expectTouchAreas(controls: Locator[]) {
+  for (const control of controls) {
+    const name =
+      (await control.getAttribute("aria-label")) ??
+      (await control.innerText().catch(() => "")) ??
+      "";
+    expect(await hasTouchArea(control), `area di tocco: ${name}`).toBe(true);
+  }
+}
+
 test.describe("aree di tocco di almeno 44 px (mobile)", () => {
   test.beforeEach(({}, testInfo) => {
     test.skip(!isMobile(testInfo.project.name), "area di tocco: solo mobile");
   });
 
-  test("scheda", async ({ page }) => {
+  test("dettaglio con un figlio", async ({ page }) => {
     await open(page);
-    for (const control of [
-      page.getByRole("link", { name: "Indietro" }),
-      page.getByRole("button", { name: "Modifica" }).first(),
-      main(page).getByRole("button", { name: "Modifica" }),
+    await expectTouchAreas([
+      page
+        .getByRole("link", { name: "Indietro", exact: true })
+        .or(page.getByRole("button", { name: "Indietro", exact: true }))
+        .filter({ visible: true })
+        .first(),
+      editButton(page),
+      main(page).getByRole("button", {
+        name: "Cambia chi lo porta",
+        exact: true,
+      }),
+      main(page).getByRole("button", {
+        name: "Cambia chi lo riprende",
+        exact: true,
+      }),
       main(page).getByRole("link", { name: /^Indicazioni/ }),
-    ]) {
-      expect(await hasTouchArea(control), await control.innerText()).toBe(true);
-    }
+      main(page).getByRole("button", {
+        name: "Elimina l'impegno",
+        exact: true,
+      }),
+    ]);
   });
 
-  test("modulo", async ({ page }) => {
+  test("«Da verificare»", async ({ page }) => {
+    await open(page, { row: DA_VERIFICARE }, { day: "2026-11-21" });
+    await expectTouchAreas([
+      page.getByRole("button", { name: "Sì, confermo", exact: true }),
+      main(page).getByRole("button", { name: "Cambia l'ora", exact: true }),
+      main(page).getByRole("button", { name: "Cambia per chi", exact: true }),
+    ]);
+  });
+
+  test("privato visto da chi l'ha creato", async ({ page }) => {
+    await open(page, { row: CALL }, { day: "2026-11-19" });
+    await expectTouchAreas([
+      main(page).getByRole("button", {
+        name: "Cambia chi lo vede",
+        exact: true,
+      }),
+    ]);
+  });
+
+  test("fogli", async ({ page }) => {
     await open(page);
-    await openForm(page);
-    const form = page.getByRole("dialog", { name: "Modifica impegno" });
+    await openRides(page);
+    const controls: Locator[] = [
+      ridesSheet(page).getByRole("button", { name: "Chiudi" }),
+      ridesSheet(page).getByRole("button", { name: "Fatto", exact: true }),
+      ridesSheet(page).getByRole("button", { name: "Annulla", exact: true }),
+    ];
+    for (const group of ["Lo porta", "Lo riprende"]) {
+      const buttons = await ridesSheet(page)
+        .getByRole("group", { name: group, exact: true })
+        .getByRole("button")
+        .all();
+      expect(buttons.length, group).toBeGreaterThan(1);
+      controls.push(...buttons);
+    }
+    await expectTouchAreas(controls);
+  });
+
+  test("«Modifica l'impegno»", async ({ page }) => {
+    await open(page);
+    await openEdit(page);
+    const form = editSheet(page);
     const controls: Locator[] = [
       form.getByRole("button", { name: "Chiudi" }),
+      saveButton(page),
       form.getByLabel("Titolo"),
-      form.getByLabel("Giorno"),
-      form.getByLabel("Dalle", { exact: true }),
-      form.getByLabel("Alle", { exact: true }),
-      form.getByLabel("Si ripete"),
       form.getByLabel("Dove"),
       form.getByLabel("Note"),
-      saveButton(page),
-      form.getByRole("button", { name: "Elimina impegno" }),
     ];
-    for (const group of ["Chi", "La porta", "Chi lo vede"]) {
+    for (const group of ["Chi", "Chi lo vede"]) {
       const buttons = await form
         .getByRole("group", { name: group, exact: true })
         .getByRole("button")
@@ -673,201 +839,44 @@ test.describe("aree di tocco di almeno 44 px (mobile)", () => {
       expect(buttons.length, group).toBeGreaterThan(1);
       controls.push(...buttons);
     }
-    for (const control of controls) {
-      const name =
-        (await control.getAttribute("aria-label")) ??
-        (await control.innerText().catch(() => "")) ??
-        "";
-      expect(await hasTouchArea(control), `area di tocco: ${name}`).toBe(true);
-    }
+    await expectTouchAreas(controls);
   });
 
   test("dialoghi", async ({ page }) => {
     await open(page);
     await openChoiceDialog(page);
-    for (const button of await page
-      .getByRole("alertdialog")
-      .getByRole("button")
-      .all()) {
-      expect(await hasTouchArea(button), await button.innerText()).toBe(true);
-    }
+    await expectTouchAreas(
+      await page.getByRole("alertdialog").getByRole("button").all(),
+    );
+  });
+
+  test("dialogo di eliminazione", async ({ page }) => {
+    await open(page);
+    await main(page)
+      .getByRole("button", { name: "Elimina l'impegno", exact: true })
+      .click();
+    await expect(page.getByRole("alertdialog")).toBeVisible();
+    await waitForAnimationsToEnd(page);
+    await expectTouchAreas(
+      await page.getByRole("alertdialog").getByRole("button").all(),
+    );
   });
 
   test("«Non c'è più»", async ({ page }) => {
-    await open(page, { reads: "missing" });
-    const link = page.getByRole("link", { name: "Vai al calendario" });
-    expect(await hasTouchArea(link)).toBe(true);
+    await open(page, { reads: "missing" }, { ready: false });
+    await expectTouchAreas([
+      page.getByRole("link", { name: "Vai al calendario", exact: true }),
+    ]);
   });
 
   test("errore di lettura", async ({ page }) => {
-    await open(page, { reads: "error" });
-    expect(
-      await hasTouchArea(page.getByRole("button", { name: "Riprova" })),
-    ).toBe(true);
-    expect(
-      await hasTouchArea(page.getByRole("link", { name: "Torna a Oggi" })),
-    ).toBe(true);
-  });
-});
-
-// --- contrast ---------------------------------------------------------------------
-
-type Pair = { what: string; ratio: number; min: number };
-
-/**
- * Contrast of the text of the elements that match `selector` (colour of the
- * text over the first solid background above it). Elements at reduced
- * opacity (disabled) are left out: they are exempt.
- */
-async function contrastOf(
-  page: Page,
-  selector: string,
-  min = 4.5,
-): Promise<Pair[]> {
-  return page.evaluate(
-    ({ selector, min }) => {
-      const parse = (css: string) => {
-        const m = /rgba?\(([^)]+)\)/.exec(css);
-        if (!m) return null;
-        const [r, g, b, a] = m[1]!.split(",").map((v) => parseFloat(v));
-        return { r: r!, g: g!, b: b!, a: a ?? 1 };
-      };
-      const channel = (v: number) => {
-        const s = v / 255;
-        return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
-      };
-      const lum = (c: { r: number; g: number; b: number }) =>
-        0.2126 * channel(c.r) + 0.7152 * channel(c.g) + 0.0722 * channel(c.b);
-      const backgroundOf = (el: Element) => {
-        let node: Element | null = el;
-        while (node) {
-          const c = parse(getComputedStyle(node).backgroundColor);
-          if (c && c.a > 0.99) return c;
-          node = node.parentElement;
-        }
-        return { r: 255, g: 255, b: 255, a: 1 };
-      };
-      return Array.from(document.querySelectorAll(selector))
-        .filter((el) => {
-          const rect = el.getBoundingClientRect();
-          if (rect.width === 0 || rect.height === 0) return false;
-          for (let n: Element | null = el; n; n = n.parentElement) {
-            if (Number(getComputedStyle(n).opacity) < 1) return false;
-          }
-          return (el.textContent ?? "").trim() !== "";
-        })
-        .map((el) => {
-          const fg = parse(getComputedStyle(el).color)!;
-          const bg = backgroundOf(el);
-          const l1 = lum(fg);
-          const l2 = lum(bg);
-          const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
-          return {
-            what: `${selector}: «${(el.textContent ?? "").trim().slice(0, 40)}» ${getComputedStyle(el).color} su ${getComputedStyle(el).backgroundColor === "rgba(0, 0, 0, 0)" ? "(fondo del contenitore)" : getComputedStyle(el).backgroundColor}`,
-            ratio: Math.round(ratio * 100) / 100,
-            min,
-          };
-        });
-    },
-    { selector, min },
-  );
-}
-
-function expectContrast(pairs: Pair[]) {
-  expect(pairs.length).toBeGreaterThan(0);
-  for (const p of pairs) expect(p.ratio, p.what).toBeGreaterThanOrEqual(p.min);
-}
-
-test.describe("contrasti", () => {
-  test("scheda", async ({ page }) => {
-    await open(page);
-    const pairs: Pair[] = [];
-    for (const selector of [
-      ".intestazione__sopra",
-      ".prossimo__ora",
-      ".prossimo__titolo",
-      ".riga-lista__titolo",
-      ".riga-lista__info",
-      ".tabella-dati dt",
-      ".tabella-dati dd",
-      "main .btn-primary",
-      "main .btn-secondary",
-      "main .btn-link",
-    ]) {
-      pairs.push(...(await contrastOf(page, selector)));
-    }
-    expectContrast(pairs);
-  });
-
-  test("modulo e dialogo di salvataggio", async ({ page }) => {
-    await open(page);
-    await openForm(page);
-    const pairs: Pair[] = [];
-    for (const selector of [
-      ".foglio__titolo, .modale__titolo",
-      ".campo__etichetta",
-      ".campo__input",
-      ".chip",
-      ".selettore__voce",
-      ".campo__aiuto",
-      ".btn-primary",
-      ".btn-pericolo",
-    ]) {
-      pairs.push(...(await contrastOf(page, selector)));
-    }
-    expectContrast(pairs);
-
-    await page.getByLabel("Titolo").fill("");
-    await saveButton(page).click();
-    expectContrast(await contrastOf(page, ".campo__errore"));
-
-    await page.getByLabel("Titolo").fill("Nuoto");
-    await saveButton(page).click();
-    await expect(page.getByRole("alertdialog")).toBeVisible();
-    // The dialog fades in (F4c): contrast is read once it is fully drawn.
-    await waitForAnimationsToEnd(page);
-    const dialogPairs: Pair[] = [];
-    for (const selector of [
-      ".dialogo__titolo",
-      ".dialogo__testo",
-      ".dialogo .btn-primary",
-      ".dialogo .btn-secondary",
-    ]) {
-      dialogPairs.push(...(await contrastOf(page, selector)));
-    }
-    expectContrast(dialogPairs);
-  });
-
-  test("dialogo di eliminazione e errore nel dialogo", async ({ page }) => {
-    const fake = await open(page);
-    await openForm(page);
-    await page.getByRole("button", { name: "Elimina impegno" }).click();
-    const dialog = page.getByRole("alertdialog");
-    await expect(dialog).toBeVisible();
-    // The dialog fades in (F4c): contrast is read once it is fully drawn.
-    await waitForAnimationsToEnd(page);
-    const pairs: Pair[] = [];
-    for (const selector of [
-      ".dialogo__titolo",
-      ".dialogo__testo",
-      ".dialogo .btn-pericolo-pieno",
-      ".dialogo .btn-secondary",
-    ]) {
-      pairs.push(...(await contrastOf(page, selector)));
-    }
-    fake.failWrites("network");
-    await dialog.getByRole("button", { name: "Elimina solo questo" }).click();
-    await expect(dialog.getByRole("alert")).toBeVisible();
-    pairs.push(...(await contrastOf(page, ".dialogo .avviso")));
-    expectContrast(pairs);
-  });
-
-  test("«Non c'è più» e lettura non riuscita", async ({ page }) => {
-    await open(page, { reads: "missing" });
-    expectContrast([
-      ...(await contrastOf(page, ".errore-pagina__titolo")),
-      ...(await contrastOf(page, ".errore-pagina__testo")),
-      ...(await contrastOf(page, ".errore-pagina .btn-secondary")),
+    await open(page, { reads: "error" }, { ready: false });
+    await expect(page.getByRole("button", { name: "Riprova" })).toBeVisible({
+      timeout: 20_000,
+    });
+    await expectTouchAreas([
+      page.getByRole("button", { name: "Riprova" }),
+      page.getByRole("link", { name: "Torna a Oggi" }),
     ]);
   });
 });

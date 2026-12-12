@@ -497,11 +497,11 @@ test.describe("«Anche su» nel modulo dell'impegno", () => {
       await u.signIn(page);
       await page.goto(detailPath(id));
       await waitHydrated(page.getByRole("heading", { level: 1 }));
-      const dialog = await openForm(page);
-      await buttonOf(dialog, "Elimina impegno").click();
-      await buttonOf(confirmDialog(page), "Elimina impegno").click();
+      await page.getByRole("button", { name: "Elimina l'impegno" }).click();
+      await buttonOf(confirmDialog(page), "Elimina").click();
       await expect(page).toHaveURL(/\/calendario/);
-      expect(await u.events(NUOTO)).toHaveLength(0);
+      // The deletion leaves after the 5 seconds in which it can be undone.
+      await u.waitForEvents(NUOTO, 0);
 
       await waitForLog(
         u,
