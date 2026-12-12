@@ -1,4 +1,3 @@
-import type { DeleteScope } from "@/components/impegni/save";
 import { notifyEventsChanged } from "@/lib/events-changed";
 
 /**
@@ -12,8 +11,19 @@ import { notifyEventsChanged } from "@/lib/events-changed";
  * - On the server every function does nothing and the list is always empty (a
  *   server module is shared by all the users).
  * - Survives the change of page inside the app (same module instance).
- * - On `pagehide` the entries still waiting are sent with `keepalive`.
+ * - An entry is `waiting` (can be cancelled) or `sending` (the request is on
+ *   its way): a `sending` entry stays hidden until the answer arrives, and
+ *   neither a second confirmation, nor «Annulla», nor the sending on exit
+ *   touch it. When the answer arrives the entry is removed: with `ok` or
+ *   `missing` the database no longer has the occurrence, with `failed` the
+ *   occurrence shows again (the same as #793, CA-5). Either way the pages
+ *   read again.
+ * - The entries still `waiting` are sent with `keepalive` when the page goes
+ *   away: on `pagehide` and when it becomes `hidden` (app in the background).
  */
+
+/** Deletes the open occurrence («this»), or it and the following ones. */
+export type DeleteScope = "this" | "following";
 
 export type DeletionOutcome = "ok" | "missing" | "failed";
 
@@ -24,13 +34,20 @@ export type SendDeletion = (options: {
 
 type Entry = {
   eventId: string;
-  /** Rome day of the occurrence, `YYYY-MM-DD` */
+  /**
+   * Day the occurrence starts, in Rome, `YYYY-MM-DD`: `toDayKey(startsAt)` of
+   * the occurrence shown, the same as the `?giorno=` of `eventHref`. NOT
+   * `occurrenceDate` of the series (an occurrence moved alone to another day
+   * has a different one): that one stays inside `send`, as `p_day`.
+   */
   day: string;
   scope: DeleteScope;
   send: SendDeletion;
 };
 
-const entries = new Map<string, Entry>();
+type Stored = Entry & { state: "waiting" | "sending" };
+
+const entries = new Map<string, Stored>();
 let listening = false;
 
 function keyOf(eventId: string, day: string): string {
@@ -41,57 +58,80 @@ function isBrowser(): boolean {
   return typeof window !== "undefined";
 }
 
-function flushOnPageHide(): void {
-  const waiting = [...entries.values()];
-  entries.clear();
-  for (const entry of waiting) {
-    // Nobody can show the outcome any more: the page is going away.
-    void entry.send({ keepalive: true }).catch(() => {});
+/** Sends one entry and removes it when the answer arrives. */
+async function sendEntry(
+  key: string,
+  entry: Stored,
+  keepalive: boolean,
+): Promise<DeletionOutcome> {
+  entry.state = "sending";
+  let outcome: DeletionOutcome;
+  try {
+    outcome = await entry.send({ keepalive });
+  } catch {
+    outcome = "failed";
+  }
+  if (entries.get(key) === entry) entries.delete(key);
+  notifyEventsChanged();
+  return outcome;
+}
+
+function flushWaiting(): void {
+  for (const [key, entry] of [...entries]) {
+    if (entry.state !== "waiting") continue;
+    // Nobody can show the outcome any more: it is only sent. A failing entry
+    // never stops the next ones (`sendEntry` does not throw).
+    void sendEntry(key, entry, true);
   }
 }
 
-function ensureListener(): void {
+function onVisibilityChange(): void {
+  if (document.visibilityState === "hidden") flushWaiting();
+}
+
+function ensureListeners(): void {
   if (listening || !isBrowser()) return;
-  window.addEventListener("pagehide", flushOnPageHide);
+  window.addEventListener("pagehide", flushWaiting);
+  if (typeof document !== "undefined") {
+    document.addEventListener("visibilitychange", onVisibilityChange);
+  }
   listening = true;
 }
 
 /** Puts the deletion of one occurrence in the list of the waiting ones. */
 export function addPendingDeletion(entry: Entry): void {
   if (!isBrowser()) return;
-  ensureListener();
-  entries.set(keyOf(entry.eventId, entry.day), { ...entry });
+  ensureListeners();
+  const key = keyOf(entry.eventId, entry.day);
+  // One already on its way is not replaced.
+  if (entries.get(key)?.state === "sending") return;
+  entries.set(key, { ...entry, state: "waiting" });
   notifyEventsChanged();
 }
 
-/** Takes the entry out (the user chose «Annulla»). No request is sent. */
+/** Takes a waiting entry out (the user chose «Annulla»). No request is sent. */
 export function cancelPendingDeletion(eventId: string, day: string): void {
   if (!isBrowser()) return;
-  if (!entries.delete(keyOf(eventId, day))) return;
+  const key = keyOf(eventId, day);
+  if (entries.get(key)?.state !== "waiting") return;
+  entries.delete(key);
   notifyEventsChanged();
 }
 
 /**
- * Takes the entry out and sends the deletion. Without the entry (already sent
- * or cancelled) it does nothing and says `ok`. If the sending fails the
- * occurrence shows again.
+ * Sends the deletion of a waiting entry and gives the outcome when the answer
+ * arrives (the entry stays hidden until then). Without a waiting entry
+ * (cancelled, already sent or on its way) it does nothing and says `ok`.
  */
 export async function commitPendingDeletion(
   eventId: string,
   day: string,
 ): Promise<DeletionOutcome> {
   if (!isBrowser()) return "ok";
-  const entry = entries.get(keyOf(eventId, day));
-  if (!entry) return "ok";
-  entries.delete(keyOf(eventId, day));
-  let outcome: DeletionOutcome;
-  try {
-    outcome = await entry.send({ keepalive: false });
-  } catch {
-    outcome = "failed";
-  }
-  notifyEventsChanged();
-  return outcome;
+  const key = keyOf(eventId, day);
+  const entry = entries.get(key);
+  if (!entry || entry.state !== "waiting") return "ok";
+  return sendEntry(key, entry, false);
 }
 
 /**
