@@ -18,6 +18,7 @@ const PAGES: [string, string][] = [
   ["/impostazioni/notifiche/ricezione", "Come vuoi riceverle"],
   ["/impostazioni/notifiche/sintesi", "Sintesi del mattino"],
   ["/impostazioni/privacy", "Privacy"],
+  ["/impostazioni/novita", "Novità"],
   ["/impostazioni/informazioni", "Informazioni"],
 ];
 
