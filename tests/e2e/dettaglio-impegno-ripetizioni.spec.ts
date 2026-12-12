@@ -569,8 +569,8 @@ test.describe("il dialogo del salvataggio", () => {
     await pressSave(page);
     const confirm = confirmDialog(page);
     await expect(confirm.getByRole("button")).toHaveText([
-      ALL,
       ONLY,
+      ALL,
       "Annulla",
     ]);
 
