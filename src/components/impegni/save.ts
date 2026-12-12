@@ -204,7 +204,8 @@ export async function saveEvent(
   }
 }
 
-export type DeleteScope = "this" | "following";
+export type { DeleteScope } from "@/lib/pending-deletions";
+import type { DeleteScope } from "@/lib/pending-deletions";
 
 /** Deletes the open occurrence («this»), or it and the following ones. Never throws. */
 export async function deleteEvent(
