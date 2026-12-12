@@ -29,7 +29,8 @@ export const FULL_NEWS: NewsRow[] = [
     title: "Gli animali di casa",
     body: "Scadenze, cibo e passeggiate a turno, per cani e gatti. Con il loro colore, come le persone.",
     headline: "Gli animali di casa",
-    try_path: "/animali",
+    // «Animali» is not a page yet: «Prova adesso» needs a route that exists.
+    try_path: "/casa/da-fare",
     credit: "anonymous",
     credit_name: null,
     highlights: [],
