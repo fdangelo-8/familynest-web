@@ -129,6 +129,8 @@ export function NewsView() {
   const [retrying, setRetrying] = useState(false);
   const retryingRef = useRef(false);
   const titleRef = useRef<HTMLHeadingElement>(null);
+  const serverRef = useRef<HTMLDivElement>(null);
+  const focusRetryRef = useRef(false);
 
   const load = useCallback(async (): Promise<boolean> => {
     const next = await fetchView();
@@ -158,7 +160,17 @@ export function NewsView() {
     setRetrying(false);
     // The notice leaves with the click: the focus goes to the title.
     if (done) titleRef.current?.focus();
+    // Still failing: the notice changes into the page error, whose «Riprova»
+    // takes the focus (an effect below, once it is on screen).
+    else focusRetryRef.current = true;
   }, [load]);
+
+  const serverShown = view.state === "server";
+  useEffect(() => {
+    if (!serverShown || !focusRetryRef.current) return;
+    focusRetryRef.current = false;
+    serverRef.current?.querySelector("button")?.focus();
+  }, [serverShown]);
 
   return (
     <>
@@ -169,16 +181,18 @@ export function NewsView() {
       {view.state === "loading" ? <NewsSkeleton /> : null}
 
       {view.state === "server" ? (
-        <PageError
-          headingLevel={2}
-          icon="circle-alert"
-          title={it.readingFailedTitle}
-          text={it.readingFailedText}
-          retrying={retrying}
-          onRetry={() => void retry()}
-          exit={{ label: it.backToToday, href: "/oggi" }}
-          className="impostazioni__gruppo"
-        />
+        <div ref={serverRef}>
+          <PageError
+            headingLevel={2}
+            icon="circle-alert"
+            title={it.readingFailedTitle}
+            text={it.readingFailedText}
+            retrying={retrying}
+            onRetry={() => void retry()}
+            exit={{ label: it.backToToday, href: "/oggi" }}
+            className="impostazioni__gruppo"
+          />
+        </div>
       ) : null}
 
       {view.state === "offline" ? (
