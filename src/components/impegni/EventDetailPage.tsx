@@ -1,43 +1,69 @@
 "use client";
 
-import { usePathname, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { BarAction } from "@/components/ui/AppFrame/BarAction";
-import { Button } from "@/components/ui/Button/Button";
-import { cx } from "@/components/ui/cx";
-import { Icon } from "@/components/ui/Icon/Icon";
-import { useIsDesktop } from "@/components/ui/overlay";
-import { PageError } from "@/components/ui/PageError/PageError";
-import { Skeleton, SkeletonGroup } from "@/components/ui/Skeleton/Skeleton";
-import { useToast } from "@/components/ui/Toast/ToastProvider";
-import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
-import { isValidDayKey, startOfDay } from "@/lib/datetime";
-import { createClient } from "@/lib/supabase/client";
-import { eventHref } from "@/lib/household-events";
 import { Alert } from "@/components/ui/Alert/Alert";
+import { Avatar } from "@/components/ui/Avatar/Avatar";
+import { AvatarStack } from "@/components/ui/AvatarStack/AvatarStack";
+import { Button } from "@/components/ui/Button/Button";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog/ConfirmDialog";
+import { Icon } from "@/components/ui/Icon/Icon";
+import { useMediaQuery } from "@/components/ui/overlay";
+import { PageError } from "@/components/ui/PageError/PageError";
+import { useToast } from "@/components/ui/Toast/ToastProvider";
+import {
+  formatTime,
+  isValidDayKey,
+  startOfDay,
+  toDayKey,
+} from "@/lib/datetime";
+import { eventHref, type EventCalendarLink } from "@/lib/household-events";
+import { t } from "@/lib/i18n";
+import { it } from "@/lib/i18n/messages/it";
+import { createClient } from "@/lib/supabase/client";
+import { SourceLabel } from "@/components/calendario/SourceLabel";
+import type { EventMember } from "@/components/evento-modulo/model";
 import { setAlsoOn, type AlsoOnRetry } from "./also-on";
-import { EditEventSheet } from "./EditEventSheet";
-import { EventCard } from "./EventCard";
-import { calendarHref, mapsUrl } from "./model";
+import { startDeletion } from "./deletion";
+import { DetailSkeleton } from "./DetailSkeleton";
+import {
+  byIds,
+  canChangeRides,
+  deletedText,
+  deleteText,
+  maskedTitle,
+  onlyDayLabel,
+  othersSeeNames,
+  othersSeeText,
+  reminderText,
+  repeatText,
+  showRides,
+  verifySentence,
+  visibilityText,
+  whenText,
+  whoText,
+} from "./detail-model";
+import { EditEventSheet, type EditFocus } from "./EditEventSheet";
+import {
+  calendarHref,
+  formatDayHeading,
+  isFirstOccurrence,
+  mapsUrl,
+} from "./model";
+import type { DetailOccurrence } from "./occurrence";
+import { RidesSheet } from "./RidesSheet";
+import { confirmFields } from "./save";
 import { useEventDetail } from "./useEventDetail";
+import { VisibilitySheet } from "./VisibilitySheet";
 
-/** «Indicazioni»: a link to the maps, in a new tab, without Referer. */
-function DirectionsLink({ place, full }: { place: string; full?: boolean }) {
-  return (
-    <a
-      className={cx("btn-secondary", full && "btn--pieno")}
-      href={mapsUrl(place)}
-      target="_blank"
-      rel="noopener noreferrer"
-    >
-      <Icon name="map-pin" />
-      <span className="btn__testo">Indicazioni</span>
-      <VisuallyHidden>
-        {` per ${place}, si apre in un'altra scheda`}
-      </VisuallyHidden>
-    </a>
-  );
-}
+const m = it.impegno;
 
 /** The id in `/impegni/<id>`, or null for any other address. */
 function idFromPath(pathname: string): string | null {
@@ -45,11 +71,92 @@ function idFromPath(pathname: string): string | null {
   return match?.[1] ?? null;
 }
 
+type RowAction =
+  | { kind: "button"; label: string; name: string; onClick: () => void }
+  | { kind: "link"; label: string; name: string; href: string };
+
+type RowPerson = Pick<EventMember, "name" | "color">;
+
+/** A «dato che si cambia» row: label, value (with the people), action on the right. */
+function Row({
+  label,
+  value,
+  people,
+  note = false,
+  action,
+  testId,
+}: {
+  label: string;
+  value: ReactNode;
+  people?: ReadonlyArray<RowPerson>;
+  note?: boolean;
+  action?: RowAction;
+  testId?: string;
+}) {
+  const withPeople = people !== undefined && people.length > 0;
+  return (
+    <li className="riga-dato riga-dato--2" data-testid={testId}>
+      <span className="riga-dato__testo">
+        <span className="riga-dato__etichetta">{label}</span>
+        <span
+          className={
+            withPeople
+              ? "riga-dato__valore riga-dato__valore--con-testa"
+              : note
+                ? "riga-dato__valore riga-dato__valore--nota"
+                : "riga-dato__valore"
+          }
+        >
+          {withPeople
+            ? people.map((person) => (
+                <Avatar
+                  key={person.name}
+                  name={person.name}
+                  color={person.color}
+                  nameShown
+                />
+              ))
+            : null}
+          <span className="riga-dato__valore-testo">{value}</span>
+        </span>
+      </span>
+      {action?.kind === "link" ? (
+        <a
+          className="btn-link"
+          href={action.href}
+          aria-label={action.name}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {action.label}
+        </a>
+      ) : action?.kind === "button" ? (
+        <Button
+          variant="link"
+          aria-label={action.name}
+          onClick={action.onClick}
+        >
+          {action.label}
+        </Button>
+      ) : null}
+    </li>
+  );
+}
+
+/** «https://…» only: the place is then a link, never any other scheme. */
+function isHttpsAddress(place: string): boolean {
+  try {
+    return new URL(place).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
 /**
- * Dettaglio impegno (#19): everything about one occurrence of an event, and
- * the way to change or delete it. The event is read in the browser after the
- * server has checked session and Nest, so loading and errors are the page's
- * own and the server HTML carries nothing of the event.
+ * Dettaglio impegno (A3 #536): everything about one occurrence of an event,
+ * and the way to change, edit or delete it. The event is read in the browser
+ * after the server has checked session and Nest, so loading and errors are the
+ * page's own and the server HTML carries nothing of the event.
  */
 export function EventDetailPage({
   eventId: firstEventId,
@@ -81,11 +188,19 @@ export function EventDetailPage({
   }
   const { eventId, day } = shown;
   const detail = useEventDetail(eventId, day);
-  const { showToast } = useToast();
-  const desktop = useIsDesktop();
+  const { showToast, hideToast } = useToast();
+  const router = useRouter();
+  // From 1024 px the bar has no action: the page has its own «Modifica».
+  const wide = useMediaQuery("(min-width: 1024px) and (min-height: 600px)");
   // Only used once the event is read, so it never reaches the server HTML.
   const [now] = useState(() => new Date());
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState<{ focusOn?: EditFocus } | null>(null);
+  const [ridesOpen, setRidesOpen] = useState(false);
+  const [visibilityOpen, setVisibilityOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  // «Sì, confermo»: working, and fading out before it leaves the page.
+  const [confirming, setConfirming] = useState(false);
+  const [fading, setFading] = useState(false);
   // The event is saved but «Anche su» failed: what to send again.
   const [alsoOnRetry, setAlsoOnRetry] = useState<AlsoOnRetry | null>(null);
   const [alsoOnBusy, setAlsoOnBusy] = useState(false);
@@ -118,12 +233,21 @@ export function EventDetailPage({
       );
       setAlsoOnRetry(saved.alsoOnRetry ?? null);
       await reload(saved.id, saved.day);
-      showToast({ text: "Modifiche salvate" });
+      showToast({ text: m.saved });
     },
     [reload, showToast],
   );
 
-  const openEdit = () => setEditing(true);
+  /** The same page, read again after a change that keeps the address. */
+  const handleChanged = useCallback(
+    async (occurrence: DetailOccurrence) => {
+      await reload(occurrence.id, toDayKey(occurrence.startsAt));
+      showToast({ text: m.saved });
+    },
+    [reload, showToast],
+  );
+
+  const openEdit = () => setEditing({});
 
   /** Sends «Anche su» again, never the event itself (it is already saved). */
   const retryAlsoOn = async () => {
@@ -143,30 +267,104 @@ export function EventDetailPage({
     }
   };
 
+  /** «Sì, confermo»: all the guessed fields are confirmed. */
+  const confirmAll = async (occurrence: DetailOccurrence) => {
+    if (confirming) return;
+    setConfirming(true);
+    const ok = await confirmFields(createClient(), occurrence.id);
+    if (!ok) {
+      setConfirming(false);
+      showToast({ text: m.confirmFailed });
+      return;
+    }
+    setFading(true);
+  };
+
+  // The box leaves in a fade; then the page is read again, so the signs go
+  // too. The timer covers the browsers that send no `transitionend`.
+  const finishConfirm = useCallback(
+    async (occurrence: DetailOccurrence) => {
+      setFading(false);
+      setConfirming(false);
+      await reload(occurrence.id, toDayKey(occurrence.startsAt));
+      showToast({ text: m.confirmed });
+    },
+    [reload, showToast],
+  );
+  const finishRef = useRef(finishConfirm);
+  useEffect(() => {
+    finishRef.current = finishConfirm;
+  });
+  useEffect(() => {
+    if (!fading || state.status !== "ready") return;
+    const occurrence = state.occurrence;
+    const timer = window.setTimeout(
+      () => void finishRef.current(occurrence),
+      600,
+    );
+    return () => window.clearTimeout(timer);
+  }, [fading, state]);
+
+  const remove = (
+    occurrence: DetailOccurrence,
+    scope: "this" | "following",
+  ) => {
+    const toastScope =
+      occurrence.recurrence === "none"
+        ? "all"
+        : scope === "this"
+          ? "one"
+          : "following";
+    startDeletion({
+      occurrence,
+      scope,
+      text: deletedText(
+        toastScope,
+        occurrence.title,
+        toDayKey(occurrence.startsAt),
+        isFirstOccurrence(occurrence),
+        now,
+      ),
+      showToast,
+      hideToast,
+    });
+    router.push(calendarHref(occurrence.startsAt));
+  };
+
+  // While the event is read the word is there but off, as in the bar.
+  const modifyLink =
+    wide && (state.status === "loading" || (ready && canEdit)) ? (
+      <Button
+        variant="link"
+        icon="pencil"
+        inactive={!ready}
+        onClick={ready ? openEdit : undefined}
+      >
+        {it.edit}
+      </Button>
+    ) : null;
+
   return (
     <main
       ref={mainRef}
       id="contenuto"
       tabIndex={-1}
-      className="pagina pagina-desktop pagina-desktop--centrata"
+      className="pagina pagina--impegno pagina-desktop pagina-desktop--centrata"
     >
       {state.status === "loading" || (ready && canEdit) ? (
         <BarAction
           icon="pencil"
-          label="Modifica"
+          label={it.edit}
           inactive={!ready}
           onClick={openEdit}
         />
       ) : null}
 
       {state.status === "loading" ? (
-        <div aria-live="polite">
-          <SkeletonGroup>
-            <Skeleton shape="grande" />
-            <Skeleton shape="riga" />
-            <Skeleton shape="riga" />
-          </SkeletonGroup>
-        </div>
+        <>
+          {modifyLink}
+          <DetailSkeleton />
+        </>
       ) : null}
 
       {state.status === "error" ? (
@@ -184,84 +382,424 @@ export function EventDetailPage({
       {state.status === "missing" ? (
         <PageError
           headingLevel={1}
-          title="Questo impegno non c'è più"
-          text="Forse l'ha eliminato chi l'aveva creato. Torna al calendario per vedere com'è ora la giornata."
-          action={{ label: "Vai al calendario", href: "/calendario" }}
+          icon="calendar"
+          title={m.goneTitle}
+          text={m.goneText}
+          action={{ label: m.goneAction, href: "/calendario" }}
+        />
+      ) : null}
+
+      {state.status === "ready" ? (
+        <DetailBody
+          occurrence={state.occurrence}
+          members={state.members}
+          meId={state.meId}
+          link={state.link}
+          now={now}
+          modifyLink={modifyLink}
+          alsoOnRetry={alsoOnRetry}
+          alsoOnBusy={alsoOnBusy}
+          onAlsoOnRetry={() => void retryAlsoOn()}
+          confirming={confirming}
+          fading={fading}
+          onConfirm={() => void confirmAll(state.occurrence)}
+          onFadeEnd={() => void finishRef.current(state.occurrence)}
+          onEdit={(focusOn) => setEditing({ focusOn })}
+          onRides={() => setRidesOpen(true)}
+          // On a repeating event «update_event» would clear its exceptions and
+          // copy the values of this time into the series: «Cambia» opens
+          // «Modifica», where the save dialog asks which times (#825 will give
+          // a function that changes only who sees it).
+          onVisibility={() =>
+            state.occurrence.recurrence !== "none" && !state.link.isImported
+              ? setEditing({})
+              : setVisibilityOpen(true)
+          }
+          onRemove={() => setDeleteOpen(true)}
         />
       ) : null}
 
       {state.status === "ready" ? (
         <>
-          {alsoOnRetry ? (
-            <Alert
-              variant="errore"
-              data-testid="anche-su-errore"
-              action={
-                <Button
-                  variant="tenue"
-                  small
-                  loading={alsoOnBusy}
-                  onClick={() => void retryAlsoOn()}
-                >
-                  Riprova
-                </Button>
-              }
-            >
-              {`Le modifiche sono salvate, ma non siamo riusciti a mandarle a ${alsoOnRetry.providerLabel}. Controlla la connessione e riprova.`}
-            </Alert>
-          ) : null}
-          <EventCard
-            occurrence={state.occurrence}
-            members={state.members}
-            meId={state.meId}
-            link={state.link}
-            now={now}
-          />
-          {desktop ? (
-            <div className="modale__piede">
-              <Button
-                variant="link-secondario"
-                href={calendarHref(state.occurrence.startsAt)}
-              >
-                <span aria-hidden="true">←</span> Torna al calendario
-              </Button>
-              <div className="gruppo-chip">
-                {state.occurrence.location ? (
-                  <DirectionsLink place={state.occurrence.location} />
-                ) : null}
-                {canEdit ? (
-                  <Button icon="pencil" onClick={openEdit}>
-                    Modifica
-                  </Button>
-                ) : null}
-              </div>
-            </div>
-          ) : (
-            <div className="dialogo__azioni">
-              {canEdit ? (
-                <Button full icon="pencil" onClick={openEdit}>
-                  Modifica
-                </Button>
-              ) : null}
-              {state.occurrence.location ? (
-                <DirectionsLink place={state.occurrence.location} full />
-              ) : null}
-            </div>
-          )}
           <EditEventSheet
-            open={editing && canEdit}
-            onClose={() => setEditing(false)}
+            open={editing !== null && canEdit}
+            onClose={() => setEditing(null)}
             occurrence={state.occurrence}
             members={state.members}
             meId={state.meId}
             link={state.link}
             alsoOnTarget={state.alsoOnTarget}
             now={now}
+            focusOn={editing?.focusOn}
             onSaved={handleSaved}
             onMissing={markMissing}
+          />
+          <RidesSheet
+            open={ridesOpen}
+            onClose={() => setRidesOpen(false)}
+            occurrence={state.occurrence}
+            members={state.members}
+            onSaved={() => handleChanged(state.occurrence)}
+            onMissing={markMissing}
+          />
+          <VisibilitySheet
+            open={visibilityOpen}
+            onClose={() => setVisibilityOpen(false)}
+            occurrence={state.occurrence}
+            members={state.members}
+            meId={state.meId}
+            imported={state.link.isImported}
+            onSaved={handleSaved}
+            onMissing={markMissing}
+          />
+          <ConfirmDialog
+            open={deleteOpen}
+            onClose={() => setDeleteOpen(false)}
+            title={t(m.deleteTitle, { title: state.occurrence.title })}
+            text={deleteText(state.occurrence, state.members, state.meId, now)}
+            actions={
+              state.occurrence.recurrence === "none"
+                ? [
+                    {
+                      label: m.deleteOne,
+                      variant: "pericolo-pieno",
+                      onClick: () => remove(state.occurrence, "this"),
+                    },
+                  ]
+                : [
+                    {
+                      label: onlyDayLabel(state.occurrence),
+                      variant: "secondary",
+                      onClick: () => remove(state.occurrence, "this"),
+                    },
+                    {
+                      label: m.deleteAllNext,
+                      variant: "pericolo-pieno",
+                      onClick: () => remove(state.occurrence, "following"),
+                    },
+                  ]
+            }
+            data-testid="impegno-dialogo-elimina"
           />
         </>
       ) : null}
     </main>
+  );
+}
+
+function DetailBody({
+  occurrence,
+  members,
+  meId,
+  link,
+  now,
+  modifyLink,
+  alsoOnRetry,
+  alsoOnBusy,
+  onAlsoOnRetry,
+  confirming,
+  fading,
+  onConfirm,
+  onFadeEnd,
+  onEdit,
+  onRides,
+  onVisibility,
+  onRemove,
+}: {
+  occurrence: DetailOccurrence;
+  members: ReadonlyArray<EventMember>;
+  meId: string;
+  link: EventCalendarLink;
+  now: Date;
+  modifyLink: ReactNode;
+  alsoOnRetry: AlsoOnRetry | null;
+  alsoOnBusy: boolean;
+  onAlsoOnRetry: () => void;
+  confirming: boolean;
+  fading: boolean;
+  onConfirm: () => void;
+  onFadeEnd: () => void;
+  onEdit: (focusOn: EditFocus) => void;
+  onRides: () => void;
+  onVisibility: () => void;
+  onRemove: () => void;
+}) {
+  const startKey = toDayKey(occurrence.startsAt);
+  const isAuthor = occurrence.authorMemberId === meId;
+  const unverified = occurrence.unverifiedFields;
+  const sentence = verifySentence(unverified);
+  const who = whoText(occurrence, members);
+  const escort = byIds(members, [occurrence.escortMemberId])[0];
+  const pickup = byIds(members, [occurrence.pickupMemberId])[0];
+  const author = members.find(
+    (member) => member.id === occurrence.authorMemberId,
+  );
+  const rides = showRides(occurrence, members, link);
+  const mayChangeRides = canChangeRides(occurrence, meId, link);
+  const repeat = repeatText(occurrence, now);
+  const reminder = reminderText(occurrence, members, meId);
+  const seen = othersSeeNames(occurrence, members, meId);
+  const mark = (value: string) => t(m.verifyMark, { value });
+  const place = occurrence.location;
+
+  const rideRow = (
+    label: string,
+    person: EventMember | undefined,
+    undecided: boolean,
+    name: string,
+    testId: string,
+  ) => (
+    <Row
+      label={label}
+      value={undecided ? m.undecided : person ? person.name : m.nobody}
+      people={!undecided && person ? [person] : undefined}
+      action={
+        mayChangeRides
+          ? { kind: "button", label: it.change, name, onClick: onRides }
+          : undefined
+      }
+      testId={testId}
+    />
+  );
+
+  return (
+    <div className="impegno" data-testid="impegno-dettaglio">
+      {modifyLink}
+      <h1 className="impegno__titolo" tabIndex={-1}>
+        {occurrence.title}
+      </h1>
+      <p className="impegno__quando">{whenText(occurrence, now)}</p>
+
+      {alsoOnRetry ? (
+        <Alert
+          variant="errore"
+          data-testid="anche-su-errore"
+          action={
+            <Button
+              variant="tenue"
+              small
+              loading={alsoOnBusy}
+              onClick={onAlsoOnRetry}
+            >
+              {it.retry}
+            </Button>
+          }
+        >
+          {`Le modifiche sono salvate, ma non siamo riusciti a mandarle a ${alsoOnRetry.providerLabel}. Controlla la connessione e riprova.`}
+        </Alert>
+      ) : null}
+
+      {sentence !== null ? (
+        <div
+          className={
+            fading
+              ? "verifica-impegno verifica-impegno--uscita"
+              : "verifica-impegno"
+          }
+          onTransitionEnd={fading ? onFadeEnd : undefined}
+          data-testid="impegno-da-verificare"
+        >
+          <Icon name="circle-help" />
+          <p className="verifica-impegno__testo">
+            {sentence}{" "}
+            <button
+              type="button"
+              className="verifica-impegno__conferma"
+              aria-busy={confirming || undefined}
+              onClick={confirming ? undefined : onConfirm}
+            >
+              {m.verifyConfirm}
+            </button>
+          </p>
+        </div>
+      ) : null}
+
+      {rides ? (
+        <>
+          <h2 className="impegno__sezione">{m.sectionRides}</h2>
+          <ul className="impegno__righe">
+            {rideRow(
+              m.rowCarry,
+              escort,
+              occurrence.escortUndecided,
+              m.changeCarry,
+              "impegno-riga-porta",
+            )}
+            {rideRow(
+              m.rowPickup,
+              pickup,
+              occurrence.pickupUndecided,
+              m.changePickup,
+              "impegno-riga-riprende",
+            )}
+          </ul>
+        </>
+      ) : null}
+
+      <h2 className="impegno__sezione">{m.sectionDetails}</h2>
+      <ul className="impegno__righe">
+        {unverified.includes("day") ? (
+          <Row
+            label={m.rowDay}
+            value={mark(formatDayHeading(startKey, now))}
+            action={{
+              kind: "button",
+              label: it.change,
+              name: m.changeDay,
+              onClick: () => onEdit("day"),
+            }}
+            testId="impegno-riga-giorno"
+          />
+        ) : null}
+        {unverified.includes("time") ? (
+          <Row
+            label={m.rowTime}
+            value={mark(formatTime(occurrence.startsAt))}
+            action={{
+              kind: "button",
+              label: it.change,
+              name: m.changeTime,
+              onClick: () => onEdit("from"),
+            }}
+            testId="impegno-riga-ora"
+          />
+        ) : null}
+        {who.people.length > 0 ? (
+          <Row
+            label={m.rowWho}
+            value={unverified.includes("members") ? mark(who.text) : who.text}
+            people={who.people}
+            action={
+              unverified.includes("members")
+                ? {
+                    kind: "button",
+                    label: it.change,
+                    name: m.changeWho,
+                    onClick: () => onEdit("people"),
+                  }
+                : undefined
+            }
+            testId="impegno-riga-per-chi"
+          />
+        ) : null}
+        {place ? (
+          <Row
+            label={m.rowWhere}
+            value={unverified.includes("location") ? mark(place) : place}
+            action={
+              unverified.includes("location")
+                ? {
+                    kind: "button",
+                    label: it.change,
+                    name: m.changePlace,
+                    onClick: () => onEdit("place"),
+                  }
+                : isHttpsAddress(place)
+                  ? {
+                      kind: "link",
+                      label: m.openLink,
+                      name: m.openLinkName,
+                      href: place,
+                    }
+                  : {
+                      kind: "link",
+                      label: m.directions,
+                      name: t(m.directionsFor, { place }),
+                      href: mapsUrl(place),
+                    }
+            }
+            testId="impegno-riga-dove"
+          />
+        ) : null}
+        {occurrence.notes ? (
+          <Row
+            label={m.rowNote}
+            value={occurrence.notes}
+            note
+            testId="impegno-riga-nota"
+          />
+        ) : null}
+        <Row
+          label={m.rowVisibility}
+          value={visibilityText(occurrence, members, meId)}
+          // The author changes it here when it is not «Tutti in casa» (cb1-04,
+          // an imported event too); from «Tutti in casa» it goes with «Modifica».
+          action={
+            isAuthor &&
+            (occurrence.visibility !== "household" || link.isImported)
+              ? {
+                  kind: "button",
+                  label: it.change,
+                  name: m.changeVisibility,
+                  onClick: onVisibility,
+                }
+              : undefined
+          }
+          testId="impegno-riga-chi-lo-vede"
+        />
+        {repeat ? (
+          <Row
+            label={m.rowRepeat}
+            value={repeat}
+            testId="impegno-riga-ripete"
+          />
+        ) : null}
+        {reminder ? (
+          <Row
+            label={m.rowReminder}
+            value={reminder}
+            testId="impegno-riga-avviso"
+          />
+        ) : null}
+        {link.isImported && link.providerLabel ? (
+          <Row
+            label={m.rowOrigin}
+            value={
+              <>
+                <SourceLabel label={link.providerLabel} />
+                {link.calendarName ? ` ${link.calendarName}` : null}
+              </>
+            }
+            testId="impegno-riga-origine"
+          />
+        ) : null}
+      </ul>
+
+      {seen !== null && author ? (
+        <>
+          <h2 className="impegno__sezione">{m.othersSee}</h2>
+          <div className="impegno__anteprima" data-testid="impegno-anteprima">
+            <div className="riga-impegno riga-impegno--occupato">
+              <span className="riga-impegno__ora">
+                {formatTime(occurrence.startsAt)}
+              </span>
+              <span className="riga-impegno__testo">
+                <span className="riga-impegno__titolo">
+                  {maskedTitle(author.name)} <Icon name="lock" size="s" />
+                </span>
+                <span className="riga-impegno__seconda">
+                  {t(m.othersSeeUntil, { time: formatTime(occurrence.endsAt) })}
+                </span>
+              </span>
+              <AvatarStack
+                people={[{ name: author.name, color: author.color }]}
+              />
+            </div>
+          </div>
+          <p className="impegno__didascalia">{othersSeeText(seen)}</p>
+        </>
+      ) : null}
+
+      {!link.isImported ? (
+        <Button
+          variant="pericolo"
+          className="impegno__elimina"
+          onClick={onRemove}
+          data-testid="impegno-elimina"
+        >
+          {m.remove}
+        </Button>
+      ) : null}
+    </div>
   );
 }

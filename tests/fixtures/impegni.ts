@@ -367,15 +367,20 @@ export async function switchTo(
 
 export const h1 = (page: Page, name: string | RegExp) =>
   page.getByRole("heading", { level: 1, name });
-export const card = (page: Page) => page.getByRole("main").getByRole("article");
+/** The detail (A3 #536): title, day, sections and rows, in one block. */
+export const card = (page: Page) => page.getByTestId("impegno-dettaglio");
+/**
+ * «Modifica» as the page shows it: in the bar of the phone, written in the
+ * page from 1024 px (A3 #536). Only one of the two is ever on screen.
+ */
 export const pageEditButton = (page: Page) =>
-  page.getByRole("main").getByRole("button", { name: "Modifica", exact: true });
+  page.getByRole("button", { name: "Modifica", exact: true });
 export const barEditButton = (page: Page) =>
   page
     .getByRole("banner")
     .getByRole("button", { name: "Modifica", exact: true });
 export const editDialog = (page: Page) =>
-  page.getByRole("dialog", { name: "Modifica impegno" });
+  page.getByRole("dialog", { name: "Modifica l'impegno", exact: true });
 export const confirmDialog = (page: Page) => page.getByRole("alertdialog");
 export const toastOf = (page: Page, text: string | RegExp) =>
   page.getByRole("status").filter({ hasText: text });
@@ -411,9 +416,9 @@ export async function openForm(page: Page): Promise<Locator> {
   return dialog;
 }
 
-/** Touches «Salva le modifiche» in the form. */
+/** Touches «Salva» in the head of the form. */
 export async function pressSave(page: Page): Promise<void> {
-  await buttonOf(editDialog(page), "Salva le modifiche").click();
+  await buttonOf(editDialog(page), "Salva").click();
 }
 
 /** Waits for the card of the event (the page has read it). */

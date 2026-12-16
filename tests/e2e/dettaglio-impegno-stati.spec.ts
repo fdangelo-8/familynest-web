@@ -126,8 +126,7 @@ test.describe("accessibilità degli stati", () => {
     const id = await createNuoto(casa);
     await openDetail(page, baseURL, casa, "Marco", id, "2026-10-20");
     await expect(h1(page, NUOTO)).toBeVisible();
-    const dialog = await openForm(page);
-    await buttonOf(dialog, "Elimina impegno").click();
+    await page.getByRole("button", { name: "Elimina l'impegno" }).click();
     await expect(confirmDialog(page)).toBeVisible();
     await expectAccessible(page);
   });
@@ -140,8 +139,7 @@ test.describe("accessibilità degli stati", () => {
     const id = await createCena(bianchi);
     await openDetail(page, baseURL, bianchi, "Giulia", id, "2026-10-23");
     await expect(h1(page, "Cena da Marta")).toBeVisible();
-    const dialog = await openForm(page);
-    await buttonOf(dialog, "Elimina impegno").click();
+    await page.getByRole("button", { name: "Elimina l'impegno" }).click();
     await expect(confirmDialog(page)).toBeVisible();
     await expectAccessible(page);
   });
@@ -227,9 +225,8 @@ test.describe("accessibilità degli stati", () => {
     const id = await createCena(bianchi);
     await openDetail(page, baseURL, bianchi, "Giulia", id, "2026-10-23");
     await expect(h1(page, "Cena da Marta")).toBeVisible();
-    const dialog = await openForm(page);
-    await buttonOf(dialog, "Elimina impegno").click();
-    await buttonOf(confirmDialog(page), "Elimina impegno").click();
+    await page.getByRole("button", { name: "Elimina l'impegno" }).click();
+    await buttonOf(confirmDialog(page), "Elimina").click();
     await expect(page).toHaveURL(/\/calendario\?settimana=2026-10-19$/);
     await expect(toastOf(page, "Eliminato:")).toBeVisible();
     // The loading state and the page of the calendar coexist for a moment.
