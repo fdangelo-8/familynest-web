@@ -1,6 +1,6 @@
 import { createBrowserClient } from "@supabase/ssr";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { addDaysToDayKey } from "@/lib/datetime";
+import { addDaysToDayKey, toDayKey } from "@/lib/datetime";
 import { getPublicEnv } from "@/lib/env";
 import type { Database } from "@/types/database";
 import type { EventOccurrence as BaseOccurrence } from "@/lib/household-events";
@@ -251,7 +251,7 @@ export async function saveEvent(
  */
 export async function saveVisibility(
   supabase: Client,
-  occ: Pick<EventOccurrence, "id" | "occurrenceDate">,
+  occ: Pick<EventOccurrence, "id" | "occurrenceDate" | "startsAt">,
   scope: "following" | "all",
   choice: {
     visibility: Functions["update_event_visibility"]["Args"]["p_visibility"];
@@ -274,11 +274,12 @@ export async function saveVisibility(
       return { ok: false, reason: "failed" };
     }
     // For the whole event the function answers with its first occurrence; the
-    // person stays on the one that was open.
+    // person stays on the day where the open occurrence really starts (it can
+    // have been moved by itself, so not always its day in the series).
     return {
       ok: true,
       id: row.id,
-      day: scope === "all" ? occ.occurrenceDate : row.day,
+      day: scope === "all" ? toDayKey(occ.startsAt) : row.day,
     };
   } catch {
     return { ok: false, reason: "failed" };
