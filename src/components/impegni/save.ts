@@ -1,6 +1,6 @@
 import { createBrowserClient } from "@supabase/ssr";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { addDaysToDayKey } from "@/lib/datetime";
+import { addDaysToDayKey, toDayKey } from "@/lib/datetime";
 import { getPublicEnv } from "@/lib/env";
 import type { Database } from "@/types/database";
 import type { EventOccurrence as BaseOccurrence } from "@/lib/household-events";
@@ -238,6 +238,49 @@ export async function saveEvent(
       return { ok: false, reason: "failed" };
     }
     return { ok: true, id: row.id, day: row.day };
+  } catch {
+    return { ok: false, reason: "failed" };
+  }
+}
+
+/**
+ * Changes only who sees an event that repeats (`update_event_visibility`,
+ * #825): from the open occurrence on («following», `p_day` = the open day) or
+ * the whole event («all», `p_day` null). The exceptions of single days stay.
+ * Never throws.
+ */
+export async function saveVisibility(
+  supabase: Client,
+  occ: Pick<EventOccurrence, "id" | "occurrenceDate" | "startsAt">,
+  scope: "following" | "all",
+  choice: {
+    visibility: Functions["update_event_visibility"]["Args"]["p_visibility"];
+    viewerIds: ReadonlyArray<string>;
+  },
+): Promise<SaveOutcome> {
+  try {
+    const args = {
+      p_event_id: occ.id,
+      p_day: scope === "all" ? null : occ.occurrenceDate,
+      p_visibility: choice.visibility,
+      ...(choice.visibility === "selected"
+        ? { p_viewer_ids: [...choice.viewerIds] }
+        : {}),
+    } as Functions["update_event_visibility"]["Args"];
+    const { data, error } = await supabase.rpc("update_event_visibility", args);
+    if (error) return { ok: false, reason: failureReason(error) };
+    const row = Array.isArray(data) ? data[0] : null;
+    if (!row || typeof row.id !== "string" || typeof row.day !== "string") {
+      return { ok: false, reason: "failed" };
+    }
+    // For the whole event the function answers with its first occurrence; the
+    // person stays on the day where the open occurrence really starts (it can
+    // have been moved by itself, so not always its day in the series).
+    return {
+      ok: true,
+      id: row.id,
+      day: scope === "all" ? toDayKey(occ.startsAt) : row.day,
+    };
   } catch {
     return { ok: false, reason: "failed" };
   }
