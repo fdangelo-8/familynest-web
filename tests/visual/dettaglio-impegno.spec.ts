@@ -253,6 +253,97 @@ test("foglio «Chi lo vede» con «Solo alcune persone»: le pastiglie", async (
   await shot(page, "foglio-chi-lo-vede-alcune.png");
 });
 
+// --- «Chi lo vede» di un impegno che si ripete (#833) -------------------------------
+
+const visibilitySheet = (page: Page) =>
+  page.getByRole("dialog", { name: "Chi lo vede", exact: true });
+
+/** The Call «Solo io» of `cb1-04`, repeating every Thursday (the «Cambia» of «Chi lo vede» is there). */
+const CALL_RIPETE: FakeRow = {
+  ...CALL,
+  recurrence: "weekly",
+  recurrence_weekdays: [4],
+  recurrence_until: "2027-03-18",
+};
+
+/** «Cambia chi lo vede», then «Tutti in casa» (a change to save). */
+async function askWhichTimes(page: Page) {
+  await main(page)
+    .getByRole("button", { name: "Cambia chi lo vede", exact: true })
+    .click();
+  const sheet = visibilitySheet(page);
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole("radio", { name: "Tutti in casa" }).check();
+  await waitForAnimationsToEnd(page);
+  return sheet;
+}
+
+test("foglio «Chi lo vede» di un impegno che si ripete", async ({ page }) => {
+  await open(page, { row: CALL_RIPETE }, { day: "2026-11-19" });
+  const sheet = await askWhichTimes(page);
+  await expect(
+    sheet.getByRole("radio", { name: "Tutti in casa" }),
+  ).toBeChecked();
+  await shot(page, "foglio-chi-lo-vede-ripete.png");
+});
+
+test("dialogo «Salvare le modifiche a …?» dopo «Chi lo vede»", async ({
+  page,
+}) => {
+  await open(page, { row: CALL_RIPETE }, { day: "2026-11-19" });
+  const sheet = await askWhichTimes(page);
+  await sheet.getByRole("button", { name: "Fatto", exact: true }).click();
+  const dialog = page.getByRole("alertdialog");
+  await expect(
+    dialog.getByRole("heading", {
+      name: "Salvare le modifiche a «Call con Acme»?",
+    }),
+  ).toBeVisible();
+  await expect(
+    dialog.getByRole("button", { name: "Solo da questa volta in poi" }),
+  ).toBeVisible();
+  await expect(
+    dialog.getByRole("button", { name: "Tutto l'impegno" }),
+  ).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Annulla" })).toBeVisible();
+  await waitForAnimationsToEnd(page);
+  await shot(page, "dialogo-chi-lo-vede-ripete.png");
+});
+
+test("dialogo «Salvare le modifiche a …?» con l'errore", async ({ page }) => {
+  await open(page, { row: CALL_RIPETE }, { day: "2026-11-19" });
+  // The fake of the page does not know `update_event_visibility`: it fails here.
+  await page.route(/\/rest\/v1\/rpc\/update_event_visibility(\?|$)/, (route) =>
+    route.request().method() === "OPTIONS"
+      ? route.fulfill({
+          status: 204,
+          headers: {
+            "access-control-allow-origin": "*",
+            "access-control-allow-headers": "*",
+            "access-control-allow-methods": "POST,OPTIONS",
+          },
+        })
+      : route.fulfill({
+          status: 500,
+          contentType: "application/json",
+          headers: { "access-control-allow-origin": "*" },
+          body: JSON.stringify({ code: "XX000", message: "fake failure" }),
+        }),
+  );
+  const sheet = await askWhichTimes(page);
+  await sheet.getByRole("button", { name: "Fatto", exact: true }).click();
+  const dialog = page.getByRole("alertdialog");
+  await dialog
+    .getByRole("button", { name: "Solo da questa volta in poi" })
+    .click();
+  await expect(dialog.getByRole("alert")).toHaveText(
+    "Non riusciamo a salvare le modifiche. Controlla la connessione e riprova.",
+    { timeout: 20_000 },
+  );
+  await waitForAnimationsToEnd(page);
+  await shot(page, "dialogo-chi-lo-vede-ripete-errore.png");
+});
+
 // --- Modifica ---------------------------------------------------------------------
 
 test("foglio «Modifica l'impegno»", async ({ page }) => {

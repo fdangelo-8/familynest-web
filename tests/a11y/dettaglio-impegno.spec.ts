@@ -100,6 +100,40 @@ async function openAllDialog(page: Page) {
   await waitForAnimationsToEnd(page);
 }
 
+/** The Call «Solo io» repeating every Thursday: «Cambia chi lo vede», «Tutti in casa», «Fatto» (#833). */
+async function openRepeatingAsk(page: Page) {
+  await open(
+    page,
+    {
+      row: {
+        ...CALL,
+        recurrence: "weekly",
+        recurrence_weekdays: [4],
+        recurrence_until: "2027-03-18",
+      },
+    },
+    { day: "2026-11-19" },
+  );
+  await main(page)
+    .getByRole("button", { name: "Cambia chi lo vede", exact: true })
+    .click();
+  await expect(visibilitySheet(page)).toBeVisible();
+  await visibilitySheet(page)
+    .getByRole("radio", { name: "Tutti in casa" })
+    .check();
+  await waitForAnimationsToEnd(page);
+  await visibilitySheet(page)
+    .getByRole("button", { name: "Fatto", exact: true })
+    .click();
+  const ask = page.getByRole("alertdialog", {
+    name: "Salvare le modifiche a «Call con Acme»?",
+    exact: true,
+  });
+  await expect(ask).toBeVisible();
+  await waitForAnimationsToEnd(page);
+  return ask;
+}
+
 async function seriousViolations(page: Page) {
   const results = await new AxeBuilder({ page }).analyze();
   return results.violations
@@ -668,6 +702,58 @@ test.describe("tastiera", () => {
     await expect(saveButton(page)).toBeFocused();
   });
 
+  test("#833: scelta «Solo da questa volta in poi» / «Tutto l'impegno»: fuoco, ordine, trappola, Esc", async ({
+    page,
+  }) => {
+    const ask = await openRepeatingAsk(page);
+    await expect(ask.getByRole("button", { name: "Annulla" })).toBeFocused();
+    const seen: string[] = [];
+    for (let i = 0; i < 6; i++) {
+      await page.keyboard.press("Tab");
+      expect(await inside(page, '[role="alertdialog"]')).toBe(true);
+      seen.push(await focusName(page));
+    }
+    expect(seen.slice(0, 3).sort()).toEqual(
+      ["Annulla", "Solo da questa volta in poi", "Tutto l'impegno"].sort(),
+    );
+    expect(await focusRing(page)).not.toBe("nessuno");
+    await page.keyboard.press("Escape");
+    await expect(ask).toHaveCount(0);
+    await expect(visibilitySheet(page)).toBeVisible();
+  });
+
+  test("#833: la scelta con l'errore non ha violazioni e l'errore è annunciato", async ({
+    page,
+  }) => {
+    await page.route(
+      /\/rest\/v1\/rpc\/update_event_visibility(\?|$)/,
+      (route) =>
+        route.request().method() === "OPTIONS"
+          ? route.fulfill({
+              status: 204,
+              headers: {
+                "access-control-allow-origin": "*",
+                "access-control-allow-headers": "*",
+                "access-control-allow-methods": "POST,OPTIONS",
+              },
+            })
+          : route.fulfill({
+              status: 500,
+              contentType: "application/json",
+              headers: { "access-control-allow-origin": "*" },
+              body: JSON.stringify({ code: "XX000", message: "fake failure" }),
+            }),
+    );
+    const ask = await openRepeatingAsk(page);
+    await ask.getByRole("button", { name: "Tutto l'impegno" }).click();
+    await expect(ask.getByRole("alert")).toHaveText(
+      "Non riusciamo a salvare le modifiche. Controlla la connessione e riprova.",
+      { timeout: 20_000 },
+    );
+    await waitForAnimationsToEnd(page);
+    expect(await seriousViolations(page)).toEqual([]);
+  });
+
   test("CA-22: dialogo di eliminazione, fuoco su «Annulla», Esc e «Annulla» riportano a «Elimina l'impegno»", async ({
     page,
   }) => {
@@ -821,6 +907,17 @@ test.describe("aree di tocco di almeno 44 px (mobile)", () => {
         name: "Elimina l'impegno",
         exact: true,
       }),
+    ]);
+  });
+
+  test("#833: la scelta «Solo da questa volta in poi» / «Tutto l'impegno»", async ({
+    page,
+  }) => {
+    const ask = await openRepeatingAsk(page);
+    await expectTouchAreas([
+      ask.getByRole("button", { name: "Solo da questa volta in poi" }),
+      ask.getByRole("button", { name: "Tutto l'impegno" }),
+      ask.getByRole("button", { name: "Annulla" }),
     ]);
   });
 
