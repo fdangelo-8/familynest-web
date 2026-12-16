@@ -425,6 +425,7 @@ function EditEventSheetOpen({
         onClose={onClose}
         title={m.editTitle}
         tall
+        className="modale--impegno"
         action={{
           label: m.save,
           onClick: submit,
