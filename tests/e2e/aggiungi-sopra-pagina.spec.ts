@@ -76,7 +76,7 @@ async function expectFirstTabOnSkipLink(page: Page) {
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: /^(Buongiorno|Buon pomeriggio|Buonasera|Eccoti)/,
+      name: /^(Buongiorno|Buon pomeriggio|Buona sera|Buona notte|Eccoti)/,
     }),
   ).toBeVisible();
   await expect(page.locator("main")).toHaveCount(1);
@@ -160,7 +160,7 @@ test.describe("Aggiungi sopra la pagina", () => {
     await expect(dialogOf(page)).toBeVisible();
     await expect(page).toHaveTitle("FamilyNest · Aggiungi");
     await expect(page.locator("main h1:visible")).toHaveText(
-      /^(Buongiorno|Buon pomeriggio|Buonasera|Eccoti)/,
+      /^(Buongiorno|Buon pomeriggio|Buona sera|Buona notte|Eccoti)/,
     );
     await expect(page.locator("h1:visible")).toHaveCount(1);
     const active = page.getByRole("navigation", NAV).locator("[aria-current]");
@@ -296,7 +296,7 @@ test.describe("Aggiungi sopra la pagina: altri casi", () => {
     await expect(dialogOf(page)).toBeVisible();
     await expect(page).toHaveURL(/\/aggiungi$/);
     await expect(page.locator("main h1:visible")).toHaveText(
-      /^(Buongiorno|Buon pomeriggio|Buonasera|Eccoti)/,
+      /^(Buongiorno|Buon pomeriggio|Buona sera|Buona notte|Eccoti)/,
     );
   });
 
@@ -344,7 +344,7 @@ test.describe("Aggiungi sopra la pagina: altri casi", () => {
     await page.goto("/aggiungi");
     await expect(dialogOf(page)).toBeVisible();
     await expect(page.locator("main h1:visible")).toHaveText(
-      /^(Buongiorno|Buon pomeriggio|Buonasera|Eccoti)/,
+      /^(Buongiorno|Buon pomeriggio|Buona sera|Buona notte|Eccoti)/,
     );
   });
 });
