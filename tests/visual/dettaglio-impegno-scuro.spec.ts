@@ -89,6 +89,28 @@ test("scuro: foglio «Modifica l'impegno»", async ({ page }) => {
   await shot(page, "scuro-modulo.png");
 });
 
+test("scuro: «Chi lo vede» di un impegno che si ripete e la scelta", async ({
+  page,
+}) => {
+  await open(page);
+  await main(page)
+    .getByRole("button", { name: "Cambia chi lo vede", exact: true })
+    .click();
+  const sheet = page.getByRole("dialog", { name: "Chi lo vede", exact: true });
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole("radio", { name: "Solo io" }).check();
+  await waitForAnimationsToEnd(page);
+  await shot(page, "scuro-foglio-chi-lo-vede-ripete.png");
+  await sheet.getByRole("button", { name: "Fatto", exact: true }).click();
+  await expect(
+    page
+      .getByRole("alertdialog")
+      .getByRole("heading", { name: "Salvare le modifiche a «Nuoto Sofia»?" }),
+  ).toBeVisible();
+  await waitForAnimationsToEnd(page);
+  await shot(page, "scuro-dialogo-chi-lo-vede-ripete.png");
+});
+
 test("scuro: dialogo di eliminazione", async ({ page }) => {
   await open(page);
   await main(page)
