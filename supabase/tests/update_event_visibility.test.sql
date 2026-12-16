@@ -10,7 +10,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(52);
+select plan(64);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures (prepared by the owner)
@@ -43,6 +43,23 @@ values
    'a1000000-0000-4000-8000-000000000001', 'Scuola', null, null,
    '2027-01-11 08:00+01', '2027-01-11 08:30+01', 'household',
    'a1000000-0000-4000-8000-000000000001', 'weekly', '{1}', null),
+  -- «Musica» of Marco for Sofia, every Thursday from 14 January 2027, «Solo alcune persone»
+  -- (Davide chosen below).
+  ('e8250000-0000-4000-8000-000000000003', '11111111-1111-4111-8111-111111111111',
+   'a1000000-0000-4000-8000-000000000001', 'Musica', null, null,
+   '2027-01-14 16:00+01', '2027-01-14 17:00+01', 'selected',
+   null, 'weekly', '{4}', null),
+  -- «Teatro» of Marco, every Friday from 15 January 2027 (the 15th is removed below).
+  ('e8250000-0000-4000-8000-000000000004', '11111111-1111-4111-8111-111111111111',
+   'a1000000-0000-4000-8000-000000000001', 'Teatro', null, null,
+   '2027-01-15 18:00+01', '2027-01-15 19:00+01', 'household',
+   null, 'weekly', '{5}', null),
+  -- Casa Bianchi: «Corso importato» of Paolo, every Thursday from 14 January 2027, imported
+  -- from his calendar «Personale» of the seed (link below).
+  ('e8250000-0000-4000-8000-0000000000b2', '22222222-2222-4222-8222-222222222222',
+   'b1000000-0000-4000-8000-000000000002', 'Corso importato', null, null,
+   '2027-01-14 10:00+01', '2027-01-14 11:00+01', 'household',
+   null, 'weekly', '{4}', null),
   -- Casa Bianchi: «Yoga» of Giulia, every Tuesday from 12 January 2027.
   ('e8250000-0000-4000-8000-0000000000b1', '22222222-2222-4222-8222-222222222222',
    'b1000000-0000-4000-8000-000000000001', 'Yoga', 'Palestra Sud', null,
@@ -53,7 +70,15 @@ insert into public.event_members (event_id, member_id, household_id)
 values
   ('e8250000-0000-4000-8000-000000000001', 'a1000000-0000-4000-8000-000000000003', '11111111-1111-4111-8111-111111111111'),
   ('e8250000-0000-4000-8000-000000000002', 'a1000000-0000-4000-8000-000000000003', '11111111-1111-4111-8111-111111111111'),
-  ('e8250000-0000-4000-8000-000000000002', 'a1000000-0000-4000-8000-000000000002', '11111111-1111-4111-8111-111111111111');
+  ('e8250000-0000-4000-8000-000000000002', 'a1000000-0000-4000-8000-000000000002', '11111111-1111-4111-8111-111111111111'),
+  ('e8250000-0000-4000-8000-000000000003', 'a1000000-0000-4000-8000-000000000003', '11111111-1111-4111-8111-111111111111');
+
+insert into public.event_viewers (event_id, member_id, household_id)
+values ('e8250000-0000-4000-8000-000000000003', 'a1000000-0000-4000-8000-000000000006', '11111111-1111-4111-8111-111111111111');
+
+insert into public.event_external_links (household_id, event_id, calendar_id, origin, provider_event_id)
+values ('22222222-2222-4222-8222-222222222222', 'e8250000-0000-4000-8000-0000000000b2',
+        'e2000000-0000-4000-8000-000000000001', 'imported', 'fake-825-1');
 
 -- «Nuoto»: 27 January changed for that time only (another pool, later, Davide takes her and
 -- Marco picks her up), 10 February removed. «Scuola»: 18 January changed (Laura takes her).
@@ -69,7 +94,14 @@ values
    null, null, null, null, null, null, null),
   ('e8250000-0000-4000-8000-000000000002', '11111111-1111-4111-8111-111111111111', '2027-01-18', false,
    'Scuola gita', null, 'Pranzo al sacco', '2027-01-18 07:00+01', '2027-01-18 08:30+01',
-   'a1000000-0000-4000-8000-000000000002', null);
+   'a1000000-0000-4000-8000-000000000002', null),
+  -- «Musica»: on the 21st Davide (chosen) takes Sofia and Marco picks her up.
+  ('e8250000-0000-4000-8000-000000000003', '11111111-1111-4111-8111-111111111111', '2027-01-21', false,
+   'Musica', null, null, '2027-01-21 16:00+01', '2027-01-21 17:00+01',
+   'a1000000-0000-4000-8000-000000000006', 'a1000000-0000-4000-8000-000000000001'),
+  -- «Teatro»: its first occurrence is removed.
+  ('e8250000-0000-4000-8000-000000000004', '11111111-1111-4111-8111-111111111111', '2027-01-15', true,
+   null, null, null, null, null, null, null);
 
 -- ---------------------------------------------------------------------------
 -- Schema and privileges
@@ -408,6 +440,108 @@ set local request.jwt.claims to '{"sub":"aaaaaaaa-0000-4000-8000-000000000003","
 select is_empty(
   $$ select 1 from public.events e where e.id = 'e8250000-0000-4000-8000-000000000002' $$,
   'Davide, not involved, no longer sees «Scuola» in full'
+);
+
+-- ---------------------------------------------------------------------------
+-- «Musica», already «Solo alcune persone»: a person added keeps her rides, a person removed
+-- loses only hers
+-- ---------------------------------------------------------------------------
+set local request.jwt.claims to '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}';
+
+select results_eq(
+  $$ select u.id from public.update_event_visibility(
+       'e8250000-0000-4000-8000-000000000003', null, 'selected',
+       array['a1000000-0000-4000-8000-000000000006', 'a1000000-0000-4000-8000-000000000002']::uuid[]) u $$,
+  $$ values ('e8250000-0000-4000-8000-000000000003'::uuid) $$,
+  '{Davide} → {Davide, Laura}: the same event'
+);
+select results_eq(
+  $$ select x.occurrence_date, x.title, x.starts_at, x.escort_member_id, x.pickup_member_id
+     from public.event_exceptions x where x.event_id = 'e8250000-0000-4000-8000-000000000003' $$,
+  $$ values ('2027-01-21'::date, 'Musica'::text, '2027-01-21 16:00+01'::timestamptz,
+             'a1000000-0000-4000-8000-000000000006'::uuid, 'a1000000-0000-4000-8000-000000000001'::uuid) $$,
+  'Davide, still chosen, still takes Sofia on the 21st; Marco still picks her up'
+);
+
+-- Laura, now chosen, picks Sofia up on the 28th and takes her (prepared by the owner).
+reset role;
+insert into public.event_exceptions (
+  event_id, household_id, occurrence_date, is_cancelled, title, starts_at, ends_at, escort_member_id, pickup_member_id
+)
+values ('e8250000-0000-4000-8000-000000000003', '11111111-1111-4111-8111-111111111111', '2027-01-28', false,
+        'Musica', '2027-01-28 16:00+01', '2027-01-28 17:00+01',
+        'a1000000-0000-4000-8000-000000000002', 'a1000000-0000-4000-8000-000000000006');
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}';
+
+select results_eq(
+  $$ select u.id from public.update_event_visibility(
+       'e8250000-0000-4000-8000-000000000003', null, 'selected',
+       array['a1000000-0000-4000-8000-000000000002']::uuid[]) u $$,
+  $$ values ('e8250000-0000-4000-8000-000000000003'::uuid) $$,
+  '{Davide, Laura} → {Laura}: the same event'
+);
+select results_eq(
+  $$ select v.member_id from public.event_viewers v where v.event_id = 'e8250000-0000-4000-8000-000000000003' $$,
+  $$ values ('a1000000-0000-4000-8000-000000000002'::uuid) $$,
+  'Laura only is chosen'
+);
+select results_eq(
+  $$ select x.occurrence_date, x.escort_member_id, x.pickup_member_id
+     from public.event_exceptions x where x.event_id = 'e8250000-0000-4000-8000-000000000003'
+     order by x.occurrence_date $$,
+  $$ values ('2027-01-21'::date, null::uuid, 'a1000000-0000-4000-8000-000000000001'::uuid),
+            ('2027-01-28'::date, 'a1000000-0000-4000-8000-000000000002'::uuid, null::uuid) $$,
+  'only the rides of Davide, removed, go; those of Marco and Laura stay'
+);
+
+-- ---------------------------------------------------------------------------
+-- «Teatro»: from the 22nd, with only a removed occurrence before; an empty list of chosen
+-- people with «Solo io» is the same as none (as update_event())
+-- ---------------------------------------------------------------------------
+select set_config('test.teatro_new', (
+  select u.id::text
+  from public.update_event_visibility('e8250000-0000-4000-8000-000000000004', '2027-01-22', 'busy', array[]::uuid[]) u
+), true);
+select isnt(
+  current_setting('test.teatro_new')::uuid, 'e8250000-0000-4000-8000-000000000004'::uuid,
+  'a new part from the 22nd'
+);
+select is_empty(
+  $$ select 1 from public.events e where e.id = 'e8250000-0000-4000-8000-000000000004' $$,
+  'the old part, with only a removed occurrence left, is deleted'
+);
+select results_eq(
+  $$ select e.id, e.visibility::text, e.starts_at from public.events e where e.title = 'Teatro' $$,
+  $$ values (current_setting('test.teatro_new')::uuid, 'busy'::text, '2027-01-22 18:00+01'::timestamptz) $$,
+  'one «Teatro» left, «Solo io», from the 22nd'
+);
+
+-- ---------------------------------------------------------------------------
+-- Paolo (B): an imported series changes only as a whole
+-- ---------------------------------------------------------------------------
+set local request.jwt.claims to '{"sub":"bbbbbbbb-0000-4000-8000-000000000002","role":"authenticated"}';
+
+select throws_ok(
+  $$ select * from public.update_event_visibility('e8250000-0000-4000-8000-0000000000b2', '2027-01-21', 'busy') $$,
+  '42501', 'imported events change only on their calendar',
+  'an imported series cannot change from a later occurrence'
+);
+select results_eq(
+  $$ select count(*)::int, max(e.recurrence_until), max(e.visibility::text) from public.events e
+     where e.title = 'Corso importato' $$,
+  $$ values (1, null::date, 'household'::text) $$,
+  'no split left behind, nothing changed'
+);
+select results_eq(
+  $$ select u.id from public.update_event_visibility('e8250000-0000-4000-8000-0000000000b2', null, 'busy') u $$,
+  $$ values ('e8250000-0000-4000-8000-0000000000b2'::uuid) $$,
+  'the whole imported series can change'
+);
+select results_eq(
+  $$ select e.visibility::text from public.events e where e.id = 'e8250000-0000-4000-8000-0000000000b2' $$,
+  $$ values ('busy'::text) $$,
+  'it is now «Solo io»'
 );
 
 -- ---------------------------------------------------------------------------

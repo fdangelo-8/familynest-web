@@ -38,7 +38,8 @@
 --   the rules of imported events (never «Solo alcune persone», never «Tutto il Nest» when
 --   private at the provider: trigger events_guard_imported);
 -- - 22023: p_visibility null; chosen people with a null, chosen people for another
---   visibility, or «Solo alcune persone» without anybody chosen;
+--   visibility, or «Solo alcune persone» without anybody chosen. As in update_event(), an
+--   empty list of chosen people with another visibility is the same as null;
 -- - 23514 / 23503: a chosen person who is not an adult of the household (triggers and
 --   foreign keys of event_viewers).
 -- Every error rolls back the whole call: the split included.
@@ -78,7 +79,7 @@ begin
   end if;
 
   if array_position(p_viewer_ids, null) is not null
-     or (p_visibility is distinct from 'selected' and p_viewer_ids is not null)
+     or (p_visibility is distinct from 'selected' and coalesce(cardinality(p_viewer_ids), 0) > 0)
      or (p_visibility = 'selected' and p_viewer_ids is not null and cardinality(p_viewer_ids) = 0) then
     raise exception 'invalid chosen people' using errcode = '22023';
   end if;
