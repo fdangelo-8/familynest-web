@@ -91,7 +91,7 @@ test.describe("intestazione", () => {
 
     for (const [time, expected] of [
       ["9:00", "Buongiorno,"],
-      ["19:00", "Buonasera,"],
+      ["19:00", "Buona sera,"],
     ] as const) {
       const other = await pageAt(
         browser,

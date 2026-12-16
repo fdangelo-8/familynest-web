@@ -6,7 +6,7 @@ import {
 } from "@/components/calendario/model";
 import type { Todo } from "@/components/casa-da-fare/model";
 import { addDaysToDayKey, startOfDay } from "@/lib/datetime";
-import { listHouseholdEvents } from "@/lib/household-events";
+import { listCalendarEvents } from "@/lib/household-events";
 import { getPinnedSpaces } from "@/lib/pinned-spaces";
 import type { SpaceKey } from "@/lib/spaces";
 import { readMemberWelcome, type MemberWelcome } from "@/lib/welcome";
@@ -117,10 +117,12 @@ async function readEvents(
   client: Client,
   todayKey: string,
 ): Promise<KeyedEvent[] | null> {
-  const result = await listHouseholdEvents(
+  // `list_calendar_events` also says who picks up (the lens «Io», `isInvolved`)
+  const result = await listCalendarEvents(
     startOfDay(todayKey),
     startOfDay(addDaysToDayKey(todayKey, READ_DAYS)),
     client,
+    { keepLocation: true },
   );
   return result.ok ? keyEvents(result.events) : null;
 }

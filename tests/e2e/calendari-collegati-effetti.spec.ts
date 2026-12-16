@@ -73,7 +73,7 @@ async function linkedWithVisit(
 function watchSourceAnswers(page: Page) {
   const pending: Promise<string>[] = [];
   const rpc =
-    /\/rest\/v1\/rpc\/(list_household_events_with_source|get_event_calendar_link|search_household)$/;
+    /\/rest\/v1\/rpc\/(list_household_events_with_source|list_calendar_events|get_event_calendar_link|search_household)$/;
   page.on("response", (response) => {
     if (!rpc.test(new URL(response.url()).pathname)) return;
     pending.push(response.text().catch(() => ""));

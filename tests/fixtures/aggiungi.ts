@@ -134,7 +134,7 @@ export async function openAdd(
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: /^(Buongiorno|Buon pomeriggio|Buonasera|Eccoti)/,
+      name: /^(Buongiorno|Buon pomeriggio|Buona sera|Buona notte|Eccoti)/,
     }),
   ).toBeVisible({ timeout: 20_000 });
   // F5 (#506): the entry is «Nuovo impegno», the «+» of the page on a phone

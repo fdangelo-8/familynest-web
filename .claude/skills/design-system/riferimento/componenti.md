@@ -469,6 +469,21 @@ Fonte: `docs/specifiche/536-impegno-grafica.md`, tavole `cb1-01`, `cb1-03`, `cb1
 - **Scostamenti dalla tabella della specifica grafica, voluti** (la tavola vale più della tabella): spazio delle sezioni 40 / 8 (non 48 / 16), «Elimina l'impegno» 8 sopra (non 32), riquadro «Da verificare» 12 sopra (non 24), icona 20 (non 24), frasi piccole 14/20 (non 13/18), didascalia sotto l'anteprima 8 sopra (non 12). Dopo la conferma la pagina toglie il riquadro dal DOM a `transitionend`, così «Sì, confermo» non resta raggiungibile con Tab. Il tester visivo li confronta con le tavole.
 - **`ConfirmDialog` per eliminare un impegno che si ripete:** non serve nulla di nuovo. `actions` accetta più azioni con `variant` ciascuna: «Solo mercoledì 13» `secondary`, «Questo e tutti i prossimi» `pericolo-pieno`; «Annulla» è sempre l'ultimo e ha il fuoco. L'impegno singolo ha la sola azione «Elimina» `pericolo-pieno`. Il dialogo resta al centro a ogni larghezza (F4c): in `cb1-03` la tavola lo disegna come foglio con «Annulla» sottolineato nel piede, qui vale la decisione di #536 (dialogo di conferma rosso).
 
+### Pezzi di A1a · Oggi (#534, richiesta condivisa #820) · costruiti
+
+Blocco «A1 · OGGI» in fondo a `components.css`; esempi nella galleria con `?oggi-a1a=1` (`OggiParts.tsx`). Token nuovi: `--text-conto-*` (24/28, 700) e `--text-conto-etichetta-*` (13,5/18).
+
+- `.cima-oggi` (`__data`, `__saluto` con `b` in 700): forma senza scena; il saluto è l'h1.
+- `.conti` (`ul` con tre `li`; `__conto` link da 44, `__numero`, `__etichetta`, `__conto--zero`: niente numero, frase in 600). Fili sopra, sotto e tra le colonne; sul computer (dentro `.fascia-oggi`) affiancati, solo fili verticali, l'etichetta va sotto il numero col testo grande.
+- `.testa-giornata` (`__testo` con `__titolo` 700 e `__meta` 400; l'ultimo figlio, il «+», resta a destra e in alto).
+- `.adesso` (`__ora`): filo 2 px `--color-adesso`, pastiglia con `--color-adesso-testo`. Non sostituisce `.riga-adesso` della settimana.
+- `.giornata-vuota` (`__titolo`, `__testo`, `__azione`, opzionale). Diversa da `.giornata-vuota--casa`.
+- `.domani` (`__testa`, `__titolo`, `__meta`, `__vuoto`, `__link`): la pagina lo mostra solo sul telefono.
+- `.prossimi-giorni` (`__testa`, `__giorno` con `span` per «domani», `__vuoto`, `__azione`): solo computer.
+- `.fascia-oggi` (`__scena`, vuota finché A1c non la riempie; 3fr/2fr da 900 px) e `.colonne--oggi`: figli diretti giornata, riquadri, prossimi giorni; una colonna fino a 1279 px e con il pannello aperto sotto 1440, due (7fr/5fr) da 1280, tre da 1440 con `--size-contenuto-max`.
+- Sul computer la data della fascia è 15/20 (`--text-corpo-forte-*`, peso 400) e le colonne di `.colonne--oggi` hanno canalina `--space-8`.
+- Scostamento: il saluto sul computer usa `--text-titolo-pagina-*` (30/36), non 34/40 delle tavole: nessun token di quella misura.
+
 ### Testo ingrandito (#313, WCAG 1.4.4)
 
 Obiettivo: testo fino al 200% (carattere di sistema, del browser o zoom) senza perdere contenuto né funzioni: il testo va a capo, niente si sovrappone, la pagina non scorre in orizzontale. **Al 100% non cambia nessun pixel** rispetto al mockup. Specifica completa, simulazione nei test e criteri nella [#313](https://github.com/fdangelo-8/familynest-web/issues/313). Regole pronte per contenitori e classi nuove in `docs/agenti/design/token.css` (in fondo).

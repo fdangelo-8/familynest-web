@@ -381,7 +381,7 @@ export async function installOggiFake(
     });
 
   await handle(
-    "**/rest/v1/rpc/list_household_events*",
+    "**/rest/v1/rpc/list_calendar_events*",
     everything,
     async (route) => {
       if (eventsMode === "error") return fail(route);

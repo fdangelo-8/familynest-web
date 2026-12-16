@@ -59,7 +59,7 @@ test("vuoto", async ({ page, baseURL }) => {
 test("caricamento all'apertura", async ({ page, baseURL }) => {
   await withNest(MONTH_EVENTS, async (nest) => {
     // The reading of the events never answers: the page stays in loading.
-    await page.route("**/rpc/list_household_events*", () => {});
+    await page.route("**/rpc/list_calendar_events*", () => {});
     await openMonth(page, baseURL, nest, { lens: "nest" });
     await expect(
       page.getByRole("heading", { level: 1, name: "Ottobre 2026" }),
@@ -78,7 +78,7 @@ test("cambio di mese in caricamento: la griglia resta, senza punti", async ({
     await openMonth(page, baseURL, nest, { lens: "nest" });
     await waitForMonth(page);
     // From now on the readings never answer: the next month stays loading.
-    await page.route("**/rpc/list_household_events*", () => {});
+    await page.route("**/rpc/list_calendar_events*", () => {});
     await page.getByRole("button", { name: "Mese successivo" }).click();
     await expect(
       page.getByRole("heading", { level: 1, name: "Novembre 2026" }),
@@ -168,7 +168,7 @@ test("passaggio del mouse su un giorno", async ({ page, baseURL }) => {
 test("errore (la pagina non si carica)", async ({ page, baseURL }) => {
   await withNest(MONTH_EVENTS, async (nest) => {
     // The first reading fails: the whole page is in error.
-    await page.route("**/rpc/list_household_events*", (route) =>
+    await page.route("**/rpc/list_calendar_events*", (route) =>
       route.abort("failed"),
     );
     await openMonth(page, baseURL, nest, { lens: "nest" });
