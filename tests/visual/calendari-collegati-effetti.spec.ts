@@ -161,12 +161,10 @@ test.describe("Dettaglio impegno importato e «Anche su»", () => {
   }
 
   async function openForm(page: Page, imported = false) {
-    await page
-      .getByRole("main")
-      .getByRole("button", { name: "Modifica" })
-      .click();
+    // The button is in the bar on the phone and in the page on a wide screen.
+    await page.getByRole("button", { name: "Modifica", exact: true }).click();
     await expect(
-      page.getByRole("dialog", { name: "Modifica impegno" }),
+      page.getByRole("dialog", { name: "Modifica l'impegno", exact: true }),
     ).toBeVisible();
     // An imported event has the title locked: the focus is not on it.
     if (!imported) await expect(page.getByLabel("Titolo")).toBeFocused();
@@ -207,7 +205,7 @@ test.describe("Dettaglio impegno importato e «Anche su»", () => {
     await open(page, IMPORTED);
     await openForm(page, true);
     await expect(
-      page.getByRole("dialog", { name: "Modifica impegno" }),
+      page.getByRole("dialog", { name: "Modifica l'impegno", exact: true }),
     ).toContainText("Si cambia su Google");
     await shot(page, "importato-modulo.png");
   });
@@ -266,7 +264,7 @@ test.describe("Dettaglio impegno importato e «Anche su»", () => {
     await page
       .getByRole("switch", { name: "Anche su Google", exact: true })
       .click();
-    await page.getByRole("button", { name: "Salva le modifiche" }).click();
+    await page.getByRole("button", { name: "Salva", exact: true }).click();
     await expect(page.getByTestId("anche-su-errore")).toBeVisible();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     // The toast «Modifiche salvate» goes away by itself: shoot the resting page.
@@ -291,12 +289,13 @@ test.describe("Dettaglio impegno importato e «Anche su»", () => {
     await page
       .getByRole("switch", { name: "Anche su Google", exact: true })
       .click();
-    await page.getByRole("button", { name: "Salva le modifiche" }).click();
-    await expect(
-      page.getByRole("dialog", { name: "Modifica impegno" }).getByRole("alert"),
-    ).toBeVisible();
-    await page
-      .getByRole("dialog", { name: "Modifica impegno" })
+    await page.getByRole("button", { name: "Salva", exact: true }).click();
+    const editDialog = page.getByRole("dialog", {
+      name: "Modifica l'impegno",
+      exact: true,
+    });
+    await expect(editDialog.getByRole("alert")).toBeVisible();
+    await editDialog
       .getByRole("alert")
       .scrollIntoViewIfNeeded();
     await shot(page, "anche-su-errore-modulo.png");
