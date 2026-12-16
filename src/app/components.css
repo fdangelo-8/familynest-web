@@ -314,7 +314,7 @@
   gap: var(--space-3);
   padding-top: var(--space-10);
 }
-.testa-giornata > :last-child {
+.testa-giornata > :not(.testa-giornata__testo):last-child {
   flex: none;
   margin-inline-start: auto;
 }
@@ -11697,6 +11697,11 @@ a.conti__conto:active {
   .fascia-oggi .cima-oggi {
     padding-top: var(--space-0);
   }
+  /* Data 15/20 sul computer (tavola 01) */
+  .fascia-oggi .cima-oggi__data {
+    font-size: var(--text-corpo-forte-size);
+    line-height: var(--text-corpo-forte-line);
+  }
   .fascia-oggi__scena {
     display: block;
   }
@@ -11736,6 +11741,7 @@ a.conti__conto:active {
 }
 @media (min-width: 1280px) and (min-height: 600px) {
   .colonne--oggi {
+    column-gap: var(--space-8);
     grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
   }
   .colonne--oggi > :nth-child(1),
@@ -11757,7 +11763,6 @@ a.conti__conto:active {
 @media (min-width: 1440px) and (min-height: 600px) {
   .colonne--oggi {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    max-width: var(--size-contenuto-max);
   }
   .colonne--oggi > :nth-child(n) {
     grid-column: auto;

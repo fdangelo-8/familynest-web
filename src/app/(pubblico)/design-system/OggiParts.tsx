@@ -37,8 +37,15 @@ function Rows({ prefix }: { prefix: string }) {
           <span className="riga-impegno__seconda">La porta Laura</span>
         </span>
       </div>
-      <div className="adesso" data-testid={`${prefix}-adesso`}>
-        <span className="adesso__ora">15:52</span>
+      <div
+        className="adesso"
+        role="separator"
+        aria-label="Adesso, 15:52"
+        data-testid={`${prefix}-adesso`}
+      >
+        <span className="adesso__ora" aria-hidden="true">
+          15:52
+        </span>
       </div>
       <div className="riga-impegno">
         <span className="riga-impegno__ora">17:00</span>
@@ -73,7 +80,7 @@ function DayHead({ meta }: { meta: string }) {
 
 function Top({ name }: { name: string }) {
   return (
-    <div className="cima-oggi" data-testid="ds-cima-oggi">
+    <div className="cima-oggi">
       <p className="cima-oggi__data">Martedì 20 ottobre</p>
       <h3 className="cima-oggi__saluto">
         Buon pomeriggio, <b>{name}</b>
@@ -82,9 +89,15 @@ function Top({ name }: { name: string }) {
   );
 }
 
-function Counts({ zero = false }: { zero?: boolean }) {
+function Counts({
+  zero = false,
+  testId = "ds-conti",
+}: {
+  zero?: boolean;
+  testId?: string;
+}) {
   return (
-    <ul className="conti" aria-label="Conti di oggi" data-testid="ds-conti">
+    <ul className="conti" aria-label="Conti di oggi" data-testid={testId}>
       <li>
         <a
           className={`conti__conto${zero ? " conti__conto--zero" : ""}`}
@@ -122,7 +135,7 @@ export function OggiSection() {
           <Counts />
         </Example>
         <Example caption="conti · con zero la frase va in 600, senza numero">
-          <Counts zero />
+          <Counts zero testId="ds-conti-zero" />
         </Example>
         <Example caption="testa-giornata, riga impegno e adesso">
           <DayHead meta="restano 2 impegni" />
@@ -234,7 +247,7 @@ export function OggiSection() {
             <div className="fascia-oggi">
               <div>
                 <Top name="Marco" />
-                <Counts />
+                <Counts testId="ds-conti-fascia" />
               </div>
               <div className="fascia-oggi__scena" aria-hidden="true" />
             </div>

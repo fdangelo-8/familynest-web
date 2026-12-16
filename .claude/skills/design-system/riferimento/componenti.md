@@ -481,6 +481,7 @@ Blocco «A1 · OGGI» in fondo a `components.css`; esempi nella galleria con `?o
 - `.domani` (`__testa`, `__titolo`, `__meta`, `__vuoto`, `__link`): la pagina lo mostra solo sul telefono.
 - `.prossimi-giorni` (`__testa`, `__giorno` con `span` per «domani», `__vuoto`, `__azione`): solo computer.
 - `.fascia-oggi` (`__scena`, vuota finché A1c non la riempie; 3fr/2fr da 900 px) e `.colonne--oggi`: figli diretti giornata, riquadri, prossimi giorni; una colonna fino a 1279 px e con il pannello aperto sotto 1440, due (7fr/5fr) da 1280, tre da 1440 con `--size-contenuto-max`.
+- Sul computer la data della fascia è 15/20 (`--text-corpo-forte-*`, peso 400) e le colonne di `.colonne--oggi` hanno canalina `--space-8`.
 - Scostamento: il saluto sul computer usa `--text-titolo-pagina-*` (30/36), non 34/40 delle tavole: nessun token di quella misura.
 
 ### Testo ingrandito (#313, WCAG 1.4.4)

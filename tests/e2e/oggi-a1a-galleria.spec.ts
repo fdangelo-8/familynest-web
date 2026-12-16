@@ -28,6 +28,19 @@ test("#820: colonne di Oggi, una, due e tre a seconda della larghezza", async ({
   expect(await columnsOf(page)).toBe(1);
   await open(page, 1280);
   expect(await columnsOf(page)).toBe(2);
+  expect(
+    await page
+      .getByTestId("ds-colonne-oggi")
+      .evaluate((node) => getComputedStyle(node).columnGap),
+  ).toBe("32px");
+  expect(
+    await page
+      .locator("#oggi-a1a .fascia-oggi .cima-oggi__data")
+      .evaluate((node) => {
+        const cs = getComputedStyle(node);
+        return [cs.fontSize, cs.lineHeight];
+      }),
+  ).toEqual(["15px", "20px"]);
   await open(page, 1440);
   expect(await columnsOf(page)).toBe(3);
 });
