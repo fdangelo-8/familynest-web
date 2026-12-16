@@ -114,11 +114,9 @@ test("scuro: «Chi lo vede» di un impegno che si ripete e la scelta", async ({
   await shot(page, "scuro-foglio-chi-lo-vede-ripete.png");
   await sheet.getByRole("button", { name: "Fatto", exact: true }).click();
   await expect(
-    page
-      .getByRole("alertdialog")
-      .getByRole("heading", {
-        name: "Salvare le modifiche a «Call con Acme»?",
-      }),
+    page.getByRole("alertdialog").getByRole("heading", {
+      name: "Salvare le modifiche a «Call con Acme»?",
+    }),
   ).toBeVisible();
   await waitForAnimationsToEnd(page);
   await shot(page, "scuro-dialogo-chi-lo-vede-ripete.png");
