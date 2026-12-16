@@ -191,6 +191,48 @@ test.describe("axe", () => {
     expect(await seriousViolations(page)).toEqual([]);
   });
 
+  test("foglio «Chi lo vede» di un impegno che si ripete: la scelta «Solo da questa volta in poi» o «Tutto l'impegno» (#833)", async ({
+    page,
+  }) => {
+    await open(
+      page,
+      {
+        row: {
+          ...CALL,
+          recurrence: "weekly",
+          recurrence_weekdays: [4],
+          recurrence_until: "2027-03-18",
+        },
+      },
+      { day: "2026-11-19" },
+    );
+    await main(page)
+      .getByRole("button", { name: "Cambia chi lo vede", exact: true })
+      .click();
+    await expect(visibilitySheet(page)).toBeVisible();
+    await waitForAnimationsToEnd(page);
+    await visibilitySheet(page)
+      .getByRole("button", { name: "Fatto", exact: true })
+      .click();
+    const ask = page.getByRole("alertdialog", {
+      name: "Salvare le modifiche a «Call con Acme»?",
+      exact: true,
+    });
+    await expect(ask).toBeVisible();
+    await waitForAnimationsToEnd(page);
+    await expect(
+      ask.getByRole("button", { name: "Solo da questa volta in poi" }),
+    ).toBeVisible();
+    await expect(
+      ask.getByRole("button", { name: "Tutto l'impegno" }),
+    ).toBeVisible();
+    expect(await seriousViolations(page)).toEqual([]);
+    // Esc closes the question only; the sheet stays.
+    await page.keyboard.press("Escape");
+    await expect(ask).toHaveCount(0);
+    await expect(visibilitySheet(page)).toBeVisible();
+  });
+
   test("foglio «Chi lo vede» con «Solo alcune persone»", async ({ page }) => {
     await open(page, { row: CALL_SELECTED }, { day: "2026-11-19" });
     await main(page)

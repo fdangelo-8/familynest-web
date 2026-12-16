@@ -243,6 +243,42 @@ export async function saveEvent(
   }
 }
 
+/**
+ * Changes only who sees an event that repeats (`update_event_visibility`,
+ * #825): from the open occurrence on («following», `p_day` = the open day) or
+ * the whole event («all», `p_day` null). The exceptions of single days stay.
+ * Never throws.
+ */
+export async function saveVisibility(
+  supabase: Client,
+  occ: Pick<EventOccurrence, "id" | "occurrenceDate">,
+  scope: "following" | "all",
+  choice: {
+    visibility: Functions["update_event_visibility"]["Args"]["p_visibility"];
+    viewerIds: ReadonlyArray<string>;
+  },
+): Promise<SaveOutcome> {
+  try {
+    const args = {
+      p_event_id: occ.id,
+      p_day: scope === "all" ? null : occ.occurrenceDate,
+      p_visibility: choice.visibility,
+      ...(choice.visibility === "selected"
+        ? { p_viewer_ids: [...choice.viewerIds] }
+        : {}),
+    } as Functions["update_event_visibility"]["Args"];
+    const { data, error } = await supabase.rpc("update_event_visibility", args);
+    if (error) return { ok: false, reason: failureReason(error) };
+    const row = Array.isArray(data) ? data[0] : null;
+    if (!row || typeof row.id !== "string" || typeof row.day !== "string") {
+      return { ok: false, reason: "failed" };
+    }
+    return { ok: true, id: row.id, day: row.day };
+  } catch {
+    return { ok: false, reason: "failed" };
+  }
+}
+
 export type { DeleteScope } from "@/lib/pending-deletions";
 import type { DeleteScope } from "@/lib/pending-deletions";
 

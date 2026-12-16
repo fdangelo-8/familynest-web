@@ -763,14 +763,8 @@ test.describe("privato", () => {
     ).toBeVisible();
   });
 
-  test("CA-31 su una serie: «Cambia chi lo vede» apre «Modifica» e non tocca le eccezioni", async ({
-    page,
-    baseURL,
-    bianchi,
-  }) => {
-    // «Lo porta» changed for one time only: the exception must stay.
-    const id = await createNuoto(bianchi, { visibility: "busy" });
-    await open(page, baseURL, bianchi, "Giulia", id, SECOND);
+  /** «Lo porta» of the second time changed to Giulia alone: an exception. */
+  async function makeException(page: Page) {
     await button(page, "Cambia chi lo porta").click();
     const rides = dialogOf(page, "Chi porta e chi riprende");
     await rides
@@ -780,17 +774,143 @@ test.describe("privato", () => {
     await buttonOf(rides, "Fatto").click();
     await expect(rides).toBeHidden();
     await expect(row(page, "impegno-riga-porta")).toContainText("Giulia");
+  }
+
+  /** The question over the sheet: which times change. */
+  const askOf = (page: Page) =>
+    page.getByRole("alertdialog", {
+      name: `Salvare le modifiche a «${NUOTO}»?`,
+      exact: true,
+    });
+
+  const eventIdOf = (page: Page) =>
+    /\/impegni\/([^/?]+)/.exec(page.url())?.[1] ?? "";
+
+  test("#833 su una serie: «Solo da questa volta in poi» divide la serie e non tocca le eccezioni", async ({
+    page,
+    baseURL,
+    bianchi,
+  }) => {
+    const id = await createNuoto(bianchi, { visibility: "busy" });
+    await open(page, baseURL, bianchi, "Giulia", id, SECOND);
+    await makeException(page);
 
     await button(page, "Cambia chi lo vede").click();
-    await expect(dialogOf(page, "Modifica l'impegno")).toBeVisible();
-    await expect(dialogOf(page, "Chi lo vede")).toHaveCount(0);
-    await page.keyboard.press("Escape");
-    await expect(dialogOf(page, "Modifica l'impegno")).toBeHidden();
+    const sheet = dialogOf(page, "Chi lo vede");
+    await expect(sheet).toBeVisible();
+    await expect(dialogOf(page, "Modifica l'impegno")).toHaveCount(0);
+    await sheet.getByRole("radio", { name: "Tutti in casa" }).click();
+    await buttonOf(sheet, "Fatto").click();
+    const ask = askOf(page);
+    await expect(ask).toBeVisible();
+    await buttonOf(ask, "Solo da questa volta in poi").click();
+    await expect(sheet).toBeHidden();
 
+    await expect(row(page, "impegno-riga-chi-lo-vede")).toContainText(
+      "Tutti in casa",
+    );
     await page.reload();
+    await expect(row(page, "impegno-riga-chi-lo-vede")).toContainText(
+      "Tutti in casa",
+    );
+    // The exception of this time is still there, and so is the rhythm.
     await expect(row(page, "impegno-riga-porta")).toContainText("Giulia");
-    await page.goto(detailPath(id, THIRD));
+    await page.goto(detailPath(eventIdOf(page), THIRD));
+    await expect(row(page, "impegno-riga-chi-lo-vede")).toContainText(
+      "Tutti in casa",
+    );
     await expect(row(page, "impegno-riga-porta")).toContainText("Paolo");
+    // The time before stays as it was.
+    await page.goto(detailPath(id, FIRST));
+    await expect(row(page, "impegno-riga-chi-lo-vede")).toContainText(
+      "Solo io",
+    );
+  });
+
+  test("#833 su una serie: «Tutto l'impegno» cambia anche le volte prima e non tocca le eccezioni", async ({
+    page,
+    baseURL,
+    bianchi,
+  }) => {
+    const id = await createNuoto(bianchi, { visibility: "busy" });
+    await open(page, baseURL, bianchi, "Giulia", id, SECOND);
+    await makeException(page);
+
+    await button(page, "Cambia chi lo vede").click();
+    const sheet = dialogOf(page, "Chi lo vede");
+    await sheet.getByRole("radio", { name: "Tutti in casa" }).click();
+    await buttonOf(sheet, "Fatto").click();
+    await buttonOf(askOf(page), "Tutto l'impegno").click();
+    await expect(sheet).toBeHidden();
+    await expect(row(page, "impegno-riga-chi-lo-vede")).toContainText(
+      "Tutti in casa",
+    );
+    await expect(row(page, "impegno-riga-porta")).toContainText("Giulia");
+    await page.goto(detailPath(id, FIRST));
+    await expect(row(page, "impegno-riga-chi-lo-vede")).toContainText(
+      "Tutti in casa",
+    );
+    await expect(row(page, "impegno-riga-porta")).toContainText("Paolo");
+  });
+
+  test("#833: senza persone scelte «Fatto» non salva; «Annulla» della scelta non cambia niente", async ({
+    page,
+    baseURL,
+    bianchi,
+  }) => {
+    const id = await createNuoto(bianchi, { visibility: "busy" });
+    await open(page, baseURL, bianchi, "Giulia", id, SECOND);
+    await button(page, "Cambia chi lo vede").click();
+    const sheet = dialogOf(page, "Chi lo vede");
+    await sheet.getByRole("radio", { name: "Solo alcune persone" }).click();
+    await expect(buttonOf(sheet, "Fatto")).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+    await buttonOf(sheet, "Fatto").click({ force: true });
+    await expect(askOf(page)).toHaveCount(0);
+
+    await sheet.getByRole("button", { name: "Paolo", exact: true }).click();
+    await buttonOf(sheet, "Fatto").click();
+    const ask = askOf(page);
+    await ask.getByRole("button", { name: "Annulla", exact: true }).click();
+    await expect(ask).toBeHidden();
+    await expect(sheet).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(sheet).toBeHidden();
+    await expect(row(page, "impegno-riga-chi-lo-vede")).toContainText(
+      "Solo io",
+    );
+  });
+
+  test("#833: errore del server, nessun dato perso", async ({
+    page,
+    baseURL,
+    bianchi,
+  }) => {
+    const id = await createNuoto(bianchi, { visibility: "busy" });
+    await open(page, baseURL, bianchi, "Giulia", id, SECOND);
+    await button(page, "Cambia chi lo vede").click();
+    const sheet = dialogOf(page, "Chi lo vede");
+    await sheet.getByRole("radio", { name: "Tutti in casa" }).click();
+    await buttonOf(sheet, "Fatto").click();
+    await page.route("**/rest/v1/rpc/update_event_visibility*", (route) =>
+      route.fulfill({ status: 500, body: "{}" }),
+    );
+    const ask = askOf(page);
+    await buttonOf(ask, "Tutto l'impegno").click();
+    await expect(
+      ask.getByText(
+        "Non riusciamo a salvare le modifiche. Controlla la connessione e riprova.",
+        { exact: true },
+      ),
+    ).toBeVisible();
+    await page.unrouteAll();
+    await buttonOf(ask, "Tutto l'impegno").click();
+    await expect(sheet).toBeHidden();
+    await expect(row(page, "impegno-riga-chi-lo-vede")).toContainText(
+      "Tutti in casa",
+    );
   });
 
   test("CA-31: «Tutti in casa» toglie l'anteprima", async ({
