@@ -350,6 +350,21 @@ test.describe("righe «Calendari collegati» di Profilo e Nest", () => {
           }
         }
       });
+      // «Cambiata il …» shows the real creation day of the throwaway user
+      // (server data, not the page clock): pin it to a fixed day (#832).
+      await page.evaluate(() => {
+        for (const el of document.querySelectorAll("main *")) {
+          if (
+            el.children.length === 0 &&
+            /Cambiata il /.test(el.textContent ?? "")
+          ) {
+            el.textContent = (el.textContent ?? "").replace(
+              /Cambiata il .+/,
+              "Cambiata il 12 ottobre",
+            );
+          }
+        }
+      });
       await waitForAnimationsToEnd(page);
       await page.mouse.move(0, 0);
       await expect(page).toHaveScreenshot("profilo-calendari.png", {
