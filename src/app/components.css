@@ -11730,6 +11730,31 @@ a.conti__conto:active {
   }
 }
 
+/* Il «+» della giornata sul computer è leggero (tavola computer/oggi/02, §2):
+   cerchio da 32 a filo, area da 44; l'azione piena è «Nuovo impegno» in alto. */
+@media (min-width: 900px) and (min-height: 600px) {
+  .testa-giornata .btn-icona--pieno {
+    position: relative;
+    background: transparent;
+    box-shadow: none;
+    color: var(--color-inchiostro);
+  }
+  .testa-giornata .btn-icona--pieno::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: var(--size-bottone-s);
+    height: var(--size-bottone-s);
+    transform: translate(-50%, -50%);
+    border: var(--border-sottile) solid var(--color-filo-2);
+    border-radius: var(--radius-capsula);
+  }
+  .testa-giornata .btn-icona--pieno .icona {
+    position: relative;
+  }
+}
+
 /* Colonne di Oggi sul computer. Figli diretti: la giornata, i riquadri di
    casa, «I prossimi giorni».
    Fino a 1279 px (e con il pannello aperto sotto 1440): una colonna.

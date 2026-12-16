@@ -108,3 +108,31 @@ test("#820: la testa della giornata ha il titolo a sinistra e il + a destra", as
   expect(plus!.x + plus!.width).toBeCloseTo(box!.x + box!.width, 0);
   expect(plus!.width).toBe(44);
 });
+
+test("#820: sul computer il + della giornata è leggero: cerchio 32 a filo, area 44", async ({
+  page,
+}) => {
+  await open(page, 1280);
+  const plus = page
+    .locator("#oggi-a1a .testa-giornata")
+    .first()
+    .getByRole("link", { name: "Nuovo impegno" });
+  const style = await plus.evaluate((node) => {
+    const cs = getComputedStyle(node);
+    const ring = getComputedStyle(node, "::before");
+    return {
+      background: cs.backgroundColor,
+      shadow: cs.boxShadow,
+      width: cs.width,
+      ring: ring.width,
+      ringBorder: ring.borderTopWidth,
+    };
+  });
+  expect(style).toEqual({
+    background: "rgba(0, 0, 0, 0)",
+    shadow: "none",
+    width: "44px",
+    ring: "32px",
+    ringBorder: "1px",
+  });
+});
