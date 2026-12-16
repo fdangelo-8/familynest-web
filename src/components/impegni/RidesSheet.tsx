@@ -5,8 +5,6 @@ import { Alert } from "@/components/ui/Alert/Alert";
 import { Avatar } from "@/components/ui/Avatar/Avatar";
 import { Chip } from "@/components/ui/Chip/Chip";
 import { Sheet, SheetFooter } from "@/components/ui/Sheet/Sheet";
-import { formatDayNumber } from "@/lib/datetime";
-import { t } from "@/lib/i18n";
 import { it } from "@/lib/i18n/messages/it";
 import { createClient } from "@/lib/supabase/client";
 import type { EventMember } from "@/components/evento-modulo/model";
@@ -15,6 +13,10 @@ import type { DetailOccurrence } from "./occurrence";
 import { saveRides } from "./save";
 
 const m = it.impegno;
+
+// Closing note of ap1-39, word for word.
+const RIDES_NOTE =
+  "Vale «di solito». Una volta sola si cambia dall'impegno di quel giorno.";
 
 /** The choice of one row: a person, «Da decidere» or nobody. */
 type Choice = { id: string | null; undecided: boolean };
@@ -164,11 +166,7 @@ function RidesSheetOpen({
         {group(m.rowCarry, carry, setCarry)}
         {group(m.rowPickup, pickup, setPickup)}
         {occurrence.recurrence !== "none" ? (
-          <p className="t-nota t-secondario">
-            {t(m.ridesOnlyOnce, {
-              day: formatDayNumber(occurrence.startsAt, { capitalized: false }),
-            })}
-          </p>
+          <p className="sottofoglio__nota">{RIDES_NOTE}</p>
         ) : null}
         {failed ? (
           <Alert variant="errore" data-testid="impegno-errore">

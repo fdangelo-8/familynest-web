@@ -3,10 +3,10 @@
 import { useRef, useState } from "react";
 import { Alert } from "@/components/ui/Alert/Alert";
 import { ChoiceGroup } from "@/components/ui/ChoiceGroup/ChoiceGroup";
-import { PersonPicker } from "@/components/ui/PersonPicker/PersonPicker";
 import { Sheet, SheetFooter } from "@/components/ui/Sheet/Sheet";
 import { it } from "@/lib/i18n/messages/it";
 import { createClient } from "@/lib/supabase/client";
+import { PeopleChips } from "@/components/evento-modulo/EventFormFields";
 import type { EventMember } from "@/components/evento-modulo/model";
 import { saveImportedVisibility } from "./also-on";
 import { initialValues } from "./model";
@@ -16,6 +16,13 @@ import { saveEvent, type SaveOutcome } from "./save";
 const m = it.impegno;
 
 type Choice = "household" | "busy" | "selected";
+
+// The line under each card, as in ap1-40.
+const LINES: Record<Choice, string> = {
+  household: "Compare nel calendario di tutti.",
+  busy: "Gli altri vedono soltanto che sei occupato, senza titolo né luogo.",
+  selected: "Scegli chi lo vede; per gli altri sei occupato.",
+};
 
 export type VisibilitySheetProps = {
   open: boolean;
@@ -134,21 +141,46 @@ function VisibilitySheetOpen({
           value={choice}
           onChange={(value) => setChoice(value as Choice)}
           options={[
-            { value: "household", title: m.visibilityHousehold },
-            { value: "busy", title: m.visibilityMe },
+            {
+              value: "household",
+              title: m.visibilityHousehold,
+              line: LINES.household,
+              icon: "users",
+            },
+            {
+              value: "busy",
+              title: m.visibilityMe,
+              line: LINES.busy,
+              icon: "lock",
+            },
             ...(imported
               ? []
-              : [{ value: "selected", title: m.visibilitySome }]),
+              : [
+                  {
+                    value: "selected",
+                    title: m.visibilitySome,
+                    line: LINES.selected,
+                    icon: "users-group" as const,
+                  },
+                ]),
           ]}
           disabled={saving}
         />
         {choice === "selected" ? (
-          <PersonPicker
+          <PeopleChips
+            id="impegno-chi-lo-vede-persone"
             label={m.visibilitySome}
             people={candidates}
-            value={viewers}
-            onChange={setViewers}
-            size="small"
+            meId={meId}
+            isPressed={(member) => viewers.includes(member.id)}
+            onToggle={(member) =>
+              setViewers((current) =>
+                current.includes(member.id)
+                  ? current.filter((id) => id !== member.id)
+                  : [...current, member.id],
+              )
+            }
+            disabled={saving}
           />
         ) : null}
         {failed ? (
