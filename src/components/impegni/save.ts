@@ -273,7 +273,13 @@ export async function saveVisibility(
     if (!row || typeof row.id !== "string" || typeof row.day !== "string") {
       return { ok: false, reason: "failed" };
     }
-    return { ok: true, id: row.id, day: row.day };
+    // For the whole event the function answers with its first occurrence; the
+    // person stays on the one that was open.
+    return {
+      ok: true,
+      id: row.id,
+      day: scope === "all" ? occ.occurrenceDate : row.day,
+    };
   } catch {
     return { ok: false, reason: "failed" };
   }
