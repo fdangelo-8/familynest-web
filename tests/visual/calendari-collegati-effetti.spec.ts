@@ -295,9 +295,7 @@ test.describe("Dettaglio impegno importato e «Anche su»", () => {
       exact: true,
     });
     await expect(editDialog.getByRole("alert")).toBeVisible();
-    await editDialog
-      .getByRole("alert")
-      .scrollIntoViewIfNeeded();
+    await editDialog.getByRole("alert").scrollIntoViewIfNeeded();
     await shot(page, "anche-su-errore-modulo.png");
   });
 });
