@@ -1263,11 +1263,13 @@ const scenes: Scene[] = [
         },
         {
           open: async (p) => {
-            const dialog = p.getByRole("dialog", { name: "Modifica impegno" });
+            const dialog = p.getByRole("dialog", {
+              name: "Modifica l'impegno",
+              exact: true,
+            });
             await expect(async () => {
               await p
-                .getByRole("main")
-                .getByRole("button", { name: "Modifica" })
+                .getByRole("button", { name: "Modifica", exact: true })
                 .click();
               await expect(dialog).toBeVisible({ timeout: 2000 });
             }).toPass({ timeout: 20_000 });
