@@ -5299,6 +5299,15 @@ export type Database = {
           version_id: string;
         }[];
       };
+      get_masked_event_occurrence: {
+        Args: { p_day?: string; p_id: string };
+        Returns: {
+          author_name: string;
+          ends_at: string;
+          is_masked: boolean;
+          starts_at: string;
+        }[];
+      };
       get_morning_digest: {
         Args: { p_day: string };
         Returns: {
@@ -5542,6 +5551,7 @@ export type Database = {
           is_imported: boolean;
           is_masked: boolean;
           location: string;
+          masked_id: string;
           member_ids: string[];
           pickup_member_id: string;
           pickup_undecided: boolean;

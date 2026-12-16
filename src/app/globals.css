@@ -359,6 +359,7 @@
   --size-contenuto-max: 1200px; /* area del contenuto da computer */
   --size-colonna-tablet: 640px; /* colonna di liste e moduli sotto i 900 px */
   --size-colonna-media: 600px; /* colonna di destra di Impostazioni da computer */
+  --size-colonna-casa: 296px; /* colonna delle voci di Casa da computer (#813) */
   --size-finestra: 560px; /* finestra da computer con la testata a sinistra (#618) */
   --size-finestra-media: 480px; /* finestra da computer più stretta: foglio di Novità (B5 #564) */
   --shadow-finestra: 0 24px 64px var(--color-ombra-forte); /* ombra della finestra: segue il tema */
