@@ -853,6 +853,44 @@ test.describe("privato", () => {
     await expect(row(page, "impegno-riga-porta")).toContainText("Paolo");
   });
 
+  test("#833: «Tutto l'impegno» su una volta spostata da sola resta sul giorno in cui comincia", async ({
+    page,
+    baseURL,
+    bianchi,
+  }) => {
+    const id = await createNuoto(bianchi, { visibility: "busy" });
+    const movedDay = addDays(SECOND, 1);
+    const giulia = bianchi.users["Giulia"];
+    const paolo = bianchi.members["Paolo"];
+    if (!giulia || !paolo) throw new Error("Nest di prova");
+    const moved = await giulia.client.rpc("update_event_occurrence", {
+      p_event_id: id,
+      p_day: SECOND,
+      p_title: NUOTO,
+      p_starts_at: instant(movedDay, "17:00").toISOString(),
+      p_ends_at: instant(movedDay, "18:30").toISOString(),
+      p_location: "Piscina comunale",
+      p_escort_member_id: paolo,
+      p_notes: null,
+    });
+    expect(moved.error).toBeNull();
+
+    await open(page, baseURL, bianchi, "Giulia", id, movedDay);
+    await button(page, "Cambia chi lo vede").click();
+    const sheet = dialogOf(page, "Chi lo vede");
+    await sheet.getByRole("radio", { name: "Tutti in casa" }).click();
+    await buttonOf(sheet, "Fatto").click();
+    await buttonOf(askOf(page), "Tutto l'impegno").click();
+    await expect(sheet).toBeHidden();
+    await expect(row(page, "impegno-riga-chi-lo-vede")).toContainText(
+      "Tutti in casa",
+    );
+    await expect(page).toHaveURL(new RegExp(`giorno=${movedDay}`));
+    await expect(
+      page.getByText(textRx(`${dayLabel(movedDay)}, dalle 17:00 alle 18:30`)),
+    ).toBeVisible();
+  });
+
   test("#833: senza persone scelte «Fatto» non salva; «Annulla» della scelta non cambia niente", async ({
     page,
     baseURL,

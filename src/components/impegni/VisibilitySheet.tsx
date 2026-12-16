@@ -19,7 +19,7 @@ const m = it.impegno;
 
 // Dialog of an event that repeats. Texts live here until #826 moves them to it.ts.
 const ASK_TEXT =
-  "Questo impegno si ripete. Puoi cambiare chi lo vede da questa volta in poi, oppure per tutto l'impegno: le volte cambiate a parte restano come sono.";
+  "Questo impegno si ripete. Puoi cambiare chi lo vede da questa volta in poi, oppure per tutto l'impegno. Giorni, orari e luoghi non cambiano.";
 const ASK_FOLLOWING = "Solo da questa volta in poi";
 const ASK_ALL = "Tutto l'impegno";
 
