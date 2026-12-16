@@ -312,7 +312,8 @@ export async function failReads(
   };
 }
 
-export const READ_EVENTS = "**/rest/v1/rpc/list_household_events*";
+// Oggi reads with `list_calendar_events` (it also says who picks up, #820)
+export const READ_EVENTS = "**/rest/v1/rpc/list_calendar_events*";
 export const READ_TODOS = "**/rest/v1/todos*";
 export const READ_DEADLINES = "**/rest/v1/deadlines*";
 export const READ_SHOPPING = "**/rest/v1/shopping_items*";
