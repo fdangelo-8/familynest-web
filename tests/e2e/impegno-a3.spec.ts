@@ -902,18 +902,20 @@ test.describe("privato", () => {
 
     await button(page, "Cambia chi lo vede").click();
     const first = dialogOf(page, "Chi lo vede");
-    await first.getByRole("radio", { name: "Tutti in casa" }).click();
+    // From «Tutti in casa» the author has no «Cambia»: use «Solo alcune persone».
+    await first.getByRole("radio", { name: "Solo alcune persone" }).click();
+    await first.getByRole("button", { name: "Paolo", exact: true }).click();
     await buttonOf(first, "Fatto").click();
     await buttonOf(askOf(page), "Solo da questa volta in poi").click();
     await expect(first).toBeHidden();
     await expect(row(page, "impegno-riga-chi-lo-vede")).toContainText(
-      "Tutti in casa",
+      "Solo alcune persone",
     );
     expect(calls).toHaveLength(1);
     expect(calls[0]).toMatchObject({
       p_event_id: id,
       p_day: SECOND,
-      p_visibility: "household",
+      p_visibility: "selected",
     });
 
     await button(page, "Cambia chi lo vede").click();
