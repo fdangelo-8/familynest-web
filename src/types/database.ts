@@ -6465,6 +6465,18 @@ export type Database = {
         };
         Returns: undefined;
       };
+      update_event_visibility: {
+        Args: {
+          p_day: string;
+          p_event_id: string;
+          p_viewer_ids?: string[];
+          p_visibility: Database["public"]["Enums"]["event_visibility"];
+        };
+        Returns: {
+          day: string;
+          id: string;
+        }[];
+      };
       update_expense: {
         Args: {
           p_amount_cents: number;
