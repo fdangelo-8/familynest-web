@@ -593,9 +593,16 @@ async function sheetProblems(
     });
     if (!moved) out.push("la rotella non fa scorrere il pannello");
   }
-  const primary = dialog.locator(".btn-primary").locator("visible=true").last();
+  // The main action is a full button in the foot, or the written action on the
+  // right of the head (`.foglio__azione`, «Salva» in «Modifica l'impegno»).
+  const primary = dialog
+    .locator(".btn-primary, .foglio__azione")
+    .locator("visible=true")
+    .last();
   if ((await primary.count()) === 0) {
-    out.push("nessun pulsante principale (.btn-primary) nel pannello");
+    out.push(
+      "nessun pulsante principale (.btn-primary o .foglio__azione) nel pannello",
+    );
   } else {
     const reach = await primary.evaluate((el) => {
       const r = el.getBoundingClientRect();
