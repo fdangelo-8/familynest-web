@@ -100,19 +100,33 @@ async function openAllDialog(page: Page) {
   await waitForAnimationsToEnd(page);
 }
 
-/** Nuoto (repeats), «Cambia chi lo vede», «Solo io», «Fatto»: the question of #833. */
+/** The Call «Solo io» repeating every Thursday: «Cambia chi lo vede», «Tutti in casa», «Fatto» (#833). */
 async function openRepeatingAsk(page: Page) {
+  await open(
+    page,
+    {
+      row: {
+        ...CALL,
+        recurrence: "weekly",
+        recurrence_weekdays: [4],
+        recurrence_until: "2027-03-18",
+      },
+    },
+    { day: "2026-11-19" },
+  );
   await main(page)
     .getByRole("button", { name: "Cambia chi lo vede", exact: true })
     .click();
   await expect(visibilitySheet(page)).toBeVisible();
-  await visibilitySheet(page).getByRole("radio", { name: "Solo io" }).check();
+  await visibilitySheet(page)
+    .getByRole("radio", { name: "Tutti in casa" })
+    .check();
   await waitForAnimationsToEnd(page);
   await visibilitySheet(page)
     .getByRole("button", { name: "Fatto", exact: true })
     .click();
   const ask = page.getByRole("alertdialog", {
-    name: "Salvare le modifiche a «Nuoto Sofia»?",
+    name: "Salvare le modifiche a «Call con Acme»?",
     exact: true,
   });
   await expect(ask).toBeVisible();
@@ -691,7 +705,6 @@ test.describe("tastiera", () => {
   test("#833: scelta «Solo da questa volta in poi» / «Tutto l'impegno»: fuoco, ordine, trappola, Esc", async ({
     page,
   }) => {
-    await open(page);
     const ask = await openRepeatingAsk(page);
     await expect(ask.getByRole("button", { name: "Annulla" })).toBeFocused();
     const seen: string[] = [];
@@ -712,7 +725,6 @@ test.describe("tastiera", () => {
   test("#833: la scelta con l'errore non ha violazioni e l'errore è annunciato", async ({
     page,
   }) => {
-    await open(page);
     await page.route(
       /\/rest\/v1\/rpc\/update_event_visibility(\?|$)/,
       (route) =>
@@ -901,7 +913,6 @@ test.describe("aree di tocco di almeno 44 px (mobile)", () => {
   test("#833: la scelta «Solo da questa volta in poi» / «Tutto l'impegno»", async ({
     page,
   }) => {
-    await open(page);
     const ask = await openRepeatingAsk(page);
     await expectTouchAreas([
       ask.getByRole("button", { name: "Solo da questa volta in poi" }),
