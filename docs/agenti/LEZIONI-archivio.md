@@ -14,6 +14,8 @@ Le lezioni unite in una regola di `LEZIONI.md` durante la compattazione sono nel
   > Imposta da: ARCHITETTURA §6 (migrazioni su `db/*`) e `.github/workflows/db.yml` (pgTAP da zero).
 - PR `db/*` con file fuori da `supabase/`, `src/types/database.ts` e `docs/` → guard rosso; i test e2e vanno nel branch della pagina.
   > Imposta da: `.github/workflows/guard.yml` (un branch `db/*` tocca solo quelle aree).
+- `security definer`, `service_role` o `pg_cron` che scrive (anche `run_scheduled_*`) → blocco `exception when integrity_constraint_violation` con `private.raise_without_detail(sqlstate, sqlerrm)`; niente `language sql`. Le scritture dirette sotto RLS non portano dettaglio.
+  > Imposta da: test di catalogo pgTAP (controllo dei blocchi di eccezione nelle funzioni che scrivono).
 
 ## Sviluppo
 
