@@ -883,6 +883,52 @@ test.describe("privato", () => {
     );
   });
 
+  test("#833 CA-2: la chiamata porta p_day = giorno aperto (da qui in poi) oppure nullo (tutto)", async ({
+    page,
+    baseURL,
+    bianchi,
+  }) => {
+    const id = await createNuoto(bianchi, { visibility: "busy" });
+    const calls: Record<string, unknown>[] = [];
+    page.on("request", (request) => {
+      if (
+        request.method() === "POST" &&
+        /\/rest\/v1\/rpc\/update_event_visibility/.test(request.url())
+      ) {
+        calls.push(JSON.parse(request.postData() ?? "{}"));
+      }
+    });
+    await open(page, baseURL, bianchi, "Giulia", id, SECOND);
+
+    await button(page, "Cambia chi lo vede").click();
+    const first = dialogOf(page, "Chi lo vede");
+    await first.getByRole("radio", { name: "Tutti in casa" }).click();
+    await buttonOf(first, "Fatto").click();
+    await buttonOf(askOf(page), "Solo da questa volta in poi").click();
+    await expect(first).toBeHidden();
+    await expect(row(page, "impegno-riga-chi-lo-vede")).toContainText(
+      "Tutti in casa",
+    );
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toMatchObject({
+      p_event_id: id,
+      p_day: SECOND,
+      p_visibility: "household",
+    });
+
+    await button(page, "Cambia chi lo vede").click();
+    const second = dialogOf(page, "Chi lo vede");
+    await second.getByRole("radio", { name: "Solo io" }).click();
+    await buttonOf(second, "Fatto").click();
+    await buttonOf(askOf(page), "Tutto l'impegno").click();
+    await expect(second).toBeHidden();
+    await expect(row(page, "impegno-riga-chi-lo-vede")).toContainText(
+      "Solo io",
+    );
+    expect(calls).toHaveLength(2);
+    expect(calls[1]).toMatchObject({ p_day: null, p_visibility: "busy" });
+  });
+
   test("#833: errore del server, nessun dato perso", async ({
     page,
     baseURL,
