@@ -11362,6 +11362,48 @@ a.lista-ingresso__passo:active {
   }
 }
 
+/* S8 · Colonna di Casa 2.0 (#828, per A8 #541; poi A7 #540 e A9 #542): le
+   distanze tra i pezzi della lista, tutte qui. Solo le pagine che mettono
+   `.casa-colonna` attorno a selettore, titolo, campo e gruppi le usano: Spesa
+   e Scadenze, finché non passano, restano con le loro. Le distanze sono
+   margini sul fratello che segue (la colonna è una griglia: non si fondono).
+   Telefono: schede → selettore --space-4; selettore → titolo --space-8;
+   titolo → campo a filo; campo → primo gruppo --space-3; campo o titolo →
+   «Niente da fare» a filo; riquadro → «Fatte» --space-6. Da computer (sotto)
+   non ci sono le schede, e titolo → campo e → riquadro hanno una distanza. */
+.casa-colonna {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  min-width: var(--space-0);
+}
+.casa-colonna > .selettore--vista {
+  margin-block-start: var(--space-4);
+}
+.casa-colonna > .selettore--vista + .titolo-gruppo {
+  margin-block-start: var(--space-8);
+}
+.casa-colonna > .campo-rapido-2 + .gruppo-righe {
+  margin-block-start: var(--space-3);
+}
+.casa-colonna > :is(.titolo-gruppo, .campo-rapido-2) + .riquadro-nest {
+  margin-block-start: var(--space-0);
+}
+.casa-colonna > .riquadro-nest + .gruppo-righe {
+  margin-block-start: var(--space-6);
+}
+@media (min-width: 900px) and (min-height: 600px) {
+  .casa-colonna > .selettore--vista {
+    margin-block-start: var(--space-0);
+  }
+  .casa-colonna > .titolo-gruppo + .campo-rapido-2 {
+    margin-block-start: var(--space-2);
+  }
+  .casa-colonna > :is(.titolo-gruppo, .campo-rapido-2) + .riquadro-nest {
+    margin-block-start: var(--space-4);
+  }
+}
+
 /* S6 · Il + pieno che ruota in × quando il campo è aperto (aria-expanded):
    45 gradi in --durata-apertura con --curva-entrata. Il nome non cambia. Con
    movimento ridotto niente rotazione: il segno passa da + a ×. */
