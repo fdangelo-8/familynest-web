@@ -6,7 +6,7 @@
 
 export type CasaView = "persona" | "scadenza";
 
-export const CASA_VIEW_STORAGE_KEY = "familynest.casa.view";
+export const CASA_VIEW_STORAGE_KEY = "casa.view";
 
 export function readCasaView(): CasaView {
   try {
