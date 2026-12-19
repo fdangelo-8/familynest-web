@@ -593,13 +593,16 @@ async function sheetProblems(
     });
     if (!moved) out.push("la rotella non fa scorrere il pannello");
   }
-  // The sheets with their action in the head (A2, «Salva») have no foot
+  // The main action is a full button in the foot, or the written action on the
+  // right of the head (`.foglio__azione`, «Salva» in «Modifica l'impegno»).
   const primary = dialog
     .locator(".btn-primary, .foglio__azione")
     .locator("visible=true")
     .last();
   if ((await primary.count()) === 0) {
-    out.push("nessun pulsante principale (.btn-primary) nel pannello");
+    out.push(
+      "nessun pulsante principale (.btn-primary o .foglio__azione) nel pannello",
+    );
   } else {
     const reach = await primary.evaluate((el) => {
       const r = el.getBoundingClientRect();
@@ -1267,11 +1270,13 @@ const scenes: Scene[] = [
         },
         {
           open: async (p) => {
-            const dialog = p.getByRole("dialog", { name: "Modifica impegno" });
+            const dialog = p.getByRole("dialog", {
+              name: "Modifica l'impegno",
+              exact: true,
+            });
             await expect(async () => {
               await p
-                .getByRole("main")
-                .getByRole("button", { name: "Modifica" })
+                .getByRole("button", { name: "Modifica", exact: true })
                 .click();
               await expect(dialog).toBeVisible({ timeout: 2000 });
             }).toPass({ timeout: 20_000 });

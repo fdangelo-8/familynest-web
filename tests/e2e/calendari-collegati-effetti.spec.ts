@@ -156,7 +156,7 @@ test.describe("righe di Profilo e Nest", () => {
       await expect(row.locator(".riga-lista__info")).toHaveText(
         "Nessuno collegato",
       );
-      await expect(row.locator(".riga-lista__valore")).toHaveText("");
+      await expect(row.locator(".riga-lista__valore")).toHaveCount(0);
 
       await page.goto("/nest");
       const nestRow = page.locator("a.riga-lista", {
@@ -167,7 +167,7 @@ test.describe("righe di Profilo e Nest", () => {
     });
   });
 
-  test("CA-53: con Google collegato il profilo dice «Google» e il numero dei calendari accesi, il Nest «Google · n attivi»", async ({
+  test("CA-53: con Google collegato il profilo dice «Google» senza numero, il Nest «Google · n attivi»", async ({
     page,
     browser,
     baseURL,
@@ -186,7 +186,8 @@ test.describe("righe di Profilo e Nest", () => {
         hasText: "Calendari collegati",
       });
       await expect(row.locator(".riga-lista__info")).toHaveText("Google");
-      await expect(row.locator(".riga-lista__valore")).toHaveText(String(on));
+      // The simplified profile (#550) shows only the services, with no number.
+      await expect(row.locator(".riga-lista__valore")).toHaveCount(0);
 
       await page.goto("/nest");
       const nestRow = page.locator("a.riga-lista", {
@@ -496,11 +497,11 @@ test.describe("«Anche su» nel modulo dell'impegno", () => {
       await u.signIn(page);
       await page.goto(detailPath(id));
       await waitHydrated(page.getByRole("heading", { level: 1 }));
-      const dialog = await openForm(page);
-      await buttonOf(dialog, "Elimina impegno").click();
-      await buttonOf(confirmDialog(page), "Elimina impegno").click();
+      await page.getByRole("button", { name: "Elimina l'impegno" }).click();
+      await buttonOf(confirmDialog(page), "Elimina").click();
       await expect(page).toHaveURL(/\/calendario/);
-      expect(await u.events(NUOTO)).toHaveLength(0);
+      // The deletion leaves after the 5 seconds in which it can be undone.
+      await u.waitForEvents(NUOTO, 0);
 
       await waitForLog(
         u,

@@ -2,17 +2,18 @@
 
 import { useRef, useState } from "react";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog/ConfirmDialog";
-import { Button } from "@/components/ui/Button/Button";
+import { List, ListRow } from "@/components/ui/List/List";
 import { brandText, messages } from "@/lib/brand";
+import { useShellLayout } from "@/lib/breakpoints";
 import { getLeaveDialogCopy } from "@/lib/leave-dialog";
 import { clearDeviceData } from "@/lib/device-data";
+import { it } from "./messages/it";
 import type { DeletionOutlook } from "./model";
 
 const SIGN_OUT_TEXT = {
   title: brandText(messages.profilo.signOutTitle),
-  text: "Su questo dispositivo dovrai accedere di nuovo. Le tue cose restano nel Nest.",
-  error:
-    "Non siamo riusciti a farti uscire. Controlla la connessione e riprova.",
+  text: it.signOutText,
+  error: it.signOutError,
 };
 
 /** Where the person lands after the deletion: a signal without personal data. */
@@ -48,6 +49,8 @@ export function DangerZone({
   householdName: string;
   initialOutlook: DeletionOutlook;
 }) {
+  // «Esci da questo computer» on the computer shape, «Esci» on the phone.
+  const computer = useShellLayout() !== "telefono";
   const [signOutOpen, setSignOutOpen] = useState(false);
   const [signOutError, setSignOutError] = useState<string | undefined>();
 
@@ -136,30 +139,25 @@ export function DangerZone({
 
   return (
     <>
-      <div className="dialogo__azioni">
-        <Button
-          variant="secondary"
-          full
+      <List flush>
+        <ListRow
           icon="log-out"
-          aria-haspopup="dialog"
+          title={computer ? it.signOutComputer : it.signOut}
           onClick={() => {
             setSignOutError(undefined);
             setSignOutOpen(true);
           }}
-        >
-          Esci
-        </Button>
-        <Button
-          variant="pericolo"
-          aria-haspopup="dialog"
+        />
+        <ListRow
+          icon="trash-2"
+          tone="danger"
+          title={it.deleteAccount}
           onClick={() => {
             setDeleteError(undefined);
             setDeleteOpen(true);
           }}
-        >
-          Elimina l&apos;account
-        </Button>
-      </div>
+        />
+      </List>
 
       <ConfirmDialog
         open={signOutOpen}
@@ -168,7 +166,7 @@ export function DangerZone({
         text={SIGN_OUT_TEXT.text}
         errorText={signOutError}
         actions={[
-          { label: "Esci", variant: "primary", onClick: () => signOut() },
+          { label: it.signOut, variant: "primary", onClick: () => signOut() },
         ]}
       />
 

@@ -1,12 +1,7 @@
 import { BRAND } from "@/lib/brand";
 import { createClient } from "@/lib/supabase/client";
 import type { ChoosableColor } from "@/components/ui/ColorChoice/ColorChoice";
-import type {
-  DefaultVisibility,
-  DigestTime,
-  Failure,
-  StartLens,
-} from "./model";
+import type { Failure } from "./model";
 
 /*
  * Writes of «Il tuo profilo» (#38), made from the browser with the user's own
@@ -55,22 +50,19 @@ export async function saveColor(
   }
 }
 
-export type PreferencePatch =
-  | { start_lens: StartLens }
-  | { morning_digest_time: DigestTime }
-  | { default_event_visibility: DefaultVisibility };
-
-/** One of the three preferences, in the person's own profile. */
-export async function savePreference(
-  patch: PreferencePatch,
-): Promise<SaveResult> {
+/**
+ * The name of the account, in the person's own profile. Only
+ * `profiles.display_name`: the name in the Nest (`household_members.name`)
+ * does not change. The caller passes the name already trimmed.
+ */
+export async function saveName(name: string): Promise<SaveResult> {
   try {
     const supabase = createClient();
     const userId = await myUserId(supabase);
     if (!userId) return { ok: false, reason: "server" };
     const { error, status, count } = await supabase
       .from("profiles")
-      .update(patch, { count: "exact" })
+      .update({ display_name: name }, { count: "exact" })
       .eq("id", userId);
     if (error) return { ok: false, reason: failureOf(status) };
     return count === 0 ? { ok: false, reason: "server" } : { ok: true };

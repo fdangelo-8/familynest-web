@@ -4,6 +4,7 @@ import type { Database } from "@/types/database";
 import { isValidDayKey } from "@/lib/datetime";
 import { eventHref } from "@/lib/household-events";
 import { providerName } from "@/lib/linked-calendars";
+import { isPendingDeletion } from "@/lib/pending-deletions";
 
 /**
  * The only place where pages call `search_household` (issue #40, lessons of
@@ -327,7 +328,18 @@ export async function searchHousehold(
   for (const raw of rows as unknown[]) {
     if (typeof raw !== "object" || raw === null) continue;
     const hit = toHit(raw as RawRow);
-    if (hit) hits.push(hit);
+    // An event whose deletion is «in attesa» is left out (#793); masked rows
+    // have no id and stay.
+    if (
+      hit &&
+      !(
+        hit.kind === "event" &&
+        !hit.masked &&
+        isPendingDeletion(hit.id, hit.occurrenceDay)
+      )
+    ) {
+      hits.push(hit);
+    }
   }
   return { ok: true, hits };
 }

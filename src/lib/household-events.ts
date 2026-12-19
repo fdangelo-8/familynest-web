@@ -3,6 +3,18 @@ import { createClient as createBrowserClient } from "@/lib/supabase/client";
 import type { Database } from "@/types/database";
 import { providerName } from "@/lib/linked-calendars";
 import { isValidDayKey, toDayKey, type Instant } from "@/lib/datetime";
+import { isPendingDeletion } from "@/lib/pending-deletions";
+
+/**
+ * Leaves out the occurrences whose deletion is «in attesa» (#793). Masked rows
+ * have no id and stay.
+ */
+function withoutPendingDeletions(events: HouseholdEvent[]): HouseholdEvent[] {
+  return events.filter(
+    (event) =>
+      event.masked || !isPendingDeletion(event.id, toDayKey(event.startsAt)),
+  );
+}
 
 /**
  * The only place where pages read the events of the Nest (issue #88, decision
@@ -188,7 +200,7 @@ export async function listHouseholdEvents(
     const event = toEvent(raw as RawRow);
     if (event) events.push(event);
   }
-  return { ok: true, events };
+  return { ok: true, events: withoutPendingDeletions(events) };
 }
 
 type CalendarRow =
@@ -284,7 +296,7 @@ export async function listCalendarEvents(
     });
     if (event) events.push(event);
   }
-  return { ok: true, events };
+  return { ok: true, events: withoutPendingDeletions(events) };
 }
 
 /**

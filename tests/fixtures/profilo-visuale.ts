@@ -25,17 +25,19 @@ export async function openProfile(page: Page, heading?: string | RegExp) {
   }).toPass({ timeout: 60_000 });
   await page.evaluate(() => document.fonts.ready);
   await page.waitForLoadState("load");
+  // A17: the colours are in a sheet; the page is ready when its action is.
   await expect(
-    page.getByRole("radiogroup", { name: "Il tuo colore" }),
+    page.getByRole("button", { name: "Cambia Colore", exact: true }),
   ).toBeVisible();
 }
 
 /** Throwaway mail replaced by a fixed one, so the reference does not change. */
 export async function freezeMail(page: Page) {
   await page.evaluate((mail) => {
-    const p = document.querySelector("p.intestazione__sotto");
-    if (p?.textContent?.includes("onboarding-")) {
-      p.textContent = p.textContent.replace(/onboarding-[^ ]+/, mail);
+    for (const node of document.querySelectorAll(".riga-dato__valore-testo")) {
+      if (node.textContent?.includes("onboarding-")) {
+        node.textContent = node.textContent.replace(/onboarding-[^ ]+/, mail);
+      }
     }
   }, FROZEN_MAIL);
 }

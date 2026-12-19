@@ -4,18 +4,17 @@ import {
   ProfileView,
   type ProfileViewProps,
 } from "@/components/profilo/ProfileView";
-import { accessText, toDigestTime } from "@/components/profilo/model";
+import { ACCOUNT_PAGE, firstRow, signInOf } from "@/components/profilo/model";
 import { MEMBER_COLORS } from "@/components/ui/Avatar/Avatar";
 import type { ChoosableColor } from "@/components/ui/ColorChoice/ColorChoice";
-import { SettingsMenu } from "@/components/ui/AppFrame/SettingsMenu";
-import { PLACEHOLDERS } from "@/lib/app-routes";
+import { PLACEHOLDERS, hasAppRoute } from "@/lib/app-routes";
+import { todayKeyInRome } from "@/lib/datetime";
 import { requireNest, type NestFrameData } from "@/lib/nest-frame";
 import {
   profileCalendarsInfo,
   readLinkedCalendars,
 } from "@/lib/linked-calendars";
 import { createClient } from "@/lib/supabase/server";
-import { narrowVisibility } from "@/lib/visibility";
 import { buildOutlook } from "./outlook";
 
 export const metadata: Metadata = {
@@ -35,7 +34,9 @@ type Loaded = { status: "error" } | { status: "ok"; props: ProfileViewProps };
  * Reads the person (account, profile, member row) and what the dialog of the
  * deletion needs, always with the signed-in user's own session. Of the other
  * members only the colour leaves the server, plus the names of who stays in
- * the Nest for the text of the dialog; never mail, birth date or role.
+ * the Nest for the text of the dialog; never mail, birth date or role. Any
+ * read that fails is an error of the whole page: never a page with a piece
+ * missing.
  */
 async function load(frame: NestFrameData): Promise<Loaded> {
   if (frame.failed || !frame.nestName) return { status: "error" };
@@ -52,12 +53,10 @@ async function load(frame: NestFrameData): Promise<Loaded> {
   const { data: householdId, error: householdError } = householdResult;
   if (householdError || !householdId) return { status: "error" };
 
-  const [profile, members, outcome, linked] = await Promise.all([
+  const [profile, members, outcome, linked, preferences] = await Promise.all([
     supabase
       .from("profiles")
-      .select(
-        "display_name, start_lens, morning_digest_time, default_event_visibility",
-      )
+      .select("display_name, password_changed_at")
       .eq("id", user.id)
       .maybeSingle(),
     supabase
@@ -66,15 +65,17 @@ async function load(frame: NestFrameData): Promise<Loaded> {
       .eq("household_id", householdId),
     supabase.rpc("get_account_deletion_outcome"),
     readLinkedCalendars(supabase),
+    supabase.rpc("get_notification_preferences"),
   ]);
-  const outcomeRow = outcome.data?.[0];
+  const outcomeRow = firstRow(outcome);
+  const preferencesRow = firstRow(preferences);
   if (
     profile.error ||
     !profile.data ||
     members.error ||
-    outcome.error ||
     !linked.ok ||
-    !outcomeRow
+    !outcomeRow ||
+    !preferencesRow
   ) {
     return { status: "error" };
   }
@@ -83,34 +84,28 @@ async function load(frame: NestFrameData): Promise<Loaded> {
   if (!me || !isChoosable(me.color)) return { status: "error" };
 
   const providers = (user.identities ?? []).map((i) => i.provider);
-  const mail = user.email ?? null;
+  const signIn = signInOf(providers);
   const accountName = (profile.data.display_name ?? "").trim();
-  const adultIn = `Adulto in ${frame.nestName}`;
 
   return {
     status: "ok",
     props: {
-      heading: accountName || me.name,
-      subtitle: mail ? `${mail} · ${adultIn}` : adultIn,
+      name: accountName || me.name,
       memberName: me.name,
       color: me.color,
       taken: members.data
         .filter((m) => m.id !== me.id)
         .map((m) => m.color)
         .filter(isChoosable),
-      preferences: {
-        lens: profile.data.start_lens,
-        digestTime: toDigestTime(profile.data.morning_digest_time),
-        visibility: narrowVisibility(profile.data.default_event_visibility),
-      },
-      accessText: accessText(providers),
-      calendars: {
-        info: profileCalendarsInfo(linked.summary),
-        count:
-          linked.summary.providers.length > 0
-            ? linked.summary.enabledCount
-            : null,
-      },
+      mail: user.email ?? null,
+      passwordChangedAt: signIn.withMail
+        ? profile.data.password_changed_at
+        : null,
+      todayKey: todayKeyInRome(),
+      signInText: signIn.text,
+      accountPageExists: hasAppRoute(ACCOUNT_PAGE),
+      delivery: preferencesRow.delivery_mode,
+      calendarsInfo: profileCalendarsInfo(linked.summary),
       householdName: frame.nestName,
       outlook: buildOutlook(members.data, user.id, {
         deletes_household: outcomeRow.deletes_household,
@@ -130,12 +125,7 @@ export default async function Page() {
 
   return (
     <main id="contenuto" tabIndex={-1} className="pagina pagina-desktop">
-      <div className="colonne colonne--menu">
-        <SettingsMenu />
-        <div className="colonna">
-          <ProfileView {...loaded.props} />
-        </div>
-      </div>
+      <ProfileView {...loaded.props} />
     </main>
   );
 }

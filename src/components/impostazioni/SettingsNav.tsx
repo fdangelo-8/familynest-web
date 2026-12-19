@@ -4,7 +4,10 @@ import Link from "next/link";
 import { useRef, type KeyboardEvent } from "react";
 import { Icon, type IconName } from "@/components/ui/Icon/Icon";
 import { Tag } from "@/components/ui/Tag/Tag";
+import { useNewsState } from "@/components/ui/AppFrame/NewsState";
 import { useFramePathname } from "@/components/ui/AppFrame/useFramePathname";
+import { plural } from "@/lib/i18n";
+import { it as texts } from "@/lib/i18n/messages/it";
 import { it } from "./messages/it";
 
 export type SettingsNavItem = {
@@ -15,6 +18,8 @@ export type SettingsNavItem = {
   line?: string;
   /** Alert label on the right of the text («2 nuove», B5 #564) */
   tag?: string;
+  /** The entry of the news: its line and label come from the state of the news in the frame */
+  news?: boolean;
 };
 
 /**
@@ -24,7 +29,21 @@ export type SettingsNavItem = {
  * The entry of the page is `aria-current="page"`; the pages below it
  * (`…/ricezione`) keep it with `"true"`.
  */
-export function SettingsNav({ items }: { items: readonly SettingsNavItem[] }) {
+export function SettingsNav({
+  items: given,
+}: {
+  items: readonly SettingsNavItem[];
+}) {
+  const news = useNewsState();
+  const items = given.map((item) =>
+    item.news && news && news.newCount > 0
+      ? {
+          ...item,
+          line: news.headline,
+          tag: plural(texts.news.tag, news.newCount),
+        }
+      : item,
+  );
   const pathname = useFramePathname().replace(/\/$/, "");
   const refs = useRef<Array<HTMLAnchorElement | null>>([]);
 
