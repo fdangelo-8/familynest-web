@@ -46,7 +46,6 @@ Una riga per lezione: `errore → regola`. Le lezioni già imposte da hook, CI, 
 - Stessa parte di interfaccia in due disposizioni con lo stesso `id` → un `id` per disposizione, con prefisso `m-` o `d-`.
 - «Vai al contenuto» con `next/link` che non sposta il focus → `<a href="#contenuto">` con `focus()` sul `main` (`tabIndex={-1}`).
 - Classe, costante, percorso o variante condivisa cambiati → cerca tutti gli usi in `src/`, `tests/`, link e PR aperte; aggiorna gli `switch` esaustivi nella stessa PR; per le costanti, nomi specifici.
-- Da `feat/*` non si tocca `components.css` né file condivisi → gli scostamenti di misura vanno in una richiesta condivisa (`richiesta-condivisa`), senza bloccare la PR.
 - Dati personali letti o restituiti oltre il necessario → si legge e si restituisce solo ciò che la pagina mostra.
 - Lettura in più parti che su errore parziale dà `ok: true` con un pezzo mancante → `{ ok: false, reason }` e «Riprova».
 - Componente condiviso che riceve un elemento già pronto → il componente possiede avviso, azioni e caricamento; la pagina passa dati e callback.
@@ -74,6 +73,7 @@ Una riga per lezione: `errore → regola`. Le lezioni già imposte da hook, CI, 
 - Disco pieno per `node_modules`, `.next`, `test-results` → alla fine si cancellano quelli del proprio worktree.
 - Requisito di un'issue perso nel riepilogo del coordinatore → il revisore confronta la PR con l'issue originale; ogni elemento perso si decide per iscritto prima del test.
 - Scostamento dal criterio deciso in PR → il coordinatore aggiorna il criterio nell'issue prima del test.
+- Terzo esito visivo negativo sulla stessa pagina per misure → chiedi a Francesco per iscritto: A chiudi con richiesta condivisa, B altro giro.
 - Criterio con valori oltre i limiti del database → l'analista controlla lunghezze e vincoli.
 - Analista: il checkout locale può essere vecchio → `git fetch` e leggi le migrazioni da `origin/main`.
 - `db` rosso per un test con data passata, correzione in attesa → PR minima di sblocco, unita per prima.
@@ -91,9 +91,10 @@ Una riga per lezione: `errore → regola`. Le lezioni già imposte da hook, CI, 
 - `page.clock.install()` senza fermare il tempo, o orologio fermato che blocca il `goto` → `page.clock.pauseAt` e `runFor`; dopo ogni navigazione fai ripartire e rifermare l'orologio.
 - `height` che dipende da font o andata a capo in CI → escludila solo dove dipende dal testo.
 - Riferimento visivo sotto tolleranza resta valido; oltre tolleranza o pagina nuova → la PR elenca i riferimenti, il tester li rigenera con `visual-baseline` e controlla il pixel. `update=changed` salta quelli sotto il 2% (nascondono la deriva); `update=all` su `layout.spec.ts` riscrive anche le altre pagine → rigenera solo la spec toccata.
-- Test che misura un box interno (altezza, posizione) → verifica ciò che l'utente vede: testo intero e leggibile (CA-37 di #747 è passato dal blocco al testo «Dalle …»).
+- Test che misura un box interno (altezza, posizione) → verifica ciò che l'utente vede: testo intero e leggibile.
+- Numero di CA nel nome del test → deve esistere nella issue e il test lo deve coprire; un CA non coperto non si cita.
 - Correzione approvata che cambia lo stile del mockup → il test elenca le differenze approvate, citando la decisione; mai disattivarlo.
-- Test con utente autenticato saltati in CI → verifica in locale e dillo nell'esito; con le credenziali i riferimenti si generano subito.
+- Test con utente autenticato saltati in CI → verifica in locale e dillo nell'esito.
 - Due tester sullo stesso Supabase locale con seed diversi → un solo seed per sessione.
 - Puntatore sopra un toast o un elemento (`onMouseEnter` ferma il conto) → `page.mouse.move(0, 0)` prima dello screenshot o di `clock.runFor`.
 - `boundingBox` letto una volta su un elemento che React sostituisce → `expect.poll` finché stabile; area di tocco → `elementFromPoint` nei punti dell'area.
@@ -103,8 +104,9 @@ Una riga per lezione: `errore → regola`. Le lezioni già imposte da hook, CI, 
 - Login su utenti condivisi in parallelo → ogni test crea e cancella il proprio utente nel `finally`.
 - axe `label-content-name-mismatch` → il nome accessibile comincia con il testo visibile; i dettagli in `aria-describedby`.
 - `page.route` finto → intercetta solo la richiesta da simulare (non prefetch né navigazione), rispondi 500 (il client riprova a 1, 2, 4 secondi), `page.unrouteAll()` nel `finally`.
-- Didascalia nel font dei codici che va a capo → una riga, al massimo 40 caratteri: in CI il `monospace` cambia al primo disegno e la galleria cresce di 22 px (#730).
+- Didascalia nel font dei codici su più righe → una riga, al massimo 40 caratteri: in CI il `monospace` cambia e la galleria cresce.
 - Test con data reale (anche pgTAP) → regex, `pauseAt` o data futura; mai una passata; finestra su `now()` → data relativa.
+- Testo atteso con una data (toast) → `dateText` di `tests/fixtures/casa.ts`: l'anno c'è solo se diverso da quello corrente.
 - Riferimento visivo con una data reale nel testo (creazione dell'utente di test, «oggi») → cambia ogni giorno: scrivi una data fissa prima dello screenshot.
 - Fixture con il ruolo amministrativo dove serve la sessione → la scrittura passa dalla sessione (es. `update_event_visibility` non è concessa a `service_role`); il ruolo amministrativo solo per preparare, detto nel commento.
 - Privacy controllata solo sul DOM → registra le risposte di rete (documento, fetch, xhr) e cerca nomi, date e id.
@@ -112,7 +114,7 @@ Una riga per lezione: `errore → regola`. Le lezioni già imposte da hook, CI, 
 - Commenti CSS con «#numero» letti come colori → togli i `/* … */` prima di cercare colori.
 - E2E con utente senza Nest → il redirect annulla il `goto` (`ERR_ABORTED`) → usa un utente con Nest; per l'onboarding, `withUser({})` poi `toHaveURL(/onboarding/)`.
 - `test-mirato` con una lista lunga di spec → «workflow file issue»: gruppi di 4–5 spec, uno alla volta. Run concorrenti sullo stesso branch con le stesse spec si annullano.
-- Pagina ridisegnata → aggiorna anche le spec a11y e visive delle altre aree che la aprono (es. `calendari-collegati-effetti`, `schermi-ingresso-calendario`) prima della suite completa.
+- Pagina ridisegnata → aggiorna anche le spec a11y e visive delle altre aree che la aprono, prima della suite completa.
 
 ## Design
 
