@@ -27,7 +27,6 @@ Una riga per lezione: `errore → regola`. Le lezioni già imposte da hook, CI, 
 - «Chi ha creato il Nest» → `joined_at = created_at`: solo `create_household` crea un adulto con account in un passo. Mai `is_admin` come criterio; nuove funzioni con membri con account, stesso invariante.
 - Chiave primaria composta con FK a `households` e `household_members` → PostgREST la legge come tabella ponte: embed ambigui, Nest non creabile → tabella con `id` proprio e `unique`.
 - Retry con `p_client_request_id` già registrato → restituisci il risultato salvato prima di ogni controllo di stato.
-- `security definer`, `service_role` o `pg_cron` che scrive (anche `run_scheduled_*`) → blocco `exception when integrity_constraint_violation` con `private.raise_without_detail(sqlstate, sqlerrm)`, controllato dal test di catalogo; niente `language sql`. Le scritture dirette sotto RLS non portano dettaglio.
 - Due funzioni che prendono gli stessi lucchetti in ordine diverso → stallo: un solo ordine scritto nella migrazione, anche se la funzione aggiorna un altro membro.
 - Codice FN nuovo → riservalo nel requisito prima della migrazione; elenco in `DATABASE.md`.
 
@@ -36,6 +35,7 @@ Una riga per lezione: `errore → regola`. Le lezioni già imposte da hook, CI, 
 - Middleware Edge per l'auth che rompeva i redirect → sessione controllata lato server nei layout e nelle route.
 - PR grandi o file JSX riscritti per intero → pochi file per volta, modifiche mirate, commit frequenti.
 - Date nel giorno sbagliato → UTC nel salvataggio, `Europe/Rome` nella visualizzazione, con funzioni centralizzate.
+- Azione su una serie che riapre la pagina su una sua volta → il giorno è quello di inizio della volta (come la lettura, `toDayKey(startsAt)`), mai il giorno della serie.
 - Selettori di data nativi del browser → componente del design system.
 - Sezione attiva per prefisso (`/casa/...`) → rotte attive per elenco esplicito delle pagine esistenti.
 - Form con dati personali senza `method="post"` e `action`, o con `name` sul campo → `method="post"` e `action` verso rotta POST con 303; campo senza `name`.
@@ -46,6 +46,7 @@ Una riga per lezione: `errore → regola`. Le lezioni già imposte da hook, CI, 
 - Stessa parte di interfaccia in due disposizioni con lo stesso `id` → un `id` per disposizione, con prefisso `m-` o `d-`.
 - «Vai al contenuto» con `next/link` che non sposta il focus → `<a href="#contenuto">` con `focus()` sul `main` (`tabIndex={-1}`).
 - Classe, costante, percorso o variante condivisa cambiati → cerca tutti gli usi in `src/`, `tests/`, link e PR aperte; aggiorna gli `switch` esaustivi nella stessa PR; per le costanti, nomi specifici.
+- Da `feat/*` non si tocca `components.css` né file condivisi → gli scostamenti di misura vanno in una richiesta condivisa (`richiesta-condivisa`), senza bloccare la PR.
 - Dati personali letti o restituiti oltre il necessario → si legge e si restituisce solo ciò che la pagina mostra.
 - Lettura in più parti che su errore parziale dà `ok: true` con un pezzo mancante → `{ ok: false, reason }` e «Riprova».
 - Componente condiviso che riceve un elemento già pronto → il componente possiede avviso, azioni e caricamento; la pagina passa dati e callback.
@@ -59,13 +60,13 @@ Una riga per lezione: `errore → regola`. Le lezioni già imposte da hook, CI, 
 - Valore non approvato scritto nel codice o nei dati → resta vuoto finché approvato; un test lo verifica.
 - `VisuallyHidden` con spazi a inizio o fine → lo spazio lo mette la struttura; il test normalizza gli spazi.
 - Regex `[^>]*` o `[\s\S]*?` su HTML esterno: tempo quadratico → `indexOf` e tetti di lunghezza; dopo un tag saltato riparti dopo il `>`.
-- PR condivisa che toglie un accesso globale (es. il + in basso) → verifica pagina per pagina e a ogni larghezza che resti un altro accesso; la specifica non dica «già presente» senza controllo.
+- Tolto un accesso globale (es. il + in basso) → verifica pagina per pagina e a ogni larghezza che ne resti un altro.
 - Layout radice con `cookies()` → tutte le pagine diventano dinamiche; due layout radice → ogni passaggio ricarica la pagina e perde i toast → un solo layout radice; cookie nei layout di sezione.
 
 ## Processo
 
 - Lista di issue o PR vuota per un istante → ricontrolla prima di creare issue nuove.
-- «CI verde» dichiarato su un commit precedente, o `--watch` letto prima dei run del nuovo SHA → l'esito si dà solo sul commit pushato, con i run completati.
+- «CI verde» su un commit vecchio, o `--watch` letto prima dei run del nuovo SHA → l'esito si dà solo sul commit pushato, a run completati.
 - Job CodeQL `analyze` rosso con 500 delle API GitHub al caricamento → non è della PR: rilancia una volta.
 - Run annullata (concorrenza o nuovo push) → non è un fallimento: il coordinatore rilancia l'ultimo commit.
 - Suite oltre il timeout, interrotta senza test rossi → non è un esito: misura le ultime run e alza il timeout prima di aggiungere pagine.
@@ -74,13 +75,13 @@ Una riga per lezione: `errore → regola`. Le lezioni già imposte da hook, CI, 
 - Requisito di un'issue perso nel riepilogo del coordinatore → il revisore confronta la PR con l'issue originale; ogni elemento perso si decide per iscritto prima del test.
 - Scostamento dal criterio deciso in PR → il coordinatore aggiorna il criterio nell'issue prima del test.
 - Criterio con valori oltre i limiti del database → l'analista controlla lunghezze e vincoli.
-- Analista che legge le migrazioni dal checkout locale → il checkout può essere vecchio: `git fetch` e leggi da `origin/main`.
+- Analista: il checkout locale può essere vecchio → `git fetch` e leggi le migrazioni da `origin/main`.
 - `db` rosso per un test con data passata, correzione in attesa → PR minima di sblocco, unita per prima.
 - Valore predefinito del database cambiato → cerca i valori vecchi in tutta `tests/`, riferimenti visivi compresi, prima della PR.
 - PR condivisa e PR database dipendenti → unisci in sequenza e rilancia la suite della seconda. Su `db/*` non si tocca `tests/`: se una migrazione cambia test esistenti, prima una `fix/` valida con entrambi i database.
 - Design approvato in ritardo o stato «da decidere» → un'issue per ogni punto approvato, subito; prima rileggi i commenti di Francesco.
-- Push da una copia locale vecchia → annulla il lavoro già unito di altri (riferimenti visivi, test) → `git pull --rebase origin <branch>` prima di ogni push (sul branch condiviso dei tester: `--no-rebase`); controlla il diff dei file che non sono tuoi.
-- PR condivisa o `db/*` che tocca CSS condiviso, trigger o funzioni → etichetta `suite-completa` prima del merge; `test-mirato` o `check` non bastano (#762 ha rotto CA-10 su main).
+- Push da una copia locale vecchia → annulla il lavoro già unito di altri → `git pull --rebase origin <branch>` prima del push (branch dei tester: `--no-rebase`).
+- PR condivisa o `db/*` che tocca CSS condiviso, trigger o funzioni → etichetta `suite-completa` prima del merge; `test-mirato` e `check` non bastano.
 
 ## Test
 
@@ -89,8 +90,7 @@ Una riga per lezione: `errore → regola`. Le lezioni già imposte da hook, CI, 
 - Token o stili confrontati come stringhe → la build minifica: normalizza i valori prima del confronto.
 - `page.clock.install()` senza fermare il tempo, o orologio fermato che blocca il `goto` → `page.clock.pauseAt` e `runFor`; dopo ogni navigazione fai ripartire e rifermare l'orologio.
 - `height` che dipende da font o andata a capo in CI → escludila solo dove dipende dal testo.
-- Riferimento visivo sotto tolleranza → resta valido. Se cambia (pagina nuova o oltre tolleranza), la PR elenca i riferimenti; il tester li rigenera con `visual-baseline` e controlla il pixel cambiato.
-- `visual-baseline` con update=changed non riscrive i riferimenti sotto il 2%: quelli vecchi nascondono la deriva. update=all su `layout.spec.ts` riscrive anche le altre pagine → rigenera solo la spec toccata e controlla i pixel.
+- Riferimento visivo sotto tolleranza resta valido; oltre tolleranza o pagina nuova → la PR elenca i riferimenti, il tester li rigenera con `visual-baseline` e controlla il pixel. `update=changed` salta quelli sotto il 2% (nascondono la deriva); `update=all` su `layout.spec.ts` riscrive anche le altre pagine → rigenera solo la spec toccata.
 - Test che misura un box interno (altezza, posizione) → verifica ciò che l'utente vede: testo intero e leggibile (CA-37 di #747 è passato dal blocco al testo «Dalle …»).
 - Correzione approvata che cambia lo stile del mockup → il test elenca le differenze approvate, citando la decisione; mai disattivarlo.
 - Test con utente autenticato saltati in CI → verifica in locale e dillo nell'esito; con le credenziali i riferimenti si generano subito.
@@ -102,16 +102,17 @@ Una riga per lezione: `errore → regola`. Le lezioni già imposte da hook, CI, 
 - Test di isolamento che cercano per nome → id fissi `SEED_HOME_A`/`SEED_HOME_B`; attendi il caricamento prima di verificare un'assenza.
 - Login su utenti condivisi in parallelo → ogni test crea e cancella il proprio utente nel `finally`.
 - axe `label-content-name-mismatch` → il nome accessibile comincia con il testo visibile; i dettagli in `aria-describedby`.
-- Clic o tasti prima dell'idratazione → `waitHydrated`, mai attese a tempo; animazione → `waitForAnimationsToEnd`; navigazione trattenuta → `held-navigation`.
-- `page.route` finto → intercetta solo la richiesta da simulare (query dell'elenco, non prefetch né navigazione vera), rispondi 500 subito (il client riprova a 1, 2, 4 secondi), `page.unrouteAll()` nel `finally`.
+- `page.route` finto → intercetta solo la richiesta da simulare (non prefetch né navigazione), rispondi 500 (il client riprova a 1, 2, 4 secondi), `page.unrouteAll()` nel `finally`.
 - Didascalia nel font dei codici che va a capo → una riga, al massimo 40 caratteri: in CI il `monospace` cambia al primo disegno e la galleria cresce di 22 px (#730).
 - Test con data reale (anche pgTAP) → regex, `pauseAt` o data futura; mai una passata; finestra su `now()` → data relativa.
-- Fixture con il ruolo amministrativo dove serve la sessione → la scrittura passa dalla sessione; il ruolo amministrativo solo per preparare, detto nel commento.
+- Riferimento visivo con una data reale nel testo (creazione dell'utente di test, «oggi») → cambia ogni giorno: scrivi una data fissa prima dello screenshot.
+- Fixture con il ruolo amministrativo dove serve la sessione → la scrittura passa dalla sessione (es. `update_event_visibility` non è concessa a `service_role`); il ruolo amministrativo solo per preparare, detto nel commento.
 - Privacy controllata solo sul DOM → registra le risposte di rete (documento, fetch, xhr) e cerca nomi, date e id.
 - Testo cercato in tutta la pagina con una palette aperta → controlla solo la superficie del test.
 - Commenti CSS con «#numero» letti come colori → togli i `/* … */` prima di cercare colori.
 - E2E con utente senza Nest → il redirect annulla il `goto` (`ERR_ABORTED`) → usa un utente con Nest; per l'onboarding, `withUser({})` poi `toHaveURL(/onboarding/)`.
 - `test-mirato` con una lista lunga di spec → «workflow file issue»: gruppi di 4–5 spec, uno alla volta. Run concorrenti sullo stesso branch con le stesse spec si annullano.
+- Pagina ridisegnata → aggiorna anche le spec a11y e visive delle altre aree che la aprono (es. `calendari-collegati-effetti`, `schermi-ingresso-calendario`) prima della suite completa.
 
 ## Design
 
@@ -119,3 +120,4 @@ Una riga per lezione: `errore → regola`. Le lezioni già imposte da hook, CI, 
 - Frase sul comportamento nella guida scritta senza controllare il CSS → verificala su `components.css` prima di approvare.
 - Scorciatoia a una lettera senza spegnimento (WCAG 2.1.4) → lo decide il designer nella specifica.
 - Esempio di galleria diverso dall'uso della pagina → stessa struttura e testo; il tester visivo confronta con la pagina.
+- Finestra grande con modulo lungo → testata fissa (`modale--impegno`), altrimenti «Salva» esce dallo schermo a 1280x800.

@@ -4,14 +4,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   getEventCalendarLink,
-  getEventOccurrence,
   type EventCalendarLink,
-  type EventOccurrence,
 } from "@/lib/household-events";
 import { createClient } from "@/lib/supabase/client";
 import type { Database } from "@/types/database";
 import type { EventMember } from "@/components/evento-modulo/model";
 import { readAlsoOnTarget, type AlsoOnTarget } from "./also-on";
+import { readDetailOccurrence, type DetailOccurrence } from "./occurrence";
+
+type EventOccurrence = DetailOccurrence;
 
 type Client = SupabaseClient<Database>;
 
@@ -77,7 +78,7 @@ async function read(
 ): Promise<Read> {
   try {
     const [occurrence, people, link, target] = await Promise.all([
-      getEventOccurrence(id, day, supabase),
+      readDetailOccurrence(supabase, id, day),
       readMembers(supabase),
       getEventCalendarLink(id, supabase),
       readAlsoOnTarget(supabase),

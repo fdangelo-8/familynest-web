@@ -160,7 +160,9 @@ test.describe("salvare un impegno che non si ripete", () => {
     await fieldOf(dialog, "Alle").fill("01:00");
     await pressSave(page);
     await expect(editDialog(page)).toBeHidden();
-    await expect(card(page)).toContainText("22:00 – 1:00 (mercoledì 21)");
+    await expect(card(page)).toContainText(
+      "dalle 22:00 di martedì 20 all'1:00 di mercoledì 21",
+    );
   });
 
   test("CA-27: «La porta» e «Chi» di un «Tutto il Nest» di un altro si cambiano e si tolgono", async ({
@@ -182,12 +184,7 @@ test.describe("salvare un impegno che non si ripete", () => {
     await chipOf(dialog, "Chi", "Paolo").click();
     await pressSave(page);
     await expect(editDialog(page)).toBeHidden();
-    await expect(
-      card(page).getByText("La porta", { exact: true }),
-    ).toBeVisible();
-    await expect(
-      card(page).getByRole("definition").filter({ hasText: "Anna" }),
-    ).toBeVisible();
+    await expect(page.getByTestId("impegno-riga-porta")).toContainText("Anna");
     await expect(
       card(page).getByText("Paolo e Leo", { exact: true }),
     ).toBeVisible();
@@ -196,8 +193,8 @@ test.describe("salvare un impegno che non si ripete", () => {
     await chipOf(dialog, "La porta", "Anna").click();
     await pressSave(page);
     await expect(editDialog(page)).toBeHidden();
-    await expect(card(page).getByText("La porta", { exact: true })).toHaveCount(
-      0,
+    await expect(page.getByTestId("impegno-riga-porta")).toContainText(
+      "Nessuno",
     );
   });
 
@@ -446,9 +443,10 @@ test.describe("chi può cambiare cosa", () => {
     await pressSave(page);
     await expect(editDialog(page)).toBeHidden();
     await expect(confirmDialog(page)).toHaveCount(0);
-    await expect(
-      card(page).getByRole("definition").filter({ hasText: "Occupato" }),
-    ).toBeVisible();
+    // On the page «Occupato» reads «Solo io» (A3, the sentences of the spec).
+    await expect(page.getByTestId("impegno-riga-chi-lo-vede")).toContainText(
+      "Solo io",
+    );
 
     await switchTo(page, baseURL, bianchi, "Giulia");
     await page.goto(detailPath(id, "2026-10-25"));
