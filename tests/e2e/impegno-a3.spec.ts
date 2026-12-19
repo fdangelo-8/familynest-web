@@ -19,7 +19,7 @@ import {
 import {
   addDays,
   dayNumber,
-  monthName,
+  dateText,
   romeDay,
   weekdayName,
 } from "../fixtures/casa";
@@ -623,7 +623,8 @@ test.describe("elimina", () => {
     await expect(page).toHaveURL(/\/calendario\?settimana=/);
     const toast = toastOf(
       page,
-      `Eliminato ${weekdayName(SECOND)} ${dayNumber(SECOND)} ${monthName(SECOND)}: ${NUOTO}.`,
+      // The app adds the year when the day is not in the current one.
+      `Eliminato ${weekdayName(SECOND)} ${dateText(romeDay(), SECOND)}: ${NUOTO}.`,
     );
     await expect(toast).toBeVisible();
     await expect(toast.getByRole("button", { name: "Annulla" })).toBeVisible();
