@@ -11753,6 +11753,14 @@ a.conti__conto:active {
   .testa-giornata .btn-icona--pieno .icona {
     position: relative;
   }
+  .testa-giornata .btn-icona--pieno:active:not(:disabled) {
+    background: var(--color-carta-2);
+  }
+}
+@media (min-width: 900px) and (min-height: 600px) and (hover: hover) {
+  .testa-giornata .btn-icona--pieno:hover:not(:disabled) {
+    background: var(--color-carta-2);
+  }
 }
 
 /* Colonne di Oggi sul computer. Figli diretti: la giornata, i riquadri di
