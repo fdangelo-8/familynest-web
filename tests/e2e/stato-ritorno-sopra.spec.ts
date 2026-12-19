@@ -30,8 +30,9 @@ test.describe.configure({ timeout: 120_000 });
 
 const PROBE = "data-probe";
 
+// «/aggiungi» opens the sheet «Nuovo impegno» (A2, #535).
 const addDialog = (page: Page) =>
-  page.getByRole("dialog", { name: "Aggiungi" });
+  page.getByRole("dialog", { name: "Nuovo impegno", exact: true });
 const loading = (page: Page) => page.locator('main [aria-busy="true"]');
 
 /** Marks the heading of the page: a new mount builds a new node. */

@@ -542,7 +542,7 @@ test.describe("punto 8: Vai al contenuto", () => {
         // opened directly it is a modal sheet over Today (#164): the focus is
         // trapped inside it, so Tab never reaches the skip link behind it
         await expect(
-          page.getByRole("dialog", { name: "Aggiungi" }),
+          page.getByRole("dialog", { name: "Nuovo impegno" }),
         ).toBeVisible();
         expect(
           await page.evaluate(

@@ -16,7 +16,7 @@ test.use({
 const DEMO = "/design-system/membri";
 
 function dialogOf(page: Page) {
-  return page.getByRole("dialog", { name: "Aggiungi" });
+  return page.getByRole("dialog", { name: "Nuovo impegno" });
 }
 
 // The first visible link to Add: «Nuovo impegno» in the top bar of a computer,
@@ -60,7 +60,7 @@ test.describe("Aggiungi sopra la pagina", () => {
     expect(await blocking(page)).toEqual([]);
   });
 
-  test("nome accessibile: dialogo modale chiamato «Aggiungi»", async ({
+  test("nome accessibile: dialogo modale chiamato «Nuovo impegno»", async ({
     page,
   }) => {
     await page.goto("/aggiungi");
@@ -68,7 +68,7 @@ test.describe("Aggiungi sopra la pagina", () => {
     await expect(dialog).toBeVisible();
     await expect(dialog).toHaveAttribute("aria-modal", "true");
     await expect(
-      dialog.getByRole("heading", { level: 2, name: "Aggiungi" }),
+      dialog.getByRole("heading", { level: 2, name: "Nuovo impegno" }),
     ).toBeVisible();
     await expect(dialog.getByRole("button", { name: "Chiudi" })).toBeVisible();
   });

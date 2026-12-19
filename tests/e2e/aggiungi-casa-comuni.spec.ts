@@ -1,5 +1,5 @@
 import { expect, isMobileProject, test } from "../fixtures/casa";
-import { dateField, expectNoDay } from "../fixtures/campi-data-ora";
+import { expectNoDay } from "../fixtures/campi-data-ora";
 import {
   SAVE_FAILED_ALERT,
   SHARED,
@@ -7,7 +7,6 @@ import {
   editUrl,
   expectNames,
   expectNobody,
-  expectPreview,
   holdRpc,
   openAddFromToday,
   openCasaPage,
@@ -82,7 +81,7 @@ test.describe("Aggiungi · parti comuni", () => {
   }) => {
     await openAddFromToday(page, baseURL, casa, "Marco");
     const s = sheet(page);
-    for (const type of ["Impegno", "Da fare", "Spesa", "Scadenza"] as const) {
+    for (const type of ["Da fare", "Spesa", "Scadenza"] as const) {
       await s.type(type).click();
       await expect(s.field).toHaveValue("");
       await expect(s.dialog.getByText("Esempi", { exact: true })).toHaveCount(
@@ -100,23 +99,6 @@ test.describe("Aggiungi · parti comuni", () => {
         0,
       );
     }
-  });
-
-  test("CA-1: «latte e pane» scritto a mano sceglie Spesa e «bollo auto scade il 7 dicembre» sceglie Scadenza", async ({
-    page,
-    baseURL,
-    casa,
-  }) => {
-    await openAddFromToday(page, baseURL, casa, "Marco");
-    const s = sheet(page);
-
-    await s.field.fill("latte e pane");
-    await expect(s.type("Spesa")).toHaveAttribute("aria-pressed", "true");
-    await expectPreview(page, [{ name: "Latte" }, { name: "Pane" }]);
-
-    await s.field.fill("");
-    await s.field.fill("bollo auto scade il 7 dicembre");
-    await expect(s.type("Scadenza")).toHaveAttribute("aria-pressed", "true");
   });
 
   test("CA-51: con il salvataggio lento il secondo tocco non crea due cose e il bottone ha «aria-busy»", async ({
@@ -151,7 +133,7 @@ test.describe("Aggiungi · parti comuni", () => {
     baseURL,
     casa,
   }) => {
-    await openAddFromToday(page, baseURL, casa, "Marco");
+    await openAddFromToday(page, baseURL, casa, "Marco", { type: "spesa" });
     const s = sheet(page);
     await s.field.fill("latte e pane");
     await refuseRpc(page, "add_shopping_items");
@@ -192,7 +174,9 @@ test.describe("Aggiungi · parti comuni", () => {
     baseURL,
     casa,
   }) => {
-    await openAddFromToday(page, baseURL, casa, "Marco");
+    await openAddFromToday(page, baseURL, casa, "Marco", {
+      type: "scadenza",
+    });
     const s = sheet(page);
     await s.field.fill("bollo auto scade il 7 dicembre");
     await s.reminder("7 giorni").click();
@@ -234,7 +218,6 @@ test.describe("Aggiungi · parti comuni", () => {
     await waitForSheet(page);
 
     await expect(s.type("Da fare")).toHaveAttribute("aria-pressed", "true");
-    await expect(s.type("Impegno")).toHaveAttribute("aria-pressed", "false");
     await expect(s.field).toHaveValue("");
   });
 
@@ -369,17 +352,6 @@ test.describe("Aggiungi · testo d'esempio del campo", () => {
   }) => {
     await openAddFromToday(page, baseURL, casa, "Marco");
     const s = sheet(page);
-
-    await expect(s.type("Impegno")).toHaveAttribute("aria-pressed", "true");
-    await expect(s.button("Aggiungi")).toBeDisabled();
-    await expectNoDay(dateField(s.dialog, "Giorno"));
-    await expect(s.dialog.getByLabel("Dalle", { exact: true })).toHaveValue("");
-    await expect(s.dialog.getByLabel("Alle", { exact: true })).toHaveValue("");
-    const chi = s.dialog.getByRole("group", { name: "Chi", exact: true });
-    await expect(
-      chi.getByRole("button", { name: "Tu", exact: true }),
-    ).toHaveAttribute("aria-pressed", "true");
-    await expect(chi.locator('[aria-pressed="true"]')).toHaveCount(1);
 
     await s.type("Da fare").click();
     await expect(s.button("Aggiungi")).toBeDisabled();
