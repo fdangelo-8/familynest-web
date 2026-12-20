@@ -72,8 +72,9 @@ test.describe("colori delle persone su /nest", () => {
   }) => {
     await signInAs(page.context(), baseURL as string, "A");
     await page.goto("/nest");
-    // A13 (#546): Marco, Laura, Sofia, Tommaso in «Persone»; Biscotto in «Animali».
-    await expect(rows(page)).toHaveCount(5);
+    // A13 (#546): in the seed Laura has no account, so she is in «In attesa»
+    // without a link; the linked rows are Marco, Sofia, Tommaso and Biscotto.
+    await expect(rows(page)).toHaveCount(4);
     const marco = rows(page).filter({ hasText: "Marco" });
     await expect(marco.getByText("Tu", { exact: true })).toBeVisible();
     await expect(marco.locator(".avatar")).toHaveCSS(
@@ -100,6 +101,10 @@ test.describe("colori delle persone su /nest", () => {
   }) => {
     await signInAs(page.context(), baseURL as string, "B2");
     await page.goto("/nest");
+    // Wait for the loaded page first: during streaming there are two <main>.
+    await expect(
+      page.getByRole("heading", { level: 2, name: "Persone 3" }),
+    ).toBeVisible();
     await expect(
       page.getByRole("heading", { level: 1, includeHidden: true }),
     ).toHaveText("Il tuo Nest");

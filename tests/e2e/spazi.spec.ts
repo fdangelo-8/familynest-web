@@ -283,7 +283,7 @@ test.describe("pagina /spazi", () => {
     await page.goto("/nest");
     const main = page.getByRole("main");
     await expect(
-      main.getByRole("heading", { level: 2, name: "Persone 4" }),
+      main.getByRole("heading", { level: 2, name: "Persone 3" }),
     ).toBeVisible();
     await expect(page.getByText(/Esplora/)).toHaveCount(0);
     if (isDesktop(testInfo.project.name)) {
