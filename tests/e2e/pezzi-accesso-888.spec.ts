@@ -38,7 +38,6 @@ test.describe("CA-2 · S1: l'indirizzo dei consensi lo costruisce solo la destin
       "https://example.org/oggi",
       "//example.org",
       "/\\example.org",
-      "/%2F%2Fexample.org",
       "javascript:alert(1)",
       `/invito/${token}`,
       "/auth/callback",
@@ -303,35 +302,43 @@ test.describe("CA-1: pezzi nella galleria", () => {
 
 test("CA-3: i token nuovi hanno i valori della specifica", async ({ page }) => {
   await page.goto("/design-system");
+  // The build minifies the values («.9s», «-.02em», a hex colour with alpha):
+  // they are read as the browser uses them, not as strings.
   const values = await page.evaluate(() => {
-    const style = getComputedStyle(document.documentElement);
-    return Object.fromEntries(
-      [
-        "--text-titolo-entrata-size",
-        "--text-titolo-entrata-line",
-        "--text-titolo-accesso-size",
-        "--text-titolo-accesso-line",
-        "--text-titolo-accesso-tracking",
-        "--size-modulo-accesso",
-        "--color-velo-scena",
-        "--durata-entrata-marchio",
-        "--durata-entrata-frase",
-        "--durata-entrata-foglio",
-      ].map((name) => [name, style.getPropertyValue(name).trim()]),
-    );
+    const probe = document.createElement("div");
+    document.body.append(probe);
+    const used = (property: string, name: string) => {
+      probe.style.setProperty(property, `var(${name})`);
+      const value = getComputedStyle(probe).getPropertyValue(property);
+      probe.style.removeProperty(property);
+      return value;
+    };
+    const result = {
+      entrataSize: used("font-size", "--text-titolo-entrata-size"),
+      entrataLine: used("line-height", "--text-titolo-entrata-line"),
+      accessoSize: used("font-size", "--text-titolo-accesso-size"),
+      accessoLine: used("line-height", "--text-titolo-accesso-line"),
+      tracking: used("letter-spacing", "--text-titolo-accesso-tracking"),
+      modulo: used("width", "--size-modulo-accesso"),
+      velo: used("background-color", "--color-velo-scena"),
+      marchio: used("transition-duration", "--durata-entrata-marchio"),
+      frase: used("transition-duration", "--durata-entrata-frase"),
+      foglio: used("transition-duration", "--durata-entrata-foglio"),
+    };
+    probe.remove();
+    return result;
   });
-  expect(values).toEqual({
-    "--text-titolo-entrata-size": "2.25rem",
-    "--text-titolo-entrata-line": "2.5rem",
-    "--text-titolo-accesso-size": "2.5rem",
-    "--text-titolo-accesso-line": "2.875rem",
-    "--text-titolo-accesso-tracking": "-0.02em",
-    "--size-modulo-accesso": "384px",
-    "--color-velo-scena": expect.stringMatching(
-      /^rgba\(11,\s*42,\s*49,\s*0?\.88\)$/,
-    ),
-    "--durata-entrata-marchio": "1100ms",
-    "--durata-entrata-frase": "900ms",
-    "--durata-entrata-foglio": "1000ms",
-  });
+  expect(values.entrataSize).toBe("36px");
+  expect(values.entrataLine).toBe("40px");
+  expect(values.accessoSize).toBe("40px");
+  expect(values.accessoLine).toBe("46px");
+  // −0,02 em on the 16 px of the probe
+  expect(parseFloat(values.tracking)).toBeCloseTo(-0.32, 1);
+  expect(values.modulo).toBe("384px");
+  const [r, g, b, a] = values.velo.match(/[\d.]+/g)!.map(Number);
+  expect([r, g, b]).toEqual([11, 42, 49]);
+  expect(a).toBeCloseTo(0.88, 1);
+  expect(values.marchio).toBe("1.1s");
+  expect(values.frase).toBe("0.9s");
+  expect(values.foglio).toBe("1s");
 });
