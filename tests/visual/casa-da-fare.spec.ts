@@ -156,18 +156,13 @@ test("errore", async ({ page }) => {
 
 test("offline", async ({ page, context }) => {
   await open(page, { todos: NORMAL_TODOS });
-  await context.setOffline(true);
   const gift = page.getByRole("checkbox", {
     name: "Segna come fatto: Regalo per la festa di Giulia",
   });
-  try {
-    await expect(gift).toBeVisible({ timeout: 5_000 });
-  } catch (error) {
-    await page.mouse.move(0, 0);
-    await fit(page);
-    await expect(page).toHaveScreenshot("debug-offline.png");
-    throw error;
-  }
+  // The list must be on screen before the connection goes: the region alone
+  // is there while the rows are still loading.
+  await expect(gift).toBeVisible();
+  await context.setOffline(true);
   await gift.click();
   await expect(
     page.getByRole("status").filter({ hasText: "Sei senza rete." }),
@@ -196,30 +191,19 @@ test("riga spostata in Fatti", async ({ page }) => {
       name: "Segna come fatto: Firmare autorizzazione gita",
     })
     .click();
-  await page.clock.runFor(5_500);
+  // On the phone the toast appears under the pointer, and the toast stops its
+  // countdown (and the row waits for it) while it has the mouse: move away.
+  await page.mouse.move(0, 0);
   await expect(
-    page.getByRole("checkbox", {
-      name: "Rimetti da fare: Firmare autorizzazione gita",
-    }),
+    page.getByRole("status").filter({ hasText: "Fatto:" }),
   ).toBeVisible();
+  await page.clock.runFor(5_500);
   const moved = page.locator(".riga-lista").filter({
     has: page.getByRole("checkbox", {
       name: "Rimetti da fare: Firmare autorizzazione gita",
     }),
   });
-  // The row leaves its group when the write has come back and the settling
-  // delay has run: on the phone that happens a few steps after the first one.
-  try {
-    await expect(async () => {
-      await page.clock.runFor(500);
-      await expect(moved).toHaveText(/Fatta da te/, { timeout: 250 });
-    }).toPass({ timeout: 15_000 });
-  } catch (error) {
-    await page.mouse.move(0, 0);
-    await fit(page);
-    await expect(page).toHaveScreenshot("debug-riga-in-fatti.png");
-    throw error;
-  }
+  await expect(moved).toHaveText(/Fatta da te/);
   await shoot(page, "riga-in-fatti.png");
 });
 
