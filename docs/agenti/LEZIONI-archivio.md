@@ -27,6 +27,12 @@ Le lezioni unite in una regola di `LEZIONI.md` durante la compattazione sono nel
   > Imposta da: `tests/e2e/brand-static.spec.ts` (#502, controlli statici sul nome del prodotto).
 - CSS module o `<style>` sotto `(app)` → niente; le classi di disposizione vanno nel blocco del designer di `components.css`, via `richiesta-condivisa`.
   > Imposta da: `.claude/agents/sviluppatore.md` (righe 43 e 58).
+- Chiave salvata nuova con «familynest.» in `src/` → usa un nome senza il prodotto (es. `casa.view`).
+  > Imposta da: brand-static (CI, CA-1).
+- `VisuallyHidden` con spazi a inizio o fine → lo spazio lo mette la struttura; il test normalizza gli spazi.
+  > Imposta da: test a11y e e2e che normalizzano gli spazi.
+- Costante di un modulo `"use client"` importata dal server → dal server solo `import type`.
+  > Imposta da: `npm run build` e test E2E sul rendering delle pagine.
 
 ## Processo
 
@@ -78,6 +84,10 @@ Le lezioni unite in una regola di `LEZIONI.md` durante la compattazione sono nel
   > Imposta da: ARCHITETTURA §4 (l'analista consegna requisito e criteri prima dello sviluppo).
 - Skill esterne → copia fissa, letta tutta, senza script né login; licenza in `LICENZE-TERZE-PARTI.md`.
   > Imposta da: ARCHITETTURA §2 (nessun pacchetto o skill senza approvazione) e `.claude/skills/LICENZE-TERZE-PARTI.md`.
+- Push da copia locale vecchia → annulla lavoro già unito → `git pull --rebase origin <branch>` prima del push (tester: `--no-rebase`).
+  > Imposta da: skill `flusso-git`, sezione «Lavorare sul branch di un altro agente».
+- Modifica con `sed -i`, `cat >>`, `tee`, redirezioni o script Python/Node → vietata anche sui test: solo Edit e Write.
+  > Imposta da: `CLAUDE.md` (decisione di Francesco del 05/11) e hook in `.claude/settings.json` / `.claude/hooks/`.
 
 ## Test
 
@@ -89,6 +99,8 @@ Le lezioni unite in una regola di `LEZIONI.md` durante la compattazione sono nel
   > Imposta da: `scripts/seed-test-users.ts` (rifiuta un URL non locale).
 - Script che scrive sul remoto e riconosce i test dalla mail → marca i dati (`app_metadata.familynest_test_user`) e cancella solo quelli.
   > Imposta da: `scripts/seed-test-users.ts` (`TEST_MARKER`, controlli prima di ogni scrittura).
+- axe `label-content-name-mismatch` → il nome accessibile comincia con il testo visibile; i dettagli in `aria-describedby`.
+  > Imposta da: test axe in CI (`tests/a11y/`).
 
 ## Design
 
