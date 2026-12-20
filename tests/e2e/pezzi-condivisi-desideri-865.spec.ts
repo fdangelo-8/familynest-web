@@ -1,3 +1,5 @@
+import Module from "node:module";
+import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { ICON_PATHS } from "../../src/components/ui/Icon/icon-paths";
 import {
@@ -16,6 +18,25 @@ import { waitHydrated } from "../fixtures/esplora";
 test.use({ locale: "it-IT", timezoneId: "Europe/Rome" });
 
 const tid = (page: Page, id: string) => page.getByTestId(id);
+
+// Files of `src/` loaded from a test import each other with the `@/` alias,
+// which Node does not know: map it to `src/` once, before the first import.
+type ModuleLoader = {
+  _resolveFilename: (request: string, ...rest: unknown[]) => string;
+};
+let aliasReady = false;
+function mapSrcAlias() {
+  if (aliasReady) return;
+  aliasReady = true;
+  const loader = Module as unknown as ModuleLoader;
+  const original = loader._resolveFilename;
+  loader._resolveFilename = function (request, ...rest) {
+    const target = request.startsWith("@/")
+      ? join(process.cwd(), "src", request.slice(2))
+      : request;
+    return original.call(this, target, ...rest);
+  };
+}
 
 const CHILD = "0b9d8f3e-2c1a-4f6e-8a47-6d2c1b7e9a10";
 const IDEA = "7c1e4d2a-9b3f-4a58-8e60-1f2a3b4c5d6e";
@@ -165,6 +186,55 @@ test.describe("galleria", () => {
   });
 });
 
+test.describe("ValueRow «Apri»: indirizzi non ammessi", () => {
+  // The component is rendered on the server with the given address: the link
+  // must exist only for http and https (R8, reviewer's suggestion on #897).
+  const render = async (openHref: string) => {
+    mapSrcAlias();
+    const { createElement } = await import("react");
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const { ValueRow } = await import("../../src/components/ui/List/List");
+    return renderToStaticMarkup(
+      createElement(ValueRow, {
+        label: "Dove",
+        value: "Negozio",
+        action: "open",
+        openHref,
+        openLabel: "Apri Negozio, si apre in una nuova scheda",
+      }),
+    );
+  };
+
+  for (const href of [
+    "javascript:alert(1)",
+    "JavaScript:alert(1)",
+    "data:text/html,<p>x</p>",
+    "/liste-desideri",
+    "../figli",
+    "www.esselunga.it",
+    "//esselunga.it",
+    " https://www.esselunga.it/",
+    "",
+  ]) {
+    test(`R8: «Apri» con «${href}» non mostra nessun link`, async () => {
+      const html = await render(href);
+      expect(html).toContain("Negozio");
+      expect(html).not.toContain("<a ");
+      expect(html).not.toContain("href=");
+      expect(html).not.toContain("<button");
+    });
+  }
+
+  for (const href of ["https://www.esselunga.it/", "http://example.test/a"]) {
+    test(`R8: «Apri» con «${href}» mostra il link esterno sicuro`, async () => {
+      const html = await render(href);
+      expect(html).toContain(`href="${href}"`);
+      expect(html).toContain('target="_blank"');
+      expect(html).toContain('rel="noopener noreferrer nofollow"');
+    });
+  }
+});
+
 test.describe("rotta e Spazi", () => {
   test("la rotta dell'idea ha la freccia verso la Lista, Spazi acceso e niente barra in basso", () => {
     const path = `/figli/${CHILD}/lista-desideri/${IDEA}`;
@@ -187,6 +257,7 @@ test.describe("rotta e Spazi", () => {
 test("Spazi: la voce delle liste dei desideri porta a /liste-desideri", async () => {
   // The row appears when the page exists (A15): until then it is not drawn,
   // and the address it will use is the one of the catalogue.
+  mapSrcAlias();
   const { SPACE_CATALOG } = await import("../../src/components/spazi/model");
   const entry = SPACE_CATALOG.find((space) => space.id === "wishlists");
   expect(entry?.href).toBe("/liste-desideri");
