@@ -235,8 +235,8 @@ test.describe("struttura", () => {
   }) => {
     test.skip(isMobileProject(), "Caso a 1280 px");
     await seedBase(casa);
-    await open(page, baseURL, casa, { path: "/casa/spesa" });
     const nav = page.getByRole("navigation", { name: "Sezioni di Casa" });
+    await open(page, baseURL, casa, { path: "/casa/spesa", ready: nav });
     await expect(col(page)).toHaveCount(0);
     await nav.getByRole("link", { name: /^Scadenze/ }).click();
     await expect(page).toHaveURL(/\/casa\/scadenze$/);

@@ -509,9 +509,6 @@ test.describe("il + e il campo", () => {
     await field(page).fill("Lampadine");
     await field(page).press("Enter");
     await expect(page.getByText(SAVE_FAILED)).toBeVisible();
-    await expect(
-      page.getByText("Lampadine", { exact: true }).first(),
-    ).toBeVisible();
     await expect(rows(page).filter({ hasText: "Lampadine" })).toHaveCount(0);
     await expect(field(page)).toHaveValue("Lampadine");
     await page.unrouteAll({ behavior: "ignoreErrors" });

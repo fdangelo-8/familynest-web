@@ -23,7 +23,7 @@ import { SegmentedControl } from "@/components/ui/SegmentedControl/SegmentedCont
 import { Skeleton } from "@/components/ui/Skeleton/Skeleton";
 import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
 import { readCasaView, writeCasaView, type CasaView } from "@/lib/casa-view";
-import { t } from "@/lib/i18n";
+import { compareText, t } from "@/lib/i18n";
 import { it } from "./messages/it";
 import {
   buildLayout,
@@ -170,7 +170,10 @@ export function TodoColumn({
   ) => {
     const shownOpen = isShownOpen(todo, settling);
     const done = todo.doneAt !== null;
-    const carers = todo.assigneeIds.flatMap((id) => membersById.get(id) ?? []);
+    // Alphabetical, as the groups are: the order of the database means nothing.
+    const carers = todo.assigneeIds
+      .flatMap((id) => membersById.get(id) ?? [])
+      .sort((a, b) => compareText(a.name, b.name));
     // Open rows: the person of the group (all of them by date). Done rows:
     // the people, but not on the computer.
     let circles: TodoMember[] = [];

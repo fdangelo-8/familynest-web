@@ -56,7 +56,7 @@ const toTakeSection = (page: Page) => page.getByTestId("spesa-da-prendere");
 const takenSection = (page: Page) => page.getByTestId("spesa-presi");
 const commonSection = (page: Page) => page.getByTestId("spesa-piu-comuni");
 const titles = (section: Locator) => section.locator(".riga-lista__titolo");
-const toast = (page: Page) => page.getByRole("status");
+const toast = (page: Page) => page.getByTestId("toast");
 // Next.js keeps an empty role="alert" (route announcer) in every page.
 const alerts = (page: Page) =>
   page.getByRole("alert").filter({ hasText: /\S/ });
