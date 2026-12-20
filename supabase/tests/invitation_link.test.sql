@@ -49,11 +49,14 @@ language sql volatile as $$
 $$;
 grant execute on function pg_temp.preview(text) to anon, authenticated;
 
--- The notices of the new kind, seen as database owner: recipient, actor, read or not.
+-- The notices of the new kind, seen as database owner: recipient, actor, read or not. The
+-- read ones first: inside one transaction every notice has the same created_at, and the ids
+-- are random, so they cannot give the order.
 create function pg_temp.notices() returns text
 language sql volatile as $$
   select coalesce(string_agg(n.recipient_member_id::text || '<' || n.actor_member_id::text
-                             || case when n.read_at is null then '' else ':read' end, ',' order by n.created_at, n.id), '')
+                             || case when n.read_at is null then '' else ':read' end, ','
+                             order by n.read_at is null, n.recipient_member_id, n.actor_member_id), '')
   from public.notifications n
   where n.kind = 'invitation_link_requested'
 $$;
