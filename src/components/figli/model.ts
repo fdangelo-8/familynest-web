@@ -9,7 +9,7 @@ import {
   dayAndMonth,
   toDayKey,
 } from "@/lib/datetime";
-import { t } from "@/lib/i18n";
+import { t, toLower } from "@/lib/i18n";
 import { it } from "./messages/it";
 
 /*
@@ -124,7 +124,7 @@ export function timetableText(profile: ChildProfileRow): string | null {
   return t(it.timetable, {
     start,
     end,
-    days: days.charAt(0).toLocaleLowerCase("it-IT") + days.slice(1),
+    days: toLower(days.charAt(0)) + days.slice(1),
   });
 }
 
@@ -179,7 +179,7 @@ export function sizesUpdatedText(
   if (!month) return null;
   const sameYear = !year || year === toDayKey(now).slice(0, 4);
   const params = {
-    month: month.toLocaleLowerCase("it-IT"),
+    month: toLower(month),
     year: sameYear ? "" : ` ${year}`,
   };
   const by = profile.sizesUpdatedBy;
