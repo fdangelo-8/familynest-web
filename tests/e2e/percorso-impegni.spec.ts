@@ -155,6 +155,9 @@ test.describe("percorso: aggiungo, ritrovo, modifico, elimino", () => {
       const confirm = confirmDialog(page);
       await expect(confirm).toBeVisible();
       await buttonOf(confirm, "Questo e tutti i prossimi").click();
+      // On the phone this button of the sheet sits where the message appears:
+      // a pointer over the message stops its count, so it moves away (#830).
+      await page.mouse.move(0, 0);
       await expect(page).toHaveURL(/\/calendario\?settimana=/);
       await expect(toastOf(page, `Eliminato: ${CUCINA}.`)).toBeVisible();
       await u.waitForEvents(CUCINA, 0);
