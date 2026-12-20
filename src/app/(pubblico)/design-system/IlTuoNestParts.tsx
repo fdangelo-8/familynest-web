@@ -216,7 +216,9 @@ export function IlTuoNestSection() {
             multiline
             className="campo--alto"
             label="Il tuo messaggio"
-            defaultValue="Ciao Giorgia, ti invito in casa nostra su FamilyNest:"
+            defaultValue={brandText(
+              "Ciao Giorgia, ti invito in casa nostra su {app}:",
+            )}
           />
           <Tag small className="invito-messaggio__segno">
             <span aria-hidden="true">link dell&apos;invito</span>
