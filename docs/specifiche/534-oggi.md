@@ -66,7 +66,7 @@ Riga mascherata: `{nome} ha un impegno` con lucchetto, `Fino alle HH:MM`, pallin
 
 **+ di «La giornata»:** il «+» del componente, nome `Nuovo impegno`, apre «Nuovo impegno» di A2 (`/aggiungi`, giorno di oggi).
 
-**Domani (solo telefono):** righe di domani per la lente, stessa forma; titolo `Domani` e `{n} impegni` / `1 impegno` (tutte le righe di domani); al massimo 3 righe, poi il link `Vedi tutto domani` → `/calendario/giorno?giorno=<domani>` **(default)**. Domani senza righe: il blocco non c'è. Posto:
+**Domani (solo telefono):** righe di domani per la lente, stessa forma. Le righe mascherate («Occupato») di un altro adulto non ci sono mai, nemmeno con la lente «Nest» (decisione del 04/11, confermata il 20/12 nella #534) e non contano nel numero. Titolo `Domani` e `{n} impegni` / `1 impegno` (tutte le righe di domani mostrabili); al massimo 3 righe (`TOMORROW_MAX_ROWS`). Il link `Vedi tutto domani` → `/calendario/giorno?giorno=<domani>` c'è **solo se domani ha più di 3 righe**; con 1–3 righe il riquadro finisce sull'ultima riga (`og1-07`). Domani senza righe: il blocco non c'è. Posto:
 
 | Momento                            | Dove sta «Domani»                                               |
 | ---------------------------------- | --------------------------------------------------------------- |
@@ -145,7 +145,7 @@ Come oggi: all'apertura, al ritorno sulla pagina (`visibilitychange`), al ritorn
 
 ### 7.3 Primo giorno (`og1-10`)
 
-Lista di partenza di oggi (`buildStarter`; `households.first_shopping_item_at`, `starter_list_completed_at`, `calendar_accounts`, `invitations`), sotto i conti e prima di «La giornata». Titolo `Quattro cose per partire bene` con `{k} di 4`. Righe: `Porta qui il tuo calendario` (fatta: `{Outlook} collegato`), `Scrivi la prima cosa nella spesa` / `Prova con «spesa: latte e pane»`, `Aggiungi un impegno di questa settimana`, `{nome} entra nel Nest` / `Si spunta da sola quando entra` con l'etichetta `Invito inviato` (tondo tratteggiato: si spunta da sola). Le righe non fatte portano dove oggi. «La giornata» vuota: `Giornata libera, per ora` / `Gli impegni di oggi compaiono qui, in ordine di ora.` (senza pulsante). Sul computer la lista sta nella colonna destra al posto dei prossimi giorni, con gli stessi testi del telefono **(default: la tavola `05` ha testi e conti diversi)**.
+Lista di partenza di oggi (`buildStarter`; `households.first_shopping_item_at`, `starter_list_completed_at`, `calendar_accounts`, `invitations`), sotto i conti e prima di «La giornata». Senza un invito in corso: titolo `Tre cose per partire bene` con `{k} di 3`. Con un invito in corso: titolo `Quattro cose per partire bene` con `{k} di 4` (`og1-10`). Righe: `Porta qui il tuo calendario` (fatta: `{Outlook} collegato`), `Scrivi la prima cosa nella spesa` / `Prova con «spesa: latte e pane»`, `Aggiungi un impegno di questa settimana` e, solo con un invito in corso, `{nome} entra nel Nest` / `Si spunta da sola quando entra` con l'etichetta `Invito inviato` (tondo tratteggiato: si spunta da sola). Se l'invito è revocato o scade, il passo sparisce e il conto torna su 3, senza messaggi; quando la persona entra, il passo diventa fatto. Il contenuto definitivo della lista lo decide A21 #554 (decisione del coordinatore del 20/12 nella #534). Le righe non fatte portano dove oggi. «La giornata» vuota: `Giornata libera, per ora` / `Gli impegni di oggi compaiono qui, in ordine di ora.` (senza pulsante). Sul computer la lista sta nella colonna destra al posto dei prossimi giorni, con gli stessi testi del telefono **(default: la tavola `05` ha testi e conti diversi)**.
 
 ## 8. Telefono, computer, web da telefono
 
@@ -303,7 +303,7 @@ Come li vede Marco alle 15:52:
 - **Lente Io:** conti `2 impegni`, `2 da fare`, `6 in spesa`. Giornata `restano 2 impegni`: 13:00 Palestra `Fino alle 14:00` (attenuata) · linea `15:52` · 17:00 Nuoto Sofia `La porta Laura, la riprendi tu` · 21:30 Liberi insieme `Tu e Laura`. Le mie cose `2 da fare`: Chiamare l'idraulico `Entro venerdì`, Comprare il regalo per la maestra.
 - **Lente Nest:** conti `3 impegni`, `2 da fare`, `6 in spesa`. Giornata `restano 3 impegni`: Palestra `Tu, fino alle 14:00` · `Laura ha un impegno` `Fino alle 16:00` · linea · Nuoto Sofia · 19:30 Cena di lavoro `Laura, fino alle 21:30` · Liberi insieme. Da fare in casa `2 da fare`: Chiamare l'idraulico, Pagare la mensa.
 - **Spesa:** `6`, righe Latte intero `2 bottiglie`, Pane integrale, Uova `Una confezione da 6`, `Altre 3 cose`. **Scadenze:** `3`, righe `mar 23` Antiparassitario di Biscotto `Ogni mese`, `lun 29` Bollo auto `Ogni anno`.
-- **Domani (Io):** Scuola 08:10 `Li porti tu`, Calcio Tommaso 18:00 `La porti tu`; non c'è Toelettatura di Biscotto.
+- **Domani (Io):** Scuola 08:10 `Li porti tu`, Calcio Tommaso 18:00 `La porti tu`; non c'è Toelettatura di Biscotto; titolo `2 impegni`, nessun `Vedi tutto domani` (2 righe).
 - Mai nel browser di Marco: `Colloquio di lavoro`, `Appuntamento in banca`.
 - **Copia locale (CA-32, CA-50):** a 15:52 `expiresAt` = 18 novembre 2027 00:00 di Roma (`2027-11-17T23:00:00Z`). Per CA-50 Laura cambia la «Cena di lavoro» in `busy` e Marco cancella «Palestra» prima della lettura nuova.
 
