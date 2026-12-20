@@ -596,10 +596,56 @@ function redirectTarget(masked, plain, cwd, tempTouched) {
   return null;
 }
 
+// Inline code given to an interpreter (python -c, node -e, ruby -e, perl -e,
+// deno eval, bun -e) or fed to it on stdin (python3 - <<EOF, node <<EOF).
+const INTERPRETER = String.raw`(?:python[\d.]*|node(?:js)?|bun|deno|ruby|perl)`;
+const INLINE_CODE_BEFORE = new RegExp(
+  String.raw`(?:^|[\s;&|(])(?:\S*\/)?(?:${INTERPRETER}\b[^;&|\n]*\s-[a-zA-Z]*[ceEp]|deno\s+eval|${INTERPRETER}\b[^;&|\n]*\s--(?:eval|print))\s*$`,
+);
+// Stdin only: the interpreter has options at most, no script file (so
+// `node scripts/agenti/gh.mjs ... --body-file - <<EOF` is not matched).
+const INTERPRETER_STDIN_BEFORE = new RegExp(
+  String.raw`(?:^|[\s;&|(])(?:\S*\/)?${INTERPRETER}(?:\s+-\S*)*\s*$`,
+);
+// Calls that write, copy, move or truncate files in each language. Reading
+// (open("f"), readFileSync, File.read) is not matched.
+const FILE_WRITE_CODE = [
+  // Python: open() in a write, append or exclusive mode; pathlib; shutil; os.
+  /\bopen\s*\([^,()]*,\s*(?:mode\s*=\s*)?['"][rbtU]*[wax][rbtU+]*['"]/,
+  /\bopen\s*\([^,()]*,\s*(?:mode\s*=\s*)?['"][rbtU]*\+[rbtU]*['"]/,
+  /\bopen\s*\([^)]*\bmode\s*=\s*['"][rbtU]*[wax+]/,
+  /\.write_(?:text|bytes)\s*\(/,
+  /\bshutil\.(?:copy\w*|move|copytree)\s*\(/,
+  /\bos\.(?:rename|replace|truncate)\s*\(/,
+  // Node, Bun, Deno.
+  /\b(?:writeFile(?:Sync)?|appendFile(?:Sync)?|createWriteStream|copyFile(?:Sync)?|cpSync|rename(?:Sync)?|truncate(?:Sync)?|writeTextFile(?:Sync)?|writeFileSync)\s*\(/,
+  /\bBun\.write\s*\(/,
+  /\bDeno\.write\w*\s*\(/,
+  // Ruby and Perl.
+  /\b(?:File|IO)\.(?:write|binwrite|rename)\b/,
+  /\bFile\.open\s*\([^)]*['"][wa]/,
+  /\bFileUtils\.(?:cp|mv|touch)\w*/,
+  /\bopen\s*\(?\s*(?:my\s+)?\$?\w+\s*,\s*['"]\s*\+?>/,
+];
+const SCRIPT_WRITE =
+  "i file si modificano solo con gli strumenti Edit e Write: niente script Python o Node (né Ruby, Perl, Deno, Bun) che scrivono file (regola di Francesco del 05/11, controllo aggiunto il 20/12). Usa Edit o Write; se non sono disponibili, fermati con BLOCCATO.";
+
+/** True when inline code or a heredoc for an interpreter writes files. */
+function scriptWrites({ strings, heredocs }) {
+  const writes = (code) => FILE_WRITE_CODE.some((re) => re.test(code));
+  return (
+    strings.some((s) => INLINE_CODE_BEFORE.test(s.before) && writes(s.text)) ||
+    heredocs.some(
+      (h) => INTERPRETER_STDIN_BEFORE.test(h.before) && writes(h.text),
+    )
+  );
+}
+
 /** Reason to block when the command edits files from the shell, else null. */
 function shellEdit(command, cwd, tempTouched, depth = 0) {
   const parsed = scan(command);
   if (IN_PLACE.some((re) => re.test(parsed.masked))) return EDIT_ONLY;
+  if (scriptWrites(parsed)) return SCRIPT_WRITE;
   const hit = redirectTarget(parsed.masked, parsed.plain, cwd, tempTouched);
   const target = hit?.word;
   if (hit?.viaVar)

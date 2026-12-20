@@ -379,6 +379,47 @@ const blocked = {
     "LANG=C LC_ALL='C' sed -i 's/a/b/' src/a.ts",
   ],
   "assegnazione prima di tee": ["echo x | A=1 tee src/a.ts"],
+  // 20/12: scripts that write files (Python, Node and other interpreters).
+  "python -c con open w": [
+    `python -c "open('src/a.ts','w').write('x')"`,
+    "sviluppatore",
+  ],
+  "python3 -c con open a": [`python3 -c "open('docs/x.md', 'a').write('x')"`],
+  "python3 -c con mode=": [`python3 -c "open('a.txt', mode='w')"`],
+  "python3 -c con write_text": [
+    `python3 -c "import pathlib; pathlib.Path('a.ts').write_text('x')"`,
+  ],
+  "python -c con shutil.copy": [
+    `python -c "import shutil; shutil.copy('a','b')"`,
+  ],
+  "python3 con heredoc": [
+    "python3 - <<'EOF'\nwith open('src/a.ts', 'w') as f:\n    f.write('x')\nEOF",
+  ],
+  "python senza argomenti con heredoc": [
+    "python <<EOF\nopen('a.txt', 'w').write('x')\nEOF",
+  ],
+  "node -e con writeFileSync": [
+    `node -e "require('fs').writeFileSync('src/a.ts','x')"`,
+    "sviluppatore",
+  ],
+  "node --eval con appendFile": [
+    `node --eval "require('fs').appendFile('a.txt','x',()=>{})"`,
+  ],
+  "node -e con fs.promises.writeFile": [
+    `node -e "require('fs').promises.writeFile('a.txt','x')"`,
+  ],
+  "node con heredoc": [
+    "node <<'EOF'\nrequire('fs').writeFileSync('a.txt', 'x');\nEOF",
+  ],
+  "node - con heredoc": [
+    "node - <<'EOF'\nimport('fs').then((f) => f.writeFileSync('a.txt', 'x'));\nEOF",
+  ],
+  "node -p con renameSync": [`node -p "require('fs').renameSync('a','b')"`],
+  "ruby -e con File.write": [`ruby -e "File.write('a.txt', 'x')"`],
+  "perl -e con open >": [`perl -e 'open(my $f, ">", "a.txt"); print $f "x"'`],
+  "node in bash -c": [`bash -c 'node -e "require(1).writeFileSync(2, 3)"'`],
+  "python dopo &&": [`git status && python3 -c "open('a','w')"`],
+  "python con percorso": [`/usr/bin/python3 -c "open('a','w')"`],
 };
 for (const [label, [command, agent]] of Object.entries(blocked))
   expect(label, B, bash(command, agent), true);
@@ -447,6 +488,40 @@ const allowed = {
   "commento con apostrofo": ["# controllo l'elenco\nls src"],
   "cancelletto dentro una parola": [`echo a#b > ${tmpFile}`],
   "lunghezza di una variabile": ['x=ab; echo "${#x}" ${#x} $#'],
+  // 20/12: scripts that only read, print or run files stay allowed.
+  "python -c che stampa": [`python3 -c "print(1 + 2)"`],
+  "python -c con open in lettura": [
+    `python3 -c "print(open('src/a.ts').read())"`,
+  ],
+  "python -c con open rb": [`python3 -c "open('a.bin', 'rb').read()"`],
+  "python -c con json": [
+    `python3 -c "import json,sys; print(json.load(sys.stdin)['a'])"`,
+  ],
+  "python -c con stdout.write": [
+    `python3 -c "import sys; sys.stdout.write('x')"`,
+  ],
+  "python esegue uno script": ["python3 scripts/check.py --all"],
+  "python -c con output verso tmp": [`python3 -c "print('x')" > ${tmpFile}`],
+  "node -e con readFileSync": [
+    `node -e "console.log(require('fs').readFileSync('package.json','utf8'))"`,
+  ],
+  "node -e con JSON": [
+    `node -e "console.log(JSON.parse(require('fs').readFileSync(0,'utf8')).a)"`,
+  ],
+  "node esegue gh.mjs": ["node scripts/agenti/gh.mjs issue 4"],
+  "node con heredoc di sola lettura": [
+    "node <<'EOF'\nconsole.log(require('fs').readdirSync('.'));\nEOF",
+  ],
+  "node -e con writeFile in un argomento di echo": [
+    `echo "writeFileSync('a','x')"`,
+  ],
+  "grep di writeFileSync": ['grep -rn "writeFileSync(" scripts tests'],
+  "commit che cita python -c": [
+    `git commit -m "blocca python -c con open('a','w')"`,
+  ],
+  "gh script con heredoc su stdin": [
+    "node scripts/agenti/gh.mjs pr-create --head x --title t --body-file - <<'EOF'\nBlocca python -c e node -e che usano writeFileSync(\nEOF",
+  ],
 };
 for (const [label, [command, agent]] of Object.entries(allowed))
   expect(label, B, bash(command, agent), false);
