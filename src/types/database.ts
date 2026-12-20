@@ -5568,7 +5568,7 @@ export type Database = {
         }[];
       };
       list_document_files_to_remove: {
-        Args: { p_limit: number };
+        Args: { p_after?: string; p_limit: number };
         Returns: {
           object_path: string;
         }[];
