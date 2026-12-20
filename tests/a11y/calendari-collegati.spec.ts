@@ -187,7 +187,9 @@ test.describe("non collegato", () => {
         /\/calendari-collegati\?_rsc=/,
       );
       await page.goto("/profilo");
-      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await expect(
+        page.getByRole("heading", { level: 1 }).locator("visible=true").first(),
+      ).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
       await clickWhenReady(
         page.getByRole("main").getByRole("link", {

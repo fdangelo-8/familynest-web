@@ -73,7 +73,9 @@ test.describe("pagina /nest", () => {
   test("chi partecipa (Laura)", async ({ page, baseURL }) => {
     await withNestA(async (nest) => {
       await openAs(page, nest.laura!, baseURL);
-      await expect(page.getByText("Invito in attesa")).toBeVisible();
+      await expect(
+        page.getByText("Invito in attesa", { exact: true }),
+      ).toBeVisible();
       await shoot(page, "nest-partecipa.png");
     });
   });
