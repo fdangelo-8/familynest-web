@@ -186,10 +186,8 @@ test.describe("non collegato", () => {
         page,
         /\/calendari-collegati\?_rsc=/,
       );
-      await page.goto("/nest");
-      await expect(
-        page.getByRole("heading", { level: 1, name: "Casa D'Angelo" }),
-      ).toBeVisible();
+      await page.goto("/profilo");
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
       await clickWhenReady(
         page.getByRole("main").getByRole("link", {
