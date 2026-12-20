@@ -213,7 +213,12 @@ test.describe("selettori con testo ingrandito (#785)", () => {
           exact: true,
         });
         await expect(group).toBeVisible();
-        await check(page, size, dialog, group);
+        // Two cards (not a segmented selector): none cut, no side scroll.
+        const geo = await geometry(group);
+        expect(geo.count).toBe(2);
+        expect(geo.cut).toEqual([]);
+        for (const h of geo.minHit) expect(h).toBeGreaterThanOrEqual(43.5);
+        await noSideScroll(page, dialog);
         if (size.name === "390 px, 200%") {
           await expect(
             group.getByRole("radio", { name: /Dal lunedì al venerdì/ }),
