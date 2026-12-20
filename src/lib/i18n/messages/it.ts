@@ -499,6 +499,6 @@ export const it = {
     originCalendar: "il calendario di origine",
     thisCalendar: "il calendario",
     privateAtSource:
-      "Su {provider} questo impegno è privato: non si può mostrare a tutto il Nest.",
+      "Su {provider} questo impegno è privato: non si può mostrare a tutto {nest}.",
   },
 } satisfies MessageTree;

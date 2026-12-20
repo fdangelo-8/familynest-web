@@ -6,6 +6,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog/ConfirmDialog";
 import { Sheet } from "@/components/ui/Sheet/Sheet";
 import type { Instant } from "@/lib/datetime";
 import type { EventCalendarLink } from "@/lib/household-events";
+import { brandText } from "@/lib/brand";
 import { t } from "@/lib/i18n";
 import { it } from "@/lib/i18n/messages/it";
 import { createClient } from "@/lib/supabase/client";
@@ -314,7 +315,7 @@ function EditEventSheetOpen({
     setSaving(false);
     setAlertText(
       result === "private-at-source"
-        ? t(m.privateAtSource, {
+        ? brandText(m.privateAtSource, {
             provider: link.providerLabel ?? m.thisCalendar,
           })
         : SAVE_FAILED,
