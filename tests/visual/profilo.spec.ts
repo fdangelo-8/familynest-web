@@ -96,12 +96,15 @@ test.describe("utenti del seed", () => {
     await page.goto("/nest");
     await expect(page.getByRole("link", { name: /, tu/ })).toBeVisible();
     await page.waitForLoadState("load");
-    await prefetched;
+    // The response event comes with the headers: wait for the whole body, so
+    // the router has the skeleton of the profile before the click. With a
+    // click on a half-read prefetch the router shows the generic skeleton of
+    // the frame (844 px, not 918) and never replaces it (#886).
+    await (await prefetched).finished();
     await page.getByRole("link", { name: /, tu/ }).click();
     await expect(page.getByText("Caricamento in corso")).toBeAttached();
-    // The generic skeleton of the frame has the same hidden text and shows
-    // first: shoot only when the skeleton of the profile (it has the two exit
-    // rows) has replaced it, or the page is 844 px high instead of 918 (#886).
+    // The generic skeleton has the same hidden text: shoot only when the
+    // skeleton of the profile (it has the two exit rows) is on the page.
     await expect(
       page.getByText("Elimina l'account", { exact: true }),
     ).toBeVisible();
