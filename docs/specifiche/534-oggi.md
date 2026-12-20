@@ -66,7 +66,7 @@ Riga mascherata: `{nome} ha un impegno` con lucchetto, `Fino alle HH:MM`, pallin
 
 **+ di «La giornata»:** il «+» del componente, nome `Nuovo impegno`, apre «Nuovo impegno» di A2 (`/aggiungi`, giorno di oggi).
 
-**Domani (solo telefono):** righe di domani per la lente, stessa forma. Le righe mascherate («Occupato») di un altro adulto non ci sono mai, nemmeno con la lente «Nest» (decisione del 04/11, confermata il 20/12 nella #534) e non contano nel numero. Titolo `Domani` e `{n} impegni` / `1 impegno` (tutte le righe di domani mostrabili); al massimo 3 righe (`TOMORROW_MAX_ROWS`). Il link `Vedi tutto domani` → `/calendario/giorno?giorno=<domani>` c'è **solo se domani ha più di 3 righe**; con 1–3 righe il riquadro finisce sull'ultima riga (`og1-07`). Domani senza righe: il blocco non c'è. Posto:
+**Domani (solo telefono):** righe di domani per la lente, stessa forma. Le righe mascherate («Occupato») di un altro adulto non ci sono mai, nemmeno con la lente «Nest» (decisione del 04/11, confermata il 20/12 nella #534) e non contano nel numero. Titolo `Domani` e `{n} impegni` / `1 impegno` (tutte le righe di domani mostrabili); al massimo 3 righe (`TOMORROW_MAX_ROWS`). Il link `Vedi tutto domani` → `/calendario/giorno?giorno=<domani>` c'è **solo se domani ha più di 3 righe**; con 1–3 righe il riquadro finisce sull'ultima riga (`og1-07`). Domani senza righe: il riquadro «Domani è libero» (`tomorrow.empty`), senza righe e senza link, nello stesso posto (decisione della issue #534, commento 7881150260: vince la specifica grafica). Posto:
 
 | Momento                            | Dove sta «Domani»                                               |
 | ---------------------------------- | --------------------------------------------------------------- |
