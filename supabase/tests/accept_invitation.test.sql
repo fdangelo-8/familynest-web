@@ -43,6 +43,10 @@ select is_empty(
 -- the body in a block that raises the errors of class 23 again without detail (same code
 -- and message); statements, checks, errors and locks unchanged. With #514 it was
 -- f0db357b71866d0691a562105a5bf73c.
+-- #869 (DB-8, 20261220143145) changed invitation_preview on purpose: the new output column
+-- inviter_color and the status 'expired' (only the name of who invited); the token filter,
+-- the valid answer and the invalid answer are unchanged. With #458 it was
+-- a0de9ea8dfc88f373f56cb21338a0789.
 select results_eq(
   $$ select p.proname::text collate "default", md5(p.prosrc) collate "default"
      from pg_proc p
@@ -50,8 +54,8 @@ select results_eq(
                      'public.accept_invitation_with_color(text, public.member_color)'::regprocedure)
      order by p.proname $$,
   $$ values ('accept_invitation_with_color', '629f9cbcc3388f8847f4a094dc8cc1a6'),
-            ('invitation_preview', 'a0de9ea8dfc88f373f56cb21338a0789') $$,
-  '#458, #511, #617, lock order: the code of accept_invitation_with_color (member_joined, couple) and invitation_preview'
+            ('invitation_preview', '53acc710ece7c69380f4903cc7c773f6') $$,
+  '#458, #511, #617, lock order, #869: the code of accept_invitation_with_color (member_joined, couple) and invitation_preview'
 );
 select results_eq(
   $$ select p.proargnames::text[] collate "default", p.prorettype::regtype::text collate "default", p.proretset
@@ -65,13 +69,13 @@ select results_eq(
      from pg_proc p
      where p.oid = 'public.invitation_preview(text)'::regprocedure $$,
   $$ values (
-       array['p_token', 'status', 'household_name', 'inviter_name', 'message', 'invitee_name',
+       array['p_token', 'status', 'household_name', 'inviter_name', 'inviter_color', 'message', 'invitee_name',
              'invitee_color', 'expires_at', 'members', 'caller_is_member']::text[],
-       array['text', 'invitation_preview_status', 'text', 'text', 'text', 'text',
+       array['text', 'invitation_preview_status', 'text', 'text', 'member_color', 'text', 'text',
              'member_color', 'timestamp with time zone', 'invitation_preview_member[]', 'boolean']::text[],
        true
      ) $$,
-  '#438: invitation_preview keeps its argument and its output columns'
+  '#438, #869: invitation_preview keeps its argument and its output columns, plus inviter_color'
 );
 
 -- Tokens read as database owner and kept in transaction settings for the tests.

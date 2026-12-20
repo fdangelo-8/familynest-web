@@ -70,8 +70,10 @@ select is_empty(
        -- The page of the helper (#531, decision D9): the second page without account.
        and p.oid not in ('public.get_helper_page(text)'::regprocedure,
                          'public.respond_helper_occurrence(text, uuid, date, public.ride_leg, public.helper_response)'::regprocedure,
-                         'public.request_helper_relay(text)'::regprocedure) $$,
-  'the preview, the public wish list, the legal versions and the page of the helper are still the only functions anon can execute'
+                         'public.request_helper_relay(text)'::regprocedure)
+       -- «Chiedi un link nuovo» from an expired invitation (#869, DB-8).
+       and p.oid <> 'public.request_invitation_link(text)'::regprocedure $$,
+  'the preview, the request of a new link, the public wish list, the legal versions and the page of the helper are still the only functions anon can execute'
 );
 
 -- ---------------------------------------------------------------------------
@@ -82,7 +84,7 @@ set local request.jwt.claims to '{"role":"anon"}';
 
 select is(pg_temp.member_flag(current_setting('test.laura')), 'valid:false', 'anon: Laura''s invitation, not a member (false, not null)');
 select is(pg_temp.member_flag(current_setting('test.franca')), 'valid:false', 'anon: Franca''s invitation, not a member');
-select is(pg_temp.member_flag(current_setting('test.anna_expired')), 'invalid:null', 'anon: expired invitation, null');
+select is(pg_temp.member_flag(current_setting('test.anna_expired')), 'expired:null', 'anon: expired invitation, null (#869: status expired)');
 select is(pg_temp.member_flag(repeat('0123456789abcdef', 4)), 'invalid:null', 'anon: unknown token, null');
 -- Issue #414: anon has no select privilege on invitations at all.
 select throws_ok(
@@ -105,7 +107,7 @@ set local request.jwt.claims to '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","
 
 select is(pg_temp.member_flag(current_setting('test.laura')), 'valid:true', 'A: invitation of their own household, member');
 select is(pg_temp.member_flag(current_setting('test.franca')), 'valid:false', 'A: invitation of Casa Bianchi (other household), not a member');
-select is(pg_temp.member_flag(current_setting('test.anna_expired')), 'invalid:null', 'A: expired invitation of another household, null');
+select is(pg_temp.member_flag(current_setting('test.anna_expired')), 'expired:null', 'A: expired invitation of another household, null');
 select is(
   (select count(m.name)::integer from public.invitation_preview(current_setting('test.laura')) p, unnest(p.members) m),
   0,
@@ -129,7 +131,7 @@ set local request.jwt.claims to '{"sub":"bbbbbbbb-0000-4000-8000-000000000001","
 
 select is(pg_temp.member_flag(current_setting('test.franca')), 'valid:true', 'B: invitation of their own household, member');
 select is(pg_temp.member_flag(current_setting('test.laura')), 'valid:false', 'B: invitation of Casa D''Angelo (other household), not a member');
-select is(pg_temp.member_flag(current_setting('test.anna_expired')), 'invalid:null', 'B: expired invitation of their own household, null (not true)');
+select is(pg_temp.member_flag(current_setting('test.anna_expired')), 'expired:null', 'B: expired invitation of their own household, null (not true)');
 select is_empty(
   $$ select 1 from public.household_members m where m.household_id = '11111111-1111-4111-8111-111111111111'
      union all select 1 from public.invitations i where i.household_id = '11111111-1111-4111-8111-111111111111' $$,
@@ -145,7 +147,7 @@ select is(pg_temp.member_flag(current_setting('test.franca')), 'valid:true', 'Pa
 set local request.jwt.claims to '{"sub":"cccccccc-0000-4000-8000-000000000001","role":"authenticated"}';
 
 select is(pg_temp.member_flag(current_setting('test.laura')), 'valid:false', 'C (no household): not a member');
-select is(pg_temp.member_flag(current_setting('test.anna_expired')), 'invalid:null', 'C: expired invitation, null');
+select is(pg_temp.member_flag(current_setting('test.anna_expired')), 'expired:null', 'C: expired invitation, null');
 select is(
   (select count(m.name)::integer from public.invitation_preview(current_setting('test.laura')) p, unnest(p.members) m),
   4,
@@ -162,19 +164,19 @@ reset role;
 update public.invitations set expires_at = now() where id = 'a2000000-0000-4000-8000-000000000001';
 set local role authenticated;
 set local request.jwt.claims to '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}';
-select is(pg_temp.member_flag(current_setting('test.laura')), 'invalid:null', 'A: own invitation expired, null (not true)');
+select is(pg_temp.member_flag(current_setting('test.laura')), 'expired:null', 'A: own invitation expired, null (not true)');
 select is(
   (select to_jsonb(p) from public.invitation_preview(current_setting('test.laura')) p),
   jsonb_build_object(
-    'status', 'invalid', 'household_name', null, 'inviter_name', null, 'message', null,
+    'status', 'expired', 'household_name', null, 'inviter_name', 'Marco', 'inviter_color', null, 'message', null,
     'invitee_name', null, 'invitee_color', null, 'expires_at', null, 'members', null,
     'caller_is_member', null
   ),
-  'A: expired invitation of their household gives the same answer as any invalid one'
+  'A: expired invitation of their household gives the same answer as for anyone (#869: only who invited)'
 );
 set local role anon;
 set local request.jwt.claims to '{"role":"anon"}';
-select is(pg_temp.member_flag(current_setting('test.laura')), 'invalid:null', 'anon: Laura''s invitation once expired, null');
+select is(pg_temp.member_flag(current_setting('test.laura')), 'expired:null', 'anon: Laura''s invitation once expired, null');
 
 -- Only POST through the Data API, as before.
 set local request.method to 'GET';
