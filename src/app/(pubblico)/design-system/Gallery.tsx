@@ -353,7 +353,7 @@ function RitocchiA2Parts() {
           </p>
         </div>
       </Example>
-      <Example caption="Riga data e riga dedotta · filo">
+      <Example caption="Riga data e righe dedotte · filo solo tra le dedotte">
         <List flush data-testid="ds-dato-dedotta">
           <ValueRow
             label="Giorno"
@@ -365,6 +365,14 @@ function RitocchiA2Parts() {
             <span className="riga-dedotta__corpo">
               <span className="riga-dedotta__testa">
                 <span className="riga-dedotta__valore">17:00</span>
+              </span>
+            </span>
+          </li>
+          <li className="riga-dedotta">
+            <span className="riga-dedotta__etichetta">Per chi</span>
+            <span className="riga-dedotta__corpo">
+              <span className="riga-dedotta__testa">
+                <span className="riga-dedotta__valore">Marco e Laura</span>
               </span>
             </span>
           </li>
