@@ -11003,7 +11003,7 @@ a.lista-ingresso__passo:active {
 /* Telefono: il titolo sta 12 px più in alto che con il padding di `.pagina`
    (tavola cb1-01: titolo a y = 78, oggi 90; #830). Dal computer vale
    `.pagina-desktop`. */
-@media (max-width: 899px) {
+@media (max-width: 899px), (max-height: 599px) {
   .pagina--impegno {
     padding-top: var(--space-2);
   }
