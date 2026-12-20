@@ -512,7 +512,11 @@ export function NestView({ data }: { data: NestData }) {
           desktop={desktop}
           onFinish={(memberId) => {
             setInviting(false);
-            if (memberId) focusAfterRefresh(peoplePlus, peopleTitle);
+            if (!memberId) return;
+            // Computer: the focus goes back to «Invita una persona» of the bar
+            // (the window gives it back); phone: the + of «Persone» (CA-15).
+            if (desktop) router.refresh();
+            else focusAfterRefresh(peoplePlus, peopleTitle);
           }}
         />
       ) : null}

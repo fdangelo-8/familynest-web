@@ -919,6 +919,19 @@ test.describe("invito", () => {
       expect((await nest.members()).some((m) => m.name === "Nonna Rita")).toBe(
         false,
       );
+
+      // With no colour chosen but others still free, a second tap keeps the
+      // colour error, never says «al completo», and the focus stays on the grid.
+      await dialog.getByRole("button", { name: "Manda l'invito" }).click();
+      await expect(
+        dialog.getByText(
+          "Questo colore l'ha appena preso qualcun altro: scegline un altro.",
+        ),
+      ).toBeVisible();
+      await expect(dialog.getByText(HOUSEHOLD_FULL_MESSAGE)).toHaveCount(0);
+      await expect(
+        dialog.getByRole("radio").and(page.locator(":focus")),
+      ).toHaveCount(1);
     });
   });
 

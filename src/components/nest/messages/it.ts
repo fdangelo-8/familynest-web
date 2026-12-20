@@ -4,7 +4,6 @@
  * `{app}` and `{nest}` are filled by `brandText`.
  */
 export const it = {
-  browserTitle: "Il tuo {nest}",
   // Groups
   people: "Persone",
   waiting: "In attesa",

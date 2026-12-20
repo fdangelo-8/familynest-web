@@ -120,7 +120,9 @@ export function InviteFlow({
     }
     setNameError(undefined);
     if (!color) {
-      setFailure("full");
+      // «Full» only when no colour is left; otherwise the colour error stays
+      // and the focus goes back to the grid (CA-19).
+      if (!firstFreeColor(allTaken)) setFailure("full");
       focusColor();
       return null;
     }
