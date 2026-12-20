@@ -162,6 +162,34 @@ test.describe("invito: pezzi condivisi (#879)", () => {
     );
   });
 
+  test("CA-2: nel tema scuro i pezzi sopra notte restano uguali", async ({
+    page,
+  }) => {
+    await page.emulateMedia({
+      colorScheme: "dark",
+      reducedMotion: "no-preference",
+    });
+    await page.goto(PAGE);
+    await page.evaluate(() =>
+      document.documentElement.setAttribute("data-aspetto", "scuro"),
+    );
+    await waitHydrated(page.getByTestId("ds-colori-grandi-gruppo"));
+    const night = page.getByTestId("ds-notte-attivi");
+    const primary = night.getByRole("button", {
+      name: "Entra con la mail",
+      exact: true,
+    });
+    await expect(primary).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    await expect(primary).toHaveCSS("color", "rgb(16, 38, 42)");
+    await expect(page.getByTestId("ds-messaggio-notte")).toHaveCSS(
+      "background-color",
+      "rgb(33, 61, 67)",
+    );
+    const box = (await page.getByTestId("ds-tetto-uno").boundingBox())!;
+    expect(Math.round(box.width)).toBe(242);
+    expect(Math.round(box.height)).toBe(195);
+  });
+
   test("CA-2: scelta colore grande: quattro colonne e pallini da 56", async ({
     page,
   }) => {
