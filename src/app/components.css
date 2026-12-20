@@ -12332,6 +12332,7 @@ a.conti__conto:active {
 /* Separatore «oppure»: due linee decorative e la parola; su carta, e su notte dentro .tema-notte */
 .oppure {
   display: grid;
+  inline-size: 100%; /* in un contenitore con justify-items: start non si stringe al testo */
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: var(--space-6);
