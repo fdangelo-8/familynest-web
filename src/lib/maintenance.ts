@@ -1,3 +1,4 @@
+import { BRAND, pageTitle } from "@/lib/brand";
 import { addDaysToDayKey, formatTime, toDayKey } from "@/lib/datetime";
 import { t } from "@/lib/i18n";
 import { it } from "@/lib/i18n/messages/it";
@@ -54,6 +55,25 @@ export function maintenanceSelfOrigin(
     .filter((value): value is string => !!value)
     .map((value) => value.toLowerCase());
   return own.includes(host.toLowerCase()) ? `https://${host}` : null;
+}
+
+/**
+ * Plain HTML for the 503 when the proxy cannot read `/manutenzione` (an
+ * address that is not its own). No style, no script, no data: only the words
+ * of the page, written from `messages` (fixed texts, never from the request).
+ */
+export function maintenanceFallbackHtml(
+  until: Date | null,
+  now: Date = new Date(),
+): string {
+  const texts = it.systemPages.maintenance;
+  const text = [
+    t(texts.text, { app: BRAND.full }),
+    maintenanceUntilText(until, now),
+  ]
+    .filter(Boolean)
+    .join(" ");
+  return `<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>${pageTitle(texts.browserTitle)}</title></head><body><main><p>${texts.eyebrow}</p><h1>${texts.title}</h1><p>${text}</p></main></body></html>`;
 }
 
 /** Seconds for `Retry-After`: until the hour, at least 60. */

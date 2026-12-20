@@ -208,18 +208,18 @@ Sempre nel fuso `Europe/Rome`, con le funzioni centralizzate di `src/lib/` (requ
 
 Da usare quando la pagina non ne indica di più specifici.
 
-| Dove                                         | Testo                                                                                                                                        |
-| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Testo nascosto durante il caricamento        | «Caricamento in corso»                                                                                                                       |
-| Bottone in caricamento                       | stesso testo del bottone; dove il mockup lo cambia si segue il mockup («Accesso con Google in corso»)                                        |
-| X di fogli e modali                          | `aria-label` «Chiudi»                                                                                                                        |
-| Freccia indietro                             | `aria-label` «Indietro»                                                                                                                      |
-| Azione del toast, ultimo bottone del dialogo | «Annulla»                                                                                                                                    |
-| Errore di una parte                          | «Non riusciamo a caricare <cosa>. Controlla la connessione e riprova.» + «Riprova»                                                           |
-| Errore di tutta la pagina                    | Titolo «Questa pagina non si è caricata». Testo «Controlla la connessione e riprova. Se il problema resta, torna a Oggi.» Bottone «Riprova». |
-| Errore di pagina, uscita                     | Sotto «Riprova», `a.btn-link` «Torna a Oggi» verso `/oggi` (`PageError` con `exit`). Non c'è su `/oggi` né nell'onboarding.                  |
-| Pagina inesistente                           | Sopratitolo «Pagina non trovata», titolo «Qui non c'è niente», bottone «Torna a Oggi» (`SystemPage`, #556).                                  |
-| Salvataggio non riuscito                     | «Non siamo riusciti a salvare. Controlla la connessione e riprova.» + «Riprova»                                                              |
+| Dove                                         | Testo                                                                                                                                                                              |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Testo nascosto durante il caricamento        | «Caricamento in corso»                                                                                                                                                             |
+| Bottone in caricamento                       | stesso testo del bottone; dove il mockup lo cambia si segue il mockup («Accesso con Google in corso»)                                                                              |
+| X di fogli e modali                          | `aria-label` «Chiudi»                                                                                                                                                              |
+| Freccia indietro                             | `aria-label` «Indietro»                                                                                                                                                            |
+| Azione del toast, ultimo bottone del dialogo | «Annulla»                                                                                                                                                                          |
+| Errore di una parte                          | «Non riusciamo a caricare <cosa>. Controlla la connessione e riprova.» + «Riprova»                                                                                                 |
+| Errore di tutta la pagina                    | Titolo «Questa pagina non si è caricata». Testo «Controlla la connessione e riprova. Se il problema resta, torna a Oggi.» Bottone «Riprova».                                       |
+| Errore di pagina, uscita                     | Sotto «Riprova», `a.btn-link` «Torna a Oggi» verso `/oggi` (`PageError` con `exit`). Non c'è su `/oggi` né nell'onboarding.                                                        |
+| Pagina inesistente                           | «Pagina non trovata» · «Qui non c'è niente» · «L'indirizzo è sbagliato, oppure la pagina è stata spostata. Le tue cose sono al loro posto.» · «Torna a Oggi» (`SystemPage`, #556). |
+| Salvataggio non riuscito                     | «Non siamo riusciti a salvare. Controlla la connessione e riprova.» + «Riprova»                                                                                                    |
 
 ## Cosa non fare
 

@@ -12199,9 +12199,6 @@ a.conti__conto:active {
   padding-inline-start: calc(var(--space-8) + var(--area-sicura-sinistra));
   padding-inline-end: calc(var(--space-8) + var(--area-sicura-destra));
 }
-.pagina-sistema:focus {
-  outline: none;
-}
 /* Il marchio è alto 30, non è un link e non prende il fuoco; solo la scritta
    intera, senza il segno solo */
 .pagina-sistema__marchio {

@@ -20,8 +20,10 @@ const SENT_SECONDS = 60;
  */
 export function PaginaSistemaDemo({ example }: { example: SystemPageExample }) {
   if (example === "404") {
+    // As in the app: inside the frame, with no mark (decision D-A23-2)
     return (
       <SystemPage
+        brand={false}
         eyebrow={texts.notFound.eyebrow}
         title={texts.notFound.title}
         text={texts.notFound.text}

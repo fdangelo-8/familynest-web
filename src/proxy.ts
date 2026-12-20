@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import {
   MAINTENANCE_ENV,
   MAINTENANCE_PATH,
+  maintenanceFallbackHtml,
   maintenanceSelfOrigin,
   readMaintenance,
   retryAfterSeconds,
@@ -19,7 +20,8 @@ import {
 // answers with its HTML and the 503. The request for the page carries
 // `x-maintenance-render`, which makes the proxy let it through. The address it
 // reads from is never taken from the request alone (`maintenanceSelfOrigin`):
-// where it cannot be trusted, the page is rewritten with the status of the page.
+// where it cannot be trusted (or the read fails) the answer is a small static
+// HTML with the same words and the same 503 (`maintenanceFallbackHtml`).
 const MAINTENANCE_RENDER_HEADER = "x-maintenance-render";
 
 async function maintenanceResponse(request: NextRequest, until: Date | null) {
@@ -59,12 +61,16 @@ async function maintenanceResponse(request: NextRequest, until: Date | null) {
         });
       }
     } catch {
-      // Falls back to the rewrite below.
+      // Falls back to the static HTML below.
     }
   }
-  return NextResponse.rewrite(new URL(MAINTENANCE_PATH, request.url), {
-    headers,
-  });
+  return new NextResponse(
+    request.method === "HEAD" ? null : maintenanceFallbackHtml(until),
+    {
+      status: 503,
+      headers: { ...headers, "Content-Type": "text/html; charset=utf-8" },
+    },
+  );
 }
 
 // Session refresh ONLY (issue #11, decision 5). Server Components cannot write

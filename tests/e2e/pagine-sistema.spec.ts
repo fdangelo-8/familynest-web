@@ -14,6 +14,7 @@ import {
 } from "../../src/lib/auth/link-lifetime";
 import { BRAND, pageTitle } from "../../src/lib/brand";
 import {
+  maintenanceFallbackHtml,
   maintenanceSelfOrigin,
   maintenanceUntilText,
   readMaintenance,
@@ -92,6 +93,18 @@ test.describe("Manutenzione: funzioni di src/lib/maintenance.ts", () => {
     }
     // With no Vercel variables (any other hosting) only the machine itself
     expect(maintenanceSelfOrigin("app.example.test", {})).toBeNull();
+  });
+
+  test("HTML di ripiego (host sconosciuto): stesse parole della pagina, nome dal marchio, niente script", () => {
+    const html = maintenanceFallbackHtml(new Date("2027-01-10T05:30:00Z"), now);
+    expect(html).toContain("<h1>Torniamo tra poco</h1>");
+    expect(html).toContain("Lavori in corso");
+    expect(html).toContain(
+      `Stiamo aggiornando ${BRAND.full}. Dovrebbe bastare fino alle 6:30.`,
+    );
+    expect(html).toContain('lang="it"');
+    expect(html).not.toMatch(/<script|<link|<style/i);
+    expect(maintenanceFallbackHtml(null, now)).not.toContain("Dovrebbe");
   });
 
   test("Retry-After: i secondi che mancano, almeno 60", () => {
@@ -239,10 +252,17 @@ test.describe("SystemPage: testi, struttura e misure delle tavole", () => {
           main.getByRole("link", { name: page_.secondary, exact: true }),
         ).toBeVisible();
       }
-      // The mark is the name of the product, not a link, not focusable
-      await expect(
-        main.getByRole("img", { name: BRAND.full, exact: true }),
-      ).toBeVisible();
+      const mark = main.getByRole("img", { name: BRAND.full, exact: true });
+      if (page_.example === "404") {
+        // Inside the frame of the app (D-A23-2): no mark, the bars say where you are
+        await expect(mark).toHaveCount(0);
+        await expect(page.locator(".pagina-sistema__marchio")).toHaveCount(0);
+        await expect(main).toHaveClass(/pagina-sistema--cornice/);
+      } else {
+        // The mark is the name of the product, not a link, not focusable
+        await expect(mark).toBeVisible();
+        await expect(main).not.toHaveClass(/pagina-sistema--cornice/);
+      }
       await expect(main.getByRole("link", { name: BRAND.full })).toHaveCount(0);
     });
 
@@ -253,9 +273,14 @@ test.describe("SystemPage: testi, struttura e misure delle tavole", () => {
       await expect(page.locator(".pagina-sistema__sopra")).toBeVisible();
       const eyebrow = await top(page, ".pagina-sistema__sopra");
       expect(Math.abs(eyebrow.y - 242)).toBeLessThanOrEqual(1);
-      const mark = await top(page, ".pagina-sistema__marchio .marchio__intero");
-      expect(Math.abs(mark.height - 30)).toBeLessThanOrEqual(1);
-      expect(Math.abs(mark.y - 60)).toBeLessThanOrEqual(1);
+      if (page_.example !== "404") {
+        const mark = await top(
+          page,
+          ".pagina-sistema__marchio .marchio__intero",
+        );
+        expect(Math.abs(mark.height - 30)).toBeLessThanOrEqual(1);
+        expect(Math.abs(mark.y - 60)).toBeLessThanOrEqual(1);
+      }
       // Title 30/36, 700
       const title = await page
         .getByRole("heading", { level: 1 })
@@ -325,8 +350,10 @@ test.describe("SystemPage: testi, struttura e misure delle tavole", () => {
     const css = readFileSync("src/app/components.css", "utf8");
     const start = css.indexOf("PAGINE DI SISTEMA (A23 #556");
     expect(start).toBeGreaterThan(0);
+    // Only this block: it ends where another one begins, if one follows
+    const next = css.indexOf("\n/* ====", start);
     const block = css
-      .slice(start)
+      .slice(start, next === -1 ? undefined : next)
       .replace(/\/\*[\s\S]*?\*\//g, "")
       .split("\n")
       // The widths of the media query are the one place where px are allowed

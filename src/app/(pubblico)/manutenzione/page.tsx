@@ -3,6 +3,8 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { Brand } from "@/components/ui/Brand/Brand";
 import { SystemPage } from "@/components/ui/SystemPage/SystemPage";
+import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
+import { it } from "@/lib/i18n/messages/it";
 import { brandText, messages, pageTitle } from "@/lib/brand";
 import {
   MAINTENANCE_ENV,
@@ -27,10 +29,16 @@ export default function MaintenancePage() {
   return (
     <Suspense
       fallback={
-        <main id="contenuto" className="pagina-sistema" aria-busy="true">
+        <main
+          id="contenuto"
+          tabIndex={-1}
+          className="pagina-sistema"
+          aria-busy="true"
+        >
           <div className="pagina-sistema__marchio">
             <Brand mark />
           </div>
+          <VisuallyHidden>{it.loading}</VisuallyHidden>
         </main>
       }
     >
