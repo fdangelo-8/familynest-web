@@ -50,6 +50,10 @@ async function open(
     await expect(page.getByRole("region", { name: "Spesa" })).toBeVisible({
       timeout: 20_000,
     });
+    // The column is also drawn while it loads: wait until it is read.
+    await expect(page.locator('[aria-busy="true"]')).toHaveCount(0, {
+      timeout: 20_000,
+    });
   }
   return fake;
 }
