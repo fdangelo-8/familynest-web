@@ -101,9 +101,20 @@ test.describe("sessione", () => {
     expect(existsSync("proxy.ts")).toBe(false);
     // Read directly: a missing file makes the read throw (no check-then-read).
     const source = readFileSync("src/proxy.ts", "utf8");
-    expect(source).not.toMatch(/NextResponse\s*\.\s*(redirect|rewrite)/);
-    expect(source).not.toMatch(/\bredirect\s*\(/);
     expect(source).not.toMatch(/runtime\s*[:=]\s*["']edge["']/);
+    // The one exception is maintenance (A23 #556 §5, #868): it answers before
+    // the session is read, and what follows never redirects or rewrites.
+    const afterMaintenance = source.slice(
+      source.indexOf("let response = NextResponse.next"),
+    );
+    expect(afterMaintenance).toContain("getClaims()");
+    expect(afterMaintenance).not.toMatch(
+      /NextResponse\s*\.\s*(redirect|rewrite)/,
+    );
+    expect(afterMaintenance).not.toMatch(/\bredirect\s*\(/);
+    expect(source.indexOf("readMaintenance(")).toBeLessThan(
+      source.indexOf("let response = NextResponse.next"),
+    );
     // It only reads the session to refresh it.
     expect(source).toContain("getClaims()");
   });

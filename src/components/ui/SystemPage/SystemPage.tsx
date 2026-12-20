@@ -1,3 +1,5 @@
+"use client";
+
 import type { ReactNode } from "react";
 import { Alert } from "../Alert/Alert";
 import { Brand } from "../Brand/Brand";
@@ -49,6 +51,9 @@ export type SystemPageProps = {
  * always starts at the same height (242 px at 390 wide), whatever the text:
  * eyebrow, title, text, main action and a link. Renders the `main` (`id`
  * `contenuto`, focusable by code) and holds no state: the page decides.
+ * A client component, like `Button` (whose link handles the click): a server
+ * page passes it only plain data, the action with `onClick` comes from a
+ * client page.
  */
 export function SystemPage({
   eyebrow,
