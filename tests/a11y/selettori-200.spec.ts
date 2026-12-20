@@ -294,6 +294,8 @@ test.describe("selettori con testo ingrandito (#785)", () => {
                 const box = b.getBoundingClientRect();
                 return Array.from(b.querySelectorAll("svg")).some((s) => {
                   const r = s.getBoundingClientRect();
+                  // On a phone the sheet hides the icons (display: none).
+                  if (r.width === 0) return false;
                   return r.left < box.left - 1 || r.right > box.right + 1;
                 });
               }).length,
