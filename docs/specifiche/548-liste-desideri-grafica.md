@@ -33,44 +33,46 @@ Il tablet in orizzontale (`docs/design/tablet/altre-pagine/07`) segue la forma d
 
 Margini della pagina `--space-6`; niente barra in basso sulle tre pagine, come le altre pagine di dettaglio di Spazi. Testata di dettaglio di F5 con la freccia D.
 
+**Righe e frasi (misurate sulle tavole, correzione del 20/12):** le righe delle pagine sono `ListRow` 2.0 così com'è, senza varianti: titolo `--text-corpo-forte-*` (15/20, 600 se porta altrove, 400 se è ferma), riga sotto `--text-nota-*` (13/18) `--color-inchiostro-2`. Nelle tavole titoli e righe sotto misurano quanto nella tavola di riferimento delle righe 2.0 (`componenti/k1-03`), non 17/25. Le frasi sotto le liste e nei riquadri misurano 14/20: `--text-piccolo-*`.
+
 ### Elenco (`cb1-23`)
 
 - **Testata:** solo la freccia (ripiego `/spazi`).
 - **Titolo:** `h1` 700 `--text-titolo-pagina-*`; sotto, a `--space-2`, la frase 400 `--text-sottotitolo-*` `--color-inchiostro-2`.
-- **Figli:** `List flush` di `ListRow avatar` (C8, pallino 40 con l'iniziale da `memberInitials`) con `arrow`: titolo 600 `--text-sottotitolo-*`, riga sotto 400 `--text-corpo-*` `--color-inchiostro-2`, che va a capo (tavola). Ogni riga è un link alla Lista.
-- **«Le prossime occasioni»:** `h2` 700 `--text-titolo-sezione-*`, `--space-10` sopra. Sotto, `List flush` di righe **ferme** (niente freccia né fuoco) con la colonna della data: `ListRow date` (§9 R4), larga `--size-avatar-riga` (40) e centrata; giorno breve 400 `--text-nota-*` `--color-inchiostro-2` («ven», `formatWeekdayShortLower`), sotto il numero 700 `--text-titolo-sezione-*` `--color-inchiostro` a cifre tabellari. Titolo 600 `--text-sottotitolo-*`. A destra, per i compleanni, `Avatar size="pila"` (28) del figlio, decorativo; Natale non ha pallino.
-- **Nota finale:** a `--space-4` dall'ultima riga, 400 `--text-corpo-*` `--color-inchiostro-2`.
+- **Figli:** `List flush` di `ListRow avatar` (C8, pallino 40 con l'iniziale da `memberInitials`) con `arrow`: titolo e riga sotto della `ListRow` 2.0; la riga sotto va a capo (tavola). Ogni riga è un link alla Lista.
+- **«Le prossime occasioni»:** `h2` 700 `--text-titolo-sezione-*`, `--space-10` sopra. Sotto, `List flush` di righe **ferme** (niente freccia né fuoco) con la colonna della data: `ListRow date` (§9 R4), larga `--size-avatar-riga` (40) e centrata; giorno breve 400 `--text-nota-*` `--color-inchiostro-2` («ven», `formatWeekdayShortLower`), sotto il numero 700 `--text-titolo-sezione-*` `--color-inchiostro` a cifre tabellari. Titolo 600 `--text-corpo-forte-*` (come nella tavola, anche se la riga è ferma), riga sotto della `ListRow` 2.0. A destra, per i compleanni, `Avatar size="pila"` (28) del figlio, decorativo; Natale non ha pallino.
+- **Nota finale:** a `--space-4` dall'ultima riga, 400 `--text-piccolo-*` `--color-inchiostro-2`.
 - **Fondo:** `padding-bottom` `--space-10` più l'area sicura.
 
 ### Lista (`cb1-24`, vuota `cb1-27`)
 
 - **Testata:** freccia e, a destra, «Condividi»: icona `share` 20 e testo 600 `--text-controllo-*` sottolineato, area 44, `aria-haspopup="dialog"`. È `BarAction` con il testo visibile (R1). Senza idee «Condividi» non c'è.
-- **Testa:** `.testa-persona--media` (R5): pallino 56 (`--size-avatar-tessera`) con l'iniziale, `h1` 700 `--text-titolo-pagina-*`, riga sotto 400 `--text-sottotitolo-*` `--color-inchiostro-2` (sottotitolo della pillola scelta, §2 del requisito). Il pallino resta in alto quando il titolo va a capo.
+- **Testa:** `.testa-persona--media` (R5): pallino 56 (`--size-avatar-tessera`) con l'iniziale, `h1` 700 `--text-titolo-pagina-*`, riga sotto 400 `--text-corpo-forte-*` (15/20, misurata su `cb1-24`) `--color-inchiostro-2` (sottotitolo della pillola scelta, §2 del requisito). Il pallino resta in alto quando il titolo va a capo.
 - **Pillole:** a `--space-4` dalla testa, `ChipGroup scroll` di `Chip` a scelta singola (`aria-pressed`), ordine del §2 del requisito; l'ultima sfuma finché c'è altro a destra (tavola). Scegliere una pillola cambia le idee e la riga della testa, senza cambiare pagina né spostare il fuoco. Con la lista vuota non ci sono.
 - **«Idee regalo»:** `.titolo-gruppo` (C9) con il numero 400 `--color-inchiostro-2` e, a destra, `.btn-icona--pieno` con `plus` (nome «Aggiungi un'idea per Sofia», `aria-haspopup="dialog"`). `--space-8` sopra.
-- **Idee:** `List flush` di `ListRow` con `icon` nuda 24, `arrow` e link all'Idea. Titolo 600 `--text-sottotitolo-*`; riga sotto 400 `--text-corpo-*` `--color-inchiostro-2`. Prenotata: tra il testo e la freccia `Tag variant="quieta"` «Prenotato» (R6), centrato sulla riga.
+- **Idee:** `List flush` di `ListRow` con `icon` nuda 24, `arrow` e link all'Idea. Titolo e riga sotto della `ListRow` 2.0. Prenotata: tra il testo e la freccia `Tag variant="quieta"` «Prenotato» (R6), centrato sulla riga.
 - **Icone:** libro `book`, vestiti `shirt`, sport `volleyball`, scuola `backpack`, il resto `star` (R9).
-- **Pillola senza idee:** al posto delle righe «Nessuna idea per questa occasione.», 400 `--text-corpo-*` `--color-inchiostro-2`, `padding-block` `--space-4`, niente riquadro.
-- **Nota sotto le idee:** a `--space-4`, 400 `--text-corpo-*` `--color-inchiostro-2`, solo con almeno una prenotata.
-- **Vuota (`cb1-27`):** sotto «Idee regalo» (senza numero) `.riquadro-nest` con `gift` 24 in alto, titolo 700 `--text-sottotitolo-*`, testo 400 `--text-corpo-*` `--color-inchiostro-2`. Il riquadro è fermo (non è `EmptyState box`): si aggiunge con il +. Sotto, a `--space-3`, la nota 400 `--text-corpo-*` `--color-inchiostro-2`.
+- **Pillola senza idee:** al posto delle righe «Nessuna idea per questa occasione.», 400 `--text-piccolo-*` `--color-inchiostro-2`, `padding-block` `--space-4`, niente riquadro.
+- **Nota sotto le idee:** a `--space-4`, 400 `--text-piccolo-*` `--color-inchiostro-2`, solo con almeno una prenotata.
+- **Vuota (`cb1-27`):** sotto «Idee regalo» (senza numero) `.riquadro-nest` con `gift` 24 in alto, titolo 700 `--text-titolo-barra-*` (16/22, misurato), testo 400 `--text-piccolo-*` `--color-inchiostro-2`. Il riquadro è fermo (non è `EmptyState box`): si aggiunge con il +. Sotto, a `--space-3`, la nota 400 `--text-piccolo-*` `--color-inchiostro-2`.
 
 ### Idea (`cb1-25`)
 
 - **Testata:** freccia (ripiego la Lista) e «Modifica» con `pencil` 20, come «Condividi» (R1), `aria-haspopup="dialog"`.
 - **Titolo:** `h1` 700 `--text-titolo-pagina-*`; sotto, a `--space-2`, «Per Sofia · Natale» 400 `--text-sottotitolo-*` `--color-inchiostro-2`.
-- **Prenotata:** a `--space-4`, `.riquadro-nest--icona` (R7) con `gift` 24 nudo e il testo 400 `--text-corpo-*` `--color-inchiostro`. Non prenotata: il riquadro non c'è.
+- **Prenotata:** a `--space-4`, `.riquadro-nest--icona` (R7) con `gift` 24 nudo e il testo 400 `--text-piccolo-*` `--color-inchiostro`. Non prenotata: il riquadro non c'è.
 - **«L'idea»:** `h2` 700 `--text-titolo-sezione-*`, `--space-10` sopra; `List flush` di `ValueRow` senza azione, nell'ordine del requisito, solo le righe con un valore. «Solo per noi» ha sotto il valore «Non si vede dal link.» 400 `--text-nota-*` `--color-inchiostro-2` (R8). «Dove» ha a destra «Apri» (R8).
-- **Azioni:** a `--space-6`, «Segna come ricevuto» `Button variant="secondary"` a tutta larghezza; a `--space-6`, «Elimina l'idea» `Button variant="pericolo"` a sinistra; a `--space-4` la frase finale 400 `--text-corpo-*` `--color-inchiostro-2`.
+- **Azioni:** a `--space-6`, «Segna come ricevuto» `Button variant="secondary"` a tutta larghezza; a `--space-6`, «Elimina l'idea» `Button variant="pericolo"` a sinistra; a `--space-4` la frase finale 400 `--text-piccolo-*` `--color-inchiostro-2`.
 
 ### Condividi (`cb1-26`)
 
-`Sheet` alto quanto il contenuto: X a sinistra, titolo al centro. Corpo: frase 400 `--text-corpo-*` `--color-inchiostro-2`; tre `ListRow` ferme con `icon` (`eye`, `eye-off`, `link`), titolo 400 `--text-sottotitolo-*`, riga sotto `--color-inchiostro-2`, **senza fili** (tavola); la terza ha `trailing` `Toggle` con il nome «Link acceso» (il titolo non cambia; spento, la riga sotto diventa «Spento: nessuno può aprire la lista»). Frase finale come la prima. Piede fisso: `SheetFooter` con `cancelLabel` «Copia il link» e `action` «Manda il link».
+`Sheet` alto quanto il contenuto: X a sinistra, titolo al centro. Corpo: frase 400 `--text-piccolo-*` `--color-inchiostro-2`; tre `ListRow` ferme con `icon` (`eye`, `eye-off`, `link`), **senza fili** (tavola). Come le altre righe nei fogli (`.sottofoglio`, `.nuovo-impegno__righe`, #786) il titolo è 400 `--text-controllo-*` (16/22) e la riga sotto `--text-piccolo-*` (14/20) `--color-inchiostro-2`, misurati su `cb1-26`: è una regola del foglio (`.condividi-lista__righe .riga-lista--2 …`, accanto a quella di `.nuovo-impegno__righe` in `components.css`), non una variante di `ListRow`; la terza ha `trailing` `Toggle` con il nome «Link acceso» (il titolo non cambia; spento, la riga sotto diventa «Spento: nessuno può aprire la lista»). Frase finale come la prima. Piede fisso: `SheetFooter` con `cancelLabel` «Copia il link» e `action` «Manda il link».
 
 ## 4. Computer (da 900 px e alto almeno 600)
 
 - **Barra in alto:** titolo «Liste dei desideri» (`p`), niente freccia; Spazi acceso nella barra laterale. Prima di Cerca «Condividi la lista» (`Button variant="secondary"` piccolo, `share` 16, `aria-haspopup="dialog"`, solo con idee); al posto di «Nuovo impegno» «Nuova idea» (`primary` piccolo con `plus`, tasto N). Servono R2 e R3.
 - **Due colonne** (`01`): a sinistra `--size-colonna-casa` (296), poi il filo `--border-sottile` `--color-filo` alto quanto l'area, con `--space-8` per parte; a destra `minmax(0, 1fr)`. Valgono se il contenitore `contenuto` è largo almeno 900 px (come P7).
-- **Sinistra:** righe dei figli senza fili, alte almeno 64, raggio `--radius-m`; quella scelta ha fondo `--color-carta-2` e `aria-current="page"`; le altre `--color-carta-2` al passaggio del mouse e `--color-premuto` premute. Pallino 40, nome 600 `--text-corpo-forte-*`, riga sotto 400 `--text-nota-*` `--color-inchiostro-2`. «Le prossime occasioni» è un titoletto 600 `--text-sezione-*` `--color-inchiostro-2` (come `.titoletto-gruppo`), `--space-8` sopra; righe come sul telefono, con il filo. Nota finale 400 `--text-corpo-*`.
+- **Sinistra:** righe dei figli senza fili, alte almeno 64, raggio `--radius-m`; quella scelta ha fondo `--color-carta-2` e `aria-current="page"`; le altre `--color-carta-2` al passaggio del mouse e `--color-premuto` premute. Pallino 40, nome 600 `--text-corpo-forte-*`, riga sotto 400 `--text-nota-*` `--color-inchiostro-2`. «Le prossime occasioni» è un titoletto 600 `--text-sezione-*` `--color-inchiostro-2` (come `.titoletto-gruppo`), `--space-8` sopra; righe come sul telefono, con il filo. Nota finale 400 `--text-piccolo-*`.
 - **Destra:** pillole in cima, allineate con la prima riga dei figli; poi «Idee regalo» con il + tondo a filo (variante da computer di C9, stesso nome del telefono), le idee (riga sotto su una riga quando ci sta) e la nota.
 - **Idea nel pannello** (`02`): `Panel` (420) con il titolo dell'idea e la X; la barra laterale passa alle icone. Corpo: riga «Per Sofia · Natale», riquadro prenotato, titoletto «L'idea» (600 `--text-sezione-*` `--color-inchiostro-2`), le `ValueRow`, la frase sull'eliminare. Piede: a sinistra «Elimina» (`btn-link`, tavola), a destra «Modifica» (`secondary`) e «Segna come ricevuto» (`primary`). La riga aperta ha `aria-current="true"` e fondo `--color-carta-2`.
 - **Una colonna** (contenitore sotto 900 px, per esempio con il pannello aperto): la sinistra sparisce e sopra le pillole c'è una testa piccola, pallino 40 e nome 400 `--text-titolo-sezione-*` (`02`). Senza pannello e con il contenitore stretto (finestra tra 900 e circa 970 px) la colonna di sinistra va sopra, a tutta larghezza, senza la testa piccola.
@@ -121,7 +123,7 @@ Oltre a quelle del requisito (§8: rotte, Spazi, `share.ts`):
 - **R2** (= R2 di #547): `DesktopBar` mostra l'azione secondaria della pagina («Condividi la lista») prima di Cerca, anche da 1024 px.
 - **R3** nuovo: `DesktopBar` con l'azione **principale** della pagina al posto di «Nuovo impegno» (etichetta, icona, `onClick` o `href`, tasto N, stato inattivo), nello stesso registro di R2.
 - **R4** nuovo: `ListRow date={{ weekday, day }}` (`.riga-lista__data`), colonna `minmax(var(--size-avatar-riga), max-content)`; la riusa Compleanni (`cb1-31`).
-- **R5** nuovo: `.testa-persona--media`: pallino 56 (`--size-avatar-tessera`) al posto di 72, il resto uguale.
+- **R5** nuovo: `.testa-persona--media`: pallino 56 (`--size-avatar-tessera`) al posto di 72 e riga sotto `--text-corpo-forte-*` (15/20, misurata su `cb1-24`) al posto di `--text-sottotitolo-*`; il resto uguale.
 - **R6** nuovo: `Tag variant="quieta"` (`.etichetta--quieta`): fondo `--color-carta-2`, testo `--color-inchiostro-2`, 600 `--text-tag-*`, alta 24, raggio `--radius-s`. L'`.etichetta` di base ha fondo `--color-carta`, che sulle pagine bianche non si vede.
 - **R7** nuovo: `.riquadro-nest--icona`: colonne `var(--size-icona-l) minmax(0, 1fr)`, `gap` `--space-3`, padding `--space-4`, icona allineata alla prima riga.
 - **R8** nuovo, `ValueRow`: `help` (riga sotto il valore, 400 `--text-nota-*` `--color-inchiostro-2`) e `action="open"` con `href` esterno («Apri», `target="_blank"`, `rel` e nome del requisito).

@@ -709,3 +709,21 @@ Valori in `:root`, uguali nei due temi: `--text-titolo-entrata-size|line` `2.25r
 - **`--color-notte-2`** (#2A2925, bruno) sopra il nuovo fondo di marca verde scuro fa 1,04 : 1: resta com'è nei due temi, decorativo; il valore giusto lo deve dare Fable.
 - **Fondo scuro dei quattro colori liberi** (#1E2B2E) e passaggio del mouse dei pieni al buio (nessun cambio): default dell'analista, da far confermare a Francesco.
 - **Bordo dei campi in chiaro su `--color-carta-2`:** 2,93 : 1. Nessun campo con `--color-filo-campo` sta sopra quel fondo.
+
+### Token per le schermate notte del primo avvio (#879, per A22 #555, riusati da A20 #888 e A21 #554)
+
+Nel codice dal 20/12/2026 (`globals.css` e `docs/agenti/design/token.css`). Definiti una volta sola in `:root`: sono fondo di marca, uguali nel chiaro, nello scuro e con `prefers-color-scheme`.
+
+| Variabile                  | Valore    | Uso                                                                                                               |
+| -------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------- |
+| `--color-notte-superficie` | `#213D43` | riquadro del messaggio sopra `--color-notte`; fondo del secondario sotto il mouse (latte 11,58:1, latte-2 8,44:1) |
+| `--color-notte-filo`       | `#40585E` | linee di «oppure» sopra notte, solo decorative (2,00:1)                                                           |
+| `--color-notte-bordo`      | `#A2AEB0` | bordo dei pulsanti secondari sopra notte (6,63:1 su notte)                                                        |
+| `--durata-respiro`         | `2400ms`  | un respiro del posto vuoto del tetto (andata e ritorno); con movimento ridotto è fermo                            |
+| `--size-avatar-tetto`      | `84px`    | pallino sotto il tetto, filo compreso                                                                             |
+| `--size-avatar-anteprima`  | `96px`    | pallino grande di «Scegli il tuo colore»                                                                          |
+| `--size-pallino-colore`    | `56px`    | pallino della scelta colore grande                                                                                |
+| `--size-tetto-larghezza`   | `242px`   | arco del tetto (`HouseArch`)                                                                                      |
+| `--size-tetto-altezza`     | `195px`   | arco del tetto (`HouseArch`)                                                                                      |
+
+Il testo sopra il pulsante chiaro è `--color-adesso-testo` (uguale nei due temi). `--size-avatar-anteprima` è nel codice ma lo usa la pagina «Scegli il tuo colore», non questo lavoro.
