@@ -67,6 +67,7 @@ import { useToast } from "@/components/ui/Toast/ToastProvider";
 import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
 import { BenvenutoSection } from "./BenvenutoParts";
 import { OggiSection } from "./OggiParts";
+import { BarActionsSection } from "./BarActionsParts";
 import { CasaSection } from "./CasaParts";
 import { IlTuoNestSection } from "./IlTuoNestParts";
 import { ImpegnoSection } from "./ImpegnoParts";
@@ -353,22 +354,31 @@ function RitocchiA2Parts() {
           </p>
         </div>
       </Example>
-      <Example caption="Riga data e riga dedotta · filo">
-        <List flush data-testid="ds-dato-dedotta">
-          <ValueRow
-            label="Giorno"
-            value="Martedì 20 ottobre"
-            onEdit={() => undefined}
-          />
-          <li className="riga-dedotta">
+      <Example caption="Riga data e righe dedotte · filo solo tra le dedotte">
+        <div data-testid="ds-dato-dedotta">
+          <div className="riga-dato">
+            <span className="riga-dato__testo">
+              <span className="riga-dato__etichetta">Giorno</span>
+              <span className="riga-dato__valore">Martedì 20 ottobre</span>
+            </span>
+          </div>
+          <div className="riga-dedotta">
             <span className="riga-dedotta__etichetta">Ora</span>
             <span className="riga-dedotta__corpo">
               <span className="riga-dedotta__testa">
                 <span className="riga-dedotta__valore">17:00</span>
               </span>
             </span>
-          </li>
-        </List>
+          </div>
+          <div className="riga-dedotta">
+            <span className="riga-dedotta__etichetta">Per chi</span>
+            <span className="riga-dedotta__corpo">
+              <span className="riga-dedotta__testa">
+                <span className="riga-dedotta__valore">Marco e Laura</span>
+              </span>
+            </span>
+          </div>
+        </div>
       </Example>
       <Example caption="Foglio dei sovrapposti · 8 px e 12 px">
         <div data-testid="ds-sovrapposti-foglio">
@@ -1962,8 +1972,19 @@ export function Gallery() {
   const oggiParts = useQueryFlag("oggi-a1a");
   const a3Parts = useQueryFlag("impegno-a3");
   const casaParts = useQueryFlag("casa-2-0");
+  const barActions = useQueryFlag("barra-azioni");
   if (offlineView) return <OfflineNoticeView />;
   if (shellDemo) return <ShellDemo />;
+  // Alone on the page: the key «N» presses the first button of the bar, and the
+  // other examples of the gallery have their own (#862)
+  if (barActions) {
+    return (
+      <main className={styles.pagina}>
+        <h1 className="t-titolo-pagina">Design system</h1>
+        <BarActionsSection />
+      </main>
+    );
+  }
   return (
     <main className={styles.pagina}>
       <h1 className="t-titolo-pagina">Design system</h1>

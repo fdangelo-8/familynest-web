@@ -174,14 +174,18 @@ values
 -- for Sofia; Tommaso and Leo have none (empty profile). Invented phone number, no address of
 -- the school, no health data (D1). The time of the sizes is set by the database. Page tests
 -- use their own throwaway households and never change these rows.
+-- Issue #859 (page A14 #547): the notes of Sofia (no health data) and the sizes last changed
+-- by Laura (adult of Casa D'Angelo, «Aggiornate a … da Laura»).
 insert into public.child_profiles (
   id, household_id, member_id, school_name, school_class, school_starts_at, school_ends_at, school_days,
-  school_note, shoe_size, clothing_size, pajama_size
+  school_note, shoe_size, clothing_size, pajama_size, notes, sizes_updated_by_member_id
 )
 values
   ('a6000000-0000-4000-8000-000000000001', '11111111-1111-4111-8111-111111111111',
    'a1000000-0000-4000-8000-000000000003', 'scuola Manzoni', '4ª B', '08:15', '16:15', '{1,2,3,4,5}',
-   'mensa compresa', '33', '9–10', '140');
+   'mensa compresa', '33', '9–10', '140',
+   'Per danza serve il body rosa. Non le piacciono i maglioni che pungono.',
+   'a1000000-0000-4000-8000-000000000002');
 
 insert into public.child_teachers (id, household_id, member_id, sort_order, name, subject, phone)
 values
@@ -202,36 +206,45 @@ values
    'a1000000-0000-4000-8000-000000000003', now() - interval '10 days');
 
 -- Created one minute apart: «Da regalare» shows the most recent first (Diario … Biglietti).
+-- Occasion (#864): all six for the birthday, as the lists of page #32. The Casco has a
+-- «Solo per noi» note (the size): it never reaches the public page.
 insert into public.wishlist_items (
-  id, household_id, wishlist_id, title, shop_name, price_cents, note, added_by_member_id, created_at
+  id, household_id, wishlist_id, title, shop_name, price_cents, note, added_by_member_id, created_at,
+  occasion, private_note
 )
 values
   ('d2000000-0000-4000-8000-000000000001', '11111111-1111-4111-8111-111111111111',
    'd1000000-0000-4000-8000-000000000001', 'Casco per la bici', null, 3500, null,
-   'a1000000-0000-4000-8000-000000000001', now() - interval '10 days'),
+   'a1000000-0000-4000-8000-000000000001', now() - interval '10 days',
+   'birthday', 'Taglia S, testa 52-56 cm'),
   ('d2000000-0000-4000-8000-000000000002', '11111111-1111-4111-8111-111111111111',
    'd1000000-0000-4000-8000-000000000001', 'Puzzle da 1000 pezzi', null, 2200, null,
-   'a1000000-0000-4000-8000-000000000001', now() - interval '10 days' + interval '1 minute'),
+   'a1000000-0000-4000-8000-000000000001', now() - interval '10 days' + interval '1 minute',
+   'birthday', null),
   ('d2000000-0000-4000-8000-000000000003', '11111111-1111-4111-8111-111111111111',
    'd1000000-0000-4000-8000-000000000001', 'Biglietti per il musical', null, 6000,
    'Un''esperienza da fare con la nonna', 'a1000000-0000-4000-8000-000000000001',
-   now() - interval '10 days' + interval '2 minutes'),
+   now() - interval '10 days' + interval '2 minutes',
+   'birthday', null),
   ('d2000000-0000-4000-8000-000000000004', '11111111-1111-4111-8111-111111111111',
    'd1000000-0000-4000-8000-000000000001', 'Cuffie senza fili per bambini', 'MediaWorld', 3900, null,
-   'a1000000-0000-4000-8000-000000000001', now() - interval '10 days' + interval '3 minutes'),
+   'a1000000-0000-4000-8000-000000000001', now() - interval '10 days' + interval '3 minutes',
+   'birthday', null),
   ('d2000000-0000-4000-8000-000000000005', '11111111-1111-4111-8111-111111111111',
    'd1000000-0000-4000-8000-000000000001', 'Set di acquerelli con pennelli', 'Amazon', 2400, null,
-   'a1000000-0000-4000-8000-000000000001', now() - interval '10 days' + interval '4 minutes'),
+   'a1000000-0000-4000-8000-000000000001', now() - interval '10 days' + interval '4 minutes',
+   'birthday', null),
   ('d2000000-0000-4000-8000-000000000006', '11111111-1111-4111-8111-111111111111',
    'd1000000-0000-4000-8000-000000000001', 'Diario segreto con lucchetto', 'Feltrinelli', 1800, 'Lo vuole tanto',
-   'a1000000-0000-4000-8000-000000000001', now() - interval '10 days' + interval '5 minutes');
+   'a1000000-0000-4000-8000-000000000001', now() - interval '10 days' + interval '5 minutes',
+   'birthday', null);
 
 insert into public.wishlist_share_links (
-  id, household_id, wishlist_id, occasion_date, expires_at, disabled_at, created_at
+  id, household_id, wishlist_id, occasion, occasion_date, expires_at, disabled_at, created_at
 )
 select
   'd3000000-0000-4000-8000-000000000001', '11111111-1111-4111-8111-111111111111',
-  'd1000000-0000-4000-8000-000000000001', o.day, private.wishlist_link_expires_at(o.day),
+  'd1000000-0000-4000-8000-000000000001', 'birthday', o.day, private.wishlist_link_expires_at(o.day),
   now() - interval '1 day', now() - interval '9 days'
 from (
   select private.wishlist_next_birthday('2016-12-14', (now() at time zone 'Europe/Rome')::date) as day

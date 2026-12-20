@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type Response } from "@playwright/test";
 import { waitForAnimationsToEnd } from "../fixtures/animations";
 import { hasTestUser, signInAs } from "../fixtures/visual-login";
 import {
@@ -88,17 +88,33 @@ test.describe("utenti del seed", () => {
       if (!route.request().headers()["next-router-prefetch"]) await gate;
       await route.continue();
     });
-    const prefetched = page.waitForResponse(
-      (r) =>
-        /\/profilo(\?|$)/.test(r.url()) &&
-        !!r.request().headers()["next-router-prefetch"],
-    );
+    // The router asks twice: first the tree of the route (segment `/_tree`),
+    // then the data of the segments, with the skeleton of the profile.
+    const isPrefetch = (r: Response) =>
+      /\/profilo(\?|$)/.test(r.url()) &&
+      !!r.request().headers()["next-router-prefetch"];
+    const isTree = (r: Response) =>
+      r.request().headers()["next-router-segment-prefetch"] === "/_tree";
+    const prefetched = Promise.all([
+      page.waitForResponse((r) => isPrefetch(r) && isTree(r)),
+      page.waitForResponse((r) => isPrefetch(r) && !isTree(r)),
+    ]);
     await page.goto("/nest");
     await expect(page.getByRole("link", { name: /, tu/ })).toBeVisible();
     await page.waitForLoadState("load");
+    // Both requests: the router must have the skeleton of the profile before
+    // the click. Clicking after the first one only, the router shows the
+    // generic skeleton of the frame (844 px, not 918) and the profile one
+    // never replaces it (#886). The body of the second one stays open: do not
+    // wait for its end.
     await prefetched;
     await page.getByRole("link", { name: /, tu/ }).click();
     await expect(page.getByText("Caricamento in corso")).toBeAttached();
+    // The generic skeleton has the same hidden text: shoot only when the
+    // skeleton of the profile (it has the two exit rows) is on the page.
+    await expect(
+      page.getByText("Elimina l'account", { exact: true }),
+    ).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     await shoot(page, "profilo-caricamento.png");
     release();
