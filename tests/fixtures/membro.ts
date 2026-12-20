@@ -56,6 +56,9 @@ export const nestList = (page: Page) =>
 export async function openMember(page: Page, id: string, name: string) {
   await page.goto(memberPath(id));
   await expect(h1(page)).toHaveText(name);
+  // While the page streams in, the loading `main` and the real one can both
+  // be in the document: wait until only the real one is left (#886).
+  await expect(page.locator("main")).toHaveCount(1);
 }
 
 /** Text of the whole page as the user reads it. */
