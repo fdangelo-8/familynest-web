@@ -379,6 +379,93 @@ const blocked = {
     "LANG=C LC_ALL='C' sed -i 's/a/b/' src/a.ts",
   ],
   "assegnazione prima di tee": ["echo x | A=1 tee src/a.ts"],
+  // 20/12: scripts that write files (Python, Node and other interpreters).
+  "python -c con open w": [
+    `python -c "open('src/a.ts','w').write('x')"`,
+    "sviluppatore",
+  ],
+  "python3 -c con open a": [`python3 -c "open('docs/x.md', 'a').write('x')"`],
+  "python3 -c con mode=": [`python3 -c "open('a.txt', mode='w')"`],
+  "python3 -c con write_text": [
+    `python3 -c "import pathlib; pathlib.Path('a.ts').write_text('x')"`,
+  ],
+  "python -c con shutil.copy": [
+    `python -c "import shutil; shutil.copy('a','b')"`,
+  ],
+  "python3 con heredoc": [
+    "python3 - <<'EOF'\nwith open('src/a.ts', 'w') as f:\n    f.write('x')\nEOF",
+  ],
+  "python senza argomenti con heredoc": [
+    "python <<EOF\nopen('a.txt', 'w').write('x')\nEOF",
+  ],
+  "node -e con writeFileSync": [
+    `node -e "require('fs').writeFileSync('src/a.ts','x')"`,
+    "sviluppatore",
+  ],
+  "node --eval con appendFile": [
+    `node --eval "require('fs').appendFile('a.txt','x',()=>{})"`,
+  ],
+  "node -e con fs.promises.writeFile": [
+    `node -e "require('fs').promises.writeFile('a.txt','x')"`,
+  ],
+  "node con heredoc": [
+    "node <<'EOF'\nrequire('fs').writeFileSync('a.txt', 'x');\nEOF",
+  ],
+  "node - con heredoc": [
+    "node - <<'EOF'\nimport('fs').then((f) => f.writeFileSync('a.txt', 'x'));\nEOF",
+  ],
+  "node -p con renameSync": [`node -p "require('fs').renameSync('a','b')"`],
+  "ruby -e con File.write": [`ruby -e "File.write('a.txt', 'x')"`],
+  "perl -e con open >": [`perl -e 'open(my $f, ">", "a.txt"); print $f "x"'`],
+  "node in bash -c": [`bash -c 'node -e "require(1).writeFileSync(2, 3)"'`],
+  // 20/12: code piped into an interpreter.
+  "echo | python3": [`echo "open('a.txt','w').write('x')" | python3`],
+  "printf | node": [
+    `printf '%s' "require('fs').writeFileSync('a.txt','x')" | node`,
+  ],
+  "echo | python3 -": [`echo "open('a','w')" | python3 -`],
+  "echo | node -": [`echo "require('fs').appendFileSync('a','x')" | node -`],
+  // 20/12: copies and moves into the repository.
+  "cp su src/": ["cp /tmp/a.ts src/a.ts", "sviluppatore"],
+  "cp -r su docs/": ["cp -r /tmp/dir docs/dir"],
+  "cp verso file relativo": ["cp /tmp/a.ts a.ts"],
+  "cp -t": ["cp -t src /tmp/a.ts"],
+  "cp --target-directory=": ["cp --target-directory=src /tmp/a.ts"],
+  "mv su tests/": ["mv /tmp/a.spec.ts tests/a.spec.ts"],
+  "mv dentro il repository": ["mv src/a.ts src/b.ts"],
+  "install su src/": ["install -m 644 /tmp/a.ts src/a.ts"],
+  "rsync su docs/": ["rsync -a /tmp/x/ docs/x/"],
+  "cp dopo cd nel repository": [`cd ${repo}/src && cp /tmp/a.ts a.ts`],
+  "cp con percorso assoluto nel repo": [`cp /tmp/a ${path.join(repo, "a.ts")}`],
+  "cp con variabile sconosciuta": ['cp /tmp/a "$DEST"'],
+  "cp con /usr/bin": ["/bin/cp /tmp/a src/a.ts"],
+  "cp dopo &&": ["git status && cp /tmp/a src/a.ts"],
+  "cp in bash -c": [`bash -c "cp /tmp/a src/a.ts"`],
+  "xargs cp": ["ls /tmp/*.ts | xargs -I{} cp {} src/"],
+  // 20/12 review: escaped quotes, more writers, dd and ln.
+  "python -c con virgolette escapate": [`python3 -c "f=open('src/x',\\"w\\")"`],
+  "python -c con virgolette escapate in bash -c": [
+    String.raw`bash -c "python3 -c \"f=open('a',\\\"w\\\")\""`,
+  ],
+  "Path.open con w": [
+    `python3 -c "import pathlib; pathlib.Path('a').open('w')"`,
+  ],
+  "openSync con w": [
+    `node -e "require('fs').writeSync(require('fs').openSync('a','w'),'x')"`,
+  ],
+  "npx tsx -e": [`npx tsx -e "require('fs').writeFileSync('a','x')"`],
+  "dd su src/": ["dd if=/tmp/a of=src/a.ts"],
+  "dd con bs": ["dd if=/dev/zero of=a.bin bs=1 count=1"],
+  "ln -s verso src/": ["ln -s /tmp/a src/a"],
+  "ln -sf verso docs/": ["ln -sf /tmp/a docs/a"],
+  "find -exec cp verso il repo": [
+    "find /tmp -name '*.ts' -exec cp {} src/ \\;",
+  ],
+  "find -exec cp + verso il repo": [
+    "find /tmp -name '*.ts' -exec cp {} src/ +",
+  ],
+  "python dopo &&": [`git status && python3 -c "open('a','w')"`],
+  "python con percorso": [`/usr/bin/python3 -c "open('a','w')"`],
 };
 for (const [label, [command, agent]] of Object.entries(blocked))
   expect(label, B, bash(command, agent), true);
@@ -447,6 +534,80 @@ const allowed = {
   "commento con apostrofo": ["# controllo l'elenco\nls src"],
   "cancelletto dentro una parola": [`echo a#b > ${tmpFile}`],
   "lunghezza di una variabile": ['x=ab; echo "${#x}" ${#x} $#'],
+  // 20/12: scripts that only read, print or run files stay allowed.
+  "python -c che stampa": [`python3 -c "print(1 + 2)"`],
+  "python -c con open in lettura": [
+    `python3 -c "print(open('src/a.ts').read())"`,
+  ],
+  "python -c con open rb": [`python3 -c "open('a.bin', 'rb').read()"`],
+  "python -c con json": [
+    `python3 -c "import json,sys; print(json.load(sys.stdin)['a'])"`,
+  ],
+  "python -c con stdout.write": [
+    `python3 -c "import sys; sys.stdout.write('x')"`,
+  ],
+  "echo | python3 che stampa": [`echo "print(1)" | python3 -`],
+  "echo | node che legge": [
+    `echo "console.log(require('fs').readFileSync('a'))" | node`,
+  ],
+  "echo con writeFile in una pipe verso grep": [
+    `echo "writeFileSync('a','x')" | grep write`,
+  ],
+  "find -exec cp verso /tmp": [
+    "find src -name '*.ts' -exec cp {} /tmp/fn-bk \\;",
+  ],
+  "find -exec cp + verso /tmp": [
+    "find src -name '*.ts' -exec cp {} /tmp/fn-bk +",
+  ],
+  "dd verso /tmp": ["dd if=src/a.ts of=/tmp/fn-a.ts"],
+  "dd verso /dev/null": ["dd if=/dev/zero of=/dev/null count=1"],
+  "dd senza of": ["dd if=src/a.ts | head -1"],
+  "ln -s dal repo verso /tmp": ["ln -s src/a.ts /tmp/fn-link"],
+  "python -c con open w tra virgolette escapate verso tmp, solo lettura": [
+    `python3 -c "print(open('a',\\"r\\").read())"`,
+  ],
+  "Path.open in lettura": [
+    `python3 -c "import pathlib; pathlib.Path('a').open('r')"`,
+  ],
+  "openSync in lettura": [`node -e "require('fs').openSync('a','r')"`],
+  "cp verso /tmp": ["cp src/a.ts /tmp/a.ts"],
+  "cp verso lo scratchpad": [`cp src/a.ts ${tmpFile}`],
+  "cp -r verso /tmp": ["cp -r src /tmp/fn-hooks-src"],
+  "cp verso /dev/null": ["cp src/a.ts /dev/null"],
+  "mv verso /tmp": ["mv /tmp/a /tmp/b"],
+  "mv dal repository verso /tmp": ["mv src/a.ts /tmp/a.ts"],
+  "cp -t verso /tmp": ["cp -t /tmp src/a.ts src/b.ts"],
+  "cp verso $TMPDIR": ['cp src/a.ts "${TMPDIR:-/tmp}/a.ts"'],
+  "git mv": ["git mv src/a.ts src/b.ts"],
+  "git mv di una cartella": ["git mv docs/a docs/b"],
+  "install -d": ["install -d src/nuova"],
+  "rsync verso un altro host": ["rsync -a src/ utente@host:/srv/x/"],
+  "rsync verso /tmp": ["rsync -a src/ /tmp/fn-hooks-copia/"],
+  "cp senza destinazione": ["cp --help"],
+  "grep di cp": ['grep -rn "cp src" docs'],
+  "cp citato in un commit": [`git commit -m "blocca cp /tmp/a src/a.ts"`],
+  "python esegue uno script": ["python3 scripts/check.py --all"],
+  "python -c con output verso tmp": [`python3 -c "print('x')" > ${tmpFile}`],
+  "node -e con readFileSync": [
+    `node -e "console.log(require('fs').readFileSync('package.json','utf8'))"`,
+  ],
+  "node -e con JSON": [
+    `node -e "console.log(JSON.parse(require('fs').readFileSync(0,'utf8')).a)"`,
+  ],
+  "node esegue gh.mjs": ["node scripts/agenti/gh.mjs issue 4"],
+  "node con heredoc di sola lettura": [
+    "node <<'EOF'\nconsole.log(require('fs').readdirSync('.'));\nEOF",
+  ],
+  "node -e con writeFile in un argomento di echo": [
+    `echo "writeFileSync('a','x')"`,
+  ],
+  "grep di writeFileSync": ['grep -rn "writeFileSync(" scripts tests'],
+  "commit che cita python -c": [
+    `git commit -m "blocca python -c con open('a','w')"`,
+  ],
+  "gh script con heredoc su stdin": [
+    "node scripts/agenti/gh.mjs pr-create --head x --title t --body-file - <<'EOF'\nBlocca python -c e node -e che usano writeFileSync(\nEOF",
+  ],
 };
 for (const [label, [command, agent]] of Object.entries(allowed))
   expect(label, B, bash(command, agent), false);
