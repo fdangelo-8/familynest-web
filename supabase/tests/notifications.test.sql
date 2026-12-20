@@ -66,8 +66,10 @@ select enum_has_labels(
         -- #531 (DB-21)
         'helper_accepted', 'helper_declined', 'helper_expiring', 'helper_link_requested',
         -- #515 (DB-6)
-        'recurring_todo_turn'],
-  'the five kinds of notification of #39, gift_taken of #259, the five of #511, the two of #513, the two of #521, the two of #520, the one of #523, the one of #522, the four of #531 and the one of #515'
+        'recurring_todo_turn',
+        -- #869 (DB-8)
+        'invitation_link_requested'],
+  'the five kinds of notification of #39, gift_taken of #259, the five of #511, the two of #513, the two of #521, the two of #520, the one of #523, the one of #522, the four of #531, the one of #515 and the one of #869'
 );
 select enum_has_labels(
   'public', 'notification_job',

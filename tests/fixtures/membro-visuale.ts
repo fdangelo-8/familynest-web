@@ -37,6 +37,9 @@ export async function openMember(page: Page, id: string, heading: string) {
     await expect(
       page.getByRole("heading", { level: 1, name: heading }),
     ).toBeVisible({ timeout: 10_000 });
+    // While the page streams in, the loading `main` and the real one can both
+    // be in the document: wait until only the real one is left (#886).
+    await expect(page.locator("main")).toHaveCount(1, { timeout: 10_000 });
   }).toPass({ timeout: 60_000 });
   await page.evaluate(() => document.fonts.ready);
   await page.waitForLoadState("load");

@@ -5540,6 +5540,7 @@ export type Database = {
           household_name: string;
           invitee_color: Database["public"]["Enums"]["member_color"];
           invitee_name: string;
+          inviter_color: Database["public"]["Enums"]["member_color"];
           inviter_name: string;
           members: Database["public"]["CompositeTypes"]["invitation_preview_member"][];
           message: string;
@@ -5918,6 +5919,10 @@ export type Database = {
         Returns: string;
       };
       request_helper_relay: { Args: { p_token: string }; Returns: undefined };
+      request_invitation_link: {
+        Args: { p_token: string };
+        Returns: undefined;
+      };
       request_ride: {
         Args: {
           p_event_id: string;
@@ -6612,7 +6617,7 @@ export type Database = {
         | "habit_occurrences";
       household_type:
         "single" | "couple" | "family_with_children" | "roommates";
-      invitation_preview_status: "valid" | "invalid";
+      invitation_preview_status: "valid" | "invalid" | "expired";
       invitation_status: "pending" | "accepted" | "revoked";
       join_step: "calendar" | "notifications" | "week";
       legal_document: "terms" | "privacy";
@@ -6676,7 +6681,8 @@ export type Database = {
         | "helper_declined"
         | "helper_expiring"
         | "helper_link_requested"
-        | "recurring_todo_turn";
+        | "recurring_todo_turn"
+        | "invitation_link_requested";
       notification_preference:
         | "events"
         | "assigned_todos"
@@ -7014,7 +7020,7 @@ export const Constants = {
         "habit_occurrences",
       ],
       household_type: ["single", "couple", "family_with_children", "roommates"],
-      invitation_preview_status: ["valid", "invalid"],
+      invitation_preview_status: ["valid", "invalid", "expired"],
       invitation_status: ["pending", "accepted", "revoked"],
       join_step: ["calendar", "notifications", "week"],
       legal_document: ["terms", "privacy"],
@@ -7082,6 +7088,7 @@ export const Constants = {
         "helper_expiring",
         "helper_link_requested",
         "recurring_todo_turn",
+        "invitation_link_requested",
       ],
       notification_preference: [
         "events",
