@@ -27,18 +27,31 @@ export type ToastOptions = {
   emphasis?: string;
   /** Normal text right after `emphasis`, for example "." (no space added) */
   after?: string;
-  /** With a function the toast shows an "Annulla" button that calls it */
-  onUndo?: () => void;
   /**
    * Called once when the toast leaves the screen, whatever the reason: time
-   * over, "Annulla", replaced by another toast, or `hideToast()`.
+   * over, "Annulla", the action, replaced by another toast, or `hideToast()`.
    */
   onClose?: () => void;
   /** Milliseconds before it goes away by itself (default 5000) */
   duration?: number;
   /** For screens without the bottom navigation: sits lower */
   withoutNav?: boolean;
-};
+} & (
+  | {
+      /** With a function the toast shows an "Annulla" button that calls it */
+      onUndo?: () => void;
+      action?: never;
+    }
+  | {
+      /**
+       * One action with the text and the function chosen by the page (A4c,
+       * #796), for example "Apri WhatsApp". Same look as "Annulla"; once
+       * touched the toast closes. A toast has at most one action.
+       */
+      action: { label: string; onClick: () => void };
+      onUndo?: never;
+    }
+);
 
 type ToastState = ToastOptions & { id: number };
 
@@ -157,6 +170,18 @@ function ToastView({
           </>
         ) : null}
       </span>
+      {toast.action ? (
+        <button
+          type="button"
+          className="toast__azione"
+          onClick={() => {
+            toast.action?.onClick();
+            onHide(id);
+          }}
+        >
+          {toast.action.label}
+        </button>
+      ) : null}
       {toast.onUndo ? (
         <button
           type="button"

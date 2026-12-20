@@ -68,6 +68,7 @@ import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
 import { BenvenutoSection } from "./BenvenutoParts";
 import { OggiSection } from "./OggiParts";
 import { BarActionsSection } from "./BarActionsParts";
+import { CalendarioComputerSection } from "./CalendarioComputerParts";
 import { CasaSection } from "./CasaParts";
 import { IlTuoNestSection } from "./IlTuoNestParts";
 import { ImpegnoSection } from "./ImpegnoParts";
@@ -1973,6 +1974,7 @@ export function Gallery() {
   const a3Parts = useQueryFlag("impegno-a3");
   const casaParts = useQueryFlag("casa-2-0");
   const barActions = useQueryFlag("barra-azioni");
+  const calendarComputer = useQueryFlag("calendario-computer");
   if (offlineView) return <OfflineNoticeView />;
   if (shellDemo) return <ShellDemo />;
   // Alone on the page: the key «N» presses the first button of the bar, and the
@@ -2020,6 +2022,7 @@ export function Gallery() {
       {oggiParts ? <OggiSection /> : null}
       {a3Parts ? <ImpegnoSection /> : null}
       {casaParts ? <CasaSection /> : null}
+      {calendarComputer ? <CalendarioComputerSection /> : null}
     </main>
   );
 }
