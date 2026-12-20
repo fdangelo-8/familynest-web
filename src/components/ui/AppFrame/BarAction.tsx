@@ -10,7 +10,9 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import type { IconName } from "../Icon/Icon";
+import Link from "next/link";
+import { it } from "@/lib/i18n/messages/it";
+import { Icon, type IconName } from "../Icon/Icon";
 import { Button } from "../Button/Button";
 import { IconButton } from "../IconButton/IconButton";
 import { BarIconLink } from "./IconLinks";
@@ -33,6 +35,10 @@ type BarActionSpec = {
   href?: string;
   /** `primary`: the button with text of the computer bar (#797), never in the phone header */
   variant: BarActionVariant;
+  /** Visible text of the phone header action (C1, #862); the icon stays beside it */
+  text?: string;
+  /** `primary` only: the button answers to the key «N» (R3, #862) */
+  shortcut: boolean;
 };
 
 /** `icon`: icon button of the detail bar. `primary`: small primary button with text, computer bar only. */
@@ -95,6 +101,19 @@ type BarActionProps = {
    * Default `icon`: the icon button of the phone detail header, as before.
    */
   variant?: BarActionVariant;
+  /**
+   * Visible text next to the icon in the phone header («Modifica», C1 #862):
+   * icon 20 and underlined text instead of the icon button. `label` stays the
+   * accessible name and must start with this text. Where the route asks for
+   * `desktopAction`, the computer bar shows the same action as a small
+   * secondary button with this text (R2, #862).
+   */
+  text?: string;
+  /**
+   * `variant="primary"`: the button takes the place of «Nuovo impegno» and
+   * answers to the key «N» (R3, #862), with the letter drawn beside the text.
+   */
+  shortcut?: boolean;
 } & (
   | {
       href?: undefined;
@@ -120,6 +139,8 @@ export function BarAction({
   href,
   onClick,
   variant = "icon",
+  text,
+  shortcut = false,
   "aria-haspopup": haspopup,
 }: BarActionProps) {
   const context = useContext(BarActionContext);
@@ -131,9 +152,30 @@ export function BarAction({
   });
 
   useEffect(() => {
-    setAction?.({ icon, label, inactive, pressed, haspopup, href, variant });
+    setAction?.({
+      icon,
+      label,
+      inactive,
+      pressed,
+      haspopup,
+      href,
+      variant,
+      text,
+      shortcut,
+    });
     return () => setAction?.(null);
-  }, [setAction, icon, label, inactive, pressed, haspopup, href, variant]);
+  }, [
+    setAction,
+    icon,
+    label,
+    inactive,
+    pressed,
+    haspopup,
+    href,
+    variant,
+    text,
+    shortcut,
+  ]);
 
   useEffect(() => () => setOnPress?.(null), [setOnPress]);
 
@@ -174,6 +216,49 @@ export function BarPrimaryAction() {
   const context = useContext(BarActionContext);
   const action = context?.action ?? null;
   if (!context || !action || action.variant !== "primary") return null;
+  if (action.shortcut) {
+    // R3 (#862): in the place of «Nuovo impegno», with the key «N». Same
+    // markup as that button; `data-azione-barra` carries the name that the
+    // list of the shortcuts shows.
+    const content = (
+      <>
+        <Icon name={action.icon} size="s" />
+        {action.label}
+        <kbd className="tasto tasto--accanto" aria-hidden="true">
+          {it.shell.keyNew}
+        </kbd>
+      </>
+    );
+    const common = {
+      className: "btn-primary btn--piccolo pulsante-barra",
+      "aria-keyshortcuts": it.shell.keyNew,
+      "aria-haspopup": action.haspopup,
+      "aria-disabled": action.inactive || undefined,
+      "data-azione-barra": action.label,
+    };
+    if (action.href !== undefined) {
+      return (
+        <Link
+          href={action.href}
+          {...common}
+          onClick={
+            action.inactive ? (event) => event.preventDefault() : undefined
+          }
+        >
+          {content}
+        </Link>
+      );
+    }
+    return (
+      <button
+        type="button"
+        {...common}
+        onClick={action.inactive ? undefined : context.press}
+      >
+        {content}
+      </button>
+    );
+  }
   return (
     <Button
       small
@@ -181,9 +266,40 @@ export function BarPrimaryAction() {
       className="pulsante-barra"
       aria-haspopup={action.haspopup}
       inactive={action.inactive}
+      href={action.href}
       onClick={context.press}
     >
       {action.label}
+    </Button>
+  );
+}
+
+/**
+ * The small secondary button of the action of the page (R2, #862), written by
+ * the computer bar before «Cerca» from 1024 px, on the routes with
+ * `desktopAction`: icon 16 and the text (`text`, or the label). The phone
+ * header and the bar between 900 and 1023 px show the same action in
+ * `BarActionSlot`. Nothing for the `primary` variant.
+ */
+export function BarSecondaryAction() {
+  const context = useContext(BarActionContext);
+  const action = context?.action ?? null;
+  if (!context || !action || action.variant === "primary") return null;
+  const visible = action.text ?? action.label;
+  return (
+    <Button
+      variant="secondary"
+      small
+      icon={action.icon}
+      className="pulsante-barra"
+      aria-label={visible === action.label ? undefined : action.label}
+      aria-haspopup={action.haspopup}
+      pressed={action.pressed}
+      inactive={action.inactive}
+      href={action.href}
+      onClick={context.press}
+    >
+      {visible}
     </Button>
   );
 }
@@ -196,6 +312,39 @@ export function BarActionSlot() {
   // phone header keeps its empty slot.
   if (!context || !action || action.variant === "primary") {
     return <span className="barra__vuoto" aria-hidden="true" />;
+  }
+  if (action.text !== undefined) {
+    // C1 (#862): icon and visible text, underlined, instead of the icon button
+    const inner = (
+      <>
+        <Icon name={action.icon} />
+        {action.text}
+      </>
+    );
+    if (action.href !== undefined) {
+      return (
+        <Link
+          href={action.href}
+          className="testata__azione-scritta"
+          aria-label={action.label}
+        >
+          {inner}
+        </Link>
+      );
+    }
+    return (
+      <button
+        type="button"
+        className="testata__azione-scritta"
+        aria-label={action.label}
+        aria-disabled={action.inactive || undefined}
+        aria-pressed={action.pressed}
+        aria-haspopup={action.haspopup}
+        onClick={action.inactive ? undefined : context.press}
+      >
+        {inner}
+      </button>
+    );
   }
   if (action.href !== undefined) {
     return (

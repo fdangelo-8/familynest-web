@@ -1,0 +1,78 @@
+import { expect, test, type Page } from "@playwright/test";
+import { waitHydrated } from "../fixtures/esplora";
+
+// #862: the action of the page in the bars. C1 «Modifica» with visible text in
+// the phone header, R2 the same action as a small secondary button before
+// «Cerca» in the computer bar, R3 the primary action with the key «N».
+// Gallery of `/design-system`.
+
+const tid = (page: Page, id: string) => page.getByTestId(id);
+
+test.beforeEach(async ({ page }) => {
+  await page.goto("/design-system");
+  await waitHydrated(tid(page, "ds-riga-persona"));
+});
+
+test("C1: «Modifica» ha icona e testo visibili nella testata del telefono", async ({
+  page,
+}, info) => {
+  const button = tid(page, "ds-barra-testo-telefono").getByRole("button", {
+    name: "Modifica il profilo di Sofia",
+    exact: true,
+  });
+  if (info.project.name !== "mobile") {
+    await expect(button).toBeHidden();
+    return;
+  }
+  await expect(button).toBeVisible();
+  await expect(button).toHaveText("Modifica");
+  await expect(button).toHaveAttribute("aria-haspopup", "dialog");
+  await expect(button.locator("svg.icona")).toHaveCount(1);
+  await expect(button).toHaveCSS("text-decoration-line", "underline");
+  await expect(button).toHaveCSS("font-weight", "600");
+  const box = await button.boundingBox();
+  expect(box?.height).toBeGreaterThanOrEqual(44);
+});
+
+test("R2: da 1024 px l'azione della pagina è un pulsante secondario piccolo prima di «Cerca»", async ({
+  page,
+}, info) => {
+  const bar = tid(page, "ds-barra-secondaria");
+  const button = bar.getByRole("button", {
+    name: "Modifica il profilo di Sofia",
+    exact: true,
+  });
+  if (info.project.name === "mobile") {
+    await expect(button).toBeHidden();
+    return;
+  }
+  await expect(button).toBeVisible();
+  await expect(button).toHaveClass(/btn-secondary/);
+  await expect(button).toHaveClass(/btn--piccolo/);
+  await expect(button).toHaveText("Modifica");
+  await expect(button).toHaveAttribute("aria-haspopup", "dialog");
+  const actions = bar.locator(".barra-alto__azioni");
+  const buttonBox = await button.boundingBox();
+  const searchBox = await actions.locator(".campo-cerca-barra").boundingBox();
+  expect(buttonBox && searchBox && buttonBox.x < searchBox.x).toBe(true);
+  expect(buttonBox?.height).toBe(40);
+});
+
+test("R3: l'azione principale prende il posto di «Nuovo impegno», con il tasto N", async ({
+  page,
+}, info) => {
+  const bar = tid(page, "ds-barra-primaria-n");
+  const button = bar.getByRole("button", { name: "Nuova idea", exact: true });
+  if (info.project.name === "mobile") {
+    await expect(button).toBeHidden();
+    return;
+  }
+  await expect(button).toBeVisible();
+  await expect(button).toHaveClass(/btn-primary/);
+  await expect(button).toHaveAttribute("aria-keyshortcuts", "N");
+  await expect(button).toHaveAttribute("data-azione-barra", "Nuova idea");
+  await expect(button.locator("kbd")).toHaveText("N");
+  await expect(bar.getByRole("link", { name: "Nuovo impegno" })).toHaveCount(0);
+  // Not a secondary button in this example
+  await expect(bar.locator(".btn-secondary")).toHaveCount(0);
+});
