@@ -68,7 +68,7 @@ test.describe("invito: pezzi condivisi (#879)", () => {
       "#213d43",
       "#40585e",
       "#a2aeb0",
-      "2400ms",
+      "2.4s", // the browser writes 2400ms as seconds
       "84px",
       "96px",
       "56px",
@@ -118,7 +118,7 @@ test.describe("invito: pezzi condivisi (#879)", () => {
 
   test("CA-2: pulsanti sopra notte, «oppure» e messaggio", async ({ page }) => {
     await open(page, "no-preference");
-    const night = page.getByTestId("ds-pulsanti-notte");
+    const night = page.getByTestId("ds-notte-attivi");
     const primary = night.getByRole("button", {
       name: "Entra con la mail",
       exact: true,

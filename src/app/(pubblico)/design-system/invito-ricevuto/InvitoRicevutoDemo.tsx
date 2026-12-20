@@ -94,7 +94,7 @@ export function InvitoRicevutoDemo() {
       <Section id="ds-pulsanti-notte" title="Pulsanti sopra notte">
         <Example caption="Primario e secondario">
           <div className={`tema-notte ${styles.notte}`}>
-            <div className={styles.colonna}>
+            <div className={styles.colonna} data-testid="ds-notte-attivi">
               <Button onNight full>
                 Entra con la mail
               </Button>
