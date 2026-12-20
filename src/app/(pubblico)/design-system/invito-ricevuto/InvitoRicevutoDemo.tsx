@@ -63,7 +63,8 @@ function InviteMessage({ id }: { id: string }) {
       <figcaption className="messaggio-invito__nome">Marco</figcaption>
       <blockquote className="messaggio-invito__testo">
         <VisuallyHidden>Messaggio di Marco: </VisuallyHidden>
-        Ti ho tenuto il posto accanto a Sofia. Entra quando vuoi.
+        Ho messo tutto qui: calendario, spesa, le cose dei bimbi. Entra anche
+        tu!
       </blockquote>
     </figure>
   );

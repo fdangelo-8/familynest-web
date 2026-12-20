@@ -101,6 +101,9 @@ export function ShortcutsProvider({ children }: { children: ReactNode }) {
     readonly (readonly PageShortcut[])[]
   >([]);
   const [hasNewEvent, setHasNewEvent] = useState(false);
+  const [newButtonLabel, setNewButtonLabel] = useState<string>(
+    it.shell.pressNew,
+  );
   const [newFieldLabel, setNewFieldLabel] = useState<string | null>(null);
 
   const register = useCallback((shortcuts: readonly PageShortcut[]) => {
@@ -156,6 +159,8 @@ export function ShortcutsProvider({ children }: { children: ReactNode }) {
         event.preventDefault();
         const barButton = findBarButton();
         setHasNewEvent(barButton !== null);
+        // A page that puts its own button there (R3, #862) names it
+        setNewButtonLabel(barButton?.dataset.azioneBarra || it.shell.pressNew);
         setNewFieldLabel(
           barButton ? null : (findNewField()?.dataset.tastoNuovo ?? null),
         );
@@ -195,7 +200,7 @@ export function ShortcutsProvider({ children }: { children: ReactNode }) {
     { key: it.shell.keyHome, label: it.shell.goHome },
     { key: it.shell.keySpaces, label: it.shell.goSpaces },
     ...(hasNewEvent
-      ? [{ key: it.shell.keyNew, label: it.shell.pressNew }]
+      ? [{ key: it.shell.keyNew, label: newButtonLabel }]
       : newFieldLabel
         ? [{ key: it.shell.keyNew, label: newFieldLabel }]
         : []),
