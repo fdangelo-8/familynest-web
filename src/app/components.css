@@ -12319,10 +12319,12 @@ a.conti__conto:active {
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
-/* Sulla colonna di destra le sezioni partono in alto, all'altezza della testa */
+/* Sulla colonna di destra la prima sezione parte all'altezza della testa:
+   sotto lo spazio che a sinistra prende «← Il tuo Nest» (margine, area di
+   tocco) più l'aria sopra la testa */
 @container contenuto (min-width: 56.25rem) {
   .colonne-profilo__colonna > .figlio-sezione:first-child {
-    margin-top: var(--space-0);
+    margin-top: calc(var(--space-6) + var(--size-tocco) + var(--space-2));
   }
 }
 .figlio-vuoto {

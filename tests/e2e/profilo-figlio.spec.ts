@@ -426,6 +426,29 @@ test.describe("computer", () => {
       await expect(page).toHaveURL(/\/nest$/);
     });
   });
+
+  test("§3: a 1280 px il titolo «Taglie» parte all'altezza della testa, sotto «← Il tuo Nest»", async ({
+    page,
+    baseURL,
+  }) => {
+    only1280();
+    needsThrowaway();
+    await withFigli(async (ctx) => {
+      await fullMia(ctx);
+      await openChild(page, baseURL, ctx, "Ugo", ctx.mia, "Mia");
+      const back = await page
+        .getByRole("link", { name: "Il tuo Nest", exact: true })
+        .boundingBox();
+      const name = await h1(page).boundingBox();
+      const sizes = await page
+        .getByRole("heading", { name: "Taglie", exact: true })
+        .boundingBox();
+      expect(back && name && sizes).toBeTruthy();
+      // Not above the back link, and not below the name of the child.
+      expect(sizes!.y).toBeGreaterThanOrEqual(back!.y + back!.height - 1);
+      expect(sizes!.y).toBeLessThanOrEqual(name!.y + name!.height);
+    });
+  });
 });
 
 // ------------------------------------------------------------- accessibilità
