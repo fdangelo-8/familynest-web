@@ -9570,7 +9570,7 @@ a.blocco-orario.blocco-orario--giorno:active {
   column-gap: var(--space-4);
   padding-block: var(--space-riga);
 }
-.riga-dato + .riga-dedotta,
+/* Il filo c'è solo tra due righe dedotte: tra «Giorno» e «Ora» no (mn1-25, #841) */
 .riga-dedotta + .riga-dedotta {
   border-top: var(--border-sottile) solid var(--color-filo);
 }
@@ -10609,6 +10609,34 @@ ol.novita-uscite {
    testata c'è già il suo (mn1-25), in finestra non ce n'è (tavola 11) */
 .nuovo-impegno > .riga-dato--a-filo:first-child {
   border-top: 0;
+}
+
+/* «Controlla e aggiungi» (mn1-25, #841): etichette «Che cosa» e «Giorno» a 14
+   come «Ora» e «Per chi»; «Cambia» a filo con il margine (il bordo destro
+   della sottolineatura sta sul filo, senza il padding del `.btn-link`) */
+.nuovo-impegno > .riga-dato--a-filo .riga-dato__etichetta {
+  font-size: var(--text-piccolo-size);
+  line-height: var(--text-piccolo-line);
+}
+.nuovo-impegno > .riga-dato--a-filo > .btn-link {
+  padding-inline: var(--space-0);
+}
+
+/* Spazio in fondo alla frase e a «Controlla e aggiungi»: 24 tra l'ultimo
+   contenuto e il filo del piede (mn1-24, mn1-25, #841). Il foglio a campi
+   (`foglio--alto`) resta com'è. */
+.foglio--con-piede:not(.foglio--alto) .foglio__contenuto:has(> .nuovo-impegno) {
+  padding-bottom: var(--space-6);
+}
+
+/* Pastiglie dei sottofogli (ap1-38, ap1-39, #841): passo di 48 tra le righe
+   (40 + 8; le aree di tocco da 44 restano distinte) e capsule larghe 12 + il
+   filo di 1 per lato */
+.sottofoglio .fila-pastiglie:not(.fila-pastiglie--persone) {
+  row-gap: var(--space-2);
+}
+.sottofoglio .chip:not(.chip--persona, .scelta-giorni .chip) {
+  padding-inline: calc(var(--space-3) + var(--border-sottile));
 }
 
 /* Righe «Si ripete» … «Note»: passo di 71 px (13 + 22 + 2 + 20 + 13 + filo di

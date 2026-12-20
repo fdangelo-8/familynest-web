@@ -353,22 +353,31 @@ function RitocchiA2Parts() {
           </p>
         </div>
       </Example>
-      <Example caption="Riga data e riga dedotta · filo">
-        <List flush data-testid="ds-dato-dedotta">
-          <ValueRow
-            label="Giorno"
-            value="Martedì 20 ottobre"
-            onEdit={() => undefined}
-          />
-          <li className="riga-dedotta">
+      <Example caption="Riga data e righe dedotte · filo solo tra le dedotte">
+        <div data-testid="ds-dato-dedotta">
+          <div className="riga-dato">
+            <span className="riga-dato__testo">
+              <span className="riga-dato__etichetta">Giorno</span>
+              <span className="riga-dato__valore">Martedì 20 ottobre</span>
+            </span>
+          </div>
+          <div className="riga-dedotta">
             <span className="riga-dedotta__etichetta">Ora</span>
             <span className="riga-dedotta__corpo">
               <span className="riga-dedotta__testa">
                 <span className="riga-dedotta__valore">17:00</span>
               </span>
             </span>
-          </li>
-        </List>
+          </div>
+          <div className="riga-dedotta">
+            <span className="riga-dedotta__etichetta">Per chi</span>
+            <span className="riga-dedotta__corpo">
+              <span className="riga-dedotta__testa">
+                <span className="riga-dedotta__valore">Marco e Laura</span>
+              </span>
+            </span>
+          </div>
+        </div>
       </Example>
       <Example caption="Foglio dei sovrapposti · 8 px e 12 px">
         <div data-testid="ds-sovrapposti-foglio">
