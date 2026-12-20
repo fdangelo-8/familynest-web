@@ -235,24 +235,28 @@ test.describe("CA-1: pezzi nella galleria", () => {
     await expect(root.locator("legend")).toHaveCount(0);
   });
 
-  test("ListRow waiting: resta focalizzabile e non agisce, poi si annuncia una volta", async ({
-    page,
-  }) => {
+  // The gallery rows are static (no countdown since 6ff1756d): the wait is
+  // proved on `ds-attesa`, the announcement on `ds-attesa-pronta`.
+  test("ListRow waiting: resta focalizzabile e non agisce", async ({ page }) => {
     const row = tid(page, "ds-riga-attesa");
     await expect(row).toHaveAttribute("aria-disabled", "true");
     await expect(row).not.toHaveAttribute("disabled", /.*/);
     await expect(row).toHaveAccessibleDescription(
-      /Puoi chiederla tra \d+ second/,
+      /Puoi chiederla tra 40 second/,
     );
     await row.focus();
     await expect(row).toBeFocused();
-    // Ready again: the note goes, the live region says it once.
-    const status = tid(page, "ds-attesa").getByRole("status");
-    await expect(status).toHaveText("Puoi chiederla di nuovo.", {
-      timeout: 8000,
-    });
+  });
+
+  test("ListRow ready: l'annuncio «Puoi chiederla di nuovo.» e la riga torna attiva", async ({
+    page,
+  }) => {
+    const row = tid(page, "ds-riga-attesa-pronta");
     await expect(row).not.toHaveAttribute("aria-disabled", "true");
     await expect(row.locator(".riga-lista__info")).toHaveCount(0);
+    await expect(
+      tid(page, "ds-attesa-pronta").getByRole("status"),
+    ).toHaveText("Puoi chiederla di nuovo.");
   });
 
   test("LegalLine: testo neutro e due link", async ({ page }) => {
