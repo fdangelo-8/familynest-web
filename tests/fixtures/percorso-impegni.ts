@@ -15,7 +15,7 @@ import { waitHydrated } from "./profilo";
 export { addDays, eventBlocks, openDay, romeDay };
 
 export const LENS_KEY = "familynest.lens";
-const GREETING = /^(Buongiorno|Buon pomeriggio|Buonasera|Eccoti)/;
+const GREETING = /^(Buongiorno|Buon pomeriggio|Buona sera|Buona notte|Eccoti)/;
 
 export const isMobile = (page: Page) =>
   (page.viewportSize()?.width ?? 0) < 1024;

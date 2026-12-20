@@ -11,6 +11,13 @@ export const it = {
   back: "Indietro",
   cancel: "Annulla",
   retry: "Riprova",
+  // Greeting of Oggi by moment of the day (`dayMoment` in `src/lib/datetime.ts`)
+  greeting: {
+    mattina: "Buongiorno",
+    pomeriggio: "Buon pomeriggio",
+    sera: "Buona sera",
+    notte: "Buona notte",
+  },
   // Basic components (#503)
   edit: "Modifica",
   change: "Cambia",

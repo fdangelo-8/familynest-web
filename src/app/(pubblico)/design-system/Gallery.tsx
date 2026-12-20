@@ -66,6 +66,7 @@ import { Toggle } from "@/components/ui/Toggle/Toggle";
 import { useToast } from "@/components/ui/Toast/ToastProvider";
 import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
 import { BenvenutoSection } from "./BenvenutoParts";
+import { OggiSection } from "./OggiParts";
 import { CasaSection } from "./CasaParts";
 import { IlTuoNestSection } from "./IlTuoNestParts";
 import { ImpegnoSection } from "./ImpegnoParts";
@@ -1958,6 +1959,7 @@ export function Gallery() {
   const travelAndLines = useQueryFlag("giorno-condivisi-2");
   const a2Touchups = useQueryFlag("ritocchi-a2");
   const welcomeParts = useQueryFlag("riquadri-benvenuto");
+  const oggiParts = useQueryFlag("oggi-a1a");
   const a3Parts = useQueryFlag("impegno-a3");
   const casaParts = useQueryFlag("casa-2-0");
   if (offlineView) return <OfflineNoticeView />;
@@ -1994,6 +1996,7 @@ export function Gallery() {
       {travelAndLines ? <DayTravelAndLines /> : null}
       {a2Touchups ? <RitocchiA2Parts /> : null}
       {welcomeParts ? <BenvenutoSection /> : null}
+      {oggiParts ? <OggiSection /> : null}
       {a3Parts ? <ImpegnoSection /> : null}
       {casaParts ? <CasaSection /> : null}
     </main>

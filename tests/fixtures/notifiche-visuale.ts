@@ -442,7 +442,7 @@ export async function installNotificheFake(
       : route.fallback(),
   );
 
-  await handle("**/rest/v1/rpc/list_household_events*", async (route) => {
+  await handle("**/rest/v1/rpc/list_calendar_events*", async (route) => {
     await membersReady;
     return json(
       route,
