@@ -16,6 +16,7 @@ import {
   test,
   type CasaNest,
 } from "../fixtures/casa";
+import { waitForAnimationsToEnd } from "../fixtures/animations";
 import { waitHydrated } from "../fixtures/esplora";
 
 // Casa · Da fare (#23, rifatta da #541): axe in every state, one h1 and the
@@ -156,6 +157,9 @@ test.describe("axe", () => {
       "aria-pressed",
       "true",
     );
+    // At rest: no colour in transition, no pointer over the voice.
+    await page.mouse.move(0, 0);
+    await waitForAnimationsToEnd(page);
     expect(await seriousViolations(page)).toEqual([]);
   });
 

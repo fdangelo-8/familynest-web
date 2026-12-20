@@ -11,6 +11,7 @@ import {
   NORMAL_DEADLINES,
   installScadenzeFake,
 } from "../fixtures/scadenze-fake";
+import { waitForAnimationsToEnd } from "../fixtures/animations";
 import { hasTestUser } from "../fixtures/visual-login";
 import { signInAsCached } from "../fixtures/visual-login-cached";
 
@@ -50,6 +51,14 @@ async function open(page: Page, options: OpenOptions, ready = true) {
   await page.goto("/casa/da-fare");
   if (ready) {
     await expect(col(page)).toBeVisible({ timeout: 20_000 });
+    // The rows (or the empty box) are there: the column is also drawn while
+    // it is loading.
+    await expect(
+      col(page)
+        .getByTestId("da-fare-riga")
+        .or(col(page).getByTestId("da-fare-vuoto"))
+        .first(),
+    ).toBeVisible({ timeout: 20_000 });
   }
   return fake;
 }
@@ -96,6 +105,9 @@ test.describe("axe", () => {
       "aria-pressed",
       "true",
     );
+    // At rest: no colour in transition, no pointer over the voice.
+    await page.mouse.move(0, 0);
+    await waitForAnimationsToEnd(page);
     expect(await seriousViolations(page)).toEqual([]);
   });
 
@@ -201,7 +213,15 @@ test("aree di tocco di almeno 44 px (mobile)", async ({ page }, testInfo) => {
   ]) {
     const box = page.getByRole("checkbox", { name });
     await box.scrollIntoViewIfNeeded();
-    expect(await hasTouchArea(box), name).toBe(true);
+    const where = await box.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(
+        r.left + r.width / 2,
+        r.top + r.height / 2,
+      );
+      return `${Math.round(r.width)}x${Math.round(r.height)} at y=${Math.round(r.top)} of ${window.innerHeight}, hit ${hit?.tagName.toLowerCase()}.${String(hit?.className)}`;
+    });
+    expect(await hasTouchArea(box), `${name}: ${where}`).toBe(true);
   }
 
   await page.evaluate(() => window.scrollTo(0, 0));
