@@ -183,11 +183,11 @@ test("sopra la pagina (Oggi): aprire Aggiungi e chiudere con Esc non riparte la 
   });
   await markNode(page);
   await scrollDown(page);
-  // On the phone the opener is the «+» «Nuovo impegno» of the page (F5); on a
-  // computer the quick field.
-  const opener = isMobileProject()
-    ? page.getByRole("link", { name: "Nuovo impegno", exact: true })
-    : page.getByRole("main").locator("a.campo-rapido");
+  // The opener is the «+» «Nuovo impegno» of La giornata (the quick field of
+  // Oggi is gone, #534): inside the page on both layouts.
+  const opener = page
+    .getByRole("main")
+    .getByRole("link", { name: "Nuovo impegno", exact: true });
   // The «+» sits in the page: it is brought into view first, so that the
   // focus on it does not scroll the page later.
   await opener.scrollIntoViewIfNeeded();

@@ -747,7 +747,8 @@ test.describe("punto 10: «Nuovo impegno» su desktop", () => {
         .getByRole("link", { name: "Nuovo impegno", exact: true });
       if (getDesktopBarConfig(route).newEvent) {
         await expect(inBar).toHaveAttribute("href", "/aggiungi");
-        await expect(visibleAdd(page)).toHaveCount(1);
+        // Oggi also has the «+» of La giornata (#534), after the bar.
+        await expect(visibleAdd(page)).toHaveCount(route === "/oggi" ? 2 : 1);
       } else {
         await expect(inBar).toHaveCount(0);
       }
@@ -1286,8 +1287,12 @@ test.describe("isolamento tra nuclei", () => {
     for (const href of all) {
       // Since #22 «Aggiungi una cosa da fare» opens Add with a fixed type
       // (`?tipo=da-fare`): the only query allowed, it carries no data.
+      // The «+» of La giornata (#534) carries the day (`?giorno=2026-12-20`):
+      // a date, not data of the Nest.
       expect(
-        href.replace(/\?tipo=(spesa|da-fare|scadenza)$/, ""),
+        href
+          .replace(/\?tipo=(spesa|da-fare|scadenza)$/, "")
+          .replace(/\?giorno=\d{4}-\d{2}-\d{2}$/, ""),
       ).not.toContain("?");
       expect(href).not.toMatch(uuid);
     }

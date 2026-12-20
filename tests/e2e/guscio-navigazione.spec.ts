@@ -238,7 +238,9 @@ test.describe("telefono girato (altezza sotto i 600 px)", () => {
       await expect(entry).toBeVisible();
       await waitHydrated(entry);
       await entry.click();
-      await expect(page, route).toHaveURL(/\/aggiungi$/);
+      await expect(page, route).toHaveURL(
+        /\/aggiungi(\?giorno=\d{4}-\d{2}-\d{2})?$/,
+      );
     }
   });
 });

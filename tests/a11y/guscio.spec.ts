@@ -73,7 +73,11 @@ test("guscio: il + di Oggi ha 44 px, nome «Nuovo impegno» e porta ad Aggiungi"
   const box = await plus.boundingBox();
   expect(box!.width).toBeGreaterThanOrEqual(44);
   expect(box!.height).toBeGreaterThanOrEqual(44);
-  await expect(plus).toHaveAttribute("href", "/aggiungi");
+  // The «+» of La giornata carries the day of today (#534).
+  await expect(plus).toHaveAttribute(
+    "href",
+    /^\/aggiungi(\?giorno=\d{4}-\d{2}-\d{2})?$/,
+  );
   await expectNoBlocking(page);
 });
 
