@@ -155,7 +155,7 @@ select results_eq(
                   (left(current_setting('test.k'), 63)), (current_setting('test.k') || '0'),
                   (current_setting('test.k_disabled')), (current_setting('test.k_expired')), (''), (null)) as x (code),
           lateral public.get_public_wishlist(x.code) w $$,
-  $$ select '{"status":"inactive","child_name":null,"child_color":null,"occasion_month":null,"occasion_day":null,"items":null}'
+  $$ select '{"status":"inactive","child_name":null,"child_color":null,"occasion":null,"occasion_month":null,"occasion_day":null,"items":null}'
      from generate_series(1, 9) $$,
   'malformed, unknown, upper case, cut, longer, disabled, expired, empty and null codes: the same «inactive», nothing else'
 );
