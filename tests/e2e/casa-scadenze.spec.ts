@@ -63,7 +63,7 @@ const section = (page: Page) =>
 const columnInfo = (page: Page) =>
   col(page).locator(".sezione__testa").first().locator(".sezione__info");
 const emptyTitle = (page: Page) =>
-  page.getByText("Nessuna scadenza", { exact: true });
+  col(page).getByText("Nessuna scadenza", { exact: true });
 const EMPTY_TEXT =
   "Documenti, bollo, assicurazioni, abbonamenti: aggiungili e vedi sempre quanto manca.";
 
