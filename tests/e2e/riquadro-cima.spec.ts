@@ -289,6 +289,68 @@ test("#812: con tre passi su tre la frase finale sta fuori dal riquadro", async 
   ).toHaveCount(0);
 });
 
+test("#853: il passo in attesa ha il cerchio tratteggiato e l'etichetta «Invito inviato» a destra", async ({
+  page,
+}) => {
+  await open(page);
+  const list = page.getByTestId("ds-lista-ingresso-attesa");
+  const row = list.locator(".lista-ingresso__passo--attesa");
+  const circle = row.locator(".lista-ingresso__tondo");
+  const title = row.locator(".lista-ingresso__titolo");
+  const label = row.locator(".lista-ingresso__etichetta");
+
+  // Not a link, circle is decoration, label is plain text
+  await expect(list.getByRole("link")).toHaveCount(0);
+  await expect(circle).toHaveAttribute("aria-hidden", "true");
+  await expect(label).toHaveText("Invito inviato");
+  await expect(list.getByRole("listitem")).toContainText(
+    "Porta qui il tuo calendario",
+  );
+
+  // Dashed hairline circle, same size as the other circles
+  await expect(circle).toHaveCSS("border-top-style", "dashed");
+  await expect(circle).toHaveCSS("border-top-width", "1px");
+  const dashedColor = await circle.evaluate(
+    (node) => getComputedStyle(node).borderTopColor,
+  );
+  const fieldLine = await circle.evaluate((node) => {
+    const probe = document.createElement("span");
+    probe.style.color = "var(--color-filo-campo)";
+    node.appendChild(probe);
+    const value = getComputedStyle(probe).color;
+    probe.remove();
+    return value;
+  });
+  expect(dashedColor).toBe(fieldLine);
+  const box = await circle.boundingBox();
+  expect(box?.width).toBe(24);
+  expect(box?.height).toBe(24);
+
+  // Title in normal weight and ink colour
+  await expect(title).toHaveCSS("font-weight", "400");
+  const ink = await title.evaluate((node) => {
+    const probe = document.createElement("span");
+    probe.style.color = "var(--color-inchiostro)";
+    node.appendChild(probe);
+    const value = getComputedStyle(probe).color;
+    probe.remove();
+    return value;
+  });
+  await expect(title).toHaveCSS("color", ink);
+
+  // Three columns, the label is the last one and sits to the right of the title
+  const columns = await row.evaluate(
+    (node) => getComputedStyle(node).gridTemplateColumns.split(" ").length,
+  );
+  expect(columns).toBe(3);
+  const titleBox = await title.boundingBox();
+  const labelBox = await label.boundingBox();
+  expect(labelBox?.x ?? 0).toBeGreaterThan(
+    (titleBox?.x ?? 0) + (titleBox?.width ?? 0) - 1,
+  );
+  expect((await row.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+});
+
 test("#812: la casa vuota, icona, titolo, frase e pulsante largo quanto il testo", async ({
   page,
 }) => {

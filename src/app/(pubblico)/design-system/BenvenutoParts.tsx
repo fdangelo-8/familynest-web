@@ -282,6 +282,42 @@ export function BenvenutoSection() {
             </p>
           </div>
         </Example>
+        <Example caption="lista-ingresso · passo in attesa, invito inviato">
+          <div data-testid="ds-lista-ingresso-attesa">
+            <section
+              className="lista-ingresso"
+              aria-labelledby="ds-lista-ingresso-attesa-titolo"
+            >
+              <div className="lista-ingresso__testa">
+                <h3
+                  className="lista-ingresso__nome"
+                  id="ds-lista-ingresso-attesa-titolo"
+                >
+                  Per cominciare
+                </h3>
+                <p className="lista-ingresso__meta">0 su 3</p>
+              </div>
+              <ul className="lista-ingresso__passi">
+                <li>
+                  <div className="lista-ingresso__passo lista-ingresso__passo--attesa">
+                    <span
+                      className="lista-ingresso__tondo"
+                      aria-hidden="true"
+                    />
+                    <span className="lista-ingresso__testo">
+                      <span className="lista-ingresso__titolo">
+                        Porta qui il tuo calendario
+                      </span>
+                    </span>
+                    <span className="lista-ingresso__etichetta">
+                      Invito inviato
+                    </span>
+                  </div>
+                </li>
+              </ul>
+            </section>
+          </div>
+        </Example>
         <Example caption="giornata-vuota--casa · il vuoto di «La giornata»">
           <section
             className="giornata-vuota--casa"
