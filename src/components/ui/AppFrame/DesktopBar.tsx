@@ -5,7 +5,12 @@ import { getBarConfig, getDesktopBarConfig } from "@/lib/app-routes";
 import { it } from "@/lib/i18n/messages/it";
 import { Icon } from "../Icon/Icon";
 import { useIsDesktop } from "../overlay";
-import { BAR_SUBTITLE_ID, BarActionSlot, useBarSubtitle } from "./BarAction";
+import {
+  BAR_SUBTITLE_ID,
+  BarActionSlot,
+  BarPrimaryAction,
+  useBarSubtitle,
+} from "./BarAction";
 import { BackLink, BarIconLink, NotificationsLink } from "./IconLinks";
 import { useNotificationCount } from "./NotificationCount";
 import { useFramePathname } from "./useFramePathname";
@@ -93,6 +98,8 @@ export function DesktopBar({ pathname: given }: { pathname?: string }) {
             {phone.link ? <BarIconLink {...phone.link} /> : <BarActionSlot />}
           </span>
         ) : null}
+        {/* «Invita una persona» (#797): the page asks for it with the computer shape */}
+        <BarPrimaryAction />
         {config.newEvent ? (
           <Link
             href="/aggiungi"

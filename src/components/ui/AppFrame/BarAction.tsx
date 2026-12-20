@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import type { IconName } from "../Icon/Icon";
+import { Button } from "../Button/Button";
 import { IconButton } from "../IconButton/IconButton";
 import { BarIconLink } from "./IconLinks";
 
@@ -30,7 +31,12 @@ type BarActionSpec = {
   haspopup?: "dialog" | "menu" | true;
   /** With an address the action is a link, not a button (no `onClick`) */
   href?: string;
+  /** `primary`: the button with text of the computer bar (#797), never in the phone header */
+  variant: BarActionVariant;
 };
+
+/** `icon`: icon button of the detail bar. `primary`: small primary button with text, computer bar only. */
+export type BarActionVariant = "icon" | "primary";
 
 type BarActionContextValue = {
   action: BarActionSpec | null;
@@ -82,6 +88,13 @@ type BarActionProps = {
   label: string;
   /** The action opens a dialog: `aria-haspopup` */
   "aria-haspopup"?: "dialog" | "menu" | true;
+  /**
+   * `primary` (#797): a small primary button with the icon and the label as
+   * text («Invita una persona»), in the actions of the computer bar. The phone
+   * header never shows it: the page registers it only with the computer shape.
+   * Default `icon`: the icon button of the phone detail header, as before.
+   */
+  variant?: BarActionVariant;
 } & (
   | {
       href?: undefined;
@@ -106,6 +119,7 @@ export function BarAction({
   pressed,
   href,
   onClick,
+  variant = "icon",
   "aria-haspopup": haspopup,
 }: BarActionProps) {
   const context = useContext(BarActionContext);
@@ -117,9 +131,9 @@ export function BarAction({
   });
 
   useEffect(() => {
-    setAction?.({ icon, label, inactive, pressed, haspopup, href });
+    setAction?.({ icon, label, inactive, pressed, haspopup, href, variant });
     return () => setAction?.(null);
-  }, [setAction, icon, label, inactive, pressed, haspopup, href]);
+  }, [setAction, icon, label, inactive, pressed, haspopup, href, variant]);
 
   useEffect(() => () => setOnPress?.(null), [setOnPress]);
 
@@ -151,11 +165,36 @@ export function useBarSubtitle(): string | null {
   return useContext(BarActionContext)?.subtitle ?? null;
 }
 
+/**
+ * The small primary button with text of the action registered with
+ * `variant="primary"` (#797), written by the computer bar after «Cerca» and
+ * the bell. Nothing for the other variants.
+ */
+export function BarPrimaryAction() {
+  const context = useContext(BarActionContext);
+  const action = context?.action ?? null;
+  if (!context || !action || action.variant !== "primary") return null;
+  return (
+    <Button
+      small
+      icon={action.icon}
+      className="pulsante-barra"
+      aria-haspopup={action.haspopup}
+      inactive={action.inactive}
+      onClick={context.press}
+    >
+      {action.label}
+    </Button>
+  );
+}
+
 /** The button of the registered action, or the empty slot that keeps the bar centered. */
 export function BarActionSlot() {
   const context = useContext(BarActionContext);
   const action = context?.action ?? null;
-  if (!context || !action) {
+  // The primary button belongs to the computer bar (`BarPrimaryAction`): the
+  // phone header keeps its empty slot.
+  if (!context || !action || action.variant === "primary") {
     return <span className="barra__vuoto" aria-hidden="true" />;
   }
   if (action.href !== undefined) {

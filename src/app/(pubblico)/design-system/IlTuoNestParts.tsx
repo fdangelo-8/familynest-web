@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import {
+  BarAction,
   BarActionProvider,
   BarSubtitle,
 } from "@/components/ui/AppFrame/BarAction";
@@ -22,9 +23,10 @@ import {
   type AddMemberResult,
   type AddMemberValues,
 } from "@/components/ui/MemberSheet/AddMemberSheet";
-import { yourNest } from "@/lib/brand";
+import { brandText, yourNest } from "@/lib/brand";
 import { addDaysToDayKey, todayKeyInRome } from "@/lib/datetime";
 import { Sheet, SheetFooterGroups } from "@/components/ui/Sheet/Sheet";
+import { Tag } from "@/components/ui/Tag/Tag";
 import styles from "./gallery.module.css";
 
 /**
@@ -85,7 +87,16 @@ const TAKEN_PET: ReadonlyArray<TakenColor> = [
 const LONG_SUBTITLE =
   "Casa Bianchi con una riga molto lunga per provare che il testo non viene mai tagliato, nemmeno quando manca lo spazio qui";
 
-function BarExample({ testId, text }: { testId: string; text: string }) {
+function BarExample({
+  testId,
+  text,
+  invite = false,
+}: {
+  testId: string;
+  text: string;
+  /** With the primary action «Invita una persona» (#797) */
+  invite?: boolean;
+}) {
   return (
     <div data-testid={testId}>
       <NestProvider
@@ -99,6 +110,15 @@ function BarExample({ testId, text }: { testId: string; text: string }) {
           <BarActionProvider>
             <DesktopBar pathname="/nest" />
             <BarSubtitle>{text}</BarSubtitle>
+            {invite ? (
+              <BarAction
+                variant="primary"
+                icon="plus"
+                label="Invita una persona"
+                aria-haspopup="dialog"
+                onClick={() => undefined}
+              />
+            ) : null}
           </BarActionProvider>
         </NotificationCountProvider>
       </NestProvider>
@@ -140,6 +160,76 @@ export function IlTuoNestSection() {
           testId="ds-barra-sottotitolo"
           text="Casa Bianchi · 4 persone, 2 animali, 1 invito in attesa"
         />
+      </Example>
+      <Example caption="BarAction · variant primary (A13, #797)" wide>
+        <BarExample
+          testId="ds-barra-invita"
+          text="Casa Bianchi · 4 persone, 2 animali, 1 invito in attesa"
+          invite
+        />
+      </Example>
+      <Example caption="A13 · invito in attesa">
+        <div className="nest" data-testid="ds-nest-a13">
+          <section className="nest__gruppo">
+            <div className="titolo-gruppo">
+              <h3 className="titolo-gruppo__titolo">
+                In attesa <span className="titolo-gruppo__conto">1</span>
+              </h3>
+            </div>
+            <div className="nest__invito">
+              <List flush>
+                <ListRow
+                  avatar={{ name: "Giorgia", color: "lampone" }}
+                  title="Giorgia"
+                  text="Invito mandato ieri · vale ancora 6 giorni"
+                />
+              </List>
+              <div className="nest__invito-azioni">
+                <Button variant="tenue">Manda di nuovo</Button>
+                <Button variant="link">Annulla l&apos;invito</Button>
+              </div>
+              <p className="nest__nota">
+                Finché Giorgia non entra non vede niente. Il suo colore, il
+                rosa, è già tenuto da parte.
+              </p>
+            </div>
+          </section>
+          <section className="nest__gruppo">
+            <div className="titolo-gruppo">
+              <h3 className="titolo-gruppo__titolo">Animali</h3>
+            </div>
+            <p className="nest__vuoto">Nessun animale, per ora.</p>
+          </section>
+          <List flush className="nest__fondo">
+            <ListRow
+              href="#"
+              icon="settings"
+              title={brandText("Impostazioni del {nest}")}
+              arrow
+            />
+          </List>
+        </div>
+      </Example>
+      <Example caption="A13 · link nel messaggio">
+        <div className="invito-messaggio" data-testid="ds-invito-messaggio">
+          <TextField
+            multiline
+            className="campo--alto"
+            label="Il tuo messaggio"
+            defaultValue={brandText(
+              "Ciao Giorgia, ti invito in casa nostra su {app}:",
+            )}
+          />
+          <Tag small className="invito-messaggio__segno">
+            <span aria-hidden="true">link dell&apos;invito</span>
+          </Tag>
+        </div>
+        <div className="invito-foglio__piede">
+          <Button full>Manda l&apos;invito</Button>
+          <p className="invito-foglio__nota">
+            Il link vale 7 giorni e per una persona sola.
+          </p>
+        </div>
       </Example>
       <Example caption="BarSubtitle · riga lunga" wide>
         <BarExample testId="ds-barra-sottotitolo-lungo" text={LONG_SUBTITLE} />
