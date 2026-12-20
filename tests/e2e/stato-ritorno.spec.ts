@@ -74,6 +74,7 @@ import {
   dataValue,
   waitHydrated,
 } from "../fixtures/profilo";
+import { showByDeadline } from "../fixtures/aggiungi-casa";
 import { allRows, field, isMobile } from "../fixtures/ricerca";
 
 // Stato che torna tornando su una pagina (#322, da #319). With
@@ -344,9 +345,11 @@ test("CA-1 (Da fare): tornando dopo mezzanotte la lista usa il giorno di adesso"
   const list = column(page, "Da fare");
   const group = (name: string) =>
     list
-      .locator("section.sezione")
+      .locator("section.gruppo-righe")
       .filter({ has: page.getByRole("heading", { level: 3, name }) });
   const titlesOf = (scope: Locator) => scope.locator(".riga-lista__titolo");
+  // The groups by week exist only «Per scadenza» (#541).
+  await showByDeadline(page);
 
   // 1. The page before midnight.
   await page.goto("/casa/da-fare");
