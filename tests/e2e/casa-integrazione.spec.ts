@@ -1,13 +1,10 @@
-import { type Locator, type Page } from "@playwright/test";
+import { type Page } from "@playwright/test";
 import {
   addDays,
   alerts,
-  column,
   CORS,
   expect,
-  filterGroup,
   isMobileProject,
-  OFFLINE_ALERT,
   romeDay,
   switcher,
   switcherVoice,
@@ -15,10 +12,10 @@ import {
   type CasaNest,
 } from "../fixtures/casa";
 
-// Casa · integrazione delle tre pagine (#128, PR #139): Spesa, Da fare e
-// Scadenze sono una sola pagina con tre colonne. Questi test non ripetono i
-// criteri delle pagine (#21, #23, #24): verificano la parte che le unisce, in
-// ogni pagina e in ogni disposizione.
+// Casa · integrazione delle tre pagine (#128, rifatta da #541): Spesa, Da fare
+// e Scadenze sono tre pagine con la stessa cornice (CasaLayout). Su 1280 px la
+// cornice ha le voci di Casa e una sola colonna; su 390 px c'è il selettore di
+// sezione con i numeri. Questi test verificano la parte che le unisce.
 //
 // Dati: ogni test usa il proprio Nest usa e getta (fixtures/casa.ts). Le date
 // dei dati sono relative a oggi (Europe/Rome), nessun orologio fisso.
@@ -36,27 +33,13 @@ const SHOPPING = ["Latte", "Pane"];
 const TODOS = ["Chiamare l'idraulico", "Ritirare il pacco", "Pagare la mensa"];
 const DEADLINES = ["Bollo dell'auto", "Assicurazione della casa"];
 
-const PAGE_ERROR = "Questa pagina non si è caricata";
-const COLUMN_ERROR: Record<Section, string> = {
-  spesa: "Non riusciamo a caricare la spesa.",
-  "da-fare": "Non riusciamo a caricare le cose da fare.",
-  scadenze: "Non riusciamo a caricare le scadenze.",
-};
 const TABLE: Record<Section, RegExp> = {
   spesa: /\/rest\/v1\/shopping_items/,
   "da-fare": /\/rest\/v1\/todos/,
   scadenze: /\/rest\/v1\/deadlines/,
 };
-const LABEL: Record<Section, "Spesa" | "Da fare" | "Scadenze"> = {
-  spesa: "Spesa",
-  "da-fare": "Da fare",
-  scadenze: "Scadenze",
-};
 
 // ------------------------------------------------------------------ helpers
-
-const titles = (scope: Locator) => scope.locator(".riga-lista__titolo");
-const region = (page: Page, section: Section) => column(page, LABEL[section]);
 
 /** The page is drawn: the h1 of the page (never the first `main` seen). */
 async function waitForPage(page: Page): Promise<void> {
@@ -98,47 +81,22 @@ async function seedD(casa: CasaNest): Promise<void> {
   });
 }
 
-/** Expects the three real columns, each with its own rows. */
-async function expectThreeColumns(page: Page): Promise<void> {
-  await expect(titles(region(page, "spesa"))).toHaveText(SHOPPING);
-  for (const title of TODOS) {
-    await expect(
-      titles(region(page, "da-fare")).filter({ hasText: title }),
-    ).toHaveCount(1);
-  }
-  await expect(titles(region(page, "da-fare"))).toHaveCount(TODOS.length);
-  await expect(titles(region(page, "scadenze"))).toHaveText(DEADLINES);
-  for (const section of ["spesa", "da-fare", "scadenze"] as const) {
-    await expect(
-      region(page, section).getByRole("heading", {
-        level: 2,
-        name: LABEL[section],
-      }),
-    ).toBeVisible();
-    await expect(region(page, section).getByText("In arrivo")).toHaveCount(0);
-  }
-}
+/** The rows of the page, by section. */
+const OWN_ROWS: Record<Section, string[]> = {
+  spesa: SHOPPING,
+  "da-fare": TODOS,
+  scadenze: DEADLINES,
+};
+const OTHER_ROWS = (section: Section): string[] =>
+  PAGES.filter((p) => p.section !== section).flatMap(
+    (p) => OWN_ROWS[p.section],
+  );
 
-/**
- * Makes the REST reads of the lists in `failing` fail with a database error,
- * the others go through. The set can change between one page load and the next.
- */
-async function failLists(page: Page): Promise<Set<Section>> {
-  const failing = new Set<Section>();
-  await page.route(/\/rest\/v1\/(shopping_items|todos|deadlines)/, (route) => {
+/** Makes the REST reads of one table fail with a database error. */
+async function failList(page: Page, section: Section): Promise<void> {
+  await page.route(TABLE[section], (route) => {
     const request = route.request();
-    const url = request.url();
-    const section = (Object.keys(TABLE) as Section[]).find((key) =>
-      TABLE[key].test(url),
-    );
-    if (
-      request.method() === "OPTIONS" ||
-      !section ||
-      !failing.has(section) ||
-      request.method() !== "GET"
-    ) {
-      return route.continue();
-    }
+    if (request.method() !== "GET") return route.continue();
     return route.fulfill({
       status: 500,
       contentType: "application/json",
@@ -146,26 +104,39 @@ async function failLists(page: Page): Promise<Set<Section>> {
       body: JSON.stringify({ code: "XX000", message: "boom internal detail" }),
     });
   });
-  return failing;
 }
 
-// ----------------------------------------------------- three columns, desktop
+// ------------------------------------------------- one column and voices, desktop
 
-test.describe("tre colonne vere (desktop)", () => {
-  for (const { path } of PAGES) {
-    test(`CA-6: /casa/${path.split("/").pop()} ha le colonne Spesa, Da fare e Scadenze con le loro righe, senza «In arrivo»`, async ({
+test.describe("cornice di Casa (desktop)", () => {
+  for (const { path, section, label } of PAGES) {
+    test(`CA-6: /casa/${path.split("/").pop()} ha le voci di Casa e solo la sua colonna, senza «In arrivo»`, async ({
       page,
       baseURL,
       casa,
     }) => {
-      test.skip(isMobileProject(), "Le tre colonne ci sono solo a 1280 px");
+      test.skip(isMobileProject(), "Le voci di Casa ci sono solo a 1280 px");
       await seedD(casa);
       await signInAndOpen(page, baseURL, casa, "Marco", path);
       await waitForPage(page);
       await expect(
         page.getByRole("heading", { level: 1, name: "Casa" }),
       ).toHaveCount(1);
-      await expectThreeColumns(page);
+      const nav = page.getByRole("navigation", { name: "Sezioni di Casa" });
+      for (const voice of PAGES) {
+        await expect(
+          nav.getByRole("link", { name: new RegExp(`^${voice.label}`) }),
+        ).toBeVisible();
+      }
+      await expect(
+        nav.getByRole("link", { name: new RegExp(`^${label}`) }),
+      ).toHaveAttribute("aria-current", "page");
+      for (const text of OWN_ROWS[section]) {
+        await expect(page.getByText(text, { exact: true })).toHaveCount(1);
+      }
+      for (const text of OTHER_ROWS(section)) {
+        await expect(page.getByText(text, { exact: true })).toHaveCount(0);
+      }
       await expect(page.getByText("In arrivo")).toHaveCount(0);
       await expect(switcher(page)).toHaveCount(0);
     });
@@ -224,299 +195,35 @@ test.describe("numeri del selettore (mobile)", () => {
   });
 });
 
-// ------------------------------------------------------------------- the chips
+// ------------------------------------------------------------------- errors
 
-test.describe("chip «Filtra per persona»", () => {
-  test("CA-5 e CA-17: in Scadenze (desktop) i chip ci sono ma non filtrano la colonna Scadenze", async ({
-    page,
-    baseURL,
-    casa,
-  }) => {
-    test.skip(isMobileProject(), "Caso a 1280 px");
-    await seedD(casa);
-    await casa.deadline("Marco", {
-      title: "Dentista di Laura",
-      due: addDays(romeDay(), 30),
-      assignee: "Laura",
-    });
-    await signInAndOpen(page, baseURL, casa, "Marco", "/casa/scadenze");
-    await waitForPage(page);
-    await expect(filterGroup(page)).toBeVisible();
-    for (const name of ["Tutti", "Miei", "Laura", "Sofia", "Tommaso"]) {
-      await expect(
-        filterGroup(page).getByRole("button", { name, exact: true }),
-      ).toBeVisible();
-    }
-    const before = await titles(region(page, "scadenze")).allTextContents();
-    expect(before).toHaveLength(3);
-    for (const name of ["Laura", "Tommaso", "Miei"]) {
-      const chip = filterGroup(page).getByRole("button", {
-        name,
-        exact: true,
-      });
-      await chip.click();
-      await expect(chip).toHaveAttribute("aria-pressed", "true");
-      await expect(titles(region(page, "scadenze"))).toHaveText(before);
-    }
-  });
-
-  test("CA-5: i chip ci sono in intestazione in tutte e tre le pagine (desktop)", async ({
-    page,
-    baseURL,
-    casa,
-  }) => {
-    test.skip(isMobileProject(), "Caso a 1280 px");
-    await seedD(casa);
-    await casa.signIn(page, baseURL, "Marco");
-    for (const { path } of PAGES) {
-      await page.goto(path);
-      await waitForPage(page);
-      await expect(filterGroup(page)).toHaveCount(1);
-      await expect(
-        filterGroup(page).getByRole("button", { name: "Tutti", exact: true }),
-      ).toBeVisible();
-    }
-  });
-
-  test("CA-3: su mobile i chip ci sono solo in Da fare, non in Spesa né in Scadenze", async ({
-    page,
-    baseURL,
-    casa,
-  }) => {
-    test.skip(!isMobileProject(), "Caso a 390 px");
-    await seedD(casa);
-    await casa.signIn(page, baseURL, "Marco");
-    for (const { section, path } of PAGES) {
-      await page.goto(path);
-      await waitForPage(page);
-      await expect(filterGroup(page)).toHaveCount(
-        section === "da-fare" ? 1 : 0,
-      );
-    }
-  });
-});
-
-// ------------------------------------------------------------ the error rules
-
-test.describe("errori su desktop", () => {
-  for (const { path } of PAGES) {
-    test(`CA-27/CA-35/CA-42: in /casa/${path.split("/").pop()} l'errore di una colonna resta nella colonna; a pagina intera solo se non si legge niente`, async ({
+test.describe("errori delle liste", () => {
+  for (const { path, section } of PAGES) {
+    test(`CA-27: in /casa/${path.split("/").pop()} se si rompe un'altra lista la pagina si legge lo stesso`, async ({
       page,
       baseURL,
       casa,
     }) => {
-      test.skip(isMobileProject(), "Caso a 1280 px");
       await seedD(casa);
-      const failing = await failLists(page);
-      await casa.signIn(page, baseURL, "Marco");
-      const all: Section[] = ["spesa", "da-fare", "scadenze"];
-
-      // One list at a time: the error is in its column, the others read.
-      for (const broken of all) {
-        failing.clear();
-        failing.add(broken);
-        await page.goto(path);
-        await waitForPage(page);
-        const error = region(page, broken)
-          .getByRole("alert")
-          .filter({ hasText: /\S/ });
-        await expect(error).toContainText(COLUMN_ERROR[broken]);
-        await expect(error).not.toContainText("boom");
-        await expect(error).not.toContainText("XX000");
-        await expect(
-          error.getByRole("button", { name: "Riprova" }),
-        ).toBeVisible();
-        await expect(page.getByText(PAGE_ERROR)).toHaveCount(0);
-        await expect(alerts(page)).toHaveCount(1);
-        if (broken !== "spesa") {
-          await expect(titles(region(page, "spesa"))).toHaveText(SHOPPING);
-        }
-        if (broken !== "scadenze") {
-          await expect(titles(region(page, "scadenze"))).toHaveText(DEADLINES);
-        }
-        if (broken !== "da-fare") {
-          await expect(titles(region(page, "da-fare"))).toHaveCount(
-            TODOS.length,
-          );
-        }
-      }
-
-      // Two lists: still no page error, two column errors.
-      failing.clear();
-      failing.add("spesa");
-      failing.add("scadenze");
-      await page.goto(path);
+      const broken = PAGES.find((p) => p.section !== section)!.section;
+      await failList(page, broken);
+      await signInAndOpen(page, baseURL, casa, "Marco", path);
       await waitForPage(page);
-      await expect(page.getByText(PAGE_ERROR)).toHaveCount(0);
-      await expect(alerts(page)).toHaveCount(2);
-      await expect(titles(region(page, "da-fare"))).toHaveCount(TODOS.length);
-
-      // Nothing can be read: the page error, no columns.
-      failing.add("da-fare");
-      await page.goto(path);
-      await expect(alerts(page)).toContainText(PAGE_ERROR, {
-        timeout: 20_000,
-      });
-      await expect(
-        alerts(page).getByRole("button", { name: "Riprova" }),
-      ).toBeVisible();
-      for (const section of all) {
-        await expect(region(page, section)).toHaveCount(0);
+      for (const text of OWN_ROWS[section]) {
+        await expect(page.getByText(text, { exact: true })).toHaveCount(1);
       }
-      await expect(page.getByText(COLUMN_ERROR.spesa)).toHaveCount(0);
-
-      // The way out of the error: «Riprova» reads again and the page is back.
-      failing.clear();
-      await alerts(page).getByRole("button", { name: "Riprova" }).click();
-      await waitForPage(page);
-      await expectThreeColumns(page);
-    });
-  }
-
-  test("CA-27: «Riprova» di una colonna rilegge solo quella lista, senza ricaricare la pagina", async ({
-    page,
-    baseURL,
-    casa,
-  }) => {
-    test.skip(isMobileProject(), "Caso a 1280 px");
-    await seedD(casa);
-    const failing = await failLists(page);
-    failing.add("scadenze");
-    await signInAndOpen(page, baseURL, casa, "Marco", "/casa/da-fare");
-    await waitForPage(page);
-    const error = region(page, "scadenze")
-      .getByRole("alert")
-      .filter({ hasText: /\S/ });
-    await expect(error).toContainText(COLUMN_ERROR.scadenze);
-    await page.evaluate(() => {
-      (window as unknown as { __marker: string }).__marker = "same page";
-    });
-    failing.clear();
-    await error.getByRole("button", { name: "Riprova" }).click();
-    await expect(titles(region(page, "scadenze"))).toHaveText(DEADLINES, {
-      timeout: 20_000,
-    });
-    await expect(alerts(page)).toHaveCount(0);
-    expect(
-      await page.evaluate(
-        () => (window as unknown as { __marker?: string }).__marker,
-      ),
-    ).toBe("same page");
-  });
-});
-
-test.describe("errori su mobile", () => {
-  for (const { section, path } of PAGES) {
-    test(`CA-26/CA-35/CA-42: in /casa/${path.split("/").pop()} se non si legge la lista della pagina c'è l'errore a pagina intera; se si rompono le altre due no`, async ({
-      page,
-      baseURL,
-      casa,
-    }) => {
-      test.skip(!isMobileProject(), "Caso a 390 px");
-      await seedD(casa);
-      const failing = await failLists(page);
-      await casa.signIn(page, baseURL, "Marco");
-
-      // The lists of the other columns are not needed here: no page error.
-      for (const other of ["spesa", "da-fare", "scadenze"] as const) {
-        if (other !== section) failing.add(other);
-      }
-      await page.goto(path);
-      await waitForPage(page);
-      await expect(page.getByText(PAGE_ERROR)).toHaveCount(0);
-      await expect(alerts(page)).toHaveCount(0);
-      if (section === "spesa") {
-        await expect(titles(region(page, "spesa"))).toHaveText(SHOPPING);
-      } else if (section === "scadenze") {
-        await expect(titles(region(page, "scadenze"))).toHaveText(DEADLINES);
-      } else {
-        await expect(titles(region(page, "da-fare"))).toHaveCount(TODOS.length);
-      }
-
-      // The list of the page itself: the page error, with no technical detail.
-      failing.clear();
-      failing.add(section);
-      await page.goto(path);
-      await expect(alerts(page)).toContainText(PAGE_ERROR, {
-        timeout: 20_000,
-      });
-      await expect(alerts(page)).not.toContainText("boom");
-      await expect(alerts(page)).not.toContainText("XX000");
-      await expect(switcher(page)).toHaveCount(0);
-      await expect(
-        alerts(page).getByRole("button", { name: "Riprova" }),
-      ).toBeVisible();
+      await expect(page.getByText("boom internal detail")).toHaveCount(0);
     });
   }
 });
 
-// ------------------------------------------------------------------- the focus
+// ------------------------------------------------- other's «Solo io» in the lists
 
-test.describe("fuoco quando sparisce l'avviso offline", () => {
-  test("a11y: sparito l'avviso offline con il fuoco su «Riprova», il fuoco va su un titolo della colonna (Da fare, desktop)", async ({
-    page,
-    baseURL,
-    casa,
-  }) => {
-    test.skip(isMobileProject(), "Caso a 1280 px");
-    await seedD(casa);
-    await signInAndOpen(page, baseURL, casa, "Marco", "/casa/da-fare");
-    await waitForPage(page);
-    await expect(titles(region(page, "da-fare"))).toHaveCount(TODOS.length);
-    await page.context().setOffline(true);
-    await page
-      .getByRole("checkbox", { name: `Segna come fatto: ${TODOS[0]}` })
-      .click();
-    const offline = alerts(page).filter({ hasText: OFFLINE_ALERT });
-    await expect(offline).toBeVisible();
-    await offline.getByRole("button", { name: "Riprova" }).focus();
-    await page.context().setOffline(false);
-    await expect(alerts(page)).toHaveCount(0, { timeout: 15_000 });
-    // The element with the focus is gone: the frame hands the focus to a
-    // heading, it is not lost on the body.
-    await expect
-      .poll(() => page.evaluate(() => document.activeElement?.tagName))
-      .toMatch(/^H[1-6]$/);
-  });
-
-  test("a11y: sparito l'avviso offline, il «Riprova» dell'errore di un'altra colonna tiene il fuoco (Da fare, desktop)", async ({
-    page,
-    baseURL,
-    casa,
-  }) => {
-    test.skip(isMobileProject(), "Caso a 1280 px");
-    await seedD(casa);
-    const failing = await failLists(page);
-    failing.add("scadenze");
-    await signInAndOpen(page, baseURL, casa, "Marco", "/casa/da-fare");
-    await waitForPage(page);
-    const columnRetry = region(page, "scadenze").getByRole("button", {
-      name: "Riprova",
-    });
-    await expect(columnRetry).toBeVisible();
-    await page.context().setOffline(true);
-    await page
-      .getByRole("checkbox", { name: `Segna come fatto: ${TODOS[0]}` })
-      .click();
-    const offline = alerts(page).filter({ hasText: OFFLINE_ALERT });
-    await expect(offline).toBeVisible();
-    await expect(alerts(page)).toHaveCount(2);
-    await columnRetry.focus();
-    await page.context().setOffline(false);
-    await expect(offline).toHaveCount(0, { timeout: 15_000 });
-    // Only the offline alert is gone: the focus stays where it was.
-    await expect(alerts(page)).toHaveCount(1);
-    await expect(columnRetry).toBeFocused();
-  });
-});
-
-// ---------------------------------------------------- «Solo io» of other people
-
-test.describe("«Solo io» di un altro nelle colonne incrociate", () => {
-  const PRIVATE_TODO = "Regalo a sorpresa per Paolo";
-  const PRIVATE_DEADLINE = "Rinnovo riservato di Giulia";
-  const SHARED_TODO = "Portare fuori il bidone";
-  const SHARED_DEADLINE = "Revisione dell'auto";
+test.describe("«Solo io» di un altro", () => {
+  const PRIVATE_TODO = "Regalo per Paolo";
+  const SHARED_TODO = "Portare fuori la spazzatura";
+  const PRIVATE_DEADLINE = "Visita privata";
+  const SHARED_DEADLINE = "Revisione della caldaia";
 
   async function seedBianchi(bianchi: CasaNest): Promise<void> {
     const today = romeDay();
@@ -546,7 +253,7 @@ test.describe("«Solo io» di un altro nelle colonne incrociate", () => {
   }
 
   for (const { path } of PAGES) {
-    test(`Extra: in /casa/${path.split("/").pop()} Paolo non vede le «Solo io» di Giulia in nessuna colonna e non le conta`, async ({
+    test(`Extra: in /casa/${path.split("/").pop()} Paolo non vede le «Solo io» di Giulia e non le conta`, async ({
       page,
       baseURL,
       bianchi,
@@ -557,66 +264,37 @@ test.describe("«Solo io» di un altro nelle colonne incrociate", () => {
       if (isMobileProject()) {
         await expect(switcher(page)).toBeVisible();
         // Only the shared rows are counted: 1 to buy, 1 thing to do, 1 deadline.
-        await expect(
-          switcherVoice(page, "Spesa").locator(".selettore__conteggio"),
-        ).toHaveText("1");
-        await expect(
-          switcherVoice(page, "Da fare").locator(".selettore__conteggio"),
-        ).toHaveText("1");
-        await expect(
-          switcherVoice(page, "Scadenze").locator(".selettore__conteggio"),
-        ).toHaveText("1");
-      } else {
-        await expect(
-          titles(region(page, "da-fare")).filter({ hasText: SHARED_TODO }),
-        ).toHaveCount(1);
-        await expect(
-          titles(region(page, "scadenze")).filter({
-            hasText: SHARED_DEADLINE,
-          }),
-        ).toHaveCount(1);
-        await expect(titles(region(page, "da-fare"))).toHaveCount(1);
-        await expect(titles(region(page, "scadenze"))).toHaveCount(1);
-        await expect(
-          region(page, "scadenze").getByTestId("lucchetto"),
-        ).toHaveCount(0);
-        await expect(
-          region(page, "da-fare").getByTestId("lucchetto"),
-        ).toHaveCount(0);
+        for (const label of ["Spesa", "Da fare", "Scadenze"]) {
+          await expect(
+            switcherVoice(page, label).locator(".selettore__conteggio"),
+          ).toHaveText("1");
+        }
       }
       await expect(page.getByText(PRIVATE_TODO)).toHaveCount(0);
       await expect(page.getByText(PRIVATE_DEADLINE)).toHaveCount(0);
     });
   }
 
-  test("Extra: Giulia vede le sue «Solo io» nelle colonne incrociate di /casa/spesa, con il lucchetto (desktop)", async ({
+  test("Extra: Giulia vede le sue «Solo io» nelle sue pagine, con il lucchetto", async ({
     page,
     baseURL,
     bianchi,
   }) => {
-    test.skip(isMobileProject(), "Caso a 1280 px");
     await seedBianchi(bianchi);
-    await signInAndOpen(page, baseURL, bianchi, "Giulia", "/casa/spesa");
+    await signInAndOpen(page, baseURL, bianchi, "Giulia", "/casa/scadenze");
     await waitForPage(page);
-    await expect(
-      titles(region(page, "da-fare")).filter({ hasText: PRIVATE_TODO }),
-    ).toHaveCount(1);
-    await expect(
-      titles(region(page, "scadenze")).filter({ hasText: PRIVATE_DEADLINE }),
-    ).toHaveCount(1);
-    await expect(region(page, "scadenze").getByTestId("lucchetto")).toHaveCount(
-      1,
-    );
-    await expect(region(page, "da-fare").getByTestId("lucchetto")).toHaveCount(
-      1,
-    );
+    await expect(page.getByText(PRIVATE_DEADLINE)).toHaveCount(1);
+    await expect(page.getByTestId("lucchetto")).toHaveCount(1);
+    await page.goto("/casa/da-fare");
+    await waitForPage(page);
+    await expect(page.getByText(PRIVATE_TODO)).toHaveCount(1);
   });
 });
 
 // ------------------------------------------------------------ isolation, empty
 
 test.describe("isolamento e stato vuoto", () => {
-  test("Isolamento: Giulia (Casa Bianchi) non vede nelle tre colonne ciò che crea Marco (Casa D'Angelo)", async ({
+  test("Isolamento: Giulia (Casa Bianchi) non vede in nessuna pagina ciò che crea Marco (Casa D'Angelo)", async ({
     page,
     baseURL,
     casa,
@@ -624,13 +302,23 @@ test.describe("isolamento e stato vuoto", () => {
   }) => {
     test.skip(isMobileProject(), "Caso a 1280 px");
     await seedD(casa);
-    await signInAndOpen(page, baseURL, bianchi, "Giulia", "/casa/spesa");
+    await signInAndOpen(page, baseURL, bianchi, "Giulia", "/casa/da-fare");
     await waitForPage(page);
-    // Wait for Giulia's own empty lists first: asserting an absence on a page
+    // Wait for Giulia's own empty list first: asserting an absence on a page
     // that is still loading would pass without proving anything.
     await expect(page.getByText("Casa Bianchi", { exact: true })).toBeVisible();
-    await expect(page.getByText("Niente da fare, per ora")).toBeVisible();
+    await expect(page.getByTestId("da-fare-vuoto")).toBeVisible();
+    for (const text of TODOS) {
+      await expect(page.getByText(text, { exact: true })).toHaveCount(0);
+    }
+    await page.goto("/casa/scadenze");
+    await waitForPage(page);
     await expect(page.getByText("Nessuna scadenza")).toBeVisible();
+    for (const text of DEADLINES) {
+      await expect(page.getByText(text, { exact: true })).toHaveCount(0);
+    }
+    await page.goto("/casa/spesa");
+    await waitForPage(page);
     await expect(page.getByText("Una lista per tutta la casa")).toBeVisible();
     // «Latte» and «Pane» are also suggestions in «Le più comuni»: on the whole
     // page only the occurrences inside that group are accepted.
@@ -639,18 +327,6 @@ test.describe("isolamento e stato vuoto", () => {
       await expect(page.getByText(text, { exact: true })).toHaveCount(
         await common.getByText(text, { exact: true }).count(),
       );
-    }
-    for (const text of [...TODOS, ...DEADLINES]) {
-      await expect(page.getByText(text, { exact: true })).toHaveCount(0);
-    }
-    // Rows and checkboxes: nothing at all in the three lists.
-    const rows = page.locator(".riga-lista__titolo");
-    await expect(rows).toHaveCount(0);
-    for (const text of [...SHOPPING, ...TODOS, ...DEADLINES]) {
-      await expect(rows.filter({ hasText: text })).toHaveCount(0);
-      await expect(
-        page.getByRole("checkbox", { name: new RegExp(text) }),
-      ).toHaveCount(0);
     }
     await expect(page.getByText("Casa D'Angelo")).toHaveCount(0);
   });
@@ -672,21 +348,17 @@ test.describe("isolamento e stato vuoto", () => {
     }
   });
 
-  test("Stato vuoto: senza dati le tre colonne di desktop non dicono «In arrivo» e non c'è errore", async ({
+  test("Stato vuoto: senza dati nessuna pagina dice «In arrivo» e non c'è errore", async ({
     page,
     baseURL,
     casa,
   }) => {
-    test.skip(isMobileProject(), "Caso a 1280 px");
     await signInAndOpen(page, baseURL, casa, "Marco", "/casa/scadenze");
     await waitForPage(page);
-    for (const section of ["spesa", "da-fare", "scadenze"] as const) {
-      await expect(region(page, section)).toBeVisible();
-    }
-    await expect(page.getByText("In arrivo")).toHaveCount(0);
     await expect(
       page.getByText("Nessuna scadenza", { exact: true }),
     ).toBeVisible();
+    await expect(page.getByText("In arrivo")).toHaveCount(0);
     await expect(alerts(page)).toHaveCount(0);
   });
 });

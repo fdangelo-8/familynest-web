@@ -39,7 +39,7 @@ const FIELD = /^(Aggiungi alla spesa…|Cosa manca in casa\?)$/;
 const SAVE_FAILED =
   "Non siamo riusciti a salvare la modifica. Riprova tra qualche secondo.";
 const OFFLINE_ALERT =
-  "Sei offline: le cose che spunti partiranno appena torna la connessione.";
+  "Puoi continuare a spuntare e ad aggiungere: parte tutto appena torna la connessione.";
 const COMMON = [
   "Latte",
   "Pane",
@@ -60,6 +60,9 @@ const toast = (page: Page) => page.getByRole("status");
 // Next.js keeps an empty role="alert" (route announcer) in every page.
 const alerts = (page: Page) =>
   page.getByRole("alert").filter({ hasText: /\S/ });
+// The notice without a connection (#541): a status, with no «Riprova».
+const offlineNote = (page: Page) =>
+  page.getByRole("status").filter({ hasText: "Sei senza rete." });
 const blade = (page: Page) =>
   page.getByRole("button", { name: /^Togli dalla lista/ });
 const chips = (page: Page) =>
@@ -1277,18 +1280,17 @@ test.describe("caricamento ed errore", () => {
     await expect(titles(toTakeSection(page))).toHaveText(["Latte"]);
   });
 
-  test("CA-32: offline, spuntare mostra l'avviso con «Riprova» e la cosa passa in Presi", async ({
+  test("CA-32: offline, spuntare mostra l'avviso «Sei senza rete.» senza «Riprova» e la cosa passa in Presi", async ({
     page,
     baseURL,
   }) => {
     await addShopping("A", ["Pane", "Latte"]);
     await openSpesa(page, baseURL, "A");
-    await expect(alerts(page)).toHaveCount(0);
+    await expect(offlineNote(page)).toHaveCount(0);
     await page.context().setOffline(true);
     await page.getByRole("checkbox", { name: "Preso: Pane" }).click();
-    const alert = alerts(page);
-    await expect(alert).toContainText(OFFLINE_ALERT);
-    await expect(alert.getByRole("button", { name: "Riprova" })).toBeVisible();
+    await expect(offlineNote(page)).toContainText(OFFLINE_ALERT);
+    await expect(page.getByRole("button", { name: "Riprova" })).toHaveCount(0);
     await expect(titles(takenSection(page))).toHaveText(["Pane"]);
     // The list stays visible.
     await expect(titles(toTakeSection(page))).toHaveText(["Latte"]);
@@ -1302,10 +1304,10 @@ test.describe("caricamento ed errore", () => {
     await openSpesa(page, baseURL, "A");
     await page.context().setOffline(true);
     await page.getByRole("checkbox", { name: "Preso: Pane" }).click();
-    await expect(alerts(page)).toContainText(OFFLINE_ALERT);
+    await expect(offlineNote(page)).toContainText(OFFLINE_ALERT);
     await expect(titles(takenSection(page))).toHaveText(["Pane"]);
     await page.context().setOffline(false);
-    await expect(alerts(page)).toHaveCount(0, { timeout: 5000 });
+    await expect(offlineNote(page)).toHaveCount(0, { timeout: 5000 });
     await expect
       .poll(async () => (await readShopping("A")).taken)
       .toEqual(["Pane"]);
@@ -1313,7 +1315,7 @@ test.describe("caricamento ed errore", () => {
     await expect(titles(takenSection(page))).toHaveText(["Pane"]);
   });
 
-  test("CA-34: «Riprova» con la rete ancora assente: l'avviso resta e la cosa resta in Presi", async ({
+  test("CA-34: finché la rete manca l'avviso resta e la cosa resta in Presi; tornata la rete parte da sola", async ({
     page,
     baseURL,
   }) => {
@@ -1321,10 +1323,9 @@ test.describe("caricamento ed errore", () => {
     await openSpesa(page, baseURL, "A");
     await page.context().setOffline(true);
     await page.getByRole("checkbox", { name: "Preso: Pane" }).click();
-    const alert = alerts(page);
+    const alert = offlineNote(page);
     await expect(alert).toContainText(OFFLINE_ALERT);
     await expect(titles(takenSection(page))).toHaveText(["Pane"]);
-    await alert.getByRole("button", { name: "Riprova" }).click();
     await holdsFor(
       1500,
       async () =>
@@ -1333,7 +1334,7 @@ test.describe("caricamento ed errore", () => {
       "l'avviso resta e Pane resta in Presi",
     );
     expect((await readShopping("A")).taken).toEqual([]);
-    // Nothing is lost: with the network back, «Riprova» sends the queue.
+    // Nothing is lost: with the network back the queue leaves by itself.
     await page.context().setOffline(false);
     await expect
       .poll(async () => (await readShopping("A")).taken)
@@ -1357,7 +1358,7 @@ test.describe("caricamento ed errore", () => {
     await tearByClick(page);
     await expect(takenSection(page)).toHaveCount(0);
     await expect(titles(toTakeSection(page))).toHaveText(["Burro"]);
-    await expect(alerts(page)).toContainText(OFFLINE_ALERT);
+    await expect(offlineNote(page)).toContainText(OFFLINE_ALERT);
     expect(await readShopping("A")).toEqual({
       toTake: ["Pane"],
       taken: ["Sale"],
@@ -1366,53 +1367,8 @@ test.describe("caricamento ed errore", () => {
     await expect
       .poll(async () => readShopping("A"), { timeout: 10_000 })
       .toEqual({ toTake: ["Burro"], taken: [] });
-    await expect(alerts(page)).toHaveCount(0, { timeout: 5000 });
+    await expect(offlineNote(page)).toHaveCount(0, { timeout: 5000 });
     await expect(titles(toTakeSection(page))).toHaveText(["Burro"]);
-  });
-
-  test("CA-34: «Riprova» a rete tornata invia la coda e il fuoco va sul titolo della prima sezione", async ({
-    page,
-    baseURL,
-  }) => {
-    await addShopping("A", ["Pane", "Latte"]);
-    await openSpesa(page, baseURL, "A");
-    await page.context().setOffline(true);
-    await page.getByRole("checkbox", { name: "Preso: Pane" }).click();
-    // The row settles into «Presi» after a moment and takes the focus back if
-    // it had it: wait for it, or that late move steals the focus we test.
-    await expect(titles(takenSection(page))).toHaveText(["Pane"]);
-    const retry = page
-      .getByRole("alert")
-      .getByRole("button", { name: "Riprova" });
-    await expect(retry).toBeVisible();
-    await retry.focus();
-    await page.context().setOffline(false);
-    await page.keyboard.press("Enter");
-    await expect(alerts(page)).toHaveCount(0, { timeout: 5000 });
-    // With fewer than 3 things «Le più comuni» is the first section.
-    await expect(
-      page.getByRole("heading", { level: 3, name: "Le più comuni" }),
-    ).toBeFocused();
-  });
-
-  test("CA-34: se la rete torna da sola con il fuoco su «Riprova», il fuoco va sul titolo della prima sezione", async ({
-    page,
-    baseURL,
-  }) => {
-    await addShopping("A", ["Pane", "Latte"]);
-    await openSpesa(page, baseURL, "A");
-    await page.context().setOffline(true);
-    await page.getByRole("checkbox", { name: "Preso: Pane" }).click();
-    // Same as above: let the row settle into «Presi» before moving the focus.
-    await expect(titles(takenSection(page))).toHaveText(["Pane"]);
-    const retry = alerts(page).getByRole("button", { name: "Riprova" });
-    await expect(retry).toBeVisible();
-    await retry.focus();
-    await page.context().setOffline(false);
-    await expect(alerts(page)).toHaveCount(0, { timeout: 5000 });
-    await expect(
-      page.getByRole("heading", { level: 3, name: "Le più comuni" }),
-    ).toBeFocused();
   });
 
   test("CA-35: se la lettura iniziale fallisce c'è l'errore di pagina; «Riprova» a lettura tornata mostra la lista", async ({
@@ -1502,7 +1458,9 @@ test.describe("caricamento ed errore", () => {
     await expect(page.getByText("Questa pagina non si è caricata")).toHaveCount(
       0,
     );
-    await expect(page.getByRole("region", { name: "Da fare" })).toBeVisible();
+    await expect(
+      page.getByRole("navigation", { name: "Sezioni di Casa" }),
+    ).toBeVisible();
 
     await page.unroute(/\/rest\/v1\/shopping_items/);
     await error.getByRole("button", { name: "Riprova" }).click();
@@ -1646,25 +1604,22 @@ test.describe("fuoco e tastiera", () => {
 });
 
 test.describe("compatibilità con le altre pagine di Casa", () => {
-  test("Extra: su desktop «Da fare» e «Scadenze» sono colonne vere accanto alla Spesa, senza «In arrivo»", async ({
+  test("Extra: su desktop a sinistra ci sono le voci di Casa (Spesa scelta) e una sola colonna, senza «In arrivo» (#541)", async ({
     page,
     baseURL,
   }, testInfo) => {
-    test.skip(isMobile(testInfo), "Le tre colonne ci sono solo a 1280 px");
+    test.skip(isMobile(testInfo), "Le voci di Casa ci sono solo a 1280 px");
     await openSpesa(page, baseURL, "A");
-    const todo = page.getByRole("region", { name: "Da fare" });
-    await expect(
-      todo.getByRole("heading", { level: 2, name: "Da fare" }),
-    ).toBeVisible();
-    await expect(
-      todo.getByRole("textbox", { name: "Aggiungi una cosa da fare…" }),
-    ).toBeVisible();
-    await expect(todo.getByText("In arrivo")).toHaveCount(0);
-    // The three pages share one frame since #128: Scadenze is a real column.
-    const deadlines = page.getByRole("region", { name: "Scadenze" });
-    await expect(
-      deadlines.getByRole("heading", { level: 2, name: "Scadenze" }),
-    ).toBeVisible();
-    await expect(deadlines.getByText("In arrivo")).toHaveCount(0);
+    const nav = page.getByRole("navigation", { name: "Sezioni di Casa" });
+    await expect(nav.getByRole("link", { name: /^Spesa/ })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    await expect(nav.getByRole("link", { name: /^Da fare/ })).toBeVisible();
+    await expect(nav.getByRole("link", { name: /^Scadenze/ })).toBeVisible();
+    // The three columns are gone: only the open page is drawn.
+    await expect(page.getByRole("region", { name: "Da fare" })).toHaveCount(0);
+    await expect(page.getByRole("region", { name: "Scadenze" })).toHaveCount(0);
+    await expect(page.getByText("In arrivo")).toHaveCount(0);
   });
 });

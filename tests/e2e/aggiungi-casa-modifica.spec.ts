@@ -25,6 +25,7 @@ import {
   refuseWrites,
   seedDeadline,
   sheet,
+  showByDeadline,
   todoGroup,
   todoRow,
   todosOf,
@@ -426,6 +427,7 @@ test.describe("Aggiungi · modifica · «Annulla» dopo «Salva»", () => {
     casa,
   }) => {
     await seedGita(casa);
+    await showByDeadline(page);
     await openEditFromRow(page, baseURL, casa, "Marco", GITA);
     await expect(todoGroup(page, "Questa settimana")).toContainText(GITA);
     await giveToLauraMonday(page);
