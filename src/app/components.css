@@ -10635,7 +10635,7 @@ ol.novita-uscite {
 .sottofoglio .fila-pastiglie:not(.fila-pastiglie--persone) {
   row-gap: var(--space-2);
 }
-.sottofoglio .chip:not(.chip--persona) {
+.sottofoglio .chip:not(.chip--persona, .scelta-giorni .chip) {
   padding-inline: calc(var(--space-3) + var(--border-sottile));
 }
 
