@@ -145,19 +145,31 @@ test("caricamento", async ({ page }) => {
   await shoot(page, "caricamento.png");
 });
 
-test("errore di lettura", async ({ page }) => {
+test("errore di lettura", async ({ page }, testInfo) => {
   await open(page, { reads: "error" }, false);
-  await expect(
-    page.getByRole("heading", { name: "Questa pagina non si è caricata" }),
-  ).toBeVisible();
+  if (testInfo.project.name === "desktop") {
+    // Computer (Casa 2.0 frame): the entries stay, the column draws the error
+    await expect(
+      page.getByText("Non riusciamo a caricare la spesa."),
+    ).toBeVisible();
+  } else {
+    await expect(
+      page.getByRole("heading", { name: "Questa pagina non si è caricata" }),
+    ).toBeVisible();
+  }
   await shoot(page, "errore-pagina.png");
 });
 
 test("offline", async ({ page, context }) => {
   await open(page, { items: NORMAL_LIST });
+  const bread = page.getByRole("checkbox", { name: "Preso: Pane" });
+  // The list must be on screen before the connection goes
+  await expect(bread).toBeVisible();
   await context.setOffline(true);
-  await page.getByRole("checkbox", { name: "Preso: Pane" }).click();
-  await expect(page.locator(".avviso--errore")).toContainText("Sei offline");
+  await bread.click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Sei senza rete." }),
+  ).toBeVisible();
   await page.clock.runFor(700);
   await expect(
     page.getByRole("checkbox", { name: "Rimetti in lista: Pane" }),
