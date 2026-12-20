@@ -1,25 +1,23 @@
-import Link from "next/link";
-import { Icon } from "@/components/ui/Icon/Icon";
+import type { Metadata } from "next";
+import { SystemPage } from "@/components/ui/SystemPage/SystemPage";
+import { messages, pageTitle } from "@/lib/brand";
 
+const texts = messages.systemPages.notFound;
+
+export const metadata: Metadata = { title: pageTitle(texts.browserTitle) };
+
+/**
+ * 404 inside the frame of the app (bars visible, decision D-A23-2 of #556):
+ * the group of the system pages without the mark, which the bars replace.
+ */
 export default function AppNotFound() {
   return (
-    <main
-      id="contenuto"
-      tabIndex={-1}
-      className="pagina pagina-desktop pagina-desktop--centrata"
-    >
-      <div className="errore-pagina">
-        <span className="errore-pagina__icona">
-          <Icon name="compass" />
-        </span>
-        <h1 className="errore-pagina__titolo">Questa pagina non c’è</h1>
-        <p className="errore-pagina__testo">
-          Il link potrebbe essere vecchio o scritto male.
-        </p>
-        <Link href="/oggi" className="btn-secondary btn--piccolo">
-          <span className="btn__testo">Torna a Oggi</span>
-        </Link>
-      </div>
-    </main>
+    <SystemPage
+      brand={false}
+      eyebrow={texts.eyebrow}
+      title={texts.title}
+      text={texts.text}
+      primary={{ label: texts.action, href: "/oggi" }}
+    />
   );
 }

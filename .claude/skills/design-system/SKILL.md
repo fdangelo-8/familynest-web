@@ -218,7 +218,7 @@ Da usare quando la pagina non ne indica di più specifici.
 | Errore di una parte                          | «Non riusciamo a caricare <cosa>. Controlla la connessione e riprova.» + «Riprova»                                                           |
 | Errore di tutta la pagina                    | Titolo «Questa pagina non si è caricata». Testo «Controlla la connessione e riprova. Se il problema resta, torna a Oggi.» Bottone «Riprova». |
 | Errore di pagina, uscita                     | Sotto «Riprova», `a.btn-link` «Torna a Oggi» verso `/oggi` (`PageError` con `exit`). Non c'è su `/oggi` né nell'onboarding.                  |
-| Pagina inesistente                           | Titolo «Questa pagina non c'è». Testo «Il link potrebbe essere vecchio o scritto male.» Bottone «Torna a Oggi».                              |
+| Pagina inesistente                           | Sopratitolo «Pagina non trovata». Titolo «Qui non c'è niente». Testo «L'indirizzo è sbagliato, oppure la pagina è stata spostata. Le tue cose sono al loro posto.» Bottone «Torna a Oggi» (`SystemPage`, A23 #556). |
 | Salvataggio non riuscito                     | «Non siamo riusciti a salvare. Controlla la connessione e riprova.» + «Riprova»                                                              |
 
 ## Cosa non fare

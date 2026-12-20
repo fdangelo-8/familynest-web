@@ -1,0 +1,67 @@
+import { addDaysToDayKey, formatTime, toDayKey } from "@/lib/datetime";
+import { t } from "@/lib/i18n";
+import { it } from "@/lib/i18n/messages/it";
+
+/**
+ * Maintenance mode (A23 #556 §5, #868). The environment variable
+ * `MAINTENANCE_UNTIL` (ISO 8601 with a time zone, set on Vercel) turns it on:
+ * empty or missing is off. It is never written in the code. While on, every
+ * request that goes through `src/proxy.ts` gets a 503 (see there); the
+ * variable stays on until someone removes it, even after the hour.
+ */
+
+export const MAINTENANCE_PATH = "/manutenzione";
+export const MAINTENANCE_ENV = "MAINTENANCE_UNTIL";
+/** `Retry-After` never says less than a minute. */
+const MIN_RETRY_SECONDS = 60;
+/** `Retry-After` when the hour is missing, wrong or already past. */
+const DEFAULT_RETRY_SECONDS = 3600;
+
+export type MaintenanceState = {
+  on: boolean;
+  /** The hour work should end, when the variable holds a valid one. */
+  until: Date | null;
+};
+
+/** The state for a raw value of the variable (never throws). */
+export function readMaintenance(raw: string | undefined): MaintenanceState {
+  const value = raw?.trim();
+  if (!value) return { on: false, until: null };
+  const until = new Date(value);
+  return {
+    on: true,
+    until: Number.isNaN(until.getTime()) ? null : until,
+  };
+}
+
+/** Seconds for `Retry-After`: until the hour, at least 60. */
+export function retryAfterSeconds(
+  until: Date | null,
+  now: Date = new Date(),
+): number {
+  if (!until || until.getTime() <= now.getTime()) return DEFAULT_RETRY_SECONDS;
+  return Math.max(
+    MIN_RETRY_SECONDS,
+    Math.ceil((until.getTime() - now.getTime()) / 1000),
+  );
+}
+
+/**
+ * «Dovrebbe bastare fino alle 6:30.» when the hour is today (Rome) and ahead,
+ * «… fino a domani alle 6:30.» when it is tomorrow, nothing when it is past
+ * or further away.
+ */
+export function maintenanceUntilText(
+  until: Date | null,
+  now: Date = new Date(),
+): string | null {
+  if (!until || until.getTime() <= now.getTime()) return null;
+  const today = toDayKey(now);
+  const day = toDayKey(until);
+  const params = { ora: formatTime(until) };
+  if (day === today) return t(it.systemPages.maintenance.untilToday, params);
+  if (day === addDaysToDayKey(today, 1)) {
+    return t(it.systemPages.maintenance.untilTomorrow, params);
+  }
+  return null;
+}

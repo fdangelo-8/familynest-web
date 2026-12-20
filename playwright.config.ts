@@ -3,6 +3,8 @@ import { defineConfig, devices } from "@playwright/test";
 const externalBaseURL = process.env.PLAYWRIGHT_BASE_URL;
 const baseURL = externalBaseURL || "http://localhost:3000";
 const isCI = !!process.env.CI;
+// Port of the second server, the one with maintenance on (see `webServer`).
+const MAINTENANCE_PORT = 3100;
 // Specs of the news (B5 #564): every `novita*.spec.ts`, in their own project.
 const NOVITA_SPECS = /[\\/]novita[^\\/]*\.spec\.ts$/;
 
@@ -63,10 +65,25 @@ export default defineConfig({
   ],
   webServer: externalBaseURL
     ? undefined
-    : {
-        command: "npm run build && npm run start",
-        url: baseURL,
-        reuseExistingServer: !isCI,
-        timeout: 300_000,
-      },
+    : [
+        {
+          command: "npm run build && npm run start",
+          url: baseURL,
+          reuseExistingServer: !isCI,
+          timeout: 300_000,
+        },
+        // Second server with maintenance on (A23 #556 §5, #868): same build,
+        // another port, `MAINTENANCE_UNTIL` one hour ahead. Started after the
+        // first, so the build is there. Tests reach it at `http://localhost:3100`.
+        {
+          command: `npm run start -- --port ${MAINTENANCE_PORT}`,
+          // Answers 503 on purpose, so ready means «the port is open»
+          port: MAINTENANCE_PORT,
+          reuseExistingServer: !isCI,
+          timeout: 120_000,
+          env: {
+            MAINTENANCE_UNTIL: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+          },
+        },
+      ],
 });

@@ -1,13 +1,51 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import {
+  MAINTENANCE_ENV,
+  MAINTENANCE_PATH,
+  readMaintenance,
+  retryAfterSeconds,
+} from "@/lib/maintenance";
+
+// 503 for every request while maintenance is on. A page navigation (a GET that
+// asks for HTML, not the data of a client-side navigation or a prefetch) is
+// rewritten to `/manutenzione`; server actions, route handlers and data
+// requests get a bare 503, so the client falls back to loading the page.
+// Never cached; `Retry-After` is the time left, at least 60 seconds.
+function maintenanceResponse(request: NextRequest, until: Date | null) {
+  const headers = {
+    "Retry-After": String(retryAfterSeconds(until)),
+    "Cache-Control": "no-store",
+  };
+  const isPageNavigation =
+    (request.method === "GET" || request.method === "HEAD") &&
+    (request.headers.get("accept") ?? "").includes("text/html") &&
+    !request.headers.has("rsc") &&
+    !request.headers.has("next-action");
+  if (!isPageNavigation) return new NextResponse(null, { status: 503, headers });
+  return NextResponse.rewrite(new URL(MAINTENANCE_PATH, request.url), {
+    status: 503,
+    headers,
+  });
+}
 
 // Session refresh ONLY (issue #11, decision 5). Server Components cannot write
 // cookies, so a refreshed token would be lost and the session with it (Supabase
 // rotates refresh tokens). This file runs on Node.js, not on the Edge, and it
 // does NOT check access and does NOT redirect: the checks stay on the server in
 // the layouts and pages (`requireNest()`, `requireUser()`), see LEZIONI.md.
-// Whatever happens here, the request always goes on.
+// Whatever happens here, the request always goes on (the one exception is
+// maintenance, below).
 export async function proxy(request: NextRequest) {
+  // Maintenance (A23 #556 §5): the one case where this file answers by
+  // itself. It needs no session, so it comes before everything else.
+  const maintenance = readMaintenance(process.env[MAINTENANCE_ENV]);
+  if (maintenance.on) return maintenanceResponse(request, maintenance.until);
+  if (request.nextUrl.pathname === MAINTENANCE_PATH) {
+    // With maintenance off the page has nothing to say: back to the app.
+    return NextResponse.redirect(new URL("/oggi", request.url), 303);
+  }
+
   let response = NextResponse.next({ request });
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
