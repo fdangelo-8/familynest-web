@@ -200,7 +200,12 @@ test("riga spostata in Fatti", async ({ page }) => {
       name: "Rimetti da fare: Firmare autorizzazione gita",
     }),
   });
-  await expect(moved).toHaveText(/Fatta da te/);
+  // The row leaves its group when the write has come back and the settling
+  // delay has run: on the phone that happens a few steps after the first one.
+  await expect(async () => {
+    await page.clock.runFor(500);
+    await expect(moved).toHaveText(/Fatta da te/, { timeout: 250 });
+  }).toPass({ timeout: 15_000 });
   await shoot(page, "riga-in-fatti.png");
 });
 
