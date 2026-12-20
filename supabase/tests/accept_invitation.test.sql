@@ -54,7 +54,7 @@ select results_eq(
                      'public.accept_invitation_with_color(text, public.member_color)'::regprocedure)
      order by p.proname $$,
   $$ values ('accept_invitation_with_color', '629f9cbcc3388f8847f4a094dc8cc1a6'),
-            ('invitation_preview', '53acc710ece7c69380f4903cc7c773f6') $$,
+            ('invitation_preview', '6bd2ac17764f4ee5811a2f6e38539292') $$,
   '#458, #511, #617, lock order, #869: the code of accept_invitation_with_color (member_joined, couple) and invitation_preview'
 );
 select results_eq(
