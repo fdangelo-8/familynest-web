@@ -106,6 +106,37 @@ test("riga di attesa: fuoco visibile anche quando non si può premere", async ({
   await expect(row).toHaveCSS("outline-style", "solid");
 });
 
+test("testo al 200%: niente scorrimento laterale e testo intero", async ({
+  page,
+}) => {
+  await openGallery(page, "chiaro");
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "200%";
+  });
+  await page.evaluate(() => document.fonts.ready);
+  const overflow = await page.evaluate(
+    () =>
+      document.documentElement.scrollWidth -
+      document.documentElement.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+  for (const id of ["ds-consensi", "ds-consenso-solo", "ds-attesa"]) {
+    const root = page.getByTestId(id);
+    await root.scrollIntoViewIfNeeded();
+    const clipped = await root.evaluate(
+      (el) =>
+        Array.from(el.querySelectorAll("*")).filter(
+          (c) => c.scrollWidth > c.clientWidth + 1 && c.clientWidth > 0,
+        ).length,
+    );
+    expect(clipped, `${id} a 200%`).toBe(0);
+  }
+  const results = await new AxeBuilder({ page })
+    .include('[data-testid="ds-consensi"]')
+    .analyze();
+  expect(serious(results.violations)).toEqual([]);
+});
+
 test("senza movimento: l'entrata non anima nulla", async ({ page }) => {
   await openGallery(page, "chiaro");
   const frame = page

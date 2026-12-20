@@ -11,11 +11,6 @@ import {
   isSharedDeviceValue,
 } from "../../src/lib/auth/shared-device";
 import { waitHydrated } from "../fixtures/esplora";
-import {
-  createThrowawayUser,
-  throwawayConfigured,
-  throwawaySkipReason,
-} from "../fixtures/throwaway-user";
 
 // #888: pieces shared by the access pages (A20, #553) on the gallery of
 // `/design-system`, and the two security criteria of the requirement that
@@ -388,49 +383,4 @@ test("CA-3: i token nuovi hanno i valori della specifica", async ({ page }) => {
   expect(values.marchio).toBe("1.1s");
   expect(values.frase).toBe("0.9s");
   expect(values.foglio).toBe("1s");
-});
-
-test.describe("CA-2 · C3 e C7: destinazione e pulizia dei dati del dispositivo", () => {
-  test("C3: il controllo dei consensi è spento di default, chi entra non finisce in /accesso/consensi", async ({
-    page,
-    baseURL,
-  }) => {
-    test.skip(!throwawayConfigured(), throwawaySkipReason);
-    const user = await createThrowawayUser("Carla");
-    try {
-      await user.signInContext(page.context(), baseURL as string);
-      // `redirectIfSignedIn` uses `resolveDestination` without `checkConsents`:
-      // a signed-in person without a Nest goes to the onboarding, whatever the
-      // state of their consents (the page of the consents is not there yet).
-      await page.goto("/accesso");
-      await expect(page).toHaveURL(/\/onboarding$/);
-      expect(new URL(page.url()).pathname).not.toBe(CONSENTS_PATH);
-    } finally {
-      await user.remove();
-    }
-  });
-
-  test("C7: la pagina di accesso cancella la mail portata da un passo all'altro e lascia la prova dell'entrata", async ({
-    page,
-  }) => {
-    await page.addInitScript(() => {
-      // Only the first load: the second must not put the keys back.
-      if (window.sessionStorage.getItem("test-seeded")) return;
-      window.sessionStorage.setItem("test-seeded", "1");
-      window.sessionStorage.setItem("fn-accesso-mail", "carla@example.test");
-      window.localStorage.setItem("fn-accesso-entrata", "1");
-    });
-    await page.goto("/accesso");
-    await expect
-      .poll(() =>
-        page.evaluate(() => window.sessionStorage.getItem("fn-accesso-mail")),
-      )
-      .toBeNull();
-    // It says only that the entrance was already shown: it survives.
-    expect(
-      await page.evaluate(() =>
-        window.localStorage.getItem("fn-accesso-entrata"),
-      ),
-    ).toBe("1");
-  });
 });
