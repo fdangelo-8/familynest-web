@@ -55,3 +55,34 @@ for (const aspetto of ["chiaro", "scuro"] as const) {
     });
   }
 }
+
+test("testo al 200%: nome e numero restano dentro la striscia di 44 px", async ({
+  page,
+}) => {
+  // 200% like the other tests: CDP Page.setFontSizes before the navigation
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Page.setFontSizes", { fontSizes: { standard: 32 } });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/design-system?calendario-computer=1");
+  await expect(page.locator("#calendario-computer")).toBeAttached();
+  await waitHydrated(page.getByTestId("fumetto-impegno-prova"));
+  const strips = page.getByTestId("striscia-esempio");
+  await expect(strips).toHaveCount(2);
+  for (let i = 0; i < 2; i++) {
+    const strip = await strips.nth(i).boundingBox();
+    expect(Math.abs(strip!.width - 44)).toBeLessThanOrEqual(1);
+    const texts = strips
+      .nth(i)
+      .locator(".griglia-settimana__nome, .griglia-settimana__numero");
+    for (const text of await texts.all()) {
+      const box = await text.boundingBox();
+      expect(box!.x).toBeGreaterThanOrEqual(strip!.x);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(strip!.x + strip!.width);
+      // the words in the text itself fit in the box (not wider than the strip)
+      const wider = await text.evaluate(
+        (node) => node.scrollWidth > node.clientWidth + 1,
+      );
+      expect(wider).toBe(false);
+    }
+  }
+});

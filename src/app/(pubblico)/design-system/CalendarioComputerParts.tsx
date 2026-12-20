@@ -68,7 +68,7 @@ function BalloonAndToast() {
   const [closed, setClosed] = useState(0);
   return (
     <>
-      <Example caption="Tooltip variant=impegno · mouse dopo 400 ms, fuoco subito, Esc">
+      <Example caption="Tooltip variant=impegno">
         <Tooltip
           variant="impegno"
           label="Riunione di progetto"
@@ -79,7 +79,7 @@ function BalloonAndToast() {
           </Button>
         </Tooltip>
       </Example>
-      <Example caption="Tooltip variant=impegno · dentro un'area che scorre">
+      <Example caption="Tooltip impegno · area che scorre">
         <div className={styles.areaScorrevole} data-testid="area-scorrevole">
           {[1, 2, 3, 4, 5].map((n) => (
             <Button
@@ -147,35 +147,6 @@ function WeekGrid() {
           <span className="griglia-settimana__numero">{day.number}</span>
         </div>
       ))}
-      {[
-        { name: "Sabato 13", short: "Sab", number: 13, count: 2 },
-        { name: "Domenica 14", short: "Dom", number: 14, count: 1 },
-      ].map((day) => (
-        <button
-          key={day.short}
-          type="button"
-          className="griglia-settimana__striscia"
-          data-testid="striscia-esempio"
-        >
-          <VisuallyHidden>{`${day.name}, ${day.count} ${day.count === 1 ? "impegno" : "impegni"}. Apri il fine settimana`}</VisuallyHidden>
-          <span
-            className="griglia-settimana__striscia-testa"
-            aria-hidden="true"
-          >
-            <span className="griglia-settimana__nome">{day.short}</span>
-            <span className="griglia-settimana__numero">{day.number}</span>
-          </span>
-          <span className="griglia-settimana__striscia-corpo ore-15">
-            <span
-              className="griglia-settimana__segno membro-pomodoro da-10-00"
-              data-testid="segno-esempio"
-            />
-            {day.count > 1 ? (
-              <span className="griglia-settimana__segno membro-cobalto da-15-00" />
-            ) : null}
-          </span>
-        </button>
-      ))}
       <div className="colonna-ore" aria-hidden="true">
         {HOURS.map((h) => (
           <span key={h} className="colonna-ore__ora">
@@ -240,6 +211,48 @@ function WeekGrid() {
         </a>
       </div>
       <div className="griglia-settimana__colonna ore-15 persone-1" />
+      {/* After Friday in the reading and Tab order; the place is in the CSS */}
+      {[
+        {
+          name: "Sabato 13",
+          short: "Sab",
+          number: 13,
+          count: 2,
+          place: "prima",
+        },
+        {
+          name: "Domenica 14",
+          short: "Dom",
+          number: 14,
+          count: 1,
+          place: "seconda",
+        },
+      ].map((day) => (
+        <button
+          key={day.short}
+          type="button"
+          className={`griglia-settimana__striscia griglia-settimana__striscia--${day.place}`}
+          data-testid="striscia-esempio"
+        >
+          <VisuallyHidden>{`${day.name}, ${day.count} ${day.count === 1 ? "impegno" : "impegni"}. Apri il fine settimana`}</VisuallyHidden>
+          <span
+            className="griglia-settimana__striscia-testa"
+            aria-hidden="true"
+          >
+            <span className="griglia-settimana__nome">{day.short}</span>
+            <span className="griglia-settimana__numero">{day.number}</span>
+          </span>
+          <span className="griglia-settimana__striscia-corpo ore-15">
+            <span
+              className="griglia-settimana__segno membro-pomodoro da-10-00"
+              data-testid="segno-esempio"
+            />
+            {day.count > 1 ? (
+              <span className="griglia-settimana__segno membro-cobalto da-15-00" />
+            ) : null}
+          </span>
+        </button>
+      ))}
     </div>
   );
 }
@@ -334,10 +347,7 @@ export function CalendarioComputerSection() {
       title="Calendario su computer (A4c, #796)"
     >
       <BalloonAndToast />
-      <Example
-        caption="griglia-settimana--strisce · blocco-orario--settimana · striscia"
-        wide
-      >
+      <Example caption="settimana · blocchi e strisce" wide>
         <WeekGrid />
       </Example>
       <Example caption="corsie--blocchi" wide>

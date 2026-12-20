@@ -339,3 +339,44 @@ test("CA-14: orario compatto «9:30–11:00», anche nel cambio dell'ora legale"
     expect(formatTimeRange(start, end)).toBe("9:30 – 11:00");
   }
 });
+
+test("contorno degli affiancati: racchiude i due blocchi, non è una linea", async ({
+  page,
+}) => {
+  await openGallery(page);
+  const outline = page.locator(".sovrapposti--settimana");
+  const outer = await outline.boundingBox();
+  const parts = page.locator(".blocco-orario--affiancato");
+  await expect(parts).toHaveCount(2);
+  const a = await parts.nth(0).boundingBox();
+  const b = await parts.nth(1).boundingBox();
+  expect(outer!.height).toBeGreaterThanOrEqual(40);
+  expect(outer!.width).toBeGreaterThan(a!.width + b!.width - 1);
+  expect(outer!.x).toBeLessThanOrEqual(a!.x + 1);
+  expect(outer!.x + outer!.width).toBeGreaterThanOrEqual(b!.x + b!.width - 1);
+  expect(outer!.y).toBeLessThanOrEqual(a!.y + 1);
+  expect(outer!.y + outer!.height).toBeGreaterThanOrEqual(
+    Math.max(a!.y + a!.height, b!.y + b!.height) - 1,
+  );
+});
+
+test("le strisce ricevono il fuoco dopo Ven, in ordine", async ({ page }) => {
+  await openGallery(page);
+  await tid(page, "blocco-aperto").focus();
+  await page.keyboard.press("Tab");
+  await expect(tid(page, "striscia-esempio").first()).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(tid(page, "striscia-esempio").last()).toBeFocused();
+});
+
+test("etichette delle ore: appena sotto la loro riga", async ({ page }) => {
+  await openGallery(page);
+  const column = await tid(page, "colonna-esempio").boundingBox();
+  const label = await page
+    .locator(".griglia-settimana .colonna-ore__ora")
+    .first()
+    .boundingBox();
+  // the first rule is at the top of the first hour: the label starts there
+  expect(label!.y).toBeGreaterThanOrEqual(column!.y - 1);
+  expect(label!.y).toBeLessThanOrEqual(column!.y + 4);
+});

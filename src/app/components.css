@@ -12412,6 +12412,9 @@ a.conti__conto:active {
 }
 /* Contorno degli affiancati: uno solo, sull'intera colonna, dietro i blocchi */
 .sovrapposti--settimana {
+  /* `.largo-*` lo usa: senza, la larghezza non si calcola e il contorno è una
+     linea */
+  --rientro: calc(var(--space-half) * 0);
   position: absolute;
   display: block;
   margin: var(--space-0);
@@ -12427,9 +12430,9 @@ a.conti__conto:active {
    all'altezza della sua ora (`da-*`). Nessuna animazione di larghezza. */
 .griglia-settimana__striscia {
   position: relative;
-  /* `span 2` senza riga: con una riga esplicita la striscia verrebbe messa per
-     prima, nelle colonne 1 e 2 */
-  grid-row: span 2;
+  /* Le strisce stanno dopo Venerdì nel DOM (ordine del Tab): riga e colonna
+     sono esplicite, così non finiscono nelle colonne 1 e 2 */
+  grid-row: 1 / span 2;
   display: grid;
   grid-template-rows: var(--size-riga-alta) minmax(0, 1fr);
   justify-items: center;
@@ -12445,8 +12448,33 @@ a.conti__conto:active {
   color: var(--color-inchiostro);
   cursor: pointer;
 }
+.griglia-settimana__striscia--prima {
+  grid-column: 7;
+}
+.griglia-settimana__striscia--seconda {
+  grid-column: 8;
+}
+/* Nome e numero stanno in 44 px anche con il testo al 200%: misura da etichetta
+   piccola (12 px, 24 px al 200%) e niente spazio attorno */
+.griglia-settimana__striscia .griglia-settimana__nome,
 .griglia-settimana__striscia .griglia-settimana__numero {
   justify-self: center;
+  padding: var(--space-0);
+  font-size: var(--text-tag-size);
+  line-height: var(--text-tag-line);
+}
+.griglia-settimana__striscia .griglia-settimana__numero {
+  font-family: var(--font-testo);
+  font-weight: var(--weight-pieno);
+}
+/* Etichette delle ore (§4.1): appena sotto la loro riga, non centrate su di
+   essa */
+.griglia-settimana .colonna-ore__ora {
+  transform: none;
+  font-family: var(--font-testo);
+  font-size: var(--text-tag-size);
+  line-height: var(--text-tag-line);
+  font-weight: var(--weight-normale);
 }
 .griglia-settimana__striscia-testa {
   display: grid;
