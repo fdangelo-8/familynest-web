@@ -157,11 +157,18 @@ test("errore", async ({ page }) => {
 test("offline", async ({ page, context }) => {
   await open(page, { todos: NORMAL_TODOS });
   await context.setOffline(true);
-  await page
-    .getByRole("checkbox", {
-      name: "Segna come fatto: Regalo per la festa di Giulia",
-    })
-    .click();
+  const gift = page.getByRole("checkbox", {
+    name: "Segna come fatto: Regalo per la festa di Giulia",
+  });
+  try {
+    await expect(gift).toBeVisible({ timeout: 5_000 });
+  } catch (error) {
+    await page.mouse.move(0, 0);
+    await fit(page);
+    await expect(page).toHaveScreenshot("debug-offline.png");
+    throw error;
+  }
+  await gift.click();
   await expect(
     page.getByRole("status").filter({ hasText: "Sei senza rete." }),
   ).toBeVisible();
@@ -202,10 +209,17 @@ test("riga spostata in Fatti", async ({ page }) => {
   });
   // The row leaves its group when the write has come back and the settling
   // delay has run: on the phone that happens a few steps after the first one.
-  await expect(async () => {
-    await page.clock.runFor(500);
-    await expect(moved).toHaveText(/Fatta da te/, { timeout: 250 });
-  }).toPass({ timeout: 15_000 });
+  try {
+    await expect(async () => {
+      await page.clock.runFor(500);
+      await expect(moved).toHaveText(/Fatta da te/, { timeout: 250 });
+    }).toPass({ timeout: 15_000 });
+  } catch (error) {
+    await page.mouse.move(0, 0);
+    await fit(page);
+    await expect(page).toHaveScreenshot("debug-riga-in-fatti.png");
+    throw error;
+  }
   await shoot(page, "riga-in-fatti.png");
 });
 
