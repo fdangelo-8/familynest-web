@@ -116,11 +116,33 @@ test.describe("registrazione con un indirizzo già usato e non confermato", () =
 
       // 2. Second registration, same address, other name/password/consents,
       //    before any confirmation.
-      const second = await anonClient().auth.signUp({
+      //    The local stack allows one mail per address per second: a call
+      //    inside that second is refused before it reaches the account, so
+      //    it is repeated until it is answered (attempts are recorded).
+      let attempts = 0;
+      let second = await anonClient().auth.signUp({
         email: address,
         password: SECOND.password,
         options: signUpOptions(SECOND.name, versions, false),
       });
+      await expect
+        .poll(
+          async () => {
+            attempts += 1;
+            if (second.error?.code !== "over_email_send_rate_limit") {
+              return "answered";
+            }
+            second = await anonClient().auth.signUp({
+              email: address,
+              password: SECOND.password,
+              options: signUpOptions(SECOND.name, versions, false),
+            });
+            return second.error?.code ?? "answered";
+          },
+          { timeout: 15_000, intervals: [1500] },
+        )
+        .toBe("answered");
+      observed.secondSignUpAttempts = attempts;
       observed.secondSignUp = {
         error: second.error
           ? (second.error.code ?? second.error.message)
