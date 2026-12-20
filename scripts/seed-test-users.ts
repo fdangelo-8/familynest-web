@@ -14,6 +14,14 @@
 //
 // Not transactional: if it stops after the cleanup, the test data stays
 // incomplete until the script is run again.
+//
+// Consents (issue #882): A, B, B2 and C have the two required consents
+// (get_my_consents() gives required_ok = true), as in supabase/seed.sql, so
+// signing in never stops at /accesso/consensi. The optional user D (only when
+// TEST_USER_D_EMAIL and TEST_USER_D_PASSWORD are both set) has no Nest and NO
+// consents, for the tests of /accesso/consensi: if it has some (a test gave
+// them), its test account is deleted and created again, because consents are
+// never changed nor deleted one by one.
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "../src/types/database";
 
@@ -21,13 +29,17 @@ const TEST_MARKER = "familynest_test_user";
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MINUTE_MS = 60 * 1000;
 
-type TestUserKey = "A" | "B" | "B2" | "C";
+type TestUserKey = "A" | "B" | "B2" | "C" | "D";
 const USER_KEYS: TestUserKey[] = ["A", "B", "B2", "C"];
+const OPTIONAL_USER_KEY: TestUserKey = "D";
+// The test users that have the required consents (all but D).
+const USERS_WITH_CONSENTS: TestUserKey[] = ["A", "B", "B2", "C"];
 const FULL_NAMES: Record<TestUserKey, string> = {
   A: "Marco D'Angelo",
   B: "Giulia Bianchi",
   B2: "Paolo Bianchi",
   C: "Chiara Neri",
+  D: "Sara Galli",
 };
 
 function fail(message: string): never {
@@ -72,7 +84,18 @@ function readConfig() {
     );
   }
 
-  const users = USER_KEYS.map((key) => ({
+  // D is optional: both of its variables or neither.
+  const optionalEmail = `TEST_USER_${OPTIONAL_USER_KEY}_EMAIL`;
+  const optionalPassword = `TEST_USER_${OPTIONAL_USER_KEY}_PASSWORD`;
+  const hasOptional = !!process.env[optionalEmail];
+  if (hasOptional !== !!process.env[optionalPassword]) {
+    fail(
+      `set both ${optionalEmail} and ${optionalPassword}, or neither. Nothing was written.`,
+    );
+  }
+  const keys = hasOptional ? [...USER_KEYS, OPTIONAL_USER_KEY] : USER_KEYS;
+
+  const users = keys.map((key) => ({
     key,
     email: (process.env[`TEST_USER_${key}_EMAIL`] as string)
       .trim()
@@ -80,9 +103,7 @@ function readConfig() {
     password: process.env[`TEST_USER_${key}_PASSWORD`] as string,
   }));
   if (new Set(users.map((u) => u.email)).size !== users.length) {
-    fail(
-      "the four test users must have different emails. Nothing was written.",
-    );
+    fail("the test users must have different emails. Nothing was written.");
   }
   return {
     url,
@@ -169,6 +190,25 @@ async function main() {
     if ((data ?? []).some((m) => !m.user_id || !testIds.has(m.user_id))) {
       fail(
         "a test user belongs to a Nest with other accounts. Nothing was written.",
+      );
+    }
+  }
+
+  // The account of D is deleted and created again when it has consents: only
+  // if it is already marked as a test account.
+  const foundD = found.find((f) => f.key === OPTIONAL_USER_KEY);
+  let dHasConsents = false;
+  if (foundD) {
+    const { data, error } = await supabase
+      .from("consent_records")
+      .select("id")
+      .eq("user_id", foundD.id)
+      .limit(1);
+    if (error) fail(`cannot read consents (${error.message}).`);
+    dHasConsents = (data ?? []).length > 0;
+    if (dHasConsents && !foundD.marked) {
+      fail(
+        `test user ${OPTIONAL_USER_KEY} has consents and is not marked as a test account. Nothing was written.`,
       );
     }
   }
@@ -384,8 +424,81 @@ async function main() {
     if (error) fail(`cannot create invitations (${error.message}).`);
   }
 
+  // 7. D without consents: its account goes (its consents with it, by
+  // cascade) and comes back empty. It is in no Nest (step 3).
+  const userD = config.users.find((u) => u.key === OPTIONAL_USER_KEY);
+  if (userD && dHasConsents) {
+    const { error } = await supabase.auth.admin.deleteUser(
+      ids[OPTIONAL_USER_KEY],
+    );
+    if (error) {
+      fail(`cannot reset test user ${OPTIONAL_USER_KEY} (${error.message}).`);
+    }
+    const { data, error: createError } = await supabase.auth.admin.createUser({
+      email: userD.email,
+      password: userD.password,
+      email_confirm: true,
+      user_metadata: { full_name: FULL_NAMES[OPTIONAL_USER_KEY] },
+      app_metadata: { [TEST_MARKER]: true },
+    });
+    if (createError || !data.user) {
+      return fail(
+        `cannot create test user ${OPTIONAL_USER_KEY} (${createError?.message ?? "no user"}).`,
+      );
+    }
+    ids[OPTIONAL_USER_KEY] = data.user.id;
+  }
+
+  // 8. The two required consents of A, B, B2 and C, as
+  // accept_required_consents() writes them: granted, source signup, with the
+  // versions in force (null while none is published), given 30 days ago. Only
+  // for an account that misses one: consents are append only, so a second run
+  // writes nothing.
+  {
+    const { data: versions, error: versionsError } =
+      await supabase.rpc("get_legal_versions");
+    if (versionsError) {
+      fail(`cannot read the legal versions (${versionsError.message}).`);
+    }
+    const versionOf = (document: "terms" | "privacy") =>
+      (versions ?? []).find((v) => v.document === document)?.version_id ?? null;
+
+    const consentUserIds = USERS_WITH_CONSENTS.map((k) => ids[k]);
+    const { data: given, error: givenError } = await supabase
+      .from("consent_records")
+      .select("user_id, kind")
+      .in("user_id", consentUserIds)
+      .in("kind", ["terms_and_privacy", "adult"]);
+    if (givenError) fail(`cannot read consents (${givenError.message}).`);
+
+    type Consent = Database["public"]["Tables"]["consent_records"]["Insert"];
+    const missing: Consent[] = consentUserIds
+      .filter(
+        (id) =>
+          !(given ?? []).some(
+            (c) => c.user_id === id && c.kind === "terms_and_privacy",
+          ) ||
+          !(given ?? []).some((c) => c.user_id === id && c.kind === "adult"),
+      )
+      .flatMap((id) =>
+        (["terms_and_privacy", "adult"] as const).map((kind) => ({
+          user_id: id,
+          kind,
+          granted: true,
+          terms_version_id: versionOf("terms"),
+          privacy_version_id: versionOf("privacy"),
+          source: "signup" as const,
+          created_at: ago(thirtyDays),
+        })),
+      );
+    if (missing.length > 0) {
+      const { error } = await supabase.from("consent_records").insert(missing);
+      if (error) fail(`cannot write consents (${error.message}).`);
+    }
+  }
+
   console.log(
-    "seed-test-users: done. 4 accounts, 2 Nests, 9 members, 2 invitations.",
+    `seed-test-users: done. ${config.users.length} accounts, 2 Nests, 9 members, 2 invitations, required consents for ${USERS_WITH_CONSENTS.length} accounts.`,
   );
 }
 
