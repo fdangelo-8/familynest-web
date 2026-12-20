@@ -35,6 +35,12 @@ export type ButtonProps = {
   full?: boolean;
   /** Smaller button (`.btn--piccolo`) */
   small?: boolean;
+  /**
+   * On the brand night background (`.btn--su-notte`, only inside
+   * `.tema-notte`): `primary` becomes light, `secondary` a thin light outline.
+   * Other variants are unchanged.
+   */
+  onNight?: boolean;
   /** Primary button with the arrow box on the right (`.btn-primary--freccia`) */
   arrow?: boolean;
   /** Icon of the arrow box with `arrow` (default `arrow-right`) */
@@ -78,6 +84,7 @@ export function Button({
   variant = "primary",
   full,
   small,
+  onNight,
   arrow,
   arrowIcon = "arrow-right",
   icon,
@@ -103,6 +110,9 @@ export function Button({
     VARIANT_CLASS[variant],
     full && "btn--pieno",
     small && "btn--piccolo",
+    onNight &&
+      (variant === "primary" || variant === "secondary") &&
+      "btn--su-notte",
     arrow && "btn-primary--freccia",
     loading && "is-caricamento",
     className,
