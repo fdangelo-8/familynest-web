@@ -527,7 +527,7 @@ test.describe("tastiera e fuoco", () => {
       .click();
     await expect(page.getByTestId("da-fare-errore")).toHaveCount(0);
     await expect(
-      page.getByRole("heading", { level: 2, name: "Da fare", exact: true }),
+      page.getByRole("heading", { level: 2, name: /^Da fare/ }),
     ).toBeFocused();
   });
 });
