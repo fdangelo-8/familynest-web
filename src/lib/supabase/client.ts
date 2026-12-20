@@ -15,6 +15,7 @@ export function createClient() {
     // browser renews the session.
     cookies: {
       getAll() {
+        if (typeof document === "undefined") return [];
         return parseCookieHeader(document.cookie);
       },
       setAll(cookiesToSet) {

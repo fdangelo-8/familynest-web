@@ -112,7 +112,7 @@ export function Button({
     full && "btn--pieno",
     small && "btn--piccolo",
     arrow && "btn-primary--freccia",
-    brandMark && "btn--marchio",
+    brandMark === "apple" && "btn--marchio",
     loading && "is-caricamento",
     className,
   );

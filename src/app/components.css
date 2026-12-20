@@ -12370,6 +12370,11 @@ a.conti__conto:active {
 .accesso-cornice .marchio__segno {
   display: none;
 }
+/* Il marchio sta a sinistra, sopra la frase (.marchio--segno lo centra) */
+.accesso-cornice__marchio .marchio,
+.entrata__marchio .marchio {
+  justify-items: start;
+}
 .accesso-cornice__marchio,
 .entrata__marchio {
   display: block;

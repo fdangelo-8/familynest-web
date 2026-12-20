@@ -152,6 +152,13 @@ export function AccessFrameSection() {
           </AccessFrame>
         </div>
       </Example>
+      <Example caption="AccessFrame · senza freccia" wide>
+        <div data-testid="ds-accesso-cornice-senza-freccia">
+          <AccessFrame phrase={PHRASE}>
+            <h2>Ancora un passo</h2>
+          </AccessFrame>
+        </div>
+      </Example>
       <Example caption="ConsentGroup · tre spunte">
         <div data-testid="ds-consensi">
           <Consents />

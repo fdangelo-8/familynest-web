@@ -268,16 +268,57 @@ test.describe("CA-1: pezzi nella galleria", () => {
     page,
   }) => {
     const root = tid(page, "ds-marchi-fornitori");
-    for (const name of ["Continua con Apple", "Continua con Google"]) {
-      const button = root.getByRole("button", { name, exact: true });
-      const mark = button.locator("svg.marchio-fornitore");
-      await expect(mark).toHaveAttribute("aria-hidden", "true");
-      await expect(mark).toHaveCSS("width", "20px");
-      await expect(mark).toHaveCSS("height", "20px");
+    const apple = root.getByRole("button", {
+      name: "Continua con Apple",
+      exact: true,
+    });
+    const mark = apple.locator("svg.marchio-fornitore");
+    await expect(mark).toHaveAttribute("aria-hidden", "true");
+    await expect(mark).toHaveCSS("width", "20px");
+    await expect(mark).toHaveCSS("height", "20px");
+    // Google has no sign until the official file is in the repository (§1.4):
+    // no drawing is invented, the button shows its text only.
+    const google = root.getByRole("button", {
+      name: "Continua con Google",
+      exact: true,
+    });
+    await expect(google).toBeVisible();
+    await expect(google.locator("svg")).toHaveCount(0);
+    await expect(google.locator("img")).toHaveCount(0);
+  });
+
+  test("AccessFrame: il marchio sta a sinistra, come la frase", async ({
+    page,
+  }, info) => {
+    const frame = tid(page, "ds-accesso-cornice-entrata").locator(
+      ".accesso-cornice",
+    );
+    await frame.scrollIntoViewIfNeeded();
+    const desktop = info.project.name !== "mobile";
+    const mark = frame.locator(
+      desktop ? ".accesso-cornice__marchio svg" : ".entrata__marchio svg",
+    );
+    const phrase = frame.locator(
+      desktop ? ".accesso-cornice__frase" : ".entrata__frase",
+    );
+    await expect(mark).toBeVisible();
+    const markBox = (await mark.first().boundingBox())!;
+    const phraseBox = (await phrase.boundingBox())!;
+    expect(Math.abs(markBox.x - phraseBox.x)).toBeLessThanOrEqual(2);
+  });
+
+  test("AccessFrame senza freccia: la barra c'è lo stesso, con l'area sicura", async ({
+    page,
+  }, info) => {
+    const frame = tid(page, "ds-accesso-cornice-senza-freccia").locator(
+      ".accesso-cornice",
+    );
+    const bar = frame.locator(".accesso-pagina__barra");
+    await expect(bar).toHaveCount(1);
+    if (info.project.name === "mobile") {
+      await expect(bar).toHaveCSS("min-height", "44px");
+      await expect(bar).toHaveCSS("margin-top", "14px");
     }
-    await expect(
-      root.locator("svg.marchio-fornitore--google path"),
-    ).toHaveCount(4);
   });
 
   test("CA-3: nessuna risorsa dei marchi viene da un sito esterno", async ({

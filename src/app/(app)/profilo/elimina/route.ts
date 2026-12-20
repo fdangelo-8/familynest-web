@@ -5,6 +5,7 @@ import {
   clearSessionCookies,
   clearSharedDeviceCookie,
 } from "@/lib/auth/session-cookies";
+import { cookieOptionsFor, isSharedDevice } from "@/lib/auth/shared-device";
 import { getPublicEnv } from "@/lib/env";
 import type { Database } from "@/types/database";
 import { readOutlook } from "../outlook";
@@ -81,7 +82,14 @@ export async function POST(request: NextRequest) {
             return request.cookies.getAll();
           },
           setAll(cookiesToSet) {
-            refreshed.push(...cookiesToSet);
+            // On a shared phone the renewed cookies have no expiry (#553 CA-S6).
+            const shared = isSharedDevice(request.cookies);
+            refreshed.push(
+              ...cookiesToSet.map((cookie) => ({
+                ...cookie,
+                options: cookieOptionsFor(cookie.options, shared),
+              })),
+            );
           },
         },
       },

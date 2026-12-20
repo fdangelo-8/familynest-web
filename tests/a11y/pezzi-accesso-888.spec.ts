@@ -14,6 +14,7 @@ const serious = (violations: { impact?: string | null }[]) =>
 const IDS = [
   "ds-accesso-cornice-entrata",
   "ds-accesso-cornice-pagina",
+  "ds-accesso-cornice-senza-freccia",
   "ds-consensi",
   "ds-consenso-solo",
   "ds-attesa",

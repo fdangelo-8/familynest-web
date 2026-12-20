@@ -99,9 +99,11 @@ export function AccessFrame({
               ))}
             </Phrase>
           </div>
-        ) : back ? (
+        ) : (
+          // Always there on the phone, empty without `back`: it gives the
+          // space on top and the safe area to the pages with no arrow.
           <div className="accesso-pagina__barra">{back}</div>
-        ) : null}
+        )}
         <div
           className={cx(
             "accesso-cornice__gruppo",

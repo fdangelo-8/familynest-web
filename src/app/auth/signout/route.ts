@@ -6,6 +6,7 @@ import {
   clearSharedDeviceCookie,
   DELETE_COOKIE_OPTIONS,
 } from "@/lib/auth/session-cookies";
+import { cookieOptionsFor, isSharedDevice } from "@/lib/auth/shared-device";
 import { getPublicEnv } from "@/lib/env";
 
 // Sign out. POST only: a GET answers 405, so no external link can sign
@@ -32,7 +33,11 @@ export async function POST(request: NextRequest) {
         setAll(cookiesToSet) {
           for (const { name, value, options } of cookiesToSet) {
             if (value) {
-              response.cookies.set(name, value, options);
+              response.cookies.set(
+                name,
+                value,
+                cookieOptionsFor(options, isSharedDevice(request.cookies)),
+              );
             } else {
               response.cookies.set(name, "", {
                 ...options,

@@ -38,7 +38,7 @@ export type ConsentGroupProps = {
 
 /**
  * Round ticks with a title, a note and links (A20 #888, `.consensi`): a
- * `fieldset` with a hidden «Consensi» legend (`legend` default), rows 24 px
+ * `fieldset` with a hidden legend (`legend`, «Consensi»), rows 24 px
  * apart. The box is `Checkbox variant="round"`; the title is its `label`; the
  * note is its description; the links sit under the title, outside the label.
  */
