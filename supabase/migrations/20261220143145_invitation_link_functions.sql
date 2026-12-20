@@ -2,6 +2,11 @@
 -- For A23 #556 (`/accesso/link-scaduto?tipo=invito`, points 1-3 of its richiesta-db) and
 -- A22 #555 (R1, R2 of `docs/specifiche/555-invito-ricevuto.md` §7).
 --
+-- 0. private.invitation_expired_inviter(p_invitation_id): the one rule of «expired» (LEZIONI:
+--    a rule of visibility lives in one function in private). It gives who invited when the
+--    invitation is pending, expires_at <= now(), of an adult still without an account, and
+--    who invited is still an adult with an account of the same household; null otherwise.
+--    Both public functions below use it and nothing else to decide «expired».
 -- 1. public.invitation_preview(p_token) (replaces 20261118002241; dropped and created again
 --    because its output columns change, privileges in the next migration):
 --    - R2: new output column inviter_color (after inviter_name), the colour of who invited,
@@ -27,9 +32,16 @@
 --    value, no error. An error only for a technical problem. An unread notice of the same
 --    invited adult to the same person is replaced, so the bell shows at most one.
 --    Anonymous and signed-in callers (the page has no session), only POST through the
---    Data API. Lock order of 20261130001315: the invited member (2, `for key share`), then
---    its invitation (3, `for update`); no household lock is needed (step 4 skipped); the
---    notification last (5).
+--    Data API. Lock order of 20261130001315: the invitation is read without a lock (who is
+--    invited and who invited); then the two member rows, the invited adult and who invited
+--    (2, `for key share`, in order of id); then the invitation (3, `for update`, read again
+--    only if who invited is still the member locked); no household lock is needed (step 4
+--    skipped); the notification last (5). Who invited is locked before the invitation
+--    because her deletion (leaving the household, removed, account deleted) locks her row
+--    first and then, by `on delete set null` of invitations.invited_by_member_id, updates
+--    the invitation: taking the invitation first would invert that order (deadlock 40P01).
+--    `for key share` does not conflict with the `for no key update` of step 5 of other
+--    operations (#668). The rule of «expired» is checked again on the locked rows.
 -- 3. private.notification_is_visible(): the new kind is visible while the invited adult is
 --    still in the household without an account (once she joins the request is moot; the
 --    cascade deletes the notification when she is removed).
@@ -39,6 +51,38 @@
 --
 -- Every function: `set search_path = ''`, fully qualified names. The new public function is
 -- revoked here at once (default privileges); grants in the next migration.
+
+-- ===========================================================================
+-- 0. The rule of «expired», in one place
+-- ===========================================================================
+-- Who invited, when the invitation is expired and «Chiedi un link nuovo» can notify her;
+-- null for every other invitation (valid, revoked, accepted, unknown, of a member with an
+-- account, without who invited, who invited a child or of another household). Security
+-- invoker: only the two security definer functions below call it, as their owner.
+create function private.invitation_expired_inviter(p_invitation_id uuid)
+returns uuid
+language sql
+stable
+set search_path = ''
+as $$
+  select inviter.id
+  from public.invitations i
+  join public.household_members invitee
+    on invitee.id = i.member_id
+   and invitee.household_id = i.household_id
+  join public.household_members inviter
+    on inviter.id = i.invited_by_member_id
+   and inviter.household_id = i.household_id
+  where i.id = p_invitation_id
+    and i.status = 'pending'
+    and i.expires_at <= now()
+    and invitee.kind = 'adult'
+    and invitee.user_id is null
+    and inviter.kind = 'adult'
+    and inviter.user_id is not null;
+$$;
+
+revoke execute on function private.invitation_expired_inviter(uuid) from public, anon, authenticated, service_role;
 
 -- ===========================================================================
 -- 1. invitation_preview
@@ -81,7 +125,7 @@ begin
   ),
   -- The pending invitation of an adult without account, valid or expired.
   invitation as (
-    select i.household_id, i.member_id, i.invited_by_member_id, i.message, i.expires_at,
+    select i.id, i.household_id, i.member_id, i.invited_by_member_id, i.message, i.expires_at,
            i.expires_at > now() as is_open
     from public.invitations i
     join public.household_members invitee
@@ -135,17 +179,14 @@ begin
      and inviter.household_id = inv.household_id
     where inv.is_open
   ),
-  -- Expired: only when who invited is still an adult with an account of the household (the
-  -- person «Chiedi un link nuovo» notifies). Only the name leaves.
+  -- Expired: the one rule of private.invitation_expired_inviter() (who invited is still an
+  -- adult with an account of the household, the person «Chiedi un link nuovo» notifies).
+  -- Only the name leaves.
   expired as (
     select inviter.name as inviter_name
     from invitation inv
     join public.household_members inviter
-      on inviter.id = inv.invited_by_member_id
-     and inviter.household_id = inv.household_id
-     and inviter.kind = 'adult'
-     and inviter.user_id is not null
-    where not inv.is_open
+      on inviter.id = private.invitation_expired_inviter(inv.id)
   )
   select p.status, p.household_name, p.inviter_name, p.inviter_color, p.message, p.invitee_name,
          p.invitee_color, p.expires_at, p.members, p.caller_is_member
@@ -192,52 +233,44 @@ begin
     return;
   end if;
 
-  select i.member_id into v_member_id
+  -- Without a lock: who is invited and who invited (nobody invited: nobody to notify).
+  select i.member_id, i.invited_by_member_id into v_member_id, v_inviter_id
   from public.invitations i
   where i.token = p_token;
 
-  if not found then
+  if not found or v_inviter_id is null then
     return;
   end if;
 
-  -- Lock order (20261130001315): the member (2, key share), then its invitation (3).
+  -- Lock order (20261130001315): both member rows, the invited adult and who invited (2,
+  -- `for key share`, in order of id), then the invitation (3, `for update`). Who invited is
+  -- locked here, before the invitation, because her deletion locks her row and then
+  -- updates the invitation (`on delete set null`): the same order, never inverted. While
+  -- this transaction runs neither row can be deleted nor change its keys.
   perform 1
   from public.household_members m
-  where m.id = v_member_id
+  where m.id in (v_member_id, v_inviter_id)
+  order by m.id
   for key share;
 
-  select i.id, i.household_id, i.member_id, i.invited_by_member_id, i.status, i.expires_at
+  -- Read again only if who is invited and who invited are still the members locked above
+  -- (else as an unknown token).
+  select i.id, i.household_id, i.member_id
   into v_invitation
   from public.invitations i
   where i.token = p_token
     and i.member_id = v_member_id
+    and i.invited_by_member_id = v_inviter_id
   for update;
 
-  if not found or v_invitation.status <> 'pending' or v_invitation.expires_at > now() then
-    return;
-  end if;
-
-  -- The rule of the 'expired' preview: the invited adult still without an account ...
-  if not exists (
-    select 1
-    from public.household_members invitee
-    where invitee.id = v_invitation.member_id
-      and invitee.household_id = v_invitation.household_id
-      and invitee.kind = 'adult'
-      and invitee.user_id is null
-  ) then
-    return;
-  end if;
-
-  -- ... and who invited still an adult with an account of the same household.
-  select inviter.id into v_inviter_id
-  from public.household_members inviter
-  where inviter.id = v_invitation.invited_by_member_id
-    and inviter.household_id = v_invitation.household_id
-    and inviter.kind = 'adult'
-    and inviter.user_id is not null;
-
   if not found then
+    return;
+  end if;
+
+  -- The rule of «expired», the same of the preview, on the locked rows: it gives who invited
+  -- only if the invitation is still expired and pending, the invited adult still without an
+  -- account, who invited still an adult with an account of the same household.
+  if private.invitation_expired_inviter(v_invitation.id) is distinct from v_inviter_id then
     return;
   end if;
 

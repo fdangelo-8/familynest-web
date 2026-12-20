@@ -9,7 +9,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(72);
+select plan(89);
 
 -- Casa Sola: an expired invitation without who invited.
 insert into public.households (id, name, household_type)
@@ -123,6 +123,22 @@ select results_eq(
   'the requests keep only which invitation, which household and when'
 );
 select ok(
+  not (select p.prosecdef from pg_proc p where p.oid = 'private.invitation_expired_inviter(uuid)'::regprocedure)
+  and (select array_to_string(p.proconfig, ',') from pg_proc p
+       where p.oid = 'private.invitation_expired_inviter(uuid)'::regprocedure) = 'search_path=""'
+  and not has_function_privilege('anon', 'private.invitation_expired_inviter(uuid)', 'execute')
+  and not has_function_privilege('authenticated', 'private.invitation_expired_inviter(uuid)', 'execute')
+  and not has_function_privilege('service_role', 'private.invitation_expired_inviter(uuid)', 'execute'),
+  'the rule of expired: security invoker, empty search_path, no API role runs it'
+);
+select ok(
+  (select bool_and(strpos(pg_get_functiondef(p.oid), 'private.invitation_expired_inviter(') > 0)
+   from pg_proc p
+   where p.oid in ('public.invitation_preview(text)'::regprocedure,
+                   'public.request_invitation_link(text)'::regprocedure)),
+  'the preview and the request decide expired with the same function'
+);
+select ok(
   (select bool_and(exists (
      select 1 from pg_index i
      where i.indrelid = 'private.invitation_link_requests'::regclass
@@ -203,15 +219,31 @@ set local role anon;
 set local request.jwt.claims to '{"role":"anon"}';
 select is(pg_temp.preview(current_setting('test.anna')), current_setting('test.invalid')::jsonb,
   'anon: expired, who invited is not an adult with an account → invalid');
-
+select lives_ok($$ select public.request_invitation_link(current_setting('test.anna')) $$,
+  'anon: request when who invited is a child, no error');
 reset role;
+select is(pg_temp.notices(), '', 'who invited is a child: no notice');
+select is(
+  (select count(*)::integer from private.invitation_link_requests r where r.invitation_id = 'b2000000-0000-4000-8000-000000000001'),
+  0,
+  'who invited is a child: no request counted'
+);
+
 update public.invitations set invited_by_member_id = 'a1000000-0000-4000-8000-000000000001'
 where id = 'b2000000-0000-4000-8000-000000000001';
 set local role anon;
 select is(pg_temp.preview(current_setting('test.anna')), current_setting('test.invalid')::jsonb,
   'anon: expired, who invited is of another household → invalid (Marco never leaks)');
-
+select lives_ok($$ select public.request_invitation_link(current_setting('test.anna')) $$,
+  'anon: request when who invited is of another household, no error');
 reset role;
+select is(pg_temp.notices(), '', 'who invited is of another household: no notice, in no household');
+select is(
+  (select count(*)::integer from private.invitation_link_requests r where r.invitation_id = 'b2000000-0000-4000-8000-000000000001'),
+  0,
+  'who invited is of another household: no request counted'
+);
+
 update public.invitations set invited_by_member_id = 'b1000000-0000-4000-8000-000000000001'
 where id = 'b2000000-0000-4000-8000-000000000001';
 update public.invitations set expires_at = now() + interval '1 second'
@@ -431,12 +463,36 @@ set local role anon;
 set local request.jwt.claims to '{"role":"anon"}';
 select is(pg_temp.preview(current_setting('test.anna')), current_setting('test.invalid')::jsonb,
   'anon: the expired invitation of a member with an account is invalid');
+-- A clean start (no notice, no request counted: the limit is not what stops it), then the
+-- request from the expired invitation of Anna, who has an account.
 reset role;
+delete from public.notifications where kind = 'invitation_link_requested';
+delete from private.invitation_link_requests where invitation_id = 'b2000000-0000-4000-8000-000000000001';
+set local role anon;
+select lives_ok($$ select public.request_invitation_link(current_setting('test.anna')) $$,
+  'anon: request when the invited adult already has an account, no error');
+reset role;
+select is(pg_temp.notices(), '', 'the invited adult already has an account: no notice');
+select is(
+  (select count(*)::integer from private.invitation_link_requests r where r.invitation_id = 'b2000000-0000-4000-8000-000000000001'),
+  0,
+  'the invited adult already has an account: no request counted'
+);
 update public.household_members set user_id = null, joined_at = null
 where id = 'b1000000-0000-4000-8000-000000000004';
 
--- A valid, revoked or accepted invitation: no notice.
+-- Control: the same state without the account notifies Giulia again (so only the account
+-- stopped it above).
+set local role anon;
+select lives_ok($$ select public.request_invitation_link(current_setting('test.anna')) $$,
+  'anon: request again once Anna has no account');
+reset role;
+select is(pg_temp.notices(), 'b1000000-0000-4000-8000-000000000001<b1000000-0000-4000-8000-000000000004',
+  'control: without the account Giulia is notified');
+
+-- A valid, revoked or accepted invitation: no notice (and no limit in the way).
 delete from public.notifications where kind = 'invitation_link_requested';
+delete from private.invitation_link_requests where invitation_id = 'b2000000-0000-4000-8000-000000000001';
 update public.invitations set expires_at = now() + interval '1 day' where id = 'a2000000-0000-4000-8000-000000000001';
 set local role anon;
 select lives_ok($$ select public.request_invitation_link(current_setting('test.laura')) $$, 'anon: valid invitation, no error');
@@ -448,6 +504,23 @@ select is(pg_temp.preview(current_setting('test.anna')), current_setting('test.i
   'anon: revoked (after expiring) is invalid');
 reset role;
 select is(pg_temp.notices(), '', 'no notice for a valid or a revoked invitation');
+
+-- The invitation was accepted (after expiring; Anna left without an account, so only the
+-- status differs from the expired case).
+update public.invitations set status = 'accepted', accepted_at = now()
+where id = 'b2000000-0000-4000-8000-000000000001';
+set local role anon;
+select lives_ok($$ select public.request_invitation_link(current_setting('test.anna')) $$,
+  'anon: accepted invitation, no error');
+select is(pg_temp.preview(current_setting('test.anna')), current_setting('test.invalid')::jsonb,
+  'anon: accepted (after expiring) is invalid');
+reset role;
+select is(pg_temp.notices(), '', 'the invitation was accepted: no notice');
+select is(
+  (select count(*)::integer from private.invitation_link_requests r where r.invitation_id = 'b2000000-0000-4000-8000-000000000001'),
+  0,
+  'no request counted for a revoked or an accepted invitation'
+);
 
 -- ---------------------------------------------------------------------------
 -- The administrative key (page test fixtures, lesson of #863).

@@ -17,6 +17,8 @@
 --   anon: nothing. No API role writes notifications.
 -- - private.notification_is_visible() and private.push_schedule(): replaced with
 --   `create or replace`, privileges unchanged, set again here.
+-- - private.invitation_expired_inviter(uuid): the rule of «expired», called only by the two
+--   security definer functions above as their owner: no API role, never PUBLIC.
 
 revoke execute on function public.invitation_preview(text) from public;
 grant execute on function public.invitation_preview(text) to anon, authenticated, service_role;
@@ -27,3 +29,4 @@ grant execute on function public.request_invitation_link(text) to anon, authenti
 revoke execute on function private.notification_is_visible(uuid) from public, anon, service_role;
 grant execute on function private.notification_is_visible(uuid) to authenticated;
 revoke execute on function private.push_schedule(uuid, boolean) from public, anon, authenticated, service_role;
+revoke execute on function private.invitation_expired_inviter(uuid) from public, anon, authenticated, service_role;
