@@ -96,11 +96,6 @@ test("aree di tocco dei controlli (mobile)", async ({ page }, testInfo) => {
           (n) => n.nodeType === 3 && (n.textContent ?? "").trim() !== "",
         );
       if (inline) continue;
-      // The links of the consents (`ConsentGroup`, #888) are «in linea» by the
-      // approved spec (553-accesso-grafica.md, «I link dei consensi e della
-      // riga legale sono "in linea" (eccezione della skill)»). They sit in a
-      // span with no text of their own, so the check above cannot see it.
-      if (el.closest(".consenso__link")) continue;
       const cl = el.classList;
       let minW = 40;
       let minH = 40;
