@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { test as plain, type Page } from "@playwright/test";
 import {
   addDays,
@@ -584,6 +585,73 @@ test.describe("spuntare", () => {
       .toBeNull();
   });
 
+  // T1 done by Marco on Monday at 0:30, T5 at 0:40 by an adult who then left
+  // the Nest (`done_by_member_id` becomes null, as the foreign key does).
+  async function seedMondayDone(casa: CasaNest): Promise<void> {
+    const monday = addDays(T, -2);
+    await casa.todo("Marco", {
+      title: MENSA,
+      assignee: "Laura",
+      doneAt: romeInstant(monday, 0, 30),
+    });
+    await casa.todo("Marco", {
+      title: GITA,
+      assignee: "Marco",
+      forMember: "Sofia",
+      doneAt: romeInstant(monday, 0, 40),
+    });
+    const { error } = await casa.users.Marco!.admin
+      .from("todos")
+      .update({ done_by_member_id: null })
+      .eq("household_id", casa.householdId)
+      .eq("title", GITA);
+    expect(error).toBeNull();
+  }
+
+  test("CA-20: le fatte stanno in ordine, con «Fatta da te alle 0:30» e «Fatta adesso» per chi è uscito dal Nest", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    await seedMondayDone(casa);
+    const monday = addDays(T, -2);
+    await open(page, baseURL, casa, {
+      time: new Date(romeInstant(monday, 0, 40).getTime() + 30_000),
+    });
+    const done = groupOf(page, "Fatte questa settimana");
+    await expect(done.locator(".riga-lista__titolo")).toHaveText([
+      MENSA,
+      GITA,
+    ]);
+    await expect(infoOf(page, MENSA)).toHaveText("Fatta da te alle 0:30");
+    await expect(infoOf(page, GITA)).toHaveText("Fatta adesso");
+    if (isMobileProject()) {
+      await expect(rowOf(page, MENSA).locator(".avatar")).toHaveText("L");
+    }
+  });
+
+  for (const [label, offset] of [
+    ["martedì: «ieri»", -1],
+    ["mercoledì: il giorno della settimana", 0],
+  ] as const) {
+    test(`CA-21: ${label}`, async ({ page, baseURL, casa }) => {
+      await seedMondayDone(casa);
+      const monName = weekdayName(addDays(T, -2));
+      await open(page, baseURL, casa, {
+        time: romeInstant(addDays(T, offset), 10, 0),
+      });
+      if (offset === -1) {
+        await expect(infoOf(page, MENSA)).toHaveText("Fatta da te, ieri");
+        await expect(infoOf(page, GITA)).toHaveText("Fatta ieri");
+      } else {
+        await expect(infoOf(page, MENSA)).toHaveText(
+          `Fatta da te, ${monName}`,
+        );
+        await expect(infoOf(page, GITA)).toHaveText(`Fatta ${monName}`);
+      }
+    });
+  }
+
   test("CA-22: le cose fatte prima di lunedì non si leggono e non ci sono nella risposta", async ({
     page,
     baseURL,
@@ -1044,4 +1112,44 @@ test.describe("isolamento e privacy", () => {
     ).toBeVisible();
     await expect(infoOf(page, "Cosa mia")).toHaveText("Solo tu");
   });
+});
+
+// ------------------------------------------------------------ accessibilità
+
+test.describe("accessibilità", () => {
+  for (const width of [390, 700, 1280]) {
+    test(`CA-40: a ${width} px un solo h1 e nessuna violazione serious o critical, con il campo aperto e nello stato «Niente da fare»`, async ({
+      page,
+      baseURL,
+      casa,
+    }) => {
+      test.skip(isMobileProject(), "Le tre larghezze si impostano qui");
+      await page.setViewportSize({ width, height: 900 });
+      await seed(casa);
+      await open(page, baseURL, casa, { pause: false });
+      const check = async () => {
+        await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+        const results = await new AxeBuilder({ page }).analyze();
+        expect(
+          results.violations.filter((v) =>
+            ["serious", "critical"].includes(v.impact ?? ""),
+          ),
+        ).toEqual([]);
+      };
+      await check();
+      if (width < 900) await plus(page).click();
+      await expect(field(page)).toBeVisible();
+      await check();
+      // Everything done: «Niente da fare» with the done rows.
+      for (const row of await casa.todoRows()) {
+        await casa.users.Marco!.client
+          .from("todos")
+          .update({ done_at: new Date().toISOString() })
+          .eq("id", row.id);
+      }
+      await page.reload();
+      await expect(empty(page)).toBeVisible({ timeout: 20_000 });
+      await check();
+    });
+  }
 });
