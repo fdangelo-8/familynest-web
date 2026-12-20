@@ -61,6 +61,10 @@ test.describe("scheda adulto", () => {
         page.getByRole("button", { name: "Togli Laura", exact: true }),
       ).toBeVisible();
       await expect(page.getByText(/Contatti|Chiama|Messaggio/)).toHaveCount(0);
+      // «In casa» is a section title (21/27, 700), not a small label.
+      const inHome = page.getByRole("heading", { level: 2, name: "In casa" });
+      await expect(inHome).toHaveCSS("font-size", "21px");
+      await expect(inHome).toHaveCSS("font-weight", "700");
     });
   });
 

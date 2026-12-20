@@ -178,7 +178,7 @@ export function AdultView({
         </div>
 
         <section className="membro__in-casa">
-          <h2 className="t-sezione">{it.inHome}</h2>
+          <h2>{it.inHome}</h2>
           <List flush>
             {canChange ? (
               <ValueRow

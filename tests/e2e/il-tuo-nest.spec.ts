@@ -256,7 +256,47 @@ test.describe("pagina", () => {
     });
   });
 
-  test("CA-5 (invito non ancora mandato): «Invito non ancora mandato» con «Manda l'invito»", async ({
+  test("CA-5 (computer): «Manda di nuovo» e «Annulla l'invito» sulla stessa riga e la frase su una riga", async ({
+    page,
+    baseURL,
+  }, info) => {
+    test.skip(!isComputer(info.project.name), "Criterio valido a 1280 px");
+    await withNestA(async (nest) => {
+      await openAs(page, nest.marco, baseURL);
+      const waiting = group(page, "In attesa 1");
+      const again = await waiting
+        .getByRole("button", { name: "Manda di nuovo l'invito a Giorgia" })
+        .boundingBox();
+      const cancel = await waiting
+        .getByRole("button", { name: "Annulla l'invito a Giorgia" })
+        .boundingBox();
+      expect(Math.abs(again!.y - cancel!.y)).toBeLessThan(8);
+      const sentence = waiting.locator(".nest__nota");
+      const box = await sentence.boundingBox();
+      const lineHeight = await sentence.evaluate((el) =>
+        parseFloat(getComputedStyle(el).lineHeight),
+      );
+      expect(box!.height).toBeLessThan(lineHeight * 1.5);
+    });
+  });
+
+  test("CA-5 (caricamento): il titolo «Persone» non salta e le righe a scheletro sono da 72 px", async () => {
+    const loading = readFileSync(
+      join(process.cwd(), "src/app/(app)/nest/loading.tsx"),
+      "utf8",
+    );
+    // Same wrapper as the loaded page (the 32 px above the group title).
+    expect(loading).toMatch(
+      /<section className="nest__gruppo">[\s\S]*Skeleton/,
+    );
+    const css = readFileSync(
+      join(process.cwd(), "src/app/components.css"),
+      "utf8",
+    );
+    expect(css).toMatch(/\.nest__scheletro \{[^}]*gap: var\(--space-0\)/);
+  });
+
+  test("CA-5 (invito non ancora mandato):«Invito non ancora mandato» con «Manda l'invito»", async ({
     page,
     baseURL,
   }) => {

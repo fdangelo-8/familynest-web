@@ -388,27 +388,36 @@ export function NestView({ data }: { data: NestData }) {
               titleRef={waitingTitle}
             />
             {desktop ? (
-              <TileGrid columns={4} listLabel={it.waiting}>
-                {data.invites.map((row) => (
-                  <div key={row.id} className="nest__invito">
+              <>
+                <TileGrid columns={4} listLabel={it.waiting}>
+                  {data.invites.map((row) => (
                     <Tile
+                      key={row.id}
                       variant="pending"
                       avatar={avatarOf(row)}
                       title={row.name}
                       line={row.line}
                     />
-                    <InviteActions
-                      row={row}
-                      busy={busyId === row.id}
-                      onSend={() => void sendAgain(row)}
-                      onCancel={() => {
-                        setCancelFailure(null);
-                        setCancelling(row);
-                      }}
-                    />
-                  </div>
-                ))}
-              </TileGrid>
+                  ))}
+                </TileGrid>
+                {/* Outside the tile: the two commands sit on one row and the
+                    sentence is as wide as its text, as in the design (02) */}
+                {data.invites
+                  .filter((row) => row.actions)
+                  .map((row) => (
+                    <div key={row.id} className="nest__invito">
+                      <InviteActions
+                        row={row}
+                        busy={busyId === row.id}
+                        onSend={() => void sendAgain(row)}
+                        onCancel={() => {
+                          setCancelFailure(null);
+                          setCancelling(row);
+                        }}
+                      />
+                    </div>
+                  ))}
+              </>
             ) : (
               data.invites.map((row) => (
                 <div key={row.id} className="nest__invito">

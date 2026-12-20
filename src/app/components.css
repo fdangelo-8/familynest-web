@@ -12043,6 +12043,7 @@ a.conti__conto:active {
 .nest__scheletro {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-0);
 }
 .nest__scheletro-riga {
   display: grid;
@@ -12091,6 +12092,9 @@ a.conti__conto:active {
 }
 .membro__in-casa > h2 {
   margin: var(--space-0) var(--space-0) var(--space-3);
+  font-size: var(--text-titolo-sezione-size);
+  line-height: var(--text-titolo-sezione-line);
+  font-weight: var(--weight-pieno);
 }
 .membro__nota {
   margin: var(--space-4) var(--space-0) var(--space-0);
