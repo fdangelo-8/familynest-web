@@ -19,6 +19,7 @@ import { Tooltip } from "../Tooltip/Tooltip";
 import { VisuallyHidden } from "../VisuallyHidden/VisuallyHidden";
 import { cx } from "../cx";
 import { useNest } from "./NestProvider";
+import { useNewsState } from "./NewsState";
 import { useShell } from "./Shell";
 import { useFramePathname } from "./useFramePathname";
 
@@ -76,9 +77,10 @@ function LensBox() {
  * «Chiedi a Nest» is not drawn until B15 (#386) is merged (`ASSISTANT_AVAILABLE`).
  */
 export function SideNav({
-  spacesNews = false,
+  spacesNews: givenNews,
   pathname: given,
 }: {
+  /** For the gallery; in the app the state of the news decides (B5 #564) */
   spacesNews?: boolean;
   /** For the gallery, which shows the bar on a route */
   pathname?: string;
@@ -86,6 +88,8 @@ export function SideNav({
   const framePathname = useFramePathname();
   const pathname = given ?? framePathname;
   const { me } = useNest();
+  const news = useNewsState();
+  const spacesNews = givenNews ?? (news !== null && news.newCount > 0);
   // The names are written in the bar when it is full: no balloon then.
   const layout = useShellLayout();
   const shell = useShell();

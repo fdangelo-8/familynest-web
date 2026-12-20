@@ -51,13 +51,10 @@ export const EXCLUDED_PATHS = [
  */
 export const LEGACY_AREAS: readonly string[] = [
   "src/app",
-  "src/app/(app)/@modal/(.)aggiungi",
   "src/app/(app)/@modal/(.)ricerca",
   "src/app/(app)/@modal/[...rest]",
-  "src/app/(app)/@modal/aggiungi",
   "src/app/(app)/@modal/ricerca",
   "src/app/(app)/[...rest]",
-  "src/app/(app)/aggiungi",
   "src/app/(app)/calendari-collegati",
   "src/app/(app)/calendario",
   "src/app/(app)/casa",
@@ -78,7 +75,6 @@ export const LEGACY_AREAS: readonly string[] = [
   "src/app/(pubblico)/termini",
   "src/app/onboarding",
   "src/components/accesso",
-  "src/components/aggiungi",
   "src/components/calendari-collegati",
   "src/components/calendario",
   "src/components/calendario-mese",
@@ -112,10 +108,6 @@ export const LEGACY_AREAS: readonly string[] = [
  * list only shrinks. A file in a migrated area is always checked, listed or not.
  */
 export const LOCALE_LITERAL_LEGACY_FILES: readonly string[] = [
-  "src/components/aggiungi/labels.ts",
-  "src/components/aggiungi/parse-list.ts",
-  "src/components/aggiungi/parse-phrase.ts",
-  "src/components/aggiungi/parse-todo.ts",
   "src/components/calendari-collegati/model.ts",
   "src/components/calendario-settimana/model.ts",
   "src/components/casa-da-fare/model.ts",

@@ -2,8 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button/Button";
-import { clearLens } from "@/lib/lens";
-import { clearAllRecentSearches } from "@/lib/recent-searches";
+import { clearDeviceData } from "@/lib/device-data";
 import styles from "./accesso.module.css";
 
 /**
@@ -55,8 +54,7 @@ export function SignOutLink({
           return;
         }
         // The recent searches stay in this browser only: they leave with the person.
-        clearAllRecentSearches();
-        clearLens();
+        clearDeviceData();
         setLoading(true);
         onPendingChange?.(true);
       }}

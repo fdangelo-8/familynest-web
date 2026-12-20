@@ -520,6 +520,7 @@ export type Database = {
           id: string;
           member_id: string;
           member_kind: Database["public"]["Enums"]["member_kind"];
+          notes: string | null;
           pajama_size: string | null;
           school_class: string | null;
           school_days: number[];
@@ -530,6 +531,7 @@ export type Database = {
           school_starts_at: string | null;
           shoe_size: string | null;
           sizes_updated_at: string | null;
+          sizes_updated_by_member_id: string | null;
           updated_at: string;
         };
         ComputedFields: never;
@@ -540,6 +542,7 @@ export type Database = {
           id?: string;
           member_id: string;
           member_kind?: Database["public"]["Enums"]["member_kind"];
+          notes?: string | null;
           pajama_size?: string | null;
           school_class?: string | null;
           school_days?: number[];
@@ -550,6 +553,7 @@ export type Database = {
           school_starts_at?: string | null;
           shoe_size?: string | null;
           sizes_updated_at?: string | null;
+          sizes_updated_by_member_id?: string | null;
           updated_at?: string;
         };
         Update: {
@@ -559,6 +563,7 @@ export type Database = {
           id?: string;
           member_id?: string;
           member_kind?: Database["public"]["Enums"]["member_kind"];
+          notes?: string | null;
           pajama_size?: string | null;
           school_class?: string | null;
           school_days?: number[];
@@ -569,6 +574,7 @@ export type Database = {
           school_starts_at?: string | null;
           shoe_size?: string | null;
           sizes_updated_at?: string | null;
+          sizes_updated_by_member_id?: string | null;
           updated_at?: string;
         };
         Relationships: [
@@ -585,6 +591,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "household_members";
             referencedColumns: ["id", "household_id", "kind"];
+          },
+          {
+            foreignKeyName: "child_profiles_sizes_updated_by_fkey";
+            columns: ["sizes_updated_by_member_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "household_members";
+            referencedColumns: ["id", "household_id"];
           },
         ];
       };
@@ -5299,6 +5312,15 @@ export type Database = {
           version_id: string;
         }[];
       };
+      get_masked_event_occurrence: {
+        Args: { p_day?: string; p_id: string };
+        Returns: {
+          author_name: string;
+          ends_at: string;
+          is_masked: boolean;
+          starts_at: string;
+        }[];
+      };
       get_morning_digest: {
         Args: { p_day: string };
         Returns: {
@@ -5542,6 +5564,7 @@ export type Database = {
           is_imported: boolean;
           is_masked: boolean;
           location: string;
+          masked_id: string;
           member_ids: string[];
           pickup_member_id: string;
           pickup_undecided: boolean;
@@ -5558,7 +5581,7 @@ export type Database = {
         }[];
       };
       list_document_files_to_remove: {
-        Args: { p_limit: number };
+        Args: { p_after?: string; p_limit: number };
         Returns: {
           object_path: string;
         }[];
@@ -6014,6 +6037,7 @@ export type Database = {
           p_color: Database["public"]["Enums"]["member_color"];
           p_member_id: string;
           p_name: string;
+          p_notes?: string;
           p_pajama_size?: string;
           p_school_class?: string;
           p_school_days?: number[];
@@ -6454,6 +6478,18 @@ export type Database = {
           p_title: string;
         };
         Returns: undefined;
+      };
+      update_event_visibility: {
+        Args: {
+          p_day: string;
+          p_event_id: string;
+          p_viewer_ids?: string[];
+          p_visibility: Database["public"]["Enums"]["event_visibility"];
+        };
+        Returns: {
+          day: string;
+          id: string;
+        }[];
       };
       update_expense: {
         Args: {

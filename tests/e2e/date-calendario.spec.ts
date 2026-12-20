@@ -21,6 +21,7 @@ import {
 } from "../../src/lib/calendar";
 import {
   addDaysToDayKey,
+  dayMoment,
   formatDayNumber,
   formatDeadline,
   formatFirstDeadline,
@@ -148,16 +149,32 @@ test.describe("settimana e giorni a Roma", () => {
 
   test("saluto: fasce orarie a Roma", () => {
     expect(formatGreeting("2026-10-20T03:59:00Z")).toBe("Buongiorno"); // 05:59
-    expect(formatGreeting("2026-10-20T02:59:00Z")).toBe("Buonasera"); // 04:59
+    expect(formatGreeting("2026-10-20T02:59:00Z")).toBe("Buona notte"); // 04:59
     expect(formatGreeting("2026-10-20T13:52:00Z")).toBe("Buon pomeriggio");
     expect(formatGreeting("2026-10-20T10:59:00Z")).toBe("Buongiorno"); // 12:59
     expect(formatGreeting("2026-10-20T11:00:00Z")).toBe("Buon pomeriggio"); // 13:00
     expect(formatGreeting("2026-10-20T15:59:00Z")).toBe("Buon pomeriggio"); // 17:59
-    expect(formatGreeting("2026-10-20T16:00:00Z")).toBe("Buonasera"); // 18:00
-    expect(formatGreeting("2026-10-20T22:30:00Z")).toBe("Buonasera");
+    expect(formatGreeting("2026-10-20T16:00:00Z")).toBe("Buon pomeriggio"); // 18:00
+    expect(formatGreeting("2026-10-20T16:59:00Z")).toBe("Buon pomeriggio"); // 18:59
+    expect(formatGreeting("2026-10-20T17:00:00Z")).toBe("Buona sera"); // 19:00
+    expect(formatGreeting("2026-10-20T19:59:00Z")).toBe("Buona sera"); // 21:59
+    expect(formatGreeting("2026-10-20T20:00:00Z")).toBe("Buona notte"); // 22:00
+    expect(formatGreeting("2026-10-20T22:30:00Z")).toBe("Buona notte");
     // the clock change does not move the thresholds
-    expect(formatGreeting("2026-10-25T03:59:00Z")).toBe("Buonasera"); // 04:59 CET
+    expect(formatGreeting("2026-10-25T03:59:00Z")).toBe("Buona notte"); // 04:59 CET
     expect(formatGreeting("2026-10-25T04:00:00Z")).toBe("Buongiorno"); // 05:00 CET
+  });
+
+  test("momento del giorno: quattro fasce a Roma", () => {
+    expect(dayMoment("2026-10-20T02:59:00Z")).toBe("notte"); // 04:59
+    expect(dayMoment("2026-10-20T03:00:00Z")).toBe("mattina"); // 05:00
+    expect(dayMoment("2026-10-20T10:59:00Z")).toBe("mattina"); // 12:59
+    expect(dayMoment("2026-10-20T11:00:00Z")).toBe("pomeriggio"); // 13:00
+    expect(dayMoment("2026-10-20T16:59:00Z")).toBe("pomeriggio"); // 18:59
+    expect(dayMoment("2026-10-20T17:00:00Z")).toBe("sera"); // 19:00
+    expect(dayMoment("2026-12-12T20:59:00Z")).toBe("sera"); // 21:59 CET
+    expect(dayMoment("2026-12-12T21:00:00Z")).toBe("notte"); // 22:00 CET
+    expect(dayMoment("2026-10-20T22:00:00Z")).toBe("notte"); // 00:00
   });
 
   test("scadenze in parole (tabella della #23)", () => {
@@ -348,6 +365,37 @@ test.describe("testi comuni e lente", () => {
     expect(filterByLens(all, "io", ME)).toEqual([mine, participant, escort]);
     expect(filterByLens(all, "nest", ME)).toHaveLength(5);
     expect(hiddenByLens(all, ME)).toEqual([others, busyOther]);
+  });
+
+  test("isInvolved (#820): chi riprende conta, come chi porta, chi partecipa e l'autore", () => {
+    const base = { authorMemberId: PAOLO, memberIds: [LEO] };
+    const pickup = full("2026-10-20", "17:00", "18:00", {
+      ...base,
+      escortMemberId: PAOLO,
+      pickupMemberId: ME,
+    });
+    const escort = full("2026-10-20", "17:00", "18:00", {
+      ...base,
+      escortMemberId: ME,
+    });
+    const person = full("2026-10-20", "17:00", "18:00", {
+      ...base,
+      memberIds: [LEO, ME],
+    });
+    const nobody = full("2026-10-20", "17:00", "18:00", {
+      ...base,
+      escortMemberId: PAOLO,
+      pickupMemberId: ANNA,
+    });
+    expect(isInvolved(pickup, ME)).toBe(true);
+    expect(isInvolved(escort, ME)).toBe(true);
+    expect(isInvolved(person, ME)).toBe(true);
+    expect(isInvolved(nobody, ME)).toBe(false);
+    expect(isInvolved(masked("2026-10-20", "9:00", "15:00", ME), ME)).toBe(
+      false,
+    );
+    expect(filterByLens([pickup, nobody], "io", ME)).toEqual([pickup]);
+    expect(hiddenByLens([pickup, nobody], ME)).toEqual([nobody]);
   });
 
   test("righe del giorno: ordine per inizio, durata, titolo; un impegno in ogni giorno che tocca", () => {

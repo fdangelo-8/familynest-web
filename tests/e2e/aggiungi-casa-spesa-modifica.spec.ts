@@ -12,6 +12,7 @@ import {
   toastWith,
 } from "../fixtures/aggiungi-casa";
 import { waitForAnimationsToEnd } from "../fixtures/animations";
+import { watchRealtime } from "../fixtures/spesa";
 
 // Aggiungi · modifica della Spesa (#335): CA-1 ... CA-31. Every test builds its
 // own throwaway Nests (fixtures `casa` = Casa D'Angelo, `bianchi` = Casa Bianchi)
@@ -588,8 +589,12 @@ test.describe("Aggiungi · modifica della Spesa · chi se ne occupa", () => {
     bianchi,
   }, testInfo) => {
     await seed(bianchi, "Giulia", [{ name: "Mele" }]);
+    const realtimeListens = watchRealtime(page);
     await openCasaPage(page, baseURL, bianchi, "Paolo", "/casa/spesa");
     await expect(titlesOf(toTake(page))).toHaveText(["Mele"]);
+    // Giulia changes the row only when the server is already watching the
+    // table: the 5 seconds are counted from the change, not from the page.
+    await expect.poll(realtimeListens, { timeout: 20_000 }).toBe(true);
     const giulia = await secondBrowser(
       browser,
       baseURL,

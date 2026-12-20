@@ -343,10 +343,9 @@ test.describe("regole di navigazione (funzioni pure, §2)", () => {
       kind: "detail",
       fallback: "/spazi",
     });
-    expect(getBarConfig("/profilo")).toMatchObject({
+    expect(getBarConfig("/profilo")).toEqual({
       kind: "detail",
       fallback: "/nest",
-      title: "Il tuo profilo",
     });
     // «Notifiche» (#39): the title is the h1, the gear leads to the settings.
     expect(getBarConfig("/notifiche")).toEqual({
@@ -424,6 +423,7 @@ test.describe("regole di navigazione (funzioni pure, §2)", () => {
       "/profilo",
       "/impostazioni",
       "/impostazioni/aspetto",
+      "/impostazioni/novita",
       "/impostazioni/notifiche",
       "/impostazioni/notifiche/ricezione",
       "/impostazioni/notifiche/sintesi",
@@ -1528,7 +1528,9 @@ test.describe("telefono: punto delle novità e ordine del Tab", () => {
     expect([Math.round(box.width), Math.round(box.height)]).toEqual([44, 44]);
     await expect(async () => {
       await entry.click();
-      await expect(page.getByRole("dialog", { name: "Aggiungi" })).toBeVisible({
+      await expect(
+        page.getByRole("dialog", { name: "Nuovo impegno" }),
+      ).toBeVisible({
         timeout: 2000,
       });
     }).toPass();

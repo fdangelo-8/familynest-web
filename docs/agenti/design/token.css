@@ -238,6 +238,10 @@
   --text-numero-s-line: 2.125rem; /* 34px: contatori piccoli */
   --text-cella-size: 1.125rem; /* 18px */
   --text-cella-line: 1.625rem; /* 26px: numeri del mese e della striscia */
+  --text-conto-size: 1.5rem; /* 24px: i conti di Oggi (700, cifre tabellari) */
+  --text-conto-line: 1.75rem; /* 28px */
+  --text-conto-etichetta-size: 0.84375rem; /* 13,5px: etichetta dei conti sul computer */
+  --text-conto-etichetta-line: 1.125rem; /* 18px */
   /* Iniziali degli avatar: restano in px (cerchio di misura fissa, #313). */
   --text-avatar-xs-size: 8px;
   --text-avatar-s-size: 10px;
@@ -327,6 +331,7 @@
   --size-icona-s: 16px;
   --size-icona-m: 20px;
   --size-icona-l: 24px;
+  --size-icona-xl: 32px; /* icona nuda dello stato vuoto di Novità (B5 #564) */
   --size-avatar-xs: 18px;
   --size-avatar-s: 24px;
   --size-avatar-m: 32px;
@@ -358,7 +363,9 @@
   --size-contenuto-max: 1200px; /* area del contenuto da computer */
   --size-colonna-tablet: 640px; /* colonna di liste e moduli sotto i 900 px */
   --size-colonna-media: 600px; /* colonna di destra di Impostazioni da computer */
+  --size-colonna-casa: 296px; /* colonna delle voci di Casa da computer (#813) */
   --size-finestra: 560px; /* finestra da computer con la testata a sinistra (#618) */
+  --size-finestra-media: 480px; /* finestra da computer più stretta: foglio di Novità (B5 #564) */
   --shadow-finestra: 0 24px 64px var(--color-ombra-forte); /* ombra della finestra: segue il tema */
   /* prettier-ignore */
   --shadow-fumetto: 0 0 0 1px var(--color-filo), 0 12px 32px rgba(16, 38, 42, 0.18);
@@ -415,6 +422,7 @@
   --durata-rapida: 200ms;
   --durata-normale: 300ms;
   --durata-ampia: 600ms;
+  --durata-salto: 150ms; /* dissolvenze brevi e movimento ridotto */
   --curva: cubic-bezier(0.32, 0.72, 0, 1);
   --curva-entrata: cubic-bezier(0.22, 1, 0.36, 1);
   --curva-scatto: cubic-bezier(0.16, 1, 0.3, 1); /* scatti brevi */

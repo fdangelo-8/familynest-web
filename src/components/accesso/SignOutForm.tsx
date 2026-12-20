@@ -2,8 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button/Button";
-import { clearLens } from "@/lib/lens";
-import { clearAllRecentSearches } from "@/lib/recent-searches";
+import { clearDeviceData } from "@/lib/device-data";
 
 /**
  * "Esci": POST to /auth/signout (the only way: a GET does nothing). Closes the
@@ -27,8 +26,7 @@ export function SignOutForm() {
       action="/auth/signout"
       onSubmit={() => {
         // The recent searches stay in this browser only: they leave with the person.
-        clearAllRecentSearches();
-        clearLens();
+        clearDeviceData();
         setLoading(true);
       }}
     >

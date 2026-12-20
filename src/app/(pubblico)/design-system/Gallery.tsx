@@ -65,7 +65,12 @@ import { Tag } from "@/components/ui/Tag/Tag";
 import { Toggle } from "@/components/ui/Toggle/Toggle";
 import { useToast } from "@/components/ui/Toast/ToastProvider";
 import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
+import { BenvenutoSection } from "./BenvenutoParts";
+import { OggiSection } from "./OggiParts";
+import { CasaSection } from "./CasaParts";
 import { IlTuoNestSection } from "./IlTuoNestParts";
+import { ImpegnoSection } from "./ImpegnoParts";
+import { NewsSection } from "./NewsParts";
 import { ProfileSettingsSection } from "./ProfileSettingsParts";
 import { ShellDemo } from "./ShellDemo";
 import styles from "./gallery.module.css";
@@ -348,22 +353,31 @@ function RitocchiA2Parts() {
           </p>
         </div>
       </Example>
-      <Example caption="Riga data e riga dedotta · filo">
-        <List flush data-testid="ds-dato-dedotta">
-          <ValueRow
-            label="Giorno"
-            value="Martedì 20 ottobre"
-            onEdit={() => undefined}
-          />
-          <li className="riga-dedotta">
+      <Example caption="Riga data e righe dedotte · filo solo tra le dedotte">
+        <div data-testid="ds-dato-dedotta">
+          <div className="riga-dato">
+            <span className="riga-dato__testo">
+              <span className="riga-dato__etichetta">Giorno</span>
+              <span className="riga-dato__valore">Martedì 20 ottobre</span>
+            </span>
+          </div>
+          <div className="riga-dedotta">
             <span className="riga-dedotta__etichetta">Ora</span>
             <span className="riga-dedotta__corpo">
               <span className="riga-dedotta__testa">
                 <span className="riga-dedotta__valore">17:00</span>
               </span>
             </span>
-          </li>
-        </List>
+          </div>
+          <div className="riga-dedotta">
+            <span className="riga-dedotta__etichetta">Per chi</span>
+            <span className="riga-dedotta__corpo">
+              <span className="riga-dedotta__testa">
+                <span className="riga-dedotta__valore">Marco e Laura</span>
+              </span>
+            </span>
+          </div>
+        </div>
       </Example>
       <Example caption="Foglio dei sovrapposti · 8 px e 12 px">
         <div data-testid="ds-sovrapposti-foglio">
@@ -1068,6 +1082,7 @@ function ChoicesPeopleSection() {
   const [forWhom, setForWhom] = useState<string[]>(["tommaso"]);
   const [forWhomTen, setForWhomTen] = useState<string[]>([]);
   const [forWhomSmall, setForWhomSmall] = useState<string[]>(["sofia"]);
+  const [forWhomFlat, setForWhomFlat] = useState<string[]>(["sofia"]);
   const [repeat, setRepeat] = useState("mai");
   const [days, setDays] = useState<number[]>([1, 3, 5]);
   const [filter, setFilter] = useState<string>("tutto");
@@ -1215,6 +1230,16 @@ function ChoicesPeopleSection() {
         <span className="visivamente-nascosto" id="ds-per-chi-piccola-nota">
           Tocca un pallino per sceglierlo.
         </span>
+      </Example>
+      <Example caption="PersonPicker · taglia piccola, piatta">
+        <PersonPicker
+          label="Per chi, taglia piccola piatta"
+          people={GALLERY_PEOPLE}
+          value={forWhomFlat}
+          onChange={setForWhomFlat}
+          size="small-flat"
+          data-testid="ds-per-chi-piatta"
+        />
       </Example>
       <Example caption="PersonPicker · dieci persone, a capo">
         <PersonPicker
@@ -1942,6 +1967,10 @@ export function Gallery() {
   const afterA5 = useQueryFlag("giorno-dopo-a5");
   const travelAndLines = useQueryFlag("giorno-condivisi-2");
   const a2Touchups = useQueryFlag("ritocchi-a2");
+  const welcomeParts = useQueryFlag("riquadri-benvenuto");
+  const oggiParts = useQueryFlag("oggi-a1a");
+  const a3Parts = useQueryFlag("impegno-a3");
+  const casaParts = useQueryFlag("casa-2-0");
   if (offlineView) return <OfflineNoticeView />;
   if (shellDemo) return <ShellDemo />;
   return (
@@ -1964,6 +1993,7 @@ export function Gallery() {
       <MonthSection />
       <IlTuoNestSection />
       <ProfileSettingsSection />
+      <NewsSection />
       {passwordField ? <PasswordFieldSection /> : null}
       {splitUnico ? <SplitUnicoSection /> : null}
       {pageParts ? <PageParts /> : null}
@@ -1974,6 +2004,10 @@ export function Gallery() {
       {afterA5 ? <AfterA5Parts /> : null}
       {travelAndLines ? <DayTravelAndLines /> : null}
       {a2Touchups ? <RitocchiA2Parts /> : null}
+      {welcomeParts ? <BenvenutoSection /> : null}
+      {oggiParts ? <OggiSection /> : null}
+      {a3Parts ? <ImpegnoSection /> : null}
+      {casaParts ? <CasaSection /> : null}
     </main>
   );
 }

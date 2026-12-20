@@ -26,8 +26,12 @@ export type AvatarProps = {
    * its first letter is shown.
    */
   initials?: string;
-  /** xs 18 px, s 24 px (default), m 32 px, l 44 px, riga 40 px (the row of a person), xl 72 px */
-  size?: "xs" | "s" | "m" | "l" | "riga" | "xl";
+  /**
+   * xs 18 px, s 24 px (default), m 32 px, l 44 px, riga 40 px (the row of a
+   * person), pila 28 px (the circle on the right of a row, Casa 2.0 #813),
+   * xl 72 px
+   */
+  size?: "xs" | "s" | "m" | "l" | "riga" | "pila" | "xl";
   /** 9 px dot without letter */
   dot?: boolean;
   /** Dashed empty avatar (`.avatar--vuoto`) */

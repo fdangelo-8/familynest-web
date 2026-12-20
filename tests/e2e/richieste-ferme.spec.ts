@@ -112,7 +112,8 @@ function nextTuesday(): string {
 }
 
 async function openAndCloseAdd(page: Page): Promise<void> {
-  const dialog = page.getByRole("dialog", { name: "Aggiungi" });
+  // Since A2 (#535) /aggiungi opens the «Nuovo impegno» sheet.
+  const dialog = page.getByRole("dialog", { name: "Nuovo impegno" });
   const opener = page.locator('a[href^="/aggiungi"]:visible').first();
   await expect(async () => {
     if (!(await dialog.isVisible())) await opener.first().click();

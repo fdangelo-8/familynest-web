@@ -4,8 +4,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, type KeyboardEvent } from "react";
 import { changeAnswer, createNest } from "@/app/onboarding/actions";
 import { Brand, Claim, Stickers } from "@/components/accesso/parts";
-import { clearLens } from "@/lib/lens";
-import { clearAllRecentSearches } from "@/lib/recent-searches";
+import { clearDeviceData } from "@/lib/device-data";
 import { Button } from "@/components/ui/Button/Button";
 import { Icon } from "@/components/ui/Icon/Icon";
 import { brandText, messages } from "@/lib/brand";
@@ -191,8 +190,7 @@ export function OnboardingStep({
         method="post"
         action="/auth/signout"
         onSubmit={() => {
-          clearAllRecentSearches();
-          clearLens();
+          clearDeviceData();
         }}
       />
 

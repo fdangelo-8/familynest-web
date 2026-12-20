@@ -12,7 +12,7 @@ import {
 const NAV = { name: "Navigazione principale" };
 
 function dialogOf(page: Page) {
-  return page.getByRole("dialog", { name: "Aggiungi" });
+  return page.getByRole("dialog", { name: "Nuovo impegno" });
 }
 
 /**
@@ -76,7 +76,7 @@ async function expectFirstTabOnSkipLink(page: Page) {
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: /^(Buongiorno|Buon pomeriggio|Buonasera|Eccoti)/,
+      name: /^(Buongiorno|Buon pomeriggio|Buona sera|Buona notte|Eccoti)/,
     }),
   ).toBeVisible();
   await expect(page.locator("main")).toHaveCount(1);
@@ -105,7 +105,9 @@ test.describe("Aggiungi sopra la pagina", () => {
     const link = addEntry(page);
     await openAddOverPage(page, "/calendario");
     await expect(page).toHaveURL(/\/aggiungi$/);
-    await expect(dialogOf(page).getByText("scrivi come parli")).toBeVisible();
+    await expect(
+      dialogOf(page).getByRole("textbox", { name: "Titolo" }),
+    ).toBeVisible();
     // no reload: the value set before opening is still there
     expect(
       await page.evaluate(
@@ -160,7 +162,7 @@ test.describe("Aggiungi sopra la pagina", () => {
     await expect(dialogOf(page)).toBeVisible();
     await expect(page).toHaveTitle("FamilyNest · Aggiungi");
     await expect(page.locator("main h1:visible")).toHaveText(
-      /^(Buongiorno|Buon pomeriggio|Buonasera|Eccoti)/,
+      /^(Buongiorno|Buon pomeriggio|Buona sera|Buona notte|Eccoti)/,
     );
     await expect(page.locator("h1:visible")).toHaveCount(1);
     const active = page.getByRole("navigation", NAV).locator("[aria-current]");
@@ -296,7 +298,7 @@ test.describe("Aggiungi sopra la pagina: altri casi", () => {
     await expect(dialogOf(page)).toBeVisible();
     await expect(page).toHaveURL(/\/aggiungi$/);
     await expect(page.locator("main h1:visible")).toHaveText(
-      /^(Buongiorno|Buon pomeriggio|Buonasera|Eccoti)/,
+      /^(Buongiorno|Buon pomeriggio|Buona sera|Buona notte|Eccoti)/,
     );
   });
 
@@ -319,10 +321,8 @@ test.describe("Aggiungi sopra la pagina: altri casi", () => {
     await openPage(page, baseURL, "/calendario");
     await openAddOverPage(page, "/calendario");
     const dialog = dialogOf(page);
-    // The phrase field has the focus: while typing, Ctrl+K does nothing.
-    await expect(
-      dialog.getByRole("textbox", { name: "Cosa vuoi aggiungere?" }),
-    ).toBeFocused();
+    // The title field has the focus: while typing, Ctrl+K does nothing.
+    await expect(dialog.getByRole("textbox", { name: "Titolo" })).toBeFocused();
     await page.keyboard.press("Control+k");
     await expect(dialog).toBeVisible();
     await expect(page).toHaveURL(/\/aggiungi$/);
@@ -344,7 +344,7 @@ test.describe("Aggiungi sopra la pagina: altri casi", () => {
     await page.goto("/aggiungi");
     await expect(dialogOf(page)).toBeVisible();
     await expect(page.locator("main h1:visible")).toHaveText(
-      /^(Buongiorno|Buon pomeriggio|Buonasera|Eccoti)/,
+      /^(Buongiorno|Buon pomeriggio|Buona sera|Buona notte|Eccoti)/,
     );
   });
 });

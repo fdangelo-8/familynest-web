@@ -2,6 +2,7 @@ import { connection } from "next/server";
 import { appearanceToMode } from "@/lib/appearance";
 import { APP_VERSION } from "@/lib/app-version";
 import { t } from "@/lib/i18n";
+import { it as texts } from "@/lib/i18n/messages/it";
 import { readNotificationValues, readProfile } from "./data";
 import { it } from "./messages/it";
 import { appearanceLabel } from "./model";
@@ -29,6 +30,12 @@ export function settingsNavItems(
       icon: "shield-check",
       title: it.privacy,
       line: it.privacyShort,
+    },
+    {
+      href: "/impostazioni/novita",
+      icon: "megaphone",
+      title: texts.news.title,
+      news: true,
     },
     {
       href: "/impostazioni/informazioni",

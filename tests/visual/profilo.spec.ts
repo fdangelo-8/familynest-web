@@ -52,9 +52,13 @@ const alerts = (page: Page) =>
 
 const dialog = (page: Page) => page.getByRole("alertdialog");
 
-/** Opens a row sheet by the name of its row and waits for the end of the slide. */
-async function openSheet(page: Page, row: RegExp, title: string) {
-  await page.getByRole("button", { name: row }).click();
+/** «Esci» on the phone, «Esci da questo computer» on a computer. */
+const signOutRow = (page: Page) =>
+  page.getByRole("button", { name: /^Esci( da questo computer)?$/ });
+
+/** Opens a sheet by the name of its action and waits for the end of the slide. */
+async function openSheet(page: Page, action: string, title: string) {
+  await page.getByRole("button", { name: action, exact: true }).click();
   await expect(page.getByRole("dialog", { name: title })).toBeVisible();
   await waitForAnimationsToEnd(page);
 }
@@ -65,6 +69,14 @@ test.describe("utenti del seed", () => {
     await openProfile(page, "Marco D'Angelo");
     await expect(page.getByText("Nessuno collegato")).toBeVisible();
     await shoot(page, "profilo-normale.png");
+  });
+
+  test("#550: normale, scuro (Marco)", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await signIn(page, "A");
+    await openProfile(page, "Marco D'Angelo");
+    await expect(page.getByText("Nessuno collegato")).toBeVisible();
+    await shoot(page, "profilo-normale-scuro.png");
   });
 
   test("#38: caricamento (scheletro)", async ({ page }) => {
@@ -95,31 +107,34 @@ test.describe("utenti del seed", () => {
     ).toBeVisible();
   });
 
-  test("#38: foglio «All'apertura»", async ({ page }) => {
+  test("#550: foglio «Il tuo nome»", async ({ page }) => {
     await signIn(page, "A");
     await openProfile(page, "Marco D'Angelo");
-    await openSheet(page, /^All'apertura/, "All'apertura");
-    await shoot(page, "profilo-foglio-apertura.png", false);
+    await openSheet(page, "Modifica Nome", "Il tuo nome");
+    await shoot(page, "profilo-foglio-nome.png", false);
   });
 
-  test("#38: foglio «Sintesi del mattino»", async ({ page }) => {
+  test("#550: foglio «Il tuo nome», nome vuoto", async ({ page }) => {
     await signIn(page, "A");
     await openProfile(page, "Marco D'Angelo");
-    await openSheet(page, /^Sintesi del mattino/, "Sintesi del mattino");
-    await shoot(page, "profilo-foglio-sintesi.png", false);
+    await openSheet(page, "Modifica Nome", "Il tuo nome");
+    await page.getByRole("textbox", { name: "Nome" }).fill("");
+    await page.getByRole("button", { name: "Salva", exact: true }).click();
+    await expect(page.getByText("Scrivi il tuo nome.")).toBeVisible();
+    await shoot(page, "profilo-foglio-nome-vuoto.png", false);
   });
 
-  test("#38: foglio «Visibilità predefinita»", async ({ page }) => {
+  test("#550: foglio «Il tuo colore»", async ({ page }) => {
     await signIn(page, "A");
     await openProfile(page, "Marco D'Angelo");
-    await openSheet(page, /^Visibilità predefinita/, "Visibilità predefinita");
-    await shoot(page, "profilo-foglio-visibilita.png", false);
+    await openSheet(page, "Cambia Colore", "Il tuo colore");
+    await shoot(page, "profilo-foglio-colore.png", false);
   });
 
   test("#38: dialogo «Esci»", async ({ page }) => {
     await signIn(page, "A");
     await openProfile(page, "Marco D'Angelo");
-    await page.getByRole("button", { name: "Esci", exact: true }).click();
+    await signOutRow(page).click();
     await expect(dialog(page)).toContainText("Uscire da FamilyNest?");
     await waitForAnimationsToEnd(page);
     await shoot(page, "profilo-dialogo-esci.png", false);
@@ -129,7 +144,7 @@ test.describe("utenti del seed", () => {
     await signIn(page, "A");
     await openProfile(page, "Marco D'Angelo");
     await page.route("**/auth/signout", (route) => route.abort("failed"));
-    await page.getByRole("button", { name: "Esci", exact: true }).click();
+    await signOutRow(page).click();
     await dialog(page).getByRole("button", { name: "Esci" }).click();
     await expect(dialog(page)).toContainText(
       "Non siamo riusciti a farti uscire. Controlla la connessione e riprova.",
@@ -241,59 +256,60 @@ test.describe("utenti del seed", () => {
     await signIn(page, "A");
     await openProfile(page, "Marco D'Angelo");
     await failWrites(page, "household_members", "network");
+    await openSheet(page, "Cambia Colore", "Il tuo colore");
     await freeColor(page).click();
     await expect(alerts(page)).toContainText(
       "Non siamo riusciti a cambiare il colore. Controlla la connessione e riprova.",
     );
-    await shoot(page, "profilo-colore-errore-rete.png");
+    await shoot(page, "profilo-colore-errore-rete.png", false);
   });
 
   test("#38: colore, salvataggio non riuscito (server)", async ({ page }) => {
     await signIn(page, "A");
     await openProfile(page, "Marco D'Angelo");
     await failWrites(page, "household_members", "server");
+    await openSheet(page, "Cambia Colore", "Il tuo colore");
     await freeColor(page).click();
     await expect(alerts(page)).toContainText(
       "Non siamo riusciti a cambiare il colore per un problema nostro. Riprova tra qualche minuto.",
     );
-    await shoot(page, "profilo-colore-errore-server.png");
+    await shoot(page, "profilo-colore-errore-server.png", false);
   });
 
   test("#38: colore preso nel frattempo", async ({ page }) => {
     await signIn(page, "A");
     await openProfile(page, "Marco D'Angelo");
     await failWrites(page, "household_members", "taken");
+    await openSheet(page, "Cambia Colore", "Il tuo colore");
     await freeColor(page).click();
     await expect(alerts(page)).toContainText(
       "Questo colore l'ha appena preso qualcun altro: scegline un altro.",
     );
-    await shoot(page, "profilo-colore-preso.png");
+    await shoot(page, "profilo-colore-preso.png", false);
   });
 
-  test("#38: preferenza, salvataggio non riuscito (rete)", async ({ page }) => {
+  test("#550: nome, salvataggio non riuscito (rete)", async ({ page }) => {
     await signIn(page, "A");
     await openProfile(page, "Marco D'Angelo");
     await failWrites(page, "profiles", "network");
-    await openSheet(page, /^All'apertura/, "All'apertura");
-    await page.getByRole("radio", { name: /^Nest/ }).click();
+    await openSheet(page, "Modifica Nome", "Il tuo nome");
+    await page.getByRole("button", { name: "Salva", exact: true }).click();
     await expect(alerts(page)).toContainText(
-      "Non siamo riusciti a salvare la scelta. Controlla la connessione e riprova.",
+      "Non siamo riusciti a salvare il nome. Controlla la connessione e riprova.",
     );
-    await shoot(page, "profilo-preferenza-errore-rete.png");
+    await shoot(page, "profilo-nome-errore-rete.png", false);
   });
 
-  test("#38: preferenza, salvataggio non riuscito (server)", async ({
-    page,
-  }) => {
+  test("#550: nome, salvataggio non riuscito (server)", async ({ page }) => {
     await signIn(page, "A");
     await openProfile(page, "Marco D'Angelo");
     await failWrites(page, "profiles", "server");
-    await openSheet(page, /^Visibilità predefinita/, "Visibilità predefinita");
-    await page.getByRole("radio", { name: /^Tutto il Nest/ }).click();
+    await openSheet(page, "Modifica Nome", "Il tuo nome");
+    await page.getByRole("button", { name: "Salva", exact: true }).click();
     await expect(alerts(page)).toContainText(
-      "Non siamo riusciti a salvare la scelta per un problema nostro. Riprova tra qualche minuto.",
+      "Non siamo riusciti a salvare il nome per un problema nostro. Riprova tra qualche minuto.",
     );
-    await shoot(page, "profilo-preferenza-errore-server.png");
+    await shoot(page, "profilo-nome-errore-server.png", false);
   });
 
   test("#38: «I tuoi dati» in preparazione", async ({ page }) => {
@@ -305,7 +321,7 @@ test.describe("utenti del seed", () => {
       await gate;
       await route.fulfill({ status: 500, json: { ok: false } });
     });
-    const row = page.getByRole("button", { name: /^I tuoi dati/ });
+    const row = page.getByRole("button", { name: /^Esporta i miei dati/ });
     await row.click();
     await expect(row).toHaveAttribute("aria-busy", "true");
     await shoot(page, "profilo-dati-in-preparazione.png");
@@ -319,7 +335,7 @@ test.describe("utenti del seed", () => {
     await page.route("**/profilo/dati", (route) =>
       route.fulfill({ status: 500, json: { ok: false } }),
     );
-    await page.getByRole("button", { name: /^I tuoi dati/ }).click();
+    await page.getByRole("button", { name: /^Esporta i miei dati/ }).click();
     await expect(alerts(page)).toContainText(
       "Non siamo riusciti a preparare i tuoi dati per un problema nostro. Riprova tra qualche minuto.",
     );
@@ -330,7 +346,7 @@ test.describe("utenti del seed", () => {
     await signIn(page, "A");
     await openProfile(page, "Marco D'Angelo");
     await page.route("**/profilo/dati", (route) => route.abort("failed"));
-    await page.getByRole("button", { name: /^I tuoi dati/ }).click();
+    await page.getByRole("button", { name: /^Esporta i miei dati/ }).click();
     await expect(alerts(page)).toContainText(
       "Non siamo riusciti a preparare i tuoi dati. Controlla la connessione e riprova.",
     );
@@ -341,7 +357,7 @@ test.describe("utenti del seed", () => {
     await signIn(page, "A");
     await openProfile(page, "Marco D'Angelo");
     const download = page.waitForEvent("download");
-    await page.getByRole("button", { name: /^I tuoi dati/ }).click();
+    await page.getByRole("button", { name: /^Esporta i miei dati/ }).click();
     // The server builds the name with the real date (the page clock does not
     // reach it), so accept any day.
     expect((await download).suggestedFilename()).toMatch(
@@ -360,33 +376,22 @@ test.describe("utenti usa e getta", () => {
     test.skip(!throwawayConfigured(), throwawaySkipReason);
   });
 
-  test("#38: scelte salvate (colore, apertura, sintesi, visibilità)", async ({
-    page,
-  }) => {
+  test("#550: nome e colore salvati", async ({ page }) => {
     const user = await throwawayWithNest(page);
     try {
       await openProfile(page, "Ilaria De Santis");
+      await openSheet(page, "Cambia Colore", "Il tuo colore");
       await freeColor(page).click();
-      await openSheet(page, /^All'apertura/, "All'apertura");
-      await page.getByRole("radio", { name: /^Nest/ }).click();
-      await openSheet(page, /^Sintesi del mattino/, "Sintesi del mattino");
-      await page.getByRole("button", { name: "8:30" }).click();
-      await openSheet(
-        page,
-        /^Visibilità predefinita/,
-        "Visibilità predefinita",
-      );
-      await page.getByRole("radio", { name: /^Tutto il Nest/ }).click();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await openSheet(page, "Modifica Nome", "Il tuo nome");
+      await page.getByRole("textbox", { name: "Nome" }).fill("Ilaria Rossi");
+      await page.getByRole("button", { name: "Salva", exact: true }).click();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
       await expect(
-        page.getByRole("button", {
-          name: /^Visibilità predefinita.*Tutto il Nest/,
-        }),
-      ).toBeVisible();
-      await expect(
-        page.getByRole("button", { name: /^Sintesi del mattino.*8:30/ }),
+        page.getByRole("heading", { level: 1, name: "Ilaria Rossi" }),
       ).toBeVisible();
       await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
-      await shoot(page, "profilo-scelte-salvate.png");
+      await shoot(page, "profilo-nome-colore-salvati.png");
     } finally {
       await user.remove();
     }
@@ -398,10 +403,10 @@ test.describe("utenti usa e getta", () => {
       await openProfile(page);
       // The mail cannot be 254 characters long in the seed: written in the page.
       await page.evaluate(() => {
-        const p = document.querySelector("p.intestazione__sotto");
-        if (p) {
-          p.textContent = `${"lunga".repeat(48)}@${"esempio".repeat(1)}.test · Adulto in Casa De Santis`;
-        }
+        const mail = [...document.querySelectorAll(".riga-dato")]
+          .find((row) => row.textContent?.startsWith("Mail"))
+          ?.querySelector(".riga-dato__valore-testo");
+        if (mail) mail.textContent = `${"lunga".repeat(48)}@esempio.test`;
       });
       await page.mouse.move(0, 0);
       await expect(page).toHaveScreenshot("profilo-testi-lunghi.png", {

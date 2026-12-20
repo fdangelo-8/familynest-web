@@ -1,3 +1,4 @@
+import { capitalize } from "../../lib/i18n";
 import { nameKey } from "../casa-spesa/model";
 
 /**
@@ -41,7 +42,7 @@ export function looksLikeList(phrase: string): boolean {
 }
 
 function capitalizeFirst(text: string): string {
-  return text.charAt(0).toLocaleUpperCase("it-IT") + text.slice(1);
+  return capitalize(text);
 }
 
 function readPiece(piece: string): ShoppingEntry | null {

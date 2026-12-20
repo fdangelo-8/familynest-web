@@ -91,7 +91,7 @@ test.describe("intestazione", () => {
 
     for (const [time, expected] of [
       ["9:00", "Buongiorno,"],
-      ["19:00", "Buonasera,"],
+      ["19:00", "Buona sera,"],
     ] as const) {
       const other = await pageAt(
         browser,
@@ -238,7 +238,9 @@ test.describe("Aggiungi", () => {
     await page.keyboard.press("n");
     await expect(field).toHaveValue("n");
     await expect(page).toHaveURL(/\/oggi$/);
-    await expect(page.getByRole("dialog", { name: "Aggiungi" })).toHaveCount(0);
+    await expect(
+      page.getByRole("dialog", { name: "Nuovo impegno" }),
+    ).toHaveCount(0);
     await field.evaluate((element) => element.remove());
 
     // With the focus on the page «n» opens Aggiungi, over Oggi.
@@ -248,6 +250,8 @@ test.describe("Aggiungi", () => {
       await page.keyboard.press("n");
       await expect(page).toHaveURL(/\/aggiungi$/, { timeout: 1500 });
     }).toPass();
-    await expect(page.getByRole("dialog", { name: "Aggiungi" })).toHaveCount(1);
+    await expect(
+      page.getByRole("dialog", { name: "Nuovo impegno" }),
+    ).toHaveCount(1);
   });
 });

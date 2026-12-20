@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { brandText } from "../../lib/brand";
+import type { HowMuch } from "../../lib/datetime";
 import { Avatar, type MemberColor } from "../ui/Avatar/Avatar";
 import { Chip, ChipGroup } from "../ui/Chip/Chip";
 import { cx } from "../ui/cx";
@@ -6,11 +8,12 @@ import { Icon } from "../ui/Icon/Icon";
 import { SegmentedControl } from "../ui/SegmentedControl/SegmentedControl";
 import { Tag } from "../ui/Tag/Tag";
 import { VisuallyHidden } from "../ui/VisuallyHidden/VisuallyHidden";
-import type { EventVisibility } from "../../lib/calendar";
-import type { HowMuch } from "../../lib/datetime";
+import { it } from "./messages/it";
 import { REMINDERS } from "./texts";
 
 /** The parts under the type selector for Spesa, Da fare and Scadenza (issue #22). */
+
+const text = it.things;
 
 export type ShoppingRow = {
   name: string;
@@ -35,7 +38,7 @@ export function ShoppingPreview({ rows }: { rows: readonly ShoppingRow[] }) {
           {row.inList ? (
             <Tag>
               <Icon name="info" size="s" />
-              Già in lista
+              {text.inList}
             </Tag>
           ) : row.quantity ? (
             <span className="riga-lista__quantita">{row.quantity}</span>
@@ -77,7 +80,7 @@ export function DeadlinePreview({
           {urgent ? (
             <>
               <span className="pallino-urgente" aria-hidden="true" />
-              <VisuallyHidden>, urgente</VisuallyHidden>
+              <VisuallyHidden>{text.urgent}</VisuallyHidden>
             </>
           ) : null}
         </span>
@@ -125,7 +128,7 @@ export function WhoManyGroup({
   return (
     <div className="campo">
       <span className="campo__etichetta" id={`${id}-etichetta`}>
-        Chi se ne occupa
+        {text.who}
       </span>
       <div
         id={id}
@@ -149,13 +152,13 @@ export function WhoManyGroup({
               />
             }
           >
-            {person.id === meId ? "Tu" : person.name}
+            {person.id === meId ? text.you : person.name}
           </Chip>
         ))}
       </div>
       {fromPhrase ? (
         <p className="campo__aiuto" id={`${id}-aiuto`}>
-          Preso dalla frase
+          {text.fromPhrase}
         </p>
       ) : null}
     </div>
@@ -185,11 +188,11 @@ export function VisibilityGroup({
   return (
     <div className="campo">
       <span className="campo__etichetta" aria-hidden="true">
-        Chi lo vede
+        {text.seesLabel}
       </span>
       <div className="contenitore-selettore">
         <SegmentedControl<"nest" | "me">
-          aria-label="Chi lo vede"
+          aria-label={text.seesLabel}
           paper
           value={isPrivate ? "me" : "nest"}
           onChange={(value) => onChange(value === "me")}
@@ -197,13 +200,13 @@ export function VisibilityGroup({
           options={[
             {
               value: "nest",
-              label: "Lo vede tutto il Nest",
+              label: brandText(text.seesAll),
               icon: "users",
               disabled: locked,
             },
             {
               value: "me",
-              label: "Lo vedo solo io",
+              label: text.seesMe,
               icon: "lock",
               disabled: locked,
             },
@@ -216,51 +219,6 @@ export function VisibilityGroup({
           {lockedText}
         </p>
       ) : null}
-    </div>
-  );
-}
-
-/**
- * «Chi lo vede» of an Impegno: its three voices, always shown, with the
- * sentence that says what the chosen one means (the same as the full form).
- */
-export function EventVisibilityGroup({
-  id,
-  value,
-  onChange,
-  text,
-}: {
-  /** Unique prefix of the ids of the sentence */
-  id: string;
-  value: EventVisibility;
-  onChange: (value: EventVisibility) => void;
-  /** The sentence under the voices */
-  text: string;
-}) {
-  const textId = `${id}-aiuto`;
-  return (
-    <div className="campo">
-      <span className="campo__etichetta" aria-hidden="true">
-        Chi lo vede
-      </span>
-      <div className="contenitore-selettore">
-        <SegmentedControl<EventVisibility>
-          aria-label="Chi lo vede"
-          paper
-          value={value}
-          onChange={onChange}
-          describedBy={textId}
-          options={[
-            { value: "private", label: "Solo io", icon: "lock" },
-            { value: "busy", label: "Occupato", icon: "eye-off" },
-            { value: "household", label: "Tutti", icon: "users" },
-          ]}
-          data-testid="aggiungi-visibilita"
-        />
-      </div>
-      <p className="campo__aiuto" id={textId} aria-live="polite">
-        {text}
-      </p>
     </div>
   );
 }
@@ -307,8 +265,8 @@ export function ReminderGroup({
 }) {
   return (
     <div className="campo">
-      <span className="campo__etichetta">Avvisami</span>
-      <ChipGroup aria-label="Avvisami">
+      <span className="campo__etichetta">{text.remindMe}</span>
+      <ChipGroup aria-label={text.remindMe}>
         {REMINDERS.map((reminder) => (
           <Chip
             key={reminder.days}

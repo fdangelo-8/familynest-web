@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { toDayKey, toTimeFieldValue } from "@/lib/datetime";
-import { listHouseholdEvents } from "@/lib/household-events";
+import { listCalendarEvents } from "@/lib/household-events";
 import type { Database } from "@/types/database";
 import {
   buildDigest,
@@ -87,7 +87,8 @@ export async function readDigest(
 
     const period = digestPeriod(toDayKey(now));
     const [events, todos] = await Promise.all([
-      listHouseholdEvents(period.from, period.to, client),
+      // `list_calendar_events`: the digest counts who picks up (`isInvolved`)
+      listCalendarEvents(period.from, period.to, client),
       client
         .from("todos")
         .select("title")

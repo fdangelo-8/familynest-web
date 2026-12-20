@@ -252,7 +252,7 @@ test.describe("file «I tuoi dati»", () => {
       page.on("download", () => {
         downloads += 1;
       });
-      await page.getByText("I tuoi dati", { exact: true }).click();
+      await page.getByText("Esporta i miei dati", { exact: true }).click();
       await expect(alertWith(page, DATA_SERVER_ERROR)).toHaveText(
         DATA_SERVER_ERROR,
       );
@@ -273,7 +273,7 @@ test.describe("file «I tuoi dati»", () => {
       page.on("download", () => {
         downloads += 1;
       });
-      await page.getByText("I tuoi dati", { exact: true }).click();
+      await page.getByText("Esporta i miei dati", { exact: true }).click();
       await expect(alertWith(page, DATA_NETWORK_ERROR)).toHaveText(
         DATA_NETWORK_ERROR,
       );

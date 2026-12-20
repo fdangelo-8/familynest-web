@@ -41,7 +41,7 @@ async function signInA(page: Page, baseURL: string | undefined) {
 }
 
 test.describe("Impostazioni (pagina d'indice)", () => {
-  test("CA-1: Marco vede Chi vive qui, Chi organizza e le quattro voci, nell'ordine", async ({
+  test("CA-1: Marco vede Chi vive qui, Chi organizza e le cinque voci, nell'ordine", async ({
     page,
     baseURL,
   }) => {
@@ -54,15 +54,19 @@ test.describe("Impostazioni (pagina d'indice)", () => {
     await expect(
       main(page).getByRole("button", { name: /^Cambia/ }),
     ).toHaveCount(1);
-    const order = ["Aspetto", "Notifiche", "Privacy", "Informazioni"].map(
-      (label) => text.indexOf(label),
-    );
+    // «Novità» (B5 #564) sits in «Altro», before «Informazioni»
+    const order = [
+      "Aspetto",
+      "Notifiche",
+      "Privacy",
+      "Novità",
+      "Informazioni",
+    ].map((label) => text.indexOf(label));
     expect(order.every((index) => index >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     for (const absent of [
       "Sfondo di Oggi",
       "Account e privacy",
-      "Novità",
       "Proposte",
       "Chi c’è",
     ]) {
@@ -620,12 +624,7 @@ test.describe("Privacy e Informazioni", () => {
         .locator(".impostazioni__colonna")
         .getByText("Versione 0.1.0", { exact: true }),
     ).toBeVisible();
-    for (const absent of [
-      "Novità",
-      "Proposte",
-      "Crediti foto",
-      "Aiuto e contatti",
-    ]) {
+    for (const absent of ["Proposte", "Crediti foto", "Aiuto e contatti"]) {
       await expect(main(page).getByText(absent)).toHaveCount(0);
     }
   });

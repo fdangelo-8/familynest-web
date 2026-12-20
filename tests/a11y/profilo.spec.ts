@@ -45,6 +45,10 @@ const alerts = (page: Page) =>
 
 const dialog = (page: Page) => page.getByRole("alertdialog");
 
+/** «Esci» on the phone, «Esci da questo computer» on a computer. */
+const signOutRow = (page: Page) =>
+  page.getByRole("button", { name: /^Esci( da questo computer)?$/ });
+
 const freeColor = (page: Page) =>
   page.locator('[role="radio"][aria-checked="false"]:not([disabled])').first();
 
@@ -101,13 +105,14 @@ test.describe("pagina (utente A)", () => {
   }) => {
     await expect(page.locator("h1:visible")).toHaveCount(1);
     await expect(page.locator("main")).toHaveCount(1);
-    for (const name of ["Come usi l'app", "Account"]) {
-      await expect(page.getByRole("heading", { level: 2, name })).toBeVisible();
-    }
     await expect(
-      page.getByRole("button", {
-        name: "All'apertura La lente con cui si apre Oggi Io",
-      }),
+      page.getByRole("button", { name: "Modifica Nome", exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Cambia Colore", exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.locator("main").getByRole("link", { name: /^Notifiche/ }),
     ).toBeVisible();
     await expect(
       page.getByRole("link", {
@@ -115,74 +120,65 @@ test.describe("pagina (utente A)", () => {
       }),
     ).toBeVisible();
     await expect(
-      page.getByRole("button", {
-        name: "I tuoi dati Scarica tutto quello che hai inserito",
-      }),
+      page.getByRole("button", { name: "Esporta i miei dati", exact: true }),
     ).toBeVisible();
-    // «Accesso» is information only: no button, no link, no arrow.
-    await expect(page.getByRole("button", { name: /^Accesso/ })).toHaveCount(0);
-    await expect(page.getByRole("link", { name: /^Accesso/ })).toHaveCount(0);
-    // The ten colours, the taken ones are off and say so.
-    await expect(page.getByRole("radio")).toHaveCount(10);
-    await expect(
-      page.locator('[role="radio"][disabled][aria-label$="(già usato)"]'),
-    ).not.toHaveCount(0);
+    // The colours are in a sheet, not on the page.
+    await expect(page.getByRole("radio")).toHaveCount(0);
     await axe(page);
   });
 
-  for (const [row, title] of [
-    [/^All'apertura/, "All'apertura"],
-    [/^Sintesi del mattino/, "Sintesi del mattino"],
-    [/^Visibilità predefinita/, "Visibilità predefinita"],
-  ] as const) {
-    test(`#38: foglio «${title}»: axe, Esc, fuoco di ritorno`, async ({
-      page,
-    }) => {
-      const trigger = page.getByRole("button", { name: row });
-      await trigger.click();
-      await expect(page.getByRole("dialog", { name: title })).toBeVisible();
-      await waitForAnimationsToEnd(page);
-      await axe(page);
-      await page.keyboard.press("Escape");
-      await expect(page.getByRole("dialog", { name: title })).toHaveCount(0);
-      await expect(trigger).toBeFocused();
-    });
-  }
-
-  test("#38: fogli a scelta, frecce spostano solo il fuoco", async ({
+  test("#38: foglio «Il tuo nome»: axe, fuoco nel campo, Esc, fuoco di ritorno", async ({
     page,
   }) => {
-    await page.getByRole("button", { name: /^All'apertura/ }).click();
-    const group = page.getByRole("radiogroup", { name: "All'apertura" });
-    await expect(group).toBeVisible();
+    const trigger = page.getByRole("button", {
+      name: "Modifica Nome",
+      exact: true,
+    });
+    await trigger.click();
+    const sheet = page.getByRole("dialog", { name: "Il tuo nome" });
+    await expect(sheet).toBeVisible();
     await waitForAnimationsToEnd(page);
-    await expect(group.getByRole("radio", { name: /^Io/ })).toBeFocused();
-    await page.keyboard.press("ArrowDown");
-    await expect(group.getByRole("radio", { name: /^Nest/ })).toBeFocused();
-    // The sheet is still open and nothing was chosen.
-    await expect(group.getByRole("radio", { name: /^Io/ })).toHaveAttribute(
-      "aria-checked",
+    await expect(sheet.getByRole("textbox", { name: "Nome" })).toBeFocused();
+    await axe(page);
+    // The error of an empty name is tied to the field.
+    await sheet.getByRole("textbox", { name: "Nome" }).fill("");
+    await sheet.getByRole("button", { name: "Salva", exact: true }).click();
+    await expect(sheet.getByRole("textbox", { name: "Nome" })).toHaveAttribute(
+      "aria-invalid",
       "true",
     );
-    await page.keyboard.press("ArrowDown");
-    await expect(group.getByRole("radio", { name: /^Io/ })).toBeFocused();
+    await expect(sheet.getByText("Scrivi il tuo nome.")).toBeVisible();
+    await axe(page);
+    await page.keyboard.press("Escape");
+    await expect(sheet).toHaveCount(0);
+    await expect(trigger).toBeFocused();
   });
 
-  test("#38: foglio «Sintesi del mattino»: chip, uno scelto", async ({
+  test("#38: foglio «Il tuo colore»: axe, dieci colori, Esc, fuoco di ritorno", async ({
     page,
   }) => {
-    await page.getByRole("button", { name: /^Sintesi del mattino/ }).click();
-    const chips = page.getByRole("group", { name: "Ora della sintesi" });
-    await expect(chips.getByRole("button")).toHaveCount(17);
-    await expect(chips.locator('[aria-pressed="true"]')).toHaveCount(1);
+    const trigger = page.getByRole("button", {
+      name: "Cambia Colore",
+      exact: true,
+    });
+    await trigger.click();
+    const sheet = page.getByRole("dialog", { name: "Il tuo colore" });
+    await expect(sheet).toBeVisible();
     await waitForAnimationsToEnd(page);
+    await expect(sheet.getByRole("radio")).toHaveCount(10);
+    await expect(
+      sheet.locator('[role="radio"][disabled][aria-label$="(già usato)"]'),
+    ).not.toHaveCount(0);
     await axe(page);
+    await page.keyboard.press("Escape");
+    await expect(sheet).toHaveCount(0);
+    await expect(trigger).toBeFocused();
   });
 
   test("#38: dialogo «Esci»: axe, fuoco su «Annulla», Esc, ritorno", async ({
     page,
   }) => {
-    const trigger = page.getByRole("button", { name: "Esci", exact: true });
+    const trigger = signOutRow(page);
     await trigger.click();
     await expect(dialog(page)).toContainText("Uscire da FamilyNest?");
     await waitForAnimationsToEnd(page);
@@ -206,7 +202,7 @@ test.describe("pagina (utente A)", () => {
     page,
   }) => {
     await page.route("**/auth/signout", (route) => route.abort("failed"));
-    await page.getByRole("button", { name: "Esci", exact: true }).click();
+    await signOutRow(page).click();
     await dialog(page).getByRole("button", { name: "Esci" }).click();
     await expect(dialog(page).getByRole("alert")).toContainText(
       "Non siamo riusciti a farti uscire",
@@ -244,34 +240,57 @@ test.describe("pagina (utente A)", () => {
     await axe(page);
   });
 
-  test("#38: avvisi di colore e di preferenza: axe e role=alert", async ({
+  test("#38: avvisi del colore e del nome nei fogli: axe e role=alert", async ({
     page,
   }) => {
     await failWrites(page, "household_members", "server");
     await failWrites(page, "profiles", "network");
+    await page.getByRole("button", { name: "Cambia Colore" }).click();
+    await waitForAnimationsToEnd(page);
     await freeColor(page).click();
     await expect(alerts(page)).toHaveCount(1);
-    await page.getByRole("button", { name: /^All'apertura/ }).click();
-    await page.getByRole("radio", { name: /^Nest/ }).click();
-    // One alert per block: colour and preferences together.
-    await expect(alerts(page)).toHaveCount(2);
+    await axe(page);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Modifica Nome" }).click();
+    await waitForAnimationsToEnd(page);
+    await page
+      .getByRole("dialog", { name: "Il tuo nome" })
+      .getByRole("button", { name: "Salva", exact: true })
+      .click();
+    await expect(alerts(page)).toHaveCount(1);
     await axe(page);
   });
 
-  test("#38: «I tuoi dati»: attesa, errore e toast", async ({ page }) => {
+  test("#38: «Esporta i miei dati»: attesa, errore e toast", async ({
+    page,
+  }) => {
     let release: () => void = () => {};
     const gate = new Promise<void>((resolve) => (release = resolve));
     await page.route("**/profilo/dati", async (route) => {
       await gate;
       await route.fulfill({ status: 500, json: { ok: false } });
     });
-    const row = page.getByRole("button", { name: /^I tuoi dati/ });
+    const row = page.getByRole("button", { name: /^Esporta i miei dati/ });
+    // CA-16: a repeated tap while it waits sends one single POST.
+    let posts = 0;
+    page.on("request", (request) => {
+      if (
+        request.method() === "POST" &&
+        new URL(request.url()).pathname === "/profilo/dati"
+      ) {
+        posts += 1;
+      }
+    });
     await row.click();
     await expect(row).toHaveAttribute("aria-busy", "true");
-    await expect(row).toHaveAttribute("aria-disabled", "true");
+    await row.dblclick();
+    await row.click();
     await axe(page);
     release();
     await expect(alerts(page)).toContainText("per un problema nostro");
+    expect(posts).toBe(1);
     await axe(page);
     await page.unroute("**/profilo/dati");
     const download = page.waitForEvent("download");
@@ -285,13 +304,15 @@ test.describe("pagina (utente A)", () => {
   test("#38: tastiera, ordine del fuoco e anello visibile", async ({
     page,
   }, testInfo) => {
+    // Order of the focus (§8 of the graphic specification): the arrow on the
+    // phone, then the actions of the data, the settings, the way out. On a
+    // computer the sidebar and the top bar come first.
     const expected = [
-      "Il tuo colore", // the group: one tab stop (the chosen colour)
-      "All'apertura",
-      "Sintesi del mattino",
-      "Visibilità predefinita",
+      "Modifica Nome",
+      "Cambia Colore",
+      "Notifiche",
       "Calendari collegati",
-      "I tuoi dati",
+      "Esporta i miei dati",
       "Esci",
       "Elimina l'account",
     ];
@@ -299,46 +320,42 @@ test.describe("pagina (utente A)", () => {
     let ring = true;
     for (let i = 0; i < 40 && seen.at(-1) !== "Elimina l'account"; i++) {
       await page.keyboard.press("Tab");
-      const text = await focusedText(page);
-      const inColors = await page.evaluate(
-        () =>
-          document.activeElement?.getAttribute("role") === "radio" &&
-          !!document.activeElement.closest('[role="radiogroup"]'),
-      );
-      seen.push(inColors ? "Il tuo colore" : text);
+      seen.push(await focusedText(page));
       if (!(await focusRingVisible(page))) ring = false;
     }
     expect(ring, "anello di focus visibile su ogni elemento").toBe(true);
-    // The colour group is a single tab stop and «Accesso» takes no focus.
-    expect(seen.filter((s) => s === "Il tuo colore")).toHaveLength(1);
-    expect(seen.some((s) => s.startsWith("Accesso"))).toBe(false);
     // The page's own stops come in this order (the frame comes before).
-    const own = seen.slice(seen.indexOf("Il tuo colore"));
+    const own = seen.slice(seen.indexOf("Modifica Nome"));
     expect(own.length).toBe(expected.length);
     expected.forEach((name, i) => {
       expect(own[i]!.startsWith(name), `${i}: ${own[i]}`).toBe(true);
     });
+    expect(seen.some((s) => s.startsWith("Accesso"))).toBe(false);
     if (testInfo.project.name === "mobile") {
       expect(seen.indexOf("Indietro")).toBeGreaterThanOrEqual(0);
       expect(seen.indexOf("Indietro")).toBeLessThan(
-        seen.indexOf("Il tuo colore"),
+        seen.indexOf("Modifica Nome"),
       );
     } else {
       expect(seen[0]).toBe("Vai al contenuto");
     }
   });
 
-  test("#38: frecce nei colori: saltano i colori già usati", async ({
+  test("#38: frecce nel foglio dei colori: saltano i colori già usati", async ({
     page,
   }) => {
+    await page.getByRole("button", { name: "Cambia Colore" }).click();
     const group = page.getByRole("radiogroup", { name: "Il tuo colore" });
+    await waitForAnimationsToEnd(page);
     await group.locator('[role="radio"][aria-checked="true"]').focus();
     const visited: string[] = [];
-    for (let i = 0; i < 12; i++) {
+    // The arrows do not save: the sheet stays open and they go on.
+    for (let i = 0; i < 4; i++) {
       await page.keyboard.press("ArrowRight");
       visited.push(await focusedText(page));
     }
     expect(visited.some((n) => n.includes("(già usato)"))).toBe(false);
+    await expect(group).toBeVisible();
   });
 
   test("#38: aree di tocco di almeno 44 px (390)", async ({
@@ -347,14 +364,12 @@ test.describe("pagina (utente A)", () => {
     test.skip(testInfo.project.name !== "mobile", "solo mobile");
     const targets: Locator[] = [
       page.getByRole("link", { name: "Indietro" }),
-      page.locator('[role="radio"][aria-checked="true"]'),
-      page.locator('[role="radio"]:not([disabled])').last(),
-      page.getByRole("button", { name: /^All'apertura/ }),
-      page.getByRole("button", { name: /^Sintesi del mattino/ }),
-      page.getByRole("button", { name: /^Visibilità predefinita/ }),
+      page.getByRole("button", { name: "Modifica Nome", exact: true }),
+      page.getByRole("button", { name: "Cambia Colore", exact: true }),
+      page.locator("main").getByRole("link", { name: /^Notifiche/ }),
       page.getByRole("link", { name: /^Calendari collegati/ }),
-      page.getByRole("button", { name: /^I tuoi dati/ }),
-      page.getByRole("button", { name: "Esci", exact: true }),
+      page.getByRole("button", { name: /^Esporta i miei dati/ }),
+      signOutRow(page),
       page.getByRole("button", { name: "Elimina l'account" }),
     ];
     for (const target of targets) {
@@ -365,17 +380,18 @@ test.describe("pagina (utente A)", () => {
         true,
       );
     }
-    // The chips of the time sheet and the buttons of the dialogs.
-    await page.getByRole("button", { name: /^Sintesi del mattino/ }).click();
+    // The colours of the sheet and the buttons of the dialogs.
+    await page.getByRole("button", { name: "Cambia Colore" }).click();
     await waitForAnimationsToEnd(page);
-    const chips = page
-      .getByRole("group", { name: "Ora della sintesi" })
-      .getByRole("button");
-    // 17 chips wrap on several rows: first and last must keep 44 px of touch.
-    expect(await hasTouchArea(page, chips.first())).toBe(true);
-    expect(await hasTouchArea(page, chips.last())).toBe(true);
+    const circles = page.getByRole("radiogroup", { name: "Il tuo colore" });
+    expect(
+      await hasTouchArea(page, circles.locator('[role="radio"]').first()),
+    ).toBe(true);
+    expect(
+      await hasTouchArea(page, circles.locator('[role="radio"]').last()),
+    ).toBe(true);
     await page.keyboard.press("Escape");
-    await page.getByRole("button", { name: "Esci", exact: true }).click();
+    await signOutRow(page).click();
     await waitForAnimationsToEnd(page);
     for (const name of ["Esci", "Annulla"]) {
       const box = await dialog(page)

@@ -266,13 +266,10 @@ const ROUTES: readonly RouteDef[] = [
   {
     path: "/profilo",
     ...PROFILE_ROW,
-    phone: {
-      kind: "detail",
-      fallback: "/nest",
-      title: it.shell.profileTitle,
-    },
+    // Mockup wins (#787, decision on #550): on the phone the bar has only the
+    // arrow, on a computer no «Indietro» (the sidebar leads here).
+    phone: { kind: "detail", fallback: "/nest" },
     desktop: { title: it.shell.profileTitle },
-    back: "/nest",
   },
   {
     path: "/impostazioni",
@@ -284,6 +281,13 @@ const ROUTES: readonly RouteDef[] = [
   // Pages of A18 (#551) below the index.
   {
     path: "/impostazioni/aspetto",
+    ...PROFILE_ROW,
+    phone: { kind: "detail", fallback: "/impostazioni" },
+    desktop: { title: it.shell.settingsTitle },
+  },
+  // «Novità» (B5, #564): same row as Aspetto.
+  {
+    path: "/impostazioni/novita",
     ...PROFILE_ROW,
     phone: { kind: "detail", fallback: "/impostazioni" },
     desktop: { title: it.shell.settingsTitle },

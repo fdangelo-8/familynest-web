@@ -6,12 +6,14 @@ import { BottomNav } from "@/components/ui/AppFrame/BottomNav";
 import { DesktopBar } from "@/components/ui/AppFrame/DesktopBar";
 import { FrameError } from "@/components/ui/AppFrame/FrameError";
 import { NestProvider } from "@/components/ui/AppFrame/NestProvider";
+import { NewsStateProvider } from "@/components/ui/AppFrame/NewsState";
 import { NotificationCountProvider } from "@/components/ui/AppFrame/NotificationCount";
 import { PhoneHeader } from "@/components/ui/AppFrame/PhoneHeader";
 import { Shell } from "@/components/ui/AppFrame/Shell";
 import { ShortcutsProvider } from "@/components/ui/AppFrame/Shortcuts";
 import { SideNav } from "@/components/ui/AppFrame/SideNav";
 import { SkipLink } from "@/components/ui/AppFrame/SkipLink";
+import { NewsSheet } from "@/components/ui/NewsSheet/NewsSheet";
 import { ArrivalToast } from "@/components/ui/RootDocument/ArrivalToast";
 import { AccountDocument } from "@/components/ui/RootDocument/AccountDocument";
 import {
@@ -43,26 +45,29 @@ async function AppFrame({
       defaultVisibility={frame.defaultVisibility}
     >
       <NotificationCountProvider initialCount={frame.unreadNotifications}>
-        <BarActionProvider>
-          <ShortcutsProvider>
-            <AppearanceSync appearance={frame.appearance} />
-            <SkipLink />
-            {/* The people filter and the way of seeing the calendar (#537,
+        <NewsStateProvider sheetEnabled={!frame.failed}>
+          <BarActionProvider>
+            <ShortcutsProvider>
+              <AppearanceSync appearance={frame.appearance} />
+              <SkipLink />
+              {/* The people filter and the way of seeing the calendar (#537,
                 §6) live here, above the template that starts a page over when
                 it is shown again: they stay between Giorno, Settimana, Mese
                 and the message, and are lost when the person leaves the
                 calendar or loads the page again. */}
-            <CalendarFilterProvider>
-              <Shell sidebar={<SideNav />}>
-                <PhoneHeader />
-                <DesktopBar />
-                {frame.failed ? <FrameError /> : children}
-                <BottomNav />
-              </Shell>
-            </CalendarFilterProvider>
-            {frame.failed ? null : modal}
-          </ShortcutsProvider>
-        </BarActionProvider>
+              <CalendarFilterProvider>
+                <Shell sidebar={<SideNav />}>
+                  <PhoneHeader />
+                  <DesktopBar />
+                  {frame.failed ? <FrameError /> : children}
+                  <BottomNav />
+                </Shell>
+              </CalendarFilterProvider>
+              {frame.failed ? null : modal}
+              {frame.failed ? null : <NewsSheet />}
+            </ShortcutsProvider>
+          </BarActionProvider>
+        </NewsStateProvider>
       </NotificationCountProvider>
     </NestProvider>
   );
