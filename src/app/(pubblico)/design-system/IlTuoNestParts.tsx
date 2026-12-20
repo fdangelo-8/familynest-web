@@ -23,7 +23,7 @@ import {
   type AddMemberResult,
   type AddMemberValues,
 } from "@/components/ui/MemberSheet/AddMemberSheet";
-import { yourNest } from "@/lib/brand";
+import { brandText, yourNest } from "@/lib/brand";
 import { addDaysToDayKey, todayKeyInRome } from "@/lib/datetime";
 import { Sheet, SheetFooterGroups } from "@/components/ui/Sheet/Sheet";
 import { Tag } from "@/components/ui/Tag/Tag";
@@ -204,7 +204,7 @@ export function IlTuoNestSection() {
             <ListRow
               href="#"
               icon="settings"
-              title="Impostazioni del Nest"
+              title={brandText("Impostazioni del {nest}")}
               arrow
             />
           </List>
