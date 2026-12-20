@@ -1,580 +1,394 @@
 import {
-  eventInfo,
   eveningOthers,
   joinNames,
+  participantsOf,
   startInDay,
+  endInDay,
+  titleHasName,
   type KeyedEvent,
   type KeyedFullEvent,
   type Member,
 } from "@/components/calendario/model";
-import { todoInfo, type TodoMember } from "@/components/casa-da-fare/model";
+import type {
+  DotPerson,
+  EventRow,
+  WeekPerson,
+} from "@/components/settimana/model";
 import {
   computeFreeEvenings,
   filterByLens,
+  formatBusyAccessibleName,
+  formatBusyLabel,
   formatEveningDay,
+  formatTripPhrase,
   formatWithYou,
-  isInvolved,
   openTonightWindow,
   touchesDay,
   type FreeEvening,
+  type TripLeg,
 } from "@/lib/calendar";
 import {
   addDaysToDayKey,
-  dayAndMonth,
-  daysUntilDay,
-  formatDayRange,
-  formatFirstDeadline,
-  formatShortWeekday,
+  formatDayNumber,
+  formatLongDay,
   formatTime,
   getCalendarDay,
   getWeekStartKey,
-  isUrgent,
-  startOfDay,
   toDayKey,
   type CalendarDay,
+  type DayMoment,
 } from "@/lib/datetime";
-import {
-  isSpaceAvailable,
-  SPACES,
-  type MemberCounts,
-  type SpaceDef,
-  type SpaceKey,
-} from "@/lib/spaces";
+import { eventHref } from "@/lib/household-events";
+import { plural, t } from "@/lib/i18n";
 import type { Lens } from "@/lib/lens";
-import type {
-  DeadlineEntry,
-  Household,
-  InviteEntry,
-  OpenTodo,
-  ShoppingEntry,
-} from "./read";
+import { it } from "./messages/it";
+import type { Household, InviteEntry, OpenTodo } from "./read";
 
 /**
- * Pure rules of Oggi (#30): which events go in «Prossimo», «Dopo», «Già
- * fatti», «Domani», «Questa settimana», which things to do and numbers of the
- * house are shown, the starter list and the summary. No reading and no clock:
- * the minute comes in as `nowMs`.
+ * Pure rules of Oggi (#534, A1a): the rows of the day, the line of «adesso»,
+ * the counts and the titles, «Domani», «I prossimi giorni», the starter list
+ * and the sentence for who joined with an invitation. No reading and no
+ * clock: the minute comes in as `nowMs`.
  */
 
-/** «Dopo» says «stasera» when every row starts at this time or later. */
-const EVENING_FROM_MINUTES = 17 * 60;
-/** «Questa settimana» lists the events that start from this time. */
-const WEEK_FROM_MINUTES = 18 * 60;
-/** At most this many rows in «Questa settimana». */
-export const WEEK_MAX_ROWS = 6;
-/** At most this many rows in «Le mie cose» and «Da fare in casa». */
-export const TODO_MAX_ROWS = 5;
-/** A deadline enters «Nel Nest» this many days before it. */
-const NEST_DEADLINE_DAYS = 7;
+/** At most this many rows in «Domani». */
+export const TOMORROW_MAX_ROWS = 3;
+/** At most this many rows in «I prossimi giorni». */
+export const UPCOMING_MAX_ROWS = 6;
+/** Days after today shown in «I prossimi giorni». */
+export const UPCOMING_DAYS = 7;
 
-function minutesOfDay(value: Date): number {
-  const [hour, minute] = formatTime(value).split(":");
-  return Number(hour) * 60 + Number(minute);
-}
+/* ---------- Rows of a day ---------- */
 
-function startMs(event: KeyedEvent): number {
-  return new Date(event.startsAt).getTime();
-}
-
-function endMs(event: KeyedEvent): number {
-  return new Date(event.endsAt).getTime();
-}
-
-function asFull(event: KeyedEvent): KeyedFullEvent | null {
-  return event.masked ? null : (event as KeyedFullEvent);
-}
-
-/* ---------- Events of the day ---------- */
-
-export type DopoRow =
-  | { kind: "event"; key: string; event: KeyedEvent; inProgress: boolean }
-  | { kind: "insieme"; key: string; evening: FreeEvening };
-
-export type WeekRow =
-  | {
-      kind: "event";
-      key: string;
-      event: KeyedFullEvent;
-      dayKey: string;
-      startMs: number;
-    }
-  | {
-      kind: "insieme";
-      key: string;
-      evening: FreeEvening;
-      dayKey: string;
-      startMs: number;
-    };
-
-export type EventsView = {
-  /** Today (Rome) */
-  today: CalendarDay;
-  tomorrow: CalendarDay;
-  prossimo: KeyedFullEvent | null;
-  dopo: DopoRow[];
-  /** `null` when «Dopo» has no rows */
-  dopoInfo: "stasera" | "oggi" | null;
-  /** Events of the lens that are over, in order */
-  finished: KeyedEvent[];
-  /** The lens has nothing today: no event, over or not, and no «Liberi insieme» */
-  todayEmpty: boolean;
-  /** There were events today but all are over, and nothing is left */
-  allDone: boolean;
-  tomorrowEvents: KeyedEvent[];
-  /** Events of today in which I am not involved (lens «Io», «Nel Nest») */
-  othersToday: KeyedFullEvent[];
-  week: {
-    title: "Questa settimana" | "La prossima settimana";
-    range: string;
-    rows: WeekRow[];
-    more: number;
-  };
+export type TogetherRow = {
+  kind: "insieme";
+  key: string;
+  time: string;
+  second: string;
+  dots: DotPerson[];
+  /** The week of the evening, in the calendar */
+  href: string;
+  startMs: number;
 };
 
-/** The adults of the Nest, with or without an account. */
-export function adultsOf(members: readonly Member[]): Member[] {
-  return members.filter((member) => member.kind === "adult");
+export type NowRow = { kind: "adesso"; key: string; time: string };
+
+export type DayItem = EventRow | TogetherRow | NowRow;
+
+export type DayModel = {
+  dayKey: string;
+  items: DayItem[];
+  /** Rows of the day: events, «Occupato» and «Liberi insieme» (no «adesso») */
+  rowCount: number;
+  /** Rows that start after now (an «all day» row never does) */
+  remaining: number;
+  /** At least one timed row has started */
+  started: boolean;
+};
+
+function memberDot(person: WeekPerson): DotPerson {
+  return { name: person.name, color: person.color, initials: person.initials };
 }
 
-export function buildEventsView(input: {
+function untilText(event: KeyedEvent, day: CalendarDay, who: string): string {
+  const end = endInDay(event, day);
+  // An end at midnight sharp belongs to the day that closes.
+  const endsOnAnotherDay =
+    toDayKey(new Date(new Date(event.endsAt).getTime() - 1)) > day.key;
+  if (endsOnAnotherDay) {
+    const params = {
+      day: formatLongDay(event.endsAt, { capitalized: false }),
+      time: formatTime(event.endsAt),
+    };
+    return who ? t(it.untilDayWho, { ...params, who }) : t(it.untilDay, params);
+  }
+  const time = formatTime(end);
+  return who ? t(it.untilWho, { who, time }) : t(it.until, { time });
+}
+
+function tripLeg(
+  memberId: string | null | undefined,
+  undecided: boolean | undefined,
+  members: readonly WeekPerson[],
+  meId: string,
+): TripLeg {
+  if (memberId) {
+    if (memberId === meId) return { kind: "me" };
+    const person = members.find((member) => member.id === memberId);
+    return person ? { kind: "member", name: person.name } : null;
+  }
+  return undecided ? { kind: "undecided" } : null;
+}
+
+function buildEventRow(input: {
+  event: KeyedEvent;
+  day: CalendarDay;
+  members: readonly WeekPerson[];
+  meId: string;
+  lens: Lens;
+  nowMs: number;
+}): EventRow {
+  const { event, day, members, meId, lens, nowMs } = input;
+  const endMs = new Date(event.endsAt).getTime();
+  const startMs = new Date(event.startsAt).getTime();
+  const past = endMs <= nowMs;
+
+  if (event.masked) {
+    const author = members.find((member) => member.id === event.authorMemberId);
+    const name = author?.name ?? "";
+    return {
+      kind: "event",
+      key: event.key,
+      masked: true,
+      allDay: false,
+      time: formatTime(startInDay(event, day)),
+      title: formatBusyLabel(name),
+      second: untilText(event, day, ""),
+      sourceLabel: null,
+      accessibleName: formatBusyAccessibleName(
+        name,
+        startInDay(event, day),
+        endInDay(event, day),
+      ),
+      dots: author ? [memberDot(author)] : [],
+      href: null,
+      past,
+      startMs: startInDay(event, day).getTime(),
+      endMs,
+      overlapped: false,
+    };
+  }
+
+  const full = event as KeyedFullEvent;
+  const allDay = full.allDay === true;
+
+  // Second line (§4): the trip; else the place; else, for «Io», until when,
+  // and for «Nest» who is in it and until when.
+  let second = formatTripPhrase({
+    many: full.memberIds.length > 1,
+    escort: tripLeg(full.escortMemberId, full.escortUndecided, members, meId),
+    pickup: tripLeg(full.pickupMemberId, full.pickupUndecided, members, meId),
+    escortDone: startMs <= nowMs,
+    pickupDone: endMs <= nowMs,
+  });
+  if (!second && full.location) second = full.location;
+  if (!second && !allDay) {
+    if (lens === "io") {
+      second = untilText(event, day, "");
+    } else {
+      const participants = participantsOf(full, members);
+      const names = [
+        ...participants.filter((member) => member.id === meId),
+        ...participants.filter((member) => member.id !== meId),
+      ]
+        .filter((member) => !titleHasName(full.title, member.name))
+        .map((member) => (member.id === meId ? it.you : member.name));
+      second = untilText(event, day, joinNames(names));
+    }
+  }
+
+  // Dots: the people, who takes them, who picks them up.
+  const ids: string[] = [];
+  for (const member of members) {
+    if (full.memberIds.includes(member.id)) ids.push(member.id);
+  }
+  for (const id of [full.escortMemberId, full.pickupMemberId]) {
+    if (id && !ids.includes(id)) ids.push(id);
+  }
+  const dots = ids.flatMap((id) => {
+    const person = members.find((member) => member.id === id);
+    return person ? [memberDot(person)] : [];
+  });
+
+  return {
+    kind: "event",
+    key: event.key,
+    masked: false,
+    allDay,
+    time: allDay ? null : formatTime(startInDay(event, day)),
+    title: full.title,
+    second,
+    sourceLabel: full.sourceLabel ?? null,
+    accessibleName: null,
+    dots,
+    href: eventHref(full.id, full.startsAt),
+    past,
+    startMs: allDay
+      ? Number.NEGATIVE_INFINITY
+      : startInDay(event, day).getTime(),
+    endMs,
+    overlapped: false,
+  };
+}
+
+/**
+ * The rows of one day for the lens. Today (`live`) also has «Liberi insieme»
+ * and the line of «adesso»; the other days only the events.
+ */
+export function buildDay(input: {
   events: readonly KeyedEvent[];
   lens: Lens;
   meId: string;
-  members: readonly Member[];
+  members: readonly WeekPerson[];
+  dayKey: string;
   nowMs: number;
-}): EventsView {
-  const { events, lens, meId, members, nowMs } = input;
-  const todayKey = toDayKey(nowMs);
-  const today = getCalendarDay(todayKey);
-  const tomorrow = getCalendarDay(addDaysToDayKey(todayKey, 1));
-  const adultIds = adultsOf(members).map((member) => member.id);
+  live: boolean;
+}): DayModel {
+  const { events, lens, meId, members, dayKey, nowMs, live } = input;
+  const day = getCalendarDay(dayKey);
+  const adults = members.filter((member) => member.kind === "adult");
 
-  const lensEvents = filterByLens(events, lens, meId);
-  const todayEvents = lensEvents.filter((event) => touchesDay(event, today));
+  const rows = filterByLens(events, lens, meId)
+    .filter((event) => touchesDay(event, day))
+    .map((event) => buildEventRow({ event, day, members, meId, lens, nowMs }));
+  // «Tutto il giorno» first; the rest keeps the order of the reading.
+  rows.sort((a, b) => Number(!b.allDay) - Number(!a.allDay));
 
-  const eveningOpen = openTonightWindow(adultIds, events, nowMs);
-
-  const prossimo =
-    todayEvents
-      .map(asFull)
-      .find((event) => event !== null && startMs(event) > nowMs) ?? null;
-
-  const inProgress = todayEvents.filter(
-    (event) => startMs(event) <= nowMs && endMs(event) > nowMs,
-  );
-  const coming = todayEvents.filter(
-    (event) => startMs(event) > nowMs && event !== prossimo,
-  );
-  const finished = todayEvents.filter((event) => endMs(event) <= nowMs);
-
-  const comingRows: Array<{ at: number; row: DopoRow }> = coming.map(
-    (event) => ({
-      at: startMs(event),
-      row: { kind: "event", key: event.key, event, inProgress: false },
-    }),
-  );
-  if (eveningOpen) {
-    comingRows.push({
-      at: eveningOpen.start.getTime(),
-      row: {
+  const items: DayItem[] = [...rows];
+  if (live) {
+    const evening: FreeEvening | null = openTonightWindow(
+      adults.map((member) => member.id),
+      events,
+      nowMs,
+    );
+    if (evening) {
+      const startMs = evening.start.getTime();
+      let index = items.findIndex(
+        (item) => item.kind === "event" && item.startMs > startMs,
+      );
+      if (index === -1) index = items.length;
+      items.splice(index, 0, {
         kind: "insieme",
-        key: `insieme|${eveningOpen.dayKey}`,
-        evening: eveningOpen,
-      },
+        key: `insieme-${evening.dayKey}`,
+        time: formatTime(evening.start),
+        second: formatWithYou(eveningOthers(adults, meId)),
+        dots: adults.map(memberDot),
+        href: `/calendario?settimana=${getWeekStartKey(evening.dayKey)}`,
+        startMs,
+      });
+    }
+  }
+
+  const timed = items.flatMap((item) =>
+    item.kind === "event" && !item.allDay
+      ? [item.startMs]
+      : item.kind === "insieme"
+        ? [item.startMs]
+        : [],
+  );
+  const rowCount = items.length;
+  const remaining = timed.filter((startMs) => startMs > nowMs).length;
+  const started = timed.some((startMs) => startMs <= nowMs);
+
+  if (live && rowCount > 0) {
+    let index = items.findIndex(
+      (item) =>
+        (item.kind === "event" || item.kind === "insieme") &&
+        item.startMs > nowMs,
+    );
+    if (index === -1) index = items.length;
+    items.splice(index, 0, {
+      kind: "adesso",
+      key: `adesso-${dayKey}`,
+      time: formatTime(nowMs),
     });
   }
-  // Array.prototype.sort is stable: events keep their order at the same start.
-  comingRows.sort((a, b) => a.at - b.at);
-
-  const dopo: DopoRow[] = [
-    ...inProgress.map((event): DopoRow => ({
-      kind: "event",
-      key: event.key,
-      event,
-      inProgress: true,
-    })),
-    ...comingRows.map((item) => item.row),
-  ];
-
-  const dopoInfo =
-    dopo.length === 0
-      ? null
-      : dopo.every((row) => {
-            const start =
-              row.kind === "insieme"
-                ? row.evening.start
-                : startInDay(row.event, today);
-            return minutesOfDay(start) >= EVENING_FROM_MINUTES;
-          })
-        ? "stasera"
-        : "oggi";
-
-  const todayEmpty = todayEvents.length === 0 && eveningOpen === null;
-  const allDone = finished.length > 0 && prossimo === null && dopo.length === 0;
-
-  // The «Occupato» of the others are only in «Dopo» and «Già fatti».
-  const tomorrowEvents = lensEvents.filter(
-    (event) => !event.masked && touchesDay(event, tomorrow),
-  );
-
-  const othersToday = events.flatMap((event) => {
-    const full = asFull(event);
-    return full &&
-      touchesDay(full, today) &&
-      endMs(full) > nowMs &&
-      !isInvolved(full, meId)
-      ? [full]
-      : [];
-  });
-
-  return {
-    today,
-    tomorrow,
-    prossimo,
-    dopo,
-    dopoInfo,
-    finished,
-    todayEmpty,
-    allDone,
-    tomorrowEvents,
-    othersToday,
-    week: buildWeek(events, members, todayKey, nowMs),
-  };
+  return { dayKey, items, rowCount, remaining, started };
 }
 
-function buildWeek(
-  events: readonly KeyedEvent[],
-  members: readonly Member[],
-  todayKey: string,
-  nowMs: number,
-): EventsView["week"] {
-  // From tomorrow to Sunday; on Sunday the whole next week.
-  const sunday = addDaysToDayKey(getWeekStartKey(todayKey), 6);
-  const isSunday = todayKey === sunday;
-  const firstKey = addDaysToDayKey(todayKey, 1);
-  const lastKey = addDaysToDayKey(getWeekStartKey(firstKey), 6);
-
-  const days: CalendarDay[] = [];
-  for (let key = firstKey; key <= lastKey; key = addDaysToDayKey(key, 1)) {
-    days.push(getCalendarDay(key));
-  }
-
-  const rows: WeekRow[] = [];
-  for (const event of events) {
-    const full = asFull(event);
-    if (!full) continue;
-    const dayKey = toDayKey(full.startsAt);
-    if (dayKey < firstKey || dayKey > lastKey) continue;
-    if (minutesOfDay(new Date(full.startsAt)) < WEEK_FROM_MINUTES) continue;
-    rows.push({
-      kind: "event",
-      key: full.key,
-      event: full,
-      dayKey,
-      startMs: startMs(full),
-    });
-  }
-  const evenings = computeFreeEvenings(
-    days,
-    adultsOf(members).map((member) => member.id),
-    events,
-  );
-  for (const evening of evenings.values()) {
-    rows.push({
-      kind: "insieme",
-      key: `insieme|${evening.dayKey}`,
-      evening,
-      dayKey: evening.dayKey,
-      startMs: evening.start.getTime(),
-    });
-  }
-  rows.sort((a, b) =>
-    a.dayKey === b.dayKey
-      ? a.startMs - b.startMs
-      : a.dayKey < b.dayKey
-        ? -1
-        : 1,
-  );
-
-  const range =
-    firstKey === lastKey
-      ? dayAndMonth(startOfDay(firstKey), nowMs)
-      : formatDayRange(startOfDay(firstKey), startOfDay(lastKey));
-
-  return {
-    title: isSunday ? "La prossima settimana" : "Questa settimana",
-    range,
-    rows: rows.slice(0, WEEK_MAX_ROWS),
-    more: Math.max(0, rows.length - WEEK_MAX_ROWS),
-  };
+/** `restano 2 impegni`, `2 impegni`, or nothing when no row remains (§3). */
+export function dayMeta(model: DayModel): string {
+  if (model.remaining === 0) return "";
+  const forms = model.started ? it.dayLeft : it.dayCount;
+  return plural(forms, model.remaining);
 }
 
-/** `Mer 21`: short weekday and day number of the Rome day. */
-export function weekDayLabel(dayKey: string): string {
-  return `${formatShortWeekday(startOfDay(dayKey))} ${Number(dayKey.slice(8))}`;
+/** The events of a day after the first `max` ones (`rowCount` of a day). */
+export function eventRowsOf(model: DayModel): EventRow[] {
+  return model.items.filter((item): item is EventRow => item.kind === "event");
 }
 
-/** `Già fatto: Palestra`, `Già fatti: A, B`, `Già fatti: A, B, C e altri 2`. */
-export function doneLabel(titles: readonly string[]): string {
-  if (titles.length === 1) return `Già fatto: ${titles[0]}`;
-  if (titles.length <= 3) return `Già fatti: ${titles.join(", ")}`;
-  return `Già fatti: ${titles.slice(0, 3).join(", ")} e altri ${titles.length - 3}`;
+/* ---------- Counts ---------- */
+
+/** Things to do that count for the lens: mine, or all the shared ones. */
+export function countTodos(
+  todos: readonly OpenTodo[],
+  lens: Lens,
+  meId: string,
+): number {
+  return todos.filter((todo) =>
+    lens === "io"
+      ? todo.isPrivate
+        ? todo.createdById === meId
+        : todo.assigneeIds.includes(meId)
+      : !todo.isPrivate,
+  ).length;
 }
+
+/* ---------- Domani ---------- */
+
+export type TomorrowPlace = "after-day" | "instead";
 
 /**
- * The part of the information line of a row that says the place and who takes
- * them. It comes from `eventInfo` (the only place where the sentence «la porta
- * Laura» / «li porta Marco» is written): the event is shown to `eventInfo` as a
- * shared one that the first participant takes part in, so only the place and
- * the escort are left. The place is cut out here, because the rows of Oggi put
- * their own words before it.
+ * Where «Domani» sits on the phone (§4). Morning and afternoon: after the
+ * last box of the house; evening, and night with rows left: right after «La
+ * giornata»; night with nothing left: in place of it. Until A1b there are no
+ * boxes, so the first two places are the same spot.
  */
-export function escortText(
-  event: KeyedFullEvent,
-  members: readonly Member[],
-): string {
-  return eventInfo(
-    { ...event, location: null, visibility: "household" },
-    members,
-    event.memberIds[0] ?? null,
-  );
+export function tomorrowPlace(
+  moment: DayMoment,
+  remainingToday: number,
+): TomorrowPlace {
+  return moment === "notte" && remainingToday === 0 ? "instead" : "after-day";
 }
 
-/** `Fino alle 17:00, Teams, la porta Laura` and, in progress, `In corso, fino alle 17:00`. */
-export function untilInfo(
-  event: KeyedFullEvent,
-  members: readonly Member[],
-  day: CalendarDay,
-  inProgress = false,
-  withEscort = true,
-): string {
-  const end = new Date(Math.min(endMs(event), day.end.getTime()));
-  const parts = [
-    `${inProgress ? "In corso, fino" : "Fino"} alle ${formatTime(end)}`,
-  ];
-  if (event.location) parts.push(event.location);
-  const escort = withEscort ? escortText(event, members) : "";
-  if (escort) parts.push(escort);
-  return parts.join(", ");
-}
+/* ---------- I prossimi giorni ---------- */
 
-/** `Alle 17:00, la porta Laura` or `Alle 17:00, Teams` (rows of «Nel Nest»). */
-export function atInfo(
-  event: KeyedFullEvent,
-  members: readonly Member[],
-  day: CalendarDay,
-): string {
-  const parts = [`Alle ${formatTime(startInDay(event, day))}`];
-  const escort = escortText(event, members);
-  if (escort) parts.push(escort);
-  else if (event.location) parts.push(event.location);
-  return parts.join(", ");
-}
-
-/** Information of a row of «Questa settimana»: `20:00 · Centro sportivo`. */
-export function weekRowInfo(
-  row: WeekRow,
-  members: readonly Member[],
-  meId: string,
-): string {
-  if (row.kind === "insieme") {
-    const others = eveningOthers(adultsOf(members), meId);
-    return `${formatTime(row.evening.start)} · ${formatWithYou(others)}`;
-  }
-  const info = eventInfo(row.event, members, meId);
-  const time = formatTime(row.event.startsAt);
-  return info ? `${time} · ${info}` : time;
-}
-
-/* ---------- Things to do ---------- */
-
-export type TodoRowView = {
-  todo: OpenTodo;
-  /** Just ticked: crossed out, waits for its toast */
-  barred: boolean;
-  info: { text: string; urgent: boolean } | null;
-  /** Avatar of who takes care of it (lens «Nest» only) */
-  assignee: Member | null;
+export type UpcomingDay = {
+  dayKey: string;
+  /** `Giovedì 18` */
+  heading: string;
+  isTomorrow: boolean;
+  rows: EventRow[];
 };
 
-export type TodosView = {
-  rows: TodoRowView[];
-  /** Things still open that belong to the lens («N da fare», «N aperti») */
-  open: number;
-  /** Open things beyond the rows shown */
-  more: number;
-};
-
-function compareText(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
-}
-
-/** Earliest deadline first (gone ones too); no date last; then creation. */
-function byDeadline(a: OpenTodo, b: OpenTodo): number {
-  if (a.dueDate !== b.dueDate) {
-    if (a.dueDate === null) return 1;
-    if (b.dueDate === null) return -1;
-    return compareText(a.dueDate, b.dueDate);
-  }
-  return compareText(a.createdAt, b.createdAt) || compareText(a.id, b.id);
-}
-
-export function buildTodosView(input: {
-  todos: readonly OpenTodo[];
-  /** Ticked things that wait for their toast, by id */
-  barred: ReadonlyMap<string, OpenTodo>;
-  /** Ticked things that are not shown any more (waiting to be written) */
-  hidden: ReadonlySet<string>;
+/** The 7 days from tomorrow that have rows, at most 6 rows in all. */
+export function buildUpcoming(input: {
+  events: readonly KeyedEvent[];
   lens: Lens;
   meId: string;
-  members: readonly Member[];
+  members: readonly WeekPerson[];
+  todayKey: string;
   nowMs: number;
-}): TodosView {
-  const { todos, barred, hidden, lens, meId, members, nowMs } = input;
-  const belongs = (todo: OpenTodo) =>
-    lens === "io"
-      ? todo.assigneeId === meId ||
-        (todo.isPrivate && todo.createdById === meId)
-      : !todo.isPrivate;
-
-  const open = todos.filter((todo) => !hidden.has(todo.id) && belongs(todo));
-  const barredList = [...barred.values()].filter(belongs);
-  const all = [...open, ...barredList].sort(byDeadline);
-
-  const now = new Date(nowMs);
-  const membersById = new Map<string, TodoMember>(
-    members.map((member) => [member.id, member]),
-  );
-  const shown = all.slice(0, TODO_MAX_ROWS).map((todo): TodoRowView => {
-    const isBarred = barred.has(todo.id);
-    const info = todoInfo(todo, { shownOpen: true, now, membersById });
-    return {
-      todo,
-      barred: isBarred,
-      info: info ? { text: info.text, urgent: info.urgent && !isBarred } : null,
-      assignee:
-        lens === "nest" && todo.assigneeId
-          ? (members.find((member) => member.id === todo.assigneeId) ?? null)
-          : null,
-    };
-  });
-  const shownOpen = shown.filter((row) => !row.barred).length;
-  return {
-    rows: shown,
-    open: open.length,
-    more: open.length - shownOpen,
-  };
+}): UpcomingDay[] {
+  const { events, lens, meId, members, todayKey, nowMs } = input;
+  const days: UpcomingDay[] = [];
+  let left = UPCOMING_MAX_ROWS;
+  for (let index = 1; index <= UPCOMING_DAYS && left > 0; index++) {
+    const dayKey = addDaysToDayKey(todayKey, index);
+    const rows = eventRowsOf(
+      buildDay({ events, lens, meId, members, dayKey, nowMs, live: false }),
+    ).slice(0, left);
+    if (rows.length === 0) continue;
+    left -= rows.length;
+    days.push({
+      dayKey,
+      heading: formatDayNumber(getCalendarDay(dayKey).start),
+      isTomorrow: index === 1,
+      rows,
+    });
+  }
+  return days;
 }
 
-/* ---------- The house ---------- */
-
-/** `Latte`, `Latte e pane`, `Latte, pane e mele`, `Latte, pane, mele e altro`. */
-export function shoppingInfo(items: readonly ShoppingEntry[]): string {
-  const names = items
-    .slice(0, 3)
-    .map((item, index) =>
-      index === 0
-        ? item.name
-        : item.name.charAt(0).toLocaleLowerCase("it-IT") + item.name.slice(1),
-    );
-  if (items.length > 3) return `${names.join(", ")} e altro`;
-  return joinNames(names);
-}
-
-export type DeadlineView = {
-  deadline: DeadlineEntry;
-  days: number;
-  urgent: boolean;
-};
-
-function byDue(a: DeadlineEntry, b: DeadlineEntry): number {
-  return (
-    compareText(a.dueDate, b.dueDate) ||
-    compareText(a.createdAt, b.createdAt) ||
-    compareText(a.id, b.id)
-  );
-}
-
-function toDeadlineView(deadline: DeadlineEntry, nowMs: number): DeadlineView {
-  const days = daysUntilDay(deadline.dueDate, nowMs);
-  return { deadline, days, urgent: isUrgent(days) };
-}
-
-export type HouseView = {
-  shoppingCount: number;
-  shoppingInfo: string;
-  /** The nearest deadline within 7 days, mine «Solo io» included (lens «Io») */
-  nestDeadline: DeadlineView | null;
-  /** The shared deadlines, nearest first (lens «Nest») */
-  shared: DeadlineView[];
-};
-
-export function buildHouseView(input: {
-  shopping: readonly ShoppingEntry[];
-  deadlines: readonly DeadlineEntry[];
-  nowMs: number;
-}): HouseView {
-  const { shopping, deadlines, nowMs } = input;
-  const sorted = [...deadlines].sort(byDue);
-  const views = sorted.map((deadline) => toDeadlineView(deadline, nowMs));
-  const first = views[0] ?? null;
-  return {
-    shoppingCount: shopping.length,
-    shoppingInfo: shopping.length > 0 ? shoppingInfo(shopping) : "",
-    nestDeadline: first && first.days <= NEST_DEADLINE_DAYS ? first : null,
-    shared: views.filter((view) => !view.deadline.isPrivate),
-  };
-}
-
-/** `Il primo scade venerdì`, `Nessuno ha una data`, `Niente da fare in casa`. */
-export function todoCounterInfo(
-  sharedOpen: readonly OpenTodo[],
-  nowMs: number,
-): string {
-  if (sharedOpen.length === 0) return "Niente da fare in casa";
-  const dates = sharedOpen
-    .map((todo) => todo.dueDate)
-    .filter((date): date is string => date !== null)
-    .sort();
-  const first = dates[0];
-  if (first === undefined) return "Nessuno ha una data";
-  return formatFirstDeadline(startOfDay(first), nowMs);
-}
-
-/* ---------- Spaces ---------- */
-
-export type SpacesView = {
-  spaces: SpaceDef[];
-};
-
-export function memberCounts(members: readonly Member[]): MemberCounts {
-  return {
-    adults: members.filter((member) => member.kind === "adult").length,
-    children: members.filter((member) => member.kind === "child").length,
-    pets: members.filter((member) => member.kind === "pet").length,
-  };
-}
-
-/** `null` when there is nothing to show. */
-export function buildSpacesView(
-  pinned: readonly SpaceKey[],
-  members: readonly Member[],
-): SpacesView | null {
-  const counts = memberCounts(members);
-  const shown = pinned
-    .filter((key) => isSpaceAvailable(key, counts))
-    .map((key) => SPACES.find((space) => space.key === key))
-    .filter((space): space is SpaceDef => space !== undefined);
-  if (shown.length === 0) return null;
-  return { spaces: shown };
-}
-
-/* ---------- Starter list ---------- */
+/* ---------- Starter list (§7.3) ---------- */
 
 export type StarterStep = {
-  key: "nest" | "calendario" | "spesa" | "invito";
+  key: "calendario" | "spesa" | "impegno" | "invito";
   done: boolean;
-  text: string;
+  title: string;
+  /** Second line */
+  hint?: string;
   /** `Invito inviato`, `Inviti inviati` */
   tag?: string;
   href?: string;
@@ -584,85 +398,120 @@ export type StarterView = {
   steps: StarterStep[];
   doneCount: number;
   allDone: boolean;
+  /** `Quattro cose per partire bene` (`Tre` without the invitation step) */
   title: string;
 };
 
-const NUMBER_WORDS = ["Zero", "Una", "Due", "Tre", "Quattro", "Cinque"];
-
-function nameOf(members: readonly Member[], id: string): string | null {
-  return members.find((member) => member.id === id)?.name ?? null;
-}
-
-function inviteText(names: readonly string[]): string {
-  return `Aspetta che ${joinNames(names)} ${names.length > 1 ? "entrino" : "entri"}`;
+function providerName(provider: Household["calendarProvider"]): string {
+  if (provider === "google") return it.providerGoogle;
+  if (provider === "outlook") return it.providerOutlook;
+  return it.providerOther;
 }
 
 /** `null` when the list is not for this person, or already completed. */
 export function buildStarter(input: {
-  household: Household | null;
-  invites: readonly InviteEntry[] | null;
+  household: Household;
+  invites: readonly InviteEntry[];
   isAdmin: boolean;
   members: readonly Member[];
+  events: readonly KeyedEvent[];
   nowMs: number;
 }): StarterView | null {
-  const { household, invites, isAdmin, members, nowMs } = input;
-  if (!isAdmin || !household || household.starterCompletedAt !== null) {
-    return null;
-  }
-  if (invites === null) return null;
+  const { household, invites, isAdmin, members, events, nowMs } = input;
+  if (!isAdmin || household.starterCompletedAt !== null) return null;
+
+  const todayKey = toDayKey(nowMs);
+  const weekStart = getWeekStartKey(todayKey);
+  const weekEnd = addDaysToDayKey(weekStart, 6);
+  const eventThisWeek = events.some((event) => {
+    const dayKey = toDayKey(event.startsAt);
+    return dayKey >= weekStart && dayKey <= weekEnd;
+  });
+
+  const names = (entries: readonly InviteEntry[]) =>
+    Array.from(new Set(entries.map((entry) => entry.memberId)))
+      .map((id) => members.find((member) => member.id === id)?.name ?? null)
+      .filter((name): name is string => name !== null);
+  // A revoked or expired invitation does not count and is not shown.
+  const waiting = names(
+    invites.filter(
+      (entry) =>
+        entry.status === "pending" &&
+        new Date(entry.expiresAt).getTime() > nowMs,
+    ),
+  );
+  const joined = names(invites.filter((entry) => entry.status === "accepted"));
+
+  const inviteNames = waiting.length > 0 ? waiting : joined;
+  // The invitation step is there only when someone has been invited.
+  const invite: StarterStep | null =
+    inviteNames.length === 0
+      ? null
+      : {
+          key: "invito",
+          done: waiting.length === 0,
+          title: t(
+            inviteNames.length > 1 ? it.starterInviteMany : it.starterInvite,
+            { names: joinNames(inviteNames) },
+          ),
+          ...(waiting.length > 0
+            ? {
+                hint:
+                  waiting.length > 1
+                    ? it.starterInviteHintMany
+                    : it.starterInviteHint,
+                tag:
+                  waiting.length > 1
+                    ? it.starterInviteSentMany
+                    : it.starterInviteSent,
+              }
+            : {}),
+        };
 
   const steps: StarterStep[] = [
-    { key: "nest", done: true, text: "Crea il Nest" },
     {
       key: "calendario",
       done: household.hasLinkedCalendar,
-      text: "Collega il tuo calendario",
-      href: "/calendari-collegati",
+      title: it.starterCalendar,
+      ...(household.hasLinkedCalendar
+        ? {
+            hint: t(it.starterCalendarDone, {
+              provider: providerName(household.calendarProvider),
+            }),
+          }
+        : { href: "/calendari-collegati" }),
     },
     {
       key: "spesa",
       done: household.firstShoppingAt !== null,
-      text: "Scrivi la prima cosa da comprare",
-      href: "/casa/spesa",
+      title: it.starterShopping,
+      ...(household.firstShoppingAt === null
+        ? { hint: it.starterShoppingHint, href: "/casa/spesa" }
+        : {}),
     },
+    {
+      key: "impegno",
+      done: eventThisWeek,
+      title: it.starterEvent,
+      ...(eventThisWeek ? {} : { href: "/aggiungi" }),
+    },
+    ...(invite ? [invite] : []),
   ];
-
-  const names = (entries: readonly InviteEntry[]) =>
-    Array.from(new Set(entries.map((entry) => entry.memberId)))
-      .map((id) => nameOf(members, id))
-      .filter((name): name is string => name !== null);
-  // A revoked or expired invitation does not count and is not shown.
-  const waiting = invites.filter(
-    (entry) =>
-      entry.status === "pending" && new Date(entry.expiresAt).getTime() > nowMs,
-  );
-  const joined = invites.filter((entry) => entry.status === "accepted");
-  const waitingNames = names(waiting);
-  const joinedNames = names(joined);
-  if (waitingNames.length > 0) {
-    steps.push({
-      key: "invito",
-      done: false,
-      text: inviteText(waitingNames),
-      tag: waitingNames.length > 1 ? "Inviti inviati" : "Invito inviato",
-    });
-  } else if (joinedNames.length > 0) {
-    steps.push({ key: "invito", done: true, text: inviteText(joinedNames) });
-  }
-
   const doneCount = steps.filter((step) => step.done).length;
   return {
     steps,
     doneCount,
     allDone: doneCount === steps.length,
-    title: `${NUMBER_WORDS[steps.length] ?? steps.length} cose e la casa è pronta`,
+    title: t(it.starterTitle, {
+      count: steps.length === 4 ? it.starterFour : it.starterThree,
+    }),
   };
 }
 
 /* ---------- Summary for who joined with an invitation ---------- */
 
 export type SummaryView = {
-  event: { when: "Oggi" | "Domani"; title: string; time: string } | null;
+  event: { when: "today" | "tomorrow"; title: string; time: string } | null;
   shopping: number;
   /** `Stasera`, `Domani sera`, `Venerdì sera` */
   free: string | null;
@@ -681,29 +530,32 @@ export function buildSummary(input: {
   const tomorrow = getCalendarDay(tomorrowKey);
 
   // Only the events of everybody: nothing «Solo io» or «Occupato».
-  const shared = events.flatMap((event) => {
-    const full = asFull(event);
-    return full && full.visibility === "household" ? [full] : [];
-  });
+  const shared = events.flatMap((event) =>
+    !event.masked && event.visibility === "household"
+      ? [event as KeyedFullEvent]
+      : [],
+  );
   const todayNext = shared.find(
-    (event) => touchesDay(event, today) && startMs(event) > nowMs,
+    (event) =>
+      touchesDay(event, today) && new Date(event.startsAt).getTime() > nowMs,
   );
   const tomorrowFirst = shared.find((event) => touchesDay(event, tomorrow));
   const chosen = todayNext ?? tomorrowFirst ?? null;
-  const when = todayNext ? "Oggi" : "Domani";
+  const when = todayNext ? "today" : "tomorrow";
 
   const days = Array.from({ length: 7 }, (_, index) =>
     getCalendarDay(addDaysToDayKey(todayKey, index)),
   );
   const evenings = computeFreeEvenings(
     days,
-    adultsOf(members).map((member) => member.id),
+    members
+      .filter((member) => member.kind === "adult")
+      .map((member) => member.id),
     events,
   );
   const evening = days
     .map((day) => evenings.get(day.key))
     .find((item) => item !== undefined && item.end.getTime() > nowMs);
-  const free = evening ? formatEveningDay(evening.dayKey, nowMs) : null;
 
   return {
     event: chosen
@@ -711,11 +563,11 @@ export function buildSummary(input: {
           when,
           title: chosen.title,
           time: formatTime(
-            startInDay(chosen, when === "Oggi" ? today : tomorrow),
+            startInDay(chosen, when === "today" ? today : tomorrow),
           ),
         }
       : null,
     shopping: shoppingCount,
-    free,
+    free: evening ? formatEveningDay(evening.dayKey, nowMs) : null,
   };
 }

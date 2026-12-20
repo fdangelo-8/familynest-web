@@ -16,15 +16,7 @@ import {
   toastWith,
   waitForSheet,
 } from "../fixtures/aggiungi-casa";
-import {
-  chooseLens,
-  expect,
-  greeting,
-  info,
-  todoRow as todayTodoRow,
-  sec,
-  test,
-} from "../fixtures/oggi";
+import { chooseLens, expect, greeting, test } from "../fixtures/oggi";
 import {
   bodyText,
   contextLike,
@@ -343,27 +335,18 @@ test.describe("percorso della casa", () => {
       })
       .toBe("2026-12-09");
 
-    // ---- Oggi: la spesa, la scadenza vicina e le cose da fare ci sono
+    // ---- Oggi: i conti della spesa (le tessere con scadenze e cose da fare
+    // tornano con A1b)
     await goTo(page, "Oggi", /\/oggi$/);
     await expect(
       page.getByRole("heading", { level: 1, name: greeting }),
     ).toBeVisible({ timeout: 20_000 });
     await chooseLens(page, "Io");
-    const nest = sec(page, "Nel Nest");
-    const shopping = nest.getByRole("link", { name: /Cose da comprare/ });
+    const shopping = page
+      .getByRole("list", { name: "Conti di oggi" })
+      .getByRole("link", { name: "3 in spesa" });
     await expect(shopping).toBeVisible({ timeout: 20_000 });
-    await expect(shopping.locator(".riga-lista__ora")).toHaveText("3");
     await expect(shopping).toHaveAttribute("href", "/casa/spesa");
-    const near = nest.getByRole("link", { name: new RegExp(ASSICURAZIONE) });
-    await expect(near).toContainText("Scade tra 4 giorni");
-    await expect(near).toHaveAttribute("href", "/casa/scadenze");
-
-    await chooseLens(page, "Nest");
-    const house = sec(page, "Da fare in casa");
-    await expect(house).toBeVisible({ timeout: 20_000 });
-    await expect(info(house)).toHaveText("1 aperto");
-    await expect(todayTodoRow(page, CUFFIA)).toBeVisible();
-    await expect(todayTodoRow(page, NONNA)).toHaveCount(0);
 
     // ---- Ricerca: ritrovo quello che c'è, non quello che è già fatto
     await page.goto("/ricerca");
@@ -438,8 +421,12 @@ test.describe("percorso della casa", () => {
         other.getByRole("heading", { level: 1, name: greeting }),
       ).toBeVisible({ timeout: 20_000 });
       await expect(other.locator('[aria-busy="true"]')).toHaveCount(0);
-      await expect(sec(other, "Nel Nest")).toHaveCount(0);
-      await expect(other.getByText("Cose da comprare")).toHaveCount(0);
+      await expect(other.getByRole("link", { name: /in spesa/ })).toHaveCount(
+        0,
+      );
+      await expect(
+        other.getByRole("link", { name: "Niente in spesa" }),
+      ).toBeVisible();
       await never("Oggi");
 
       await other.goto("/ricerca");
