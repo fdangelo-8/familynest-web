@@ -4,6 +4,8 @@ import {
   SAVE_RPC,
   anyToast,
   closeSheet,
+  dataPartOfUrl,
+  recordUrls,
   colorRadio,
   failRequests,
   field,
@@ -19,6 +21,7 @@ import {
   withFigli,
   writeProfile,
 } from "../fixtures/figlio";
+import { dateField } from "../fixtures/campi-data-ora";
 import {
   throwawayConfigured,
   throwawaySkipReason,
@@ -488,6 +491,183 @@ test.describe("togliere il figlio dal Nest", () => {
       await expect(anyToast(page)).toContainText("Mia non è più nel Nest.");
       await page.goto(`/figli/${ctx.mia}`);
       await expect(h1(page)).toHaveText("Questa pagina non c’è");
+    });
+  });
+});
+
+test.describe("data, colore, rete e privacy", () => {
+  test("CA-28: il selettore della data di nascita non lascia scegliere domani", async ({
+    page,
+    baseURL,
+  }) => {
+    only390();
+    needsThrowaway();
+    await withFigli(async (ctx) => {
+      await fullMia(ctx);
+      await openChild(page, baseURL, ctx, "Ugo", ctx.mia, "Mia");
+      const dialog = await openSheet(page, "Mia");
+      await dateField(dialog, "Data di nascita").click();
+      const calendar = page.getByTestId("calendario");
+      const grid = calendar.getByRole("grid");
+      await expect(grid).toBeVisible();
+      // From December 2016 to October 2026 (the clock says 20 October 2026).
+      for (let step = 0; step < 9; step += 1) {
+        await page.keyboard.press("Shift+PageDown");
+      }
+      for (let step = 0; step < 10; step += 1) {
+        await page.keyboard.press("PageDown");
+      }
+      const today = calendar.locator(
+        '[role="gridcell"][data-day="2026-10-20"]',
+      );
+      const tomorrow = calendar.locator(
+        '[role="gridcell"][data-day="2026-10-21"]',
+      );
+      await expect(today).toBeVisible();
+      await expect(today).not.toHaveAttribute("aria-disabled", "true");
+      await expect(tomorrow).toHaveAttribute("aria-disabled", "true");
+      await expect(
+        calendar.getByRole("button", { name: "Mese successivo" }),
+      ).toHaveAttribute("aria-disabled", "true");
+      await tomorrow.click({ force: true });
+      // The calendar stays open and nothing is chosen.
+      await expect(calendar).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(
+        dialog.getByRole("button", {
+          name: "Data di nascita, 14 dicembre 2016",
+        }),
+      ).toBeVisible();
+      expect((await readProfile(ctx, ctx.mia)).member.birth_date).toBe(
+        "2016-12-14",
+      );
+    });
+  });
+
+  test("CA-29: un colore preso nel frattempo da un altro: il foglio resta aperto con l'avviso e i valori scritti", async ({
+    page,
+    baseURL,
+  }) => {
+    only390();
+    needsThrowaway();
+    await withFigli(async (ctx) => {
+      await fullMia(ctx);
+      await openChild(page, baseURL, ctx, "Ugo", ctx.mia, "Mia");
+      const dialog = await openSheet(page, "Mia");
+      await expect(colorRadio(dialog, "Rosa")).toBeEnabled();
+      // Meanwhile somebody else takes «Rosa» (peonia), still shown as free.
+      const taken = await ctx.admin
+        .from("household_members")
+        .update({ color: "peonia" })
+        .eq("id", ctx.fido);
+      expect(taken.error).toBeNull();
+      await colorRadio(dialog, "Rosa").click();
+      await field(dialog, "Scarpe").fill("44");
+      await saveButton(dialog).click();
+      await expect(
+        dialog.getByText(
+          "Questo colore l'ha appena preso qualcun altro: scegline un altro.",
+        ),
+      ).toBeVisible();
+      await expect(dialog).toBeVisible();
+      await expect(field(dialog, "Scarpe")).toHaveValue("44");
+      await expect(nameField(dialog)).toHaveValue("Mia");
+      const saved = await readProfile(ctx, ctx.mia);
+      expect(saved.member.color).toBe("salvia");
+      expect(saved.row?.shoe_size).toBe("33");
+    });
+  });
+
+  test("CA-30: senza rete il salvataggio dice «Controlla la connessione», il foglio resta aperto e il profilo non cambia", async ({
+    page,
+    baseURL,
+  }) => {
+    only390();
+    needsThrowaway();
+    await withFigli(async (ctx) => {
+      await fullMia(ctx);
+      await openChild(page, baseURL, ctx, "Ugo", ctx.mia, "Mia");
+      const dialog = await openSheet(page, "Mia");
+      await field(dialog, "Scarpe").fill("44");
+      await page.route(SAVE_RPC, async (route) => {
+        if (route.request().method() === "OPTIONS") {
+          await route.continue();
+          return;
+        }
+        await route.abort("failed");
+      });
+      await saveButton(dialog).click();
+      await expect(
+        dialog.getByText(
+          "Non siamo riusciti a salvare. Controlla la connessione e riprova.",
+        ),
+      ).toBeVisible();
+      await expect(dialog).toBeVisible();
+      await expect(field(dialog, "Scarpe")).toHaveValue("44");
+      expect((await readProfile(ctx, ctx.mia)).row?.shoe_size).toBe("33");
+    });
+  });
+
+  test("CA-36: togliere senza rete: il dialogo si chiude, c'è l'avviso e Mia è ancora nel Nest", async ({
+    page,
+    baseURL,
+  }) => {
+    only390();
+    needsThrowaway();
+    await withFigli(async (ctx) => {
+      await openChild(page, baseURL, ctx, "Ugo", ctx.mia, "Mia");
+      const dialog = await openSheet(page, "Mia");
+      await page.route(/\/rest\/v1\/household_members/, async (route) => {
+        if (route.request().method() === "DELETE") {
+          await route.abort("failed");
+          return;
+        }
+        await route.continue();
+      });
+      await dialog.getByRole("button", { name: "Togli Mia dal Nest" }).click();
+      const confirm = page.getByRole("alertdialog", {
+        name: "Togliere Mia dal Nest?",
+      });
+      await confirm.getByRole("button", { name: "Togli Mia" }).click();
+      await expect(confirm).toBeHidden();
+      await expect(
+        page.getByText(
+          "Non siamo riusciti a togliere Mia. Controlla la connessione e riprova.",
+        ),
+      ).toBeVisible();
+      await expect(page).not.toHaveURL(/\/nest$/);
+      expect((await readProfile(ctx, ctx.mia)).member.name).toBe("Mia");
+    });
+  });
+
+  test("CA-38: salvando, nessun indirizzo e nessun log contiene nome, taglie o note", async ({
+    page,
+    baseURL,
+  }) => {
+    only390();
+    needsThrowaway();
+    await withFigli(async (ctx) => {
+      await fullMia(ctx);
+      const urls = recordUrls(page);
+      const logs: string[] = [];
+      page.on("console", (message) => logs.push(message.text()));
+      page.on("pageerror", (error) => logs.push(error.message));
+      await openChild(page, baseURL, ctx, "Ugo", ctx.mia, "Mia");
+      const dialog = await openSheet(page, "Mia");
+      await field(dialog, "Scarpe").fill("34");
+      await notesField(dialog).fill("Porta la merenda");
+      await saveButton(dialog).click();
+      await expect(dialog).toBeHidden();
+      await expect(anyToast(page)).toContainText("Modifiche salvate");
+      await expect(profileSection(page, "Note")).toContainText(
+        "Porta la merenda",
+      );
+
+      const secret = /\bMia\b|merenda|9[–-]10|\b34\b|body rosa|Manzoni/i;
+      const seen = urls.flatMap((url) => dataPartOfUrl(url) ?? []);
+      expect(seen.length).toBeGreaterThan(0);
+      expect(seen.filter((part) => secret.test(part))).toEqual([]);
+      expect(logs.filter((line) => secret.test(line))).toEqual([]);
     });
   });
 });
