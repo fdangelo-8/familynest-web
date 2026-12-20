@@ -412,7 +412,9 @@ test.describe("file «I tuoi dati»: documenti e spese", () => {
       expect(file.text).not.toContain("Caricamento a metà");
       expect(file.text).not.toContain("/storage/");
       expect(file.text).not.toContain("token=");
-      expect(file.text).not.toMatch(UUID);
+      // The mail of the throwaway user is made with a uuid: it is the person's
+      // own and is taken out; no other identifier may be left.
+      expect(file.text.split(user.email).join("")).not.toMatch(UUID);
     });
   });
 
@@ -434,6 +436,7 @@ test.describe("file «I tuoi dati»: documenti e spese", () => {
           spent_on: "2026-11-10",
           amount_cents: 1,
           category: "other",
+          is_private: true,
         },
         {
           ...base,
@@ -447,7 +450,6 @@ test.describe("file «I tuoi dati»: documenti e spese", () => {
           spent_on: "2026-11-04",
           amount_cents: 10_000_000,
           category: "home",
-          is_private: true,
           paid_by_member_id: ritaId,
         },
         {
@@ -501,14 +503,20 @@ test.describe("file «I tuoi dati»: documenti e spese", () => {
         per_che_cosa: null,
         categoria: "Casa",
         chi_ha_pagato: "Rita",
+        solo_io: false,
+      });
+      expect(tiny).toMatchObject({
+        importo_euro: 0.01,
+        categoria: "Altro",
         solo_io: true,
       });
-      expect(tiny).toMatchObject({ importo_euro: 0.01, categoria: "Altro" });
       expect(file.text).not.toContain("Spesa di Rita");
       expect(file.text).not.toMatch(
         /"(saldi|passaggi|trasferimenti|a_testa|quota)"/,
       );
-      expect(file.text).not.toMatch(UUID);
+      // The mail of the throwaway user is made with a uuid: it is the person's
+      // own and is taken out; no other identifier may be left.
+      expect(file.text.split(user.email).join("")).not.toMatch(UUID);
     });
   });
 });
