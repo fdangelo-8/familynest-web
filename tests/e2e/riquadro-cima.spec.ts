@@ -351,6 +351,70 @@ test("#853: il passo in attesa ha il cerchio tratteggiato e l'etichetta «Invito
   expect((await row.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
 });
 
+test("#853: l'etichetta è nel colore secondario, le altre righe restano a due colonne e piene", async ({
+  page,
+}) => {
+  await open(page);
+  const waiting = page.getByTestId("ds-lista-ingresso-attesa");
+  const label = waiting.locator(".lista-ingresso__etichetta");
+  await expect(label).toBeVisible();
+  await expect(label).toHaveCSS("font-weight", "400");
+  const secondary = await label.evaluate((node) => {
+    const probe = document.createElement("span");
+    probe.style.color = "var(--color-inchiostro-2)";
+    node.appendChild(probe);
+    const value = getComputedStyle(probe).color;
+    probe.remove();
+    return value;
+  });
+  await expect(label).toHaveCSS("color", secondary);
+
+  // The label is plain text of the row: the row names it for a screen reader
+  await expect(waiting.getByRole("listitem")).toContainText("Invito inviato");
+
+  // The other rows of the starter list keep two columns and a solid ring
+  const other = page
+    .getByTestId("ds-lista-ingresso")
+    .locator("a.lista-ingresso__passo")
+    .first();
+  const otherColumns = await other.evaluate(
+    (node) => getComputedStyle(node).gridTemplateColumns.split(" ").length,
+  );
+  expect(otherColumns).toBe(2);
+  await expect(other.locator(".lista-ingresso__tondo")).not.toHaveCSS(
+    "border-top-style",
+    "dashed",
+  );
+  await expect(
+    page.getByTestId("ds-lista-ingresso").locator(".lista-ingresso__etichetta"),
+  ).toHaveCount(0);
+});
+
+test("#853: in uno spazio stretto l'etichetta non fa uscire la riga dal riquadro", async ({
+  page,
+}) => {
+  await open(page);
+  const waiting = page.getByTestId("ds-lista-ingresso-attesa");
+  const row = waiting.locator(".lista-ingresso__passo--attesa");
+  const label = row.locator(".lista-ingresso__etichetta");
+  await expect(label).toBeVisible();
+  await waiting.evaluate((node) => {
+    node.style.width = "240px";
+  });
+  await expect
+    .poll(async () => {
+      const rowBox = await row.boundingBox();
+      const labelBox = await label.boundingBox();
+      if (!rowBox || !labelBox) return false;
+      return labelBox.x + labelBox.width <= rowBox.x + rowBox.width + 1;
+    })
+    .toBe(true);
+  await expect(label).toHaveText("Invito inviato");
+  expect(
+    await row.evaluate((node) => node.scrollWidth <= node.clientWidth),
+  ).toBe(true);
+});
+
 test("#812: la casa vuota, icona, titolo, frase e pulsante largo quanto il testo", async ({
   page,
 }) => {
