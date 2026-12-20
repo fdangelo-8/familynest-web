@@ -100,9 +100,8 @@ test.describe("utenti del seed", () => {
       page.waitForResponse((r) => isPrefetch(r) && !isTree(r)),
     ]);
     await page.goto("/nest");
-    await expect(
-      page.getByRole("link", { name: /^Marco D'Angelo\s*Tu$/ }),
-    ).toBeVisible();
+    const own = page.getByRole("main").getByRole("link", { name: /\sTu$/ });
+    await expect(own).toBeVisible();
     await page.waitForLoadState("load");
     // Both requests: the router must have the skeleton of the profile before
     // the click. Clicking after the first one only, the router shows the
@@ -110,7 +109,7 @@ test.describe("utenti del seed", () => {
     // never replaces it (#886). The body of the second one stays open: do not
     // wait for its end.
     await prefetched;
-    await page.getByRole("link", { name: /^Marco D'Angelo\s*Tu$/ }).click();
+    await own.click();
     await expect(page.getByText("Caricamento in corso")).toBeAttached();
     // The generic skeleton has the same hidden text: shoot only when the
     // skeleton of the profile (it has the two exit rows) is on the page.
