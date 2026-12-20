@@ -206,6 +206,24 @@ test.describe("struttura", () => {
     await expect(switcher(page)).toHaveCount(0);
   });
 
+  test("CA-5 (parte): in una finestra larga ma bassa (1280×500) vale il telefono e il selettore porta alle altre sezioni", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    test.skip(isMobileProject(), "Caso a 1280 px");
+    await page.setViewportSize({ width: 1280, height: 500 });
+    await open(page, baseURL, casa);
+    await expect(
+      page.getByRole("navigation", { name: "Sezioni di Casa" }),
+    ).toBeHidden();
+    await expect(switcher(page)).toBeVisible();
+    await switcher(page)
+      .getByRole("link", { name: /^Spesa/ })
+      .click();
+    await expect(page).toHaveURL(/\/casa\/spesa$/);
+  });
+
   test("CA-5 (parte): su desktop il filtro per persona non c'è più (#541)", async ({
     page,
     baseURL,
@@ -859,6 +877,10 @@ test.describe("caricamento ed errori", () => {
     await error.getByRole("button", { name: "Riprova" }).click();
     await expect(rows(page)).toHaveCount(4, { timeout: 20_000 });
     await expect(alerts(page)).toHaveCount(0);
+    // The button is gone: the focus goes to the title of the column.
+    await expect(
+      page.getByRole("heading", { level: 2, name: "Scadenze", exact: true }),
+    ).toBeFocused();
   });
 
   test("CA-27: su desktop se falliscono solo le scadenze, la colonna mostra l'errore e «Riprova» rimette la lista", async ({
@@ -892,6 +914,10 @@ test.describe("caricamento ed errori", () => {
     await page.unroute(/\/rest\/v1\/deadlines/);
     await error.getByRole("button", { name: "Riprova" }).click();
     await expect(rows(page)).toHaveCount(4, { timeout: 20_000 });
+    // The button is gone: the focus goes to the title of the column.
+    await expect(
+      col(page).getByRole("heading", { level: 2, name: "Scadenze" }),
+    ).toBeFocused();
   });
 
   test("CA-27 (parte): in /casa/spesa su desktop se falliscono solo le scadenze, la Spesa resta usabile e nessun errore le riguarda (#541)", async ({

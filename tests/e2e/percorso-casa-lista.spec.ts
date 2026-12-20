@@ -323,7 +323,7 @@ test.describe("percorso della casa", () => {
     await expect(todoRow(page, CUFFIA).locator(".avatar")).toHaveText("L");
     await expect(
       todoRow(page, CUFFIA).locator(".riga-lista__info"),
-    ).toContainText("Per Sofia");
+    ).toContainText("Per Sofia · entro 26 ottobre");
 
     await reloadCasa(page);
     await showColumn(page, "Scadenze");

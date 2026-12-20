@@ -2,7 +2,6 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Locator, Page } from "@playwright/test";
 import {
   addDays,
-  alerts,
   at1552,
   busy,
   column,
@@ -471,15 +470,41 @@ test.describe("tastiera e fuoco", () => {
     await expect(page.getByRole("checkbox").first()).toBeFocused();
   });
 
-  test("un errore di pagina o di colonna non lascia il fuoco in un elemento sparito", async ({
+  test("il fuoco resta sulla casella della stessa riga quando passa in «Fatte questa settimana»", async ({
     page,
     baseURL,
     casa,
   }) => {
     await seed(casa);
+    await open(page, baseURL, casa, col(page), true);
+    const checkbox = tick(page, FIRMARE);
+    await checkbox.focus();
+    await page.keyboard.press("Space");
+    await page.clock.runFor(5100);
+    await expect(toast(page)).toHaveCount(0);
+    const moved = col(page)
+      .locator("section")
+      .filter({
+        has: page.getByRole("heading", {
+          level: 3,
+          name: "Fatte questa settimana",
+        }),
+      })
+      .getByRole("checkbox", { name: `Rimetti da fare: ${FIRMARE}` });
+    await expect(moved).toBeVisible();
+    await expect(moved).toBeFocused();
+  });
+
+  test("dopo «Riprova» a lettura tornata il fuoco è sul titolo «Da fare»", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    await seed(casa);
+    let failing = true;
     await page.route(/\/rest\/v1\/todos/, async (route) => {
-      if (route.request().method() === "OPTIONS") {
-        await route.continue();
+      if (route.request().method() === "OPTIONS" || !failing) {
+        await route.fallback();
         return;
       }
       await route.fulfill({
@@ -495,6 +520,14 @@ test.describe("tastiera e fuoco", () => {
     await expect(page.getByTestId("da-fare-errore")).toBeVisible({
       timeout: 20_000,
     });
-    await expect(alerts(page).first()).toBeVisible();
+    failing = false;
+    await page
+      .getByTestId("da-fare-errore")
+      .getByRole("button", { name: "Riprova" })
+      .click();
+    await expect(page.getByTestId("da-fare-errore")).toHaveCount(0);
+    await expect(
+      page.getByRole("heading", { level: 2, name: "Da fare", exact: true }),
+    ).toBeFocused();
   });
 });

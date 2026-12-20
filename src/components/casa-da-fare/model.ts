@@ -260,7 +260,11 @@ export function rowInfo(
       const doneKey = toDayKey(todo.doneSortAt);
       const todayKey = toDayKey(now);
       if (doneKey === todayKey) {
-        if (timeValue(todo.doneSortAt) > now.getTime() - NOW_MS) {
+        // «adesso» only for you, or for someone who is no longer in the Nest
+        if (
+          timeValue(todo.doneSortAt) > now.getTime() - NOW_MS &&
+          (mine || !name)
+        ) {
           parts.push(mine ? it.info.doneByYouNow : it.info.doneNow);
         } else {
           const time = formatTime(todo.doneSortAt);

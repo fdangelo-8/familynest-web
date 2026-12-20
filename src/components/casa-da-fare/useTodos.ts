@@ -110,31 +110,32 @@ async function readTodoRows(
   ({ kind: "ok" } & TodoRows) | { kind: "network" } | { kind: "error" }
 > {
   const weekStart = getWeekStart(new Date()).toISOString();
-  const [todosResult, assigneesResult] = await Promise.all([
-    supabase
-      .from("todos")
-      .select(TODO_COLUMNS)
-      .eq("household_id", householdId)
-      .or(`done_at.is.null,done_at.gte.${weekStart}`)
-      .order("created_at", { ascending: true })
-      .order("id", { ascending: true }),
-    supabase
-      .from("todo_assignees")
-      .select("todo_id, member_id, created_at")
-      .eq("household_id", householdId)
-      .order("created_at", { ascending: true }),
-  ]);
-  const failure = todosResult.error ?? assigneesResult.error;
-  if (failure) {
-    return isNetworkError(failure) ? { kind: "network" } : { kind: "error" };
+  // The people of each thing come with the thing (same filter): only the
+  // links of the things that are read.
+  const { data, error } = await supabase
+    .from("todos")
+    .select(`${TODO_COLUMNS}, todo_assignees(member_id, created_at)`)
+    .eq("household_id", householdId)
+    .or(`done_at.is.null,done_at.gte.${weekStart}`)
+    .order("created_at", { ascending: true })
+    .order("id", { ascending: true })
+    .order("created_at", {
+      ascending: true,
+      referencedTable: "todo_assignees",
+    });
+  if (error) {
+    return isNetworkError(error) ? { kind: "network" } : { kind: "error" };
   }
   const assignees = new Map<string, string[]>();
-  for (const link of assigneesResult.data ?? []) {
-    const list = assignees.get(link.todo_id) ?? [];
-    list.push(link.member_id);
-    assignees.set(link.todo_id, list);
+  const rows: TodoRow[] = [];
+  for (const { todo_assignees: links, ...row } of data ?? []) {
+    rows.push(row);
+    assignees.set(
+      row.id,
+      links.map((link) => link.member_id),
+    );
   }
-  return { kind: "ok", rows: todosResult.data ?? [], assignees };
+  return { kind: "ok", rows, assignees };
 }
 
 async function readEverything(

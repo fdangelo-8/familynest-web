@@ -622,6 +622,84 @@ test.describe("spuntare", () => {
     await expect(groupOf(page, "Laura · 3")).toContainText(MENSA);
     await page.unrouteAll({ behavior: "ignoreErrors" });
   });
+
+  test("Extra (come oggi): dopo 5 secondi il toast sparisce e la riga sta in «Fatte questa settimana», anche dopo il ricaricamento", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    await seed(casa);
+    await open(page, baseURL, casa);
+    await tick(page, MENSA).click();
+    await expect(toast(page)).toBeVisible();
+    await page.clock.runFor(TOAST_MS);
+    await expect(toast(page)).toHaveCount(0);
+    const done = () =>
+      groupOf(page, "Fatte questa settimana").getByTestId("da-fare-riga");
+    await expect(done()).toContainText(MENSA);
+    await expect
+      .poll(async () => {
+        const row = (await casa.todoRows()).find((r) => r.title === MENSA);
+        return row?.done_at ?? null;
+      })
+      .not.toBeNull();
+    // A paused clock freezes the timers of the new document: let it run.
+    await page.clock.resume();
+    await page.goto(PATH);
+    await expect(titleOf(page)).toBeVisible({ timeout: 20_000 });
+    await expect(done()).toContainText(MENSA);
+    await expect(infoOf(page, MENSA)).toContainText("Fatta da te");
+  });
+
+  test("una cosa fatta da un altro adulto meno di un minuto fa dice «Fatta da Paolo alle …», non «Fatta adesso»", async ({
+    page,
+    baseURL,
+    bianchi,
+  }) => {
+    const title = "Rinnovare il passaporto";
+    const doneAt = new Date(Date.now() - 20_000);
+    await bianchi.todo("Paolo", { title, assignee: "Paolo", doneAt });
+    await open(page, baseURL, bianchi, {
+      who: "Giulia",
+      time: new Date(doneAt.getTime() + 10_000),
+    });
+    await expect(infoOf(page, title)).toHaveText(
+      /^Fatta da Paolo alle \d{1,2}:\d{2}$/,
+    );
+  });
+
+  test("Extra (come oggi): «Annulla» rimette la riga al suo posto, il numero torna 6 e il database non cambia", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    await seed(casa);
+    await open(page, baseURL, casa);
+    await tick(page, MENSA).click();
+    await toast(page).getByRole("button", { name: "Annulla" }).click();
+    await expect(toast(page)).toHaveCount(0);
+    await expect(tick(page, MENSA)).toHaveAttribute("aria-checked", "false");
+    await expect(groupOf(page, "Laura · 3")).toContainText(MENSA);
+    await expect(countOf(page)).toHaveText(
+      isMobileProject() ? "6" : "6 aperte",
+    );
+    // Nothing else is announced: no second toast.
+    await expect(
+      page.getByRole("status").filter({ hasText: /\S/ }),
+    ).toHaveCount(0);
+    await expect
+      .poll(async () => {
+        const row = (await casa.todoRows()).find((r) => r.title === MENSA);
+        return row?.done_at ?? null;
+      })
+      .toBeNull();
+    // A paused clock freezes the timers of the new document: let it run.
+    await page.clock.resume();
+    await page.goto(PATH);
+    await expect(titleOf(page)).toBeVisible({ timeout: 20_000 });
+    await expect(groupOf(page, "Laura · 3")).toContainText(MENSA);
+    await expect(page.getByText("Fatte questa settimana")).toHaveCount(0);
+  });
 });
 
 // ------------------------------------------------------------ «Niente da fare»
@@ -919,6 +997,34 @@ test.describe("isolamento e privacy", () => {
       expect(seen).not.toContain(word);
     }
     expect(seen).not.toContain("Cosa privata di Paolo");
+  });
+
+  test("Extra (come oggi): via API Giulia non legge, non segna fatta e non cambia la cosa «Solo io» di Paolo", async ({
+    bianchi,
+  }) => {
+    const id = await bianchi.todo("Paolo", {
+      title: "Prenotare il ristorante",
+      priv: true,
+      assignee: "Paolo",
+      due: d(1),
+    });
+    const giulia = bianchi.users["Giulia"]!.client;
+    const read = await giulia.from("todos").select("id").eq("id", id);
+    expect(read.error).toBeNull();
+    expect(read.data).toHaveLength(0);
+    const done = await giulia
+      .from("todos")
+      .update({ done_at: new Date().toISOString() }, { count: "exact" })
+      .eq("id", id);
+    expect(done.count ?? 0).toBe(0);
+    const renamed = await giulia
+      .from("todos")
+      .update({ title: "Cambiata" }, { count: "exact" })
+      .eq("id", id);
+    expect(renamed.count ?? 0).toBe(0);
+    const row = (await bianchi.todoRows()).find((r) => r.id === id);
+    expect(row?.title).toBe("Prenotare il ristorante");
+    expect(row?.done_at).toBeNull();
   });
 
   test("CA-38: la cosa «Solo io» di Marco affidata a lui è nel suo gruppo con il lucchetto e «Solo tu»", async ({

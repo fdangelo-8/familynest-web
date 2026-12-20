@@ -141,7 +141,22 @@ export async function installTodosFake(
         return json(route, 500, { code: "XX000", message: "fake failure" });
       }
       if (mode === "slow") await released;
-      return json(route, 200, await ensureRows(route));
+      // The people come with each thing (`todo_assignees(...)` in the select)
+      return json(
+        route,
+        200,
+        (await ensureRows(route)).map((row) => ({
+          ...row,
+          todo_assignees: row.assignee_member_id
+            ? [
+                {
+                  member_id: row.assignee_member_id,
+                  created_at: row.created_at,
+                },
+              ]
+            : [],
+        })),
+      );
     }
     if (writesRefused) {
       return json(route, 403, { code: "42501", message: "fake refusal" });

@@ -1419,6 +1419,10 @@ test.describe("caricamento ed errore", () => {
     await expect(field(page)).toBeVisible();
     await expect(titles(toTakeSection(page))).toHaveText(["Latte"]);
     await expect(alerts(page)).toHaveCount(0);
+    // The button is gone: the focus goes to the title of the column.
+    await expect(
+      page.getByRole("heading", { level: 2, name: "Spesa", exact: true }),
+    ).toBeFocused();
   });
 
   test("CA-35 (desktop): se si legge tutto tranne la spesa l'errore è nella colonna «Spesa» e «Riprova» rilegge solo quella lista", async ({
@@ -1467,6 +1471,10 @@ test.describe("caricamento ed errore", () => {
     await expect(field(page)).toBeVisible({ timeout: 20_000 });
     await expect(titles(toTakeSection(page))).toHaveText(["Latte"]);
     await expect(alerts(page)).toHaveCount(0);
+    // The button is gone: the focus goes to the title of the column.
+    await expect(
+      column(page).getByRole("heading", { level: 2, name: "Spesa" }),
+    ).toBeFocused();
   });
 
   test("Extra: una spunta rifiutata dal server rimette la riga com'era e mostra il toast di errore", async ({

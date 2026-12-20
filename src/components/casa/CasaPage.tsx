@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { isShownOpen, openCountText } from "@/components/casa-da-fare/model";
 import { it as todoIt } from "@/components/casa-da-fare/messages/it";
 import { TodoColumn } from "@/components/casa-da-fare/TodoColumn";
@@ -24,7 +24,9 @@ import { PageError } from "@/components/ui/PageError/PageError";
 import { SectionSwitcher } from "@/components/ui/SegmentedControl/SectionSwitcher";
 import { Skeleton } from "@/components/ui/Skeleton/Skeleton";
 import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
-import { daysUntilDay } from "@/lib/datetime";
+import { formatDaysUntil, startOfDay } from "@/lib/datetime";
+import { t } from "@/lib/i18n";
+import { it } from "./messages/it";
 
 export type CasaSection = "spesa" | "da-fare" | "scadenze";
 
@@ -33,9 +35,9 @@ const SECTIONS: ReadonlyArray<{
   title: string;
   href: string;
 }> = [
-  { key: "spesa", title: "Spesa", href: "/casa/spesa" },
-  { key: "da-fare", title: "Da fare", href: "/casa/da-fare" },
-  { key: "scadenze", title: "Scadenze", href: "/casa/scadenze" },
+  { key: "spesa", title: it.sections.spesa, href: "/casa/spesa" },
+  { key: "da-fare", title: it.sections["da-fare"], href: "/casa/da-fare" },
+  { key: "scadenze", title: it.sections.scadenze, href: "/casa/scadenze" },
 ];
 
 function reloadPage() {
@@ -57,11 +59,11 @@ function ColumnError({
       variant="errore"
       action={
         <Button variant="link" onClick={onRetry} loading={retrying}>
-          Riprova
+          {it.retry}
         </Button>
       }
     >
-      Non riusciamo a caricare {what}. Controlla la connessione e riprova.
+      {t(it.loadError, { what })}
     </Alert>
   );
 }
@@ -165,11 +167,12 @@ export function CasaPage({
   const nextDeadline = useMemo(() => {
     const next = deadlineViews.find((view) => !view.overdue);
     if (!next) return "";
-    const days = daysUntilDay(next.deadline.dueDate, now);
-    if (days <= 0) return "La prossima è oggi";
-    if (days === 1) return "La prossima è domani";
-    return `La prossima tra ${days} giorni`;
+    return t(it.nextDeadline, {
+      when: formatDaysUntil(startOfDay(next.deadline.dueDate), now),
+    });
   }, [deadlineViews, now]);
+  const toTakeText =
+    shoppingToTake > 0 ? t(it.toTake, { count: shoppingToTake }) : "";
 
   const entries: CasaEntry[] = [
     {
@@ -178,8 +181,8 @@ export function CasaPage({
       sub:
         shopping.status === "loading"
           ? null
-          : shopping.status === "ready" && shoppingToTake > 0
-            ? `${shoppingToTake} da prendere`
+          : shopping.status === "ready"
+            ? toTakeText
             : "",
     },
     {
@@ -212,6 +215,24 @@ export function CasaPage({
     scadenze: deadlines.status === "error",
   };
 
+  // «Riprova» worked on Spesa or Scadenze: the error (and the button that had
+  // the focus) is gone, and the focus goes to the title of the column. Da fare
+  // does the same inside its own column.
+  const lastRead = useRef({ current, failed: failed[current] });
+  useEffect(() => {
+    const before = lastRead.current;
+    const isFailed = failed[current];
+    lastRead.current = { current, failed: isFailed };
+    if (current === "da-fare" || before.current !== current) return;
+    const active = document.activeElement;
+    const focusLost = !active || active === document.body;
+    if (before.failed && !isFailed && focusLost) {
+      rootRef.current
+        ?.querySelector<HTMLElement>(`[data-casa-column="${current}"] h2`)
+        ?.focus();
+    }
+  });
+
   // Spesa and Scadenze on the phone: the page error replaces the page. Da fare
   // keeps the head, the switcher and the selector of the view (its column
   // draws the error).
@@ -229,7 +250,7 @@ export function CasaPage({
           retrying={ownRetry ? deadlines.retrying : false}
           exit={
             current === "scadenze"
-              ? { label: "Torna a Oggi", href: "/oggi" }
+              ? { label: it.backToday, href: "/oggi" }
               : undefined
           }
         />
@@ -256,15 +277,12 @@ export function CasaPage({
   } else if (current === "spesa") {
     const section = SECTIONS[0]!;
     column = (
-      <Column
-        section={section}
-        info={shoppingToTake > 0 ? `${shoppingToTake} da prendere` : undefined}
-      >
+      <Column section={section} info={toTakeText || undefined}>
         {shopping.status === "loading" ? (
           <ColumnLoading />
         ) : shopping.status === "error" ? (
           <ColumnError
-            what="la spesa"
+            what={it.whatSpesa}
             retrying={shopping.retrying}
             onRetry={shopping.retry}
           />
@@ -319,14 +337,14 @@ export function CasaPage({
             tabIndex={-1}
             data-focus="casa-title"
           >
-            Casa
+            {it.title}
           </h1>
         </div>
       </div>
       {desktop ? null : (
-        <div className="casa-solo-mobile contenitore-selettore">
+        <div className="contenitore-selettore">
           <SectionSwitcher
-            aria-label="Sezione della casa"
+            aria-label={it.sectionsLabel}
             items={SECTIONS.map((section) => ({
               key: section.key,
               label: section.title,
