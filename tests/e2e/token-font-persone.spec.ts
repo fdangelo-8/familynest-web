@@ -10,8 +10,12 @@ import { SEED_HOME_A } from "../fixtures/invito";
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const secretKey = process.env.SUPABASE_SECRET_KEY;
 
+// The linked rows of «Persone» and «Animali» of /nest (A13, #546).
 const rows = (page: Page) =>
-  page.getByRole("list", { name: "Chi c’è" }).getByRole("listitem");
+  page
+    .getByRole("main")
+    .getByRole("link")
+    .filter({ hasNotText: "Impostazioni del Nest" });
 
 test("CA-19 (parte): la PR non contiene file in supabase/", () => {
   // Meaningful only on the branch of #196; elsewhere the list of changed
@@ -68,9 +72,10 @@ test.describe("colori delle persone su /nest", () => {
   }) => {
     await signInAs(page.context(), baseURL as string, "A");
     await page.goto("/nest");
+    // A13 (#546): Marco, Laura, Sofia, Tommaso in «Persone»; Biscotto in «Animali».
     await expect(rows(page)).toHaveCount(5);
-    const marco = rows(page).nth(0);
-    await expect(marco.getByText("Marco, tu", { exact: true })).toBeVisible();
+    const marco = rows(page).filter({ hasText: "Marco" });
+    await expect(marco.getByText("Tu", { exact: true })).toBeVisible();
     await expect(marco.locator(".avatar")).toHaveCSS(
       "background-color",
       "rgb(242, 118, 92)",
@@ -95,12 +100,13 @@ test.describe("colori delle persone su /nest", () => {
   }) => {
     await signInAs(page.context(), baseURL as string, "B2");
     await page.goto("/nest");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      "Casa Bianchi",
-    );
-    await expect(rows(page)).toHaveCount(4);
+    await expect(
+      page.getByRole("heading", { level: 1, includeHidden: true }),
+    ).toHaveText("Il tuo Nest");
+    // Paolo, Giulia and Leo; Anna is waiting and her row has no link.
+    await expect(rows(page)).toHaveCount(3);
     const avatars = await rows(page).locator(".avatar").count();
-    expect(avatars).toBe(4);
+    expect(avatars).toBe(3);
     for (const name of ["Marco", "Laura", "Sofia", "Tommaso", "Biscotto"]) {
       await expect(page.getByText(name, { exact: false })).toHaveCount(0);
     }

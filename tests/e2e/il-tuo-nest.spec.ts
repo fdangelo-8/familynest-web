@@ -30,10 +30,6 @@ import {
 // data of every test is built for it with throwaway users (see
 // tests/fixtures/nest-a13.ts) and deleted at the end. The adult's page is in
 // membro-nest.spec.ts, the animal's page in membro-modifica.spec.ts.
-//
-// Criteria that need the shared pieces of #797 on the computer (CA-7 and CA-11
-// at 1280 px, CA-22, CA-44, CA-45) are written as the criterion says and are
-// expected to pass only after #797.
 
 test.skip(!throwawayConfigured(), throwawaySkipReason);
 
