@@ -168,7 +168,7 @@ export function IlTuoNestSection() {
           invite
         />
       </Example>
-      <Example caption="A13 · gruppo, invito in attesa, righe in fondo (#797)">
+      <Example caption="A13 · invito in attesa">
         <div className="nest" data-testid="ds-nest-a13">
           <section className="nest__gruppo">
             <div className="titolo-gruppo">
@@ -210,7 +210,7 @@ export function IlTuoNestSection() {
           </List>
         </div>
       </Example>
-      <Example caption="A13 · segno del link nel messaggio dell'invito (#797)">
+      <Example caption="A13 · link nel messaggio">
         <div className="invito-messaggio" data-testid="ds-invito-messaggio">
           <TextField
             multiline
