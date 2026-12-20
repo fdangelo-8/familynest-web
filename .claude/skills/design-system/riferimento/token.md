@@ -702,7 +702,7 @@ Un nome `--color-*` per ogni ruolo; `*` = token nuovo. Valori in `docs/design/ta
 
 ### Cornice dell'accesso (#888)
 
-Valori in `:root`, uguali nei due temi: `--text-titolo-entrata-size|line` `2.25rem` / `2.5rem` (frase dell'entrata sul telefono), `--text-titolo-accesso-size|line` `2.5rem` / `2.875rem` (frase della scena al computer), `--text-titolo-accesso-tracking` `-0.02em`, `--size-modulo-accesso` `384px`, `--color-scena-accesso` `var(--color-notte)`, `--color-velo-scena` `rgba(11, 42, 49, 0.88)`, `--durata-entrata-marchio` `1100ms`, `--durata-entrata-frase` `900ms`, `--durata-entrata-foglio` `1000ms`.
+Valori in `:root`, uguali nei due temi: `--text-titolo-entrata-size|line` `2.25rem` / `2.5rem` (frase dell'entrata sul telefono), `--text-titolo-accesso-size|line` `2.5rem` / `2.875rem` (frase della scena al computer), `--text-titolo-accesso-tracking` `-0.02em`, `--size-modulo-accesso` `384px`, `--color-scena-accesso` `#0b2a31` (come `--color-notte`), `--color-velo-scena` `rgba(11, 42, 49, 0.88)`, `--durata-entrata-marchio` `1100ms`, `--durata-entrata-frase` `900ms`, `--durata-entrata-foglio` `1000ms`.
 
 ### Da chiarire
 

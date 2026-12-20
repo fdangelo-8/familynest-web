@@ -437,9 +437,7 @@
   --text-titolo-accesso-line: 2.875rem; /* 46px */
   --text-titolo-accesso-tracking: -0.02em;
   --size-modulo-accesso: 384px; /* gruppo della metà destra */
-  --color-scena-accesso: var(
-    --color-notte
-  ); /* metà sinistra, uguale nei due temi */
+  --color-scena-accesso: #0b2a31; /* metà sinistra: come --color-notte, uguale nei due temi */
   --color-velo-scena: rgba(11, 42, 49, 0.88); /* velo dal basso sulla scena */
   --durata-entrata-marchio: 1100ms; /* entrata: il marchio si disegna */
   --durata-entrata-frase: 900ms; /* entrata: la frase sale */

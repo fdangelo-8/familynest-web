@@ -30,6 +30,11 @@ export type AccessFrameProps = {
    * `--color-scena-accesso`.
    */
   scene?: ReactNode;
+  /**
+   * Tag of the phone phrase of `variant="entrata"`: `h1` on the page; `p` only
+   * where the page already has its own `h1` (the gallery).
+   */
+  phraseAs?: "h1" | "p";
   /** The group of the right half (and the sheet of the phone) */
   children: ReactNode;
   "data-testid"?: string;
@@ -52,6 +57,7 @@ export function AccessFrame({
   variant = "pagina",
   back,
   scene,
+  phraseAs: Phrase = "h1",
   children,
   "data-testid": testId,
 }: AccessFrameProps) {
@@ -87,11 +93,11 @@ export function AccessFrame({
             <span className="entrata__marchio">
               <Brand mark />
             </span>
-            <h1 className="entrata__frase">
+            <Phrase className="entrata__frase">
               {parts.map((part) => (
                 <span key={part}>{part}</span>
               ))}
-            </h1>
+            </Phrase>
           </div>
         ) : back ? (
           <div className="accesso-pagina__barra">{back}</div>

@@ -128,13 +128,12 @@ test.describe("CA-1: pezzi nella galleria", () => {
     await expect(scene).toHaveAttribute("aria-hidden", "true");
     if (info.project.name === "mobile") {
       await expect(scene).toBeHidden();
-      // Phone: the phrase is the only h1 of the example.
-      await expect(
-        frame.getByRole("heading", {
-          level: 1,
-          name: "La casa, in un posto solo.",
-        }),
-      ).toBeVisible();
+      // Phone: the phrase heads the night top (a `p` here: the gallery has
+      // its own h1; on the pages it is the h1).
+      await expect(frame.locator(".entrata__frase")).toHaveText(
+        "La casa,in un posto solo.",
+      );
+      await expect(frame.locator(".entrata__frase")).toBeVisible();
       return;
     }
     await expect(scene).toBeVisible();

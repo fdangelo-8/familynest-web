@@ -135,7 +135,7 @@ export function AccessFrameSection() {
     <Section id="accesso-pezzi" title="Pezzi dell'accesso (#888)">
       <Example caption="AccessFrame · entrata" wide>
         <div data-testid="ds-accesso-cornice-entrata">
-          <AccessFrame phrase={PHRASE} variant="entrata">
+          <AccessFrame phrase={PHRASE} variant="entrata" phraseAs="p">
             <TextField label="La tua mail" type="email" name="ds-mail" />
             <Button full>Entra</Button>
             <LegalLine />
