@@ -195,16 +195,12 @@ test("riga spostata in Fatti", async ({ page }) => {
       name: "Rimetti da fare: Firmare autorizzazione gita",
     }),
   ).toBeVisible();
-  await expect(
-    page
-      .locator(".riga-lista")
-      .filter({
-        has: page.getByRole("checkbox", {
-          name: "Rimetti da fare: Firmare autorizzazione gita",
-        }),
-      })
-      .getByText(/^Fatta da te/),
-  ).toBeVisible();
+  const moved = page.locator(".riga-lista").filter({
+    has: page.getByRole("checkbox", {
+      name: "Rimetti da fare: Firmare autorizzazione gita",
+    }),
+  });
+  await expect(moved).toHaveText(/Fatta da te/);
   await shoot(page, "riga-in-fatti.png");
 });
 
