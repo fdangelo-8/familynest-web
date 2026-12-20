@@ -13,8 +13,15 @@ export const it = {
   },
   // «6 da prendere»
   toTake: "{count} da prendere",
-  // «La prossima tra 6 giorni»; `{when}` is «oggi», «domani» or «tra N giorni»
-  nextDeadline: "La prossima {when}",
+  // The line under «Scadenze» (designer, #541): the overdue ones come first,
+  // then the next one, else «Nessuna scadenza»
+  overdueOne: "1 scaduta",
+  overdueMany: "{count} scadute",
+  nextToday: "La prossima è oggi",
+  nextTomorrow: "La prossima è domani",
+  // «La prossima tra 6 giorni»
+  nextInDays: "La prossima tra {count} giorni",
+  noDeadlines: "Nessuna scadenza",
   // The error of one column: «Non riusciamo a caricare la spesa. …»
   loadError:
     "Non riusciamo a caricare {what}. Controlla la connessione e riprova.",

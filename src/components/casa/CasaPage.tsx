@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FocusEvent,
+  type ReactNode,
+} from "react";
 import { isShownOpen, openCountText } from "@/components/casa-da-fare/model";
 import { it as todoIt } from "@/components/casa-da-fare/messages/it";
 import { TodoColumn } from "@/components/casa-da-fare/TodoColumn";
@@ -24,7 +31,7 @@ import { PageError } from "@/components/ui/PageError/PageError";
 import { SectionSwitcher } from "@/components/ui/SegmentedControl/SectionSwitcher";
 import { Skeleton } from "@/components/ui/Skeleton/Skeleton";
 import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
-import { formatDaysUntil, startOfDay } from "@/lib/datetime";
+import { calendarDaysUntil, startOfDay } from "@/lib/datetime";
 import { t } from "@/lib/i18n";
 import { it } from "./messages/it";
 
@@ -165,11 +172,18 @@ export function CasaPage({
   const urgentCount = deadlineViews.filter((view) => view.urgent).length;
 
   const nextDeadline = useMemo(() => {
-    const next = deadlineViews.find((view) => !view.overdue);
-    if (!next) return "";
-    return t(it.nextDeadline, {
-      when: formatDaysUntil(startOfDay(next.deadline.dueDate), now),
-    });
+    const overdue = deadlineViews.filter((view) => view.overdue).length;
+    if (overdue > 0) {
+      return overdue === 1
+        ? it.overdueOne
+        : t(it.overdueMany, { count: overdue });
+    }
+    const next = deadlineViews[0];
+    if (!next) return it.noDeadlines;
+    const days = calendarDaysUntil(startOfDay(next.deadline.dueDate), now);
+    if (days <= 0) return it.nextToday;
+    if (days === 1) return it.nextTomorrow;
+    return t(it.nextInDays, { count: days });
   }, [deadlineViews, now]);
   const toTakeText =
     shoppingToTake > 0 ? t(it.toTake, { count: shoppingToTake }) : "";
@@ -218,6 +232,12 @@ export function CasaPage({
   // «Riprova» worked on Spesa or Scadenze: the error (and the button that had
   // the focus) is gone, and the focus goes to the title of the column. Da fare
   // does the same inside its own column.
+  const focusOnError = useRef(false);
+  const trackFocus = (event: FocusEvent<HTMLElement>) => {
+    focusOnError.current =
+      event.target instanceof Element &&
+      event.target.closest(".avviso--errore, .errore-pagina") !== null;
+  };
   const lastRead = useRef({ current, failed: failed[current] });
   useEffect(() => {
     const before = lastRead.current;
@@ -226,7 +246,11 @@ export function CasaPage({
     if (current === "da-fare" || before.current !== current) return;
     const active = document.activeElement;
     const focusLost = !active || active === document.body;
-    if (before.failed && !isFailed && focusLost) {
+    // Only when the focus was on the error (its «Riprova»), not when the list
+    // comes back by itself (for example the Spesa read again when online).
+    const wasOnError = focusOnError.current;
+    if (!isFailed) focusOnError.current = false;
+    if (before.failed && !isFailed && focusLost && wasOnError) {
       rootRef.current
         ?.querySelector<HTMLElement>(`[data-casa-column="${current}"] h2`)
         ?.focus();
@@ -243,6 +267,7 @@ export function CasaPage({
         id="contenuto"
         tabIndex={-1}
         ref={rootRef}
+        onFocus={trackFocus}
         className="pagina pagina-desktop"
       >
         <PageError
@@ -325,6 +350,7 @@ export function CasaPage({
       id="contenuto"
       tabIndex={-1}
       ref={rootRef}
+      onFocus={trackFocus}
       className="pagina pagina-desktop"
     >
       <div className="intestazione-desktop">

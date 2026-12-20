@@ -974,3 +974,60 @@ test.describe("caricamento ed errori", () => {
     await page.context().setOffline(false);
   });
 });
+
+// The line under «Scadenze» in the entries of Casa (designer, #541). The clock
+// is fixed at 20 ottobre 2026.
+test.describe("riga sotto «Scadenze» nelle voci di Casa", () => {
+  const CASES: ReadonlyArray<{
+    name: string;
+    dues: string[];
+    text: string;
+  }> = [
+    { name: "oggi", dues: ["2026-10-20"], text: "La prossima è oggi" },
+    { name: "domani", dues: ["2026-10-21"], text: "La prossima è domani" },
+    {
+      name: "tra 6 giorni",
+      dues: ["2026-10-26"],
+      text: "La prossima tra 6 giorni",
+    },
+    {
+      name: "una scaduta (vince su La prossima)",
+      dues: ["2026-10-10", "2026-10-26"],
+      text: "1 scaduta",
+    },
+    {
+      name: "tre scadute",
+      dues: ["2026-10-01", "2026-10-05", "2026-10-10", "2026-11-01"],
+      text: "3 scadute",
+    },
+    { name: "nessuna scadenza", dues: [], text: "Nessuna scadenza" },
+  ];
+
+  for (const item of CASES) {
+    test(`${item.name}: «${item.text}», colore inchiostro-2`, async ({
+      page,
+      baseURL,
+      casa,
+    }) => {
+      test.skip(isMobileProject(), "Caso a 1280 px");
+      for (const [index, due] of item.dues.entries()) {
+        await casa.deadline("Marco", { title: `Scadenza ${index + 1}`, due });
+      }
+      await open(page, baseURL, casa);
+      const sub = page
+        .getByRole("navigation", { name: "Sezioni di Casa" })
+        .getByRole("link", { name: /^Scadenze/ })
+        .locator(".casa-voce__sotto");
+      await expect(sub).toHaveText(item.text);
+      const ink2 = await page.evaluate(() => {
+        const probe = document.createElement("span");
+        probe.style.color = "var(--color-inchiostro-2)";
+        document.body.appendChild(probe);
+        const color = getComputedStyle(probe).color;
+        probe.remove();
+        return color;
+      });
+      expect(await colorOf(sub)).toBe(ink2);
+    });
+  }
+});
