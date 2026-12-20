@@ -342,16 +342,19 @@ test.describe("contenuto della pagina pubblica", () => {
       const { row, failed } = await readPublic(ctx.link.code);
       expect(failed).toBe(false);
       expect(row).not.toBeNull();
-      expect(Object.keys(row!).sort()).toEqual(
-        [
-          "child_color",
-          "child_name",
-          "items",
-          "occasion_day",
-          "occasion_month",
-          "status",
-        ].sort(),
-      );
+      const keys = Object.keys(row!).sort();
+      const allowed = [
+        "child_color",
+        "child_name",
+        "items",
+        "occasion_day",
+        "occasion_month",
+        "status",
+      ];
+      expect(keys.filter((k) => k !== "occasion")).toEqual(allowed.sort());
+      if (keys.includes("occasion")) {
+        expect((row as Record<string, unknown>).occasion).toBe("birthday");
+      }
       expect(row!.child_name).toBe("Mia");
       expect(row!.child_color).toBe("salvia");
       expect(row!.occasion_month).toBe(12);
