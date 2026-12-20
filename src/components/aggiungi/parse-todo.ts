@@ -1,4 +1,6 @@
 import { addDaysToDayKey, isValidDayKey } from "../../lib/datetime";
+import { capitalize, toLower } from "../../lib/i18n";
+import { it } from "./messages/it";
 
 /**
  * Reads a phrase for «Da fare» and «Scadenza» (issue #22, requisito §3, §4, §5).
@@ -69,10 +71,7 @@ type Span = { start: number; end: number };
 type DateCandidate = Span & { dayKey: string };
 
 const RELATIVE = new RegExp(`${BEFORE}(dopodomani|domani|oggi)${AFTER}`, "giu");
-const WEEKDAY = new RegExp(
-  `${BEFORE}(luned[iìí]|marted[iìí]|mercoled[iìí]|gioved[iìí]|venerd[iìí]|sabato|domenica)${AFTER}`,
-  "giu",
-);
+const WEEKDAY = new RegExp(`${BEFORE}(${it.words.weekdays})${AFTER}`, "giu");
 const MONTH_DAY = new RegExp(
   String.raw`(?<![\p{L}\p{N}/.:])(\d{1,2})\s+(${MONTH_NAMES})${AFTER}(?:\s+(\d{4})(?!\d))?`,
   "giu",
@@ -214,8 +213,7 @@ function escapeRegExp(text: string): string {
 }
 
 function capitalizeFirst(text: string): string {
-  const first = text.charAt(0);
-  return first.toLocaleUpperCase("it-IT") + text.slice(1);
+  return capitalize(text);
 }
 
 /** Pattern of a name: its words may be split by any spaces. */
@@ -284,7 +282,7 @@ function findFirstMention(
   let best: { id: string; index: number } | null = null;
   const seen = new Set<string>();
   for (const member of byLongestName(members)) {
-    const key = member.name.trim().toLocaleLowerCase("it-IT");
+    const key = toLower(member.name.trim());
     if (seen.has(key)) continue;
     seen.add(key);
     const match = new RegExp(

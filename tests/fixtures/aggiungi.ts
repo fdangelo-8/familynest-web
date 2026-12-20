@@ -117,9 +117,13 @@ export async function openAdd(
   baseURL: string | undefined,
   nest: CasaNest,
   who: string,
-  options: { lens?: "io" | "nest" | null; time?: Date } = {},
+  options: {
+    lens?: "io" | "nest" | null;
+    time?: Date;
+    type?: "da-fare" | "spesa" | "scadenza";
+  } = {},
 ): Promise<void> {
-  const { lens = "io", time = NOW } = options;
+  const { lens = "io", time = NOW, type = "da-fare" } = options;
   await setClock(page, time);
   // `lens: null` leaves the session empty: the lens is the one of the profile.
   if (lens) {
@@ -137,15 +141,57 @@ export async function openAdd(
       name: /^(Buongiorno|Buon pomeriggio|Buonasera|Eccoti)/,
     }),
   ).toBeVisible({ timeout: 20_000 });
-  // F5 (#506): the entry is «Nuovo impegno», the «+» of the page on a phone
-  // and the button of the top bar on a computer. Clicked until the page has
-  // been hydrated and the sheet opens.
+  // A2 (#535): the entry «Nuovo impegno» opens the sheet of the events (see
+  // `openEvent`). The sheet of Spesa, Da fare and Scadenza stays reachable by
+  // its address until A7, A8 and A9: opened over Today, on «Da fare».
+  await page.goto(`/aggiungi?tipo=${type}`);
+  await expect(dialogOf(page)).toBeVisible({ timeout: 20_000 });
+  await expect(fieldOf(page)).toBeFocused();
+}
+
+/** The sheet «Nuovo impegno» (A2, #535). */
+export const eventDialogOf = (page: Page) =>
+  page.getByRole("dialog", { name: "Nuovo impegno" });
+
+/** The field of the phrase step of «Nuovo impegno». */
+export const phraseOf = (page: Page) =>
+  eventDialogOf(page).getByRole("textbox", {
+    name: "Scrivi o detta una frase",
+  });
+
+/**
+ * Signs `who` in, fixes the clock and the lens, loads Today and opens
+ * «Nuovo impegno» from its entry (the «+» of the page on a phone, the button
+ * of the top bar on a computer). The click is repeated until the page is
+ * hydrated and the sheet is open.
+ */
+export async function openEvent(
+  page: Page,
+  baseURL: string | undefined,
+  nest: CasaNest,
+  who: string,
+  options: { lens?: "io" | "nest" | null; time?: Date } = {},
+): Promise<void> {
+  const { lens = "io", time = NOW } = options;
+  await setClock(page, time);
+  if (lens) {
+    await page.addInitScript((value) => {
+      window.sessionStorage.setItem("familynest.lens", value);
+    }, lens);
+  }
+  await nest.signIn(page, baseURL, who);
+  await page.goto("/oggi");
+  await expect(
+    page.getByRole("heading", {
+      level: 1,
+      name: /^(Buongiorno|Buon pomeriggio|Buonasera|Eccoti)/,
+    }),
+  ).toBeVisible({ timeout: 20_000 });
   const entry = page.getByRole("link", { name: "Nuovo impegno", exact: true });
   await expect(async () => {
     await entry.click();
-    await expect(dialogOf(page)).toBeVisible({ timeout: 2000 });
+    await expect(eventDialogOf(page)).toBeVisible({ timeout: 2000 });
   }).toPass();
-  await expect(fieldOf(page)).toBeFocused();
 }
 
 /**
@@ -178,6 +224,10 @@ export type EventRow = {
   ends_at: string;
   visibility: string;
   recurrence: string;
+  recurrence_weekdays: number[] | null;
+  recurrence_until: string | null;
+  all_day: boolean;
+  unverified_fields: string[];
   location: string | null;
   escort_member_id: string | null;
   author_member_id: string | null;
@@ -197,7 +247,7 @@ export async function eventsOf(nest: CasaNest): Promise<EventRow[]> {
   const { data, error } = await admin
     .from("events")
     .select(
-      "id, title, starts_at, ends_at, visibility, recurrence, location, escort_member_id, author_member_id, household_id",
+      "id, title, starts_at, ends_at, visibility, recurrence, recurrence_weekdays, recurrence_until, all_day, unverified_fields, location, escort_member_id, author_member_id, household_id",
     )
     .eq("household_id", nest.householdId)
     .order("created_at", { ascending: true });
