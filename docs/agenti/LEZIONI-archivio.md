@@ -30,6 +30,8 @@ Le lezioni unite in una regola di `LEZIONI.md` durante la compattazione sono nel
 
 ## Processo
 
+- PR condivisa o `db/*` che tocca CSS condiviso, trigger o funzioni → etichetta `suite-completa` prima del merge; `test-mirato` e `check` non bastano.
+  > Imposta da: `.github/workflows/ci.yml` (la suite completa parte con l'etichetta `suite-completa`).
 - `gh issue …` e `gh pr …` falliscono con «GitHub GraphQL is not available» → usare `node scripts/agenti/gh.mjs`, che usa l'API REST.
   > Imposta da: `.claude/hooks/guard-bash.mjs` (blocca `gh issue`, `gh pr`, `gh label`, `gh project`) e la skill `flusso-git`.
 - Due tester in parallelo sulla stessa PR condividono branch locale e indice git: un commit ha cancellato per errore gli spec dell'altro → ogni tester committa solo i propri file con pathspec esplicito, fa `git pull --no-rebase` prima del push e controlla `git show --stat` del proprio commit.
