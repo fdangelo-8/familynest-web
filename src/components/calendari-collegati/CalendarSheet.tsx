@@ -256,15 +256,17 @@ export function CalendarSheet({
             <span className="campo__etichetta">
               Chi vede questi impegni nel Nest
             </span>
-            <SegmentedControl
-              paper
-              aria-label="Chi vede questi impegni nel Nest"
-              options={VISIBILITY_OPTIONS}
-              value={visibility}
-              onChange={(value) => {
-                if (!saving) setVisibility(value);
-              }}
-            />
+            <div className="contenitore-selettore">
+              <SegmentedControl
+                paper
+                aria-label="Chi vede questi impegni nel Nest"
+                options={VISIBILITY_OPTIONS}
+                value={visibility}
+                onChange={(value) => {
+                  if (!saving) setVisibility(value);
+                }}
+              />
+            </div>
             <p className="campo__aiuto">
               {visibilityHelp(visibility, myName, others)}
             </p>
