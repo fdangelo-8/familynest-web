@@ -34,6 +34,28 @@ export function readMaintenance(raw: string | undefined): MaintenanceState {
   };
 }
 
+/**
+ * Where the proxy may read `/manutenzione` from: the machine itself
+ * (`localhost`, `127.0.0.1`) or one of the names Vercel gives this very
+ * deployment. The `Host` of a request is written by whoever makes it, so any
+ * other value gives `null` (the proxy then does not fetch anything).
+ */
+export function maintenanceSelfOrigin(
+  host: string,
+  env: Readonly<Record<string, string | undefined>>,
+): string | null {
+  const name = host.replace(/:\d+$/, "").toLowerCase();
+  if (name === "localhost" || name === "127.0.0.1") return `http://${host}`;
+  const own = [
+    env.VERCEL_URL,
+    env.VERCEL_BRANCH_URL,
+    env.VERCEL_PROJECT_PRODUCTION_URL,
+  ]
+    .filter((value): value is string => !!value)
+    .map((value) => value.toLowerCase());
+  return own.includes(host.toLowerCase()) ? `https://${host}` : null;
+}
+
 /** Seconds for `Retry-After`: until the hour, at least 60. */
 export function retryAfterSeconds(
   until: Date | null,

@@ -48,7 +48,7 @@ for (const scheme of ["light", "dark"] as const) {
 
       await page.goto(`${GALLERY}/link-scaduto-errore`);
       await page.getByRole("button", { name: "Mandami un link nuovo" }).click();
-      await expect(page.getByRole("alert")).toBeVisible();
+      await expect(page.getByRole("main").getByRole("alert")).toBeVisible();
       expect(await blocking(page)).toEqual([]);
     });
   });

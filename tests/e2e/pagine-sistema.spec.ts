@@ -14,6 +14,7 @@ import {
 } from "../../src/lib/auth/link-lifetime";
 import { BRAND, pageTitle } from "../../src/lib/brand";
 import {
+  maintenanceSelfOrigin,
   maintenanceUntilText,
   readMaintenance,
   retryAfterSeconds,
@@ -61,6 +62,36 @@ test.describe("Manutenzione: funzioni di src/lib/maintenance.ts", () => {
     expect(maintenanceUntilText(at("2027-01-10T03:00:00Z"), now)).toBeNull();
     expect(maintenanceUntilText(at("2027-01-13T05:30:00Z"), now)).toBeNull();
     expect(maintenanceUntilText(null, now)).toBeNull();
+  });
+
+  test("l'indirizzo da cui il proxy legge la pagina non si fida dell'host della richiesta", () => {
+    const vercel = {
+      VERCEL_URL: "familynest-abc.vercel.app",
+      VERCEL_PROJECT_PRODUCTION_URL: "app.example.test",
+    };
+    expect(maintenanceSelfOrigin("localhost:3100", {})).toBe(
+      "http://localhost:3100",
+    );
+    expect(maintenanceSelfOrigin("127.0.0.1:3000", {})).toBe(
+      "http://127.0.0.1:3000",
+    );
+    expect(maintenanceSelfOrigin("familynest-abc.vercel.app", vercel)).toBe(
+      "https://familynest-abc.vercel.app",
+    );
+    expect(maintenanceSelfOrigin("APP.example.test", vercel)).toBe(
+      "https://APP.example.test",
+    );
+    for (const host of [
+      "evil.example",
+      "169.254.169.254",
+      "localhost.evil.example",
+      "familynest-abc.vercel.app.evil.example",
+      "",
+    ]) {
+      expect(maintenanceSelfOrigin(host, vercel), host).toBeNull();
+    }
+    // With no Vercel variables (any other hosting) only the machine itself
+    expect(maintenanceSelfOrigin("app.example.test", {})).toBeNull();
   });
 
   test("Retry-After: i secondi che mancano, almeno 60", () => {
@@ -345,13 +376,15 @@ test.describe("SystemPage: richieste del link scaduto e «Riprova»", () => {
     await expect(sent).toHaveAttribute("aria-disabled", "true");
     await expect(sent).not.toHaveAttribute("aria-busy", "true");
     await expect(sent).toBeFocused();
-    await expect(page.getByRole("status")).toHaveText(
+    // Inside the main: Next adds its own live region for route changes
+    const main = page.getByRole("main");
+    await expect(main.getByRole("status")).toHaveText(
       "Richiesta mandata: abbiamo avvisato Laura.",
     );
-    await expect(page.getByRole("alert")).toHaveCount(0);
+    await expect(main.getByRole("alert")).toHaveCount(0);
     // A second tap does nothing while it is inactive
     await sent.click({ force: true });
-    await expect(page.getByRole("status")).toHaveText(
+    await expect(main.getByRole("status")).toHaveText(
       "Richiesta mandata: abbiamo avvisato Laura.",
     );
   });
@@ -359,7 +392,7 @@ test.describe("SystemPage: richieste del link scaduto e «Riprova»", () => {
   test("password: la frase non dice se l'account esiste", async ({ page }) => {
     await page.goto(`${GALLERY}/link-scaduto-password`);
     await page.getByRole("button", { name: "Mandami un link nuovo" }).click();
-    await expect(page.getByRole("status")).toHaveText(
+    await expect(page.getByRole("main").getByRole("status")).toHaveText(
       "Richiesta mandata. Se l'indirizzo è giusto, il link nuovo arriva tra poco.",
     );
   });
@@ -371,7 +404,7 @@ test.describe("SystemPage: richieste del link scaduto e «Riprova»", () => {
     const button = page.getByRole("button", { name: "Mandami un link nuovo" });
     await button.focus();
     await button.click();
-    const alert = page.getByRole("alert");
+    const alert = page.getByRole("main").getByRole("alert");
     await expect(alert).toHaveText(
       "Non siamo riusciti a mandare la richiesta. Controlla la connessione e riprova.",
     );
@@ -401,7 +434,7 @@ test.describe("SystemPage: richieste del link scaduto e «Riprova»", () => {
     await expect(retry).toHaveAttribute("aria-busy", "true");
     const after = (await retry.boundingBox())!;
     expect(Math.abs(after.width - before.width)).toBeLessThanOrEqual(1);
-    await expect(page.getByRole("alert")).toHaveCount(0);
+    await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
   });
 });
 
