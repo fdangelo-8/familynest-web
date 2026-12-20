@@ -58,6 +58,27 @@ test("R2: da 1024 px l'azione della pagina è un pulsante secondario piccolo pri
   expect(buttonBox?.height).toBe(40);
 });
 
+test("R2: a 1024 px (soglia) il pulsante secondario con il testo è già visibile prima di «Cerca»", async ({
+  page,
+}, info) => {
+  test.skip(
+    info.project.name === "mobile",
+    "il progetto mobile non ha la barra del computer",
+  );
+  await page.setViewportSize({ width: 1024, height: 800 });
+  const bar = tid(page, "ds-barra-secondaria");
+  const button = bar.getByRole("button", {
+    name: "Modifica il profilo di Sofia",
+    exact: true,
+  });
+  await expect(button).toBeVisible();
+  await expect(button).toHaveText("Modifica");
+  await expect(button).toHaveClass(/btn-secondary/);
+  const buttonBox = await button.boundingBox();
+  const searchBox = await bar.locator(".campo-cerca-barra").boundingBox();
+  expect(buttonBox && searchBox && buttonBox.x < searchBox.x).toBe(true);
+});
+
 test("R3: l'azione principale prende il posto di «Nuovo impegno», con il tasto N", async ({
   page,
 }, info) => {
