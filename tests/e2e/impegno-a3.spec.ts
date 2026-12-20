@@ -147,8 +147,8 @@ const dialogOf = (page: Page, name: string) =>
 
 /** The phone shape: under 900 px (D8). */
 const isPhoneShape = (page: Page) => (page.viewportSize()?.width ?? 0) < 900;
-/** The X of a bottom sheet comes first among the buttons of a confirmation (#830). */
-const closeOnPhone = (page: Page) => (isPhoneShape(page) ? ["Chiudi"] : []);
+/** The X of a bottom sheet comes first among the buttons of a confirmation, with no text (#830). */
+const closeOnPhone = (page: Page) => (isPhoneShape(page) ? [""] : []);
 
 /** The occurrences of `day` that the database still has (Giulia's session). */
 async function stillThere(nest: CasaNest, id: string, day: string) {
@@ -733,6 +733,9 @@ test.describe("elimina", () => {
     await open(page, baseURL, bianchi, "Giulia", id, SECOND);
     await button(page, "Elimina l'impegno").click();
     await buttonOf(confirmDialog(page), "Questo e tutti i prossimi").click();
+    // On the phone the button of the sheet sits where the message appears: a
+    // pointer over the message stops its count, so it moves away.
+    await page.mouse.move(0, 0);
     await expect(toastOf(page, /Eliminato da .* in poi/)).toBeVisible();
     await expect
       .poll(() => stillThere(bianchi, id, SECOND), { timeout: 15_000 })
