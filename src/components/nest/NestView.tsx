@@ -295,6 +295,7 @@ export function NestView({ data }: { data: NestData }) {
         <BarAction
           icon="plus"
           label={it.inviteSomeone}
+          variant="primary"
           aria-haspopup="dialog"
           onClick={openInvite}
         />
@@ -308,7 +309,11 @@ export function NestView({ data }: { data: NestData }) {
         )}
 
         <h1
-          className="t-titolo-pagina nest__titolo"
+          className={
+            desktop
+              ? "t-titolo-pagina nest__titolo visivamente-nascosto"
+              : "t-titolo-pagina nest__titolo"
+          }
           aria-describedby={desktop ? BAR_SUBTITLE_ID : undefined}
         >
           {yourNest()}
