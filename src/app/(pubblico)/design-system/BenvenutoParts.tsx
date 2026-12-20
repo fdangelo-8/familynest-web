@@ -4,6 +4,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { Alert } from "@/components/ui/Alert/Alert";
 import { Button } from "@/components/ui/Button/Button";
 import { Icon } from "@/components/ui/Icon/Icon";
+import { Tag } from "@/components/ui/Tag/Tag";
 import { TodayNotice } from "@/components/ui/TodayNotice/TodayNotice";
 import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
 import styles from "./gallery.module.css";
@@ -282,7 +283,7 @@ export function BenvenutoSection() {
             </p>
           </div>
         </Example>
-        <Example caption="lista-ingresso · passo in attesa, invito inviato">
+        <Example caption="lista-ingresso · in attesa">
           <div data-testid="ds-lista-ingresso-attesa">
             <section
               className="lista-ingresso"
@@ -308,10 +309,13 @@ export function BenvenutoSection() {
                       <span className="lista-ingresso__titolo">
                         Porta qui il tuo calendario
                       </span>
+                      <span className="lista-ingresso__sotto">
+                        Si spunta da sola quando entra
+                      </span>
                     </span>
-                    <span className="lista-ingresso__etichetta">
+                    <Tag className="lista-ingresso__etichetta">
                       Invito inviato
-                    </span>
+                    </Tag>
                   </div>
                 </li>
               </ul>

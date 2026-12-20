@@ -10910,12 +10910,9 @@ a.lista-ingresso__passo:active {
   font-weight: var(--weight-normale);
   color: var(--color-inchiostro);
 }
+/* Pastiglia: l'aspetto è del Tag, qui solo il posto nella terza colonna */
 .lista-ingresso__etichetta {
-  margin-inline-start: var(--space-3);
-  font-size: var(--text-corpo-size);
-  line-height: var(--text-corpo-line);
-  font-weight: var(--weight-normale);
-  color: var(--color-inchiostro-2);
+  justify-self: end;
 }
 /* Frase finale: fuori dal riquadro, con tre passi su tre */
 .lista-ingresso__fine {
