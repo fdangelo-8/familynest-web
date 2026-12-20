@@ -458,6 +458,47 @@
   font-weight: var(--weight-forte);
   text-align: center;
 }
+/* Azione con testo nella testata di dettaglio (C1 di #565, #862): icona 20 e
+   testo sottolineato, area di 44 in altezza. Con il testo la colonna destra si
+   allarga e quella sinistra la pareggia, così il titolo resta al centro. */
+.testata--dettaglio:has(.testata__azione-scritta) {
+  grid-template-columns:
+    minmax(var(--size-tocco), 1fr) auto
+    minmax(var(--size-tocco), 1fr);
+}
+.testata__azione-scritta {
+  grid-column: 3;
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--size-tocco);
+  padding: var(--space-0) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-m);
+  background: transparent;
+  font-family: inherit;
+  font-size: var(--text-controllo-size);
+  line-height: var(--text-controllo-line);
+  font-weight: var(--weight-semi);
+  color: var(--color-inchiostro);
+  text-decoration: underline;
+  text-decoration-thickness: var(--border-link);
+  text-underline-offset: var(--space-link);
+  cursor: pointer;
+}
+.testata__azione-scritta[aria-disabled="true"] {
+  opacity: var(--opacity-disabilitato);
+  cursor: not-allowed;
+}
+@media (hover: hover) {
+  .testata__azione-scritta:hover:not([aria-disabled="true"]) {
+    background: var(--color-carta-2);
+  }
+}
+.testata__azione-scritta:active:not([aria-disabled="true"]) {
+  background: var(--color-premuto);
+}
 /* Barra raccolta: resta in cima quando la testata esce dallo schermo */
 .testata-raccolta {
   position: fixed;
@@ -851,6 +892,7 @@
   /* Tra 900 e 1023 px il titolo è l'h1 (le pagine nascondono il proprio sotto
      1024 px); da 1024 px c'è un p e l'h1 è quello della pagina */
   .barra-alto__titolo--largo,
+  .barra-alto__azione-larga,
   .barra-alto__azione-stretta .barra__vuoto {
     display: none;
   }
@@ -1065,6 +1107,9 @@
   }
   .barra-alto__titolo--largo {
     display: block;
+  }
+  .barra-alto__azione-larga {
+    display: contents;
   }
 }
 
@@ -12175,4 +12220,211 @@ a.conti__conto:active {
     width: var(--size-avatar-tessera);
     height: var(--size-avatar-tessera);
   }
+}
+
+/* =========================================================
+   PEZZI CONDIVISI · SCHERMATE NOTTE DEL PRIMO AVVIO (#879, per A22 #555)
+   Sola aggiunta, in coda. Riusati da A20 (#888) e A21 (#554): i nomi non
+   sono legati all'invito dove il pezzo è generico.
+   ========================================================= */
+
+/* Tetto della casa: l'arco del marchio con i posti sotto (HouseArch) */
+.tetto-casa {
+  position: relative;
+  inline-size: var(--size-tetto-larghezza);
+  block-size: var(--size-tetto-altezza);
+  margin-inline: auto;
+  flex: none;
+}
+.tetto-casa__arco {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  fill: none;
+  stroke: var(--color-logo-a-notte);
+  stroke-width: var(--space-2);
+  stroke-linecap: round;
+}
+/* Fila dei posti: il centro dei pallini sta a 108 dall'alto dell'arco */
+.tetto-casa__posti {
+  position: absolute;
+  inset-inline: var(--space-0);
+  inset-block-start: calc(var(--space-16) + var(--space-half));
+  display: flex;
+  justify-content: center;
+  gap: calc(var(--space-2) + var(--space-half));
+}
+.avatar.tetto-casa__persona {
+  box-sizing: border-box;
+  width: var(--size-avatar-tetto);
+  height: var(--size-avatar-tetto);
+  border: var(--border-evidenza) solid var(--color-latte);
+  box-shadow: var(--shadow-disco);
+  font-size: var(--text-avatar-xl-size);
+  font-weight: var(--weight-pieno);
+}
+.tetto-casa__vuoto {
+  box-sizing: border-box;
+  display: block;
+  flex: none;
+  width: var(--size-avatar-tetto);
+  height: var(--size-avatar-tetto);
+  border: var(--border-evidenza) dashed var(--color-latte-2);
+  border-radius: var(--radius-tondo);
+  background: transparent;
+}
+/* Il posto vuoto respira: solo l'opacità, mai la scala; un respiro = andata e ritorno */
+.tetto-casa__vuoto--respira {
+  animation: respiro-posto calc(var(--durata-respiro) / 2) ease-in-out infinite
+    alternate;
+}
+@keyframes respiro-posto {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: var(--opacity-passato);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tetto-casa__vuoto--respira {
+    animation: none;
+  }
+}
+
+/* Pulsanti sopra notte (Button onNight): primario chiaro, secondario a filo chiaro */
+.btn-primary.btn--su-notte,
+.btn-secondary.btn--su-notte {
+  min-height: var(--size-azione);
+  border-radius: var(--radius-pulsante);
+  font-size: var(--text-controllo-size);
+  line-height: var(--text-controllo-line);
+  font-weight: var(--weight-semi);
+}
+.btn-primary.btn--su-notte {
+  background: var(--color-latte);
+  color: var(--color-adesso-testo);
+}
+.btn-secondary.btn--su-notte {
+  background: transparent;
+  color: var(--color-latte);
+  /* Il filo da 1 px è interno, come negli altri secondari: la misura non cambia */
+  box-shadow: inset 0 0 0 var(--border-sottile) var(--color-notte-bordo);
+}
+.btn--su-notte:focus-visible {
+  outline-color: var(--color-latte);
+}
+@media (hover: hover) {
+  .btn-primary.btn--su-notte:hover:not(:disabled, [aria-disabled="true"]) {
+    background: var(--color-latte-2);
+  }
+  .btn-secondary.btn--su-notte:hover:not(:disabled, [aria-disabled="true"]) {
+    background: var(--color-notte-superficie);
+  }
+}
+.btn-primary.btn--su-notte:active:not(:disabled, [aria-disabled="true"]) {
+  background: var(--color-latte-2);
+}
+.btn-secondary.btn--su-notte:active:not(:disabled, [aria-disabled="true"]) {
+  background: var(--color-notte-superficie);
+}
+
+/* Separatore «oppure»: due linee decorative e la parola; su carta, e su notte dentro .tema-notte */
+.oppure {
+  display: grid;
+  inline-size: 100%; /* in un contenitore con justify-items: start non si stringe al testo */
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-6);
+  margin: var(--space-0);
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+.oppure::before,
+.oppure::after {
+  content: "";
+  height: var(--border-sottile);
+  background: var(--color-filo);
+}
+.tema-notte .oppure {
+  color: var(--color-latte-2);
+}
+.tema-notte .oppure::before,
+.tema-notte .oppure::after {
+  background: var(--color-notte-filo);
+}
+
+/* Messaggio di chi invita: pallino, nome e testo; su carta, e su notte dentro .tema-notte */
+.messaggio-invito {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-half) var(--space-3);
+  margin: var(--space-0);
+  padding: var(--space-4);
+  border-radius: var(--radius-xl);
+  background: var(--color-carta-2);
+  color: var(--color-inchiostro);
+}
+/* Il pallino sta a sinistra del nome e del testo, che sono figli diretti (figcaption, blockquote) */
+.messaggio-invito > .avatar {
+  grid-row: 1 / span 2;
+}
+.messaggio-invito__nome {
+  font-size: var(--text-nota-size);
+  line-height: var(--text-nota-line);
+  font-weight: var(--weight-semi);
+  color: var(--color-inchiostro);
+}
+.messaggio-invito__testo {
+  margin: var(--space-0);
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro);
+}
+.tema-notte .messaggio-invito {
+  background: var(--color-notte-superficie);
+  color: var(--color-latte);
+}
+.tema-notte .messaggio-invito__nome {
+  color: var(--color-latte-2);
+}
+.tema-notte .messaggio-invito__testo {
+  color: var(--color-latte);
+}
+
+/* Scelta colore grande: pallini da 56 su quattro colonne */
+.scelta-colore.scelta-colore--nomi.scelta-colore--grandi {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-5) var(--space-0);
+}
+.scelta-colore--grandi .scelta-colore__pallino {
+  width: var(--size-pallino-colore);
+  height: var(--size-pallino-colore);
+}
+.scelta-colore--grandi .scelta-colore__nome {
+  font-size: var(--text-piccolo-size);
+  line-height: var(--text-piccolo-line);
+  font-weight: var(--weight-normale);
+}
+
+/* Tacche dei passi centrate nella barra; da computer a tutta larghezza del gruppo */
+.tacche-passi.tacche-passi--centro {
+  grid-auto-columns: calc(var(--space-8) + var(--space-1));
+  justify-content: center;
+}
+@media (min-width: 900px) {
+  .tacche-passi.tacche-passi--centro {
+    grid-auto-columns: minmax(0, 1fr);
+    justify-content: stretch;
+  }
+}
+.tacche-passi--centro .tacche-passi__tacca {
+  background: var(--color-scheletro);
+}
+.tacche-passi--centro .tacche-passi__tacca.is-fatta {
+  background: var(--color-pieno);
 }

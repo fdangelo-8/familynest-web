@@ -4586,7 +4586,9 @@ export type Database = {
           household_id: string;
           id: string;
           note: string | null;
+          occasion: Database["public"]["Enums"]["wishlist_occasion"];
           price_cents: number | null;
+          private_note: string | null;
           shop_name: string | null;
           title: string;
           updated_at: string;
@@ -4600,7 +4602,9 @@ export type Database = {
           household_id: string;
           id?: string;
           note?: string | null;
+          occasion?: Database["public"]["Enums"]["wishlist_occasion"];
           price_cents?: number | null;
+          private_note?: string | null;
           shop_name?: string | null;
           title: string;
           updated_at?: string;
@@ -4613,7 +4617,9 @@ export type Database = {
           household_id?: string;
           id?: string;
           note?: string | null;
+          occasion?: Database["public"]["Enums"]["wishlist_occasion"];
           price_cents?: number | null;
+          private_note?: string | null;
           shop_name?: string | null;
           title?: string;
           updated_at?: string;
@@ -4705,6 +4711,7 @@ export type Database = {
           expires_at: string;
           household_id: string;
           id: string;
+          occasion: Database["public"]["Enums"]["wishlist_occasion"];
           occasion_date: string;
           updated_at: string;
           wishlist_id: string;
@@ -4717,6 +4724,7 @@ export type Database = {
           expires_at: string;
           household_id: string;
           id?: string;
+          occasion?: Database["public"]["Enums"]["wishlist_occasion"];
           occasion_date: string;
           updated_at?: string;
           wishlist_id: string;
@@ -4728,6 +4736,7 @@ export type Database = {
           expires_at?: string;
           household_id?: string;
           id?: string;
+          occasion?: Database["public"]["Enums"]["wishlist_occasion"];
           occasion_date?: string;
           updated_at?: string;
           wishlist_id?: string;
@@ -4885,9 +4894,11 @@ export type Database = {
         Args: {
           p_member_id: string;
           p_note?: string;
+          p_occasion?: Database["public"]["Enums"]["wishlist_occasion"];
           p_photo_base64?: string;
           p_photo_content_type?: string;
           p_price_cents?: number;
+          p_private_note?: string;
           p_shop_name?: string;
           p_title: string;
           p_url?: string;
@@ -5465,6 +5476,7 @@ export type Database = {
           child_color: Database["public"]["Enums"]["member_color"];
           child_name: string;
           items: Database["public"]["CompositeTypes"]["public_wishlist_item"][];
+          occasion: Database["public"]["Enums"]["wishlist_occasion"];
           occasion_day: number;
           occasion_month: number;
           status: Database["public"]["Enums"]["wishlist_link_status"];
@@ -5528,6 +5540,7 @@ export type Database = {
           household_name: string;
           invitee_color: Database["public"]["Enums"]["member_color"];
           invitee_name: string;
+          inviter_color: Database["public"]["Enums"]["member_color"];
           inviter_name: string;
           members: Database["public"]["CompositeTypes"]["invitation_preview_member"][];
           message: string;
@@ -5906,6 +5919,10 @@ export type Database = {
         Returns: string;
       };
       request_helper_relay: { Args: { p_token: string }; Returns: undefined };
+      request_invitation_link: {
+        Args: { p_token: string };
+        Returns: undefined;
+      };
       request_ride: {
         Args: {
           p_event_id: string;
@@ -6310,10 +6327,14 @@ export type Database = {
         Returns: string;
       };
       share_wishlist: {
-        Args: { p_member_id: string };
+        Args: {
+          p_member_id: string;
+          p_occasion?: Database["public"]["Enums"]["wishlist_occasion"];
+        };
         Returns: {
           code: string;
           expires_at: string;
+          occasion: Database["public"]["Enums"]["wishlist_occasion"];
           occasion_date: string;
         }[];
       };
@@ -6524,7 +6545,13 @@ export type Database = {
         Returns: undefined;
       };
       update_wishlist_item: {
-        Args: { p_item_id: string; p_note?: string; p_title: string };
+        Args: {
+          p_item_id: string;
+          p_note?: string;
+          p_occasion?: Database["public"]["Enums"]["wishlist_occasion"];
+          p_private_note?: string;
+          p_title: string;
+        };
         Returns: undefined;
       };
     };
@@ -6590,7 +6617,7 @@ export type Database = {
         | "habit_occurrences";
       household_type:
         "single" | "couple" | "family_with_children" | "roommates";
-      invitation_preview_status: "valid" | "invalid";
+      invitation_preview_status: "valid" | "invalid" | "expired";
       invitation_status: "pending" | "accepted" | "revoked";
       join_step: "calendar" | "notifications" | "week";
       legal_document: "terms" | "privacy";
@@ -6654,7 +6681,8 @@ export type Database = {
         | "helper_declined"
         | "helper_expiring"
         | "helper_link_requested"
-        | "recurring_todo_turn";
+        | "recurring_todo_turn"
+        | "invitation_link_requested";
       notification_preference:
         | "events"
         | "assigned_todos"
@@ -6761,6 +6789,7 @@ export type Database = {
       travel_mode: "car" | "walk";
       wishlist_item_state: "free" | "mine" | "taken";
       wishlist_link_status: "active" | "inactive";
+      wishlist_occasion: "christmas" | "birthday" | "none";
       wishlist_reservation_outcome:
         | "reserved"
         | "taken"
@@ -6991,7 +7020,7 @@ export const Constants = {
         "habit_occurrences",
       ],
       household_type: ["single", "couple", "family_with_children", "roommates"],
-      invitation_preview_status: ["valid", "invalid"],
+      invitation_preview_status: ["valid", "invalid", "expired"],
       invitation_status: ["pending", "accepted", "revoked"],
       join_step: ["calendar", "notifications", "week"],
       legal_document: ["terms", "privacy"],
@@ -7059,6 +7088,7 @@ export const Constants = {
         "helper_expiring",
         "helper_link_requested",
         "recurring_todo_turn",
+        "invitation_link_requested",
       ],
       notification_preference: [
         "events",
@@ -7185,6 +7215,7 @@ export const Constants = {
       travel_mode: ["car", "walk"],
       wishlist_item_state: ["free", "mine", "taken"],
       wishlist_link_status: ["active", "inactive"],
+      wishlist_occasion: ["christmas", "birthday", "none"],
       wishlist_reservation_outcome: [
         "reserved",
         "taken",
