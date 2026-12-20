@@ -689,6 +689,9 @@ test.describe("strappo e Annulla", () => {
     ]);
     await tearByClick(page);
     await expect(takenSection(page)).toHaveCount(0);
+    // The toast counts down 5 s of real time and stops while the pointer is on
+    // it: without this, a slow write could outlast it before «Annulla» (#690).
+    await toast(page).hover();
     // «Annulla» only after the tear is written: the restore follows it.
     await expect
       .poll(async () => (await readShopping("A")).taken, { timeout: 15_000 })
@@ -720,6 +723,9 @@ test.describe("strappo e Annulla", () => {
     await takeShopping("A", ["Latte"]);
     await openSpesa(page, baseURL, "A");
     await tearByClick(page);
+    // The toast counts down 5 s of real time and stops while the pointer is on
+    // it: without this, a slow write could outlast it before «Annulla» (#690).
+    await toast(page).hover();
     // «Annulla» only after the tear is written: the restore follows it.
     await expect
       .poll(async () => (await readShopping("A")).taken, { timeout: 15_000 })
