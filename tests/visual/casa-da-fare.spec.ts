@@ -195,7 +195,7 @@ test("riga spostata in Fatti", async ({ page }) => {
       name: "Rimetti da fare: Firmare autorizzazione gita",
     }),
   ).toBeVisible();
-  await expect(page.getByText(/^Fatta da te/)).toBeVisible();
+  await expect(page.getByText("Fatta da te, adesso")).toBeVisible();
   await shoot(page, "riga-in-fatti.png");
 });
 
