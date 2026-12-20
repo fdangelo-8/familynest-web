@@ -595,8 +595,9 @@ test("misure #830: titolo, «Modifica», «Cambia», «Indicazioni»", async ({
     if (phone) expect(edge).toBe(366);
   }
   if (phone) {
-    // cb1-01: the title starts under the bar at y = 78.
-    expect(Math.round(title.y)).toBe(78);
+    // cb1-01: the box of the title starts at y = 72 (the letters sit at y = 90
+    // in the table and in the page).
+    expect(Math.round(title.y)).toBe(72);
   } else {
     const modify = await box(
       main(page).getByRole("button", { name: "Modifica", exact: true }),
