@@ -11032,7 +11032,16 @@ a.lista-ingresso__passo:active {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
-  padding-top: var(--space-3);
+  /* 16 del contenuto con il piede + 8 = 24 dal pulsante al filo (la tavola
+     ne misura 25, nessun token). */
+  padding-block: var(--space-3) var(--space-2);
+}
+/* Testo del foglio: inchiostro e 17/25 come la tavola (nel dialogo resta
+   `.dialogo__testo`, inchiostro-2 e 15/22) */
+.dialogo__foglio .dialogo__testo {
+  font-size: var(--text-sottotitolo-size);
+  line-height: var(--text-sottotitolo-line);
+  color: var(--color-inchiostro);
 }
 .dialogo__azioni--foglio {
   gap: var(--space-3);
