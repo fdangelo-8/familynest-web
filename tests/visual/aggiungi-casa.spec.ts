@@ -63,13 +63,18 @@ async function write(
   options: CasaOptions = {},
 ) {
   await installCasaFakes(page, options);
-  const dialog = await open(page, "/aggiungi");
+  // «/aggiungi» opens «Nuovo impegno» (#535): the other types come from `?tipo=`
+  const slug = { Spesa: "spesa", "Da fare": "da-fare", Scadenza: "scadenza" }[
+    type
+  ];
+  const dialog = await open(page, `/aggiungi?tipo=${slug}`);
   const field = dialog.getByRole("textbox", { name: "Cosa vuoi aggiungere?" });
   await expect(field).toBeFocused();
-  await dialog
-    .getByRole("group", { name: "Tipo" })
-    .getByRole("button", { name: type })
-    .click();
+  await expect(
+    dialog
+      .getByRole("group", { name: "Tipo" })
+      .getByRole("button", { name: type }),
+  ).toHaveAttribute("aria-pressed", "true");
   await field.pressSequentially(phrase);
   return { dialog, field };
 }

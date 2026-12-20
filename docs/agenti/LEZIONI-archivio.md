@@ -19,6 +19,10 @@ Le lezioni unite in una regola di `LEZIONI.md` durante la compattazione sono nel
 
 ## Sviluppo
 
+- Da `feat/*` non si tocca `components.css` né file condivisi → scostamenti di misura in una richiesta condivisa (`richiesta-condivisa`), senza bloccare la PR.
+
+  > Imposta da: `guard`, che su `feat/*` fa fallire la PR se tocca `src/app/components.css` (verificato su PR #740).
+
 - «Nest» scritto a mano in un componente → `BRAND.short` o `BRAND` da `src/lib/brand.ts`.
   > Imposta da: `tests/e2e/brand-static.spec.ts` (#502, controlli statici sul nome del prodotto).
 - CSS module o `<style>` sotto `(app)` → niente; le classi di disposizione vanno nel blocco del designer di `components.css`, via `richiesta-condivisa`.

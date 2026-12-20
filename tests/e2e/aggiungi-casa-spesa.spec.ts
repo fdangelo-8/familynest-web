@@ -3,7 +3,7 @@ import { expect, test } from "../fixtures/casa";
 import {
   expectPreview,
   labelText,
-  openAddFromToday,
+  openAddFromToday as openAddOnType,
   openCasaPage,
   pauseClock,
   secondBrowser,
@@ -22,7 +22,7 @@ import {
 
 test.use({ locale: "it-IT", timezoneId: "Europe/Rome" });
 
-const TYPES = ["Impegno", "Da fare", "Spesa", "Scadenza"] as const;
+const TYPES = ["Da fare", "Spesa", "Scadenza"] as const;
 
 /** Exactly one voice of the «Tipo» selector is pressed. */
 async function expectType(page: Page, chosen: (typeof TYPES)[number]) {
@@ -35,37 +35,27 @@ async function expectType(page: Page, chosen: (typeof TYPES)[number]) {
   }
 }
 
+// The sheet no longer works out the type from the phrase (A2, #535): it opens
+// on «Spesa» from its address.
+const openAddFromToday: typeof openAddOnType = (page, baseURL, nest, who, o) =>
+  openAddOnType(page, baseURL, nest, who, { ...o, type: "spesa" });
+
 /** The titles and quantities of the section «Da prendere» in /casa/spesa. */
 const toTake = (page: Page) => page.getByTestId("spesa-da-prendere");
 const taken = (page: Page) => page.getByTestId("spesa-presi");
 const titlesOf = (scope: ReturnType<typeof toTake>) =>
   scope.locator(".riga-lista__titolo");
 
-// ------------------------------------------------- Riconoscimento del tipo
+// ------------------------------------------------------------ Tipo scelto
 
-test.describe("Aggiungi · riconoscimento del tipo", () => {
-  test("CA-1: «latte, pane e 6 uova» sceglie Spesa e le altre voci restano spente", async ({
+test.describe("Aggiungi · tipo scelto", () => {
+  test("CA-1: aperto con «spesa» ha Spesa premuta e le altre voci spente", async ({
     page,
     baseURL,
     casa,
   }) => {
     await openAddFromToday(page, baseURL, casa, "Marco");
-    await sheet(page).field.fill("latte, pane e 6 uova");
     await expectType(page, "Spesa");
-  });
-
-  test("CA-2: «Laura deve chiamare la nonna entro venerdì» sceglie Da fare, poi «bollo auto scade il 7 dicembre» sceglie Scadenza", async ({
-    page,
-    baseURL,
-    casa,
-  }) => {
-    await openAddFromToday(page, baseURL, casa, "Marco");
-    const { field } = sheet(page);
-    await field.fill("Laura deve chiamare la nonna entro venerdì");
-    await expectType(page, "Da fare");
-    await field.fill("");
-    await field.fill("bollo auto scade il 7 dicembre");
-    await expectType(page, "Scadenza");
   });
 
   test("CA-3: un tipo scelto a mano resta, anche se il testo cambia, e il testo non si cancella", async ({
