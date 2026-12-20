@@ -12347,6 +12347,9 @@ a.conti__conto:active {
 .figlio-maestre > .figlio-etichetta {
   margin-bottom: var(--space-0);
 }
+.figlio-aggiungi {
+  width: 100%;
+}
 .figlio-maestra {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

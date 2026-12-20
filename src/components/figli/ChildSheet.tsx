@@ -579,7 +579,7 @@ function ChildSheetOpen({
               </div>
             ))}
             {full ? null : (
-              <div ref={addRef}>
+              <div ref={addRef} className="figlio-aggiungi">
                 <List flush>
                   <ListRow
                     add
