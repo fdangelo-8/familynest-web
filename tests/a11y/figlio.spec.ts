@@ -26,6 +26,8 @@ test.use({
   locale: "it-IT",
   timezoneId: "Europe/Rome",
   reducedMotion: "reduce",
+  // A stuck action fails with its own message, not with the timeout of the test.
+  actionTimeout: 10_000,
 });
 
 test.beforeEach(async ({ page }) => {
@@ -113,26 +115,16 @@ test.describe("con un utente usa e getta", () => {
     await openChild(page, nest.childId);
     await expect(page.locator("h1:visible")).toHaveCount(1);
     await expect(page.locator("main")).toHaveCount(1);
-    for (const name of ["Questa settimana", "Scuola", "Taglie"]) {
+    for (const name of ["Scuola", "Taglie", "Note"]) {
       await expect(page.getByRole("heading", { level: 2, name })).toBeVisible();
     }
-    await expect(
-      page.getByRole("link", {
-        name: /^14 giorni alla scadenza\s*: «Rinnovo carta d'identità di Sofia»\s*, urgente$/,
-      }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("link", { name: /^Maestra Bianchi .*\s*, chiama$/ }),
-    ).toHaveAttribute("href", "tel:+390392345678");
-    await expect(
-      page.getByRole("link", { name: /^Gio Nuoto .*Giovedì alle 17:00/ }),
-    ).toBeVisible();
-    // No health section (D1).
+    // No health section (D1), no phone of the teachers.
     await expect(page.getByText("Salute")).toHaveCount(0);
-    if (info.project.name === "desktop") {
+    await expect(page.getByText("234 5678")).toHaveCount(0);
+    if (info.project.name === "mobile") {
       // Starts with the visible text (WCAG 2.5.3) and announces the dialog.
       const button = editButton(page);
-      await expect(button).toHaveText(/^Modifica il profilo/);
+      await expect(button).toHaveText(/^Modifica/);
       await expect(button).toHaveAttribute("aria-haspopup", "dialog");
     }
     await axe(page);
@@ -152,7 +144,9 @@ test.describe("con un utente usa e getta", () => {
     await page.getByRole("button", { name: "Aggiungi le taglie" }).click();
     await expect(editDialog(page)).toBeVisible();
     await waitForAnimationsToEnd(page);
-    await expect(editDialog(page).getByLabel("Scarpe")).toBeFocused();
+    await expect(
+      editDialog(page).getByRole("textbox", { name: "Vestiti", exact: true }),
+    ).toBeFocused();
   });
 
   test("#31: caricamento", async ({ page }) => {
@@ -207,10 +201,12 @@ test.describe("con un utente usa e getta", () => {
     await openChild(page, nest.childId);
     await page.context().setOffline(true);
     const notice = page
-      .locator('[role="alert"]:not(#__next-route-announcer__)')
+      .locator('[role="status"]:not(#__next-route-announcer__)')
       .filter({ hasText: "Sei offline" });
     await expect(notice).toBeVisible();
-    await expect(notice.getByRole("button", { name: "Riprova" })).toBeVisible();
+    await expect(notice).toContainText(
+      "Puoi guardare il profilo; per cambiarlo serve la connessione.",
+    );
     await axe(page);
   });
 
@@ -225,7 +221,7 @@ test.describe("con un utente usa e getta", () => {
     await expect(editDialog(page)).toBeVisible();
     await waitForAnimationsToEnd(page);
     await expect(
-      editDialog(page).getByLabel("Nome", { exact: true }),
+      editDialog(page).getByLabel("Nome", { exact: true }).first(),
     ).toBeFocused();
     await axe(page);
     // Forty Tab presses go round the whole form and the focus never leaves it.
@@ -252,16 +248,12 @@ test.describe("con un utente usa e getta", () => {
     await expect(editDialog(page)).toBeVisible();
     await waitForAnimationsToEnd(page);
     await provokeErrors(page);
-    const name = editDialog(page).getByLabel("Nome", { exact: true });
+    const name = editDialog(page).getByLabel("Nome", { exact: true }).first();
     await expect(name).toHaveAttribute("aria-invalid", "true");
     await expect(name).toBeFocused();
-    for (const text of [
-      "L'uscita deve essere dopo l'entrata.",
-      "Scrivi il nome della maestra.",
-      "Scrivi solo numeri, spazi e il + all'inizio.",
-    ]) {
-      await expect(editDialog(page).getByText(text)).toBeAttached();
-    }
+    await expect(
+      editDialog(page).getByText("Scrivi il nome della maestra."),
+    ).toBeAttached();
     await axe(page);
   });
 
@@ -274,7 +266,7 @@ test.describe("con un utente usa e getta", () => {
     await waitForAnimationsToEnd(page);
     await editDialog(page).getByLabel("Classe").fill("5ª A");
     await editDialog(page)
-      .getByRole("button", { name: "Salva le modifiche" })
+      .getByRole("button", { name: "Salva", exact: true })
       .click();
     await expect(editDialog(page)).toHaveCount(0);
     await expect(
@@ -300,17 +292,14 @@ test.describe("con un utente usa e getta", () => {
       names.push(name);
       expect(await focusRingVisible(page), `anello su «${name}»`).toBe(true);
     }
-    expect(names.length).toBeGreaterThan(8);
+    expect(names.length).toBeGreaterThan(3);
     expect(names.length).toBeLessThan(40);
     const expected: Array<string | RegExp> = [
       ...(info.project.name === "mobile"
         ? ["Indietro", "Modifica il profilo di Sofia"]
-        : [/^Modifica il profilo di Sofia$/]),
-      /giorni alla scadenza/,
-      "Vedi nel calendario",
-      /^GioNuoto/,
-      /^SabFesta di Giulia/,
-      /^Maestra Bianchi/,
+        : []),
+      "I suoi impegni",
+      "I suoi desideri",
     ];
     let from = 0;
     for (const want of expected) {
@@ -335,15 +324,9 @@ test.describe("con un utente usa e getta", () => {
     await openChild(page, nest.childId);
     const targets: Record<string, Locator> = {
       Indietro: page.getByRole("link", { name: "Indietro" }),
-      matita: editButton(page),
-      "contatore scadenza": page.getByRole("link", {
-        name: /giorni alla scadenza/,
-      }),
-      "Vedi nel calendario": page.getByRole("link", {
-        name: "Vedi nel calendario",
-      }),
-      "riga Nuoto": page.getByRole("link", { name: /^Gio Nuoto/ }),
-      "riga maestra": page.getByRole("link", { name: /^Maestra Bianchi/ }),
+      Modifica: editButton(page),
+      "I suoi impegni": page.getByRole("link", { name: "I suoi impegni" }),
+      "I suoi desideri": page.getByRole("link", { name: "I suoi desideri" }),
     };
     for (const [label, target] of Object.entries(targets)) {
       await expect(target, label).toBeVisible();

@@ -22,9 +22,10 @@ import {
   h1,
   openSheet,
   pageText,
+  profileSection,
   readProfile,
+  rowsOf,
   saveButton,
-  section,
   setBirth,
   sheetOf,
   toastOf,
@@ -108,22 +109,23 @@ test.describe("percorso del figlio e della lista desideri", () => {
         .click();
       const dialog = sheetOf(page, "Mia");
       await expect(dialog).toBeVisible();
-      await expect(field(dialog, "Nome della scuola")).toBeFocused();
-      await field(dialog, "Nome della scuola").fill("scuola Manzoni");
+      await expect(field(dialog, "Scuola")).toBeFocused();
+      await field(dialog, "Scuola").fill("scuola Manzoni");
       await field(dialog, "Classe").fill("4ª B");
       await saveButton(dialog).click();
       await expect(dialog).toBeHidden();
       await expect(toastOf(page, "Modifiche salvate")).toBeVisible();
-      await expect(
-        section(page, "Scuola").locator(".sezione__info"),
-      ).toHaveText("4ª B");
+      expect(await rowsOf(profileSection(page, "Scuola"))).toEqual([
+        "Scuola scuola Manzoni",
+        "Classe 4ª B",
+      ]);
       await expect(page.getByText("Completa il profilo di Mia")).toHaveCount(0);
 
       const sheet = await openSheet(page, "Mia");
       await field(sheet, "Scarpe").fill("33");
       await saveButton(sheet).click();
       await expect(sheet).toBeHidden();
-      await expect(section(page, "Taglie").locator(".chip")).toHaveText([
+      expect(await rowsOf(profileSection(page, "Taglie"))).toEqual([
         "Scarpe 33",
       ]);
       const saved = await readProfile(ctx, ctx.mia);
@@ -132,14 +134,7 @@ test.describe("percorso del figlio e della lista desideri", () => {
       expect(saved.row?.shoe_size).toBe("33");
 
       // ---- Lista desideri: la riga del profilo porta alla lista, ancora vuota
-      const wishlist = section(page, "Lista desideri");
-      await expect(wishlist.locator(".sezione__info")).toHaveText(
-        "Nessuna idea",
-      );
-      await expect(wishlist.getByRole("link")).toContainText(
-        "Non ancora condivisa",
-      );
-      await wishlist.getByRole("link").click();
+      await page.getByRole("link", { name: "I suoi desideri" }).click();
       await expect(page).toHaveURL(new RegExp(`${listPath(ctx.mia)}$`));
       await expect(h1(page)).toHaveText(wishH1("Mia"));
 
@@ -242,9 +237,10 @@ test.describe("percorso del figlio e della lista desideri", () => {
 
       await page.goto(`/figli/${ctx.mia}`);
       await expect(h1(page)).toHaveText("Mia");
+      // A14 (#547): the profile no longer sums up the list; it only leads to it.
       await expect(
-        section(page, "Lista desideri").getByRole("link"),
-      ).toContainText("Condivisa · 1 già preso");
+        page.getByRole("link", { name: "I suoi desideri", exact: true }),
+      ).toHaveAttribute("href", listPath(ctx.mia));
 
       const gift = (where: Page) =>
         where

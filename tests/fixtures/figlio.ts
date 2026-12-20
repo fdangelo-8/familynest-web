@@ -35,7 +35,7 @@ export const childPath = (id: string) => `/figli/${id}`;
 // ------------------------------------------------------------------- locators
 
 export const h1 = (page: Page) => page.getByRole("heading", { level: 1 });
-export const subtitle = (page: Page) => page.locator(".intestazione__sotto");
+export const subtitle = (page: Page) => page.locator(".testa-persona__sotto");
 
 /** The pencil of the bar (390) or the button of the head (1280). */
 export const pencil = (page: Page, name: string) =>
@@ -46,18 +46,33 @@ export const pencil = (page: Page, name: string) =>
 
 export const sheetOf = (page: Page, name: string) =>
   page.getByRole("dialog", {
-    name: `Modifica il profilo di ${name}`,
+    name: `Modifica ${name}`,
     exact: true,
   });
 
-/** A section of the page by the text of its h2. */
+/** A section of the page by the text of its h2 (the pages of the lists). */
 export const section = (page: Page, title: string) =>
   page.locator("section.sezione").filter({
     has: page.getByRole("heading", { level: 2, name: title, exact: true }),
   });
 
-export const counters = (page: Page) =>
-  page.locator(".griglia-contatori--tre > *");
+/** A section of the profile of a child (A14) by the text of its h2. */
+export const profileSection = (page: Page, title: string) =>
+  page.locator("section.figlio-sezione").filter({
+    has: page.getByRole("heading", { level: 2, name: title, exact: true }),
+  });
+
+/** The text of the rows of a section of the profile: «Etichetta Valore». */
+export const rowsOf = (scope: Locator) =>
+  scope.locator("li.riga-dato").evaluateAll((items) =>
+    items.map((item) => {
+      const text = (selector: string) =>
+        (item.querySelector(selector)?.textContent ?? "")
+          .replace(/\s+/g, " ")
+          .trim();
+      return `${text(".riga-dato__etichetta")} ${text(".riga-dato__valore")}`.trim();
+    }),
+  );
 
 export const toastOf = (page: Page, text: string) =>
   page.getByRole("status").filter({ hasText: text });
@@ -71,11 +86,9 @@ export const pageText = (page: Page) => page.locator("body").innerText();
 export const field = (scope: Locator, label: string) =>
   scope.getByLabel(label, { exact: true });
 
+/** «Salva»: written in the head (phone) or in the foot of the window (computer). */
 export const saveButton = (dialog: Locator) =>
-  dialog.getByRole("button", { name: "Salva le modifiche", exact: true });
-
-export const teacherGroup = (dialog: Locator, index: number) =>
-  dialog.getByRole("group", { name: `Maestra ${index}`, exact: true });
+  dialog.getByRole("button", { name: "Salva", exact: true });
 
 export const colorRadio = (dialog: Locator, label: string) =>
   dialog.getByRole("radio", { name: label, exact: true });
@@ -183,8 +196,12 @@ export type ProfileSpec = {
   shoe?: string;
   clothing?: string;
   pajama?: string;
+  /** Free notes of the child (A14) */
+  notes?: string;
   /** Instant of the last change of the sizes (the administrator may set it) */
   sizesUpdatedAt?: string;
+  /** Member who changed the sizes last (the administrator may set it) */
+  sizesUpdatedBy?: string;
   teachers?: { name: string; subject?: string; phone?: string }[];
 };
 
@@ -234,6 +251,7 @@ export async function writeProfile(
     spec.shoe,
     spec.clothing,
     spec.pajama,
+    spec.notes,
   ].some((value) => value !== undefined);
   if (hasRow) {
     await must(
@@ -249,8 +267,12 @@ export async function writeProfile(
         shoe_size: spec.shoe ?? null,
         clothing_size: spec.clothing ?? null,
         pajama_size: spec.pajama ?? null,
+        notes: spec.notes ?? null,
         ...(spec.sizesUpdatedAt
           ? { sizes_updated_at: spec.sizesUpdatedAt }
+          : {}),
+        ...(spec.sizesUpdatedBy
+          ? { sizes_updated_by_member_id: spec.sizesUpdatedBy }
           : {}),
       }),
       "Profilo di prova",
@@ -285,9 +307,11 @@ export type ProfileRow = {
   clothing_size: string | null;
   pajama_size: string | null;
   sizes_updated_at: string | null;
+  notes: string | null;
 };
 
 export type TeacherRow = {
+  id: string;
   name: string;
   subject: string | null;
   phone: string | null;
@@ -309,13 +333,13 @@ export async function readProfile(
   const profile = await ctx.admin
     .from("child_profiles")
     .select(
-      "school_name, school_class, school_starts_at, school_ends_at, school_days, school_note, shoe_size, clothing_size, pajama_size, sizes_updated_at",
+      "school_name, school_class, school_starts_at, school_ends_at, school_days, school_note, shoe_size, clothing_size, pajama_size, sizes_updated_at, notes",
     )
     .eq("member_id", childId)
     .maybeSingle();
   const teachers = await ctx.admin
     .from("child_teachers")
-    .select("name, subject, phone, sort_order")
+    .select("id, name, subject, phone, sort_order")
     .eq("member_id", childId)
     .order("sort_order", { ascending: true });
   const member = await ctx.admin

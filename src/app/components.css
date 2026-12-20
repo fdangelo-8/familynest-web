@@ -12221,3 +12221,146 @@ a.conti__conto:active {
     height: var(--size-avatar-tessera);
   }
 }
+
+/* =========================================================
+   A14 · PROFILO DEL FIGLIO (#547). Specifica:
+   docs/specifiche/547-profilo-figlio-grafica.md. Blocco a sé: la disposizione
+   propria della pagina e del foglio; la testa e le due colonne sono quelle
+   del profilo (.testa-persona, .colonne-profilo).
+   ========================================================= */
+
+/* Sotto i 900 px del contenitore una colonna, larga al massimo 720 e
+   allineata a sinistra (le due colonne arrivano dalla query di
+   .colonne-profilo). */
+@container contenuto (max-width: 56.1875rem) {
+  .figlio-colonne {
+    max-width: var(--grid-colonna-stretta);
+  }
+}
+
+/* «← Il tuo Nest» in cima al contenuto, solo da computer */
+.figlio-indietro {
+  display: inline-flex;
+  align-items: center;
+  align-self: start;
+  justify-self: start;
+  gap: var(--space-2);
+  min-height: var(--size-tocco);
+  margin-top: var(--space-6);
+  font-size: var(--text-controllo-size);
+  line-height: var(--text-controllo-line);
+  font-weight: var(--weight-semi);
+  color: var(--color-inchiostro);
+  text-decoration: none;
+}
+.figlio-indietro + .testa-persona {
+  padding-block-start: var(--space-2);
+}
+
+/* I due pulsanti sotto la testa: a capo se non ci stanno */
+.figlio-pulsanti {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+.figlio-scheletro-pulsante {
+  width: var(--size-cta-aggiungi);
+  height: var(--size-controllo);
+  border-radius: var(--radius-pulsante);
+}
+.figlio-scheletro-20 {
+  width: 20%;
+}
+.figlio-scheletro-40 {
+  width: 40%;
+}
+.figlio-scheletro-60 {
+  width: 60%;
+}
+.figlio-scheletro-70 {
+  width: 70%;
+}
+
+/* Sezioni: titolo 700 e righe senza azione */
+.figlio-sezione {
+  margin-top: var(--space-10);
+}
+.figlio-sezione__titolo {
+  margin: var(--space-0);
+  font-size: var(--text-titolo-sezione-size);
+  line-height: var(--text-titolo-sezione-line);
+  font-weight: var(--weight-pieno);
+}
+.figlio-sezione__titolo + .lista {
+  margin-top: var(--space-2);
+}
+.figlio-sezione .riga-dato--2 .riga-dato__etichetta {
+  font-size: var(--text-nota-size);
+  line-height: var(--text-nota-line);
+  color: var(--color-inchiostro-2);
+}
+.figlio-sezione .riga-dato--2 .riga-dato__valore {
+  font-size: var(--text-sottotitolo-size);
+  line-height: var(--text-sottotitolo-line);
+  overflow-wrap: anywhere;
+}
+.figlio-aggiornate {
+  margin: var(--space-4) var(--space-0) var(--space-0);
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-line);
+  color: var(--color-inchiostro-2);
+}
+.figlio-note {
+  margin: var(--space-3) var(--space-0) var(--space-0);
+  font-size: var(--text-sottotitolo-size);
+  line-height: var(--text-sottotitolo-line);
+  color: var(--color-inchiostro);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+/* Sulla colonna di destra le sezioni partono in alto, all'altezza della testa */
+@container contenuto (min-width: 56.25rem) {
+  .colonne-profilo__colonna > .figlio-sezione:first-child {
+    margin-top: var(--space-0);
+  }
+}
+.figlio-vuoto {
+  margin-top: var(--space-10);
+}
+
+/* Foglio di modifica: etichette dei gruppi, maestre, «Togli …» */
+.figlio-etichetta {
+  display: block;
+  margin-bottom: var(--space-3);
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-line);
+  font-weight: var(--weight-semi);
+  color: var(--color-inchiostro-2);
+}
+.figlio-maestre {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  justify-items: start;
+}
+.figlio-maestre > .figlio-etichetta {
+  margin-bottom: var(--space-0);
+}
+.figlio-aggiungi {
+  width: 100%;
+}
+.figlio-maestra {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  justify-items: start;
+  width: 100%;
+}
+.figlio-maestra > .campo-gruppo {
+  width: 100%;
+}
+.figlio-togli {
+  display: flex;
+  margin-top: var(--space-3);
+}
