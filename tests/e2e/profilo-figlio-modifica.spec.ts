@@ -29,7 +29,12 @@ import {
 // read: every test builds its own throwaway Nest (Ugo organises, Vera does
 // not; Mia, Nico, Fido) and deletes it.
 
-test.use({ locale: "it-IT", timezoneId: "Europe/Rome" });
+// A stuck action fails with its own message, not with the timeout of the test.
+test.use({
+  locale: "it-IT",
+  timezoneId: "Europe/Rome",
+  actionTimeout: 10_000,
+});
 
 const only390 = () =>
   test.skip(
@@ -96,7 +101,7 @@ test.describe("apertura e campi", () => {
       for (const [name, owner] of [
         ["Corallo", "Ugo"],
         ["Sabbia", "Vera"],
-        ["Cobalto", "Nico"],
+        ["Blu", "Nico"],
       ] as const) {
         const radio = dialog.getByRole("radio", {
           name: new RegExp(`^${name}, già di ${owner}$`),
@@ -432,7 +437,7 @@ test.describe("togliere il figlio dal Nest", () => {
       await openChild(page, baseURL, ctx, "Ugo", ctx.mia, "Mia");
       const dialog = await openSheet(page, "Mia");
       await dialog.getByRole("button", { name: "Togli Mia dal Nest" }).click();
-      const confirm = page.getByRole("dialog", {
+      const confirm = page.getByRole("alertdialog", {
         name: "Togliere Mia dal Nest?",
       });
       await expect(confirm).toBeVisible();
@@ -442,7 +447,7 @@ test.describe("togliere il figlio dal Nest", () => {
 
       await dialog.getByRole("button", { name: "Togli Mia dal Nest" }).click();
       await page
-        .getByRole("dialog", { name: "Togliere Mia dal Nest?" })
+        .getByRole("alertdialog", { name: "Togliere Mia dal Nest?" })
         .getByRole("button", { name: "Togli Mia" })
         .click();
       await expect(page).toHaveURL(/\/nest$/);

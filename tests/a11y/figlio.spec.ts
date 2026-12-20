@@ -26,6 +26,8 @@ test.use({
   locale: "it-IT",
   timezoneId: "Europe/Rome",
   reducedMotion: "reduce",
+  // A stuck action fails with its own message, not with the timeout of the test.
+  actionTimeout: 10_000,
 });
 
 test.beforeEach(async ({ page }) => {
@@ -219,7 +221,7 @@ test.describe("con un utente usa e getta", () => {
     await expect(editDialog(page)).toBeVisible();
     await waitForAnimationsToEnd(page);
     await expect(
-      editDialog(page).getByLabel("Nome", { exact: true }),
+      editDialog(page).getByLabel("Nome", { exact: true }).first(),
     ).toBeFocused();
     await axe(page);
     // Forty Tab presses go round the whole form and the focus never leaves it.
@@ -246,7 +248,7 @@ test.describe("con un utente usa e getta", () => {
     await expect(editDialog(page)).toBeVisible();
     await waitForAnimationsToEnd(page);
     await provokeErrors(page);
-    const name = editDialog(page).getByLabel("Nome", { exact: true });
+    const name = editDialog(page).getByLabel("Nome", { exact: true }).first();
     await expect(name).toHaveAttribute("aria-invalid", "true");
     await expect(name).toBeFocused();
     await expect(

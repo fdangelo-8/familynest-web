@@ -64,11 +64,15 @@ export const profileSection = (page: Page, title: string) =>
 
 /** The text of the rows of a section of the profile: «Etichetta Valore». */
 export const rowsOf = (scope: Locator) =>
-  scope
-    .locator("li.riga-dato")
-    .evaluateAll((items) =>
-      items.map((item) => (item.textContent ?? "").replace(/\s+/g, " ").trim()),
-    );
+  scope.locator("li.riga-dato").evaluateAll((items) =>
+    items.map((item) => {
+      const text = (selector: string) =>
+        (item.querySelector(selector)?.textContent ?? "")
+          .replace(/\s+/g, " ")
+          .trim();
+      return `${text(".riga-dato__etichetta")} ${text(".riga-dato__valore")}`.trim();
+    }),
+  );
 
 export const toastOf = (page: Page, text: string) =>
   page.getByRole("status").filter({ hasText: text });
