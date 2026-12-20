@@ -210,8 +210,9 @@ test.describe("regole di navigazione (funzioni pure, §2)", () => {
     const computer = (path: string) => getActiveNavItem(path, "desktop");
     expect(computer("/oggi")).toBe("oggi");
     expect(computer("/spazi")).toBe("spazi");
-    expect(computer("/figli/sofia")).toBe("spazi");
+    expect(computer("/figli/sofia/lista-desideri")).toBe("spazi");
     for (const path of [
+      "/figli/sofia",
       "/nest",
       "/profilo",
       "/impostazioni",
@@ -397,6 +398,20 @@ test.describe("regole di navigazione (funzioni pure, §2)", () => {
       back: "/calendario",
     });
     expect(getDesktopBarConfig("/spazi/a-tavola").back).toBe("/spazi");
+    // #905, R3: the profile of a child has the title «Il tuo Nest», no arrow
+    // and the action of the page in the bar (CA-1); the phone is unchanged (CA-2).
+    expect(getDesktopBarConfig("/figli/sofia")).toEqual({
+      title: "Il tuo Nest",
+      newEvent: false,
+      desktopAction: true,
+      back: null,
+    });
+    expect(getBarConfig("/figli/sofia")).toEqual({
+      kind: "detail",
+      fallback: "/nest",
+    });
+    expect(hasBottomNav("/figli/sofia")).toBe(true);
+    expect(getActiveNavItem("/figli/sofia", "mobile")).toBe("spazi");
     expect(getDesktopBarConfig("/pippo").title).toBeNull();
   });
 
