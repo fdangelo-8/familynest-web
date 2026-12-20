@@ -236,8 +236,10 @@ test.describe("CA-1: pezzi nella galleria", () => {
   });
 
   // The gallery rows are static (no countdown since 6ff1756d): the wait is
-  // proved on `ds-attesa`, the announcement on `ds-attesa-pronta`.
-  test("ListRow waiting: resta focalizzabile e non agisce", async ({ page }) => {
+  // proved on `ds-attesa`, the ready state on `ds-attesa-pronta`.
+  test("ListRow waiting: resta focalizzabile e non agisce", async ({
+    page,
+  }) => {
     const row = tid(page, "ds-riga-attesa");
     await expect(row).toHaveAttribute("aria-disabled", "true");
     await expect(row).not.toHaveAttribute("disabled", /.*/);
@@ -248,15 +250,21 @@ test.describe("CA-1: pezzi nella galleria", () => {
     await expect(row).toBeFocused();
   });
 
-  test("ListRow ready: l'annuncio «Puoi chiederla di nuovo.» e la riga torna attiva", async ({
+  // The live region says «Puoi chiederla di nuovo.» only when `waiting` goes
+  // from true to false (`WaitingAnnouncement`: nothing is said at the first
+  // render). The static gallery rows never make that change, so the
+  // announcement itself cannot be proved here: it needs a page that uses the
+  // countdown (A20, #553). Here: the ready row is active, has no note, and its
+  // region is there and silent (no announcement without a change).
+  test("ListRow ready: riga attiva, senza nota, regione viva presente e muta", async ({
     page,
   }) => {
     const row = tid(page, "ds-riga-attesa-pronta");
     await expect(row).not.toHaveAttribute("aria-disabled", "true");
     await expect(row.locator(".riga-lista__info")).toHaveCount(0);
-    await expect(
-      tid(page, "ds-attesa-pronta").getByRole("status"),
-    ).toHaveText("Puoi chiederla di nuovo.");
+    const status = tid(page, "ds-attesa-pronta").getByRole("status");
+    await expect(status).toHaveAttribute("aria-live", "polite");
+    await expect(status).toHaveText("");
   });
 
   test("LegalLine: testo neutro e due link", async ({ page }) => {
