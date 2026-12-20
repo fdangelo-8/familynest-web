@@ -531,3 +531,63 @@ test.describe("tastiera e fuoco", () => {
     ).toBeFocused();
   });
 });
+
+// --- dark theme and text at 200% ------------------------------------------
+
+test.describe("tema scuro e testo al 200%", () => {
+  test("tema scuro: axe senza violazioni serious o critical e anello del fuoco", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await seed(casa);
+    await open(page, baseURL, casa);
+    await page.mouse.move(0, 0);
+    await waitForAnimationsToEnd(page);
+    expect(await seriousViolations(page)).toEqual([]);
+    // The ring of the focus is drawn in the dark theme too
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    expect(
+      await page.evaluate(() => {
+        const el = document.activeElement;
+        if (!el || el === document.body) return false;
+        const cs = getComputedStyle(el);
+        return (
+          (cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) > 0) ||
+          cs.boxShadow !== "none"
+        );
+      }),
+    ).toBe(true);
+  });
+
+  test("testo al 200%: niente scorrimento orizzontale e le righe restano leggibili", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Page.setFontSizes", { fontSizes: { standard: 32 } });
+    await seed(casa);
+    await open(page, baseURL, casa);
+    await page.evaluate(() => document.fonts.ready);
+    await waitForAnimationsToEnd(page);
+    const sideways = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(sideways).toBeLessThanOrEqual(1);
+    // No row sticks out of its column sideways
+    const stickingOut = await rows(page).evaluateAll((list) =>
+      list
+        .filter((row) => {
+          const r = row.getBoundingClientRect();
+          return r.left < -1 || r.right > window.innerWidth + 1;
+        })
+        .map((row) => row.textContent),
+    );
+    expect(stickingOut).toEqual([]);
+    expect(await seriousViolations(page)).toEqual([]);
+  });
+});

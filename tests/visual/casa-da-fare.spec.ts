@@ -240,3 +240,41 @@ test("campo rapido con il fuoco (desktop)", async ({ page }, testInfo) => {
     .focus();
   await shoot(page, "campo-rapido.png");
 });
+
+test.describe("tema scuro", () => {
+  test.use({ colorScheme: "dark" });
+
+  test("scuro: normale", async ({ page }) => {
+    await open(page, { todos: NORMAL_TODOS });
+    await expect(page.getByTestId("da-fare-riga")).toHaveCount(6);
+    await shoot(page, "scuro-normale.png");
+  });
+
+  test("scuro: vuoto", async ({ page }) => {
+    await open(page, { todos: [] });
+    await expect(page.getByTestId("da-fare-vuoto")).toBeVisible();
+    await shoot(page, "scuro-vuoto.png");
+  });
+
+  test("scuro: errore", async ({ page }) => {
+    await open(page, { reads: "error" }, false);
+    await expect(page.getByTestId("da-fare-errore")).toBeVisible({
+      timeout: 20_000,
+    });
+    await shoot(page, "scuro-errore.png");
+  });
+
+  test("scuro: offline", async ({ page, context }) => {
+    await open(page, { todos: NORMAL_TODOS });
+    const gift = page.getByRole("checkbox", {
+      name: "Segna come fatto: Regalo per la festa di Giulia",
+    });
+    await expect(gift).toBeVisible();
+    await context.setOffline(true);
+    await gift.click();
+    await expect(
+      page.getByRole("status").filter({ hasText: "Sei senza rete." }),
+    ).toBeVisible();
+    await shoot(page, "scuro-offline.png");
+  });
+});
