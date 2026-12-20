@@ -1,5 +1,4 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { failureOf } from "@/lib/notifications";
 import type { Database } from "@/types/database";
 
 /*
@@ -27,6 +26,10 @@ export type DocumentFileUrlResult =
   | { ok: true; url: string }
   | { ok: false; reason: "not_found" | "network" | "server" };
 
+/** Network or server, from the status of the answer (0 = it never arrived). */
+const failureOf = (status: number): "network" | "server" =>
+  status === 0 ? "network" : "server";
+
 /**
  * A signed address to open or save the file of a document. `supabase` is the
  * client with the session of the person, never the administrative one: the rules
@@ -44,7 +47,11 @@ export async function getDocumentFileUrl(
       .select("object_path, status")
       .eq("id", documentId)
       .maybeSingle();
-    if (row.error) return { ok: false, reason: failureOf(row.status) };
+    if (row.error) {
+      // 400: the id is not a uuid, the same «not found» as any unknown id.
+      if (row.status === 400) return { ok: false, reason: "not_found" };
+      return { ok: false, reason: failureOf(row.status) };
+    }
     if (!row.data || row.data.status !== "ready") {
       return { ok: false, reason: "not_found" };
     }

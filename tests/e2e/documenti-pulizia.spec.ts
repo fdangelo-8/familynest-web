@@ -9,11 +9,34 @@ const PATH = "/api/storage-cleanup";
 const secret = process.env.STORAGE_CLEANUP_SECRET ?? "";
 const hasSecret = secret.length >= 32;
 
-test("CA-9: ogni metodo diverso da POST riceve 405", async ({ request }) => {
-  for (const method of ["GET", "PUT", "DELETE"] as const) {
+test("CA-9, CA-10: ogni metodo diverso da POST riceve 405, con no-store e corpo vuoto", async ({
+  request,
+}) => {
+  for (const method of ["GET", "PUT", "PATCH", "DELETE"] as const) {
     const response = await request.fetch(PATH, { method });
     expect(response.status(), method).toBe(405);
+    expect(response.headers()["cache-control"], method).toContain("no-store");
+    expect(response.headers()["allow"], method).toBe("POST");
+    expect(await response.text(), method).toBe("");
   }
+});
+
+test.describe("senza il segreto nell'ambiente", () => {
+  test.skip(hasSecret, "STORAGE_CLEANUP_SECRET è impostato");
+
+  test("CA-9, CA-10: POST risponde 503 con corpo vuoto e no-store, anche con un bearer", async ({
+    request,
+  }) => {
+    for (const headers of [
+      {} as Record<string, string>,
+      { authorization: "Bearer qualunque-cosa" },
+    ]) {
+      const response = await request.post(PATH, { headers });
+      expect(response.status()).toBe(503);
+      expect(await response.text()).toBe("");
+      expect(response.headers()["cache-control"]).toContain("no-store");
+    }
+  });
 });
 
 test.describe("con il segreto di prova", () => {

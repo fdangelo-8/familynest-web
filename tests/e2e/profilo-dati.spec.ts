@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
+import { randomUUID } from "node:crypto";
 import { signInAs } from "../fixtures/auth";
 import { withFigli } from "../fixtures/figlio";
+import { SEED_HOME_B } from "../fixtures/invito";
 import {
   DATA_NETWORK_ERROR,
   DATA_SERVER_ERROR,
@@ -321,13 +323,13 @@ test.describe("rotta /profilo/dati", () => {
 // Documents (#764) and expenses of Conti (#771) in the file: only what the
 // person wrote, read with their session.
 test.describe("file «I tuoi dati»: documenti e spese", () => {
-  test("CA-12, CA-14 (#764): ci sono solo i documenti pronti di chi scarica, con i campi del file e nessun id", async ({
+  test("CA-12 (#764): ci sono solo i documenti pronti di chi scarica, con i campi del file e nessun id", async ({
     page,
     baseURL,
   }) => {
     needsThrowaway();
     await withRita(async (ctx) => {
-      const { user, u2, adminMemberId, ritaId, householdId } = ctx;
+      const { user, adminMemberId, ritaId, householdId } = ctx;
       // A bulk insert needs the same keys in every row.
       const rows = [
         {
@@ -376,7 +378,6 @@ test.describe("file «I tuoi dati»: documenti e spese", () => {
           rows.map((row) => ({ is_private: false, page_count: null, ...row })),
         );
       expect(insert.error).toBeNull();
-      void u2;
 
       await user.signInContext(page.context(), baseURL as string);
       await openProfile(page);
@@ -418,17 +419,29 @@ test.describe("file «I tuoi dati»: documenti e spese", () => {
     });
   });
 
-  test("CA-1 ... CA-6, CA-9 (#771): le spese sono solo quelle scritte da chi scarica, in ordine, con i campi del file", async ({
+  test("CA-1 ... CA-3, CA-9 (#771): le spese sono solo quelle scritte da chi scarica (anche la saldata), in ordine, con i campi del file", async ({
     page,
     baseURL,
   }) => {
     needsThrowaway();
     await withRita(async (ctx) => {
       const { user, adminMemberId, ritaId, householdId } = ctx;
+      const settlementId = randomUUID();
+      const settlement = await user.admin.from("expense_settlements").insert({
+        id: settlementId,
+        household_id: householdId,
+        created_by_member_id: adminMemberId,
+        expense_count: 1,
+        total_cents: 500,
+        first_spent_on: "2026-11-06",
+        last_spent_on: "2026-11-06",
+      });
+      expect(settlement.error).toBeNull();
       const base = {
         household_id: householdId,
         created_by_member_id: adminMemberId,
         paid_by_member_id: adminMemberId,
+        settlement_id: null as string | null,
       };
       const rows = [
         {
@@ -447,11 +460,20 @@ test.describe("file «I tuoi dati»: documenti e spese", () => {
         },
         {
           ...base,
-          spent_on: "2026-11-04",
+          spent_on: "2026-11-03",
           amount_cents: 10_000_000,
           category: "home",
           paid_by_member_id: ritaId,
         },
+        {
+          ...base,
+          spent_on: "2026-11-06",
+          amount_cents: 500,
+          description: "Saldata",
+          category: "pets",
+          settlement_id: settlementId,
+        },
+        // Written by another adult with an account and paid by A: not A's.
         {
           ...base,
           created_by_member_id: ritaId,
@@ -472,11 +494,25 @@ test.describe("file «I tuoi dati»: documenti e spese", () => {
       await openProfile(page);
       const file = await downloadData(page);
       expect(file.json.spese.map((s) => s.giorno)).toEqual([
+        "2026-11-03",
         "2026-11-04",
-        "2026-11-04",
+        "2026-11-06",
         "2026-11-10",
       ]);
-      const [pizza, big, tiny] = file.json.spese;
+      // CA-1: saldata and solo_io, in the order of the days.
+      expect(file.json.spese.map((s) => s.saldata)).toEqual([
+        false,
+        false,
+        true,
+        false,
+      ]);
+      expect(file.json.spese.map((s) => s.solo_io)).toEqual([
+        false,
+        false,
+        false,
+        true,
+      ]);
+      const [big, pizza, , tiny] = file.json.spese;
       expect(Object.keys(pizza ?? {})).toEqual([
         "giorno",
         "importo_euro",
@@ -517,6 +553,193 @@ test.describe("file «I tuoi dati»: documenti e spese", () => {
       // The mail of the throwaway user is made with a uuid: it is the person's
       // own and is taken out; no other identifier may be left.
       expect(file.text.split(user.email).join("")).not.toMatch(UUID);
+    });
+  });
+
+  test("CA-4 (#771): sei spese, una per categoria, escono nell'ordine dei giorni", async ({
+    page,
+    baseURL,
+  }) => {
+    needsThrowaway();
+    await withMemberNest(async (ctx) => {
+      const { user, adminMemberId, householdId } = ctx;
+      // Written in the opposite order of the days.
+      const categories = [
+        ["other", "2026-11-06"],
+        ["car", "2026-11-05"],
+        ["pets", "2026-11-04"],
+        ["children", "2026-11-03"],
+        ["home", "2026-11-02"],
+        ["groceries", "2026-11-01"],
+      ] as const;
+      for (const [category, spent_on] of categories) {
+        const insert = await user.admin.from("expenses").insert({
+          household_id: householdId,
+          created_by_member_id: adminMemberId,
+          paid_by_member_id: adminMemberId,
+          amount_cents: 100,
+          spent_on,
+          category,
+        });
+        expect(insert.error).toBeNull();
+      }
+      await user.signInContext(page.context(), baseURL as string);
+      await openProfile(page);
+      const file = await downloadData(page);
+      expect(file.json.spese.map((s) => s.categoria)).toEqual([
+        "Spesa",
+        "Casa",
+        "Figli",
+        "Animali",
+        "Auto",
+        "Altro",
+      ]);
+    });
+  });
+
+  test("CA-5 (#771): a parità di giorno vale l'ordine in cui le spese sono state scritte", async ({
+    page,
+    baseURL,
+  }) => {
+    needsThrowaway();
+    await withMemberNest(async (ctx) => {
+      const { user, adminMemberId, householdId } = ctx;
+      // One request each: `created_at` is different, and it is not the order
+      // of the ids (random).
+      for (const [description, spent_on] of [
+        ["Dieci novembre", "2026-11-10"],
+        ["Due novembre, la prima", "2026-11-02"],
+        ["Due novembre, la seconda", "2026-11-02"],
+      ] as const) {
+        const insert = await user.admin.from("expenses").insert({
+          household_id: householdId,
+          created_by_member_id: adminMemberId,
+          paid_by_member_id: adminMemberId,
+          amount_cents: 100,
+          category: "other",
+          description,
+          spent_on,
+        });
+        expect(insert.error).toBeNull();
+      }
+      await user.signInContext(page.context(), baseURL as string);
+      await openProfile(page);
+      const file = await downloadData(page);
+      expect(file.json.spese.map((s) => s.per_che_cosa)).toEqual([
+        "Due novembre, la prima",
+        "Due novembre, la seconda",
+        "Dieci novembre",
+      ]);
+    });
+  });
+
+  test("CA-6 (#771): se chi ha pagato esce dal Nest la spesa resta, con chi_ha_pagato null", async ({
+    page,
+    baseURL,
+  }) => {
+    needsThrowaway();
+    await withRita(async (ctx) => {
+      const { user, adminMemberId, ritaId, householdId } = ctx;
+      const insert = await user.admin.from("expenses").insert({
+        household_id: householdId,
+        created_by_member_id: adminMemberId,
+        paid_by_member_id: ritaId,
+        amount_cents: 2500,
+        category: "home",
+        description: "Pagata da Rita",
+        spent_on: "2026-11-04",
+      });
+      expect(insert.error).toBeNull();
+      await user.signInContext(page.context(), baseURL as string);
+      await openProfile(page);
+      const before = await downloadData(page);
+      expect(before.json.spese).toHaveLength(1);
+      expect(before.json.spese[0]?.chi_ha_pagato).toBe("Rita");
+
+      // Rita leaves the Nest.
+      const leave = await user.admin
+        .from("household_members")
+        .delete()
+        .eq("id", ritaId);
+      expect(leave.error).toBeNull();
+
+      await openProfile(page);
+      const after = await downloadData(page);
+      expect(after.json.spese).toHaveLength(1);
+      expect(after.json.spese[0]).toMatchObject({
+        per_che_cosa: "Pagata da Rita",
+        chi_ha_pagato: null,
+      });
+    });
+  });
+
+  test("CA-14 (#764), CA-8 (#771): niente di ciò che è stato scritto in un altro Nest (SEED_HOME_B)", async ({
+    page,
+    baseURL,
+  }) => {
+    needsThrowaway();
+    await withMemberNest(async (ctx) => {
+      const { user } = ctx;
+      const home = await user.admin
+        .from("households")
+        .select("id")
+        .eq("id", SEED_HOME_B)
+        .maybeSingle();
+      test.skip(!home.data, "SEED_HOME_B non c'è nel database di prova");
+      const member = await user.admin
+        .from("household_members")
+        .select("id")
+        .eq("household_id", SEED_HOME_B)
+        .eq("kind", "adult")
+        .not("user_id", "is", null)
+        .limit(1)
+        .maybeSingle();
+      expect(member.error).toBeNull();
+      const memberId = member.data?.id;
+      expect(memberId).toBeTruthy();
+      if (!memberId) return;
+
+      const title = "Contratto segreto di Casa Bianchi";
+      const description = "Cena segreta di Casa Bianchi";
+      const document = await user.admin.from("documents").insert({
+        household_id: SEED_HOME_B,
+        created_by_member_id: memberId,
+        title,
+        topic: "bills",
+        mime_type: "application/pdf",
+        size_bytes: 10,
+        status: "ready",
+      });
+      expect(document.error).toBeNull();
+      const expense = await user.admin.from("expenses").insert({
+        household_id: SEED_HOME_B,
+        created_by_member_id: memberId,
+        paid_by_member_id: memberId,
+        amount_cents: 987654,
+        category: "groceries",
+        description,
+        spent_on: "2026-11-04",
+      });
+      expect(expense.error).toBeNull();
+      try {
+        await user.signInContext(page.context(), baseURL as string);
+        await openProfile(page);
+        const file = await downloadData(page);
+        expect(file.json.documenti).toEqual([]);
+        expect(file.json.spese).toEqual([]);
+        expect(file.text).not.toContain(title);
+        expect(file.text).not.toContain(description);
+        expect(file.text).not.toContain("9876.54");
+        expect(file.text).not.toContain("object_path");
+        expect(file.text).not.toContain("/storage/");
+        expect(file.text).not.toContain("token=");
+      } finally {
+        await user.admin.from("documents").delete().eq("title", title);
+        await user.admin
+          .from("expenses")
+          .delete()
+          .eq("description", description);
+      }
     });
   });
 });

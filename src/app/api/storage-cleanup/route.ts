@@ -45,6 +45,18 @@ async function removeOrphanFiles(deadline: number): Promise<void> {
   }
 }
 
+// Next answers 405 without headers when a method is missing: these give the
+// same answer with `no-store` (any answer of the route is never cached).
+const notAllowed = () =>
+  new NextResponse(null, {
+    status: 405,
+    headers: { ...NO_STORE, Allow: "POST" },
+  });
+export const GET = notAllowed;
+export const PUT = notAllowed;
+export const PATCH = notAllowed;
+export const DELETE = notAllowed;
+
 export async function POST(request: NextRequest) {
   const expected = getStorageCleanupSecret();
   if (!expected) {
