@@ -61,6 +61,12 @@ export const NEST_MEMBERS: MemberSpec[] = [
   { name: "Leo", kind: "child", color: "salvia" },
 ];
 
+/** Casa Bianchi with an invited adult who has no account yet: Laura (#891). */
+export const INVITED_MEMBERS: MemberSpec[] = [
+  ...NEST_MEMBERS,
+  { name: "Laura", kind: "adult", color: "zafferano" },
+];
+
 /** A Nest «Solo io»: one adult only. */
 export const SOLO_MEMBERS: MemberSpec[] = [
   { name: "Rita", kind: "adult", color: "pomodoro", account: true },
@@ -71,6 +77,8 @@ type Fixtures = {
   nest: CasaNest;
   /** U: a Nest with one adult, Rita */
   solo: CasaNest;
+  /** Casa Bianchi plus Laura, an invited adult without an account (#891) */
+  invited: CasaNest;
   /** Casa D'Angelo (Marco with an account, Laura, Sofia, Tommaso, Biscotto) */
   dangelo: CasaNest;
 };
@@ -96,6 +104,9 @@ export const test = base.extend<Fixtures>({
   },
   solo: async ({}, provide) => {
     await provideNest("Casa Rossi", SOLO_MEMBERS, provide);
+  },
+  invited: async ({}, provide) => {
+    await provideNest("Casa Bianchi", INVITED_MEMBERS, provide);
   },
   dangelo: async ({}, provide) => {
     await provideNest("Casa D'Angelo", D_ANGELO, provide);
@@ -279,6 +290,7 @@ export async function insertNotification(
 
 export type NewAvviso =
   | { kind: "member_joined"; recipient: string; actor: string }
+  | { kind: "invitation_link_requested"; recipient: string; actor: string }
   | {
       kind: "event_reminder";
       recipient: string;
@@ -330,6 +342,7 @@ export async function insertAvviso(
   let fields: Record<string, string | number>;
   switch (row.kind) {
     case "member_joined":
+    case "invitation_link_requested":
       fields = { actor_member_id: memberId(nest, row.actor) };
       break;
     case "event_reminder":
