@@ -174,6 +174,8 @@ test("CA-8 e CA-9: toast con azione a testo libero e toast con «Annulla»", asy
     .click();
   await expect(tid(page, "toast-azione-aperta")).toHaveText("Aperto: 1");
   await expect(toast).toHaveCount(0);
+  // onClose once, not twice (the action and the end of the toast)
+  await expect(tid(page, "toast-azione-chiuso")).toHaveText("Chiuso: 1");
 
   // without a click it goes away after 5 seconds
   await tid(page, "toast-azione-mostra").click();
@@ -181,6 +183,61 @@ test("CA-8 e CA-9: toast con azione a testo libero e toast con «Annulla»", asy
   await page.mouse.move(0, 0);
   await expect(toast).toBeHidden({ timeout: 8000 });
   await expect(tid(page, "toast-azione-aperta")).toHaveText("Aperto: 1");
+  await expect(tid(page, "toast-azione-chiuso")).toHaveText("Chiuso: 2");
+});
+
+test("CA-4: aperto con il Tab dentro un'area che scorre, il fumetto resta e segue l'elemento", async ({
+  page,
+}) => {
+  await openGallery(page);
+  const area = tid(page, "area-scorrevole");
+  await tid(page, "area-scorrevole-1").focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  for (let i = 0; i < 5; i++) await page.keyboard.press("Tab");
+  const last = tid(page, "area-scorrevole-fine");
+  await expect(last).toBeFocused();
+  expect(await area.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
+  const balloon = page.locator(BALLOON);
+  await expect(balloon).toBeVisible();
+  await expect(balloon.locator(".fumetto-impegno__titolo")).toHaveText(
+    "Nuoto Sofia",
+  );
+  // it stays under (or over) the element after the scroll
+  await expect
+    .poll(async () => {
+      const b = await balloon.boundingBox();
+      const t = await last.boundingBox();
+      return Math.abs(b!.y - (t!.y + t!.height)) <= 5;
+    })
+    .toBe(true);
+});
+
+test("strisce del fine settimana: a destra, la colonna delle ore resta la prima", async ({
+  page,
+}) => {
+  await openGallery(page);
+  const grid = tid(page, "settimana-esempio");
+  const hours = await grid.locator(".colonna-ore").boundingBox();
+  const grid0 = await grid.boundingBox();
+  const days = await grid
+    .locator(".griglia-settimana__giorno")
+    .last()
+    .boundingBox();
+  await expect(tid(page, "striscia-esempio")).toHaveCount(2);
+  const first = await tid(page, "striscia-esempio").first().boundingBox();
+  const second = await tid(page, "striscia-esempio").last().boundingBox();
+  // the hours column starts at the left edge of the grid
+  expect(Math.abs(hours!.x - grid0!.x)).toBeLessThanOrEqual(1);
+  // the strips come after the five days, side by side, at the right edge
+  expect(first!.x).toBeGreaterThanOrEqual(days!.x + days!.width - 1);
+  expect(second!.x).toBeGreaterThanOrEqual(first!.x + first!.width - 1);
+  expect(
+    Math.abs(second!.x + second!.width - (grid0!.x + grid0!.width)),
+  ).toBeLessThanOrEqual(1);
+  // and start at the top of the grid, with the heads of the days
+  expect(Math.abs(first!.y - grid0!.y)).toBeLessThanOrEqual(1);
+  expect(first!.x).toBeGreaterThan(hours!.x + hours!.width);
 });
 
 test("CA-9: il toast con onUndo ha il solo «Annulla»", async ({ page }) => {

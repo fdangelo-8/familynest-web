@@ -3,6 +3,7 @@
 import {
   cloneElement,
   isValidElement,
+  useCallback,
   useEffect,
   useId,
   useLayoutEffect,
@@ -71,24 +72,9 @@ export function Tooltip({
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
-  useEffect(() => {
-    if (!visible) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setDismissed(true);
-    };
-    // The balloon is fixed: when the area under it scrolls it would be left
-    // behind, so it goes away.
-    const onScroll = () => setDismissed(true);
-    document.addEventListener("keydown", onKeyDown);
-    if (impegno) window.addEventListener("scroll", onScroll, true);
-    return () => {
-      document.removeEventListener("keydown", onKeyDown);
-      if (impegno) window.removeEventListener("scroll", onScroll, true);
-    };
-  }, [visible, impegno]);
-
-  useLayoutEffect(() => {
-    if (!visible || !anchor.current || !balloon.current) return;
+  /** Writes the place of the balloon from the place of the element. */
+  const place = useCallback(() => {
+    if (!anchor.current || !balloon.current) return;
     if (!impegno) {
       const rect = anchor.current.getBoundingClientRect();
       balloon.current.style.setProperty("--fumetto-x", `${rect.right}px`);
@@ -118,7 +104,37 @@ export function Tooltip({
       below ? "var(--space-1)" : "calc(-1 * var(--space-1))",
     );
     style.setProperty("--fumetto-ty", below ? "0%" : "-100%");
-  }, [visible, impegno]);
+  }, [impegno]);
+
+  useLayoutEffect(() => {
+    if (visible) place();
+  }, [visible, place]);
+
+  useEffect(() => {
+    if (!visible) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setDismissed(true);
+    };
+    // The balloon is fixed: when an area scrolls (also because the focus moved
+    // into it) it follows the element; it goes away only when the element
+    // leaves the window.
+    const onScroll = () => {
+      const target = anchor.current?.firstElementChild;
+      if (!target) return;
+      const rect = target.getBoundingClientRect();
+      if (rect.bottom < 0 || rect.top > window.innerHeight) {
+        setDismissed(true);
+        return;
+      }
+      place();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    if (impegno) window.addEventListener("scroll", onScroll, true);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      if (impegno) window.removeEventListener("scroll", onScroll, true);
+    };
+  }, [visible, impegno, place]);
 
   const onFocus = (event: FocusEvent<HTMLSpanElement>) => {
     // Only the focus that comes from the keyboard (a click does not show it).

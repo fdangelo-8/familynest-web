@@ -65,6 +65,7 @@ const HOURS = Array.from({ length: 15 }, (_, i) => `${i + 8}:00`);
 function BalloonAndToast() {
   const toast = useToast();
   const [opened, setOpened] = useState(0);
+  const [closed, setClosed] = useState(0);
   return (
     <>
       <Example caption="Tooltip variant=impegno · mouse dopo 400 ms, fuoco subito, Esc">
@@ -78,6 +79,28 @@ function BalloonAndToast() {
           </Button>
         </Tooltip>
       </Example>
+      <Example caption="Tooltip variant=impegno · dentro un'area che scorre">
+        <div className={styles.areaScorrevole} data-testid="area-scorrevole">
+          {[1, 2, 3, 4, 5].map((n) => (
+            <Button
+              key={n}
+              variant="secondary"
+              data-testid={`area-scorrevole-${n}`}
+            >
+              {`Voce ${n}`}
+            </Button>
+          ))}
+          <Tooltip
+            variant="impegno"
+            label="Nuoto Sofia"
+            detail="Giovedì 10, 17:00–18:00"
+          >
+            <Button variant="secondary" data-testid="area-scorrevole-fine">
+              Nuoto Sofia
+            </Button>
+          </Tooltip>
+        </div>
+      </Example>
       <Example caption="toast · con un'azione a testo libero">
         <div className={styles.riga}>
           <Button
@@ -90,6 +113,7 @@ function BalloonAndToast() {
                   label: "Apri WhatsApp",
                   onClick: () => setOpened((n) => n + 1),
                 },
+                onClose: () => setClosed((n) => n + 1),
               })
             }
           >
@@ -97,6 +121,9 @@ function BalloonAndToast() {
           </Button>
           <span className={styles.contatore} data-testid="toast-azione-aperta">
             Aperto: {opened}
+          </span>
+          <span className={styles.contatore} data-testid="toast-azione-chiuso">
+            Chiuso: {closed}
           </span>
         </div>
       </Example>

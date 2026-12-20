@@ -182,7 +182,7 @@ function ToastView({
           {toast.action.label}
         </button>
       ) : null}
-      {toast.onUndo ? (
+      {!toast.action && toast.onUndo ? (
         <button
           type="button"
           className="toast__azione"

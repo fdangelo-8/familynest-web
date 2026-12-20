@@ -12427,7 +12427,9 @@ a.conti__conto:active {
    all'altezza della sua ora (`da-*`). Nessuna animazione di larghezza. */
 .griglia-settimana__striscia {
   position: relative;
-  grid-row: 1 / span 2;
+  /* `span 2` senza riga: con una riga esplicita la striscia verrebbe messa per
+     prima, nelle colonne 1 e 2 */
+  grid-row: span 2;
   display: grid;
   grid-template-rows: var(--size-riga-alta) minmax(0, 1fr);
   justify-items: center;
