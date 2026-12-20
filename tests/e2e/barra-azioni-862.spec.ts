@@ -17,7 +17,7 @@ test("C1: «Modifica» ha icona e testo visibili nella testata del telefono", as
   page,
 }, info) => {
   const button = tid(page, "ds-barra-testo-telefono").getByRole("button", {
-    name: "Modifica il profilo di Sofia",
+    name: "Modifica la scheda di Sofia",
     exact: true,
   });
   if (info.project.name !== "mobile") {
@@ -39,7 +39,7 @@ test("R2: da 1024 px l'azione della pagina è un pulsante secondario piccolo pri
 }, info) => {
   const bar = tid(page, "ds-barra-secondaria");
   const button = bar.getByRole("button", {
-    name: "Modifica il profilo di Sofia",
+    name: "Modifica la scheda di Sofia",
     exact: true,
   });
   if (info.project.name === "mobile") {
@@ -68,7 +68,7 @@ test("R2: a 1024 px (soglia) il pulsante secondario con il testo è già visibil
   await page.setViewportSize({ width: 1024, height: 800 });
   const bar = tid(page, "ds-barra-secondaria");
   const button = bar.getByRole("button", {
-    name: "Modifica il profilo di Sofia",
+    name: "Modifica la scheda di Sofia",
     exact: true,
   });
   await expect(button).toBeVisible();
@@ -90,9 +90,10 @@ test("R3: l'azione principale prende il posto di «Nuovo impegno», con il tasto
   }
   await expect(button).toBeVisible();
   await expect(button).toHaveClass(/btn-primary/);
-  await expect(button).toHaveAttribute("aria-keyshortcuts", "N");
-  await expect(button).toHaveAttribute("data-azione-barra", "Nuova idea");
-  await expect(button.locator("kbd")).toHaveText("N");
+  // The key N (aria-keyshortcuts, data-azione-barra, the letter) is shown only
+  // by the scenario `?barra-azioni=1`: in the whole gallery it would take the
+  // key from the other examples (barra-azioni-862-tasto-n.spec.ts).
+  await expect(button).not.toHaveAttribute("aria-keyshortcuts", /.*/);
   await expect(bar.getByRole("link", { name: "Nuovo impegno" })).toHaveCount(0);
   // Not a secondary button in this example
   await expect(bar.locator(".btn-secondary")).toHaveCount(0);

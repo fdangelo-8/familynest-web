@@ -18,7 +18,7 @@ test("telefono: «Modifica» ha nome, aria-haspopup, area 44 e fuoco visibile", 
   await open(page);
   const example = page.getByTestId("ds-barra-testo-telefono");
   const button = example.getByRole("button", {
-    name: "Modifica il profilo di Sofia",
+    name: "Modifica la scheda di Sofia",
     exact: true,
   });
   await expect(button).toHaveAttribute("aria-haspopup", "dialog");
@@ -51,10 +51,10 @@ test("computer: ordine del fuoco secondaria, Cerca, Notifiche", async ({
         .filter((e) => (e as HTMLElement).offsetParent)
         .map((e) => e.getAttribute("aria-label") ?? e.textContent?.trim()),
     );
-  expect(names[0]).toBe("Modifica il profilo di Sofia");
+  expect(names[0]).toBe("Modifica la scheda di Sofia");
   expect(names[1]).toMatch(/^Cerca/);
   const secondary = example.getByRole("button", {
-    name: "Modifica il profilo di Sofia",
+    name: "Modifica la scheda di Sofia",
     exact: true,
   });
   await expect(secondary).toHaveAttribute("aria-haspopup", "dialog");
@@ -65,9 +65,11 @@ test("computer: la primaria ha aria-keyshortcuts N e nome «Nuova idea»", async
   page,
 }, info) => {
   test.skip(info.project.name !== "desktop", "barra del computer");
-  await open(page);
+  // The key N only in the scenario: in the whole gallery it would take it
+  await page.goto("/design-system?barra-azioni=1");
+  await waitHydrated(page.getByTestId("ds-barra-campo"));
   const primary = page
-    .getByTestId("ds-barra-primaria-n")
+    .getByTestId("barra-alto")
     .getByRole("button", { name: /^Nuova idea/ });
   await expect(primary).toHaveAttribute("aria-keyshortcuts", "N");
   await expect(primary).toHaveAttribute("aria-haspopup", "dialog");

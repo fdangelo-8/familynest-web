@@ -160,7 +160,6 @@ function ActionExample({
             {primary ? (
               <BarAction
                 variant="primary"
-                shortcut
                 icon="plus"
                 label="Nuova idea"
                 aria-haspopup="dialog"
@@ -170,7 +169,7 @@ function ActionExample({
               <BarAction
                 icon="pencil"
                 text="Modifica"
-                label="Modifica il profilo di Sofia"
+                label="Modifica la scheda di Sofia"
                 aria-haspopup="dialog"
                 onClick={() => undefined}
               />
@@ -230,7 +229,7 @@ export function IlTuoNestSection() {
       <Example caption="BarAction · secondaria, computer (#862)" wide>
         <ActionExample testId="ds-barra-secondaria" />
       </Example>
-      <Example caption="BarAction · primaria con N (#862)" wide>
+      <Example caption="BarAction · primaria (#862)" wide>
         <ActionExample testId="ds-barra-primaria-n" primary />
       </Example>
       <Example caption="A13 · invito in attesa">
