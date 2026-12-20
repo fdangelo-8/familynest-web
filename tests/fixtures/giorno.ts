@@ -39,7 +39,7 @@ export const PATH = "/calendario/giorno";
 export const TODAY = new Date("2026-10-20T13:52:00Z");
 export const LENS = "Punto di vista: solo tu o tutto il Nest";
 export const LENS_KEY = "familynest.lens";
-export const READ = "**/rest/v1/rpc/list_household_events*";
+export const READ = "**/rest/v1/rpc/list_{household,calendar}_events*";
 export const REGION = "Chi è dove, dalle 8:00 alle 23:00";
 export const OFFLINE_ALERT =
   "Non riusciamo ad aggiornare il calendario. Vedi gli impegni salvati alle";

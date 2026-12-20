@@ -238,6 +238,10 @@
   --text-numero-s-line: 2.125rem; /* 34px: contatori piccoli */
   --text-cella-size: 1.125rem; /* 18px */
   --text-cella-line: 1.625rem; /* 26px: numeri del mese e della striscia */
+  --text-conto-size: 1.5rem; /* 24px: i conti di Oggi (700, cifre tabellari) */
+  --text-conto-line: 1.75rem; /* 28px */
+  --text-conto-etichetta-size: 0.84375rem; /* 13,5px: etichetta dei conti sul computer */
+  --text-conto-etichetta-line: 1.125rem; /* 18px */
   /* Iniziali degli avatar: restano in px (cerchio di misura fissa, #313). */
   --text-avatar-xs-size: 8px;
   --text-avatar-s-size: 10px;

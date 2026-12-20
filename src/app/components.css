@@ -305,11 +305,43 @@
   box-shadow: var(--shadow-controllo);
   color: var(--color-latte);
 }
-/* Il «+» sta a destra, dove A1 metterà il titolo della giornata a sinistra */
+/* Testa di «La giornata» (A1a #820): titolo e meta a sinistra, il «+» a destra
+   (sempre in alto a destra: col testo grande il testo va su due righe). Senza
+   il testo il «+» resta a destra. */
 .testa-giornata {
   display: flex;
-  justify-content: flex-end;
+  align-items: flex-start;
+  gap: var(--space-3);
   padding-top: var(--space-10);
+}
+.testa-giornata > :not(.testa-giornata__testo):last-child {
+  flex: none;
+  margin-inline-start: auto;
+}
+.testa-giornata__testo {
+  flex: 1 1 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  align-content: center;
+  column-gap: var(--space-2);
+  min-width: var(--space-0);
+  min-height: var(--size-tocco);
+}
+.testa-giornata__titolo {
+  margin: var(--space-0);
+  font-size: var(--text-titolo-sezione-size);
+  line-height: var(--text-titolo-sezione-line);
+  letter-spacing: var(--text-titolo-sezione-tracking);
+  font-weight: var(--weight-pieno);
+  color: var(--color-inchiostro);
+}
+.testa-giornata__meta {
+  margin: var(--space-0);
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
 }
 .btn-icona--piccolo {
   width: var(--size-bottone-s);
@@ -11436,5 +11468,395 @@ a.lista-ingresso__passo:active {
   }
   .btn-icona--pieno[aria-expanded="true"] .icona--chiudi {
     display: block;
+  }
+}
+
+/* =========================================================
+   A1 · OGGI (#534, richiesta condivisa #820): cima senza scena, conti, «adesso»,
+   giornata vuota, «Domani», «I prossimi giorni», fascia e colonne del computer.
+   Specifica: docs/specifiche/534-oggi-grafica.md §2; misure dalle tavole
+   og1-02, og1-07, og1-11 e computer/oggi/01, 02 (780 px = 2x). Solo variabili.
+   La scena e la cima sulla scena sono di A1c. La testa della giornata
+   (`.testa-giornata`) è più su, accanto al «+».
+   ========================================================= */
+
+/* Data e saluto: la forma senza scena (scheda del browser). Il saluto è l'h1. */
+.cima-oggi {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding-top: var(--space-8);
+}
+.cima-oggi__data {
+  margin: var(--space-0);
+  font-size: var(--text-sottotitolo-size);
+  line-height: var(--text-sottotitolo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+.cima-oggi__saluto {
+  margin: var(--space-0);
+  font-size: var(--text-titolo-pagina-size);
+  line-height: var(--text-titolo-pagina-line);
+  letter-spacing: var(--text-titolo-pagina-tracking);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro);
+}
+.cima-oggi__saluto b {
+  font-weight: var(--weight-pieno);
+}
+
+/* Conti: tre colonne a filo (sopra, sotto e tra le colonne); il numero sta
+   sopra l'etichetta. Con zero il numero non c'è e la frase va in 600. */
+.conti {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: var(--space-6) var(--space-0) var(--space-0);
+  padding: var(--space-0);
+  list-style: none;
+  border-block: var(--border-sottile) solid var(--color-filo);
+}
+.conti > li + li {
+  border-inline-start: var(--border-sottile) solid var(--color-filo);
+}
+.conti > li {
+  display: flex;
+}
+.conti__conto {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: var(--size-tocco);
+  padding-block: var(--space-5);
+  color: var(--color-inchiostro);
+  text-decoration: none;
+}
+.conti > li:first-child > .conti__conto {
+  padding-inline-end: var(--space-2);
+}
+.conti > li + li > .conti__conto {
+  padding-inline-start: var(--space-6);
+}
+.conti__numero {
+  font-size: var(--text-conto-size);
+  line-height: var(--text-conto-line);
+  font-weight: var(--weight-pieno);
+  font-variant-numeric: tabular-nums;
+}
+.conti__etichetta {
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+.conti__conto--zero .conti__etichetta {
+  font-weight: var(--weight-forte);
+}
+a.conti__conto:active {
+  background: var(--color-premuto);
+}
+@media (hover: hover) {
+  a.conti__conto {
+    transition: background var(--durata-rapida) var(--curva);
+  }
+  a.conti__conto:hover {
+    background: var(--color-carta-2);
+  }
+}
+
+/* «Adesso»: filo di 2 px tra le righe e, a sinistra, la pastiglia dell'ora.
+   Testo sul giallo: `--color-adesso-testo`, mai bianco. */
+.adesso {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: var(--space-6);
+}
+.adesso::before {
+  content: "";
+  position: absolute;
+  inset-inline: var(--space-0);
+  top: 50%;
+  height: var(--border-fuoco);
+  transform: translateY(-50%);
+  background: var(--color-adesso);
+}
+.adesso__ora {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-etichetta);
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-capsula);
+  background: var(--color-adesso);
+  color: var(--color-adesso-testo);
+  font-size: var(--text-tag-size);
+  line-height: var(--text-tag-line);
+  font-weight: var(--weight-semi);
+  font-variant-numeric: tabular-nums;
+}
+.adesso + .riga-impegno {
+  border-top: 0;
+}
+
+/* «La giornata» senza impegni (og1-11): riquadro nel posto della giornata.
+   Anche senza azione (primo giorno). Non è `.giornata-vuota--casa` di B3. */
+.giornata-vuota {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  margin-top: var(--space-4);
+  padding: var(--space-4);
+  border: var(--border-sottile) solid var(--color-filo-2);
+  border-radius: var(--radius-l);
+  background: var(--color-superficie);
+}
+.giornata-vuota__titolo {
+  margin: var(--space-0);
+  font-size: var(--text-sottotitolo-size);
+  line-height: var(--text-sottotitolo-line);
+  font-weight: var(--weight-pieno);
+  color: var(--color-inchiostro);
+}
+.giornata-vuota__testo {
+  margin: var(--space-1) var(--space-0) var(--space-0);
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+/* Largo quanto il testo, mai a tutta larghezza; col testo grande va a capo */
+.giornata-vuota__azione {
+  width: auto;
+  max-width: 100%;
+  margin-top: var(--space-4);
+  padding-inline: var(--space-6);
+}
+
+/* «Domani» (telefono, di notte o a giornata finita): riquadro con titolo e
+   meta, righe impegno e il collegamento a tutto domani. La pagina lo mostra
+   solo sul telefono. */
+.domani {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: var(--space-6);
+  padding: var(--space-4);
+  border: var(--border-sottile) solid var(--color-filo-2);
+  border-radius: var(--radius-l);
+  background: var(--color-superficie);
+}
+.domani__testa {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-2);
+}
+.domani__titolo {
+  margin: var(--space-0);
+  font-size: var(--text-titolo-barra-size);
+  line-height: var(--text-titolo-barra-line);
+  font-weight: var(--weight-pieno);
+}
+.domani__meta {
+  margin: var(--space-0);
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+.domani__vuoto {
+  margin: var(--space-2) var(--space-0) var(--space-0);
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-line);
+  color: var(--color-inchiostro-2);
+}
+.domani__link {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-height: var(--size-tocco);
+  font-size: var(--text-controllo-size);
+  line-height: var(--text-controllo-line);
+  font-weight: var(--weight-semi);
+  color: var(--color-inchiostro);
+}
+
+/* «I prossimi giorni» (computer): da domani, un blocco per giorno */
+.prossimi-giorni {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  align-content: start;
+  min-width: var(--space-0);
+}
+.prossimi-giorni__testa {
+  margin: var(--space-0);
+  font-size: var(--text-titolo-sezione-size);
+  line-height: var(--text-titolo-sezione-line);
+  letter-spacing: var(--text-titolo-sezione-tracking);
+  font-weight: var(--weight-pieno);
+}
+.prossimi-giorni__giorno {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-2);
+  margin: var(--space-0);
+  font-size: var(--text-titolo-barra-size);
+  line-height: var(--text-titolo-barra-line);
+  font-weight: var(--weight-pieno);
+}
+.prossimi-giorni__giorno span {
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+.prossimi-giorni__vuoto {
+  margin: var(--space-1) var(--space-0) var(--space-0);
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-line);
+  color: var(--color-inchiostro-2);
+}
+/* Pulsante quieto, largo quanto il testo */
+.prossimi-giorni__azione {
+  width: auto;
+  max-width: 100%;
+  justify-self: start;
+  padding-inline: var(--space-6);
+}
+
+/* Fascia di Oggi sul computer: data, saluto e conti a sinistra; a destra lo
+   spazio della scena (vuoto finché A1c non lo riempie). Sul telefono è la
+   sola colonna di sinistra. */
+.fascia-oggi {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+.fascia-oggi__scena {
+  display: none;
+}
+@media (min-width: 900px) and (min-height: 600px) {
+  .fascia-oggi {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    column-gap: var(--space-8);
+  }
+  .fascia-oggi .cima-oggi {
+    padding-top: var(--space-0);
+  }
+  /* Data 15/20 sul computer (tavola 01) */
+  .fascia-oggi .cima-oggi__data {
+    font-size: var(--text-corpo-forte-size);
+    line-height: var(--text-corpo-forte-line);
+  }
+  .fascia-oggi__scena {
+    display: block;
+  }
+  /* Conti affiancati con il filo verticale; l'etichetta va sotto il numero
+     solo quando non c'è più posto (testo grande) */
+  .fascia-oggi .conti {
+    grid-template-columns: repeat(3, minmax(0, max-content));
+    border-block: 0;
+  }
+  .fascia-oggi .conti > li + li > .conti__conto {
+    padding-inline-start: var(--space-6);
+  }
+  .fascia-oggi .conti > li:not(:last-child) > .conti__conto {
+    padding-inline-end: var(--space-6);
+  }
+  .fascia-oggi .conti__conto {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: var(--space-2);
+    padding-block: var(--space-3);
+  }
+  .fascia-oggi .conti__etichetta {
+    font-size: var(--text-conto-etichetta-size);
+    line-height: var(--text-conto-etichetta-line);
+  }
+}
+
+/* Il «+» della giornata sul computer è leggero (tavola computer/oggi/02, §2):
+   cerchio da 32 a filo, area da 44; l'azione piena è «Nuovo impegno» in alto. */
+@media (min-width: 900px) and (min-height: 600px) {
+  .testa-giornata .btn-icona--pieno {
+    position: relative;
+    background: transparent;
+    box-shadow: none;
+    color: var(--color-inchiostro);
+  }
+  .testa-giornata .btn-icona--pieno::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: var(--size-bottone-s);
+    height: var(--size-bottone-s);
+    transform: translate(-50%, -50%);
+    border: var(--border-sottile) solid var(--color-filo-2);
+    border-radius: var(--radius-capsula);
+  }
+  .testa-giornata .btn-icona--pieno .icona {
+    position: relative;
+  }
+  .testa-giornata .btn-icona--pieno:active:not(:disabled) {
+    background: var(--color-carta-2);
+  }
+}
+@media (min-width: 900px) and (min-height: 600px) and (hover: hover) {
+  .testa-giornata .btn-icona--pieno:hover:not(:disabled) {
+    background: var(--color-carta-2);
+  }
+}
+
+/* Colonne di Oggi sul computer. Figli diretti: la giornata, i riquadri di
+   casa, «I prossimi giorni».
+   Fino a 1279 px (e con il pannello aperto sotto 1440): una colonna.
+   1280-1439: giornata e riquadri a sinistra, «I prossimi giorni» a destra.
+   Da 1440: tre colonne, contenuto fino a `--size-contenuto-max`. */
+.colonne--oggi {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+@media (min-width: 1280px) and (min-height: 600px) {
+  .colonne--oggi {
+    column-gap: var(--space-8);
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+  .colonne--oggi > :nth-child(1),
+  .colonne--oggi > :nth-child(2) {
+    grid-column: 1;
+  }
+  .colonne--oggi > :nth-child(3) {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+  .guscio--pannello .colonne--oggi {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .guscio--pannello .colonne--oggi > :nth-child(n) {
+    grid-column: auto;
+    grid-row: auto;
+  }
+}
+@media (min-width: 1440px) and (min-height: 600px) {
+  .colonne--oggi {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .colonne--oggi > :nth-child(n) {
+    grid-column: auto;
+    grid-row: auto;
+  }
+  .guscio--pannello .colonne--oggi {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+  .guscio--pannello .colonne--oggi > :nth-child(1),
+  .guscio--pannello .colonne--oggi > :nth-child(2) {
+    grid-column: 1;
+  }
+  .guscio--pannello .colonne--oggi > :nth-child(3) {
+    grid-column: 2;
+    grid-row: 1 / span 2;
   }
 }

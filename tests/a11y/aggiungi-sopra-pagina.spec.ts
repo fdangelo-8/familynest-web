@@ -123,7 +123,7 @@ test.describe("Aggiungi sopra la pagina", () => {
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: /^(Buongiorno|Buon pomeriggio|Buonasera|Eccoti)/,
+        name: /^(Buongiorno|Buon pomeriggio|Buona sera|Buona notte|Eccoti)/,
       }),
     ).toBeVisible();
     await expect(page.locator("main")).toHaveCount(1);
@@ -146,7 +146,7 @@ test.describe("Aggiungi sopra la pagina", () => {
       await expect(
         page.getByRole("heading", {
           level: 1,
-          name: /^(Buongiorno|Buon pomeriggio|Buonasera|Eccoti)/,
+          name: /^(Buongiorno|Buon pomeriggio|Buona sera|Buona notte|Eccoti)/,
         }),
       ).toBeVisible();
       await expect(page.locator("main")).toHaveCount(1);

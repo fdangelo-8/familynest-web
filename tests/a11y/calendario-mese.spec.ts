@@ -97,7 +97,7 @@ test.describe("axe", () => {
 
   test("caricamento all'apertura", async ({ page, baseURL }) => {
     await withNest(MONTH_EVENTS, async (nest) => {
-      await page.route("**/rpc/list_household_events*", () => {});
+      await page.route("**/rpc/list_calendar_events*", () => {});
       await openMonth(page, baseURL, nest);
       await expect(
         page.getByRole("heading", { level: 1, name: "Ottobre 2026" }),
@@ -114,7 +114,7 @@ test.describe("axe", () => {
     await withNest(MONTH_EVENTS, async (nest) => {
       await openMonth(page, baseURL, nest);
       await waitForMonth(page);
-      await page.route("**/rpc/list_household_events*", () => {});
+      await page.route("**/rpc/list_calendar_events*", () => {});
       await page.getByRole("button", { name: "Mese successivo" }).click();
       await expect(
         page.getByRole("heading", { level: 1, name: "Novembre 2026" }),
@@ -141,7 +141,7 @@ test.describe("axe", () => {
 
   test("errore di pagina", async ({ page, baseURL }) => {
     await withNest(MONTH_EVENTS, async (nest) => {
-      await page.route("**/rpc/list_household_events*", (route) =>
+      await page.route("**/rpc/list_calendar_events*", (route) =>
         route.abort("failed"),
       );
       await openMonth(page, baseURL, nest);
