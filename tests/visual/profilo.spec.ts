@@ -99,6 +99,12 @@ test.describe("utenti del seed", () => {
     await prefetched;
     await page.getByRole("link", { name: /, tu/ }).click();
     await expect(page.getByText("Caricamento in corso")).toBeAttached();
+    // The generic skeleton of the frame has the same hidden text and shows
+    // first: shoot only when the skeleton of the profile (it has the two exit
+    // rows) has replaced it, or the page is 844 px high instead of 918 (#886).
+    await expect(
+      page.getByText("Elimina l'account", { exact: true }),
+    ).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     await shoot(page, "profilo-caricamento.png");
     release();
