@@ -611,8 +611,8 @@ test.describe("controlli statici del codice", () => {
 
 const NAV = { name: "Navigazione principale" };
 const LENS = "Punto di vista: solo tu o tutto il Nest";
-// the app writes the title with a typographic apostrophe
-const NOT_FOUND_TITLE = /Questa pagina non c['’]è/;
+// 404 of the app (A23 #556)
+const NOT_FOUND_TITLE = /Qui non c['’]è niente/;
 
 /** Runs a describe only on one Playwright project (390 or 1280 px). */
 function onlyOn(project: "mobile" | "desktop") {
@@ -696,7 +696,7 @@ test.describe("sessione con utenti", () => {
     await expect(page).toHaveURL(/\/casa\/spesa$/);
   });
 
-  test("CA-45: un indirizzo inesistente mostra «Questa pagina non c'è» dentro la cornice, senza voce attiva", async ({
+  test("CA-45: un indirizzo inesistente mostra «Qui non c'è niente» dentro la cornice, senza voce attiva", async ({
     page,
     baseURL,
   }) => {

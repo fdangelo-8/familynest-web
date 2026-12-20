@@ -42,13 +42,8 @@ export default function MaintenancePage() {
 async function MaintenanceContent() {
   await connection();
   const { until } = readMaintenance(process.env[MAINTENANCE_ENV]);
-  const text = [
-    brandText(texts.text),
-    maintenanceUntilText(until, new Date()),
-  ]
+  const text = [brandText(texts.text), maintenanceUntilText(until, new Date())]
     .filter(Boolean)
     .join(" ");
-  return (
-    <SystemPage eyebrow={texts.eyebrow} title={texts.title} text={text} />
-  );
+  return <SystemPage eyebrow={texts.eyebrow} title={texts.title} text={text} />;
 }

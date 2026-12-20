@@ -82,7 +82,9 @@ export default defineConfig({
           reuseExistingServer: !isCI,
           timeout: 120_000,
           env: {
-            MAINTENANCE_UNTIL: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+            MAINTENANCE_UNTIL: new Date(
+              Date.now() + 60 * 60 * 1000,
+            ).toISOString(),
           },
         },
       ],

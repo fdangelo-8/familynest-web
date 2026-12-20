@@ -22,7 +22,8 @@ function maintenanceResponse(request: NextRequest, until: Date | null) {
     (request.headers.get("accept") ?? "").includes("text/html") &&
     !request.headers.has("rsc") &&
     !request.headers.has("next-action");
-  if (!isPageNavigation) return new NextResponse(null, { status: 503, headers });
+  if (!isPageNavigation)
+    return new NextResponse(null, { status: 503, headers });
   return NextResponse.rewrite(new URL(MAINTENANCE_PATH, request.url), {
     status: 503,
     headers,

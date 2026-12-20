@@ -27,7 +27,7 @@ export const IDS = {
   anna: "b1000000-0000-4000-8000-000000000004",
 } as const;
 
-export const NOT_FOUND = "Questa pagina non c’è";
+export const NOT_FOUND = "Qui non c'è niente";
 export const LOAD_ERROR = "Questa pagina non si è caricata";
 export const PAGE_TITLE = "FamilyNest · Un membro del Nest";
 

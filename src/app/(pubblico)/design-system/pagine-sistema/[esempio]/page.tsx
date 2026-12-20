@@ -2,10 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BRAND } from "@/lib/brand";
 import { PaginaSistemaDemo } from "../PaginaSistemaDemo";
-import {
-  SYSTEM_PAGE_EXAMPLES,
-  isSystemPageExample,
-} from "../examples";
+import { SYSTEM_PAGE_EXAMPLES, isSystemPageExample } from "../examples";
 
 export const metadata: Metadata = {
   title: `Design system · Pagine di sistema · ${BRAND.full}`,

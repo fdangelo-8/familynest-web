@@ -6,7 +6,7 @@ import { ErrorPage } from "@/components/ui/SystemPage/ErrorPage";
 import { linkLifetimeText } from "@/lib/auth/link-lifetime";
 import { brandText, messages } from "@/lib/brand";
 import { t } from "@/lib/i18n";
-import { SYSTEM_PAGE_EXAMPLES, type SystemPageExample } from "./examples";
+import type { SystemPageExample } from "./examples";
 
 const texts = messages.systemPages;
 /** A made-up name: the gallery reads no data. */

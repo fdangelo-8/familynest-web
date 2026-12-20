@@ -10,8 +10,6 @@ export const SYSTEM_PAGE_EXAMPLES = [
 
 export type SystemPageExample = (typeof SYSTEM_PAGE_EXAMPLES)[number];
 
-export function isSystemPageExample(
-  value: string,
-): value is SystemPageExample {
+export function isSystemPageExample(value: string): value is SystemPageExample {
   return (SYSTEM_PAGE_EXAMPLES as readonly string[]).includes(value);
 }
