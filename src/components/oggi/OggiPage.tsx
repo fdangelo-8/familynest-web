@@ -15,6 +15,7 @@ import {
 } from "@/lib/datetime";
 import { createClient } from "@/lib/supabase/client";
 import { it } from "./messages/it";
+import styles from "./oggi.module.css";
 import {
   buildDay,
   buildStarter,
@@ -94,6 +95,7 @@ function OggiContent({ nowMs }: { nowMs: number }) {
             dayKey: tomorrowKey,
             nowMs,
             live: false,
+            hideBusy: true,
           })
         : null,
     [data, lens, meId, members, tomorrowKey, nowMs],
@@ -209,11 +211,13 @@ function OggiContent({ nowMs }: { nowMs: number }) {
     />
   );
   const updateFailed = oggi.stale ? (
-    <UpdateFailed
-      at={oggi.lastOkAt || nowMs}
-      retrying={oggi.retrying}
-      onRetry={oggi.retry}
-    />
+    <div className={styles.avviso}>
+      <UpdateFailed
+        at={oggi.lastOkAt || nowMs}
+        retrying={oggi.retrying}
+        onRetry={oggi.retry}
+      />
+    </div>
   ) : null;
   const summaryBlock = summary ? (
     <Summary
@@ -244,9 +248,11 @@ function OggiContent({ nowMs }: { nowMs: number }) {
             <div className="fascia-oggi__scena" aria-hidden="true" />
           </div>
           {updateFailed}
-          {summaryBlock}
           <div className="colonne colonne--oggi">
-            {dayBlock}
+            <div className={styles.colonnaGiornata}>
+              {summaryBlock}
+              {dayBlock}
+            </div>
             {/* The place of the boxes of the house (A1b) */}
             <div />
             {starterBlock ?? <UpcomingBlock days={upcoming} />}
@@ -268,7 +274,9 @@ function OggiContent({ nowMs }: { nowMs: number }) {
         {top}
         {counts}
         {updateFailed}
-        {summaryBlock}
+        {summaryBlock ? (
+          <div className={styles.sintesi}>{summaryBlock}</div>
+        ) : null}
         {starterBlock}
         {instead ? null : dayBlock}
         {tomorrowShown ? (

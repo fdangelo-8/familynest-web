@@ -1,0 +1,24 @@
+/* Distances between the blocks of Oggi (A1a, designer's answer of 20/12 on
+   #534). Layout only, tokens only. */
+
+/* The notice «Aggiornamento non riuscito» under the counts (phone and
+   computer): 14 px from the line. */
+.avviso {
+  margin-top: var(--space-4);
+}
+
+/* Phone: the summary of who joined with an invitation under the counts. */
+.sintesi {
+  margin-top: var(--space-5);
+}
+
+/* With the notice before it: counts, notice, summary. */
+.avviso + .sintesi {
+  margin-top: var(--space-3);
+}
+
+/* Computer: the summary is the first thing of the left column, over «La
+   giornata»; the two columns start together. */
+.colonnaGiornata {
+  min-width: 0;
+}

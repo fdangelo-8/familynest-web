@@ -233,12 +233,15 @@ export function buildDay(input: {
   dayKey: string;
   nowMs: number;
   live: boolean;
+  /** Leave out the «Occupato» of the others (tomorrow, decision of 04/11) */
+  hideBusy?: boolean;
 }): DayModel {
-  const { events, lens, meId, members, dayKey, nowMs, live } = input;
+  const { events, lens, meId, members, dayKey, nowMs, live, hideBusy } = input;
   const day = getCalendarDay(dayKey);
   const adults = members.filter((member) => member.kind === "adult");
 
-  const rows = filterByLens(events, lens, meId)
+  const shown = hideBusy ? events.filter((event) => !event.masked) : events;
+  const rows = filterByLens(shown, lens, meId)
     .filter((event) => touchesDay(event, day))
     .map((event) => buildEventRow({ event, day, members, meId, lens, nowMs }));
   // «Tutto il giorno» first; the rest keeps the order of the reading.
@@ -303,7 +306,7 @@ export function dayMeta(model: DayModel): string {
   return plural(forms, model.remaining);
 }
 
-/** The events of a day after the first `max` ones (`rowCount` of a day). */
+/** The event rows of a day (not «Liberi insieme» nor the line of «adesso»). */
 export function eventRowsOf(model: DayModel): EventRow[] {
   return model.items.filter((item): item is EventRow => item.kind === "event");
 }
@@ -367,7 +370,16 @@ export function buildUpcoming(input: {
   for (let index = 1; index <= UPCOMING_DAYS && left > 0; index++) {
     const dayKey = addDaysToDayKey(todayKey, index);
     const rows = eventRowsOf(
-      buildDay({ events, lens, meId, members, dayKey, nowMs, live: false }),
+      buildDay({
+        events,
+        lens,
+        meId,
+        members,
+        dayKey,
+        nowMs,
+        live: false,
+        hideBusy: index === 1,
+      }),
     ).slice(0, left);
     if (rows.length === 0) continue;
     left -= rows.length;

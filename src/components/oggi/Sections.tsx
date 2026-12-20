@@ -237,12 +237,14 @@ export function TomorrowBlock({
           <EventRowView key={row.key} row={row} />
         ))}
       </div>
-      <Link
-        className="domani__link"
-        href={`/calendario/giorno?giorno=${tomorrowKey}`}
-      >
-        {it.tomorrowAll}
-      </Link>
+      {rows.length > TOMORROW_MAX_ROWS ? (
+        <Link
+          className="domani__link"
+          href={`/calendario/giorno?giorno=${tomorrowKey}`}
+        >
+          {it.tomorrowAll}
+        </Link>
+      ) : null}
     </section>
   );
 }
@@ -264,6 +266,7 @@ export function UpcomingBlock({ days }: { days: UpcomingDay[] }) {
           <div key={day.dayKey}>
             <h3 className="prossimi-giorni__giorno">
               {day.heading}
+              {day.isTomorrow ? " " : null}
               {day.isTomorrow ? <span>{it.upcomingTomorrow}</span> : null}
             </h3>
             {day.rows.map((row) => (

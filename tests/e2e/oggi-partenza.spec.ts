@@ -7,6 +7,8 @@ import {
   type ThrowawayUser,
 } from "../fixtures/throwaway-user";
 import {
+  at,
+  d,
   expect,
   expectAccessible,
   ev,
@@ -280,6 +282,34 @@ test.describe("lista di partenza", () => {
       await reopen(page);
       await expect(starter(page, "Tre cose per partire bene")).toHaveCount(0);
       await expect(page.getByText("cose per partire bene")).toHaveCount(0);
+    });
+  });
+
+  test("§7.3: «un impegno di questa settimana» conta dall'inizio della settimana: un impegno di lunedì, guardato giovedì, spunta il passo", async ({
+    page,
+    baseURL,
+  }) => {
+    await withStarterNest([GIULIA], async (ctx) => {
+      // Monday of the week of T (Tuesday): two days before Thursday.
+      await ev(ctx.nest, "Giulia", {
+        title: "Dentista",
+        day: d(-1),
+        from: "10:00",
+        to: "11:00",
+      });
+      await open(page, baseURL, ctx.nest, "Giulia", {
+        now: at(d(2), "15:52"),
+      });
+      const list = starter(page, "Tre cose per partire bene");
+      await expect(list).toContainText("1 di 3");
+      await expect(
+        list.getByRole("group", {
+          name: /^Aggiungi un impegno di questa settimana, fatto$/,
+        }),
+      ).toBeVisible();
+      await expect(
+        list.getByRole("link", { name: /Aggiungi un impegno/ }),
+      ).toHaveCount(0);
     });
   });
 

@@ -4,7 +4,7 @@ import {
   type KeyedEvent,
   type Member,
 } from "@/components/calendario/model";
-import { addDaysToDayKey, startOfDay } from "@/lib/datetime";
+import { addDaysToDayKey, getWeekStartKey, startOfDay } from "@/lib/datetime";
 import { listCalendarEvents } from "@/lib/household-events";
 import { readMemberWelcome, type MemberWelcome } from "@/lib/welcome";
 import type { Database } from "@/types/database";
@@ -18,8 +18,9 @@ import type { Database } from "@/types/database";
 
 export type Client = SupabaseClient<Database>;
 
-/** Days read at once: today plus 7 (tomorrow and «I prossimi giorni»). */
+/** Days read after today: tomorrow and «I prossimi giorni» (today plus 7). */
 export const READ_DAYS = 8;
+// (`READ_DAYS` counts from today: the reading ends before today plus 8 days.)
 
 export type People = {
   /** In the order of the Nest */
@@ -114,8 +115,10 @@ async function readPeople(client: Client): Promise<People> {
 
 async function readEvents(client: Client, todayKey: string) {
   // `list_calendar_events` also says who picks up (the lens «Io», `isInvolved`)
+  // From Monday of this week (the starter step «un impegno questa settimana»
+  // counts the days already gone) up to a week after today.
   const result = await listCalendarEvents(
-    startOfDay(todayKey),
+    startOfDay(getWeekStartKey(todayKey)),
     startOfDay(addDaysToDayKey(todayKey, READ_DAYS)),
     client,
     { keepLocation: true },

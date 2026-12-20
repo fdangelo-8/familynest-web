@@ -145,7 +145,7 @@ test.describe("la giornata", () => {
 });
 
 test.describe("domani e i prossimi giorni", () => {
-  test("CA-13: dopo La giornata c'è «Domani» con gli impegni di domani e «Vedi tutto domani»", async ({
+  test("CA-13: dopo La giornata c'è «Domani» con gli impegni di domani, senza «Vedi tutto domani» fino a tre righe", async ({
     page,
     baseURL,
     casa,
@@ -155,15 +155,44 @@ test.describe("domani e i prossimi giorni", () => {
       "su computer «Domani» è tra «I prossimi giorni»",
     );
     await ev(casa, "Marco", { title: "Yoga", from: "18:00", to: "19:00" });
-    await ev(casa, "Marco", {
-      title: "Dentista",
-      day: d(1),
-      from: "09:00",
-      to: "10:00",
-    });
+    for (const [title, from, to] of [
+      ["Dentista", "09:00", "10:00"],
+      ["Piscina", "11:00", "12:00"],
+      ["Spesa grande", "13:00", "14:00"],
+    ] as const) {
+      await ev(casa, "Marco", { title, day: d(1), from, to });
+    }
     await open(page, baseURL, casa, "Marco", { lens: "io" });
     const tomorrow = page.getByRole("region", { name: "Domani" });
     await expect(tomorrow).toContainText("Dentista");
+    await expect(tomorrow).toContainText("Spesa grande");
+    await expect(
+      tomorrow.getByRole("link", { name: "Vedi tutto domani" }),
+    ).toHaveCount(0);
+  });
+
+  test("CA-13: con più di tre impegni domani mostra tre righe e «Vedi tutto domani» porta al giorno", async ({
+    page,
+    baseURL,
+    casa,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== "mobile",
+      "su computer «Domani» è tra «I prossimi giorni»",
+    );
+    await ev(casa, "Marco", { title: "Yoga", from: "18:00", to: "19:00" });
+    for (const [title, from, to] of [
+      ["Dentista", "09:00", "10:00"],
+      ["Piscina", "11:00", "12:00"],
+      ["Spesa grande", "13:00", "14:00"],
+      ["Cena fuori", "20:00", "22:00"],
+    ] as const) {
+      await ev(casa, "Marco", { title, day: d(1), from, to });
+    }
+    await open(page, baseURL, casa, "Marco", { lens: "io" });
+    const tomorrow = page.getByRole("region", { name: "Domani" });
+    await expect(tomorrow).toContainText("Spesa grande");
+    await expect(tomorrow).not.toContainText("Cena fuori");
     await expect(
       tomorrow.getByRole("link", { name: "Vedi tutto domani" }),
     ).toHaveAttribute("href", `/calendario/giorno?giorno=${d(1)}`);
