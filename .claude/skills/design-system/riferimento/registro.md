@@ -71,3 +71,7 @@
 ## 20/12/2026 · Pagine di sistema (#868, `shared/pagine-sistema-868`)
 
 `SystemPage` e le classi `.pagina-sistema*` (in fondo a `components.css`, solo aggiunte), `ErrorPage`, gruppo `systemPages` di `it.ts`, pagine radice (`global-error.tsx`, `(pubblico)/error.tsx`, `onboarding/error.tsx`, `/manutenzione`), manutenzione in `src/proxy.ts` con `MAINTENANCE_UNTIL`, durata dei link e cookie dell'indirizzo in `src/lib/auth/`. `componenti.md`: sezione «Pagine di sistema · `SystemPage`». Testi standard: riga «Pagina inesistente» aggiornata (404 «Qui non c'è niente»). Galleria: `/design-system/pagine-sistema/<esempio>` (una pagina per indirizzo, perché ogni esempio è un `main` intero). Nessun token nuovo. Richiesta di A23 #556.
+
+## Azione della pagina nelle barre (#862)
+
+Costruita il 20/12/2026 su `shared/barra-azioni-862` (per A14 #547 e A15 #548; «Refs #795», «Closes #862», R3 di #865 inclusa): `BarAction` con `text` (C1: icona 20 e testo sottolineato nella testata del telefono, `.testata__azione-scritta`), `desktopAction` nelle righe di `app-routes.ts` e `BarSecondaryAction` (R2: `Button variant="secondary"` piccolo prima di Cerca da 1024 px, `.barra-alto__azione-larga`), `BarAction shortcut` (R3: l'azione primaria prende il posto di «Nuovo impegno» e risponde al tasto N). `componenti.md` e galleria (`ds-barra-testo-telefono`, `ds-barra-secondaria`, `ds-barra-primaria-n`) aggiornate.
