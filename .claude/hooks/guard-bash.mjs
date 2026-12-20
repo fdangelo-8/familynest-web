@@ -630,15 +630,97 @@ const FILE_WRITE_CODE = [
 const SCRIPT_WRITE =
   "i file si modificano solo con gli strumenti Edit e Write: niente script Python o Node (né Ruby, Perl, Deno, Bun) che scrivono file (regola di Francesco del 05/11, controllo aggiunto il 20/12). Usa Edit o Write; se non sono disponibili, fermati con BLOCCATO.";
 
-/** True when inline code or a heredoc for an interpreter writes files. */
-function scriptWrites({ strings, heredocs }) {
+// A pipe into an interpreter that reads its code from stdin (| python3 -).
+const PIPE_INTO_INTERPRETER = new RegExp(
+  String.raw`\|&?\s*(?:\S*\/)?${INTERPRETER}(?:\s+-\S*)*\s*(?=$|[;&|\n)])`,
+  "g",
+);
+
+/** True when inline code, a heredoc or piped text for an interpreter writes files. */
+function scriptWrites({ masked, plain, strings, heredocs }) {
   const writes = (code) => FILE_WRITE_CODE.some((re) => re.test(code));
-  return (
+  if (
     strings.some((s) => INLINE_CODE_BEFORE.test(s.before) && writes(s.text)) ||
     heredocs.some(
       (h) => INTERPRETER_STDIN_BEFORE.test(h.before) && writes(h.text),
     )
-  );
+  )
+    return true;
+  // echo '...' | python3, printf ... | node -: the code is what comes before.
+  for (const m of masked.matchAll(PIPE_INTO_INTERPRETER))
+    if (writes(plain.slice(0, m.index))) return true;
+  return false;
+}
+
+// Copies and moves into the repository: cp, mv, install, rsync (git mv starts
+// with git, so it is not matched). The destination is -t DIR or the last
+// word; install -d only makes folders and is left alone.
+const COPY_CMD = new RegExp(
+  String.raw`${AT_CMD}(?:cp|mv|install|rsync)(?=\s)`,
+  "g",
+);
+const COPY_TARGET_OPTION = /^(?:-[a-zA-Z]*t|--target-directory)$/;
+
+/** Words of the command starting at `at`, redirections skipped. */
+function commandWords(masked, plain, at) {
+  const words = [];
+  for (;;) {
+    while (plain[at] === " " || plain[at] === "\t") at++;
+    const op = REDIRECT_OP.exec(masked.slice(at));
+    if (op && /[<>]/.test(op[0])) {
+      at = readWord(plain, at + op[0].length).end;
+      continue;
+    }
+    if (at >= plain.length || /[;&|()\n]/.test(plain[at])) break;
+    const { word, end } = readWord(plain, at);
+    if (end === at) break;
+    words.push(word);
+    at = end;
+  }
+  return words;
+}
+
+/** First repository destination of a cp, mv, install or rsync, if any. */
+function copyTarget(masked, plain, cwd) {
+  for (const m of masked.matchAll(COPY_CMD)) {
+    const at = m.index + m[0].length;
+    // Folder after the cd steps that come before this command.
+    let dir = cwd;
+    for (const c of masked.matchAll(CD)) {
+      if (c.index + c[0].length > at) break;
+      const { word } = readWord(plain, c.index + c[0].length);
+      dir = word ? resolveTarget(word, dir) : os.homedir();
+      if (!dir) dir = cwd;
+    }
+    const words = commandWords(masked, plain, at);
+    // In rsync -t means --times, not a target folder.
+    const rsync = /rsync$/.test(m[0]);
+    const install = /install$/.test(m[0]);
+    let targetDir = null;
+    let dashD = false;
+    const positional = [];
+    let optionsDone = false;
+    for (let k = 0; k < words.length; k++) {
+      const w = words[k];
+      const isOption = !optionsDone && w.startsWith("-") && w !== "-";
+      if (!optionsDone && w === "--") optionsDone = true;
+      else if (!isOption) positional.push(w);
+      else if (w.startsWith("--target-directory="))
+        targetDir = w.slice("--target-directory=".length);
+      else if (!rsync && COPY_TARGET_OPTION.test(w))
+        targetDir = words[++k] ?? null;
+      else if (!rsync && /^-[a-zA-Z]*t.+/.test(w) && !w.startsWith("--"))
+        targetDir = w.slice(w.indexOf("t") + 1);
+      else if (install && /^-[a-zA-Z]*d[a-zA-Z]*$/.test(w)) dashD = true;
+    }
+    if (dashD) continue;
+    const dest =
+      targetDir ?? (positional.length >= 2 ? positional.at(-1) : null);
+    // rsync host:path and user@host:path are remote, not the repository.
+    if (!dest || /^[^/.~$][^/]*:/.test(dest)) continue;
+    if (isRepoFile(dest, dir)) return dest;
+  }
+  return null;
 }
 
 /** Reason to block when the command edits files from the shell, else null. */
@@ -646,6 +728,11 @@ function shellEdit(command, cwd, tempTouched, depth = 0) {
   const parsed = scan(command);
   if (IN_PLACE.some((re) => re.test(parsed.masked))) return EDIT_ONLY;
   if (scriptWrites(parsed)) return SCRIPT_WRITE;
+  // Maintenance sessions on admin/* keep copying configuration files (see the
+  // admin rule above); every other session may not copy into the repository.
+  const copied = admin ? null : copyTarget(parsed.masked, parsed.plain, cwd);
+  if (copied)
+    return `${EDIT_ONLY} Copie e spostamenti (cp, mv, install, rsync) verso file del repository sono vietati (qui: ${copied}); restano permessi verso la cartella temporanea, lo scratchpad e /dev/null, e git mv.`;
   const hit = redirectTarget(parsed.masked, parsed.plain, cwd, tempTouched);
   const target = hit?.word;
   if (hit?.viaVar)
