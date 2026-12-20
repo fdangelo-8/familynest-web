@@ -2,6 +2,8 @@ import { expect, test } from "@playwright/test";
 import { NextRequest } from "next/server";
 import { proxy } from "../../src/proxy";
 import { createClient } from "../../src/lib/supabase/client";
+import { createPasswordUser } from "../fixtures/accesso-password";
+import { originOf, tokenFor } from "../fixtures/conferma-link";
 import {
   createThrowawayUser,
   throwawayConfigured,
@@ -116,8 +118,64 @@ async function proxyRenewal(written: Written[], shared: boolean) {
   return response.cookies.getAll().filter((c) => SESSION.test(c.name));
 }
 
+// The cookie that marks a session born from the recovery link (900 s on a
+// personal phone) is also a cookie «del percorso»: on a shared phone it has no
+// expiry either (CA-S6). Real route `POST /auth/recupero`, with a valid token
+// made with the administrative key (no mail), answered with a 303 whose
+// `Set-Cookie` lines are read as they are.
+const RECOVERY_COOKIE_NAME = "familynest_recupero";
+
 for (const shared of [true, false]) {
-  test(`${shared ? "con" : "senza"} il cookie del telefono condiviso: client del browser e proxy`, async () => {
+  test(`CA-2 (S6): cookie di recupero ${shared ? "senza" : "con"} scadenza ${shared ? "sul telefono condiviso" : "su un telefono personale"}`, async ({
+    browser,
+    baseURL,
+  }) => {
+    const user = await createPasswordUser({ name: "Carla" });
+    try {
+      const token = await tokenFor(user.email, "recovery");
+      const context = await browser.newContext({ baseURL });
+      try {
+        if (shared) {
+          await context.addCookies([
+            {
+              name: "fn-telefono-condiviso",
+              value: "1",
+              url: baseURL as string,
+            },
+          ]);
+        }
+        const response = await context.request.post("/auth/recupero", {
+          form: { token_hash: token, type: "recovery" },
+          headers: { Origin: originOf(baseURL) },
+          maxRedirects: 0,
+        });
+        expect(response.status()).toBe(303);
+        expect(response.headers()["location"]).toMatch(
+          /\/accesso\/nuova-password$/,
+        );
+        const line = response
+          .headersArray()
+          .filter((header) => header.name.toLowerCase() === "set-cookie")
+          .map((header) => header.value)
+          .find((value) => value.startsWith(`${RECOVERY_COOKIE_NAME}=`));
+        expect(line, "cookie di recupero scritto").toBeDefined();
+        // Still protected, whatever the device.
+        expect(line).toMatch(/;\s*HttpOnly/i);
+        expect(line).toMatch(/;\s*SameSite=Lax/i);
+        const lifetime = /;\s*(max-age|expires)=/i.test(line ?? "");
+        expect(lifetime, line).toBe(!shared);
+        if (!shared) expect(line).toMatch(/;\s*Max-Age=900/i);
+      } finally {
+        await context.close();
+      }
+    } finally {
+      await user.remove();
+    }
+  });
+}
+
+for (const shared of [true, false]) {
+  test(`CA-2 (S6): ${shared ? "con" : "senza"} il cookie del telefono condiviso: client del browser e proxy`, async () => {
     const user = await createThrowawayUser("Carla");
     try {
       const password = `Pw-${crypto.randomUUID()}`;
