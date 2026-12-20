@@ -270,7 +270,10 @@ export async function openEditFromRow(
 
 /** Taps the title button of a row of Casa · Da fare until the edit sheet opens. */
 export async function tapRowTitle(page: Page, title: string): Promise<void> {
-  const button = page.getByRole("button", { name: `Modifica: ${title}` });
+  // «Per persona» shows a thing of two people under both of them.
+  const button = page
+    .getByRole("button", { name: `Modifica: ${title}` })
+    .first();
   await expect(button).toBeVisible({ timeout: 20_000 });
   await expect(async () => {
     await button.click();

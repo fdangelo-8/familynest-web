@@ -108,32 +108,20 @@ test("pieno: tutti i gruppi, senza persona, titolo lungo e scaduta", async ({
 
 test("vuoto", async ({ page }) => {
   await open(page, { todos: [] });
-  await expect(page.getByText("Niente da fare, per ora")).toBeVisible();
+  await expect(page.getByTestId("da-fare-vuoto")).toBeVisible();
   await shoot(page, "vuoto.png");
 });
 
-test("filtro per persona", async ({ page }) => {
+test("per scadenza", async ({ page }) => {
   await open(page, { todos: NORMAL_TODOS });
   await page
-    .getByRole("button", { name: "Laura" })
-    .filter({ visible: true })
-    .click();
-  await expect(page.getByTestId("da-fare-riga")).toHaveCount(3);
-  await shoot(page, "filtro-laura.png");
-});
-
-test("filtro senza risultati", async ({ page }) => {
-  await open(page, { todos: NORMAL_TODOS });
-  await page
-    .getByRole("button", { name: "Tommaso" })
-    .filter({ visible: true })
+    .getByRole("group", { name: "Come vedi le cose da fare" })
+    .getByRole("button", { name: "Per scadenza", exact: true })
     .click();
   await expect(
-    page
-      .getByRole("region", { name: "Da fare" })
-      .getByText("Niente da fare per Tommaso"),
+    page.getByRole("heading", { level: 3, name: /^Questa settimana/ }),
   ).toBeVisible();
-  await shoot(page, "filtro-vuoto.png");
+  await shoot(page, "per-scadenza.png");
 });
 
 test("caricamento", async ({ page }) => {
@@ -157,25 +145,13 @@ test("caricamento", async ({ page }) => {
   await shoot(page, "caricamento.png");
 });
 
-test("errore di pagina", async ({ page }) => {
-  // The three lists fail: on desktop that is the only case of a whole-page error.
-  await open(page, { reads: "error", shopping: "error" }, false);
-  await expect(
-    page.getByRole("heading", { name: "Questa pagina non si è caricata" }),
-  ).toBeVisible();
-  await shoot(page, "errore-pagina.png");
-});
-
-test("errore nella colonna (desktop)", async ({ page }, testInfo) => {
-  test.skip(
-    testInfo.project.name !== "desktop",
-    "su mobile l'errore delle cose da fare è l'errore di pagina",
-  );
+test("errore", async ({ page }) => {
+  // Phone: the error of the page. Computer: the error of the column.
   await open(page, { reads: "error" }, false);
-  await expect(
-    page.getByText("Non riusciamo a caricare le cose da fare"),
-  ).toBeVisible();
-  await shoot(page, "errore-colonna.png");
+  await expect(page.getByTestId("da-fare-errore")).toBeVisible({
+    timeout: 20_000,
+  });
+  await shoot(page, "errore.png");
 });
 
 test("offline", async ({ page, context }) => {
@@ -186,7 +162,9 @@ test("offline", async ({ page, context }) => {
       name: "Segna come fatto: Regalo per la festa di Giulia",
     })
     .click();
-  await expect(page.locator(".avviso--errore")).toContainText("Sei offline");
+  await expect(
+    page.getByRole("status").filter({ hasText: "Sei senza rete." }),
+  ).toBeVisible();
   await shoot(page, "offline.png");
 });
 
@@ -217,7 +195,7 @@ test("riga spostata in Fatti", async ({ page }) => {
       name: "Rimetti da fare: Firmare autorizzazione gita",
     }),
   ).toBeVisible();
-  await expect(page.getByText("Fatto da Marco, oggi")).toBeVisible();
+  await expect(page.getByText(/^Fatta da te/)).toBeVisible();
   await shoot(page, "riga-in-fatti.png");
 });
 
@@ -250,7 +228,7 @@ test("campo rapido con il fuoco (desktop)", async ({ page }, testInfo) => {
   );
   await open(page, { todos: NORMAL_TODOS });
   await page
-    .getByRole("textbox", { name: "Aggiungi una cosa da fare…" })
+    .getByRole("textbox", { name: "Aggiungi una cosa da fare", exact: true })
     .focus();
   await shoot(page, "campo-rapido.png");
 });

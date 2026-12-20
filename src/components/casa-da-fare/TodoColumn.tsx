@@ -154,19 +154,24 @@ export function TodoColumn({
     plusRef.current?.focus();
   };
 
-  const openEditor = (todo: PageTodo) => {
+  const openEditor = (todo: PageTodo, groupKey: string) => {
     rememberOpener({
       kind: "todos",
       id: todo.id,
       primary: `[data-edit-id="${CSS.escape(todo.id)}"]`,
-      fallbacks: [TITLE_FOCUS, "h1"],
+      // The title of its group; when the group is gone, the h1 of the page.
+      fallbacks: [`[data-group="${CSS.escape(groupKey)}"] h3`, "h1"],
     });
     router.push(editHref("da-fare", todo.id));
   };
 
   const renderRow = (
     todo: PageTodo,
-    context: { groupKind: OpenGroup["kind"]; person: TodoMember | null },
+    context: {
+      groupKey: string;
+      groupKind: OpenGroup["kind"];
+      person: TodoMember | null;
+    },
   ) => {
     const shownOpen = isShownOpen(todo, settling);
     const done = todo.doneAt !== null;
@@ -200,7 +205,11 @@ export function TodoColumn({
         onCheckedChange={() => list.toggleTodo(todo.key)}
         checkLabel={t(done ? it.uncheck : it.check, { title: todo.title })}
         title={todo.title}
-        onOpen={todo.id.startsWith("tmp-") ? undefined : () => openEditor(todo)}
+        onOpen={
+          todo.id.startsWith("tmp-")
+            ? undefined
+            : () => openEditor(todo, context.groupKey)
+        }
         openLabel={t(it.edit, { title: todo.title })}
         info={info.text}
         infoTone={info.urgent ? "allerta" : undefined}
@@ -370,6 +379,7 @@ export function TodoColumn({
             <List flush>
               {group.rows.map((todo) =>
                 renderRow(todo, {
+                  groupKey: group.key,
                   groupKind: group.kind,
                   person: group.member,
                 }),
@@ -387,7 +397,11 @@ export function TodoColumn({
           <h3 className="titoletto-gruppo">{it.group.done}</h3>
           <List flush>
             {layout.done.map((todo) =>
-              renderRow(todo, { groupKind: "later", person: null }),
+              renderRow(todo, {
+                groupKey: "done",
+                groupKind: "later",
+                person: null,
+              }),
             )}
           </List>
         </section>
