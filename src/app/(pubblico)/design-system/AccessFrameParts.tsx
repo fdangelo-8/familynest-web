@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { AccessFrame } from "@/components/ui/AccessFrame/AccessFrame";
 import { Button } from "@/components/ui/Button/Button";
 import { ConsentGroup } from "@/components/ui/ConsentGroup/ConsentGroup";
@@ -97,33 +97,24 @@ function Consents({ withLinks = true }: { withLinks?: boolean }) {
   );
 }
 
-/** The row «Manda di nuovo la mail», with a countdown that really runs. */
-function WaitingRow() {
+/**
+ * The row «Manda di nuovo la mail», fixed in one state: no timer starts by
+ * itself, so the gallery has the same height whenever it is captured.
+ */
+function WaitingRow({ waiting }: { waiting: boolean }) {
   const t = it.accesso;
-  const [left, setLeft] = useState(3);
-  useEffect(() => {
-    if (left <= 0) return;
-    const timer = window.setTimeout(() => setLeft((n) => n - 1), 1000);
-    return () => window.clearTimeout(timer);
-  }, [left]);
-  const waiting = left > 0;
+  const suffix = waiting ? "" : "-pronta";
   return (
     <List flush>
       <ListRow
         icon="refresh-cw"
         title={t.resendTitle}
-        text={
-          waiting
-            ? left === 1
-              ? t.resendWaitOne
-              : t.resendWait.replace("{seconds}", String(left))
-            : undefined
-        }
-        textId="ds-attesa-nota"
+        text={waiting ? t.resendWait.replace("{seconds}", "40") : undefined}
+        textId={`ds-attesa-nota${suffix}`}
         waiting={waiting}
         readyText={t.resendReady}
-        onClick={() => setLeft(3)}
-        data-testid="ds-riga-attesa"
+        onClick={() => {}}
+        data-testid={`ds-riga-attesa${suffix}`}
       />
     </List>
   );
@@ -181,7 +172,12 @@ export function AccessFrameSection() {
       </Example>
       <Example caption="ListRow waiting">
         <div data-testid="ds-attesa">
-          <WaitingRow />
+          <WaitingRow waiting />
+        </div>
+      </Example>
+      <Example caption="ListRow ready">
+        <div data-testid="ds-attesa-pronta">
+          <WaitingRow waiting={false} />
         </div>
       </Example>
       <Example caption="LegalLine">

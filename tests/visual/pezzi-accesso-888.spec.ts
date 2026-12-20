@@ -53,17 +53,14 @@ for (const aspetto of ["chiaro", "scuro"] as const) {
   });
 }
 
-// Waiting row: the countdown runs in the example, so the screenshot is taken
-// of the row once it is ready again (fixed text, no number that changes).
+// Waiting row: the gallery has a static «ready» example (no timer).
 test("#888: riga di attesa pronta", async ({ page }) => {
   await openGallery(page, "chiaro");
-  const row = page.getByTestId("ds-riga-attesa");
+  const row = page.getByTestId("ds-riga-attesa-pronta");
   await row.scrollIntoViewIfNeeded();
-  await expect(row).not.toHaveAttribute("aria-disabled", "true", {
-    timeout: 10_000,
-  });
+  await expect(row).not.toHaveAttribute("aria-disabled", "true");
   await page.mouse.move(0, 0);
-  await expect(page.getByTestId("ds-attesa")).toHaveScreenshot(
+  await expect(page.getByTestId("ds-attesa-pronta")).toHaveScreenshot(
     "pezzi-accesso-attesa-pronta.png",
   );
 });

@@ -18,6 +18,7 @@ const IDS = [
   "ds-consensi",
   "ds-consenso-solo",
   "ds-attesa",
+  "ds-attesa-pronta",
   "ds-riga-legale",
   "ds-marchi-fornitori",
 ] as const;
@@ -120,7 +121,12 @@ test("testo al 200%: niente scorrimento laterale e testo intero", async ({
       document.documentElement.clientWidth,
   );
   expect(overflow).toBeLessThanOrEqual(0);
-  for (const id of ["ds-consensi", "ds-consenso-solo", "ds-attesa"]) {
+  for (const id of [
+    "ds-consensi",
+    "ds-consenso-solo",
+    "ds-attesa",
+    "ds-attesa-pronta",
+  ]) {
     const root = page.getByTestId(id);
     await root.scrollIntoViewIfNeeded();
     // Every element that owns text stays inside the example: nothing is cut
