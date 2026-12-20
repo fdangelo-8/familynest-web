@@ -28,7 +28,9 @@ import {
   Counts,
   DayBlock,
   LoadFailed,
+  CountsPlaceholder,
   OggiSkeleton,
+  OggiSkeletonColumns,
   StarterList,
   Summary,
   TomorrowBlock,
@@ -42,7 +44,9 @@ import { useOggi } from "./useOggi";
 function Waiting() {
   return (
     <main id="contenuto" tabIndex={-1} className="pagina pagina-desktop">
-      <div>
+      <div className={styles.radice}>
+        {/* The place of the date and the greeting: the clock is the browser's */}
+        <div className={styles.cimaSegnaposto} aria-hidden="true" />
         <OggiSkeleton />
       </div>
     </main>
@@ -177,23 +181,29 @@ function OggiContent({ nowMs }: { nowMs: number }) {
 
   // Nothing read yet: the date and the greeting are there, the rest is a sketch.
   if (!data || !today || !tomorrow) {
+    const failed = oggi.settled && oggi.failure ? oggi.failure : null;
     return (
       <main id="contenuto" tabIndex={-1} className="pagina pagina-desktop">
-        <div>
+        <div className={styles.radice}>
           {desktop ? (
             <div className="fascia-oggi">
-              <div>{top}</div>
+              <div>
+                {top}
+                {failed ? null : <CountsPlaceholder />}
+              </div>
               <div className="fascia-oggi__scena" aria-hidden="true" />
             </div>
           ) : (
             top
           )}
-          {oggi.settled && oggi.failure ? (
+          {failed ? (
             <LoadFailed
-              reason={oggi.failure}
+              reason={failed}
               retrying={oggi.retrying}
               onRetry={oggi.retry}
             />
+          ) : desktop ? (
+            <OggiSkeletonColumns />
           ) : (
             <OggiSkeleton />
           )}
@@ -239,7 +249,7 @@ function OggiContent({ nowMs }: { nowMs: number }) {
   if (desktop) {
     return (
       <main id="contenuto" tabIndex={-1} className="pagina pagina-desktop">
-        <div>
+        <div className={styles.radice}>
           <div className="fascia-oggi">
             <div>
               {top}
@@ -248,7 +258,7 @@ function OggiContent({ nowMs }: { nowMs: number }) {
             <div className="fascia-oggi__scena" aria-hidden="true" />
           </div>
           {updateFailed}
-          <div className="colonne colonne--oggi">
+          <div className={`colonne colonne--oggi ${styles.colonne}`}>
             <div className={styles.colonnaGiornata}>
               {summaryBlock}
               {dayBlock}
@@ -264,13 +274,12 @@ function OggiContent({ nowMs }: { nowMs: number }) {
 
   // On the phone «Domani» sits after the last box of the house (none until A1b)
   // or after «La giornata»; at night, with nothing left today, in its place.
-  const tomorrowShown = tomorrow.rowCount > 0;
+  // «Domani» is always there: with nothing tomorrow it says «Domani è libero».
   const instead =
-    tomorrowShown &&
     tomorrowPlace(dayMoment(nowMs), today.remaining) === "instead";
   return (
     <main id="contenuto" tabIndex={-1} className="pagina pagina-desktop">
-      <div>
+      <div className={styles.radice}>
         {top}
         {counts}
         {updateFailed}
@@ -279,9 +288,7 @@ function OggiContent({ nowMs }: { nowMs: number }) {
         ) : null}
         {starterBlock}
         {instead ? null : dayBlock}
-        {tomorrowShown ? (
-          <TomorrowBlock model={tomorrow} tomorrowKey={tomorrowKey} />
-        ) : null}
+        <TomorrowBlock model={tomorrow} tomorrowKey={tomorrowKey} />
       </div>
     </main>
   );

@@ -157,11 +157,15 @@ test.describe("privacy", () => {
     await expectNeverSeen(page, net.bodies, [title, place, busyId]);
   });
 
-  test("decisione 04/11: con solo un «Occupato» di Paolo domani, nemmeno con la lente «Nest», non c'è «Domani»", async ({
+  test("decisione 04/11 e 20/12: con solo un «Occupato» di Paolo domani, nemmeno con la lente «Nest», «Domani» dice «Domani è libero» e non mostra l'«Occupato»", async ({
     page,
     baseURL,
     bianchi,
-  }) => {
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== "mobile",
+      "su computer «Domani» è tra «I prossimi giorni»",
+    );
     await ev(bianchi, "Paolo", {
       title: "Riunione segreta",
       day: d(1),
@@ -174,9 +178,10 @@ test.describe("privacy", () => {
       "aria-pressed",
       "true",
     );
-    await expect(
-      page.getByRole("region", { name: "Domani", exact: true }),
-    ).toHaveCount(0);
+    const tomorrow = page.getByRole("region", { name: "Domani", exact: true });
+    await expect(tomorrow).toContainText("Domani è libero");
+    await expect(tomorrow).not.toContainText("Paolo");
+    await expect(tomorrow).not.toContainText("impegno");
     await expect(
       page.getByRole("group", { name: /Paolo ha un impegno/ }),
     ).toHaveCount(0);
@@ -224,7 +229,7 @@ test.describe("isolamento tra nuclei", () => {
         counts.getByRole("link", { name: "Niente da fare" }),
       ).toBeVisible();
       await expect(
-        counts.getByRole("link", { name: "Niente in spesa" }),
+        counts.getByRole("link", { name: "Spesa vuota" }),
       ).toBeVisible();
       await expect(
         page.getByRole("group", { name: /ha un impegno/ }),
@@ -277,7 +282,7 @@ test.describe("isolamento tra nuclei", () => {
         counts.getByRole("link", { name: "Niente da fare" }),
       ).toBeVisible();
       await expect(
-        counts.getByRole("link", { name: "Niente in spesa" }),
+        counts.getByRole("link", { name: "Spesa vuota" }),
       ).toBeVisible();
       await expect(
         page.getByRole("group", { name: /ha un impegno/ }),

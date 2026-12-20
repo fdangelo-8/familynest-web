@@ -22,7 +22,7 @@ export const it = {
     other: "da fare",
   },
   countShopping: {
-    zero: "Niente in spesa",
+    zero: "Spesa vuota",
     one: "in spesa",
     other: "in spesa",
   },
@@ -67,7 +67,8 @@ export const it = {
   errorTitle: "Non riusciamo a caricare la giornata",
   errorOffline:
     "Sembra che manchi la rete. Appena torna, la giornata compare da sola.",
-  errorGeneric: "Riprova tra qualche secondo.",
+  errorGeneric:
+    "Riprova tra qualche istante. Se non passa, controlla la connessione.",
 
   // First day: the starter list (§7.3)
   starterTitle: "{count} cose per partire bene",

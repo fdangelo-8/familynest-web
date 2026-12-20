@@ -425,7 +425,7 @@ test.describe("percorso della casa", () => {
         other.getByRole("link", { name: /^\d+ in spesa$/ }),
       ).toHaveCount(0);
       await expect(
-        other.getByRole("link", { name: "Niente in spesa" }),
+        other.getByRole("link", { name: "Spesa vuota" }),
       ).toBeVisible();
       await never("Oggi");
 

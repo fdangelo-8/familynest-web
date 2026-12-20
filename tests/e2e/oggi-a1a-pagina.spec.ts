@@ -20,7 +20,7 @@ import {
 test.use({ locale: "it-IT", timezoneId: "Europe/Rome" });
 
 test.describe("conti", () => {
-  test("CA-1 e CA-4: con due impegni e niente altro i conti dicono «3 impegni» (con «Liberi insieme»), «Niente da fare», «Niente in spesa» e portano alle liste", async ({
+  test("CA-1 e CA-4: con due impegni e niente altro i conti dicono «3 impegni» (con «Liberi insieme»), «Niente da fare», «Spesa vuota» e portano alle liste", async ({
     page,
     baseURL,
     casa,
@@ -40,7 +40,7 @@ test.describe("conti", () => {
       counts.getByRole("link", { name: "Niente da fare" }),
     ).toHaveAttribute("href", "/casa/da-fare");
     await expect(
-      counts.getByRole("link", { name: "Niente in spesa" }),
+      counts.getByRole("link", { name: "Spesa vuota" }),
     ).toHaveAttribute("href", "/casa/spesa");
   });
 

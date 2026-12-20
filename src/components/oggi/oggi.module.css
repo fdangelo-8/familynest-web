@@ -1,5 +1,11 @@
-/* Distances between the blocks of Oggi (A1a, designer's answer of 20/12 on
-   #534). Layout only, tokens only. */
+/* Distances and measures of the blocks of Oggi (A1a). Layout only, tokens only.
+   The measures come from the plates `og1-02/07/09/10/11/12/13` (780 px = 2x)
+   and `computer/oggi/02/05/06`, as read by the visual tester on 20/12. They
+   refine the classes of the block «A1 · OGGI» of `components.css` for this
+   page only: the global classes (and the design-system gallery) stay as they
+   are, a shared request will move these values there. Doubled class names
+   (`.radice.radice`) give the page rules the weight to win over the global
+   ones whatever the order of the style sheets. */
 
 /* The notice «Aggiornamento non riuscito» under the counts (phone and
    computer): 14 px from the line. */
@@ -21,4 +27,148 @@
    giornata»; the two columns start together. */
 .colonnaGiornata {
   min-width: 0;
+}
+
+/* «Riprova» in the notice: on the line of the sentence, after the text (og1-13).
+   The touch area is the one the link already has in its ::before. */
+.riprova.riprova {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+}
+
+/* The sun over the title of the free day (og1-11) */
+.vuotoIcona {
+  margin-bottom: var(--space-2);
+}
+
+/* The place of the date and the greeting before the browser's clock is read */
+.cimaSegnaposto {
+  padding-top: var(--space-8);
+  height: calc(var(--text-sottotitolo-line) + var(--text-titolo-pagina-line));
+  box-sizing: content-box;
+}
+
+/* ---------- Phone ---------- */
+
+@media not all and (min-width: 900px) and (min-height: 600px) {
+  /* Counts: 70 px from line to line (og1-09), 18 from the greeting; number
+     22, label 13,5/18; 10 over and 12 under the text. */
+  .radice.radice :global(.conti) {
+    margin-top: calc(var(--space-4) + var(--space-half));
+  }
+  .radice.radice :global(.conti__conto) {
+    padding-block: calc(var(--space-5) / 2) var(--space-3);
+  }
+  .radice.radice :global(.conti__numero) {
+    font-size: calc(var(--text-conto-size) - 0.125rem);
+  }
+  .radice.radice :global(.conti__etichetta) {
+    font-size: var(--text-conto-etichetta-size);
+    line-height: var(--text-conto-etichetta-line);
+  }
+
+  /* 28 px from the line of the counts to the head of «La giornata» */
+  .radice.radice :global(.testa-giornata) {
+    padding-top: calc(var(--space-6) + var(--space-1));
+  }
+  /* The «+» goes 4 px past the line of the counts */
+  .radice.radice :global(.testa-giornata .btn-icona--pieno) {
+    margin-inline-end: calc(-1 * var(--space-1));
+  }
+  /* The free day touches the head of the day */
+  .radice.radice :global(.giornata-vuota) {
+    margin-top: 0;
+  }
+
+  /* Loading (og1-12): the counts are three blocks 30 high, 16 apart... */
+  .scheletroConti {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: var(--space-4);
+    margin-top: calc(var(--space-4) + var(--space-half));
+    padding-top: var(--space-5);
+  }
+}
+
+/* ---------- Computer ---------- */
+
+@media (min-width: 900px) and (min-height: 600px) {
+  /* Number over the label, a vertical line between the columns as tall as
+     the text (computer/oggi/02) */
+  .radice.radice :global(.fascia-oggi .conti__conto) {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    padding-block: 0;
+  }
+
+  /* Both columns start at the same height, 40 under the band */
+  .radice.radice :global(.testa-giornata) {
+    padding-top: 0;
+  }
+  .radice.radice .colonne.colonne {
+    margin-top: var(--space-10);
+  }
+  .radice.radice :global(.prossimi-giorni__testa) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    align-content: center;
+    column-gap: var(--space-2);
+    min-height: var(--size-tocco);
+  }
+
+  .scheletroConti {
+    display: none;
+  }
+}
+
+/* ---------- Loading ---------- */
+
+.gruppo.gruppo {
+  gap: 0;
+}
+.scheletroConto.scheletroConto {
+  height: calc(var(--space-8) - var(--space-half));
+  border-radius: var(--radius-s);
+}
+/* The bar of the title: 20 high, 150 wide, 28 under the counts */
+.scheletroTitolo.scheletroTitolo {
+  width: 44%;
+  height: var(--space-5);
+  margin-top: calc(var(--space-12) + var(--space-1));
+  border-radius: var(--radius-m);
+}
+/* A row: 40 circle and two bars, 13 over and under, a line between rows */
+.scheletroRiga {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding-block: var(--space-riga);
+  border-bottom: var(--border-sottile) solid var(--color-filo-2);
+}
+.scheletroRiga:last-child {
+  border-bottom: 0;
+}
+.scheletroCerchio.scheletroCerchio {
+  flex: none;
+  width: var(--space-10);
+  height: var(--space-10);
+}
+.scheletroTesto {
+  display: grid;
+  flex: 1;
+  gap: calc(var(--space-3) - var(--space-half));
+  min-width: 0;
+}
+.scheletroBarra.scheletroBarra {
+  width: 60%;
+  height: var(--space-3);
+  border-radius: var(--radius-capsula);
+}
+.scheletroBarraSotto.scheletroBarraSotto {
+  width: 35%;
+  height: calc(var(--space-3) - var(--space-half));
+  border-radius: var(--radius-capsula);
 }

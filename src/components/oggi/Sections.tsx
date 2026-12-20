@@ -22,6 +22,7 @@ import type {
   UpcomingDay,
 } from "./model";
 import { dayMeta, eventRowsOf, TOMORROW_MAX_ROWS } from "./model";
+import styles from "./oggi.module.css";
 import type { ReadFailure } from "./read";
 
 /**
@@ -191,10 +192,11 @@ export function DayBlock({
           </div>
         ) : (
           <div className="giornata-vuota">
+            <Icon name="sun" size="l" className={styles.vuotoIcona} />
             <h3 className="giornata-vuota__titolo">{it.emptyTitle}</h3>
             <p className="giornata-vuota__testo">{it.emptyText}</p>
             <Button
-              variant="quieto"
+              variant="secondary"
               href={`/calendario/giorno?giorno=${tomorrowKey}`}
               className="giornata-vuota__azione"
             >
@@ -230,13 +232,19 @@ export function TomorrowBlock({
         <h2 className="domani__titolo" id={titleId}>
           {it.tomorrow}
         </h2>
-        <p className="domani__meta">{plural(it.dayCount, rows.length)}</p>
+        {rows.length > 0 ? (
+          <p className="domani__meta">{plural(it.dayCount, rows.length)}</p>
+        ) : null}
       </div>
-      <div>
-        {rows.slice(0, TOMORROW_MAX_ROWS).map((row: EventRow) => (
-          <EventRowView key={row.key} row={row} />
-        ))}
-      </div>
+      {rows.length === 0 ? (
+        <p className="domani__vuoto">{it.tomorrowFree}</p>
+      ) : (
+        <div>
+          {rows.slice(0, TOMORROW_MAX_ROWS).map((row: EventRow) => (
+            <EventRowView key={row.key} row={row} />
+          ))}
+        </div>
+      )}
       {rows.length > TOMORROW_MAX_ROWS ? (
         <Link
           className="domani__link"
@@ -470,16 +478,16 @@ export function UpdateFailed({
   onRetry: () => void;
 }) {
   return (
-    <Alert
-      variant="errore"
-      icon="triangle-alert"
-      action={
-        <Button variant="link" loading={retrying} onClick={onRetry}>
-          {it.retry}
-        </Button>
-      }
-    >
-      {t(it.updateFailed, { time: formatTime(at) })}
+    <Alert variant="errore" icon="triangle-alert">
+      {t(it.updateFailed, { time: formatTime(at) })}{" "}
+      <Button
+        variant="link"
+        loading={retrying}
+        onClick={onRetry}
+        className={styles.riprova}
+      >
+        {it.retry}
+      </Button>
     </Alert>
   );
 }
@@ -506,16 +514,92 @@ export function LoadFailed({
   );
 }
 
-/** What the page shows while the first reading is going on. */
+/** A row of the skeleton: circle and two bars, as tall as a real row. */
+function SkeletonRow() {
+  return (
+    <div className={styles.scheletroRiga}>
+      <Skeleton shape="cerchio" className={styles.scheletroCerchio} />
+      <div className={styles.scheletroTesto}>
+        <Skeleton className={styles.scheletroBarra} />
+        <Skeleton className={styles.scheletroBarraSotto} />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * What the phone shows under the date and the greeting while the first
+ * reading is going on (og1-12): three counts, the bar of the title and four
+ * rows. The same measures as the real content.
+ */
 export function OggiSkeleton() {
   return (
-    <SkeletonGroup label={it.loading}>
-      <Skeleton shape="riga" />
-      <Skeleton shape="titolo" />
-      <Skeleton shape="riga" />
-      <Skeleton shape="riga" />
-      <Skeleton shape="riga" />
-      <Skeleton shape="riga" />
+    <SkeletonGroup label={it.loading} className={styles.gruppo}>
+      <div className={styles.scheletroConti}>
+        <Skeleton className={styles.scheletroConto} />
+        <Skeleton className={styles.scheletroConto} />
+        <Skeleton className={styles.scheletroConto} />
+      </div>
+      <Skeleton className={styles.scheletroTitolo} />
+      <SkeletonRow />
+      <SkeletonRow />
+      <SkeletonRow />
+      <SkeletonRow />
+    </SkeletonGroup>
+  );
+}
+
+/** The counts of the computer while loading: a dash over the label (06). */
+export function CountsPlaceholder() {
+  const labels = [
+    it.countEvents.other,
+    it.countTodos.other,
+    it.countShopping.other,
+  ];
+  return (
+    <ul className="conti" aria-hidden="true">
+      {labels.map((label) => (
+        <li key={label}>
+          <span className="conti__conto">
+            <span className="conti__numero">–</span>
+            <span className="conti__etichetta">{label}</span>
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The two columns of the computer while loading (06). */
+export function OggiSkeletonColumns() {
+  const titleId = useId();
+  const upcomingId = useId();
+  return (
+    <SkeletonGroup label={it.loading} className={styles.gruppo}>
+      <div className={`colonne colonne--oggi ${styles.colonne}`}>
+        <section aria-labelledby={titleId}>
+          <div className="testa-giornata">
+            <div className="testa-giornata__testo">
+              <h2 className="testa-giornata__titolo" id={titleId}>
+                {it.dayName}
+              </h2>
+            </div>
+          </div>
+          <SkeletonRow />
+          <SkeletonRow />
+          <SkeletonRow />
+        </section>
+        <div />
+        <section className="prossimi-giorni" aria-labelledby={upcomingId}>
+          <h2 className="prossimi-giorni__testa" id={upcomingId}>
+            {it.upcomingTitle}
+          </h2>
+          <SkeletonRow />
+          <SkeletonRow />
+          <SkeletonRow />
+          <SkeletonRow />
+        </section>
+      </div>
     </SkeletonGroup>
   );
 }
