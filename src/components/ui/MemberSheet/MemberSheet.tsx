@@ -334,17 +334,19 @@ function MemberSheetOpen({
         {invite ? null : (
           <div className="campo">
             <span className="campo__etichetta">{MEMBER_KIND_LABEL}</span>
-            <SegmentedControl
-              paper
-              aria-label={MEMBER_KIND_LABEL}
-              describedBy={kindHelp ? kindHelpId : undefined}
-              value={kind}
-              onChange={setKind}
-              options={KIND_OPTIONS.map((option) => ({
-                ...option,
-                disabled: editing && option.value !== member.kind,
-              }))}
-            />
+            <div className="contenitore-selettore">
+              <SegmentedControl
+                paper
+                aria-label={MEMBER_KIND_LABEL}
+                describedBy={kindHelp ? kindHelpId : undefined}
+                value={kind}
+                onChange={setKind}
+                options={KIND_OPTIONS.map((option) => ({
+                  ...option,
+                  disabled: editing && option.value !== member.kind,
+                }))}
+              />
+            </div>
             {kindHelp ? (
               <p className="campo__aiuto" id={kindHelpId}>
                 {kindHelp}
