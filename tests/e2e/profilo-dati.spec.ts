@@ -328,7 +328,8 @@ test.describe("file «I tuoi dati»: documenti e spese", () => {
     needsThrowaway();
     await withRita(async (ctx) => {
       const { user, u2, adminMemberId, ritaId, householdId } = ctx;
-      const insert = await user.admin.from("documents").insert([
+      // A bulk insert needs the same keys in every row.
+      const rows = [
         {
           household_id: householdId,
           created_by_member_id: adminMemberId,
@@ -368,7 +369,12 @@ test.describe("file «I tuoi dati»: documenti e spese", () => {
           size_bytes: 10,
           status: "ready",
         },
-      ]);
+      ];
+      const insert = await user.admin
+        .from("documents")
+        .insert(
+          rows.map((row) => ({ is_private: false, page_count: null, ...row })),
+        );
       expect(insert.error).toBeNull();
       void u2;
 
@@ -422,7 +428,7 @@ test.describe("file «I tuoi dati»: documenti e spese", () => {
         created_by_member_id: adminMemberId,
         paid_by_member_id: adminMemberId,
       };
-      const insert = await user.admin.from("expenses").insert([
+      const rows = [
         {
           ...base,
           spent_on: "2026-11-10",
@@ -452,7 +458,12 @@ test.describe("file «I tuoi dati»: documenti e spese", () => {
           description: "Spesa di Rita",
           category: "car",
         },
-      ]);
+      ];
+      const insert = await user.admin
+        .from("expenses")
+        .insert(
+          rows.map((row) => ({ description: null, is_private: false, ...row })),
+        );
       expect(insert.error).toBeNull();
 
       await user.signInContext(page.context(), baseURL as string);
