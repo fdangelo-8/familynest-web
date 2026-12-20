@@ -86,6 +86,8 @@ Le lezioni unite in una regola di `LEZIONI.md` durante la compattazione sono nel
   > Imposta da: ARCHITETTURA §2 (nessun pacchetto o skill senza approvazione) e `.claude/skills/LICENZE-TERZE-PARTI.md`.
 - Push da copia locale vecchia → annulla lavoro già unito → `git pull --rebase origin <branch>` prima del push (tester: `--no-rebase`).
   > Imposta da: skill `flusso-git`, sezione «Lavorare sul branch di un altro agente».
+- Modifica con `sed -i`, `cat >>`, `tee`, redirezioni o script Python/Node → vietata anche sui test: solo Edit e Write.
+  > Imposta da: `CLAUDE.md` (decisione di Francesco del 05/11) e hook in `.claude/settings.json` / `.claude/hooks/`.
 
 ## Test
 
