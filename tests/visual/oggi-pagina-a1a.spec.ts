@@ -94,6 +94,13 @@ test("normale: lente «Io»", async ({ page }) => {
   await shoot(page, "normale-io.png");
 });
 
+test("normale: lente «Io», tema scuro", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  await open(page, { scenario: "normale" });
+  await expect(shown(page, "Call con Acme")).toBeVisible();
+  await shoot(page, "normale-io-scuro.png");
+});
+
 test("normale: lente «Nest»", async ({ page }) => {
   await open(page, { scenario: "normale" });
   const lens = page.getByRole("group").filter({
@@ -124,6 +131,25 @@ test("giornata libera", async ({ page }) => {
   await expect(shown(page, "Nessun impegno")).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   await shoot(page, "giornata-libera.png");
+});
+
+test("giornata libera, tema scuro", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  await page.clock.setFixedTime(oggiNow("normale"));
+  await installOggiFake(page, { scenario: "normale" });
+  await page.route("**/rest/v1/rpc/list_calendar_events*", (route) =>
+    answer(route, 200, []),
+  );
+  await page.route("**/rest/v1/calendar_accounts*", (route) =>
+    answer(route, 200, []),
+  );
+  await page.goto("/oggi");
+  await expect(page.locator('[aria-busy="true"]')).toHaveCount(0, {
+    timeout: 20_000,
+  });
+  await expect(shown(page, "Nessun impegno")).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  await shoot(page, "giornata-libera-scuro.png");
 });
 
 test("primo giorno: lista di partenza", async ({ page }) => {
