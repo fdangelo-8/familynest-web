@@ -37,14 +37,14 @@ test.describe("privacy", () => {
       const title = "Prova privata";
       const place = "Garage segreto";
       const todo = "Regalo a sorpresa";
-      await ev(bianchi, "Paolo", {
+      const eventId = await ev(bianchi, "Paolo", {
         title,
         place,
         from: "17:52",
         to: "18:52",
         visibility: "private",
       });
-      await bianchi.todo("Paolo", {
+      const todoId = await bianchi.todo("Paolo", {
         title: todo,
         assignee: "Paolo",
         priv: true,
@@ -61,7 +61,13 @@ test.describe("privacy", () => {
           .getByRole("list", { name: "Conti di oggi" })
           .getByRole("link", { name: "Niente da fare" }),
       ).toBeVisible();
-      await expectNeverSeen(page, net.bodies, [title, place, todo]);
+      await expectNeverSeen(page, net.bodies, [
+        title,
+        place,
+        todo,
+        eventId,
+        todoId,
+      ]);
     });
   }
 
@@ -72,7 +78,7 @@ test.describe("privacy", () => {
   }) => {
     const title = "Riunione segreta";
     const place = "Ufficio Nord";
-    await ev(bianchi, "Paolo", {
+    const busyId = await ev(bianchi, "Paolo", {
       title,
       place,
       from: "17:00",
@@ -95,7 +101,7 @@ test.describe("privacy", () => {
       page.getByRole("button", { name: /Paolo ha un impegno/ }),
     ).toHaveCount(0);
     await tabNeverEnters(page, row);
-    await expectNeverSeen(page, net.bodies, [title, place]);
+    await expectNeverSeen(page, net.bodies, [title, place, busyId]);
   });
 
   test("CA-10: con la lente «Io» la riga «Occupato» di Paolo non c'è", async ({
@@ -122,7 +128,7 @@ test.describe("privacy", () => {
   }, testInfo) => {
     const title = "Riunione segreta";
     const place = "Ufficio Nord";
-    await ev(bianchi, "Paolo", {
+    const busyId = await ev(bianchi, "Paolo", {
       title,
       place,
       day: d(1),
@@ -148,7 +154,7 @@ test.describe("privacy", () => {
     await expect(
       page.getByRole("group", { name: /Paolo ha un impegno/ }),
     ).toHaveCount(0);
-    await expectNeverSeen(page, net.bodies, [title, place]);
+    await expectNeverSeen(page, net.bodies, [title, place, busyId]);
   });
 
   test("decisione 04/11: con solo un «Occupato» di Paolo domani, nemmeno con la lente «Nest», non c'è «Domani»", async ({
@@ -192,19 +198,22 @@ test.describe("isolamento tra nuclei", () => {
         todo: "Firmare autorizzazione gita",
         shopping: "Mozzarella",
       };
-      await ev(casa, "Marco", {
+      const eventId = await ev(casa, "Marco", {
         title: mine.event,
         place: mine.place,
         from: "17:52",
         to: "18:52",
       });
-      await ev(casa, "Marco", {
+      const busyId = await ev(casa, "Marco", {
         title: mine.busy,
         from: "16:30",
         to: "17:30",
         visibility: "busy",
       });
-      await casa.todo("Marco", { title: mine.todo, assignee: "Marco" });
+      const todoId = await casa.todo("Marco", {
+        title: mine.todo,
+        assignee: "Marco",
+      });
       await casa.shopping("Marco", [mine.shopping]);
 
       const net = watchNetwork(page);
@@ -223,6 +232,10 @@ test.describe("isolamento tra nuclei", () => {
       await expectNeverSeen(page, net.bodies, [
         ...Object.values(mine),
         "Marco",
+        eventId,
+        busyId,
+        todoId,
+        casa.householdId,
       ]);
     });
 
@@ -239,19 +252,22 @@ test.describe("isolamento tra nuclei", () => {
         todo: "Pagare la retta",
         shopping: "Ricotta",
       };
-      await ev(bianchi, "Paolo", {
+      const eventId = await ev(bianchi, "Paolo", {
         title: theirs.event,
         place: theirs.place,
         from: "17:52",
         to: "18:52",
       });
-      await ev(bianchi, "Paolo", {
+      const busyId = await ev(bianchi, "Paolo", {
         title: theirs.busy,
         from: "16:30",
         to: "17:30",
         visibility: "busy",
       });
-      await bianchi.todo("Giulia", { title: theirs.todo, assignee: "Giulia" });
+      const todoId = await bianchi.todo("Giulia", {
+        title: theirs.todo,
+        assignee: "Giulia",
+      });
       await bianchi.shopping("Giulia", [theirs.shopping]);
 
       const net = watchNetwork(page);
@@ -270,6 +286,10 @@ test.describe("isolamento tra nuclei", () => {
         ...Object.values(theirs),
         "Giulia",
         "Paolo",
+        eventId,
+        busyId,
+        todoId,
+        bianchi.householdId,
       ]);
     });
   }
