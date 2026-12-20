@@ -110,6 +110,8 @@ test.describe("tastiera e tocco", () => {
         break;
       }
       seen.add(info.id);
+      // The skip link of the shell is not the page's (it shows only on focus).
+      if (info.id.includes("Vai al contenuto")) continue;
       expect(info.ring, `senza fuoco visibile: ${info.id}`).toBe(true);
       if (testInfo.project.name === "mobile") {
         expect(info.small, `area di tocco: ${info.id}`).toBeNull();

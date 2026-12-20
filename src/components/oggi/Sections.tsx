@@ -307,7 +307,12 @@ export function StarterList({ view }: { view: StarterView }) {
           const classes = step.done
             ? "lista-ingresso__passo lista-ingresso__passo--fatto"
             : "lista-ingresso__passo";
-          const name = `${step.title}${step.done ? it.starterDone : it.starterTodo}`;
+          // The name starts with the visible text (title, hint, tag) and ends
+          // with the state, so it always contains what is on screen.
+          const visible = [step.title, step.hint, step.tag]
+            .filter(Boolean)
+            .join(" ");
+          const name = `${visible}${step.done ? it.starterDone : it.starterTodo}`;
           const body = (
             <>
               <span className="lista-ingresso__tondo" aria-hidden="true">
@@ -316,9 +321,17 @@ export function StarterList({ view }: { view: StarterView }) {
               <span className="lista-ingresso__testo">
                 <span className="lista-ingresso__titolo">{step.title}</span>
                 {step.hint ? (
-                  <span className="lista-ingresso__sotto">{step.hint}</span>
+                  <>
+                    {" "}
+                    <span className="lista-ingresso__sotto">{step.hint}</span>
+                  </>
                 ) : null}
-                {step.tag ? <Tag>{step.tag}</Tag> : null}
+                {step.tag ? (
+                  <>
+                    {" "}
+                    <Tag>{step.tag}</Tag>
+                  </>
+                ) : null}
               </span>
             </>
           );

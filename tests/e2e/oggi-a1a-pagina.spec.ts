@@ -20,7 +20,7 @@ import {
 test.use({ locale: "it-IT", timezoneId: "Europe/Rome" });
 
 test.describe("conti", () => {
-  test("CA-1 e CA-4: con due impegni e niente altro i conti dicono «2 impegni», «Niente da fare», «Niente in spesa» e portano alle liste", async ({
+  test("CA-1 e CA-4: con due impegni e niente altro i conti dicono «3 impegni» (con «Liberi insieme»), «Niente da fare», «Niente in spesa» e portano alle liste", async ({
     page,
     baseURL,
     casa,
@@ -34,7 +34,7 @@ test.describe("conti", () => {
     await open(page, baseURL, casa, "Marco", { lens: "io" });
     const counts = page.getByRole("list", { name: "Conti di oggi" });
     await expect(
-      counts.getByRole("link", { name: "2 impegni" }),
+      counts.getByRole("link", { name: "3 impegni" }),
     ).toHaveAttribute("href", `/calendario/giorno?giorno=${T}`);
     await expect(
       counts.getByRole("link", { name: "Niente da fare" }),
@@ -60,7 +60,7 @@ test.describe("conti", () => {
 });
 
 test.describe("la giornata", () => {
-  test("CA-7 e CA-8: gli impegni sono righe in ordine di ora, il titolo dice «restano 2 impegni» e il «+» porta ad /aggiungi con il giorno", async ({
+  test("CA-7 e CA-8: gli impegni sono righe in ordine di ora, il titolo dice «3 impegni» (con «Liberi insieme») e il «+» porta ad /aggiungi con il giorno", async ({
     page,
     baseURL,
     casa,
@@ -74,7 +74,8 @@ test.describe("la giornata", () => {
     });
     await open(page, baseURL, casa, "Marco", { lens: "io" });
     const day = page.getByRole("region", { name: "La giornata" });
-    await expect(day).toContainText("restano 2 impegni");
+    // Two events and «Liberi insieme»; nothing has started yet.
+    await expect(day).toContainText("3 impegni");
     const rows = day.getByRole("link", { name: /Call con Acme|Yoga/ });
     await expect(rows.nth(0)).toContainText("Call con Acme");
     await expect(rows.nth(1)).toContainText("Yoga");
@@ -148,7 +149,11 @@ test.describe("domani e i prossimi giorni", () => {
     page,
     baseURL,
     casa,
-  }) => {
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== "mobile",
+      "su computer «Domani» è tra «I prossimi giorni»",
+    );
     await ev(casa, "Marco", { title: "Yoga", from: "18:00", to: "19:00" });
     await ev(casa, "Marco", {
       title: "Dentista",

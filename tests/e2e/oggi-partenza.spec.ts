@@ -188,7 +188,7 @@ test.describe("lista di partenza", () => {
       await expect(steps.nth(0)).toContainText("Porta qui il tuo calendario");
       await expect(
         list.getByRole("link", {
-          name: "Porta qui il tuo calendario, da fare",
+          name: /^Porta qui il tuo calendario, da fare$/,
         }),
       ).toHaveAttribute("href", "/calendari-collegati");
       await expect(steps.nth(1)).toContainText(
@@ -196,7 +196,7 @@ test.describe("lista di partenza", () => {
       );
       await expect(
         list.getByRole("link", {
-          name: "Scrivi la prima cosa nella spesa, da fare",
+          name: /^Scrivi la prima cosa nella spesa .*, da fare$/,
         }),
       ).toHaveAttribute("href", "/casa/spesa");
       await expect(steps.nth(2)).toContainText(
@@ -249,7 +249,7 @@ test.describe("lista di partenza", () => {
       await expect(linked).toContainText("1 di 3");
       await expect(
         linked.getByRole("group", {
-          name: "Porta qui il tuo calendario, fatto",
+          name: /^Porta qui il tuo calendario .*, fatto$/,
         }),
       ).toBeVisible();
 
