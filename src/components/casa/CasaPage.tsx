@@ -240,14 +240,18 @@ export function CasaPage({
   let column: ReactNode;
   if (current === "da-fare") {
     column = (
-      <div className="casa-colonna" data-casa-column="da-fare">
+      <section
+        className="casa-colonna"
+        data-casa-column="da-fare"
+        aria-label={SECTIONS[1]!.title}
+      >
         <TodoColumn
           list={todos}
           quick={todoQuick}
           onQuickChange={setTodoQuick}
           desktop={desktop}
         />
-      </div>
+      </section>
     );
   } else if (current === "spesa") {
     const section = SECTIONS[0]!;
