@@ -296,7 +296,9 @@ test.describe("CA-1: pezzi nella galleria", () => {
     await frame.scrollIntoViewIfNeeded();
     const desktop = info.project.name !== "mobile";
     const mark = frame.locator(
-      desktop ? ".accesso-cornice__marchio svg" : ".entrata__marchio svg",
+      desktop
+        ? ".accesso-cornice__marchio svg.marchio__intero"
+        : ".entrata__marchio svg.marchio__intero",
     );
     const phrase = frame.locator(
       desktop ? ".accesso-cornice__frase" : ".entrata__frase",
