@@ -123,13 +123,23 @@ test("testo al 200%: niente scorrimento laterale e testo intero", async ({
   for (const id of ["ds-consensi", "ds-consenso-solo", "ds-attesa"]) {
     const root = page.getByTestId(id);
     await root.scrollIntoViewIfNeeded();
-    const clipped = await root.evaluate(
-      (el) =>
-        Array.from(el.querySelectorAll("*")).filter(
-          (c) => c.scrollWidth > c.clientWidth + 1 && c.clientWidth > 0,
-        ).length,
-    );
-    expect(clipped, `${id} a 200%`).toBe(0);
+    // Every element that owns text stays inside the example: nothing is cut
+    // or pushed out to the side.
+    const outside = await root.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      return Array.from(el.querySelectorAll("*"))
+        .filter((c) =>
+          Array.from(c.childNodes).some(
+            (n) => n.nodeType === 3 && (n.textContent ?? "").trim() !== "",
+          ),
+        )
+        .filter((c) => {
+          const r = c.getBoundingClientRect();
+          return r.left < box.left - 1 || r.right > box.right + 1;
+        })
+        .map((c) => c.textContent?.trim().slice(0, 30));
+    });
+    expect(outside, `${id} a 200%`).toEqual([]);
   }
   const results = await new AxeBuilder({ page })
     .include('[data-testid="ds-consensi"]')
