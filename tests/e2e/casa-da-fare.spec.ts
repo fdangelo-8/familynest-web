@@ -600,7 +600,8 @@ test.describe("spuntare", () => {
       forMember: "Sofia",
       doneAt: romeInstant(monday, 0, 40),
     });
-    const { error } = await casa.users.Marco!.admin
+    const { admin } = casa.users.Marco!;
+    const { error } = await admin
       .from("todos")
       .update({ done_by_member_id: null })
       .eq("household_id", casa.householdId)
@@ -619,10 +620,7 @@ test.describe("spuntare", () => {
       time: new Date(romeInstant(monday, 0, 40).getTime() + 30_000),
     });
     const done = groupOf(page, "Fatte questa settimana");
-    await expect(done.locator(".riga-lista__titolo")).toHaveText([
-      MENSA,
-      GITA,
-    ]);
+    await expect(done.locator(".riga-lista__titolo")).toHaveText([MENSA, GITA]);
     await expect(infoOf(page, MENSA)).toHaveText("Fatta da te alle 0:30");
     await expect(infoOf(page, GITA)).toHaveText("Fatta adesso");
     if (isMobileProject()) {
@@ -644,9 +642,7 @@ test.describe("spuntare", () => {
         await expect(infoOf(page, MENSA)).toHaveText("Fatta da te, ieri");
         await expect(infoOf(page, GITA)).toHaveText("Fatta ieri");
       } else {
-        await expect(infoOf(page, MENSA)).toHaveText(
-          `Fatta da te, ${monName}`,
-        );
+        await expect(infoOf(page, MENSA)).toHaveText(`Fatta da te, ${monName}`);
         await expect(infoOf(page, GITA)).toHaveText(`Fatta ${monName}`);
       }
     });
@@ -1141,8 +1137,9 @@ test.describe("accessibilità", () => {
       await expect(field(page)).toBeVisible();
       await check();
       // Everything done: «Niente da fare» with the done rows.
+      const { client } = casa.users.Marco!;
       for (const row of await casa.todoRows()) {
-        await casa.users.Marco!.client
+        await client
           .from("todos")
           .update({ done_at: new Date().toISOString() })
           .eq("id", row.id);
