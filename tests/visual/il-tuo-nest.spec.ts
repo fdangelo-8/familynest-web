@@ -348,3 +348,41 @@ test.describe("scheda adulto /membri/<id>", () => {
     });
   });
 });
+
+test.describe("tema scuro", () => {
+  test.use({ colorScheme: "dark" });
+
+  test("casa piena, chi organizza (Marco)", async ({ page, baseURL }) => {
+    await withNestA(async (nest) => {
+      await openAs(page, nest.marco, baseURL);
+      await expect(
+        page.getByRole("heading", { level: 2, name: "Persone 4" }),
+      ).toBeVisible();
+      await expect(page.getByText("Invito mandato ieri")).toBeVisible();
+      await shoot(page, "scuro-nest-casa-piena.png");
+    });
+  });
+
+  test("foglio «Chi vuoi invitare?»", async ({ page, baseURL }) => {
+    await withNestA(async (nest) => {
+      await openAs(page, nest.marco, baseURL);
+      await openInvite(page);
+      await shoot(page, "scuro-invito-foglio.png", false);
+    });
+  });
+
+  test("Laura vista da Marco", async ({ page, baseURL }) => {
+    await withNestA(async (nest) => {
+      await giveLauraACalendar(nest);
+      await openAs(
+        page,
+        nest.marco,
+        baseURL,
+        `/membri/${nest.ids["Laura"]}`,
+        "Laura",
+      );
+      await expect(page.getByText("Con voi da")).toBeVisible();
+      await shoot(page, "scuro-membro-adulto.png");
+    });
+  });
+});
