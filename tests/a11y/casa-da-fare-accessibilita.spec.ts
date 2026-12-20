@@ -212,16 +212,9 @@ test("aree di tocco di almeno 44 px (mobile)", async ({ page }, testInfo) => {
     "Rimetti da fare: Pagare la mensa",
   ]) {
     const box = page.getByRole("checkbox", { name });
-    await box.scrollIntoViewIfNeeded();
-    const where = await box.evaluate((el) => {
-      const r = el.getBoundingClientRect();
-      const hit = document.elementFromPoint(
-        r.left + r.width / 2,
-        r.top + r.height / 2,
-      );
-      return `${Math.round(r.width)}x${Math.round(r.height)} at y=${Math.round(r.top)} of ${window.innerHeight}, hit ${hit?.tagName.toLowerCase()}.${String(hit?.className)}`;
-    });
-    expect(await hasTouchArea(box), `${name}: ${where}`).toBe(true);
+    // In the middle of the screen: at the edge the bottom bar is over it.
+    await box.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    expect(await hasTouchArea(box), name).toBe(true);
   }
 
   await page.evaluate(() => window.scrollTo(0, 0));
