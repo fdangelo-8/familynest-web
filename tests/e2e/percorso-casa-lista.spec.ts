@@ -421,9 +421,9 @@ test.describe("percorso della casa", () => {
         other.getByRole("heading", { level: 1, name: greeting }),
       ).toBeVisible({ timeout: 20_000 });
       await expect(other.locator('[aria-busy="true"]')).toHaveCount(0);
-      await expect(other.getByRole("link", { name: /in spesa/ })).toHaveCount(
-        0,
-      );
+      await expect(
+        other.getByRole("link", { name: /^\d+ in spesa$/ }),
+      ).toHaveCount(0);
       await expect(
         other.getByRole("link", { name: "Niente in spesa" }),
       ).toBeVisible();

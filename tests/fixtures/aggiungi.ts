@@ -187,7 +187,10 @@ export async function openEvent(
       name: /^(Buongiorno|Buon pomeriggio|Buona sera|Buona notte|Eccoti)/,
     }),
   ).toBeVisible({ timeout: 20_000 });
-  const entry = page.getByRole("link", { name: "Nuovo impegno", exact: true });
+  // On a computer Oggi has two (the bar, then the «+» of La giornata): the bar.
+  const entry = page
+    .getByRole("link", { name: "Nuovo impegno", exact: true })
+    .first();
   await expect(async () => {
     await entry.click();
     await expect(eventDialogOf(page)).toBeVisible({ timeout: 2000 });

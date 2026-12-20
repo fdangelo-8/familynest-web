@@ -75,6 +75,7 @@ async function openAddSheet(page: Page) {
   await expect(async () => {
     await page
       .getByRole("link", { name: "Nuovo impegno", exact: true })
+      .first()
       .click();
     await expect(addDialog(page)).toBeVisible({ timeout: 2000 });
   }).toPass();

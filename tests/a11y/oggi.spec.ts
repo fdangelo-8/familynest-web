@@ -99,8 +99,10 @@ test.describe("tastiera e tocco", () => {
             (style.outlineStyle !== "none" &&
               parseFloat(style.outlineWidth) > 0) ||
             style.boxShadow !== "none",
+          // Only the controls of the page: the shell has its own checks.
           small:
-            box.width < 43.5 || box.height < 43.5
+            el.closest("main") !== null &&
+            (box.width < 43.5 || box.height < 43.5)
               ? `${Math.round(box.width)}x${Math.round(box.height)}`
               : null,
         };
