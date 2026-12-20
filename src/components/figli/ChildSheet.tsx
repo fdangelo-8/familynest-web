@@ -464,16 +464,18 @@ function ChildSheetOpen({ onClose, focusOn, data, onSave }: ChildSheetProps) {
 
         <div className="campo">
           <span className="campo__etichetta">{MEMBER_KIND_LABEL}</span>
-          <SegmentedControl
-            paper
-            aria-label={MEMBER_KIND_LABEL}
-            value="child"
-            onChange={() => undefined}
-            options={MEMBER_KIND_OPTIONS.map((option) => ({
-              ...option,
-              disabled: option.value !== "child",
-            }))}
-          />
+          <div className="contenitore-selettore">
+            <SegmentedControl
+              paper
+              aria-label={MEMBER_KIND_LABEL}
+              value="child"
+              onChange={() => undefined}
+              options={MEMBER_KIND_OPTIONS.map((option) => ({
+                ...option,
+                disabled: option.value !== "child",
+              }))}
+            />
+          </div>
         </div>
 
         <DateField
