@@ -30,7 +30,7 @@ import { useToast } from "@/components/ui/Toast/ToastProvider";
 import { Toggle } from "@/components/ui/Toggle/Toggle";
 import { formatAge } from "@/lib/datetime";
 import { buildInviteLink } from "@/lib/invitations";
-import { shareOrCopy } from "./share-link";
+import { shareOrCopy } from "@/lib/share";
 import { FOCUS_INVITE_KEY } from "./texts";
 
 export type ValidInvite = { token: string; expiresText: string };

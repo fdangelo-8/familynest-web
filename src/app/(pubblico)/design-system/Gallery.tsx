@@ -68,6 +68,7 @@ import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
 import { BenvenutoSection } from "./BenvenutoParts";
 import { OggiSection } from "./OggiParts";
 import { BarActionsSection } from "./BarActionsParts";
+import { WishlistPartsSection } from "./DesideriParts";
 import { CasaSection } from "./CasaParts";
 import { IlTuoNestSection } from "./IlTuoNestParts";
 import { ImpegnoSection } from "./ImpegnoParts";
@@ -2005,6 +2006,7 @@ export function Gallery() {
       <MonthSection />
       <IlTuoNestSection />
       <ProfileSettingsSection />
+      <WishlistPartsSection />
       <NewsSection />
       {passwordField ? <PasswordFieldSection /> : null}
       {splitUnico ? <SplitUnicoSection /> : null}

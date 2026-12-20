@@ -543,3 +543,15 @@ Dove vanno le regole: le modifiche a regole esistenti (altezze, colonne, a capo,
 - **Barra:** la specifica cambiava le colonne di `.nav-basso` dentro `@container barra`, ma `.nav-basso` è il contenitore e una query non può cambiarlo. Ora la colonna di «Aggiungi» è `auto` e la sua larghezza la decide il bottone (`min-width`), che la query stringe. Stessa geometria al 100% e al 200%.
 - **Selettore impilato:** `row-gap` `--space-3` invece di `--space-1`, così le aree di tocco di 44 px non si sovrappongono anche quando la voce è ancora alta 32 px (testo poco ingrandito). Aggiunto il ritaglio con `min()`: con la regola #63 una voce più alta di 44 px veniva tagliata.
 - **Misure in rem:** `9.5rem`, `6rem` e `8rem` della specifica diventano i token `--size-modulo-min`, `--size-contatore-min`, `--size-dati-min` (stesso valore).
+
+## Pezzi condivisi di A15 · Liste desideri (#865, costruiti)
+
+Fonte: `docs/specifiche/548-liste-desideri-grafica.md` §9. Blocco «LISTE DESIDERI · PEZZI CONDIVISI» in fondo a `components.css`. Esempi nella galleria (`#liste-desideri`, `data-testid` `ds-*`).
+
+- **`ListRow date={{ weekday, day }}` (R4):** colonna `.riga-lista__data` a sinistra (al posto di icona o pallino, mai insieme), larga almeno `--size-avatar-riga` (40) e centrata; giorno breve 400 `--text-nota-*` `--color-inchiostro-2`, numero 700 `--text-titolo-sezione-*` a cifre tabellari. Riga con `riga-lista--data`: titolo 600 anche se ferma. La colonna si legge («ven 24 Compleanno di Sofia»): non è `aria-hidden`. La riusa Compleanni.
+- **`.testa-persona--media` (R5):** `.testa-persona` con il pallino da 56 (`--size-avatar-tessera`); dentro si mette `Avatar size="xl"`, la classe ne cambia la misura e l'iniziale (`--text-titolo-sezione-size`).
+- **`Tag variant="quieta"` (R6):** `.etichetta--quieta`, fondo `--color-carta-2`, testo `--color-inchiostro-2`, 600 `--text-tag-*`, alta 24, raggio `--radius-s`. `ListRow tagVariant="quieta"` la mette tra il testo e la freccia.
+- **`.riquadro-nest--icona` (R7):** `.riquadro-nest` con colonne `--size-icona-l` e `minmax(0, 1fr)`, `gap` `--space-3`, padding `--space-4`; l'icona (`Icon size="l"`, `gift`) sta sulla prima riga, il testo `.riquadro-nest__testo` in `--color-inchiostro`.
+- **`ValueRow` (R8):** `help` scrive sotto il valore `.riga-dato__aiuto` (400 `--text-nota-*` `--color-inchiostro-2`); `action="open"` con `openHref` (solo `http` e `https`, altrimenti niente link) e `openLabel` (nome accessibile, comincia con «Apri») mostra «Apri» come `a.btn-link`, `target="_blank"`, `rel="noopener noreferrer nofollow"`.
+- **Icone (R9):** `share`, `book`, `shirt`, `volleyball` (al posto del pallone, che non c'è in Lucide 0.460), `star`, identiche a `lucide-static` 0.460.0.
+- **Altro:** `shareOrCopy` e `ShareOutcome` stanno in `src/lib/share.ts`; `it.open` («Apri») in `src/lib/i18n/messages/it.ts`.
