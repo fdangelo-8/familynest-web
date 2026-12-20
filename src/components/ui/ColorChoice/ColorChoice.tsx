@@ -75,6 +75,12 @@ export type ColorChoiceProps = {
    * animale», #618). The accessible name is the same as without it.
    */
   named?: boolean;
+  /**
+   * `grande`: with `named`, circles of 56 px on four columns
+   * (`.scelta-colore--grandi`, «Scegli il tuo colore» of the invitation, #879).
+   * Implies `named`.
+   */
+  size?: "grande";
   /** Group left aligned (`.scelta-colore--sinistra`), as in sheets and forms; centered when false */
   alignStart?: boolean;
   /** Marks the group as wrong (`aria-invalid`) */
@@ -99,7 +105,8 @@ export function ColorChoice({
   taken = [],
   order,
   takenName = "paren",
-  named = false,
+  named: namedProp = false,
+  size,
   disabled = false,
   busy = false,
   alignStart = false,
@@ -111,6 +118,7 @@ export function ColorChoice({
   "data-testid": testId,
 }: ColorChoiceProps) {
   const refs = useRef<Array<HTMLButtonElement | null>>([]);
+  const named = namedProp || size === "grande";
 
   // A partial or repeated order would hide colours: fall back to the base one.
   const colors =
@@ -161,6 +169,7 @@ export function ColorChoice({
         "scelta-colore",
         alignStart && "scelta-colore--sinistra",
         named && "scelta-colore--nomi",
+        size === "grande" && "scelta-colore--grandi",
         className,
       )}
       role="radiogroup"
