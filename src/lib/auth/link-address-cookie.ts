@@ -6,7 +6,8 @@ import type { NextResponse } from "next/server";
 // Pure helpers (no server-only import), like `recovery-cookie.ts`.
 // A personal datum: HttpOnly, 24 hours, no reference to the person in the
 // name, deleted when the new link leaves, on sign-in and on every sign-out.
-export const LINK_ADDRESS_COOKIE_NAME = "familynest_link_indirizzo";
+// No product name in it (the brand lives in `brand.ts` only).
+export const LINK_ADDRESS_COOKIE_NAME = "link_indirizzo_richiesto";
 export const LINK_ADDRESS_MAX_AGE_SECONDS = 60 * 60 * 24;
 
 /** What the address was asked for: decides which mail the new link is. */

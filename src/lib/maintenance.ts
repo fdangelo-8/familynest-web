@@ -2,6 +2,7 @@ import { BRAND, pageTitle } from "@/lib/brand";
 import { addDaysToDayKey, formatTime, toDayKey } from "@/lib/datetime";
 import { t } from "@/lib/i18n";
 import { it } from "@/lib/i18n/messages/it";
+import { originForHost } from "@/lib/origin";
 
 /**
  * Maintenance mode (A23 #556 §5, #868). The environment variable
@@ -38,15 +39,18 @@ export function readMaintenance(raw: string | undefined): MaintenanceState {
 /**
  * Where the proxy may read `/manutenzione` from: the machine itself
  * (`localhost`, `127.0.0.1`) or one of the names Vercel gives this very
- * deployment. The `Host` of a request is written by whoever makes it, so any
- * other value gives `null` (the proxy then does not fetch anything).
+ * deployment. The name a request carries is written by whoever makes it, so
+ * any other value gives `null` (the proxy then does not fetch anything). The
+ * name arrives as a parameter (the proxy passes `request.nextUrl`'s host: the
+ * header readers stay in `request-origin.ts`, which cannot run in the proxy
+ * because it needs `next/headers`).
  */
 export function maintenanceSelfOrigin(
   host: string,
   env: Readonly<Record<string, string | undefined>>,
 ): string | null {
   const name = host.replace(/:\d+$/, "").toLowerCase();
-  if (name === "localhost" || name === "127.0.0.1") return `http://${host}`;
+  if (name === "localhost" || name === "127.0.0.1") return originForHost(host);
   const own = [
     env.VERCEL_URL,
     env.VERCEL_BRANCH_URL,
@@ -54,7 +58,7 @@ export function maintenanceSelfOrigin(
   ]
     .filter((value): value is string => !!value)
     .map((value) => value.toLowerCase());
-  return own.includes(host.toLowerCase()) ? `https://${host}` : null;
+  return own.includes(host.toLowerCase()) ? originForHost(host) : null;
 }
 
 /**
