@@ -60,6 +60,14 @@ export function getCalendarSyncSecret(): string | null {
   return value && value.length >= 32 ? value : null;
 }
 
+// Bearer secret of the cleanup of the document files (#764): pg_cron + pg_net
+// send it as a bearer token (same value as `storage_cleanup_secret` in the
+// Vault of Supabase). At least 32 characters.
+export function getStorageCleanupSecret(): string | null {
+  const value = process.env.STORAGE_CLEANUP_SECRET;
+  return value && value.length >= 32 ? value : null;
+}
+
 // Key that encrypts the credentials of the external accounts: 32 random bytes
 // in base64. It never enters the database. `CALENDAR_ENCRYPTION_KEY_VERSION`
 // (1-999, default 1) is the version written in front of every new ciphertext

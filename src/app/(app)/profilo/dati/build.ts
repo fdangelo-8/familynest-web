@@ -7,6 +7,8 @@ import {
   visibilityLabel,
 } from "@/components/profilo/model";
 import { toDateFieldValue, toTimeFieldValue } from "@/lib/datetime";
+import { DOCUMENT_TOPIC_LABELS } from "@/lib/documents";
+import { EXPENSE_CATEGORY_LABELS } from "@/lib/expenses";
 import { providerName } from "@/lib/linked-calendars";
 import type { createClient } from "@/lib/supabase/server";
 
@@ -127,6 +129,8 @@ export async function buildExport(
     ideas,
     accounts,
     calendars,
+    documents,
+    expenses,
   ] = await Promise.all([
     supabase
       .from("events")
@@ -190,6 +194,26 @@ export async function buildExport(
         "account_id, name, is_primary, is_read_only, is_enabled, direction, visibility, counts_for_free_time, weekdays_only, is_new_events_target, last_synced_at",
       )
       .order("name", { ascending: true }),
+    // Documents (#764): only those this person wrote and that are ready, «Solo
+    // io» included. No id, path or address, never the content of the files.
+    supabase
+      .from("documents")
+      .select(
+        "title, topic, is_private, mime_type, size_bytes, page_count, created_at",
+      )
+      .eq("created_by_member_id", me.id)
+      .eq("status", "ready")
+      .order("created_at", { ascending: true }),
+    // Expenses (#771): only those this person wrote. No id, no balances, no
+    // transfers, no shares: those hold other adults' names and amounts.
+    supabase
+      .from("expenses")
+      .select(
+        "spent_on, amount_cents, description, category, paid_by_member_id, is_private, settlement_id, created_at",
+      )
+      .eq("created_by_member_id", me.id)
+      .order("spent_on", { ascending: true })
+      .order("created_at", { ascending: true }),
   ]);
   if (
     events.error ||
@@ -201,7 +225,9 @@ export async function buildExport(
     interests.error ||
     ideas.error ||
     accounts.error ||
-    calendars.error
+    calendars.error ||
+    documents.error ||
+    expenses.error
   ) {
     return null;
   }
@@ -319,6 +345,25 @@ export async function buildExport(
       quantita: s.quantity,
       aggiunta_il: romeDateTime(s.created_at),
       presa_il: dateTimeOrNull(s.checked_at),
+    })),
+    spese: expenses.data.map((x) => ({
+      giorno: dayOf(x.spent_on),
+      importo_euro: x.amount_cents / 100,
+      per_che_cosa: x.description,
+      categoria: EXPENSE_CATEGORY_LABELS[x.category],
+      chi_ha_pagato: nameOf(x.paid_by_member_id),
+      solo_io: x.is_private,
+      saldata: x.settlement_id !== null,
+      scritta_il: romeDateTime(x.created_at),
+    })),
+    documenti: documents.data.map((d) => ({
+      nome: d.title,
+      argomento: DOCUMENT_TOPIC_LABELS[d.topic],
+      solo_io: d.is_private,
+      tipo: d.mime_type === "application/pdf" ? "PDF" : "immagine",
+      dimensione_byte: d.size_bytes,
+      pagine: d.page_count,
+      caricato_il: romeDateTime(d.created_at),
     })),
     idee_regalo: ideas.data.map((i) => ({
       titolo: i.title,

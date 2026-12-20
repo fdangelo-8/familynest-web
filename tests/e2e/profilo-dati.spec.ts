@@ -168,6 +168,8 @@ test.describe("file «I tuoi dati»", () => {
       expect(file.json.da_fare).toEqual([]);
       expect(file.json.scadenze).toEqual([]);
       expect(file.json.spesa).toEqual([]);
+      expect(file.json.spese).toEqual([]);
+      expect(file.json.documenti).toEqual([]);
       expect(file.json.idee_regalo).toEqual([]);
       expect(file.json.spazi_fissati).toEqual([]);
       expect(file.json.avvisi_degli_spazi).toEqual([]);
@@ -313,5 +315,189 @@ test.describe("rotta /profilo/dati", () => {
     expect(ok.headers()["cache-control"] ?? "").toContain("no-store");
     expect(ok.headers()["content-disposition"] ?? "").toContain("attachment");
     expect(ok.headers()["content-type"] ?? "").toContain("application/json");
+  });
+});
+
+// Documents (#764) and expenses of Conti (#771) in the file: only what the
+// person wrote, read with their session.
+test.describe("file «I tuoi dati»: documenti e spese", () => {
+  test("CA-12, CA-14 (#764): ci sono solo i documenti pronti di chi scarica, con i campi del file e nessun id", async ({
+    page,
+    baseURL,
+  }) => {
+    needsThrowaway();
+    await withRita(async (ctx) => {
+      const { user, u2, adminMemberId, ritaId, householdId } = ctx;
+      const insert = await user.admin.from("documents").insert([
+        {
+          household_id: householdId,
+          created_by_member_id: adminMemberId,
+          title: "Polizza casa",
+          topic: "home",
+          is_private: false,
+          mime_type: "application/pdf",
+          size_bytes: 1234,
+          page_count: 6,
+          status: "ready",
+        },
+        {
+          household_id: householdId,
+          created_by_member_id: adminMemberId,
+          title: "Referto privato",
+          topic: "bills",
+          is_private: true,
+          mime_type: "image/jpeg",
+          size_bytes: 99,
+          status: "ready",
+        },
+        {
+          household_id: householdId,
+          created_by_member_id: adminMemberId,
+          title: "Caricamento a metà",
+          topic: "car",
+          mime_type: "application/pdf",
+          size_bytes: 10,
+          status: "uploading",
+        },
+        {
+          household_id: householdId,
+          created_by_member_id: ritaId,
+          title: "Libretto di Rita",
+          topic: "car",
+          mime_type: "application/pdf",
+          size_bytes: 10,
+          status: "ready",
+        },
+      ]);
+      expect(insert.error).toBeNull();
+      void u2;
+
+      await user.signInContext(page.context(), baseURL as string);
+      await openProfile(page);
+      const file = await downloadData(page);
+      expect(file.json.documenti.map((d) => d.nome).sort()).toEqual([
+        "Polizza casa",
+        "Referto privato",
+      ]);
+      const policy = file.json.documenti.find((d) => d.nome === "Polizza casa");
+      expect(Object.keys(policy ?? {})).toEqual([
+        "nome",
+        "argomento",
+        "solo_io",
+        "tipo",
+        "dimensione_byte",
+        "pagine",
+        "caricato_il",
+      ]);
+      expect(policy).toMatchObject({
+        argomento: "Casa",
+        solo_io: false,
+        tipo: "PDF",
+        dimensione_byte: 1234,
+        pagine: 6,
+      });
+      expect(policy?.caricato_il).toMatch(
+        /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:00\+0[12]:00$/,
+      );
+      expect(
+        file.json.documenti.find((d) => d.nome === "Referto privato"),
+      ).toMatchObject({ solo_io: true, tipo: "immagine", pagine: null });
+      expect(file.text).not.toContain("Libretto di Rita");
+      expect(file.text).not.toContain("Caricamento a metà");
+      expect(file.text).not.toContain("/storage/");
+      expect(file.text).not.toContain("token=");
+      expect(file.text).not.toMatch(UUID);
+    });
+  });
+
+  test("CA-1 ... CA-6, CA-9 (#771): le spese sono solo quelle scritte da chi scarica, in ordine, con i campi del file", async ({
+    page,
+    baseURL,
+  }) => {
+    needsThrowaway();
+    await withRita(async (ctx) => {
+      const { user, adminMemberId, ritaId, householdId } = ctx;
+      const base = {
+        household_id: householdId,
+        created_by_member_id: adminMemberId,
+        paid_by_member_id: adminMemberId,
+      };
+      const insert = await user.admin.from("expenses").insert([
+        {
+          ...base,
+          spent_on: "2026-11-10",
+          amount_cents: 1,
+          category: "other",
+        },
+        {
+          ...base,
+          spent_on: "2026-11-04",
+          amount_cents: 123456,
+          description: "Pizza con i nonni",
+          category: "groceries",
+        },
+        {
+          ...base,
+          spent_on: "2026-11-04",
+          amount_cents: 10_000_000,
+          category: "home",
+          is_private: true,
+          paid_by_member_id: ritaId,
+        },
+        {
+          ...base,
+          created_by_member_id: ritaId,
+          spent_on: "2026-11-05",
+          amount_cents: 987654,
+          description: "Spesa di Rita",
+          category: "car",
+        },
+      ]);
+      expect(insert.error).toBeNull();
+
+      await user.signInContext(page.context(), baseURL as string);
+      await openProfile(page);
+      const file = await downloadData(page);
+      expect(file.json.spese.map((s) => s.giorno)).toEqual([
+        "2026-11-04",
+        "2026-11-04",
+        "2026-11-10",
+      ]);
+      const [pizza, big, tiny] = file.json.spese;
+      expect(Object.keys(pizza ?? {})).toEqual([
+        "giorno",
+        "importo_euro",
+        "per_che_cosa",
+        "categoria",
+        "chi_ha_pagato",
+        "solo_io",
+        "saldata",
+        "scritta_il",
+      ]);
+      expect(pizza).toMatchObject({
+        importo_euro: 1234.56,
+        per_che_cosa: "Pizza con i nonni",
+        categoria: "Spesa",
+        solo_io: false,
+        saldata: false,
+      });
+      expect(pizza?.chi_ha_pagato).toBeTruthy();
+      expect(pizza?.scritta_il).toMatch(
+        /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:00\+0[12]:00$/,
+      );
+      expect(big).toMatchObject({
+        importo_euro: 100000,
+        per_che_cosa: null,
+        categoria: "Casa",
+        chi_ha_pagato: "Rita",
+        solo_io: true,
+      });
+      expect(tiny).toMatchObject({ importo_euro: 0.01, categoria: "Altro" });
+      expect(file.text).not.toContain("Spesa di Rita");
+      expect(file.text).not.toMatch(
+        /"(saldi|passaggi|trasferimenti|a_testa|quota)"/,
+      );
+      expect(file.text).not.toMatch(UUID);
+    });
   });
 });
