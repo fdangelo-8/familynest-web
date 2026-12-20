@@ -33,14 +33,17 @@ for (const aspetto of ["chiaro", "scuro"] as const) {
   for (const id of IDS) {
     test(`${id}, tema ${aspetto}: nessuna violazione grave`, async ({
       page,
-    }) => {
+    }, info) => {
+      // The header of the phone and the bar of the computer are drawn only
+      // with their own shape: nothing to check where they are hidden.
+      test.skip(
+        (id === "ds-barra-testo-telefono") !== (info.project.name === "mobile"),
+        "l'esempio è disegnato solo con la sua forma (telefono o computer)",
+      );
       await openGallery(page, aspetto);
       const example = page.getByTestId(id);
       await example.scrollIntoViewIfNeeded();
       await waitForAnimationsToEnd(page);
-      // The header of the phone and the bar of the computer are drawn only
-      // with their own shape: nothing to check where they are hidden.
-      if (!(await example.getByRole("button").first().isVisible())) return;
       const results = await new AxeBuilder({ page })
         .include(`[data-testid="${id}"]`)
         .analyze();

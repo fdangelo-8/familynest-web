@@ -11,6 +11,7 @@ import {
   BarPrimaryAction,
   BarSecondaryAction,
   useBarSubtitle,
+  useHasShortcutAction,
 } from "./BarAction";
 import { BackLink, BarIconLink, NotificationsLink } from "./IconLinks";
 import { useNotificationCount } from "./NotificationCount";
@@ -40,6 +41,9 @@ export function DesktopBar({
   // The line after the title exists only with the computer shape (#618).
   const computerShape = useIsDesktop();
   const subtitle = useBarSubtitle();
+  // R3 (#862): the primary action with the key «N» takes the place of
+  // «Nuovo impegno», even on a route that has it.
+  const hasShortcutAction = useHasShortcutAction();
   const showSubtitle = computerShape && Boolean(config.title) && subtitle;
 
   const titleNode =
@@ -115,7 +119,7 @@ export function DesktopBar({
         ) : null}
         {/* «Invita una persona» (#797): the page asks for it with the computer shape */}
         <BarPrimaryAction />
-        {config.newEvent ? (
+        {config.newEvent && !hasShortcutAction ? (
           <Link
             href="/aggiungi"
             className="btn-primary btn--piccolo pulsante-barra"
