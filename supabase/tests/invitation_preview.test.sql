@@ -68,7 +68,14 @@ begin
   perform set_config('test.olga', (select i.token from public.invitations i where i.id = 'c2000000-0000-4000-8000-000000000001'), true);
   -- The only answer for an unusable invitation: one row, every field but status null.
   perform set_config('test.invalid', jsonb_build_array(jsonb_build_object(
-    'status', 'invalid', 'household_name', null, 'inviter_name', null, 'message', null,
+    'status', 'invalid', 'household_name', null, 'inviter_name', null, 'inviter_color', null, 'message', null,
+    'invitee_name', null, 'invitee_color', null, 'expires_at', null, 'members', null,
+    'caller_is_member', null
+  ))::text, true);
+  -- #869: Anna's invitation is expired and Giulia (who invited) is still in Casa Bianchi:
+  -- only her name, every other field null (invitation_link.test.sql has the other cases).
+  perform set_config('test.anna_expired_answer', jsonb_build_array(jsonb_build_object(
+    'status', 'expired', 'household_name', null, 'inviter_name', 'Giulia', 'inviter_color', null, 'message', null,
     'invitee_name', null, 'invitee_color', null, 'expires_at', null, 'members', null,
     'caller_is_member', null
   ))::text, true);
@@ -95,10 +102,10 @@ grant execute on function pg_temp.preview_text(text) to anon, authenticated;
 select has_function('public', 'invitation_preview', array['text'], 'invitation_preview(text) exists');
 select is(
   pg_get_function_result('public.invitation_preview(text)'::regprocedure),
-  'TABLE(status invitation_preview_status, household_name text, inviter_name text, message text, '
-  'invitee_name text, invitee_color member_color, expires_at timestamp with time zone, '
+  'TABLE(status invitation_preview_status, household_name text, inviter_name text, inviter_color member_color, '
+  'message text, invitee_name text, invitee_color member_color, expires_at timestamp with time zone, '
   'members invitation_preview_member[], caller_is_member boolean)',
-  'invitation_preview returns only the planned columns (no id, token, code, kind or birth date)'
+  'invitation_preview returns only the planned columns (no id, token, code, kind or birth date; #869 inviter_color)'
 );
 select results_eq(
   $$ select a.attname::text collate "default", format_type(a.atttypid, a.atttypmod) collate "default"
@@ -108,7 +115,7 @@ select results_eq(
   $$ values ('initial', 'text'), ('color', 'member_color'), ('name', 'text') $$,
   'a member of the preview has only initial, color and name'
 );
-select enum_has_labels('public', 'invitation_preview_status', array['valid', 'invalid'], 'preview status labels');
+select enum_has_labels('public', 'invitation_preview_status', array['valid', 'invalid', 'expired'], 'preview status labels (#869: expired)');
 select results_eq(
   $$ select p.proname::text collate "default", p.prosecdef, array_to_string(p.proconfig, ',') collate "default",
             p.provolatile::text collate "default"
@@ -149,8 +156,10 @@ select is_empty(
        -- The page of the helper (#531, decision D9): the second page without account.
        and p.oid not in ('public.get_helper_page(text)'::regprocedure,
                          'public.respond_helper_occurrence(text, uuid, date, public.ride_leg, public.helper_response)'::regprocedure,
-                         'public.request_helper_relay(text)'::regprocedure) $$,
-  'the preview, the public wish list, the legal versions and the page of the helper are the only functions anon can execute'
+                         'public.request_helper_relay(text)'::regprocedure)
+       -- «Chiedi un link nuovo» from an expired invitation (#869, DB-8).
+       and p.oid <> 'public.request_invitation_link(text)'::regprocedure $$,
+  'the preview, the request of a new link, the public wish list, the legal versions and the page of the helper are the only functions anon can execute'
 );
 select is_empty(
   $$ select i.id from public.invitations i where i.token !~ '^[0-9a-f]{64}$' $$,
@@ -214,7 +223,7 @@ select is(pg_temp.preview('abc'), current_setting('test.invalid')::jsonb, 'anon:
 select is(pg_temp.preview(''), current_setting('test.invalid')::jsonb, 'anon: empty token');
 select is(pg_temp.preview(null), current_setting('test.invalid')::jsonb, 'anon: null token');
 select is(pg_temp.preview(repeat('a', 10000)), current_setting('test.invalid')::jsonb, 'anon: very long token');
-select is(pg_temp.preview(current_setting('test.anna_expired')), current_setting('test.invalid')::jsonb, 'anon: expired invitation');
+select is(pg_temp.preview(current_setting('test.anna_expired')), current_setting('test.anna_expired_answer')::jsonb, 'anon: expired invitation, only the name of who invited (#869)');
 select is(pg_temp.preview(current_setting('test.anna_revoked')), current_setting('test.invalid')::jsonb, 'anon: revoked invitation');
 select is(pg_temp.preview(current_setting('test.anna_accepted')), current_setting('test.invalid')::jsonb, 'anon: accepted invitation');
 select is(pg_temp.preview(current_setting('test.ettore_linked')), current_setting('test.invalid')::jsonb, 'anon: pending invitation of a member that already has an account');
@@ -327,7 +336,7 @@ select is_empty(
 );
 select is(pg_temp.preview(repeat('0123456789abcdef', 4)), current_setting('test.invalid')::jsonb, 'C: unknown token');
 select is(pg_temp.preview('abc'), current_setting('test.invalid')::jsonb, 'C: malformed token');
-select is(pg_temp.preview(current_setting('test.anna_expired')), current_setting('test.invalid')::jsonb, 'C: expired invitation');
+select is(pg_temp.preview(current_setting('test.anna_expired')), current_setting('test.anna_expired_answer')::jsonb, 'C: expired invitation, only the name of who invited (#869)');
 select is(pg_temp.preview(current_setting('test.anna_revoked')), current_setting('test.invalid')::jsonb, 'C: revoked invitation');
 select is(pg_temp.preview(current_setting('test.anna_accepted')), current_setting('test.invalid')::jsonb, 'C: accepted invitation');
 select is(pg_temp.preview(current_setting('test.ettore_linked')), current_setting('test.invalid')::jsonb, 'C: member already linked');
@@ -353,7 +362,7 @@ select results_eq(
   $$ values ('M', 'pomodoro', null::text), ('S', 'salvia', null), ('T', 'cobalto', null), ('B', 'zafferano', null) $$,
   'A (already in a household): initials and colours, no names'
 );
-select is(pg_temp.preview(current_setting('test.anna_expired')), current_setting('test.invalid')::jsonb, 'A: expired invitation of another household');
+select is(pg_temp.preview(current_setting('test.anna_expired')), current_setting('test.anna_expired_answer')::jsonb, 'A: expired invitation of another household, the same answer as anyone (#869)');
 
 set local request.jwt.claims to '{"sub":"bbbbbbbb-0000-4000-8000-000000000001","role":"authenticated"}';
 
@@ -373,7 +382,7 @@ select is_empty(
   ),
   'B: no child or pet name, code, token or id of Casa D''Angelo'
 );
-select is(pg_temp.preview(current_setting('test.anna_expired')), current_setting('test.invalid')::jsonb, 'B (admin): expired invitation of their own household is invalid too');
+select is(pg_temp.preview(current_setting('test.anna_expired')), current_setting('test.anna_expired_answer')::jsonb, 'B (admin): expired invitation of their own household, the same answer as anyone (#869)');
 select is(pg_temp.preview(current_setting('test.anna_accepted')), current_setting('test.invalid')::jsonb, 'B (admin): accepted invitation of their own household');
 select is(pg_temp.preview(current_setting('test.ettore_linked')), current_setting('test.invalid')::jsonb, 'B (admin): member already linked');
 select is(pg_temp.preview(repeat('0123456789abcdef', 4)), current_setting('test.invalid')::jsonb, 'B: unknown token');
