@@ -128,7 +128,8 @@ test("«Condividi» con testo e indirizzo nella testata del telefono: inattivo n
   await expect(link).toHaveText("Condividi");
   await expect(link).toHaveAttribute("aria-disabled", "true");
   await expect(link).toHaveAttribute("aria-haspopup", "dialog");
-  await link.click();
+  // Playwright waits for an enabled element: force the click on the inactive one
+  await link.click({ force: true });
   await expect(page).not.toHaveURL(/#condividi/);
   await toggle(page, "Rendi inattiva la secondaria");
   await expect(link).not.toHaveAttribute("aria-disabled", "true");
