@@ -42,8 +42,8 @@ select columns_are(
 select columns_are(
   'public', 'wishlist_items',
   array['id', 'household_id', 'wishlist_id', 'title', 'url', 'shop_name', 'price_cents', 'note',
-        'added_by_member_id', 'created_at', 'updated_at'],
-  'wishlist_items has exactly the planned columns'
+        'added_by_member_id', 'created_at', 'updated_at', 'occasion', 'private_note'],
+  'wishlist_items has exactly the planned columns (occasion and «Solo per noi» from #864)'
 );
 select columns_are(
   'public', 'wishlist_item_photos',
@@ -53,8 +53,8 @@ select columns_are(
 select columns_are(
   'public', 'wishlist_share_links',
   array['id', 'household_id', 'wishlist_id', 'code', 'occasion_date', 'expires_at', 'disabled_at',
-        'created_at', 'updated_at'],
-  'wishlist_share_links has exactly the planned columns'
+        'created_at', 'updated_at', 'occasion'],
+  'wishlist_share_links has exactly the planned columns (occasion from #864)'
 );
 select columns_are(
   'public', 'wishlist_reservations',
@@ -151,17 +151,17 @@ select ok(
   (select bool_and(p.prosecdef and p.proconfig @> array['search_path=""'])
    from pg_proc p
    where p.oid in (
-     'public.add_wishlist_item(uuid, text, text, text, integer, text, text, text)'::regprocedure,
-     'public.update_wishlist_item(uuid, text, text)'::regprocedure,
+     'public.add_wishlist_item(uuid, text, text, text, integer, text, text, text, public.wishlist_occasion, text)'::regprocedure,
+     'public.update_wishlist_item(uuid, text, text, public.wishlist_occasion, text)'::regprocedure,
      'public.delete_wishlist_item(uuid)'::regprocedure,
-     'public.share_wishlist(uuid)'::regprocedure,
+     'public.share_wishlist(uuid, public.wishlist_occasion)'::regprocedure,
      'public.disable_wishlist_share_link(uuid)'::regprocedure
    )),
   'the page functions are security definer with an empty search_path'
 );
 select ok(
   (select p.prosrc ~ 'pg_advisory_xact_lock' from pg_proc p where p.oid = 'private.wishlist_items_before_write()'::regprocedure)
-  and (select p.prosrc ~ 'pg_advisory_xact_lock' from pg_proc p where p.oid = 'public.share_wishlist(uuid)'::regprocedure),
+  and (select p.prosrc ~ 'pg_advisory_xact_lock' from pg_proc p where p.oid = 'public.share_wishlist(uuid, public.wishlist_occasion)'::regprocedure),
   'the limit of 50 ideas and the single active link are serialised with advisory locks (LEZIONI #192)'
 );
 -- #32 Dati punto 9: invitation_preview and every other function never read the wish list.
@@ -219,15 +219,15 @@ select policies_are('public', 'wishlist_item_photos', array['wishlist_item_photo
 select policies_are('public', 'wishlist_share_links', array['wishlist_share_links_select'], 'wishlist_share_links: only a select policy');
 select policies_are('public', 'wishlist_reservations', array['wishlist_reservations_select'], 'wishlist_reservations: only a select policy');
 select ok(
-  not has_function_privilege('anon', 'public.add_wishlist_item(uuid, text, text, text, integer, text, text, text)', 'execute')
-  and not has_function_privilege('anon', 'public.update_wishlist_item(uuid, text, text)', 'execute')
+  not has_function_privilege('anon', 'public.add_wishlist_item(uuid, text, text, text, integer, text, text, text, public.wishlist_occasion, text)', 'execute')
+  and not has_function_privilege('anon', 'public.update_wishlist_item(uuid, text, text, public.wishlist_occasion, text)', 'execute')
   and not has_function_privilege('anon', 'public.delete_wishlist_item(uuid)', 'execute')
-  and not has_function_privilege('anon', 'public.share_wishlist(uuid)', 'execute')
+  and not has_function_privilege('anon', 'public.share_wishlist(uuid, public.wishlist_occasion)', 'execute')
   and not has_function_privilege('anon', 'public.disable_wishlist_share_link(uuid)', 'execute')
-  and has_function_privilege('authenticated', 'public.add_wishlist_item(uuid, text, text, text, integer, text, text, text)', 'execute')
-  and has_function_privilege('authenticated', 'public.update_wishlist_item(uuid, text, text)', 'execute')
+  and has_function_privilege('authenticated', 'public.add_wishlist_item(uuid, text, text, text, integer, text, text, text, public.wishlist_occasion, text)', 'execute')
+  and has_function_privilege('authenticated', 'public.update_wishlist_item(uuid, text, text, public.wishlist_occasion, text)', 'execute')
   and has_function_privilege('authenticated', 'public.delete_wishlist_item(uuid)', 'execute')
-  and has_function_privilege('authenticated', 'public.share_wishlist(uuid)', 'execute')
+  and has_function_privilege('authenticated', 'public.share_wishlist(uuid, public.wishlist_occasion)', 'execute')
   and has_function_privilege('authenticated', 'public.disable_wishlist_share_link(uuid)', 'execute'),
   'only signed-in users run the page functions'
 );
