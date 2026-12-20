@@ -11888,3 +11888,274 @@ a.conti__conto:active {
     grid-row: 1 / span 2;
   }
 }
+
+/* =========================================================
+   «IL TUO NEST» · A13 (#797, per #546)
+   Sezione a parte, in fondo al file. Solo variabili. Specifica:
+   docs/specifiche/546-il-tuo-nest-grafica.md, §3, §4, §5, §6.
+   Telefono prima; colonna da 640 a 768-899 px; computer da 900 px e 600 di
+   altezza. Il pulsante «Invita una persona» della barra è BarAction
+   variant="primary" (nessuna classe qui: usa .pulsante-barra).
+   ========================================================= */
+
+/* ---------- /nest ---------- */
+.pagina--nest {
+  padding-bottom: calc(var(--space-10) + var(--area-sicura-basso));
+}
+.nest {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  min-width: var(--space-0);
+}
+.nest__titolo {
+  margin: var(--space-0);
+}
+.nest__avviso {
+  margin-bottom: var(--space-4);
+}
+.nest__gruppo {
+  min-width: var(--space-0);
+  margin-top: var(--space-8);
+}
+.nest__vuoto {
+  margin: var(--space-0);
+  padding-block: var(--space-4);
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+/* Invito in attesa: riga, poi i due comandi su una riga, poi la frase */
+.nest__invito + .nest__invito {
+  margin-top: var(--space-6);
+}
+.nest__invito-azioni {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-6);
+  margin-top: var(--space-3);
+}
+.nest__nota,
+.nest__frase {
+  margin: var(--space-2) var(--space-0) var(--space-0);
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+.nest__frase {
+  margin-top: var(--space-4);
+}
+.nest__riquadro {
+  margin-top: var(--space-6);
+}
+.nest__riquadro-azioni {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+.nest__fondo {
+  margin-top: var(--space-8);
+  border-top: var(--border-sottile) solid var(--color-filo);
+}
+.nest__cresce {
+  margin-top: var(--space-10);
+}
+.nest__cresce-titolo {
+  margin: var(--space-0);
+  font-size: var(--text-titolo-sezione-size);
+  line-height: var(--text-titolo-sezione-line);
+  font-weight: var(--weight-pieno);
+}
+.nest__cresce-testo {
+  margin: var(--space-3) var(--space-0) var(--space-0);
+  font-size: var(--text-sottotitolo-size);
+  line-height: var(--text-sottotitolo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro);
+}
+/* Scheletro: quattro righe da 72 con il cerchio da 40 */
+.nest__scheletro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.nest__scheletro-riga {
+  display: grid;
+  grid-template-columns: var(--size-avatar-riga) minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--space-4);
+  min-height: calc(var(--size-riga-alta) + var(--space-2));
+}
+.nest__scheletro-riga > .skeleton--cerchio {
+  width: var(--size-avatar-riga);
+  height: var(--size-avatar-riga);
+}
+.nest__scheletro-testi {
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* Tablet in verticale (da 768 px): la colonna di 640 al centro, la freccia
+   resta al margine della pagina */
+@media (min-width: 768px) {
+  .pagina--nest,
+  .pagina--membro {
+    max-width: none;
+    margin-inline: var(--space-0);
+  }
+  .nest {
+    width: 100%;
+    max-width: var(--size-colonna-tablet);
+    margin-inline: auto;
+  }
+}
+
+/* ---------- /membri/[id] ---------- */
+.membro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  min-width: var(--space-0);
+}
+.membro__azioni {
+  display: flex;
+  margin-top: var(--space-4);
+}
+.membro__in-casa {
+  margin-top: var(--space-10);
+}
+.membro__in-casa > h2 {
+  margin: var(--space-0) var(--space-0) var(--space-3);
+}
+.membro__nota {
+  margin: var(--space-4) var(--space-0) var(--space-0);
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+.membro__togli {
+  display: flex;
+  justify-content: flex-start;
+  margin-top: var(--space-10);
+}
+.membro__scheletro {
+  gap: var(--space-3);
+}
+
+/* ---------- Fogli di invito ---------- */
+.invito-foglio__titolo {
+  margin: var(--space-0);
+  font-size: var(--text-titolo-pagina-size);
+  line-height: var(--text-titolo-pagina-line);
+  font-weight: var(--weight-pieno);
+  letter-spacing: var(--text-titolo-pagina-tracking);
+}
+.invito-foglio__frase {
+  margin: var(--space-0);
+  font-size: var(--text-sottotitolo-size);
+  line-height: var(--text-sottotitolo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+/* Il filo sopra e l'area sicura li dà già .foglio__piede */
+.invito-foglio__piede {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+.invito-foglio__nota {
+  margin: var(--space-0);
+  font-size: var(--text-nota-size);
+  line-height: var(--text-nota-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+/* Segno «link dell'invito»: dentro il campo, sotto il testo, non modificabile */
+.invito-messaggio {
+  position: relative;
+}
+.invito-messaggio .campo__input {
+  padding-bottom: calc(var(--space-8) + var(--space-3));
+}
+.invito-messaggio__segno {
+  position: absolute;
+  inset-inline-start: var(--space-4);
+  bottom: var(--space-3);
+  pointer-events: none;
+  user-select: none;
+}
+
+/* ---------- Computer ---------- */
+@media (min-width: 900px) and (min-height: 600px) {
+  .pagina--nest {
+    padding: var(--space-8) var(--grid-margine-desktop)
+      calc(var(--space-10) + var(--area-sicura-basso));
+  }
+  .pagina--membro {
+    padding: var(--space-6) var(--grid-margine-desktop)
+      calc(var(--space-10) + var(--area-sicura-basso));
+  }
+  .nest {
+    max-width: none;
+    margin-inline: var(--space-0);
+  }
+  .membro {
+    width: 100%;
+    max-width: var(--size-colonna-media);
+    margin-inline: var(--space-0);
+  }
+  /* L'h1 c'è per chi lo cerca; il titolo visibile è nella barra */
+  .nest__titolo {
+    position: absolute;
+    width: var(--border-sottile);
+    height: var(--border-sottile);
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .nest__gruppo {
+    margin-top: var(--space-12);
+  }
+  .nest__titolo + .nest__gruppo {
+    margin-top: var(--space-0);
+  }
+  .nest__gruppo > .titolo-gruppo {
+    margin-bottom: var(--space-4);
+  }
+  .nest__invito-azioni {
+    margin-top: var(--space-3);
+  }
+  .nest__riquadro {
+    max-width: var(--size-colonna-media);
+    margin-top: var(--space-8);
+  }
+  .nest__riquadro-azioni,
+  .nest__cresce {
+    max-width: var(--size-colonna-media);
+  }
+  .nest__fondo {
+    margin-top: var(--space-10);
+  }
+  /* Scheletro: quattro tessere */
+  .nest__scheletro {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+  .nest__scheletro-riga {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    row-gap: var(--space-4);
+    min-height: var(--space-0);
+    padding: var(--space-5);
+    border: var(--border-sottile) solid var(--color-filo);
+    border-radius: var(--radius-l);
+  }
+  .nest__scheletro-riga > .skeleton--cerchio {
+    width: var(--size-avatar-tessera);
+    height: var(--size-avatar-tessera);
+  }
+}
