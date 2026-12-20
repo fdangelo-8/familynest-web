@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { cookieOptionsFor, isSharedDevice } from "@/lib/auth/shared-device";
 
 // Session refresh ONLY (issue #11, decision 5). Server Components cannot write
 // cookies, so a refreshed token would be lost and the session with it (Supabase
@@ -26,8 +27,14 @@ export async function proxy(request: NextRequest) {
             request.cookies.set(name, value),
           );
           response = NextResponse.next({ request });
+          // On a shared phone the session cookies have no expiry (#553 C2).
+          const shared = isSharedDevice(request.cookies);
           cookiesToSet.forEach(({ name, value, options }) =>
-            response.cookies.set(name, value, options),
+            response.cookies.set(
+              name,
+              value,
+              cookieOptionsFor(options, shared),
+            ),
           );
           Object.entries(headers).forEach(([key, value]) =>
             response.headers.set(key, value),

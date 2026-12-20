@@ -1,5 +1,6 @@
 import type { NextRequest, NextResponse } from "next/server";
 import { APPEARANCE_COOKIE } from "@/lib/appearance";
+import { SHARED_DEVICE_COOKIE } from "./shared-device";
 
 /**
  * Deleting the session cookies of the browser, shared by `/auth/signout` and
@@ -32,6 +33,14 @@ export function clearSessionCookies(
       response.cookies.set(cookie.name, "", DELETE_COOKIE_OPTIONS);
     }
   }
+}
+
+/**
+ * `fn-telefono-condiviso` leaves with the session (#553 C2, CA-S7): the next
+ * person on this browser does not inherit «Questo telefono non è solo mio».
+ */
+export function clearSharedDeviceCookie(response: NextResponse): void {
+  response.cookies.set(SHARED_DEVICE_COOKIE, "", DELETE_COOKIE_OPTIONS);
 }
 
 /**

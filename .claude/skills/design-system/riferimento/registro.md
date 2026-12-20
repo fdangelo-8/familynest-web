@@ -71,3 +71,7 @@
 ## Azione della pagina nelle barre (#862)
 
 Costruita il 20/12/2026 su `shared/barra-azioni-862` (per A14 #547 e A15 #548; «Refs #795», «Closes #862», R3 di #865 inclusa): `BarAction` con `text` (C1: icona 20 e testo sottolineato nella testata del telefono, `.testata__azione-scritta`), `desktopAction` nelle righe di `app-routes.ts` e `BarSecondaryAction` (R2: `Button variant="secondary"` piccolo prima di Cerca da 1024 px, `.barra-alto__azione-larga`), `BarAction shortcut` (R3: l'azione primaria prende il posto di «Nuovo impegno» e risponde al tasto N). `componenti.md` e galleria (`ds-barra-testo-telefono`, `ds-barra-secondaria`, `ds-barra-primaria-n`) aggiornate.
+
+## Pezzi dell'accesso (#888)
+
+20/12/2026, `shared/pezzi-accesso-888` (A20, `docs/specifiche/553-accesso-grafica.md` §2): `AccessFrame`, `ConsentGroup`, `LegalLine`, `ListRow waiting`, `Button brandMark`, token `--text-titolo-entrata-*`, `--text-titolo-accesso-*`, `--size-modulo-accesso`, `--color-scena-accesso`, `--color-velo-scena`, `--durata-entrata-*`, blocco in coda a `components.css`, galleria `accesso-pezzi`. Fuori da questa PR: `TodayScene shape="accesso"` (F6 #507), `.oppure` e `HouseArch` (#879). `componenti.md` aggiornato.

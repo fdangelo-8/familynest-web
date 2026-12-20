@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import {
   clearAppearanceCookie,
   clearSessionCookies,
+  clearSharedDeviceCookie,
 } from "@/lib/auth/session-cookies";
 import { getPublicEnv } from "@/lib/env";
 import type { Database } from "@/types/database";
@@ -106,6 +107,7 @@ export async function POST(request: NextRequest) {
     const response = json({ ok: true }, 200);
     clearSessionCookies(request, response);
     clearAppearanceCookie(response);
+    clearSharedDeviceCookie(response);
     return response;
   } catch {
     return json({ ok: false }, 500, refreshed);

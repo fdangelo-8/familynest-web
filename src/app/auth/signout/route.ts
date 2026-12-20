@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import {
   clearAppearanceCookie,
   clearSessionCookies,
+  clearSharedDeviceCookie,
   DELETE_COOKIE_OPTIONS,
 } from "@/lib/auth/session-cookies";
 import { getPublicEnv } from "@/lib/env";
@@ -50,5 +51,6 @@ export async function POST(request: NextRequest) {
 
   clearSessionCookies(request, response);
   clearAppearanceCookie(response);
+  clearSharedDeviceCookie(response);
   return response;
 }

@@ -7,6 +7,7 @@ import { cx } from "../cx";
 import { Icon, type IconName } from "../Icon/Icon";
 import { Spinner } from "../Spinner/Spinner";
 import { Tag } from "../Tag/Tag";
+import { WaitingAnnouncement } from "./WaitingAnnouncement";
 
 export type ListProps = {
   children: ReactNode;
@@ -103,6 +104,8 @@ export type ListRowProps = ListRowBase &
         /** Circle with a plus in place of the icon */
         add?: boolean;
         trailing?: undefined;
+        waiting?: undefined;
+        readyText?: undefined;
       }
     | {
         href?: undefined;
@@ -111,12 +114,29 @@ export type ListRowProps = ListRowBase &
         arrow?: boolean;
         add?: boolean;
         trailing?: undefined;
+        /**
+         * «Manda di nuovo la mail» (A20, #888): the action cannot be asked yet.
+         * `true` = waiting (`aria-disabled`, not `disabled`, so the focus
+         * reaches it and the note is read; the title is 400 and the note,
+         * `text`, is linked with `aria-describedby`; no hover, no arrow);
+         * `false` = ready again (600, no note). Leave it out for any other
+         * row. `textId` is required while waiting.
+         */
+        waiting?: boolean;
+        /**
+         * Said once, in a hidden `role="status"`, when the row goes from
+         * waiting to ready («Puoi chiederla di nuovo.»). The countdown is
+         * never read.
+         */
+        readyText?: string;
       }
     | {
         href?: undefined;
         onClick?: undefined;
         arrow?: undefined;
         add?: undefined;
+        waiting?: undefined;
+        readyText?: undefined;
         /**
          * A control on the right, for example a `Toggle`. Only on a row that
          * stays still: never an interactive element inside another.
@@ -149,12 +169,16 @@ export function ListRow({
   add,
   trailing,
   busy,
+  waiting,
+  readyText,
   "data-testid": testId,
 }: ListRowProps) {
   const interactive = href !== undefined || onClick !== undefined;
+  const resend = waiting !== undefined;
   const rowClasses = cx(
     "riga-lista",
     night && "riga-lista--notte",
+    waiting && "riga-lista--attesa",
     title !== undefined && "riga-lista--2",
     title !== undefined && avatar && "riga-lista--avatar",
     tone === "danger" && "riga-lista--pericolo",
@@ -179,6 +203,8 @@ export function ListRow({
             ring
             nameShown
           />
+        ) : resend && busy ? (
+          <Spinner />
         ) : icon ? (
           <Icon name={icon} size="l" className="riga-lista__icona" />
         ) : null}
@@ -196,9 +222,9 @@ export function ListRow({
             <Tag variant="allerta">{tag}</Tag>
           </span>
         ) : null}
-        {busy ? (
+        {busy && !resend ? (
           <Spinner />
-        ) : interactive && arrow ? (
+        ) : interactive && arrow && !waiting ? (
           <Icon name="chevron-right" className="riga-lista__freccia" />
         ) : null}
         {!interactive ? trailing : null}
@@ -228,11 +254,18 @@ export function ListRow({
           type="button"
           className={cx(rowClasses, "riga-lista--cliccabile")}
           aria-busy={busy || undefined}
-          onClick={busy ? (event) => event.preventDefault() : onClick}
+          aria-disabled={waiting || undefined}
+          aria-describedby={waiting ? textId : undefined}
+          onClick={
+            busy || waiting ? (event) => event.preventDefault() : onClick
+          }
           data-testid={testId}
         >
           {content}
         </button>
+        {resend && readyText ? (
+          <WaitingAnnouncement waiting={waiting} text={readyText} />
+        ) : null}
       </li>
     );
   }
