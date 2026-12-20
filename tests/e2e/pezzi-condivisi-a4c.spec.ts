@@ -91,8 +91,9 @@ test("CA-2: l'ora della settimana è 45 px, 47 con il dito", async ({
 async function tabTo(page: Page, testId: string) {
   // A key press first, so the focus that follows counts as «from the
   // keyboard» (:focus-visible); the gallery has too many controls to count Tabs.
-  await page.keyboard.press("Tab");
   await page.getByTestId(testId).focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
   await expect(page.getByTestId(testId)).toBeFocused();
 }
 
