@@ -417,7 +417,9 @@ function substitutions(text) {
 function innerCommands({ strings, heredocs }) {
   const inner = [];
   for (const s of strings) {
-    if (SHELL_BEFORE.test(s.before)) inner.push(s.text);
+    // The shell removes the backslash before \" \\ \$ \` in double quotes.
+    if (SHELL_BEFORE.test(s.before))
+      inner.push(s.double ? s.text.replace(/\\([\\"$`])/g, "$1") : s.text);
     else if (s.double) inner.push(...substitutions(s.text));
   }
   for (const h of heredocs) {
@@ -598,7 +600,7 @@ function redirectTarget(masked, plain, cwd, tempTouched) {
 
 // Inline code given to an interpreter (python -c, node -e, ruby -e, perl -e,
 // deno eval, bun -e) or fed to it on stdin (python3 - <<EOF, node <<EOF).
-const INTERPRETER = String.raw`(?:python[\d.]*|node(?:js)?|bun|deno|ruby|perl)`;
+const INTERPRETER = String.raw`(?:python[\d.]*|node(?:js)?|tsx|ts-node|bun|deno|ruby|perl)`;
 const INLINE_CODE_BEFORE = new RegExp(
   String.raw`(?:^|[\s;&|(])(?:\S*\/)?(?:${INTERPRETER}\b[^;&|\n]*\s-[a-zA-Z]*[ceEp]|deno\s+eval|${INTERPRETER}\b[^;&|\n]*\s--(?:eval|print))\s*$`,
 );
@@ -611,9 +613,13 @@ const INTERPRETER_STDIN_BEFORE = new RegExp(
 // (open("f"), readFileSync, File.read) is not matched.
 const FILE_WRITE_CODE = [
   // Python: open() in a write, append or exclusive mode; pathlib; shutil; os.
-  /\bopen\s*\([^,()]*,\s*(?:mode\s*=\s*)?['"][rbtU]*[wax][rbtU+]*['"]/,
-  /\bopen\s*\([^,()]*,\s*(?:mode\s*=\s*)?['"][rbtU]*\+[rbtU]*['"]/,
-  /\bopen\s*\([^)]*\bmode\s*=\s*['"][rbtU]*[wax+]/,
+  // Quotes may be escaped (\"w\") when the code sits in a double-quoted string.
+  /\bopen\s*\([^,()]*,\s*(?:mode\s*=\s*)?\\*['"][rbtU]*[wax][rbtU+]*\\*['"]/,
+  /\bopen\s*\([^,()]*,\s*(?:mode\s*=\s*)?\\*['"][rbtU]*\+[rbtU]*\\*['"]/,
+  /\bopen\s*\([^)]*\bmode\s*=\s*\\*['"][rbtU]*[wax+]/,
+  // Path("f").open("w"), and Node openSync with a write flag.
+  /\.open\s*\(\s*\\*['"][rbtU]*[wax+][rbtU+]*\\*['"]/,
+  /\bopenSync\s*\([^,()]*,\s*\\*['"][wa]/,
   /\.write_(?:text|bytes)\s*\(/,
   /\bshutil\.(?:copy\w*|move|copytree)\s*\(/,
   /\bos\.(?:rename|replace|truncate)\s*\(/,
@@ -656,7 +662,7 @@ function scriptWrites({ masked, plain, strings, heredocs }) {
 // with git, so it is not matched). The destination is -t DIR or the last
 // word; install -d only makes folders and is left alone.
 const COPY_CMD = new RegExp(
-  String.raw`${AT_CMD}(?:cp|mv|install|rsync)(?=\s)`,
+  String.raw`${AT_CMD}(?:cp|mv|install|rsync|ln|dd)(?=\s)`,
   "g",
 );
 const COPY_TARGET_OPTION = /^(?:-[a-zA-Z]*t|--target-directory)$/;
@@ -693,6 +699,14 @@ function copyTarget(masked, plain, cwd) {
       if (!dir) dir = cwd;
     }
     const words = commandWords(masked, plain, at);
+    // The end of find -exec (\; or +) is not a destination.
+    if (words.includes("{}") && /^[;+]$/.test(words.at(-1) ?? "")) words.pop();
+    // dd writes to of=FILE.
+    if (/dd$/.test(m[0])) {
+      const of = words.find((w) => w.startsWith("of="));
+      if (of && isRepoFile(of.slice(3), dir)) return of.slice(3);
+      continue;
+    }
     // In rsync -t means --times, not a target folder.
     const rsync = /rsync$/.test(m[0]);
     const install = /install$/.test(m[0]);

@@ -442,6 +442,28 @@ const blocked = {
   "cp dopo &&": ["git status && cp /tmp/a src/a.ts"],
   "cp in bash -c": [`bash -c "cp /tmp/a src/a.ts"`],
   "xargs cp": ["ls /tmp/*.ts | xargs -I{} cp {} src/"],
+  // 20/12 review: escaped quotes, more writers, dd and ln.
+  "python -c con virgolette escapate": [`python3 -c "f=open('src/x',\\"w\\")"`],
+  "python -c con virgolette escapate in bash -c": [
+    String.raw`bash -c "python3 -c \"f=open('a',\\\"w\\\")\""`,
+  ],
+  "Path.open con w": [
+    `python3 -c "import pathlib; pathlib.Path('a').open('w')"`,
+  ],
+  "openSync con w": [
+    `node -e "require('fs').writeSync(require('fs').openSync('a','w'),'x')"`,
+  ],
+  "npx tsx -e": [`npx tsx -e "require('fs').writeFileSync('a','x')"`],
+  "dd su src/": ["dd if=/tmp/a of=src/a.ts"],
+  "dd con bs": ["dd if=/dev/zero of=a.bin bs=1 count=1"],
+  "ln -s verso src/": ["ln -s /tmp/a src/a"],
+  "ln -sf verso docs/": ["ln -sf /tmp/a docs/a"],
+  "find -exec cp verso il repo": [
+    "find /tmp -name '*.ts' -exec cp {} src/ \\;",
+  ],
+  "find -exec cp + verso il repo": [
+    "find /tmp -name '*.ts' -exec cp {} src/ +",
+  ],
   "python dopo &&": [`git status && python3 -c "open('a','w')"`],
   "python con percorso": [`/usr/bin/python3 -c "open('a','w')"`],
 };
@@ -531,6 +553,23 @@ const allowed = {
   "echo con writeFile in una pipe verso grep": [
     `echo "writeFileSync('a','x')" | grep write`,
   ],
+  "find -exec cp verso /tmp": [
+    "find src -name '*.ts' -exec cp {} /tmp/fn-bk \\;",
+  ],
+  "find -exec cp + verso /tmp": [
+    "find src -name '*.ts' -exec cp {} /tmp/fn-bk +",
+  ],
+  "dd verso /tmp": ["dd if=src/a.ts of=/tmp/fn-a.ts"],
+  "dd verso /dev/null": ["dd if=/dev/zero of=/dev/null count=1"],
+  "dd senza of": ["dd if=src/a.ts | head -1"],
+  "ln -s dal repo verso /tmp": ["ln -s src/a.ts /tmp/fn-link"],
+  "python -c con open w tra virgolette escapate verso tmp, solo lettura": [
+    `python3 -c "print(open('a',\\"r\\").read())"`,
+  ],
+  "Path.open in lettura": [
+    `python3 -c "import pathlib; pathlib.Path('a').open('r')"`,
+  ],
+  "openSync in lettura": [`node -e "require('fs').openSync('a','r')"`],
   "cp verso /tmp": ["cp src/a.ts /tmp/a.ts"],
   "cp verso lo scratchpad": [`cp src/a.ts ${tmpFile}`],
   "cp -r verso /tmp": ["cp -r src /tmp/fn-hooks-src"],
