@@ -131,7 +131,10 @@ function WeekGrid() {
           data-testid="striscia-esempio"
           aria-label={`${day.name}, ${day.count} ${day.count === 1 ? "impegno" : "impegni"}. Apri il fine settimana`}
         >
-          <span className="griglia-settimana__striscia-testa">
+          <span
+            className="griglia-settimana__striscia-testa"
+            aria-hidden="true"
+          >
             <span className="griglia-settimana__nome">{day.short}</span>
             <span className="griglia-settimana__numero">{day.number}</span>
           </span>
