@@ -165,6 +165,11 @@ test("sintesi di chi è stato invitato, di sera", async ({ page }) => {
 });
 
 test("«Domani è libero»", async ({ page }) => {
+  // «Domani» is a phone block: on the computer «I prossimi giorni» takes its place.
+  test.skip(
+    (page.viewportSize()?.width ?? 0) >= 760,
+    "solo telefono: sul computer c'è «I prossimi giorni»",
+  );
   await page.clock.setFixedTime(oggiNow("invitato"));
   await installOggiFake(page, { scenario: "invitato" });
   await page.route("**/rest/v1/rpc/list_calendar_events*", (route) =>
