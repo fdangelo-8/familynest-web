@@ -210,6 +210,7 @@ Cornice di §2.2, frase «La casa, in un posto solo.». Il gruppo è come sul te
 Stessa forma di «Crea il tuo account», senza i campi. Sul telefono è `.accesso-pagina` **senza freccia**, perché non si torna indietro a metà di un'entrata. Al computer è la cornice con «La casa, in un posto solo.».
 
 - `h1` «Ancora un passo» e il testo di §9, con gli stessi stili e le stesse distanze di §4.1.
+- Dopo la conferma di un account creato con mail e password (CA-S14b, R§8): `Field` «Il tuo nome» (56, già scritto e modificabile), `--space-4` sotto il testo; i consensi stanno allora `--space-5` sotto il campo. Errori come in §4.4.
 - `ConsentGroup`, `--space-6` sotto il testo. **Stesse tre caselle, stessi testi, note e link di «Crea il tuo account»** (legale B2, CA-42b): i link «Informativa» e «Termini» nella prima riga, in una scheda nuova.
 - «Continua», pulsante primario: sul telefono nel piede fisso, al computer `--space-6` sotto i consensi. È spento come in §4.1.
 - «Esci» (`Button variant="link"`; è l'uscita unica di R, solo `POST`) sotto «Continua», a `--space-3`: centrato sul telefono, dentro il piede; a sinistra al computer.
@@ -295,6 +296,7 @@ Queste pagine restano, con i testi di oggi (R, domanda 8), nella forma di §5 se
 - Icone: `mail` per la conferma e per il recupero; `circle-check` (`--color-ok`) per «Mail confermata».
 - L'avviso «In questo browser sei dentro con …» è un `Alert variant="info"` con icona `user-round`, `--space-4` sopra il pulsante.
 - Al computer: cornice di §2.2 con «La casa, in un posto solo.» per la conferma e «Quasi fatto.» per il recupero.
+- Dopo «Conferma l'indirizzo» di un account creato con mail e password (CA-S14b, R§5.4) si sceglie la password nella forma di §6 («Scegli una nuova password»), poi si passa da `/accesso/consensi` (§4.3). Testi di quella pagina: quelli di R; se servono testi diversi, li scrive l'agente dei contenuti.
 
 ## 8. Accessibilità
 
