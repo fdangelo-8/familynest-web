@@ -89,15 +89,11 @@ test("CA-2: l'ora della settimana è 45 px, 47 con il dito", async ({
 });
 
 async function tabTo(page: Page, testId: string) {
-  for (let i = 0; i < 80; i++) {
-    await page.keyboard.press("Tab");
-    const done = await page.evaluate(
-      (id) => document.activeElement?.getAttribute("data-testid") === id,
-      testId,
-    );
-    if (done) return;
-  }
-  throw new Error(`Tab never reached ${testId}`);
+  // A key press first, so the focus that follows counts as «from the
+  // keyboard» (:focus-visible); the gallery has too many controls to count Tabs.
+  await page.keyboard.press("Tab");
+  await page.getByTestId(testId).focus();
+  await expect(page.getByTestId(testId)).toBeFocused();
 }
 
 const BALLOON = ".fumetto-impegno";
