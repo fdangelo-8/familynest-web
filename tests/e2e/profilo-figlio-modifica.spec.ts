@@ -399,6 +399,40 @@ test.describe("orario", () => {
     });
   });
 
+  test("§5: «Orario» è lo stesso dialogo con un altro contenuto: indietro torna alla modifica con il fuoco su «Orario», senza «Annulla»", async ({
+    page,
+    baseURL,
+  }) => {
+    needsThrowaway();
+    await withFigli(async (ctx) => {
+      await fullMia(ctx);
+      await openChild(page, baseURL, ctx, "Ugo", ctx.mia, "Mia");
+      const dialog = await openSheet(page, "Mia");
+      await scheduleButton(dialog).click();
+      const sub = scheduleSheet(page);
+      await expect(sub).toBeVisible();
+      // One dialog only, titled «Orario», with «Fatto» and no «Annulla».
+      await expect(page.getByRole("dialog")).toHaveCount(1);
+      await expect(sub.getByRole("heading", { name: "Orario" })).toBeVisible();
+      await expect(
+        sub.getByRole("button", { name: "Fatto", exact: true }),
+      ).toBeVisible();
+      await expect(sub.getByRole("button", { name: "Annulla" })).toHaveCount(0);
+      await field(sub, "Entra alle").fill("9:00");
+      await field(sub, "Entra alle").press("Tab");
+      await field(sub, "Esce alle").fill("12:00");
+      await field(sub, "Esce alle").press("Tab");
+      // Back discards the change and gives the focus to «Orario».
+      await sub.getByRole("button", { name: "Chiudi", exact: true }).click();
+      await expect(sub).toBeHidden();
+      await expect(dialog).toBeVisible();
+      await expect(scheduleButton(dialog)).toBeFocused();
+      await expect(scheduleButton(dialog)).toHaveAccessibleName(
+        "Orario, 8:15–16:15",
+      );
+    });
+  });
+
   test("CA-26: «Togli l'orario» svuota giorni e nota dell'orario", async ({
     page,
     baseURL,

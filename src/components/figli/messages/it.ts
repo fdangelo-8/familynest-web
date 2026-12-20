@@ -7,6 +7,7 @@ export const it = {
   edit: "Modifica",
   editAria: "Modifica il profilo di {name}",
   backToNest: "Il tuo Nest",
+  pageTitle: "Profilo di un figlio",
   chips: {
     events: "I suoi impegni",
     wishes: "I suoi desideri",
@@ -25,7 +26,6 @@ export const it = {
     clothes: "Vestiti",
     shoes: "Scarpe",
   },
-  teachersTwo: "{a} e {b}",
   teachersMany: "{list} e {last}",
   teacherWithSubject: "{name} ({subject})",
   timetable: "{start}–{end}, {days}",

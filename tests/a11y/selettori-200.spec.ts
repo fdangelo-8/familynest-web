@@ -193,30 +193,31 @@ test.describe("selettori con testo ingrandito (#785)", () => {
       user = null;
     });
 
-    // CA-2: ChildSheet.
+    // CA-2: the sheet of the child no longer has «Chi è» (A14, #547): the
+    // choice of ChildSheet is «Giorni» in the sheet «Orario».
     for (const size of SIZES) {
-      test(`CA-2: «Chi è» di ChildSheet, ${size.name}`, async ({ page }) => {
+      test(`CA-2: «Giorni» di ChildSheet, ${size.name}`, async ({ page }) => {
         await page.clock.setFixedTime(CHILD_NOW);
         await setup(page, size.font, size.width);
         const nest = await childNest(page, "complete");
         user = nest.user;
         await openChild(page, nest.childId);
         await childEditButton(page).click();
-        const dialog = childEditDialog(page);
-        await expect(dialog).toBeVisible();
+        await expect(childEditDialog(page)).toBeVisible();
         await waitForAnimationsToEnd(page);
-        const group = dialog.getByRole("group", { name: "Chi è", exact: true });
+        await page.getByTestId("figlio-orario").click();
+        const dialog = page.getByTestId("figlio-orario-foglio");
+        await expect(dialog).toBeVisible();
+        const group = dialog.getByRole("radiogroup", {
+          name: "Giorni",
+          exact: true,
+        });
+        await expect(group).toBeVisible();
         await check(page, size, dialog, group);
         if (size.name === "390 px, 200%") {
           await expect(
-            group.getByRole("button", { name: "Figlio o figlia" }),
-          ).toHaveAttribute("aria-pressed", "true");
-          await expect(
-            group.getByRole("button", { name: "Adulto" }),
-          ).toBeDisabled();
-          await expect(
-            group.getByRole("button", { name: "Animale" }),
-          ).toBeDisabled();
+            group.getByRole("radio", { name: /Dal lunedì al venerdì/ }),
+          ).toBeVisible();
           await axe(page);
         }
       });

@@ -201,8 +201,19 @@ function ChildSheetOpen({
   const [colorFocusTick, setColorFocusTick] = useState(0);
   const [saving, setSaving] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  // The sheet «Orario» is the same dialog with another content (`onBack`).
   const [scheduleOpen, setScheduleOpen] = useState(false);
+  const [draft, setDraft] = useState<ScheduleValues>({
+    startsAt: "",
+    endsAt: "",
+    days: "5",
+  });
+  const [scheduleErrors, setScheduleErrors] = useState<{
+    starts?: string;
+    ends?: string;
+  }>({});
   const [confirming, setConfirming] = useState(false);
+  const scheduleIds = { starts: `${base}-entra`, ends: `${base}-esce` };
 
   const ids = {
     name: `${base}-nome`,
@@ -263,6 +274,48 @@ function ChildSheetOpen({
   useEffect(() => {
     if (failure) alertRef.current?.focus();
   }, [failure]);
+
+  function openSchedule() {
+    setDraft({
+      startsAt: form.startsAt,
+      endsAt: form.endsAt,
+      days: form.days,
+    });
+    setScheduleErrors({});
+    pendingFocus.current = () =>
+      document.getElementById(scheduleIds.starts)?.focus();
+    setScheduleOpen(true);
+  }
+
+  // Back to the edit sheet, with the focus on «Orario».
+  function backToEdit() {
+    pendingFocus.current = () =>
+      document
+        .querySelector<HTMLElement>('[data-testid="figlio-orario"]')
+        ?.focus();
+    setScheduleOpen(false);
+  }
+
+  function applySchedule() {
+    const { startsAt, endsAt } = draft;
+    const fail = (key: "starts" | "ends", text: string) => {
+      setScheduleErrors({ [key]: text });
+      document.getElementById(scheduleIds[key])?.focus();
+    };
+    if (startsAt && !endsAt) return fail("ends", it.errors.exit);
+    if (!startsAt && endsAt) return fail("starts", it.errors.entry);
+    if (startsAt && endsAt && endsAt <= startsAt) {
+      return fail("ends", it.errors.order);
+    }
+    setForm((current) => ({ ...current, ...draft }));
+    backToEdit();
+  }
+
+  // «Togli l'orario» empties the fields; «Fatto» then writes the empty value.
+  function clearSchedule() {
+    setDraft({ startsAt: "", endsAt: "", days: "5" });
+    setScheduleErrors({});
+  }
 
   function addTeacher() {
     if (form.teachers.length >= MAX_TEACHERS) return;
@@ -423,6 +476,42 @@ function ChildSheetOpen({
             ? t(it.removeFailure.network, { name: data.child.name })
             : t(it.removeFailure.server, { name: data.child.name });
 
+  // «Orario»: the same dialog with another content, a written action and no
+  // foot; the X, Esc and the veil go back to the edit sheet.
+  if (scheduleOpen) {
+    // Same position as the edit sheet below: React keeps the dialog mounted.
+    return (
+      <>
+        <Sheet
+          open
+          onClose={onClose}
+          onBack={backToEdit}
+          title={it.schedule.title}
+          tall
+          layout="finestra"
+          data-testid="figlio-orario-foglio"
+          action={{ label: it.schedule.done, onClick: applySchedule }}
+        >
+          <ScheduleBody
+            {...draft}
+            errors={scheduleErrors}
+            ids={scheduleIds}
+            onStarts={(value) =>
+              setDraft((current) => ({ ...current, startsAt: value }))
+            }
+            onEnds={(value) =>
+              setDraft((current) => ({ ...current, endsAt: value }))
+            }
+            onDays={(value) =>
+              setDraft((current) => ({ ...current, days: value }))
+            }
+            clear={clearSchedule}
+          />
+        </Sheet>
+      </>
+    );
+  }
+
   return (
     <>
       <Sheet
@@ -525,7 +614,7 @@ function ChildSheetOpen({
               <ScheduleButton
                 label={it.sheet.timetable}
                 value={scheduleValue}
-                onOpen={() => setScheduleOpen(true)}
+                onOpen={openSchedule}
               />
             </FieldGroup>
           </FieldGroup>
@@ -635,18 +724,6 @@ function ChildSheetOpen({
         </div>
       </Sheet>
 
-      {scheduleOpen ? (
-        <ScheduleSheet
-          startsAt={form.startsAt}
-          endsAt={form.endsAt}
-          days={form.days}
-          onApply={(next) => {
-            setForm((current) => ({ ...current, ...next }));
-          }}
-          onClose={() => setScheduleOpen(false)}
-        />
-      ) : null}
-
       <ConfirmDialog
         open={confirming}
         onClose={() => setConfirming(false)}
@@ -673,28 +750,19 @@ function ScheduleButton({
   label,
   value,
   onOpen,
-  error,
-  grouped,
-  groupErrorId,
 }: {
   label: string;
   value: string | null;
   onOpen: () => void;
-  error?: string;
-  grouped?: boolean;
-  groupErrorId?: string;
 }) {
   const { inputId, helpId, errorId, described } = useFieldIds(
     undefined,
     undefined,
-    error,
-    groupErrorId,
+    undefined,
+    undefined,
   );
   return (
-    <FieldShell
-      {...{ label, error, inputId, helpId, errorId, grouped, groupErrorId }}
-      always
-    >
+    <FieldShell {...{ label, inputId, helpId, errorId }} always>
       <button
         type="button"
         id={inputId}
@@ -714,83 +782,31 @@ function ScheduleButton({
 type ScheduleValues = { startsAt: string; endsAt: string; days: DaysChoice };
 
 /**
- * Sheet «Orario» over the edit sheet: entry, exit and days. «Fatto» writes the
- * value in the field when it is valid; «Togli l'orario» empties it.
+ * Content of the sheet «Orario»: entry, exit and days. It replaces the body of
+ * the edit sheet (same dialog, `onBack` goes back). «Fatto» writes the value in
+ * the field when it is valid; «Togli l'orario» empties it.
  */
-function ScheduleSheet({
-  startsAt: initialStart,
-  endsAt: initialEnd,
-  days: initialDays,
-  onApply,
-  onClose,
+function ScheduleBody({
+  startsAt,
+  endsAt,
+  days,
+  errors,
+  ids,
+  onStarts,
+  onEnds,
+  onDays,
+  clear,
 }: ScheduleValues & {
-  onApply: (values: ScheduleValues) => void;
-  onClose: () => void;
+  errors: { starts?: string; ends?: string };
+  ids: { starts: string; ends: string };
+  onStarts: (value: string) => void;
+  onEnds: (value: string) => void;
+  onDays: (value: DaysChoice) => void;
+  clear: () => void;
 }) {
-  const base = useId();
-  const desktop = useIsDesktop();
-  const [startsAt, setStartsAt] = useState(initialStart);
-  const [endsAt, setEndsAt] = useState(initialEnd);
-  const [days, setDays] = useState<DaysChoice>(initialDays);
-  const [errors, setErrors] = useState<{
-    starts?: string;
-    ends?: string;
-  }>({});
-  const [closing, setClosing] = useState(false);
-  const ids = { starts: `${base}-entra`, ends: `${base}-esce` };
-
-  function done() {
-    if (startsAt && !endsAt) {
-      setErrors({ ends: it.errors.exit });
-      document.getElementById(ids.ends)?.focus();
-      return;
-    }
-    if (!startsAt && endsAt) {
-      setErrors({ starts: it.errors.entry });
-      document.getElementById(ids.starts)?.focus();
-      return;
-    }
-    if (startsAt && endsAt && endsAt <= startsAt) {
-      setErrors({ ends: it.errors.order });
-      document.getElementById(ids.ends)?.focus();
-      return;
-    }
-    setErrors({});
-    onApply({ startsAt, endsAt, days });
-    setClosing(true);
-  }
-
-  // «Togli l'orario» empties the fields; «Fatto» then writes the empty value.
-  function clear() {
-    setStartsAt("");
-    setEndsAt("");
-    setDays("5");
-    setErrors({});
-  }
-
-  const chrome = desktop
-    ? {
-        footer: (
-          <SheetFooter
-            cancelLabel={it.sheet.cancel}
-            onCancel={() => setClosing(true)}
-            action={{ label: it.schedule.done, onClick: done }}
-          />
-        ),
-      }
-    : { action: { label: it.schedule.done, onClick: done } };
-
   return (
-    <Sheet
-      open
-      title={it.schedule.title}
-      layout="finestra"
-      closeRequested={closing}
-      onClose={onClose}
-      data-testid="figlio-orario-foglio"
-      {...chrome}
-    >
-      <div className="modulo-foglio">
+    <>
+      <div className="modulo-foglio" data-testid="figlio-orario-modulo">
         <FieldGroup columns>
           <TimeField
             id={ids.starts}
@@ -798,7 +814,7 @@ function ScheduleSheet({
             autoComplete="off"
             value={startsAt}
             error={errors.starts}
-            onChange={(event) => setStartsAt(event.target.value)}
+            onChange={(event) => onStarts(event.target.value)}
           />
           <TimeField
             id={ids.ends}
@@ -806,13 +822,13 @@ function ScheduleSheet({
             autoComplete="off"
             value={endsAt}
             error={errors.ends}
-            onChange={(event) => setEndsAt(event.target.value)}
+            onChange={(event) => onEnds(event.target.value)}
           />
         </FieldGroup>
         <ChoiceGroup
           label={it.schedule.days}
           value={days}
-          onChange={(next) => setDays(next === "6" ? "6" : "5")}
+          onChange={(next) => onDays(next === "6" ? "6" : "5")}
           options={DAYS_OPTIONS.map(({ value, title }) => ({ value, title }))}
         />
         {startsAt || endsAt ? (
@@ -823,6 +839,6 @@ function ScheduleSheet({
           </div>
         ) : null}
       </div>
-    </Sheet>
+    </>
   );
 }
