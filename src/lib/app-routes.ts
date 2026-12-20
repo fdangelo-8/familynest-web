@@ -96,6 +96,11 @@ type Desktop = {
   titleHidden?: boolean;
   /** «Nuovo impegno» on the right */
   newEvent?: boolean;
+  /**
+   * From 1024 px the bar shows the action of the page (`BarAction`) as a small
+   * secondary button before «Cerca» (R2, #862)
+   */
+  desktopAction?: boolean;
 };
 
 type RouteDef = {
@@ -532,6 +537,8 @@ export type DesktopBarConfig = {
   /** The title is not read by a screen reader (the page has an unseen h1) */
   titleHidden?: true;
   newEvent: boolean;
+  /** The bar shows the action of the page from 1024 px (R2, #862) */
+  desktopAction?: true;
   /** Fallback of the arrow «Indietro»; `null`: no arrow */
   back: string | null;
 };
@@ -545,6 +552,7 @@ export function getDesktopBarConfig(pathname: string): DesktopBarConfig {
     title: route.desktop.title,
     ...(route.desktop.titleHidden ? { titleHidden: true as const } : {}),
     newEvent: route.desktop.newEvent === true,
+    ...(route.desktop.desktopAction ? { desktopAction: true as const } : {}),
     back: back ?? null,
   };
 }
