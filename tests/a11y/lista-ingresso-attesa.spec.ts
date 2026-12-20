@@ -43,7 +43,9 @@ test("#853: il tondo è nascosto agli assistivi e l'etichetta si legge", async (
   await expect(step).toContainText("Porta qui il tuo calendario");
   await expect(step).toContainText("Invito inviato");
   await expect(
-    page.getByRole("region", { name: "Per cominciare" }),
+    page
+      .getByTestId("ds-lista-ingresso-attesa")
+      .getByRole("region", { name: "Per cominciare" }),
   ).toBeVisible();
 });
 
