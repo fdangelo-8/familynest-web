@@ -184,7 +184,7 @@ export async function openEvent(
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: /^(Buongiorno|Buon pomeriggio|Buonasera|Eccoti)/,
+      name: /^(Buongiorno|Buon pomeriggio|Buona sera|Buona notte|Eccoti)/,
     }),
   ).toBeVisible({ timeout: 20_000 });
   const entry = page.getByRole("link", { name: "Nuovo impegno", exact: true });
