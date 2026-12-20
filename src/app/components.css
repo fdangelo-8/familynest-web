@@ -12283,6 +12283,10 @@ a.conti__conto:active {
   height: var(--size-avatar-tessera);
   font-size: var(--text-titolo-sezione-size);
 }
+.testa-persona--media .testa-persona__sotto {
+  font-size: var(--text-corpo-forte-size);
+  line-height: var(--text-corpo-forte-line);
+}
 
 /* R6 · «Prenotato»: etichetta quieta, fondo grigio chiaro e testo secondario
    (l'etichetta di base ha il fondo bianco, che su una pagina bianca non si
@@ -12310,6 +12314,8 @@ a.conti__conto:active {
   color: var(--color-inchiostro);
 }
 .riquadro-nest--icona .riquadro-nest__testo {
+  font-size: var(--text-piccolo-size);
+  line-height: var(--text-piccolo-line);
   color: var(--color-inchiostro);
 }
 

@@ -61,6 +61,10 @@ test.describe("galleria", () => {
     await expect(avatar).toHaveCSS("width", "56px");
     await expect(avatar).toHaveCSS("height", "56px");
     await expect(head).toHaveCSS("align-items", "start");
+    // Line under the name 15/20 (--text-corpo-forte-*), not 17/25
+    const under = head.locator(".testa-persona__sotto");
+    await expect(under).toHaveCSS("font-size", "15px");
+    await expect(under).toHaveCSS("line-height", "20px");
     const box = await avatar.boundingBox();
     expect(box?.width).toBe(56);
   });
@@ -97,6 +101,10 @@ test.describe("galleria", () => {
     const box = tid(page, "ds-riquadro-icona");
     await expect(box).toHaveCSS("padding-top", "16px");
     await expect(box).toHaveCSS("column-gap", "12px");
+    // Text 14/20 (--text-piccolo-*), correction of 20/12 to the specification
+    const sentence = box.locator(".riquadro-nest__testo");
+    await expect(sentence).toHaveCSS("font-size", "14px");
+    await expect(sentence).toHaveCSS("line-height", "20px");
     const icon = box.locator("svg.icona");
     const text = box.locator(".riquadro-nest__testo");
     const iconBox = await icon.boundingBox();
