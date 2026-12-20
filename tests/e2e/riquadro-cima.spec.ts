@@ -358,7 +358,10 @@ test("#853: l'etichetta è nel colore secondario, le altre righe restano a due c
   const waiting = page.getByTestId("ds-lista-ingresso-attesa");
   const label = waiting.locator(".lista-ingresso__etichetta");
   await expect(label).toBeVisible();
-  await expect(label).toHaveCSS("font-weight", "400");
+  // The label is the Tag component (#853, decision after the visual test):
+  // its look is the one of `.etichetta`, weight 600
+  await expect(label).toHaveClass(/(^|\s)etichetta(\s|$)/);
+  await expect(label).toHaveCSS("font-weight", "600");
   const secondary = await label.evaluate((node) => {
     const probe = document.createElement("span");
     probe.style.color = "var(--color-inchiostro-2)";
