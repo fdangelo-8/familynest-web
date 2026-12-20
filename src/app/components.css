@@ -10913,6 +10913,7 @@ a.lista-ingresso__passo:active {
 /* Pastiglia: l'aspetto è del Tag, qui solo il posto nella terza colonna */
 .lista-ingresso__etichetta {
   justify-self: end;
+  background: var(--color-carta-2);
 }
 /* Frase finale: fuori dal riquadro, con tre passi su tre */
 .lista-ingresso__fine {
