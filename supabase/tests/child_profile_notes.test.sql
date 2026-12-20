@@ -13,7 +13,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(67);
+select plan(72);
 
 -- ---------------------------------------------------------------------------
 -- Schema and privileges
@@ -470,6 +470,43 @@ delete from public.household_members where id = 'b1000000-0000-4000-8000-0000000
 select is_empty(
   $$ select 1 from public.child_profiles p where p.member_id = 'b1000000-0000-4000-8000-000000000003' $$,
   'removing Leo deletes his notes'
+);
+
+-- ---------------------------------------------------------------------------
+-- The administrative key (service_role, page test fixtures): no usage on the schema
+-- private, yet it inserts and updates through the same trigger (review of PR #863, #275)
+-- ---------------------------------------------------------------------------
+set local role service_role;
+set local request.jwt.claims to '{"role":"service_role"}';
+select lives_ok(
+  $$ insert into public.child_profiles (
+       household_id, member_id, shoe_size, sizes_updated_at, sizes_updated_by_member_id, notes
+     )
+     values ('11111111-1111-4111-8111-111111111111', 'a1000000-0000-4000-8000-000000000004', '28',
+             '2026-09-15 10:00+02', 'a1000000-0000-4000-8000-000000000001', E' Nota   admin \n\n\n\nseconda ') $$,
+  'service_role inserts a profile with notes and author'
+);
+select results_eq(
+  $$ select p.notes, p.sizes_updated_by_member_id, p.sizes_updated_at
+     from public.child_profiles p where p.member_id = 'a1000000-0000-4000-8000-000000000004' $$,
+  $$ values (E'Nota admin\n\nseconda', 'a1000000-0000-4000-8000-000000000001'::uuid,
+             '2026-09-15 10:00+02'::timestamptz) $$,
+  'service_role: notes normalised by the trigger, author and time kept'
+);
+select lives_ok(
+  $$ update public.child_profiles set notes = 'Altra   nota', shoe_size = '29'
+     where member_id = 'a1000000-0000-4000-8000-000000000004' $$,
+  'service_role updates notes and a size'
+);
+select results_eq(
+  $$ select p.notes, p.shoe_size, p.sizes_updated_by_member_id, p.sizes_updated_at = now()
+     from public.child_profiles p where p.member_id = 'a1000000-0000-4000-8000-000000000004' $$,
+  $$ values ('Altra nota', '29', null::uuid, true) $$,
+  'service_role: notes normalised; a size changed without author → author unknown, time now'
+);
+select lives_ok(
+  $$ delete from public.child_profiles where member_id = 'a1000000-0000-4000-8000-000000000004' $$,
+  'service_role deletes the profile'
 );
 
 select * from finish();
