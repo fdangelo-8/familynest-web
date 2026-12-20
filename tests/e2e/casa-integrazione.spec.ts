@@ -313,7 +313,12 @@ test.describe("isolamento e stato vuoto", () => {
     }
     await page.goto("/casa/scadenze");
     await waitForPage(page);
-    await expect(page.getByText("Nessuna scadenza")).toBeVisible();
+    // Scoped to the column: the entry of the navigation says it too.
+    await expect(
+      page
+        .getByRole("region", { name: "Scadenze" })
+        .getByText("Nessuna scadenza", { exact: true }),
+    ).toBeVisible();
     for (const text of DEADLINES) {
       await expect(page.getByText(text, { exact: true })).toHaveCount(0);
     }
@@ -356,7 +361,9 @@ test.describe("isolamento e stato vuoto", () => {
     await signInAndOpen(page, baseURL, casa, "Marco", "/casa/scadenze");
     await waitForPage(page);
     await expect(
-      page.getByText("Nessuna scadenza", { exact: true }),
+      page
+        .getByRole("region", { name: "Scadenze" })
+        .getByText("Nessuna scadenza", { exact: true }),
     ).toBeVisible();
     await expect(page.getByText("In arrivo")).toHaveCount(0);
     await expect(alerts(page)).toHaveCount(0);
