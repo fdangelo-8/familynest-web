@@ -12417,6 +12417,8 @@ a.conti__conto:active {
   --rientro: calc(var(--space-half) * 0);
   position: absolute;
   display: block;
+  /* I blocchi affiancati sono alti almeno quanto un tocco: il contorno anche */
+  min-height: var(--size-tocco);
   margin: var(--space-0);
   padding: var(--space-0);
   border: 0;
@@ -12434,7 +12436,8 @@ a.conti__conto:active {
      sono esplicite, così non finiscono nelle colonne 1 e 2 */
   grid-row: 1 / span 2;
   display: grid;
-  grid-template-rows: var(--size-riga-alta) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(var(--size-riga-alta), auto) minmax(0, 1fr);
   justify-items: center;
   align-self: stretch;
   width: var(--size-tocco);
@@ -12455,11 +12458,15 @@ a.conti__conto:active {
   grid-column: 8;
 }
 /* Nome e numero stanno in 44 px anche con il testo al 200%: misura da etichetta
-   piccola (12 px, 24 px al 200%) e niente spazio attorno */
+   piccola (12 px, 24 px al 200%), niente spazio attorno e, se la parola è più
+   larga della striscia, va a capo anche dentro la parola (#327) */
 .griglia-settimana__striscia .griglia-settimana__nome,
 .griglia-settimana__striscia .griglia-settimana__numero {
-  justify-self: center;
+  justify-self: stretch;
+  min-width: var(--space-0);
   padding: var(--space-0);
+  text-align: center;
+  overflow-wrap: anywhere;
   font-size: var(--text-tag-size);
   line-height: var(--text-tag-line);
 }
@@ -12478,6 +12485,8 @@ a.conti__conto:active {
 }
 .griglia-settimana__striscia-testa {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
   align-content: center;
   justify-items: center;
   gap: var(--space-half);
