@@ -102,11 +102,12 @@ test.describe("utenti del seed", () => {
     await page.goto("/nest");
     await expect(page.getByRole("link", { name: /, tu/ })).toBeVisible();
     await page.waitForLoadState("load");
-    // Both requests, and their whole bodies: the router must have the
-    // skeleton of the profile before the click. Clicking after the first one
-    // only, the router shows the generic skeleton of the frame (844 px, not
-    // 918) and the profile one never replaces it (#886).
-    await Promise.all((await prefetched).map((r) => r.finished()));
+    // Both requests: the router must have the skeleton of the profile before
+    // the click. Clicking after the first one only, the router shows the
+    // generic skeleton of the frame (844 px, not 918) and the profile one
+    // never replaces it (#886). The body of the second one stays open: do not
+    // wait for its end.
+    await prefetched;
     await page.getByRole("link", { name: /, tu/ }).click();
     await expect(page.getByText("Caricamento in corso")).toBeAttached();
     // The generic skeleton has the same hidden text: shoot only when the
