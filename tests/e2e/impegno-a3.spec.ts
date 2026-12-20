@@ -145,6 +145,11 @@ const editButton = (page: Page) => button(page, "Modifica");
 const dialogOf = (page: Page, name: string) =>
   page.getByRole("dialog", { name, exact: true });
 
+/** The phone shape: under 900 px (D8). */
+const isPhoneShape = (page: Page) => (page.viewportSize()?.width ?? 0) < 900;
+/** The X of a bottom sheet comes first among the buttons of a confirmation (#830). */
+const closeOnPhone = (page: Page) => (isPhoneShape(page) ? ["Chiudi"] : []);
+
 /** The occurrences of `day` that the database still has (Giulia's session). */
 async function stillThere(nest: CasaNest, id: string, day: string) {
   const user = nest.users["Giulia"];
@@ -317,6 +322,60 @@ test.describe("dettaglio", () => {
 });
 
 // ------------------------------------------------------- chi porta e riprende
+
+test.describe("misure della pagina (#830)", () => {
+  test("«Cambia» e «Indicazioni» arrivano al margine destro, senza padding laterale", async ({
+    page,
+    baseURL,
+    bianchi,
+  }) => {
+    const id = await createNuoto(bianchi);
+    await open(page, baseURL, bianchi, "Giulia", id, SECOND);
+    await expect(h1(page, NUOTO)).toBeVisible();
+    const actions = [
+      button(page, "Cambia chi lo porta"),
+      page.getByRole("link", { name: /^Indicazioni/ }),
+    ];
+    for (const action of actions) {
+      await expect(action).toHaveCSS("padding-left", "0px");
+      await expect(action).toHaveCSS("padding-right", "0px");
+    }
+    const edge = await page
+      .locator(".impegno__righe")
+      .first()
+      .evaluate((list) => list.getBoundingClientRect().right);
+    for (const action of actions) {
+      const box = await action.boundingBox();
+      expect(Math.round((box?.x ?? 0) + (box?.width ?? 0))).toBe(
+        Math.round(edge),
+      );
+    }
+  });
+
+  test("telefono: il titolo sale di 12 px; computer: «Modifica» è a destra della colonna", async ({
+    page,
+    baseURL,
+    bianchi,
+  }) => {
+    const id = await createNuoto(bianchi);
+    await open(page, baseURL, bianchi, "Giulia", id, SECOND);
+    await expect(h1(page, NUOTO)).toBeVisible();
+    const main = page.getByRole("main");
+    if (isPhoneShape(page)) {
+      await expect(main).toHaveCSS("padding-top", "8px");
+      return;
+    }
+    const modify = main.getByRole("button", { name: "Modifica", exact: true });
+    await expect(modify).toHaveCSS("justify-self", "end");
+    const column = await page
+      .locator(".impegno")
+      .evaluate((node) => node.getBoundingClientRect().right);
+    const box = await modify.boundingBox();
+    expect(Math.round((box?.x ?? 0) + (box?.width ?? 0))).toBe(
+      Math.round(column),
+    );
+  });
+});
 
 test.describe("cambia chi porta e chi riprende", () => {
   test("CA-6: «Fatto» salva solo questa volta", async ({
@@ -593,6 +652,7 @@ test.describe("elimina", () => {
       ),
     );
     await expect(dialog.getByRole("button")).toHaveText([
+      ...closeOnPhone(page),
       `Solo ${weekdayName(SECOND)} ${dayNumber(SECOND)}`,
       "Questo e tutti i prossimi",
       "Annulla",
@@ -696,7 +756,45 @@ test.describe("elimina", () => {
     await expect(dialog).toContainText(
       "Paolo non lo vedrà più. Per qualche secondo potrai annullare.",
     );
-    await expect(dialog.getByRole("button")).toHaveText(["Elimina", "Annulla"]);
+    await expect(dialog.getByRole("button")).toHaveText([
+      ...closeOnPhone(page),
+      "Elimina",
+      "Annulla",
+    ]);
+  });
+
+  test("#830: sul telefono la conferma è un foglio dal basso con la X e «Annulla» sottolineato; dal computer resta il dialogo", async ({
+    page,
+    baseURL,
+    bianchi,
+  }) => {
+    const id = await createNuoto(bianchi);
+    await open(page, baseURL, bianchi, "Giulia", id, SECOND);
+    await button(page, "Elimina l'impegno").click();
+    const dialog = confirmDialog(page);
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toHaveAccessibleName(`Eliminare «${NUOTO}»?`);
+    if (isPhoneShape(page)) {
+      await expect(dialog).toHaveClass(/\bfoglio\b/);
+      await expect(
+        dialog.getByRole("button", { name: "Chiudi", exact: true }),
+      ).toBeVisible();
+      await expect(buttonOf(dialog, "Annulla")).toHaveCSS(
+        "text-decoration-line",
+        "underline",
+      );
+      await expect(buttonOf(dialog, "Annulla")).toBeFocused();
+      await dialog.getByRole("button", { name: "Chiudi", exact: true }).click();
+    } else {
+      await expect(dialog).toHaveClass(/\bdialogo\b/);
+      await expect(
+        dialog.getByRole("button", { name: "Chiudi", exact: true }),
+      ).toHaveCount(0);
+      await buttonOf(dialog, "Annulla").click();
+    }
+    await expect(dialog).toBeHidden();
+    await expect(button(page, "Elimina l'impegno")).toBeFocused();
+    expect(await stillThere(bianchi, id, SECOND)).toBe(1);
   });
 
   test("CA-28: se l'eliminazione fallisce l'impegno resta e il messaggio lo dice", async ({
@@ -1123,6 +1221,22 @@ test.describe("stati e isolamento", () => {
     await expect(
       page.getByRole("link", { name: "Vai al calendario", exact: true }),
     ).toBeVisible();
+    // #830: the text starts at the margin of the page (no side padding) and
+    // the icon is quiet, not red.
+    const gone = page.getByRole("alert").filter({
+      has: page.getByRole("heading", { name: "Questo impegno non c'è più" }),
+    });
+    await expect(gone).toHaveCSS("padding-left", "0px");
+    await expect(gone).toHaveCSS("padding-right", "0px");
+    const quiet = await gone
+      .locator(".errore-pagina__icona")
+      .evaluate((icon) => ({
+        icon: getComputedStyle(icon).color,
+        secondary: getComputedStyle(
+          document.querySelector(".errore-pagina__testo") ?? icon,
+        ).color,
+      }));
+    expect(quiet.icon).toBe(quiet.secondary);
   });
 
   test("CA-40: un altro Nest non vede nulla", async ({
