@@ -7,6 +7,7 @@ import {
   BarSubtitle,
 } from "@/components/ui/AppFrame/BarAction";
 import { DesktopBar } from "@/components/ui/AppFrame/DesktopBar";
+import { PhoneHeader } from "@/components/ui/AppFrame/PhoneHeader";
 import { NestProvider } from "@/components/ui/AppFrame/NestProvider";
 import { NotificationCountProvider } from "@/components/ui/AppFrame/NotificationCount";
 import { Button } from "@/components/ui/Button/Button";
@@ -126,6 +127,60 @@ function BarExample({
   );
 }
 
+/**
+ * The action of a page in the bars (#862): «Modifica» with text in the phone
+ * header (C1), the same as a small secondary button before «Cerca» in the
+ * computer bar (R2), or the primary action with the key «N» (R3).
+ */
+function ActionExample({
+  testId,
+  phone,
+  primary,
+}: {
+  testId: string;
+  phone?: boolean;
+  primary?: boolean;
+}) {
+  return (
+    <div data-testid={testId}>
+      <NestProvider
+        nestName={null}
+        members={[{ name: "Marco", color: "pomodoro" }]}
+        me={{ name: "Marco", color: "pomodoro" }}
+        startLens="io"
+        defaultVisibility="household"
+      >
+        <NotificationCountProvider initialCount={0}>
+          <BarActionProvider>
+            {phone ? (
+              <PhoneHeader pathname="/impegni/x" />
+            ) : (
+              <DesktopBar pathname="/nest" desktopAction={!primary} />
+            )}
+            {primary ? (
+              <BarAction
+                variant="primary"
+                icon="plus"
+                label="Nuova idea"
+                aria-haspopup="dialog"
+                onClick={() => undefined}
+              />
+            ) : (
+              <BarAction
+                icon="pencil"
+                text="Modifica"
+                label="Modifica la scheda di Sofia"
+                aria-haspopup="dialog"
+                onClick={() => undefined}
+              />
+            )}
+          </BarActionProvider>
+        </NotificationCountProvider>
+      </NestProvider>
+    </div>
+  );
+}
+
 type Opened = "figlio" | "animale" | "limitato" | "solo" | "futuro" | null;
 
 /** Pause, to show a save that takes time. */
@@ -167,6 +222,15 @@ export function IlTuoNestSection() {
           text="Casa Bianchi · 4 persone, 2 animali, 1 invito in attesa"
           invite
         />
+      </Example>
+      <Example caption="BarAction · testo, telefono (#862)">
+        <ActionExample testId="ds-barra-testo-telefono" phone />
+      </Example>
+      <Example caption="BarAction · secondaria, computer (#862)" wide>
+        <ActionExample testId="ds-barra-secondaria" />
+      </Example>
+      <Example caption="BarAction · primaria (#862)" wide>
+        <ActionExample testId="ds-barra-primaria-n" primary />
       </Example>
       <Example caption="A13 · invito in attesa">
         <div className="nest" data-testid="ds-nest-a13">

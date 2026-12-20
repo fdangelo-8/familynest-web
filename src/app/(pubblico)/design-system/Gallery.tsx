@@ -67,6 +67,7 @@ import { useToast } from "@/components/ui/Toast/ToastProvider";
 import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
 import { BenvenutoSection } from "./BenvenutoParts";
 import { OggiSection } from "./OggiParts";
+import { BarActionsSection } from "./BarActionsParts";
 import { CasaSection } from "./CasaParts";
 import { IlTuoNestSection } from "./IlTuoNestParts";
 import { ImpegnoSection } from "./ImpegnoParts";
@@ -1971,8 +1972,19 @@ export function Gallery() {
   const oggiParts = useQueryFlag("oggi-a1a");
   const a3Parts = useQueryFlag("impegno-a3");
   const casaParts = useQueryFlag("casa-2-0");
+  const barActions = useQueryFlag("barra-azioni");
   if (offlineView) return <OfflineNoticeView />;
   if (shellDemo) return <ShellDemo />;
+  // Alone on the page: the key «N» presses the first button of the bar, and the
+  // other examples of the gallery have their own (#862)
+  if (barActions) {
+    return (
+      <main className={styles.pagina}>
+        <h1 className="t-titolo-pagina">Design system</h1>
+        <BarActionsSection />
+      </main>
+    );
+  }
   return (
     <main className={styles.pagina}>
       <h1 className="t-titolo-pagina">Design system</h1>

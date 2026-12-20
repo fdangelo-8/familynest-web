@@ -9,7 +9,9 @@ import {
   BAR_SUBTITLE_ID,
   BarActionSlot,
   BarPrimaryAction,
+  BarSecondaryAction,
   useBarSubtitle,
+  useHasShortcutAction,
 } from "./BarAction";
 import { BackLink, BarIconLink, NotificationsLink } from "./IconLinks";
 import { useNotificationCount } from "./NotificationCount";
@@ -22,7 +24,14 @@ import { useFramePathname } from "./useFramePathname";
  * where the route has it, «Nuovo impegno». Drawn only with the computer shape
  * (CSS). The title is a `p`: the pages write their own h1.
  */
-export function DesktopBar({ pathname: given }: { pathname?: string }) {
+export function DesktopBar({
+  pathname: given,
+  desktopAction: givenAction,
+}: {
+  pathname?: string;
+  /** For the gallery: shows the action of the page as the route would (R2, #862) */
+  desktopAction?: boolean;
+}) {
   const framePathname = useFramePathname();
   // `pathname` is for the gallery, which shows the bar of a route.
   const pathname = given ?? framePathname;
@@ -32,6 +41,9 @@ export function DesktopBar({ pathname: given }: { pathname?: string }) {
   // The line after the title exists only with the computer shape (#618).
   const computerShape = useIsDesktop();
   const subtitle = useBarSubtitle();
+  // R3 (#862): the primary action with the key «N» takes the place of
+  // «Nuovo impegno», even on a route that has it.
+  const hasShortcutAction = useHasShortcutAction();
   const showSubtitle = computerShape && Boolean(config.title) && subtitle;
 
   const titleNode =
@@ -74,6 +86,13 @@ export function DesktopBar({ pathname: given }: { pathname?: string }) {
         titleNode
       )}
       <div className="barra-alto__azioni">
+        {/* R2 (#862): the action of the page, from 1024 px, before «Cerca».
+            Between 900 and 1023 px it is the one of `azione-stretta`. */}
+        {config.desktopAction || givenAction ? (
+          <span className="barra-alto__azione-larga">
+            <BarSecondaryAction />
+          </span>
+        ) : null}
         <Link
           href="/ricerca"
           className="campo-cerca-barra"
@@ -100,7 +119,7 @@ export function DesktopBar({ pathname: given }: { pathname?: string }) {
         ) : null}
         {/* «Invita una persona» (#797): the page asks for it with the computer shape */}
         <BarPrimaryAction />
-        {config.newEvent ? (
+        {config.newEvent && !hasShortcutAction ? (
           <Link
             href="/aggiungi"
             className="btn-primary btn--piccolo pulsante-barra"
