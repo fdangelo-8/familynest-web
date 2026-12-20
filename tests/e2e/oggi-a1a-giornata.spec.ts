@@ -144,7 +144,8 @@ test.describe("la giornata: righe e linea di «adesso»", () => {
     await expect(day).not.toContainText("restano");
     await expect(dayItems(day).first()).toHaveAttribute("role", "separator");
     await expect(day.getByRole("separator")).toHaveAccessibleName(
-      "Adesso, 07:40",
+      // The hour has no leading zero in the whole app (`formatTime`).
+      "Adesso, 7:40",
     );
     await expect(dayItems(day).nth(1)).toContainText("Palestra");
   });
@@ -417,9 +418,10 @@ test.describe("I prossimi giorni sul computer", () => {
     }
     await open(page, baseURL, casa, "Marco", { lens: "io" });
     const upcoming = page.getByRole("region", { name: /I prossimi giorni/ });
-    await expect(upcoming.getByRole("link", { name: /^Impegno / })).toHaveCount(
-      6,
-    );
+    // The name of a row starts with its time: «8:00 Impegno 21-8 …».
+    await expect(
+      upcoming.getByRole("link", { name: /Impegno \d/ }),
+    ).toHaveCount(6);
   });
 
   test("CA-37: senza niente nei sette giorni dice «Niente in programma nei prossimi giorni.» e «Apri il calendario» resta", async ({
