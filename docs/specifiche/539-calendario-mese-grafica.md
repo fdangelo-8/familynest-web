@@ -38,12 +38,12 @@ Margini di pagina `--grid-margine-mobile` (24): il contenuto è largo 342.
 - **Giorni della settimana** `.griglia-mese__intestazione`: «lun» … «dom» minuscoli, 400 `--text-etichetta-size` / `--text-etichetta-line` (misurati 12), `--color-inchiostro-2`, centrati nella colonna. `--space-3` sopra dopo il filtro, `--space-2` dopo l'avviso d'errore; `--space-3` sotto, prima della prima riga di giorni.
 - **Cella** `button.griglia-mese__cella`: `min-height: var(--size-cella-mese)` (**52**, token che cambia, §8), tutta la colonna, `padding: 0`, nessun bordo né fondo. Contenuto in colonna e centrato: numero, `--space-1`, puntini; sotto resta vuoto fino a 52 (passo verticale delle tavole).
 - **Numero** `.griglia-mese__numero`: disco **32** (`--size-avatar-m`), `position: relative`, numero 600 `--text-corpo-size` / `--text-corpo-line`, cifre tabellari, `--color-inchiostro`, centrato. Stesso peso e misura dei numeri delle corsie di A4. Lato minimo `max(var(--size-avatar-m), calc(var(--text-corpo-line) + var(--space-1)))` per `min-width` e `min-height`: al 100% resta 32, col testo grande cresce restando tondo (#313).
-- **Puntini** `.griglia-mese__punti` (`aria-hidden`): fila centrata sotto il numero, `gap: var(--space-half)`, alta `--size-pallino`. Un `span.griglia-mese__punto.membro-<codice>` per persona: tondo `--size-pallino` (**6**), fondo `var(--c)`, **nessun contorno** (le tavole non ne hanno). Da 6 persone in su: 4 puntini colorati, poi `span.griglia-mese__altri`, stesso tondo con fondo `--color-inchiostro-2`. Misurati 6 px con 2,5 di spazio: si arrotonda a `--space-half`, cinque puntini fanno 38 invece di 40.
+- **Puntini** `.griglia-mese__punti` (`aria-hidden`): fila centrata sotto il numero, `gap: var(--space-half)`, alta `--size-pallino`. Un `span.griglia-mese__punto.membro-<codice>` per persona: tondo `--size-pallino` (**6**), fondo `var(--c)`, **bordino** `box-shadow: inset 0 0 0 var(--border-sottile) var(--color-filo-campo)` (decisione di Francesco, #970, §2.6). Da 6 persone in su: 4 puntini colorati, poi `span.griglia-mese__altri`, stesso tondo con lo stesso bordino e fondo `--color-inchiostro-2`. Misurati 6 px con 2,5 di spazio: si arrotonda a `--space-half`, cinque puntini fanno 38 invece di 40.
 - **Senza puntini** la fila resta (alta 6, vuota): niente si sposta quando arrivano i dati (ap1-27).
 
 ### 2.3 Il numero: aspetti e combinazioni
 
-Un solo disco per giorno; la **forma** dice «niente scuola», il **fondo** dice scelto, «niente scuola» o «Liberi insieme», l'**anello** dice oggi. Le tavole disegnano le prime cinque righe; le altre combinazioni le decide questa tabella (le regole più in alto vincono sul fondo).
+Un solo disco per giorno; la **forma** dice «niente scuola», il **fondo** dice scelto, «niente scuola» o «Liberi insieme», l'**anello** dice oggi. Le tavole disegnano le prime cinque righe; le altre combinazioni le decide questa tabella (le regole più in alto vincono sul fondo). Il quadrato grigio e il disco giallo hanno anche il bordino di §2.6; l'anello di oggi lo sostituisce.
 
 | Giorno                             | Forma                                  | Fondo e numero                                                                                                                                   | Anello                                                    |
 | ---------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------- |
@@ -73,12 +73,26 @@ In una colonna di 48,9 restano 8 px a destra e a sinistra del disco; i segni spo
 `ul.legenda-mese` sotto la griglia, `--space-2` sopra (misurato 9 dall'ultima riga di celle). `display: flex; flex-wrap: wrap; column-gap: var(--space-4); row-gap: var(--space-1)`. Ogni voce `li.legenda-mese__voce`: `inline-flex`, `align-items: center`, `gap: var(--space-2)`, testo 400 `--text-etichetta-size` / `--text-etichetta-line`, `--color-inchiostro-2`. Segni `aria-hidden`, nell'ordine della tavola:
 
 1. `Ricorrenza`: la stessa stellina (`.griglia-mese__stellina.legenda-mese__segno`, senza posizione assoluta).
-2. `Niente scuola`: quadrato `--size-segno-legenda` (**14**, nuovo), `--radius-xs`, fondo `--color-scelta-tenue`.
+2. `Niente scuola`: quadrato `--size-segno-legenda` (**14**, nuovo), `--radius-xs`, fondo `--color-scelta-tenue`, con lo stesso bordino della cella (§2.6).
 3. `Alla stessa ora`: tondo `--size-segno-mese` (9), `--color-allerta-pieno`.
 
 A 390 sta su una riga (misurata 304 di 342); col testo grande va a capo per voci intere.
 
-### 2.6 Giorno scelto
+### 2.6 Bordino dei segni chiari (approvato)
+
+Decisione di Francesco del 21/12/2026 (#970, opzione A): un bordino interno di 1 px, con colori che esistono già, sui segni che sul bianco stavano sotto 3:1. Le misure non cambiano: il bordino sta dentro la forma (`box-shadow: inset`).
+
+| Segno                                             | Bordino                                                        | Bordino sul bianco (chiaro / scuro) |
+| ------------------------------------------------- | -------------------------------------------------------------- | ----------------------------------- |
+| Puntini delle persone e puntino grigio            | `inset 0 0 0 var(--border-sottile) var(--color-filo-campo)`    | 3,19:1 / 5,63:1                     |
+| Quadrato «niente scuola» (cella e legenda)        | `inset 0 0 0 var(--border-sottile) var(--color-filo-campo)`    | 3,19:1 / 5,63:1                     |
+| Disco giallo «Liberi insieme» (e quadrato giallo) | `inset 0 0 0 var(--border-sottile) var(--color-insieme-bordo)` | 3,72:1 / 9,65:1                     |
+
+- **Oggi:** l'anello `--border-medio` `--color-inchiostro` prende il posto del bordino (15,76:1).
+- **Giorno scelto:** fondo `--color-pieno`, niente bordino. I puntini sotto tengono il loro.
+- **Passaggio del mouse e premuto:** il disco non scelto prende un anello `--border-medio` dello stesso colore del suo bordino (`--color-filo-campo` per il disco bianco e per il quadrato grigio, `--color-insieme-bordo` per il giallo). Oggi tiene il suo anello.
+
+### 2.7 Giorno scelto
 
 - **Testa:** `.testa-giornata` di Oggi con `padding-top: 0`, `--space-8` sopra dopo la legenda (misurato 31). `h2.testa-giornata__titolo` («Mercoledì 9»; fuori dal mese «Giovedì 1 luglio»), `p.testa-giornata__meta` con l'informazione (regola 7), a destra `a.btn-icona.btn-icona--pieno` «Nuovo impegno» con `plus` 24. Al 200% titolo e informazione vanno a capo, il «+» resta in alto a destra.
 - **Primo elemento** subito sotto la testa, senza spazio in più: il «+» alto 44 fa già la distanza (ap1-24, ap1-26).
@@ -144,7 +158,7 @@ Tutti in `messages/it.ts` (CA-i18n). Quelli del requisito (nomi delle celle, inf
 
 **Fuoco visibile.** Il pulsante della cella ha `outline: none`; l'anello va sul disco: `.griglia-mese__cella:focus-visible .griglia-mese__numero { outline: var(--border-fuoco) solid var(--color-fuoco); outline-offset: var(--space-half) }`. Segue la forma (tonda o quadrata) e non entra nelle celle vicine.
 
-**Passaggio del mouse e premuto** (non disegnati): sulla cella non scelta il disco prende l'anello `inset 0 0 0 var(--border-sottile) var(--color-filo-campo)`, in `@media (hover: hover)` per il passaggio e sempre per `:active`. Oggi tiene il suo anello; il giorno scelto non cambia.
+**Passaggio del mouse e premuto** (non disegnati): sulla cella non scelta il disco prende l'anello `--border-medio` del colore del suo bordino (§2.6), in `@media (hover: hover)` per il passaggio e sempre per `:active`. Oggi tiene il suo anello; il giorno scelto non cambia.
 
 **Aree di tocco.** Celle 48,9 × 52 a 390 (a 360: 44,6 × 52): tutte ≥ 44. Frecce, pallini e «+» come A4. Righe come la Settimana.
 
@@ -161,7 +175,7 @@ Tutti in `messages/it.ts` (CA-i18n). Quelli del requisito (nomi delle celle, inf
 | Stellina, anello di oggi                                            | `--color-inchiostro` su bianco                 | 15,76:1                 |
 | Puntino grigio «altri»                                              | `--color-inchiostro-2` su bianco               | 5,86:1                  |
 
-**Sotto 3:1, come disegnato:** i puntini chiari delle persone senza contorno (menta 1,79, ambra 2,17, glicine 2,22, corallo 2,79 sul bianco), il quadrato grigio (1,23) e il fondo giallo (1,15). Non sono l'unico modo di leggere il mese: ogni cella ha il nome con persone, «niente scuola» e «liberi insieme la sera», e il giorno scelto li scrive (informazione, avviso, righe); il quadrato si distingue anche per la forma. La correzione è una proposta a parte (`docs/agenti/proposte/calendario-mese.md`) e non entra qui.
+**Segni chiari, con il bordino** (§2.6, #970): da soli i fondi restano sotto 3:1 sul bianco (puntini menta 1,79, ambra 2,17, glicine 2,22, corallo 2,79; quadrato grigio 1,23; giallo 1,15), ma il bordino ne disegna il contorno sopra 3:1: `--color-filo-campo` 3,19:1 (scuro 5,63:1) per puntini e quadrato, `--color-insieme-bordo` 3,72:1 (scuro 9,65:1) per il giallo. Contro il proprio fondo il bordino arriva a 2,58:1 sul grigio e 3,23:1 sul giallo: conta il contorno verso la pagina. Le stesse informazioni restano scritte nel nome della cella e nel giorno scelto.
 
 **Il colore non è l'unico segno:** la ricorrenza ha la forma della stella, la scuola la forma quadrata, la stessa ora un punto in una posizione fissa; tutto è scritto anche nel nome della cella e nella legenda.
 
@@ -172,12 +186,12 @@ Tutti in `messages/it.ts` (CA-i18n). Quelli del requisito (nomi delle celle, inf
 In `src/app/components.css`, nel blocco del calendario, al posto delle regole di oggi di `.griglia-mese` (e di quelle di #189 in coda al file). Nomi e valori sono qui sopra; elenco per lo sviluppatore:
 
 1. **Token** (`globals.css` e `docs/agenti/design/token.css`, stessi valori nei due temi): `--size-cella-mese` da 48 a **52**; nuovi `--size-stellina: 10px`, `--size-segno-mese: 9px`, `--size-segno-legenda: 14px`. Dettagli in `riferimento/token.md`, «Token di A6».
-2. **`.griglia-mese`** ridisegnata: `__intestazione`, `__riga`, `__cella`, `__numero`, `__punti`, `__punto`, `__altri`, `__stellina`, `__stessa-ora`; modificatori della cella `--fuori`, `--oggi`, `--selezionata`, `--scuola`, `--insieme`; fuoco e passaggio della §7.
-3. **Si tolgono** (nessun uso dopo A6): `.griglia-mese__cella--weekend`, `--festa`, `.griglia-mese__punti--molti` con la sua media query a 767, il contorno `--color-filo-campo` dei punti, `.periodo--con-oggi`, `.periodo__oggi`. Gli esempi della galleria (`Gallery.tsx`, `#calendario`) e i test che li citano (`tests/e2e/design-system.spec.ts`, `tests/a11y/correzioni-design-system.spec.ts`, `tests/fixtures/mese.ts`) si aggiornano nella stessa PR. `.avatar--punto` resta (lo usa `Avatar dot`).
+2. **`.griglia-mese`** ridisegnata: `__intestazione`, `__riga`, `__cella`, `__numero`, `__punti`, `__punto`, `__altri`, `__stellina`, `__stessa-ora`; modificatori della cella `--fuori`, `--oggi`, `--selezionata`, `--scuola`, `--insieme`; bordino dei segni chiari (§2.6, approvato in #970); fuoco e passaggio della §7.
+3. **Si tolgono** (nessun uso dopo A6): `.griglia-mese__cella--weekend`, `--festa`, `.griglia-mese__punti--molti` con la sua media query a 767, il contorno esterno dei punti di #189 (sostituito dal bordino interno di §2.6), `.periodo--con-oggi`, `.periodo__oggi`. Gli esempi della galleria (`Gallery.tsx`, `#calendario`) e i test che li citano (`tests/e2e/design-system.spec.ts`, `tests/a11y/correzioni-design-system.spec.ts`, `tests/fixtures/mese.ts`) si aggiornano nella stessa PR. `.avatar--punto` resta (lo usa `Avatar dot`).
 4. **`.legenda-mese`**, `__voce`, `__segno`, `__segno--scuola`, `__segno--stessa-ora` (§2.5).
 5. **`.periodo__anno`** (§2.1).
-6. **`.riga-impegno--ricorrenza`** e `.riga-impegno__icona` (§2.6).
-7. **`.avviso--bordato`** e la prop `bordered` di `Alert` (§2.6). Generica, non più legata a `offline`: raggio `--radius-m`, misurato uguale in `ap1-26` e in `rt1-23`.
+6. **`.riga-impegno--ricorrenza`** e `.riga-impegno__icona` (§2.7).
+7. **`.avviso--bordato`** e la prop `bordered` di `Alert` (§2.7). Generica, non più legata a `offline`: raggio `--radius-m`, misurato uguale in `ap1-26` e in `rt1-23`.
 8. **`.mese`** (contenitore della pagina) con la stessa regola di `.settimana` da 900 px: `max-width: var(--grid-colonna-stretta)` e il «+» nascosto.
 9. Icone: `graduation-cap` (PR #908), `cake`, `sparkle`, `triangle-alert` (già nello sprite).
 
@@ -187,6 +201,6 @@ La lettura (`listOccasions`, `listSchoolDaysOff`) è nella stessa richiesta ma n
 
 - Griglia senza fili e senza celle bordate: disco di 32 centrato, puntini di 6 sotto, passo di 52; via il colore del fine settimana e il rosso delle feste (domanda 9, default).
 - Giorno scelto: disco pieno al posto della cella bianca con il filo; oggi: anello al posto del disco pieno.
-- Nuovi: stellina, quadrato, punto rosso, fondo giallo, legenda, avviso senza scuola, riga della ricorrenza, «+» nella testa del giorno.
+- Nuovi: stellina, quadrato, punto rosso, fondo giallo, bordino dei segni chiari (#970), legenda, avviso senza scuola, riga della ricorrenza, «+» nella testa del giorno.
 - Via: lente, link «Oggi», riga dei nascosti, stato vuoto con «Aggiungi un impegno», colonna a destra da computer.
 - Semantica: da `role="grid"` con `aria-selected` a gruppo di pulsanti con `aria-pressed` (§7).

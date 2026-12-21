@@ -1,6 +1,6 @@
 # Proposta · Mese del calendario: puntini e segni leggibili al sole
 
-Designer, 21/12/2026, da #539 (A6). **Non è nella specifica**: lo sviluppo resta fedele a `docs/design/telefono/decisioni-p8/ap1-23 … ap1-28` e `splash-p9/sp1-15` finché Francesco non decide.
+Designer, 21/12/2026, da #539 (A6). **Approvata da Francesco il 21/12/2026** (#970, opzione A: tutti e tre i punti). È nella specifica, `docs/specifiche/539-calendario-mese-grafica.md` §2.6, con i valori e i contrasti; questo file resta solo come storia.
 
 ## Cosa non va
 
