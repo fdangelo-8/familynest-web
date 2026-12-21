@@ -89,3 +89,7 @@ Costruiti il 20/12/2026 su `shared/liste-desideri-865` (`docs/specifiche/548-lis
 ## Sheet con `onBack`: freccia indietro (#915)
 
 21/12/2026, `shared/sheet-onback-915` (per A14 #547, foglio «Orario»). Con `onBack` il `Sheet` disegna la freccia indietro (`arrow-left`, nome «Indietro») al posto della X, nella stessa posizione e con la stessa area di 44 px (`.foglio__chiudi`). Nessuna classe o token nuovo. `componenti.md` aggiornato; il test a11y della galleria (`pezzi-pagine-221`) cerca «Indietro».
+
+## Scadenze 2.0 (#542, A9)
+
+21/12/2026, designer, `docs/design-scadenze-a9`. Definiti in `componenti.md` («Scadenze 2.0 (#542)») i pezzi della specifica `docs/specifiche/542-scadenze-grafica.md` §8, da costruire su `shared/scadenze-a9`: `ListRow` con coda nelle righe-link, `.riga-lista__allerta`, `RepeatField variant="aperta"` (`.scelta-aperta`), `NextDueBox` (`.riquadro-prossima`), `PageFooter` (`.piede-pagina`), `PersonPicker single`, `.impegno__quando-allerta`, `.foglio--scadenza` (disattivato grigio del pieno, solo lì), `.pagina--scadenza`. Nessun token nuovo.
