@@ -73,6 +73,7 @@ import { CasaSection } from "./CasaParts";
 import { IlTuoNestSection } from "./IlTuoNestParts";
 import { ImpegnoSection } from "./ImpegnoParts";
 import { NewsSection } from "./NewsParts";
+import { ProposteSection } from "./ProposteParts";
 import { ProfileSettingsSection } from "./ProfileSettingsParts";
 import { ShellDemo } from "./ShellDemo";
 import styles from "./gallery.module.css";
@@ -2008,6 +2009,7 @@ export function Gallery() {
       <ProfileSettingsSection />
       <WishlistPartsSection />
       <NewsSection />
+      <ProposteSection />
       {passwordField ? <PasswordFieldSection /> : null}
       {splitUnico ? <SplitUnicoSection /> : null}
       {pageParts ? <PageParts /> : null}
