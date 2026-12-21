@@ -27,6 +27,7 @@ import {
   colorNames,
   colorPageReady,
   continueButton,
+  expectAnonymousGroup,
   expectedLead,
   h1,
   inviteCookie,
@@ -300,14 +301,21 @@ test.describe("benvenuto (07)", () => {
         .filter({ visible: true }),
     ).toHaveAttribute("href", "/privacy");
 
-    const avatars = await avatarsOf(page);
-    expect(avatars.map((a) => a.text)).toEqual(["M", "S", "T", "B", "?"]);
-    const classes = avatars.map((a) => a.classes);
-    expect(classes[0]).toContain("membro-pomodoro");
-    expect(classes[1]).toContain("membro-salvia");
-    expect(classes[2]).toContain("membro-cobalto");
-    expect(classes[3]).toContain("membro-zafferano");
-    expect(classes[4]).toContain("avatar--vuoto");
+    // Anonymous visitor (#889, R3 of A22 #555): the circles of the others come
+    // from `members`, which is empty once the database hides it from people
+    // who have not signed in. Valid with both databases.
+    const mode = await expectAnonymousGroup(page, {
+      label: "Marco e altri 3 nel Nest",
+      avatars: ["M", "S", "T", "B", "?"],
+    });
+    if (mode === "full") {
+      const classes = (await avatarsOf(page)).map((a) => a.classes);
+      expect(classes[0]).toContain("membro-pomodoro");
+      expect(classes[1]).toContain("membro-salvia");
+      expect(classes[2]).toContain("membro-cobalto");
+      expect(classes[3]).toContain("membro-zafferano");
+      expect(classes[4]).toContain("avatar--vuoto");
+    }
     await expect(page.locator(".citazione")).toHaveCount(0);
   });
 
@@ -338,10 +346,12 @@ test.describe("benvenuto (07)", () => {
     needsUsers("A");
     const laura = await lauraInvite();
     await page.goto(linkOf(originOf(baseURL), laura.token));
-    await expect(
-      page.getByRole("img", { name: "Marco e altri 3 nel Nest" }),
-    ).toHaveCount(1);
-    await expect(avatarGroup(page)).toHaveAttribute("role", "img");
+    // Anonymous visitor: the group has the name of the inviter only today and
+    // is empty and hidden once `members` is empty (#889, R3 of A22 #555).
+    await expectAnonymousGroup(page, {
+      label: "Marco e altri 3 nel Nest",
+      avatars: ["M", "S", "T", "B", "?"],
+    });
 
     // Every name, id and date that must not reach the browser.
     const admin = adminClient();
@@ -1275,6 +1285,8 @@ test.describe("isolamento", () => {
   });
 
   test("CA-30: l'anteprima non dà dati a chi non deve vederli e il Nest resta chiuso a C", async () => {
+    // Anonymous: members 0 (after R3 of A22 #555, #889) or 4 (today) and no
+    // name. Signed in without a Nest (C): members stay, as the colour page needs.
     needsUsers("A", "C");
     const laura = await lauraInvite();
     const anon = anonClient();
@@ -1309,8 +1321,10 @@ test.describe("isolamento", () => {
     expect(row["status"]).toBe("valid");
     expect(row["inviter_name"]).toBe("Marco");
     expect(row["invitee_name"]).toBe("Laura");
+    // R3 of A22 #555 (#889): without a session `members` is empty after the
+    // migration, today it has the four circles. Either way no name.
     const members = row["members"] as Array<Record<string, unknown>>;
-    expect(members).toHaveLength(4);
+    expect(members).toHaveLength(0);
     for (const member of members) {
       expect(member["name"], "nome di un membro").toBeNull();
       expect(Object.keys(member).sort()).toEqual(["color", "initial", "name"]);
@@ -1339,6 +1353,14 @@ test.describe("isolamento", () => {
     // C, signed in without a Nest, sees the Nest of the invitation only through
     // the function: the tables stay closed.
     const c = await seedClient("C");
+    // C has signed in and has no Nest: `members` stays full (the colour page
+    // uses it, with the names). This does not change with R3 (#889).
+    const asC = await c.rpc("invitation_preview", { p_token: laura.token });
+    expect(asC.error).toBeNull();
+    expect(
+      (asC.data[0] as { members: unknown[] }).members,
+      "C ha l'accesso fatto: i membri restano",
+    ).toHaveLength(4);
     const people = await c.from("household_members").select("id");
     expect(people.error).toBeNull();
     expect(people.data).toEqual([]);
@@ -1482,15 +1504,13 @@ test.describe("gruppo di avatar", () => {
       const link = linkOf(originOf(baseURL), nest.invite.token);
       // Davide is the invitee, so he is never in the group.
       // Others so far: Ilaria and Pietro.
+      // The visitor has not signed in: with R3 of A22 #555 (#889) the group is
+      // only the «?» and has no name; today it has the circles. Both are valid.
       await page.goto(link);
-      await expect(
-        page.getByRole("img", { name: "Ilaria e un altro nel Nest" }),
-      ).toHaveCount(1);
-      expect((await avatarsOf(page)).map((a) => a.text)).toEqual([
-        "I",
-        "P",
-        "?",
-      ]);
+      await expectAnonymousGroup(page, {
+        label: "Ilaria e un altro nel Nest",
+        avatars: ["I", "P", "?"],
+      });
 
       // Four others: all four are drawn, no «+N».
       const more: Array<[string, Color]> = [
@@ -1505,38 +1525,33 @@ test.describe("gruppo di avatar", () => {
       await nest.addMember(...more[0]!);
       await nest.addMember(...more[1]!);
       await page.goto(link);
-      await expect(
-        page.getByRole("img", { name: "Ilaria e altri 3 nel Nest" }),
-      ).toHaveCount(1);
-      expect((await avatarsOf(page)).map((a) => a.text)).toEqual([
-        "I",
-        "P",
-        "S",
-        "T",
-        "?",
-      ]);
+      await expectAnonymousGroup(page, {
+        label: "Ilaria e altri 3 nel Nest",
+        avatars: ["I", "P", "S", "T", "?"],
+      });
 
       // Five others: the first three, «+2» and the «?».
       await nest.addMember(...more[2]!);
       await page.goto(link);
-      await expect(
-        page.getByRole("img", { name: "Ilaria e altri 4 nel Nest" }),
-      ).toHaveCount(1);
-      let avatars = await avatarsOf(page);
-      expect(avatars.map((a) => a.text)).toEqual(["I", "P", "S", "+2", "?"]);
-      expect(avatars[3]!.classes).toContain("avatar--altri");
-      expect(avatars[4]!.classes).toContain("avatar--vuoto");
+      let mode = await expectAnonymousGroup(page, {
+        label: "Ilaria e altri 4 nel Nest",
+        avatars: ["I", "P", "S", "+2", "?"],
+      });
+      if (mode === "full") {
+        const avatars = await avatarsOf(page);
+        expect(avatars[3]!.classes).toContain("avatar--altri");
+        expect(avatars[4]!.classes).toContain("avatar--vuoto");
+      }
 
       // Nine others (the Nest is full with Davide): «+6».
       for (const member of more.slice(3)) await nest.addMember(...member);
       expect(await nest.memberCount()).toBe(10);
       await page.goto(link);
-      await expect(
-        page.getByRole("img", { name: "Ilaria e altri 8 nel Nest" }),
-      ).toHaveCount(1);
-      avatars = await avatarsOf(page);
-      expect(avatars.map((a) => a.text)).toEqual(["I", "P", "S", "+6", "?"]);
-      expect(avatars).toHaveLength(5);
+      mode = await expectAnonymousGroup(page, {
+        label: "Ilaria e altri 8 nel Nest",
+        avatars: ["I", "P", "S", "+6", "?"],
+      });
+      if (mode === "full") expect(await avatarsOf(page)).toHaveLength(5);
 
       // The page sent to the browser has no name of the others.
       const html = await rawHtml(page, "/invito");
@@ -1574,9 +1589,12 @@ test.describe("gruppo di avatar", () => {
       } else {
         await expect(h1(page)).toHaveText("Entra in Casa De Santis");
       }
-      await expect(
-        page.getByRole("img", { name: "Già nel Nest: 3" }),
-      ).toHaveCount(1);
+      // Anonymous visitor: «Già nel Nest: 3» today, no group name after R3 of
+      // A22 #555 (#889).
+      await expectAnonymousGroup(page, {
+        label: "Già nel Nest: 3",
+        avatars: ["I", "P", "S", "?"],
+      });
       // No inviter, no quotation.
       await expect(page.locator(".citazione")).toHaveCount(0);
     });
