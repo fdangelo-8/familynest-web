@@ -218,7 +218,7 @@ test.describe("C6 · sottotitolo della barra", () => {
     expect(sub.y).toBeLessThan(title.y + title.height);
   });
 
-  for (const width of [1280, 1100, 1000]) {
+  for (const width of [1280, 1100, 1024, 1000]) {
     test(`#876: a ${width} px «Cerca» si stringe fino al minimo prima che la riga vada a capo`, async ({
       page,
     }, info) => {
