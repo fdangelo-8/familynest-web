@@ -503,10 +503,18 @@ test("movimento ridotto: gli scheletri del caricamento restano fermi", async ({
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await open(page, { todos: NORMAL_TODOS, reads: "slow" }, false);
-  const skeleton = page.locator(".skeleton").first();
-  await expect(skeleton).toBeAttached();
-  const name = await skeleton.evaluate(
-    (el) => getComputedStyle(el).animationName,
+  // The things to do stay on hold, so their skeletons stay. The other columns
+  // (shopping, deadlines) answer at once and drop their own: reading one of
+  // those after the check gives "" (element gone). Read all of them in one
+  // synchronous step, only those inside the column that is still loading.
+  await expect(page.locator('[aria-busy="true"]').first()).toContainText(
+    "Caricamento in corso",
   );
-  expect(name).toBe("none");
+  const names = await page.evaluate(() =>
+    Array.from(document.querySelectorAll('[aria-busy="true"] .skeleton')).map(
+      (el) => getComputedStyle(el).animationName,
+    ),
+  );
+  expect(names.length).toBeGreaterThan(0);
+  expect(names.filter((name) => name !== "none")).toEqual([]);
 });

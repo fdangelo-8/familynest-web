@@ -389,8 +389,14 @@ test.describe("Notifiche", () => {
       await expect(
         page.getByRole("heading", { name: "Nel riepilogo delle 20:30" }),
       ).toBeVisible();
+      // The row of the page, by role: a text search also finds a copy of the
+      // streamed content that has not been moved into place (hidden), and
+      // fails on two matches.
       await expect(
-        page.getByText("Una per una", { exact: true }),
+        page.getByRole("link", {
+          name: "Come vuoi riceverle Una per una",
+          exact: true,
+        }),
       ).toBeVisible();
     } finally {
       await user.remove();

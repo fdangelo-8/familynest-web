@@ -637,6 +637,18 @@ test.describe("segnare fatto e annullare", () => {
   }) => {
     await seedBase(casa);
     await open(page, baseURL, casa);
+    // The page writes "done" at once and "undone" after «Annulla», in order.
+    // done_at is null before the first write too, so the database alone
+    // cannot say that both writes have landed: count the responses.
+    let writes = 0;
+    page.on("response", (response) => {
+      if (
+        response.request().method() === "PATCH" &&
+        response.url().includes("/rest/v1/todos")
+      ) {
+        writes += 1;
+      }
+    });
     await tick(page, FIRMARE).click();
     await toast(page).getByRole("button", { name: "Annulla" }).click();
     await expect(toast(page)).toHaveCount(0);
@@ -651,6 +663,7 @@ test.describe("segnare fatto e annullare", () => {
     await expect(
       page.getByRole("status").filter({ hasText: /\S/ }),
     ).toHaveCount(0);
+    await expect.poll(() => writes).toBe(2);
     await expect.poll(() => doneAtOf(casa, FIRMARE)).toBeNull();
     // A paused clock freezes the timers of the new document: let it run.
     await page.clock.resume();
