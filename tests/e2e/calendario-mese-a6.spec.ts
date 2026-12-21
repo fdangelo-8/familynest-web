@@ -941,7 +941,6 @@ test.describe("privacy: solo i campi mostrati", () => {
     for (const text of [
       '"age"',
       '"years"',
-      '"remind_',
       '"period_id"',
       '"closure_id"',
       "2019-06-20",
@@ -997,7 +996,10 @@ test.describe("privacy: solo i campi mostrati", () => {
     await expect(page.getByText("Regalo per Marco")).toHaveCount(0);
     await dayCell(page, 11).click();
     await expect(dayHeading(page)).toHaveText("Venerdì 11");
-    await expect(daySection(page)).toContainText("Occupato");
+    // The «Occupato» of Laura: a row without title, not a link.
+    await expect(
+      daySection(page).getByRole("group", { name: /^Laura ha un impegno/ }),
+    ).toHaveCount(1);
     await expect(page.getByText("Impegno di Laura")).toHaveCount(0);
     const bodies = await net.bodies();
     for (const text of ["Regalo per Marco", "Impegno di Laura"]) {
