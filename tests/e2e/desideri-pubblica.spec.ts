@@ -44,7 +44,7 @@ import {
   type WishCtx,
 } from "../fixtures/desideri";
 import {
-  NOT_FOUND,
+  PUBLIC_NOT_FOUND,
   dataPartOfUrl,
   h1,
   pageText,
@@ -853,7 +853,7 @@ test.describe("errori", () => {
   }) => {
     only390();
     await page.goto("/desideri");
-    await expect(h1(page)).toHaveText(NOT_FOUND);
+    await expect(h1(page)).toHaveText(PUBLIC_NOT_FOUND);
   });
 
   test("CA-28: «Chiudi» porta fuori dalla pagina della lista", async ({

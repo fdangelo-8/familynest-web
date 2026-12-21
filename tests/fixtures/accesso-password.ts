@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { createServerClient } from "@supabase/ssr";
 import { expect, type BrowserContext, type Page } from "@playwright/test";
+import { createLocalAdminClient, deleteTestUserByEmail } from "./admin-locale";
 import { grantRequiredConsents } from "./consents";
 
 // Helpers of the specs of the sign-in with mail and password (#327).
@@ -52,9 +53,8 @@ export function newAddress(prefix = "accesso"): string {
 }
 
 export function admin(): SupabaseClient {
-  return createClient(supabaseUrl as string, secretKey as string, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
+  // Refuses any Supabase URL that is not local (#931).
+  return createLocalAdminClient({ autoRefreshToken: false });
 }
 
 // ------------------------------------------------------------------ mailpit
@@ -218,20 +218,7 @@ export async function createPasswordUser(
 
 /** Deletes a user created by the app itself (a registration in a test). */
 export async function removeByEmail(address: string): Promise<void> {
-  const client = admin();
-  for (let pageNumber = 1; pageNumber <= 10; pageNumber += 1) {
-    const { data } = await client.auth.admin.listUsers({
-      page: pageNumber,
-      perPage: 200,
-    });
-    const users = data?.users ?? [];
-    const found = users.find((user) => user.email === address);
-    if (found) {
-      await client.auth.admin.deleteUser(found.id);
-      break;
-    }
-    if (users.length < 200) break;
-  }
+  await deleteTestUserByEmail(admin(), address);
   await deleteMailsFor(address);
 }
 
