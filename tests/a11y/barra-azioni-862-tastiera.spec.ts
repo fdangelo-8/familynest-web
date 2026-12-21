@@ -44,6 +44,17 @@ test("computer: ordine del fuoco secondaria, Cerca, Notifiche", async ({
   test.skip(info.project.name !== "desktop", "barra del computer");
   await open(page);
   const example = page.getByTestId("ds-barra-secondaria");
+  // The action is registered in the bar by an effect after hydration: wait
+  // for it (and for «Cerca») before reading the focus order, or the list can
+  // be taken while the bar still lacks the action (#945)
+  await waitHydrated(example);
+  await expect(
+    example.getByRole("button", {
+      name: "Modifica la scheda di Sofia",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(example.getByRole("button", { name: /^Cerca/ })).toBeVisible();
   const names = await example
     .locator("button, a")
     .evaluateAll((els) =>
