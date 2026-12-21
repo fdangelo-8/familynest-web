@@ -149,9 +149,13 @@ test.describe("condividere e disattivare il link", () => {
   }) => {
     only390();
     needsThrowaway();
+    // The day is read once, before the birth date is set: if the test crosses
+    // midnight (Rome) the birthday stays on the day it was set for, and the
+    // link ends the day after it. Reading «today» at the end gave a day more.
+    const today = romeDay();
     await withFigli(async (ctx) => {
       await seedList(ctx);
-      await setBirth(ctx.admin, ctx.mia, birthIn(10));
+      await setBirth(ctx.admin, ctx.mia, `2016-${addDays(today, 10).slice(5)}`);
       await allowClipboard(page.context());
       await openList(page, baseURL, ctx, "Ugo", ctx.mia, "Mia");
       await shareButton(page).click();
@@ -163,7 +167,6 @@ test.describe("condividere e disattivare il link", () => {
       expect(address.slice(`${origin}/desideri/`.length)).toMatch(CODE_RX);
       const block = shareBlock(page);
       await expect(block).toContainText("Condivisa con un link");
-      const today = romeDay();
       await expect(block).toContainText(
         `Attivo fino al ${dayText(addDays(today, 11), today)}`,
       );

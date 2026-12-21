@@ -11045,6 +11045,52 @@ a.lista-ingresso__passo:active {
     var(--space-8) + var(--space-1) + var(--area-sicura-basso)
   );
 }
+/* Telefono: il titolo sta 12 px più in alto che con il padding di `.pagina`
+   (tavola cb1-01: titolo a y = 78, oggi 90; #830). Dal computer vale
+   `.pagina-desktop`. */
+@media (max-width: 899px), (max-height: 599px) {
+  .pagina--impegno {
+    padding-top: var(--space-2);
+  }
+}
+/* Computer: «Modifica» in alto a destra della colonna (#830) */
+.impegno__modifica {
+  justify-self: end;
+}
+/* «Cambia» e «Indicazioni» arrivano al margine destro: senza i 4 px laterali
+   di `.btn-link` la sottolineatura finisce a x = 366 a 390 px (#830) */
+.impegno__righe > .riga-dato--2 > .btn-link {
+  padding-inline: var(--space-0);
+}
+/* «Questo impegno non c'è più»: il testo parte dal margine della pagina, senza
+   il rientro di 16 px di `.errore-pagina`; l'icona è quieta, non è un guasto */
+.pagina--impegno .errore-pagina {
+  padding-inline: var(--space-0);
+}
+.errore-pagina__icona--quieta {
+  color: var(--color-inchiostro-2);
+}
+/* Conferma come foglio dal basso sul telefono (`ConfirmDialog phoneSheet`,
+   tavola cb1-03, #830): il testo sta 20 px sotto la testata (8 di
+   `.foglio__contenuto` più questi 12), i pulsanti a tutta larghezza a 12 px. */
+.dialogo__foglio {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  /* 16 del contenuto con il piede + 8 = 24 dal pulsante al filo (la tavola
+     ne misura 25, nessun token). */
+  padding-block: var(--space-3) var(--space-2);
+}
+/* Testo del foglio: inchiostro e 17/25 come la tavola (nel dialogo resta
+   `.dialogo__testo`, inchiostro-2 e 15/22) */
+.dialogo__foglio .dialogo__testo {
+  font-size: var(--text-sottotitolo-size);
+  line-height: var(--text-sottotitolo-line);
+  color: var(--color-inchiostro);
+}
+.dialogo__azioni--foglio {
+  gap: var(--space-3);
+}
 
 /* Titolo grande (h1) e, 8 px sotto, giorno e orari (tavola cb1-01: titolo a
    y = 72, giorno a y = 116). Vanno a capo, mai puntini. */
@@ -12043,6 +12089,7 @@ a.conti__conto:active {
 .nest__scheletro {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-0);
 }
 .nest__scheletro-riga {
   display: grid;
@@ -12091,6 +12138,9 @@ a.conti__conto:active {
 }
 .membro__in-casa > h2 {
   margin: var(--space-0) var(--space-0) var(--space-3);
+  font-size: var(--text-titolo-sezione-size);
+  line-height: var(--text-titolo-sezione-line);
+  font-weight: var(--weight-pieno);
 }
 .membro__nota {
   margin: var(--space-4) var(--space-0) var(--space-0);

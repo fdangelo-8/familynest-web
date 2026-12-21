@@ -168,9 +168,17 @@ test.describe("Aggiungi sopra la pagina", () => {
     const active = page.getByRole("navigation", NAV).locator("[aria-current]");
     await expect(active).toHaveText("Oggi");
 
+    // The sheet leaves with an animation and the page changes: if it is
+    // slow, a second tap must not wait for a veil that is already gone (the
+    // click would wait for the whole test timeout). Tap only while the sheet
+    // is there, with a limit of its own.
     await expect(async () => {
-      await page.getByTestId("velo").click({ position: { x: 5, y: 5 } });
-      await expect(dialogOf(page)).toHaveCount(0, { timeout: 1000 });
+      if ((await dialogOf(page).count()) > 0) {
+        await page
+          .getByTestId("velo")
+          .click({ position: { x: 5, y: 5 }, timeout: 2000 });
+      }
+      await expect(dialogOf(page)).toHaveCount(0, { timeout: 3000 });
     }).toPass();
     await expect(page).toHaveURL(/\/oggi$/);
     await expectFirstTabOnSkipLink(page);

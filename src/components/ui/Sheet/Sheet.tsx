@@ -92,6 +92,8 @@ export type SheetProps = {
   closeRequested?: boolean;
   /** `id` of the text that describes the dialog (`aria-describedby`) */
   "aria-describedby"?: string;
+  /** `alertdialog` for a confirmation that asks for an answer (`ConfirmDialog` on the phone). Default `dialog`. */
+  role?: "dialog" | "alertdialog";
   className?: string;
   "data-testid"?: string;
 };
@@ -126,6 +128,7 @@ function SheetContent({
   locked: lockedProp = false,
   closeRequested = false,
   "aria-describedby": describedBy,
+  role = "dialog",
   className,
   "data-testid": testId,
 }: SheetProps) {
@@ -235,7 +238,7 @@ function SheetContent({
           closing && "is-uscita",
           className,
         )}
-        role="dialog"
+        role={role}
         aria-modal="true"
         aria-labelledby={ariaLabel ? undefined : titleId}
         aria-label={ariaLabel}
