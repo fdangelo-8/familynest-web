@@ -148,16 +148,15 @@ for (const scheme of ["light", "dark"] as const) {
   });
 }
 
-test("filtro sugli adulti: Laura", async ({ page, baseURL }) => {
+test("filtro sugli adulti: Marco e Laura", async ({ page, baseURL }) => {
   await withMonth(FULL_MONTH, async (nest) => {
     await openMonth(page, baseURL, nest, { lens: "nest" });
     await waitForMonth(page);
-    await filter(page)
-      .getByRole("button", { name: "Laura", exact: true })
-      .click();
-    await expect(
-      filter(page).getByRole("button", { name: "Laura", exact: true }),
-    ).toHaveAttribute("aria-pressed", "true");
+    for (const name of ["Marco", "Laura"]) {
+      const button = filter(page).getByRole("button", { name, exact: true });
+      await button.click();
+      await expect(button).toHaveAttribute("aria-pressed", "true");
+    }
     await shootMonth(page, "filtro-adulti.png");
   });
 });
