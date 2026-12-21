@@ -90,6 +90,10 @@ Costruiti il 20/12/2026 su `shared/liste-desideri-865` (`docs/specifiche/548-lis
 
 21/12/2026, `shared/sheet-onback-915` (per A14 #547, foglio «Orario»). Con `onBack` il `Sheet` disegna la freccia indietro (`arrow-left`, nome «Indietro») al posto della X, nella stessa posizione e con la stessa area di 44 px (`.foglio__chiudi`). Nessuna classe o token nuovo. `componenti.md` aggiornato; il test a11y della galleria (`pezzi-pagine-221`) cerca «Indietro».
 
+## Mese 2.0 · specifica di A6 (#539)
+
+21/12/2026, `docs/design-calendario-mese-a6`. Specifica in `docs/specifiche/539-calendario-mese-grafica.md`, da costruire in #967: `token.md` con la sezione «Token di A6» (`--size-cella-mese` 52, `--size-stellina`, `--size-segno-mese`, `--size-segno-legenda`); `componenti.md` con «Mese 2.0» (`.griglia-mese` ridisegnata con stellina, quadrato «niente scuola», punto rosso, fondo giallo, `.legenda-mese`, `.periodo__anno`, `.riga-impegno--ricorrenza`, `.avviso--bordato` generico con raggio `--radius-m`, `.mese`; classi tolte). Proposta sui contrasti (`docs/agenti/proposte/calendario-mese.md`) approvata da Francesco lo stesso giorno (#970, opzione A): bordino interno di 1 px `--color-filo-campo` su puntini e quadrato «niente scuola», `--color-insieme-bordo` sul giallo, in specifica §2.6 e in `componenti.md`.
+
 ## Pezzi condivisi di B6 · Proposte (#795)
 
 21/12/2026, `shared/proposte-pezzi-795` (per B6 #565, `docs/specifiche/565-proposte-grafica.md` §8). `VoteButton` (`.voto`), `StatusSteps` (`.tappe`), `Alert bordered` (`.avviso--bordato`, anche con `info`), `PreviewNotice` (`.prova`), `src/lib/preview-features.ts` (`isPreviewActive`, `answerPreview`). Le quattro rotte di `/impostazioni/proposte` e `/impostazioni/anteprima` in `app-routes.ts` e le due voci dell'elenco di Impostazioni da computer arrivano con le pagine di B6 (#954), insieme: senza pagina cadono i test delle Novità. Le icone `lightbulb`, `megaphone`, `star`, `circle-check` e `shield-check` erano già nello sprite. Nessun token nuovo. Fuori da questa richiesta restano C1 (`BarAction` con testo), C4 (`EmptyState variant="card"`) e le parti [L1]–[L5] in attesa di approvazione. `componenti.md` e la galleria (`#proposte`) aggiornati.
@@ -97,3 +101,7 @@ Costruiti il 20/12/2026 su `shared/liste-desideri-865` (`docs/specifiche/548-lis
 ## Spesa A7: stato vuoto nudo e scelta disattivata (#540)
 
 21/12/2026, designer, `docs/design-spesa-a7`. Specifica grafica di A7 in `docs/specifiche/540-spesa-grafica.md`. `componenti.md`: sezione «Stato vuoto nudo e scelta disattivata», da costruire con la richiesta condivisa #966 (`.vuoto-nudo`, `ChoiceOption.disabled`). Nessun token nuovo.
+
+## Scadenze 2.0 (#542, A9)
+
+21/12/2026, designer, `docs/design-scadenze-a9`. Definiti in `componenti.md` («Scadenze 2.0 (#542)») i pezzi della specifica `docs/specifiche/542-scadenze-grafica.md` §8, da costruire su `shared/scadenze-a9`: `ListRow` con coda nelle righe-link, `.riga-lista__allerta`, `RepeatField variant="aperta"` (`.scelta-aperta`), `NextDueBox` (`.riquadro-prossima`), `PageFooter` (`.piede-pagina`), `PersonPicker single`, `.impegno__quando-allerta`, `.foglio--scadenza` (disattivato grigio del pieno, solo lì), `.pagina--scadenza`. Nessun token nuovo.
