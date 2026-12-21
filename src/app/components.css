@@ -9676,11 +9676,12 @@ a.blocco-orario.blocco-orario--giorno:active {
 .barra-alto__testa {
   /* Base on the content (#876): the line stays next to the title and, when the
      bar is short, «Cerca» shrinks first (see `.barra-alto__azioni` below).
-     The shrink factor is almost zero, not zero: while «Cerca» can still give
-     room the head takes no deficit (so the line does not wrap), and once
-     «Cerca» is at its minimum the whole deficit goes to the head and the line
-     wraps under the title, never cut. */
-  flex: 1 0.0001 auto;
+     The actions shrink with a huge factor: while «Cerca» can still give room
+     the head takes no deficit (so the line does not wrap), and once «Cerca»
+     is at its minimum the whole deficit goes to the head and the line wraps
+     under the title, never cut. The head keeps factor 1: below 1 the
+     remaining deficit would not be absorbed. */
+  flex: 1 1 auto;
   min-width: var(--space-0);
   display: flex;
   flex-wrap: wrap;
@@ -9703,7 +9704,7 @@ a.blocco-orario.blocco-orario--giorno:active {
 /* Quando manca spazio si stringe prima il campo «Cerca» (fino al suo minimo);
    solo dopo la riga va sotto il titolo (#876, mockup). */
 .barra-alto__testa ~ .barra-alto__azioni {
-  flex-shrink: 100;
+  flex-shrink: 1000000;
 }
 /* Scheletro della riga mentre i dati arrivano (#876): una barra di 240 */
 .barra-alto__sotto--scheletro {
