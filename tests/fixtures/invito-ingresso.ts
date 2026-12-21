@@ -173,6 +173,44 @@ export async function avatarsOf(page: Page): Promise<AvatarInfo[]> {
     );
 }
 
+/**
+ * The group of avatars as seen by someone who has NOT signed in (#889, R3 of
+ * A22 #555). `invitation_preview` returns `members` for the public page today
+ * and will return it empty after the migration, so both pages are valid:
+ *
+ * - "full": the circles of the others and the group name, exactly `full`;
+ * - "empty": nothing but the «?» circle, no colour of any member, no name of
+ *   the group and the group hidden from the accessibility tree.
+ *
+ * In both cases the last circle is the «?». Signed-in visitors do NOT use this
+ * helper: they keep the strict check on the full group. When the migration is
+ * merged this can be tightened to "empty" only.
+ */
+export async function expectAnonymousGroup(
+  page: Page,
+  full: { label: string; avatars?: string[] },
+): Promise<"full" | "empty"> {
+  const group = avatarGroup(page);
+  await expect(group).toBeVisible();
+  const avatars = await avatarsOf(page);
+  const last = avatars[avatars.length - 1];
+  expect(last?.text).toBe("?");
+  expect(last?.classes).toContain("avatar--vuoto");
+  if (avatars.length === 1) {
+    expect(last?.classes.some((c) => c.startsWith("membro-"))).toBe(false);
+    await expect(group).toHaveAttribute("aria-hidden", "true");
+    await expect(group).not.toHaveAttribute("role", "img");
+    await expect(page.getByRole("img", { name: /nel Nest/ })).toHaveCount(0);
+    return "empty";
+  }
+  if (full.avatars) expect(avatars.map((a) => a.text)).toEqual(full.avatars);
+  await expect(group).toHaveAttribute("role", "img");
+  await expect(
+    page.getByRole("img", { name: full.label, exact: true }),
+  ).toHaveCount(1);
+  return "full";
+}
+
 export const colorGroup = (page: Page) =>
   page.getByRole("radiogroup", { name: "Il tuo colore" });
 
