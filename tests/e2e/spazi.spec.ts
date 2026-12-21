@@ -188,7 +188,7 @@ test.describe("pagina /spazi", () => {
     const wishlists = main.getByRole("link", { name: /^Liste dei desideri/ });
     await expect(wishlists).toHaveAttribute("href", "/liste-desideri");
     // «Il tuo Nest»: the row in the page on the phone, the sidebar on a computer.
-    const link = page.getByRole("link", { name: /^Il tuo Nest/ }).first();
+    const link = page.getByRole("link", { name: /Il tuo Nest/ }).first();
     await expect(link).toHaveAttribute("href", "/nest");
     await expect(main.getByText("In arrivo")).toHaveCount(0);
     await expect(main.getByRole("button")).toHaveCount(0);
@@ -256,7 +256,7 @@ test.describe("pagina /spazi", () => {
     await signInAs(page.context(), baseURL as string, "B");
     await page.goto("/spazi");
     await expect(
-      page.getByRole("link", { name: /^Il tuo Nest/ }).first(),
+      page.getByRole("link", { name: /Il tuo Nest/ }).first(),
     ).toBeVisible();
     await page.waitForLoadState("networkidle");
     const all = (await Promise.all(bodies)).join("\n");

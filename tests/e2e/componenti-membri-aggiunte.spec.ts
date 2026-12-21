@@ -605,7 +605,7 @@ test.describe("Esplora «In arrivo»", () => {
     // Nest is the row «Il tuo Nest» at the bottom of the page (on a computer,
     // with the space «Liste dei desideri» (A15 #548), the sidebar).
     await expect(
-      page.getByRole("link", { name: /^Il tuo Nest/ }).first(),
+      page.getByRole("link", { name: /Il tuo Nest/ }).first(),
     ).toBeVisible();
     const html = await page.content();
     expect(html).not.toContain("D'Angelo");

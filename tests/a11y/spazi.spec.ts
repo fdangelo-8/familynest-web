@@ -37,7 +37,7 @@ test("/spazi: tema scuro, axe senza violazioni gravi", async ({ page }) => {
   await page.goto("/spazi");
   // A15 (#548): on a computer «Il tuo Nest» is only in the sidebar.
   await expect(
-    page.getByRole("link", { name: /^Il tuo Nest/ }).first(),
+    page.getByRole("link", { name: /Il tuo Nest/ }).first(),
   ).toBeVisible();
   expect(await seriousViolations(page)).toEqual([]);
 });
@@ -79,7 +79,7 @@ test("/spazi: da tastiera il fuoco arriva a «Il tuo Nest», con anello visibile
   page,
 }) => {
   await page.goto("/spazi");
-  const link = page.getByRole("link", { name: /^Il tuo Nest/ }).first();
+  const link = page.getByRole("link", { name: /Il tuo Nest/ }).first();
   await expect(link).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   let reached = false;

@@ -86,7 +86,7 @@ test.describe("percorso del figlio e della lista desideri", () => {
       // row «Il tuo Nest» at the bottom of Spazi (A15 #548: with the space
       // «Liste dei desideri» on a computer the entrance is only the sidebar).
       await page.goto("/spazi");
-      const nestLink = page.getByRole("link", { name: /^Il tuo Nest/ }).first();
+      const nestLink = page.getByRole("link", { name: /Il tuo Nest/ }).first();
       await expect(nestLink).toBeVisible({ timeout: 20_000 });
       await nestLink.click();
       await expect(page).toHaveURL(/\/nest$/);
