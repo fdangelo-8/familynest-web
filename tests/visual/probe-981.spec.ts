@@ -15,6 +15,7 @@ test("probe 981: doppio «Invito non ancora mandato»", async ({
   page,
   baseURL,
 }) => {
+  test.setTimeout(400_000);
   await page.addInitScript(() => {
     const seen: string[] = [];
     (window as unknown as { __seen: string[] }).__seen = seen;
@@ -57,7 +58,7 @@ test("probe 981: doppio «Invito non ancora mandato»", async ({
   const found: string[] = [];
   await withNestA(
     async (nest) => {
-      for (let i = 0; i < 30; i++) {
+      for (let i = 0; i < 100; i++) {
         await openAs(page, nest.marco, baseURL);
         await expect(
           page.getByText("Invito non ancora mandato").first(),
