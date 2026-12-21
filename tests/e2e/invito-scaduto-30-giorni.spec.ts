@@ -35,17 +35,23 @@ async function withLauraInvited(
       const lauraId = invited.data as string;
       const now = Date.now();
       const admin = createLocalAdminClient();
-      const { data, error } = await admin
+      const { error: updateError } = await admin
         .from("invitations")
         .update({
           created_at: new Date(now - (daysAgo + 7) * DAY).toISOString(),
           expires_at: new Date(now - daysAgo * DAY).toISOString(),
         })
         .eq("member_id", lauraId)
-        .eq("status", "pending")
-        .select("token");
+        .eq("status", "pending");
+      if (updateError) throw new Error("Date dell'invito di prova non scritte");
+      // A separate read: never `.select()` after a write (LEZIONI).
+      const { data, error } = await admin
+        .from("invitations")
+        .select("token")
+        .eq("member_id", lauraId)
+        .eq("status", "pending");
       if (error || data?.length !== 1) {
-        throw new Error("Date dell'invito di prova non scritte");
+        throw new Error("Invito di prova non letto");
       }
       await body({ nest, lauraId, token: data[0]!.token as string });
     },
@@ -122,13 +128,18 @@ test.describe("invito scaduto da oltre 30 giorni", () => {
       });
       if (other.error) throw new Error("Invito di prova non creato");
       const admin = createLocalAdminClient();
-      const { data, error } = await admin
+      const { error: revokeError } = await admin
         .from("invitations")
         .update({ status: "revoked" })
+        .eq("member_id", other.data as string);
+      if (revokeError) throw new Error("Invito di prova non revocato");
+      const { data, error } = await admin
+        .from("invitations")
+        .select("token")
         .eq("member_id", other.data as string)
-        .select("token");
+        .eq("status", "revoked");
       if (error || data?.length !== 1) {
-        throw new Error("Invito di prova non revocato");
+        throw new Error("Invito di prova non letto");
       }
       const revokedToken = data[0]!.token as string;
 
