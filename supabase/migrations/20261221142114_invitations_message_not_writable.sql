@@ -1,0 +1,30 @@
+-- Issue #952 (decision of Francesco of 21/12, option A): the database no longer accepts
+-- the free message of who invites. Since #546 the app does not save it any more; this
+-- migration takes away the privilege, so that nobody can write it by calling the Data API
+-- directly (minimisation, advice of legale-privacy). Privileges only: no table, policy,
+-- trigger or function changes.
+--
+-- Before (20261022194756): authenticated had insert (household_id, member_id, message) and
+-- update (status); anon had nothing (revoke all, then 20261117202548 removed its select).
+--
+-- After, by API role:
+-- - authenticated: insert only (household_id, member_id), update only (status). Writing
+--   message in an insert or an update is refused with 42501 (permission denied), before
+--   any trigger runs. It keeps `select` on the table under its policy (who organises reads
+--   the invitations of their own household): the column stays readable and is null.
+-- - anon: no privilege on the table; the revoke below is repeated for message so that the
+--   rule is written in one place.
+-- - service_role: unchanged. It keeps the default privileges of Supabase on the whole table
+--   (as in #962), because the Playwright fixtures and visual tests prepare invitations with
+--   a message through the administrative key (the bubble of the invitation page, #555). The
+--   app never writes invitations with that key. Blocking it too needs first a fix/ that
+--   changes those tests (LEZIONI: on db/* tests/ is not touched).
+-- - The database owner (security definer functions, the pg_cron job of #942, the pgTAP
+--   fixtures) is not affected.
+--
+-- Messages already saved: none is written by the app since #546; the job purge-invitations
+-- (#942 R1) empties the message as soon as an invitation is no longer valid (at most 7
+-- days). The column, its check (1-280 characters) and the reading in get_invitation_preview
+-- stay: removing them is a separate change.
+
+revoke insert (message), update (message) on table public.invitations from public, anon, authenticated;
