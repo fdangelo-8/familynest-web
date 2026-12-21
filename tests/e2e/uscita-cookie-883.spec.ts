@@ -27,7 +27,8 @@ test.describe("uscita e cookie della persona (#883)", () => {
       ...PERSON_COOKIES.map((c) => ({
         name: c.name,
         value: c.value,
-        url: `${url}${c.path}`,
+        domain: new URL(url).hostname,
+        path: c.path,
         httpOnly: true,
         sameSite: "Lax" as const,
       })),
