@@ -28,7 +28,7 @@ type AlertBase = {
    */
   role?: "alert" | "status" | "note";
   /**
-   * Thin outline and no fill (`.avviso--bordato`, B6 #565 §3.5), for a notice
+   * Thin outline on the `--color-carta` background (`.avviso--bordato`, B6 #565 §3.5), for a notice
    * that stays on the page like the one of a feature in preview.
    */
   bordered?: boolean;

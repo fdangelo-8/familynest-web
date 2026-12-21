@@ -314,34 +314,6 @@ const ROUTES: readonly RouteDef[] = [
     phone: { kind: "detail", fallback: "/impostazioni" },
     desktop: { title: it.shell.settingsTitle },
   },
-  // «Proposte» and «Gruppo di anteprima» (B6, #565, #795): no title in the
-  // phone bar, the h1 of the page is the title. On a computer the entry
-  // «Proposte» of the list stays chosen on the pages below it.
-  {
-    path: "/impostazioni/proposte",
-    ...PROFILE_ROW,
-    phone: { kind: "detail", fallback: "/impostazioni" },
-    desktop: { title: it.shell.settingsTitle },
-  },
-  {
-    path: "/impostazioni/proposte/mie",
-    ...PROFILE_ROW,
-    phone: { kind: "detail", fallback: "/impostazioni/proposte" },
-    desktop: { title: it.shell.settingsTitle },
-  },
-  {
-    path: "/impostazioni/proposte/[id]",
-    ...PROFILE_ROW,
-    phone: { kind: "detail", fallback: "/impostazioni/proposte" },
-    desktop: { title: it.shell.settingsTitle },
-    accepts: ([id]) => Boolean(id && UUID.test(id)),
-  },
-  {
-    path: "/impostazioni/anteprima",
-    ...PROFILE_ROW,
-    phone: { kind: "detail", fallback: "/impostazioni" },
-    desktop: { title: it.shell.settingsTitle },
-  },
   {
     path: "/impostazioni/notifiche",
     ...PROFILE_ROW,

@@ -18,7 +18,10 @@ export type PreviewNoticeProps = {
   name: string;
   /** Last day of the trial (`YYYY-MM-DD` or a date) */
   endsOn: Instant;
-  /** Answer of the reader so far; `null` when none */
+  /**
+   * Answer of the reader so far; `null` when none. Read only at the first
+   * render: later changes of the prop are ignored (the component owns it).
+   */
   answer: PreviewAnswer | null;
   /**
    * Saves the answer (`answerPreview` of `src/lib/preview-features.ts`). It
@@ -57,18 +60,21 @@ export function PreviewNotice({
     inFlight.current = true;
     setChosen(next);
     setSaving(true);
-    const result = await save(next);
-    if (!result.ok) {
-      setChosen(before);
-      showToast({
-        text:
-          result.reason === "network"
-            ? it.proposals.previewFailedNetwork
-            : it.proposals.previewFailedServer,
-      });
+    try {
+      const result = await save(next);
+      if (!result.ok) {
+        setChosen(before);
+        showToast({
+          text:
+            result.reason === "network"
+              ? it.proposals.previewFailedNetwork
+              : it.proposals.previewFailedServer,
+        });
+      }
+    } finally {
+      inFlight.current = false;
+      setSaving(false);
     }
-    inFlight.current = false;
-    setSaving(false);
   };
 
   return (
