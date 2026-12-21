@@ -66,8 +66,9 @@ const PAGES: PageSpec[] = [
   { name: "Casa · Spesa", path: "/casa/spesa" },
   { name: "Casa · Da fare", path: "/casa/da-fare" },
   { name: "Casa · Scadenze", path: "/casa/scadenze" },
-  { name: "Esplora", path: "/esplora" },
-  { name: "Esplora · In arrivo", path: "/esplora/a-tavola" },
+  // `/esplora` is a permanent redirect to `/spazi` (next.config): the final path.
+  { name: "Esplora", path: "/spazi" },
+  { name: "Esplora · In arrivo", path: "/spazi/a-tavola" },
   { name: "Profilo di un figlio", path: `/figli/${SOFIA}` },
   { name: "Lista desideri", path: `/figli/${SOFIA}/lista-desideri` },
   { name: "Il tuo Nest", path: "/nest" },
