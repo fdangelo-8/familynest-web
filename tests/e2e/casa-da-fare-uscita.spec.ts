@@ -345,8 +345,9 @@ test.describe("uscita subito dopo «Fatto» e «Annulla» (#921)", () => {
     await slowWrites(page);
     await tick(page, T4).click();
     await undo(page).click();
-    await page.reload();
+    // The requests are seen while the page is still there; then it is left.
     await expectUndone(casa);
+    await page.reload();
     await expect(titleOf(page)).toBeVisible({ timeout: 20_000 });
     const id = (await casa.todoRows()).find((r) => r.title === T4)!.id;
     const stored = await page.evaluate(() =>
