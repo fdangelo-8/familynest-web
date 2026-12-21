@@ -127,14 +127,15 @@ test.describe("accesso e cornice", () => {
     await expect(page.getByText("Account e privacy")).toHaveCount(0);
   });
 
-  test("la riga «Marco, tu» di /nest e /membri/<Marco> portano a /profilo", async ({
+  test("la riga «Marco» (Tu) di /nest e /membri/<Marco> portano a /profilo", async ({
     page,
     baseURL,
   }) => {
     needsUsers("A");
     await signInAs(page.context(), baseURL as string, "A");
     await page.goto("/nest");
-    const link = page.getByRole("link", { name: /Marco, tu/ }).first();
+    // A13 (#546): the row of Marco has the name and «Tu» under it.
+    const link = page.getByRole("link", { name: /Marco\s*Tu$/ }).first();
     await expect(link).toHaveAttribute("href", PATH);
     await link.click();
     await expect(page).toHaveURL(/\/profilo$/);
@@ -412,7 +413,7 @@ test.describe("stati", () => {
 
     try {
       await page.goto("/nest");
-      const link = page.getByRole("link", { name: /Marco, tu/ }).first();
+      const link = page.getByRole("link", { name: /Marco\s*Tu$/ }).first();
       await expect(link).toBeVisible();
       await expect
         .poll(prefetchSettled, { intervals: [200], timeout: 15_000 })
