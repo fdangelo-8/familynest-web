@@ -5014,6 +5014,12 @@ main[tabindex="-1"]:focus {
 .toggle:disabled {
   cursor: not-allowed;
 }
+/* Tessera con una sola scelta disattivata (ChoiceGroup, #966): spenta come
+   il chip, senza mouse né premuto */
+.tessera-scelta[aria-disabled="true"] {
+  opacity: var(--opacity-disabilitato);
+  cursor: default;
+}
 
 /* Passaggio del mouse */
 @media (hover: hover) {
@@ -7554,10 +7560,17 @@ body {
 
 /* Schede e tessere di scelta: mouse e premuto. La scelta resta del suo fondo. */
 .scelta[aria-checked="true"]:active:not(:disabled, [aria-disabled="true"]),
-.tessera-scelta[aria-checked="true"]:active:not(:disabled) {
+.tessera-scelta[aria-checked="true"]:active:not(
+    :disabled,
+    [aria-disabled="true"]
+  ) {
   background: var(--color-scelta-tenue);
 }
-.tessera-scelta:active:not(:disabled, [aria-checked="true"]) {
+.tessera-scelta:active:not(
+    :disabled,
+    [aria-checked="true"],
+    [aria-disabled="true"]
+  ) {
   background: var(--color-premuto);
 }
 @media (hover: hover) {
@@ -7565,10 +7578,17 @@ body {
     transition: background var(--durata-rapida) var(--curva);
   }
   .scelta[aria-checked="true"]:hover:not(:disabled, [aria-disabled="true"]),
-  .tessera-scelta[aria-checked="true"]:hover:not(:disabled) {
+  .tessera-scelta[aria-checked="true"]:hover:not(
+      :disabled,
+      [aria-disabled="true"]
+    ) {
     background: var(--color-scelta-tenue);
   }
-  .tessera-scelta:hover:not(:disabled, [aria-checked="true"]) {
+  .tessera-scelta:hover:not(
+      :disabled,
+      [aria-checked="true"],
+      [aria-disabled="true"]
+    ) {
     background: var(--color-carta);
   }
 }

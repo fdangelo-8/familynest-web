@@ -207,7 +207,7 @@ test("#966: la scelta disattivata è annunciata e non prende la tabulazione", as
   page,
 }) => {
   const group = page.getByTestId("ds-scelte-disattivata");
-  const off = group.getByRole("radio", { name: /Togli i presi/ });
+  const off = group.getByRole("radio", { name: /Togli le cose prese/ });
   const on = group.getByRole("radio", { name: /Svuota tutta la lista/ });
   await expect(off).toHaveAttribute("aria-disabled", "true");
   await expect(off).toHaveAccessibleName(/Nessuna cosa presa\./);
@@ -225,6 +225,26 @@ test("#966: la scelta disattivata è annunciata e non prende la tabulazione", as
     .include('[data-testid="ds-scelte-disattivata"]')
     .analyze();
   expect(serious(results.violations)).toEqual([]);
+});
+
+test("#966: scelta corrente e disattivata tiene la fermata ed è annunciata", async ({
+  page,
+}) => {
+  const group = page.getByTestId("ds-scelte-corrente-disattivata");
+  const current = group.getByRole("radio", { name: /Svuota tutta la lista/ });
+  await expect(current).toHaveAttribute("aria-checked", "true");
+  await expect(current).toHaveAttribute("aria-disabled", "true");
+  await expect(current).toHaveAttribute("tabindex", "0");
+  await expect(current).toHaveAccessibleName(/Serve la connessione\./);
+  await expect(
+    group.getByRole("radio", { name: /Togli le cose prese/ }),
+  ).toHaveAttribute("tabindex", "-1");
+  await current.focus();
+  await expect(current).toBeFocused();
+  // Arrows have nowhere to go: the choice and the focus stay.
+  await page.keyboard.press("ArrowUp");
+  await expect(current).toBeFocused();
+  await expect(current).toHaveAttribute("aria-checked", "true");
 });
 
 test("tastiera: i pallini di «Per chi» e le pastiglie cambiano con Spazio e Invio", async ({

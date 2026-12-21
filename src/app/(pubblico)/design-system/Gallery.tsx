@@ -1001,16 +1001,34 @@ const CHOICE_COHABITANTS = [
 const CHOICE_REMOVAL = [
   {
     value: "presi",
-    title: "Togli i presi",
+    title: "Togli le cose prese",
     line: "Nessuna cosa presa.",
-    icon: "check",
+    icon: "circle-check",
     disabled: true,
   },
   {
     value: "tutto",
     title: "Svuota tutta la lista",
-    line: "Via tutte le cose, anche quelle da prendere",
+    line: "3 cose, tutte da prendere.",
     icon: "trash-2",
+  },
+] as const;
+
+// Offline and nothing taken: both disabled, the second is still the choice.
+const CHOICE_REMOVAL_OFFLINE = [
+  {
+    value: "presi",
+    title: "Togli le cose prese",
+    line: "Nessuna cosa presa.",
+    icon: "circle-check",
+    disabled: true,
+  },
+  {
+    value: "tutto",
+    title: "Svuota tutta la lista",
+    line: "Serve la connessione.",
+    icon: "trash-2",
+    disabled: true,
   },
 ] as const;
 
@@ -1147,11 +1165,20 @@ function ChoicesPeopleSection() {
       </Example>
       <Example caption="ChoiceGroup · una scelta disattivata">
         <ChoiceGroup
-          label="Che cosa togli?"
+          label="Cosa vuoi togliere?"
           value={removal}
           onChange={setRemoval}
           options={CHOICE_REMOVAL}
           data-testid="ds-scelte-disattivata"
+        />
+      </Example>
+      <Example caption="ChoiceGroup · scelta corrente disattivata">
+        <ChoiceGroup
+          label="Cosa vuoi togliere?"
+          value="tutto"
+          onChange={() => undefined}
+          options={CHOICE_REMOVAL_OFFLINE}
+          data-testid="ds-scelte-corrente-disattivata"
         />
       </Example>
       <Example caption="Stato vuoto nudo">

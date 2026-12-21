@@ -13,7 +13,8 @@ export type ChoiceOption = {
   /**
    * This answer cannot be chosen now: the card stays visible with
    * `aria-disabled="true"`, a tap does nothing, arrows skip it and it has no
-   * tab stop. The page writes the reason in `line`.
+   * tab stop (unless it is the current choice). The page writes the reason in
+   * `line`.
    */
   disabled?: boolean;
 };
@@ -67,10 +68,9 @@ export function ChoiceGroup({
 
   const checkedIndex = options.findIndex((option) => option.value === value);
   const firstEnabled = options.findIndex((option) => !option.disabled);
-  const tabStop =
-    checkedIndex >= 0 && !options[checkedIndex]?.disabled
-      ? checkedIndex
-      : firstEnabled;
+  // The current choice keeps the tab stop even when disabled, so a group of
+  // disabled answers is still reachable and announced.
+  const tabStop = checkedIndex >= 0 ? checkedIndex : firstEnabled;
 
   const move = (from: number, step: 1 | -1) => {
     const count = options.length;
