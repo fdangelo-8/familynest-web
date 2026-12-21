@@ -182,6 +182,34 @@ test("hidden with the same state in flight still sends one keepalive (#988)", as
   expect(await done).toBe("ok");
 });
 
+test("normal request fails but the keepalive with the same state is ok: the page gets ok", async () => {
+  const s = manualSender();
+  const done = setPendingCheck("todos", "row-5f", true, s.send);
+  g.document!.visibilityState = "hidden";
+  g.document!.dispatchEvent(new Event("visibilitychange"));
+  g.document!.visibilityState = "visible";
+  expect(s.calls).toEqual([
+    { checked: true, keepalive: false },
+    { checked: true, keepalive: true },
+  ]);
+  s.pending[0].resolve("network");
+  s.pending[1].resolve("ok");
+  expect(await done).toBe("ok");
+  expect(hasPendingCheck("todos", "row-5f")).toBe(false);
+  // Nothing is sent again.
+  await tick();
+  expect(s.calls).toHaveLength(2);
+});
+
+test("normal and keepalive both fail: the page gets network", async () => {
+  const s = manualSender();
+  const done = setPendingCheck("todos", "row-5g", true, s.send);
+  g.window!.dispatchEvent(new Event("pagehide"));
+  s.pending[0].resolve("network");
+  s.pending[1].resolve("network");
+  expect(await done).toBe("network");
+});
+
 test("tap then immediate reload with a slow database: the write is saved (#988)", async () => {
   // A fake database that takes 1 s to apply a write. A normal request is
   // aborted by the page going away; a keepalive request survives.
