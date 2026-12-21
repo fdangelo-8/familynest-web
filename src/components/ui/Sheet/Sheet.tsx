@@ -40,7 +40,8 @@ export type SheetProps = {
   open: boolean;
   onClose: () => void;
   /**
-   * Goes back instead of closing: X, Esc, the veil and the drag call it and the
+   * Goes back instead of closing: the back arrow («Indietro», in place of the
+   * X), Esc, the veil and the drag call it and the
    * sheet stays open, with no exit animation (the parent changes the content).
    * Without it they close the sheet, as usual. Ignored while `locked`.
    */
@@ -92,6 +93,8 @@ export type SheetProps = {
   closeRequested?: boolean;
   /** `id` of the text that describes the dialog (`aria-describedby`) */
   "aria-describedby"?: string;
+  /** `alertdialog` for a confirmation that asks for an answer (`ConfirmDialog` on the phone). Default `dialog`. */
+  role?: "dialog" | "alertdialog";
   className?: string;
   "data-testid"?: string;
 };
@@ -126,6 +129,7 @@ function SheetContent({
   locked: lockedProp = false,
   closeRequested = false,
   "aria-describedby": describedBy,
+  role = "dialog",
   className,
   "data-testid": testId,
 }: SheetProps) {
@@ -235,7 +239,7 @@ function SheetContent({
           closing && "is-uscita",
           className,
         )}
-        role="dialog"
+        role={role}
         aria-modal="true"
         aria-labelledby={ariaLabel ? undefined : titleId}
         aria-label={ariaLabel}
@@ -249,8 +253,8 @@ function SheetContent({
             {...dragProps}
           >
             <IconButton
-              icon="x"
-              aria-label={it.close}
+              icon={onBack ? "arrow-left" : "x"}
+              aria-label={onBack ? it.back : it.close}
               aria-disabled={locked}
               onClick={requestClose}
               className="foglio__chiudi"

@@ -24,6 +24,7 @@ import {
   type PasswordUser,
 } from "./accesso-password";
 import { tokenFor } from "./conferma-link";
+import { grantRequiredConsents } from "./consents";
 import { waitHydrated } from "./esplora";
 
 // Helpers of the specs of #461 (`/accesso` = mail and password first, Apple and
@@ -226,6 +227,12 @@ export async function createGoogleOnlyUser(): Promise<PasswordUser> {
   });
   if (error || !data.user) throw new Error("Utente Google di prova non creato");
   const id = data.user.id;
+  try {
+    await grantRequiredConsents(client, id);
+  } catch (e) {
+    await client.auth.admin.deleteUser(id);
+    throw e;
+  }
   return {
     id,
     email,

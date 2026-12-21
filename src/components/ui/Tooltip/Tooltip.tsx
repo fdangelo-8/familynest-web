@@ -96,14 +96,17 @@ export function Tooltip({
       0,
       Math.min(rect.left, window.innerWidth - box.width),
     );
-    const style = balloon.current.style;
-    style.setProperty("--fumetto-x", `${left}px`);
-    style.setProperty("--fumetto-y", `${below ? rect.bottom : rect.top}px`);
-    style.setProperty(
+    const balloonEl = balloon.current;
+    balloonEl.style.setProperty("--fumetto-x", `${left}px`);
+    balloonEl.style.setProperty(
+      "--fumetto-y",
+      `${below ? rect.bottom : rect.top}px`,
+    );
+    balloonEl.style.setProperty(
       "--fumetto-dy",
       below ? "var(--space-1)" : "calc(-1 * var(--space-1))",
     );
-    style.setProperty("--fumetto-ty", below ? "0%" : "-100%");
+    balloonEl.style.setProperty("--fumetto-ty", below ? "0%" : "-100%");
   }, [impegno]);
 
   useLayoutEffect(() => {

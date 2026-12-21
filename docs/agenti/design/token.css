@@ -40,6 +40,9 @@
   --color-corsia-vuota: #eef1ef; /* superato (#634): nessun uso */
   --color-notte: #0b2a31; /* blocchi scuri e fondo di marca: porte, piano, onboarding */
   --color-notte-2: #2a2925; /* elementi sopra notte */
+  --color-notte-superficie: #213d43; /* riquadri sopra notte (messaggio di chi invita), uguale nei due temi (#879) */
+  --color-notte-filo: #40585e; /* linee decorative sopra notte («oppure»), uguale nei due temi (#879) */
+  --color-notte-bordo: #a2aeb0; /* bordo dei pulsanti secondari sopra notte, 6,63:1, uguale nei due temi (#879) */
   --color-latte: #ffffff; /* testo e segni sopra i fondi pieni e sopra notte */
   --color-latte-2: #d5dedc; /* testo secondario sopra fumetto e notte, mai sopra pieno */
   --color-barra: rgba(255, 255, 255, 0.52); /* barra di navigazione */
@@ -343,6 +346,11 @@
   --size-avatar-blocco: 22px; /* pallino dei blocchi del calendario (A5, #538) */
   --size-avatar-tessera: 56px; /* pallino della tessera del Nest (F4b) */
   --size-avatar-riga: 40px; /* pallino delle righe con la persona (#618) */
+  --size-avatar-tetto: 84px; /* pallino sotto il tetto, filo compreso (#879) */
+  --size-avatar-anteprima: 96px; /* pallino grande di «Scegli il tuo colore» (#879) */
+  --size-pallino-colore: 56px; /* pallino della scelta colore grande (#879) */
+  --size-tetto-larghezza: 242px; /* arco del tetto della casa (#879) */
+  --size-tetto-altezza: 195px; /* arco del tetto della casa (#879) */
   --size-tessera-alta: 160px; /* altezza minima delle tessere di Spazi da computer (A16) */
   --size-quadrato-nest: 40px;
   --size-colonna-ora: 48px; /* colonna dell'orario nelle righe */
@@ -430,6 +438,7 @@
   --durata-normale: 300ms;
   --durata-ampia: 600ms;
   --durata-salto: 150ms; /* dissolvenze brevi e movimento ridotto */
+  --durata-respiro: 2400ms; /* un respiro del posto vuoto, andata e ritorno (#879) */
   --curva: cubic-bezier(0.32, 0.72, 0, 1);
   --curva-entrata: cubic-bezier(0.22, 1, 0.36, 1);
   --curva-scatto: cubic-bezier(0.16, 1, 0.3, 1); /* scatti brevi */
