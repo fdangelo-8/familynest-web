@@ -95,7 +95,10 @@ test.describe("pagina /nest", () => {
     await withNestA(
       async (nest) => {
         await openAs(page, nest.marco, baseURL);
-        // Scoped to the «In attesa» group and exact: one invitation, one line.
+        // Scoped to the visible «In attesa» group (#981): while the page
+        // streams, React keeps a hidden copy of the content (div#S:n[hidden])
+        // next to the visible one; getByRole ignores hidden elements, so the
+        // hidden copy's section is not matched. One invitation, one line.
         await expect(
           page
             .locator("section")
