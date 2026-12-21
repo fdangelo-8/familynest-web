@@ -47,6 +47,11 @@ select is_empty(
 -- inviter_color and the status 'expired' (only the name of who invited); the token filter,
 -- the valid answer and the invalid answer are unchanged. With #458 it was
 -- a0de9ea8dfc88f373f56cb21338a0789.
+-- #889 (R3 of A22, 20261221023634) changed invitation_preview on purpose, only by giving
+-- an empty member list to a caller without a user (not signed in); signed-in callers,
+-- statuses, token filter and the other columns are unchanged
+-- (invitation_preview_anonymous.test.sql). With #869 it was
+-- 6bd2ac17764f4ee5811a2f6e38539292.
 select results_eq(
   $$ select p.proname::text collate "default", md5(p.prosrc) collate "default"
      from pg_proc p
@@ -54,8 +59,8 @@ select results_eq(
                      'public.accept_invitation_with_color(text, public.member_color)'::regprocedure)
      order by p.proname $$,
   $$ values ('accept_invitation_with_color', '629f9cbcc3388f8847f4a094dc8cc1a6'),
-            ('invitation_preview', '6bd2ac17764f4ee5811a2f6e38539292') $$,
-  '#458, #511, #617, lock order, #869: the code of accept_invitation_with_color (member_joined, couple) and invitation_preview'
+            ('invitation_preview', '5d75f8e7e27f026dd4d5046140b85d85') $$,
+  '#458, #511, #617, lock order, #869, #889: the code of accept_invitation_with_color (member_joined, couple) and invitation_preview'
 );
 select results_eq(
   $$ select p.proargnames::text[] collate "default", p.prorettype::regtype::text collate "default", p.proretset

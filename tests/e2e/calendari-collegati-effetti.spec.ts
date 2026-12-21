@@ -141,7 +141,7 @@ async function visitId(u: Linker): Promise<string> {
 }
 
 test.describe("righe di Profilo e Nest", () => {
-  test("CA-54: senza account collegati il profilo dice «Nessuno collegato» senza numero e il Nest non ha testo sotto", async ({
+  test("CA-54: senza account collegati il profilo dice «Nessuno collegato» senza numero e il Nest non ha più la riga (A13)", async ({
     page,
     baseURL,
   }) => {
@@ -158,16 +158,16 @@ test.describe("righe di Profilo e Nest", () => {
       );
       await expect(row.locator(".riga-lista__valore")).toHaveCount(0);
 
+      // A13 (#546, CA-10): «Il tuo Nest» has no «Calendari collegati» row any more.
       await page.goto("/nest");
-      const nestRow = page.locator("a.riga-lista", {
-        hasText: "Calendari collegati",
-      });
-      await expect(nestRow).toBeVisible();
-      await expect(nestRow.locator(".riga-lista__info")).toHaveCount(0);
+      await expect(
+        page.getByRole("heading", { level: 2, name: /^Persone \d+$/ }),
+      ).toBeVisible();
+      await expect(page.getByText("Calendari collegati")).toHaveCount(0);
     });
   });
 
-  test("CA-53: con Google collegato il profilo dice «Google» senza numero, il Nest «Google · n attivi»", async ({
+  test("CA-53: con Google collegato il profilo dice «Google» senza numero, il Nest non ha più la riga «Google · n attivi» (A13)", async ({
     page,
     browser,
     baseURL,
@@ -189,13 +189,14 @@ test.describe("righe di Profilo e Nest", () => {
       // The simplified profile (#550) shows only the services, with no number.
       await expect(row.locator(".riga-lista__valore")).toHaveCount(0);
 
+      // A13 (#546, CA-10): the Nest has no row of the linked calendars any more,
+      // so «Google · n attivi» is not shown there.
       await page.goto("/nest");
-      const nestRow = page.locator("a.riga-lista", {
-        hasText: "Calendari collegati",
-      });
-      await expect(nestRow.locator(".riga-lista__info")).toHaveText(
-        `Google · ${on} attivi`,
-      );
+      await expect(
+        page.getByRole("heading", { level: 2, name: /^Persone \d+$/ }),
+      ).toBeVisible();
+      await expect(page.getByText("Calendari collegati")).toHaveCount(0);
+      await expect(page.getByText(`Google · ${on} attivi`)).toHaveCount(0);
     });
   });
 });

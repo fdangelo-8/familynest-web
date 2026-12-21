@@ -40,7 +40,8 @@ export type SheetProps = {
   open: boolean;
   onClose: () => void;
   /**
-   * Goes back instead of closing: X, Esc, the veil and the drag call it and the
+   * Goes back instead of closing: the back arrow («Indietro», in place of the
+   * X), Esc, the veil and the drag call it and the
    * sheet stays open, with no exit animation (the parent changes the content).
    * Without it they close the sheet, as usual. Ignored while `locked`.
    */
@@ -252,8 +253,8 @@ function SheetContent({
             {...dragProps}
           >
             <IconButton
-              icon="x"
-              aria-label={it.close}
+              icon={onBack ? "arrow-left" : "x"}
+              aria-label={onBack ? it.back : it.close}
               aria-disabled={locked}
               onClick={requestClose}
               className="foglio__chiudi"

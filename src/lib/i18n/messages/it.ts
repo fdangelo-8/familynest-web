@@ -21,6 +21,7 @@ export const it = {
   // Basic components (#503)
   edit: "Modifica",
   change: "Cambia",
+  open: "Apri",
   showPassword: "Mostra la password",
   offlineLead: "Sei offline.",
   // Product name (#502): `{app}` is the name, `{nest}` is the home. The two
@@ -94,6 +95,9 @@ export const it = {
   notifiche: {
     memberJoined:
       "<b>{name}</b> ha accettato l'invito: ora avete lo stesso calendario e le stesse liste.",
+    invitationLinkRequested:
+      "<b>{name}</b> chiede un link nuovo: il suo invito è scaduto.",
+    resendInvitation: "Manda di nuovo",
     open: "Apri",
     openEvent: "Vedi l'impegno",
     eventReminder: "Promemoria: <b>{title}</b>, {day} alle {time}.",

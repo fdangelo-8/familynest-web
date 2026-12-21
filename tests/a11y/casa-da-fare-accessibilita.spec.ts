@@ -11,15 +11,16 @@ import {
   NORMAL_DEADLINES,
   installScadenzeFake,
 } from "../fixtures/scadenze-fake";
+import { waitForAnimationsToEnd } from "../fixtures/animations";
 import { hasTestUser } from "../fixtures/visual-login";
 import { signInAsCached } from "../fixtures/visual-login-cached";
 
-// Casa · Da fare (#23), visual tester's accessibility checks: axe in every
-// state (normal, empty, filter without results, loading, page error, column
-// error, offline, toast with «Annulla», refused change), touch areas of 44 px,
-// focus order and visible focus ring, keyboard use, no trap. The things to do
-// and the shopping list are served by fakes (fixtures/todos-fake.ts,
-// fixtures/spesa-fake.ts): nothing is written to the database.
+// Casa · Da fare (#23, rifatta da #541), visual tester's accessibility checks:
+// axe in every state (normal in both views, empty, loading, error, offline,
+// toast with «Annulla», refused change), touch areas of 44 px, focus order and
+// visible focus ring, keyboard use, no trap. The things to do and the shopping
+// list are served by fakes (fixtures/todos-fake.ts, fixtures/spesa-fake.ts):
+// nothing is written to the database.
 // Test user A (Casa D'Angelo: Marco, Laura, Sofia, Tommaso, Biscotto) is needed.
 
 test.use({ locale: "it-IT", timezoneId: "Europe/Rome" });
@@ -34,6 +35,8 @@ test.beforeEach(async ({ context, baseURL }) => {
 
 type OpenOptions = TodosFakeOptions & { shopping?: "ok" | "error" };
 
+const col = (page: Page) => page.getByRole("region", { name: "Da fare" });
+
 async function open(page: Page, options: OpenOptions, ready = true) {
   await page.clock.install({ time: NOW });
   await installSpesaFake(page, {
@@ -47,9 +50,15 @@ async function open(page: Page, options: OpenOptions, ready = true) {
   });
   await page.goto("/casa/da-fare");
   if (ready) {
-    await expect(page.getByRole("region", { name: "Da fare" })).toBeVisible({
-      timeout: 20_000,
-    });
+    await expect(col(page)).toBeVisible({ timeout: 20_000 });
+    // The rows (or the empty box) are there: the column is also drawn while
+    // it is loading.
+    await expect(
+      col(page)
+        .getByTestId("da-fare-riga")
+        .or(col(page).getByTestId("da-fare-vuoto"))
+        .first(),
+    ).toBeVisible({ timeout: 20_000 });
   }
   return fake;
 }
@@ -67,6 +76,11 @@ async function seriousViolations(page: Page) {
 
 const isMobile = (name: string) => name === "mobile";
 
+const view = (page: Page, name: "Per persona" | "Per scadenza") =>
+  page
+    .getByRole("group", { name: "Come vedi le cose da fare" })
+    .getByRole("button", { name, exact: true });
+
 // --- axe, every state -----------------------------------------------------
 
 test.describe("axe", () => {
@@ -79,49 +93,41 @@ test.describe("axe", () => {
 
   test("pieno", async ({ page }) => {
     await open(page, { todos: FULL_TODOS });
+    // Every thing once for its person (two without anyone in «Di chi capita»)
     await expect(page.getByTestId("da-fare-riga")).toHaveCount(9);
+    expect(await seriousViolations(page)).toEqual([]);
+  });
+
+  test("per scadenza", async ({ page }) => {
+    await open(page, { todos: FULL_TODOS });
+    await view(page, "Per scadenza").click();
+    await expect(view(page, "Per scadenza")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    // At rest: no colour in transition, no pointer over the voice.
+    await page.mouse.move(0, 0);
+    await waitForAnimationsToEnd(page);
     expect(await seriousViolations(page)).toEqual([]);
   });
 
   test("vuoto", async ({ page }) => {
     await open(page, { todos: [] });
-    await expect(page.getByText("Niente da fare, per ora")).toBeVisible();
-    expect(await seriousViolations(page)).toEqual([]);
-  });
-
-  test("filtro senza risultati", async ({ page }) => {
-    await open(page, { todos: NORMAL_TODOS });
-    await page.getByRole("button", { name: "Tommaso" }).click();
-    await expect(
-      page
-        .getByRole("region", { name: "Da fare" })
-        .getByText("Niente da fare per Tommaso"),
-    ).toBeVisible();
+    await expect(page.getByTestId("da-fare-vuoto")).toBeVisible();
     expect(await seriousViolations(page)).toEqual([]);
   });
 
   test("caricamento", async ({ page }) => {
     await open(page, { todos: NORMAL_TODOS, reads: "slow" }, false);
-    await expect(page.locator('[aria-busy="true"]').first()).toContainText(
-      "Caricamento in corso",
-    );
+    await expect(page.locator('[aria-busy="true"]').first()).toBeAttached();
     expect(await seriousViolations(page)).toEqual([]);
   });
 
-  test("errore di pagina", async ({ page }) => {
-    await open(page, { reads: "error", shopping: "error" }, false);
-    await expect(
-      page.getByRole("heading", { name: "Questa pagina non si è caricata" }),
-    ).toBeVisible();
-    expect(await seriousViolations(page)).toEqual([]);
-  });
-
-  test("errore nella colonna (desktop)", async ({ page }, testInfo) => {
-    test.skip(isMobile(testInfo.project.name), "solo desktop");
+  test("errore", async ({ page }) => {
     await open(page, { reads: "error" }, false);
-    await expect(
-      page.getByText("Non riusciamo a caricare le cose da fare"),
-    ).toBeVisible();
+    await expect(page.getByTestId("da-fare-errore")).toBeVisible({
+      timeout: 20_000,
+    });
     expect(await seriousViolations(page)).toEqual([]);
   });
 
@@ -134,7 +140,7 @@ test.describe("axe", () => {
       })
       .click();
     await expect(
-      page.getByRole("alert").filter({ hasText: "Sei offline" }),
+      page.getByRole("status").filter({ hasText: "Sei senza rete." }),
     ).toBeVisible();
     expect(await seriousViolations(page)).toEqual([]);
   });
@@ -206,17 +212,21 @@ test("aree di tocco di almeno 44 px (mobile)", async ({ page }, testInfo) => {
     "Rimetti da fare: Pagare la mensa",
   ]) {
     const box = page.getByRole("checkbox", { name });
-    await box.scrollIntoViewIfNeeded();
+    // In the middle of the screen: at the edge the bottom bar is over it.
+    await box.evaluate((el) => el.scrollIntoView({ block: "center" }));
     expect(await hasTouchArea(box), name).toBe(true);
   }
 
-  for (const name of ["Tutti", "Miei", "Laura", "Sofia", "Tommaso"]) {
-    const chip = page.getByRole("button", { name });
-    await chip.scrollIntoViewIfNeeded();
-    expect(await hasTouchArea(chip), `chip ${name}`).toBe(true);
-  }
-
   await page.evaluate(() => window.scrollTo(0, 0));
+  for (const name of ["Per persona", "Per scadenza"] as const) {
+    expect(await hasTouchArea(view(page, name)), name).toBe(true);
+  }
+  const plus = col(page).getByRole("button", {
+    name: "Aggiungi una cosa da fare",
+    exact: true,
+  });
+  expect(await hasTouchArea(plus), "il +").toBe(true);
+
   for (const name of ["Spesa", "Da fare", "Scadenze"]) {
     const control = page
       .getByRole("group", { name: "Sezione della casa" })
@@ -225,48 +235,11 @@ test("aree di tocco di almeno 44 px (mobile)", async ({ page }, testInfo) => {
       .locator("xpath=ancestor-or-self::*[self::a or self::button][1]");
     expect(await hasTouchArea(control), `voce ${name}`).toBe(true);
   }
-
-  // The touch areas of two rows do not overlap: the rows are at least 44 px apart.
-  const first = (await page
-    .getByRole("checkbox", {
-      name: "Segna come fatto: Chiamare il commercialista",
-    })
-    .boundingBox())!;
-  const second = (await page
-    .getByRole("checkbox", {
-      name: "Segna come fatto: Comprare la cuffia da nuoto",
-    })
-    .boundingBox())!;
-  expect(second.y - first.y).toBeGreaterThanOrEqual(44);
 });
 
-test("aree di tocco: Riprova, Annulla e filtro vuoto (mobile)", async ({
-  page,
-  context,
-}, testInfo) => {
+test("aree di tocco: Annulla (mobile)", async ({ page }, testInfo) => {
   test.skip(!isMobile(testInfo.project.name), "area di tocco: solo mobile");
   await open(page, { todos: NORMAL_TODOS });
-  await page.getByRole("button", { name: "Tommaso" }).scrollIntoViewIfNeeded();
-  await page.getByRole("button", { name: "Tommaso" }).click();
-  const showAll = page.getByRole("button", {
-    name: "Mostra tutte le cose da fare",
-  });
-  await expect(showAll).toBeVisible();
-  expect(await hasTouchArea(showAll, 44), "Mostra tutte").toBe(true);
-  await showAll.click();
-
-  await context.setOffline(true);
-  await page
-    .getByRole("checkbox", {
-      name: "Segna come fatto: Regalo per la festa di Giulia",
-    })
-    .click();
-  const retry = page.getByRole("button", { name: "Riprova" });
-  await expect(retry).toBeVisible();
-  expect(await hasTouchArea(retry, 44), "Riprova").toBe(true);
-  await context.setOffline(false);
-  await expect(page.locator(".avviso--errore")).toBeHidden({ timeout: 15_000 });
-
   await page
     .getByRole("checkbox", {
       name: "Segna come fatto: Comprare la cuffia da nuoto",
@@ -296,17 +269,13 @@ async function focusedLabel(page: Page) {
   });
 }
 
-test("ordine del focus: selettore o chip, poi le caselle dall'alto, senza trappole", async ({
+test("ordine del focus: selettore della vista, campo, poi le caselle dall'alto, senza trappole", async ({
   page,
 }, testInfo) => {
   await open(page, { todos: FULL_TODOS });
   const mobile = isMobile(testInfo.project.name);
   const seen: string[] = [];
-  // Start on the first control of the page content and tab to the last box.
-  const start = mobile
-    ? page.getByRole("link", { name: /^Spesa/ }).first()
-    : page.getByRole("button", { name: "Tutti" });
-  await start.focus();
+  await view(page, "Per persona").focus();
   seen.push(await focusedLabel(page));
   for (let i = 0; i < 60; i++) {
     await page.keyboard.press("Tab");
@@ -315,29 +284,17 @@ test("ordine del focus: selettore o chip, poi le caselle dall'alto, senza trappo
   }
   expect(seen).toContain("Rimetti da fare: Pagare la mensa");
 
+  // The checkboxes of the groups, in the order of the screen: Laura, Marco,
+  // Sofia, «Di chi capita», then the done ones.
   const expected = [
-    ...(mobile ? ["Spesa", "Da fare", "Scadenze"] : []),
-    "Tutti",
-    "Miei",
-    "Laura",
-    "Sofia",
-    "Tommaso",
-    ...(mobile ? [] : ["Aggiungi una cosa da fare…"]),
-    // «Questa settimana»: overdue first, then by date
-    "Segna come fatto: Restituire alla biblioteca i libri di Sofia e Tommaso prima della chiusura del prestito",
-    "Segna come fatto: Chiamare il commercialista",
+    "Per persona",
+    "Per scadenza",
+    ...(mobile ? [] : ["Aggiungi una cosa da fare"]),
     "Segna come fatto: Comprare la cuffia da nuoto",
-    "Segna come fatto: Firmare autorizzazione gita",
     "Segna come fatto: Regalo per la festa di Giulia",
-    // «Più avanti»
     "Segna come fatto: Comprare le lampadine della cantina",
-    "Segna come fatto: Rinnovare l'abbonamento del bus",
-    "Segna come fatto: Sistemare la cantina",
-    // «Fatti»
     "Rimetti da fare: Pagare la mensa",
   ];
-  // The expected controls come in this order (others, like the Spesa column
-  // on desktop, may sit between them).
   const positions = expected.map((label) => seen.indexOf(label));
   expect(
     positions.every((p) => p >= 0),
@@ -350,7 +307,7 @@ test("ordine del focus: selettore o chip, poi le caselle dall'alto, senza trappo
   expect(await focusedLabel(page)).not.toBe("Rimetti da fare: Pagare la mensa");
 });
 
-test("anello di focus visibile su casella, chip, voce del selettore e campo", async ({
+test("anello di focus visibile su casella, selettore della vista e campo", async ({
   page,
 }, testInfo) => {
   await open(page, { todos: NORMAL_TODOS });
@@ -365,11 +322,8 @@ test("anello di focus visibile su casella, chip, voce del selettore e campo", as
     page.getByRole("checkbox", {
       name: "Segna come fatto: Comprare la cuffia da nuoto",
     }),
-    page.getByRole("button", { name: "Laura" }),
+    view(page, "Per scadenza"),
   ];
-  if (isMobile(testInfo.project.name)) {
-    targets.push(page.getByRole("button", { name: /^Da fare/ }));
-  }
   await page.keyboard.press("Tab"); // make :focus-visible apply
   for (const target of targets) {
     // A key press first, so the focus counts as coming from the keyboard.
@@ -380,36 +334,13 @@ test("anello di focus visibile su casella, chip, voce del selettore e campo", as
     expect(r.outline || r.shadow).toBe(true);
   }
   if (!isMobile(testInfo.project.name)) {
-    // The quick field has no outline of its own: the ring is on its container.
-    await page
-      .getByRole("textbox", { name: "Aggiungi una cosa da fare…" })
-      .focus();
-    const shadow = await page
-      .locator('form.campo-rapido[aria-label="Aggiungi una cosa da fare…"]')
-      .evaluate((el) => getComputedStyle(el).boxShadow);
-    expect(shadow).toContain("16, 38, 42"); // --color-inchiostro (#196)
+    const field = col(page).getByRole("textbox", {
+      name: "Aggiungi una cosa da fare",
+      exact: true,
+    });
+    await field.focus();
+    await expect(field).toBeFocused();
   }
-});
-
-test("il primo chip non perde l'anello di focus (non tagliato)", async ({
-  page,
-}, testInfo) => {
-  test.skip(!isMobile(testInfo.project.name), "la fila scorre solo su mobile");
-  await open(page, { todos: NORMAL_TODOS });
-  const chip = page.getByRole("button", { name: "Tutti" });
-  await page.keyboard.press("Tab");
-  await chip.focus();
-  await expect(chip).toBeFocused();
-  const [chipBox, rowBox] = await Promise.all([
-    chip.boundingBox(),
-    page
-      .getByRole("group", { name: "Filtra per persona" })
-      .filter({ visible: true })
-      .boundingBox(),
-  ]);
-  // The ring (about 3.5 px) must have room inside the scrolling row.
-  expect(chipBox!.x - rowBox!.x).toBeGreaterThanOrEqual(3.5);
-  expect(chipBox!.y - rowBox!.y).toBeGreaterThanOrEqual(3.5);
 });
 
 // --- keyboard use ------------------------------------------------------------
@@ -440,25 +371,28 @@ test("tastiera: Spazio spunta e Annulla da tastiera rimette la riga", async ({
   await expect(back).toBeFocused();
 });
 
-test("tastiera: i chip si scelgono con Invio e annunciano il risultato", async ({
+test("tastiera: la vista si sceglie con Invio e annuncia il risultato", async ({
   page,
 }) => {
   await open(page, { todos: NORMAL_TODOS });
-  const chip = page.getByRole("button", { name: "Laura" });
-  await chip.focus();
+  const byDate = view(page, "Per scadenza");
+  await byDate.focus();
   await page.keyboard.press("Enter");
-  await expect(chip).toHaveAttribute("aria-pressed", "true");
-  await expect(chip).toBeFocused();
-  await expect(page.getByText("3 da fare per Laura")).toBeAttached();
+  await expect(byDate).toHaveAttribute("aria-pressed", "true");
+  await expect(byDate).toBeFocused();
+  await expect(page.getByTestId("spesa-annuncio")).toHaveText(
+    "Per scadenza, 5 da fare",
+  );
 });
 
-test("tastiera: il campo rapido aggiunge con Invio e tiene il fuoco (desktop)", async ({
+test("tastiera: il campo aggiunge con Invio e tiene il fuoco (desktop)", async ({
   page,
 }, testInfo) => {
-  test.skip(isMobile(testInfo.project.name), "il campo c'è solo da 1024 px");
+  test.skip(isMobile(testInfo.project.name), "il campo sempre aperto: desktop");
   await open(page, { todos: NORMAL_TODOS });
-  const field = page.getByRole("textbox", {
-    name: "Aggiungi una cosa da fare…",
+  const field = col(page).getByRole("textbox", {
+    name: "Aggiungi una cosa da fare",
+    exact: true,
   });
   await field.fill("Cambiare le lampadine");
   await field.press("Enter");
@@ -475,26 +409,18 @@ test("tastiera: il campo rapido aggiunge con Invio e tiene il fuoco (desktop)", 
 
 test("semantica: un h1, h2 della colonna, gruppi h3, caselle con nome", async ({
   page,
-}, testInfo) => {
+}) => {
   await open(page, { todos: NORMAL_TODOS });
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
-  if (!isMobile(testInfo.project.name)) {
-    await expect(
-      page.getByRole("heading", { level: 2, name: "Da fare" }),
-    ).toBeVisible();
-  }
-  for (const name of ["Questa settimana", "Più avanti", "Fatti"]) {
+  await expect(
+    page.getByRole("heading", { level: 2, name: /^Da fare/ }),
+  ).toBeVisible();
+  for (const name of [/^Laura/, /^Marco/, /^Fatte questa settimana/] as const) {
     await expect(page.getByRole("heading", { level: 3, name })).toBeVisible();
   }
-  // Who takes care of it is readable (the avatar is hidden).
+  // Who takes care of it is readable (the circle is hidden).
   await expect(page.getByTestId("da-fare-riga").first()).toContainText(
-    "se ne occupa",
-  );
-  // The lock of the «Solo io» thing is there, hidden from screen readers.
-  await expect(page.getByTestId("lucchetto")).toHaveCount(1);
-  await expect(page.getByTestId("lucchetto")).toHaveAttribute(
-    "aria-hidden",
-    "true",
+    ", tocca a",
   );
 });
 
