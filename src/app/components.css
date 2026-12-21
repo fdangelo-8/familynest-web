@@ -12879,3 +12879,87 @@ a.conti__conto:active {
     background: var(--color-azione);
   }
 }
+
+/* =========================================================
+   «LISTE DEI DESIDERI» · A15 (#548), parte 1: l'elenco
+   Solo variabili. Specifica: docs/specifiche/548-liste-desideri-grafica.md,
+   §3 «Elenco» e §5 «Stati». Righe e frasi sono ListRow 2.0 così com'è.
+   ========================================================= */
+.pagina--liste-desideri {
+  padding-bottom: calc(var(--space-10) + var(--area-sicura-basso));
+}
+.liste-desideri {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  min-width: var(--space-0);
+}
+.liste-desideri__avviso {
+  margin-bottom: var(--space-4);
+}
+.liste-desideri__titolo {
+  margin: var(--space-0);
+}
+.liste-desideri__frase {
+  margin: var(--space-2) var(--space-0) var(--space-0);
+  font-size: var(--text-sottotitolo-size);
+  line-height: var(--text-sottotitolo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+.liste-desideri__figli {
+  margin-top: var(--space-6);
+}
+.liste-desideri__vuoto {
+  margin-top: var(--space-8);
+}
+.liste-desideri__gruppo {
+  min-width: var(--space-0);
+  margin-top: var(--space-10);
+}
+.liste-desideri__sezione {
+  margin: var(--space-0);
+  font-size: var(--text-titolo-sezione-size);
+  line-height: var(--text-titolo-sezione-line);
+  font-weight: var(--weight-pieno);
+}
+.liste-desideri__nota {
+  margin: var(--space-4) var(--space-0) var(--space-0);
+  font-size: var(--text-piccolo-size);
+  line-height: var(--text-piccolo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+/* Scheletro: righe con il cerchio da 40 e due barre */
+.liste-desideri__scheletro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-0);
+  margin-top: var(--space-6);
+}
+.liste-desideri__gruppo .liste-desideri__scheletro {
+  margin-top: var(--space-2);
+}
+.liste-desideri__scheletro-riga {
+  display: grid;
+  grid-template-columns: var(--size-avatar-riga) minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--space-4);
+  min-height: var(--size-riga-alta);
+}
+.liste-desideri__scheletro-riga > .skeleton--cerchio {
+  width: var(--size-avatar-riga);
+  height: var(--size-avatar-riga);
+}
+.liste-desideri__scheletro-testi {
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* Tablet in verticale (da 768 px): come «Il tuo Nest» */
+@media (min-width: 768px) {
+  .pagina--liste-desideri {
+    max-width: none;
+    margin-inline: var(--space-0);
+  }
+}

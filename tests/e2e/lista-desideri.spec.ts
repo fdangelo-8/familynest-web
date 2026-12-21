@@ -291,12 +291,15 @@ test.describe("contenuto dello stato normale", () => {
       await expect(add).toBeVisible();
       await expect(add).toHaveAttribute("aria-haspopup", "dialog");
 
-      const nav = mainNav(page);
-      // F5 (#506, §2): the lists of wishes light Spazi.
-      await expect(
-        nav.getByRole("link", { name: "Spazi", exact: true }),
-      ).toHaveAttribute("aria-current", "true");
-      await expect(nav.locator("[aria-current]")).toHaveCount(1);
+      // A15 (#548, #948): on the phone the list has no bottom bar, like the
+      // other detail pages of Spazi; at 1280 px the top bar lights Spazi.
+      if (isMobile()) {
+        await expect(mainNav(page)).toHaveCount(0);
+      } else {
+        await expect(
+          mainNav(page).getByRole("link", { name: "Spazi", exact: true }),
+        ).toHaveAttribute("aria-current", "true");
+      }
     });
   });
 
@@ -421,8 +424,8 @@ test.describe("contenuto dello stato normale", () => {
       const nav = mainNav(page);
       await expect(nav).toBeVisible();
       await expect(nav.locator("[aria-current]")).toHaveText("Spazi");
-      // The arrow lives in the top bar of the computer (§6)
-      await expect(backLink(page)).toHaveCount(1);
+      // A15 (#948): the computer has no arrow on this page
+      await expect(backLink(page)).toHaveCount(0);
       await expect(h1(page)).toHaveCount(1);
       const add = page.getByRole("button", {
         name: "Aggiungi un'idea",
