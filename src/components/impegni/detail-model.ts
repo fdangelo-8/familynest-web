@@ -218,7 +218,7 @@ export function repeatText(occ: DetailOccurrence, now: Instant): string | null {
   const rule = formatRecurrence(recurrenceInfoOf(occ), now);
   if (rule === "") return null;
   // A time moved on its own keeps saying so, as before A3.
-  return occ.isModified ? `${rule}, questa volta con modifiche` : rule;
+  return occ.isModified ? t(m.repeatModified, { rule }) : rule;
 }
 
 /**
@@ -229,17 +229,17 @@ export function repeatText(occ: DetailOccurrence, now: Instant): string | null {
 export function reminderChoice(minutes: number): string {
   switch (minutes) {
     case 10:
-      return "10 minuti";
+      return m.reminder10;
     case 30:
-      return "30 minuti";
+      return m.reminder30;
     case 60:
-      return "Un'ora";
+      return m.reminder60;
     case 120:
-      return "Due ore";
+      return m.reminder120;
     case 1440:
-      return "Il giorno";
+      return m.reminder1440;
     default:
-      return `${minutes} minuti`;
+      return t(m.reminderMinutes, { minutes: String(minutes) });
   }
 }
 
@@ -346,7 +346,7 @@ export function deleteText(
   });
   if (occ.recurrence !== "none" && rule !== "") {
     parts.push(
-      rule === "si ripete" ? "Si ripete." : t(m.deleteRepeats, { rule }),
+      rule === "si ripete" ? m.repeatsPlain : t(m.deleteRepeats, { rule }),
     );
   }
   const names = deletePeople(occ, members, meId);
