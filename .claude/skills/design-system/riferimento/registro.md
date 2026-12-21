@@ -101,3 +101,7 @@ Costruiti il 20/12/2026 su `shared/liste-desideri-865` (`docs/specifiche/548-lis
 ## Spesa A7: stato vuoto nudo e scelta disattivata (#540)
 
 21/12/2026, designer, `docs/design-spesa-a7`. Specifica grafica di A7 in `docs/specifiche/540-spesa-grafica.md`. `componenti.md`: sezione «Stato vuoto nudo e scelta disattivata», da costruire con la richiesta condivisa #966 (`.vuoto-nudo`, `ChoiceOption.disabled`). Nessun token nuovo.
+
+## Scadenze 2.0 (#542, A9)
+
+21/12/2026, designer, `docs/design-scadenze-a9`. Definiti in `componenti.md` («Scadenze 2.0 (#542)») i pezzi della specifica `docs/specifiche/542-scadenze-grafica.md` §8, da costruire su `shared/scadenze-a9`: `ListRow` con coda nelle righe-link, `.riga-lista__allerta`, `RepeatField variant="aperta"` (`.scelta-aperta`), `NextDueBox` (`.riquadro-prossima`), `PageFooter` (`.piede-pagina`), `PersonPicker single`, `.impegno__quando-allerta`, `.foglio--scadenza` (disattivato grigio del pieno, solo lì), `.pagina--scadenza`. Nessun token nuovo.
