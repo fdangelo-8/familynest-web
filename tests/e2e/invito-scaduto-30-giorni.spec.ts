@@ -135,7 +135,7 @@ test.describe("invito scaduto da oltre 30 giorni", () => {
       await setInviteCookie(page, baseURL as string, revokedToken);
       await page.goto(`/invito/${revokedToken}`);
       await expect(heading(page)).toBeVisible();
-      const revokedTitle = (await heading(page).innerText()).trim();
+      const revokedTitle = (await heading(page).textContent())?.trim() ?? "";
       expect(revokedTitle).not.toBe("");
       expect(await inviteCookie(page)).toHaveLength(0);
 
@@ -160,11 +160,13 @@ test.describe("invito scaduto da oltre 30 giorni", () => {
       expect(await unreadOf(marcoId)).toBe(2);
 
       await nest.marco.signInContext(page.context(), baseURL as string);
-      await page.goto("/nest");
+      // The bell is in the top bar of «Oggi», not of «Il tuo Nest».
+      await page.goto("/oggi");
       await expect(
         page.getByRole("link", { name: "Notifiche, 2 nuove" }),
       ).toBeVisible();
 
+      await page.goto("/nest");
       await page
         .getByRole("button", { name: "Manda di nuovo l'invito a Laura" })
         .click();
@@ -173,7 +175,7 @@ test.describe("invito scaduto da oltre 30 giorni", () => {
       ).toBeVisible();
       await expect.poll(() => unreadOf(marcoId)).toBe(1);
 
-      await page.reload();
+      await page.goto("/oggi");
       await expect(
         page.getByRole("link", { name: "Notifiche, 1 nuova" }),
       ).toBeVisible();
@@ -195,11 +197,12 @@ test.describe("invito scaduto da oltre 30 giorni", () => {
   }) => {
     await withLauraInvited(31, async ({ nest }) => {
       await nest.marco.signInContext(page.context(), baseURL as string);
-      await page.goto("/nest");
+      await page.goto("/oggi");
       await expect(
         page.getByRole("link", { name: "Notifiche", exact: true }),
       ).toBeVisible();
 
+      await page.goto("/nest");
       await page
         .getByRole("button", { name: "Manda di nuovo l'invito a Laura" })
         .click();
@@ -208,7 +211,7 @@ test.describe("invito scaduto da oltre 30 giorni", () => {
       ).toBeVisible();
       expect(await unreadOf(nest.ids["Marco"]!)).toBe(0);
 
-      await page.reload();
+      await page.goto("/oggi");
       await expect(
         page.getByRole("link", { name: "Notifiche", exact: true }),
       ).toBeVisible();
