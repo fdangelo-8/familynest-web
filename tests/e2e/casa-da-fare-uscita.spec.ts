@@ -117,7 +117,9 @@ test.describe("uscita subito dopo «Fatto» e «Annulla» (#921)", () => {
       isMobileProject() ? "6" : "6 aperte",
     );
     await expect(
-      col(page).locator("section.gruppo-righe").first(),
+      col(page)
+        .locator("section.gruppo-righe")
+        .filter({ has: page.locator("h3", { hasText: "Marco ·" }) }),
     ).toContainText(T4);
   });
 
