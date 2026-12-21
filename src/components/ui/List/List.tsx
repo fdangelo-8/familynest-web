@@ -70,6 +70,11 @@ type ListRowBase = {
    */
   tag?: string;
   /**
+   * Look of the label of `tag`: `allerta` (default, red on tint) or `quieta`
+   * (grey, for a state that is not an alert: «Prenotato», R6 #865)
+   */
+  tagVariant?: "allerta" | "quieta";
+  /**
    * The action of the row is running (button rows): `aria-busy` and a spinner
    * in place of the arrow. The caller ignores a second tap.
    */
@@ -86,10 +91,22 @@ export type ListRowAvatar = {
   photoSrc?: string;
 };
 
-/** What stands on the left: a bare icon of 24 px, or the circle of a person, never both. */
+/** The date column on the left of a row (R4, #865): short weekday over the day number. */
+export type ListRowDate = {
+  /** Short weekday in lower case («ven», `formatWeekdayShortLower`) */
+  weekday: string;
+  /** Day of the month («24») */
+  day: string;
+};
+
+/**
+ * What stands on the left: a bare icon of 24 px, the circle of a person or the
+ * date column, never together.
+ */
 type ListRowLead =
-  | { icon?: IconName; avatar?: undefined }
-  | { avatar: ListRowAvatar; icon?: undefined };
+  | { icon?: IconName; avatar?: undefined; date?: undefined }
+  | { avatar: ListRowAvatar; icon?: undefined; date?: undefined }
+  | { date: ListRowDate; icon?: undefined; avatar?: undefined };
 
 export type ListRowProps = ListRowBase &
   ListRowLead &
@@ -142,9 +159,11 @@ export function ListRow({
   textId,
   icon,
   avatar,
+  date,
   tone,
   value,
   tag,
+  tagVariant = "allerta",
   arrow,
   add,
   trailing,
@@ -157,6 +176,7 @@ export function ListRow({
     night && "riga-lista--notte",
     title !== undefined && "riga-lista--2",
     title !== undefined && avatar && "riga-lista--avatar",
+    title !== undefined && date && "riga-lista--data",
     tone === "danger" && "riga-lista--pericolo",
     modifier,
     className,
@@ -168,6 +188,11 @@ export function ListRow({
         {add ? (
           <span className="riga-lista__piu" aria-hidden="true">
             <Icon name="plus" size="s" />
+          </span>
+        ) : date ? (
+          <span className="riga-lista__data">
+            <span className="riga-lista__data-giorno">{date.weekday}</span>
+            <span className="riga-lista__data-numero">{date.day}</span>
           </span>
         ) : avatar ? (
           <Avatar
@@ -193,7 +218,7 @@ export function ListRow({
         {value ? <span className="riga-lista__valore">{value}</span> : null}
         {tag ? (
           <span className="riga-lista__etichetta">
-            <Tag variant="allerta">{tag}</Tag>
+            <Tag variant={tagVariant}>{tag}</Tag>
           </span>
         ) : null}
         {busy ? (
@@ -251,22 +276,33 @@ export function ListRow({
  * string: it starts with the visible text. Without `onEdit` or `editHref` the
  * row only shows the value; without `value` it shows only the label. The
  * single version used by A17 (#550) and A18 (#551): row 2.0, `.riga-dato--2`.
+ *
+ * R8 (#865): `help` is a line under the value (`.riga-dato__aiuto`), and
+ * `action="open"` shows «Apri» on the right as a link to an address outside
+ * the app (`openHref`, only `http` and `https`): `target="_blank"`, `rel`
+ * without referrer and `openLabel` as the accessible name, which starts with
+ * the visible word («Apri Esselunga, si apre in una nuova scheda»).
  */
 export function ValueRow({
   label,
   value,
+  help,
   action = "edit",
   leading,
   popup,
   onEdit,
   editHref,
+  openHref,
+  openLabel,
   className,
   "data-testid": testId,
 }: {
   label: string;
   value?: string;
-  /** Written action: «Modifica» (default) or «Cambia» */
-  action?: "edit" | "change";
+  /** Line under the value, in the secondary colour («Non si vede dal link.») */
+  help?: string;
+  /** Written action: «Modifica» (default), «Cambia» or «Apri» (outside link) */
+  action?: "edit" | "change" | "open";
   /** Small element before the value (an `Avatar` size `s`) */
   leading?: ReactNode;
   /** The action opens a sheet (`aria-haspopup="dialog"`) */
@@ -274,12 +310,39 @@ export function ValueRow({
   className?: string;
   "data-testid"?: string;
 } & (
-  | { onEdit: () => void; editHref?: undefined }
-  | { editHref: string; onEdit?: undefined }
-  | { onEdit?: undefined; editHref?: undefined }
+  | {
+      onEdit: () => void;
+      editHref?: undefined;
+      openHref?: undefined;
+      openLabel?: undefined;
+    }
+  | {
+      editHref: string;
+      onEdit?: undefined;
+      openHref?: undefined;
+      openLabel?: undefined;
+    }
+  | {
+      /** With `action="open"` */
+      openHref: string;
+      openLabel: string;
+      onEdit?: undefined;
+      editHref?: undefined;
+    }
+  | {
+      onEdit?: undefined;
+      editHref?: undefined;
+      openHref?: undefined;
+      openLabel?: undefined;
+    }
 )) {
-  const word = action === "change" ? it.change : it.edit;
+  const word =
+    action === "change" ? it.change : action === "open" ? it.open : it.edit;
   const name = `${word} ${label}`;
+  const canOpen =
+    action === "open" &&
+    openHref !== undefined &&
+    /^https?:\/\//i.test(openHref);
   return (
     <li
       className={cx("riga-dato riga-dato--2", className)}
@@ -298,8 +361,19 @@ export function ValueRow({
             <span className="riga-dato__valore-testo">{value}</span>
           </span>
         ) : null}
+        {help ? <span className="riga-dato__aiuto">{help}</span> : null}
       </span>
-      {editHref !== undefined ? (
+      {canOpen ? (
+        <a
+          className="btn-link"
+          href={openHref}
+          target="_blank"
+          rel="noopener noreferrer nofollow"
+          aria-label={openLabel}
+        >
+          <span className="btn__testo">{word}</span>
+        </a>
+      ) : action === "open" ? null : editHref !== undefined ? (
         <Button variant="link" href={editHref} aria-label={name}>
           {word}
         </Button>
