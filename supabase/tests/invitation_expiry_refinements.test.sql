@@ -90,13 +90,18 @@ select ok(
   and not has_function_privilege('public', 'private.invitation_expired_inviter(uuid)', 'execute'),
   'R1: the rule of expired stays security invoker, empty search_path, no API role runs it'
 );
+-- #942: the 30 days moved to private.invitation_retention(), shared with the retention job;
+-- private.invitation_expired_inviter() reads them from there.
 select ok(
-  strpos(pg_get_functiondef('private.invitation_expired_inviter(uuid)'::regprocedure), 'interval ''30 days''') > 0
+  strpos(pg_get_functiondef('private.invitation_retention()'::regprocedure), 'interval ''30 days''') > 0
+  and strpos(pg_get_functiondef('private.invitation_expired_inviter(uuid)'::regprocedure),
+             'now() - private.invitation_retention()') > 0
   and (select bool_and(strpos(pg_get_functiondef(p.oid), '30 days') = 0)
        from pg_proc p
        where p.oid in ('public.invitation_preview(text)'::regprocedure,
-                       'public.request_invitation_link(text)'::regprocedure)),
-  'R1: the 30 days are written only in private.invitation_expired_inviter()'
+                       'public.request_invitation_link(text)'::regprocedure,
+                       'private.invitation_expired_inviter(uuid)'::regprocedure)),
+  'R1: the 30 days are written only in private.invitation_retention(), read by private.invitation_expired_inviter()'
 );
 select ok(
   (select p.prosecdef and p.proconfig @> array['search_path=""']
