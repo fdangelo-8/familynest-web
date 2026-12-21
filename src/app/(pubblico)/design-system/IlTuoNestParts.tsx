@@ -84,9 +84,13 @@ const TAKEN_PET: ReadonlyArray<TakenColor> = [
   { color: "cobalto", by: "Tommaso" },
 ];
 
-/** 120 characters: the line must wrap under the title, never be cut. */
+/**
+ * Over 120 characters: the line must wrap under the title, never be cut. It is
+ * long enough to need two lines even at 900 px, once «Cerca» has shrunk to
+ * its minimum (#876).
+ */
 const LONG_SUBTITLE =
-  "Casa Bianchi con una riga molto lunga per provare che il testo non viene mai tagliato, nemmeno quando manca lo spazio qui";
+  "Casa Bianchi con una riga molto lunga per provare che il testo non viene mai tagliato, nemmeno quando manca lo spazio qui, e che la barra cresce invece di coprire altro: la riga va sotto il titolo e prosegue a capo";
 
 function BarExample({
   testId,
