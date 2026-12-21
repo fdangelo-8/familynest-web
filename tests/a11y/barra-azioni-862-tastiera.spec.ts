@@ -54,7 +54,7 @@ test("computer: ordine del fuoco secondaria, Cerca, Notifiche", async ({
       exact: true,
     }),
   ).toBeVisible();
-  await expect(example.getByRole("button", { name: /^Cerca/ })).toBeVisible();
+  await expect(example.getByRole("link", { name: /^Cerca/ })).toBeVisible();
   const names = await example
     .locator("button, a")
     .evaluateAll((els) =>
