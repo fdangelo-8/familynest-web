@@ -13,15 +13,7 @@ import {
 } from "./model";
 
 /** Monday to Sunday: the order of the heads of the columns. */
-const WEEKDAY_KEYS = [
-  "mon",
-  "tue",
-  "wed",
-  "thu",
-  "fri",
-  "sat",
-  "sun",
-] as const;
+const WEEKDAY_KEYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
 
 /** Moves the focus inside the grid: arrows by a day or a week, Home and End to the edges of the row. */
 function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
