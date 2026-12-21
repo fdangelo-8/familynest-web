@@ -91,13 +91,9 @@ test.describe("percorso del figlio e della lista desideri", () => {
       await expect(nestLink).toBeVisible({ timeout: 20_000 });
       await nestLink.click();
       await expect(page).toHaveURL(/\/nest$/);
-      await expect(h1(page)).toHaveText("Casa Prova");
-      // A18 (#551): «Chi c’è» is no longer in the settings; the row of Mia is in
-      // the list of the Nest.
-      await page
-        .getByRole("list", { name: "Chi c’è" })
-        .getByRole("link", { name: /^Mia/ })
-        .click();
+      await expect(h1(page)).toHaveText("Il tuo Nest");
+      // A13 (#546): the row of Mia is in the group «Persone» of the Nest.
+      await page.getByRole("main").getByRole("link", { name: /^Mia/ }).click();
       await expect(page).toHaveURL(new RegExp(`/figli/${ctx.mia}$`));
       await expect(h1(page)).toHaveText("Mia");
 
