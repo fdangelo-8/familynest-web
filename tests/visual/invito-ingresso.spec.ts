@@ -3,6 +3,7 @@ import {
   throwawayConfigured,
   throwawaySkipReason,
 } from "../fixtures/throwaway-user";
+import { expectAnonymousGroup } from "../fixtures/invito-ingresso";
 import {
   answerContinue,
   caseNest,
@@ -74,9 +75,10 @@ test.describe("invito · benvenuto (07)", () => {
     const nest = await caseNest("molti");
     await openLink(page, nest.token);
     await waitWelcome(page);
-    await expect(
-      page.getByRole("img", { name: "Marco e altri 8 nel Nest" }).first(),
-    ).toBeAttached();
+    // Anonymous visitor (#889, R3 of A22 #555): with the migration the group
+    // is only the «?». The shot below then changes: the reference is renewed
+    // with `visual-baseline` (see the PR), not here.
+    await expectAnonymousGroup(page, { label: "Marco e altri 8 nel Nest" });
     await settle(page);
     await shot(page, "07-molti-membri.png");
   });

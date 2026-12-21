@@ -94,6 +94,9 @@ export const it = {
   notifiche: {
     memberJoined:
       "<b>{name}</b> ha accettato l'invito: ora avete lo stesso calendario e le stesse liste.",
+    invitationLinkRequested:
+      "<b>{name}</b> chiede un link nuovo: il suo invito è scaduto.",
+    resendInvitation: "Manda di nuovo",
     open: "Apri",
     openEvent: "Vedi l'impegno",
     eventReminder: "Promemoria: <b>{title}</b>, {day} alle {time}.",

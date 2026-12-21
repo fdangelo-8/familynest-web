@@ -195,7 +195,7 @@ test.describe("errori, isolamento, accessibilità", () => {
     );
   });
 
-  test("CA-16: Paolo (Nest B) su /nest vede solo «Casa Bianchi» e i suoi membri", async ({
+  test("CA-16: Paolo (Nest B) su /nest vede solo i membri del suo Nest e nessun nome del Nest A", async ({
     page,
     baseURL,
   }) => {
@@ -203,7 +203,11 @@ test.describe("errori, isolamento, accessibilità", () => {
     await signInAs(page.context(), baseURL as string, "B2");
     await page.goto("/nest");
     const main = page.getByRole("main");
-    await expect(main).toContainText("Casa Bianchi");
+    // A13 (#546, CA-1): the name of the Nest is not in the page on a phone, and
+    // on the computer it is in the top bar, outside the main area.
+    await expect(
+      main.getByRole("heading", { level: 2, name: "Persone 3" }),
+    ).toBeVisible();
     await expect(main).toContainText("Giulia");
     await expect(main).toContainText("Paolo");
     await expect(main).not.toContainText(/D.Angelo/);
