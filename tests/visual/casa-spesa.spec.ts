@@ -75,14 +75,17 @@ async function freeze(page: Page) {
  */
 async function fit(page: Page) {
   const base = page.viewportSize()!;
-  for (let i = 0; i < 2; i++) {
+  // Resize until the measure stops changing: a fixed number of passes could
+  // stop on a height taken before the layout had settled (800 instead of 828).
+  let last = -1;
+  for (let i = 0; i < 6; i++) {
     const height = await page.evaluate(
       () => document.documentElement.scrollHeight,
     );
-    await page.setViewportSize({
-      width: base.width,
-      height: Math.max(base.height, height),
-    });
+    const next = Math.max(base.height, height);
+    if (next === last) break;
+    await page.setViewportSize({ width: base.width, height: next });
+    last = next;
   }
 }
 
@@ -221,6 +224,8 @@ test("toast di modifica rifiutata", async ({ page }) => {
 
 test("lama trascinata", async ({ page }) => {
   await open(page, { items: NORMAL_LIST });
+  // Same wait as the other shots: the whole list is drawn before measuring.
+  await expect(page.getByTestId("spesa-riga")).toHaveCount(7);
   const blade = page.getByRole("button", {
     name: /Togli dalla lista le 3 cose/,
   });
