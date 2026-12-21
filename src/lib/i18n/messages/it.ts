@@ -321,6 +321,7 @@ export const it = {
     settingsTitle: "Impostazioni",
     linkedCalendarsTitle: "Calendari collegati",
     membersTitle: "Chi c’è",
+    wishlistsTitle: "Liste dei desideri",
     close: "Chiudi",
     // Keyboard shortcuts (§8)
     shortcutsTitle: "Scorciatoie da tastiera",

@@ -209,6 +209,7 @@ test.describe("regole di navigazione (funzioni pure, §2)", () => {
     expect(phone("/spazi/palestra")).toBeNull();
     expect(phone("/figli/sofia")).toBe("spazi");
     expect(phone("/figli/sofia/lista-desideri")).toBe("spazi");
+    expect(phone("/liste-desideri")).toBe("spazi");
     for (const path of [
       "/notifiche",
       "/ricerca",
@@ -388,8 +389,22 @@ test.describe("regole di navigazione (funzioni pure, §2)", () => {
       "/figli/6f1c2d3e-0000-4000-8000-000000000001/lista-desideri";
     expect(getBarConfig(wishlist)).toEqual({
       kind: "detail",
-      fallback: "/figli/6f1c2d3e-0000-4000-8000-000000000001",
+      fallback: "/liste-desideri",
     });
+    expect(getBarConfig("/liste-desideri")).toEqual({
+      kind: "detail",
+      fallback: "/spazi",
+    });
+    for (const path of [wishlist, "/liste-desideri"]) {
+      expect(hasBottomNav(path), path).toBe(false);
+      expect(getDesktopBarConfig(path), path).toEqual({
+        title: "Liste dei desideri",
+        titleHidden: true,
+        newEvent: false,
+        desktopAction: true,
+        back: null,
+      });
+    }
     // The search has no header on the phone (#40).
     expect(getBarConfig("/ricerca")).toEqual({ kind: "none" });
     expect(getBarConfig("/pippo")).toEqual({
@@ -442,6 +457,7 @@ test.describe("regole di navigazione (funzioni pure, §2)", () => {
       "/spazi/a-tavola",
       "/figli/abc",
       "/figli/abc/lista-desideri",
+      "/liste-desideri",
       "/notifiche",
       "/ricerca",
       "/nest",
