@@ -1,14 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
 import { INVITE_COOKIE_NAME } from "../../src/lib/invitations";
 import { createLocalAdminClient } from "../fixtures/admin-locale";
-import { recordAnswers, withNestA, type NestA } from "../fixtures/nest-a13";
+import { withNestA, type NestA } from "../fixtures/nest-a13";
 import {
   throwawayConfigured,
   throwawaySkipReason,
 } from "../fixtures/throwaway-user";
 
-// Invitations expired for more than 30 days (#892, e2e criteria CA-6, CA-7 and
-// CA-10; the others are pgTAP tests of the database). Every test builds its
+// Invitations expired for more than 30 days (#892, e2e criteria CA-7 and CA-10;
+// CA-6 moved to #896 with its page; the others are pgTAP tests). Every test builds its
 // own Nest with throwaway users, deleted at the end. The dates are relative to
 // now (LEZIONI). The administrative client (`createLocalAdminClient`, local
 // database only, #938) only prepares what the app cannot do: dates in the past
@@ -109,41 +109,7 @@ const inviteCookie = async (page: Page) =>
   (await page.context().cookies()).filter((c) => c.name === INVITE_COOKIE_NAME);
 
 const heading = (page: Page) => page.getByRole("heading", { level: 1 });
-const shown = (page: Page, text: string) =>
-  page.getByText(text, { exact: true }).filter({ visible: true });
-
 test.describe("invito scaduto da oltre 30 giorni", () => {
-  test("CA-6: «link scaduto» non offre «Chiedi un link nuovo» e non nomina chi ha invitato", async ({
-    page,
-    baseURL,
-  }) => {
-    await withLauraInvited(31, async ({ token }) => {
-      await setInviteCookie(page, baseURL as string, token);
-      const answers = recordAnswers(page);
-
-      await page.goto("/accesso/link-scaduto?tipo=invito");
-      await expect(heading(page)).toBeVisible();
-
-      await expect(
-        shown(page, "Gli inviti valgono 7 giorni e per una persona sola."),
-      ).toBeVisible();
-      await expect(
-        page.getByRole("button", { name: "Chiedi un link nuovo" }),
-      ).toHaveCount(0);
-      await expect(page.getByText("Chiedi un link nuovo")).toHaveCount(0);
-      await expect(
-        page
-          .getByRole("link", { name: "Ho già un account: entra" })
-          .filter({ visible: true }),
-      ).toBeVisible();
-
-      // Neither the page nor any answer of the network names who invited.
-      await expect(page.getByText("Marco")).toHaveCount(0);
-      expect(await answers.text()).not.toContain("Marco");
-      expect(answers.urls().length).toBeGreaterThan(0);
-    });
-  });
-
   test("CA-7: il link scaduto da 31 giorni cancella il cookie e mostra la pagina di un invito revocato", async ({
     page,
     baseURL,
