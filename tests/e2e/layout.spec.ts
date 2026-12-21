@@ -1566,7 +1566,7 @@ test.describe("telefono: punto delle novità e ordine del Tab", () => {
         timeout: 2000,
       });
     }).toPass();
-    await expect(page).toHaveURL(/\/aggiungi$/);
+    await expect(page).toHaveURL(/\/aggiungi(\?giorno=\d{4}-\d{2}-\d{2})?$/);
   });
 
   test("CA-9: nell'app «Spazi» non ha il punto delle novità", async ({
