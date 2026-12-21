@@ -13,6 +13,7 @@ import { List, ValueRow } from "@/components/ui/List/List";
 import { useIsDesktop } from "@/components/ui/overlay";
 import { PageError } from "@/components/ui/PageError/PageError";
 import { useToast } from "@/components/ui/Toast/ToastProvider";
+import { brandText } from "@/lib/brand";
 import { openCalendarForChild } from "@/lib/calendar-child-filter";
 import { t } from "@/lib/i18n";
 import { ChildSheet, type SheetFocus } from "./ChildSheet";
@@ -115,7 +116,7 @@ export function ChildPage({
     const result = await removeChild(childId);
     if (!result.ok) return result;
     // The toast lives in the layout: it stays after the page changes.
-    showToast({ lead: name, text: it.removed, withoutNav: true });
+    showToast({ lead: name, text: brandText(it.removed), withoutNav: true });
     // `replace`: going back never returns to the page of someone who is gone.
     router.replace(NEST_HREF);
     return result;
@@ -192,7 +193,7 @@ export function NestBackLink() {
   return (
     <Link href={NEST_HREF} className="figlio-indietro">
       <Icon name="arrow-left" />
-      {it.backToNest}
+      {brandText(it.backToNest)}
     </Link>
   );
 }

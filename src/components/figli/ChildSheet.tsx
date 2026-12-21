@@ -21,6 +21,7 @@ import { Icon } from "@/components/ui/Icon/Icon";
 import { List, ListRow } from "@/components/ui/List/List";
 import { useIsDesktop } from "@/components/ui/overlay";
 import { Sheet, SheetFooter } from "@/components/ui/Sheet/Sheet";
+import { brandText } from "@/lib/brand";
 import { toDateFieldValue } from "@/lib/datetime";
 import { t } from "@/lib/i18n";
 import {
@@ -717,7 +718,7 @@ function ChildSheetOpen({
                 aria-haspopup="dialog"
                 onClick={() => setConfirming(true)}
               >
-                {t(it.sheet.remove, { name: data.child.name })}
+                {brandText(it.sheet.remove, { name: data.child.name })}
               </Button>
             </div>
           ) : null}
@@ -728,7 +729,7 @@ function ChildSheetOpen({
         open={confirming}
         onClose={() => setConfirming(false)}
         aboveSheet
-        title={t(it.confirm.title, { name: data.child.name })}
+        title={brandText(it.confirm.title, { name: data.child.name })}
         text={it.confirm.text}
         actions={[
           {

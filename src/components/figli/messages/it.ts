@@ -6,7 +6,7 @@
 export const it = {
   edit: "Modifica",
   editAria: "Modifica il profilo di {name}",
-  backToNest: "Il tuo Nest",
+  backToNest: "Il tuo {nest}",
   pageTitle: "Profilo di un figlio",
   chips: {
     events: "I suoi impegni",
@@ -45,7 +45,7 @@ export const it = {
   },
   backToToday: "Torna a Oggi",
   saved: "Modifiche salvate",
-  removed: "non è più nel Nest.",
+  removed: "non è più nel {nest}.",
   sheet: {
     title: "Modifica {name}",
     close: "Chiudi",
@@ -69,7 +69,7 @@ export const it = {
     notes: "Note",
     notesHelp:
       "Scrivi quello che serve a chi veste o accompagna {name}. Niente informazioni sanitarie: qui non servono.",
-    remove: "Togli {name} dal Nest",
+    remove: "Togli {name} dal {nest}",
   },
   errors: {
     teacherName: "Scrivi il nome della maestra.",
@@ -89,7 +89,7 @@ export const it = {
     clear: "Togli l'orario",
   },
   confirm: {
-    title: "Togliere {name} dal Nest?",
+    title: "Togliere {name} dal {nest}?",
     text: "Spariscono il suo profilo, la scuola, le maestre, le taglie, le note e la sua lista dei desideri. Impegni, cose da fare e scadenze restano, senza il suo nome.",
     action: "Togli {name}",
   },

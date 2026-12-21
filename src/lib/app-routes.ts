@@ -218,7 +218,9 @@ const ROUTES: readonly RouteDef[] = [
   },
   {
     path: "/figli/[id]",
-    ...PROFILE_ROW,
+    // «Spazi» stays lit on the phone and on a computer, as before the new
+    // profile (#905); no `navDesktop`.
+    nav: "spazi",
     phone: { kind: "detail", fallback: "/nest" },
     // The phone keeps its bottom navigation (#905, CA-2).
     bottomNav: true,

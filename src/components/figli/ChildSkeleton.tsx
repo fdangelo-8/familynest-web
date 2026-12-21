@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Icon } from "@/components/ui/Icon/Icon";
 import { useIsDesktop } from "@/components/ui/overlay";
 import { Skeleton, SkeletonGroup } from "@/components/ui/Skeleton/Skeleton";
+import { brandText } from "@/lib/brand";
 import { it } from "./messages/it";
 
 /** A row of data: a bar at 20% above and one at 60% below. */
@@ -44,7 +45,7 @@ export function ChildSkeleton() {
         {desktop ? (
           <Link href="/nest" className="figlio-indietro">
             <Icon name="arrow-left" />
-            {it.backToNest}
+            {brandText(it.backToNest)}
           </Link>
         ) : null}
         <SkeletonGroup aria-live="polite" label={it.loading}>
