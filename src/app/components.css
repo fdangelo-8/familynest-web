@@ -11956,6 +11956,188 @@ a.conti__conto:active {
   }
 }
 
+/* Distanze e misure dei blocchi di Oggi (A1a, #974). Solo disposizione, solo
+   token. Le misure vengono dalle tavole `og1-02/07/09/10/11/12/13` (780 px =
+   2x) e `computer/oggi/02/05/06`. Affinano le classi del blocco «A1 · OGGI»
+   per questa pagina. I nomi di classe doppi (`.oggi-pagina.oggi-pagina`) danno
+   alle regole il peso per vincere su quelle globali, qualunque sia l'ordine. */
+
+/* L'avviso «Aggiornamento non riuscito» sotto i conti: 14 px dalla riga */
+.oggi-pagina__avviso {
+  margin-top: var(--space-4);
+}
+
+/* Telefono: la sintesi di chi è entrato con un invito, sotto i conti */
+.oggi-pagina__sintesi {
+  margin-top: var(--space-5);
+}
+
+/* Con l'avviso prima: conti, avviso, sintesi */
+.oggi-pagina__avviso + .oggi-pagina__sintesi {
+  margin-top: var(--space-3);
+}
+
+/* Computer: la sintesi apre la colonna di sinistra, sopra «La giornata» */
+.oggi-pagina__colonna-giornata {
+  min-width: 0;
+}
+
+/* «Riprova» nell'avviso: sulla riga della frase, dopo il testo (og1-13).
+   L'area di tocco è quella che il link ha già nel suo ::before. */
+.oggi-pagina__riprova.oggi-pagina__riprova {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+}
+
+/* Il sole sopra il titolo della giornata libera (og1-11) */
+.oggi-pagina__vuoto-icona {
+  margin-bottom: var(--space-2);
+}
+
+/* Il posto di data e saluto prima che l'orologio del browser sia letto */
+.oggi-pagina__cima-segnaposto {
+  padding-top: var(--space-8);
+  height: calc(var(--text-sottotitolo-line) + var(--text-titolo-pagina-line));
+  box-sizing: content-box;
+}
+
+/* Telefono */
+@media not all and (min-width: 900px) and (min-height: 600px) {
+  /* Conti: 70 px da riga a riga (og1-09), 18 dal saluto; numero 22,
+     etichetta 13,5/18; 10 sopra e 12 sotto il testo. */
+  .oggi-pagina.oggi-pagina .conti {
+    margin-top: calc(var(--space-4) + var(--space-half));
+  }
+  .oggi-pagina.oggi-pagina .conti__conto {
+    padding-block: calc(var(--space-5) / 2) var(--space-3);
+  }
+  .oggi-pagina.oggi-pagina .conti__numero {
+    font-size: calc(var(--text-conto-size) - 0.125rem);
+  }
+  /* Un conto a zero tiene l'altezza della riga (og1-10, og1-11): la frase è
+     al centro della cella e va a capo su due righe («Nessun» / «impegno»). */
+  .oggi-pagina.oggi-pagina .conti__conto {
+    min-height: calc(
+      var(--space-5) / 2 + var(--space-3) + var(--text-conto-line) +
+        var(--text-conto-etichetta-line)
+    );
+  }
+  .oggi-pagina.oggi-pagina .conti__conto--zero {
+    justify-content: center;
+  }
+  .oggi-pagina.oggi-pagina .conti__conto--zero .conti__etichetta {
+    max-inline-size: calc(var(--space-12) + var(--space-8) + var(--space-2));
+  }
+  .oggi-pagina.oggi-pagina .conti__etichetta {
+    font-size: var(--text-conto-etichetta-size);
+    line-height: var(--text-conto-etichetta-line);
+  }
+
+  /* 28 px dalla riga dei conti alla testa di «La giornata» */
+  .oggi-pagina.oggi-pagina .testa-giornata {
+    padding-top: calc(var(--space-6) + var(--space-1));
+  }
+  /* Il «+» esce di 4 px dalla riga dei conti */
+  .oggi-pagina.oggi-pagina .testa-giornata .btn-icona--pieno {
+    margin-inline-end: calc(-1 * var(--space-1));
+  }
+  /* La giornata libera tocca la testa del giorno */
+  .oggi-pagina.oggi-pagina .giornata-vuota {
+    margin-top: 0;
+  }
+
+  /* Caricamento (og1-12): i conti sono tre blocchi alti 30, a 16 l'uno */
+  .scheletro-oggi__conti {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: var(--space-4);
+    margin-top: calc(var(--space-4) + var(--space-half));
+    padding-top: var(--space-5);
+  }
+}
+
+/* Computer */
+@media (min-width: 900px) and (min-height: 600px) {
+  /* Numero sopra l'etichetta, una linea verticale tra le colonne alta quanto
+     il testo (computer/oggi/02) */
+  .oggi-pagina.oggi-pagina .fascia-oggi .conti__conto {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    padding-block: 0;
+  }
+
+  /* Le due colonne partono alla stessa altezza, 40 sotto la fascia */
+  .oggi-pagina.oggi-pagina .testa-giornata {
+    padding-top: 0;
+  }
+  .oggi-pagina.oggi-pagina .oggi-pagina__colonne.oggi-pagina__colonne {
+    margin-top: var(--space-10);
+  }
+  .oggi-pagina.oggi-pagina .prossimi-giorni__testa {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    align-content: center;
+    column-gap: var(--space-2);
+    min-height: var(--size-tocco);
+  }
+
+  .scheletro-oggi__conti {
+    display: none;
+  }
+}
+
+/* Caricamento di Oggi */
+.scheletro-oggi__gruppo.scheletro-oggi__gruppo {
+  gap: 0;
+}
+.scheletro-oggi__conto.scheletro-oggi__conto {
+  width: 100%;
+  height: calc(var(--space-8) - var(--space-half));
+  border-radius: var(--radius-s);
+}
+/* La barra del titolo: alta 20, larga 150, 28 sotto i conti */
+.scheletro-oggi__titolo.scheletro-oggi__titolo {
+  width: 44%;
+  height: var(--space-5);
+  margin-top: calc(var(--space-12) + var(--space-1));
+  border-radius: var(--radius-m);
+}
+/* Una riga: cerchio da 40 e due barre, 13 sopra e sotto, una linea tra le righe */
+.scheletro-oggi__riga {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding-block: var(--space-riga);
+  border-bottom: var(--border-sottile) solid var(--color-filo-2);
+}
+.scheletro-oggi__riga:last-child {
+  border-bottom: 0;
+}
+.scheletro-oggi__cerchio.scheletro-oggi__cerchio {
+  flex: none;
+  width: var(--space-10);
+  height: var(--space-10);
+}
+.scheletro-oggi__testo {
+  display: grid;
+  flex: 1;
+  gap: calc(var(--space-3) - var(--space-half));
+  min-width: 0;
+}
+.scheletro-oggi__barra.scheletro-oggi__barra {
+  width: 60%;
+  height: var(--space-3);
+  border-radius: var(--radius-capsula);
+}
+.scheletro-oggi__barra-sotto.scheletro-oggi__barra-sotto {
+  width: 35%;
+  height: calc(var(--space-3) - var(--space-half));
+  border-radius: var(--radius-capsula);
+}
+
 /* Il «+» della giornata sul computer è leggero (tavola computer/oggi/02, §2):
    cerchio da 32 a filo, area da 44; l'azione piena è «Nuovo impegno» in alto. */
 @media (min-width: 900px) and (min-height: 600px) {
@@ -12723,6 +12905,151 @@ a.conti__conto:active {
     animation: none;
     border-top-color: transparent;
   }
+}
+
+/* =========================================================
+   A14 · PROFILO DEL FIGLIO (#547). Specifica:
+   docs/specifiche/547-profilo-figlio-grafica.md. Blocco a sé: la disposizione
+   propria della pagina e del foglio; la testa e le due colonne sono quelle
+   del profilo (.testa-persona, .colonne-profilo).
+   ========================================================= */
+
+/* Sotto i 900 px del contenitore una colonna, larga al massimo 720 e
+   allineata a sinistra (le due colonne arrivano dalla query di
+   .colonne-profilo). */
+@container contenuto (max-width: 56.1875rem) {
+  .figlio-colonne {
+    max-width: var(--grid-colonna-stretta);
+  }
+}
+
+/* «← Il tuo Nest» in cima al contenuto, solo da computer */
+.figlio-indietro {
+  display: inline-flex;
+  align-items: center;
+  align-self: start;
+  justify-self: start;
+  gap: var(--space-2);
+  min-height: var(--size-tocco);
+  margin-top: var(--space-6);
+  font-size: var(--text-controllo-size);
+  line-height: var(--text-controllo-line);
+  font-weight: var(--weight-semi);
+  color: var(--color-inchiostro);
+  text-decoration: none;
+}
+.figlio-indietro + .testa-persona {
+  padding-block-start: var(--space-2);
+}
+
+/* I due pulsanti sotto la testa: a capo se non ci stanno */
+.figlio-pulsanti {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+.figlio-scheletro-pulsante {
+  width: var(--size-cta-aggiungi);
+  height: var(--size-controllo);
+  border-radius: var(--radius-pulsante);
+}
+.figlio-scheletro-20 {
+  width: 20%;
+}
+.figlio-scheletro-40 {
+  width: 40%;
+}
+.figlio-scheletro-60 {
+  width: 60%;
+}
+.figlio-scheletro-70 {
+  width: 70%;
+}
+
+/* Sezioni: titolo 700 e righe senza azione */
+.figlio-sezione {
+  margin-top: var(--space-10);
+}
+.figlio-sezione__titolo {
+  margin: var(--space-0);
+  font-size: var(--text-titolo-sezione-size);
+  line-height: var(--text-titolo-sezione-line);
+  font-weight: var(--weight-pieno);
+}
+.figlio-sezione__titolo + .lista {
+  margin-top: var(--space-2);
+}
+.figlio-sezione .riga-dato--2 .riga-dato__etichetta {
+  font-size: var(--text-nota-size);
+  line-height: var(--text-nota-line);
+  color: var(--color-inchiostro-2);
+}
+.figlio-sezione .riga-dato--2 .riga-dato__valore {
+  font-size: var(--text-sottotitolo-size);
+  line-height: var(--text-sottotitolo-line);
+  overflow-wrap: anywhere;
+}
+.figlio-aggiornate {
+  margin: var(--space-4) var(--space-0) var(--space-0);
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-line);
+  color: var(--color-inchiostro-2);
+}
+.figlio-note {
+  margin: var(--space-3) var(--space-0) var(--space-0);
+  font-size: var(--text-sottotitolo-size);
+  line-height: var(--text-sottotitolo-line);
+  color: var(--color-inchiostro);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+/* Sulla colonna di destra la prima sezione parte all'altezza della testa:
+   sotto lo spazio che a sinistra prende «← Il tuo Nest» (margine, area di
+   tocco) più l'aria sopra la testa */
+@container contenuto (min-width: 56.25rem) {
+  .colonne-profilo__colonna > .figlio-sezione:first-child {
+    margin-top: calc(var(--space-6) + var(--size-tocco) + var(--space-2));
+  }
+}
+.figlio-vuoto {
+  margin-top: var(--space-10);
+}
+
+/* Foglio di modifica: etichette dei gruppi, maestre, «Togli …» */
+.figlio-etichetta {
+  display: block;
+  margin-bottom: var(--space-3);
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-line);
+  font-weight: var(--weight-semi);
+  color: var(--color-inchiostro-2);
+}
+.figlio-maestre {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  justify-items: start;
+}
+.figlio-maestre > .figlio-etichetta {
+  margin-bottom: var(--space-0);
+}
+.figlio-aggiungi {
+  width: 100%;
+}
+.figlio-maestra {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  justify-items: start;
+  width: 100%;
+}
+.figlio-maestra > .campo-gruppo {
+  width: 100%;
+}
+.figlio-togli {
+  display: flex;
+  margin-top: var(--space-6);
 }
 
 /* =========================================================
