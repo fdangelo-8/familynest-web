@@ -145,9 +145,15 @@ test.describe("pagina /nest", () => {
       await page.goto("/spazi");
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
-      await clickWhenReady(
-        page.getByRole("main").getByRole("link", { name: /^Il tuo Nest/ }),
-      );
+      // A15 (#548): with «Liste dei desideri» in Spazi, «Il tuo Nest» is in the
+      // page on the phone and only in the sidebar on a computer.
+      const nestLink =
+        test.info().project.name === "mobile"
+          ? page.getByRole("main").getByRole("link", { name: /^Il tuo Nest/ })
+          : page
+              .getByTestId("barra-laterale")
+              .getByRole("link", { name: /Il tuo Nest/ });
+      await clickWhenReady(nestLink);
       await expect(page.getByText("Caricamento in corso")).toBeAttached();
       await shoot(page, "nest-caricamento.png", false);
       release();
