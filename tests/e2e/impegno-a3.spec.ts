@@ -207,7 +207,9 @@ test.describe("dettaglio", () => {
       "Tutti in casa",
     );
     await expect(row(page, "impegno-riga-ripete")).toContainText(
-      /Ogni \S+, fino (al|all') \d+ \S+/,
+      // «fino al 9 giugno», «fino all'8 marzo»; the year follows when the last
+      // day is not in the current year («fino all'8 marzo 2027»).
+      /Ogni \S+, fino (al |all')\d+°? \S+( \d{4})?/,
     );
     await expect(row(page, "impegno-riga-avviso")).toContainText(
       "30 minuti prima, a Paolo e a te",
