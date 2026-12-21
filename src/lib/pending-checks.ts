@@ -16,11 +16,16 @@ import type { Database } from "@/types/database";
  * - On `pagehide` and when the page becomes `hidden` the final state of every
  *   row not yet aligned is sent again with `keepalive`
  *   (`createKeepaliveClient`), as `pending-deletions.ts` does.
- * - A `keepalive` request is tracked too: while one is on its way no other
- *   state of the same row is sent and the page gets no outcome. When it has
+ * - A `keepalive` request is tracked too: while one is on its way no NORMAL
+ *   request of the same row is sent and the page gets no outcome. When it has
  *   answered, the final state is sent again if the keepalive carried a
- *   different one (the arrival order of two requests is not guaranteed). A row
- *   whose request already in flight has the wanted state gets no keepalive.
+ *   different one (the arrival order of two requests is not guaranteed). Every
+ *   row not yet confirmed gets a keepalive with its wanted state, even if a
+ *   normal request with the same state is in flight (#988): the browser
+ *   aborts that one on `pagehide`. Repeating the same state is harmless. Only
+ *   a keepalive with the same state already on its way makes another useless.
+ *   If the normal request then fails but a keepalive with the same state
+ *   answered `ok`, the page gets `ok`: the choice is saved.
  * - Known limit: when the page really goes away (`pagehide`), the normal
  *   request still in flight and the keepalive can reach the server in any
  *   order, and the client cannot fix it: nobody is left to resend.
@@ -96,14 +101,15 @@ type Entry = {
   id: string;
   /** The last state chosen. */
   wanted: boolean;
-  /** The state of the request on its way, if any. */
-  inFlight: boolean | null;
   send: SendCheck;
   waiters: Waiter[];
   /** Keepalive requests on their way, with the state each one carries. */
   keepalives: { value: boolean; promise: Promise<void> }[];
-  /** States carried by keepalives sent since the last normal request began. */
-  keepaliveValues: Set<boolean>;
+  /**
+   * States carried by keepalives sent since the last normal request began,
+   * with the outcome of each (`network` until it has answered).
+   */
+  keepaliveValues: Map<boolean, "ok" | "network" | "rejected">;
 };
 
 const entries = new Map<string, Entry>();
@@ -135,7 +141,6 @@ async function drain(key: string, entry: Entry): Promise<void> {
     // Never overtake a keepalive still on its way.
     if (entry.keepalives.length > 0) await settleKeepalives(entry);
     const checked = entry.wanted;
-    entry.inFlight = checked;
     entry.keepaliveValues.clear();
     let outcome: "ok" | "network" | "rejected";
     try {
@@ -148,10 +153,14 @@ async function drain(key: string, entry: Entry): Promise<void> {
     } catch {
       outcome = "network";
     }
-    entry.inFlight = null;
     // A keepalive sent meanwhile must have answered before the outcome.
     if (entry.keepalives.length > 0) await settleKeepalives(entry);
-    const staleKeepalive = [...entry.keepaliveValues].some(
+    // The page was hidden and the normal request failed, but a keepalive with
+    // the same state reached the database: the choice is saved, no false error.
+    if (outcome !== "ok" && entry.keepaliveValues.get(checked) === "ok") {
+      outcome = "ok";
+    }
+    const staleKeepalive = [...entry.keepaliveValues.keys()].some(
       (v) => v !== checked,
     );
     if (entry.wanted !== checked || staleKeepalive) {
@@ -201,11 +210,10 @@ export function setPendingCheck(
       table,
       id,
       wanted: checked,
-      inFlight: null,
       send,
       waiters: [{ checked, resolve }],
       keepalives: [],
-      keepaliveValues: new Set(),
+      keepaliveValues: new Map(),
     };
     entries.set(key, entry);
     notify();
@@ -247,10 +255,14 @@ export function subscribePendingChecks(listener: () => void): () => void {
 function flushWithKeepalive(): void {
   for (const entry of entries.values()) {
     const value = entry.wanted;
-    // The request on its way (normal or keepalive) already has this state.
-    if (entry.inFlight === value) continue;
+    // An entry lives until the server confirms it, so every entry here is not
+    // confirmed. A normal request with the same state may be in flight, but
+    // the browser aborts it when the page goes away: it does not count. Only
+    // a keepalive already on its way with this state makes another useless.
     if (entry.keepalives.some((k) => k.value === value)) continue;
-    entry.keepaliveValues.add(value);
+    if (!entry.keepaliveValues.has(value)) {
+      entry.keepaliveValues.set(value, "network");
+    }
     const promise: Promise<void> = entry
       .send({
         table: entry.table,
@@ -259,7 +271,12 @@ function flushWithKeepalive(): void {
         keepalive: true,
       })
       .then(
-        () => undefined,
+        (outcome) => {
+          // An answer `ok` is kept: the database has this state.
+          if (entry.keepaliveValues.get(value) !== "ok") {
+            entry.keepaliveValues.set(value, outcome);
+          }
+        },
         () => undefined,
       )
       .then(() => {
