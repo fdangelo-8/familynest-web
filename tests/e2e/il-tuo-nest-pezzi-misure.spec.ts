@@ -218,6 +218,35 @@ test.describe("C6 · sottotitolo della barra", () => {
     expect(sub.y).toBeLessThan(title.y + title.height);
   });
 
+  for (const width of [1280, 1100, 1000]) {
+    test(`#876: a ${width} px «Cerca» si stringe fino al minimo prima che la riga vada a capo`, async ({
+      page,
+    }, info) => {
+      test.skip(
+        info.project.name !== "desktop",
+        "solo con la forma del computer",
+      );
+      await page.setViewportSize({ width, height: 800 });
+      const bar = tid(page, "ds-barra-invita");
+      const title = (await bar
+        .locator(".barra-alto__testa > .barra-alto__titolo")
+        .first()
+        .boundingBox())!;
+      const sub = (await bar.locator("p.barra-alto__sotto").boundingBox())!;
+      const search = (await bar.locator(".campo-cerca-barra").boundingBox())!;
+      const min = await bar
+        .locator(".campo-cerca-barra")
+        .evaluate((el) => parseFloat(getComputedStyle(el).minWidth));
+      const wrapped = sub.y >= title.y + title.height - 1;
+      if (wrapped) {
+        // The line goes under the title only with «Cerca» at its minimum.
+        expect(search.width).toBeLessThanOrEqual(min + 1);
+      } else {
+        expect(sub.y).toBeLessThan(title.y + title.height);
+      }
+    });
+  }
+
   test("CA-29: con il telefono o sotto 600 px di altezza il sottotitolo non è nel DOM", async ({
     page,
   }) => {
