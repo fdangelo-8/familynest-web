@@ -123,7 +123,7 @@ test("axe: Crescere senza lista e pagina non trovata", async ({
     expect(await seriousViolations(page)).toEqual([]);
     await page.goto(SPACE_PATH("non-esiste"));
     await expect(
-      page.getByRole("heading", { name: /Questa pagina non c.è/ }),
+      page.getByRole("heading", { name: /Qui non c.è niente/ }),
     ).toBeVisible();
     expect(await seriousViolations(page)).toEqual([]);
   });

@@ -6556,7 +6556,12 @@ export type Database = {
       };
     };
     Enums: {
-      account_job: "deletions" | "exports" | "mail_purge" | "evidence_purge";
+      account_job:
+        | "deletions"
+        | "exports"
+        | "mail_purge"
+        | "evidence_purge"
+        | "consentless_accounts";
       appearance_mode: "light" | "dark" | "system";
       balance_answer: "yes" | "not_now";
       balance_area:
@@ -6939,7 +6944,13 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      account_job: ["deletions", "exports", "mail_purge", "evidence_purge"],
+      account_job: [
+        "deletions",
+        "exports",
+        "mail_purge",
+        "evidence_purge",
+        "consentless_accounts",
+      ],
       appearance_mode: ["light", "dark", "system"],
       balance_answer: ["yes", "not_now"],
       balance_area: [

@@ -263,7 +263,7 @@ export function EventDetailPage({
     setAlsoOnBusy(false);
     if (ok) {
       setAlsoOnRetry(null);
-      showToast({ text: "Anche su aggiornato" });
+      showToast({ text: m.alsoOnUpdated });
     }
   };
 
@@ -356,6 +356,7 @@ export function EventDetailPage({
         <BarAction
           icon="pencil"
           label={it.edit}
+          text={it.edit}
           inactive={!ready}
           onClick={openEdit}
         />
@@ -376,7 +377,7 @@ export function EventDetailPage({
             retried.current = true;
             detail.retry();
           }}
-          exit={{ label: "Torna a Oggi", href: "/oggi" }}
+          exit={{ label: m.backToday, href: "/oggi" }}
         />
       ) : null}
 
@@ -582,7 +583,7 @@ function DetailBody({
             </Button>
           }
         >
-          {`Le modifiche sono salvate, ma non siamo riusciti a mandarle a ${alsoOnRetry.providerLabel}. Controlla la connessione e riprova.`}
+          {t(m.alsoOnRetryFailed, { provider: alsoOnRetry.providerLabel })}
         </Alert>
       ) : null}
 
