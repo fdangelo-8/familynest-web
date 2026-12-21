@@ -726,3 +726,16 @@ Nel codice dal 20/12/2026 (`globals.css` e `docs/agenti/design/token.css`). Defi
 | `--size-tetto-altezza`     | `195px`   | arco del tetto (`HouseArch`)                                                                                      |
 
 Il testo sopra il pulsante chiaro è `--color-adesso-testo` (uguale nei due temi). `--size-avatar-anteprima` è nel codice ma lo usa la pagina «Scegli il tuo colore», non questo lavoro.
+
+## Token di A6 · Calendario mese (#539)
+
+Definiti dal designer il 21/12/2026 in `docs/specifiche/539-calendario-mese-grafica.md`, misurati su `decisioni-p8/ap1-23 … ap1-28`. **Li porta nel codice la richiesta condivisa #967** (`globals.css` e `docs/agenti/design/token.css` nella stessa PR); fino ad allora la tabella delle misure qui sopra ha ancora il valore vecchio di `--size-cella-mese`. Uguali nei due temi.
+
+| Token                  | Valore              | Uso                                                                                                    |
+| ---------------------- | ------------------- | ------------------------------------------------------------------------------------------------------ |
+| `--size-cella-mese`    | `52px` (era `48px`) | altezza minima della cella del mese: disco 32, `--space-1`, puntini 6, aria sotto (passo delle tavole) |
+| `--size-stellina`      | `10px`              | lato della stellina `sparkle` della ricorrenza, nella cella e nella legenda (disegno visibile 9)       |
+| `--size-segno-mese`    | `9px`               | punto rosso «Alla stessa ora» nella cella e nella legenda                                              |
+| `--size-segno-legenda` | `14px`              | quadrato «Niente scuola» della legenda                                                                 |
+
+Nessun colore nuovo: il quadrato «niente scuola» usa `--color-scelta-tenue` (misurato `#E4EAE7`), il punto `--color-allerta-pieno`, il giallo `--color-insieme`, i puntini `--size-pallino` (6). `--size-punto-membro` resta per `Avatar dot`.
