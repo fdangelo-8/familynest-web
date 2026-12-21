@@ -82,6 +82,8 @@ Costruiti il 20/12/2026 su `shared/liste-desideri-865` (`docs/specifiche/548-lis
 
 **Schermate notte del primo avvio (#879, A22 #555), 20/12/2026.** Token `--color-notte-superficie`, `--color-notte-filo`, `--color-notte-bordo`, `--durata-respiro`, `--size-avatar-tetto`, `--size-avatar-anteprima`, `--size-pallino-colore`, `--size-tetto-larghezza`, `--size-tetto-altezza` (`globals.css`, `token.css`, `token.md`). `HouseArch`, `Button onNight`, `ColorChoice size="grande"`, `Steps centered`, classi `.tetto-casa*`, `.btn--su-notte`, `.oppure`, `.messaggio-invito*`, `.scelta-colore--grandi`, `.tacche-passi--centro` in coda a `components.css`; `componenti.md` aggiornato; esempi in `/design-system/invito-ricevuto`. `src/lib/invitations.ts`: `INVITE_ENDED_PATH` e `expiredInviteCookieOptions`.
 
+**ColorChoice con l'iniziale (#913), 21/12/2026.** Nei colori già presi della variante `named` il pallino spento mostra l'iniziale di `TakenColor.by`; regola in `components.css` dopo `.scelta-colore__nome`, riga in `componenti.md`.
+
 ## Sheet con `onBack`: freccia indietro (#915)
 
 21/12/2026, `shared/sheet-onback-915` (per A14 #547, foglio «Orario»). Con `onBack` il `Sheet` disegna la freccia indietro (`arrow-left`, nome «Indietro») al posto della X, nella stessa posizione e con la stessa area di 44 px (`.foglio__chiudi`). Nessuna classe o token nuovo. `componenti.md` aggiornato; il test a11y della galleria (`pezzi-pagine-221`) cerca «Indietro».
