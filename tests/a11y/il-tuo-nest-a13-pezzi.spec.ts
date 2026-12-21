@@ -62,7 +62,6 @@ test("barra a 1000 px con la riga: nessuna violazione e ordine del fuoco (#876)"
   await expect(
     bar.getByRole("button", { name: "Invita una persona" }),
   ).toBeVisible();
-  // eslint-disable-next-line no-console
   console.log(`ALBERO ${await bar.ariaSnapshot()}`);
 });
 

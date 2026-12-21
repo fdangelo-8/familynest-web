@@ -81,11 +81,11 @@ test.describe("esempi della galleria A13", () => {
         .locator("a[href='/notifiche']")
         .first()
         .boundingBox())!;
+      const frame = (await bar.boundingBox())!;
       const wrapped = sub.y >= title.y + title.height - 1;
       const f = (n: number) => n.toFixed(1);
-      // eslint-disable-next-line no-console
       console.log(
-        `MISURE ${width}: cerca=${f(search.width)} a-capo=${wrapped} titolo-fine=${f(title.x + title.width)} riga-x=${f(sub.x)} cerca-x=${f(search.x)} cerca-fine=${f(search.x + search.width)} campanella-x=${f(bell.x)}`,
+        `MISURE ${width}: titolo-x=${f(title.x - frame.x)} cerca=${f(search.width)} a-capo=${wrapped} titolo-fine=${f(title.x + title.width)} riga-x=${f(sub.x)} cerca-x=${f(search.x)} cerca-fine=${f(search.x + search.width)} campanella-x=${f(bell.x)}`,
       );
       await expect(bar).toHaveScreenshot(`barra-invita-${width}.png`);
     });
