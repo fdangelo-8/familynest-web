@@ -385,7 +385,11 @@ export async function shoppingOf(
 ): Promise<ShoppingFull[]> {
   const { data, error } = await clientOf(nest, who)
     .from("shopping_items")
-    .select("id, name, quantity, checked_at");
+    .select("id, name, quantity, checked_at")
+    // Without an order the database may return the rows in any order (it did:
+    // «Pane» before «Latte»): the order the page shows, oldest first.
+    .order("created_at", { ascending: true })
+    .order("id", { ascending: true });
   if (error) throw new Error("Lettura della spesa di prova fallita");
   return (data ?? []) as ShoppingFull[];
 }
