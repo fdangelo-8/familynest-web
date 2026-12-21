@@ -276,7 +276,10 @@ test.describe("token e base", () => {
     // Approved differences: the navigation of the old frame (`.nav-basso*`,
     // `.btn-aggiungi*`, `.nav-alto*`) was replaced by the new frame in F5
     // (#506, §2 of docs/specifiche/506-guscio-navigazione.md).
-    const REPLACED_IN_F5 = /^(nav-basso|nav-alto|btn-aggiungi)(__|--|$)/;
+    // The month was redrawn in A6 (#539, #967): no colour for weekends and
+    // holidays any more (`docs/specifiche/539-calendario-mese-grafica.md` §8).
+    const REPLACED_IN_F5 =
+      /^(nav-basso|nav-alto|btn-aggiungi)(__|--|$)|^griglia-mese__cella--(weekend|festa)$/;
     const missing = [...wanted].filter(
       (name) => !foundSet.has(name) && !REPLACED_IN_F5.test(name),
     );

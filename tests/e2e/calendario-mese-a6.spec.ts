@@ -426,8 +426,9 @@ test.describe("testata e navigazione", () => {
     await page.getByRole("button", { name: "Mese precedente" }).click();
     await expect(h1(page)).toHaveText("Giugno 2021");
     await page.goto("/calendario/mese?mese=2021-13");
-    await expect(h1(page)).toContainText(/\d{4}/);
-    await expect(h1(page)).not.toHaveText("Giugno 2021");
+    // A month that is not valid is the month of today (June 2021 here).
+    await expect(h1(page)).toHaveText("Giugno 2021");
+    await expect(page).toHaveURL(/mese=2021-13$/);
   });
 
   test("CA-4: Giorno e Settimana portano al giorno scelto", async ({
