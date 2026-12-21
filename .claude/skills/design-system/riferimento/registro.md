@@ -97,3 +97,7 @@ Costruiti il 20/12/2026 su `shared/liste-desideri-865` (`docs/specifiche/548-lis
 ## Pezzi condivisi di A6 · Calendario mese (#967, #539)
 
 21/12/2026, `shared/calendario-mese-a6` (parte 1 di A6, `docs/specifiche/539-calendario-mese-grafica.md` §8). `.griglia-mese` ridisegnata (disco di 32 con puntini di 6 sotto, stellina, punto rosso, quadrato «niente scuola», fondo giallo, bordino dei segni chiari di #970), `.legenda-mese`, `.periodo__anno`, `.mese`; token `--size-cella-mese` 52, `--size-stellina`, `--size-segno-mese`, `--size-segno-legenda`; letture `listOccasions` e `listSchoolDaysOff` in `src/lib/calendar-marks.ts`. Tolte `.griglia-mese__cella--weekend`, `--festa`, `.griglia-mese__punti--molti`, `.periodo--con-oggi`, `.periodo__oggi`. Restano alla parte 2: `.riga-impegno--ricorrenza` e la testa del giorno scelto.
+
+## Spesa A7: stato vuoto nudo e scelta disattivata (#540)
+
+21/12/2026, designer, `docs/design-spesa-a7`. Specifica grafica di A7 in `docs/specifiche/540-spesa-grafica.md`. `componenti.md`: sezione «Stato vuoto nudo e scelta disattivata», da costruire con la richiesta condivisa #966 (`.vuoto-nudo`, `ChoiceOption.disabled`). Nessun token nuovo.
