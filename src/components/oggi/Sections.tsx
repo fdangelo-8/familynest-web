@@ -22,7 +22,6 @@ import type {
   UpcomingDay,
 } from "./model";
 import { dayMeta, eventRowsOf, TOMORROW_MAX_ROWS } from "./model";
-import styles from "./oggi.module.css";
 import type { ReadFailure } from "./read";
 
 /**
@@ -192,7 +191,7 @@ export function DayBlock({
           </div>
         ) : (
           <div className="giornata-vuota">
-            <Icon name="sun" size="l" className={styles.vuotoIcona} />
+            <Icon name="sun" size="l" className="oggi-pagina__vuoto-icona" />
             <h3 className="giornata-vuota__titolo">{it.emptyTitle}</h3>
             <p className="giornata-vuota__testo">{it.emptyText}</p>
             <Button
@@ -484,7 +483,7 @@ export function UpdateFailed({
         variant="link"
         loading={retrying}
         onClick={onRetry}
-        className={styles.riprova}
+        className="oggi-pagina__riprova"
       >
         {it.retry}
       </Button>
@@ -517,11 +516,11 @@ export function LoadFailed({
 /** A row of the skeleton: circle and two bars, as tall as a real row. */
 function SkeletonRow() {
   return (
-    <div className={styles.scheletroRiga}>
-      <Skeleton shape="cerchio" className={styles.scheletroCerchio} />
-      <div className={styles.scheletroTesto}>
-        <Skeleton className={styles.scheletroBarra} />
-        <Skeleton className={styles.scheletroBarraSotto} />
+    <div className="scheletro-oggi__riga">
+      <Skeleton shape="cerchio" className="scheletro-oggi__cerchio" />
+      <div className="scheletro-oggi__testo">
+        <Skeleton className="scheletro-oggi__barra" />
+        <Skeleton className="scheletro-oggi__barra-sotto" />
       </div>
     </div>
   );
@@ -534,13 +533,13 @@ function SkeletonRow() {
  */
 export function OggiSkeleton() {
   return (
-    <SkeletonGroup label={it.loading} className={styles.gruppo}>
-      <div className={styles.scheletroConti}>
-        <Skeleton className={styles.scheletroConto} />
-        <Skeleton className={styles.scheletroConto} />
-        <Skeleton className={styles.scheletroConto} />
+    <SkeletonGroup label={it.loading} className="scheletro-oggi__gruppo">
+      <div className="scheletro-oggi__conti">
+        <Skeleton className="scheletro-oggi__conto" />
+        <Skeleton className="scheletro-oggi__conto" />
+        <Skeleton className="scheletro-oggi__conto" />
       </div>
-      <Skeleton className={styles.scheletroTitolo} />
+      <Skeleton className="scheletro-oggi__titolo" />
       <SkeletonRow />
       <SkeletonRow />
       <SkeletonRow />
@@ -575,8 +574,8 @@ export function OggiSkeletonColumns() {
   const titleId = useId();
   const upcomingId = useId();
   return (
-    <SkeletonGroup label={it.loading} className={styles.gruppo}>
-      <div className={`colonne colonne--oggi ${styles.colonne}`}>
+    <SkeletonGroup label={it.loading} className="scheletro-oggi__gruppo">
+      <div className="colonne colonne--oggi oggi-pagina__colonne">
         <section aria-labelledby={titleId}>
           <div className="testa-giornata">
             <div className="testa-giornata__testo">

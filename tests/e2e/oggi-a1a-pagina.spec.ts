@@ -233,6 +233,22 @@ test.describe("stati", () => {
     await expect(busy(page)).toHaveCount(0);
   });
 
+  test("#974: Oggi ha un solo main, durante il caricamento e a pagina pronta", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    await ev(casa, "Marco", { title: "Yoga", from: "18:00", to: "19:00" });
+    const held = await holdReads(page);
+    await open(page, baseURL, casa, "Marco", { settle: false, pause: false });
+    await expect(busy(page).first()).toBeVisible();
+    await expect(page.locator("main")).toHaveCount(1);
+    held.release();
+    await expect(busy(page)).toHaveCount(0);
+    await expect(page.getByText("Yoga").first()).toBeVisible();
+    await expect(page.locator("main")).toHaveCount(1);
+  });
+
   test("CA-29: se la prima lettura fallisce la pagina dice «Non riusciamo a caricare la giornata» e «Riprova» la fa comparire", async ({
     page,
     baseURL,

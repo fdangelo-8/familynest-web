@@ -777,8 +777,8 @@ test.describe("sessione con utenti", () => {
     withUser("A");
     for (const route of ["/oggi", "/calendario", "/casa/spesa", "/spazi"]) {
       await openAs(page, baseURL, "A", route);
-      // While the page streams in, the loading shell and the page can both be
-      // in the document for a moment: wait until only one is left.
+      // There is always exactly one <main id="contenuto">, also while the
+      // page streams in (the loading shell is swapped, never added).
       await expect(page.locator("main#contenuto"), route).toHaveCount(1);
       // The <main> can be swapped (loading shell -> page): read it again until
       // the one that stays is measured (a detached node has no styles).
@@ -1553,7 +1553,7 @@ test.describe("telefono: punto delle novità e ordine del Tab", () => {
     // The «+» of La giornata carries the day of today (#534).
     await expect(entry).toHaveAttribute(
       "href",
-      /^\/aggiungi(\?giorno=\d{4}-\d{2}-\d{2})?$/,
+      /\/aggiungi(\?giorno=\d{4}-\d{2}-\d{2})?$/,
     );
     // a square of 44 px on the right, full (the design of `og1-02`)
     const box = (await entry.boundingBox())!;

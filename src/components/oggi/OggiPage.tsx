@@ -15,7 +15,6 @@ import {
 } from "@/lib/datetime";
 import { createClient } from "@/lib/supabase/client";
 import { it } from "./messages/it";
-import styles from "./oggi.module.css";
 import {
   buildDay,
   buildStarter,
@@ -44,9 +43,9 @@ import { useOggi } from "./useOggi";
 function Waiting() {
   return (
     <main id="contenuto" tabIndex={-1} className="pagina pagina-desktop">
-      <div className={styles.radice}>
-        {/* The place of the date and the greeting: the clock is the browser's */}
-        <div className={styles.cimaSegnaposto} aria-hidden="true" />
+      <div className="oggi-pagina">
+        {/*The place of the date and the greeting: the clock is the browser's */}
+        <div className="oggi-pagina__cima-segnaposto" aria-hidden="true" />
         <OggiSkeleton />
       </div>
     </main>
@@ -184,7 +183,7 @@ function OggiContent({ nowMs }: { nowMs: number }) {
     const failed = oggi.settled && oggi.failure ? oggi.failure : null;
     return (
       <main id="contenuto" tabIndex={-1} className="pagina pagina-desktop">
-        <div className={styles.radice}>
+        <div className="oggi-pagina">
           {desktop ? (
             <div className="fascia-oggi">
               <div>
@@ -221,7 +220,7 @@ function OggiContent({ nowMs }: { nowMs: number }) {
     />
   );
   const updateFailed = oggi.stale ? (
-    <div className={styles.avviso}>
+    <div className="oggi-pagina__avviso">
       <UpdateFailed
         at={oggi.lastOkAt || nowMs}
         retrying={oggi.retrying}
@@ -249,7 +248,7 @@ function OggiContent({ nowMs }: { nowMs: number }) {
   if (desktop) {
     return (
       <main id="contenuto" tabIndex={-1} className="pagina pagina-desktop">
-        <div className={styles.radice}>
+        <div className="oggi-pagina">
           <div className="fascia-oggi">
             <div>
               {top}
@@ -258,8 +257,8 @@ function OggiContent({ nowMs }: { nowMs: number }) {
             <div className="fascia-oggi__scena" aria-hidden="true" />
           </div>
           {updateFailed}
-          <div className={`colonne colonne--oggi ${styles.colonne}`}>
-            <div className={styles.colonnaGiornata}>
+          <div className="colonne colonne--oggi oggi-pagina__colonne">
+            <div className="oggi-pagina__colonna-giornata">
               {summaryBlock}
               {dayBlock}
             </div>
@@ -279,12 +278,12 @@ function OggiContent({ nowMs }: { nowMs: number }) {
     tomorrowPlace(dayMoment(nowMs), today.remaining) === "instead";
   return (
     <main id="contenuto" tabIndex={-1} className="pagina pagina-desktop">
-      <div className={styles.radice}>
+      <div className="oggi-pagina">
         {top}
         {counts}
         {updateFailed}
         {summaryBlock ? (
-          <div className={styles.sintesi}>{summaryBlock}</div>
+          <div className="oggi-pagina__sintesi">{summaryBlock}</div>
         ) : null}
         {starterBlock}
         {instead ? null : dayBlock}
