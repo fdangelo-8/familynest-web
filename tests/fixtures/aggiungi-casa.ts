@@ -270,7 +270,10 @@ export async function openEditFromRow(
 
 /** Taps the title button of a row of Casa · Da fare until the edit sheet opens. */
 export async function tapRowTitle(page: Page, title: string): Promise<void> {
-  const button = page.getByRole("button", { name: `Modifica: ${title}` });
+  // «Per persona» shows a thing of two people under both of them.
+  const button = page
+    .getByRole("button", { name: `Modifica: ${title}` })
+    .first();
   await expect(button).toBeVisible({ timeout: 20_000 });
   await expect(async () => {
     await button.click();
@@ -299,10 +302,21 @@ export async function secondBrowser(
 
 const col = (page: Page) => column(page, "Da fare");
 
+/**
+ * Casa · Da fare opens «Per scadenza»: the groups «Questa settimana» and
+ * «Più avanti» exist only in that view (the default is «Per persona»). Call it
+ * before the page is opened: the choice is read from this browser's storage.
+ */
+export async function showByDeadline(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    window.localStorage.setItem("casa.view", "scadenza");
+  });
+}
+
 /** A group of Casa · Da fare, by the name of its h3. */
 export const todoGroup = (page: Page, name: string) =>
   col(page)
-    .locator("section.sezione")
+    .locator("section.gruppo-righe")
     .filter({ has: page.getByRole("heading", { level: 3, name }) });
 
 /** A row of Casa · Da fare, by title. */
@@ -385,7 +399,11 @@ export async function shoppingOf(
 ): Promise<ShoppingFull[]> {
   const { data, error } = await clientOf(nest, who)
     .from("shopping_items")
-    .select("id, name, quantity, checked_at");
+    .select("id, name, quantity, checked_at")
+    // Without an order the database may return the rows in any order (it did:
+    // «Pane» before «Latte»): the order the page shows, oldest first.
+    .order("created_at", { ascending: true })
+    .order("id", { ascending: true });
   if (error) throw new Error("Lettura della spesa di prova fallita");
   return (data ?? []) as ShoppingFull[];
 }

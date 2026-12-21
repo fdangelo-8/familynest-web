@@ -50,6 +50,10 @@ async function open(
     await expect(page.getByRole("region", { name: "Spesa" })).toBeVisible({
       timeout: 20_000,
     });
+    // The column is also drawn while it loads: wait until it is read.
+    await expect(page.locator('[aria-busy="true"]')).toHaveCount(0, {
+      timeout: 20_000,
+    });
   }
   return fake;
 }
@@ -109,21 +113,13 @@ test.describe("axe", () => {
     expect(await seriousViolations(page)).toEqual([]);
   });
 
-  test("errore di una sola colonna (desktop)", async ({ page }, testInfo) => {
-    test.skip(isMobile(testInfo.project.name), "Caso a 1280 px");
-    await open(page, { items: NORMAL_LIST }, true, "error");
-    await expect(
-      page
-        .getByRole("region", { name: "Scadenze" })
-        .getByText("Non riusciamo a caricare le scadenze."),
-    ).toBeVisible();
-    expect(await seriousViolations(page)).toEqual([]);
-  });
-
-  test("errore di lettura", async ({ page }) => {
+  test("errore di lettura", async ({ page }, testInfo) => {
     await open(page, { reads: "error" }, false);
+    // Phone: the error of the page. Computer: the error of the column.
     await expect(
-      page.getByRole("heading", { name: "Questa pagina non si è caricata" }),
+      isMobile(testInfo.project.name)
+        ? page.getByRole("heading", { name: "Questa pagina non si è caricata" })
+        : page.getByText("Non riusciamo a caricare la spesa."),
     ).toBeVisible();
     expect(await seriousViolations(page)).toEqual([]);
   });
@@ -132,7 +128,9 @@ test.describe("axe", () => {
     await open(page, { items: NORMAL_LIST });
     await context.setOffline(true);
     await page.getByRole("checkbox", { name: "Preso: Pane" }).click();
-    await expect(page.locator(".avviso--errore")).toContainText("Sei offline");
+    await expect(
+      page.getByRole("status").filter({ hasText: "Sei senza rete." }),
+    ).toBeVisible();
     expect(await seriousViolations(page)).toEqual([]);
   });
 
@@ -268,20 +266,9 @@ test("aree di tocco di almeno 44 px (mobile)", async ({ page }, testInfo) => {
   expect(bladeBox.height).toBeGreaterThanOrEqual(44);
 });
 
-test("aree di tocco: Riprova e Annulla (mobile)", async ({
-  page,
-  context,
-}, testInfo) => {
+test("aree di tocco: Annulla (mobile)", async ({ page }, testInfo) => {
   test.skip(!isMobile(testInfo.project.name), "area di tocco: solo mobile");
   await open(page, { items: NORMAL_LIST });
-  await context.setOffline(true);
-  await page.getByRole("checkbox", { name: "Preso: Pane" }).click();
-  const retry = page.getByRole("button", { name: "Riprova" });
-  await expect(retry).toBeVisible();
-  expect(await hasTouchArea(retry, 44)).toBe(true);
-  await context.setOffline(false);
-  await expect(page.locator(".avviso--errore")).toBeHidden({ timeout: 15_000 });
-
   await page.getByRole("button", { name: /Togli dalla lista le/ }).click();
   const undo = page.getByRole("button", { name: "Annulla" });
   await expect(undo).toBeVisible();
@@ -473,71 +460,23 @@ test("focus: la spunta resta sul tondo della stessa riga", async ({ page }) => {
   await expect(moved).toBeFocused();
 });
 
-async function offlineWithPane(
-  page: Page,
-  context: import("@playwright/test").BrowserContext,
-) {
+// The offline notice of Casa 2.0 is a note «Sei senza rete.» with no «Riprova»
+// (#541): the focus tests that moved with that button are gone. The note goes
+// away by itself and the focus stays where it is.
+test("focus: sparita la nota «Sei senza rete.» il focus resta sul tondo", async ({
+  page,
+  context,
+}) => {
   await open(page, { items: NORMAL_LIST });
   await context.setOffline(true);
   await page.getByRole("checkbox", { name: "Preso: Pane" }).click();
-  const retry = page.getByRole("button", { name: "Riprova" });
-  await expect(retry).toBeVisible();
-  return retry;
-}
-
-test("focus: «Riprova» premuto da tastiera, poi torna la rete: il focus va su un titolo", async ({
-  page,
-  context,
-}) => {
-  const retry = await offlineWithPane(page, context);
-  await retry.focus();
-  await page.keyboard.press("Enter");
-  // Still offline: the alert stays and so does the focus.
-  await expect(page.locator(".avviso--errore")).toBeVisible();
+  const note = page.getByRole("status").filter({ hasText: "Sei senza rete." });
+  await expect(note).toBeVisible();
+  const box = page.getByRole("checkbox", { name: /Pane/ }).first();
+  await box.focus();
   await context.setOffline(false);
-  await expect(page.locator(".avviso--errore")).toBeHidden({ timeout: 15_000 });
-  expect(await page.evaluate(() => document.activeElement?.tagName)).toBe("H3");
-});
-
-test("focus: torna la rete con il focus su «Riprova» (senza premerlo): il focus non va perso", async ({
-  page,
-  context,
-}) => {
-  const retry = await offlineWithPane(page, context);
-  await retry.focus();
-  await context.setOffline(false);
-  await expect(page.locator(".avviso--errore")).toBeHidden({ timeout: 15_000 });
-  // Spec 3.6a: "se il focus era su «Riprova» va sull'h3 della prima sezione visibile".
-  expect(await page.evaluate(() => document.activeElement?.tagName)).toBe("H3");
-});
-
-test("focus: il «Riprova» della colonna Scadenze tiene il focus quando sparisce l'avviso offline (desktop)", async ({
-  page,
-  context,
-}, testInfo) => {
-  test.skip(isMobile(testInfo.project.name), "Caso a 1280 px");
-  await open(page, { items: NORMAL_LIST }, true, "error");
-  const column = page.getByRole("region", { name: "Scadenze" });
-  const columnRetry = column.getByRole("button", { name: "Riprova" });
-  await expect(columnRetry).toBeVisible();
-  await context.setOffline(true);
-  await page.getByRole("checkbox", { name: "Preso: Pane" }).click();
-  await expect(page.locator(".avviso--errore")).toHaveCount(2);
-  await columnRetry.focus();
-  await context.setOffline(false);
-  // The offline alert goes away by itself; the other alert, with the focus, stays.
-  await expect(page.locator(".avviso--errore")).toHaveCount(1, {
-    timeout: 15_000,
-  });
-  await expect(columnRetry).toBeFocused();
-  // A click on something that cannot take the focus drops it: nothing moves it later.
-  await page.mouse.click(5, 300);
-  await expect(columnRetry).not.toBeFocused();
-  // The click puts the focus on the page itself: the body, or the `main`
-  // (tabIndex -1, target of «Vai al contenuto»). Not on the old button.
-  expect(["BODY", "MAIN"]).toContain(
-    await page.evaluate(() => document.activeElement?.tagName),
-  );
+  await expect(note).toBeHidden({ timeout: 15_000 });
+  await expect(box).toBeFocused();
 });
 
 test("spunta rifiutata: la riga torna subito in «Da prendere»", async ({
@@ -621,12 +560,15 @@ test("il doppione e la modifica rifiutata si annunciano come stato", async ({
   ).toBeVisible();
 });
 
-test("offline: l'avviso è role=alert", async ({ page, context }) => {
+test("offline: la nota «Sei senza rete.» è role=status", async ({
+  page,
+  context,
+}) => {
   await open(page, { items: NORMAL_LIST });
   await context.setOffline(true);
   await page.getByRole("checkbox", { name: "Preso: Pane" }).click();
   await expect(
-    page.getByRole("alert").filter({ hasText: "Sei offline" }),
+    page.getByRole("status").filter({ hasText: "Sei senza rete." }),
   ).toBeVisible();
 });
 

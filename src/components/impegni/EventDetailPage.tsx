@@ -263,7 +263,7 @@ export function EventDetailPage({
     setAlsoOnBusy(false);
     if (ok) {
       setAlsoOnRetry(null);
-      showToast({ text: "Anche su aggiornato" });
+      showToast({ text: m.alsoOnUpdated });
     }
   };
 
@@ -337,6 +337,7 @@ export function EventDetailPage({
       <Button
         variant="link"
         icon="pencil"
+        className="impegno__modifica"
         inactive={!ready}
         onClick={ready ? openEdit : undefined}
       >
@@ -355,6 +356,7 @@ export function EventDetailPage({
         <BarAction
           icon="pencil"
           label={it.edit}
+          text={it.edit}
           inactive={!ready}
           onClick={openEdit}
         />
@@ -375,7 +377,7 @@ export function EventDetailPage({
             retried.current = true;
             detail.retry();
           }}
-          exit={{ label: "Torna a Oggi", href: "/oggi" }}
+          exit={{ label: m.backToday, href: "/oggi" }}
         />
       ) : null}
 
@@ -383,6 +385,7 @@ export function EventDetailPage({
         <PageError
           headingLevel={1}
           icon="calendar"
+          quietIcon
           title={m.goneTitle}
           text={m.goneText}
           action={{ label: m.goneAction, href: "/calendario" }}
@@ -449,6 +452,7 @@ export function EventDetailPage({
           <ConfirmDialog
             open={deleteOpen}
             onClose={() => setDeleteOpen(false)}
+            phoneSheet={state.occurrence.recurrence !== "none"}
             title={t(m.deleteTitle, { title: state.occurrence.title })}
             text={deleteText(state.occurrence, state.members, state.meId, now)}
             actions={
@@ -579,7 +583,7 @@ function DetailBody({
             </Button>
           }
         >
-          {`Le modifiche sono salvate, ma non siamo riusciti a mandarle a ${alsoOnRetry.providerLabel}. Controlla la connessione e riprova.`}
+          {t(m.alsoOnRetryFailed, { provider: alsoOnRetry.providerLabel })}
         </Alert>
       ) : null}
 

@@ -101,9 +101,34 @@ test.describe("sessione", () => {
     expect(existsSync("proxy.ts")).toBe(false);
     // Read directly: a missing file makes the read throw (no check-then-read).
     const source = readFileSync("src/proxy.ts", "utf8");
-    expect(source).not.toMatch(/NextResponse\s*\.\s*(redirect|rewrite)/);
-    expect(source).not.toMatch(/\bredirect\s*\(/);
     expect(source).not.toMatch(/runtime\s*[:=]\s*["']edge["']/);
+    // The one exception is maintenance (A23 #556 §5, #868): exactly one
+    // redirect (`/manutenzione` to `/oggi` when it is off), no rewrite (the 503
+    // is an answer with a body), and all of it before `let response`, where
+    // the session and the cookies are never read.
+    const redirects = source.match(/NextResponse\s*\.\s*redirect\s*\(/g) ?? [];
+    expect(redirects).toHaveLength(1);
+    expect(source).toMatch(
+      /NextResponse\s*\.\s*redirect\s*\(\s*new URL\(\s*"\/oggi"/,
+    );
+    expect(source).not.toMatch(/NextResponse\s*\.\s*rewrite/);
+    expect(source).not.toMatch(/\bredirect\s*\(\s*["'`]/);
+    const marker = source.indexOf("let response = NextResponse.next");
+    expect(marker).toBeGreaterThan(0);
+    const before = source.slice(
+      source.indexOf("export async function proxy"),
+      marker,
+    );
+    expect(before).toContain("readMaintenance(");
+    expect(before).not.toMatch(/getClaims|getUser|getSession|\.auth\b|cookies/);
+    const helpers = source.slice(
+      0,
+      source.indexOf("export async function proxy"),
+    );
+    expect(helpers).not.toMatch(
+      /getClaims|getUser|getSession|\.auth\b|request\.cookies/,
+    );
+    expect(source.slice(marker)).toContain("getClaims()");
     // It only reads the session to refresh it.
     expect(source).toContain("getClaims()");
   });
@@ -626,8 +651,8 @@ test.describe("controlli statici del codice", () => {
 
 const NAV = { name: "Navigazione principale" };
 const LENS = "Punto di vista: solo tu o tutto il Nest";
-// the app writes the title with a typographic apostrophe
-const NOT_FOUND_TITLE = /Questa pagina non c['’]è/;
+// 404 of the app (A23 #556)
+const NOT_FOUND_TITLE = /Qui non c['’]è niente/;
 
 /** Runs a describe only on one Playwright project (390 or 1280 px). */
 function onlyOn(project: "mobile" | "desktop") {
@@ -711,7 +736,7 @@ test.describe("sessione con utenti", () => {
     await expect(page).toHaveURL(/\/casa\/spesa$/);
   });
 
-  test("CA-45: un indirizzo inesistente mostra «Questa pagina non c'è» dentro la cornice, senza voce attiva", async ({
+  test("CA-45: un indirizzo inesistente mostra «Qui non c'è niente» dentro la cornice, senza voce attiva", async ({
     page,
     baseURL,
   }) => {

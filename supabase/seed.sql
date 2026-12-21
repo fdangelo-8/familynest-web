@@ -8,8 +8,14 @@
 --               B  bbbbbbbb-0000-4000-8000-000000000001  Giulia (Casa Bianchi, admin)
 --               B2 bbbbbbbb-0000-4000-8000-000000000002  Paolo (Casa Bianchi, not admin)
 --               C  cccccccc-0000-4000-8000-000000000001  Chiara (no household)
+--               D  cccccccc-0000-4000-8000-000000000003  Sara (no household, NO consents)
 --   households  Casa D'Angelo 11111111-1111-4111-8111-111111111111
 --               Casa Bianchi  22222222-2222-4222-8222-222222222222
+--
+-- Consents (issue #882, for A20 #553): A, B, B2 and C have already given the two required
+-- consents (get_my_consents() gives required_ok = true), so signing in never stops at
+-- /accesso/consensi. D is the only account without consents (required_ok = false), for the
+-- tests of /accesso/consensi.
 
 -- Accounts (the on_auth_user_created trigger creates the profiles).
 insert into auth.users (
@@ -29,7 +35,31 @@ values
    now(), now(), '', '', '', ''),
   ('00000000-0000-0000-0000-000000000000', 'cccccccc-0000-4000-8000-000000000001', 'authenticated', 'authenticated',
    'utente-c@example.com', now(), '{"provider":"email","providers":["email"]}', '{"full_name":"Chiara Neri"}',
+   now(), now(), '', '', '', ''),
+  ('00000000-0000-0000-0000-000000000000', 'cccccccc-0000-4000-8000-000000000003', 'authenticated', 'authenticated',
+   'utente-senza-consensi@example.com', now(), '{"provider":"email","providers":["email"]}', '{"full_name":"Sara Galli"}',
    now(), now(), '', '', '', '');
+
+-- The two required consents of A, B, B2 and C (issue #882), as accept_required_consents()
+-- writes them: granted, source signup, with the versions in force (null while no version of
+-- a document is published). Given 30 days ago: the sign-up is long over, so set_consent()
+-- with source signup is refused for them as for any old account. No optional consent: «Novità
+-- dell'app per mail», «Aiutaci a migliorare» and «Domande all'assistente» stay off. D (Sara)
+-- has no consent.
+insert into public.consent_records (user_id, kind, granted, terms_version_id, privacy_version_id, source, created_at)
+select
+  u.id, k.kind, true, private.current_legal_version('terms'), private.current_legal_version('privacy'), 'signup',
+  now() - interval '30 days'
+from (
+  values
+    ('aaaaaaaa-0000-4000-8000-000000000001'::uuid),
+    ('bbbbbbbb-0000-4000-8000-000000000001'::uuid),
+    ('bbbbbbbb-0000-4000-8000-000000000002'::uuid),
+    ('cccccccc-0000-4000-8000-000000000001'::uuid)
+) u (id)
+cross join (
+  values ('terms_and_privacy'::public.consent_kind), ('adult'::public.consent_kind)
+) k (kind);
 
 -- Both households have the starter list of page #30 already completed (issue #90), so the
 -- page tests of the normal state never see it. Page tests of the starter list create a
