@@ -545,8 +545,9 @@ test("CA-1 (profilo di un figlio): il foglio di modifica non si ripresenta apert
   // 1. Open the profile, the edit sheet, write another name.
   await open();
   const sheet = await openChildSheet(page, "Sofia");
-  await childField(sheet, "Nome").fill("Sofietta");
-  await expect(childField(sheet, "Nome")).toHaveValue("Sofietta");
+  // The teachers' «Nome» fields share the label: the child's is the first.
+  await childField(sheet, "Nome").first().fill("Sofietta");
+  await expect(childField(sheet, "Nome").first()).toHaveValue("Sofietta");
 
   // 2-3. Leave and come back.
   await leaveAndComeBack(page, new RegExp(`/figli/${sofia}$`));
@@ -555,7 +556,7 @@ test("CA-1 (profilo di un figlio): il foglio di modifica non si ripresenta apert
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sofia");
   await expect(childSheet(page, "Sofia")).toHaveCount(0);
   const again = await openChildSheet(page, "Sofia");
-  await expect(childField(again, "Nome")).toHaveValue("Sofia");
+  await expect(childField(again, "Nome").first()).toHaveValue("Sofia");
   await expectNotReloaded(page);
 });
 
