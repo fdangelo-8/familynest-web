@@ -37,6 +37,17 @@ export function settingsNavItems(
       title: texts.news.title,
       news: true,
     },
+    // B6 (#565, #795): the pages below «Proposte» keep it chosen
+    {
+      href: "/impostazioni/proposte",
+      icon: "lightbulb",
+      title: texts.proposals.title,
+    },
+    {
+      href: "/impostazioni/anteprima",
+      icon: "star",
+      title: texts.proposals.previewTitle,
+    },
     {
       href: "/impostazioni/informazioni",
       icon: "info",

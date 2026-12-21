@@ -556,6 +556,18 @@ Fonte: `docs/specifiche/548-liste-desideri-grafica.md` §9. Blocco «LISTE DESID
 - **Icone (R9):** `share`, `book`, `shirt`, `volleyball` (al posto del pallone, che non c'è in Lucide 0.460), `star`, identiche a `lucide-static` 0.460.0.
 - **Altro:** `shareOrCopy` e `ShareOutcome` stanno in `src/lib/share.ts`; `it.open` («Apri») in `src/lib/i18n/messages/it.ts`.
 
+## Pezzi condivisi di B6 · Proposte (#795, costruiti)
+
+Fonte: `docs/specifiche/565-proposte-grafica.md` §3.1, §3.2, §3.5 e §8. Blocco «PROPOSTE» in fondo a `components.css`. Esempi nella galleria (`#proposte`, `data-testid` `ds-voto-*`, `ds-tappe*`, `ds-prova*`).
+
+- **`VoteButton` (C2, `.voto`):** `src/components/ui/VoteButton/`. Props `count`, `voted`, `title`, `disabled`, `busy`, `onToggle`. `chevron-up` 20 sopra il numero (700, `--text-corpo-forte-*`, cifre tabellari, migliaia con il punto anche a quattro cifre: `formatVotes`). 52 × 60 almeno, si allarga. Nome accessibile `aria-label` «214 voti. Vota «{titolo}»» (con 1 «1 voto. …»), non cambia con lo stato; lo dice `aria-pressed`. Non votato: filo interno `--color-filo-2`; votato: `--color-pieno` con `--color-latte`; mouse e premuto `--color-carta-2` / `--color-azione`. `disabled`: stesso aspetto, senza mouse né premuto, `cursor: default` (eccezione dichiarata). `busy`: `aria-busy`, clic ignorati.
+- **`StatusSteps` (C3, `.tappe`):** `src/components/ui/StatusSteps/`. `ol` con `aria-labelledby` verso il titolo della pagina. Tappe `{ state: "reached" | "pending" | "notNow", label, date?, note?, hint? }` già calcolate; `date` è già scritta («2 settembre», con `dayAndMonth`). Icone `circle-check`, `clock`, `x` da 24, nude, `aria-hidden`. Sotto: «{data} · «{nota}»», oppure `hint`. Dopo l'etichetta di una tappa `pending`, «, non ancora» solo per i lettori di schermo.
+- **`Alert bordered` (C5):** `.avviso--bordato`, fondo trasparente, filo interno `--color-filo-2`, raggio `--radius-l`; vale con ogni variante. `role` accetta anche `note`.
+- **`PreviewNotice` (C5, `.prova`):** `src/components/ui/PreviewNotice/`. Props `name`, `endsOn`, `answer`, `save`, `now?`. Avviso bordato `info` con `star` e `role="note"`, sotto il gruppo «Com'è andata la prova» con «Va bene così» (`btn-quieto` piccolo) e «C'è un problema» (`btn-link`), `aria-pressed`. La scelta diventa pastiglia `--color-pieno` con `check`. Possiede stato, salvataggio e ritorno indietro: mostra subito la scelta, `aria-busy` sul gruppo, se `save` fallisce torna com'era e un `Toast` dice rete o server. Toccare la scelta già data non chiama niente. Serve il `ToastProvider`.
+- **`src/lib/preview-features.ts`:** `isPreviewActive(key)` legge `list_active_preview_features()` e dà `active` (nome, `endsOn`, risposta), `inactive` o `error` (con `reason`); `answerPreview(key, answer)` chiama `answer_preview` e dà `{ ok }`. Mai eccezioni né log; rete o server dallo `status`.
+- **Icone (C6):** `lightbulb`, `megaphone`, `star`, `circle-check`, `shield-check` erano già nello sprite (Lucide 0.460.0, identiche).
+- **Rotte (C7):** `/impostazioni/proposte`, `…/proposte/mie`, `…/proposte/[id]` (id uuid) e `/impostazioni/anteprima` in `app-routes.ts`, testata del telefono senza `phone.title`. Nell'elenco di Impostazioni da computer: «Proposte» (`lightbulb`) e «Gruppo di anteprima» (`star`), dopo «Novità».
+
 ## Pezzi per le schermate notte del primo avvio (#879, A22 #555)
 
 Nel blocco in coda a `components.css` («PEZZI CONDIVISI · SCHERMATE NOTTE DEL PRIMO AVVIO»). Nomi generici: li riusano A20 (#888) e A21 (#554). Esempi in `/design-system/invito-ricevuto` (galleria a sé: non sta in `Gallery.tsx`, che era in lavorazione in altre PR). Token in `token.md`, «Token per le schermate notte del primo avvio».

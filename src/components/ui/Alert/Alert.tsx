@@ -22,8 +22,16 @@ type AlertBase = {
   lead?: string;
   /** Optional sprite icon name; when missing the icon of the variant is used */
   icon?: IconName;
-  /** Live region role: `alert` (default for errors) or `status` (default for the others) */
-  role?: "alert" | "status";
+  /**
+   * Live region role: `alert` (default for errors) or `status` (default for the
+   * others). `note` is for a fixed notice that is not announced («Anteprima»).
+   */
+  role?: "alert" | "status" | "note";
+  /**
+   * Thin outline and no fill (`.avviso--bordato`, B6 #565 §3.5), for a notice
+   * that stays on the page like the one of a feature in preview.
+   */
+  bordered?: boolean;
   /** Ref of the box, to move the focus to it (with `tabIndex={-1}`) */
   alertRef?: Ref<HTMLDivElement>;
   /** `-1` lets the code focus the box without adding a tab stop */
@@ -57,6 +65,7 @@ export function Alert({
   icon,
   action,
   role,
+  bordered,
   alertRef,
   tabIndex,
   className,
@@ -70,6 +79,7 @@ export function Alert({
         "avviso",
         `avviso--${variant}`,
         !action && "avviso--senza-azione",
+        bordered && "avviso--bordato",
         className,
       )}
       ref={alertRef}
