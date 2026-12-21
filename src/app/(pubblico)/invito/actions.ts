@@ -85,7 +85,7 @@ export async function acceptInvitation(color: string): Promise<AcceptResult> {
           })),
         };
       }
-      if (preview.status === "invalid") {
+      if (preview.status === "invalid" || preview.status === "expired") {
         await clearInviteCookie();
         return { status: "go", destination: INVITE_WELCOME_PATH };
       }
