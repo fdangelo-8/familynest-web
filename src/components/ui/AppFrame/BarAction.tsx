@@ -65,16 +65,19 @@ type BarActionContextValue = {
   press: (slot: BarSlot) => void;
   setOnPress: (slot: BarSlot, handler: (() => void) | null) => void;
   /** Line after the title of the computer bar (`BarSubtitle`) */
-  subtitle: string | null;
-  setSubtitle: (text: string | null) => void;
+  subtitle: BarSubtitleValue | null;
+  setSubtitle: (value: BarSubtitleValue | null) => void;
 };
+
+/** What `BarSubtitle` registers: the text, or the loading skeleton (#876) */
+export type BarSubtitleValue = { text: string } | { loading: true };
 
 const BarActionContext = createContext<BarActionContextValue | null>(null);
 
 export function BarActionProvider({ children }: { children: ReactNode }) {
   const [action, setSecondary] = useState<BarActionSpec | null>(null);
   const [primary, setPrimary] = useState<BarActionSpec | null>(null);
-  const [subtitle, setSubtitle] = useState<string | null>(null);
+  const [subtitle, setSubtitle] = useState<BarSubtitleValue | null>(null);
   const handlers = useRef<Record<BarSlot, (() => void) | null>>({
     secondary: null,
     primary: null,
@@ -127,7 +130,7 @@ type BarActionProps = {
   variant?: BarActionVariant;
   /**
    * Visible text next to the icon in the phone header («Modifica», C1 #862):
-   * icon 20 and underlined text instead of the icon button. `label` stays the
+   * icon 16 and underlined text instead of the icon button. `label` stays the
    * accessible name and must start with this text. Where the route asks for
    * `desktopAction`, the computer bar shows the same action as a small
    * secondary button with this text (R2, #862).
@@ -216,13 +219,19 @@ export function BarAction({
  * it. The page decides the text because it depends on the data; the bar
  * gives it the fixed `id` `BAR_SUBTITLE_ID`, so the hidden h1 of the page can
  * point to it with `aria-describedby`.
+ *
+ * With `loading` (#876) the bar shows a skeleton of the line instead
+ * (`aria-hidden`, no text, no `id`) while the data arrives.
  */
-export function BarSubtitle({ children }: { children: string }) {
+export function BarSubtitle(
+  props: { children: string; loading?: false } | { loading: true },
+) {
   const setSubtitle = useContext(BarActionContext)?.setSubtitle;
+  const text = props.loading ? null : props.children;
   useEffect(() => {
-    setSubtitle?.(children);
+    setSubtitle?.(text === null ? { loading: true } : { text });
     return () => setSubtitle?.(null);
-  }, [setSubtitle, children]);
+  }, [setSubtitle, text]);
   return null;
 }
 
@@ -230,7 +239,7 @@ export function BarSubtitle({ children }: { children: string }) {
 export const BAR_SUBTITLE_ID = "barra-alto-sotto";
 
 /** The line registered by `BarSubtitle`, or `null`. Read by the computer bar. */
-export function useBarSubtitle(): string | null {
+export function useBarSubtitle(): BarSubtitleValue | null {
   return useContext(BarActionContext)?.subtitle ?? null;
 }
 
@@ -347,7 +356,7 @@ export function BarActionSlot() {
     // C1 (#862): icon and visible text, underlined, instead of the icon button
     const inner = (
       <>
-        <Icon name={action.icon} />
+        <Icon name={action.icon} size="s" />
         {action.text}
       </>
     );

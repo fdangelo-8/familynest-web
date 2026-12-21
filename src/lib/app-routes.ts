@@ -236,6 +236,23 @@ const ROUTES: readonly RouteDef[] = [
     desktop: { title: it.shell.spaces },
     back: ([id]) => (id && UUID.test(id) ? `/figli/${id}` : "/nest"),
   },
+  // One idea of a child's wish list (A15 #548, #865): the arrow leads back to
+  // the list. The row `/liste-desideri` comes with the page of A15, so the
+  // entry of Spazi appears only when that page exists.
+  {
+    path: "/figli/[id]/lista-desideri/[idea]",
+    nav: "spazi",
+    phone: ([id]) => ({
+      kind: "detail",
+      fallback: id && UUID.test(id) ? `/figli/${id}/lista-desideri` : "/nest",
+    }),
+    bottomNav: false,
+    desktop: { title: it.shell.spaces },
+    back: ([id]) =>
+      id && UUID.test(id) ? `/figli/${id}/lista-desideri` : "/nest",
+    accepts: ([id, idea]) =>
+      Boolean(id && UUID.test(id) && idea && UUID.test(idea)),
+  },
   {
     path: "/notifiche",
     nav: null,
@@ -266,7 +283,8 @@ const ROUTES: readonly RouteDef[] = [
     phone: { kind: "detail", fallback: "/spazi" },
     // On a computer there is no arrow: the sidebar leads here (decision of
     // 30/11 on #506; the criteria of `membro-nest` and `impostazioni`).
-    desktop: { title: yourNest() },
+    // The h1 of the page says the same, unseen (A13 §3, #876): no double reading.
+    desktop: { title: yourNest(), titleHidden: true },
   },
   {
     path: "/profilo",

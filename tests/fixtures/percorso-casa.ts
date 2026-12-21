@@ -42,9 +42,19 @@ export async function goTo(
 
 /**
  * Shows a column of Casa: on 390 px it is one voice of the section switcher,
- * on 1280 px the three columns are always there.
+ * on 1280 px it is one voice of the entries of Casa (#541: one column at a
+ * time, the open page has its entry marked and not tapped).
  */
 export async function showColumn(page: Page, label: Column): Promise<void> {
+  if (!isMobileProject()) {
+    const voice = page
+      .getByRole("navigation", { name: "Sezioni di Casa" })
+      .getByRole("link", { name: new RegExp(`^${label}`) });
+    await expect(voice).toBeVisible({ timeout: 20_000 });
+    if ((await voice.getAttribute("aria-current")) !== "page") {
+      await voice.click();
+    }
+  }
   if (isMobileProject()) {
     // The voice of the page that is open is not a link: it is only tapped
     // when it leads somewhere.

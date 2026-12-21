@@ -1,26 +1,26 @@
 import type { Metadata } from "next";
-import { pageTitle } from "@/lib/brand";
+import { brandText, pageTitle } from "@/lib/brand";
 import { notFound, redirect } from "next/navigation";
+import { AdultView, type AdultViewProps } from "@/components/membri/AdultView";
 import { MemberError } from "@/components/membri/MemberError";
 import {
   MemberView,
   type MemberViewProps,
 } from "@/components/membri/MemberView";
-import {
-  inviteExpiryText,
-  inviteSentText,
-  inviteSubtitle,
-} from "@/components/membri/texts";
+import { it } from "@/components/membri/messages/it";
 import { MEMBER_COLORS } from "@/components/ui/Avatar/Avatar";
 import type { ChoosableColor } from "@/components/ui/ColorChoice/ColorChoice";
 import { SettingsMenu } from "@/components/ui/AppFrame/SettingsMenu";
-import { formatAge } from "@/lib/datetime";
+import { formatMonthYear } from "@/lib/datetime";
+import { t } from "@/lib/i18n";
+import { providerName } from "@/lib/linked-calendars";
+import { memberInitials } from "@/lib/member-initials";
 import { requireNest, type NestFrameData } from "@/lib/nest-frame";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
   // The name is not in the title: the title ends up in the history.
-  title: pageTitle("Un membro del Nest"),
+  title: pageTitle(brandText(it.browserTitle)),
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -35,11 +35,16 @@ type Loaded =
   | { status: "error" }
   | { status: "missing" }
   | { status: "self" }
-  | { status: "ok"; props: MemberViewProps };
+  | { status: "child" }
+  | { status: "invited" }
+  | { status: "adult"; props: AdultViewProps }
+  | { status: "pet"; props: MemberViewProps };
 
 /**
- * Reads the member, the viewer's own role and (administrators only, adults
- * without account) the pending invitation. The short code is never read.
+ * Reads the member and what the page shows of them. Another Nest, a missing
+ * id and an invalid one answer the same. Only the columns the page uses are
+ * read: never a mail, an account or a date of birth (the one of an animal
+ * only for who organizes, to edit it).
  */
 async function load(frame: NestFrameData, id: string): Promise<Loaded> {
   const supabase = await createClient();
@@ -51,7 +56,9 @@ async function load(frame: NestFrameData, id: string): Promise<Loaded> {
 
   const members = await supabase
     .from("household_members")
-    .select("id, kind, name, color, birth_date, user_id, is_admin")
+    .select(
+      "id, kind, name, color, birth_date, user_id, is_admin, joined_at, created_at",
+    )
     .eq("household_id", householdId);
   if (members.error) return { status: "error" };
 
@@ -59,71 +66,70 @@ async function load(frame: NestFrameData, id: string): Promise<Loaded> {
   const member = members.data.find((m) => m.id === id);
   if (!member) return { status: "missing" };
   if (member.color === myColor) return { status: "self" };
-  // The page of a child is decided by #31.
-  if (member.kind === "child") return { status: "missing" };
+  if (member.kind === "child") return { status: "child" };
 
-  const canManage = members.data.some((m) => m.color === myColor && m.is_admin);
-  const hasAccount = member.user_id !== null;
+  const viewerIsAdmin = members.data.some(
+    (m) => m.color === myColor && m.is_admin,
+  );
 
-  let subtitle: string;
-  let invite: MemberViewProps["invite"] = null;
   if (member.kind === "pet") {
-    // The age text only. The birth date reaches the browser just for an
-    // administrator (edit sheet, `birthDate` below), never for the others.
-    subtitle = member.birth_date
-      ? `Animale · ${formatAge(member.birth_date)}`
-      : "Animale";
-  } else if (!canManage || hasAccount) {
-    subtitle = "Adulto";
-  } else {
-    // Only administrators can read invitations: the others never ask.
-    const pending = await supabase
-      .from("invitations")
-      .select("token, created_at, expires_at")
-      .eq("member_id", id)
-      .eq("status", "pending")
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    if (pending.error) return { status: "error" };
-    if (!pending.data) {
-      subtitle = "Adulto · da invitare";
-    } else if (Date.parse(pending.data.expires_at) > Date.now()) {
-      subtitle = inviteSubtitle(inviteSentText(pending.data.created_at));
-      invite = {
-        token: pending.data.token,
-        expiresText: inviteExpiryText(pending.data.expires_at),
-      };
-    } else {
-      subtitle = "Adulto · invito scaduto";
-    }
+    const taken: MemberViewProps["taken"] = viewerIsAdmin
+      ? members.data
+          .filter((m) => m.id !== id && isChoosable(m.color))
+          .map((m) => ({ color: m.color as ChoosableColor, by: m.name }))
+      : [];
+    return {
+      status: "pet",
+      props: {
+        id: member.id,
+        name: member.name,
+        color: member.color,
+        canManage: viewerIsAdmin,
+        birthDate: viewerIsAdmin ? member.birth_date : null,
+        taken,
+      },
+    };
   }
 
-  // Only an administrator can change name and colour, and only of adults
-  // without account and of pets. The birth date (pets) and the colours of the
-  // others leave the server only for them.
-  const canEdit = canManage && (member.kind === "pet" || !hasAccount);
-  const taken: MemberViewProps["taken"] = canEdit
-    ? members.data
-        .filter((m) => m.id !== id && isChoosable(m.color))
-        .map((m) => ({ color: m.color as ChoosableColor, by: m.name }))
-    : [];
+  // An adult who has not entered yet has no page: the invitation is on «Il tuo Nest».
+  if (member.user_id === null) return { status: "invited" };
+
+  const calendars = await supabase.rpc("household_member_calendars");
+  if (calendars.error) return { status: "error" };
+
+  const initials = memberInitials(
+    members.data.map((m) => ({
+      id: m.id,
+      householdId,
+      name: m.name,
+      createdAt: m.created_at,
+    })),
+  );
+  const couple =
+    members.data.length === 2 &&
+    members.data.every((m) => m.kind === "adult" && m.user_id !== null);
 
   return {
-    status: "ok",
+    status: "adult",
     props: {
       id: member.id,
       name: member.name,
       color: member.color,
-      kind: member.kind === "pet" ? "pet" : "adult",
-      subtitle,
-      canManage,
-      hasAccount,
+      initials: initials.get(member.id) ?? "",
       isAdmin: member.is_admin,
-      invite,
-      canEdit,
-      birthDate: canEdit && member.kind === "pet" ? member.birth_date : null,
-      taken,
+      viewerIsAdmin,
+      couple,
+      since: member.joined_at
+        ? formatMonthYear(member.joined_at, { capitalized: false })
+        : null,
+      calendars: calendars.data
+        .filter((c) => c.member_id === id)
+        .map((c) =>
+          t(c.visibility === "busy" ? it.calendarBusy : it.calendarTitle, {
+            provider: providerName(c.provider) ?? "",
+            name: c.calendar_name,
+          }),
+        ),
     },
   };
 }
@@ -145,6 +151,9 @@ export default async function Page({
   if (loaded.status === "error") return <MemberError />;
   if (loaded.status === "missing") notFound();
   if (loaded.status === "self") redirect("/profilo");
+  if (loaded.status === "invited") redirect("/nest");
+  if (loaded.status === "child") redirect(`/figli/${id}`);
+  if (loaded.status === "adult") return <AdultView {...loaded.props} />;
 
   return (
     <main id="contenuto" tabIndex={-1} className="pagina pagina-desktop">

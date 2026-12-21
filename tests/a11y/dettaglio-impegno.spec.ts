@@ -1019,3 +1019,67 @@ test.describe("aree di tocco di almeno 44 px (mobile)", () => {
     ]);
   });
 });
+
+// --- #830: the delete confirmation as a bottom sheet -----------------------------------
+
+test.describe("#830: conferma di eliminazione, foglio dal basso", () => {
+  test("telefono: axe, fuoco su «Annulla», Tab senza trappola, Esc", async ({
+    page,
+  }, testInfo) => {
+    test.skip(!isMobile(testInfo.project.name), "il foglio è del telefono");
+    await open(page);
+    const remove = main(page).getByRole("button", {
+      name: "Elimina l'impegno",
+      exact: true,
+    });
+    await remove.click();
+    const sheet = page.getByRole("alertdialog");
+    await expect(sheet).toHaveClass(/\bfoglio\b/);
+    await expect(sheet).toHaveAccessibleName("Eliminare «Nuoto Sofia»?");
+    await expect(sheet).toHaveAttribute("aria-modal", "true");
+    await expect(sheet.getByRole("button", { name: "Annulla" })).toBeFocused();
+    await waitForAnimationsToEnd(page);
+    expect(await seriousViolations(page)).toEqual([]);
+    // Tab never leaves the sheet and reaches the X and «Annulla».
+    const seen: string[] = [];
+    for (let i = 0; i < 6; i++) {
+      await page.keyboard.press("Tab");
+      expect(await inside(page, '[role="alertdialog"]')).toBe(true);
+      seen.push(await focusName(page));
+    }
+    expect(seen).toEqual(expect.arrayContaining(["Chiudi", "Annulla"]));
+    await page.keyboard.press("Escape");
+    await expect(sheet).toHaveCount(0);
+    await expect(remove).toBeFocused();
+  });
+
+  test("impegno singolo: dialogo k3-03 anche sul telefono, senza X", async ({
+    page,
+  }) => {
+    await open(page, { row: CENA }, { day: "2026-11-20" });
+    await main(page)
+      .getByRole("button", { name: "Elimina l'impegno", exact: true })
+      .click();
+    const dialog = page.getByRole("alertdialog");
+    await expect(dialog).toHaveClass(/\bdialogo\b/);
+    await expect(dialog.getByRole("button", { name: "Chiudi" })).toHaveCount(0);
+    await waitForAnimationsToEnd(page);
+    expect(await seriousViolations(page)).toEqual([]);
+  });
+
+  test("finestra bassa 1280×500: foglio, axe e fuoco su «Annulla»", async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "una sola volta");
+    await page.setViewportSize({ width: 1280, height: 500 });
+    await open(page);
+    await main(page)
+      .getByRole("button", { name: "Elimina l'impegno", exact: true })
+      .click();
+    const sheet = page.getByRole("alertdialog");
+    await expect(sheet).toHaveClass(/\bfoglio\b/);
+    await expect(sheet.getByRole("button", { name: "Annulla" })).toBeFocused();
+    await waitForAnimationsToEnd(page);
+    expect(await seriousViolations(page)).toEqual([]);
+  });
+});

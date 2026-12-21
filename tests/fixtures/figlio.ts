@@ -16,7 +16,10 @@ import { createEvent, type EventSpec } from "./impegni";
 // «Utenti e dati dei test» of the issue: U = Ugo, U2 = Vera, Mia, Nico, Fido,
 // and the events E1 ... E6 and deadlines D1 ... D4.
 
-export const NOT_FOUND = "Questa pagina non c’è";
+// 404 inside the frame of the app (A23 #556); the public one of `/desideri`
+// keeps the old words (`PUBLIC_NOT_FOUND`).
+export const NOT_FOUND = "Qui non c'è niente";
+export const PUBLIC_NOT_FOUND = "Questa pagina non c’è";
 export const LOAD_ERROR = "Questa pagina non si è caricata";
 export const PAGE_TITLE = "FamilyNest · Profilo di un figlio";
 
