@@ -108,10 +108,26 @@ async function openMonth(
 const isPhone = (page: Page) => (page.viewportSize()?.width ?? 0) < 600;
 
 async function expectTouchArea(locator: Locator, what: string) {
+  // The touch area is the element plus its transparent ::before (design
+  // system): a box of 44 x 44 around the centre must hit the element.
   for (const item of await locator.all()) {
-    const box = await item.boundingBox();
-    expect(box?.width ?? 0, `${what}: larghezza`).toBeGreaterThanOrEqual(44);
-    expect(box?.height ?? 0, `${what}: altezza`).toBeGreaterThanOrEqual(44);
+    await item.scrollIntoViewIfNeeded();
+    const misses = await item.evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const points: [number, number][] = [
+        [cx - 21.5, cy],
+        [cx + 21.5, cy],
+        [cx, cy - 21.5],
+        [cx, cy + 21.5],
+      ];
+      return points.filter(([x, y]) => {
+        const hit = document.elementFromPoint(x, y);
+        return !hit || !element.contains(hit);
+      }).length;
+    });
+    expect(misses, `${what}: area di tocco sotto i 44 px`).toBe(0);
   }
 }
 
