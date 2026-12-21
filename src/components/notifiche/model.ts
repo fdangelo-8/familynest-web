@@ -336,6 +336,17 @@ function toRow(
         lead: leadOf(item.actor),
         parts: richParts(it.notifiche.memberJoined, { name: item.actor.name }),
       };
+    case "invitation_link_requested":
+      return {
+        ...base,
+        lead: leadOf(item.actor),
+        parts: richParts(it.notifiche.invitationLinkRequested, {
+          name: item.actor.name,
+        }),
+        // The page of the invited adult in «Il tuo Nest» has «Manda di nuovo l'invito».
+        openHref: `/membri/${encodeURIComponent(item.actor.memberId)}`,
+        openLabel: it.notifiche.resendInvitation,
+      };
     case "event_reminder":
       return {
         ...base,
