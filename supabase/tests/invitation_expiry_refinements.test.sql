@@ -100,7 +100,8 @@ select ok(
        from pg_proc p
        where p.oid in ('public.invitation_preview(text)'::regprocedure,
                        'public.request_invitation_link(text)'::regprocedure,
-                       'private.invitation_expired_inviter(uuid)'::regprocedure)),
+                       'private.invitation_expired_inviter(uuid)'::regprocedure,
+                       'private.purge_invitations(timestamptz)'::regprocedure)),
   'R1: the 30 days are written only in private.invitation_retention(), read by private.invitation_expired_inviter()'
 );
 select ok(

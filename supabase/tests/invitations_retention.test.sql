@@ -12,7 +12,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(60);
+select plan(69);
 
 -- ---------------------------------------------------------------------------
 -- People and data, as database owner.
@@ -412,7 +412,64 @@ select is(
   (select count(*)::integer from public.invitations i where i.household_id = '11111111-1111-4111-8111-111111111111'), 0,
   'Giulia reads no invitation of Nest A'
 );
+-- And the other way round: Marco (Nest A) sees no invitation of Nest B.
+set local request.jwt.claims to '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}';
+select is(
+  (select count(*)::integer from public.invitations i where i.household_id = '22222222-2222-4222-8222-222222222222'), 0,
+  'Marco reads no invitation of Nest B'
+);
 reset role;
+
+-- ---------------------------------------------------------------------------
+-- Review of #962: the administrative key (service_role keeps the default privileges on the
+-- table) writes revoked_at and token_replaced, and nothing changes.
+-- ---------------------------------------------------------------------------
+set local role service_role;
+set local request.jwt.claims to '{"role":"service_role"}';
+select lives_ok(
+  $$ update public.invitations set token_replaced = true where id = 'a2000000-0000-4000-8000-000000009425' $$,
+  'service_role: writing token_replaced on the pending invitation of Bruno raises no error'
+);
+select lives_ok(
+  $$ update public.invitations set revoked_at = now() + interval '100 days' where id = 'a2000000-0000-4000-8000-000000009422' $$,
+  'service_role: writing revoked_at on the revoked invitation of Elena raises no error'
+);
+select lives_ok(
+  $$ insert into public.invitations (id, household_id, member_id, status, revoked_at, token_replaced)
+     values ('a2000000-0000-4000-8000-000000009429', '11111111-1111-4111-8111-111111111111',
+             'a1000000-0000-4000-8000-000000009422', 'revoked', now() - interval '40 days', true) $$,
+  'service_role: inserting a revoked invitation with its own revoked_at and token_replaced raises no error'
+);
+reset role;
+select ok(
+  (select not i.token_replaced and i.token = current_setting('test.t_bruno') from public.invitations i
+   where i.id = 'a2000000-0000-4000-8000-000000009425'),
+  'service_role: token_replaced of Bruno is still false, so R3 will still replace his token'
+);
+select ok(
+  (select i.revoked_at = now() - interval '1 minute' from public.invitations i
+   where i.id = 'a2000000-0000-4000-8000-000000009422'),
+  'service_role: revoked_at of Elena is still the revocation, so R2 still counts from it'
+);
+select ok(
+  (select i.revoked_at = now() and not i.token_replaced from public.invitations i
+   where i.id = 'a2000000-0000-4000-8000-000000009429'),
+  'service_role: on insert revoked_at is now() and token_replaced is false, whatever was written'
+);
+-- «Annulla» with the administrative key: revoked_at is now(), not the value written.
+set local role service_role;
+set local request.jwt.claims to '{"role":"service_role"}';
+select lives_ok(
+  $$ update public.invitations set status = 'revoked', revoked_at = now() - interval '40 days'
+     where id = 'a2000000-0000-4000-8000-000000009425' $$,
+  'service_role: revoking the invitation of Bruno with an old revoked_at raises no error'
+);
+reset role;
+select ok(
+  (select i.status = 'revoked' and i.revoked_at = now() and not i.token_replaced from public.invitations i
+   where i.id = 'a2000000-0000-4000-8000-000000009425'),
+  'service_role: the revocation sets revoked_at to now(), not to the value written'
+);
 
 -- ---------------------------------------------------------------------------
 -- CA-12: nothing else changed (after CA-1…CA-11 and CA-13).

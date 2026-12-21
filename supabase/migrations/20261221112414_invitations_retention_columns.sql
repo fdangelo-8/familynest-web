@@ -27,8 +27,10 @@
 -- Privileges: no change. authenticated keeps `select` on the table (its policy shows only
 -- the invitations of its own household to who organises: they can see the two new
 -- columns, which carry no personal data) and its column privileges for insert (household_id,
--- member_id, message) and update (status): neither new column can be written by an API role
--- through the Data API.
+-- member_id, message) and update (status), so it cannot write the new columns (42501).
+-- service_role keeps the default privileges of Supabase on the whole table, new columns
+-- included: the trigger invitations_set_revoked_at (next migration) ignores what any API
+-- role, service_role included, writes in them (review of #962).
 
 alter table public.invitations
   add column revoked_at timestamptz,

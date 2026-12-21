@@ -30,9 +30,15 @@
 -- 2. private.invitations_set_revoked_at() and the trigger invitations_set_revoked_at
 --    (before insert or update): revoked_at = now() when a row becomes revoked (also from
 --    renew_invitation and from «Annulla l'invito» of the app, through the Data API), kept
---    while it stays revoked, null for every other status. The database owner (tests,
---    backfill) may write a revoked_at of its choice on a revoked row. API roles cannot write
---    the column (no column privilege), and invitations_guard_update is unchanged.
+--    while it stays revoked, null for every other status. The same trigger keeps both new
+--    columns out of reach of every API role (anon, authenticated and service_role, which
+--    keeps the default privileges of Supabase on the whole table, review of #962): what they
+--    write in revoked_at or token_replaced is ignored. On insert token_replaced is false and
+--    revoked_at follows the rule; on update both keep their old value, except revoked_at =
+--    now() when the row becomes revoked. Only the database owner (the job, the backfill,
+--    the pgTAP fixtures) may write a revoked_at of its choice on a revoked row, or
+--    token_replaced. authenticated has no column privilege on them anyway (42501), and
+--    invitations_guard_update is unchanged.
 --    The before update triggers run in name order: invitations_guard_update,
 --    invitations_set_revoked_at, invitations_set_updated_at.
 -- 3. private.purge_invitations(p_at): the rule above. Security invoker: only the pg_cron job
@@ -101,6 +107,19 @@ language plpgsql
 set search_path = ''
 as $$
 begin
+  -- API roles (service_role included) never choose these two columns: their values are
+  -- ignored. current_user is the caller: this function is security invoker, and inside a
+  -- security definer function (renew_invitation) it is the owner.
+  if current_user in ('anon', 'authenticated', 'service_role') then
+    if tg_op = 'INSERT' then
+      new.token_replaced := false;
+      new.revoked_at := null;
+    else
+      new.token_replaced := old.token_replaced;
+      new.revoked_at := old.revoked_at;
+    end if;
+  end if;
+
   if new.status <> 'revoked' then
     new.revoked_at := null;
   elsif tg_op = 'UPDATE' and old.status = 'revoked' and new.revoked_at is null then
@@ -148,18 +167,18 @@ begin
     raise exception 'p_at is required' using errcode = '22023';
   end if;
 
-  -- R2: revoked for 30 days or more (their link requests go by cascade).
+  -- R2: revoked for the retention period or more (their link requests go by cascade).
   delete from public.invitations i
   where i.status = 'revoked'
     and i.revoked_at <= v_cutoff;
   get diagnostics v_revoked_deleted = row_count;
 
-  -- R5: requests for a new link older than 30 days.
+  -- R5: requests for a new link older than the retention period.
   delete from private.invitation_link_requests r
   where r.created_at <= v_cutoff;
   get diagnostics v_link_requests_deleted = row_count;
 
-  -- R3: pending, expired for 30 days or more, not lightened yet.
+  -- R3: pending, expired for the retention period or more, not lightened yet.
   update public.invitations i
   set invited_by_member_id = null,
       message = null,
