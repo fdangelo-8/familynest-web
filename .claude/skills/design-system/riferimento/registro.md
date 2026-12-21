@@ -89,3 +89,7 @@ Costruiti il 20/12/2026 su `shared/liste-desideri-865` (`docs/specifiche/548-lis
 ## Sheet con `onBack`: freccia indietro (#915)
 
 21/12/2026, `shared/sheet-onback-915` (per A14 #547, foglio «Orario»). Con `onBack` il `Sheet` disegna la freccia indietro (`arrow-left`, nome «Indietro») al posto della X, nella stessa posizione e con la stessa area di 44 px (`.foglio__chiudi`). Nessuna classe o token nuovo. `componenti.md` aggiornato; il test a11y della galleria (`pezzi-pagine-221`) cerca «Indietro».
+
+## Notifiche 2.0 (A10, #543)
+
+21/12/2026, `docs/design-notifiche-a10`. Specifica grafica in `docs/specifiche/543-notifiche-grafica.md`. `componenti.md`: sezione «Notifiche 2.0 (A10, #543) · da costruire» con `.riepilogo-casa`, `.righe-notifiche` e `.notifica`, `.notifiche-vuoto`, il link scritto della testata (`BarConfig` `detail.link.text`). Nessun token nuovo, nessuna icona nuova.
