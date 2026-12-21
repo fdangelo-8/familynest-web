@@ -78,9 +78,17 @@ export function DesktopBar({
       {showSubtitle ? (
         <div className="barra-alto__testa">
           {titleNode}
-          <p className="barra-alto__sotto" id={BAR_SUBTITLE_ID}>
-            {subtitle}
-          </p>
+          {"text" in subtitle ? (
+            <p className="barra-alto__sotto" id={BAR_SUBTITLE_ID}>
+              {subtitle.text}
+            </p>
+          ) : (
+            <span
+              className="barra-alto__sotto barra-alto__sotto--scheletro skeleton"
+              aria-hidden="true"
+              data-testid="barra-alto-sotto-scheletro"
+            />
+          )}
         </div>
       ) : (
         titleNode

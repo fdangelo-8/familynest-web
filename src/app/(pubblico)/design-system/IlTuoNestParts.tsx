@@ -94,7 +94,8 @@ function BarExample({
   invite = false,
 }: {
   testId: string;
-  text: string;
+  /** `null`: the loading skeleton of the line (#876) */
+  text: string | null;
   /** With the primary action «Invita una persona» (#797) */
   invite?: boolean;
 }) {
@@ -110,7 +111,11 @@ function BarExample({
         <NotificationCountProvider initialCount={0}>
           <BarActionProvider>
             <DesktopBar pathname="/nest" />
-            <BarSubtitle>{text}</BarSubtitle>
+            {text === null ? (
+              <BarSubtitle loading />
+            ) : (
+              <BarSubtitle>{text}</BarSubtitle>
+            )}
             {invite ? (
               <BarAction
                 variant="primary"
@@ -215,6 +220,9 @@ export function IlTuoNestSection() {
           testId="ds-barra-sottotitolo"
           text="Casa Bianchi · 4 persone, 2 animali, 1 invito in attesa"
         />
+      </Example>
+      <Example caption="BarSubtitle · caricamento (#876)" wide>
+        <BarExample testId="ds-barra-sottotitolo-caricamento" text={null} />
       </Example>
       <Example caption="BarAction · variant primary (A13, #797)" wide>
         <BarExample
