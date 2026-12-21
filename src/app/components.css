@@ -2394,11 +2394,6 @@ button.riga-lista {
   flex-wrap: nowrap;
   overflow-x: auto;
   scrollbar-width: none;
-  /* Chi scorre taglia anche in verticale: senza questo respiro l'area di tocco
-     di 44 px (::before) delle pastiglie e dei pallini, alti 40 e 36, resta
-     tagliata. Il margine negativo lo compensa: nessun pixel si sposta. */
-  padding-block: var(--space-1);
-  margin-block: calc(-1 * var(--space-1));
 }
 .gruppo-chip .chip {
   max-width: 100%; /* #313 */
