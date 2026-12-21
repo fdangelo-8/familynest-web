@@ -68,6 +68,10 @@ test("guscio: il + di Oggi ha 44 px, nome «Nuovo impegno» e porta ad Aggiungi"
 }, testInfo) => {
   test.skip(testInfo.project.name !== "mobile", "solo telefono");
   await page.goto("/oggi");
+  // The «+» sits in «La giornata»: it exists once the first reading is done.
+  await expect(page.locator('[aria-busy="true"]')).toHaveCount(0, {
+    timeout: 20_000,
+  });
   const plus = page.getByRole("link", { name: "Nuovo impegno" });
   await expect(plus).toBeVisible();
   const box = await plus.boundingBox();
