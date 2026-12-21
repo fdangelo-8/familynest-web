@@ -12498,6 +12498,396 @@ a.conti__conto:active {
 }
 
 /* =========================================================
+   CALENDARIO SU COMPUTER (A4c, #671, richiesta condivisa #796)
+   Specifica: docs/specifiche/671-calendario-computer-grafica.md §4–§5, §12.
+   ========================================================= */
+
+/* Ora della settimana: 45 px con il mouse (decisione 215), 47 con il dito */
+[data-gesto="tocco"] .griglia-settimana {
+  --h: var(--size-ora-tocco);
+}
+/* Colonna delle ore: 52 px al 100%, cresce con il testo (#313) */
+.griglia-settimana {
+  --colonna-ore: max(
+    var(--size-colonna-ore),
+    calc(3.25 * var(--text-etichetta-size))
+  );
+}
+/* Col pannello aperto (e sotto 52rem) sabato e domenica sono strisce larghe
+   quanto un tocco: cinque giorni, due strisce */
+.griglia-settimana--strisce {
+  grid-template-columns:
+    var(--colonna-ore) repeat(5, minmax(0, 1fr))
+    var(--size-tocco) var(--size-tocco);
+}
+
+/* Fumetto dell'impegno (`Tooltip variant="impegno"`, §4.3): scuro, una o due
+   righe, sotto l'elemento o sopra se sotto non c'è posto. Sta nel body: la
+   posizione la scrive il componente (--fumetto-x, --fumetto-y, --fumetto-dy,
+   --fumetto-ty). L'ancora non ha un box suo: un blocco posizionato con
+   `position: absolute` resta dov'è. */
+.fumetto-ancora--impegno {
+  display: contents;
+}
+.fumetto-impegno {
+  position: fixed;
+  top: calc(var(--fumetto-y) + var(--fumetto-dy));
+  left: var(--fumetto-x);
+  transform: translateY(var(--fumetto-ty));
+  z-index: var(--z-toast);
+  display: grid;
+  gap: var(--space-half);
+  width: max-content;
+  max-width: var(--size-fumetto);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-s);
+  background: var(--color-fumetto);
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity var(--durata-rapida) var(--curva);
+}
+@starting-style {
+  .fumetto-impegno {
+    opacity: 0;
+  }
+}
+.fumetto-impegno__titolo {
+  font-size: var(--text-nota-size);
+  line-height: var(--text-nota-line);
+  font-weight: var(--weight-pieno);
+  color: var(--color-latte);
+}
+.fumetto-impegno__dettaglio {
+  font-size: var(--text-tag-size);
+  line-height: var(--text-tag-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-latte-2);
+}
+
+/* Blocco della settimana (§4.2): variante di `.blocco-orario--giorno`. Testo
+   12/15 (11/13 sotto 100 px di colonna), alto almeno quanto un tocco e, fino a
+   4 ore, alto quanto serve al testo: il contenitore misura solo la larghezza
+   (`inline-size`), così il blocco può crescere. Prima riga l'intervallo,
+   poi il titolo che va a capo intero. */
+.blocco-orario--giorno.blocco-orario--settimana {
+  container-type: inline-size;
+  min-height: max(
+    var(--size-tocco),
+    calc(var(--h) * var(--ore-blocco, 0) - var(--space-1))
+  );
+  padding: var(--space-1) var(--space-2);
+  row-gap: var(--space-0);
+}
+.blocco-orario--giorno.blocco-orario--settimana:is(
+    .per-0-25,
+    .per-0-5,
+    .per-0-75,
+    .per-1,
+    .per-1-25,
+    .per-1-5,
+    .per-1-75,
+    .per-2,
+    .per-2-25,
+    .per-2-5,
+    .per-2-75,
+    .per-3,
+    .per-3-25,
+    .per-3-5,
+    .per-3-75,
+    .per-4
+  ) {
+  height: auto;
+}
+.blocco-orario--settimana.per-0-25 {
+  --ore-blocco: 0.25;
+}
+.blocco-orario--settimana.per-0-5 {
+  --ore-blocco: 0.5;
+}
+.blocco-orario--settimana.per-0-75 {
+  --ore-blocco: 0.75;
+}
+.blocco-orario--settimana.per-1 {
+  --ore-blocco: 1;
+}
+.blocco-orario--settimana.per-1-25 {
+  --ore-blocco: 1.25;
+}
+.blocco-orario--settimana.per-1-5 {
+  --ore-blocco: 1.5;
+}
+.blocco-orario--settimana.per-1-75 {
+  --ore-blocco: 1.75;
+}
+.blocco-orario--settimana.per-2 {
+  --ore-blocco: 2;
+}
+.blocco-orario--settimana.per-2-25 {
+  --ore-blocco: 2.25;
+}
+.blocco-orario--settimana.per-2-5 {
+  --ore-blocco: 2.5;
+}
+.blocco-orario--settimana.per-2-75 {
+  --ore-blocco: 2.75;
+}
+.blocco-orario--settimana.per-3 {
+  --ore-blocco: 3;
+}
+.blocco-orario--settimana.per-3-25 {
+  --ore-blocco: 3.25;
+}
+.blocco-orario--settimana.per-3-5 {
+  --ore-blocco: 3.5;
+}
+.blocco-orario--settimana.per-3-75 {
+  --ore-blocco: 3.75;
+}
+.blocco-orario--settimana.per-4 {
+  --ore-blocco: 4;
+}
+.blocco-orario--giorno.blocco-orario--settimana .blocco-orario__ora,
+.blocco-orario--giorno.blocco-orario--settimana .blocco-orario__titolo {
+  font-size: var(--text-impegno-size);
+  line-height: var(--text-impegno-line);
+  color: var(--color-inchiostro);
+}
+.blocco-orario--giorno.blocco-orario--settimana .blocco-orario__ora {
+  font-weight: var(--weight-normale);
+}
+.blocco-orario--giorno.blocco-orario--settimana .blocco-orario__titolo {
+  display: block;
+  font-weight: var(--weight-pieno);
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
+  overflow: visible;
+  overflow-wrap: anywhere;
+}
+/* Colonna sotto 100 px (80 px interni): testo 11/13 */
+@container blocco (width < 5rem) {
+  .blocco-orario--giorno.blocco-orario--settimana .blocco-orario__ora,
+  .blocco-orario--giorno.blocco-orario--settimana .blocco-orario__titolo {
+    font-size: var(--text-impegno-stretto-size);
+    line-height: var(--text-impegno-stretto-line);
+  }
+}
+/* Parte di un gruppo alla stessa ora: sola ora d'inizio e titolo su una riga
+   con i puntini (il fumetto dice il resto) */
+.blocco-orario--giorno.blocco-orario--settimana.blocco-orario--affiancato
+  .blocco-orario__titolo {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Aperto nel pannello: anello del fuoco */
+.blocco-orario--giorno.blocco-orario--settimana[aria-current="true"] {
+  box-shadow:
+    0 0 0 var(--border-fuoco) var(--color-inchiostro),
+    inset var(--border-evidenza) 0 0 var(--corsia);
+}
+/* Contorno degli affiancati: uno solo, sull'intera colonna, dietro i blocchi */
+.sovrapposti--settimana {
+  /* `.largo-*` lo usa: senza, la larghezza non si calcola e il contorno è una
+     linea */
+  --rientro: calc(var(--space-half) * 0);
+  position: absolute;
+  display: block;
+  /* I blocchi affiancati sono alti almeno quanto un tocco: il contorno anche */
+  min-height: var(--size-tocco);
+  margin: var(--space-0);
+  padding: var(--space-0);
+  border: 0;
+  border-radius: var(--radius-s);
+  outline: var(--border-medio) solid var(--color-allerta);
+  pointer-events: none;
+}
+
+/* Striscia del fine settimana (§4.4): un pulsante alto quanto l'area, largo
+   quanto un tocco. Testa con nome e numero, poi un segno 6 × 6 per impegno
+   all'altezza della sua ora (`da-*`). Nessuna animazione di larghezza. */
+.griglia-settimana__striscia {
+  position: relative;
+  /* Le strisce stanno dopo Venerdì nel DOM (ordine del Tab): riga e colonna
+     sono esplicite, così non finiscono nelle colonne 1 e 2 */
+  grid-row: 1 / span 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(var(--size-riga-alta), auto) minmax(0, 1fr);
+  justify-items: center;
+  align-self: stretch;
+  width: var(--size-tocco);
+  min-height: 100%;
+  margin: var(--space-0);
+  padding: var(--space-0);
+  border: 0;
+  background: var(--color-carta-2);
+  box-shadow: inset var(--border-sottile) 0 0 var(--color-filo);
+  font: inherit;
+  color: var(--color-inchiostro);
+  cursor: pointer;
+}
+.griglia-settimana__striscia--prima {
+  grid-column: 7;
+}
+.griglia-settimana__striscia--seconda {
+  grid-column: 8;
+}
+/* Nome e numero stanno in 44 px anche con il testo al 200%: misura da etichetta
+   piccola (12 px, 24 px al 200%), niente spazio attorno e, se la parola è più
+   larga della striscia, va a capo anche dentro la parola (#327) */
+.griglia-settimana__striscia .griglia-settimana__nome,
+.griglia-settimana__striscia .griglia-settimana__numero {
+  justify-self: stretch;
+  min-width: var(--space-0);
+  padding: var(--space-0);
+  text-align: center;
+  overflow-wrap: anywhere;
+  font-size: var(--text-tag-size);
+  line-height: var(--text-tag-line);
+}
+.griglia-settimana__striscia .griglia-settimana__numero {
+  font-family: var(--font-testo);
+  font-weight: var(--weight-pieno);
+}
+/* Etichette delle ore (§4.1): appena sotto la loro riga, non centrate su di
+   essa */
+.griglia-settimana .colonna-ore__ora {
+  transform: none;
+  font-family: var(--font-testo);
+  font-size: var(--text-tag-size);
+  line-height: var(--text-tag-line);
+  font-weight: var(--weight-normale);
+}
+.griglia-settimana__striscia-testa {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  align-content: center;
+  justify-items: center;
+  gap: var(--space-half);
+}
+.griglia-settimana__striscia-corpo {
+  position: relative;
+  align-self: start;
+  width: 100%;
+  height: calc(var(--h) * var(--ore));
+}
+.griglia-settimana__segno {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  width: var(--size-pallino);
+  height: var(--size-pallino);
+  border-radius: var(--radius-tondo);
+  background: var(--c-corsia);
+}
+@media (hover: hover) {
+  .griglia-settimana__striscia {
+    transition: background-color var(--durata-rapida) var(--curva);
+  }
+  .griglia-settimana__striscia:hover {
+    background: var(--color-premuto);
+  }
+}
+.griglia-settimana__striscia:active {
+  background: var(--color-premuto);
+}
+
+/* Corsie a blocchi (§5, lente «Nest»): variante di `.corsie`. Colonna dei
+   nomi di 132 px, celle alte almeno 64 e larghe almeno 64, colonna di oggi su
+   `--color-carta-2`, tutte le schede una sotto l'altra. */
+.corsie--blocchi .corsie__tabella {
+  min-width: calc(var(--size-colonna-nomi) + 7 * var(--space-16));
+}
+.corsie--blocchi .corsie__angolo,
+.corsie--blocchi .corsie__persona {
+  width: var(--size-colonna-nomi);
+}
+.corsie--blocchi .corsie__persona {
+  vertical-align: top;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-0);
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-line);
+  font-weight: var(--weight-forte);
+}
+.corsie__persona-riga {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.corsie__persona-nome {
+  min-width: var(--space-0);
+}
+.corsie--blocchi .corsie__cella {
+  height: var(--space-16);
+  vertical-align: top;
+  padding: var(--space-1);
+}
+.corsie--blocchi .is-oggi {
+  background: var(--color-carta-2);
+}
+.corsie__schede {
+  container: blocco / inline-size;
+  display: grid;
+  gap: var(--space-1);
+}
+.corsie__scheda {
+  display: grid;
+  align-content: center;
+  width: 100%;
+  min-width: var(--space-0);
+  min-height: var(--size-tocco);
+  margin: var(--space-0);
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-s);
+  background: var(--c-tinta, var(--color-membro-neutro-tinta));
+  box-shadow: inset var(--border-evidenza) 0 0
+    var(--c-corsia, var(--color-membro-neutro-corsia));
+  font: inherit;
+  font-size: var(--text-impegno-size);
+  line-height: var(--text-impegno-line);
+  color: var(--color-inchiostro);
+  text-align: start;
+  cursor: pointer;
+}
+.corsie__scheda-titolo {
+  font-weight: var(--weight-pieno);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.corsie__scheda-ora {
+  font-weight: var(--weight-normale);
+  white-space: normal;
+}
+@container blocco (width < 5.75rem) {
+  .corsie__scheda {
+    font-size: var(--text-impegno-stretto-size);
+    line-height: var(--text-impegno-stretto-line);
+  }
+}
+/* Privato di un altro: righe diagonali, senza la barra della persona, non è
+   un comando */
+.corsie__scheda--occupato {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--color-premuto) 0 var(--size-riga-occupato),
+    var(--color-carta-2) var(--size-riga-occupato)
+      calc(2 * var(--size-riga-occupato))
+  );
+  box-shadow: none;
+  cursor: default;
+}
+.corsie__scheda--occupato .corsie__scheda-titolo {
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+.corsie__scheda--occupato .corsie__scheda-ora {
+  color: var(--color-inchiostro-2);
+}
+
+/* =========================================================
    PAGINE DI SISTEMA (A23 #556, condiviso #868)
    404, errore, manutenzione, link scaduto e «Senza rete»: la stessa forma
    (specifica grafica 556, §2). Marchio in alto a sinistra; il gruppo parte
