@@ -112,17 +112,86 @@ test("an odd/even number of taps ends in the right state", async () => {
   expect(await last[3]).toBe("ok");
 });
 
-test("answers in a different order do not leave the old state", async () => {
+test("hidden, visible again, new tap: the old keepalive cannot arrive last", async () => {
   const s = manualSender();
   void setPendingCheck("todos", "row-5", true, s.send);
   const second = setPendingCheck("todos", "row-5", false, s.send);
-  // The second is not sent before the first has answered.
-  expect(s.calls).toHaveLength(1);
+  // Hidden: the final state (false) leaves with keepalive.
+  g.document!.visibilityState = "hidden";
+  g.document!.dispatchEvent(new Event("visibilitychange"));
+  g.document!.visibilityState = "visible";
+  expect(s.calls).toEqual([
+    { checked: true, keepalive: false },
+    { checked: false, keepalive: true },
+  ]);
+  // Back in the page: the user taps again (true).
+  let settled = false;
+  const third = setPendingCheck("todos", "row-5", true, s.send).then((o) => {
+    settled = true;
+    return o;
+  });
+  expect(await second).toBe("superseded");
+  // The normal answer comes first, the keepalive (false) is still on its way.
+  s.pending[0].resolve("ok");
+  await tick();
+  // Nothing new is sent and no outcome is given while the keepalive flies.
+  expect(s.calls).toHaveLength(2);
+  expect(settled).toBe(false);
+  s.pending[1].resolve("ok");
+  await tick();
+  // Then the final state (true) is sent again, after the keepalive.
+  expect(s.calls).toHaveLength(3);
+  expect(s.calls[2]).toEqual({ checked: true, keepalive: false });
+  expect(settled).toBe(false);
+  s.pending[2].resolve("ok");
+  expect(await third).toBe("ok");
+  expect(hasPendingCheck("todos", "row-5")).toBe(false);
+});
+
+test("a new tap waits for the keepalive in flight before it is sent", async () => {
+  const s = manualSender();
+  void setPendingCheck("todos", "row-5b", true, s.send);
+  void setPendingCheck("todos", "row-5b", false, s.send);
+  g.document!.visibilityState = "hidden";
+  g.document!.dispatchEvent(new Event("visibilitychange"));
+  g.document!.visibilityState = "visible";
+  const last = setPendingCheck("todos", "row-5b", true, s.send);
+  s.pending[0].resolve("ok");
+  await tick();
+  expect(s.calls).toHaveLength(2);
+  s.pending[1].resolve("ok");
+  await tick();
+  s.pending[2].resolve("ok");
+  expect(await last).toBe("ok");
+});
+
+test("hidden with the wanted state already in flight sends no keepalive", async () => {
+  const s = manualSender();
+  const done = setPendingCheck("todos", "row-5c", true, s.send);
+  g.document!.visibilityState = "hidden";
+  g.document!.dispatchEvent(new Event("visibilitychange"));
+  g.window!.dispatchEvent(new Event("pagehide"));
+  g.document!.visibilityState = "visible";
+  expect(s.calls).toEqual([{ checked: true, keepalive: false }]);
+  s.pending[0].resolve("ok");
+  expect(await done).toBe("ok");
+});
+
+test("hidden then pagehide sends the same keepalive only once", async () => {
+  const s = manualSender();
+  void setPendingCheck("todos", "row-5d", true, s.send);
+  const last = setPendingCheck("todos", "row-5d", false, s.send);
+  g.document!.visibilityState = "hidden";
+  g.document!.dispatchEvent(new Event("visibilitychange"));
+  g.window!.dispatchEvent(new Event("pagehide"));
+  g.document!.visibilityState = "visible";
+  expect(s.calls.filter((c) => c.keepalive)).toHaveLength(1);
   s.pending[0].resolve("ok");
   await tick();
   s.pending[1].resolve("ok");
-  await second;
-  expect(s.calls.map((c) => c.checked)).toEqual([true, false]);
+  await tick();
+  s.pending[2]?.resolve("ok");
+  expect(await last).toBe("ok");
 });
 
 test("different rows do not wait for each other", async () => {
@@ -165,7 +234,7 @@ test("network and rejected outcomes reach the page and clear the entry", async (
 test("on pagehide the final state is sent with keepalive", async () => {
   const s = manualSender();
   void setPendingCheck("shopping_items", "row-9", true, s.send);
-  void setPendingCheck("shopping_items", "row-9", false, s.send);
+  const last = setPendingCheck("shopping_items", "row-9", false, s.send);
   g.window!.dispatchEvent(new Event("pagehide"));
   expect(s.calls).toEqual([
     { checked: true, keepalive: false },
@@ -174,13 +243,15 @@ test("on pagehide the final state is sent with keepalive", async () => {
   s.pending[0].resolve("ok");
   await tick();
   s.pending[1].resolve("ok");
-  s.pending[2]?.resolve("ok");
   await tick();
+  s.pending[2]?.resolve("ok");
+  expect(await last).toBe("ok");
 });
 
 test("when the page becomes hidden the final state is sent with keepalive", async () => {
   const s = manualSender();
   void setPendingCheck("todos", "row-10", true, s.send);
+  const last = setPendingCheck("todos", "row-10", false, s.send);
   g.document!.visibilityState = "visible";
   g.document!.dispatchEvent(new Event("visibilitychange"));
   expect(s.calls).toHaveLength(1);
@@ -188,11 +259,15 @@ test("when the page becomes hidden the final state is sent with keepalive", asyn
   g.document!.dispatchEvent(new Event("visibilitychange"));
   expect(s.calls).toEqual([
     { checked: true, keepalive: false },
-    { checked: true, keepalive: true },
+    { checked: false, keepalive: true },
   ]);
   g.document!.visibilityState = "visible";
   s.pending[0].resolve("ok");
   await tick();
+  s.pending[1].resolve("ok");
+  await tick();
+  s.pending[2]?.resolve("ok");
+  expect(await last).toBe("ok");
 });
 
 test("a finished row is not sent again on exit", async () => {

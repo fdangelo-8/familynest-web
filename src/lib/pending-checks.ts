@@ -16,6 +16,14 @@ import type { Database } from "@/types/database";
  * - On `pagehide` and when the page becomes `hidden` the final state of every
  *   row not yet aligned is sent again with `keepalive`
  *   (`createKeepaliveClient`), as `pending-deletions.ts` does.
+ * - A `keepalive` request is tracked too: while one is on its way no other
+ *   state of the same row is sent and the page gets no outcome. When it has
+ *   answered, the final state is sent again if the keepalive carried a
+ *   different one (the arrival order of two requests is not guaranteed). A row
+ *   whose request already in flight has the wanted state gets no keepalive.
+ * - Known limit: when the page really goes away (`pagehide`), the normal
+ *   request still in flight and the keepalive can reach the server in any
+ *   order, and the client cannot fix it: nobody is left to resend.
  * - Lives only in the memory of the browser: no storage, no cookie, no title
  *   or name. An entry holds table, id and the wanted state. On the server
  *   every function does nothing (a server module is shared by all users).
@@ -92,6 +100,10 @@ type Entry = {
   inFlight: boolean | null;
   send: SendCheck;
   waiters: Waiter[];
+  /** Keepalive requests on their way, with the state each one carries. */
+  keepalives: { value: boolean; promise: Promise<void> }[];
+  /** States carried by keepalives sent since the last normal request began. */
+  keepaliveValues: Set<boolean>;
 };
 
 const entries = new Map<string, Entry>();
@@ -112,10 +124,19 @@ function notify(): void {
 }
 
 /** Sends the wanted state; repeats until the database has the last one. */
+async function settleKeepalives(entry: Entry): Promise<void> {
+  while (entry.keepalives.length > 0) {
+    await Promise.all(entry.keepalives.map((k) => k.promise));
+  }
+}
+
 async function drain(key: string, entry: Entry): Promise<void> {
   while (entries.get(key) === entry) {
+    // Never overtake a keepalive still on its way.
+    await settleKeepalives(entry);
     const checked = entry.wanted;
     entry.inFlight = checked;
+    entry.keepaliveValues.clear();
     let outcome: "ok" | "network" | "rejected";
     try {
       outcome = await entry.send({
@@ -128,7 +149,12 @@ async function drain(key: string, entry: Entry): Promise<void> {
       outcome = "network";
     }
     entry.inFlight = null;
-    if (entry.wanted !== checked) {
+    // A keepalive sent meanwhile must have answered before the outcome.
+    await settleKeepalives(entry);
+    const staleKeepalive = [...entry.keepaliveValues].some(
+      (v) => v !== checked,
+    );
+    if (entry.wanted !== checked || staleKeepalive) {
       // A later choice arrived: the earlier ones do not need an outcome, the
       // last state is sent next.
       for (const waiter of entry.waiters) {
@@ -178,6 +204,8 @@ export function setPendingCheck(
       inFlight: null,
       send,
       waiters: [{ checked, resolve }],
+      keepalives: [],
+      keepaliveValues: new Set(),
     };
     entries.set(key, entry);
     notify();
@@ -218,14 +246,28 @@ export function subscribePendingChecks(listener: () => void): () => void {
  */
 function flushWithKeepalive(): void {
   for (const entry of entries.values()) {
-    void entry
+    const value = entry.wanted;
+    // The request on its way (normal or keepalive) already has this state.
+    if (entry.inFlight === value) continue;
+    if (entry.keepalives.some((k) => k.value === value)) continue;
+    entry.keepaliveValues.add(value);
+    const promise: Promise<void> = entry
       .send({
         table: entry.table,
         id: entry.id,
-        checked: entry.wanted,
+        checked: value,
         keepalive: true,
       })
-      .catch(() => undefined);
+      .then(
+        () => undefined,
+        () => undefined,
+      )
+      .then(() => {
+        entry.keepalives = entry.keepalives.filter(
+          (k) => k.promise !== promise,
+        );
+      });
+    entry.keepalives.push({ value, promise });
   }
 }
 
