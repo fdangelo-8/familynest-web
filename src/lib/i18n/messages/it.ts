@@ -368,6 +368,27 @@ export const it = {
     creditNamed: "Proposta da {name}. Grazie.",
     creditFamily: "Proposta da una famiglia. Grazie.",
   },
+  // Proposte (B6 #565, #795): the vote, the steps of «A che punto è» and the
+  // answers to a feature in preview. Only the shared pieces; the texts of the
+  // page come with the page.
+  proposals: {
+    // «214 voti. Vota «{title}»»: starts with the number that is seen
+    voteOne: "{count} voto. Vota «{title}»",
+    voteOther: "{count} voti. Vota «{title}»",
+    // Read after the label of a step not reached yet, not shown
+    stepNotYet: ", non ancora",
+    // Under the label of a step: the day and, if there is, the note
+    stepDateNote: "{date} · «{note}»",
+    previewNotice:
+      "Anteprima. «{name}» è in prova da voi fino al {date}. Può cambiare.",
+    previewGroup: "Com'è andata la prova",
+    previewOk: "Va bene così",
+    previewProblem: "C'è un problema",
+    previewFailedNetwork:
+      "Non siamo riusciti a salvare la risposta. Controlla la connessione e riprova.",
+    previewFailedServer:
+      "Non siamo riusciti a salvare la risposta per un problema nostro. Riprova tra qualche minuto.",
+  },
   // The sentence of who takes someone to an event and who picks them up
   // (#537, §2.4): one place, used by the lists of the calendar. `One` is for
   // one person («la porta»), `Many` for more («li porta»); `Me` when the
