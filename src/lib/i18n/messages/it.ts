@@ -550,5 +550,31 @@ export const it = {
     goneTitle: "Questo impegno non c'è più",
     goneText: "Forse l'ha eliminato chi l'aveva creato.",
     goneAction: "Vai al calendario",
+    // Detail: error page exit, and the texts that were written in the code
+    backToday: "Torna a Oggi",
+    repeatsPlain: "Si ripete.",
+    repeatModified: "{rule}, questa volta con modifiche",
+    // Labels of the reminder list of A2 (`reminderChoice`)
+    reminder10: "10 minuti",
+    reminder30: "30 minuti",
+    reminder60: "Un'ora",
+    reminder120: "Due ore",
+    reminder1440: "Il giorno",
+    reminderMinutes: "{minutes} minuti",
+    // «Anche su» (copy on the external calendar)
+    alsoOnUpdated: "Anche su aggiornato",
+    alsoOnRetryFailed:
+      "Le modifiche sono salvate, ma non siamo riusciti a mandarle a {provider}. Controlla la connessione e riprova.",
+    alsoOnSendFailed:
+      "Non siamo riusciti a mandare l'impegno al calendario esterno. Controlla la connessione e riprova.",
+    alsoOnTitle: "Anche su {provider}",
+    alsoOnBroken:
+      "{provider} non si sincronizza: ricollegalo da Calendari collegati.",
+    alsoOnCalendar: "Nel calendario {calendar}",
+    externalCalendar: "il calendario esterno",
+    originCalendar: "il calendario di origine",
+    thisCalendar: "il calendario",
+    privateAtSource:
+      "Su {provider} questo impegno è privato: non si può mostrare a tutto {nest}.",
   },
 } satisfies MessageTree;
