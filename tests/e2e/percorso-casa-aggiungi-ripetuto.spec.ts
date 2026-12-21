@@ -76,6 +76,9 @@ test.describe("Aggiungi più volte di seguito", () => {
     baseURL,
     casa,
   }) => {
+    // The timers stay the real ones; only the date is fixed on an afternoon:
+    // after 22:00 (Rome) Oggi has no «+» of La giornata (it shows «Domani»).
+    await page.clock.setFixedTime(NOW);
     await casa.signIn(page, baseURL, "Marco");
     await page.goto("/oggi");
     await expect(

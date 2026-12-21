@@ -42,8 +42,19 @@ export async function closeStarterList(u: Linker) {
 
 export const busy = (page: Page) => page.locator('[aria-busy="true"]');
 
+/**
+ * Fixes the hour of the browser on the afternoon of today in Rome (the day is
+ * the real one, so the dates computed from today still hold). After 22:00
+ * «La giornata» gives way to «Domani», which has no «+»: with the real hour
+ * these journeys would depend on the time the CI runs.
+ */
+export async function fixAfternoon(page: Page) {
+  await page.clock.setFixedTime(new Date(`${romeDay()}T12:00:00Z`));
+}
+
 /** Opens Today and waits for the greeting and the end of the loading. */
 export async function openToday(page: Page) {
+  await fixAfternoon(page);
   await page.goto("/oggi");
   await expect(
     page.getByRole("heading", { level: 1, name: GREETING }),
