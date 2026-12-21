@@ -264,14 +264,19 @@ test.describe("pagina", () => {
     await withNestA(async (nest) => {
       await openAs(page, nest.marco, baseURL);
       const waiting = group(page, "In attesa 1");
-      const again = await waiting
-        .getByRole("button", { name: "Manda di nuovo l'invito a Giorgia" })
-        .boundingBox();
-      const cancel = await waiting
-        .getByRole("button", { name: "Annulla l'invito a Giorgia" })
-        .boundingBox();
-      expect(Math.abs(again!.y - cancel!.y)).toBeLessThan(8);
+      const againButton = waiting.getByRole("button", {
+        name: "Manda di nuovo l'invito a Giorgia",
+      });
+      const cancelButton = waiting.getByRole("button", {
+        name: "Annulla l'invito a Giorgia",
+      });
       const sentence = waiting.locator(".nest__nota");
+      await expect(againButton).toBeVisible();
+      await expect(cancelButton).toBeVisible();
+      await expect(sentence).toBeVisible();
+      const again = await againButton.boundingBox();
+      const cancel = await cancelButton.boundingBox();
+      expect(Math.abs(again!.y - cancel!.y)).toBeLessThan(8);
       const box = await sentence.boundingBox();
       const lineHeight = await sentence.evaluate((el) =>
         parseFloat(getComputedStyle(el).lineHeight),
@@ -580,6 +585,8 @@ test.describe("pagina", () => {
       await expect(settings).toContainText(
         "Chi organizza, aspetto, notifiche, privacy",
       );
+      await expect(animals).toBeVisible();
+      await expect(settings).toBeVisible();
       const last = await animals.boundingBox();
       const bottom = await settings.boundingBox();
       expect(bottom!.y).toBeGreaterThan(last!.y);
@@ -610,10 +617,13 @@ test.describe("pagina", () => {
       const proposals = page.getByRole("link", { name: /^Propositi di casa/ });
       if (hasAppRoute("/propositi")) {
         await expect(proposals).toHaveCount(1);
+        const settingsLink = page.getByRole("link", {
+          name: /^Impostazioni del Nest/,
+        });
+        await expect(proposals).toBeVisible();
+        await expect(settingsLink).toBeVisible();
         const box = await proposals.boundingBox();
-        const settings = await page
-          .getByRole("link", { name: /^Impostazioni del Nest/ })
-          .boundingBox();
+        const settings = await settingsLink.boundingBox();
         expect(box!.y).toBeLessThan(settings!.y);
         // Right above it: nothing else between the two rows.
         expect(settings!.y - box!.y).toBeLessThan(120);
@@ -715,6 +725,7 @@ test.describe("pagina", () => {
       ).toHaveCount(1);
       await expect(page.locator(".tessera")).toHaveCount(0);
       await expect(page.getByText("Casa Bianchi")).toHaveCount(0);
+      await expect(page.locator(".nest")).toBeVisible();
       const column = await page.locator(".nest").boundingBox();
       expect(column!.width).toBe(640);
       expect(Math.round(column!.x)).toBe(64);
