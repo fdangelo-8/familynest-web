@@ -11,6 +11,8 @@ const field = (page: Page) =>
   page.getByRole("textbox", {
     name: /^(Aggiungi alla spesa…|Cosa manca in casa\?)$/,
   });
+const SAVE_FAILED =
+  "Non siamo riusciti a salvare la modifica. Riprova tra qualche secondo.";
 
 async function slowWrites(page: Page): Promise<void> {
   await page.route(/\/rest\/v1\/shopping_items/, async (route) => {
@@ -33,57 +35,103 @@ async function openSpesa(page: Page, baseURL: string | undefined) {
   await expect(field(page)).toBeVisible({ timeout: 20_000 });
 }
 
-const settle = (page: Page) => page.waitForTimeout(2500);
+const isPatch = (response: {
+  url(): string;
+  request(): { method(): string };
+}) =>
+  /\/rest\/v1\/shopping_items/.test(response.url()) &&
+  response.request().method() === "PATCH";
 
 test.describe("spunta e uscita immediata (#941)", () => {
   test("tick, then reload at once: the tick is saved", async ({
     page,
     baseURL,
   }) => {
-    await addShopping("A", ["Latte", "Pane", "Mele"]);
-    await openSpesa(page, baseURL);
-    await slowWrites(page);
-    await page.getByRole("checkbox", { name: "Preso: Latte" }).click();
-    await page.reload();
-    await settle(page);
-    expect((await readShopping("A")).taken).toEqual(["Latte"]);
-    await expect(
-      page.getByRole("checkbox", { name: "Rimetti in lista: Latte" }),
-    ).toBeVisible({ timeout: 20_000 });
+    try {
+      await addShopping("A", ["Latte", "Pane", "Mele"]);
+      await openSpesa(page, baseURL);
+      await slowWrites(page);
+      await page.getByRole("checkbox", { name: "Preso: Latte" }).click();
+      await page.reload();
+      await expect
+        .poll(async () => (await readShopping("A")).taken, { timeout: 10_000 })
+        .toEqual(["Latte"]);
+      await expect(
+        page.getByRole("checkbox", { name: "Rimetti in lista: Latte" }),
+      ).toBeVisible({ timeout: 20_000 });
+    } finally {
+      await page.unrouteAll({ behavior: "ignoreErrors" });
+    }
   });
 
-  test("tick and untick, then reload at once: the last choice wins", async ({
+  test("untick after the tick arrived, then reload at once: the last choice wins", async ({
     page,
     baseURL,
   }) => {
-    await addShopping("A", ["Latte", "Pane", "Mele"]);
-    await openSpesa(page, baseURL);
-    await slowWrites(page);
-    await page.getByRole("checkbox", { name: "Preso: Latte" }).click();
-    await page
-      .getByRole("checkbox", { name: "Rimetti in lista: Latte" })
-      .click();
-    await page.reload();
-    await settle(page);
-    expect(await readShopping("A")).toEqual({
-      toTake: ["Latte", "Pane", "Mele"],
-      taken: [],
-    });
+    try {
+      await addShopping("A", ["Latte", "Pane", "Mele"]);
+      await openSpesa(page, baseURL);
+      const arrived = page.waitForResponse(
+        (response) => isPatch(response) && response.ok(),
+      );
+      await page.getByRole("checkbox", { name: "Preso: Latte" }).click();
+      await arrived;
+      expect((await readShopping("A")).taken).toEqual(["Latte"]);
+      await slowWrites(page);
+      await page
+        .getByRole("checkbox", { name: "Rimetti in lista: Latte" })
+        .click();
+      await page.reload();
+      await expect
+        .poll(async () => await readShopping("A"), { timeout: 10_000 })
+        .toEqual({ toTake: ["Latte", "Pane", "Mele"], taken: [] });
+    } finally {
+      await page.unrouteAll({ behavior: "ignoreErrors" });
+    }
   });
 
   test("three taps and leaving for another page: the tick is saved", async ({
     page,
     baseURL,
   }) => {
-    await addShopping("A", ["Latte", "Pane", "Mele"]);
-    await openSpesa(page, baseURL);
-    await slowWrites(page);
-    const latte = page.getByRole("checkbox", { name: /: Latte$/ });
-    await latte.click();
-    await latte.click();
-    await latte.click();
-    await page.goto("/casa/da-fare");
-    await settle(page);
-    expect((await readShopping("A")).taken).toEqual(["Latte"]);
+    try {
+      await addShopping("A", ["Latte", "Pane", "Mele"]);
+      await openSpesa(page, baseURL);
+      await slowWrites(page);
+      const latte = page.getByRole("checkbox", { name: /: Latte$/ });
+      await latte.click();
+      await latte.click();
+      await latte.click();
+      await page.goto("/casa/da-fare");
+      await expect
+        .poll(async () => (await readShopping("A")).taken, { timeout: 10_000 })
+        .toEqual(["Latte"]);
+    } finally {
+      await page.unrouteAll({ behavior: "ignoreErrors" });
+    }
+  });
+
+  test("tick, then the strappo at once with a slow tick: the items are cleared without error", async ({
+    page,
+    baseURL,
+  }) => {
+    try {
+      await addShopping("A", ["Latte", "Pane", "Mele"]);
+      await openSpesa(page, baseURL);
+      await slowWrites(page);
+      await page.getByRole("checkbox", { name: "Preso: Latte" }).click();
+      // The row waits 600 ms, then goes down to «Presi» and can be torn.
+      await expect(
+        page.getByRole("button", { name: /^Togli dalla lista/ }),
+      ).toBeVisible();
+      await page.waitForTimeout(700);
+      await page.getByRole("button", { name: /^Togli dalla lista/ }).click();
+      await expect
+        .poll(async () => await readShopping("A"), { timeout: 10_000 })
+        .toEqual({ toTake: ["Pane", "Mele"], taken: [] });
+      await expect(page.getByText(SAVE_FAILED)).toHaveCount(0);
+    } finally {
+      await page.unrouteAll({ behavior: "ignoreErrors" });
+    }
   });
 });

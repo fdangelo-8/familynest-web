@@ -17,6 +17,7 @@ import { useToast } from "@/components/ui/Toast/ToastProvider";
 import {
   getPendingCheck,
   setPendingCheck,
+  subscribePendingChecks,
   type CheckOutcome,
 } from "@/lib/pending-checks";
 import { createClient } from "@/lib/supabase/client";
@@ -447,6 +448,20 @@ export function useShoppingList({
     [setItems, setSettling, toastRejected],
   );
 
+  /** Waits until none of these rows has a tick still on its way. */
+  const waitForChecks = useCallback((ids: string[]): Promise<void> => {
+    const waiting = () =>
+      ids.some((id) => getPendingCheck("shopping_items", id) !== undefined);
+    if (!waiting()) return Promise.resolve();
+    return new Promise<void>((resolve) => {
+      const stop = subscribePendingChecks(() => {
+        if (waiting()) return;
+        stop();
+        resolve();
+      });
+    });
+  }, []);
+
   const runOp = useCallback(
     async (op: Op): Promise<OpResult> => {
       const supabase = getClient();
@@ -517,6 +532,9 @@ export function useShoppingList({
           .map((item) => resolveId(item.id))
           .filter((id): id is string => id !== null);
         if (ids.length === 0) return "done";
+        // The ticks of these rows must have arrived: the function only takes
+        // away rows that are already taken.
+        await waitForChecks(ids);
         const { error } = await supabase.rpc("clear_checked_shopping_items", {
           item_ids: ids,
         });
@@ -534,6 +552,7 @@ export function useShoppingList({
         .map((item) => resolveId(item.id))
         .filter((id): id is string => id !== null);
       if (ids.length === 0) return "done";
+      await waitForChecks(ids);
       const { error } = await supabase.rpc("restore_shopping_items", {
         item_ids: ids,
       });
@@ -546,7 +565,15 @@ export function useShoppingList({
       }
       return "done";
     },
-    [getClient, resolveId, setItems, showToast, toastRejected, writeCheck],
+    [
+      getClient,
+      resolveId,
+      setItems,
+      showToast,
+      toastRejected,
+      waitForChecks,
+      writeCheck,
+    ],
   );
 
   const processQueue = useCallback(async () => {
@@ -814,8 +841,14 @@ export function useShoppingList({
         previousCheckedAt: item.checkedAt,
       };
       const id = resolveId(item.id);
-      if (!id) {
-        // Not inserted yet: the check waits for the "add" in the queue.
+      const behindStrappo = queueRef.current.some(
+        (queued) =>
+          (queued.type === "clear" || queued.type === "restore") &&
+          queued.items.some((taken) => taken.key === key),
+      );
+      if (!id || behindStrappo) {
+        // Not inserted yet, or a strappo/restore of this row is still in the
+        // queue: the check keeps its place in the queue, behind it.
         enqueue(op);
         return;
       }
