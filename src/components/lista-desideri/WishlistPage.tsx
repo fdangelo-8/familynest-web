@@ -57,10 +57,11 @@ async function copyToClipboard(text: string): Promise<boolean> {
 export function WishlistPage({ childId }: { childId: string }) {
   const wishlist = useWishlist(childId);
   const { showToast } = useToast();
-  // A15 (#948): the route asks the bar of the computer for the action of the
-  // page, so the «+» of the bar is only for the phone; the computer has the
-  // button of the head (the page is redone in part 2).
-  const phone = useShellLayout() === "telefono";
+  // A15 (#948): from 1024 px the computer has the button of the head, so the
+  // bar only gets the action in the phone and icons shapes (900-1279 px); from
+  // 1024 px the CSS hides the narrow slot of the bar (the page is redone in
+  // part 2).
+  const phone = useShellLayout() !== "intera";
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [disabling, setDisabling] = useState(false);
   const [sharing, setSharing] = useState(false);

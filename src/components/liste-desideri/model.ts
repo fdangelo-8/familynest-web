@@ -111,7 +111,7 @@ export function distanceText(today: string, target: string): string {
 
 /** «9 febbraio»: day and month, no year, lower case. */
 function dayAndMonthText(dayKey: string): string {
-  return `${Number(dayKey.slice(8, 10))} ${formatMonthName(dayKey).toLocaleLowerCase("it-IT")}`;
+  return `${Number(dayKey.slice(8, 10))} ${formatMonthName(dayKey).toLowerCase()}`;
 }
 
 /** The line under the name of a child (§3 of the requirement). */

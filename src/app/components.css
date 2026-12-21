@@ -13345,6 +13345,32 @@ a.conti__conto:active {
   display: grid;
   gap: var(--space-2);
 }
+/* Barre della spec §5: 40% alta 18 e 60% alta 14 */
+.liste-desideri__scheletro-testi > .skeleton--testo-corto {
+  width: 40%;
+  height: var(--size-avatar-xs);
+}
+.liste-desideri__scheletro-testi > .skeleton--testo {
+  width: 60%;
+  height: calc(var(--space-3) + var(--space-half));
+}
+/* Righe delle occasioni: colonna della data (barra 24x14 sopra un quadrato 24) */
+.liste-desideri__scheletro-riga--data {
+  grid-template-columns: var(--size-avatar-s) minmax(0, 1fr);
+}
+.liste-desideri__scheletro-data {
+  display: grid;
+  gap: var(--space-1);
+}
+.liste-desideri__scheletro-data > .skeleton {
+  width: var(--size-avatar-s);
+}
+.liste-desideri__scheletro-data > .skeleton--testo-corto {
+  height: calc(var(--space-3) + var(--space-half));
+}
+.liste-desideri__scheletro-data > .skeleton--scheda {
+  height: var(--size-avatar-s);
+}
 
 /* Tablet in verticale (da 768 px): come «Il tuo Nest» */
 @media (min-width: 768px) {

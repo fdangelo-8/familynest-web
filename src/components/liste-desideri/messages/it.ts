@@ -29,15 +29,14 @@ export const it = {
   inWeeks: "Tra {count} settimane",
   inMonths: { one: "Tra {count} mese", other: "Tra {count} mesi" },
   // Nest without children
-  noChildrenTitle: "Nessun figlio nel Nest",
+  noChildrenTitle: "Nessun figlio nel {nest}",
   noChildrenText:
-    "Le liste dei desideri sono per i figli. Aggiungi un figlio dal Nest.",
-  noChildrenAction: "Vai al Nest",
+    "Le liste dei desideri sono per i figli. Aggiungi un figlio dal {nest}.",
+  noChildrenAction: "Vai al {nest}",
   // Failure
   errorTitle: "Le liste non si sono caricate",
   errorText:
     "Controlla la connessione e riprova. Chi ha il link continua a vedere la lista e le prenotazioni restano.",
-  retry: "Riprova",
   // No connection
   offlineLead: "Sei offline.",
   offlineText: "Vedi le liste com'erano; per cambiarle serve la connessione.",

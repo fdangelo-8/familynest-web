@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/Button/Button";
 import { List, ListRow } from "@/components/ui/List/List";
 import { PageError } from "@/components/ui/PageError/PageError";
 import { useShellLayout } from "@/lib/breakpoints";
+import { brandText } from "@/lib/brand";
 import { toDayKey } from "@/lib/datetime";
 import { memberInitials } from "@/lib/member-initials";
 import { it } from "./messages/it";
@@ -147,10 +148,14 @@ export function WishlistsPage() {
 
         {children.length === 0 ? (
           <div className="riquadro-nest liste-desideri__vuoto">
-            <h2 className="riquadro-nest__titolo">{it.noChildrenTitle}</h2>
-            <p className="riquadro-nest__testo">{it.noChildrenText}</p>
+            <h2 className="riquadro-nest__titolo">
+              {brandText(it.noChildrenTitle)}
+            </h2>
+            <p className="riquadro-nest__testo">
+              {brandText(it.noChildrenText)}
+            </p>
             <Button variant="secondary" href="/nest">
-              {it.noChildrenAction}
+              {brandText(it.noChildrenAction)}
             </Button>
           </div>
         ) : (

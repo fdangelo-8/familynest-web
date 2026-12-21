@@ -43,8 +43,14 @@ export function WishlistsLoading({ computer = false }: { computer?: boolean }) {
             className="liste-desideri__scheletro"
           >
             {Array.from({ length: 3 }, (_, index) => (
-              <div className="liste-desideri__scheletro-riga" key={index}>
-                <Skeleton shape="cerchio" />
+              <div
+                className="liste-desideri__scheletro-riga liste-desideri__scheletro-riga--data"
+                key={index}
+              >
+                <div className="liste-desideri__scheletro-data">
+                  <Skeleton shape="testo-corto" />
+                  <Skeleton shape="scheda" />
+                </div>
                 <div className="liste-desideri__scheletro-testi">
                   <Skeleton shape="testo-corto" />
                   <Skeleton shape="testo" />

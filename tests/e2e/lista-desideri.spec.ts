@@ -443,6 +443,32 @@ test.describe("contenuto dello stato normale", () => {
     });
   });
 
+  test("CA-12b: a 960 px (barra a icone) c'è un solo «Aggiungi un'idea» visibile, nella barra", async ({
+    page,
+    baseURL,
+  }) => {
+    only1280();
+    needsThrowaway();
+    await page.setViewportSize({ width: 960, height: 800 });
+    await withFigli(async (ctx) => {
+      await seedList(ctx);
+      await openList(page, baseURL, ctx, "Ugo", ctx.mia, "Mia", {
+        clock: TODAY,
+      });
+      const add = page.getByRole("button", {
+        name: "Aggiungi un'idea",
+        exact: true,
+      });
+      await expect(add.locator("visible=true")).toHaveCount(1);
+      await expect(
+        page.locator(".barra-alto").getByRole("button", {
+          name: "Aggiungi un'idea",
+          exact: true,
+        }),
+      ).toBeVisible();
+    });
+  });
+
   test("CA-13: U2, non amministratrice, vede le stesse righe con i nomi", async ({
     page,
     baseURL,

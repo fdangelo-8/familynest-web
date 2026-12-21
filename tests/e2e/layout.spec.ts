@@ -760,7 +760,7 @@ test.describe("sessione con utenti", () => {
   test("CA-18 e CA-15: A apre /spazi, 200, Spazi attiva, riga «Il tuo Nest»", async ({
     page,
     baseURL,
-  }) => {
+  }, testInfo) => {
     withUser("A");
     const response = await openAs(page, baseURL, "A", "/spazi");
     expect(response?.status()).toBe(200);
@@ -768,11 +768,24 @@ test.describe("sessione con utenti", () => {
     await expect(
       mainNav(page).getByRole("link", { name: "Spazi" }),
     ).toHaveAttribute("aria-current", "page");
-    const row = page
-      .getByRole("main")
-      .getByRole("link", { name: /Il tuo Nest/ });
-    await expect(row).toHaveAttribute("href", "/nest");
-    await expect(row).toContainText("Persone, piano, impostazioni");
+    // A15 (#548): «Liste dei desideri» is a space, so on a computer «Il tuo
+    // Nest» is only in the sidebar; on the phone it is the row of the page.
+    if (testInfo.project.name === "mobile") {
+      const row = page
+        .getByRole("main")
+        .getByRole("link", { name: /Il tuo Nest/ });
+      await expect(row).toHaveAttribute("href", "/nest");
+      await expect(row).toContainText("Persone, piano, impostazioni");
+    } else {
+      await expect(
+        page.getByRole("main").getByRole("link", { name: /Il tuo Nest/ }),
+      ).toHaveCount(0);
+      await expect(
+        page
+          .getByTestId("barra-laterale")
+          .getByRole("link", { name: /Il tuo Nest/ }),
+      ).toHaveAttribute("href", "/nest");
+    }
   });
 
   test("CA-16: /esplora e /esplora/a-tavola portano a /spazi", async ({
