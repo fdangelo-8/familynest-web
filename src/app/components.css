@@ -916,9 +916,6 @@
     width: var(--size-ricerca);
     flex: 0 1 auto;
     min-width: calc(2 * var(--space-16) - var(--space-2));
-    /* Its smallest size is the minimum above, not the width of its content:
-       the actions of the bar can then shrink down to it (#876) */
-    contain: inline-size;
     min-height: var(--size-controllo);
     padding: var(--space-0) var(--space-3);
     border-radius: var(--radius-m);
@@ -9705,8 +9702,21 @@ a.blocco-orario.blocco-orario--giorno:active {
   color: var(--color-inchiostro-2);
 }
 /* Quando manca spazio si stringe prima il campo «Cerca» (fino al suo minimo);
-   solo dopo la riga va sotto il titolo (#876, mockup). */
+   solo dopo la riga va sotto il titolo (#876, mockup). Con la riga le azioni
+   non formano un riquadro: «Cerca» è un elemento della barra e si stringe da
+   solo fino al suo minimo (il minimo di un riquadro annidato non lo dice).
+   Le distanze restano quelle di prima: 16 tra testa e azioni, 12 tra le azioni
+   (la testa porta 4 px di margine e la barra scende a 12). */
+.barra-alto:has(> .barra-alto__testa) {
+  gap: var(--space-3);
+}
+.barra-alto__testa {
+  margin-inline: var(--space-1);
+}
 .barra-alto__testa ~ .barra-alto__azioni {
+  display: contents;
+}
+.barra-alto__testa ~ .barra-alto__azioni .campo-cerca-barra {
   flex-shrink: 1000000;
 }
 /* Scheletro della riga mentre i dati arrivano (#876): una barra di 240 */
