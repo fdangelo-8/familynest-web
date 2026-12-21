@@ -67,6 +67,9 @@ test("guscio: il + di Oggi ha 44 px, nome «Nuovo impegno» e porta ad Aggiungi"
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name !== "mobile", "solo telefono");
+  // After 22:00 (Rome) «La giornata» gives way to «Domani», which has no «+»:
+  // the clock is fixed on an afternoon, Tuesday 20 October 2026, 15:52.
+  await page.clock.setFixedTime(new Date("2026-10-20T13:52:00Z"));
   await page.goto("/oggi");
   // The «+» sits in «La giornata»: it exists once the first reading is done.
   await expect(page.locator('[aria-busy="true"]')).toHaveCount(0, {
