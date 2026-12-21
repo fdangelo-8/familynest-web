@@ -28,7 +28,7 @@ const ROUTES = SPACE_CATALOG.filter((entry) => hasAppRoute(entry.href)).map(
 );
 const WANT = {
   pets: ROUTES.includes("/animali"),
-  children: ROUTES.includes("/liste-dei-desideri"),
+  children: ROUTES.includes("/liste-desideri"),
 };
 // Nothing to read until a space that needs the Nest has its page.
 const NEEDS_READ = WANT.pets || WANT.children;

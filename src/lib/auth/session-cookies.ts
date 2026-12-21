@@ -1,5 +1,6 @@
 import type { NextRequest, NextResponse } from "next/server";
 import { APPEARANCE_COOKIE } from "@/lib/appearance";
+import { clearLinkAddressCookie } from "./link-address-cookie";
 
 /**
  * Deleting the session cookies of the browser, shared by `/auth/signout` and
@@ -32,6 +33,8 @@ export function clearSessionCookies(
       response.cookies.set(cookie.name, "", DELETE_COOKIE_OPTIONS);
     }
   }
+  // The address remembered for «Mandami un link nuovo» (#556) leaves with the person.
+  clearLinkAddressCookie(response);
 }
 
 /**

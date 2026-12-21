@@ -1,7 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { createServerClient } from "@supabase/ssr";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { createLocalAdminClient } from "./admin-locale";
 import type { BrowserContext } from "@playwright/test";
+import { grantRequiredConsents } from "./consents";
 
 // Throwaway user for the tests that create data (press "Continua", etc.).
 // Created with the administrative key, marked with
@@ -63,9 +65,8 @@ export async function createThrowawayUser(
   fullName: string | null,
 ): Promise<ThrowawayUser> {
   if (!throwawayConfigured()) throw new Error(throwawaySkipReason);
-  const admin = createClient(supabaseUrl!, secretKey!, {
-    auth: { persistSession: false },
-  });
+  // Refuses any Supabase URL that is not local (#931).
+  const admin = createLocalAdminClient();
   const email = `onboarding-${randomUUID()}@example.test`;
   const password = randomUUID();
   const { data, error } = await admin.auth.admin.createUser({
@@ -78,6 +79,12 @@ export async function createThrowawayUser(
   if (error || !data.user)
     throw new Error(`Utente usa e getta non creato: ${error?.message}`);
   const id = data.user.id;
+  try {
+    await grantRequiredConsents(admin, id);
+  } catch (e) {
+    await admin.auth.admin.deleteUser(id);
+    throw e;
+  }
   let removed = false;
 
   const client = createClient(supabaseUrl!, publishableKey!, {
