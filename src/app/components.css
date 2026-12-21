@@ -11956,6 +11956,188 @@ a.conti__conto:active {
   }
 }
 
+/* Distanze e misure dei blocchi di Oggi (A1a, #974). Solo disposizione, solo
+   token. Le misure vengono dalle tavole `og1-02/07/09/10/11/12/13` (780 px =
+   2x) e `computer/oggi/02/05/06`. Affinano le classi del blocco «A1 · OGGI»
+   per questa pagina. I nomi di classe doppi (`.oggi-pagina.oggi-pagina`) danno
+   alle regole il peso per vincere su quelle globali, qualunque sia l'ordine. */
+
+/* L'avviso «Aggiornamento non riuscito» sotto i conti: 14 px dalla riga */
+.oggi-pagina__avviso {
+  margin-top: var(--space-4);
+}
+
+/* Telefono: la sintesi di chi è entrato con un invito, sotto i conti */
+.oggi-pagina__sintesi {
+  margin-top: var(--space-5);
+}
+
+/* Con l'avviso prima: conti, avviso, sintesi */
+.oggi-pagina__avviso + .oggi-pagina__sintesi {
+  margin-top: var(--space-3);
+}
+
+/* Computer: la sintesi apre la colonna di sinistra, sopra «La giornata» */
+.oggi-pagina__colonna-giornata {
+  min-width: 0;
+}
+
+/* «Riprova» nell'avviso: sulla riga della frase, dopo il testo (og1-13).
+   L'area di tocco è quella che il link ha già nel suo ::before. */
+.oggi-pagina__riprova.oggi-pagina__riprova {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+}
+
+/* Il sole sopra il titolo della giornata libera (og1-11) */
+.oggi-pagina__vuoto-icona {
+  margin-bottom: var(--space-2);
+}
+
+/* Il posto di data e saluto prima che l'orologio del browser sia letto */
+.oggi-pagina__cima-segnaposto {
+  padding-top: var(--space-8);
+  height: calc(var(--text-sottotitolo-line) + var(--text-titolo-pagina-line));
+  box-sizing: content-box;
+}
+
+/* Telefono */
+@media not all and (min-width: 900px) and (min-height: 600px) {
+  /* Conti: 70 px da riga a riga (og1-09), 18 dal saluto; numero 22,
+     etichetta 13,5/18; 10 sopra e 12 sotto il testo. */
+  .oggi-pagina.oggi-pagina .conti {
+    margin-top: calc(var(--space-4) + var(--space-half));
+  }
+  .oggi-pagina.oggi-pagina .conti__conto {
+    padding-block: calc(var(--space-5) / 2) var(--space-3);
+  }
+  .oggi-pagina.oggi-pagina .conti__numero {
+    font-size: calc(var(--text-conto-size) - 0.125rem);
+  }
+  /* Un conto a zero tiene l'altezza della riga (og1-10, og1-11): la frase è
+     al centro della cella e va a capo su due righe («Nessun» / «impegno»). */
+  .oggi-pagina.oggi-pagina .conti__conto {
+    min-height: calc(
+      var(--space-5) / 2 + var(--space-3) + var(--text-conto-line) +
+        var(--text-conto-etichetta-line)
+    );
+  }
+  .oggi-pagina.oggi-pagina .conti__conto--zero {
+    justify-content: center;
+  }
+  .oggi-pagina.oggi-pagina .conti__conto--zero .conti__etichetta {
+    max-inline-size: calc(var(--space-12) + var(--space-8) + var(--space-2));
+  }
+  .oggi-pagina.oggi-pagina .conti__etichetta {
+    font-size: var(--text-conto-etichetta-size);
+    line-height: var(--text-conto-etichetta-line);
+  }
+
+  /* 28 px dalla riga dei conti alla testa di «La giornata» */
+  .oggi-pagina.oggi-pagina .testa-giornata {
+    padding-top: calc(var(--space-6) + var(--space-1));
+  }
+  /* Il «+» esce di 4 px dalla riga dei conti */
+  .oggi-pagina.oggi-pagina .testa-giornata .btn-icona--pieno {
+    margin-inline-end: calc(-1 * var(--space-1));
+  }
+  /* La giornata libera tocca la testa del giorno */
+  .oggi-pagina.oggi-pagina .giornata-vuota {
+    margin-top: 0;
+  }
+
+  /* Caricamento (og1-12): i conti sono tre blocchi alti 30, a 16 l'uno */
+  .scheletro-oggi__conti {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: var(--space-4);
+    margin-top: calc(var(--space-4) + var(--space-half));
+    padding-top: var(--space-5);
+  }
+}
+
+/* Computer */
+@media (min-width: 900px) and (min-height: 600px) {
+  /* Numero sopra l'etichetta, una linea verticale tra le colonne alta quanto
+     il testo (computer/oggi/02) */
+  .oggi-pagina.oggi-pagina .fascia-oggi .conti__conto {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    padding-block: 0;
+  }
+
+  /* Le due colonne partono alla stessa altezza, 40 sotto la fascia */
+  .oggi-pagina.oggi-pagina .testa-giornata {
+    padding-top: 0;
+  }
+  .oggi-pagina.oggi-pagina .oggi-pagina__colonne.oggi-pagina__colonne {
+    margin-top: var(--space-10);
+  }
+  .oggi-pagina.oggi-pagina .prossimi-giorni__testa {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    align-content: center;
+    column-gap: var(--space-2);
+    min-height: var(--size-tocco);
+  }
+
+  .scheletro-oggi__conti {
+    display: none;
+  }
+}
+
+/* Caricamento di Oggi */
+.scheletro-oggi__gruppo.scheletro-oggi__gruppo {
+  gap: 0;
+}
+.scheletro-oggi__conto.scheletro-oggi__conto {
+  width: 100%;
+  height: calc(var(--space-8) - var(--space-half));
+  border-radius: var(--radius-s);
+}
+/* La barra del titolo: alta 20, larga 150, 28 sotto i conti */
+.scheletro-oggi__titolo.scheletro-oggi__titolo {
+  width: 44%;
+  height: var(--space-5);
+  margin-top: calc(var(--space-12) + var(--space-1));
+  border-radius: var(--radius-m);
+}
+/* Una riga: cerchio da 40 e due barre, 13 sopra e sotto, una linea tra le righe */
+.scheletro-oggi__riga {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding-block: var(--space-riga);
+  border-bottom: var(--border-sottile) solid var(--color-filo-2);
+}
+.scheletro-oggi__riga:last-child {
+  border-bottom: 0;
+}
+.scheletro-oggi__cerchio.scheletro-oggi__cerchio {
+  flex: none;
+  width: var(--space-10);
+  height: var(--space-10);
+}
+.scheletro-oggi__testo {
+  display: grid;
+  flex: 1;
+  gap: calc(var(--space-3) - var(--space-half));
+  min-width: 0;
+}
+.scheletro-oggi__barra.scheletro-oggi__barra {
+  width: 60%;
+  height: var(--space-3);
+  border-radius: var(--radius-capsula);
+}
+.scheletro-oggi__barra-sotto.scheletro-oggi__barra-sotto {
+  width: 35%;
+  height: calc(var(--space-3) - var(--space-half));
+  border-radius: var(--radius-capsula);
+}
+
 /* Il «+» della giornata sul computer è leggero (tavola computer/oggi/02, §2):
    cerchio da 32 a filo, area da 44; l'azione piena è «Nuovo impegno» in alto. */
 @media (min-width: 900px) and (min-height: 600px) {

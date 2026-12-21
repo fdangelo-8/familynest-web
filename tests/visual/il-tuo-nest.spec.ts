@@ -95,7 +95,18 @@ test.describe("pagina /nest", () => {
     await withNestA(
       async (nest) => {
         await openAs(page, nest.marco, baseURL);
-        await expect(page.getByText("Invito non ancora mandato")).toBeVisible();
+        // Scoped to the visible «In attesa» group (#981): while the page
+        // streams, React keeps a hidden copy of the content (div#S:n[hidden])
+        // next to the visible one; getByRole ignores hidden elements, so the
+        // hidden copy's section is not matched. One invitation, one line.
+        await expect(
+          page
+            .locator("section")
+            .filter({
+              has: page.getByRole("heading", { level: 2, name: "In attesa 1" }),
+            })
+            .getByText("Invito non ancora mandato", { exact: true }),
+        ).toBeVisible();
         await shoot(page, "nest-invito-non-mandato.png");
       },
       { giorgia: "unsent" },
