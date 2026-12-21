@@ -109,7 +109,7 @@ type Entry = {
 const entries = new Map<string, Entry>();
 let listening = false;
 
-const EVENT_NAME = "familynest:checks-changed";
+const EVENT_NAME = "nest:checks-changed";
 
 function keyOf(table: CheckTable, id: string): string {
   return `${table}|${id}`;
