@@ -9711,7 +9711,7 @@ a.blocco-orario.blocco-orario--giorno:active {
   gap: var(--space-3);
 }
 .barra-alto__testa {
-  margin-inline: var(--space-1);
+  margin-inline-end: var(--space-1);
 }
 .barra-alto__testa ~ .barra-alto__azioni {
   display: contents;
