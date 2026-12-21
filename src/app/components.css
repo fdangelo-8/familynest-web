@@ -10159,6 +10159,15 @@ ol.novita-uscite {
 .scelta-colore--nomi .scelta-colore__nome {
   padding-bottom: var(--space-half);
 }
+/* Colore già preso: nel pallino spento l'iniziale di chi lo ha (#913) */
+.scelta-colore--nomi .scelta-colore__colore:disabled .scelta-colore__pallino {
+  display: grid;
+  place-items: center;
+  color: var(--color-inchiostro);
+  font-size: var(--text-avatar-l-size);
+  line-height: var(--text-avatar-l-size);
+  font-weight: var(--weight-pieno);
+}
 /* Pastiglie della tavola: testo da 13, «Un altro animale» su una riga */
 .chip.chip--compatta {
   font-size: var(--text-nota-size);
