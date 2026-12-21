@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { createServerClient } from "@supabase/ssr";
 import { expect, type BrowserContext, type Page } from "@playwright/test";
+import { grantRequiredConsents } from "./consents";
 
 // Helpers of the specs of the sign-in with mail and password (#327).
 //
@@ -183,6 +184,12 @@ export async function createPasswordUser(
     await client.auth.admin.deleteUser(id);
     await deleteMailsFor(email);
   };
+  try {
+    await grantRequiredConsents(client, id);
+  } catch (e) {
+    await remove();
+    throw e;
+  }
   if (nest) {
     try {
       const own = createClient(

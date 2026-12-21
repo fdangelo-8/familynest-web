@@ -199,26 +199,31 @@ test.describe("Aggiungi · parti comuni", () => {
     expect(await deadlinesOf(casa, "Marco")).toHaveLength(0);
   });
 
-  test("CA-53: «Aggiungi una cosa da fare» di una Casa senza cose apre Aggiungi con «Da fare» scelto e il campo vuoto", async ({
+  // A8 (#541, CA-26) removed the link of the empty state: the things to do are
+  // added from the field of the page («Aggiungi una cosa da fare»), not from the
+  // sheet of Aggiungi. The page now shows no link to /aggiungi when empty.
+  test("CA-53: in una Casa senza cose da fare lo stato vuoto non porta a Aggiungi: si aggiunge dal campo della pagina", async ({
     page,
     baseURL,
     casa,
   }) => {
     await openCasaPage(page, baseURL, casa, "Marco", "/casa/da-fare");
-    const link = page.getByRole("link", {
+    await expect(page.getByTestId("da-fare-vuoto")).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Aggiungi una cosa da fare" }),
+    ).toHaveCount(0);
+    const field = page.getByRole("textbox", {
       name: "Aggiungi una cosa da fare",
       exact: true,
     });
-    await expect(link).toBeVisible();
-    const s = sheet(page);
-    await expect(async () => {
-      await link.click();
-      await expect(s.dialog).toBeVisible({ timeout: 2000 });
-    }).toPass();
-    await waitForSheet(page);
-
-    await expect(s.type("Da fare")).toHaveAttribute("aria-pressed", "true");
-    await expect(s.field).toHaveValue("");
+    // On the phone the field opens with the +; on the computer it is always open.
+    if (isMobileProject()) {
+      await page
+        .getByRole("button", { name: "Aggiungi una cosa da fare", exact: true })
+        .click();
+    }
+    await expect(field).toBeVisible();
+    await expect(field).toHaveValue("");
   });
 
   test("CA-54: l'indirizzo non contiene mai il testo scritto; quello di modifica contiene solo l'identificativo", async ({
