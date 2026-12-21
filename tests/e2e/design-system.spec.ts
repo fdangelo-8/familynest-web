@@ -297,13 +297,14 @@ test.describe("icone", () => {
   // eight of Impostazioni (A18, #551) and «trash-2» of Profilo (A17, #550).
   // Then «list-checks» and «alarm-clock» of Casa 2.0 (#813), and five of the
   // wish lists (A15, #865): share, book, shirt, volleyball, star.
-  test("CA-12: uno sprite con 117 simboli, senza stethoscope", async ({
+  // Then «arrow-down», «external-link» and «graduation-cap» of A4c (#796).
+  test("CA-12: uno sprite con 120 simboli, senza stethoscope", async ({
     page,
   }) => {
     await expect(
       page.locator('svg.sprite-icone[aria-hidden="true"]'),
     ).toHaveCount(1);
-    await expect(page.locator("svg.sprite-icone symbol")).toHaveCount(117);
+    await expect(page.locator("svg.sprite-icone symbol")).toHaveCount(120);
     await expect(page.locator("#i-stethoscope")).toHaveCount(0);
     await expect(page.locator("#i-calendar")).toHaveCount(1);
   });
