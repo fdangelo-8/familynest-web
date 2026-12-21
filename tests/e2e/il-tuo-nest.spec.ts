@@ -20,6 +20,7 @@ import {
   describeFindings,
   scanSource,
 } from "../fixtures/i18n-scan";
+import { holdNavigation } from "../fixtures/held-navigation";
 import {
   throwawayConfigured,
   throwawaySkipReason,
@@ -301,13 +302,44 @@ test.describe("pagina", () => {
     expect(css).toMatch(/\.nest__scheletro \{[^}]*gap: var\(--space-0\)/);
   });
 
-  test("#932 (caricamento): la barra da computer mostra la riga a scheletro", async () => {
-    const loading = readFileSync(
-      join(process.cwd(), "src/app/(app)/nest/loading.tsx"),
-      "utf8",
-    );
-    expect(loading).toMatch(/<BarSubtitle loading \/>/);
-  });
+  for (const { width, height, shown } of [
+    { width: 1280, height: 800, shown: true },
+    { width: 390, height: 844, shown: false },
+  ]) {
+    test(`#932 (caricamento): a ${width} px la riga a scheletro della barra ${shown ? "c'è e poi lascia il posto al testo" : "non compare"}`, async ({
+      page,
+      baseURL,
+    }) => {
+      await withNestA(async (nest) => {
+        await page.setViewportSize({ width, height });
+        await nest.marco.signInContext(page.context(), baseURL as string);
+        const { release, clickWhenReady } = await holdNavigation(
+          page,
+          /\/nest\?_rsc=/,
+        );
+        await page.goto("/spazi");
+        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+        await clickWhenReady(
+          page.getByRole("main").getByRole("link", { name: /^Il tuo Nest/ }),
+        );
+        await expect(page.getByText("Caricamento in corso")).toBeAttached();
+        const skeleton = page.getByTestId("barra-alto-sotto-scheletro");
+        if (shown) {
+          await expect(skeleton).toBeVisible();
+        } else {
+          await expect(skeleton).toBeHidden();
+        }
+        release();
+        await expect(
+          page.getByRole("heading", { level: 2, name: "Persone 4" }),
+        ).toBeVisible();
+        await expect(skeleton).toHaveCount(0);
+        if (shown) {
+          await expect(page.locator("#barra-alto-sotto")).toBeVisible();
+        }
+      });
+    });
+  }
 
   test("CA-5 (invito non ancora mandato):«Invito non ancora mandato» con «Manda l'invito»", async ({
     page,
