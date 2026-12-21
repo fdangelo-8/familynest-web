@@ -33,7 +33,7 @@ export const barPin = (page: Page) =>
   page.locator("header.testata button[aria-pressed]");
 
 export const notFoundTitle = (page: Page) =>
-  page.getByRole("heading", { level: 1, name: "Questa pagina non c’è" });
+  page.getByRole("heading", { level: 1, name: "Qui non c'è niente" });
 
 export const spaceTitle = (page: Page, name: string) =>
   page.getByRole("heading", { level: 1, name, exact: true });

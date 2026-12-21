@@ -1,4 +1,4 @@
-import { createClient } from "@supabase/supabase-js";
+import { createLocalAdminClient } from "./admin-locale";
 import { expect, test, type Page } from "@playwright/test";
 import { createThrowawayUser, type ThrowawayUser } from "./throwaway-user";
 
@@ -24,11 +24,8 @@ export const SEED_HOME_B = "22222222-2222-4222-8222-222222222222";
 export const isMobileProject = () => test.info().project.name === "mobile";
 
 export function adminClient() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL as string,
-    process.env.SUPABASE_SECRET_KEY as string,
-    { auth: { persistSession: false } },
-  );
+  // Refuses any Supabase URL that is not local (#931).
+  return createLocalAdminClient();
 }
 
 export type InviteRow = {
