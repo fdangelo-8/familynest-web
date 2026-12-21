@@ -33,7 +33,7 @@ export const SPACE_CATALOG: readonly CatalogEntry[] = [
   { id: "birthdays", href: "/compleanni", icon: "calendar" },
   {
     id: "wishlists",
-    href: "/liste-dei-desideri",
+    href: "/liste-desideri",
     icon: "gift",
     needs: "child",
   },
