@@ -93,3 +93,7 @@ Costruiti il 20/12/2026 su `shared/liste-desideri-865` (`docs/specifiche/548-lis
 ## Pezzi condivisi di B6 · Proposte (#795)
 
 21/12/2026, `shared/proposte-pezzi-795` (per B6 #565, `docs/specifiche/565-proposte-grafica.md` §8). `VoteButton` (`.voto`), `StatusSteps` (`.tappe`), `Alert bordered` (`.avviso--bordato`, anche con `info`), `PreviewNotice` (`.prova`), `src/lib/preview-features.ts` (`isPreviewActive`, `answerPreview`). Le quattro rotte di `/impostazioni/proposte` e `/impostazioni/anteprima` in `app-routes.ts` e le due voci dell'elenco di Impostazioni da computer arrivano con le pagine di B6 (#954), insieme: senza pagina cadono i test delle Novità. Le icone `lightbulb`, `megaphone`, `star`, `circle-check` e `shield-check` erano già nello sprite. Nessun token nuovo. Fuori da questa richiesta restano C1 (`BarAction` con testo), C4 (`EmptyState variant="card"`) e le parti [L1]–[L5] in attesa di approvazione. `componenti.md` e la galleria (`#proposte`) aggiornati.
+
+## Spesa A7: stato vuoto nudo e scelta disattivata (#540)
+
+21/12/2026, designer, `docs/design-spesa-a7`. Specifica grafica di A7 in `docs/specifiche/540-spesa-grafica.md`. `componenti.md`: sezione «Stato vuoto nudo e scelta disattivata», da costruire con la richiesta condivisa #966 (`.vuoto-nudo`, `ChoiceOption.disabled`). Nessun token nuovo.
