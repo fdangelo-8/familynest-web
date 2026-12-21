@@ -88,7 +88,9 @@ test("A15: elenco in caricamento (scheletro)", async ({ page, baseURL }) => {
       await route.continue();
     });
     await open(page, baseURL, ctx);
-    await expect(main(page).locator('[aria-busy="true"]').first()).toBeVisible();
+    await expect(
+      main(page).locator('[aria-busy="true"]').first(),
+    ).toBeVisible();
     await settle(page);
     await expect(page).toHaveScreenshot("elenco-caricamento.png", {
       fullPage: true,
