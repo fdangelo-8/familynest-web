@@ -63,6 +63,20 @@
   .radice.radice :global(.conti__numero) {
     font-size: calc(var(--text-conto-size) - 0.125rem);
   }
+  /* A count at zero keeps the height of the row (og1-10, og1-11): the phrase
+     is centred in the cell and wraps on two lines («Nessun» / «impegno»). */
+  .radice.radice :global(.conti__conto) {
+    min-height: calc(
+      var(--space-5) / 2 + var(--space-3) + var(--text-conto-line) +
+        var(--text-conto-etichetta-line)
+    );
+  }
+  .radice.radice :global(.conti__conto--zero) {
+    justify-content: center;
+  }
+  .radice.radice :global(.conti__conto--zero .conti__etichetta) {
+    max-inline-size: calc(var(--space-12) + var(--space-8) + var(--space-2));
+  }
   .radice.radice :global(.conti__etichetta) {
     font-size: var(--text-conto-etichetta-size);
     line-height: var(--text-conto-etichetta-line);
@@ -130,6 +144,7 @@
   gap: 0;
 }
 .scheletroConto.scheletroConto {
+  width: 100%;
   height: calc(var(--space-8) - var(--space-half));
   border-radius: var(--radius-s);
 }

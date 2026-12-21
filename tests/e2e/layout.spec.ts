@@ -777,6 +777,9 @@ test.describe("sessione con utenti", () => {
     withUser("A");
     for (const route of ["/oggi", "/calendario", "/casa/spesa", "/spazi"]) {
       await openAs(page, baseURL, "A", route);
+      // While the page streams in, the loading shell and the page can both be
+      // in the document for a moment: wait until only one is left.
+      await expect(page.locator("main#contenuto"), route).toHaveCount(1);
       // The <main> can be swapped (loading shell -> page): read it again until
       // the one that stays is measured (a detached node has no styles).
       await expect

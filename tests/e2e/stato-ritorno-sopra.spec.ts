@@ -181,6 +181,9 @@ test("sopra la pagina (Oggi): aprire Aggiungi e chiudere con Esc non riparte la 
   ).toBeVisible({
     timeout: 20_000,
   });
+  // The greeting is there at once and the rest is read after: the first
+  // reading (the skeleton) is over before the page is marked.
+  await expect(loading(page)).toHaveCount(0, { timeout: 20_000 });
   await markNode(page);
   await scrollDown(page);
   // The opener is the «+» «Nuovo impegno» of La giornata (the quick field of
