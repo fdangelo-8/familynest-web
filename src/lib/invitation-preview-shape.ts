@@ -17,6 +17,8 @@ export type InvitationPreview<M extends InvitationMember = InvitationMember> =
       householdName: string;
       /** `null` when whoever invited has left the Nest. */
       inviterName: string | null;
+      /** `null` when whoever invited has left the Nest. */
+      inviterColor: MemberColor | null;
       /** `null` when there is no message. */
       message: string | null;
       inviteeName: string;
@@ -26,7 +28,11 @@ export type InvitationPreview<M extends InvitationMember = InvitationMember> =
       callerIsMember: boolean;
       members: M[];
     }
+  // Unknown, malformed, revoked or already used. Nothing else is known.
   | { status: "invalid" }
+  // Past its 7 days (the database keeps it for 30 days). Carries nothing of
+  // the Nest except the name of who invited (R1 of #555).
+  | { status: "expired"; inviterName: string }
   // Database or network failure: never say «scaduto» for it.
   | { status: "error" };
 
@@ -34,6 +40,7 @@ export type PreviewRow = {
   status: string;
   household_name: string | null;
   inviter_name: string | null;
+  inviter_color: MemberColor | null;
   message: string | null;
   invitee_name: string | null;
   invitee_color: MemberColor | null;
@@ -59,6 +66,13 @@ export function shapePreview(
   withNames: boolean,
 ): InvitationPreview<NamedInvitationMember> {
   if (!row) return { status: "error" };
+  if (row.status === "expired") {
+    // The database sends `expired` only while who invited is still in the
+    // Nest, so a missing name means there is nothing to show: same as invalid.
+    return row.inviter_name
+      ? { status: "expired", inviterName: row.inviter_name }
+      : { status: "invalid" };
+  }
   if (row.status !== "valid") return { status: "invalid" };
   if (
     !row.household_name ||
@@ -82,6 +96,7 @@ export function shapePreview(
     status: "valid",
     householdName: row.household_name,
     inviterName: row.inviter_name || null,
+    inviterColor: row.inviter_name ? (row.inviter_color ?? null) : null,
     message: row.message?.trim() ? row.message : null,
     inviteeName: row.invitee_name,
     inviteeColor: row.invitee_color,
