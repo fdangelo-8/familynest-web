@@ -90,6 +90,10 @@ Costruiti il 20/12/2026 su `shared/liste-desideri-865` (`docs/specifiche/548-lis
 
 21/12/2026, `shared/sheet-onback-915` (per A14 #547, foglio «Orario»). Con `onBack` il `Sheet` disegna la freccia indietro (`arrow-left`, nome «Indietro») al posto della X, nella stessa posizione e con la stessa area di 44 px (`.foglio__chiudi`). Nessuna classe o token nuovo. `componenti.md` aggiornato; il test a11y della galleria (`pezzi-pagine-221`) cerca «Indietro».
 
+## Pezzi condivisi di B6 · Proposte (#795)
+
+21/12/2026, `shared/proposte-pezzi-795` (per B6 #565, `docs/specifiche/565-proposte-grafica.md` §8). `VoteButton` (`.voto`), `StatusSteps` (`.tappe`), `Alert bordered` (`.avviso--bordato`, anche con `info`), `PreviewNotice` (`.prova`), `src/lib/preview-features.ts` (`isPreviewActive`, `answerPreview`). Le quattro rotte di `/impostazioni/proposte` e `/impostazioni/anteprima` in `app-routes.ts` e le due voci dell'elenco di Impostazioni da computer arrivano con le pagine di B6 (#954), insieme: senza pagina cadono i test delle Novità. Le icone `lightbulb`, `megaphone`, `star`, `circle-check` e `shield-check` erano già nello sprite. Nessun token nuovo. Fuori da questa richiesta restano C1 (`BarAction` con testo), C4 (`EmptyState variant="card"`) e le parti [L1]–[L5] in attesa di approvazione. `componenti.md` e la galleria (`#proposte`) aggiornati.
+
 ## Notifiche 2.0 (A10, #543)
 
 21/12/2026, `docs/design-notifiche-a10`. Specifica grafica in `docs/specifiche/543-notifiche-grafica.md`. `componenti.md`: sezione «Notifiche 2.0 (A10, #543) · da costruire» con `.riepilogo-casa`, `.righe-notifiche` e `.notifica`, `.notifiche-vuoto`, il link scritto della testata (`BarConfig` `detail.link.text`). Nessun token nuovo, nessuna icona nuova.

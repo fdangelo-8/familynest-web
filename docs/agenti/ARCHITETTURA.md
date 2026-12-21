@@ -112,6 +112,15 @@ Revisione e test rimandano allo sviluppatore; al quarto rientro la pagina divent
 - **Specifiche in anticipo limitato.** Requisiti e specifiche solo per le pagine vicine allo sviluppo: al massimo 2-3 oltre la coda di sviluppo.
 - **Il coordinatore** fa avanzare le PR in base agli esiti degli agenti, non a ogni singola notifica della CI.
 
+**Regole del 21/12/2026 (decisioni di Francesco e del coordinatore):**
+
+- **Perimetro della prima versione** (decisione di Francesco): la prima versione è la parte A del mockup, senza gli Animali (A25a/b/c). Restano rimandate a dopo: le pagine B (B1, B2, B3, B4, B6, B13a/b/c, B16, B22a/b/c/d) e le fondamenta F8 (push, #508) e F9 (mail, #509). Queste issue hanno l'etichetta `dopo-prima-versione` e non si avviano finché Francesco non lo dice. Il lavoro già pronto si unisce comunque: i pezzi di B6 nella PR #950 e la grafica in coda.
+- **Test in sei parti.** Francesco ha approvato di dividere la suite CI in sei parti (modifica in corso su branch `admin/*`, in `.github/`).
+- **Velocità:**
+  - prima della consegna lo sviluppatore lancia `test-mirato` sulle spec toccate e su quelle della pagina, e consegna solo se è verde;
+  - le pagine grandi si dividono in PR più piccole, una per blocco di criteri, ognuna testabile da sola;
+  - i pezzi condivisi che servono a una sola pagina entrano nella PR della pagina, su branch `shared/<pagina>`, invece di una richiesta condivisa separata (come per A15, #964). Le richieste condivise separate restano per i pezzi usati da più pagine.
+
 Una modifica condivisa alla volta per i file non in sola aggiunta. **Fase di build** (decisione di Francesco del 04/11, valida finché l'app non va in produzione): un branch si riallinea a `main` solo se ha un conflitto o se gli servono pezzi appena uniti. La suite completa gira una volta sola per pagina, quando la pagina è finita (etichetta `suite-completa`), e su `main` dopo ogni merge. Se `main` diventa rosso, la correzione viene prima di tutto. In produzione si torna alla regola piena: riallineamento dopo ogni merge condiviso e suite completa prima di ogni merge.
 
 ## 6. Database: come cambia senza dare password agli agenti

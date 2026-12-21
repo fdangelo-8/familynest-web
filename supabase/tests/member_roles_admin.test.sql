@@ -68,8 +68,8 @@ select results_eq(
   'CA-17: B revokes the expired invitation of Anna'
 );
 select lives_ok(
-  $$ insert into public.invitations (household_id, member_id, message)
-     values ('22222222-2222-4222-8222-222222222222', 'b1000000-0000-4000-8000-000000000004', 'Ti aspettiamo!') $$,
+  $$ insert into public.invitations (household_id, member_id)
+     values ('22222222-2222-4222-8222-222222222222', 'b1000000-0000-4000-8000-000000000004') $$,
   'CA-17: B creates a new invitation for Anna'
 );
 select throws_ok(
@@ -105,7 +105,7 @@ select results_eq(
 select results_eq(
   $$ select i.status::text, i.message from public.invitations i
      where i.member_id = 'b1000000-0000-4000-8000-000000000004' order by i.created_at $$,
-  $$ values ('revoked', null::text), ('pending', 'Ti aspettiamo!') $$,
+  $$ values ('revoked', null::text), ('pending', null::text) $$,
   'CA-17: Anna has the revoked invitation and a new pending one'
 );
 select is(

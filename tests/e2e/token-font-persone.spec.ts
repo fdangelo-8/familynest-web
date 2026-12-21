@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { createClient } from "@supabase/supabase-js";
+import { createLocalAdminClient } from "../fixtures/admin-locale";
 import { expect, test, type Page } from "@playwright/test";
 import { signInAs, skipReason, usersConfigured } from "../fixtures/auth";
 import { SEED_HOME_A } from "../fixtures/invito";
@@ -83,9 +83,7 @@ test.describe("colori delle persone su /nest", () => {
     );
 
     // Administrative role only to read the stored code, never to write.
-    const admin = createClient(supabaseUrl!, secretKey!, {
-      auth: { persistSession: false },
-    });
+    const admin = createLocalAdminClient();
     const { data, error } = await admin
       .from("household_members")
       .select("color")
