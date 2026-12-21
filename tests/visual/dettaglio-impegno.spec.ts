@@ -559,3 +559,103 @@ test("errore di lettura", async ({ page }) => {
   );
   await shot(page, "errore.png");
 });
+
+// --- measures of #830 and the low window ----------------------------------------------
+
+test("misure #830: titolo, «Modifica», «Cambia», «Indicazioni»", async ({
+  page,
+}, testInfo) => {
+  await open(page);
+  const phone = (page.viewportSize()?.width ?? 0) < 900;
+  const box = async (locator: ReturnType<Page["locator"]>) => {
+    const rect = await locator.boundingBox();
+    expect(rect).not.toBeNull();
+    return rect!;
+  };
+  const title = await box(page.getByRole("heading", { level: 1 }));
+  const changes = [
+    await box(
+      main(page).getByRole("button", {
+        name: "Cambia chi lo porta",
+        exact: true,
+      }),
+    ),
+    await box(main(page).getByRole("link", { name: /^Indicazioni per/ })),
+  ];
+  const rows = await box(page.locator(".impegno__righe").first());
+  // The numbers of the run, for the report of the visual tester.
+  testInfo.annotations.push({
+    type: "misure",
+    description: JSON.stringify({ title, changes }),
+  });
+  for (const change of changes) {
+    // cb1-01: «Cambia» and «Indicazioni» end at the margin (x = 366 at 390 px).
+    const edge = Math.round(change.x + change.width);
+    expect(edge).toBe(Math.round(rows.x + rows.width));
+    if (phone) expect(edge).toBe(366);
+  }
+  if (phone) {
+    // cb1-01: the box of the title starts at y = 72 (the letters sit at y = 90
+    // in the table and in the page).
+    expect(Math.round(title.y)).toBe(72);
+  } else {
+    const modify = await box(
+      main(page).getByRole("button", { name: "Modifica", exact: true }),
+    );
+    const column = await box(page.getByTestId("impegno-dettaglio"));
+    expect(Math.round(modify.x + modify.width)).toBe(
+      Math.round(column.x + column.width),
+    );
+  }
+});
+
+test("«Questo impegno non c'è più»: icona quieta e testo senza rientro", async ({
+  page,
+}) => {
+  await open(page, { reads: "missing" }, { ready: false });
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Questo impegno non c'è più",
+  );
+  const colors = await page.evaluate(() => {
+    const probe = document.createElement("span");
+    probe.style.color = "var(--color-inchiostro-2)";
+    document.body.append(probe);
+    const quiet = getComputedStyle(probe).color;
+    probe.remove();
+    const icon = document.querySelector(".errore-pagina__icona");
+    return { quiet, icon: icon ? getComputedStyle(icon).color : null };
+  });
+  expect(colors.icon).toBe(colors.quiet);
+  // No side padding of 16 px: the text starts at the margin of the page.
+  const gone = page.getByRole("alert").filter({
+    has: page.getByRole("heading", { name: "Questo impegno non c'è più" }),
+  });
+  await expect(gone).toHaveCSS("padding-left", "0px");
+  await expect(gone).toHaveCSS("padding-right", "0px");
+});
+
+test("finestra bassa 1280×500: forma del telefono, stesso padding in alto", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "una sola volta");
+  await page.setViewportSize({ width: 1280, height: 500 });
+  await open(page);
+  await expect(page.getByRole("main")).toHaveCSS("padding-top", "8px");
+  await shot(page, "scheda-finestra-bassa.png", true);
+});
+
+test("finestra bassa 1280×500: eliminare un impegno che si ripete è il foglio", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "una sola volta");
+  await page.setViewportSize({ width: 1280, height: 500 });
+  await open(page);
+  await main(page)
+    .getByRole("button", { name: "Elimina l'impegno", exact: true })
+    .click();
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toHaveClass(/\bfoglio\b/);
+  await expect(dialog.getByRole("button", { name: "Annulla" })).toBeFocused();
+  await waitForAnimationsToEnd(page);
+  await shot(page, "dialogo-elimina-ripete-finestra-bassa.png");
+});

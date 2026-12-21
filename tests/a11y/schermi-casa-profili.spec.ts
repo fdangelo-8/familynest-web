@@ -125,7 +125,14 @@ async function openPage(page: Page, spec: PageSpec, w: number, h: number) {
     })
     .toBe(0)
     .catch(() => undefined);
-  await page.evaluate(() => document.fonts.ready);
+  // The page can still switch document right after the first paint (streamed
+  // route, redirect): evaluating then fails with "Execution context was
+  // destroyed". Wait for the document that stays, then read its fonts.
+  await expect(async () => {
+    await page.waitForLoadState("load");
+    await page.evaluate(() => document.fonts.ready);
+  }).toPass({ timeout: 15_000 });
+  await expect(page.locator("main").first()).toBeVisible();
   await waitForAnimationsToEnd(page);
 }
 

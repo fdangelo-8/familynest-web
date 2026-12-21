@@ -337,6 +337,7 @@ export function EventDetailPage({
       <Button
         variant="link"
         icon="pencil"
+        className="impegno__modifica"
         inactive={!ready}
         onClick={ready ? openEdit : undefined}
       >
@@ -383,6 +384,7 @@ export function EventDetailPage({
         <PageError
           headingLevel={1}
           icon="calendar"
+          quietIcon
           title={m.goneTitle}
           text={m.goneText}
           action={{ label: m.goneAction, href: "/calendario" }}
@@ -449,6 +451,7 @@ export function EventDetailPage({
           <ConfirmDialog
             open={deleteOpen}
             onClose={() => setDeleteOpen(false)}
+            phoneSheet={state.occurrence.recurrence !== "none"}
             title={t(m.deleteTitle, { title: state.occurrence.title })}
             text={deleteText(state.occurrence, state.members, state.meId, now)}
             actions={
