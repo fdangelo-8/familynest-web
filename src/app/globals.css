@@ -400,7 +400,14 @@
   --size-foto-scheda: 160px;
   --size-ora-calendario: 50px; /* altezza di un'ora nella vista Giorno mobile */
   --size-ora-giorno: 56px; /* ora del Giorno 2.0 (A5, #538); A5 toglie il token sopra */
-  --size-ora-desktop: 40px; /* altezza di un'ora nella griglia settimana desktop */
+  --size-ora-desktop: 45px; /* altezza di un'ora nella griglia settimana desktop (decisione 215, #796) */
+  --size-ora-tocco: 47px; /* la stessa ora con il dito: [data-gesto="tocco"] (#796) */
+  --size-colonna-ore: 52px; /* colonna delle ore della settimana da computer (#796) */
+  --size-colonna-nomi: 132px; /* colonna dei nomi delle corsie da computer (#796) */
+  --text-impegno-size: 0.75rem; /* 12px: testo dei blocchi della settimana */
+  --text-impegno-line: 0.9375rem; /* 15px */
+  --text-impegno-stretto-size: 0.6875rem; /* 11px: colonna sotto 100 px */
+  --text-impegno-stretto-line: 0.8125rem; /* 13px */
   --size-cella-mese: 48px;
   --size-pallino: 6px;
   --size-pallino-urgente: 8px;

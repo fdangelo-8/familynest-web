@@ -68,12 +68,14 @@ import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
 import { BenvenutoSection } from "./BenvenutoParts";
 import { OggiSection } from "./OggiParts";
 import { BarActionsSection } from "./BarActionsParts";
+import { CalendarioComputerSection } from "./CalendarioComputerParts";
 import { WishlistPartsSection } from "./DesideriParts";
 import { CasaSection } from "./CasaParts";
 import { AccessFrameSection } from "./AccessFrameParts";
 import { IlTuoNestSection } from "./IlTuoNestParts";
 import { ImpegnoSection } from "./ImpegnoParts";
 import { NewsSection } from "./NewsParts";
+import { ProposteSection } from "./ProposteParts";
 import { ProfileSettingsSection } from "./ProfileSettingsParts";
 import { ShellDemo } from "./ShellDemo";
 import styles from "./gallery.module.css";
@@ -1975,6 +1977,7 @@ export function Gallery() {
   const a3Parts = useQueryFlag("impegno-a3");
   const casaParts = useQueryFlag("casa-2-0");
   const barActions = useQueryFlag("barra-azioni");
+  const calendarComputer = useQueryFlag("calendario-computer");
   if (offlineView) return <OfflineNoticeView />;
   if (shellDemo) return <ShellDemo />;
   // Alone on the page: the key «N» presses the first button of the bar, and the
@@ -2010,6 +2013,7 @@ export function Gallery() {
       <ProfileSettingsSection />
       <WishlistPartsSection />
       <NewsSection />
+      <ProposteSection />
       {passwordField ? <PasswordFieldSection /> : null}
       {splitUnico ? <SplitUnicoSection /> : null}
       {pageParts ? <PageParts /> : null}
@@ -2024,6 +2028,7 @@ export function Gallery() {
       {oggiParts ? <OggiSection /> : null}
       {a3Parts ? <ImpegnoSection /> : null}
       {casaParts ? <CasaSection /> : null}
+      {calendarComputer ? <CalendarioComputerSection /> : null}
     </main>
   );
 }
