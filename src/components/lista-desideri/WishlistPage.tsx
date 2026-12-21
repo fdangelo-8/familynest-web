@@ -167,6 +167,19 @@ export function WishlistPage({ childId }: { childId: string }) {
     showToast({ text: "Idea eliminata." });
   };
 
+  // The page is the same as the 404 of the frame: `SystemPage` is the `main`.
+  if (status === "missing") {
+    return (
+      <SystemPage
+        brand={false}
+        eyebrow={notFoundTexts.eyebrow}
+        title={notFoundTexts.title}
+        text={notFoundTexts.text}
+        primary={{ label: notFoundTexts.action, href: "/oggi" }}
+      />
+    );
+  }
+
   return (
     <main
       ref={mainRef}
@@ -195,16 +208,6 @@ export function WishlistPage({ childId }: { childId: string }) {
             void wishlist.retry();
           }}
           exit={{ label: "Torna a Oggi", href: "/oggi" }}
-        />
-      ) : null}
-
-      {status === "missing" ? (
-        <SystemPage
-          brand={false}
-          eyebrow={notFoundTexts.eyebrow}
-          title={notFoundTexts.title}
-          text={notFoundTexts.text}
-          primary={{ label: notFoundTexts.action, href: "/oggi" }}
         />
       ) : null}
 

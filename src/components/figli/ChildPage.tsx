@@ -20,8 +20,6 @@ import { t } from "@/lib/i18n";
 import { ChildSheet, type SheetFocus } from "./ChildSheet";
 import { ChildSkeleton } from "./ChildSkeleton";
 import { it } from "./messages/it";
-
-const notFoundTexts = messages.systemPages.notFound;
 import {
   headSubtitle,
   isProfileEmpty,
@@ -40,6 +38,8 @@ import {
   type SaveResult,
 } from "./save";
 import { useChildProfile } from "./useChildProfile";
+
+const notFoundTexts = messages.systemPages.notFound;
 
 type OpenSheet = (focus: SheetFocus) => void;
 
@@ -125,6 +125,19 @@ export function ChildPage({
     return result;
   };
 
+  // The page is the same as the 404 of the frame: `SystemPage` is the `main`.
+  if (status === "missing") {
+    return (
+      <SystemPage
+        brand={false}
+        eyebrow={notFoundTexts.eyebrow}
+        title={notFoundTexts.title}
+        text={notFoundTexts.text}
+        primary={{ label: notFoundTexts.action, href: "/oggi" }}
+      />
+    );
+  }
+
   return (
     <main
       ref={mainRef}
@@ -157,16 +170,6 @@ export function ChildPage({
             exit={{ label: it.backToToday, href: "/oggi" }}
           />
         </ErrorBlock>
-      ) : null}
-
-      {status === "missing" ? (
-        <SystemPage
-          brand={false}
-          eyebrow={notFoundTexts.eyebrow}
-          title={notFoundTexts.title}
-          text={notFoundTexts.text}
-          primary={{ label: notFoundTexts.action, href: "/oggi" }}
-        />
       ) : null}
 
       {ready ? (
