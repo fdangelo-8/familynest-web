@@ -1285,6 +1285,8 @@ test.describe("isolamento", () => {
   });
 
   test("CA-30: l'anteprima non dà dati a chi non deve vederli e il Nest resta chiuso a C", async () => {
+    // Anonymous: members 0 (after R3 of A22 #555, #889) or 4 (today) and no
+    // name. Signed in without a Nest (C): members stay, as the colour page needs.
     needsUsers("A", "C");
     const laura = await lauraInvite();
     const anon = anonClient();
@@ -1351,15 +1353,14 @@ test.describe("isolamento", () => {
     // C, signed in without a Nest, sees the Nest of the invitation only through
     // the function: the tables stay closed.
     const c = await seedClient("C");
-    // C has signed in and has no Nest: the circles stay (the colour page uses
-    // them), still without names. This does not change with R3 (#889).
+    // C has signed in and has no Nest: `members` stays full (the colour page
+    // uses it, with the names). This does not change with R3 (#889).
     const asC = await c.rpc("invitation_preview", { p_token: laura.token });
     expect(asC.error).toBeNull();
-    const circlesOfC = (
-      asC.data[0] as { members: Array<Record<string, unknown>> }
-    ).members;
-    expect(circlesOfC).toHaveLength(4);
-    expect(circlesOfC.every((m) => m["name"] === null)).toBe(true);
+    expect(
+      (asC.data[0] as { members: unknown[] }).members,
+      "C ha l'accesso fatto: i membri restano",
+    ).toHaveLength(4);
     const people = await c.from("household_members").select("id");
     expect(people.error).toBeNull();
     expect(people.data).toEqual([]);
