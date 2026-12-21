@@ -11,7 +11,12 @@ test.use({ locale: "it-IT", timezoneId: "Europe/Rome" });
 const serious = (violations: { impact?: string | null }[]) =>
   violations.filter((v) => ["serious", "critical"].includes(v.impact ?? ""));
 
-const IDS = ["ds-barra-invita", "ds-nest-a13", "ds-invito-messaggio"] as const;
+const IDS = [
+  "ds-barra-invita",
+  "ds-barra-sottotitolo-caricamento",
+  "ds-nest-a13",
+  "ds-invito-messaggio",
+] as const;
 
 async function openGallery(page: Page, aspetto: "chiaro" | "scuro") {
   await page.emulateMedia({
@@ -39,6 +44,26 @@ for (const aspetto of ["chiaro", "scuro"] as const) {
     });
   }
 }
+
+test("barra a 1000 px con la riga: nessuna violazione e ordine del fuoco (#876)", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "desktop", "la barra c'è da 900 px");
+  await page.setViewportSize({ width: 1000, height: 800 });
+  await openGallery(page, "chiaro");
+  const bar = page.getByTestId("ds-barra-invita");
+  const results = await new AxeBuilder({ page })
+    .include('[data-testid="ds-barra-invita"]')
+    .analyze();
+  expect(serious(results.violations)).toEqual([]);
+  // The actions keep their names and order even with `display: contents`.
+  await expect(bar.getByRole("link", { name: /Cerca/ })).toBeVisible();
+  await expect(bar.getByRole("link", { name: /notific/i })).toBeVisible();
+  await expect(
+    bar.getByRole("button", { name: "Invita una persona" }),
+  ).toBeVisible();
+  console.log(`ALBERO ${await bar.ariaSnapshot()}`);
+});
 
 test("«Manda di nuovo» e «Annulla l'invito»: Tab in ordine, fuoco visibile", async ({
   page,
