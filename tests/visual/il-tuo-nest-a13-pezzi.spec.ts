@@ -62,14 +62,32 @@ test.describe("esempi della galleria A13", () => {
     await expect(bar).toHaveScreenshot("barra-sottotitolo-caricamento.png");
   });
 
-  test("barra da computer a 1100 px: «Cerca» si stringe (#876)", async ({
-    page,
-  }, testInfo) => {
-    test.skip(testInfo.project.name === "mobile", "la barra c'è da 900 px");
-    await page.setViewportSize({ width: 1100, height: 800 });
-    const bar = page.getByTestId("ds-barra-invita");
-    await bar.scrollIntoViewIfNeeded();
-    await page.mouse.move(0, 0);
-    await expect(bar).toHaveScreenshot("barra-invita-1100.png");
-  });
+  for (const width of [1100, 1000, 900]) {
+    test(`barra da computer a ${width} px: «Cerca» si stringe (#876)`, async ({
+      page,
+    }, testInfo) => {
+      test.skip(testInfo.project.name === "mobile", "la barra c'è da 900 px");
+      await page.setViewportSize({ width, height: 800 });
+      const bar = page.getByTestId("ds-barra-invita");
+      await bar.scrollIntoViewIfNeeded();
+      await page.mouse.move(0, 0);
+      const title = (await bar
+        .locator(".barra-alto__titolo")
+        .first()
+        .boundingBox())!;
+      const sub = (await bar.locator("p.barra-alto__sotto").boundingBox())!;
+      const search = (await bar.locator(".campo-cerca-barra").boundingBox())!;
+      const bell = (await bar
+        .locator("a[href='/notifiche']")
+        .first()
+        .boundingBox())!;
+      const wrapped = sub.y >= title.y + title.height - 1;
+      const f = (n: number) => n.toFixed(1);
+      // eslint-disable-next-line no-console
+      console.log(
+        `MISURE ${width}: cerca=${f(search.width)} a-capo=${wrapped} titolo-fine=${f(title.x + title.width)} riga-x=${f(sub.x)} cerca-x=${f(search.x)} cerca-fine=${f(search.x + search.width)} campanella-x=${f(bell.x)}`,
+      );
+      await expect(bar).toHaveScreenshot(`barra-invita-${width}.png`);
+    });
+  }
 });
