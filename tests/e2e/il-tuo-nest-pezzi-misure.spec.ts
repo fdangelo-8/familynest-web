@@ -241,9 +241,14 @@ test.describe("C6 · sottotitolo della barra", () => {
       if (wrapped) {
         // The line goes under the title only with «Cerca» at its minimum.
         const sizes = await bar
-          .locator(".barra-alto, .barra-alto__testa, .barra-alto__azioni")
+          .locator(
+            ".barra-alto, .barra-alto__testa, .barra-alto__azioni, .barra-alto__azioni > *",
+          )
           .evaluateAll((els) =>
-            els.map((el) => `${el.className}:${el.getBoundingClientRect().width}`),
+            els.map(
+              (el) =>
+                `${el.className || el.tagName}:${el.getBoundingClientRect().width}:${getComputedStyle(el).contain}:${getComputedStyle(el).display}`,
+            ),
           );
         expect(search.width, sizes.join(" | ")).toBeLessThanOrEqual(min + 1);
       } else {
