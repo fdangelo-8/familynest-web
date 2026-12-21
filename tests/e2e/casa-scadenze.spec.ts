@@ -63,7 +63,7 @@ const section = (page: Page) =>
 const columnInfo = (page: Page) =>
   col(page).locator(".sezione__testa").first().locator(".sezione__info");
 const emptyTitle = (page: Page) =>
-  page.getByText("Nessuna scadenza", { exact: true });
+  col(page).getByText("Nessuna scadenza", { exact: true });
 const EMPTY_TEXT =
   "Documenti, bollo, assicurazioni, abbonamenti: aggiungili e vedi sempre quanto manca.";
 
@@ -184,38 +184,54 @@ test.describe("struttura", () => {
     await expect(page).toHaveURL(/\/casa\/da-fare$/);
   });
 
-  test("CA-5: su desktop nome del Nest sopra l'h1, tre regioni e nessun selettore", async ({
+  test("CA-5: su desktop le voci di Casa (Scadenze scelta), una sola colonna e nessun selettore (#541)", async ({
     page,
     baseURL,
     casa,
   }) => {
     test.skip(isMobileProject(), "Caso a 1280 px");
     await open(page, baseURL, casa);
-    const nestName = page
-      .getByRole("main")
-      .getByText("Casa D'Angelo", { exact: true });
-    const h1 = page.getByRole("heading", { level: 1, name: "Casa" });
-    await expect(nestName).toBeVisible();
-    await expect(h1).toBeVisible();
-    expect((await nestName.boundingBox())!.y).toBeLessThan(
-      (await h1.boundingBox())!.y,
+    const nav = page.getByRole("navigation", { name: "Sezioni di Casa" });
+    await expect(nav.getByRole("link", { name: /^Spesa/ })).toBeVisible();
+    await expect(nav.getByRole("link", { name: /^Da fare/ })).toBeVisible();
+    await expect(nav.getByRole("link", { name: /^Scadenze/ })).toHaveAttribute(
+      "aria-current",
+      "page",
     );
-    await expect(column(page, "Spesa")).toBeVisible();
-    await expect(column(page, "Da fare")).toBeVisible();
+    await expect(column(page, "Spesa")).toHaveCount(0);
+    await expect(column(page, "Da fare")).toHaveCount(0);
     await expect(
       col(page).getByRole("heading", { level: 2, name: "Scadenze" }),
     ).toBeVisible();
     await expect(switcher(page)).toHaveCount(0);
   });
 
-  test("CA-5 (parte): su desktop il gruppo «Filtra per persona» c'è nell'intestazione", async ({
+  test("CA-5 (parte): in una finestra larga ma bassa (1280×500) vale il telefono e il selettore porta alle altre sezioni", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    test.skip(isMobileProject(), "Caso a 1280 px");
+    await page.setViewportSize({ width: 1280, height: 500 });
+    await open(page, baseURL, casa);
+    await expect(
+      page.getByRole("navigation", { name: "Sezioni di Casa" }),
+    ).toBeHidden();
+    await expect(switcher(page)).toBeVisible();
+    await switcher(page)
+      .getByRole("link", { name: /^Spesa/ })
+      .click();
+    await expect(page).toHaveURL(/\/casa\/spesa$/);
+  });
+
+  test("CA-5 (parte): su desktop il filtro per persona non c'è più (#541)", async ({
     page,
     baseURL,
     casa,
   }) => {
     test.skip(isMobileProject(), "Caso a 1280 px");
     await open(page, baseURL, casa);
-    await expect(filterGroup(page)).toBeVisible();
+    await expect(filterGroup(page)).toHaveCount(0);
   });
 
   test("CA-6 (parte): su desktop la colonna «Scadenze» di /casa/scadenze ha le 4 righe e non dice «In arrivo»", async ({
@@ -230,19 +246,22 @@ test.describe("struttura", () => {
     await expect(col(page)).not.toContainText("In arrivo");
   });
 
-  test("CA-6 (parte): la stessa colonna «Scadenze» compare in /casa/spesa e /casa/da-fare", async ({
+  test("CA-6 (parte): in /casa/spesa e /casa/da-fare la voce «Scadenze» di Casa porta alla colonna con le 4 righe (#541)", async ({
     page,
     baseURL,
     casa,
   }) => {
     test.skip(isMobileProject(), "Caso a 1280 px");
     await seedBase(casa);
-    await open(page, baseURL, casa, { path: "/casa/spesa" });
+    const nav = page.getByRole("navigation", { name: "Sezioni di Casa" });
+    await open(page, baseURL, casa, { path: "/casa/spesa", ready: nav });
+    await expect(col(page)).toHaveCount(0);
+    await nav.getByRole("link", { name: /^Scadenze/ }).click();
+    await expect(page).toHaveURL(/\/casa\/scadenze$/);
     await expect(rows(page)).toHaveCount(4);
     await expect(col(page)).not.toContainText("In arrivo");
     await page.goto("/casa/da-fare");
-    await expect(rows(page)).toHaveCount(4);
-    await expect(col(page)).not.toContainText("In arrivo");
+    await expect(col(page)).toHaveCount(0);
   });
 
   test("CA-7 (parte): la voce «Scadenze» del selettore di /casa/scadenze mostra 4 (mobile)", async ({
@@ -621,7 +640,7 @@ test.describe("colonna desktop e filtri", () => {
     await expect(columnInfo(page)).toHaveText("3 urgenti");
   });
 
-  test("CA-17: i chip «Laura» e «Tommaso» non filtrano la colonna «Scadenze»", async ({
+  test("CA-17: il filtro per persona non c'è più (#541): la colonna «Scadenze» mostra sempre tutte le righe", async ({
     page,
     baseURL,
     casa,
@@ -629,21 +648,9 @@ test.describe("colonna desktop e filtri", () => {
     test.skip(isMobileProject(), "Caso a 1280 px");
     await seedBase(casa);
     await open(page, baseURL, casa);
-    for (const name of ["Laura", "Tommaso"]) {
-      await filterGroup(page)
-        .getByRole("button", { name, exact: true })
-        .click();
-      await expect(
-        filterGroup(page).getByRole("button", { name, exact: true }),
-      ).toHaveAttribute("aria-pressed", "true");
-      await expect(titles(col(page))).toHaveText([
-        CARTA,
-        BISCOTTO,
-        BOLLO,
-        CASA,
-      ]);
-      await expect(columnInfo(page)).toHaveText("1 urgente");
-    }
+    await expect(filterGroup(page)).toHaveCount(0);
+    await expect(titles(col(page))).toHaveText([CARTA, BISCOTTO, BOLLO, CASA]);
+    await expect(columnInfo(page)).toHaveText("1 urgente");
   });
 
   test("CA-18: niente campo «Aggiungi una scadenza…» e niente avviso «Ti avvisiamo…»", async ({
@@ -870,6 +877,10 @@ test.describe("caricamento ed errori", () => {
     await error.getByRole("button", { name: "Riprova" }).click();
     await expect(rows(page)).toHaveCount(4, { timeout: 20_000 });
     await expect(alerts(page)).toHaveCount(0);
+    // The button is gone: the focus goes to the title of the column.
+    await expect(
+      page.getByRole("heading", { level: 2, name: "Scadenze", exact: true }),
+    ).toBeFocused();
   });
 
   test("CA-27: su desktop se falliscono solo le scadenze, la colonna mostra l'errore e «Riprova» rimette la lista", async ({
@@ -903,9 +914,13 @@ test.describe("caricamento ed errori", () => {
     await page.unroute(/\/rest\/v1\/deadlines/);
     await error.getByRole("button", { name: "Riprova" }).click();
     await expect(rows(page)).toHaveCount(4, { timeout: 20_000 });
+    // The button is gone: the focus goes to the title of the column.
+    await expect(
+      col(page).getByRole("heading", { level: 2, name: "Scadenze" }),
+    ).toBeFocused();
   });
 
-  test("CA-27 (parte): in /casa/spesa su desktop se falliscono solo le scadenze, la colonna mostra l'errore e la Spesa resta usabile", async ({
+  test("CA-27 (parte): in /casa/spesa su desktop se falliscono solo le scadenze, la Spesa resta usabile e nessun errore le riguarda (#541)", async ({
     page,
     baseURL,
     casa,
@@ -932,16 +947,16 @@ test.describe("caricamento ed errori", () => {
       path: "/casa/spesa",
       ready: column(page, "Spesa"),
     });
-    const error = col(page).getByRole("alert").filter({ hasText: /\S/ });
-    await expect(error).toContainText(
-      "Non riusciamo a caricare le scadenze. Controlla la connessione e riprova.",
-    );
-    await expect(error.getByRole("button", { name: "Riprova" })).toBeVisible();
-    await expect(error).not.toContainText("boom");
     await expect(titles(column(page, "Spesa"))).toHaveText(["Latte", "Pane"]);
+    await expect(
+      page.getByRole("navigation", { name: "Sezioni di Casa" }),
+    ).toBeVisible();
+    await expect(
+      page.getByText(
+        "Non riusciamo a caricare le scadenze. Controlla la connessione e riprova.",
+      ),
+    ).toHaveCount(0);
     await page.unroute(/\/rest\/v1\/deadlines/);
-    await error.getByRole("button", { name: "Riprova" }).click();
-    await expect(rows(page)).toHaveCount(4, { timeout: 20_000 });
   });
 
   test("CA-28: offline a pagina caricata le righe restano e non compare nessun avviso (mobile)", async ({
@@ -958,4 +973,61 @@ test.describe("caricamento ed errori", () => {
     await expect(alerts(page)).toHaveCount(0);
     await page.context().setOffline(false);
   });
+});
+
+// The line under «Scadenze» in the entries of Casa (designer, #541). The clock
+// is fixed at 20 ottobre 2026.
+test.describe("riga sotto «Scadenze» nelle voci di Casa", () => {
+  const CASES: ReadonlyArray<{
+    name: string;
+    dues: string[];
+    text: string;
+  }> = [
+    { name: "oggi", dues: ["2026-10-20"], text: "La prossima è oggi" },
+    { name: "domani", dues: ["2026-10-21"], text: "La prossima è domani" },
+    {
+      name: "tra 6 giorni",
+      dues: ["2026-10-26"],
+      text: "La prossima tra 6 giorni",
+    },
+    {
+      name: "una scaduta (vince su La prossima)",
+      dues: ["2026-10-10", "2026-10-26"],
+      text: "1 scaduta",
+    },
+    {
+      name: "tre scadute",
+      dues: ["2026-10-01", "2026-10-05", "2026-10-10", "2026-11-01"],
+      text: "3 scadute",
+    },
+    { name: "nessuna scadenza", dues: [], text: "Nessuna scadenza" },
+  ];
+
+  for (const item of CASES) {
+    test(`${item.name}: «${item.text}», colore inchiostro-2`, async ({
+      page,
+      baseURL,
+      casa,
+    }) => {
+      test.skip(isMobileProject(), "Caso a 1280 px");
+      for (const [index, due] of item.dues.entries()) {
+        await casa.deadline("Marco", { title: `Scadenza ${index + 1}`, due });
+      }
+      await open(page, baseURL, casa);
+      const sub = page
+        .getByRole("navigation", { name: "Sezioni di Casa" })
+        .getByRole("link", { name: /^Scadenze/ })
+        .locator(".casa-voce__sotto");
+      await expect(sub).toHaveText(item.text);
+      const ink2 = await page.evaluate(() => {
+        const probe = document.createElement("span");
+        probe.style.color = "var(--color-inchiostro-2)";
+        document.body.appendChild(probe);
+        const color = getComputedStyle(probe).color;
+        probe.remove();
+        return color;
+      });
+      expect(await colorOf(sub)).toBe(ink2);
+    });
+  }
 });

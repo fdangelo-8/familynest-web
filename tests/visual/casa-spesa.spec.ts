@@ -75,14 +75,17 @@ async function freeze(page: Page) {
  */
 async function fit(page: Page) {
   const base = page.viewportSize()!;
-  for (let i = 0; i < 2; i++) {
+  // Resize until the measure stops changing: a fixed number of passes could
+  // stop on a height taken before the layout had settled (800 instead of 828).
+  let last = -1;
+  for (let i = 0; i < 6; i++) {
     const height = await page.evaluate(
       () => document.documentElement.scrollHeight,
     );
-    await page.setViewportSize({
-      width: base.width,
-      height: Math.max(base.height, height),
-    });
+    const next = Math.max(base.height, height);
+    if (next === last) break;
+    await page.setViewportSize({ width: base.width, height: next });
+    last = next;
   }
 }
 
@@ -145,19 +148,31 @@ test("caricamento", async ({ page }) => {
   await shoot(page, "caricamento.png");
 });
 
-test("errore di lettura", async ({ page }) => {
+test("errore di lettura", async ({ page }, testInfo) => {
   await open(page, { reads: "error" }, false);
-  await expect(
-    page.getByRole("heading", { name: "Questa pagina non si è caricata" }),
-  ).toBeVisible();
+  if (testInfo.project.name === "desktop") {
+    // Computer (Casa 2.0 frame): the entries stay, the column draws the error
+    await expect(
+      page.getByText("Non riusciamo a caricare la spesa."),
+    ).toBeVisible();
+  } else {
+    await expect(
+      page.getByRole("heading", { name: "Questa pagina non si è caricata" }),
+    ).toBeVisible();
+  }
   await shoot(page, "errore-pagina.png");
 });
 
 test("offline", async ({ page, context }) => {
   await open(page, { items: NORMAL_LIST });
+  const bread = page.getByRole("checkbox", { name: "Preso: Pane" });
+  // The list must be on screen before the connection goes
+  await expect(bread).toBeVisible();
   await context.setOffline(true);
-  await page.getByRole("checkbox", { name: "Preso: Pane" }).click();
-  await expect(page.locator(".avviso--errore")).toContainText("Sei offline");
+  await bread.click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Sei senza rete." }),
+  ).toBeVisible();
   await page.clock.runFor(700);
   await expect(
     page.getByRole("checkbox", { name: "Rimetti in lista: Pane" }),
@@ -209,6 +224,8 @@ test("toast di modifica rifiutata", async ({ page }) => {
 
 test("lama trascinata", async ({ page }) => {
   await open(page, { items: NORMAL_LIST });
+  // Same wait as the other shots: the whole list is drawn before measuring.
+  await expect(page.getByTestId("spesa-riga")).toHaveCount(7);
   const blade = page.getByRole("button", {
     name: /Togli dalla lista le 3 cose/,
   });
