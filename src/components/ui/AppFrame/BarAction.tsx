@@ -127,7 +127,7 @@ type BarActionProps = {
   variant?: BarActionVariant;
   /**
    * Visible text next to the icon in the phone header («Modifica», C1 #862):
-   * icon 20 and underlined text instead of the icon button. `label` stays the
+   * icon 16 and underlined text instead of the icon button. `label` stays the
    * accessible name and must start with this text. Where the route asks for
    * `desktopAction`, the computer bar shows the same action as a small
    * secondary button with this text (R2, #862).
@@ -347,7 +347,7 @@ export function BarActionSlot() {
     // C1 (#862): icon and visible text, underlined, instead of the icon button
     const inner = (
       <>
-        <Icon name={action.icon} />
+        <Icon name={action.icon} size="s" />
         {action.text}
       </>
     );

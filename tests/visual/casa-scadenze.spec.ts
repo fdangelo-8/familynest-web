@@ -100,7 +100,11 @@ test("titoli lunghi", async ({ page }) => {
 
 test("vuoto", async ({ page }) => {
   await open(page, { deadlines: [] });
-  await expect(page.getByText("Nessuna scadenza")).toBeVisible();
+  await expect(
+    page
+      .getByRole("region", { name: "Scadenze" })
+      .getByText("Nessuna scadenza", { exact: true }),
+  ).toBeVisible();
   await shoot(page, "vuoto.png");
 });
 

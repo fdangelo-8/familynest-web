@@ -170,10 +170,11 @@ test.describe("percorso della casa", () => {
     // ---- Da Casa: «Da fare» vuoto porta ad Aggiungi con il tipo già scelto
     await showColumn(page, "Da fare");
     await expect(
-      column(page, "Da fare").getByText("Niente da fare, per ora"),
+      column(page, "Da fare").getByText("Niente da fare", { exact: true }),
     ).toBeVisible();
-    await emptyAction(page, "Da fare", "Aggiungi una cosa da fare").click();
-    await waitForSheet(page, "add");
+    // The empty box of Da fare has no button of its own (#541): the sheet is
+    // asked as the app router does.
+    await openAddFromHere(page, "da-fare");
     const add = sheet(page);
     await expect(add.type("Da fare")).toHaveAttribute("aria-pressed", "true");
     await add.field.fill("Laura deve chiamare la nonna entro venerdì");
@@ -184,7 +185,7 @@ test.describe("percorso della casa", () => {
       toastWith(page, "Dato a Laura: Chiamare la nonna."),
     ).toBeVisible();
     await expect(todoRow(page, NONNA)).toBeVisible({ timeout: 20_000 });
-    await expect(todoGroup(page, "Questa settimana")).toContainText(NONNA);
+    await expect(todoGroup(page, "Laura")).toContainText(NONNA);
 
     // ---- Da Casa: «Scadenze» vuoto porta ad Aggiungi con «Scadenza» scelta
     await reloadCasa(page);
@@ -322,7 +323,7 @@ test.describe("percorso della casa", () => {
     await expect(todoRow(page, CUFFIA).locator(".avatar")).toHaveText("L");
     await expect(
       todoRow(page, CUFFIA).locator(".riga-lista__info"),
-    ).toContainText("Per Sofia, entro 26 ottobre");
+    ).toContainText("Per Sofia · entro 26 ottobre");
 
     await reloadCasa(page);
     await showColumn(page, "Scadenze");
@@ -423,7 +424,7 @@ test.describe("percorso della casa", () => {
 
       await other.goto("/casa/da-fare");
       await expect(
-        column(other, "Da fare").getByText("Niente da fare, per ora"),
+        column(other, "Da fare").getByText("Niente da fare", { exact: true }),
       ).toBeVisible({ timeout: 20_000 });
       await never("Da fare");
 
