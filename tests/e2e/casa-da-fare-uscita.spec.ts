@@ -194,7 +194,15 @@ test.describe("uscita subito dopo «Fatto» e «Annulla» (#921)", () => {
     await seed(casa);
     await open(page, baseURL, casa);
     await slowWrites(page);
+    const answered = page.waitForResponse(
+      (response) =>
+        /\/rest\/v1\/todos/.test(response.url()) &&
+        response.request().method() === "PATCH",
+    );
     await tick(page, T4).click();
+    // «Fatto» has arrived; «Annulla» is still on its way when the page goes.
+    await answered;
+    await expect.poll(() => doneAtOf(casa)).not.toBeNull();
     await undo(page).click();
     await page.evaluate(() => {
       Object.defineProperty(document, "visibilityState", {
@@ -265,29 +273,64 @@ test.describe("uscita subito dopo «Fatto» e «Annulla» (#921)", () => {
   }) => {
     await seed(casa);
     await open(page, baseURL, casa);
-    let patches = 0;
-    await page.route(/\/rest\/v1\/todos/, async (route) => {
-      if (route.request().method() !== "PATCH") {
-        await route.continue();
-        return;
-      }
-      patches += 1;
-      if (patches === 1) {
-        await route.continue();
-        return;
-      }
-      await route.fulfill({
-        status: 500,
-        contentType: "application/json",
-        headers: CORS,
-        body: JSON.stringify({ code: "XX000", message: "boom" }),
+    try {
+      let patches = 0;
+      await page.route(/\/rest\/v1\/todos/, async (route) => {
+        if (route.request().method() !== "PATCH") {
+          await route.continue();
+          return;
+        }
+        patches += 1;
+        if (patches === 1) {
+          await route.continue();
+          return;
+        }
+        await route.fulfill({
+          status: 500,
+          contentType: "application/json",
+          headers: CORS,
+          body: JSON.stringify({ code: "XX000", message: "boom" }),
+        });
       });
-    });
+      await tick(page, T4).click();
+      await undo(page).click();
+      await expect(page.getByText(SAVE_FAILED)).toBeVisible();
+      await expect(untick(page, T4)).toHaveAttribute("aria-checked", "true");
+      await expectDone(casa);
+    } finally {
+      await page.unrouteAll({ behavior: "ignoreErrors" });
+    }
+  });
+
+  test("Spesa e ritorno: la scelta ancora in viaggio vince sulla lettura", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    test.skip(!isMobileProject(), "Le schede ci sono solo sul telefono");
+    await seed(casa);
+    await open(page, baseURL, casa);
+    await slowWrites(page);
     await tick(page, T4).click();
-    await undo(page).click();
-    await expect(page.getByText(SAVE_FAILED)).toBeVisible();
-    await expect(untick(page, T4)).toHaveAttribute("aria-checked", "true");
+    await switcherVoice(page, "Spesa").click();
+    await expect(page).toHaveURL(/\/casa\/spesa/);
+    await switcherVoice(page, "Da fare").click();
+    await expect(titleOf(page)).toBeVisible();
+    await expect(
+      col(page)
+        .locator("section.gruppo-righe")
+        .filter({
+          has: page.locator("h3", { hasText: "Fatte questa settimana" }),
+        }),
+    ).toContainText(T4);
     await expectDone(casa);
+    await expect(
+      col(page)
+        .locator("section.gruppo-righe")
+        .filter({
+          has: page.locator("h3", { hasText: "Fatte questa settimana" }),
+        }),
+    ).toContainText(T4);
   });
 
   test("CA-8: unica cosa aperta: dopo la ricarica non c'è «Niente da fare»", async ({

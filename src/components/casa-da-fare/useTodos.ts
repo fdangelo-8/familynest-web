@@ -22,7 +22,12 @@ import {
 import { useToast } from "@/components/ui/Toast/ToastProvider";
 import { getWeekStart } from "@/lib/datetime";
 import { t } from "@/lib/i18n";
-import { setPendingCheck, type CheckOutcome } from "@/lib/pending-checks";
+import {
+  getPendingCheck,
+  setPendingCheck,
+  subscribePendingChecks,
+  type CheckOutcome,
+} from "@/lib/pending-checks";
 import { createClient } from "@/lib/supabase/client";
 import type { Database } from "@/types/database";
 import { it } from "./messages/it";
@@ -334,7 +339,23 @@ export function useTodos({
           ];
         }
       }
-      setTodos(() => rows.map((row) => toTodo(row, keys, assignees)));
+      // A choice still on its way wins over what was read: the database
+      // will end with it (the write may even come from the page before).
+      const me = identityRef.current?.meMemberId ?? null;
+      const settled = rows.map((row): TodoRow => {
+        const wanted = getPendingCheck("todos", row.id);
+        if (wanted === undefined || wanted === (row.done_at !== null)) {
+          return row;
+        }
+        return wanted
+          ? {
+              ...row,
+              done_at: new Date().toISOString(),
+              done_by_member_id: me,
+            }
+          : { ...row, done_at: null };
+      });
+      setTodos(() => settled.map((row) => toTodo(row, keys, assignees)));
       membersRef.current = nextMembers;
       setMembers(nextMembers);
       setNow(new Date());
@@ -565,6 +586,13 @@ export function useTodos({
       cancelled = true;
     };
   }, [applyRead, getClient, attempt]);
+
+  // A write of the single writer ended (maybe started by the page before):
+  // read again so a refusal or an old reading is aligned with the database.
+  useEffect(() => {
+    if (status !== "ready") return;
+    return subscribePendingChecks(() => void refetch());
+  }, [refetch, status]);
 
   // Aggiungi saved, changed or removed a thing: read again.
   useEffect(
