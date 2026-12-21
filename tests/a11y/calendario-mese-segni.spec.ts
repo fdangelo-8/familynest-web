@@ -109,7 +109,10 @@ const isPhone = (page: Page) => (page.viewportSize()?.width ?? 0) < 600;
 
 async function expectTouchArea(locator: Locator, what: string) {
   // The touch area is the element plus its transparent ::before (design
-  // system): a box of 44 x 44 around the centre must hit the element.
+  // system): a box of 44 x 44 around the centre must hit the element. The
+  // probes sit at 21 px, strictly inside the 44 px box: neighbouring areas
+  // that touch exactly (36 px dots + 8 px gap) land on half pixels, so a probe
+  // on the very edge (21.5 px) can legitimately hit the neighbour.
   for (const item of await locator.all()) {
     await item.scrollIntoViewIfNeeded();
     const misses = await item.evaluate((element) => {
@@ -117,10 +120,10 @@ async function expectTouchArea(locator: Locator, what: string) {
       const cx = rect.left + rect.width / 2;
       const cy = rect.top + rect.height / 2;
       const points: [number, number][] = [
-        [cx - 21.5, cy],
-        [cx + 21.5, cy],
-        [cx, cy - 21.5],
-        [cx, cy + 21.5],
+        [cx - 21, cy],
+        [cx + 21, cy],
+        [cx, cy - 21],
+        [cx, cy + 21],
       ];
       return points.filter(([x, y]) => {
         const hit = document.elementFromPoint(x, y);
