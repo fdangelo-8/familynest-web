@@ -1550,7 +1550,11 @@ test.describe("telefono: punto delle novità e ordine del Tab", () => {
       exact: true,
     });
     await expect(entry).toBeVisible();
-    await expect(entry).toHaveAttribute("href", "/aggiungi");
+    // The «+» of La giornata carries the day of today (#534).
+    await expect(entry).toHaveAttribute(
+      "href",
+      /^\/aggiungi(\?giorno=\d{4}-\d{2}-\d{2})?$/,
+    );
     // a square of 44 px on the right, full (the design of `og1-02`)
     const box = (await entry.boundingBox())!;
     expect([Math.round(box.width), Math.round(box.height)]).toEqual([44, 44]);
