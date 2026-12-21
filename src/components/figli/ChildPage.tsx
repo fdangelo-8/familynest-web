@@ -13,12 +13,15 @@ import { List, ValueRow } from "@/components/ui/List/List";
 import { useIsDesktop } from "@/components/ui/overlay";
 import { PageError } from "@/components/ui/PageError/PageError";
 import { useToast } from "@/components/ui/Toast/ToastProvider";
-import { brandText } from "@/lib/brand";
+import { SystemPage } from "@/components/ui/SystemPage/SystemPage";
+import { brandText, messages } from "@/lib/brand";
 import { openCalendarForChild } from "@/lib/calendar-child-filter";
 import { t } from "@/lib/i18n";
 import { ChildSheet, type SheetFocus } from "./ChildSheet";
 import { ChildSkeleton } from "./ChildSkeleton";
 import { it } from "./messages/it";
+
+const notFoundTexts = messages.systemPages.notFound;
 import {
   headSubtitle,
   isProfileEmpty,
@@ -157,11 +160,12 @@ export function ChildPage({
       ) : null}
 
       {status === "missing" ? (
-        <PageError
-          headingLevel={1}
-          title={it.notFound.title}
-          text={it.notFound.text}
-          action={{ label: it.backToToday, href: "/oggi" }}
+        <SystemPage
+          brand={false}
+          eyebrow={notFoundTexts.eyebrow}
+          title={notFoundTexts.title}
+          text={notFoundTexts.text}
+          primary={{ label: notFoundTexts.action, href: "/oggi" }}
         />
       ) : null}
 

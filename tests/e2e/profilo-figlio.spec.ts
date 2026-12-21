@@ -98,7 +98,7 @@ test.describe("accesso e isolamento", () => {
     await expect(page).toHaveURL(/\/onboarding/);
   });
 
-  test("CA-16: adulti, animale, id non valido e inesistente: «Questa pagina non c’è»", async ({
+  test("CA-16: adulti, animale, id non valido e inesistente: «Qui non c'è niente»", async ({
     page,
     baseURL,
   }) => {
@@ -119,7 +119,7 @@ test.describe("accesso e isolamento", () => {
     }
   });
 
-  test("CA-17: un'altra casa non vede il figlio: «Questa pagina non c’è» e nessun dato in rete", async ({
+  test("CA-17: un'altra casa non vede il figlio: «Qui non c'è niente» e nessun dato in rete", async ({
     page,
     baseURL,
   }) => {
