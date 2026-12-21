@@ -178,25 +178,20 @@ async function open(page: Page, baseURL: string | undefined, key: "A" | "B") {
 }
 
 test.describe("pagina /spazi", () => {
-  test("CA-1, CA-3, CA-4: solo «Il tuo Nest», nessun vecchio spazio, porta a /nest", async ({
+  // A15 (#548): «Liste dei desideri» has its page, so it is the only space.
+  test("CA-1, CA-3, CA-4: «Liste dei desideri» porta a /liste-desideri, nessun vecchio spazio, «Il tuo Nest» porta a /nest", async ({
     page,
     baseURL,
   }) => {
     await open(page, baseURL, "A");
     const main = page.getByRole("main");
-    const link = main.getByRole("link", { name: /^Il tuo Nest/ });
+    const wishlists = main.getByRole("link", { name: /^Liste dei desideri/ });
+    await expect(wishlists).toHaveAttribute("href", "/liste-desideri");
+    // «Il tuo Nest»: the row in the page on the phone, the sidebar on a computer.
+    const link = page.getByRole("link", { name: /^Il tuo Nest/ }).first();
     await expect(link).toHaveAttribute("href", "/nest");
-    await expect(link).toContainText("Persone, piano, impostazioni");
-    await expect(main.getByRole("link")).toHaveCount(1);
-    await expect(
-      main.getByText("Tutto quello che non è calendario"),
-    ).toHaveCount(0);
     await expect(main.getByText("In arrivo")).toHaveCount(0);
     await expect(main.getByRole("button")).toHaveCount(0);
-    // No tiles, no rows, no «Altri spazi», no group of tiles (CA-1).
-    await expect(
-      main.getByRole("group", { name: "Spazi principali" }),
-    ).toHaveCount(0);
     await expect(
       main.getByRole("heading", { name: "Altri spazi" }),
     ).toHaveCount(0);
@@ -211,8 +206,9 @@ test.describe("pagina /spazi", () => {
     await expect(page).toHaveURL(/\/nest$/);
   });
 
-  // The CA says Marco (Nest A): the page asks nothing of the three tables.
-  test("CA-2: Marco, nessuna richiesta a household_members, wishlists, wishlist_items", async ({
+  // A15 (#548): with the page of the wish lists Spazi reads the names of the
+  // children and the count of the ideas, nothing else.
+  test("CA-2: Marco, la pagina legge nomi e conteggi dei figli e non tocca prenotazioni, link né titoli delle idee", async ({
     page,
     baseURL,
   }) => {
@@ -226,13 +222,20 @@ test.describe("pagina /spazi", () => {
     await signInAs(page.context(), baseURL as string, "A");
     await page.goto("/spazi");
     await expect(
-      page.getByRole("main").getByRole("link", { name: /^Il tuo Nest/ }),
+      page.getByRole("main").getByRole("link", { name: /^Liste dei desideri/ }),
     ).toBeVisible();
     await page.waitForLoadState("networkidle");
-    for (const table of ["household_members", "wishlists", "wishlist_items"]) {
+    for (const table of [
+      "wishlist_reservations",
+      "wishlist_share_links",
+      "wishlist_items?select=title",
+    ]) {
       expect(seen.filter((url) => url.includes(`/rest/v1/${table}`))).toEqual(
         [],
       );
+    }
+    for (const url of seen) {
+      expect(url).not.toMatch(/giver_name|private_note|birth_date/);
     }
   });
 
@@ -253,7 +256,7 @@ test.describe("pagina /spazi", () => {
     await signInAs(page.context(), baseURL as string, "B");
     await page.goto("/spazi");
     await expect(
-      page.getByRole("main").getByRole("link", { name: /^Il tuo Nest/ }),
+      page.getByRole("link", { name: /^Il tuo Nest/ }).first(),
     ).toBeVisible();
     await page.waitForLoadState("networkidle");
     const all = (await Promise.all(bodies)).join("\n");
@@ -333,11 +336,14 @@ test.describe("pagina /spazi", () => {
     );
     // The top bar writes the title «Spazi».
     await expect(page.getByTestId("barra-alto")).toContainText("Spazi");
-    // Nobody has a page yet, so no space is seen: «Il tuo Nest» stays in the
-    // page (CA-1, question 6). With a space it is only in the sidebar.
+    // A15 (#548): «Liste dei desideri» has its page, so «Il tuo Nest» is only
+    // in the sidebar (CA-1, question 6).
+    await expect(
+      page.getByRole("main").getByRole("link", { name: /^Liste dei desideri/ }),
+    ).toHaveAttribute("href", "/liste-desideri");
     await expect(
       page.getByRole("main").getByRole("link", { name: /^Il tuo Nest/ }),
-    ).toHaveAttribute("href", "/nest");
+    ).toHaveCount(0);
     await expect(
       page
         .getByTestId("barra-laterale")

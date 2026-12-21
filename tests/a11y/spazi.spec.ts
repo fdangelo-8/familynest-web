@@ -35,15 +35,20 @@ test("CA-15: /spazi, un solo h1 e axe senza violazioni gravi", async ({
 test("/spazi: tema scuro, axe senza violazioni gravi", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/spazi");
+  // A15 (#548): on a computer «Il tuo Nest» is only in the sidebar.
   await expect(
-    page.getByRole("main").getByRole("link", { name: /^Il tuo Nest/ }),
+    page.getByRole("link", { name: /^Il tuo Nest/ }).first(),
   ).toBeVisible();
   expect(await seriousViolations(page)).toEqual([]);
 });
 
 test("/spazi: nome del link «Il tuo Nest», area di tocco e freccia nascosta", async ({
   page,
-}) => {
+}, info) => {
+  test.skip(
+    info.project.name !== "mobile",
+    "la riga «Il tuo Nest» sta nella pagina solo sul telefono (A15, #548)",
+  );
   await page.goto("/spazi");
   const link = page
     .getByRole("main")
@@ -74,9 +79,7 @@ test("/spazi: da tastiera il fuoco arriva a «Il tuo Nest», con anello visibile
   page,
 }) => {
   await page.goto("/spazi");
-  const link = page
-    .getByRole("main")
-    .getByRole("link", { name: /^Il tuo Nest/ });
+  const link = page.getByRole("link", { name: /^Il tuo Nest/ }).first();
   await expect(link).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   let reached = false;

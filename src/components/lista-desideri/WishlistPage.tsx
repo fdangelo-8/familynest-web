@@ -10,6 +10,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog/ConfirmDialog";
 import { EmptyState } from "@/components/ui/EmptyState/EmptyState";
 import { Icon } from "@/components/ui/Icon/Icon";
 import { buildWishlistLink } from "@/lib/origin";
+import { useShellLayout } from "@/lib/breakpoints";
 import { PageError } from "@/components/ui/PageError/PageError";
 import { useToast } from "@/components/ui/Toast/ToastProvider";
 import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
@@ -56,6 +57,10 @@ async function copyToClipboard(text: string): Promise<boolean> {
 export function WishlistPage({ childId }: { childId: string }) {
   const wishlist = useWishlist(childId);
   const { showToast } = useToast();
+  // A15 (#948): the route asks the bar of the computer for the action of the
+  // page, so the «+» of the bar is only for the phone; the computer has the
+  // button of the head (the page is redone in part 2).
+  const phone = useShellLayout() === "telefono";
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [disabling, setDisabling] = useState(false);
   const [sharing, setSharing] = useState(false);
@@ -170,7 +175,7 @@ export function WishlistPage({ childId }: { childId: string }) {
       tabIndex={-1}
       className="pagina pagina-desktop pagina-desktop--centrata"
     >
-      {status === "loading" || ready ? (
+      {phone && (status === "loading" || ready) ? (
         <BarAction
           icon="plus"
           label="Aggiungi un'idea"

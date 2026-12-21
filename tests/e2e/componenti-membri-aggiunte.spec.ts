@@ -602,9 +602,10 @@ test.describe("Esplora «In arrivo»", () => {
       page.getByRole("heading", { level: 1, name: "Spazi", exact: true }),
     ).toBeAttached();
     // The square of the Nest left the header (F5, #506): the entrance to the
-    // Nest is the row «Il tuo Nest» at the bottom of the page.
+    // Nest is the row «Il tuo Nest» at the bottom of the page (on a computer,
+    // with the space «Liste dei desideri» (A15 #548), the sidebar).
     await expect(
-      page.getByRole("main").getByRole("link", { name: /^Il tuo Nest/ }),
+      page.getByRole("link", { name: /^Il tuo Nest/ }).first(),
     ).toBeVisible();
     const html = await page.content();
     expect(html).not.toContain("D'Angelo");

@@ -83,11 +83,10 @@ test.describe("percorso del figlio e della lista desideri", () => {
 
       // ---- Dal Nest alle impostazioni della casa, e da lì al profilo di Mia
       // F5 (#506): the square of the Nest left the header; the entrance is the
-      // row «Il tuo Nest» at the bottom of Spazi.
+      // row «Il tuo Nest» at the bottom of Spazi (A15 #548: with the space
+      // «Liste dei desideri» on a computer the entrance is only the sidebar).
       await page.goto("/spazi");
-      const nestLink = page
-        .getByRole("main")
-        .getByRole("link", { name: /^Il tuo Nest/ });
+      const nestLink = page.getByRole("link", { name: /^Il tuo Nest/ }).first();
       await expect(nestLink).toBeVisible({ timeout: 20_000 });
       await nestLink.click();
       await expect(page).toHaveURL(/\/nest$/);

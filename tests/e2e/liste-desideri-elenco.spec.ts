@@ -135,12 +135,16 @@ test.describe("elenco delle liste dei desideri", () => {
       await openElenco(page, baseURL, ctx);
       const items = occasions(page);
       await expect(items).toHaveCount(3);
-      await expect(items.nth(0)).toContainText("ven 25 Natale Tra 5 settimane");
+      // The date column, the title and the line are separate elements: no
+      // space between them in the text.
+      await expect(items.nth(0)).toContainText(
+        /ven\s*25\s*Natale\s*Tra 5 settimane/,
+      );
       await expect(items.nth(1)).toContainText(
-        "mar 9 Nico compie 7 anni 9 febbraio",
+        /mar\s*9\s*Nico compie 7 anni\s*9 febbraio/,
       );
       await expect(items.nth(2)).toContainText(
-        "ven 14 Mia compie 10 anni 14 maggio",
+        /ven\s*14\s*Mia compie 10 anni\s*14 maggio/,
       );
       // Standing still: no link and no button inside the rows
       await expect(items.getByRole("link")).toHaveCount(0);
@@ -174,7 +178,9 @@ test.describe("elenco delle liste dei desideri", () => {
       await openElenco(page, baseURL, ctx, DEC_26);
       const items = occasions(page);
       await expect(items).toHaveCount(3);
-      await expect(items.nth(2)).toContainText("sab 25 Natale Tra 11 mesi");
+      await expect(items.nth(2)).toContainText(
+        /sab\s*25\s*Natale\s*Tra 11 mesi/,
+      );
     }, BIRTHS);
   });
 
