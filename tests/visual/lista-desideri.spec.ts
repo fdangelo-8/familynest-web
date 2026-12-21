@@ -249,7 +249,12 @@ test.describe("con un utente usa e getta", () => {
       );
       await page.goto(`/figli/${nest.childId}/lista-desideri`);
       await asked;
-      await expect(page.getByText("Caricamento in corso")).toBeAttached();
+      // The route's loading screen and the page's own skeleton can both carry
+      // the label for a moment while one hands over to the other: ask that
+      // the label is there, not that it is there once.
+      await expect(
+        page.getByText("Caricamento in corso").first(),
+      ).toBeAttached();
       await page.evaluate(() => document.fonts.ready);
       await shoot(page, "lista-caricamento.png");
     } finally {
