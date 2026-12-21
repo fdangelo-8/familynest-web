@@ -95,7 +95,15 @@ test.describe("pagina /nest", () => {
     await withNestA(
       async (nest) => {
         await openAs(page, nest.marco, baseURL);
-        await expect(page.getByText("Invito non ancora mandato")).toBeVisible();
+        // Scoped to the «In attesa» group and exact: one invitation, one line.
+        await expect(
+          page
+            .locator("section")
+            .filter({
+              has: page.getByRole("heading", { level: 2, name: "In attesa 1" }),
+            })
+            .getByText("Invito non ancora mandato", { exact: true }),
+        ).toBeVisible();
         await shoot(page, "nest-invito-non-mandato.png");
       },
       { giorgia: "unsent" },
