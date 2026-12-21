@@ -12273,6 +12273,111 @@ a.conti__conto:active {
 }
 
 /* =========================================================
+   LISTE DESIDERI · PEZZI CONDIVISI (#865, per A15 #548)
+   Specifica: docs/specifiche/548-liste-desideri-grafica.md §9 (R4–R8).
+   Blocco a sé, in fondo. Solo variabili.
+   ========================================================= */
+
+/* R4 · Colonna della data nella riga 2.0 (`ListRow date`): giorno breve sopra,
+   numero sotto, centrati. Larga come il pallino delle righe e più larga se il
+   numero o il giorno lo chiedono. La riga resta ferma: titolo 600 comunque. */
+.riga-lista__data {
+  flex: none;
+  display: grid;
+  justify-items: center;
+  min-width: var(--size-avatar-riga);
+  text-align: center;
+}
+.riga-lista__data-giorno {
+  font-size: var(--text-nota-size);
+  line-height: var(--text-nota-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+.riga-lista__data-numero {
+  font-size: var(--text-titolo-sezione-size);
+  line-height: var(--text-titolo-sezione-line);
+  font-weight: var(--weight-pieno);
+  color: var(--color-inchiostro);
+  font-variant-numeric: tabular-nums;
+}
+.riga-lista--2.riga-lista--data .riga-lista__titolo {
+  font-weight: var(--weight-semi);
+}
+/* Riga stretta (testo grande): il testo parte dal bordo della colonna della
+   data, come per l'icona e il pallino */
+@container riga (width < 16rem) {
+  .riga-lista--2
+    .riga-lista__data
+    + .riga-lista__testo
+    ~ .riga-lista__valore:not(.riga-lista__valore--icona) {
+    flex-basis: calc(100% - var(--size-avatar-riga) - var(--space-4));
+    margin-inline-start: calc(var(--size-avatar-riga) + var(--space-4));
+  }
+  .riga-lista--2
+    .riga-lista__data
+    + .riga-lista__testo
+    ~ .riga-lista__etichetta {
+    flex-basis: calc(100% - var(--size-avatar-riga) - var(--space-4));
+    margin-inline-start: calc(var(--size-avatar-riga) + var(--space-4));
+  }
+}
+
+/* R5 · Testa della persona con il pallino da 56 al posto di 72. Il resto è
+   quello di `.testa-persona`: il pallino resta in alto se il titolo va a capo. */
+.testa-persona--media {
+  grid-template-columns: var(--size-avatar-tessera) minmax(0, 1fr);
+}
+.testa-persona--media .avatar {
+  width: var(--size-avatar-tessera);
+  height: var(--size-avatar-tessera);
+  font-size: var(--text-titolo-sezione-size);
+}
+.testa-persona--media .testa-persona__sotto {
+  font-size: var(--text-corpo-forte-size);
+  line-height: var(--text-corpo-forte-line);
+}
+
+/* R6 · «Prenotato»: etichetta quieta, fondo grigio chiaro e testo secondario
+   (l'etichetta di base ha il fondo bianco, che su una pagina bianca non si
+   vede). 600 12/16, alta 24, raggio piccolo. */
+.etichetta--quieta {
+  min-height: var(--size-etichetta);
+  border-radius: var(--radius-s);
+  background: var(--color-carta-2);
+  color: var(--color-inchiostro-2);
+  font-size: var(--text-tag-size);
+  line-height: var(--text-tag-line);
+  font-weight: var(--weight-semi);
+}
+
+/* R7 · Riquadro fermo con l'icona a sinistra: icona da 24 allineata alla prima
+   riga del testo, che va a capo nella sua colonna. */
+.riquadro-nest--icona {
+  grid-template-columns: var(--size-icona-l) minmax(0, 1fr);
+  justify-items: stretch;
+  align-items: start;
+  column-gap: var(--space-3);
+  padding: var(--space-4);
+}
+.riquadro-nest--icona > .icona {
+  color: var(--color-inchiostro);
+}
+.riquadro-nest--icona .riquadro-nest__testo {
+  font-size: var(--text-piccolo-size);
+  line-height: var(--text-piccolo-line);
+  color: var(--color-inchiostro);
+}
+
+/* R8 · Riga di aiuto sotto il valore di `ValueRow` («Non si vede dal link.») */
+.riga-dato__aiuto {
+  font-size: var(--text-nota-size);
+  line-height: var(--text-nota-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+
+/* =========================================================
    PEZZI CONDIVISI · SCHERMATE NOTTE DEL PRIMO AVVIO (#879, per A22 #555)
    Sola aggiunta, in coda. Riusati da A20 (#888) e A21 (#554): i nomi non
    sono legati all'invito dove il pezzo è generico.
