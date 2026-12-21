@@ -471,9 +471,11 @@
   justify-self: end;
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-2);
   min-height: var(--size-tocco);
-  padding: var(--space-0) var(--space-2);
+  /* Nessun padding a destra: la parola finisce sul margine, come «Cambia»
+     (cb1-01). Di larghezza l'area supera comunque i 44 px. */
+  padding: var(--space-0) var(--space-0) var(--space-0) var(--space-2);
   border: 0;
   border-radius: var(--radius-m);
   background: transparent;
@@ -9674,7 +9676,14 @@ a.blocco-orario.blocco-orario--giorno:active {
    base; se manca spazio la riga va sotto il titolo e la barra cresce, mai
    tagliata né con i puntini. */
 .barra-alto__testa {
-  flex: 1;
+  /* Base on the content (#876): the line stays next to the title and, when the
+     bar is short, «Cerca» shrinks first (see `.barra-alto__azioni` below).
+     The actions shrink with a huge factor: while «Cerca» can still give room
+     the head takes no deficit (so the line does not wrap), and once «Cerca»
+     is at its minimum the whole deficit goes to the head and the line wraps
+     under the title, never cut. The head keeps factor 1: below 1 the
+     remaining deficit would not be absorbed. */
+  flex: 1 1 auto;
   min-width: var(--space-0);
   display: flex;
   flex-wrap: wrap;
@@ -9693,6 +9702,31 @@ a.blocco-orario.blocco-orario--giorno:active {
   line-height: var(--text-corpo-line);
   font-weight: var(--weight-normale);
   color: var(--color-inchiostro-2);
+}
+/* Quando manca spazio si stringe prima il campo «Cerca» (fino al suo minimo);
+   solo dopo la riga va sotto il titolo (#876, mockup). Con la riga le azioni
+   non formano un riquadro: «Cerca» è un elemento della barra e si stringe da
+   solo fino al suo minimo (il minimo di un riquadro annidato non lo dice).
+   Le distanze restano quelle di prima: 16 tra testa e azioni, 12 tra le azioni
+   (la testa porta 4 px di margine e la barra scende a 12). */
+.barra-alto:has(> .barra-alto__testa) {
+  gap: var(--space-3);
+}
+.barra-alto__testa {
+  margin-inline-end: var(--space-1);
+}
+.barra-alto__testa ~ .barra-alto__azioni {
+  display: contents;
+}
+.barra-alto__testa ~ .barra-alto__azioni .campo-cerca-barra {
+  flex-shrink: 1000000;
+}
+/* Scheletro della riga mentre i dati arrivano (#876): una barra di 240 */
+.barra-alto__sotto--scheletro {
+  display: block;
+  width: calc(15 * var(--space-4));
+  max-width: 100%;
+  height: var(--space-3);
 }
 
 /* C7 · Finestra da computer (Sheet layout="finestra"): 560 di larghezza, il
@@ -10158,6 +10192,15 @@ ol.novita-uscite {
 }
 .scelta-colore--nomi .scelta-colore__nome {
   padding-bottom: var(--space-half);
+}
+/* Colore già preso: nel pallino spento l'iniziale di chi lo ha (#913) */
+.scelta-colore--nomi .scelta-colore__colore:disabled .scelta-colore__pallino {
+  display: grid;
+  place-items: center;
+  color: var(--color-inchiostro);
+  font-size: var(--text-avatar-l-size);
+  line-height: var(--text-avatar-l-size);
+  font-weight: var(--weight-pieno);
 }
 /* Pastiglie della tavola: testo da 13, «Un altro animale» su una riga */
 .chip.chip--compatta {
@@ -11044,6 +11087,52 @@ a.lista-ingresso__passo:active {
   padding-bottom: calc(
     var(--space-8) + var(--space-1) + var(--area-sicura-basso)
   );
+}
+/* Telefono: il titolo sta 12 px più in alto che con il padding di `.pagina`
+   (tavola cb1-01: titolo a y = 78, oggi 90; #830). Dal computer vale
+   `.pagina-desktop`. */
+@media (max-width: 899px), (max-height: 599px) {
+  .pagina--impegno {
+    padding-top: var(--space-2);
+  }
+}
+/* Computer: «Modifica» in alto a destra della colonna (#830) */
+.impegno__modifica {
+  justify-self: end;
+}
+/* «Cambia» e «Indicazioni» arrivano al margine destro: senza i 4 px laterali
+   di `.btn-link` la sottolineatura finisce a x = 366 a 390 px (#830) */
+.impegno__righe > .riga-dato--2 > .btn-link {
+  padding-inline: var(--space-0);
+}
+/* «Questo impegno non c'è più»: il testo parte dal margine della pagina, senza
+   il rientro di 16 px di `.errore-pagina`; l'icona è quieta, non è un guasto */
+.pagina--impegno .errore-pagina {
+  padding-inline: var(--space-0);
+}
+.errore-pagina__icona--quieta {
+  color: var(--color-inchiostro-2);
+}
+/* Conferma come foglio dal basso sul telefono (`ConfirmDialog phoneSheet`,
+   tavola cb1-03, #830): il testo sta 20 px sotto la testata (8 di
+   `.foglio__contenuto` più questi 12), i pulsanti a tutta larghezza a 12 px. */
+.dialogo__foglio {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  /* 16 del contenuto con il piede + 8 = 24 dal pulsante al filo (la tavola
+     ne misura 25, nessun token). */
+  padding-block: var(--space-3) var(--space-2);
+}
+/* Testo del foglio: inchiostro e 17/25 come la tavola (nel dialogo resta
+   `.dialogo__testo`, inchiostro-2 e 15/22) */
+.dialogo__foglio .dialogo__testo {
+  font-size: var(--text-sottotitolo-size);
+  line-height: var(--text-sottotitolo-line);
+  color: var(--color-inchiostro);
+}
+.dialogo__azioni--foglio {
+  gap: var(--space-3);
 }
 
 /* Titolo grande (h1) e, 8 px sotto, giorno e orari (tavola cb1-01: titolo a
@@ -12043,6 +12132,7 @@ a.conti__conto:active {
 .nest__scheletro {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-0);
 }
 .nest__scheletro-riga {
   display: grid;
@@ -12091,6 +12181,9 @@ a.conti__conto:active {
 }
 .membro__in-casa > h2 {
   margin: var(--space-0) var(--space-0) var(--space-3);
+  font-size: var(--text-titolo-sezione-size);
+  line-height: var(--text-titolo-sezione-line);
+  font-weight: var(--weight-pieno);
 }
 .membro__nota {
   margin: var(--space-4) var(--space-0) var(--space-0);
@@ -12220,6 +12313,225 @@ a.conti__conto:active {
     width: var(--size-avatar-tessera);
     height: var(--size-avatar-tessera);
   }
+}
+
+/* =========================================================
+   PAGINE DI SISTEMA (A23 #556, condiviso #868)
+   404, errore, manutenzione, link scaduto e «Senza rete»: la stessa forma
+   (specifica grafica 556, §2). Marchio in alto a sinistra; il gruppo parte
+   sempre a 242 dall'alto (152 sotto il marchio), qualunque sia il testo,
+   mai centrato in verticale. Solo token.
+   ========================================================= */
+.pagina-sistema {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: 100dvh;
+  background: var(--color-carta);
+  color: var(--color-inchiostro);
+  padding-block-start: calc(
+    var(--space-12) + var(--space-3) + var(--area-sicura-alto)
+  );
+  padding-block-end: calc(var(--space-8) + var(--area-sicura-basso));
+  padding-inline-start: calc(var(--space-8) + var(--area-sicura-sinistra));
+  padding-inline-end: calc(var(--space-8) + var(--area-sicura-destra));
+}
+/* Il marchio è alto 30, non è un link e non prende il fuoco; solo la scritta
+   intera, senza il segno solo */
+.pagina-sistema__marchio {
+  display: block;
+}
+.pagina-sistema__marchio .marchio {
+  justify-items: start;
+}
+.pagina-sistema__marchio .marchio__intero {
+  height: calc(var(--size-icona-l) + var(--space-1) + var(--space-half));
+}
+.pagina-sistema__marchio .marchio__segno {
+  display: none;
+}
+.pagina-sistema__gruppo {
+  inline-size: 100%;
+  max-inline-size: var(--size-dialogo);
+  margin-block-start: calc(2 * var(--space-16) + var(--space-6));
+}
+.pagina-sistema__sopra {
+  margin: 0;
+  font-size: var(--text-sezione-size);
+  line-height: var(--text-sezione-line);
+  font-weight: var(--weight-forte);
+  color: var(--color-inchiostro-2);
+}
+.pagina-sistema__titolo {
+  margin: 0;
+  font-family: var(--font-titoli);
+  font-size: var(--text-titolo-pagina-size);
+  line-height: var(--text-titolo-pagina-line);
+  letter-spacing: var(--text-titolo-pagina-tracking);
+  font-weight: var(--weight-pieno);
+  color: var(--color-inchiostro);
+}
+.pagina-sistema__sopra + .pagina-sistema__titolo {
+  margin-block-start: var(--space-1);
+}
+.pagina-sistema__testo {
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-sottotitolo-size);
+  line-height: var(--text-sottotitolo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+.pagina-sistema__nota {
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-piccolo-size);
+  line-height: var(--text-piccolo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+.pagina-sistema__azioni {
+  display: flex;
+  flex-direction: column;
+  margin-block-start: calc(var(--space-6) + var(--space-1));
+}
+.pagina-sistema__avviso {
+  margin-block-start: var(--space-4);
+}
+/* Seconda azione: link sottolineato, centrato, a 8 sotto il pulsante (area di
+   tocco da 44 col suo ::before). L'allineamento si decide qui: per portarlo a
+   sinistra (proposta #870) basta cambiare `align-self` in `flex-start`. */
+.pagina-sistema__seconda {
+  align-self: center;
+  margin-block-start: var(--space-2);
+}
+.pagina-sistema__avviso + .pagina-sistema__seconda {
+  margin-block-start: var(--space-4);
+}
+/* Nella cornice dell'app (la 404, decisione D-A23-2): niente marchio, il
+   gruppo parte alla stessa altezza di quando c'è (242) e il fondo lo dà la
+   cornice; la pagina non riempie lo schermo da sola */
+.pagina-sistema--cornice {
+  min-height: auto;
+  background: transparent;
+  padding-block-start: calc(
+    var(--space-12) + var(--space-3) + var(--size-icona-l) + var(--space-1) +
+      var(--space-half) + 2 * var(--space-16) + var(--space-6) +
+      var(--area-sicura-alto)
+  );
+}
+.pagina-sistema--cornice .pagina-sistema__gruppo {
+  margin-block-start: var(--space-0);
+}
+/* Computer: il gruppo sta al centro in orizzontale, sempre a 242 dall'alto */
+@media (min-width: 900px) and (min-height: 600px) {
+  .pagina-sistema__gruppo {
+    margin-inline: auto;
+  }
+}
+
+/* =========================================================
+   LISTE DESIDERI · PEZZI CONDIVISI (#865, per A15 #548)
+   Specifica: docs/specifiche/548-liste-desideri-grafica.md §9 (R4–R8).
+   Blocco a sé, in fondo. Solo variabili.
+   ========================================================= */
+
+/* R4 · Colonna della data nella riga 2.0 (`ListRow date`): giorno breve sopra,
+   numero sotto, centrati. Larga come il pallino delle righe e più larga se il
+   numero o il giorno lo chiedono. La riga resta ferma: titolo 600 comunque. */
+.riga-lista__data {
+  flex: none;
+  display: grid;
+  justify-items: center;
+  min-width: var(--size-avatar-riga);
+  text-align: center;
+}
+.riga-lista__data-giorno {
+  font-size: var(--text-nota-size);
+  line-height: var(--text-nota-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+.riga-lista__data-numero {
+  font-size: var(--text-titolo-sezione-size);
+  line-height: var(--text-titolo-sezione-line);
+  font-weight: var(--weight-pieno);
+  color: var(--color-inchiostro);
+  font-variant-numeric: tabular-nums;
+}
+.riga-lista--2.riga-lista--data .riga-lista__titolo {
+  font-weight: var(--weight-semi);
+}
+/* Riga stretta (testo grande): il testo parte dal bordo della colonna della
+   data, come per l'icona e il pallino */
+@container riga (width < 16rem) {
+  .riga-lista--2
+    .riga-lista__data
+    + .riga-lista__testo
+    ~ .riga-lista__valore:not(.riga-lista__valore--icona) {
+    flex-basis: calc(100% - var(--size-avatar-riga) - var(--space-4));
+    margin-inline-start: calc(var(--size-avatar-riga) + var(--space-4));
+  }
+  .riga-lista--2
+    .riga-lista__data
+    + .riga-lista__testo
+    ~ .riga-lista__etichetta {
+    flex-basis: calc(100% - var(--size-avatar-riga) - var(--space-4));
+    margin-inline-start: calc(var(--size-avatar-riga) + var(--space-4));
+  }
+}
+
+/* R5 · Testa della persona con il pallino da 56 al posto di 72. Il resto è
+   quello di `.testa-persona`: il pallino resta in alto se il titolo va a capo. */
+.testa-persona--media {
+  grid-template-columns: var(--size-avatar-tessera) minmax(0, 1fr);
+}
+.testa-persona--media .avatar {
+  width: var(--size-avatar-tessera);
+  height: var(--size-avatar-tessera);
+  font-size: var(--text-titolo-sezione-size);
+}
+.testa-persona--media .testa-persona__sotto {
+  font-size: var(--text-corpo-forte-size);
+  line-height: var(--text-corpo-forte-line);
+}
+
+/* R6 · «Prenotato»: etichetta quieta, fondo grigio chiaro e testo secondario
+   (l'etichetta di base ha il fondo bianco, che su una pagina bianca non si
+   vede). 600 12/16, alta 24, raggio piccolo. */
+.etichetta--quieta {
+  min-height: var(--size-etichetta);
+  border-radius: var(--radius-s);
+  background: var(--color-carta-2);
+  color: var(--color-inchiostro-2);
+  font-size: var(--text-tag-size);
+  line-height: var(--text-tag-line);
+  font-weight: var(--weight-semi);
+}
+
+/* R7 · Riquadro fermo con l'icona a sinistra: icona da 24 allineata alla prima
+   riga del testo, che va a capo nella sua colonna. */
+.riquadro-nest--icona {
+  grid-template-columns: var(--size-icona-l) minmax(0, 1fr);
+  justify-items: stretch;
+  align-items: start;
+  column-gap: var(--space-3);
+  padding: var(--space-4);
+}
+.riquadro-nest--icona > .icona {
+  color: var(--color-inchiostro);
+}
+.riquadro-nest--icona .riquadro-nest__testo {
+  font-size: var(--text-piccolo-size);
+  line-height: var(--text-piccolo-line);
+  color: var(--color-inchiostro);
+}
+
+/* R8 · Riga di aiuto sotto il valore di `ValueRow` («Non si vede dal link.») */
+.riga-dato__aiuto {
+  font-size: var(--text-nota-size);
+  line-height: var(--text-nota-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
 }
 
 /* =========================================================

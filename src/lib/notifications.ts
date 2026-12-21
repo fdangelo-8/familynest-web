@@ -131,6 +131,18 @@ export type MemberJoinedNotification = NotificationBase & {
   actor: NotificationActor;
 };
 
+/**
+ * The adult the reader invited, and whose invitation has expired, asks for a
+ * new link (#869, A23). The actor is that adult, still without an account: the
+ * row leads to her page in «Il tuo Nest», where the invitation is sent again.
+ * Only in Notifiche: no push and no evening digest.
+ */
+export type InvitationLinkRequestedNotification = NotificationBase & {
+  kind: "invitation_link_requested";
+  /** The invited adult: her id is the one of her page, `/membri/<id>` */
+  actor: NotificationActor;
+};
+
 /** Before an event of the reader starts (#511). */
 export type EventReminderNotification = NotificationBase & {
   kind: "event_reminder";
@@ -209,6 +221,7 @@ export type NotificationItem =
   | ShoppingAddedNotification
   | GiftTakenNotification
   | MemberJoinedNotification
+  | InvitationLinkRequestedNotification
   | EventReminderNotification
   | RideReminderNotification
   | OverlapTomorrowNotification
@@ -542,6 +555,12 @@ function toItem(raw: RawNotification): NotificationItem | null {
     case "member_joined": {
       const actor = toActor(raw.actor);
       return actor ? { ...base, kind: "member_joined", actor } : null;
+    }
+    case "invitation_link_requested": {
+      const actor = toActor(raw.actor);
+      return actor
+        ? { ...base, kind: "invitation_link_requested", actor }
+        : null;
     }
     // The occurrence is read separately (see `listNotifications`); an unknown
     // kind is dropped.

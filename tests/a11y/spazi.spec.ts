@@ -107,23 +107,16 @@ test("/spazi: da tastiera il fuoco arriva a «Il tuo Nest», con anello visibile
   await expect(page).toHaveURL(/\/nest$/);
 });
 
-test("Il tuo Nest: la porta «Spazi» ha il nome giusto, porta a /spazi e tocca almeno 44 px", async ({
+test("Il tuo Nest: nel contenuto non c'è più la porta «Spazi» (A13, #546) e axe è pulito", async ({
   page,
 }) => {
   await page.goto("/nest");
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  const door = page.getByRole("main").getByRole("link", { name: /^Spazi/ });
-  await expect(door).toHaveCount(1);
-  await expect(door).toHaveAttribute("href", "/spazi");
-  const box = (await door.boundingBox())!;
-  expect(box.height).toBeGreaterThanOrEqual(44);
-  await door.focus();
-  await page.keyboard.press("Tab");
-  await door.focus();
-  const outline = await door.evaluate(
-    (el) => getComputedStyle(el).outlineStyle,
-  );
-  expect(outline).not.toBe("none");
+  await expect(
+    page.getByRole("heading", { level: 2, name: /^Persone/ }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("main").getByRole("link", { name: /^Spazi/ }),
+  ).toHaveCount(0);
   expect(await seriousViolations(page)).toEqual([]);
 });
 

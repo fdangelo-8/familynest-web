@@ -121,10 +121,9 @@ test.describe("Aggiungi più volte di seguito", () => {
     await casa.signIn(page, baseURL, "Marco");
     await page.goto("/casa/da-fare");
     await showColumn(page, "Da fare");
-    await column(page, "Da fare")
-      .getByRole("link", { name: "Aggiungi una cosa da fare", exact: true })
-      .click();
-    await waitForSheet(page, "add");
+    // The empty box of Da fare has no link of its own (#541): the sheet is
+    // asked as the app router does.
+    await openAddFromBar(page);
     await sheet(page).field.fill("Laura deve chiamare la nonna entro venerdì");
     await sheet(page).button("Dai a Laura").click();
     await expect(sheet(page).dialog).toHaveCount(0);

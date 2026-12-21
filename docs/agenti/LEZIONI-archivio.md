@@ -73,7 +73,7 @@ Le lezioni unite in una regola di `LEZIONI.md` durante la compattazione sono nel
 - Script o file condivisi (`scripts/`, `.env.example`, `package.json`) affidati all'architetto dati → solo su `shared/*`.
   > Imposta da: `.claude/hooks/guard-files.mjs` (file condivisi e configurazione solo su `shared/*`).
 - Edit bloccato da un hook, aggirato con `sed -i` (tester, commit 710eabe, 3 righe corrette: resta errore) → solo Edit o Write; mai `sed -i`, script, `tee`, copie, nemmeno per annullare; altrimenti `BLOCCATO`. Dal 26/11 `sed -i`, `perl -i`, `ruby -i`, `awk -i inplace`, `ed`, `ex` e le redirezioni o `tee` verso file del repository sono bloccati su qualsiasi percorso, per tutti gli agenti (dopo tre casi del 25-26/11 su test e documentazione).
-  > Imposta da: `.claude/hooks/guard-bash.mjs` (#627, limiti in #630).
+  > Imposta da: `.claude/hooks/guard-bash.mjs` (#627, limiti in #630). Dal 20/12 (approvato da Francesco) l'hook blocca anche gli script che scrivono file: `python -c`, `node -e` (e `ruby -e`, `perl -e`, `deno eval`, `bun -e`) o un heredoc verso l'interprete che usano `open(..., "w")`, `writeFile`, `write_text`, `shutil.copy` e simili. Vale anche per il codice passato con una pipe (`echo ... | python3`). Bloccati pure `cp`, `mv`, `install` e `rsync` con destinazione nel repository (esclusi `git mv`, `install -d`, e le destinazioni in `/tmp`, scratchpad e `/dev/null`; nelle sessioni `admin/*` la copia di file di configurazione resta ammessa). Restano permessi gli script che leggono o stampano e quelli lanciati da file (`node scripts/agenti/gh.mjs`).
 - `git checkout` nella copia principale che cambia il branch agli altri → si lavora solo nel proprio worktree; per leggere un altro commit (revisore) usa `git show <ref>:<file>`.
   > Imposta da: ARCHITETTURA §5 (un git worktree per agente) e skill `flusso-git`.
 - `main` rosso per ore dopo un merge → il coordinatore segue la CI di `main` fino all'esito, dopo ogni merge.
@@ -88,6 +88,8 @@ Le lezioni unite in una regola di `LEZIONI.md` durante la compattazione sono nel
   > Imposta da: skill `flusso-git`, sezione «Lavorare sul branch di un altro agente».
 - Modifica con `sed -i`, `cat >>`, `tee`, redirezioni o script Python/Node → vietata anche sui test: solo Edit e Write.
   > Imposta da: `CLAUDE.md` (decisione di Francesco del 05/11) e hook in `.claude/settings.json` / `.claude/hooks/`.
+- PR che chiude solo una parte di una issue → la CI vuole «Closes #N»: apri una issue per la parte, chiudila con «Closes»; la PR madre scrive «Refs #N».
+  > Imposta da: `.github/workflows/guard.yml` (la descrizione di fix/, feat/, shared/, db/ deve contenere «Closes #N»).
 
 ## Test
 
@@ -101,6 +103,8 @@ Le lezioni unite in una regola di `LEZIONI.md` durante la compattazione sono nel
   > Imposta da: `scripts/seed-test-users.ts` (`TEST_MARKER`, controlli prima di ogni scrittura).
 - axe `label-content-name-mismatch` → il nome accessibile comincia con il testo visibile; i dettagli in `aria-describedby`.
   > Imposta da: test axe in CI (`tests/a11y/`).
+- Saluto di Oggi cambiato → aggiorna `GREETING` in `tests/fixtures/oggi.ts` e i casi d'ora in `oggi-struttura.spec.ts`.
+  > Imposta da: `tests/fixtures/oggi.ts` (il saluto è una regex) e `tests/e2e/oggi-struttura.spec.ts`: il test fallisce se non cambia.
 
 ## Design
 
