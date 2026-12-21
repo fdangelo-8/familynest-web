@@ -151,10 +151,10 @@ export const weekLinks = (page: Page, title: string) =>
 export async function openMonthDay(page: Page, day: string) {
   await page.goto(`/calendario/mese?mese=${day.slice(0, 7)}`);
   await monthReady(page);
-  await waitHydrated(page.getByRole("grid"));
+  await waitHydrated(page.locator(".griglia-mese"));
   await expect(async () => {
     await cell(page, day).click();
-    await expect(cell(page, day)).toHaveAttribute("aria-selected", "true", {
+    await expect(cell(page, day)).toHaveAttribute("aria-pressed", "true", {
       timeout: 2000,
     });
   }).toPass();

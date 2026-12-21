@@ -1477,9 +1477,11 @@ test.describe("correzioni approvate (#52)", () => {
   });
 
   test("CA-9 (#52): le combinazioni di colore dei numeri", async ({ page }) => {
+    // A6 (#539): no colour for weekends and holidays; today is a ring, the
+    // chosen day the full disc.
     await addCells(page, [
-      "griglia-mese__cella--fuori griglia-mese__cella--festa",
-      "griglia-mese__cella--weekend",
+      "griglia-mese__cella--fuori",
+      "griglia-mese__cella--selezionata",
       "griglia-mese__cella--oggi",
       "",
     ]);
@@ -1489,13 +1491,20 @@ test.describe("correzioni approvate (#52)", () => {
         .locator(".griglia-mese__numero")
         .evaluate((el) => {
           const s = getComputedStyle(el);
-          return { color: s.color, background: s.backgroundColor };
+          return {
+            color: s.color,
+            background: s.backgroundColor,
+            shadow: s.boxShadow,
+          };
         });
-    sameColor((await read(0)).color, "#b3261e");
-    sameColor((await read(1)).color, "#55686c");
+    sameColor((await read(0)).color, "#55686c");
+    const chosen = await read(1);
+    sameColor(chosen.color, "#ffffff"); // #634: --color-latte
+    sameColor(chosen.background, "#10262a");
     const today = await read(2);
-    sameColor(today.color, "#ffffff"); // #634: --color-latte
-    sameColor(today.background, "#10262a");
+    sameColor(today.color, "#10262a");
+    expect(today.shadow).not.toBe("none");
+    expect(today.background).toBe("rgba(0, 0, 0, 0)");
     sameColor((await read(3)).color, "#10262a");
   });
 

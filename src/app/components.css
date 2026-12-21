@@ -3571,75 +3571,252 @@ button.riga-lista {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr)); /* #313 */
 }
+/* Calendario Mese (A6, #539, richiesta #967): la griglia di
+   docs/specifiche/539-calendario-mese-grafica.md. Un disco per giorno: la
+   forma dice «niente scuola», il fondo dice scelto, «niente scuola» o
+   «Liberi insieme», l'anello dice oggi. */
 .griglia-mese__intestazione {
-  height: var(--space-6);
   display: flex;
+  justify-content: center;
   align-items: center;
-  padding-left: var(--space-2);
+  padding-bottom: var(--space-3);
   font-size: var(--text-etichetta-size);
-  font-weight: var(--weight-forte);
+  line-height: var(--text-etichetta-line);
+  font-weight: var(--weight-normale);
   color: var(--color-inchiostro-2);
 }
 .griglia-mese__cella {
   min-height: var(--size-cella-mese); /* #313 */
   border: 0;
-  border-top: var(--border-sottile) solid var(--color-filo);
   background: transparent;
-  display: grid;
-  grid-template-rows: auto auto;
-  align-content: start;
-  justify-items: start;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
   gap: var(--space-1);
-  padding: var(--space-1);
+  padding: 0;
   cursor: pointer;
   color: var(--color-inchiostro);
+  font: inherit;
+  outline: none;
 }
 .griglia-mese__numero {
-  min-width: var(--size-avatar-s);
-  /* #313: al 100% il cerchio resta di 24 px (con min-height la riga di 26 px
-     lo allungherebbe e sposterebbe il numero); col testo grande cresce con
-     il numero (18 px × 4/3 = 24 px al 100%) */
-  height: max(var(--size-avatar-s), calc(var(--text-cella-size) * 4 / 3));
+  position: relative;
+  /* #313: al 100% il disco è di 32 px, col testo grande cresce restando tondo */
+  min-width: max(
+    var(--size-avatar-m),
+    calc(var(--text-corpo-line) + var(--space-1))
+  );
+  min-height: max(
+    var(--size-avatar-m),
+    calc(var(--text-corpo-line) + var(--space-1))
+  );
   border-radius: var(--radius-tondo);
   display: grid;
   place-items: center;
-  font-family: var(--font-titoli);
-  font-weight: var(--weight-sottile);
-  font-size: var(--text-cella-size);
-  line-height: var(--text-cella-line);
+  font-family: var(--font-testo);
+  font-weight: var(--weight-forte);
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-line);
   font-variant-numeric: tabular-nums;
+  color: var(--color-inchiostro);
+  transition:
+    background-color var(--durata-rapida) var(--curva),
+    box-shadow var(--durata-rapida) var(--curva);
 }
 .griglia-mese__punti {
   display: flex;
-  padding-left: var(--space-1);
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-half);
+  height: var(--size-pallino);
+  animation: mese-appare var(--durata-rapida) var(--curva);
 }
-.griglia-mese__punti .avatar {
-  box-shadow: 0 0 0 var(--border-sottile) var(--color-carta);
+/* Un puntino per persona, con il bordino dei segni chiari (#970) */
+.griglia-mese__punto,
+.griglia-mese__altri {
+  flex: none;
+  width: var(--size-pallino);
+  height: var(--size-pallino);
+  border-radius: var(--radius-tondo);
+  background: var(--c);
+  box-shadow: inset 0 0 0 var(--border-sottile) var(--color-filo-campo);
 }
-.griglia-mese__punti .avatar + .avatar {
-  margin-left: calc(-1 * var(--space-half));
+.griglia-mese__altri {
+  background: var(--color-inchiostro-2);
 }
 .griglia-mese__cella--fuori .griglia-mese__numero {
   color: var(--color-inchiostro-2); /* #52 */
 }
-.griglia-mese__cella--weekend .griglia-mese__numero {
-  color: var(--color-inchiostro-2);
+.griglia-mese__cella--scuola .griglia-mese__numero {
+  border-radius: var(--radius-s);
+  background: var(--color-scelta-tenue);
+  box-shadow: inset 0 0 0 var(--border-sottile) var(--color-filo-campo);
 }
-.griglia-mese__cella--festa .griglia-mese__numero {
-  color: var(--color-allerta);
+.griglia-mese__cella--insieme .griglia-mese__numero {
+  background: var(--color-insieme);
+  box-shadow: inset 0 0 0 var(--border-sottile) var(--color-insieme-bordo);
 }
 .griglia-mese__cella--oggi .griglia-mese__numero {
+  box-shadow: inset 0 0 0 var(--border-medio) var(--color-inchiostro);
+}
+.griglia-mese__cella--selezionata .griglia-mese__numero {
   background: var(--color-pieno);
   color: var(--color-latte);
+  box-shadow: none;
 }
-.griglia-mese__cella--selezionata {
-  background: var(--color-superficie);
-  border-radius: var(--radius-m);
-  border-top-color: transparent;
-  box-shadow: inset 0 0 0 var(--border-sottile) var(--color-filo-2);
+/* Segni sul numero: la stellina in alto a destra, il punto rosso in alto a sinistra */
+.icona.griglia-mese__stellina {
+  width: var(--size-stellina);
+  height: var(--size-stellina);
+  color: var(--color-inchiostro);
+  fill: currentColor;
+  stroke: var(--color-carta);
+  stroke-width: var(--space-1);
+  paint-order: stroke;
 }
-.griglia-mese__cella--selezionata .griglia-mese__punti .avatar {
-  box-shadow: 0 0 0 var(--border-sottile) var(--color-superficie);
+.griglia-mese__numero > .griglia-mese__stellina {
+  position: absolute;
+  top: calc(var(--space-half) - var(--size-stellina) / 2);
+  right: calc(var(--size-stellina) / -2);
+  animation: mese-appare var(--durata-rapida) var(--curva);
+}
+.griglia-mese__stessa-ora {
+  position: absolute;
+  top: calc(var(--space-half) - var(--size-segno-mese) / 2);
+  left: calc(var(--size-segno-mese) / -2);
+  width: var(--size-segno-mese);
+  height: var(--size-segno-mese);
+  border-radius: var(--radius-tondo);
+  background: var(--color-allerta-pieno);
+  box-shadow: 0 0 0 var(--border-sottile) var(--color-carta);
+  animation: mese-appare var(--durata-rapida) var(--curva);
+}
+@keyframes mese-appare {
+  from {
+    opacity: 0;
+  }
+}
+/* Fuoco da tastiera: l'anello sta sul disco e ne segue la forma */
+.griglia-mese__cella:focus-visible {
+  position: relative;
+  z-index: calc(var(--z-base) + 1);
+}
+.griglia-mese__cella:focus-visible .griglia-mese__numero {
+  outline: var(--border-fuoco) solid var(--color-fuoco);
+  outline-offset: var(--space-half);
+}
+/* Passaggio del mouse e premuto (non disegnati): anello del colore del bordino
+   del disco; oggi tiene il suo anello e il giorno scelto non cambia */
+@media (hover: hover) {
+  button.griglia-mese__cella:not(
+      .griglia-mese__cella--selezionata,
+      .griglia-mese__cella--oggi
+    ):hover
+    .griglia-mese__numero {
+    box-shadow: inset 0 0 0 var(--border-medio) var(--color-filo-campo);
+  }
+  button.griglia-mese__cella--insieme:not(
+      .griglia-mese__cella--selezionata,
+      .griglia-mese__cella--oggi
+    ):hover
+    .griglia-mese__numero {
+    box-shadow: inset 0 0 0 var(--border-medio) var(--color-insieme-bordo);
+  }
+}
+button.griglia-mese__cella:not(
+    .griglia-mese__cella--selezionata,
+    .griglia-mese__cella--oggi
+  ):active
+  .griglia-mese__numero {
+  box-shadow: inset 0 0 0 var(--border-medio) var(--color-filo-campo);
+}
+button.griglia-mese__cella--insieme:not(
+    .griglia-mese__cella--selezionata,
+    .griglia-mese__cella--oggi
+  ):active
+  .griglia-mese__numero {
+  box-shadow: inset 0 0 0 var(--border-medio) var(--color-insieme-bordo);
+}
+button.griglia-mese__cella--selezionata {
+  cursor: default;
+}
+/* Legenda sotto la griglia */
+.legenda-mese {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-4);
+  row-gap: var(--space-1);
+  margin: var(--space-0);
+  padding: var(--space-0);
+  list-style: none;
+}
+.legenda-mese__voce {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-etichetta-size);
+  line-height: var(--text-etichetta-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+.legenda-mese__segno {
+  flex: none;
+}
+.legenda-mese__segno--scuola {
+  width: var(--size-segno-legenda);
+  height: var(--size-segno-legenda);
+  border-radius: var(--radius-xs);
+  background: var(--color-scelta-tenue);
+  box-shadow: inset 0 0 0 var(--border-sottile) var(--color-filo-campo);
+}
+.legenda-mese__segno--stessa-ora {
+  width: var(--size-segno-mese);
+  height: var(--size-segno-mese);
+  border-radius: var(--radius-tondo);
+  background: var(--color-allerta-pieno);
+}
+/* Titolo del mese: l'anno attenuato, sulla stessa linea di base */
+.periodo__anno {
+  margin-inline-start: var(--space-2);
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+/* Pagina del mese: come `.settimana`; la griglia sta a 12 px dal filtro e la
+   legenda a 8 dalla griglia, dopo l'avviso d'errore la griglia a 8 */
+.mese {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  align-content: start;
+  min-width: var(--space-0);
+}
+.mese > .griglia-mese {
+  margin-top: calc(var(--space-1) * -1);
+}
+.mese > .avviso + .griglia-mese {
+  margin-top: calc(var(--space-2) - var(--space-4));
+}
+.mese > .legenda-mese {
+  margin-top: calc(var(--space-2) - var(--space-4));
+}
+@media (min-width: 900px) and (min-height: 600px) {
+  .mese {
+    max-width: var(--grid-colonna-stretta);
+  }
+  /* Da computer «Nuovo impegno» è già nella barra in alto */
+  .mese .btn-icona--pieno {
+    display: none;
+  }
+}
+.mese .periodo h1 {
+  white-space: normal;
+}
+.mese .periodo__frecce {
+  flex: none;
+  align-items: center;
 }
 
 /* Vista Giorno «chi è dove» e griglia settimana: posizioni in classi generate (vedi fondo file) */
@@ -6048,74 +6225,12 @@ button.riga-lista {
   background: var(--color-latte-2);
 }
 
-/* Calendario Mese (#27, richiesta condivisa #189): righe della griglia, punti
-   oltre 4, passaggio e premuto sulle celle, link «Oggi» e contorno dei punti. */
+/* Calendario Mese (#27, richiesta condivisa #189; A6 #967): le righe della
+   griglia, una per settimana, sulle sette colonne di `.griglia-mese`. */
 .griglia-mese__riga {
   grid-column: 1 / -1;
   display: grid;
   grid-template-columns: subgrid;
-}
-.griglia-mese__altri {
-  display: none;
-  width: var(--size-punto-membro);
-  height: var(--size-punto-membro);
-  border-radius: var(--radius-tondo);
-  background: var(--color-inchiostro-2);
-  margin-left: calc(-1 * var(--space-half));
-}
-@media (max-width: 767px) {
-  .griglia-mese__punti--molti .avatar:nth-child(n + 4) {
-    display: none;
-  }
-  .griglia-mese__punti--molti .griglia-mese__altri {
-    display: block;
-  }
-}
-/* Contorno di ogni punto, compreso «e altri»: al posto dell'anello color carta */
-.griglia-mese__punti .avatar.avatar--punto,
-.griglia-mese__cella--selezionata .griglia-mese__punti .avatar.avatar--punto,
-.griglia-mese__punti .griglia-mese__altri {
-  box-shadow: 0 0 0 var(--border-sottile) var(--color-filo-campo);
-}
-/* Passaggio e premuto: cornice senza fondo, così i contrasti restano quelli
-   a riposo (il numero rosso di una festa sul fondo carta-2 non arriva a 4,5:1) */
-@media (hover: hover) {
-  .griglia-mese__cella {
-    transition: box-shadow var(--durata-rapida) var(--curva);
-  }
-  button.griglia-mese__cella:not(.griglia-mese__cella--selezionata):hover {
-    border-radius: var(--radius-m);
-    border-top-color: transparent;
-    box-shadow: inset 0 0 0 var(--border-sottile) var(--color-filo-2);
-  }
-}
-button.griglia-mese__cella:not(.griglia-mese__cella--selezionata):active {
-  border-radius: var(--radius-m);
-  border-top-color: transparent;
-  box-shadow: inset 0 0 0 var(--border-sottile) var(--color-filo-2);
-}
-button.griglia-mese__cella--selezionata {
-  cursor: default;
-}
-/* Il fuoco sta sopra le celle vicine */
-.griglia-mese__cella:focus-visible {
-  position: relative;
-  z-index: calc(var(--z-base) + 1);
-}
-/* Link «Oggi» quando si guarda un altro mese: dopo le frecce, su una riga sua
-   fino a 1023 px */
-.periodo--con-oggi {
-  flex-wrap: wrap;
-  row-gap: var(--space-0);
-}
-.periodo__oggi {
-  display: flex;
-}
-@media (max-width: 1023px) {
-  .periodo__oggi {
-    flex-basis: 100%;
-    justify-content: flex-end;
-  }
 }
 
 /* Impostazioni della casa (#41): la sezione raggiunta con un'ancora
