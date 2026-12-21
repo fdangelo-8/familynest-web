@@ -3,6 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { createLocalAdminClient } from "./admin-locale";
 import type { BrowserContext } from "@playwright/test";
+import { grantRequiredConsents } from "./consents";
 
 // Throwaway user for the tests that create data (press "Continua", etc.).
 // Created with the administrative key, marked with
@@ -78,6 +79,12 @@ export async function createThrowawayUser(
   if (error || !data.user)
     throw new Error(`Utente usa e getta non creato: ${error?.message}`);
   const id = data.user.id;
+  try {
+    await grantRequiredConsents(admin, id);
+  } catch (e) {
+    await admin.auth.admin.deleteUser(id);
+    throw e;
+  }
   let removed = false;
 
   const client = createClient(supabaseUrl!, publishableKey!, {

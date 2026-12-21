@@ -272,17 +272,29 @@ test.describe("pagina /spazi", () => {
     expect(text).not.toMatch(/Marco|Laura|Sofia|Tommaso|Biscotto|Miele/);
   });
 
-  test("link ex Esplora: la porta di Il tuo Nest è «Spazi» verso /spazi, senza «Esplora»", async ({
+  // A13 (#546, CA-39): «Il tuo Nest» has no «Spazi» row any more; on a phone
+  // the way back is «Indietro» to /spazi, on the computer the top bar has no
+  // arrow. In both cases «Esplora» is not in the page.
+  test("link ex Esplora: da Il tuo Nest si torna a «Spazi» (/spazi) con «Indietro» sul telefono, senza «Esplora»", async ({
     page,
     baseURL,
-  }) => {
+  }, testInfo) => {
     await open(page, baseURL, "A");
     await page.goto("/nest");
     const main = page.getByRole("main");
-    const door = main.getByRole("link", { name: /^Spazi/ });
-    await expect(door).toHaveAttribute("href", "/spazi");
-    await expect(main.getByText(/Esplora/)).toHaveCount(0);
-    await door.click();
+    await expect(
+      main.getByRole("heading", { level: 2, name: "Persone 3" }),
+    ).toBeVisible();
+    await expect(page.getByText(/Esplora/)).toHaveCount(0);
+    if (isDesktop(testInfo.project.name)) {
+      await expect(
+        page.getByRole("link", { name: "Indietro", exact: true }),
+      ).toHaveCount(0);
+      return;
+    }
+    const back = page.getByRole("link", { name: "Indietro", exact: true });
+    await expect(back).toHaveAttribute("href", "/spazi");
+    await back.click();
     await expect(page).toHaveURL(/\/spazi$/);
   });
 

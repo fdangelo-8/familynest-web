@@ -176,17 +176,14 @@ select results_eq(
   $$ select p.status::text, p.household_name, p.inviter_name, p.message, p.invitee_name, p.invitee_color::text,
             p.expires_at = current_setting('test.laura_expires')::timestamptz, cardinality(p.members)
      from public.invitation_preview(current_setting('test.laura')) p $$,
-  $$ values ('valid', 'Casa D''Angelo', 'Marco', null::text, 'Laura', 'glicine', true, 4) $$,
+  $$ values ('valid', 'Casa D''Angelo', 'Marco', null::text, 'Laura', 'glicine', true, 0) $$,
   'anon: Laura''s invitation is valid with household, inviter, invitee, colour and expiry'
 );
-select results_eq(
-  $$ select m.initial, m.color::text, m.name, m.ord::integer
-     from public.invitation_preview(current_setting('test.laura')) p,
-          unnest(p.members) with ordinality as m(initial, color, name, ord)
-     order by m.ord $$,
-  $$ values ('M', 'pomodoro', null::text, 1), ('S', 'salvia', null, 2), ('T', 'cobalto', null, 3),
-            ('B', 'zafferano', null, 4) $$,
-  'anon: the other members in insertion order, only initial and colour, no name'
+-- #889 (R3 of A22): before signing in no member leaves, not even initials and colours.
+select is(
+  (select p.members from public.invitation_preview(current_setting('test.laura')) p),
+  '{}'::public.invitation_preview_member[],
+  'anon: the member list is empty, not null (#889)'
 );
 select is(
   jsonb_array_length(pg_temp.preview(current_setting('test.laura'))),
@@ -433,7 +430,7 @@ set local role anon;
 select results_eq(
   $$ select p.status::text, p.inviter_name, p.household_name, p.message, cardinality(p.members)
      from public.invitation_preview(current_setting('test.laura')) p $$,
-  $$ values ('valid', null::text, 'Casa D''Angelo', 'Entra anche tu!', 4) $$,
+  $$ values ('valid', null::text, 'Casa D''Angelo', 'Entra anche tu!', 0) $$,
   'anon: inviter no longer known: still valid, inviter_name null'
 );
 

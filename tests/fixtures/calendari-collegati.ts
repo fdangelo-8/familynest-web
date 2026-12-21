@@ -16,7 +16,7 @@ import {
 import { addDays, romeDay, romeInstant, weekdayIndex } from "./casa";
 import { dayPath, h1 as dayH1, hydrated, region as dayRegion } from "./giorno";
 import { withInviteNest, type InviteNest } from "./invito";
-import { openMember, removeButton, withRita, type RitaNest } from "./membro";
+import { openMember, withRita, type RitaNest } from "./membro";
 import {
   deleteButton,
   deleteDialog,
@@ -748,7 +748,8 @@ export async function ritaRemovesU(ctx: RitaLinker, page: Page) {
   if (error) throw new Error("Rita non è diventata amministratrice");
   await ctx.asRita.signIn(page);
   await openMember(page, ctx.adminMemberId, "Ilaria");
-  await removeButton(page, "Ilaria").click();
+  // A13 (#546, CA-26): the page of an adult has «Togli <nome>» (no «dal Nest»).
+  await page.getByRole("button", { name: "Togli Ilaria", exact: true }).click();
   await page
     .getByRole("alertdialog")
     .getByRole("button", { name: "Togli Ilaria", exact: true })
