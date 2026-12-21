@@ -229,7 +229,7 @@ Stessa forma di «Crea il tuo account», senza i campi. Sul telefono è `.access
 | Rete o server                 | `Alert` d'errore in cima al gruppo, sotto il testo, nella forma di §3.3, testo R§5.2. Il fuoco va sull'avviso; campi e spunte restano come erano.                                                                                           |
 | Riuscita, mail già usata, 429 | Si apre «Conferma la tua mail» (§5), sempre uguale (sicurezza S3).                                                                                                                                                                          |
 | Tema scuro                    | Cambiano solo i ruoli: tondo pieno `--color-pieno` scuro con il segno `--color-latte`, bordo `--color-filo-campo` scuro.                                                                                                                    |
-| Testo al 200 %                | I consensi vanno a capo. Il piede smette di essere fisso e scorre con la pagina (query di contenitore in rem sul `main`, sotto `30rem` di larghezza), così non copre i consensi.                                                            |
+| Testo al 200 %                | I consensi vanno a capo. Il piede smette di essere fisso e scorre con la pagina (query di contenitore in rem sul `main`, sotto `16rem` di larghezza), così non copre i consensi.                                                            |
 
 ## 5. Pagine con l'icona: Conferma la tua mail, Guarda la posta
 
