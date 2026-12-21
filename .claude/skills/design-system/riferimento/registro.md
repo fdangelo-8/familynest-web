@@ -89,3 +89,7 @@ Costruiti il 20/12/2026 su `shared/liste-desideri-865` (`docs/specifiche/548-lis
 ## Sheet con `onBack`: freccia indietro (#915)
 
 21/12/2026, `shared/sheet-onback-915` (per A14 #547, foglio «Orario»). Con `onBack` il `Sheet` disegna la freccia indietro (`arrow-left`, nome «Indietro») al posto della X, nella stessa posizione e con la stessa area di 44 px (`.foglio__chiudi`). Nessuna classe o token nuovo. `componenti.md` aggiornato; il test a11y della galleria (`pezzi-pagine-221`) cerca «Indietro».
+
+## Mese 2.0 · specifica di A6 (#539)
+
+21/12/2026, `docs/design-calendario-mese-a6`. Specifica in `docs/specifiche/539-calendario-mese-grafica.md`, da costruire in #967: `token.md` con la sezione «Token di A6» (`--size-cella-mese` 52, `--size-stellina`, `--size-segno-mese`, `--size-segno-legenda`); `componenti.md` con «Mese 2.0» (`.griglia-mese` ridisegnata con stellina, quadrato «niente scuola», punto rosso, fondo giallo, `.legenda-mese`, `.periodo__anno`, `.riga-impegno--ricorrenza`, `.avviso--bordato` generico con raggio `--radius-m`, `.mese`; classi tolte). Proposta a parte sui contrasti: `docs/agenti/proposte/calendario-mese.md`.
