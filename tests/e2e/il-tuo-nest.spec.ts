@@ -301,6 +301,14 @@ test.describe("pagina", () => {
     expect(css).toMatch(/\.nest__scheletro \{[^}]*gap: var\(--space-0\)/);
   });
 
+  test("#932 (caricamento): la barra da computer mostra la riga a scheletro", async () => {
+    const loading = readFileSync(
+      join(process.cwd(), "src/app/(app)/nest/loading.tsx"),
+      "utf8",
+    );
+    expect(loading).toMatch(/<BarSubtitle loading \/>/);
+  });
+
   test("CA-5 (invito non ancora mandato):«Invito non ancora mandato» con «Manda l'invito»", async ({
     page,
     baseURL,

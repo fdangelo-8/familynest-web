@@ -1,4 +1,5 @@
 import { Skeleton, SkeletonGroup } from "@/components/ui/Skeleton/Skeleton";
+import { BarSubtitle } from "@/components/ui/AppFrame/BarAction";
 import { yourNest } from "@/lib/brand";
 import { it } from "@/components/nest/messages/it";
 
@@ -11,6 +12,7 @@ import { it } from "@/components/nest/messages/it";
 export default function Loading() {
   return (
     <main id="contenuto" tabIndex={-1} className="pagina pagina--nest">
+      <BarSubtitle loading />
       <div className="nest">
         <h1 className="t-titolo-pagina nest__titolo">{yourNest()}</h1>
         <section className="nest__gruppo">
