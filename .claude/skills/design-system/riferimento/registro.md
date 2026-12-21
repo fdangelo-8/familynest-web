@@ -101,3 +101,7 @@ Costruiti il 20/12/2026 su `shared/liste-desideri-865` (`docs/specifiche/548-lis
 ## Spesa A7: stato vuoto nudo e scelta disattivata (#540)
 
 21/12/2026, designer, `docs/design-spesa-a7`. Specifica grafica di A7 in `docs/specifiche/540-spesa-grafica.md`. `componenti.md`: sezione «Stato vuoto nudo e scelta disattivata», da costruire con la richiesta condivisa #966 (`.vuoto-nudo`, `ChoiceOption.disabled`). Nessun token nuovo.
+
+## Pezzi condivisi di A7 · Spesa (#966)
+
+21/12/2026, `shared/spesa-a7-966`. `ChoiceOption.disabled` (`aria-disabled`, tocco senza effetto, frecce e tabulazione la saltano) e `.vuoto-nudo` in `components.css`. L'icona `trash-2` era già nello sprite. Galleria: due esempi nuovi nella sezione «Scelte e persone».

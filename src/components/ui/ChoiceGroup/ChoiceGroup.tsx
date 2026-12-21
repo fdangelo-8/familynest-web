@@ -10,6 +10,12 @@ export type ChoiceOption = {
   /** One line of explanation (cards only) */
   line?: string;
   icon?: IconName;
+  /**
+   * This answer cannot be chosen now: the card stays visible with
+   * `aria-disabled="true"`, a tap does nothing, arrows skip it and it has no
+   * tab stop. The page writes the reason in `line`.
+   */
+  disabled?: boolean;
 };
 
 export type ChoiceGroupProps = {
@@ -60,15 +66,24 @@ export function ChoiceGroup({
   const refs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const checkedIndex = options.findIndex((option) => option.value === value);
-  const tabStop = checkedIndex >= 0 ? checkedIndex : 0;
+  const firstEnabled = options.findIndex((option) => !option.disabled);
+  const tabStop =
+    checkedIndex >= 0 && !options[checkedIndex]?.disabled
+      ? checkedIndex
+      : firstEnabled;
 
   const move = (from: number, step: 1 | -1) => {
     const count = options.length;
-    const next = (from + step + count) % count;
-    const option = options[next];
-    if (!option) return;
-    onChange(option.value);
-    refs.current[next]?.focus();
+    // Skip the disabled answers, in a loop.
+    for (let i = 1; i <= count; i += 1) {
+      const next = (from + step * i + count * i) % count;
+      const option = options[next];
+      if (!option || option.disabled) continue;
+      if (next === from) return;
+      onChange(option.value);
+      refs.current[next]?.focus();
+      return;
+    }
   };
 
   const onKeyDown = (
@@ -109,7 +124,11 @@ export function ChoiceGroup({
             aria-checked={option.value === value}
             tabIndex={index === tabStop ? 0 : -1}
             disabled={disabled}
-            onClick={() => onChange(option.value)}
+            aria-disabled={option.disabled || undefined}
+            onClick={() => {
+              if (option.disabled) return;
+              onChange(option.value);
+            }}
             onKeyDown={(event) => onKeyDown(event, index)}
           >
             {option.icon ? <Icon name={option.icon} size="l" /> : null}

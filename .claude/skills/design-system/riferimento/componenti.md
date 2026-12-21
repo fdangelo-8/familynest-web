@@ -614,7 +614,9 @@ Definiti dal designer il 21/12/2026 in `docs/specifiche/539-calendario-mese-graf
 - **`.mese`**: contenitore della pagina; da 900 px `max-width: var(--grid-colonna-stretta)` e `.btn-icona--pieno` nascosto, come `.settimana`.
 - Si tolgono: `.griglia-mese__cella--weekend`, `--festa`, `.griglia-mese__punti--molti` (e la media query a 767), il contorno esterno dei punti di #189 (al suo posto il bordino interno), `.periodo--con-oggi`, `.periodo__oggi`. `.avatar--punto` resta.
 
-## Stato vuoto nudo e scelta disattivata (A7 Spesa #540, richiesta condivisa #966) · da costruire
+## Stato vuoto nudo e scelta disattivata (A7 Spesa #540, richiesta condivisa #966) · costruiti
+
+Nel codice dal 21/12/2026 (`shared/spesa-a7-966`); galleria: esempi «ChoiceGroup · una scelta disattivata» e «Stato vuoto nudo» (`ds-scelte-disattivata`, `ds-vuoto-nudo`).
 
 Specifica: `docs/specifiche/540-spesa-grafica.md` §9.
 

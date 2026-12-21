@@ -203,6 +203,30 @@ test("tastiera: le schede sono un solo gruppo con una fermata; Spazio sceglie", 
   await expect(radios.nth(0)).toHaveAttribute("tabindex", "-1");
 });
 
+test("#966: la scelta disattivata è annunciata e non prende la tabulazione", async ({
+  page,
+}) => {
+  const group = page.getByTestId("ds-scelte-disattivata");
+  const off = group.getByRole("radio", { name: /Togli i presi/ });
+  const on = group.getByRole("radio", { name: /Svuota tutta la lista/ });
+  await expect(off).toHaveAttribute("aria-disabled", "true");
+  await expect(off).toHaveAccessibleName(/Nessuna cosa presa\./);
+  // It is a radio like the others, only inactive: not removed from the tree.
+  await expect(off).toHaveAttribute("aria-checked", "false");
+  await expect(off).toBeVisible();
+  await on.focus();
+  await page.keyboard.press("Shift+Tab");
+  await expect(off).not.toBeFocused();
+  await on.focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(on).toBeFocused();
+  await expect(on).toHaveAttribute("aria-checked", "true");
+  const results = await new AxeBuilder({ page })
+    .include('[data-testid="ds-scelte-disattivata"]')
+    .analyze();
+  expect(serious(results.violations)).toEqual([]);
+});
+
 test("tastiera: i pallini di «Per chi» e le pastiglie cambiano con Spazio e Invio", async ({
   page,
 }) => {
