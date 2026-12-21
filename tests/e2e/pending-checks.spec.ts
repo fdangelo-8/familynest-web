@@ -1,0 +1,225 @@
+import { expect, test } from "@playwright/test";
+import {
+  getPendingCheck,
+  hasPendingCheck,
+  setPendingCheck,
+  type SendCheck,
+} from "../../src/lib/pending-checks";
+
+// Single writer of the checkmarks (#949): pure rules, no server needed. The
+// tests share the module memory, so they run one after the other and each
+// uses its own row id.
+
+test.describe.configure({ mode: "serial" });
+
+type Call = { checked: boolean; keepalive: boolean };
+type Deferred = { resolve: (o: "ok" | "network" | "rejected") => void };
+
+type FakeWindow = EventTarget;
+const g = globalThis as unknown as {
+  window?: FakeWindow;
+  document?: EventTarget & { visibilityState: string };
+};
+
+test.beforeAll(() => {
+  g.window = new EventTarget();
+  g.document = Object.assign(new EventTarget(), {
+    visibilityState: "visible",
+  });
+});
+
+test.afterAll(() => {
+  delete g.window;
+  delete g.document;
+});
+
+/** A sender that records the calls and answers when the test says so. */
+function manualSender() {
+  const calls: Call[] = [];
+  const pending: Deferred[] = [];
+  const send: SendCheck = ({ checked, keepalive }) => {
+    calls.push({ checked, keepalive });
+    return new Promise((resolve) => pending.push({ resolve }));
+  };
+  // Literal indexes (0 to 2) are safe in these tests: each one is sent before
+  // the test answers it.
+  return {
+    send,
+    calls,
+    pending: pending as unknown as Record<0 | 1 | 2, Deferred>,
+  };
+}
+
+const tick = () => new Promise((r) => setTimeout(r, 0));
+
+test("writes at once and reports ok", async () => {
+  const s = manualSender();
+  const done = setPendingCheck("shopping_items", "row-1", true, s.send);
+  expect(s.calls).toEqual([{ checked: true, keepalive: false }]);
+  expect(hasPendingCheck("shopping_items", "row-1")).toBe(true);
+  expect(getPendingCheck("shopping_items", "row-1")).toBe(true);
+  s.pending[0].resolve("ok");
+  expect(await done).toBe("ok");
+  expect(hasPendingCheck("shopping_items", "row-1")).toBe(false);
+  expect(getPendingCheck("shopping_items", "row-1")).toBeUndefined();
+});
+
+test("a second choice waits for the answer, then the last one is sent", async () => {
+  const s = manualSender();
+  const first = setPendingCheck("todos", "row-2", true, s.send);
+  const second = setPendingCheck("todos", "row-2", false, s.send);
+  // One request at a time for the same row.
+  expect(s.calls).toHaveLength(1);
+  expect(await first).toBe("superseded");
+  s.pending[0].resolve("ok");
+  await tick();
+  expect(s.calls).toEqual([
+    { checked: true, keepalive: false },
+    { checked: false, keepalive: false },
+  ]);
+  s.pending[1].resolve("ok");
+  expect(await second).toBe("ok");
+  expect(hasPendingCheck("todos", "row-2")).toBe(false);
+});
+
+test("repeated taps: only the last state reaches the database", async () => {
+  const s = manualSender();
+  const results = [
+    setPendingCheck("todos", "row-3", true, s.send),
+    setPendingCheck("todos", "row-3", false, s.send),
+    setPendingCheck("todos", "row-3", true, s.send),
+  ];
+  s.pending[0].resolve("ok");
+  await tick();
+  // Same state as the one just answered: sent again only if it differs from
+  // the request in flight; here the first one was `true` and the last is
+  // `true`, so nothing else is needed.
+  expect(s.calls).toEqual([{ checked: true, keepalive: false }]);
+  expect(await results[2]).toBe("ok");
+  expect(await results[0]).toBe("superseded");
+  expect(await results[1]).toBe("superseded");
+});
+
+test("an odd/even number of taps ends in the right state", async () => {
+  const s = manualSender();
+  const last = [true, false, true, false].map((checked) =>
+    setPendingCheck("shopping_items", "row-4", checked, s.send),
+  );
+  s.pending[0].resolve("ok");
+  await tick();
+  expect(s.calls.at(-1)).toEqual({ checked: false, keepalive: false });
+  s.pending[1].resolve("ok");
+  expect(await last[3]).toBe("ok");
+});
+
+test("answers in a different order do not leave the old state", async () => {
+  const s = manualSender();
+  void setPendingCheck("todos", "row-5", true, s.send);
+  const second = setPendingCheck("todos", "row-5", false, s.send);
+  // The second is not sent before the first has answered.
+  expect(s.calls).toHaveLength(1);
+  s.pending[0].resolve("ok");
+  await tick();
+  s.pending[1].resolve("ok");
+  await second;
+  expect(s.calls.map((c) => c.checked)).toEqual([true, false]);
+});
+
+test("different rows do not wait for each other", async () => {
+  const s = manualSender();
+  void setPendingCheck("shopping_items", "row-6a", true, s.send);
+  void setPendingCheck("shopping_items", "row-6b", true, s.send);
+  expect(s.calls).toHaveLength(2);
+  s.pending[0].resolve("ok");
+  s.pending[1].resolve("ok");
+  await tick();
+});
+
+test("the same id in two tables is two rows", async () => {
+  const s = manualSender();
+  void setPendingCheck("todos", "row-7", true, s.send);
+  void setPendingCheck("shopping_items", "row-7", true, s.send);
+  expect(s.calls).toHaveLength(2);
+  s.pending[0].resolve("ok");
+  s.pending[1].resolve("ok");
+  await tick();
+});
+
+test("network and rejected outcomes reach the page and clear the entry", async () => {
+  const net = manualSender();
+  const a = setPendingCheck("todos", "row-8a", true, net.send);
+  net.pending[0].resolve("network");
+  expect(await a).toBe("network");
+  expect(hasPendingCheck("todos", "row-8a")).toBe(false);
+
+  const rej = manualSender();
+  const b = setPendingCheck("todos", "row-8b", true, rej.send);
+  rej.pending[0].resolve("rejected");
+  expect(await b).toBe("rejected");
+  expect(hasPendingCheck("todos", "row-8b")).toBe(false);
+
+  const boom: SendCheck = () => Promise.reject(new Error("boom"));
+  expect(await setPendingCheck("todos", "row-8c", true, boom)).toBe("network");
+});
+
+test("on pagehide the final state is sent with keepalive", async () => {
+  const s = manualSender();
+  void setPendingCheck("shopping_items", "row-9", true, s.send);
+  void setPendingCheck("shopping_items", "row-9", false, s.send);
+  g.window!.dispatchEvent(new Event("pagehide"));
+  expect(s.calls).toEqual([
+    { checked: true, keepalive: false },
+    { checked: false, keepalive: true },
+  ]);
+  s.pending[0].resolve("ok");
+  await tick();
+  s.pending[1].resolve("ok");
+  s.pending[2]?.resolve("ok");
+  await tick();
+});
+
+test("when the page becomes hidden the final state is sent with keepalive", async () => {
+  const s = manualSender();
+  void setPendingCheck("todos", "row-10", true, s.send);
+  g.document!.visibilityState = "visible";
+  g.document!.dispatchEvent(new Event("visibilitychange"));
+  expect(s.calls).toHaveLength(1);
+  g.document!.visibilityState = "hidden";
+  g.document!.dispatchEvent(new Event("visibilitychange"));
+  expect(s.calls).toEqual([
+    { checked: true, keepalive: false },
+    { checked: true, keepalive: true },
+  ]);
+  g.document!.visibilityState = "visible";
+  s.pending[0].resolve("ok");
+  await tick();
+});
+
+test("a finished row is not sent again on exit", async () => {
+  const s = manualSender();
+  const done = setPendingCheck("todos", "row-11", true, s.send);
+  s.pending[0].resolve("ok");
+  await done;
+  g.window!.dispatchEvent(new Event("pagehide"));
+  expect(s.calls).toHaveLength(1);
+});
+
+test("stores nothing in the browser", async () => {
+  const store = new Map<string, string>();
+  const original = Object.getOwnPropertyDescriptor(g, "localStorage");
+  Object.defineProperty(g, "localStorage", {
+    configurable: true,
+    value: {
+      setItem: (k: string, v: string) => store.set(k, v),
+      getItem: (k: string) => store.get(k) ?? null,
+    },
+  });
+  const s = manualSender();
+  const done = setPendingCheck("todos", "row-12", true, s.send);
+  g.window!.dispatchEvent(new Event("pagehide"));
+  s.pending[0].resolve("ok");
+  await done;
+  expect(store.size).toBe(0);
+  if (original) Object.defineProperty(g, "localStorage", original);
+  else delete (g as { localStorage?: unknown }).localStorage;
+});
