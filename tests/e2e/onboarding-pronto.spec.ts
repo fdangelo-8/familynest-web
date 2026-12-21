@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
-import { createClient } from "@supabase/supabase-js";
+import { createLocalAdminClient } from "../fixtures/admin-locale";
 import { expect, test, type Page } from "@playwright/test";
 import {
   signInAs,
@@ -47,11 +47,7 @@ function needsThrowaway() {
 // ---------------------------------------------------------------- helpers
 
 function adminClient() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL as string,
-    process.env.SUPABASE_SECRET_KEY as string,
-    { auth: { persistSession: false } },
-  );
+  return createLocalAdminClient();
 }
 
 /** Opens the page and waits for the main landmark and the heading (LEZIONI). */
