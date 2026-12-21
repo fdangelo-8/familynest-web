@@ -514,6 +514,15 @@ export function formatTimeRange(start: Instant, end: Instant): string {
 }
 
 /**
+ * `9:30–11:00`: as `formatTimeRange` but with the dash and no spaces around
+ * it. Used by the calendar on the computer (A4c, #796); phone and tablet keep
+ * `formatTimeRange`.
+ */
+export function formatTimeRangeCompact(start: Instant, end: Instant): string {
+  return `${formatTime(start)}–${formatTime(end)}`;
+}
+
+/**
  * `Martedì 20` (capitalized by default). With `withMonth` the month follows
  * (`Domenica 1 novembre`), for the days of the second month in a week.
  */
