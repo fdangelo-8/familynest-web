@@ -44,7 +44,10 @@ const SMALL: Array<[number, number]> = [
 ];
 
 const SOFIA = "a1000000-0000-4000-8000-000000000003";
-const LAURA = "a1000000-0000-4000-8000-000000000002";
+// Laura is seeded without an account («invited»): her page redirects to /nest,
+// so it cannot be the «Un membro» page (#900). Biscotto, the pet, has a page of
+// its own and no redirect. The adult page is covered by a11y/membro-nest.spec.ts.
+const BISCOTTO = "a1000000-0000-4000-8000-000000000005";
 const NOW = new Date("2026-10-20T15:52:00+02:00");
 const CORS = {
   "access-control-allow-origin": "*",
@@ -63,12 +66,13 @@ const PAGES: PageSpec[] = [
   { name: "Casa · Spesa", path: "/casa/spesa" },
   { name: "Casa · Da fare", path: "/casa/da-fare" },
   { name: "Casa · Scadenze", path: "/casa/scadenze" },
-  { name: "Esplora", path: "/esplora" },
-  { name: "Esplora · In arrivo", path: "/esplora/a-tavola" },
+  // `/esplora` is a permanent redirect to `/spazi` (next.config): the final path.
+  { name: "Esplora", path: "/spazi" },
+  { name: "Esplora · In arrivo", path: "/spazi/a-tavola" },
   { name: "Profilo di un figlio", path: `/figli/${SOFIA}` },
   { name: "Lista desideri", path: `/figli/${SOFIA}/lista-desideri` },
   { name: "Il tuo Nest", path: "/nest" },
-  { name: "Un membro", path: `/membri/${LAURA}` },
+  { name: "Un membro", path: `/membri/${BISCOTTO}` },
   { name: "Il tuo profilo", path: "/profilo" },
   { name: "Notifiche", path: "/notifiche" },
   { name: "Ricerca", path: "/ricerca" },
@@ -133,6 +137,11 @@ async function openPage(page: Page, spec: PageSpec, w: number, h: number) {
     await page.evaluate(() => document.fonts.ready);
   }).toPass({ timeout: 15_000 });
   await expect(page.locator("main").first()).toBeVisible();
+  // A page that redirects (streamed after the loading shell) would silently
+  // measure another page, and only sometimes: fail loudly instead (#900).
+  expect(new URL(page.url()).pathname, "la pagina non deve reindirizzare").toBe(
+    spec.path,
+  );
   await waitForAnimationsToEnd(page);
 }
 

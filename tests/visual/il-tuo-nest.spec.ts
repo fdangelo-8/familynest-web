@@ -373,6 +373,30 @@ test.describe("tema scuro", () => {
     });
   });
 
+  test("foglio «Aggiungi un figlio o un animale»", async ({
+    page,
+    baseURL,
+  }) => {
+    await withNestA(async (nest) => {
+      await openAs(page, nest.marco, baseURL);
+      await page
+        .locator("section")
+        .filter({
+          has: page.getByRole("heading", { level: 2, name: /^Animali/ }),
+        })
+        .getByRole("button", { name: "Aggiungi un figlio o un animale" })
+        .click();
+      const dialog = page.getByRole("dialog", {
+        name: "Aggiungi un figlio o un animale",
+      });
+      await expect(dialog).toBeVisible();
+      await expect(
+        dialog.getByRole("radio", { name: "Corallo, già di Marco" }),
+      ).toBeDisabled();
+      await shoot(page, "scuro-aggiungi-foglio.png", false);
+    });
+  });
+
   test("Laura vista da Marco", async ({ page, baseURL }) => {
     await withNestA(async (nest) => {
       await giveLauraACalendar(nest);

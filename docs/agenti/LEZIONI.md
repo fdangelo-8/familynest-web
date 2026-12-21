@@ -18,7 +18,7 @@ Una riga per lezione: `errore → regola`. Le lezioni già imposte da controlli 
 - RPC anonima «solo POST» che rifiuta solo `GET` → rifiuta ogni metodo diverso da `POST` prima di leggere; test per ciascuno.
 - Serie divisa in più scritture → copie fantasma su errore a metà: una `security definer` in transazione, test con errore forzato.
 - Limite per adulto controllato con un conteggio prima dell'insert → `pg_advisory_xact_lock` per membro prima di contare.
-- Serie settimanale con solo il giorno del modulo cambiato → se la regola resta, sposta i giorni della serie di pari distanza; il modulo solo se cambia la regola.
+- Serie settimanale con solo il giorno cambiato nel modulo → se la regola resta, sposta i giorni della serie di pari distanza.
 - Test RLS in un solo verso → provali entrambi, anche con l'amministratore: `update`/`delete` con `returning` danno 0 righe, `insert` con id altrui dà `42501`.
 - Cancellazione account che lascia il registro Auth (mail, IP) → cancella le righe `auth` nella stessa transazione, o chiedi a Francesco.
 - Lavoro su tutti i Nest esposto a chi chiama → `p_household_id` obbligatorio (`22023`); il lavoro globale solo dal job `pg_cron`, via `private`.
@@ -46,7 +46,7 @@ Una riga per lezione: `errore → regola`. Le lezioni già imposte da controlli 
 - Guardia di sessione che mostra il contenuto su errore tecnico → chiude con «Riprova».
 - Stessa parte di interfaccia in due disposizioni con lo stesso `id` → un `id` per disposizione, con prefisso `m-` o `d-`.
 - «Vai al contenuto» con `next/link` che non sposta il focus → `<a href="#contenuto">` con `focus()` sul `main` (`tabIndex={-1}`).
-- Classe, costante, percorso o variante condivisa cambiati → cerca gli usi in `src/`, `tests/` e PR aperte; aggiorna gli `switch` nella stessa PR.
+- Classe, costante, percorso, variante o testo visibile condiviso cambiati → cerca gli usi in `src/`, `tests/` e PR aperte, anche le costanti locali dei test (titolo 404, #893); aggiorna gli `switch` nella stessa PR.
 - Dati personali letti o restituiti oltre il necessario → si legge e si restituisce solo ciò che la pagina mostra.
 - Lettura in più parti con errore parziale che dà `ok: true` → `{ ok: false, reason }` e «Riprova».
 - Componente condiviso con elemento pronto → possiede avviso, azioni e caricamento; la pagina passa dati e callback.
@@ -80,9 +80,9 @@ Una riga per lezione: `errore → regola`. Le lezioni già imposte da controlli 
 - `db` rosso per un test con data passata, correzione in attesa → PR minima di sblocco, unita per prima.
 - Valore predefinito del database cambiato → cerca i valori vecchi in tutta `tests/`, riferimenti visivi compresi, prima della PR.
 - PR condivisa e PR `db/*` dipendenti → unisci in sequenza e rilancia la suite. Su `db/*` non si tocca `tests/`: se una migrazione cambia test esistenti, prima una `fix/` valida su entrambi i database.
+- `db/*` che cambia cosa mostra una pagina → riferimenti visivi in una `fix/` unita subito dopo, o le altre PR falliscono sulle baseline vecchie (#934 → #939 → #917, #849, #897).
 - Design approvato in ritardo o stato «da decidere» → un'issue per ogni punto approvato, subito; prima rileggi i commenti di Francesco.
 - Riga nuova in mezzo a una tabella condivisa (`registro.md`) → conflitto con la PR parallela: in coda, come sezione propria.
-- PR che chiude solo una parte di una issue → la CI vuole «Closes #N»: apri una issue per la parte, chiudila con «Closes»; la PR madre scrive «Refs #N».
 
 ## Test
 
@@ -106,8 +106,9 @@ Una riga per lezione: `errore → regola`. Le lezioni già imposte da controlli 
 - `page.route` finto → intercetta solo la richiesta simulata (non prefetch né navigazione), 500 (riprova a 1, 2, 4 s), `unrouteAll()` nel `finally`.
 - Didascalia nel font dei codici su più righe → una riga, al massimo 40 caratteri: in CI il `monospace` cambia e la galleria cresce.
 - Test con data reale (anche pgTAP) → regex, `pauseAt` o data futura; mai una passata; finestra su `now()` → data relativa.
+- Regex di data senza anno o che non regge il cambio di mese → date calcolate nel test, anno facoltativo: a fine mese il giorno cade nel mese dopo (#919, #922).
+- `fit()` dello screenshot in una sola passata → ripeti finché l'altezza è stabile (casa-spesa, #849).
 - Data nel testo (toast, screenshot) → `dateText` di `tests/fixtures/casa.ts`; nello screenshot una data fissa, mai «oggi».
-- Saluto di Oggi cambiato → aggiorna `GREETING` in `tests/fixtures/oggi.ts` e i casi d'ora in `oggi-struttura.spec.ts`.
 - Fixture con ruolo amministrativo → la scrittura testata passa dalla sessione (es. `update_event_visibility`); l'admin solo per preparare, detto nel commento.
 - Privacy controllata solo sul DOM → registra le risposte di rete (documento, fetch, xhr) e cerca nomi, date e id.
 - Testo cercato in tutta la pagina con una palette aperta → controlla solo la superficie del test.
@@ -116,7 +117,7 @@ Una riga per lezione: `errore → regola`. Le lezioni già imposte da controlli 
 - `test-mirato` con una lista lunga → «workflow file issue»: gruppi di 4–5 spec, uno alla volta; run concorrenti sullo stesso branch si annullano.
 - Pagina ridisegnata → aggiorna anche le spec a11y e visive delle altre aree che la aprono, prima della suite completa.
 - Test unitario con oggetto costruito a mano → non prova il lettore reale (es. `pickupMemberId`, letto da più pagine): una spec E2E per ogni lettore.
-- Misura su elemento che compare dopo il flag client (`?flag=1`) → `expect(locator).toBeVisible()` prima di `scrollWidth` o `boundingBox`, senza retry.
+- Misura su elemento che compare dopo il flag client (`?flag=1`) → `expect(locator).toBeVisible()` prima di `scrollWidth`, `boundingBox` o `evaluateAll`: non aspettano (#943, #945).
 
 ## Design
 
