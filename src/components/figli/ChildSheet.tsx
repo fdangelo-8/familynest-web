@@ -1,43 +1,43 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Alert } from "@/components/ui/Alert/Alert";
 import { Button } from "@/components/ui/Button/Button";
+import { ChoiceGroup } from "@/components/ui/ChoiceGroup/ChoiceGroup";
 import {
   ColorChoice,
   type ChoosableColor,
   type TakenColor,
 } from "@/components/ui/ColorChoice/ColorChoice";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog/ConfirmDialog";
 import {
   DateField,
-  FieldPair,
-  SelectField,
+  FieldGroup,
   TextField,
   TimeField,
 } from "@/components/ui/Field/Field";
+import { FieldShell, useFieldIds } from "@/components/ui/Field/FieldShell";
 import { Icon } from "@/components/ui/Icon/Icon";
+import { List, ListRow } from "@/components/ui/List/List";
 import { useIsDesktop } from "@/components/ui/overlay";
-import { SegmentedControl } from "@/components/ui/SegmentedControl/SegmentedControl";
-import { Sheet } from "@/components/ui/Sheet/Sheet";
+import { Sheet, SheetFooter } from "@/components/ui/Sheet/Sheet";
+import { brandText } from "@/lib/brand";
 import { toDateFieldValue } from "@/lib/datetime";
+import { t } from "@/lib/i18n";
 import {
-  MEMBER_BIRTH_HELP,
-  MEMBER_BIRTH_LABEL,
-  MEMBER_COLOR_HELP,
-  MEMBER_COLOR_LABEL,
   MEMBER_COLOR_TAKEN_ERROR,
   MEMBER_DATE_ERROR,
-  MEMBER_FAILURE_TEXT,
-  MEMBER_KIND_LABEL,
-  MEMBER_KIND_OPTIONS,
   MEMBER_NAME_ERROR,
-  MEMBER_NAME_LABEL,
   MEMBER_NAME_MAX_LENGTH,
-  MEMBER_NAME_PLACEHOLDER,
-  MEMBER_SAVE_LABEL,
 } from "@/lib/member-texts";
-import { MAX_TEACHERS, type ChildData } from "./model";
-import type { ChildProfileValues, SaveResult } from "./save";
+import { it } from "./messages/it";
+import {
+  MAX_TEACHERS,
+  nonEmpty,
+  timetableField,
+  type ChildData,
+} from "./model";
+import type { ChildProfileValues, RemoveResult, SaveResult } from "./save";
 
 /** Which field gets the focus when the sheet opens. */
 export type SheetFocus = "name" | "school" | "sizes";
@@ -50,40 +50,35 @@ export type ChildSheetProps = {
   data: ChildData;
   /** Saves and reads again; the page decides the Nest and writes */
   onSave: (values: ChildProfileValues) => Promise<SaveResult>;
+  /** Takes the child out of the Nest; the page goes to `/nest` when it works */
+  onRemove: () => Promise<RemoveResult>;
 };
 
-const SCHOOL_NAME_MAX = 60;
+const SCHOOL_MAX = 60;
 const CLASS_MAX = 20;
-const NOTE_MAX = 60;
-const TEACHER_NAME_MAX = 40;
-const SUBJECT_MAX = 40;
-const PHONE_MAX = 20;
+const TEACHER_MAX = 40;
 const SIZE_MAX = 10;
-
-const EXIT_ERROR = "Scegli anche l'ora d'uscita.";
-const ENTRY_ERROR = "Scegli anche l'ora d'entrata.";
-const ORDER_ERROR = "L'uscita deve essere dopo l'entrata.";
-const NOTE_ERROR = "Per la nota serve anche l'orario.";
-const TEACHER_NAME_ERROR = "Scrivi il nome della maestra.";
-const PHONE_ERROR = "Scrivi solo numeri, spazi e il + all'inizio.";
+const NOTES_MAX = 300;
 
 const DAYS_OPTIONS = [
-  { value: "5", label: "Dal lunedì al venerdì", days: [1, 2, 3, 4, 5] },
-  { value: "6", label: "Dal lunedì al sabato", days: [1, 2, 3, 4, 5, 6] },
+  { value: "5", title: it.schedule.fiveDays, days: [1, 2, 3, 4, 5] },
+  { value: "6", title: it.schedule.sixDays, days: [1, 2, 3, 4, 5, 6] },
 ] as const;
 type DaysChoice = (typeof DAYS_OPTIONS)[number]["value"];
-
-const PHONE_CHARACTERS = /^\+?[0-9 ./()-]+$/;
 
 /** Spaces at the ends out and repeated spaces made one, as the database does. */
 const normalize = (text: string): string => text.replace(/\s+/g, " ").trim();
 const orNull = (text: string): string | null => normalize(text) || null;
+/** Notes keep their line breaks: only the ends are trimmed. */
+const notesOrNull = (text: string): string | null => text.trim() || null;
 
 type TeacherDraft = {
   key: number;
+  /** `null` for a teacher added in the sheet */
+  id: string | null;
   name: string;
   subject: string;
-  phone: string;
+  phone: string | null;
 };
 
 type FormState = {
@@ -95,18 +90,17 @@ type FormState = {
   startsAt: string;
   endsAt: string;
   days: DaysChoice;
-  note: string;
   teachers: TeacherDraft[];
-  shoe: string;
   clothing: string;
-  pajama: string;
+  shoes: string;
+  notes: string;
 };
 
 /** The values the database gets, from what is written in the form. */
 function toValues(
   form: FormState,
   color: ChoosableColor,
-  teachers: ReadonlyArray<TeacherDraft>,
+  data: ChildData,
 ): ChildProfileValues {
   const startsAt = form.startsAt || null;
   const endsAt = form.endsAt || null;
@@ -121,17 +115,19 @@ function toValues(
     startsAt,
     endsAt,
     days: hasTimetable && choice ? [...choice.days] : [],
-    note: hasTimetable ? orNull(form.note) : null,
-    shoeSize: orNull(form.shoe),
+    schoolNote: hasTimetable ? data.profile.schoolNote : null,
+    shoeSize: orNull(form.shoes),
     clothingSize: orNull(form.clothing),
-    pajamaSize: orNull(form.pajama),
-    teachers: teachers
+    pajamaSize: data.profile.pajamaSize,
+    notes: notesOrNull(form.notes),
+    teachers: form.teachers
       .map((teacher) => ({
+        id: teacher.id,
         name: normalize(teacher.name),
         subject: orNull(teacher.subject),
-        phone: orNull(teacher.phone),
+        phone: teacher.phone,
       }))
-      .filter((teacher) => teacher.name || teacher.subject || teacher.phone),
+      .filter((teacher) => teacher.name || teacher.subject),
   };
 }
 
@@ -153,39 +149,46 @@ function initialForm(data: ChildData): FormState {
     // Days that are not one of the two choices (written outside the app) show
     // as «Dal lunedì al venerdì».
     days: sixDays ? "6" : "5",
-    note: profile.note ?? "",
     teachers: data.teachers.map((teacher, index) => ({
       key: index,
+      id: teacher.id,
       name: teacher.name,
       subject: teacher.subject ?? "",
-      phone: teacher.phone ?? "",
+      phone: teacher.phone,
     })),
-    shoe: profile.shoeSize ?? "",
     clothing: profile.clothingSize ?? "",
-    pajama: profile.pajamaSize ?? "",
+    shoes: profile.shoeSize ?? "",
+    notes: profile.notes ?? "",
   };
 }
 
 type FieldError = { key: string; id: string; text: string };
 
 /**
- * Sheet «Modifica il profilo di <nome>» (mobile: bottom sheet; from 1024 px:
- * modal). The usual fields of a member, then school, teachers and sizes, saved
- * together in one call. The state starts again every time it opens.
+ * Sheet «Modifica <nome>» (phone: tall sheet with «Salva» in the head;
+ * computer: window with a fixed foot). Everything is saved in one call and
+ * the state starts again from the saved values every time it opens.
  */
 export function ChildSheet(props: ChildSheetProps) {
   if (!props.open) return null;
   return <ChildSheetOpen {...props} />;
 }
 
-function ChildSheetOpen({ onClose, focusOn, data, onSave }: ChildSheetProps) {
+function ChildSheetOpen({
+  onClose,
+  focusOn,
+  data,
+  onSave,
+  onRemove,
+}: ChildSheetProps) {
   const base = useId();
-  const formId = `${base}-form`;
   const desktop = useIsDesktop();
   const colorRef = useRef<HTMLDivElement>(null);
+  const addRef = useRef<HTMLDivElement>(null);
+  const alertRef = useRef<HTMLDivElement>(null);
   const busy = useRef(false);
   const nextKey = useRef(data.teachers.length);
-  const pendingFocus = useRef<string | null>(null);
+  const pendingFocus = useRef<(() => void) | null>(null);
 
   const [initial] = useState(() => initialForm(data));
   const [form, setForm] = useState<FormState>(initial);
@@ -193,26 +196,36 @@ function ChildSheetOpen({ onClose, focusOn, data, onSave }: ChildSheetProps) {
   // Colours found taken while saving (another tab), on top of the others'.
   const [justTaken, setJustTaken] = useState<ChoosableColor[]>([]);
   const [colorError, setColorError] = useState<string | undefined>();
-  const [failure, setFailure] = useState<"network" | "server" | null>(null);
+  const [failure, setFailure] = useState<
+    "save-network" | "save-server" | "remove-network" | "remove-server" | null
+  >(null);
   const [colorFocusTick, setColorFocusTick] = useState(0);
   const [saving, setSaving] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  // The sheet «Orario» is the same dialog with another content (`onBack`).
+  const [scheduleOpen, setScheduleOpen] = useState(false);
+  const [draft, setDraft] = useState<ScheduleValues>({
+    startsAt: "",
+    endsAt: "",
+    days: "5",
+  });
+  const [scheduleErrors, setScheduleErrors] = useState<{
+    starts?: string;
+    ends?: string;
+  }>({});
+  const [confirming, setConfirming] = useState(false);
+  const scheduleIds = { starts: `${base}-entra`, ends: `${base}-esce` };
 
   const ids = {
     name: `${base}-nome`,
     birth: `${base}-nascita`,
-    schoolName: `${base}-scuola`,
-    schoolClass: `${base}-classe`,
-    starts: `${base}-entra`,
-    ends: `${base}-esce`,
-    days: `${base}-giorni`,
-    note: `${base}-nota`,
-    add: `${base}-aggiungi-maestra`,
-    shoe: `${base}-scarpe`,
+    school: `${base}-scuola`,
+    classroom: `${base}-classe`,
     clothing: `${base}-vestiti`,
-    pajama: `${base}-pigiama`,
+    shoes: `${base}-scarpe`,
+    notes: `${base}-note`,
   };
-  const teacherId = (key: number, part: "nome" | "materia" | "telefono") =>
+  const teacherId = (key: number, part: "nome" | "materia") =>
     `${base}-m${key}-${part}`;
 
   const taken: TakenColor[] = [
@@ -239,19 +252,9 @@ function ChildSheetOpen({ onClose, focusOn, data, onSave }: ChildSheetProps) {
       ?.focus();
   }
 
-  // The focus asked by the opener (this effect runs after the sheet's own
-  // focus handling, which has just put it on the first field).
-  useEffect(() => {
-    const target =
-      focusOn === "school"
-        ? ids.schoolName
-        : focusOn === "sizes"
-          ? ids.shoe
-          : null;
-    if (target) document.getElementById(target)?.focus();
-    // Only when the sheet opens.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  function focusAddTeacher() {
+    addRef.current?.querySelector<HTMLElement>("button")?.focus();
+  }
 
   // After «colour taken in the meantime» the radios have just re-rendered.
   useEffect(() => {
@@ -261,30 +264,76 @@ function ChildSheetOpen({ onClose, focusOn, data, onSave }: ChildSheetProps) {
   // Focus requested by an action (new teacher, teacher removed), once the
   // new fields are in the page.
   useEffect(() => {
-    const id = pendingFocus.current;
-    if (id) {
+    const run = pendingFocus.current;
+    if (run) {
       pendingFocus.current = null;
-      document.getElementById(id)?.focus();
+      run();
     }
   });
+
+  // A notice at the top of the body takes the focus when it appears.
+  useEffect(() => {
+    if (failure) alertRef.current?.focus();
+  }, [failure]);
+
+  function openSchedule() {
+    setDraft({
+      startsAt: form.startsAt,
+      endsAt: form.endsAt,
+      days: form.days,
+    });
+    setScheduleErrors({});
+    pendingFocus.current = () =>
+      document.getElementById(scheduleIds.starts)?.focus();
+    setScheduleOpen(true);
+  }
+
+  // Back to the edit sheet, with the focus on «Orario».
+  function backToEdit() {
+    pendingFocus.current = () =>
+      document
+        .querySelector<HTMLElement>('[data-testid="figlio-orario"]')
+        ?.focus();
+    setScheduleOpen(false);
+  }
+
+  function applySchedule() {
+    const { startsAt, endsAt } = draft;
+    const fail = (key: "starts" | "ends", text: string) => {
+      setScheduleErrors({ [key]: text });
+      document.getElementById(scheduleIds[key])?.focus();
+    };
+    if (startsAt && !endsAt) return fail("ends", it.errors.exit);
+    if (!startsAt && endsAt) return fail("starts", it.errors.entry);
+    if (startsAt && endsAt && endsAt <= startsAt) {
+      return fail("ends", it.errors.order);
+    }
+    setForm((current) => ({ ...current, ...draft }));
+    backToEdit();
+  }
+
+  // «Togli l'orario» empties the fields; «Fatto» then writes the empty value.
+  function clearSchedule() {
+    setDraft({ startsAt: "", endsAt: "", days: "5" });
+    setScheduleErrors({});
+  }
 
   function addTeacher() {
     if (form.teachers.length >= MAX_TEACHERS) return;
     const key = nextKey.current++;
-    pendingFocus.current = teacherId(key, "nome");
+    pendingFocus.current = () =>
+      document.getElementById(teacherId(key, "nome"))?.focus();
     setForm((current) => ({
       ...current,
       teachers: [
         ...current.teachers,
-        { key, name: "", subject: "", phone: "" },
+        { key, id: null, name: "", subject: "", phone: null },
       ],
     }));
   }
 
   function removeTeacher(key: number) {
-    const index = form.teachers.findIndex((teacher) => teacher.key === key);
-    const next = form.teachers[index + 1];
-    pendingFocus.current = next ? teacherId(next.key, "nome") : ids.add;
+    pendingFocus.current = focusAddTeacher;
     setForm((current) => ({
       ...current,
       teachers: current.teachers.filter((teacher) => teacher.key !== key),
@@ -301,35 +350,13 @@ function ChildSheetOpen({ onClose, focusOn, data, onSave }: ChildSheetProps) {
     if (form.birthDate && form.birthDate > toDateFieldValue(new Date())) {
       add("birth", ids.birth, MEMBER_DATE_ERROR);
     }
-    if (form.startsAt && !form.endsAt) add("ends", ids.ends, EXIT_ERROR);
-    if (!form.startsAt && form.endsAt) add("starts", ids.starts, ENTRY_ERROR);
-    if (form.startsAt && form.endsAt && form.endsAt <= form.startsAt) {
-      add("ends", ids.ends, ORDER_ERROR);
-    }
-    if (!form.startsAt && !form.endsAt && normalize(form.note)) {
-      add("note", ids.note, NOTE_ERROR);
-    }
     for (const teacher of form.teachers) {
-      const name = normalize(teacher.name);
-      const subject = normalize(teacher.subject);
-      const phone = normalize(teacher.phone);
-      if (!name && !subject && !phone) continue;
-      if (!name) {
+      if (!normalize(teacher.name) && normalize(teacher.subject)) {
         add(
-          `t${teacher.key}-nome`,
+          `t${teacher.key}`,
           teacherId(teacher.key, "nome"),
-          TEACHER_NAME_ERROR,
+          it.errors.teacherName,
         );
-      }
-      if (phone) {
-        const digits = phone.replace(/\D/g, "").length;
-        if (!PHONE_CHARACTERS.test(phone) || digits < 6 || digits > 15) {
-          add(
-            `t${teacher.key}-telefono`,
-            teacherId(teacher.key, "telefono"),
-            PHONE_ERROR,
-          );
-        }
       }
     }
     return list;
@@ -351,12 +378,12 @@ function ChildSheetOpen({ onClose, focusOn, data, onSave }: ChildSheetProps) {
       return;
     }
 
-    const values = toValues(form, form.color, form.teachers);
+    const values = toValues(form, form.color, data);
     // Nothing changed: the sheet closes, nothing is sent and nothing is said.
     if (
       initial.color &&
       JSON.stringify(values) ===
-        JSON.stringify(toValues(initial, initial.color, initial.teachers))
+        JSON.stringify(toValues(initial, initial.color, data))
     ) {
       busy.current = true;
       setLeaving(true);
@@ -386,347 +413,433 @@ function ChildSheetOpen({ onClose, focusOn, data, onSave }: ChildSheetProps) {
       update("color", null);
       setColorError(MEMBER_COLOR_TAKEN_ERROR);
       setColorFocusTick((n) => n + 1);
+    } else if (result.reason === "date") {
+      setErrors({ birth: MEMBER_DATE_ERROR });
+      document.getElementById(ids.birth)?.focus();
     } else {
-      setFailure(result.reason);
+      setFailure(result.reason === "network" ? "save-network" : "save-server");
     }
   }
 
-  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    void submit();
-  };
+  async function remove(): Promise<void> {
+    setFailure(null);
+    const result = await onRemove().catch((): RemoveResult => ({
+      ok: false,
+      reason: "network",
+    }));
+    if (!result.ok) {
+      setFailure(
+        result.reason === "network" ? "remove-network" : "remove-server",
+      );
+    }
+  }
 
-  const primary = (
-    <Button
-      type="submit"
-      form={formId}
-      full={!desktop}
-      loading={saving}
-      data-testid="figlio-salva"
-    >
-      {MEMBER_SAVE_LABEL}
-    </Button>
-  );
-
-  const footer = desktop ? (
-    <>
-      <Button
-        variant="link-secondario"
-        disabled={saving}
-        onClick={() => setLeaving(true)}
-      >
-        Annulla
-      </Button>
-      {primary}
-    </>
-  ) : (
-    primary
-  );
+  const title = t(it.sheet.title, { name: data.child.name });
+  const chrome = desktop
+    ? {
+        footer: (
+          <SheetFooter
+            cancelLabel={it.sheet.cancel}
+            onCancel={() => setLeaving(true)}
+            action={{
+              label: it.sheet.save,
+              loading: saving,
+              onClick: () => void submit(),
+            }}
+          />
+        ),
+      }
+    : {
+        action: {
+          label: it.sheet.save,
+          busy: saving,
+          onClick: () => void submit(),
+        },
+      };
 
   const colorHelpId = `${base}-colore-aiuto`;
   const colorErrorId = `${base}-colore-errore`;
   const colorDescribedBy = [colorHelpId, colorError ? colorErrorId : null]
     .filter(Boolean)
     .join(" ");
-  const schoolTitleId = `${base}-t-scuola`;
-  const teachersTitleId = `${base}-t-maestre`;
-  const sizesTitleId = `${base}-t-taglie`;
+  const teachersLabelId = `${base}-t-maestre`;
+  const colorLabelId = `${base}-t-colore`;
   const full = form.teachers.length >= MAX_TEACHERS;
+  const scheduleValue = timetableField(form.startsAt, form.endsAt);
+  const failureText =
+    failure === null
+      ? null
+      : failure === "save-network"
+        ? it.saveFailure.network
+        : failure === "save-server"
+          ? it.saveFailure.server
+          : failure === "remove-network"
+            ? t(it.removeFailure.network, { name: data.child.name })
+            : t(it.removeFailure.server, { name: data.child.name });
+
+  // «Orario»: the same dialog with another content, a written action and no
+  // foot; the X, Esc and the veil go back to the edit sheet.
+  if (scheduleOpen) {
+    // Same position as the edit sheet below: React keeps the dialog mounted.
+    return (
+      <>
+        <Sheet
+          open
+          onClose={onClose}
+          onBack={backToEdit}
+          title={it.schedule.title}
+          tall
+          layout="finestra"
+          data-testid="figlio-orario-foglio"
+          action={{ label: it.schedule.done, onClick: applySchedule }}
+        >
+          <ScheduleBody
+            {...draft}
+            errors={scheduleErrors}
+            ids={scheduleIds}
+            onStarts={(value) =>
+              setDraft((current) => ({ ...current, startsAt: value }))
+            }
+            onEnds={(value) =>
+              setDraft((current) => ({ ...current, endsAt: value }))
+            }
+            onDays={(value) =>
+              setDraft((current) => ({ ...current, days: value }))
+            }
+            clear={clearSchedule}
+          />
+        </Sheet>
+      </>
+    );
+  }
 
   return (
-    <Sheet
-      open
-      onClose={onClose}
-      title={`Modifica il profilo di ${data.child.name}`}
-      tall
-      footer={footer}
-      locked={saving}
-      closeRequested={leaving}
-      data-testid="figlio-foglio"
-    >
-      <form
-        id={formId}
-        className="modulo-foglio"
-        method="post"
-        noValidate
-        onSubmit={onSubmit}
+    <>
+      <Sheet
+        open
+        onClose={onClose}
+        title={title}
+        tall
+        layout="finestra"
+        locked={saving}
+        closeRequested={leaving}
+        data-testid="figlio-foglio"
+        {...chrome}
       >
-        <TextField
-          id={ids.name}
-          label={MEMBER_NAME_LABEL}
-          placeholder={MEMBER_NAME_PLACEHOLDER}
-          maxLength={MEMBER_NAME_MAX_LENGTH}
-          autoComplete="off"
-          value={form.name}
-          error={errors["name"]}
-          onChange={(event) => update("name", event.target.value)}
-        />
-
-        <div className="campo">
-          <span className="campo__etichetta">{MEMBER_KIND_LABEL}</span>
-          <div className="contenitore-selettore">
-            <SegmentedControl
-              paper
-              aria-label={MEMBER_KIND_LABEL}
-              value="child"
-              onChange={() => undefined}
-              options={MEMBER_KIND_OPTIONS.map((option) => ({
-                ...option,
-                disabled: option.value !== "child",
-              }))}
-            />
-          </div>
-        </div>
-
-        <DateField
-          id={ids.birth}
-          label={MEMBER_BIRTH_LABEL}
-          help={MEMBER_BIRTH_HELP}
-          max={toDateFieldValue(new Date())}
-          clearable
-          value={form.birthDate}
-          error={errors["birth"]}
-          onChange={(event) => update("birthDate", event.target.value)}
-        />
-
-        <div
-          ref={colorRef}
-          className={colorError ? "campo campo--errore" : "campo"}
-        >
-          <span className="campo__etichetta">{MEMBER_COLOR_LABEL}</span>
-          <ColorChoice
-            aria-label={MEMBER_COLOR_LABEL}
-            alignStart
-            value={form.color}
-            onChange={(next) => {
-              update("color", next);
-              setColorError(undefined);
-            }}
-            taken={taken}
-            invalid={colorError ? true : undefined}
-            describedBy={colorDescribedBy}
-            idPrefix={`${base}-colore`}
-          />
-          <p className="campo__aiuto" id={colorHelpId}>
-            {MEMBER_COLOR_HELP}
-          </p>
-          {colorError ? (
-            <p className="campo__errore" id={colorErrorId} role="alert">
-              <Icon name="triangle-alert" size="s" />
-              {colorError}
-            </p>
+        <div className="modulo-foglio" data-testid="figlio-modulo">
+          {failureText ? (
+            <Alert
+              variant="errore"
+              icon={failure?.endsWith("network") ? "wifi-off" : "circle-alert"}
+              alertRef={alertRef}
+              tabIndex={-1}
+            >
+              {failureText}
+            </Alert>
           ) : null}
-        </div>
 
-        <div
-          className="modulo-gruppo modulo-gruppo--sezione"
-          role="group"
-          aria-labelledby={schoolTitleId}
-        >
-          <h3 className="sezione__titolo" id={schoolTitleId}>
-            Scuola
-          </h3>
           <TextField
-            id={ids.schoolName}
-            label="Nome della scuola"
-            placeholder="Es. scuola Manzoni"
-            maxLength={SCHOOL_NAME_MAX}
+            id={ids.name}
+            label={it.sheet.name}
+            maxLength={MEMBER_NAME_MAX_LENGTH}
             autoComplete="off"
-            value={form.schoolName}
-            onChange={(event) => update("schoolName", event.target.value)}
+            value={form.name}
+            error={errors["name"]}
+            data-autofocus={focusOn === "name" ? "" : undefined}
+            onChange={(event) => update("name", event.target.value)}
           />
-          <TextField
-            id={ids.schoolClass}
-            label="Classe"
-            placeholder="Es. 4ª B"
-            maxLength={CLASS_MAX}
-            autoComplete="off"
-            value={form.schoolClass}
-            onChange={(event) => update("schoolClass", event.target.value)}
-          />
-          <FieldPair>
-            <TimeField
-              id={ids.starts}
-              label="Entra alle"
-              autoComplete="off"
-              value={form.startsAt}
-              error={errors["starts"]}
-              onChange={(event) => update("startsAt", event.target.value)}
-            />
-            <TimeField
-              id={ids.ends}
-              label="Esce alle"
-              autoComplete="off"
-              value={form.endsAt}
-              error={errors["ends"]}
-              onChange={(event) => update("endsAt", event.target.value)}
-            />
-          </FieldPair>
-          <SelectField
-            id={ids.days}
-            label="Giorni"
-            value={form.days}
-            onChange={(event) =>
-              update("days", event.target.value === "6" ? "6" : "5")
-            }
+
+          <div
+            ref={colorRef}
+            className={colorError ? "campo campo--errore" : "campo"}
           >
-            {DAYS_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </SelectField>
-          <TextField
-            id={ids.note}
-            label="Nota sull'orario"
-            placeholder="Es. mensa compresa"
-            maxLength={NOTE_MAX}
-            autoComplete="off"
-            value={form.note}
-            error={errors["note"]}
-            onChange={(event) => update("note", event.target.value)}
-          />
-        </div>
-
-        <div
-          className="modulo-gruppo modulo-gruppo--sezione"
-          role="group"
-          aria-labelledby={teachersTitleId}
-        >
-          <h3 className="sezione__titolo" id={teachersTitleId}>
-            Maestre
-          </h3>
-          {form.teachers.map((teacher, index) => (
-            <div
-              key={teacher.key}
-              className="modulo-gruppo"
-              role="group"
-              aria-label={`Maestra ${index + 1}`}
-            >
-              <TextField
-                id={teacherId(teacher.key, "nome")}
-                label="Nome della maestra"
-                placeholder="Es. maestra Bianchi"
-                maxLength={TEACHER_NAME_MAX}
-                autoComplete="off"
-                value={teacher.name}
-                error={errors[`t${teacher.key}-nome`]}
-                onChange={(event) =>
-                  updateTeacher(teacher.key, { name: event.target.value })
-                }
-              />
-              <TextField
-                id={teacherId(teacher.key, "materia")}
-                label="Materia"
-                placeholder="Es. italiano e storia"
-                maxLength={SUBJECT_MAX}
-                autoComplete="off"
-                value={teacher.subject}
-                onChange={(event) =>
-                  updateTeacher(teacher.key, { subject: event.target.value })
-                }
-              />
-              <TextField
-                id={teacherId(teacher.key, "telefono")}
-                label="Telefono"
-                type="tel"
-                inputMode="tel"
-                placeholder="Es. 039 234 5678"
-                maxLength={PHONE_MAX}
-                autoComplete="off"
-                value={teacher.phone}
-                error={errors[`t${teacher.key}-telefono`]}
-                onChange={(event) =>
-                  updateTeacher(teacher.key, { phone: event.target.value })
-                }
-              />
-              <Button
-                variant="pericolo"
-                onClick={() => removeTeacher(teacher.key)}
-              >
-                Togli questa maestra
-              </Button>
-            </div>
-          ))}
-          {full ? (
-            <p className="campo__aiuto">
-              Puoi aggiungere fino a {MAX_TEACHERS} maestre.
-            </p>
-          ) : (
-            <button
-              type="button"
-              id={ids.add}
-              className="btn-tratteggiato"
-              onClick={addTeacher}
-            >
-              <Icon name="plus" />
-              Aggiungi una maestra
-            </button>
-          )}
-        </div>
-
-        <div
-          className="modulo-gruppo modulo-gruppo--sezione"
-          role="group"
-          aria-labelledby={sizesTitleId}
-        >
-          <h3 className="sezione__titolo" id={sizesTitleId}>
-            Taglie
-          </h3>
-          <FieldPair className="campo-doppio--tre">
-            <TextField
-              id={ids.shoe}
-              label="Scarpe"
-              placeholder="Es. 33"
-              maxLength={SIZE_MAX}
-              autoComplete="off"
-              value={form.shoe}
-              onChange={(event) => update("shoe", event.target.value)}
+            <span className="figlio-etichetta" id={colorLabelId}>
+              {it.sheet.color}
+            </span>
+            <ColorChoice
+              aria-label={it.sheet.color}
+              alignStart
+              named
+              takenName="comma"
+              value={form.color}
+              onChange={(next) => {
+                update("color", next);
+                setColorError(undefined);
+              }}
+              taken={taken}
+              invalid={colorError ? true : undefined}
+              describedBy={colorDescribedBy}
+              idPrefix={`${base}-colore`}
             />
+            <p className="campo__aiuto" id={colorHelpId}>
+              {it.sheet.colorHelp}
+            </p>
+            {colorError ? (
+              <p className="campo__errore" id={colorErrorId} role="alert">
+                <Icon name="triangle-alert" size="s" />
+                {colorError}
+              </p>
+            ) : null}
+          </div>
+
+          <DateField
+            id={ids.birth}
+            label={it.sheet.birth}
+            max={toDateFieldValue(new Date())}
+            clearable
+            plain
+            value={form.birthDate}
+            error={errors["birth"]}
+            onChange={(event) => update("birthDate", event.target.value)}
+          />
+
+          <FieldGroup>
+            <TextField
+              id={ids.school}
+              label={it.sheet.school}
+              maxLength={SCHOOL_MAX}
+              autoComplete="off"
+              value={form.schoolName}
+              data-autofocus={focusOn === "school" ? "" : undefined}
+              onChange={(event) => update("schoolName", event.target.value)}
+            />
+            <FieldGroup columns>
+              <TextField
+                id={ids.classroom}
+                label={it.sheet.classroom}
+                maxLength={CLASS_MAX}
+                autoComplete="off"
+                value={form.schoolClass}
+                onChange={(event) => update("schoolClass", event.target.value)}
+              />
+              <ScheduleButton
+                label={it.sheet.timetable}
+                value={scheduleValue}
+                onOpen={openSchedule}
+              />
+            </FieldGroup>
+          </FieldGroup>
+
+          <div
+            className="figlio-maestre"
+            role="group"
+            aria-labelledby={teachersLabelId}
+          >
+            <span className="figlio-etichetta" id={teachersLabelId}>
+              {it.sheet.teachers}
+            </span>
+            {form.teachers.map((teacher) => (
+              <div key={teacher.key} className="figlio-maestra">
+                <FieldGroup columns>
+                  <TextField
+                    id={teacherId(teacher.key, "nome")}
+                    label={it.sheet.teacherName}
+                    maxLength={TEACHER_MAX}
+                    autoComplete="off"
+                    value={teacher.name}
+                    error={errors[`t${teacher.key}`]}
+                    onChange={(event) =>
+                      updateTeacher(teacher.key, { name: event.target.value })
+                    }
+                  />
+                  <TextField
+                    id={teacherId(teacher.key, "materia")}
+                    label={it.sheet.teacherSubject}
+                    maxLength={TEACHER_MAX}
+                    autoComplete="off"
+                    value={teacher.subject}
+                    onChange={(event) =>
+                      updateTeacher(teacher.key, {
+                        subject: event.target.value,
+                      })
+                    }
+                  />
+                </FieldGroup>
+                <Button
+                  variant="link-secondario"
+                  aria-label={
+                    nonEmpty(teacher.name)
+                      ? `${it.sheet.removeTeacher}, ${normalize(teacher.name)}`
+                      : it.sheet.removeTeacher
+                  }
+                  onClick={() => removeTeacher(teacher.key)}
+                >
+                  {it.sheet.removeTeacher}
+                </Button>
+              </div>
+            ))}
+            {full ? null : (
+              <div ref={addRef} className="figlio-aggiungi">
+                <List flush>
+                  <ListRow
+                    add
+                    title={it.sheet.addTeacher}
+                    onClick={addTeacher}
+                  />
+                </List>
+              </div>
+            )}
+          </div>
+
+          <FieldGroup columns>
             <TextField
               id={ids.clothing}
-              label="Vestiti"
-              placeholder="Es. 9–10"
+              label={it.sheet.clothes}
               maxLength={SIZE_MAX}
               autoComplete="off"
               value={form.clothing}
+              data-autofocus={focusOn === "sizes" ? "" : undefined}
               onChange={(event) => update("clothing", event.target.value)}
             />
             <TextField
-              id={ids.pajama}
-              label="Pigiama"
-              placeholder="Es. 140"
+              id={ids.shoes}
+              label={it.sheet.shoes}
               maxLength={SIZE_MAX}
               autoComplete="off"
-              value={form.pajama}
-              onChange={(event) => update("pajama", event.target.value)}
+              value={form.shoes}
+              onChange={(event) => update("shoes", event.target.value)}
             />
-          </FieldPair>
-        </div>
+          </FieldGroup>
 
-        {failure ? (
-          <Alert
-            variant="errore"
-            icon={failure === "network" ? "wifi-off" : "circle-alert"}
-            action={
+          <TextField
+            id={ids.notes}
+            multiline
+            label={it.sheet.notes}
+            maxLength={NOTES_MAX}
+            help={t(it.sheet.notesHelp, { name: data.child.name })}
+            value={form.notes}
+            onChange={(event) => update("notes", event.target.value)}
+          />
+
+          {data.canRemove ? (
+            <div className="figlio-togli">
               <Button
-                variant="link"
-                onClick={() => {
-                  // The alert is removed by the new attempt: keep the focus inside the dialog.
-                  document
-                    .querySelector<HTMLElement>(`[form="${formId}"]`)
-                    ?.focus();
-                  void submit();
-                }}
+                variant="pericolo"
+                aria-haspopup="dialog"
+                onClick={() => setConfirming(true)}
               >
-                Riprova
+                {brandText(it.sheet.remove, { name: data.child.name })}
               </Button>
-            }
-          >
-            {MEMBER_FAILURE_TEXT[failure]}
-          </Alert>
+            </div>
+          ) : null}
+        </div>
+      </Sheet>
+
+      <ConfirmDialog
+        open={confirming}
+        onClose={() => setConfirming(false)}
+        aboveSheet
+        title={brandText(it.confirm.title, { name: data.child.name })}
+        text={it.confirm.text}
+        actions={[
+          {
+            label: t(it.confirm.action, { name: data.child.name }),
+            variant: "pericolo-pieno",
+            onClick: remove,
+          },
+        ]}
+      />
+    </>
+  );
+}
+
+/**
+ * «Orario» in the sheet: a button with the look of a field (like the date)
+ * that opens the sheet of the timetable. Shows `8:30–16:30`, or only the label.
+ */
+function ScheduleButton({
+  label,
+  value,
+  onOpen,
+}: {
+  label: string;
+  value: string | null;
+  onOpen: () => void;
+}) {
+  const { inputId, helpId, errorId, described } = useFieldIds(
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+  );
+  return (
+    <FieldShell {...{ label, inputId, helpId, errorId }} always>
+      <button
+        type="button"
+        id={inputId}
+        className="campo__input campo__input--data"
+        aria-haspopup="dialog"
+        aria-label={value ? `${label}, ${value}` : label}
+        onClick={onOpen}
+        data-testid="figlio-orario"
+        {...described}
+      >
+        <span className="campo__valore">{value ?? ""}</span>
+      </button>
+    </FieldShell>
+  );
+}
+
+type ScheduleValues = { startsAt: string; endsAt: string; days: DaysChoice };
+
+/**
+ * Content of the sheet «Orario»: entry, exit and days. It replaces the body of
+ * the edit sheet (same dialog, `onBack` goes back). «Fatto» writes the value in
+ * the field when it is valid; «Togli l'orario» empties it.
+ */
+function ScheduleBody({
+  startsAt,
+  endsAt,
+  days,
+  errors,
+  ids,
+  onStarts,
+  onEnds,
+  onDays,
+  clear,
+}: ScheduleValues & {
+  errors: { starts?: string; ends?: string };
+  ids: { starts: string; ends: string };
+  onStarts: (value: string) => void;
+  onEnds: (value: string) => void;
+  onDays: (value: DaysChoice) => void;
+  clear: () => void;
+}) {
+  return (
+    <>
+      <div className="modulo-foglio" data-testid="figlio-orario-modulo">
+        <FieldGroup columns>
+          <TimeField
+            id={ids.starts}
+            label={it.schedule.starts}
+            autoComplete="off"
+            value={startsAt}
+            error={errors.starts}
+            onChange={(event) => onStarts(event.target.value)}
+          />
+          <TimeField
+            id={ids.ends}
+            label={it.schedule.ends}
+            autoComplete="off"
+            value={endsAt}
+            error={errors.ends}
+            onChange={(event) => onEnds(event.target.value)}
+          />
+        </FieldGroup>
+        <ChoiceGroup
+          label={it.schedule.days}
+          value={days}
+          onChange={(next) => onDays(next === "6" ? "6" : "5")}
+          options={DAYS_OPTIONS.map(({ value, title }) => ({ value, title }))}
+        />
+        {startsAt || endsAt ? (
+          <div className="figlio-togli">
+            <Button variant="link-secondario" onClick={clear}>
+              {it.schedule.clear}
+            </Button>
+          </div>
         ) : null}
-      </form>
-    </Sheet>
+      </div>
+    </>
   );
 }

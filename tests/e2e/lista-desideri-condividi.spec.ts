@@ -39,7 +39,6 @@ import {
   failRequests,
   h1,
   openChild,
-  section,
   setBirth,
   withAltraCasa,
   withFigli,
@@ -439,8 +438,8 @@ test.describe("condividere e disattivare il link", () => {
 
 // ------------------------------------------------- sezione nel profilo
 
-test.describe("sezione «Lista desideri» nel profilo del figlio", () => {
-  test("CA-43: la riga ha «5 idee», «Compleanno, 14 dicembre», «Non ancora condivisa · 2 già presi», senza nomi, e porta alla lista (anche 1280)", async ({
+test.describe("«I suoi desideri» nel profilo del figlio", () => {
+  test("CA-43: «I suoi desideri» nel profilo, senza nomi di chi ha preso le idee, porta alla lista (anche 1280)", async ({
     page,
     baseURL,
   }) => {
@@ -448,26 +447,21 @@ test.describe("sezione «Lista desideri» nel profilo del figlio", () => {
     await withFigli(async (ctx) => {
       await seedList(ctx);
       await openChild(page, baseURL, ctx, "Ugo", ctx.mia, "Mia");
-      const wishlist = section(page, "Lista desideri");
-      await expect(wishlist.getByRole("heading", { level: 2 })).toHaveText(
-        "Lista desideri",
-      );
-      await expect(wishlist.locator(".sezione__info")).toHaveText("5 idee");
-      const link = wishlist.getByRole("link");
+      // The new profile (#547) has no «Lista desideri» section: the chip
+      // «I suoi desideri» leads to the list.
+      const link = page.getByRole("link", { name: "I suoi desideri" });
       await expect(link).toHaveAttribute(
         "href",
         `/figli/${ctx.mia}/lista-desideri`,
       );
-      await expect(link).toContainText("Compleanno, 14 dicembre");
-      await expect(link).toContainText("Non ancora condivisa · 2 già presi");
-      await expect(wishlist).not.toContainText("Nonna Anna");
-      await expect(wishlist).not.toContainText("Zia Carla");
+      await expect(page.getByText("Nonna Anna")).toHaveCount(0);
+      await expect(page.getByText("Zia Carla")).toHaveCount(0);
       await link.click();
       await expect(h1(page)).toHaveText("I desideri di Mia");
     });
   });
 
-  test("CA-44: con un link attivo dice «Condivisa · 2 già presi»; Nico senza idee dice «Nessuna idea»", async ({
+  test("CA-44: con un link attivo e per Nico senza idee il profilo ha sempre «I suoi desideri»", async ({
     page,
     baseURL,
   }) => {
@@ -479,23 +473,20 @@ test.describe("sezione «Lista desideri» nel profilo del figlio", () => {
         await activeLink(wish);
         await openChild(page, baseURL, ctx, "Ugo", ctx.mia, "Mia");
         await expect(
-          section(page, "Lista desideri").getByRole("link"),
-        ).toContainText("Condivisa · 2 già presi");
+          page.getByRole("link", { name: "I suoi desideri" }),
+        ).toHaveAttribute("href", `/figli/${ctx.mia}/lista-desideri`);
 
         await page.goto(`/figli/${ctx.nico}`);
         await expect(h1(page)).toHaveText("Nico");
-        const nico = section(page, "Lista desideri");
-        await expect(nico.locator(".sezione__info")).toHaveText("Nessuna idea");
-        await expect(nico.getByRole("link")).toContainText("Compleanno");
-        await expect(nico.getByRole("link")).toContainText(
-          "Non ancora condivisa",
-        );
+        await expect(
+          page.getByRole("link", { name: "I suoi desideri" }),
+        ).toHaveAttribute("href", `/figli/${ctx.nico}/lista-desideri`);
       },
       { Nico: "" },
     );
   });
 
-  test("CA-45: nel profilo vuoto di Nico la sezione «Lista desideri» sta sotto «Completa il profilo» con il link alla lista", async ({
+  test("CA-45: nel profilo vuoto di Nico «I suoi desideri» sta sopra «Completa il profilo» con il link alla lista", async ({
     page,
     baseURL,
   }) => {
@@ -505,15 +496,15 @@ test.describe("sezione «Lista desideri» nel profilo del figlio", () => {
       await openChild(page, baseURL, ctx, "Ugo", ctx.nico, "Nico");
       const complete = page.getByText("Completa il profilo di Nico");
       await expect(complete).toBeVisible();
-      const wishlist = section(page, "Lista desideri");
-      await expect(wishlist).toBeVisible();
-      await expect(wishlist.getByRole("link")).toHaveAttribute(
+      const wishes = page.getByRole("link", { name: "I suoi desideri" });
+      await expect(wishes).toBeVisible();
+      await expect(wishes).toHaveAttribute(
         "href",
         `/figli/${ctx.nico}/lista-desideri`,
       );
       const completeBox = await complete.boundingBox();
-      const wishlistBox = await wishlist.boundingBox();
-      expect(completeBox!.y).toBeLessThan(wishlistBox!.y);
+      const wishesBox = await wishes.boundingBox();
+      expect(wishesBox!.y).toBeLessThan(completeBox!.y);
     });
   });
 });
