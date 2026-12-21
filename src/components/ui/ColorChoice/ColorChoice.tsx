@@ -49,6 +49,11 @@ export function chosenFirstOrder(
   return [...first, ...free, ...used];
 }
 
+/** First letter of a name, upper case; empty when the name is blank. */
+function initialOf(name: string): string {
+  return (Array.from(name.trim())[0] ?? "").toLocaleUpperCase("it-IT");
+}
+
 export type ColorChoiceProps = {
   /** Required accessible name of the group, for example "Colore" */
   "aria-label": string;
@@ -210,7 +215,9 @@ export function ColorChoice({
           >
             {named ? (
               <>
-                <span className="scelta-colore__pallino" aria-hidden="true" />
+                <span className="scelta-colore__pallino" aria-hidden="true">
+                  {owner?.by && size !== "grande" ? initialOf(owner.by) : null}
+                </span>
                 <span className="scelta-colore__nome" aria-hidden="true">
                   {name}
                 </span>

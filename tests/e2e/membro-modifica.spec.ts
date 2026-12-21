@@ -19,7 +19,8 @@ import {
 
 test.skip(!throwawayConfigured(), throwawaySkipReason);
 
-const NOT_FOUND = /^Questa pagina non c.è$/;
+// 404 inside the frame of the app (A23 #556)
+const NOT_FOUND = /^Qui non c.è niente$/;
 const SAVED = "Modifiche salvate.";
 
 test.describe("pagina di un animale", () => {
