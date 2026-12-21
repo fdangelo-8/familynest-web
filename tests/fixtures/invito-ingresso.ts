@@ -184,8 +184,12 @@ export async function avatarsOf(page: Page): Promise<AvatarInfo[]> {
  */
 export async function expectAnonymousGroup(
   page: Page,
-  _full: { label: string; avatars?: string[] },
+  full: { label: string; avatars?: string[] },
 ): Promise<"full" | "empty"> {
+  // The name of the full group must not be exposed to an anonymous visitor.
+  await expect(
+    page.getByRole("img", { name: full.label, exact: true }),
+  ).toHaveCount(0);
   const group = avatarGroup(page);
   await expect(group).toBeVisible();
   const avatars = await avatarsOf(page);
