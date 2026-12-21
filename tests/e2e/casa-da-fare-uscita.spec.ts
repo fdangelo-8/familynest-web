@@ -68,14 +68,38 @@ async function open(
   await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
 }
 
-/** The writes on `todos` leave 1 s late (the context survives a reload). */
+/**
+ * The normal writes on `todos` leave 1 s late, in this page and in the ones
+ * after a reload. The delay is inside the page (a request held by the test
+ * runner would die with the page and hide what the browser does); a
+ * `keepalive` request, the one sent when the page goes away, is not held.
+ */
 async function slowWrites(page: Page): Promise<void> {
-  await page.context().route(/\/rest\/v1\/todos/, async (route) => {
-    if (route.request().method() === "PATCH") {
-      await new Promise((resolve) => setTimeout(resolve, SLOW_MS));
-    }
-    await route.continue().catch(() => undefined);
-  });
+  const install = (delay: number) => {
+    const original = window.fetch.bind(window);
+    window.fetch = async (input, init) => {
+      const url =
+        typeof input === "string"
+          ? input
+          : input instanceof URL
+            ? input.href
+            : input.url;
+      const method = (init?.method ?? "GET").toUpperCase();
+      if (
+        method === "PATCH" &&
+        url.includes("/rest/v1/todos") &&
+        init?.keepalive !== true
+      ) {
+        await new Promise((resolve) => setTimeout(resolve, delay));
+      }
+      return original(input, init);
+    };
+  };
+  await page.context().addInitScript(install, SLOW_MS);
+  // Loaded again so that the page starts with the slow `fetch`.
+  await page.reload();
+  await expect(titleOf(page)).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
 }
 
 async function doneAtOf(casa: CasaNest): Promise<string | null> {
