@@ -741,7 +741,16 @@ test.describe("punto 10: «Nuovo impegno» su desktop", () => {
     }, info) => {
       onlyDesktop(info);
       await loginAs("A", { context, baseURL });
+      // After 22:00 (Rome) «La giornata» gives way to «Domani», which has no
+      // «+»: the clock is fixed on an afternoon (Tuesday 20 October 2026).
+      await page.clock.setFixedTime(new Date("2026-10-20T13:52:00Z"));
       await openFrame(page, route);
+      if (route === "/oggi") {
+        // The «+» sits in «La giornata»: it exists after the first reading.
+        await expect(page.locator('[aria-busy="true"]')).toHaveCount(0, {
+          timeout: 20_000,
+        });
+      }
       const inBar = page
         .getByTestId("barra-alto")
         .getByRole("link", { name: "Nuovo impegno", exact: true });

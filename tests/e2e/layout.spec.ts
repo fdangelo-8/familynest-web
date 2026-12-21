@@ -1544,7 +1544,14 @@ test.describe("telefono: punto delle novità e ordine del Tab", () => {
     baseURL,
   }) => {
     withUser("A");
+    // After 22:00 (Rome) «La giornata» gives way to «Domani», which has no
+    // «+»: the clock is fixed on an afternoon (Tuesday 20 October 2026, 15:52).
+    await page.clock.setFixedTime(new Date("2026-10-20T13:52:00Z"));
     await openReady(page, baseURL, "/oggi");
+    // The «+» sits in «La giornata»: it exists once the first reading is done.
+    await expect(page.locator('[aria-busy="true"]')).toHaveCount(0, {
+      timeout: 20_000,
+    });
     const entry = page.getByRole("link", {
       name: "Nuovo impegno",
       exact: true,

@@ -173,6 +173,9 @@ test("sopra la pagina (Oggi): aprire Aggiungi e chiudere con Esc non riparte la 
   baseURL,
   casa,
 }) => {
+  // After 22:00 (Rome) «La giornata» gives way to «Domani», which has no «+»:
+  // the clock is fixed on an afternoon (Tuesday 20 October 2026, 15:52).
+  await page.clock.setFixedTime(new Date("2026-10-20T13:52:00Z"));
   await casa.signIn(page, baseURL, "Marco");
   await shortViewport(page);
   await page.goto("/oggi");
