@@ -296,7 +296,8 @@ const ROUTES: readonly RouteDef[] = [
     phone: { kind: "detail", fallback: "/spazi" },
     // On a computer there is no arrow: the sidebar leads here (decision of
     // 30/11 on #506; the criteria of `membro-nest` and `impostazioni`).
-    desktop: { title: yourNest() },
+    // The h1 of the page says the same, unseen (A13 §3, #876): no double reading.
+    desktop: { title: yourNest(), titleHidden: true },
   },
   {
     path: "/profilo",

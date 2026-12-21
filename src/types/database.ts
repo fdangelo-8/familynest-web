@@ -2377,8 +2377,10 @@ export type Database = {
           invited_by_member_id: string | null;
           member_id: string;
           message: string | null;
+          revoked_at: string | null;
           status: Database["public"]["Enums"]["invitation_status"];
           token: string;
+          token_replaced: boolean;
           updated_at: string;
         };
         ComputedFields: never;
@@ -2391,8 +2393,10 @@ export type Database = {
           invited_by_member_id?: string | null;
           member_id: string;
           message?: string | null;
+          revoked_at?: string | null;
           status?: Database["public"]["Enums"]["invitation_status"];
           token?: string;
+          token_replaced?: boolean;
           updated_at?: string;
         };
         Update: {
@@ -2404,8 +2408,10 @@ export type Database = {
           invited_by_member_id?: string | null;
           member_id?: string;
           message?: string | null;
+          revoked_at?: string | null;
           status?: Database["public"]["Enums"]["invitation_status"];
           token?: string;
+          token_replaced?: boolean;
           updated_at?: string;
         };
         Relationships: [

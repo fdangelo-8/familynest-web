@@ -9676,7 +9676,14 @@ a.blocco-orario.blocco-orario--giorno:active {
    base; se manca spazio la riga va sotto il titolo e la barra cresce, mai
    tagliata né con i puntini. */
 .barra-alto__testa {
-  flex: 1;
+  /* Base on the content (#876): the line stays next to the title and, when the
+     bar is short, «Cerca» shrinks first (see `.barra-alto__azioni` below).
+     The actions shrink with a huge factor: while «Cerca» can still give room
+     the head takes no deficit (so the line does not wrap), and once «Cerca»
+     is at its minimum the whole deficit goes to the head and the line wraps
+     under the title, never cut. The head keeps factor 1: below 1 the
+     remaining deficit would not be absorbed. */
+  flex: 1 1 auto;
   min-width: var(--space-0);
   display: flex;
   flex-wrap: wrap;
@@ -9695,6 +9702,31 @@ a.blocco-orario.blocco-orario--giorno:active {
   line-height: var(--text-corpo-line);
   font-weight: var(--weight-normale);
   color: var(--color-inchiostro-2);
+}
+/* Quando manca spazio si stringe prima il campo «Cerca» (fino al suo minimo);
+   solo dopo la riga va sotto il titolo (#876, mockup). Con la riga le azioni
+   non formano un riquadro: «Cerca» è un elemento della barra e si stringe da
+   solo fino al suo minimo (il minimo di un riquadro annidato non lo dice).
+   Le distanze restano quelle di prima: 16 tra testa e azioni, 12 tra le azioni
+   (la testa porta 4 px di margine e la barra scende a 12). */
+.barra-alto:has(> .barra-alto__testa) {
+  gap: var(--space-3);
+}
+.barra-alto__testa {
+  margin-inline-end: var(--space-1);
+}
+.barra-alto__testa ~ .barra-alto__azioni {
+  display: contents;
+}
+.barra-alto__testa ~ .barra-alto__azioni .campo-cerca-barra {
+  flex-shrink: 1000000;
+}
+/* Scheletro della riga mentre i dati arrivano (#876): una barra di 240 */
+.barra-alto__sotto--scheletro {
+  display: block;
+  width: calc(15 * var(--space-4));
+  max-width: 100%;
+  height: var(--space-3);
 }
 
 /* C7 · Finestra da computer (Sheet layout="finestra"): 560 di larghezza, il
@@ -12707,4 +12739,143 @@ a.conti__conto:active {
 }
 .tacche-passi--centro .tacche-passi__tacca.is-fatta {
   background: var(--color-pieno);
+}
+
+/* =========================================================
+   PROPOSTE (B6 #565, richiesta #795): voto, tappe, avviso bordato e risposte
+   ========================================================= */
+
+/* Voto: freccia sopra il numero, 52 x 60 almeno; con numeri lunghi o testo
+   grande si allarga e non taglia (§3.1) */
+.voto {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: var(--size-azione);
+  min-height: calc(var(--size-azione) + var(--space-2));
+  padding: var(--space-2) var(--space-1);
+  border: 0;
+  border-radius: var(--radius-pulsante);
+  background: transparent;
+  box-shadow: inset 0 0 0 var(--border-sottile) var(--color-filo-2);
+  color: var(--color-inchiostro);
+  font-size: var(--text-corpo-forte-size);
+  line-height: var(--text-corpo-forte-line);
+  font-weight: var(--weight-pieno);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    background-color var(--durata-rapida),
+    color var(--durata-rapida);
+}
+.voto[aria-pressed="true"] {
+  background: var(--color-pieno);
+  box-shadow: none;
+  color: var(--color-latte);
+}
+@media (hover: hover) {
+  .voto:hover:not(:disabled) {
+    background: var(--color-carta-2);
+  }
+  .voto[aria-pressed="true"]:hover:not(:disabled) {
+    background: var(--color-azione);
+  }
+}
+.voto:active:not(:disabled) {
+  background: var(--color-carta-2);
+}
+.voto[aria-pressed="true"]:active:not(:disabled) {
+  background: var(--color-azione);
+}
+/* Non disponibile: lo stesso aspetto del voto, senza mouse né premuto.
+   Eccezione dichiarata alla regola del disabilitato (è prima di tutto un
+   conteggio). */
+.voto:disabled {
+  cursor: default;
+}
+
+/* Tappe di «A che punto è»: icona nuda e testo, una sotto l'altra */
+.tappe {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-6);
+}
+.tappe__tappa {
+  display: grid;
+  grid-template-columns: var(--size-icona-l) minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: start;
+}
+.tappe__tappa > .icona {
+  color: var(--color-inchiostro);
+}
+.tappe__testo {
+  display: grid;
+  min-width: 0;
+}
+.tappe__etichetta {
+  font-size: var(--text-controllo-size);
+  line-height: var(--text-controllo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro);
+}
+.tappe__sotto {
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-forte-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+
+/* Avviso bordato: fondo della pagina e filo interno, per un avviso che resta
+   sulla pagina («Anteprima»). Il fondo è `--color-carta` e non «trasparente»
+   perché i test di contrasto leggono il fondo scritto sull'avviso. */
+.avviso.avviso--bordato {
+  background: var(--color-carta);
+  box-shadow: inset 0 0 0 var(--border-sottile) var(--color-filo-2);
+  border-radius: var(--radius-l);
+}
+
+/* Funzione in prova: l'avviso e le due risposte */
+.prova {
+  display: grid;
+  gap: var(--space-3);
+}
+.prova__risposte {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+/* La risposta scelta è una pastiglia piena con la spunta, uguale per le due */
+.prova__risposte .prova__risposta.prova__risposta--scelta,
+.prova__risposte
+  .prova__risposta.prova__risposta--scelta:active:not(
+    :disabled,
+    [aria-disabled="true"]
+  ) {
+  min-height: var(--size-controllo);
+  padding: var(--space-0) var(--space-4);
+  border-radius: var(--radius-m);
+  background: var(--color-pieno);
+  color: var(--color-latte);
+  text-decoration: none;
+}
+.prova__risposte
+  .prova__risposta.prova__risposta--scelta:active:not(
+    :disabled,
+    [aria-disabled="true"]
+  ) {
+  background: var(--color-azione);
+}
+@media (hover: hover) {
+  .prova__risposte
+    .prova__risposta.prova__risposta--scelta:hover:not(
+      :disabled,
+      [aria-disabled="true"]
+    ) {
+    background: var(--color-azione);
+  }
 }

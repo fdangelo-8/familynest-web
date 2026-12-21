@@ -84,9 +84,13 @@ const TAKEN_PET: ReadonlyArray<TakenColor> = [
   { color: "cobalto", by: "Tommaso" },
 ];
 
-/** 120 characters: the line must wrap under the title, never be cut. */
+/**
+ * Over 120 characters: the line must wrap under the title, never be cut. It is
+ * long enough to need two lines even at 900 px, once «Cerca» has shrunk to
+ * its minimum (#876).
+ */
 const LONG_SUBTITLE =
-  "Casa Bianchi con una riga molto lunga per provare che il testo non viene mai tagliato, nemmeno quando manca lo spazio qui";
+  "Casa Bianchi con una riga molto lunga per provare che il testo non viene mai tagliato, nemmeno quando manca lo spazio qui, e che la barra cresce invece di coprire altro: la riga va sotto il titolo e prosegue a capo";
 
 function BarExample({
   testId,
@@ -94,7 +98,8 @@ function BarExample({
   invite = false,
 }: {
   testId: string;
-  text: string;
+  /** `null`: the loading skeleton of the line (#876) */
+  text: string | null;
   /** With the primary action «Invita una persona» (#797) */
   invite?: boolean;
 }) {
@@ -110,7 +115,11 @@ function BarExample({
         <NotificationCountProvider initialCount={0}>
           <BarActionProvider>
             <DesktopBar pathname="/nest" />
-            <BarSubtitle>{text}</BarSubtitle>
+            {text === null ? (
+              <BarSubtitle loading />
+            ) : (
+              <BarSubtitle>{text}</BarSubtitle>
+            )}
             {invite ? (
               <BarAction
                 variant="primary"
@@ -215,6 +224,9 @@ export function IlTuoNestSection() {
           testId="ds-barra-sottotitolo"
           text="Casa Bianchi · 4 persone, 2 animali, 1 invito in attesa"
         />
+      </Example>
+      <Example caption="BarSubtitle · caricamento (#876)" wide>
+        <BarExample testId="ds-barra-sottotitolo-caricamento" text={null} />
       </Example>
       <Example caption="BarAction · variant primary (A13, #797)" wide>
         <BarExample
