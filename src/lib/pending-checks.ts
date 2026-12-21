@@ -133,7 +133,7 @@ async function settleKeepalives(entry: Entry): Promise<void> {
 async function drain(key: string, entry: Entry): Promise<void> {
   while (entries.get(key) === entry) {
     // Never overtake a keepalive still on its way.
-    await settleKeepalives(entry);
+    if (entry.keepalives.length > 0) await settleKeepalives(entry);
     const checked = entry.wanted;
     entry.inFlight = checked;
     entry.keepaliveValues.clear();
@@ -150,7 +150,7 @@ async function drain(key: string, entry: Entry): Promise<void> {
     }
     entry.inFlight = null;
     // A keepalive sent meanwhile must have answered before the outcome.
-    await settleKeepalives(entry);
+    if (entry.keepalives.length > 0) await settleKeepalives(entry);
     const staleKeepalive = [...entry.keepaliveValues].some(
       (v) => v !== checked,
     );
