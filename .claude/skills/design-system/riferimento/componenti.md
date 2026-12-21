@@ -606,3 +606,10 @@ Definiti dal designer il 21/12/2026 in `docs/specifiche/543-notifiche-grafica.md
 - **N4 `.notifiche-vuoto`**: come `.novita-vuoto`, con `--space-16` sotto l'h1.
 - **N6 link scritto nella testata del telefono:** `BarConfig` `detail.link.text` → `a.btn-link` con il testo visibile e un `VisuallyHidden` che completa il nome; senza `text` resta l'icona. Solo con la forma del telefono.
 - **Pulsante quieto piccolo:** `Button variant="quieto" small` (`.btn-quieto.btn--piccolo`, alto 40, raggio 12, padding 16) è il pulsante delle azioni dentro una riga d'elenco 2.0. Esiste già: nessuna regola nuova.
+
+## Stato vuoto nudo e scelta disattivata (A7 Spesa #540, richiesta condivisa #966) · da costruire
+
+Specifica: `docs/specifiche/540-spesa-grafica.md` §9.
+
+- **`.vuoto-nudo`:** stato vuoto senza riquadro né fondo, tutto a sinistra, per una lista che si svuota (Spesa `telefono/casa/lista-svuotata`, `computer/casa/05`). Figli: `__icona` (`Icon size="xl"`, `--size-icona-xl`, `--color-inchiostro`, decorativa), `__titolo` (titolo della pagina al livello giusto, di solito `h3`; 700 `--text-titolo-sezione-*`, `margin-top` `--space-4`), `__testo` (`p`, 400 `--text-sottotitolo-*` `--color-inchiostro-2`, `margin-top` `--space-1`), `__azione` facoltativa (un `Button`, `margin-top` `--space-5`). Nessun margine esterno: la distanza sopra la decide la pagina. Valori uguali a `.novita-vuoto` (B5), che resta com'è. Diverso da `EmptyState` (riquadro con filo, azione in linea) e da `.riquadro-nest` (riquadro fermo).
+- **`ChoiceGroup`, scelta disattivata:** `ChoiceOption.disabled`. La scheda resta visibile con `aria-disabled="true"` (regola `.scelta[aria-disabled="true"]`: `--opacity-disabilitato`, `cursor: not-allowed`, niente mouse né premuto), il tocco non fa nulla, le frecce la saltano e non riceve la fermata di tabulazione. Se è la scelta corrente resta segnata ma inattiva. Il motivo lo scrive la pagina nella `line` («Serve la connessione.»), così è letto con il nome.
