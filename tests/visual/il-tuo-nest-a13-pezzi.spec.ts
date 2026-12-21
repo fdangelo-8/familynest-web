@@ -51,4 +51,25 @@ test.describe("esempi della galleria A13", () => {
     await page.mouse.move(0, 0);
     await expect(bar).toHaveScreenshot("barra-invita.png");
   });
+
+  test("barra da computer, riga a scheletro (#876)", async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name === "mobile", "la barra c'è da 900 px");
+    const bar = page.getByTestId("ds-barra-sottotitolo-caricamento");
+    await bar.scrollIntoViewIfNeeded();
+    await page.mouse.move(0, 0);
+    await expect(bar).toHaveScreenshot("barra-sottotitolo-caricamento.png");
+  });
+
+  test("barra da computer a 1100 px: «Cerca» si stringe (#876)", async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name === "mobile", "la barra c'è da 900 px");
+    await page.setViewportSize({ width: 1100, height: 800 });
+    const bar = page.getByTestId("ds-barra-invita");
+    await bar.scrollIntoViewIfNeeded();
+    await page.mouse.move(0, 0);
+    await expect(bar).toHaveScreenshot("barra-invita-1100.png");
+  });
 });

@@ -11,7 +11,12 @@ test.use({ locale: "it-IT", timezoneId: "Europe/Rome" });
 const serious = (violations: { impact?: string | null }[]) =>
   violations.filter((v) => ["serious", "critical"].includes(v.impact ?? ""));
 
-const IDS = ["ds-barra-invita", "ds-nest-a13", "ds-invito-messaggio"] as const;
+const IDS = [
+  "ds-barra-invita",
+  "ds-barra-sottotitolo-caricamento",
+  "ds-nest-a13",
+  "ds-invito-messaggio",
+] as const;
 
 async function openGallery(page: Page, aspetto: "chiaro" | "scuro") {
   await page.emulateMedia({
