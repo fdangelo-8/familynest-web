@@ -183,7 +183,7 @@ test.describe("invito: funzioni condivise", () => {
     expect(plain.inviterColor).toBe("salvia");
   });
 
-  test("«expired» non porta nulla del Nest né di chi ha invitato", () => {
+  test("«expired» porta solo il nome di chi ha invitato, nulla del Nest", () => {
     const expired: PreviewRow = {
       status: "expired",
       household_name: "Rossi",
@@ -197,8 +197,30 @@ test.describe("invito: funzioni condivise", () => {
       members: [{ initial: "L", color: "pomodoro", name: "Laura" }],
     };
     for (const withNames of [false, true]) {
-      expect(shapePreview(expired, withNames)).toEqual({ status: "expired" });
+      expect(shapePreview(expired, withNames)).toEqual({
+        status: "expired",
+        inviterName: "Laura",
+      });
     }
+  });
+
+  test("«expired» senza nome di chi ha invitato diventa «invalid»", () => {
+    const expired: PreviewRow = {
+      status: "expired",
+      household_name: null,
+      inviter_name: null,
+      inviter_color: null,
+      message: null,
+      invitee_name: null,
+      invitee_color: null,
+      expires_at: null,
+      caller_is_member: null,
+      members: null,
+    };
+    expect(shapePreview(expired, false)).toEqual({ status: "invalid" });
+    expect(shapePreview({ ...expired, inviter_name: "" }, true)).toEqual({
+      status: "invalid",
+    });
   });
 
   test("inviterColor: nullo senza nome di chi ha invitato", () => {

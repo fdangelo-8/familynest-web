@@ -31,8 +31,8 @@ export type InvitationPreview<M extends InvitationMember = InvitationMember> =
   // Unknown, malformed, revoked or already used. Nothing else is known.
   | { status: "invalid" }
   // Past its 7 days (the database keeps it for 30 days). Carries nothing of
-  // the Nest and not even the name of who invited: the page does not show it.
-  | { status: "expired" }
+  // the Nest except the name of who invited (R1 of #555).
+  | { status: "expired"; inviterName: string }
   // Database or network failure: never say «scaduto» for it.
   | { status: "error" };
 
@@ -66,7 +66,13 @@ export function shapePreview(
   withNames: boolean,
 ): InvitationPreview<NamedInvitationMember> {
   if (!row) return { status: "error" };
-  if (row.status === "expired") return { status: "expired" };
+  if (row.status === "expired") {
+    // The database sends `expired` only while who invited is still in the
+    // Nest, so a missing name means there is nothing to show: same as invalid.
+    return row.inviter_name
+      ? { status: "expired", inviterName: row.inviter_name }
+      : { status: "invalid" };
+  }
   if (row.status !== "valid") return { status: "invalid" };
   if (
     !row.household_name ||
