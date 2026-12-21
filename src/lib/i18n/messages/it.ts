@@ -300,9 +300,6 @@ export const it = {
   // answers to a feature in preview. Only the shared pieces; the texts of the
   // page come with the page.
   proposals: {
-    // Entries of the list of the settings on a computer
-    title: "Proposte",
-    previewTitle: "Gruppo di anteprima",
     // «214 voti. Vota «{title}»»: starts with the number that is seen
     voteOne: "{count} voto. Vota «{title}»",
     voteOther: "{count} voti. Vota «{title}»",
