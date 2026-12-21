@@ -1324,7 +1324,7 @@ test.describe("isolamento", () => {
     // R3 of A22 #555 (#889): without a session `members` is empty after the
     // migration, today it has the four circles. Either way no name.
     const members = row["members"] as Array<Record<string, unknown>>;
-    expect([0, 4]).toContain(members.length);
+    expect(members).toHaveLength(0);
     for (const member of members) {
       expect(member["name"], "nome di un membro").toBeNull();
       expect(Object.keys(member).sort()).toEqual(["color", "initial", "name"]);
