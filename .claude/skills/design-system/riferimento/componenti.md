@@ -494,6 +494,19 @@ Blocco «A1 · OGGI» in fondo a `components.css`; esempi nella galleria con `?o
 - Sul computer la data della fascia è 15/20 (`--text-corpo-forte-*`, peso 400) e le colonne di `.colonne--oggi` hanno canalina `--space-8`.
 - Scostamento: il saluto sul computer usa `--text-titolo-pagina-*` (30/36), non 34/40 delle tavole: nessun token di quella misura.
 
+### Pagine di sistema · `SystemPage` (A23 #556, richiesta condivisa #868) · costruito
+
+`src/components/ui/SystemPage/SystemPage.tsx`, classi `.pagina-sistema*` in fondo a `components.css` (specifica grafica `docs/specifiche/556-pagine-sistema-grafica.md` §2). Una sola forma per 404, errore, manutenzione, link scaduto e «Senza rete» (decisione D-A23-1).
+
+- **Forma.** `main.pagina-sistema` (`id="contenuto"`, `tabIndex={-1}`), fondo `--color-carta`, `min-height: 100dvh`, margini 32 più le aree sicure, 60 sopra. Marchio `.pagina-sistema__marchio` (`<Brand mark />`, solo la scritta intera alta 30, non è un link). `.pagina-sistema__gruppo` a 152 sotto il marchio, largo al massimo `--size-dialogo`: la prima riga parte sempre a 242 dall'alto, mai centrato in verticale. Da 900 px (e alta 600) il gruppo è centrato in orizzontale.
+- **Parti.** `.pagina-sistema__sopra` (`p`, 15/24 a 600, `--color-inchiostro-2`), `__titolo` (l'unico `h1`, 30/36 a 700), `__testo` (17/25), `__nota` (14/20, spenta finché la specifica non la accende), `__azioni` (28 sotto il testo), `__avviso` (`Alert` errore, 16 sotto il pulsante), `__seconda` (`btn-link` centrato, a 8).
+- **Props.** `eyebrow`, `title`, `text`, `note`, `primary` (`label`, `href` o `onClick`, `loading`, `inactive`), `secondary` (`label`, `href`), `alert`, `status` (frase nascosta in `role="status"`, sempre presente), `brand` (predefinito vero; falso nella 404 dentro la cornice, D-A23-2: classe `.pagina-sistema--cornice`, niente marchio, gruppo a 242 con il padding della pagina).
+- **Stati.** In corso: `loading` (spinner, stesso testo, `aria-busy`). Mandata: `inactive` con il testo «Richiesta mandata» (`aria-disabled`, il fuoco resta) e `status`. Non riuscita: `alert` (`role="alert"`).
+- **Allineamento del link.** Una sola regola, `.pagina-sistema__seconda { align-self: center }`: per portarlo a sinistra (proposta #870) si cambia lì.
+- **Altri pezzi.** `ErrorPage` (`'use client'`, «Riprova» con spinner, usata da `global-error.tsx`, `(pubblico)/error.tsx` e `onboarding/error.tsx`); testi nel gruppo `systemPages` di `it.ts`; `src/lib/maintenance.ts` (`MAINTENANCE_UNTIL`, 503 in `src/proxy.ts`, pagina `/manutenzione`); `src/lib/auth/link-lifetime.ts` (durata dei link) e `link-address-cookie.ts` (indirizzo ricordato, 24 ore, cancellato da `clearSessionCookies`).
+- **Galleria.** `/design-system/pagine-sistema/<esempio>`: `404`, `errore`, `manutenzione`, `link-scaduto`, `link-scaduto-password`, `link-scaduto-errore`. Una pagina per indirizzo, perché ogni esempio è un `main` intero.
+- **Non ancora.** Le due metà del link scaduto da 900 px (icona `clock` al posto del sopratitolo, metà sinistra di A20) si fanno con A20/A23.
+
 ### Testo ingrandito (#313, WCAG 1.4.4)
 
 Obiettivo: testo fino al 200% (carattere di sistema, del browser o zoom) senza perdere contenuto né funzioni: il testo va a capo, niente si sovrappone, la pagina non scorre in orizzontale. **Al 100% non cambia nessun pixel** rispetto al mockup. Specifica completa, simulazione nei test e criteri nella [#313](https://github.com/fdangelo-8/familynest-web/issues/313). Regole pronte per contenitori e classi nuove in `docs/agenti/design/token.css` (in fondo).
