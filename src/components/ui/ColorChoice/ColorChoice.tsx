@@ -216,7 +216,7 @@ export function ColorChoice({
             {named ? (
               <>
                 <span className="scelta-colore__pallino" aria-hidden="true">
-                  {owner?.by ? initialOf(owner.by) : null}
+                  {owner?.by && size !== "grande" ? initialOf(owner.by) : null}
                 </span>
                 <span className="scelta-colore__nome" aria-hidden="true">
                   {name}
