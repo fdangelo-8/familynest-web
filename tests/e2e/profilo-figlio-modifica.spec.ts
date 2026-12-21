@@ -4,6 +4,7 @@ import {
   SAVE_RPC,
   anyToast,
   closeSheet,
+  NOT_FOUND,
   dataPartOfUrl,
   recordUrls,
   colorRadio,
@@ -395,7 +396,8 @@ test.describe("orario", () => {
       await expect(
         sub.getByText("L'uscita deve essere dopo l'entrata."),
       ).toBeVisible();
-      await closeSheet(page, sub);
+      await sub.getByRole("button", { name: "Indietro", exact: true }).click();
+      await expect(sub).toBeHidden();
       await expect(scheduleButton(dialog)).toHaveAccessibleName(
         "Orario, 8:15–16:15",
       );
@@ -426,7 +428,7 @@ test.describe("orario", () => {
       await field(sub, "Esce alle").fill("12:00");
       await field(sub, "Esce alle").press("Tab");
       // Back discards the change and gives the focus to «Orario».
-      await sub.getByRole("button", { name: "Chiudi", exact: true }).click();
+      await sub.getByRole("button", { name: "Indietro", exact: true }).click();
       await expect(sub).toBeHidden();
       await expect(dialog).toBeVisible();
       await expect(scheduleButton(dialog)).toBeFocused();
@@ -490,7 +492,7 @@ test.describe("togliere il figlio dal Nest", () => {
       await expect(page).toHaveURL(/\/nest$/);
       await expect(anyToast(page)).toContainText("Mia non è più nel Nest.");
       await page.goto(`/figli/${ctx.mia}`);
-      await expect(h1(page)).toHaveText("Questa pagina non c’è");
+      await expect(h1(page)).toHaveText(NOT_FOUND);
     });
   });
 });

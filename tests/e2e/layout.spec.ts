@@ -235,9 +235,11 @@ test.describe("regole di navigazione (funzioni pure, §2)", () => {
     const computer = (path: string) => getActiveNavItem(path, "desktop");
     expect(computer("/oggi")).toBe("oggi");
     expect(computer("/spazi")).toBe("spazi");
+    // The profile of a child keeps «Spazi» lit on a computer (#905, decision
+    // of 21/12): the title says «Il tuo Nest», the sidebar entry does not move.
+    expect(computer("/figli/sofia")).toBe("spazi");
     expect(computer("/figli/sofia/lista-desideri")).toBe("spazi");
     for (const path of [
-      "/figli/sofia",
       "/nest",
       "/profilo",
       "/impostazioni",
