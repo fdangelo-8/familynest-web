@@ -66,7 +66,27 @@ test("probe 981: doppio «Invito non ancora mandato»", async ({
         const seen = await page.evaluate(
           () => (window as unknown as { __seen: string[] }).__seen,
         );
-        if (n > 1) found.push(`load ${i}: STABLE count ${n}`);
+        if (n > 1) {
+          const paths = await page
+            .getByText("Invito non ancora mandato")
+            .evaluateAll((els) =>
+              els.map((el) => {
+                const p: string[] = [];
+                for (let x: Element | null = el; x; x = x.parentElement) {
+                  p.push(
+                    x.tagName.toLowerCase() +
+                      (x.className
+                        ? "." + String(x.className).split(" ")[0]
+                        : "") +
+                      (x.id ? "#" + x.id : "") +
+                      (x.hasAttribute("hidden") ? "[hidden]" : ""),
+                  );
+                }
+                return p.join(" < ");
+              }),
+            );
+          found.push(`load ${i}: STABLE count ${n}: ${paths.join("  ||  ")}`);
+        }
         for (const s of new Set(seen)) found.push(`load ${i}: ${s}`);
       }
     },
