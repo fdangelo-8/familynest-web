@@ -22,9 +22,16 @@ test("probe 981: doppio «Invito non ancora mandato»", async ({
     const scan = () => {
       const hits: Element[] = [];
       for (const el of document.querySelectorAll("body *")) {
-        if (el.children.length === 0 && el.textContent?.includes(text)) {
+        if (
+          el.children.length === 0 &&
+          !["SCRIPT", "STYLE", "NOSCRIPT"].includes(el.tagName) &&
+          el.textContent?.includes(text)
+        ) {
           hits.push(el);
         }
+      }
+      if (document.querySelectorAll("main").length > 1) {
+        seen.push("DOUBLE MAIN");
       }
       if (hits.length >= 2) {
         const desc = hits.map((el) => {
