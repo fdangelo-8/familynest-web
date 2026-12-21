@@ -121,7 +121,8 @@ select ok(
   'rule 11: take_account_deletion_mails() only for service_role'
 );
 select enum_has_labels(
-  'public', 'account_job', array['deletions', 'exports', 'mail_purge', 'evidence_purge'], 'account_job labels'
+  'public', 'account_job', array['deletions', 'exports', 'mail_purge', 'evidence_purge', 'consentless_accounts'],
+  'account_job labels (consentless_accounts: #884)'
 );
 select isnt_empty(
   $$ select 1 from cron.job j where j.jobname = 'account-jobs' and j.schedule = '7 * * * *'

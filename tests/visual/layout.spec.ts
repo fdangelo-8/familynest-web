@@ -134,7 +134,7 @@ test("cornice: lente su «Nest» in Oggi", async ({ page }) => {
 test("cornice: indirizzo inesistente dentro la cornice", async ({ page }) => {
   await open(page, "/pippo");
   await expect(
-    page.getByRole("heading", { level: 1, name: /Questa pagina non c.è/ }),
+    page.getByRole("heading", { level: 1, name: /Qui non c.è niente/ }),
   ).toBeVisible();
   await expect(page).toHaveScreenshot("non-trovata.png");
 });

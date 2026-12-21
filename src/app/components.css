@@ -471,9 +471,11 @@
   justify-self: end;
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-2);
   min-height: var(--size-tocco);
-  padding: var(--space-0) var(--space-2);
+  /* Nessun padding a destra: la parola finisce sul margine, come «Cambia»
+     (cb1-01). Di larghezza l'area supera comunque i 44 px. */
+  padding: var(--space-0) var(--space-0) var(--space-0) var(--space-2);
   border: 0;
   border-radius: var(--radius-m);
   background: transparent;
@@ -12278,6 +12280,120 @@ a.conti__conto:active {
   .nest__scheletro-riga > .skeleton--cerchio {
     width: var(--size-avatar-tessera);
     height: var(--size-avatar-tessera);
+  }
+}
+
+/* =========================================================
+   PAGINE DI SISTEMA (A23 #556, condiviso #868)
+   404, errore, manutenzione, link scaduto e «Senza rete»: la stessa forma
+   (specifica grafica 556, §2). Marchio in alto a sinistra; il gruppo parte
+   sempre a 242 dall'alto (152 sotto il marchio), qualunque sia il testo,
+   mai centrato in verticale. Solo token.
+   ========================================================= */
+.pagina-sistema {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: 100dvh;
+  background: var(--color-carta);
+  color: var(--color-inchiostro);
+  padding-block-start: calc(
+    var(--space-12) + var(--space-3) + var(--area-sicura-alto)
+  );
+  padding-block-end: calc(var(--space-8) + var(--area-sicura-basso));
+  padding-inline-start: calc(var(--space-8) + var(--area-sicura-sinistra));
+  padding-inline-end: calc(var(--space-8) + var(--area-sicura-destra));
+}
+/* Il marchio è alto 30, non è un link e non prende il fuoco; solo la scritta
+   intera, senza il segno solo */
+.pagina-sistema__marchio {
+  display: block;
+}
+.pagina-sistema__marchio .marchio {
+  justify-items: start;
+}
+.pagina-sistema__marchio .marchio__intero {
+  height: calc(var(--size-icona-l) + var(--space-1) + var(--space-half));
+}
+.pagina-sistema__marchio .marchio__segno {
+  display: none;
+}
+.pagina-sistema__gruppo {
+  inline-size: 100%;
+  max-inline-size: var(--size-dialogo);
+  margin-block-start: calc(2 * var(--space-16) + var(--space-6));
+}
+.pagina-sistema__sopra {
+  margin: 0;
+  font-size: var(--text-sezione-size);
+  line-height: var(--text-sezione-line);
+  font-weight: var(--weight-forte);
+  color: var(--color-inchiostro-2);
+}
+.pagina-sistema__titolo {
+  margin: 0;
+  font-family: var(--font-titoli);
+  font-size: var(--text-titolo-pagina-size);
+  line-height: var(--text-titolo-pagina-line);
+  letter-spacing: var(--text-titolo-pagina-tracking);
+  font-weight: var(--weight-pieno);
+  color: var(--color-inchiostro);
+}
+.pagina-sistema__sopra + .pagina-sistema__titolo {
+  margin-block-start: var(--space-1);
+}
+.pagina-sistema__testo {
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-sottotitolo-size);
+  line-height: var(--text-sottotitolo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+.pagina-sistema__nota {
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-piccolo-size);
+  line-height: var(--text-piccolo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+.pagina-sistema__azioni {
+  display: flex;
+  flex-direction: column;
+  margin-block-start: calc(var(--space-6) + var(--space-1));
+}
+.pagina-sistema__avviso {
+  margin-block-start: var(--space-4);
+}
+/* Seconda azione: link sottolineato, centrato, a 8 sotto il pulsante (area di
+   tocco da 44 col suo ::before). L'allineamento si decide qui: per portarlo a
+   sinistra (proposta #870) basta cambiare `align-self` in `flex-start`. */
+.pagina-sistema__seconda {
+  align-self: center;
+  margin-block-start: var(--space-2);
+}
+.pagina-sistema__avviso + .pagina-sistema__seconda {
+  margin-block-start: var(--space-4);
+}
+/* Nella cornice dell'app (la 404, decisione D-A23-2): niente marchio, il
+   gruppo parte alla stessa altezza di quando c'è (242) e il fondo lo dà la
+   cornice; la pagina non riempie lo schermo da sola */
+.pagina-sistema--cornice {
+  min-height: auto;
+  background: transparent;
+  padding-block-start: calc(
+    var(--space-12) + var(--space-3) + var(--size-icona-l) + var(--space-1) +
+      var(--space-half) + 2 * var(--space-16) + var(--space-6) +
+      var(--area-sicura-alto)
+  );
+}
+.pagina-sistema--cornice .pagina-sistema__gruppo {
+  margin-block-start: var(--space-0);
+}
+/* Computer: il gruppo sta al centro in orizzontale, sempre a 242 dall'alto */
+@media (min-width: 900px) and (min-height: 600px) {
+  .pagina-sistema__gruppo {
+    margin-inline: auto;
   }
 }
 

@@ -87,6 +87,78 @@ export const it = {
     privacySoon:
       "Qui leggerai quali dati raccoglie {app}, perché e come li proteggiamo. Stiamo preparando questa pagina.",
   },
+  // System pages (A23 #556, shared part #868): 404, error, maintenance and the
+  // expired link. `{app}` is the product name, `{ora}` an hour, `{nome}` the
+  // person who invited, `{durata}` how long a link lasts.
+  systemPages: {
+    notFound: {
+      eyebrow: "Pagina non trovata",
+      title: "Qui non c'è niente",
+      text: "L'indirizzo è sbagliato, oppure la pagina è stata spostata. Le tue cose sono al loro posto.",
+      action: "Torna a Oggi",
+      browserTitle: "Pagina non trovata",
+    },
+    error: {
+      eyebrow: "Errore",
+      title: "Qualcosa non ha funzionato",
+      text: "È un problema nostro, non tuo. Riprova tra un momento.",
+      action: "Riprova",
+      browserTitle: "Errore",
+    },
+    maintenance: {
+      eyebrow: "Lavori in corso",
+      title: "Torniamo tra poco",
+      text: "Stiamo aggiornando {app}.",
+      untilToday: "Dovrebbe bastare fino alle {ora}.",
+      untilTomorrow: "Dovrebbe bastare fino a domani alle {ora}.",
+      browserTitle: "Lavori in corso",
+    },
+    expired: {
+      invite: {
+        eyebrow: "Invito scaduto",
+        title: "Questo invito non vale più",
+        text: "Gli inviti valgono 7 giorni e per una persona sola. Chiedine uno nuovo: avvisiamo {nome}, che te lo manda con un tocco.",
+        textNoName: "Gli inviti valgono 7 giorni e per una persona sola.",
+        action: "Chiedi un link nuovo",
+        secondary: "Ho già un account: entra",
+        browserTitle: "Invito scaduto",
+        sentStatus: "Richiesta mandata: abbiamo avvisato {nome}.",
+      },
+      password: {
+        eyebrow: "Link scaduto",
+        title: "Questo link non vale più",
+        text: "Il link per la password vale {durata} e si usa una volta sola. Te ne mandiamo subito uno nuovo, allo stesso indirizzo.",
+        action: "Mandami un link nuovo",
+        secondary: "Torna all'accesso",
+        browserTitle: "Link scaduto",
+      },
+      confirm: {
+        eyebrow: "Link scaduto",
+        title: "Questo link non vale più",
+        text: "Il link per confermare l'indirizzo vale {durata} e si usa una volta sola. Te ne mandiamo subito uno nuovo, allo stesso indirizzo.",
+        action: "Mandami un link nuovo",
+        secondary: "Torna all'accesso",
+        browserTitle: "Link scaduto",
+      },
+      sent: "Richiesta mandata",
+      sentStatus:
+        "Richiesta mandata. Se l'indirizzo è giusto, il link nuovo arriva tra poco.",
+      failed:
+        "Non siamo riusciti a mandare la richiesta. Controlla la connessione e riprova.",
+      tooMany: "Hai già chiesto un link nuovo da poco. Riprova tra un minuto.",
+    },
+    // How long a link lasts, for `{durata}` (see `src/lib/auth/link-lifetime.ts`)
+    lifetime: {
+      minutes: {
+        one: "un minuto",
+        other: "{count} minuti",
+      },
+      hours: {
+        one: "un'ora",
+        other: "{count} ore",
+      },
+    },
+  },
   fornitoreFinto: {
     request:
       "{app} chiede di leggere i tuoi calendari e di scrivere i loro impegni.",
@@ -499,5 +571,31 @@ export const it = {
     goneTitle: "Questo impegno non c'è più",
     goneText: "Forse l'ha eliminato chi l'aveva creato.",
     goneAction: "Vai al calendario",
+    // Detail: error page exit, and the texts that were written in the code
+    backToday: "Torna a Oggi",
+    repeatsPlain: "Si ripete.",
+    repeatModified: "{rule}, questa volta con modifiche",
+    // Labels of the reminder list of A2 (`reminderChoice`)
+    reminder10: "10 minuti",
+    reminder30: "30 minuti",
+    reminder60: "Un'ora",
+    reminder120: "Due ore",
+    reminder1440: "Il giorno",
+    reminderMinutes: "{minutes} minuti",
+    // «Anche su» (copy on the external calendar)
+    alsoOnUpdated: "Anche su aggiornato",
+    alsoOnRetryFailed:
+      "Le modifiche sono salvate, ma non siamo riusciti a mandarle a {provider}. Controlla la connessione e riprova.",
+    alsoOnSendFailed:
+      "Non siamo riusciti a mandare l'impegno al calendario esterno. Controlla la connessione e riprova.",
+    alsoOnTitle: "Anche su {provider}",
+    alsoOnBroken:
+      "{provider} non si sincronizza: ricollegalo da Calendari collegati.",
+    alsoOnCalendar: "Nel calendario {calendar}",
+    externalCalendar: "il calendario esterno",
+    originCalendar: "il calendario di origine",
+    thisCalendar: "il calendario",
+    privateAtSource:
+      "Su {provider} questo impegno è privato: non si può mostrare a tutto {nest}.",
   },
 } satisfies MessageTree;
