@@ -8516,6 +8516,18 @@ body {
 .riga-impegno--occupato .icona {
   vertical-align: middle;
 }
+/* Ricorrenza del giorno scelto (A6, §2.7): non è un link, l'icona al posto
+   dell'ora, niente pila di pallini né freccia */
+.riga-impegno--ricorrenza {
+  grid-template-columns: var(--size-icona-l) minmax(0, 1fr);
+  column-gap: var(--space-5);
+}
+.riga-impegno__icona {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-inchiostro);
+}
 /* «Liberi insieme»: riga gialla che rientra di --space-3 da ogni lato */
 .riga-impegno--insieme {
   margin-inline: var(--space-3);

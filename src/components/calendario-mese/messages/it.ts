@@ -6,6 +6,8 @@
 export const it = {
   previousMonth: "Mese precedente",
   nextMonth: "Mese successivo",
+  // Heads of the columns, Monday to Sunday (decorative: every day has its name)
+  weekdaysShort: ["lun", "mar", "mer", "gio", "ven", "sab", "dom"],
   // The legend under the grid
   legendLabel: "Segni del mese",
   legendOccasion: "Ricorrenza",

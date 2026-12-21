@@ -1,15 +1,17 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isValidDayKey } from "@/lib/datetime";
+import { failureOf, type NotificationFailure } from "@/lib/notifications";
 import { createClient as createBrowserClient } from "@/lib/supabase/client";
 import type { Database } from "@/types/database";
 
 /**
  * The two readings of the month besides the events (A6, #539): the occasions
  * of the Nest (`list_occasions`) and the days without school
- * (`list_school_days_off`). They return only the fields the page shows: never
- * the age or the years of an occasion, never the reminders, never the name of
- * a school period or the reason of a closure. Neither function throws: a
- * failure gives `{ ok: false }`.
+ * (`list_school_days_off`). The columns are chosen on the call, so the network
+ * carries only the fields the page shows: never the age or the years of an
+ * occasion, never the reminders, never the name of a school period or the
+ * reason of a closure. Neither function throws: a failure gives
+ * `{ ok: false, reason }` (`network` or `server`, from the `status`).
  */
 
 export type OccasionKind = Database["public"]["Enums"]["occasion_kind"];
@@ -26,7 +28,8 @@ export type Occasion = {
 };
 
 export type ListOccasionsResult =
-  { ok: true; occasions: Occasion[] } | { ok: false };
+  | { ok: true; occasions: Occasion[] }
+  | { ok: false; reason: NotificationFailure };
 
 function validRange(from: string, to: string): boolean {
   return isValidDayKey(from) && isValidDayKey(to) && to >= from;
@@ -38,18 +41,19 @@ export async function listOccasions(
   to: string,
   client?: SupabaseClient<Database>,
 ): Promise<ListOccasionsResult> {
-  if (!validRange(from, to)) return { ok: false };
+  if (!validRange(from, to)) return { ok: false, reason: "server" };
   let rows: unknown;
   try {
     const supabase = client ?? createBrowserClient();
-    const { data, error } = await supabase.rpc("list_occasions", {
-      p_from: from,
-      p_to: to,
-    });
-    if (error || !Array.isArray(data)) return { ok: false };
+    // Only the columns the page shows: never `age`, `years` or the reminders.
+    const { data, error, status } = await supabase
+      .rpc("list_occasions", { p_from: from, p_to: to })
+      .select("occurs_on,kind,title,member_ids");
+    if (error) return { ok: false, reason: failureOf(status) };
+    if (!Array.isArray(data)) return { ok: false, reason: "server" };
     rows = data;
   } catch {
-    return { ok: false };
+    return { ok: false, reason: "network" };
   }
   const occasions: Occasion[] = [];
   for (const raw of rows as unknown[]) {
@@ -93,7 +97,8 @@ export type SchoolDaysOff = {
 };
 
 export type ListSchoolDaysOffResult =
-  { ok: true; periods: SchoolDaysOff[] } | { ok: false };
+  | { ok: true; periods: SchoolDaysOff[] }
+  | { ok: false; reason: NotificationFailure };
 
 const SOURCES = [
   "official",
@@ -109,18 +114,19 @@ export async function listSchoolDaysOff(
   to: string,
   client?: SupabaseClient<Database>,
 ): Promise<ListSchoolDaysOffResult> {
-  if (!validRange(from, to)) return { ok: false };
+  if (!validRange(from, to)) return { ok: false, reason: "server" };
   let rows: unknown;
   try {
     const supabase = client ?? createBrowserClient();
-    const { data, error } = await supabase.rpc("list_school_days_off", {
-      p_from: from,
-      p_to: to,
-    });
-    if (error || !Array.isArray(data)) return { ok: false };
+    // Only the columns the page shows: never the `name` of a period or closure.
+    const { data, error, status } = await supabase
+      .rpc("list_school_days_off", { p_from: from, p_to: to })
+      .select("source,starts_on,ends_on,member_ids,closure_kind");
+    if (error) return { ok: false, reason: failureOf(status) };
+    if (!Array.isArray(data)) return { ok: false, reason: "server" };
     rows = data;
   } catch {
-    return { ok: false };
+    return { ok: false, reason: "network" };
   }
   const periods: SchoolDaysOff[] = [];
   for (const raw of rows as unknown[]) {

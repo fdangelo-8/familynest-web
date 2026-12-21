@@ -12,17 +12,6 @@ import {
   type MonthCell,
 } from "./model";
 
-/** Monday to Sunday, for the heads of the columns (decorative: every day has its name). */
-const WEEKDAY_SHORT = [
-  "lun",
-  "mar",
-  "mer",
-  "gio",
-  "ven",
-  "sab",
-  "dom",
-] as const;
-
 /** Moves the focus inside the grid: arrows by a day or a week, Home and End to the edges of the row. */
 function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
   if (event.ctrlKey || event.metaKey || event.altKey) return;
@@ -122,7 +111,7 @@ export function MonthGrid({
       onKeyDown={handleKeyDown}
     >
       <div className="griglia-mese__riga">
-        {WEEKDAY_SHORT.map((name) => (
+        {it.weekdaysShort.map((name) => (
           <span
             key={name}
             className="griglia-mese__intestazione"

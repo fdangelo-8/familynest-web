@@ -162,11 +162,8 @@ export function buildMonthCells(input: MonthInput): MonthCell[] {
       occasions: occasions.filter((occasion) => occasion.day === day.key)
         .length,
       noSchool: off.has(day.key),
-      sameTime: seenOverlaps.some(
-        (overlap) =>
-          new Date(overlap.startsAt).getTime() < day.end.getTime() &&
-          new Date(overlap.endsAt).getTime() > day.start.getTime(),
-      ),
+      // Rule 4: the day the database gives (the Rome day the occurrence starts).
+      sameTime: seenOverlaps.some((overlap) => overlap.day === day.key),
       together:
         evening !== undefined &&
         day.key >= todayKey &&

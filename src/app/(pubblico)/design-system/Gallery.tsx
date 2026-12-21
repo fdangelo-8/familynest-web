@@ -4933,6 +4933,23 @@ function MonthSection() {
           </li>
         </ul>
       </Example>
+      <Example caption="riga-impegno--ricorrenza · riga-impegno__icona">
+        <div data-testid="ds-riga-ricorrenza">
+          <div className="riga-impegno riga-impegno--ricorrenza">
+            <span className="riga-impegno__icona">
+              <Icon name="cake" size="l" />
+            </span>
+            <span className="riga-impegno__testo">
+              <span className="riga-impegno__titolo">
+                Compleanno di nonna Rosa
+              </span>
+              <span className="riga-impegno__seconda">
+                Ricorrenza · ogni anno
+              </span>
+            </span>
+          </div>
+        </div>
+      </Example>
       <Example caption="periodo__anno">
         <div className="periodo">
           <h3 className="settimana__intervallo">

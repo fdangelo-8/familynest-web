@@ -187,3 +187,119 @@ test("mese con l'avviso d'errore: senza violazioni", async ({
   ).toBeVisible();
   expect(await axeProblems(page)).toEqual([]);
 });
+
+test("mese vuoto: senza violazioni, con un solo h1 e la legenda", async ({
+  page,
+  baseURL,
+  june,
+}) => {
+  await open(page, baseURL, june, {
+    who: "Marco",
+    path: "/calendario/mese?mese=2021-08",
+    now: NOW,
+    pause: false,
+  });
+  await waitHydrated(page.getByRole("group", { name: "Chi vedi" }));
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+  await expect(
+    page.getByRole("list", { name: "Segni del mese" }),
+  ).toBeVisible();
+  expect(await axeProblems(page)).toEqual([]);
+});
+
+test("errore alla prima lettura: la pagina d'errore è senza violazioni", async ({
+  page,
+  baseURL,
+  june,
+}) => {
+  await page.route("**/rest/v1/rpc/list_school_days_off*", async (route) => {
+    if (route.request().method() === "OPTIONS") {
+      return route.fulfill({ status: 204, headers: CORS });
+    }
+    await route.fulfill({
+      status: 500,
+      contentType: "application/json",
+      headers: CORS,
+      body: JSON.stringify({ code: "XX000", message: "fake failure" }),
+    });
+  });
+  await open(page, baseURL, june, {
+    who: "Marco",
+    path: "/calendario/mese?mese=2021-06",
+    now: NOW,
+    pause: false,
+    settle: false,
+  });
+  await expect(page.getByRole("button", { name: "Riprova" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+  expect(await axeProblems(page)).toEqual([]);
+});
+
+test("tastiera: bordi della riga, Invio e Spazio scelgono il giorno", async ({
+  page,
+  baseURL,
+  june,
+}) => {
+  await openMonth(page, baseURL, june);
+  const cellOf = (n: number) =>
+    grid(page).getByRole("button", { name: new RegExp(`^${n}, `) });
+  await cellOf(9).focus();
+  await page.keyboard.press("Home");
+  await expect(
+    grid(page).getByRole("button", { name: /^7, lunedì 7 giugno/ }),
+  ).toBeFocused();
+  await page.keyboard.press("End");
+  await expect(
+    grid(page).getByRole("button", { name: /^13, domenica 13 giugno/ }),
+  ).toBeFocused();
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("Space");
+  const picked = grid(page).getByRole("button", {
+    name: /^12, sabato 12 giugno/,
+  });
+  await expect(picked).toHaveAttribute("aria-pressed", "true");
+  await expect(picked).toBeFocused();
+});
+
+test("nessuno scorrimento orizzontale, nemmeno con un mese di sei righe", async ({
+  page,
+  baseURL,
+  june,
+}) => {
+  for (const month of ["2021-06", "2021-08", "2028-10"]) {
+    await open(page, baseURL, june, {
+      who: "Marco",
+      path: `/calendario/mese?mese=${month}`,
+      now: NOW,
+      pause: false,
+    });
+    await waitHydrated(page.getByRole("group", { name: "Chi vedi" }));
+    await expect(grid(page)).toBeVisible();
+    const overflow = await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    );
+    expect(overflow, `mese ${month}`).toBeLessThanOrEqual(0);
+  }
+});
+
+test("titoli in ordine: un h1 e i livelli senza salti", async ({
+  page,
+  baseURL,
+  june,
+}) => {
+  await openMonth(page, baseURL, june);
+  const levels = await page.evaluate(() =>
+    [...document.querySelectorAll("h1, h2, h3, h4, h5, h6")]
+      .filter((heading) => heading.getClientRects().length > 0)
+      .map((heading) => Number(heading.tagName.slice(1))),
+  );
+  expect(levels.filter((level) => level === 1)).toHaveLength(1);
+  for (let index = 1; index < levels.length; index++) {
+    expect(
+      levels[index]! - levels[index - 1]!,
+      `salto di livello alla posizione ${index}`,
+    ).toBeLessThanOrEqual(1);
+  }
+});

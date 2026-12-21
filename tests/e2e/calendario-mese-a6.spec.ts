@@ -11,13 +11,18 @@ import {
   type CasaNest,
   type MemberSpec,
 } from "../fixtures/casa";
-import { createEvent, type EventSpec } from "../fixtures/calendario";
+import {
+  createEvent,
+  watchNetwork,
+  type EventSpec,
+} from "../fixtures/calendario";
 import { waitHydrated } from "../fixtures/esplora";
 import { open } from "../fixtures/giorno";
 import {
   cell,
   cells,
   current,
+  daySection,
   dayHeading,
   grid,
   selected,
@@ -233,6 +238,28 @@ const EVENTS: { who: string; spec: EventSpec }[] = [
       from: "20:00",
       to: "22:00",
       participants: ALL,
+    },
+  },
+  // 0:30 in Rome: the day of Rome whatever the time zone of the browser.
+  {
+    who: "Marco",
+    spec: {
+      title: "Sveglia presto",
+      day: day(3),
+      from: "0:30",
+      to: "1:30",
+      participants: ["Marco"],
+    },
+  },
+  // A month of six rows with the change of the hour (29 October 2028).
+  {
+    who: "Marco",
+    spec: {
+      title: "Colazione fuori",
+      day: "2028-10-29",
+      from: "10:00",
+      to: "11:00",
+      participants: ["Marco"],
     },
   },
 ];
@@ -761,6 +788,28 @@ test.describe("vuoto, caricamento ed errori", () => {
     await expect(h1(page)).toBeFocused();
   });
 
+  test("CA-22: se la prima lettura fallisce c'è l'errore di pagina con «Riprova»", async ({
+    page,
+    baseURL,
+    june,
+  }) => {
+    const school = await failRoute(page, READ_SCHOOL);
+    await openMonth(page, baseURL, june, { settle: false, pause: false });
+    const retry = page.getByRole("button", { name: "Riprova" });
+    await expect(retry).toBeVisible();
+    await expect(grid(page)).toHaveCount(0);
+    const text = (await page.locator("body").textContent()) ?? "";
+    for (const detail of ["fake failure", "XX000", "PGRST", "Error:"]) {
+      expect(text, `dettaglio tecnico: ${detail}`).not.toContain(detail);
+    }
+    school.recover();
+    await retry.click();
+    await expect(grid(page)).toBeVisible();
+    await expect(h1(page)).toHaveText("Giugno 2021");
+    expect(await dotPeople(dayCell(page, 9))).toHaveLength(4);
+    await expect(star(dayCell(page, 12))).toHaveCount(1);
+  });
+
   test("errore di un altro mese: l'avviso e i soli numeri", async ({
     page,
     baseURL,
@@ -783,5 +832,238 @@ test.describe("vuoto, caricamento ed errori", () => {
     await expect(
       page.getByRole("list", { name: "Segni del mese" }),
     ).toBeVisible();
+  });
+});
+
+// ------------------------------------------- mese lungo e fuso orario
+
+test.describe("mese di 42 giorni e cambio dell'ora", () => {
+  // `list_event_overlaps` refuses periods over 42 days and, with rule 9, an
+  // error there makes the whole month fail: a month of six rows must read.
+  test("ottobre 2028 ha 42 giorni, si legge senza avviso", async ({
+    page,
+    baseURL,
+    june,
+  }) => {
+    await openMonth(page, baseURL, june, {
+      path: "/calendario/mese?mese=2028-10",
+    });
+    await expect(h1(page)).toHaveText("Ottobre 2028");
+    await expect(cells(page)).toHaveCount(42);
+    await expect(notice(page)).toHaveCount(0);
+    await expect(
+      page.getByRole("list", { name: "Segni del mese" }),
+    ).toBeVisible();
+    // 29 October is the Sunday of the change of the hour (a day of 25 hours).
+    expect(await dotPeople(cell(page, "2028-10-29"))).toEqual(["Marco"]);
+  });
+});
+
+test.describe("fuso orario del browser", () => {
+  test.use({ timezoneId: "America/New_York" });
+
+  test("un impegno alle 0:30 di Roma resta sul giorno di Roma", async ({
+    page,
+    baseURL,
+    june,
+  }) => {
+    await openMonth(page, baseURL, june);
+    expect(await dotPeople(dayCell(page, 3))).toEqual(["Marco"]);
+    expect(await dotPeople(dayCell(page, 2))).toEqual([]);
+    await dayCell(page, 3).click();
+    await expect(dayHeading(page)).toHaveText("Giovedì 3");
+    await expect(daySection(page)).toContainText("Sveglia presto");
+    await expect(daySection(page)).toContainText("0:30");
+  });
+});
+
+// ------------------------------------------------ privacy e isolamento
+
+const OCCASION_COLUMNS = ["occurs_on", "kind", "title", "member_ids"];
+const SCHOOL_COLUMNS = [
+  "source",
+  "starts_on",
+  "ends_on",
+  "member_ids",
+  "closure_kind",
+];
+
+/** The keys of every row the browser got from a function of the database. */
+function watchRows(page: Page, fn: string) {
+  const keys = new Set<string>();
+  const pending: Promise<void>[] = [];
+  page.on("response", (response) => {
+    if (!response.url().includes(`/rest/v1/rpc/${fn}`)) return;
+    if (response.request().method() !== "POST") return;
+    pending.push(
+      response
+        .json()
+        .then((rows: unknown) => {
+          if (!Array.isArray(rows)) return;
+          for (const row of rows) {
+            for (const key of Object.keys(row as object)) keys.add(key);
+          }
+        })
+        .catch(() => {}),
+    );
+  });
+  return {
+    keys: async () => {
+      await Promise.all(pending);
+      return [...keys].sort();
+    },
+  };
+}
+
+test.describe("privacy: solo i campi mostrati", () => {
+  test("le risposte delle due letture nuove hanno solo le colonne mostrate", async ({
+    page,
+    baseURL,
+    june,
+  }) => {
+    const occasions = watchRows(page, "list_occasions");
+    const school = watchRows(page, "list_school_days_off");
+    const net = watchNetwork(page);
+    await openMonth(page, baseURL, june);
+    await expect(star(dayCell(page, 12))).toHaveCount(1);
+    await expect(dayCell(page, 14)).toHaveClass(/griglia-mese__cella--scuola/);
+    const occasionKeys = await occasions.keys();
+    expect(occasionKeys.length).toBeGreaterThan(0);
+    for (const key of occasionKeys) {
+      expect(OCCASION_COLUMNS, `list_occasions: ${key}`).toContain(key);
+    }
+    const schoolKeys = await school.keys();
+    expect(schoolKeys.length).toBeGreaterThan(0);
+    for (const key of schoolKeys) {
+      expect(SCHOOL_COLUMNS, `list_school_days_off: ${key}`).toContain(key);
+    }
+    const bodies = await net.bodies();
+    for (const text of [
+      '"age"',
+      '"years"',
+      '"remind_',
+      '"period_id"',
+      '"closure_id"',
+      "2019-06-20",
+      "Chiusura di prova",
+    ]) {
+      expect(bodies, `rete: ${text}`).not.toContain(text);
+    }
+  });
+
+  test("CA-29: né indirizzo né storage hanno id di persone, né la rete titoli riservati", async ({
+    page,
+    baseURL,
+    june,
+  }) => {
+    const net = watchNetwork(page);
+    await openMonth(page, baseURL, june, { pause: false });
+    await filterTo(page, ["Marco", "Laura"]);
+    await dayCell(page, 12).click();
+    await expect(dayHeading(page)).toHaveText("Sabato 12");
+    const ids = Object.values(june.members);
+    expect(ids.length).toBeGreaterThan(0);
+    const stored = await page.evaluate(() =>
+      JSON.stringify([{ ...localStorage }, { ...sessionStorage }]),
+    );
+    for (const id of ids) {
+      expect(page.url(), "indirizzo").not.toContain(id);
+      expect(stored, "storage").not.toContain(id);
+    }
+    const bodies = await net.bodies();
+    for (const text of [
+      "Regalo per Marco",
+      "Appuntamento in banca",
+      "Impegno di Laura",
+      "Chiusura di prova",
+    ]) {
+      expect(bodies, `rete: ${text}`).not.toContain(text);
+    }
+  });
+
+  test("righe mascherate: il «Solo io» di un altro non c'è, l'«Occupato» dà il puntino", async ({
+    page,
+    baseURL,
+    june,
+  }) => {
+    const net = watchNetwork(page);
+    await openMonth(page, baseURL, june, { pause: false });
+    // 11 June: the «Occupato» of Marco and of Laura.
+    expect(await dotPeople(dayCell(page, 11))).toEqual(["Marco", "Laura"]);
+    // 12 June: the «Solo io» of Laura is not for Marco.
+    expect(await dotPeople(dayCell(page, 12))).toEqual(["Biscotto"]);
+    await dayCell(page, 12).click();
+    await expect(dayHeading(page)).toHaveText("Sabato 12");
+    await expect(page.getByText("Regalo per Marco")).toHaveCount(0);
+    await dayCell(page, 11).click();
+    await expect(dayHeading(page)).toHaveText("Venerdì 11");
+    await expect(daySection(page)).toContainText("Occupato");
+    await expect(page.getByText("Impegno di Laura")).toHaveCount(0);
+    const bodies = await net.bodies();
+    for (const text of ["Regalo per Marco", "Impegno di Laura"]) {
+      expect(bodies, `rete: ${text}`).not.toContain(text);
+    }
+  });
+});
+
+test.describe("isolamento tra Nest", () => {
+  test("CA-30: Paolo del Nest B non vede nulla del Nest A", async ({
+    page,
+    baseURL,
+    june,
+  }) => {
+    test.setTimeout(150_000);
+    const { nest: other, cleanup } = await buildNest("Casa Verdi", [
+      { name: "Paolo", kind: "adult", color: "zafferano", account: true },
+    ]);
+    try {
+      await createEvent(other, "Paolo", {
+        title: "Lezione di chitarra",
+        day: day(9),
+        from: "10:00",
+        to: "11:00",
+      });
+      const net = watchNetwork(page);
+      await open(page, baseURL, other, {
+        who: "Paolo",
+        path: PATH,
+        now: NOW,
+        pause: false,
+      });
+      await waitHydrated(filter(page));
+      await expect(filter(page).getByRole("button")).toHaveCount(2);
+      await expect(person(page, "Tutti")).toBeVisible();
+      await expect(person(page, "Paolo")).toBeVisible();
+      await expect(grid(page).locator(".griglia-mese__punto")).toHaveCount(1);
+      await expect(
+        dayCell(page, 9).locator(".griglia-mese__punto"),
+      ).toHaveCount(1);
+      await expect(grid(page).locator(".griglia-mese__stellina")).toHaveCount(
+        0,
+      );
+      await expect(
+        grid(page).locator(".griglia-mese__cella--scuola"),
+      ).toHaveCount(0);
+
+      const forbidden = [
+        ...MEMBERS.map((member) => member.name),
+        ...EVENTS.map((entry) => entry.spec.title).filter(
+          (title) => title !== "Scuola",
+        ),
+        "nonna Anna",
+        "Chiusura di prova",
+        "Casa Bianchi",
+        june.householdId,
+        ...Object.values(june.members),
+      ];
+      const html = await page.content();
+      const bodies = await net.bodies();
+      for (const text of forbidden) {
+        expect(html, `pagina: ${text}`).not.toContain(text);
+        expect(bodies, `rete: ${text}`).not.toContain(text);
+      }
+    } finally {
+      await cleanup();
+    }
   });
 });
