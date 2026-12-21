@@ -295,6 +295,8 @@ test.describe("pagina", () => {
     expect(loading).toMatch(
       /<section className="nest__gruppo">[\s\S]*Skeleton/,
     );
+    // The line of the computer bar shows its skeleton while the data arrives (#932).
+    expect(loading).toContain("<BarSubtitle loading />");
     const css = readFileSync(
       join(process.cwd(), "src/app/components.css"),
       "utf8",
