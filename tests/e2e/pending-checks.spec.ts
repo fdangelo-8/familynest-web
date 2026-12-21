@@ -165,16 +165,46 @@ test("a new tap waits for the keepalive in flight before it is sent", async () =
   expect(await last).toBe("ok");
 });
 
-test("hidden with the wanted state already in flight sends no keepalive", async () => {
+test("hidden with the same state in flight still sends one keepalive (#988)", async () => {
   const s = manualSender();
   const done = setPendingCheck("todos", "row-5c", true, s.send);
   g.document!.visibilityState = "hidden";
   g.document!.dispatchEvent(new Event("visibilitychange"));
   g.window!.dispatchEvent(new Event("pagehide"));
   g.document!.visibilityState = "visible";
-  expect(s.calls).toEqual([{ checked: true, keepalive: false }]);
+  // The normal request would be aborted by the browser: the keepalive saves it.
+  expect(s.calls).toEqual([
+    { checked: true, keepalive: false },
+    { checked: true, keepalive: true },
+  ]);
   s.pending[0].resolve("ok");
+  s.pending[1].resolve("ok");
   expect(await done).toBe("ok");
+});
+
+test("tap then immediate reload with a slow database: the write is saved (#988)", async () => {
+  // A fake database that takes 1 s to apply a write. A normal request is
+  // aborted by the page going away; a keepalive request survives.
+  const database = new Map<string, boolean>();
+  const writes: Promise<void>[] = [];
+  let pageGone = false;
+  const send: SendCheck = ({ id, checked, keepalive }) =>
+    new Promise((resolve) => {
+      const write = new Promise<void>((done) => {
+        setTimeout(() => {
+          if (!pageGone || keepalive) database.set(id, checked);
+          done();
+        }, 1000);
+      });
+      writes.push(write);
+      void write.then(() => resolve("ok"));
+    });
+  void setPendingCheck("todos", "row-5e", true, send);
+  // Reload right after the tap.
+  g.window!.dispatchEvent(new Event("pagehide"));
+  pageGone = true;
+  await Promise.all(writes);
+  expect(database.get("row-5e")).toBe(true);
 });
 
 test("hidden then pagehide sends the same keepalive only once", async () => {
@@ -293,6 +323,7 @@ test("stores nothing in the browser", async () => {
   const done = setPendingCheck("todos", "row-12", true, s.send);
   g.window!.dispatchEvent(new Event("pagehide"));
   s.pending[0].resolve("ok");
+  s.pending[1].resolve("ok");
   await done;
   expect(store.size).toBe(0);
   if (original) Object.defineProperty(g, "localStorage", original);

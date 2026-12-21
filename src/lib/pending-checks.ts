@@ -19,8 +19,11 @@ import type { Database } from "@/types/database";
  * - A `keepalive` request is tracked too: while one is on its way no other
  *   state of the same row is sent and the page gets no outcome. When it has
  *   answered, the final state is sent again if the keepalive carried a
- *   different one (the arrival order of two requests is not guaranteed). A row
- *   whose request already in flight has the wanted state gets no keepalive.
+ *   different one (the arrival order of two requests is not guaranteed). Every
+ *   row not yet confirmed gets a keepalive with its wanted state, even if a
+ *   normal request with the same state is in flight (#988): the browser
+ *   aborts that one on `pagehide`. Repeating the same state is harmless. Only
+ *   a keepalive with the same state already on its way makes another useless.
  * - Known limit: when the page really goes away (`pagehide`), the normal
  *   request still in flight and the keepalive can reach the server in any
  *   order, and the client cannot fix it: nobody is left to resend.
@@ -247,8 +250,10 @@ export function subscribePendingChecks(listener: () => void): () => void {
 function flushWithKeepalive(): void {
   for (const entry of entries.values()) {
     const value = entry.wanted;
-    // The request on its way (normal or keepalive) already has this state.
-    if (entry.inFlight === value) continue;
+    // An entry lives until the server confirms it, so every entry here is not
+    // confirmed. A normal request with the same state may be in flight, but
+    // the browser aborts it when the page goes away: it does not count. Only
+    // a keepalive already on its way with this state makes another useless.
     if (entry.keepalives.some((k) => k.value === value)) continue;
     entry.keepaliveValues.add(value);
     const promise: Promise<void> = entry
