@@ -93,6 +93,16 @@
   color: var(--color-inchiostro-2);
 }
 
+/* Area che scorre da sola (A4c, #796): il Tab porta il fuoco in fondo */
+.areaScorrevole {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  max-height: calc(3 * var(--size-tocco));
+  padding: var(--space-1);
+  overflow: auto;
+}
+
 @media (min-width: 1024px) {
   .pagina {
     padding: var(--space-8) var(--grid-margine-desktop) var(--space-16);
