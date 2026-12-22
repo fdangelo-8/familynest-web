@@ -753,9 +753,12 @@ Contrasti sul fondo del riquadro e della pagina (`--color-carta`), formula WCAG 
 Oggi mette i riquadri in un `div` senza classe, e il primo riquadro tocca il blocco prima (0 px invece di 24, specifica 534 §2: «`--space-6` sopra il primo»). Classe nuova **`.riquadri-casa`** su quel `div` (`OggiPage.tsx`, `tilesBlock`, telefono e computer):
 
 - `.riquadri-casa { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: var(--space-6); }`. Tra un riquadro e l'altro resta `.riquadro-casa + .riquadro-casa` (`--space-3`, 12).
-- Sul telefono vale qualunque sia il blocco sopra: «La giornata», «Domani» (prima dei riquadri) o la lista di partenza.
-- Sul computer, nelle disposizioni a una colonna e in quella 1280–1439 (riquadri sotto la giornata, colonna 1) vale lo stesso 24. Nella disposizione a tre colonne (da 1440 senza pannello, `computer/oggi/02`) i riquadri sono una colonna a sé, in alto come la giornata: `margin-top: var(--space-0)`. Dentro `@media (min-width: 1440px) and (min-height: 600px)`: `.colonne--oggi > .riquadri-casa { margin-top: var(--space-0); }` e `.guscio--pannello .colonne--oggi > .riquadri-casa { margin-top: var(--space-6); }` (con il pannello torna a due colonne, regole di `.colonne--oggi`).
-- Il `div` vuoto che tiene il posto quando non c'è nessun riquadro (computer) resta senza classe.
+- **Telefono:** `.oggi-pagina` è un blocco senza `gap`, quindi il margine dà i 24 px, qualunque sia il blocco sopra: «La giornata», «Domani» (prima dei riquadri) o la lista di partenza.
+- **Computer:** i riquadri sono il secondo figlio diretto di `.colonne.colonne--oggi`, che ha già `gap: var(--grid-gutter)` (24). Lo spazio lo dà il `gap`, e il margine va tolto in tutte le disposizioni: `.colonne--oggi > .riquadri-casa { margin-top: var(--space-0); }`, senza media query (la classe `.colonne--oggi` c'è solo sul computer). Risultato:
+  - 900–1279 a una colonna, 1280–1439 nella colonna 1 e con il pannello aperto (sotto e da 1440): 24 tra la giornata e il primo riquadro. Sulla tavola `computer/oggi/09` (1040) dal fondo giallo di «Liberi insieme» al bordo di «Le mie cose» ci sono 26,5 px: il resto viene dal fondo della riga «Liberi insieme», che esce dalla giornata, e non si corregge qui.
+  - Da 1440 senza pannello (tre colonne, `computer/oggi/02`): i riquadri sono una colonna a sé e partono in alto, come la giornata. Non serve nessuna regola per il pannello.
+  - 1280–1439: «I prossimi giorni» occupa due righe della griglia (`grid-row: 1 / span 2`). Se è più alta della giornata, la riga 1 si allunga e i riquadri scendono oltre i 24. Succede già oggi e non dipende da questa correzione.
+- Il `div` vuoto che tiene il posto quando non c'è nessun riquadro (computer, `tilesBlock ?? <div />`) resta senza classe: non ha né `.riquadri-casa` né margine.
 
 ### Spazio sotto l'ultima riga (punto 2)
 
@@ -775,5 +778,5 @@ Sulla tavola `og1-15` il titolo «Personalizza Oggi» comincia a 78 (inchiostro 
 - Regole, solo nella forma del telefono (`@media not all and (min-width: 900px) and (min-height: 600px)`), sul computer la pagina non cambia:
   - `.pagina--personalizza { padding-top: calc(var(--space-1) + var(--space-half)); row-gap: calc(var(--space-10) - var(--space-half)); }` (6 sopra; 38 tra la testa della pagina e «In Oggi», e tra la testa e lo scheletro).
   - `.impostazioni__titolo--cima { margin-top: var(--space-0); }`
-- Risultato: scatola del titolo a 70 (inchiostro 77,5, tavola 78); da inchiostro della frase a inchiostro di «In Oggi» 47,2 (tavola 46,5); «In Oggi» a 208,5 come sulla tavola, con un margine di 1 px.
+- Risultato: scatola del titolo a 70 (inchiostro 77,5, tavola 78); da inchiostro della frase a inchiostro di «In Oggi» 47,2 (tavola 46,5); «In Oggi» a 208,5 come sulla tavola, con un margine di 1 px. Il conto parte dalla testata di dettaglio del telefono alta 64 (`.testata--dettaglio`: `min-height: calc(var(--size-barra-alta) + var(--space-2))`, senza area sicura). Nel render del tester il titolo cade circa 1,5 px più in alto (76): la tolleranza nei criteri è ±2.
 - I due gruppi restano a `--space-10` l'uno dall'altro.
