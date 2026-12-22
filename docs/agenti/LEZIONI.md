@@ -1,14 +1,14 @@
 # Lezioni apprese
 
-Una riga per lezione: `errore → regola`. Le lezioni già imposte da controlli sono in `docs/agenti/LEZIONI-archivio.md`.
+Una riga per lezione: `errore → regola`. Lezioni imposte da controlli: `docs/agenti/LEZIONI-archivio.md`.
 
 ## Database e Supabase
 
-- `.select()` dopo una scrittura resta appeso → niente `.select()` dopo le scritture; rileggi con una query diversa.
-- `ALTER TYPE ... ADD VALUE` e l'insert che lo usa nella stessa migrazione; DDL, estensioni e dati insieme → una migrazione per passo.
+- `.select()` dopo una scrittura resta appeso → niente `.select()` dopo le scritture; rileggi con un'altra query.
+- `ALTER TYPE ... ADD VALUE` e l'insert che lo usa, o DDL, estensioni e dati insieme → una migrazione per passo.
 - Nomi di colonne supposti → verifica lo schema reale nelle migrazioni.
 - Migrazione già unita → mai modificarla: correzioni in migrazioni nuove su `db/*`; prima del push, PR aperta.
-- Deploy migrazioni fallito per credenziali → il coordinatore controlla il run `db` su `main` dopo ogni merge `db/*`; issue per Francesco.
+- Deploy migrazioni fallito per credenziali → il coordinatore controlla il run `db` su `main`; issue per Francesco.
 - `security definer` che si fida del jsonb del client → la fonte è una tabella lato server; il client manda solo id, la funzione verifica appartenenza, finestra e stato.
 - Realtime `DELETE` senza filtro né RLS → arriva a tutti con il solo `id`: la pagina ignora gli id sconosciuti.
 - Scadenza dei dati affidata a un trigger di scrittura → job `pg_cron`.
@@ -41,14 +41,13 @@ Una riga per lezione: `errore → regola`. Le lezioni già imposte da controlli 
 - Sezione attiva per prefisso (`/casa/...`) → rotte attive per elenco esplicito delle pagine esistenti.
 - Form con dati personali senza `method="post"` e `action`, o `name` sul campo → POST verso rotta con 303; campo senza `name`.
 - `next` controllato come stringa grezza → normalizza con `new URL(raw, base)`, verifica l'origine sul `pathname` e restituisci quello.
-- Cookie cancellati con `maxAge: 0` restano vuoti → `expires: new Date(0)` con lo stesso `path`; con una scadenza, `maxAge` in secondi (almeno 1).
+- Cookie cancellati con `maxAge: 0` restano → `expires: new Date(0)` con lo stesso `path`; con scadenza, `maxAge` di almeno 1 secondo.
 - `redirect()` in server action rifiutato dal client o preso da un `try` → la action restituisce la destinazione; nei `catch` `unstable_rethrow(error)` prima di tutto.
-- Guardia di sessione che mostra il contenuto su errore tecnico → chiude con «Riprova».
+- Errore tecnico o lettura parziale con `ok: true` o contenuto mostrato → `{ ok: false, reason }` e «Riprova».
 - Stessa parte di interfaccia in due disposizioni con lo stesso `id` → un `id` per disposizione, con prefisso `m-` o `d-`.
 - «Vai al contenuto» con `next/link` che non sposta il focus → `<a href="#contenuto">` con `focus()` sul `main` (`tabIndex={-1}`).
-- Classe, costante, percorso, variante o testo visibile condiviso cambiati → cerca gli usi in `src/`, `tests/` e PR aperte, anche le costanti locali dei test (titolo 404, #893); aggiorna gli `switch` nella stessa PR.
+- Classe, costante, percorso, variante o testo condiviso cambiati → cerca gli usi in `src/`, `tests/` e PR aperte, anche le costanti locali dei test (titolo 404, #893); aggiorna gli `switch` nella stessa PR.
 - Dati personali letti o restituiti oltre il necessario → si legge e si restituisce solo ciò che la pagina mostra.
-- Lettura in più parti con errore parziale che dà `ok: true` → `{ ok: false, reason }` e «Riprova».
 - Componente condiviso con elemento pronto → possiede avviso, azioni e caricamento; la pagina passa dati e callback.
 - Contesto condiviso con un solo posto → due azioni insieme si sovrascrivono: un posto per variante, test di montaggio e smontaggio.
 - Azione inattiva come `Link` → `aria-disabled` e `preventDefault`; test: `click({ force: true })` con controllo positivo.
@@ -66,20 +65,16 @@ Una riga per lezione: `errore → regola`. Le lezioni già imposte da controlli 
 
 - Lista di issue o PR vuota per un istante → ricontrolla prima di creare issue nuove.
 - «CI verde» su un commit vecchio, o `--watch` letto prima dei run del nuovo SHA → l'esito si dà solo sul commit pushato, a run completati.
-- PR con job `test` `skipped` (etichetta `suite-completa`) → esito non valido: conta solo i job `test` in `success`.
-- Job rosso per infrastruttura (CodeQL 500; `db` con «porta 54322 già in uso» su GitHub) → non è del codice: rilancia una volta, poi segnala al coordinatore.
-- Run annullata (concorrenza o nuovo push) → non è un fallimento: il coordinatore rilancia l'ultimo commit.
+- Job rosso per infrastruttura (CodeQL 500; `db` con «porta 54322 già in uso») → non è del codice: rilancia una volta, poi segnala al coordinatore.
 - Suite oltre il timeout, senza test rossi → non è un esito: misura le ultime run e alza il timeout prima di aggiungere pagine.
-- Stack Supabase locale con cartella o project-id comuni → entrambi nel proprio worktree; si ferma con `supabase stop --workdir`.
-- Disco pieno per `node_modules`, `.next`, `test-results` → alla fine si cancellano quelli del proprio worktree.
-- Requisito perso nel riepilogo del coordinatore → il revisore confronta PR e issue; ogni elemento perso si decide per iscritto prima del test.
-- Scostamento dal criterio deciso in PR → il coordinatore aggiorna il criterio nell'issue prima del test.
+- Stack Supabase con cartella o project-id comuni, o disco pieno per `node_modules`, `.next`, `test-results` → risorse del proprio worktree; ferma con `supabase stop --workdir`, cancella a fine lavoro.
+- Requisito perso nel riepilogo o scostamento dal criterio deciso in PR → il revisore confronta PR e issue; il coordinatore aggiorna il criterio nell'issue prima del test.
 - Terzo esito visivo negativo sulla stessa pagina per misure → chiedi a Francesco per iscritto: A chiudi con richiesta condivisa, B altro giro.
 - Criterio con valori oltre i limiti del database → l'analista controlla lunghezze e vincoli.
 - Analista con checkout locale vecchio → `git fetch` e leggi le migrazioni da `origin/main`.
 - `db` rosso per un test con data passata, correzione in attesa → PR minima di sblocco, unita per prima.
 - Valore predefinito del database cambiato → cerca i valori vecchi in tutta `tests/`, riferimenti visivi compresi, prima della PR.
-- PR condivisa e PR `db/*` dipendenti → unisci in sequenza e rilancia la suite. Su `db/*` non si tocca `tests/`: se una migrazione cambia test esistenti, prima una `fix/` valida su entrambi i database.
+- PR condivisa e `db/*` dipendenti → unisci in sequenza e rilancia la suite; `db/*` non tocca `tests/`: se una migrazione cambia test esistenti, prima una `fix/` valida su entrambi i database.
 - `db/*` che cambia cosa mostra una pagina → riferimenti visivi in una `fix/` unita subito dopo, o le altre PR falliscono sulle baseline vecchie (#934 → #939 → #917, #849, #897).
 - Design approvato in ritardo o stato «da decidere» → un'issue per ogni punto approvato, subito; prima rileggi i commenti di Francesco.
 - Riga nuova in mezzo a una tabella condivisa (`registro.md`) → conflitto con la PR parallela: in coda, come sezione propria.
@@ -107,8 +102,7 @@ Una riga per lezione: `errore → regola`. Le lezioni già imposte da controlli 
 - Login su utenti condivisi in parallelo → ogni test crea e cancella il proprio utente nel `finally`.
 - `page.route` finto → intercetta solo la richiesta simulata (non prefetch né navigazione), 500 (riprova a 1, 2, 4 s), `unrouteAll()` nel `finally`.
 - Didascalia nel font dei codici su più righe → una riga, al massimo 40 caratteri: in CI il `monospace` cambia e la galleria cresce.
-- Test con data reale (anche pgTAP) → regex, `pauseAt` o data futura; mai una passata; finestra su `now()` → data relativa.
-- Regex di data senza anno o che non regge il cambio di mese → date calcolate nel test, anno facoltativo: a fine mese il giorno cade nel mese dopo (#919, #922).
+- Data reale o anno nella regex (anche pgTAP) → date calcolate nel test, `pauseAt` o data futura, mai una passata; finestra su `now()` → data relativa; a fine mese la data cambia mese (#919, #922).
 - `fit()` dello screenshot in una sola passata → ripeti finché l'altezza è stabile (casa-spesa, #849).
 - Data nel testo (toast, screenshot) → `dateText` di `tests/fixtures/casa.ts`; nello screenshot una data fissa, mai «oggi».
 - Fixture con ruolo amministrativo → la scrittura testata passa dalla sessione (es. `update_event_visibility`); l'admin solo per preparare, detto nel commento.
@@ -125,11 +119,10 @@ Una riga per lezione: `errore → regola`. Le lezioni già imposte da controlli 
 
 - Grafiche «fatte dall'AI» o testi generici → mockup alla lettera; testi di bottoni specifici («Aggiungi», non «Scrivi»).
 - Frase sul comportamento nella guida scritta senza controllare il CSS → verificala su `components.css` prima di approvare.
-- Scorciatoia a una lettera senza spegnimento (WCAG 2.1.4) → lo decide il designer nella specifica.
+- Scorciatoia a una lettera senza spegnimento (WCAG 2.1.4) → lo decide il designer; in galleria ruba la lettera alle altre spec: esempi con `shortcut` in uno scenario a parte.
 - Esempio di galleria diverso dall'uso della pagina → stessa struttura e testo; il tester visivo confronta con la pagina.
 - Finestra grande con modulo lungo → testata fissa (`modale--impegno`), altrimenti «Salva» esce dallo schermo a 1280x800.
 - Regola CSS sul selettore figlio diretto della colonna, ma nel JSX sta dentro `.contenitore-selettore` → non scatta: scrivi sul wrapper, anche nella media query.
 - Controllo a fondo trasparente → `:hover` in `@media (hover: hover)`, `:active` nel CSS, test del computed style; classe «piena» riusata → variante con nome.
 - Testo su accento al buio → token dedicato con contrasto ≥ 4,5:1 (es. `--color-adesso-testo`), non `--color-inchiostro`; il designer corregge la specifica.
-- Galleria con scorciatoia a lettera (N) → ruba la lettera alle altre spec: esempi con `shortcut` in uno scenario a parte.
 - Valore non approvato scritto nel codice o nei dati → resta vuoto finché approvato; un test lo verifica.

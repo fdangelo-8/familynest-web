@@ -124,3 +124,7 @@ Le lezioni unite in una regola di `LEZIONI.md` durante la compattazione sono nel
   > Imposta da: `tests/fixtures/casa.ts`.
 - Clic o tasti prima dell'idratazione → `waitHydrated` (`tests/fixtures/esplora.ts`), mai attese a tempo; animazione o `force: true` → `waitForAnimationsToEnd` (`tests/fixtures/animations.ts`); navigazione trattenuta → `tests/fixtures/held-navigation.ts`.
   > Imposta da: fixture `tests/fixtures/esplora.ts`, `animations.ts`, `held-navigation.ts`.
+- PR con job `test` `skipped` (etichetta `suite-completa`) → esito non valido: conta solo i job `test` in `success`.
+  > Imposta da: `.github/workflows/ci.yml` (job `test` saltato senza l'etichetta `suite-completa`).
+- Run annullata (concorrenza o nuovo push) → non è un fallimento: il coordinatore rilancia l'ultimo commit.
+  > Imposta da: `.github/workflows/ci.yml` e gli altri workflow (`concurrency` con `cancel-in-progress`).
