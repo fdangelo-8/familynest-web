@@ -13,7 +13,9 @@ import {
   answerPublicReads,
   openPublic,
   openWishlist,
+  PINNED_SHARE_CODE,
   pinLinkExpiry,
+  pinShareCode,
   settle,
   shoot,
   wishNest,
@@ -166,13 +168,28 @@ test.describe("con un utente usa e getta", () => {
         configurable: true,
       });
     });
+    // The code of the link is random: the picture shows the end of it.
+    await pinShareCode(page);
     await parents(page, { share: "mai" });
     await page
       .getByRole("button", { name: "Condividi la lista", exact: true })
       .click();
     const dialog = page.getByRole("dialog", { name: "Copia il link" });
     await expect(dialog).toBeVisible();
+    const field = dialog.getByRole("textbox");
+    await expect(field).toHaveValue(new RegExp(`${PINNED_SHARE_CODE}$`));
+    // The sheet selects the address a moment after opening: wait for it.
+    await expect
+      .poll(() =>
+        field.evaluate(
+          (el: HTMLInputElement) =>
+            el.selectionStart === 0 && el.selectionEnd === el.value.length,
+        ),
+      )
+      .toBe(true);
+    await expect(dialog).toHaveCSS("opacity", "1");
     await waitForAnimationsToEnd(page);
+    await expect(dialog).toBeVisible();
     await shoot(page, "condividi-copia-a-mano.png");
   });
 
@@ -181,7 +198,12 @@ test.describe("con un utente usa e getta", () => {
     await page.getByRole("button", { name: "Disattiva il link" }).click();
     const dialog = page.getByRole("alertdialog");
     await expect(dialog).toBeVisible();
+    // Visible is also true at opacity 0: wait for the fade-in of the dialog and
+    // of the veil to be over before the picture.
+    await expect(dialog).toHaveCSS("opacity", "1");
+    await expect(page.getByTestId("velo")).toHaveCSS("opacity", "1");
     await waitForAnimationsToEnd(page);
+    await expect(dialog).toBeVisible();
     await shoot(page, "disattiva-conferma.png");
   });
 
