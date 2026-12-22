@@ -77,6 +77,22 @@ test.describe("con un utente usa e getta", () => {
     await shoot(page, "lista-normale.png");
   });
 
+  test("A15: lista con idee, tema scuro", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await parents(page, { share: "attivo" });
+    await expect(page.getByText("Casco per la bici")).toBeVisible();
+    await shoot(page, "lista-normale-scuro.png");
+  });
+
+  test("A15: lista vuota, tema scuro", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await parents(page, { ideas: "nessuna" });
+    await expect(
+      page.getByRole("heading", { name: "Ancora nessuna idea" }),
+    ).toBeVisible();
+    await shoot(page, "lista-vuota-scuro.png");
+  });
+
   test("#32: lista con le foto del negozio", async ({ page }) => {
     await parents(page, { ideas: "mockup-con-foto", share: "attivo" });
     await shoot(page, "lista-con-foto.png");
