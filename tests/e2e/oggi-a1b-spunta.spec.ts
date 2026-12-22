@@ -493,10 +493,16 @@ test.describe("senza rete e privacy (CA-24, CA-25)", () => {
     patches(page, /\/rest\/v1\/todos/, todoBodies);
     patches(page, /\/rest\/v1\/shopping_items/, shoppingBodies);
     await slowWrites(page);
+    // The delay of the writes runs on the page clock, which is stopped: each
+    // second of the clock lets the held request go.
     await tickTodo(page).click();
+    await page.clock.runFor(1100);
     await undoOf(page, "Fatto:").click();
+    await page.clock.runFor(1100);
     await tickShopping(page).click();
+    await page.clock.runFor(1100);
     await undoOf(page, "Preso:").click();
+    await page.clock.runFor(1100);
     // The requests are seen while the page is still there; then it is left.
     await expectUndone(casa);
     await expectLatteUntaken(casa);

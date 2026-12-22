@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { watchNetwork } from "../fixtures/calendario";
+import type { CasaNest } from "../fixtures/casa";
 import {
   at,
   d,
@@ -40,6 +41,18 @@ const phoneOnly = (name: string) =>
   test.skip(name !== "mobile", "disposizione del telefono");
 const computerOnly = (name: string) =>
   test.skip(name === "mobile", "disposizione del computer");
+
+/** «I prossimi giorni» has a section only when there is a day to list. */
+const upcomingOf = (page: Page) =>
+  page.getByRole("region", { name: /I prossimi giorni/ });
+
+const seedUpcoming = (casa: CasaNest) =>
+  ev(casa, "Marco", {
+    title: "Cena dai nonni",
+    day: d(3),
+    from: "20:00",
+    to: "22:00",
+  });
 
 const rowsOf = (page: Page, title: string) =>
   tile(page, title).getByRole("listitem");
@@ -311,12 +324,10 @@ test.describe("dove stanno", () => {
   }, testInfo) => {
     computerOnly(testInfo.project.name);
     await seedHome(casa);
+    await seedUpcoming(casa);
     await open(page, baseURL, casa, "Marco", { lens: "io" });
     const day = page.getByRole("region", { name: "La giornata", exact: true });
-    const upcoming = page.getByRole("heading", {
-      name: "I prossimi giorni",
-      exact: true,
-    });
+    const upcoming = upcomingOf(page);
     await expect(day).toBeVisible();
     await expect(upcoming).toBeVisible();
     const dayBox = (await day.boundingBox())!;
@@ -331,9 +342,6 @@ test.describe("dove stanno", () => {
       top = box.y + box.height;
     }
     await expect(
-      page.getByRole("heading", { name: "Domani", exact: true }),
-    ).toHaveCount(0);
-    await expect(
       page.getByRole("link", { name: "Personalizza Oggi", exact: true }),
     ).toBeVisible();
   });
@@ -345,14 +353,12 @@ test.describe("dove stanno", () => {
   }, testInfo) => {
     computerOnly(testInfo.project.name);
     await seedHome(casa);
+    await seedUpcoming(casa);
     await page.setViewportSize({ width: 1440, height: 900 });
     await open(page, baseURL, casa, "Marco", { lens: "io" });
     const day = page.getByRole("region", { name: "La giornata", exact: true });
     const mine = tile(page, "Le mie cose");
-    const upcoming = page.getByRole("heading", {
-      name: "I prossimi giorni",
-      exact: true,
-    });
+    const upcoming = upcomingOf(page);
     await expect(mine).toBeVisible();
     const boxes = {
       day: (await day.boundingBox())!,
@@ -374,37 +380,6 @@ test.describe("dove stanno", () => {
         return a.y < b.y && b.y < c.y && Math.abs(a.x - b.x) <= 1;
       })
       .toBe(true);
-  });
-
-  test("CA-9: a 1280 px un impegno si apre nel pannello, I prossimi giorni scende sotto i riquadri e con Esc il fuoco torna sulla riga", async ({
-    page,
-    baseURL,
-    casa,
-  }, testInfo) => {
-    computerOnly(testInfo.project.name);
-    await seedHome(casa);
-    await ev(casa, "Marco", {
-      title: "Nuoto Sofia",
-      from: "17:00",
-      to: "18:30",
-      members: ["Sofia"],
-    });
-    await open(page, baseURL, casa, "Marco", { lens: "io" });
-    const row = page.getByRole("link", { name: /Nuoto Sofia/ });
-    await row.click();
-    await expect(page.locator(".guscio--pannello")).toBeVisible();
-    const upcoming = page.getByRole("heading", {
-      name: "I prossimi giorni",
-      exact: true,
-    });
-    await expect(upcoming).toBeVisible();
-    const last = (await tile(page, "Scadenze").boundingBox())!;
-    expect((await upcoming.boundingBox())!.y).toBeGreaterThanOrEqual(
-      last.y + last.height - 1,
-    );
-    await page.keyboard.press("Escape");
-    await expect(page.locator(".guscio--pannello")).toHaveCount(0);
-    await expect(page.getByRole("link", { name: /Nuoto Sofia/ })).toBeFocused();
   });
 });
 

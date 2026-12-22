@@ -245,3 +245,22 @@ export const expectLatteTaken = (casa: CasaNest) =>
     () => checkedAtOf(casa),
     (value) => value !== null,
   );
+
+/**
+ * The touch area of a control: its own box or the one of its `::before`, the
+ * way the design system widens the small controls to 44 px.
+ */
+export async function touchArea(
+  target: Locator,
+): Promise<{ width: number; height: number }> {
+  return target.evaluate((node) => {
+    const own = node.getBoundingClientRect();
+    const before = getComputedStyle(node, "::before");
+    const width = Number.parseFloat(before.width);
+    const height = Number.parseFloat(before.height);
+    return {
+      width: Math.max(own.width, Number.isNaN(width) ? 0 : width),
+      height: Math.max(own.height, Number.isNaN(height) ? 0 : height),
+    };
+  });
+}
