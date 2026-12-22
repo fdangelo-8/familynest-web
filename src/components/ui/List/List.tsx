@@ -80,6 +80,12 @@ type ListRowBase = {
    * in place of the arrow. The caller ignores a second tap.
    */
   busy?: boolean;
+  /**
+   * The row is the chosen one of a list of choices that are pages («Sofia»
+   * in the two columns of the wish lists, A15 #548): `aria-current="page"`
+   * and a quiet background (`.riga-lista--corrente`). Only with `href`.
+   */
+  current?: boolean;
 };
 
 /** The circle of a person on the left of a row (#618): 40 px, the initial in 700. */
@@ -188,6 +194,7 @@ export function ListRow({
   add,
   trailing,
   busy,
+  current,
   waiting,
   readyText,
   "data-testid": testId,
@@ -263,7 +270,12 @@ export function ListRow({
       <li>
         <Link
           href={href}
-          className={cx(rowClasses, "riga-lista--cliccabile")}
+          className={cx(
+            rowClasses,
+            "riga-lista--cliccabile",
+            current && "riga-lista--corrente",
+          )}
+          aria-current={current ? "page" : undefined}
           data-testid={testId}
         >
           {content}

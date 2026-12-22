@@ -126,6 +126,10 @@ Costruiti il 20/12/2026 su `shared/liste-desideri-865` (`docs/specifiche/548-lis
 
 22/12/2026, `shared/benvenuto-903` (resto di #888, specifica `docs/specifiche/553-accesso-grafica.md` §2.3 e §3.1). Nuovo `TodayScene shape="accesso"` (solo questa forma; F6 #507 aggiunge le altre), messo da `AccessFrame` da sé: la prop `scene` si toglie e arriva `animated`. `Brand mark`: `pathLength="101"` sui due tratti; entrata del telefono con keyframe `accesso-tetto`, `accesso-secondo`, `accesso-scritta` al posto di `accesso-compare`. Galleria `accesso-pezzi`: pulsante «Rivedi l'entrata». `componenti.md` aggiornato. Nessun token nuovo.
 
+## `ListRow current` e il + tondo a filo (#1016, A15 #548)
+
+22/12/2026, `docs/design-listrow-current-1016`. `componenti.md`: sezione nuova «`ListRow current` e il + tondo a filo» con `.riga-lista--corrente` (fondo `--color-carta-2`, passaggio e premuto, combinazioni con `avatar`, `arrow`, `href`) e la decisione su `aria-current`: `"page"` su `/figli/<id>/lista-desideri`, `"true"` su `/liste-desideri`; la prop diventa `current?: boolean | "page" | "true"`. Variante con nome `.btn-icona--filo` (40, area 44, filo interno `--color-filo-2`, `--color-carta-2` al passaggio e premuto) al posto della regola discendente su `.btn-icona--pieno`. Galleria, `List.tsx`, `ChildrenColumn.tsx` e CSS nella PR `shared/*` della #1016. Nessun token nuovo, nessuna icona nuova. Dopo la revisione: il fondo della riga scelta (1,09:1) è un'eccezione dichiarata a WCAG 1.4.11, anche nella tabella dei contrasti di `SKILL.md`, in attesa della `proposta-design` #1020.
+
 ## Pezzi condivisi di A7 · Spesa (#966)
 
 21/12/2026, `shared/spesa-a7-966`. `ChoiceOption.disabled` (`aria-disabled`, tocco senza effetto, frecce la saltano; la fermata di tabulazione resta sulla scelta corrente anche se disattivata) e `.vuoto-nudo` in `components.css`; `.tessera-scelta[aria-disabled]` spenta come il chip. L'icona `trash-2` era già nello sprite. Galleria: tre esempi nuovi nella sezione «Scelte e persone».
