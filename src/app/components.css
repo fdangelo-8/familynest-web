@@ -12498,6 +12498,416 @@ a.conti__conto:active {
 }
 
 /* =========================================================
+   #888 · Pezzi dell'accesso (A20, specifica 553 §2 e §3): cornice a due metà,
+   entrata del telefono, pagina bianca con la barra, consensi, riga legale,
+   riga di attesa e marchi dei fornitori. Un blocco solo, in coda.
+   ========================================================= */
+
+/* Marchi di Apple e Google (20 × 20, a --space-2 + --space-half dal testo).
+   Apple ha il tratto del testo; Google tiene i suoi colori nei due temi. */
+.btn--marchio {
+  gap: calc(var(--space-2) + var(--space-half));
+}
+.marchio-fornitore {
+  width: var(--size-icona-m);
+  height: var(--size-icona-m);
+  flex: none;
+}
+.marchio-fornitore--apple {
+  stroke: currentColor;
+  fill: none;
+  stroke-width: var(--border-medio);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Riga legale neutra (N1): centrata sul telefono, a sinistra al computer */
+.riga-legale {
+  margin: var(--space-0);
+  font-size: var(--text-nota-size);
+  line-height: var(--text-nota-line);
+  color: var(--color-inchiostro-2);
+  text-align: center;
+}
+.riga-legale--inizio {
+  text-align: start;
+}
+.riga-legale__link {
+  color: inherit;
+  font-weight: var(--weight-semi);
+  text-decoration: underline;
+  text-decoration-thickness: var(--border-sottile);
+  text-underline-offset: var(--space-half);
+}
+
+/* Consensi: tondi con titolo, nota e link fuori dall'etichetta */
+.consensi {
+  display: grid;
+  row-gap: var(--space-6);
+  min-width: var(--space-0);
+  margin: var(--space-0);
+  padding: var(--space-0);
+  border: 0;
+}
+.consenso {
+  display: grid;
+  grid-template-columns: var(--size-icona-l) minmax(0, 1fr);
+  column-gap: var(--space-3);
+}
+.consenso .tondo-spunta {
+  width: var(--size-icona-l);
+  height: var(--size-icona-l);
+  align-self: start;
+  margin-block-start: calc(
+    (var(--text-controllo-line) - var(--size-icona-l)) / 2
+  );
+}
+.consenso__testo {
+  min-width: var(--space-0);
+}
+.consenso__titolo {
+  display: block;
+  font-size: var(--text-controllo-size);
+  line-height: var(--text-controllo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro);
+  cursor: pointer;
+}
+.consenso__nota,
+.consenso__link {
+  margin: var(--space-1) 0 0;
+}
+.consenso__nota {
+  font-size: var(--text-piccolo-size);
+  line-height: var(--text-piccolo-line);
+  color: var(--color-inchiostro-2);
+}
+.consenso__link {
+  font-size: var(--text-controllo-size);
+  line-height: var(--text-controllo-line);
+  font-weight: var(--weight-semi);
+  color: var(--color-inchiostro);
+}
+.consenso__link a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: var(--border-sottile);
+  text-underline-offset: var(--space-half);
+}
+.consenso__punto {
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+
+/* Riga di attesa («Manda di nuovo la mail»): resta focalizzabile, senza effetti */
+.riga-lista--2.riga-lista--attesa .riga-lista__titolo {
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+.riga-lista--attesa .riga-lista__info {
+  font-size: var(--text-piccolo-size);
+  line-height: var(--text-piccolo-line);
+  color: var(--color-inchiostro-2);
+}
+.riga-lista--attesa,
+.lista
+  .riga-lista--2.riga-lista--cliccabile.riga-lista--attesa:active:not(
+    :disabled
+  ) {
+  cursor: default;
+  background: transparent;
+}
+@media (hover: hover) {
+  .lista
+    .riga-lista--2.riga-lista--cliccabile.riga-lista--attesa:hover:not(
+      :disabled
+    ) {
+    background: transparent;
+  }
+}
+
+/* Cornice dell'accesso. Prima il telefono: la scena non c'è. */
+.accesso-cornice {
+  display: block;
+}
+.accesso-cornice__scena {
+  display: none;
+}
+.accesso-cornice__modulo {
+  container: accesso / inline-size;
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+.accesso-cornice__gruppo {
+  min-width: var(--space-0);
+}
+.accesso-cornice .marchio__segno {
+  display: none;
+}
+/* Il marchio sta a sinistra, sopra la frase (.marchio--segno lo centra) */
+.accesso-cornice__marchio .marchio,
+.entrata__marchio .marchio {
+  justify-items: start;
+}
+.accesso-cornice__marchio,
+.entrata__marchio {
+  display: block;
+  --color-logo-a: var(--color-logo-a-notte);
+  --color-logo-b: var(--color-logo-b-notte);
+}
+
+/* Entrata (telefono): testa notte con la frase, foglio bianco che sale */
+.accesso-cornice--entrata .accesso-cornice__modulo {
+  background: var(--color-notte);
+}
+.entrata__testa {
+  padding: calc(
+      var(--space-16) + var(--space-1) + var(--space-half) +
+        var(--area-sicura-alto)
+    )
+    calc(var(--space-6) + var(--area-sicura-destra)) var(--space-0)
+    calc(var(--space-6) + var(--area-sicura-sinistra));
+}
+.entrata__frase {
+  margin: var(--space-8) 0 0;
+  font-size: var(--text-titolo-entrata-size);
+  line-height: var(--text-titolo-entrata-line);
+  font-weight: var(--weight-pieno);
+  letter-spacing: var(--text-titolo-accesso-tracking);
+  color: var(--color-latte);
+}
+.entrata__frase > span,
+.accesso-cornice__frase > span {
+  display: block;
+}
+.entrata__foglio {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  margin-block-start: var(--space-6);
+  padding: var(--space-6) var(--space-6)
+    calc(var(--space-4) + var(--area-sicura-basso));
+  background: var(--color-carta);
+  border-start-start-radius: var(--radius-capsula);
+  border-start-end-radius: var(--radius-capsula);
+}
+/* Testa raccolta: con un campo in uso o un avviso la frase si ritira (resta
+   l'h1, solo non si vede) e il foglio sale sotto il marchio. */
+.accesso-cornice--entrata:has(
+    .entrata__foglio input:focus,
+    .entrata__foglio .avviso
+  )
+  .entrata__frase {
+  position: absolute;
+  width: var(--border-sottile);
+  height: var(--border-sottile);
+  margin: var(--space-0);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.accesso-cornice--entrata:has(
+    .entrata__foglio input:focus,
+    .entrata__foglio .avviso
+  )
+  .entrata__foglio {
+  animation: accesso-raccogli var(--durata-normale) var(--curva) both;
+}
+@keyframes accesso-raccogli {
+  from {
+    transform: translateY(
+      calc(var(--text-titolo-entrata-line) * 2 + var(--space-8))
+    );
+  }
+}
+/* Prima volta su questo apparecchio: marchio, frase riga per riga, foglio.
+   La classe la mette la pagina; un tocco o un tasto la toglie. */
+.accesso-cornice--animata .entrata__marchio {
+  animation: accesso-compare var(--durata-entrata-marchio) var(--curva) both;
+}
+.accesso-cornice--animata .entrata__frase > span {
+  animation: accesso-sale var(--durata-entrata-frase) var(--curva) both;
+  animation-delay: var(--durata-entrata-marchio);
+}
+.accesso-cornice--animata .entrata__frase > span:nth-child(2) {
+  animation-delay: calc(
+    var(--durata-entrata-marchio) + var(--durata-entrata-frase) / 2
+  );
+}
+.accesso-cornice--animata .entrata__foglio {
+  animation: accesso-foglio var(--durata-entrata-foglio) var(--curva) both;
+  animation-delay: calc(
+    var(--durata-entrata-marchio) + var(--durata-entrata-frase)
+  );
+}
+@keyframes accesso-compare {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes accesso-sale {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-4));
+  }
+}
+@keyframes accesso-foglio {
+  from {
+    transform: translateY(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .accesso-cornice--animata .entrata__marchio,
+  .accesso-cornice--animata .entrata__frase > span,
+  .accesso-cornice--animata .entrata__foglio,
+  .accesso-cornice--entrata:has(
+      .entrata__foglio input:focus,
+      .entrata__foglio .avviso
+    )
+    .entrata__foglio {
+    animation: accesso-dissolvenza var(--durata-salto) linear both;
+    animation-delay: 0s;
+  }
+  @keyframes accesso-dissolvenza {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
+/* Pagina bianca (telefono): barra con la freccia o la X, poi il gruppo */
+.accesso-cornice--pagina .accesso-cornice__modulo {
+  padding-inline: calc(var(--space-6) + var(--area-sicura-sinistra))
+    calc(var(--space-6) + var(--area-sicura-destra));
+  background: var(--color-carta);
+}
+.accesso-pagina__barra {
+  display: flex;
+  align-items: center;
+  min-height: var(--size-tocco);
+  margin-block-start: calc(
+    var(--space-3) + var(--space-half) + var(--area-sicura-alto)
+  );
+}
+.accesso-pagina__gruppo {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+/* Il piede con il pulsante principale resta in fondo; il filo compare quando
+   la pagina gli scorre sotto (dove il browser sa seguire lo scorrimento). */
+.accesso-pagina__piede {
+  position: sticky;
+  bottom: 0;
+  margin-block-start: auto;
+  padding-block: var(--space-4) calc(var(--space-6) + var(--area-sicura-basso));
+  background: var(--color-carta);
+  border-top: var(--border-sottile) solid transparent;
+}
+@supports (animation-timeline: scroll()) {
+  .accesso-pagina__piede--filo {
+    animation: accesso-filo linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 var(--space-4);
+  }
+  @keyframes accesso-filo {
+    to {
+      border-top-color: var(--color-filo);
+    }
+  }
+}
+/* Testo ingrandito (#313): il piede scorre con la pagina e non copre i consensi */
+@container accesso (width < 16rem) {
+  .accesso-pagina__piede {
+    position: static;
+  }
+}
+
+/* Computer: da 900 px di larghezza e 600 di altezza, due metà. Sotto, la forma
+   del telefono (D8). */
+@media (min-width: 900px) and (min-height: 600px) {
+  .accesso-cornice {
+    display: grid;
+    grid-template-columns: minmax(0, 9fr) minmax(0, 7fr);
+    min-height: 100dvh;
+  }
+  .accesso-cornice__scena {
+    display: block;
+    position: sticky;
+    top: 0;
+    block-size: 100dvh;
+    overflow: hidden;
+    background: var(--color-scena-accesso);
+    color: var(--color-latte);
+  }
+  .accesso-cornice__scena > :not(.accesso-cornice__testo) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  /* Il velo dal basso tiene leggibile il testo: non è decorativo */
+  .accesso-cornice__scena::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    inset-block: 55% 0;
+    background: linear-gradient(
+      to bottom,
+      transparent,
+      var(--color-velo-scena)
+    );
+    pointer-events: none;
+  }
+  .accesso-cornice__testo {
+    position: absolute;
+    z-index: var(--z-base);
+    inset-inline-start: var(--space-12);
+    inset-block-end: var(--space-12);
+    max-inline-size: calc(var(--size-dialogo) + var(--space-12));
+  }
+  .accesso-cornice__frase {
+    margin: var(--space-6) 0 0;
+    font-size: var(--text-titolo-accesso-size);
+    line-height: var(--text-titolo-accesso-line);
+    font-weight: var(--weight-pieno);
+    letter-spacing: var(--text-titolo-accesso-tracking);
+    color: var(--color-latte);
+  }
+  .accesso-cornice__riga {
+    margin: var(--space-4) 0 0;
+    font-size: var(--text-sottotitolo-size);
+    line-height: var(--text-sottotitolo-line);
+    font-weight: var(--weight-normale);
+    color: var(--color-latte-2);
+  }
+  .accesso-cornice .accesso-cornice__modulo {
+    padding-inline: var(--space-0);
+    background: var(--color-carta);
+  }
+  .accesso-cornice .entrata__testa,
+  .accesso-cornice .accesso-pagina__barra {
+    display: none;
+  }
+  .accesso-cornice .accesso-cornice__gruppo {
+    flex: none;
+    width: min(var(--size-modulo-accesso), 100% - 2 * var(--space-8));
+    margin: auto;
+    padding: var(--space-12) var(--space-0);
+    background: transparent;
+    border-radius: 0;
+  }
+  .accesso-cornice .accesso-pagina__piede {
+    position: static;
+    padding-inline: var(--space-0);
+    padding-block: var(--space-6) var(--space-0);
+    animation: none;
+    border-top-color: transparent;
+  }
+}
+
+/* =========================================================
    A14 · PROFILO DEL FIGLIO (#547). Specifica:
    docs/specifiche/547-profilo-figlio-grafica.md. Blocco a sé: la disposizione
    propria della pagina e del foglio; la testa e le due colonne sono quelle
