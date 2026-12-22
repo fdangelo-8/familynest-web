@@ -41,12 +41,8 @@ export function Brand({ mark = false }: { mark?: boolean }) {
           focusable="false"
         >
           <g transform="scale(0.270833)">
-            <path className="marchio__tetto" d={SIGN_ROOF} pathLength="101" />
-            <path
-              className="marchio__secondo"
-              d={SIGN_SECOND}
-              pathLength="101"
-            />
+            <path className="marchio__tetto" d={SIGN_ROOF} />
+            <path className="marchio__secondo" d={SIGN_SECOND} />
           </g>
           <path className="marchio__lettere" d={LETTERING_1} />
           <path className="marchio__lettere" d={LETTERING_2} />
@@ -57,8 +53,8 @@ export function Brand({ mark = false }: { mark?: boolean }) {
           aria-hidden="true"
           focusable="false"
         >
-          <path className="marchio__tetto" d={SIGN_ROOF} pathLength="101" />
-          <path className="marchio__secondo" d={SIGN_SECOND} pathLength="101" />
+          <path className="marchio__tetto" d={SIGN_ROOF} />
+          <path className="marchio__secondo" d={SIGN_SECOND} />
         </svg>
       </span>
     );

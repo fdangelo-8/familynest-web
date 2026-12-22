@@ -5752,13 +5752,11 @@ button.riga-lista {
 
 /* Movimento ridotto: niente animazioni né transizioni, ovunque. Fanno
    eccezione i fogli, le finestre, i dialoghi e il velo (F4c, #505): hanno una
-   breve dissolvenza e nessuno spostamento, regolata più sotto. Anche il
-   marchio dell'entrata dell'accesso (#903): compare con la sola dissolvenza;
-   i suoi tratti restano esclusi da questa eccezione e non si disegnano. */
+   breve dissolvenza e nessuno spostamento, regolata più sotto. */
 @media (prefers-reduced-motion: reduce) {
-  *:not(.foglio, .modale, .dialogo, .velo, .entrata__marchio),
-  *:not(.foglio, .modale, .dialogo, .velo, .entrata__marchio)::before,
-  *:not(.foglio, .modale, .dialogo, .velo, .entrata__marchio)::after {
+  *:not(.foglio, .modale, .dialogo, .velo),
+  *:not(.foglio, .modale, .dialogo, .velo)::before,
+  *:not(.foglio, .modale, .dialogo, .velo)::after {
     animation: none !important;
     transition: none !important;
   }
@@ -12725,50 +12723,8 @@ a.conti__conto:active {
 }
 /* Prima volta su questo apparecchio: marchio, frase riga per riga, foglio.
    La classe la mette la pagina; un tocco o un tasto la toglie. */
-.accesso-cornice--animata .entrata__marchio .marchio__tetto,
-.accesso-cornice--animata .entrata__marchio .marchio__secondo {
-  stroke-dasharray: 101;
-}
-/* Il marchio si disegna in --durata-entrata-marchio (1100 ms): il tetto da 100
-   a 900 ms, il secondo tratto da 400 a 900, la scritta da 700 a 1100. I tempi
-   sono percentuali dei keyframe, come nello splash. */
-.accesso-cornice--animata .entrata__marchio .marchio__tetto {
-  animation: accesso-tetto var(--durata-entrata-marchio) var(--curva) both;
-}
-.accesso-cornice--animata .entrata__marchio .marchio__secondo {
-  animation: accesso-secondo var(--durata-entrata-marchio) var(--curva) both;
-}
-.accesso-cornice--animata .entrata__marchio .marchio__lettere {
-  animation: accesso-scritta var(--durata-entrata-marchio) var(--curva) both;
-}
-@keyframes accesso-tetto {
-  0%,
-  9.0909% {
-    stroke-dashoffset: 101;
-  }
-  81.8182%,
-  100% {
-    stroke-dashoffset: 0;
-  }
-}
-@keyframes accesso-secondo {
-  0%,
-  36.3636% {
-    stroke-dashoffset: 101;
-  }
-  81.8182%,
-  100% {
-    stroke-dashoffset: 0;
-  }
-}
-@keyframes accesso-scritta {
-  0%,
-  63.6364% {
-    opacity: 0;
-  }
-  100% {
-    opacity: 1;
-  }
+.accesso-cornice--animata .entrata__marchio {
+  animation: accesso-compare var(--durata-entrata-marchio) var(--curva) both;
 }
 .accesso-cornice--animata .entrata__frase > span {
   animation: accesso-sale var(--durata-entrata-frase) var(--curva) both;
@@ -12785,6 +12741,11 @@ a.conti__conto:active {
     var(--durata-entrata-marchio) + var(--durata-entrata-frase)
   );
 }
+@keyframes accesso-compare {
+  from {
+    opacity: 0;
+  }
+}
 @keyframes accesso-sale {
   from {
     opacity: 0;
@@ -12799,11 +12760,7 @@ a.conti__conto:active {
 @media (prefers-reduced-motion: reduce) {
   .accesso-cornice--animata .entrata__marchio,
   .accesso-cornice--animata .entrata__frase > span,
-  .accesso-cornice--animata .entrata__foglio {
-    animation: accesso-dissolvenza var(--durata-rapida) linear both;
-    animation-delay: 0s;
-  }
-  /* Testa raccolta: 150 ms (specifica 553 §3.1) */
+  .accesso-cornice--animata .entrata__foglio,
   .accesso-cornice--entrata:has(
       .entrata__foglio input:focus,
       .entrata__foglio .avviso
@@ -12811,14 +12768,6 @@ a.conti__conto:active {
     .entrata__foglio {
     animation: accesso-dissolvenza var(--durata-salto) linear both;
     animation-delay: 0s;
-  }
-  /* Senza movimento il marchio non si disegna: tratti interi e scritta ferma,
-     compare solo con la dissolvenza dell'entrata. */
-  .accesso-cornice--animata .entrata__marchio .marchio__tetto,
-  .accesso-cornice--animata .entrata__marchio .marchio__secondo,
-  .accesso-cornice--animata .entrata__marchio .marchio__lettere {
-    animation: none;
-    stroke-dasharray: none;
   }
   @keyframes accesso-dissolvenza {
     from {
@@ -12895,13 +12844,6 @@ a.conti__conto:active {
   .accesso-cornice__scena > :not(.accesso-cornice__testo) {
     position: absolute;
     inset: 0;
-    width: 100%;
-    height: 100%;
-  }
-  /* La scena (TodayScene shape="accesso"): ferma, riempie la metà e si taglia
-     ai lati con la casa in basso al centro. I colori stanno dentro l'SVG. */
-  .scena--accesso svg {
-    display: block;
     width: 100%;
     height: 100%;
   }
