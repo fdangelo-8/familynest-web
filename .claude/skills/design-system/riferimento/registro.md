@@ -137,3 +137,7 @@ Costruiti il 20/12/2026 su `shared/liste-desideri-865` (`docs/specifiche/548-lis
 ## Pezzi condivisi di A7 · Spesa (#966)
 
 21/12/2026, `shared/spesa-a7-966`. `ChoiceOption.disabled` (`aria-disabled`, tocco senza effetto, frecce la saltano; la fermata di tabulazione resta sulla scelta corrente anche se disattivata) e `.vuoto-nudo` in `components.css`; `.tessera-scelta[aria-disabled]` spenta come il chip. L'icona `trash-2` era già nello sprite. Galleria: tre esempi nuovi nella sezione «Scelte e persone».
+
+## Teste dei giorni, corsie e strisce del calendario sul computer (A4c #671)
+
+22/12/2026, `docs/design-calendario-computer-671` (note del 20/12 dai test della PR #908). `componenti.md`, sezione A4c: teste dei giorni misurate sulle tavole `01`, `02`, `04`, `05` (numero `--text-cella-*` 18/26 700, non 22 né 15; disco tondo 28 nella settimana con il token nuovo `--size-cerchio-giorno`, 32 nelle corsie; corsie a sinistra e non pulsanti); strisce in due pezzi (testa nella riga delle teste, `button` nell'area delle ore) e segni a barretta alti quanto il blocco, così restano all'altezza dell'ora col testo grande (le strisce si vedono fino al 177% circa, dove «dom» sta nei 44 px; proposta sulla larghezza ritirata). Dopo la revisione: numero della striscia `--color-inchiostro-2` come la tavola `02`; passaggio del mouse della striscia su `--color-carta` (con `--color-premuto` l'ardesia al buio scendeva a 2,76:1), nessuna eccezione; §4.1 e §5.1 sostituiscono CA-35 e CA-36.
