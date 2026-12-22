@@ -73,7 +73,10 @@ for (const scheme of ["light", "dark"] as const) {
         await setClock(page, new Date("2026-11-18T10:00:00Z"));
         await ctx.nest.signIn(page, baseURL, "Ugo");
         await page.goto(listPath(ctx.nico));
-        await expect(page.getByText("Ancora nessuna idea")).toBeVisible();
+        // At 1280 px the rows of the children say it too: the heading is one.
+        await expect(
+          page.getByRole("heading", { name: "Ancora nessuna idea" }),
+        ).toBeVisible();
         await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
         expect(await seriousViolations(page)).toEqual([]);
       },

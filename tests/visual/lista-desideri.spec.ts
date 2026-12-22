@@ -84,7 +84,9 @@ test.describe("con un utente usa e getta", () => {
 
   test("#32: lista vuota", async ({ page }) => {
     await parents(page, { ideas: "nessuna" });
-    await expect(page.getByText("Ancora nessuna idea")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Ancora nessuna idea" }),
+    ).toBeVisible();
     await shoot(page, "lista-vuota.png");
   });
 
