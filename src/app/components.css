@@ -12723,8 +12723,50 @@ a.conti__conto:active {
 }
 /* Prima volta su questo apparecchio: marchio, frase riga per riga, foglio.
    La classe la mette la pagina; un tocco o un tasto la toglie. */
-.accesso-cornice--animata .entrata__marchio {
-  animation: accesso-compare var(--durata-entrata-marchio) var(--curva) both;
+.accesso-cornice--animata .entrata__marchio .marchio__tetto,
+.accesso-cornice--animata .entrata__marchio .marchio__secondo {
+  stroke-dasharray: 101;
+}
+/* Il marchio si disegna in --durata-entrata-marchio (1100 ms): il tetto da 100
+   a 900 ms, il secondo tratto da 400 a 900, la scritta da 700 a 1100. I tempi
+   sono percentuali dei keyframe, come nello splash. */
+.accesso-cornice--animata .entrata__marchio .marchio__tetto {
+  animation: accesso-tetto var(--durata-entrata-marchio) var(--curva) both;
+}
+.accesso-cornice--animata .entrata__marchio .marchio__secondo {
+  animation: accesso-secondo var(--durata-entrata-marchio) var(--curva) both;
+}
+.accesso-cornice--animata .entrata__marchio .marchio__lettere {
+  animation: accesso-scritta var(--durata-entrata-marchio) var(--curva) both;
+}
+@keyframes accesso-tetto {
+  0%,
+  9.0909% {
+    stroke-dashoffset: 101;
+  }
+  81.8182%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes accesso-secondo {
+  0%,
+  36.3636% {
+    stroke-dashoffset: 101;
+  }
+  81.8182%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes accesso-scritta {
+  0%,
+  63.6364% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
 }
 .accesso-cornice--animata .entrata__frase > span {
   animation: accesso-sale var(--durata-entrata-frase) var(--curva) both;
@@ -12740,11 +12782,6 @@ a.conti__conto:active {
   animation-delay: calc(
     var(--durata-entrata-marchio) + var(--durata-entrata-frase)
   );
-}
-@keyframes accesso-compare {
-  from {
-    opacity: 0;
-  }
 }
 @keyframes accesso-sale {
   from {
@@ -12768,6 +12805,14 @@ a.conti__conto:active {
     .entrata__foglio {
     animation: accesso-dissolvenza var(--durata-salto) linear both;
     animation-delay: 0s;
+  }
+  /* Senza movimento il marchio non si disegna: tratti interi e scritta ferma,
+     compare solo con la dissolvenza dell'entrata. */
+  .accesso-cornice--animata .entrata__marchio .marchio__tetto,
+  .accesso-cornice--animata .entrata__marchio .marchio__secondo,
+  .accesso-cornice--animata .entrata__marchio .marchio__lettere {
+    animation: none;
+    stroke-dasharray: none;
   }
   @keyframes accesso-dissolvenza {
     from {
@@ -12844,6 +12889,13 @@ a.conti__conto:active {
   .accesso-cornice__scena > :not(.accesso-cornice__testo) {
     position: absolute;
     inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  /* La scena (TodayScene shape="accesso"): ferma, riempie la metà e si taglia
+     ai lati con la casa in basso al centro. I colori stanno dentro l'SVG. */
+  .scena--accesso svg {
+    display: block;
     width: 100%;
     height: 100%;
   }
