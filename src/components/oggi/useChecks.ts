@@ -55,6 +55,8 @@ export function useChecks({
   const [marks, setMarksState] = useState<ReadonlyMap<string, Mark>>(new Map());
   const marksRef = useRef<ReadonlyMap<string, Mark>>(marks);
   const retries = useRef(new Map<string, Retry>());
+  /** The last choice asked for each row (by `markKey`) */
+  const wanted = useRef(new Map<string, boolean>());
   /** The row and place of each row checked here, to put it back if the undo fails */
   const lastBarred = useRef(new Map<string, Mark>());
   const toastKey = useRef<string | null>(null);
@@ -84,8 +86,11 @@ export function useChecks({
   const send = useCallback(
     (tile: CheckableTile, id: string, checked: boolean) => {
       const key = markKey(tile, id);
+      wanted.current.set(key, checked);
       void setPendingCheck(TABLE[tile], id, checked).then((outcome) => {
         if (outcome === "superseded") return;
+        // An older choice that answers late says nothing: only the last counts.
+        if (wanted.current.get(key) !== checked) return;
         if (outcome === "ok") {
           retries.current.delete(key);
           return;
