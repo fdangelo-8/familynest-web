@@ -137,3 +137,7 @@ Costruiti il 20/12/2026 su `shared/liste-desideri-865` (`docs/specifiche/548-lis
 ## Riga fatta e area di tocco del testo dei riquadri di casa (#1023, A1b #1001)
 
 22/12/2026, `docs/design-riquadro-casa-1023` (dalla revisione della PR #1021). `componenti.md`: sezione nuova «Riga fatta e area di tocco del testo dei riquadri di casa · da costruire». `li.riquadro-casa__riga--fatta` perde l'opacità: titolo `--color-inchiostro-2` non barrato, riga sotto e avatar come nelle righe non fatte (resa di `.riga-lista--fatto`, F4b; tavola `4-6-la-spunta` con l'avatar pieno come nella Spesa); 5,86:1 in chiaro e 9,42:1 al buio. `a.riquadro-casa__testo` ha l'area di tocco con il `::before` sulla colonna del testo (schema #204 e #243), alta `max(100% + 2 * var(--space-riga), var(--size-tocco))`. Galleria come la pagina. `--opacity-passato` invariato, nessun token nuovo, nessuna classe nuova. CSS e galleria nella PR `shared/*` della #1023. Dopo la revisione: riga «Spunta in un riquadro» di `docs/specifiche/534-oggi-grafica.md` allineata, `a.riquadro-casa__testo` nell'elenco delle aree di tocco di `SKILL.md`.
+
+## Pezzi condivisi di A7 · Spesa (#966)
+
+21/12/2026, `shared/spesa-a7-966`. `ChoiceOption.disabled` (`aria-disabled`, tocco senza effetto, frecce la saltano; la fermata di tabulazione resta sulla scelta corrente anche se disattivata) e `.vuoto-nudo` in `components.css`; `.tessera-scelta[aria-disabled]` spenta come il chip. L'icona `trash-2` era già nello sprite. Galleria: tre esempi nuovi nella sezione «Scelte e persone».

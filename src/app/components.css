@@ -5191,6 +5191,7 @@ main[tabindex="-1"]:focus {
 .scelta:disabled,
 .scelta[aria-disabled="true"],
 .tessera-scelta:disabled,
+.tessera-scelta[aria-disabled="true"],
 .btn-icona:disabled,
 .btn-tenue:disabled,
 .btn-tratteggiato:disabled,
@@ -7691,10 +7692,17 @@ body {
 
 /* Schede e tessere di scelta: mouse e premuto. La scelta resta del suo fondo. */
 .scelta[aria-checked="true"]:active:not(:disabled, [aria-disabled="true"]),
-.tessera-scelta[aria-checked="true"]:active:not(:disabled) {
+.tessera-scelta[aria-checked="true"]:active:not(
+    :disabled,
+    [aria-disabled="true"]
+  ) {
   background: var(--color-scelta-tenue);
 }
-.tessera-scelta:active:not(:disabled, [aria-checked="true"]) {
+.tessera-scelta:active:not(
+    :disabled,
+    [aria-checked="true"],
+    [aria-disabled="true"]
+  ) {
   background: var(--color-premuto);
 }
 @media (hover: hover) {
@@ -7702,10 +7710,17 @@ body {
     transition: background var(--durata-rapida) var(--curva);
   }
   .scelta[aria-checked="true"]:hover:not(:disabled, [aria-disabled="true"]),
-  .tessera-scelta[aria-checked="true"]:hover:not(:disabled) {
+  .tessera-scelta[aria-checked="true"]:hover:not(
+      :disabled,
+      [aria-disabled="true"]
+    ) {
     background: var(--color-scelta-tenue);
   }
-  .tessera-scelta:hover:not(:disabled, [aria-checked="true"]) {
+  .tessera-scelta:hover:not(
+      :disabled,
+      [aria-checked="true"],
+      [aria-disabled="true"]
+    ) {
     background: var(--color-carta);
   }
 }
@@ -14210,6 +14225,36 @@ a.conti__conto:active {
     ) {
     background: var(--color-azione);
   }
+}
+
+/* Stato vuoto nudo (A7 Spesa, #966): senza riquadro né fondo, tutto a
+   sinistra. Nessun margine esterno: la distanza sopra la decide la pagina.
+   Stessi valori di .novita-vuoto, che resta com'è. */
+.vuoto-nudo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: start;
+}
+.vuoto-nudo__icona {
+  color: var(--color-inchiostro);
+}
+.vuoto-nudo__titolo {
+  margin: var(--space-4) var(--space-0) var(--space-0);
+  font-size: var(--text-titolo-sezione-size);
+  line-height: var(--text-titolo-sezione-line);
+  font-weight: var(--weight-pieno);
+  color: var(--color-inchiostro);
+}
+.vuoto-nudo__testo {
+  margin: var(--space-1) var(--space-0) var(--space-0);
+  font-size: var(--text-sottotitolo-size);
+  line-height: var(--text-sottotitolo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+.vuoto-nudo__azione {
+  margin-block-start: var(--space-5);
 }
 
 /* =========================================================

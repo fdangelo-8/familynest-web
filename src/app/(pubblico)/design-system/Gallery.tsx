@@ -999,6 +999,41 @@ const CHOICE_COHABITANTS = [
   },
 ] as const;
 
+// #966: the first answer cannot be chosen now; the reason is its line.
+const CHOICE_REMOVAL = [
+  {
+    value: "presi",
+    title: "Togli le cose prese",
+    line: "Nessuna cosa presa.",
+    icon: "circle-check",
+    disabled: true,
+  },
+  {
+    value: "tutto",
+    title: "Svuota tutta la lista",
+    line: "3 cose, tutte da prendere.",
+    icon: "trash-2",
+  },
+] as const;
+
+// Offline and nothing taken: both disabled, the second is still the choice.
+const CHOICE_REMOVAL_OFFLINE = [
+  {
+    value: "presi",
+    title: "Togli le cose prese",
+    line: "Nessuna cosa presa.",
+    icon: "circle-check",
+    disabled: true,
+  },
+  {
+    value: "tutto",
+    title: "Svuota tutta la lista",
+    line: "Serve la connessione.",
+    icon: "trash-2",
+    disabled: true,
+  },
+] as const;
+
 const CHOICE_TILES = [
   { value: "coppia", title: "In coppia", icon: "heart" },
   { value: "famiglia", title: "In famiglia", icon: "house" },
@@ -1083,6 +1118,7 @@ const FILTERS = [
 function ChoicesPeopleSection() {
   const [household, setHousehold] = useState<string | null>("famiglia");
   const [tile, setTile] = useState<string | null>("famiglia");
+  const [removal, setRemoval] = useState<string | null>("tutto");
   const [kinds, setKinds] = useState<string[]>(["compleanno"]);
   const [people, setPeople] = useState<string[]>(["sofia", "biscotto"]);
   const [forWhom, setForWhom] = useState<string[]>(["tommaso"]);
@@ -1128,6 +1164,36 @@ function ChoicesPeopleSection() {
           error={it.choicesPeople.chooseOne}
           data-testid="ds-scelte-schede-errore"
         />
+      </Example>
+      <Example caption="ChoiceGroup · una scelta disattivata">
+        <ChoiceGroup
+          label="Cosa vuoi togliere?"
+          value={removal}
+          onChange={setRemoval}
+          options={CHOICE_REMOVAL}
+          data-testid="ds-scelte-disattivata"
+        />
+      </Example>
+      <Example caption="ChoiceGroup · scelta corrente disattivata">
+        <ChoiceGroup
+          label="Cosa vuoi togliere?"
+          value="tutto"
+          onChange={() => undefined}
+          options={CHOICE_REMOVAL_OFFLINE}
+          data-testid="ds-scelte-corrente-disattivata"
+        />
+      </Example>
+      <Example caption="Stato vuoto nudo">
+        <div className="vuoto-nudo" data-testid="ds-vuoto-nudo">
+          <Icon name="shopping-cart" size="xl" className="vuoto-nudo__icona" />
+          <h3 className="vuoto-nudo__titolo">La lista è vuota</h3>
+          <p className="vuoto-nudo__testo">
+            Scrivi la prima cosa che manca: la vedono tutti, subito.
+          </p>
+          <div className="vuoto-nudo__azione">
+            <Button variant="secondary">Aggiungi alla spesa</Button>
+          </div>
+        </div>
       </Example>
       <Example caption="ChoiceGroup · tessere (B)">
         <ChoiceGroup
