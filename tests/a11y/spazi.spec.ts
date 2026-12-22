@@ -1,6 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { oggiNow, installOggiFake } from "../fixtures/oggi-visuale";
 import { hasTestUser, signInAs } from "../fixtures/visual-login";
 
 // A16 · Spazi (#549), CA-15: un solo h1 e nessuna violazione serious o
@@ -35,15 +34,20 @@ test("CA-15: /spazi, un solo h1 e axe senza violazioni gravi", async ({
 test("/spazi: tema scuro, axe senza violazioni gravi", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/spazi");
+  // A15 (#548): on a computer «Il tuo Nest» is only in the sidebar.
   await expect(
-    page.getByRole("main").getByRole("link", { name: /^Il tuo Nest/ }),
+    page.getByRole("link", { name: /Il tuo Nest/ }).first(),
   ).toBeVisible();
   expect(await seriousViolations(page)).toEqual([]);
 });
 
 test("/spazi: nome del link «Il tuo Nest», area di tocco e freccia nascosta", async ({
   page,
-}) => {
+}, info) => {
+  test.skip(
+    info.project.name !== "mobile",
+    "la riga «Il tuo Nest» sta nella pagina solo sul telefono (A15, #548)",
+  );
   await page.goto("/spazi");
   const link = page
     .getByRole("main")
@@ -74,9 +78,7 @@ test("/spazi: da tastiera il fuoco arriva a «Il tuo Nest», con anello visibile
   page,
 }) => {
   await page.goto("/spazi");
-  const link = page
-    .getByRole("main")
-    .getByRole("link", { name: /^Il tuo Nest/ });
+  const link = page.getByRole("link", { name: /Il tuo Nest/ }).first();
   await expect(link).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   let reached = false;
@@ -121,50 +123,5 @@ test("Il tuo Nest: nel contenuto non c'è più la porta «Spazi» (A13, #546) e 
   expect(await seriousViolations(page)).toEqual([]);
 });
 
-test("Oggi con uno spazio fissato: i link «Spazi» hanno nome, destinazione e area di tocco", async ({
-  page,
-}) => {
-  await page.clock.setFixedTime(oggiNow("normale"));
-  await installOggiFake(page, { scenario: "normale" });
-  await page.goto("/oggi");
-  await expect(page.locator('[aria-busy="true"]')).toHaveCount(0, {
-    timeout: 20_000,
-  });
-  const main = page.getByRole("main");
-  await expect(
-    main
-      .getByRole("heading", { name: "I tuoi spazi" })
-      .locator("visible=true")
-      .first(),
-  ).toBeVisible({ timeout: 20_000 });
-  const links = main
-    .getByRole("link", { name: "Spazi", exact: true })
-    .locator("visible=true");
-  // The «Spazi» link of the section header and the dashed card.
-  await expect(links).toHaveCount(2);
-  for (const link of await links.all()) {
-    await expect(link).toHaveAttribute("href", "/spazi");
-    // Touch area of 44 px (the section link widens it upwards with a
-    // ::before, so the card below is not covered): from the bottom edge,
-    // 22 px up and 21 px left and right still hit the link.
-    await link.scrollIntoViewIfNeeded();
-    const box = (await link.boundingBox())!;
-    const cx = box.x + box.width / 2;
-    const bottom = box.y + box.height;
-    const hits = await link.evaluate(
-      (el, [x, b]) =>
-        [
-          [0, -1],
-          [0, -22],
-          [-21, -1],
-          [21, -1],
-        ].map(([dx, dy]) => {
-          const hit = document.elementFromPoint(x! + dx!, b! + dy!);
-          return hit === el || el.contains(hit);
-        }),
-      [cx, bottom],
-    );
-    expect(hits).toEqual([true, true, true, true]);
-  }
-  expect(await seriousViolations(page)).toEqual([]);
-});
+// The «Spazi» section of Oggi is gone (A1, #534 §1: Oggi no longer reads
+// `pinned_spaces`): its test went with it.

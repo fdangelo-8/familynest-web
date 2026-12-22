@@ -4,6 +4,10 @@
  * as creating.
  */
 
+export const OAUTH_COOKIE = "fn-calendar-oauth";
+/** The `state` cookie is only sent to the calendar pages. */
+export const OAUTH_COOKIE_PATH = "/calendari-collegati";
+export const LINK_RESULT_COOKIE = "fn-calendar-link";
 export const LINK_RESULT_COOKIE_PATH = "/";
 
 export function linkCookieBaseOptions(origin: string) {

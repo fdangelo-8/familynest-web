@@ -80,18 +80,17 @@ test.describe("intestazione", () => {
     casa,
   }) => {
     await open(page, baseURL, casa, "Marco");
-    // 15:52: «Buon pomeriggio,» a capo «Marco», e sopra il giorno scritto per esteso.
-    await expect(h1(page)).toContainText("Buon pomeriggio,");
-    await expect(h1(page)).toContainText("Marco");
+    // 15:52: «Buon pomeriggio, Marco» su una riga, e sopra il giorno per esteso.
+    await expect(h1(page)).toHaveText("Buon pomeriggio, Marco");
     await expect(h1(page).locator("b")).toHaveText("Marco");
-    await expect(page.locator("p.intestazione__sopra:visible")).toHaveText(
-      longDay(T),
-    );
+    await expect(page.locator(".cima-oggi__data")).toHaveText(longDay(T));
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
 
     for (const [time, expected] of [
       ["9:00", "Buongiorno,"],
+      ["13:00", "Buon pomeriggio,"],
       ["19:00", "Buona sera,"],
+      ["22:00", "Buona notte,"],
     ] as const) {
       const other = await pageAt(
         browser,
@@ -203,26 +202,16 @@ test.describe("lente iniziale", () => {
 });
 
 test.describe("Aggiungi", () => {
-  const quickAdd = (page: Page) =>
-    page.getByRole("link", {
-      name: /^Aggiungi un impegno, una spesa o una cosa da fare/,
-    });
-
-  test("CA-35: su desktop il tasto «n» apre Aggiungi una volta sola, ma non dentro un campo; il campo rapido è un link con il tasto N; su mobile non c'è", async ({
+  test("CA-35: su desktop il tasto «n» apre Aggiungi una volta sola, ma non dentro un campo; il campo rapido di Oggi non c'è più", async ({
     page,
     baseURL,
     casa,
   }) => {
     await open(page, baseURL, casa, "Marco", { pause: false });
-    if (isMobileProject()) {
-      await expect(quickAdd(page)).toHaveCount(0);
-      return;
-    }
-    const link = quickAdd(page);
-    await expect(link).toBeVisible();
-    await expect(link).toHaveAttribute("href", "/aggiungi");
-    await expect(link).toHaveAttribute("aria-keyshortcuts", "n");
-    await expect(link.locator("kbd")).toHaveText("N");
+    await expect(
+      page.getByRole("link", { name: /^Aggiungi un impegno, una spesa/ }),
+    ).toHaveCount(0);
+    if (isMobileProject()) return;
 
     // In a text field «n» is only a letter. The frame has no search field, so
     // the test puts a field of its own in the page.

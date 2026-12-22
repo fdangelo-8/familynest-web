@@ -1,7 +1,22 @@
 import type { NextRequest, NextResponse } from "next/server";
 import { APPEARANCE_COOKIE } from "@/lib/appearance";
+import {
+  INVITE_COOKIE_NAME,
+  clearInviteCookieOptions,
+} from "@/lib/invitations";
+import {
+  LINK_RESULT_COOKIE,
+  OAUTH_COOKIE,
+  OAUTH_COOKIE_PATH,
+  clearLinkResultOptions,
+  linkCookieBaseOptions,
+} from "@/lib/calendar-sync/link-cookie";
 import { SHARED_DEVICE_COOKIE } from "./shared-device";
 import { clearLinkAddressCookie } from "./link-address-cookie";
+import {
+  RECOVERY_COOKIE_NAME,
+  clearRecoveryCookieOptions,
+} from "./recovery-cookie";
 
 /**
  * Deleting the session cookies of the browser, shared by `/auth/signout` and
@@ -36,6 +51,38 @@ export function clearSessionCookies(
   }
   // The address remembered for «Mandami un link nuovo» (#556) leaves with the person.
   clearLinkAddressCookie(response);
+}
+
+/**
+ * Every cookie tied to the person that is not a session cookie (#883): the
+ * pending invitation, the password recovery, the two of the calendar link.
+ * On a shared device nothing of the person stays after «Esci». The invitation
+ * link itself still works: opening it again sets the cookie again.
+ * Complete list of what the sign-out deletes (with `clearSessionCookies` and
+ * `clearAppearanceCookie`): `sb-*-auth-token*` and the code verifier, the
+ * link address, the appearance, `familynest_invito`, `familynest_recupero`,
+ * `fn-calendar-oauth`, `fn-calendar-link`.
+ */
+export function clearPersonCookies(
+  response: NextResponse,
+  origin: string,
+): void {
+  response.cookies.set(
+    INVITE_COOKIE_NAME,
+    "",
+    clearInviteCookieOptions(origin),
+  );
+  response.cookies.set(
+    RECOVERY_COOKIE_NAME,
+    "",
+    clearRecoveryCookieOptions(origin),
+  );
+  response.cookies.set(OAUTH_COOKIE, "", {
+    ...linkCookieBaseOptions(origin),
+    path: OAUTH_COOKIE_PATH,
+    expires: new Date(0),
+  });
+  response.cookies.set(LINK_RESULT_COOKIE, "", clearLinkResultOptions(origin));
 }
 
 /**

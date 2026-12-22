@@ -321,8 +321,16 @@ test.describe("pagina", () => {
         );
         await page.goto("/spazi");
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+        // A15 (#548): with «Liste dei desideri» in Spazi, «Il tuo Nest» is in
+        // the page only below 760 px; on a computer it is in the sidebar.
         await clickWhenReady(
-          page.getByRole("main").getByRole("link", { name: /^Il tuo Nest/ }),
+          shown
+            ? page
+                .getByTestId("barra-laterale")
+                .getByRole("link", { name: /Il tuo Nest/ })
+            : page
+                .getByRole("main")
+                .getByRole("link", { name: /^Il tuo Nest/ }),
         );
         await expect(page.getByText("Caricamento in corso")).toBeAttached();
         const skeleton = page.getByTestId("barra-alto-sotto-scheletro");
