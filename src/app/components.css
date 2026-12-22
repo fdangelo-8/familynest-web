@@ -14272,13 +14272,13 @@ a.conti__conto:active {
   }
   .colonne-desideri
     .lista-desideri__idee
-    .btn-icona--pieno:active:not(:disabled) {
+    .btn-icona--pieno:active:not(:disabled, [aria-disabled="true"]) {
     background: var(--color-carta-2);
   }
   @media (hover: hover) {
     .colonne-desideri
       .lista-desideri__idee
-      .btn-icona--pieno:hover:not(:disabled) {
+      .btn-icona--pieno:hover:not(:disabled, [aria-disabled="true"]) {
       background: var(--color-carta-2);
     }
   }
