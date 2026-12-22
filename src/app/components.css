@@ -4996,6 +4996,7 @@ main[tabindex="-1"]:focus {
 .scelta:disabled,
 .scelta[aria-disabled="true"],
 .tessera-scelta:disabled,
+.tessera-scelta[aria-disabled="true"],
 .btn-icona:disabled,
 .btn-tenue:disabled,
 .btn-tratteggiato:disabled,
@@ -5013,12 +5014,6 @@ main[tabindex="-1"]:focus {
 .campo__input:disabled,
 .toggle:disabled {
   cursor: not-allowed;
-}
-/* Tessera con una sola scelta disattivata (ChoiceGroup, #966): spenta come
-   il chip, senza mouse né premuto */
-.tessera-scelta[aria-disabled="true"] {
-  opacity: var(--opacity-disabilitato);
-  cursor: default;
 }
 
 /* Passaggio del mouse */
