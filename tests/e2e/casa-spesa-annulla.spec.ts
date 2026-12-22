@@ -14,26 +14,44 @@ const field = (page: Page) =>
 const SAVE_FAILED =
   "Non siamo riusciti a salvare la modifica. Riprova tra qualche secondo.";
 
-async function slowFunctions(page: Page, names: string[]): Promise<void> {
-  await page.addInitScript((slow: string[]) => {
-    const original = window.fetch.bind(window);
-    window.fetch = (input, init) => {
-      const url =
-        typeof input === "string"
-          ? input
-          : input instanceof URL
-            ? input.href
-            : input.url;
-      const isSlow = slow.some((name) => url.includes(`/rpc/${name}`));
-      if (!isSlow || init?.keepalive) return original(input, init);
-      return new Promise<Response>((resolve, reject) => {
-        window.setTimeout(() => {
-          original(input, init).then(resolve, reject);
-        }, 1000);
-      });
-    };
-  }, names);
+/**
+ * Delays the normal requests of the functions by `ms` and the `keepalive`
+ * ones by `keepaliveMs` (0 = at once).
+ */
+async function slowFunctions(
+  page: Page,
+  names: string[],
+  { ms = 1000, keepaliveMs = 0 }: { ms?: number; keepaliveMs?: number } = {},
+): Promise<void> {
+  await page.addInitScript(
+    (config: { slow: string[]; ms: number; keepaliveMs: number }) => {
+      const original = window.fetch.bind(window);
+      window.fetch = (input, init) => {
+        const url =
+          typeof input === "string"
+            ? input
+            : input instanceof URL
+              ? input.href
+              : input.url;
+        const isSlow = config.slow.some((name) => url.includes(`/rpc/${name}`));
+        const delay = init?.keepalive ? config.keepaliveMs : config.ms;
+        if (!isSlow || delay === 0) return original(input, init);
+        return new Promise<Response>((resolve, reject) => {
+          window.setTimeout(() => {
+            original(input, init).then(resolve, reject);
+          }, delay);
+        });
+      };
+    },
+    { slow: names, ms, keepaliveMs },
+  );
 }
+
+/** The normal request of a function, refused because the keepalive was first. */
+const refusedNormal = (page: Page, name: string) =>
+  page.waitForResponse(
+    (response) => response.url().includes(`/rpc/${name}`) && !response.ok(),
+  );
 
 async function openSpesa(page: Page, baseURL: string | undefined) {
   await signInAs(page.context(), baseURL as string, "A");
@@ -202,6 +220,7 @@ test.describe("strappo, Annulla e uscita immediata (#995)", () => {
     await openSpesa(page, baseURL);
     await take(page, "Latte");
     await tear(page).click();
+    const refused = refusedNormal(page, "clear_checked_shopping_items");
     await setVisibility(page, "hidden");
     // The keepalive goes out at once and does the strappo.
     await expect
@@ -211,7 +230,7 @@ test.describe("strappo, Annulla e uscita immediata (#995)", () => {
     // (refused by the database: already done) is not an error.
     await setVisibility(page, "hidden");
     await setVisibility(page, "visible");
-    await page.waitForTimeout(1500);
+    await refused;
     await expect(page.getByText(SAVE_FAILED)).toHaveCount(0);
     await expect(page.getByRole("checkbox", { name: /: Latte$/ })).toHaveCount(
       0,
@@ -229,13 +248,14 @@ test.describe("strappo, Annulla e uscita immediata (#995)", () => {
     await take(page, "Latte");
     await tearAndWait(page);
     await undo(page).click();
+    const refused = refusedNormal(page, "restore_shopping_items");
     await setVisibility(page, "hidden");
     await expect
       .poll(async () => await readShopping("A"), { timeout: 10_000 })
       .toEqual({ toTake: ["Pane"], taken: ["Latte"] });
     await setVisibility(page, "hidden");
     await setVisibility(page, "visible");
-    await page.waitForTimeout(1500);
+    await refused;
     await expect(page.getByText(SAVE_FAILED)).toHaveCount(0);
     await expect(
       page
@@ -248,12 +268,44 @@ test.describe("strappo, Annulla e uscita immediata (#995)", () => {
     });
   });
 
+  test("an old keepalive of the strappo does not overtake a later Annulla", async ({
+    page,
+    baseURL,
+  }) => {
+    await addShopping("A", ["Latte", "Pane"]);
+    // The normal strappo is a little slow (still on its way when the page is
+    // hidden); its keepalive is held for 2 s, as a phone in the background.
+    await slowFunctions(page, ["clear_checked_shopping_items"], {
+      ms: 500,
+      keepaliveMs: 2000,
+    });
+    await openSpesa(page, baseURL);
+    await take(page, "Latte");
+    const cleared = page.waitForResponse(
+      (response) =>
+        /clear_checked_shopping_items/.test(response.url()) && response.ok(),
+    );
+    await tear(page).click();
+    await setVisibility(page, "hidden");
+    await setVisibility(page, "visible");
+    await cleared;
+    await undo(page).click();
+    // Wait for the held keepalive to arrive, then check the database.
+    await page.waitForTimeout(3000);
+    expect(await readShopping("A")).toEqual({
+      toTake: ["Pane"],
+      taken: ["Latte"],
+    });
+    await expect(page.getByText(SAVE_FAILED)).toHaveCount(0);
+  });
+
   test("page hidden with a strappo queued behind another, then Annulla: the things stay", async ({
     page,
     baseURL,
   }) => {
     await addShopping("A", ["Latte", "Pane", "Mele"]);
-    await slowFunctions(page, ["clear_checked_shopping_items"]);
+    // Long enough for the second strappo to wait behind the first.
+    await slowFunctions(page, ["clear_checked_shopping_items"], { ms: 4000 });
     await openSpesa(page, baseURL);
     await take(page, "Latte");
     await tear(page).click();

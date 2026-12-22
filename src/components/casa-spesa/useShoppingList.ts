@@ -76,11 +76,12 @@ function newKeepalive(): Keepalive {
   return { pending: [], outcomes: [], doneIds: new Set() };
 }
 
-/** One keepalive per op; again only if every one before did not arrive. */
+/** One keepalive per op; again only if none before it did something. */
 function canSendKeepalive(ka: Keepalive): boolean {
   if (ka.pending.length > 0) return false;
   if (ka.outcomes.length === 0) return true;
-  if (ka.outcomes.every((outcome) => outcome === "network")) {
+  // A call that was refused changed nothing: it can be sent again.
+  if (!ka.outcomes.includes("ok")) {
     ka.outcomes = [];
     return true;
   }
@@ -619,6 +620,9 @@ export function useShoppingList({
           toastRejected();
           dirtyRef.current = true;
         }
+        // A keepalive of this op still on its way must answer before the next
+        // op starts (an old clear must not overtake a later restore).
+        await settleKeepalive(op.ka);
         return "done";
       }
 
@@ -646,6 +650,7 @@ export function useShoppingList({
         toastRejected();
         dirtyRef.current = true;
       }
+      await settleKeepalive(op.ka);
       return "done";
     },
     [
