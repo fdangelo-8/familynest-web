@@ -15,6 +15,7 @@ import {
 } from "@/components/aggiungi/coordination";
 import { useToast } from "@/components/ui/Toast/ToastProvider";
 import {
+  createKeepaliveClient,
   getPendingCheck,
   setPendingCheck,
   subscribePendingChecks,
@@ -761,6 +762,48 @@ export function useShoppingList({
     }, FALLBACK_POLL_MS);
     return () => window.clearInterval(timer);
   }, [networkDown, processQueue, refetch]);
+
+  // The page goes away (#995, CA-12 of #941): the last choice of the strappo
+  // and of «Annulla» (still in the queue or on its way) is sent again with
+  // `keepalive`, as the single writer does for the ticks. Only the final state
+  // of each row is sent; repeating a request is harmless.
+  useEffect(() => {
+    const flush = () => {
+      const finalState = new Map<string, "clear" | "restore">();
+      for (const op of queueRef.current) {
+        if (op.type !== "clear" && op.type !== "restore") continue;
+        for (const item of op.items) {
+          const id = resolveId(item.id);
+          if (id) finalState.set(id, op.type === "clear" ? "clear" : "restore");
+        }
+      }
+      if (finalState.size === 0) return;
+      const pick = (kind: "clear" | "restore") =>
+        [...finalState].filter(([, k]) => k === kind).map(([id]) => id);
+      const clearIds = pick("clear");
+      const restoreIds = pick("restore");
+      const client = createKeepaliveClient();
+      if (clearIds.length > 0) {
+        void Promise.resolve(
+          client.rpc("clear_checked_shopping_items", { item_ids: clearIds }),
+        ).catch(() => undefined);
+      }
+      if (restoreIds.length > 0) {
+        void Promise.resolve(
+          client.rpc("restore_shopping_items", { item_ids: restoreIds }),
+        ).catch(() => undefined);
+      }
+    };
+    const onHidden = () => {
+      if (document.visibilityState === "hidden") flush();
+    };
+    window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", onHidden);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      document.removeEventListener("visibilitychange", onHidden);
+    };
+  }, [resolveId]);
 
   useEffect(() => {
     const timers = settleTimers.current;
