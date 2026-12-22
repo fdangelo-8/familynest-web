@@ -21,16 +21,18 @@ const LETTERING_2 =
  * the full product name, not the lowercase mark. Size comes from the place
  * where it is used.
  *
- * `mark` is for the sidebar of the shell: instead of the written words it
- * draws the placeholder 5A as two images, the sign with the lettering (full
- * bar) and the sign alone (bar of icons); CSS shows one of the two. Neither is
- * a link and neither takes the focus.
+ * `mark="barra"` is for the sidebar of the shell: instead of the written
+ * words it draws the placeholder 5A as two images, the sign with the
+ * lettering (full bar) and the sign alone (bar of icons); CSS shows one of the
+ * two. `mark="pila"` is the sign above the written name, for the splash (#507):
+ * the two strokes can draw themselves, and the name is a block of its own that
+ * the splash shows after them. None is a link and none takes the focus.
  */
 export function Brand({
-  mark = false,
+  mark,
   draw = false,
 }: {
-  mark?: boolean;
+  mark?: "barra" | "pila";
   /**
    * The two strokes get `pathLength="101"` so the entrance of the access page
    * can draw them (#903). Only that entrance asks: the other marks stay as
@@ -38,8 +40,35 @@ export function Brand({
    */
   draw?: boolean;
 }) {
-  const length = draw ? "101" : undefined;
-  if (mark) {
+  const length = draw || mark === "pila" ? "101" : undefined;
+  if (mark === "pila") {
+    return (
+      <span
+        className="marchio marchio--pila"
+        role="img"
+        aria-label={BRAND.full}
+      >
+        <svg
+          className="marchio__segno"
+          viewBox="15.5 14.5 65 67"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path className="marchio__tetto" d={SIGN_ROOF} pathLength={length} />
+          <path
+            className="marchio__secondo"
+            d={SIGN_SECOND}
+            pathLength={length}
+          />
+        </svg>
+        <span className="marchio__nome">
+          <span className="marchio__famiglia">{BRAND.wordmark.family}</span>
+          <span className="marchio__nido">{BRAND.wordmark.nest}</span>
+        </span>
+      </span>
+    );
+  }
+  if (mark === "barra") {
     return (
       <span
         className="marchio marchio--segno"

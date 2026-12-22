@@ -1,10 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import { Figtree } from "next/font/google";
 import { IconSprite } from "@/components/ui/Icon/IconSprite";
+import { Splash } from "@/components/ui/Splash/Splash";
 import { ToastProvider } from "@/components/ui/Toast/ToastProvider";
 import type { Appearance } from "@/lib/appearance";
 import { BRAND, brandDescription, pageTitle } from "@/lib/brand";
 import { getLocale } from "@/lib/i18n";
+import { splashBootstrapScript } from "@/lib/splash";
 import "@/app/globals.css";
 import "@/app/components.css";
 
@@ -45,12 +47,20 @@ export function RootDocument({
   children,
 }: Readonly<{ appearance: Appearance; children: React.ReactNode }>) {
   return (
+    // `data-splash` is written on <html> by the script of the first frame,
+    // before React: that is why the attributes of <html> are not compared.
     <html
       lang={getLocale()}
       className={figtree.variable}
       data-aspetto={appearance}
+      suppressHydrationWarning
     >
       <body>
+        {/* First frame of the splash (#507): the first thing of the body, so it
+            decides before anything is drawn, only in the installed app, and
+            writes `data-splash` on <html> */}
+        <script dangerouslySetInnerHTML={{ __html: splashBootstrapScript() }} />
+        <Splash />
         <IconSprite />
         <ToastProvider>{children}</ToastProvider>
       </body>

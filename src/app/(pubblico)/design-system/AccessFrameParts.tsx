@@ -54,7 +54,7 @@ function Example({
 }
 
 const PHRASE = {
-  title: ["La casa,", "in un posto solo."],
+  title: [it.claim.first, it.claim.second],
 } as const;
 
 function Consents({ withLinks = true }: { withLinks?: boolean }) {

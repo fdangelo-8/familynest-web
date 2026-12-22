@@ -554,6 +554,15 @@ export function dayMoment(now: Instant = new Date()): DayMoment {
   return "notte";
 }
 
+/**
+ * The «day of the splash» (#507, answer 155): the Rome day of an instant, but
+ * the day changes at 04:00, so before 04:00 it is still the day before.
+ */
+export function splashDayKey(now: Instant = new Date()): string {
+  const key = toDayKey(now);
+  return romeParts(now).hour < 4 ? addDaysToDayKey(key, -1) : key;
+}
+
 /** `Buongiorno`, `Buon pomeriggio`, `Buona sera` or `Buona notte` (texts in the base messages). */
 export function formatGreeting(now: Instant = new Date()): string {
   return baseMessages[getLocale()].greeting[dayMoment(now)];

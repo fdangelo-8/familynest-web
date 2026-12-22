@@ -658,3 +658,12 @@ Definiti dal designer il 21/12/2026 in `docs/specifiche/543-notifiche-grafica.md
 - **N4 `.notifiche-vuoto`**: come `.novita-vuoto`, con `--space-16` sotto l'h1.
 - **N6 link scritto nella testata del telefono:** `BarConfig` `detail.link.text` → `a.btn-link` con il testo visibile e un `VisuallyHidden` che completa il nome; senza `text` resta l'icona. Solo con la forma del telefono.
 - **Pulsante quieto piccolo:** `Button variant="quieto" small` (`.btn-quieto.btn--piccolo`, alto 40, raggio 12, padding 16) è il pulsante delle azioni dentro una riga d'elenco 2.0. Esiste già: nessuna regola nuova.
+
+## Splash, scena di Oggi, scheletro e rete lenta (F6, #507) · nel codice
+
+- **`Splash`** (`.splash`, `__gruppo`, `__frase`, `__riga`, `__versione`, `--salta`, `--aggiornata`): montato in `RootDocument`, solo nell'app installata (`isInstalledApp()` / `detectInstalledApp(window)` in `src/lib/installed-app.ts`). Uno script in linea (`splashBootstrapScript`, `src/lib/splash.ts`) applica `decideSplash` e scrive `data-splash` (`breve` | `lunga`) e `data-splash-versione` su `<html>`: il CSS copre lo schermo dal primo disegno. Solo opacità e colore, nessuna scala; fine decisa da un timer (1400 / 2900 ms, ridotti 1080 / 1750). Un tocco o un tasto salta con `--durata-salto`. `SplashView` è il disegno (usato anche dalla galleria).
+- **`TodayScene`** `shape="telefono"` (390 × 300) | `"largo"` (768 × 300) con `moment`: due strati `.scena__strato` (`.solo-chiaro` col momento, `.solo-scuro` sempre la notte), ognuno con `data-momento`; cambio di momento con `.scena__quadro--entra` (600 ms). Colori solo in `palette.ts`.
+- **`TodaySkeleton`** (`.scheletro-oggi`) e `.entra-dissolvenza` (il contenuto vero entra in `--durata-rapida`).
+- **`SlowNotice`** (`.riga-aggiorno`, `role="status"`, prop `visible`): icona `refresh-cw` che gira piano; esce in `--durata-salto`.
+- **`Brand mark`** è `"barra"` (segno della barra laterale) o `"pila"` (segno sopra il nome, per lo splash).
+- `useOnline()` e `useSlowAfter()` in `src/lib/connection.ts`.

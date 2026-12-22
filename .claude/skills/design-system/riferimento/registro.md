@@ -117,3 +117,7 @@ Costruiti il 20/12/2026 su `shared/liste-desideri-865` (`docs/specifiche/548-lis
 ## Scena dell'accesso e marchio che si disegna (#903)
 
 22/12/2026, `shared/benvenuto-903` (resto di #888, specifica `docs/specifiche/553-accesso-grafica.md` §2.3 e §3.1). Nuovo `TodayScene shape="accesso"` (solo questa forma; F6 #507 aggiunge le altre), messo da `AccessFrame` da sé: la prop `scene` si toglie e arriva `animated`. `Brand mark`: `pathLength="101"` sui due tratti; entrata del telefono con keyframe `accesso-tetto`, `accesso-secondo`, `accesso-scritta` al posto di `accesso-compare`. Galleria `accesso-pezzi`: pulsante «Rivedi l'entrata». `componenti.md` aggiornato. Nessun token nuovo.
+
+## Splash, scena di Oggi, scheletro e rete lenta (F6, #507)
+
+22/12/2026, `shared/f6-splash-scena-507` (specifiche `507-splash-scena.md` e `507-splash-scena-grafica.md`). `Splash` e `SplashView` (script del primo fotogramma, `data-splash` su `<html>`), `TodayScene shape="telefono" | "largo"` con `moment` (colori in `palette.ts`), `TodaySkeleton`, `SlowNotice`, `Brand mark="barra" | "pila"` (era `mark` booleano), `.entra-dissolvenza`. Token in `globals.css` e `token.css`: `--durata-splash-*-ridotto`, `--text-splash-*`, `--size-splash-segno`, `--size-splash-sale` (14 px, non nel §9), `--size-scheletro-*`, `--z-splash`. Galleria `?scena-oggi=1`.
