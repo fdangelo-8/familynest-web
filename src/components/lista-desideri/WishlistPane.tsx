@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Alert } from "@/components/ui/Alert/Alert";
 import { BarAction } from "@/components/ui/AppFrame/BarAction";
@@ -67,30 +67,22 @@ export type FocusRequests = {
   peek: () => FocusRequest | null;
 };
 
-// The request lives outside the component: the page of the list can be drawn
-// again from scratch when the address changes (the closing of the panel), and
-// the request must reach the new one. It expires, so an old one never moves
-// the focus on a later visit.
-const FOCUS_REQUEST_LIFE_MS = 5_000;
-let pendingFocus: { request: FocusRequest; at: number } | null = null;
-
-const focusRequests: FocusRequests = {
-  set: (request) => {
-    pendingFocus = { request, at: Date.now() };
-  },
-  peek: () =>
-    pendingFocus && Date.now() - pendingFocus.at < FOCUS_REQUEST_LIFE_MS
-      ? pendingFocus.request
-      : null,
-  take: () => {
-    const request = focusRequests.peek();
-    pendingFocus = null;
-    return request;
-  },
-};
-
 export function useFocusRequests(): FocusRequests {
-  return focusRequests;
+  const box = useRef<FocusRequest | null>(null);
+  return useMemo(
+    () => ({
+      set: (request) => {
+        box.current = request;
+      },
+      peek: () => box.current,
+      take: () => {
+        const request = box.current;
+        box.current = null;
+        return request;
+      },
+    }),
+    [],
+  );
 }
 
 /** `?occasione=` of the address, without a new entry in the history (#548). */
@@ -369,6 +361,11 @@ export function WishlistPane({
                   icon={ideaIcon(item.title)}
                   title={item.title}
                   text={line || undefined}
+                  textId={line ? `idea-info-${item.id}` : undefined}
+                  nameFromTitle
+                  titleSuffix={
+                    item.reserved ? it.reservedNameSuffix : undefined
+                  }
                   tag={item.reserved ? it.reservedTag : undefined}
                   tagVariant="quieta"
                   arrow

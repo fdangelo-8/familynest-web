@@ -545,11 +545,7 @@ test.describe("salvataggio completo («Solo per noi» e occasione)", () => {
 // ------------------------------------------------ righe, fuoco e pannello
 
 test.describe("righe, fuoco e pannello", () => {
-  // Scostamento dalla specifica (CA-11): il nome della riga viene dal contenuto
-  // (titolo, riga sotto, «Prenotato»), non da un `aria-label` «…, prenotata»:
-  // con l'`aria-label` axe segnala `label-content-name-mismatch` (serious) e
-  // fa cadere CA-23.
-  test("CA-11: ogni riga è un collegamento all'idea; la prenotata dice «Prenotato» nel nome", async ({
+  test("CA-11: ogni riga è un collegamento all'idea e la prenotata ha il nome «Pattini a rotelle, prenotata»", async ({
     page,
     baseURL,
   }) => {
@@ -569,9 +565,14 @@ test.describe("righe, fuoco e pannello", () => {
         );
       }
       expect(hrefs).toContain(ideaPath(ctx.mia, ids["Pattini a rotelle"]!));
+      const reserved = links.filter({ hasText: "Pattini a rotelle" });
+      await expect(reserved).toHaveAccessibleName(
+        "Pattini a rotelle, prenotata",
+      );
       await expect(
         main(page).getByRole("link", {
-          name: /^Pattini a rotelle.*Prenotato/,
+          name: "Pattini a rotelle, prenotata",
+          exact: true,
         }),
       ).toBeVisible();
     }, BIRTHS);
@@ -587,7 +588,8 @@ test.describe("righe, fuoco e pannello", () => {
       const { ids } = await seedSofia(ctx);
       await signInAt(page, baseURL, ctx, listPath(ctx.mia));
       const row = main(page).getByRole("link", {
-        name: /^Pattini a rotelle.*Prenotato/,
+        name: "Pattini a rotelle, prenotata",
+        exact: true,
       });
       await row.click();
       await expect(page).toHaveURL(
@@ -618,6 +620,66 @@ test.describe("righe, fuoco e pannello", () => {
       );
       await expect(row).toBeFocused();
       await expect(row).not.toHaveAttribute("aria-current", /.+/);
+    }, BIRTHS);
+  });
+
+  test("a 1280 px aprire e chiudere due idee non aggiunge voci: un solo «Indietro» lascia la lista", async ({
+    page,
+    baseURL,
+  }) => {
+    only1280();
+    needsThrowaway();
+    await withFigli(async (ctx) => {
+      await seedSofia(ctx);
+      await signInAt(page, baseURL, ctx, listPath(ctx.mia));
+      const links = main(page).locator(".lista-desideri__righe > li > a");
+      await expect(links).toHaveCount(3);
+      for (const index of [0, 1]) {
+        await links.nth(index).click();
+        await expect(page).toHaveURL(
+          new RegExp(`${listPath(ctx.mia)}/[0-9a-f-]{36}`),
+        );
+        await page.keyboard.press("Escape");
+        await expect(page).toHaveURL(
+          new RegExp(`${listPath(ctx.mia)}(\\?occasione=natale)?$`),
+        );
+        await expect(links.nth(index)).toBeFocused();
+      }
+      await page.goBack();
+      await expect(page).not.toHaveURL(/lista-desideri/);
+    }, BIRTHS);
+  });
+
+  test("a 1280 px senza rete: la lista resta con un solo «Sei offline.» e, chiuso il pannello, non si rilegge", async ({
+    page,
+    baseURL,
+  }) => {
+    only1280();
+    needsThrowaway();
+    await withFigli(async (ctx) => {
+      await seedSofia(ctx);
+      await signInAt(page, baseURL, ctx, listPath(ctx.mia));
+      const links = main(page).locator(".lista-desideri__righe > li > a");
+      await expect(links).toHaveCount(3);
+      let listReads = 0;
+      page.on("request", (request) => {
+        if (/\/rest\/v1\/wishlists\?/.test(request.url())) listReads += 1;
+      });
+      await links.first().click();
+      await expect(page.locator(".pannello")).toBeVisible();
+      await page.context().setOffline(true);
+      const notices = page
+        .getByRole("status")
+        .filter({ hasText: "Sei offline." });
+      await expect(notices).toHaveCount(1);
+      await page.keyboard.press("Escape");
+      await expect(page.locator(".pannello")).toBeHidden();
+      await expect(links).toHaveCount(3);
+      await expect(notices).toHaveCount(1);
+      await expect(
+        page.getByRole("heading", { name: "Le liste non si sono caricate" }),
+      ).toHaveCount(0);
+      expect(listReads).toBe(0);
     }, BIRTHS);
   });
 

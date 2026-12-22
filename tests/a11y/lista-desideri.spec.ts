@@ -260,30 +260,24 @@ test.describe("con un utente usa e getta", () => {
     page,
   }, info) => {
     test.skip(info.project.name !== "mobile", "ordine della pagina telefono");
-    await openIdea(page, "Casco per la bici");
+    // An idea with a link of the shop: «Apri» is in the order (CA-24).
+    await openIdea(page, "Diario segreto con lucchetto");
+    await tabTo(page, page.getByRole("link", { name: "Indietro" }));
     const order: string[] = [];
-    const last = page.getByRole("button", {
-      name: "Elimina l'idea",
-      exact: true,
-    });
-    const handle = await last.elementHandle();
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 8; i++) {
+      const name = await focusedName(page);
+      order.push(name);
+      expect(await focusRingVisible(page), name).toBe(true);
+      if (name === "Elimina l'idea") break;
       await page.keyboard.press("Tab");
-      order.push(await focusedName(page));
-      expect(await focusRingVisible(page)).toBe(true);
-      if (await page.evaluate((el) => document.activeElement === el, handle))
-        break;
     }
-    const wanted = ["Modifica", "Segna come ricevuto", "Elimina l'idea"];
-    for (const name of wanted) {
-      expect(order.join("|")).toContain(name);
-    }
-    expect(order.indexOf("Modifica")).toBeLessThan(
-      order.indexOf("Segna come ricevuto"),
-    );
-    expect(order.indexOf("Segna come ricevuto")).toBeLessThan(
-      order.indexOf("Elimina l'idea"),
-    );
+    expect(order).toEqual([
+      "Indietro",
+      "Modifica",
+      "Apri Feltrinelli, si apre in una nuova scheda",
+      "Segna come ricevuto",
+      "Elimina l'idea",
+    ]);
 
     await modifyButton(page).focus();
     await page.keyboard.press("Enter");
@@ -408,9 +402,10 @@ test.describe("con un utente usa e getta", () => {
           .replace(/^Notifiche.*/, "Notifiche")
           .replace(/^Nuova idea.*/, "Nuova idea")
           .replace(/^SSofia.*/, "Sofia")
+          // `focusedName` reads the text of the row: only the title is kept
           .replace(
-            /^(Diario segreto|Set di acquerelli|Cuffie senza fili|Biglietti per|Casco per|Puzzle da).*/,
-            "Riga",
+            /^(Diario segreto con lucchetto|Set di acquerelli con pennelli|Cuffie senza fili per bambini|Biglietti per il musical|Casco per la bici|Puzzle da 1000 pezzi).*/,
+            "$1",
           ),
       ),
     ).toEqual([
@@ -420,7 +415,12 @@ test.describe("con un utente usa e getta", () => {
       "Natale",
       "Senza occasione",
       "Aggiungi un'idea per Sofia",
-      ...Array.from({ length: 6 }, () => "Riga"),
+      "Diario segreto con lucchetto",
+      "Set di acquerelli con pennelli",
+      "Cuffie senza fili per bambini",
+      "Biglietti per il musical",
+      "Casco per la bici",
+      "Puzzle da 1000 pezzi",
       "Disattiva il link",
     ]);
 

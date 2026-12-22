@@ -214,7 +214,8 @@ export function IdeaPage({
           {noticeText}
         </Alert>
       ) : null}
-      {wishlist.offline ? (
+      {/* On a computer the one notice is above the two columns (#1015) */}
+      {wishlist.offline && !computer ? (
         <Alert
           variant="offline"
           lead={it.offlineLead}

@@ -106,6 +106,8 @@ export const it = {
   copyField: "Link della lista",
   // Error of the whole page
   exitToday: "Torna a Oggi",
+  // Read after the title of a reserved idea (name of the link: «…, prenotata»)
+  reservedNameSuffix: ", prenotata",
   // The page of an idea (A15 #548, part 3)
   edit: "Modifica",
   ideaFor: "Per {name}",

@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import {
   useRouter,
   useSearchParams,
@@ -55,9 +56,25 @@ export function WishlistPage({ childId }: { childId: string }) {
     showToast({ text: toast, icon: null });
   };
 
+  // An idea opened from this list is a step in the history (the row is a
+  // link): closing the panel takes that step back, so «Indietro» of the
+  // browser does not need one press more for every idea opened. An idea
+  // opened straight from its address has no step to take back.
+  const openedFromList = useRef(false);
+  const lastIdea = useRef<string | null>(ideaId);
+  useEffect(() => {
+    if (ideaId && lastIdea.current === null) openedFromList.current = true;
+    if (!ideaId) openedFromList.current = false;
+    lastIdea.current = ideaId;
+  }, [ideaId]);
+
   // The panel is closed (X, Esc): the address goes back to the list.
   const closePanel = () => {
     if (ideaId) focusRequest.set({ kind: "row", id: ideaId });
+    if (openedFromList.current) {
+      router.back();
+      return;
+    }
     const slug =
       searchParams.get("occasione") ??
       occasionSlug(
