@@ -218,11 +218,15 @@ const ROUTES: readonly RouteDef[] = [
   },
   {
     path: "/figli/[id]",
+    // «Spazi» stays lit on the phone and on a computer, as before the new
+    // profile (#905); no `navDesktop`.
     nav: "spazi",
     phone: { kind: "detail", fallback: "/nest" },
+    // The phone keeps its bottom navigation (#905, CA-2).
     bottomNav: true,
-    desktop: { title: it.shell.spaces },
-    back: "/nest",
+    // On a computer the profile of a child belongs to «Il tuo Nest»: no arrow
+    // (the sidebar leads there) and the action of the page in the bar (R3).
+    desktop: { title: yourNest(), desktopAction: true },
   },
   {
     path: "/figli/[id]/lista-desideri",

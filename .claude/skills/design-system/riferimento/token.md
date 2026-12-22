@@ -700,6 +700,10 @@ Un nome `--color-*` per ogni ruolo; `*` = token nuovo. Valori in `docs/design/ta
 | `membro-sabbia/azzurro/rosa/ardesia-corsia`                                 | #A3845D · #4792AA · #BC7390 · #68778D (Passo 12) | il pieno: #D9B88F · #7CC7E0 · #F0A3C0 · #68778D |
 | `membro-sabbia/azzurro/rosa/ardesia-tinta` (nuovi, prima usavano il neutro) | #FAF5EF · #EDF7FB · #FDF2F6 · #EAECEF            | #1E2B2E (quello «di casa»)                      |
 
+### Cornice dell'accesso (#888)
+
+Valori in `:root`, uguali nei due temi: `--text-titolo-entrata-size|line` `2.25rem` / `2.5rem` (frase dell'entrata sul telefono), `--text-titolo-accesso-size|line` `2.5rem` / `2.875rem` (frase della scena al computer), `--text-titolo-accesso-tracking` `-0.02em`, `--size-modulo-accesso` `384px`, `--color-scena-accesso` `#0b2a31` (come `--color-notte`), `--color-velo-scena` `rgba(11, 42, 49, 0.88)`, `--durata-entrata-marchio` `1100ms`, `--durata-entrata-frase` `900ms`, `--durata-entrata-foglio` `1000ms`.
+
 ### Da chiarire
 
 - **`--color-notte-2`** (#2A2925, bruno) sopra il nuovo fondo di marca verde scuro fa 1,04 : 1: resta com'è nei due temi, decorativo; il valore giusto lo deve dare Fable.
@@ -723,3 +727,16 @@ Nel codice dal 20/12/2026 (`globals.css` e `docs/agenti/design/token.css`). Defi
 | `--size-tetto-altezza`     | `195px`   | arco del tetto (`HouseArch`)                                                                                      |
 
 Il testo sopra il pulsante chiaro è `--color-adesso-testo` (uguale nei due temi). `--size-avatar-anteprima` è nel codice ma lo usa la pagina «Scegli il tuo colore», non questo lavoro.
+
+## Token di A6 · Calendario mese (#539)
+
+Definiti dal designer il 21/12/2026 in `docs/specifiche/539-calendario-mese-grafica.md`, misurati su `decisioni-p8/ap1-23 … ap1-28`. **Li porta nel codice la richiesta condivisa #967** (`globals.css` e `docs/agenti/design/token.css` nella stessa PR); fino ad allora la tabella delle misure qui sopra ha ancora il valore vecchio di `--size-cella-mese`. Uguali nei due temi.
+
+| Token                  | Valore              | Uso                                                                                                    |
+| ---------------------- | ------------------- | ------------------------------------------------------------------------------------------------------ |
+| `--size-cella-mese`    | `52px` (era `48px`) | altezza minima della cella del mese: disco 32, `--space-1`, puntini 6, aria sotto (passo delle tavole) |
+| `--size-stellina`      | `10px`              | lato della stellina `sparkle` della ricorrenza, nella cella e nella legenda (disegno visibile 9)       |
+| `--size-segno-mese`    | `9px`               | punto rosso «Alla stessa ora» nella cella e nella legenda                                              |
+| `--size-segno-legenda` | `14px`              | quadrato «Niente scuola» della legenda                                                                 |
+
+Nessun colore nuovo: il quadrato «niente scuola» usa `--color-scelta-tenue` (misurato `#E4EAE7`), il punto `--color-allerta-pieno`, il giallo `--color-insieme`, i puntini `--size-pallino` (6). `--size-punto-membro` resta per `Avatar dot`.
