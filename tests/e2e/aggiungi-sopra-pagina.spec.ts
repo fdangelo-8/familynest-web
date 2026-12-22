@@ -153,10 +153,10 @@ test.describe("Aggiungi sopra la pagina", () => {
     await expect(page).toHaveURL(/\/calendario$/);
   });
 
-  test("CA-5: aperta direttamente, /aggiungi mostra il foglio sopra Oggi; il velo porta a /oggi", async ({
+  test("CA-5: aperta direttamente, /aggiungi mostra il foglio sopra Oggi; chiuderlo porta a /oggi", async ({
     page,
     baseURL,
-  }) => {
+  }, testInfo) => {
     await signInAs(page.context(), baseURL as string, "A");
     await page.goto("/aggiungi");
     await expect(dialogOf(page)).toBeVisible();
@@ -168,18 +168,24 @@ test.describe("Aggiungi sopra la pagina", () => {
     const active = page.getByRole("navigation", NAV).locator("[aria-current]");
     await expect(active).toHaveText("Oggi");
 
-    // The sheet leaves with an animation and the page changes: if it is
-    // slow, a second tap must not wait for a veil that is already gone (the
-    // click would wait for the whole test timeout). Tap only while the sheet
-    // is there, with a limit of its own.
-    await expect(async () => {
-      if ((await dialogOf(page).count()) > 0) {
-        await page
-          .getByTestId("velo")
-          .click({ position: { x: 5, y: 5 }, timeout: 2000 });
-      }
-      await expect(dialogOf(page)).toHaveCount(0, { timeout: 3000 });
-    }).toPass();
+    if (testInfo.project.name === "mobile") {
+      // #1022: the tall sheet fills the phone screen (ap1-36), no veil to tap
+      await dialogOf(page).getByRole("button", { name: "Chiudi" }).click();
+      await expect(dialogOf(page)).toHaveCount(0);
+    } else {
+      // The sheet leaves with an animation and the page changes: if it is
+      // slow, a second tap must not wait for a veil that is already gone (the
+      // click would wait for the whole test timeout). Tap only while the sheet
+      // is there, with a limit of its own.
+      await expect(async () => {
+        if ((await dialogOf(page).count()) > 0) {
+          await page
+            .getByTestId("velo")
+            .click({ position: { x: 5, y: 5 }, timeout: 2000 });
+        }
+        await expect(dialogOf(page)).toHaveCount(0, { timeout: 3000 });
+      }).toPass();
+    }
     await expect(page).toHaveURL(/\/oggi$/);
     await expectFirstTabOnSkipLink(page);
   });
