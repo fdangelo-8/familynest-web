@@ -251,10 +251,7 @@ test.describe("Tasto N", () => {
 
     // with the focus in a text field: the letter is typed, nothing opens
     await page.goto("/casa/spesa");
-    // the quick field is called "Cosa manca in casa?" while the list is empty
-    const field = page.getByRole("textbox", {
-      name: /^(Aggiungi alla spesa…|Cosa manca in casa\?)$/,
-    });
+    const field = page.getByRole("textbox", { name: "Aggiungi alla spesa" });
     await expect(field).toBeVisible();
     // F5 (#506, §8): «n» presses «Nuovo impegno» where the top bar has it;
     // Casa has none, so «n» does nothing there.
