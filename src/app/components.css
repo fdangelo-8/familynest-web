@@ -14104,18 +14104,16 @@ a.conti__conto:active {
   display: flex;
   align-items: center;
   gap: var(--space-4);
-  /* Misure di og1-14: riga di una linea 59 (con il filo), di due linee 64 */
+  /* Misure di og1-14: riga di una linea 59, di due linee 64; il filo è
+     interno (come in `.riga-lista`) e non allunga la riga */
   min-height: calc(
     var(--size-riga) + var(--space-half) + var(--border-sottile)
   );
   padding-block: var(--space-riga);
   color: var(--color-inchiostro);
 }
-.riquadro-casa__righe > li:first-child {
-  min-height: calc(var(--size-riga) + var(--space-half));
-}
 .riquadro-casa__righe > li + li {
-  border-top: var(--border-sottile) solid var(--color-filo);
+  box-shadow: inset 0 var(--border-sottile) 0 var(--color-filo);
 }
 .riquadro-casa__righe > li > :where(.tondo-spunta, .riga-lista__data) {
   flex: none;

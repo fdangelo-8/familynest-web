@@ -137,12 +137,13 @@ test("#1002: le righe del riquadro hanno il filo tra l'una e l'altra e la spunta
   await open(page, 390, 844);
   const rows = page.getByTestId("ds-riquadro-spesa").locator("li");
   await expect(rows).toHaveCount(3);
-  const second = await rows.nth(1).evaluate((node) => {
-    const cs = getComputedStyle(node);
-    return { top: cs.borderTopWidth };
-  });
-  expect(second.top).toBe("1px");
-  // Measures of og1-14 (2x): two lines 64, one line 59 with its line, the
+  const lines = await rows.evaluateAll((nodes) =>
+    nodes.map((node) => getComputedStyle(node).boxShadow),
+  );
+  expect(lines[0]).toBe("none");
+  expect(lines[1]).toContain("inset");
+  expect(lines[2]).toContain("inset");
+  // Measures of og1-14 (2x): two lines 64, one line 59, the
   // «Spesa» tile 291 high and the first row 53 from the edge of the tile
   const heights = await rows.evaluateAll((nodes) =>
     nodes.map((node) => node.getBoundingClientRect().height),
@@ -294,7 +295,8 @@ test("#1002: le righe di Personalizza hanno il passo di 71 (og1-15) e la riga pr
       .getByTestId(group)
       .locator("li")
       .evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().top));
-    for (let i = 1; i < tops.length; i += 1) {
+    // The first row has no line above it (70); the others are 71
+    for (let i = 2; i < tops.length; i += 1) {
       expect(tops[i]! - tops[i - 1]!, group).toBe(71);
     }
   }
