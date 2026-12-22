@@ -272,12 +272,14 @@ test("#1002: la riga presa si alza di 2 px in 200 ms; con movimento ridotto rest
   await page.emulateMedia({ reducedMotion: "no-preference" });
   const taken = page.getByTestId("ds-personalizza-spesa");
   await expect(taken).toHaveClass(/riga-personalizza--presa/);
-  const moving = await taken.evaluate((node) => {
-    const cs = getComputedStyle(node);
-    return { transform: cs.transform, duration: cs.transitionDuration };
-  });
-  expect(moving.transform).toBe("matrix(1, 0, 0, 1, 0, -2)");
-  expect(moving.duration).toContain("0.2s");
+  // The change of preference starts the 200 ms transition: wait for its end
+  await expect
+    .poll(() => taken.evaluate((node) => getComputedStyle(node).transform))
+    .toBe("matrix(1, 0, 0, 1, 0, -2)");
+  const duration = await taken.evaluate(
+    (node) => getComputedStyle(node).transitionDuration,
+  );
+  expect(duration).toContain("0.2s");
   const resting = await page
     .getByTestId("ds-personalizza-giornata")
     .evaluate((node) => getComputedStyle(node).transform);
