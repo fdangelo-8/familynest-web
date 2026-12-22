@@ -19,7 +19,12 @@ export const it = {
   // The most common things
   common: {
     label: "Le più comuni",
-    things: ["Latte", "Pane", "Uova", "Frutta", "Caffè", "Carta igienica"],
+    thing1: "Latte",
+    thing2: "Pane",
+    thing3: "Uova",
+    thing4: "Frutta",
+    thing5: "Caffè",
+    thing6: "Carta igienica",
     chip: "Aggiungi {name}",
     pet: "Crocchette per {name}",
   },

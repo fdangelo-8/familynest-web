@@ -142,7 +142,12 @@ export function SpesaColumn({
   const pets = members.filter((member) => member.kind === "pet");
   const inList = new Set(toTake.map((item) => nameKey(item.name)));
   const chips = [
-    ...it.common.things,
+    it.common.thing1,
+    it.common.thing2,
+    it.common.thing3,
+    it.common.thing4,
+    it.common.thing5,
+    it.common.thing6,
     ...pets.map((pet) => t(it.common.pet, { name: pet.name })),
   ].filter((name) => !inList.has(nameKey(name)));
   const showChips = desktop
