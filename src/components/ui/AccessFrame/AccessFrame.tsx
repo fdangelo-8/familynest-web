@@ -93,7 +93,7 @@ export function AccessFrame({
         {entrance ? (
           <div className="entrata__testa tema-notte">
             <span className="entrata__marchio">
-              <Brand mark />
+              <Brand mark draw />
             </span>
             <Phrase className="entrata__frase">
               {parts.map((part) => (

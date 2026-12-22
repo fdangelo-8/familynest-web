@@ -436,7 +436,8 @@ test.describe("il marchio si disegna nell'entrata del telefono", () => {
         dash: "none",
         offset: 0,
         animations: 0,
-        pathLength: "101",
+        // Only the mark of the entrance has the length (`Brand draw`).
+        pathLength: null,
       });
     }
   });
