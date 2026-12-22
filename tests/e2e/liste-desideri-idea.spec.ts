@@ -614,6 +614,7 @@ test.describe("righe, fuoco e pannello", () => {
       await page.evaluate(() => {
         const w = window as unknown as { __focusLog: string[] };
         w.__focusLog = [];
+        (window as unknown as { __dbg: string[] }).__dbg = w.__focusLog;
         const describe = (el: EventTarget | null) =>
           el instanceof HTMLElement
             ? `${el.tagName}#${el.getAttribute("data-testid") ?? ""}.${el.className}`

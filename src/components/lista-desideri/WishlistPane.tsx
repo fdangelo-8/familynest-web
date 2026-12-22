@@ -145,6 +145,9 @@ export function WishlistPane({
   const itemsNow = data?.items;
   useEffect(() => {
     const request = focusRequest?.peek();
+    (window as unknown as { __dbg?: string[] }).__dbg?.push(
+      `effect req=${request?.kind ?? "-"} ready=${ready} sheet=${String(sheet)} idea=${String(ideaId)}`,
+    );
     if (!request || !ready || sheet !== null) return;
     let target: HTMLElement | null = null;
     if (request.kind === "ideas") {
@@ -162,7 +165,12 @@ export function WishlistPane({
     }
     if (!target) return;
     focusRequest?.take();
-    requestAnimationFrame(() => target.focus());
+    requestAnimationFrame(() => {
+      target.focus();
+      (window as unknown as { __dbg?: string[] }).__dbg?.push(
+        `focused ${String(document.activeElement === target)}`,
+      );
+    });
   });
 
   const today = data ? toDayKey(data.readAt) : "";

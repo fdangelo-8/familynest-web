@@ -57,6 +57,9 @@ export function WishlistPage({ childId }: { childId: string }) {
 
   // The panel is closed (X, Esc): the address goes back to the list.
   const closePanel = () => {
+    (window as unknown as { __dbg?: string[] }).__dbg?.push(
+      `closePanel idea=${String(ideaId)}`,
+    );
     if (ideaId) focusRequest.set({ kind: "row", id: ideaId });
     const slug =
       searchParams.get("occasione") ??
