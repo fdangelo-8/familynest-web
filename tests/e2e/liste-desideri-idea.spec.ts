@@ -650,6 +650,33 @@ test.describe("righe, fuoco e pannello", () => {
     }, BIRTHS);
   });
 
+  test("a 1280 px lista, idea A, idea B, Esc: torna la lista, il fuoco è sulla riga B e un solo «Indietro» lascia la lista", async ({
+    page,
+    baseURL,
+  }) => {
+    only1280();
+    needsThrowaway();
+    await withFigli(async (ctx) => {
+      await seedSofia(ctx);
+      await signInAt(page, baseURL, ctx, listPath(ctx.mia));
+      const links = main(page).locator(".lista-desideri__righe > li > a");
+      await expect(links).toHaveCount(3);
+      await links.nth(0).click();
+      await expect(links.nth(0)).toHaveAttribute("aria-current", "true");
+      await links.nth(1).click();
+      await expect(links.nth(1)).toHaveAttribute("aria-current", "true");
+      await expect(links.nth(0)).not.toHaveAttribute("aria-current", /.+/);
+      await page.keyboard.press("Escape");
+      await expect(page.locator(".pannello")).toBeHidden();
+      await expect(page).toHaveURL(
+        new RegExp(`${listPath(ctx.mia)}(\\?occasione=natale)?$`),
+      );
+      await expect(links.nth(1)).toBeFocused();
+      await page.goBack();
+      await expect(page).not.toHaveURL(/lista-desideri/);
+    }, BIRTHS);
+  });
+
   test("a 1280 px senza rete: la lista resta con un solo «Sei offline.» e, chiuso il pannello, non si rilegge", async ({
     page,
     baseURL,

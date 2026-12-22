@@ -363,6 +363,10 @@ export function WishlistPane({
                   text={line || undefined}
                   textId={line ? `idea-info-${item.id}` : undefined}
                   nameFromTitle
+                  // With the panel open, another idea takes the place of the
+                  // open one: no history entry more, so Esc («back») leaves
+                  // the panel and not the idea before.
+                  replace={computer && ideaId !== null}
                   titleSuffix={
                     item.reserved ? it.reservedNameSuffix : undefined
                   }

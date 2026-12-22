@@ -68,6 +68,8 @@ type ListRowBase = {
    * Only with `href`. No `aria-label`: the name still comes from the content.
    */
   nameFromTitle?: boolean;
+  /** The link replaces the current history entry instead of adding one. Only with `href`. */
+  replace?: boolean;
   /**
    * Text only for screen readers, written straight after the title, with its
    * own comma (», prenotata»). Used with `nameFromTitle`.
@@ -211,6 +213,7 @@ export function ListRow({
   busy,
   current,
   nameFromTitle,
+  replace,
   titleSuffix,
   waiting,
   readyText,
@@ -300,6 +303,7 @@ export function ListRow({
       <li>
         <Link
           href={href}
+          replace={replace}
           className={cx(
             rowClasses,
             "riga-lista--cliccabile",
