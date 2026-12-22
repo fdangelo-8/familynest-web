@@ -629,12 +629,14 @@ Definiti dal designer il 21/12/2026 in `docs/specifiche/539-calendario-mese-graf
 - **`.mese`**: contenitore della pagina; da 900 px `max-width: var(--grid-colonna-stretta)` e `.btn-icona--pieno` nascosto, come `.settimana`.
 - Si tolgono: `.griglia-mese__cella--weekend`, `--festa`, `.griglia-mese__punti--molti` (e la media query a 767), il contorno esterno dei punti di #189 (al suo posto il bordino interno), `.periodo--con-oggi`, `.periodo__oggi`. `.avatar--punto` resta.
 
-## Stato vuoto nudo e scelta disattivata (A7 Spesa #540, richiesta condivisa #966) · da costruire
+## Stato vuoto nudo e scelta disattivata (A7 Spesa #540, richiesta condivisa #966) · costruiti
+
+Nel codice dal 21/12/2026 (`shared/spesa-a7-966`); galleria: esempi «ChoiceGroup · una scelta disattivata» e «Stato vuoto nudo» (`ds-scelte-disattivata`, `ds-vuoto-nudo`).
 
 Specifica: `docs/specifiche/540-spesa-grafica.md` §9.
 
 - **`.vuoto-nudo`:** stato vuoto senza riquadro né fondo, tutto a sinistra, per una lista che si svuota (Spesa `telefono/casa/lista-svuotata`, `computer/casa/05`). Figli: `__icona` (`Icon size="xl"`, `--size-icona-xl`, `--color-inchiostro`, decorativa), `__titolo` (titolo della pagina al livello giusto, di solito `h3`; 700 `--text-titolo-sezione-*`, `margin-top` `--space-4`), `__testo` (`p`, 400 `--text-sottotitolo-*` `--color-inchiostro-2`, `margin-top` `--space-1`), `__azione` facoltativa (un `Button`, `margin-top` `--space-5`). Nessun margine esterno: la distanza sopra la decide la pagina. Valori uguali a `.novita-vuoto` (B5), che resta com'è. Diverso da `EmptyState` (riquadro con filo, azione in linea) e da `.riquadro-nest` (riquadro fermo).
-- **`ChoiceGroup`, scelta disattivata:** `ChoiceOption.disabled`. La scheda resta visibile con `aria-disabled="true"` (regola `.scelta[aria-disabled="true"]`: `--opacity-disabilitato`, `cursor: not-allowed`, niente mouse né premuto), il tocco non fa nulla, le frecce la saltano e non riceve la fermata di tabulazione. Se è la scelta corrente resta segnata ma inattiva. Il motivo lo scrive la pagina nella `line` («Serve la connessione.»), così è letto con il nome.
+- **`ChoiceGroup`, scelta disattivata:** `ChoiceOption.disabled`. La scheda resta visibile con `aria-disabled="true"` (regola `.scelta[aria-disabled="true"]`: `--opacity-disabilitato`, `cursor: not-allowed`, niente mouse né premuto), il tocco non fa nulla, le frecce la saltano e non riceve la fermata di tabulazione, tranne quando è la scelta corrente: allora resta segnata, inattiva, e tiene la fermata (un gruppo tutto disattivato resta raggiungibile e annunciato). Le tessere (`.tessera-scelta[aria-disabled="true"]`) si spengono come il chip: `--opacity-disabilitato`, `cursor: not-allowed`, niente mouse né premuto. Il motivo lo scrive la pagina nella `line` («Serve la connessione.»), così è letto con il nome.
 
 ## Scadenze 2.0 (#542, A9)
 
