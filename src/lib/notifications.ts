@@ -61,7 +61,32 @@ export type DeadlineReminderNotification = NotificationBase & {
     /** `YYYY-MM-DD` */
     dueDate: string;
     note: string | null;
+    /** «Per chi è»: the person the deadline is for (avatar), or null */
+    forMember: NotificationActor | null;
   };
+};
+
+/**
+ * The turn of a thing of every day (#972, A10): «Cibo di Biscotto: tocca a te».
+ * Only references are stored; the title, the time and the person are read here
+ * from the thing. Visible while the thing exists.
+ */
+export type RecurringTodoTurnNotification = NotificationBase & {
+  kind: "recurring_todo_turn";
+  /** The day of the turn, `YYYY-MM-DD` (Rome): the `occurrence_date` */
+  day: string;
+  todo: {
+    id: string;
+    title: string;
+    /** Time of the turn, `HH:MM` (Rome), or null for «in qualsiasi momento» */
+    time: string | null;
+    /** «Chi è libero»: nobody is on turn; otherwise it is the reader's turn */
+    anyone: boolean;
+    /** «Per chi è» (avatar), or null */
+    forMember: NotificationActor | null;
+  };
+  /** Already done on `day`, by anyone: the page does not offer «La faccio io» */
+  isDone: boolean;
 };
 
 /** An evening free together, found by the job of 8:00. */
@@ -216,6 +241,7 @@ export type NotificationItem =
   | OccasionReminderNotification
   | ChildBirthdaySoonNotification
   | DeadlineReminderNotification
+  | RecurringTodoTurnNotification
   | FreeTogetherNotification
   | EventTimeChangedNotification
   | ShoppingAddedNotification
@@ -312,6 +338,7 @@ type RawNotification = {
   free_from: string | null;
   item_count: number | null;
   occasion_id: string | null;
+  recurring_todo_id?: string | null;
   birthday_member_id: string | null;
   occasion_date: string | null;
   snoozed_at: string | null;
@@ -327,6 +354,15 @@ type RawNotification = {
     title: string;
     due_date: string;
     note: string | null;
+    for_member: { id: string; name: string; color: MemberColor } | null;
+  } | null;
+  recurring_todo?: {
+    id: string;
+    title: string;
+    time_slot: string;
+    at_time: string | null;
+    rotation: string;
+    for_member: { id: string; name: string; color: MemberColor } | null;
   } | null;
   reservation: {
     giver_name: string;
@@ -342,10 +378,17 @@ type RawNotification = {
 const COLUMNS = `
   id, kind, created_at, read_at, event_id, occurrence_date, days_before,
   evening_date, free_from, item_count,
-  occasion_id, birthday_member_id, occasion_date, snoozed_at,
+  occasion_id, recurring_todo_id, birthday_member_id, occasion_date, snoozed_at,
   actor:household_members!notifications_actor_fkey(id, name, color),
   todo:todos!notifications_todo_fkey(id, title, due_date, done_at),
-  deadline:deadlines!notifications_deadline_fkey(id, title, due_date, note),
+  deadline:deadlines!notifications_deadline_fkey(
+    id, title, due_date, note,
+    for_member:household_members!deadlines_for_member_fkey(id, name, color)
+  ),
+  recurring_todo:recurring_todos!notifications_recurring_todo_fkey(
+    id, title, time_slot, at_time, rotation,
+    for_member:household_members!recurring_todos_for_member_fkey(id, name, color)
+  ),
   reservation:wishlist_reservations!notifications_wishlist_reservation_fkey(
     giver_name,
     item:wishlist_items!wishlist_reservations_item_fkey(
@@ -433,6 +476,33 @@ const OCCASION_KIND_VALUES = [
   "other",
 ] as const satisfies readonly OccasionInfo["kind"][];
 
+/**
+ * The time of the turn of a thing of every day, `HH:MM`, as the database
+ * decides it (`private.recurring_todo_clock`): Mattina 08:00, Sera 19:00,
+ * «Alle» its time (seconds dropped); «In qualsiasi momento», or a time that is
+ * not a time, is null. A wall-clock time in Rome: it never moves with the
+ * change to summer time, because no instant is computed from it here.
+ */
+export function recurringTodoClock(
+  timeSlot: string,
+  atTime: string | null,
+): string | null {
+  if (timeSlot === "morning") return "08:00";
+  if (timeSlot === "evening") return "19:00";
+  if (timeSlot !== "at" || atTime === null) return null;
+  const match = /^([01]\d|2[0-3]):([0-5]\d)(?::[0-5]\d(?:\.\d+)?)?$/.exec(
+    atTime,
+  );
+  return match ? `${match[1]}:${match[2]}` : null;
+}
+
+const DAY_KEY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+
+/** The key a check of a thing of every day is found by. */
+function checkKey(todoId: string, day: string): string {
+  return `${todoId}|${day}`;
+}
+
 /** An occasion notification joined with its row of `list_occasions`, or null. */
 function toOccasionItem(
   raw: RawNotification,
@@ -518,6 +588,7 @@ function toItem(raw: RawNotification): NotificationItem | null {
           title: raw.deadline.title,
           dueDate: raw.deadline.due_date,
           note: raw.deadline.note,
+          forMember: toActor(raw.deadline.for_member ?? null),
         },
       };
     }
@@ -666,12 +737,63 @@ export async function listNotifications(
   const occasions = await readOccasions(rows, client);
   if (!occasions.ok) return { ok: false, reason: occasions.reason };
 
+  // Things of every day: which turns are already done on their day. One read;
+  // if it fails, the whole list fails.
+  const turns = rows.filter(
+    (raw) =>
+      raw.kind === "recurring_todo_turn" &&
+      raw.recurring_todo_id !== null &&
+      raw.occurrence_date !== null,
+  );
+  const checked = new Set<string>();
+  if (turns.length > 0) {
+    try {
+      const supabase = client ?? createBrowserClient();
+      const todoIds = [
+        ...new Set(turns.map((raw) => raw.recurring_todo_id as string)),
+      ];
+      const days = [
+        ...new Set(turns.map((raw) => raw.occurrence_date as string)),
+      ];
+      const { data, error, status } = await supabase
+        .from("recurring_todo_checks")
+        .select("todo_id, done_on")
+        .in("todo_id", todoIds)
+        .in("done_on", days);
+      if (error) return { ok: false, reason: failureOf(status) };
+      if (!Array.isArray(data)) return { ok: false, reason: "server" };
+      for (const row of data) checked.add(checkKey(row.todo_id, row.done_on));
+    } catch {
+      return { ok: false, reason: "network" };
+    }
+  }
+
   let items: (NotificationItem | null)[];
   try {
     items = await Promise.all(
       rows.map(async (raw): Promise<NotificationItem | null> => {
         if (isOccasionKind(raw.kind))
           return toOccasionItem(raw, occasions.found);
+        if (raw.kind === "recurring_todo_turn") {
+          const todo = raw.recurring_todo;
+          const day = raw.occurrence_date;
+          if (!todo || day === null || !DAY_KEY.test(day)) return null;
+          return {
+            id: raw.id,
+            createdAt: raw.created_at,
+            readAt: raw.read_at,
+            kind: "recurring_todo_turn",
+            day,
+            todo: {
+              id: todo.id,
+              title: todo.title,
+              time: recurringTodoClock(todo.time_slot, todo.at_time),
+              anyone: todo.rotation === "anyone",
+              forMember: toActor(todo.for_member ?? null),
+            },
+            isDone: checked.has(checkKey(todo.id, day)),
+          };
+        }
         if (!(OCCURRENCE_KINDS as readonly string[]).includes(raw.kind)) {
           return toItem(raw);
         }
