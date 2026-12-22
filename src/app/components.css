@@ -14116,3 +14116,222 @@ a.conti__conto:active {
     margin-inline: var(--space-0);
   }
 }
+
+/* ========================================================================
+   NOTIFICHE · A10 (#543, #972): riepilogo, righe e vuoto
+   Specifica: docs/specifiche/543-notifiche-grafica.md §2 (N2, N3, N4).
+   P = calc(var(--space-4) + var(--space-half)) (18, misurato sulla scheda).
+   ======================================================================== */
+
+/* N2 · Riepilogo «Da stamattina, in casa» */
+.riepilogo-casa {
+  padding: calc(var(--space-4) + var(--space-half))
+    calc(var(--space-4) + var(--space-half)) var(--space-0);
+  border-radius: var(--radius-l);
+  background: var(--color-carta-2);
+}
+.riepilogo-casa__titolo {
+  margin: var(--space-0);
+  font-size: var(--text-sottotitolo-size);
+  line-height: var(--text-sottotitolo-line);
+  font-weight: var(--weight-pieno);
+  color: var(--color-inchiostro);
+}
+.riepilogo-casa__sotto {
+  margin: var(--space-0);
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+.riepilogo-casa__righe {
+  margin: var(--space-0);
+  margin-inline: calc(-1 * (var(--space-4) + var(--space-half)));
+  padding: var(--space-0);
+  list-style: none;
+}
+.riepilogo-casa__riga {
+  position: relative;
+  display: grid;
+  grid-template-columns:
+    var(--size-icona-l) minmax(0, 1fr)
+    var(--size-icona-m);
+  column-gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-riga) calc(var(--space-4) + var(--space-half));
+  color: inherit;
+  text-decoration: none;
+  transition: background-color var(--durata-rapida);
+}
+.riepilogo-casa__righe li + li > .riepilogo-casa__riga::before {
+  content: "";
+  position: absolute;
+  inset-inline: calc(var(--space-4) + var(--space-half));
+  top: var(--space-0);
+  height: var(--border-sottile);
+  background: var(--color-filo);
+}
+.riepilogo-casa__righe li:last-child > .riepilogo-casa__riga {
+  border-end-start-radius: var(--radius-l);
+  border-end-end-radius: var(--radius-l);
+}
+.riepilogo-casa__icona {
+  color: var(--color-inchiostro);
+}
+.riepilogo-casa__testo {
+  margin-inline-start: var(--space-2);
+  font-size: var(--text-controllo-size);
+  line-height: var(--text-controllo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro);
+}
+.riepilogo-casa__testo b {
+  font-weight: inherit;
+}
+.riepilogo-casa__freccia {
+  color: var(--color-inchiostro-3);
+}
+a.riepilogo-casa__riga:active {
+  background: var(--color-premuto);
+}
+a.riepilogo-casa__riga:focus-visible {
+  outline-offset: calc(-1 * var(--border-fuoco));
+}
+@media (hover: hover) {
+  a.riepilogo-casa__riga:hover {
+    background: var(--color-premuto);
+  }
+}
+
+/* N3 · Righe di «Tocca a te» e «In casa» */
+.righe-notifiche {
+  margin: var(--space-0);
+  padding: var(--space-0);
+  list-style: none;
+}
+.righe-notifiche > li + li {
+  box-shadow: inset 0 var(--border-sottile) 0 var(--color-filo);
+}
+.notifica {
+  display: grid;
+  grid-template-columns:
+    var(--size-avatar-riga) minmax(0, 1fr)
+    minmax(0, max-content);
+  grid-template-areas:
+    "capo corpo coda"
+    ". azioni azioni";
+  column-gap: var(--space-4);
+  align-items: start;
+  padding-block: var(--space-riga);
+  color: inherit;
+  text-decoration: none;
+  transition: background-color var(--durata-rapida);
+}
+.notifica:has(.notifica__azioni) {
+  padding-block-end: var(--space-4);
+}
+.notifica > :is(.avatar, .notifica__icona) {
+  grid-area: capo;
+}
+.notifica__icona {
+  grid-area: capo;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-avatar-riga);
+  height: var(--size-avatar-riga);
+  color: var(--color-inchiostro);
+}
+.notifica__corpo {
+  grid-area: corpo;
+  min-width: var(--space-0);
+}
+.notifica__titolo {
+  margin: var(--space-0);
+  font-size: var(--text-controllo-size);
+  line-height: var(--text-controllo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro);
+}
+.notifica__titolo b {
+  font-weight: inherit;
+}
+.notifica--da-leggere .notifica__titolo {
+  font-weight: var(--weight-forte);
+}
+.notifica__sotto {
+  margin: var(--space-0);
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+.notifica__etichetta {
+  grid-area: coda;
+  justify-self: end;
+}
+.notifica__punto {
+  grid-area: coda;
+  align-self: start;
+  width: var(--size-pallino-urgente);
+  height: var(--size-pallino-urgente);
+  border-radius: var(--radius-tondo);
+  background: var(--color-pieno);
+}
+.notifica__azioni {
+  grid-area: azioni;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-6);
+  row-gap: var(--space-2);
+  margin-block-start: var(--space-2);
+}
+a.notifica:active {
+  background: var(--color-premuto);
+}
+@media (hover: hover) {
+  a.notifica:hover {
+    background: var(--color-carta-2);
+  }
+  a.notifica:active {
+    background: var(--color-premuto);
+  }
+}
+/* Uscita: dissolvenza, poi la riga si toglie. Ritorno con «Annulla». */
+.notifica--esce {
+  opacity: 0;
+  transition: opacity var(--durata-rapida) var(--curva);
+}
+.righe-notifiche > li {
+  transition: opacity var(--durata-rapida) var(--curva);
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+/* N4 · Vuoto: come .novita-vuoto, con --space-16 sotto l'h1 */
+.notifiche-vuoto {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-block-start: var(--space-16);
+  text-align: start;
+}
+.notifiche-vuoto__icona {
+  color: var(--color-inchiostro);
+}
+.notifiche-vuoto__titolo {
+  margin: var(--space-4) var(--space-0) var(--space-0);
+  font-size: var(--text-titolo-sezione-size);
+  line-height: var(--text-titolo-sezione-line);
+  font-weight: var(--weight-pieno);
+  color: var(--color-inchiostro);
+}
+.notifiche-vuoto__frase {
+  margin: var(--space-1) var(--space-0) var(--space-0);
+  font-size: var(--text-sottotitolo-size);
+  line-height: var(--text-sottotitolo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
