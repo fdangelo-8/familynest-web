@@ -569,7 +569,9 @@ test.describe("computer e stati", () => {
         await expect(add).toBeVisible();
         await expect(add).toHaveAttribute("aria-disabled", "true");
         await expect(
-          page.getByRole("button", { name: "Riprova" }),
+          page
+            .locator(".colonne-desideri__destra")
+            .getByRole("button", { name: "Riprova" }),
         ).toBeVisible();
       } finally {
         await page.unrouteAll({ behavior: "ignoreErrors" });

@@ -268,10 +268,20 @@ test.describe("con un utente usa e getta", () => {
     }
     // The whole order, so that a stop more or less is seen. The date of the
     // birthday pill is left out of its name.
+    // On the computer «Condividi la lista» is in the top bar, and the stops
+    // between it and the page are the bar's own and the row of the child.
+    const wide = (page.viewportSize()?.width ?? 0) >= 900;
     expect(
-      order.map((name) => name.replace(/^Compleanno.*/, "Compleanno")),
+      order.map((name) =>
+        name
+          .replace(/^Compleanno.*/, "Compleanno")
+          .replace(/^Notifiche.*/, "Notifiche")
+          .replace(/^Nuova idea.*/, "Nuova idea")
+          .replace(/^SSofia.*/, "Sofia"),
+      ),
     ).toEqual([
       "Condividi la lista",
+      ...(wide ? ["Cerca/", "Notifiche", "Nuova idea", "Sofia"] : []),
       "Compleanno",
       "Natale",
       "Senza occasione",
