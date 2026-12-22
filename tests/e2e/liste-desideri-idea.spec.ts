@@ -611,40 +611,11 @@ test.describe("righe, fuoco e pannello", () => {
         }),
       ).toBeVisible();
 
-      await page.evaluate(() => {
-        const w = window as unknown as { __focusLog: string[] };
-        w.__focusLog = [];
-        (window as unknown as { __dbg: string[] }).__dbg = w.__focusLog;
-        const describe = (el: EventTarget | null) =>
-          el instanceof HTMLElement
-            ? `${el.tagName}#${el.getAttribute("data-testid") ?? ""}.${el.className}`
-            : String(el);
-        document.addEventListener(
-          "focusin",
-          (event) => w.__focusLog.push(`in ${describe(event.target)}`),
-          true,
-        );
-        document.addEventListener(
-          "focusout",
-          (event) => w.__focusLog.push(`out ${describe(event.target)}`),
-          true,
-        );
-        w.__focusLog.push(`start ${describe(document.activeElement)}`);
-      });
       await page.keyboard.press("Escape");
       await expect(panel).toBeHidden();
       await expect(page).toHaveURL(
         new RegExp(`${listPath(ctx.mia)}(\\?occasione=natale)?$`),
       );
-      await expect
-        .poll(() =>
-          page.evaluate(() =>
-            (window as unknown as { __focusLog: string[] }).__focusLog.join(
-              " / ",
-            ),
-          ),
-        )
-        .toContain("in A#idea-");
       await expect(row).toBeFocused();
       await expect(row).not.toHaveAttribute("aria-current", /.+/);
     }, BIRTHS);

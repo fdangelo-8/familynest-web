@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Alert } from "@/components/ui/Alert/Alert";
 import { BarAction } from "@/components/ui/AppFrame/BarAction";
@@ -67,22 +67,30 @@ export type FocusRequests = {
   peek: () => FocusRequest | null;
 };
 
+// The request lives outside the component: the page of the list can be drawn
+// again from scratch when the address changes (the closing of the panel), and
+// the request must reach the new one. It expires, so an old one never moves
+// the focus on a later visit.
+const FOCUS_REQUEST_LIFE_MS = 5_000;
+let pendingFocus: { request: FocusRequest; at: number } | null = null;
+
+const focusRequests: FocusRequests = {
+  set: (request) => {
+    pendingFocus = { request, at: Date.now() };
+  },
+  peek: () =>
+    pendingFocus && Date.now() - pendingFocus.at < FOCUS_REQUEST_LIFE_MS
+      ? pendingFocus.request
+      : null,
+  take: () => {
+    const request = focusRequests.peek();
+    pendingFocus = null;
+    return request;
+  },
+};
+
 export function useFocusRequests(): FocusRequests {
-  const box = useRef<FocusRequest | null>(null);
-  return useMemo(
-    () => ({
-      set: (request) => {
-        box.current = request;
-      },
-      peek: () => box.current,
-      take: () => {
-        const request = box.current;
-        box.current = null;
-        return request;
-      },
-    }),
-    [],
-  );
+  return focusRequests;
 }
 
 /** `?occasione=` of the address, without a new entry in the history (#548). */
@@ -145,9 +153,6 @@ export function WishlistPane({
   const itemsNow = data?.items;
   useEffect(() => {
     const request = focusRequest?.peek();
-    (window as unknown as { __dbg?: string[] }).__dbg?.push(
-      `effect req=${request?.kind ?? "-"} ready=${ready} sheet=${String(sheet)} idea=${String(ideaId)}`,
-    );
     if (!request || !ready || sheet !== null) return;
     let target: HTMLElement | null = null;
     if (request.kind === "ideas") {
@@ -165,12 +170,7 @@ export function WishlistPane({
     }
     if (!target) return;
     focusRequest?.take();
-    requestAnimationFrame(() => {
-      target.focus();
-      (window as unknown as { __dbg?: string[] }).__dbg?.push(
-        `focused ${String(document.activeElement === target)}`,
-      );
-    });
+    requestAnimationFrame(() => target.focus());
   });
 
   const today = data ? toDayKey(data.readAt) : "";
