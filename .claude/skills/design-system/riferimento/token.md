@@ -364,6 +364,7 @@ Pagine ed elenchi senza ombre. L'ombra «card» del canvas di Fable (`0 1px 2px,
 | `--size-colonna-casa`          | `296px`  | **nuovo (#813)**: colonna delle voci di Casa da computer (`.casa-cornice`)                                                                |
 | `--size-avatar-riga`           | `40px`   | **nuovo** (30/11, #618): pallino nelle righe di «Il tuo Nest»; lo porta F6 (#507) se #618 non è ancora unito (cerchio di `TodaySkeleton`) |
 | `--size-splash-segno`          | `52px`   | **nuovo (F6, #507)**: segno nello splash                                                                                                  |
+| `--size-splash-sale`           | `14px`   | **nuovo (F6, #507)**: spostamento della frase della lunga (spec grafica §3, «sale di 14 px»)                                              |
 | `--size-scheletro-titolo`      | `150px`  | **nuovo (F6, #507)**: barra del titolo in `TodaySkeleton`                                                                                 |
 | `--size-scheletro-conto`       | `30px`   | **nuovo (F6, #507)**: altezza dei conti in `TodaySkeleton` (CA-27)                                                                        |
 | `--size-scheletro-nota`        | `10px`   | **nuovo (F6, #507)**: seconda barra delle righe in `TodaySkeleton`                                                                        |

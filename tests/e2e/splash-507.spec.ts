@@ -1,68 +1,22 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { APP_VERSION } from "../../src/lib/app-version";
 import { splashDayKey } from "../../src/lib/datetime";
+import {
+  STATE_KEY,
+  installApp,
+  splash,
+  todayState,
+  type LocalState,
+} from "../fixtures/splash";
 
-// F6 (#507): the splash of the installed app. «App installata» is the
-// `display-mode` query replaced before the page loads (specification 507 §9).
-// The page clock is left running here: the lengths (1400 / 2900 ms and the
-// reduced ones) are checked as constants in `splash-507-logica.spec.ts`, the
-// movement by reading the animations at chosen instants. Criteria CA-1…CA-4,
-// CA-6…CA-8, CA-10…CA-18, CA-21 (the keys of the storage), CA-29.
-// CA-5, CA-9, CA-19 and CA-20 need a user with a Nest: they are in the page of
-// Oggi (A1).
+// F6 (#507): the splash of the installed app, with the page clock running (the
+// exact lengths and the skip are in `splash-507-orologio.spec.ts`, which stops
+// the clock; users and Nests in `splash-507-utenti.spec.ts`). «App installata»
+// is the `display-mode` query replaced before the page loads (spec 507 §9).
+// Here: CA-1, CA-2, CA-4 (what is saved), CA-6…CA-8 (reload), CA-10…CA-13,
+// CA-15, CA-16 (still marks), CA-17, CA-18, CA-21 (keys), CA-29, F6-4.
 
 const SPLASH = "splash";
-const STATE_KEY = "fn-splash-v1";
-
-type LocalState = {
-  lastHiddenAt?: string;
-  lastLongDay?: string;
-  lastVersion?: string;
-};
-
-/** The page runs as the installed app, with an optional saved state */
-async function installApp(
-  page: Page,
-  state?: LocalState & { hiddenAgoMs?: number },
-) {
-  await page.context().addInitScript(
-    ({ state: saved, key }) => {
-      const original = window.matchMedia.bind(window);
-      window.matchMedia = (query: string) => {
-        if (query.includes("display-mode")) {
-          return {
-            matches: query.includes("standalone"),
-            media: query,
-            onchange: null,
-            addEventListener: () => {},
-            removeEventListener: () => {},
-            addListener: () => {},
-            removeListener: () => {},
-            dispatchEvent: () => false,
-          } as MediaQueryList;
-        }
-        return original(query);
-      };
-      // The state is written once, before the first load of the context
-      if (saved && localStorage.getItem(key) === null) {
-        const { hiddenAgoMs, ...rest } = saved;
-        const value: Record<string, string> = { ...rest };
-        if (hiddenAgoMs !== undefined) {
-          value.lastHiddenAt = new Date(Date.now() - hiddenAgoMs).toISOString();
-        }
-        localStorage.setItem(key, JSON.stringify(value));
-      }
-    },
-    { state, key: STATE_KEY },
-  );
-}
-
-const splash = (page: Page) => page.getByTestId(SPLASH);
-
-const todayState = (): LocalState => ({
-  lastLongDay: splashDayKey(new Date()),
-  lastVersion: APP_VERSION,
-});
 
 test.describe("splash dell'app installata", () => {
   test.beforeEach(({}, info) => {
@@ -88,7 +42,7 @@ test.describe("splash dell'app installata", () => {
     await expect(page.getByTestId("splash-versione")).toHaveCount(0);
   });
 
-  test("CA-2, CA-3: con lo stato di oggi è breve, senza la frase, e a 1,4 s non c'è più", async ({
+  test("CA-2: con lo stato di oggi è breve, senza la frase, e poi non c'è più (i confini sono in -orologio)", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -108,7 +62,7 @@ test.describe("splash dell'app installata", () => {
     expect(onTop).not.toBe(SPLASH);
   });
 
-  test("CA-4: dopo la lunga si salvano il giorno e la versione", async ({
+  test("dopo la lunga si salvano il giorno e la versione (CA-4, confini in -orologio)", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -269,21 +223,9 @@ test.describe("splash dell'app installata", () => {
     await page.unrouteAll({ behavior: "ignoreErrors" });
   });
 
-  test("CA-14: un tocco salta la lunga con 150 ms di dissolvenza e non cambia indirizzo", async ({
+  test("un tasto salta la breve (i 150 ms sono in -orologio)", async ({
     page,
   }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await installApp(page);
-    await page.goto("/accesso");
-    await expect(splash(page)).toHaveAttribute("data-splash", "lunga");
-    const url = page.url();
-    await page.waitForTimeout(500);
-    await page.mouse.click(195, 422);
-    await expect(splash(page)).toHaveCount(0, { timeout: 1_000 });
-    expect(page.url()).toBe(url);
-  });
-
-  test("CA-15: un tasto salta la breve", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await installApp(page, { ...todayState(), hiddenAgoMs: 600_000 });
     await page.goto("/accesso");
@@ -292,7 +234,7 @@ test.describe("splash dell'app installata", () => {
     await expect(splash(page)).toHaveCount(0, { timeout: 1_000 });
   });
 
-  test("CA-16: con il movimento ridotto marchio e nome sono fermi e visibili", async ({
+  test("con il movimento ridotto marchio e nome sono fermi e visibili (CA-16, confini in -orologio)", async ({
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });

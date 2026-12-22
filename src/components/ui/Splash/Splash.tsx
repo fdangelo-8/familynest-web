@@ -46,6 +46,27 @@ function readDecision(): Decision {
 }
 
 /**
+ * The touch that skips the splash must not reach the page: the splash is gone
+ * after 150 ms, and the click of a finger held longer would land on the
+ * control below. The click that ends this touch is stopped, once, in the
+ * capture phase; the block expires by itself if no click comes.
+ */
+function blockNextClick(): void {
+  let expire = 0;
+  const stop = (event: Event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    release();
+  };
+  const release = () => {
+    window.removeEventListener("click", stop, true);
+    window.clearTimeout(expire);
+  };
+  window.addEventListener("click", stop, true);
+  expire = window.setTimeout(release, 3000);
+}
+
+/**
  * The splash of the installed app (#507 F6), mounted once in the root
  * document. The script of the first frame (`splashBootstrapScript`) has
  * already decided and written `data-splash` on `<html>`: here the markup is
@@ -73,6 +94,7 @@ export function Splash() {
   const rootRef = useRef<HTMLDivElement>(null);
   const timer = useRef(0);
   const skippedFrom = useRef<string | null>(null);
+  const launchDay = useRef<string | null>(null);
 
   // The end. `<html data-splash>` is the contract with the script and the CSS:
   // this is the only place that takes it away.
@@ -85,7 +107,7 @@ export function Splash() {
     // After a long splash the day and the version are known
     if (was === "lunga") {
       writeSplashState({
-        lastLongDay: splashDayKey(new Date()),
+        lastLongDay: launchDay.current ?? splashDayKey(new Date()),
         lastVersion: APP_VERSION,
       });
     }
@@ -96,6 +118,9 @@ export function Splash() {
   // A timer of the exact length (the CSS ends at the same instant)
   useEffect(() => {
     if (kind === null) return;
+    // The day of the decision, not the one of the end (a long one that starts
+    // at 03:59:59 belongs to the day before)
+    launchDay.current = splashDayKey(new Date());
     const reduced = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
@@ -105,9 +130,10 @@ export function Splash() {
   }, [kind, finish]);
 
   // Skip: freeze what is on screen and fade it out from there
-  const skip = useCallback(() => {
+  const skip = useCallback((touch = false) => {
     const root = rootRef.current;
     if (!root || skippedFrom.current !== null) return;
+    if (touch) blockNextClick();
     skippedFrom.current = window.getComputedStyle(root).opacity;
     window.clearTimeout(timer.current);
     for (const animation of root.getAnimations({ subtree: true })) {
@@ -164,7 +190,7 @@ export function Splash() {
       kind={kind ?? undefined}
       updated={kind === null ? undefined : updated}
       skipping={skipping}
-      onPointerDown={skip}
+      onPointerDown={() => skip(true)}
     />
   );
 }

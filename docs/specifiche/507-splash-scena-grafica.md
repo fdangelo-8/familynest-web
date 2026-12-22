@@ -167,6 +167,7 @@ Dentro `SkeletonGroup` (CA-27). Misure da `og1-12`, a 390 px:
 | `--text-splash-nome-size` / `-line` / `-tracking`  | `1.625rem` / `2rem` / `-0.019em`      | nome nello splash                                                                                             |
 | `--text-splash-frase-size` / `-line` / `-tracking` | `1.375rem` / `1.8125rem` / `-0.014em` | frase della lunga                                                                                             |
 | `--size-splash-segno`                              | `52px`                                | segno nello splash                                                                                            |
+| `--size-splash-sale`                               | `14px`                                | spostamento della frase della lunga (§3, «sale di 14 px»)                                                     |
 | `--size-scheletro-titolo`                          | `150px`                               | barra del titolo in `TodaySkeleton`                                                                           |
 | `--size-scheletro-conto`                           | `30px`                                | conti di `TodaySkeleton` (CA-27)                                                                              |
 | `--size-scheletro-nota`                            | `10px`                                | seconda barra delle righe di `TodaySkeleton`                                                                  |
