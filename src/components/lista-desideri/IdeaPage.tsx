@@ -350,6 +350,7 @@ export function IdeaPage({
               {it.edit}
             </Button>
             <Button
+              className="idea-pannello__ricevuto"
               inactive={!ready}
               aria-haspopup="dialog"
               onClick={() => setDialog("received")}

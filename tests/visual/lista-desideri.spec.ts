@@ -265,6 +265,16 @@ test.describe("con un utente usa e getta", () => {
     page,
   }) => {
     await openIdea(page, "Diario segreto con lucchetto");
+    if (!isMobile()) {
+      // The side bar and the panel are as high as the window (they stay in
+      // place when the page scrolls): the window is as high as the page, so the
+      // full-page picture shows them all the way down, as in board 02.
+      const height = await page.evaluate(
+        () => document.documentElement.scrollHeight,
+      );
+      await page.setViewportSize({ width: 1280, height });
+      await settle(page);
+    }
     await shoot(page, isMobile() ? "idea-libera.png" : "idea-pannello.png");
   });
 

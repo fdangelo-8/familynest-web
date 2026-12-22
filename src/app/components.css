@@ -15264,3 +15264,33 @@ a.notifica:active {
   font-size: 0;
   line-height: 0;
 }
+/* L'idea aperta nel pannello (tavola 02): la barra in alto resta nello spazio
+   a sinistra del pannello (420 px). Il titolo sta su una riga e non si stringe;
+   a farsi stretta è la ricerca; il tasto N non si vede (la tavola non lo
+   disegna; con la tastiera «N» funziona e `aria-keyshortcuts` resta). */
+@media (min-width: 900px) and (min-height: 600px) {
+  .guscio--pannello:has(.colonne-desideri--pannello) .barra-alto {
+    gap: var(--space-3);
+    padding-inline: var(--space-5);
+  }
+  .guscio--pannello:has(.colonne-desideri--pannello) .barra-alto__titolo {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+  .guscio--pannello:has(.colonne-desideri--pannello) .barra-alto__azioni {
+    flex: 1 1 auto;
+    min-width: var(--space-0);
+    justify-content: flex-end;
+    gap: var(--space-3);
+  }
+  .guscio--pannello:has(.colonne-desideri--pannello) .pulsante-barra .tasto {
+    display: none;
+  }
+  /* Piede del pannello: «Segna come ricevuto» sta su una riga */
+  .pannello__piede:has(.idea-pannello__ricevuto) {
+    padding-inline: var(--space-4);
+  }
+  .pannello__piede:has(.idea-pannello__ricevuto) :is(button, a) {
+    white-space: nowrap;
+  }
+}

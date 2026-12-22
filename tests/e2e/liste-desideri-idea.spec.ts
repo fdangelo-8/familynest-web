@@ -650,6 +650,76 @@ test.describe("righe, fuoco e pannello", () => {
     }, BIRTHS);
   });
 
+  test("a 1280 px con il pannello aperto: titolo su una riga accanto ai comandi, «Segna come ricevuto» su una riga, pannello a tutta altezza", async ({
+    page,
+    baseURL,
+  }) => {
+    only1280();
+    needsThrowaway();
+    await withFigli(async (ctx) => {
+      const { ids } = await seedSofia(ctx);
+      await signInAt(
+        page,
+        baseURL,
+        ctx,
+        ideaPath(ctx.mia, ids["Pattini a rotelle"]!),
+      );
+      const panel = page.locator(".pannello");
+      await expect(
+        panel.getByRole("heading", { level: 2, name: "Pattini a rotelle" }),
+      ).toBeVisible();
+      const box = async (locator: Locator) => {
+        const found = await locator.boundingBox();
+        if (!found) throw new Error("Elemento senza riquadro");
+        return found;
+      };
+
+      // Title of the bar: one line (a line is under 40 px), wide enough for the
+      // words, on the same row as «Condividi la lista» and «Nuova idea».
+      const title = page.locator(".barra-alto__titolo");
+      const titleBox = await box(title);
+      expect(titleBox.height).toBeLessThan(40);
+      expect(titleBox.width).toBeGreaterThan(150);
+      for (const name of ["Condividi la lista", /^Nuova idea/]) {
+        const other = await box(page.getByRole("button", { name }));
+        expect(
+          Math.abs(
+            other.y + other.height / 2 - (titleBox.y + titleBox.height / 2),
+          ),
+        ).toBeLessThan(24);
+        expect(other.x).toBeGreaterThanOrEqual(titleBox.x + titleBox.width);
+      }
+
+      // The three buttons of the footer on one row, «Segna come ricevuto» too.
+      const received = panel.getByRole("button", {
+        name: "Segna come ricevuto",
+        exact: true,
+      });
+      const edit = panel.getByRole("button", { name: "Modifica", exact: true });
+      const receivedBox = await box(received);
+      const editBox = await box(edit);
+      expect(receivedBox.height).toBeLessThan(48);
+      expect(receivedBox.height).toBeCloseTo(editBox.height, 0);
+      const footer = await box(panel.locator(".pannello__piede"));
+      expect(receivedBox.x + receivedBox.width).toBeLessThanOrEqual(
+        footer.x + footer.width,
+      );
+
+      // The panel is as high as the window and does not move when the page
+      // scrolls (sticky), the footer is at the bottom of the window.
+      const viewport = page.viewportSize()!;
+      const panelBox = await box(panel);
+      expect(panelBox.y).toBe(0);
+      expect(panelBox.height).toBe(viewport.height);
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      const scrolled = await box(panel);
+      expect(scrolled.y).toBe(0);
+      expect(scrolled.height).toBe(viewport.height);
+      const rail = await box(page.locator(".barra-laterale"));
+      expect(rail.height).toBe(viewport.height);
+    }, BIRTHS);
+  });
+
   test("a 1280 px lista, idea A, idea B, Esc: torna la lista, il fuoco è sulla riga B e un solo «Indietro» lascia la lista", async ({
     page,
     baseURL,
