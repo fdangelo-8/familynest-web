@@ -117,3 +117,7 @@ Costruiti il 20/12/2026 su `shared/liste-desideri-865` (`docs/specifiche/548-lis
 ## Notifiche 2.0 (A10, #543)
 
 21/12/2026, `docs/design-notifiche-a10`. Specifica grafica in `docs/specifiche/543-notifiche-grafica.md`. `componenti.md`: sezione «Notifiche 2.0 (A10, #543) · da costruire» con `.riepilogo-casa`, `.righe-notifiche` e `.notifica`, `.notifiche-vuoto`, il link scritto della testata (`BarConfig` `detail.link.text`). Nessun token nuovo, nessuna icona nuova.
+
+## Scena dell'accesso e marchio che si disegna (#903)
+
+22/12/2026, `shared/benvenuto-903` (resto di #888, specifica `docs/specifiche/553-accesso-grafica.md` §2.3 e §3.1). Nuovo `TodayScene shape="accesso"` (solo questa forma; F6 #507 aggiunge le altre), messo da `AccessFrame` da sé: la prop `scene` si toglie e arriva `animated`. `Brand mark`: `pathLength="101"` sui due tratti; entrata del telefono con keyframe `accesso-tetto`, `accesso-secondo`, `accesso-scritta` al posto di `accesso-compare`. Galleria `accesso-pezzi`: pulsante «Rivedi l'entrata». `componenti.md` aggiornato. Nessun token nuovo.

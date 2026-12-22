@@ -5929,11 +5929,13 @@ button.riga-lista {
 
 /* Movimento ridotto: niente animazioni né transizioni, ovunque. Fanno
    eccezione i fogli, le finestre, i dialoghi e il velo (F4c, #505): hanno una
-   breve dissolvenza e nessuno spostamento, regolata più sotto. */
+   breve dissolvenza e nessuno spostamento, regolata più sotto. Anche il
+   marchio dell'entrata dell'accesso (#903): compare con la sola dissolvenza;
+   i suoi tratti restano esclusi da questa eccezione e non si disegnano. */
 @media (prefers-reduced-motion: reduce) {
-  *:not(.foglio, .modale, .dialogo, .velo),
-  *:not(.foglio, .modale, .dialogo, .velo)::before,
-  *:not(.foglio, .modale, .dialogo, .velo)::after {
+  *:not(.foglio, .modale, .dialogo, .velo, .entrata__marchio),
+  *:not(.foglio, .modale, .dialogo, .velo, .entrata__marchio)::before,
+  *:not(.foglio, .modale, .dialogo, .velo, .entrata__marchio)::after {
     animation: none !important;
     transition: none !important;
   }
@@ -12850,8 +12852,50 @@ a.conti__conto:active {
 }
 /* Prima volta su questo apparecchio: marchio, frase riga per riga, foglio.
    La classe la mette la pagina; un tocco o un tasto la toglie. */
-.accesso-cornice--animata .entrata__marchio {
-  animation: accesso-compare var(--durata-entrata-marchio) var(--curva) both;
+.accesso-cornice--animata .entrata__marchio .marchio__tetto,
+.accesso-cornice--animata .entrata__marchio .marchio__secondo {
+  stroke-dasharray: 101;
+}
+/* Il marchio si disegna in --durata-entrata-marchio (1100 ms): il tetto da 100
+   a 900 ms, il secondo tratto da 400 a 900, la scritta da 700 a 1100. I tempi
+   sono percentuali dei keyframe, come nello splash. */
+.accesso-cornice--animata .entrata__marchio .marchio__tetto {
+  animation: accesso-tetto var(--durata-entrata-marchio) var(--curva) both;
+}
+.accesso-cornice--animata .entrata__marchio .marchio__secondo {
+  animation: accesso-secondo var(--durata-entrata-marchio) var(--curva) both;
+}
+.accesso-cornice--animata .entrata__marchio .marchio__lettere {
+  animation: accesso-scritta var(--durata-entrata-marchio) var(--curva) both;
+}
+@keyframes accesso-tetto {
+  0%,
+  9.0909% {
+    stroke-dashoffset: 101;
+  }
+  81.8182%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes accesso-secondo {
+  0%,
+  36.3636% {
+    stroke-dashoffset: 101;
+  }
+  81.8182%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes accesso-scritta {
+  0%,
+  63.6364% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
 }
 .accesso-cornice--animata .entrata__frase > span {
   animation: accesso-sale var(--durata-entrata-frase) var(--curva) both;
@@ -12868,11 +12912,6 @@ a.conti__conto:active {
     var(--durata-entrata-marchio) + var(--durata-entrata-frase)
   );
 }
-@keyframes accesso-compare {
-  from {
-    opacity: 0;
-  }
-}
 @keyframes accesso-sale {
   from {
     opacity: 0;
@@ -12887,7 +12926,11 @@ a.conti__conto:active {
 @media (prefers-reduced-motion: reduce) {
   .accesso-cornice--animata .entrata__marchio,
   .accesso-cornice--animata .entrata__frase > span,
-  .accesso-cornice--animata .entrata__foglio,
+  .accesso-cornice--animata .entrata__foglio {
+    animation: accesso-dissolvenza var(--durata-rapida) linear both;
+    animation-delay: 0s;
+  }
+  /* Testa raccolta: 150 ms (specifica 553 §3.1) */
   .accesso-cornice--entrata:has(
       .entrata__foglio input:focus,
       .entrata__foglio .avviso
@@ -12895,6 +12938,14 @@ a.conti__conto:active {
     .entrata__foglio {
     animation: accesso-dissolvenza var(--durata-salto) linear both;
     animation-delay: 0s;
+  }
+  /* Senza movimento il marchio non si disegna: tratti interi e scritta ferma,
+     compare solo con la dissolvenza dell'entrata. */
+  .accesso-cornice--animata .entrata__marchio .marchio__tetto,
+  .accesso-cornice--animata .entrata__marchio .marchio__secondo,
+  .accesso-cornice--animata .entrata__marchio .marchio__lettere {
+    animation: none;
+    stroke-dasharray: none;
   }
   @keyframes accesso-dissolvenza {
     from {
@@ -12971,6 +13022,13 @@ a.conti__conto:active {
   .accesso-cornice__scena > :not(.accesso-cornice__testo) {
     position: absolute;
     inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  /* La scena (TodayScene shape="accesso"): ferma, riempie la metà e si taglia
+     ai lati con la casa in basso al centro. I colori stanno dentro l'SVG. */
+  .scena--accesso svg {
+    display: block;
     width: 100%;
     height: 100%;
   }
@@ -14242,4 +14300,223 @@ a.conti__conto:active {
     max-width: none;
     margin-inline: var(--space-0);
   }
+}
+
+/* ========================================================================
+   NOTIFICHE · A10 (#543, #972): riepilogo, righe e vuoto
+   Specifica: docs/specifiche/543-notifiche-grafica.md §2 (N2, N3, N4).
+   P = calc(var(--space-4) + var(--space-half)) (18, misurato sulla scheda).
+   ======================================================================== */
+
+/* N2 · Riepilogo «Da stamattina, in casa» */
+.riepilogo-casa {
+  padding: calc(var(--space-4) + var(--space-half))
+    calc(var(--space-4) + var(--space-half)) var(--space-0);
+  border-radius: var(--radius-l);
+  background: var(--color-carta-2);
+}
+.riepilogo-casa__titolo {
+  margin: var(--space-0);
+  font-size: var(--text-sottotitolo-size);
+  line-height: var(--text-sottotitolo-line);
+  font-weight: var(--weight-pieno);
+  color: var(--color-inchiostro);
+}
+.riepilogo-casa__sotto {
+  margin: var(--space-0);
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+.riepilogo-casa__righe {
+  margin: var(--space-0);
+  margin-inline: calc(-1 * (var(--space-4) + var(--space-half)));
+  padding: var(--space-0);
+  list-style: none;
+}
+.riepilogo-casa__riga {
+  position: relative;
+  display: grid;
+  grid-template-columns:
+    var(--size-icona-l) minmax(0, 1fr)
+    var(--size-icona-m);
+  column-gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-riga) calc(var(--space-4) + var(--space-half));
+  color: inherit;
+  text-decoration: none;
+  transition: background-color var(--durata-rapida);
+}
+.riepilogo-casa__righe li + li > .riepilogo-casa__riga::before {
+  content: "";
+  position: absolute;
+  inset-inline: calc(var(--space-4) + var(--space-half));
+  top: var(--space-0);
+  height: var(--border-sottile);
+  background: var(--color-filo);
+}
+.riepilogo-casa__righe li:last-child > .riepilogo-casa__riga {
+  border-end-start-radius: var(--radius-l);
+  border-end-end-radius: var(--radius-l);
+}
+.riepilogo-casa__icona {
+  color: var(--color-inchiostro);
+}
+.riepilogo-casa__testo {
+  margin-inline-start: var(--space-2);
+  font-size: var(--text-controllo-size);
+  line-height: var(--text-controllo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro);
+}
+.riepilogo-casa__testo b {
+  font-weight: inherit;
+}
+.riepilogo-casa__freccia {
+  color: var(--color-inchiostro-3);
+}
+a.riepilogo-casa__riga:active {
+  background: var(--color-premuto);
+}
+a.riepilogo-casa__riga:focus-visible {
+  outline-offset: calc(-1 * var(--border-fuoco));
+}
+@media (hover: hover) {
+  a.riepilogo-casa__riga:hover {
+    background: var(--color-premuto);
+  }
+}
+
+/* N3 · Righe di «Tocca a te» e «In casa» */
+.righe-notifiche {
+  margin: var(--space-0);
+  padding: var(--space-0);
+  list-style: none;
+}
+.righe-notifiche > li + li {
+  box-shadow: inset 0 var(--border-sottile) 0 var(--color-filo);
+}
+.notifica {
+  display: grid;
+  grid-template-columns:
+    var(--size-avatar-riga) minmax(0, 1fr)
+    minmax(0, max-content);
+  grid-template-areas:
+    "capo corpo coda"
+    ". azioni azioni";
+  column-gap: var(--space-4);
+  align-items: start;
+  padding-block: var(--space-riga);
+  color: inherit;
+  text-decoration: none;
+  transition: background-color var(--durata-rapida);
+}
+.notifica:has(.notifica__azioni) {
+  padding-block-end: var(--space-4);
+}
+.notifica > :is(.avatar, .notifica__icona) {
+  grid-area: capo;
+}
+.notifica__icona {
+  grid-area: capo;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-avatar-riga);
+  height: var(--size-avatar-riga);
+  color: var(--color-inchiostro);
+}
+.notifica__corpo {
+  grid-area: corpo;
+  min-width: var(--space-0);
+}
+.notifica__titolo {
+  margin: var(--space-0);
+  font-size: var(--text-controllo-size);
+  line-height: var(--text-controllo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro);
+}
+.notifica__titolo b {
+  font-weight: inherit;
+}
+.notifica--da-leggere .notifica__titolo {
+  font-weight: var(--weight-forte);
+}
+.notifica__sotto {
+  margin: var(--space-0);
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+.notifica__etichetta {
+  grid-area: coda;
+  justify-self: end;
+}
+.notifica__punto {
+  grid-area: coda;
+  align-self: start;
+  width: var(--size-pallino-urgente);
+  height: var(--size-pallino-urgente);
+  border-radius: var(--radius-tondo);
+  background: var(--color-pieno);
+}
+.notifica__azioni {
+  grid-area: azioni;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-6);
+  row-gap: var(--space-2);
+  margin-block-start: var(--space-2);
+}
+a.notifica:active {
+  background: var(--color-premuto);
+}
+@media (hover: hover) {
+  a.notifica:hover {
+    background: var(--color-carta-2);
+  }
+  a.notifica:active {
+    background: var(--color-premuto);
+  }
+}
+/* Uscita: dissolvenza, poi la riga si toglie. Ritorno con «Annulla». */
+.notifica--esce {
+  opacity: 0;
+  transition: opacity var(--durata-rapida) var(--curva);
+}
+.righe-notifiche > li {
+  transition: opacity var(--durata-rapida) var(--curva);
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+/* N4 · Vuoto: come .novita-vuoto, con --space-16 sotto l'h1 */
+.notifiche-vuoto {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-block-start: var(--space-16);
+  text-align: start;
+}
+.notifiche-vuoto__icona {
+  color: var(--color-inchiostro);
+}
+.notifiche-vuoto__titolo {
+  margin: var(--space-4) var(--space-0) var(--space-0);
+  font-size: var(--text-titolo-sezione-size);
+  line-height: var(--text-titolo-sezione-line);
+  font-weight: var(--weight-pieno);
+  color: var(--color-inchiostro);
+}
+.notifiche-vuoto__frase {
+  margin: var(--space-1) var(--space-0) var(--space-0);
+  font-size: var(--text-sottotitolo-size);
+  line-height: var(--text-sottotitolo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
 }

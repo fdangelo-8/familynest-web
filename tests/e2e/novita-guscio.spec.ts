@@ -146,6 +146,7 @@ test.describe("novità · guscio", () => {
         await page.setViewportSize(viewport);
         await solo.signIn(page, baseURL, "Rita");
         await page.goto("/oggi");
+        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
         await waitHydrated(page.locator("main"));
         const link = page.getByRole("link", {
           name: "Spazi, ci sono novità",
@@ -174,6 +175,7 @@ test.describe("novità · guscio", () => {
       // The answer comes while the page loads: wait for it from before.
       const answered = page.waitForResponse("**/rest/v1/rpc/get_news_status*");
       await page.goto("/oggi");
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await waitHydrated(page.locator("main"));
       await answered;
       await expect(
@@ -254,6 +256,7 @@ test.describe("novità · guscio", () => {
     await logRemovals(page);
     await solo.signIn(page, baseURL, "Rita");
     await page.goto("/accesso/mail-confermata");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await waitHydrated(page.locator("main"));
     await seedDeviceData(page);
     // /accesso clears the data too: the removals must have been made by this
@@ -284,6 +287,7 @@ test.describe("novità · guscio", () => {
       await page.setViewportSize(MOBILE);
       await solo.signIn(page, baseURL, "Rita");
       await page.goto("/oggi");
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await waitHydrated(page.locator("main"));
       await expect.poll(() => bodies.length).toBeGreaterThan(0);
       const text = bodies.join("\n");
