@@ -1206,9 +1206,17 @@ test.describe("errore di lettura", () => {
     await waitSpesaReady(page);
     await expect(titles(toTakeSection(page))).toHaveText(["Latte"]);
     await expect(alerts(page)).toHaveCount(0);
-    // Only the list was read again, not the rest of the page.
+    // Only the list was read again (and the Nest it belongs to), not the
+    // other columns of the page.
     expect(reads.length).toBeGreaterThan(0);
-    for (const url of reads) expect(url).toContain("/rest/v1/shopping_items");
+    expect(reads.some((url) => url.includes("/rest/v1/shopping_items"))).toBe(
+      true,
+    );
+    for (const url of reads) {
+      expect(url).toMatch(
+        /\/rest\/v1\/(shopping_items|rpc\/current_household_id)/,
+      );
+    }
     // The button is gone: the focus goes to the title of the column.
     await expect(spesaTitle(page)).toBeFocused();
   });

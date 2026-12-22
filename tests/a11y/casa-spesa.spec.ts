@@ -11,6 +11,7 @@ import {
   NORMAL_DEADLINES,
   installScadenzeFake,
 } from "../fixtures/scadenze-fake";
+import { waitForAnimationsToEnd } from "../fixtures/animations";
 import { installTodosFake } from "../fixtures/todos-fake";
 import { hasTestUser, signInAs } from "../fixtures/visual-login";
 
@@ -285,6 +286,9 @@ test("aree di tocco del foglio e del toast (mobile)", async ({
   test.skip(!isMobile(testInfo.project.name), "area di tocco: solo mobile");
   await open(page, { items: NORMAL_LIST });
   await svuota(page).click();
+  await expect(sheet(page)).toBeVisible();
+  // The sheet slides in: measure it when it has stopped.
+  await waitForAnimationsToEnd(page);
   for (const name of [/^Togli le cose prese/, /^Svuota tutta la lista/]) {
     const box = (await sheet(page).getByRole("radio", { name }).boundingBox())!;
     expect(box.height).toBeGreaterThanOrEqual(44);
