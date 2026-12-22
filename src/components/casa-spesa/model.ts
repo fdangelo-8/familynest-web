@@ -26,15 +26,6 @@ export type ShoppingMember = {
   kind: "adult" | "child" | "pet";
 };
 
-export const COMMON_THINGS = [
-  "Latte",
-  "Pane",
-  "Uova",
-  "Frutta",
-  "Caffè",
-  "Carta igienica",
-] as const;
-
 /** Below this many things to buy, "Le più comuni" is shown (#43 point 19). */
 export const FEW_THINGS_LIMIT = 3;
 

@@ -989,8 +989,12 @@ test.describe("Aggiungi · modifica della Spesa · strappo", () => {
     const avatars = taken(page).locator(".avatar");
     const expected = isPhone(page) ? ["L"] : [];
     await expect(avatars).toHaveText(expected);
+    // On both shapes the hidden text of the row keeps the assignment.
+    const carer = ", se ne occupa Laura";
+    await expect(taken(page).getByTestId("spesa-riga")).toContainText(carer);
     await page.reload();
     await expect(titlesOf(taken(page))).toHaveText(["Latte"]);
     await expect(avatars).toHaveText(expected);
+    await expect(taken(page).getByTestId("spesa-riga")).toContainText(carer);
   });
 });

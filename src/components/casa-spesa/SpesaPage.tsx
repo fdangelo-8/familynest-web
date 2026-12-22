@@ -22,7 +22,6 @@ import { it } from "./messages/it";
 import {
   byCreation,
   byLastTaken,
-  COMMON_THINGS,
   confirmText,
   FEW_THINGS_LIMIT,
   itemInfo,
@@ -143,7 +142,7 @@ export function SpesaColumn({
   const pets = members.filter((member) => member.kind === "pet");
   const inList = new Set(toTake.map((item) => nameKey(item.name)));
   const chips = [
-    ...COMMON_THINGS,
+    ...it.common.things,
     ...pets.map((pet) => t(it.common.pet, { name: pet.name })),
   ].filter((name) => !inList.has(nameKey(name)));
   const showChips = desktop

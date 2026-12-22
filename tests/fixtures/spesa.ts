@@ -159,6 +159,14 @@ export async function readShopping(key: TestUserKey): Promise<{
   };
 }
 
+/** The ids of the things of the Nest of the user (for privacy checks). */
+export async function idsOfShopping(key: TestUserKey): Promise<string[]> {
+  const api = await apiAs(key);
+  const { data, error } = await api.from("shopping_items").select("id");
+  if (error) throw new Error("Lettura della spesa fallita");
+  return (data ?? []).map((row) => row.id);
+}
+
 // ---------------------------------------------------------------------- lock
 
 // Desktop and mobile run in parallel and share the same two Nests: the tests

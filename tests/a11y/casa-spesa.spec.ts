@@ -433,3 +433,108 @@ test("regioni live: la nota «Sei senza rete.» è role=status", async ({
     page.getByRole("status").filter({ hasText: "Sei senza rete." }),
   ).toBeVisible();
 });
+
+test("regioni live: una sola per la pagina, più i toast e gli avvisi", async ({
+  page,
+}) => {
+  await open(page, { items: NORMAL_LIST });
+  await expect(page.locator('main [aria-live="polite"]')).toHaveCount(1);
+  const live = page.getByTestId("spesa-annuncio");
+  await expect(live).toHaveAttribute("aria-live", "polite");
+  // It is hidden from sight, not from screen readers.
+  expect(await live.evaluate((el) => getComputedStyle(el).display)).not.toBe(
+    "none",
+  );
+  expect(await live.evaluate((el) => getComputedStyle(el).visibility)).toBe(
+    "visible",
+  );
+  // The toast announces itself (role=status), the alert is role=alert.
+  await svuota(page).click();
+  await sheet(page).getByTestId("sheet-azione-piede").click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "3 cose tolte dalla lista." }),
+  ).toBeVisible();
+  await expect(page.locator('main [aria-live="polite"]')).toHaveCount(1);
+});
+
+test("il doppione e la modifica rifiutata si annunciano come stato", async ({
+  page,
+}) => {
+  const fake = await open(page, { items: NORMAL_LIST });
+  await showField(page);
+  const field = page.getByRole("textbox", { name: "Aggiungi alla spesa" });
+  await field.fill("pane");
+  await field.press("Enter");
+  await expect(
+    page.getByRole("status").filter({ hasText: "Pane è già in lista." }),
+  ).toBeVisible();
+  fake.refuseWrites();
+  await page.getByRole("checkbox", { name: "Preso: Latte" }).click();
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: "Non siamo riusciti a salvare" }),
+  ).toBeVisible();
+});
+
+test("anello di focus visibile su tondo, chip, «Svuota» e campo", async ({
+  page,
+}) => {
+  await open(page, { items: FEW_LIST });
+  await showField(page);
+  const ring = (el: Element) => {
+    const cs = getComputedStyle(el);
+    return {
+      outline: cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) > 0,
+      shadow: cs.boxShadow !== "none",
+    };
+  };
+
+  await page.keyboard.press("Tab"); // make :focus-visible apply
+  for (const target of [
+    page.getByRole("checkbox", { name: "Preso: Latte" }),
+    page.getByRole("button", { name: "Aggiungi Pane" }),
+    svuota(page),
+  ]) {
+    await target.focus();
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Tab");
+    await expect(target).toBeFocused();
+    const r = await target.evaluate(ring);
+    expect(r.outline || r.shadow).toBe(true);
+  }
+
+  // The field has no outline of its own: the ring is on its container (spec).
+  await page.getByRole("textbox", { name: "Aggiungi alla spesa" }).focus();
+  const container = page.locator("form.campo-rapido-2");
+  const shadow = await container.evaluate(
+    (el) => getComputedStyle(el).boxShadow,
+  );
+  expect(shadow).not.toBe("none");
+  expect(shadow).toContain("16, 38, 42"); // --color-inchiostro (#196)
+});
+
+// --- reduced motion ---------------------------------------------------------
+
+test.describe("movimento ridotto", () => {
+  test.use({ reducedMotion: "reduce" });
+
+  test("scheletri fermi nel caricamento", async ({ page }) => {
+    await open(page, { items: NORMAL_LIST, reads: "slow" }, false);
+    const skeleton = page.locator(".skeleton").first();
+    await expect(skeleton).toBeAttached();
+    const name = await skeleton.evaluate(
+      (el) => getComputedStyle(el).animationName,
+    );
+    expect(name).toBe("none");
+  });
+
+  test("i tondi non si animano", async ({ page }) => {
+    await open(page, { items: NORMAL_LIST });
+    const box = page.getByRole("checkbox", { name: "Preso: Latte" });
+    const duration = await box.evaluate(
+      (el) => getComputedStyle(el).transitionDuration,
+    );
+    expect(duration.split(",").every((d) => parseFloat(d) === 0)).toBe(true);
+  });
+});

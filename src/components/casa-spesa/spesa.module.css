@@ -30,7 +30,10 @@
   margin-block-start: var(--space-2);
 }
 
-/* The note of the 12 hours, under the last thing taken */
+/* The note of the 12 hours, under the last thing taken. Spec 540 (row «Nota
+   delle 12 ore»): 400, `--text-piccolo-*`, `--color-inchiostro-2`. No global
+   text class has these values (`.t-nota` is 13 px), so the text style stays
+   here until the designer defines one. */
 .note {
   margin: var(--space-3) var(--space-0) var(--space-0);
   font-size: var(--text-piccolo-size);

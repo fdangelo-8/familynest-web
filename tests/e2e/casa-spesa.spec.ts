@@ -21,6 +21,7 @@ import {
   clearTakenByUi,
   HOME_A,
   HOME_B,
+  idsOfShopping,
   isPhone,
   readShopping,
   showSpesaField,
@@ -29,6 +30,7 @@ import {
   svuotaButton,
   svuotaSheet,
   takeShopping,
+  tearShopping,
   test,
   waitSpesaReady,
   watchRealtime,
@@ -753,7 +755,7 @@ test.describe("senza rete", () => {
     await expect(takenSection(page)).toHaveCount(0);
     await page.context().setOffline(false);
     await expect
-      .poll(async () => await readShopping("A"), { timeout: 10_000 })
+      .poll(async () => await readShopping("A"), { timeout: 5000 })
       .toEqual({ toTake: ["Latte", "Pane", "Uova"], taken: [] });
   });
 });
@@ -838,10 +840,15 @@ test.describe("isolamento e privacy", () => {
     baseURL,
   }) => {
     await seedL1();
+    const ids = await idsOfShopping("A");
+    expect(ids).toHaveLength(5);
+    // The raw text of every response (the document with its RSC payload, where
+    // the quotes are escaped, and the calls to the API), not only the DOM.
     const bodies: string[] = [];
     page.on("response", async (response) => {
-      if (!/\/rest\/v1\//.test(response.url())) return;
       try {
+        const type = response.headers()["content-type"] ?? "";
+        if (/image|font|css|javascript/.test(type)) return;
         bodies.push(await response.text());
       } catch {
         // a redirect or a closed page has no body
@@ -849,17 +856,17 @@ test.describe("isolamento e privacy", () => {
     });
     await openSpesa(page, baseURL, "B");
     await expect(page.getByTestId("spesa-riga")).toHaveCount(0);
-    const html = await page.content();
-    const all = [html, ...bodies].join("\n");
+    const all = [await page.content(), ...bodies].join("\n");
     for (const name of ["Latte", "Pane", "Uova", "Mele", "Yogurt"]) {
-      expect(
-        all.includes(`"name":"${name}"`),
-        `${name} nelle risposte di rete`,
-      ).toBe(false);
+      expect(all, `${name} nelle risposte di rete`).not.toMatch(
+        new RegExp(`name\\\\*":\\\\*"${name}\\\\*"`),
+      );
       await expect(
         page.getByRole("listitem").filter({ hasText: name }),
       ).toHaveCount(0);
     }
+    for (const id of ids)
+      expect(all, "id di una cosa del Nest A").not.toContain(id);
     expect(all).not.toContain(HOME_A);
   });
 
@@ -881,6 +888,12 @@ test.describe("isolamento e privacy", () => {
     // The Nest A gets its things back only with its own session.
     const back = await marco.rpc("restore_shopping_items", { item_ids: ids });
     expect(back.error).toBeNull();
+    await expect
+      .poll(async () => (await readShopping("A")).toTake.length)
+      .toBe(3);
+    expect((await readShopping("A")).taken).toHaveLength(2);
+    expect(await idsOfShopping("A")).toHaveLength(5);
+    expect(await idsOfShopping("A")).toEqual(expect.arrayContaining(ids));
     expect(HOME_B).not.toBe(HOME_A);
   });
 
@@ -888,23 +901,53 @@ test.describe("isolamento e privacy", () => {
     page,
     baseURL,
   }) => {
+    test.slow();
     await seedL1();
+    const ids = await idsOfShopping("A");
+    const names = ["Latte", "Pane", "Uova", "Mele", "Yogurt", "Lampadine"];
+    const inBrowser = () =>
+      page.evaluate(async () => {
+        const databases = (await indexedDB.databases?.()) ?? [];
+        const caches_ = "caches" in window ? await caches.keys() : [];
+        return JSON.stringify([
+          { ...localStorage },
+          { ...sessionStorage },
+          document.cookie,
+          databases.map((db) => db.name),
+          caches_,
+        ]);
+      });
+    const expectClean = async (label: string) => {
+      const stored = await inBrowser();
+      for (const name of names) {
+        expect(stored, `${label}: ${name}`).not.toContain(name);
+      }
+      for (const id of ids) expect(stored, `${label}: id`).not.toContain(id);
+    };
     await openSpesa(page, baseURL);
+    await expectClean("dopo la lettura");
     await clearTakenByUi(page);
     await expect(takenSection(page)).toHaveCount(0);
     await clearAllByUi(page);
     await expect(emptyState(page)).toBeVisible();
-    const stored = await page.evaluate(() =>
-      JSON.stringify([
-        { ...localStorage },
-        { ...sessionStorage },
-        document.cookie,
-      ]),
-    );
-    for (const name of ["Latte", "Pane", "Uova", "Mele", "Yogurt"]) {
-      expect(stored).not.toContain(name);
-    }
+    await expectClean("dopo lo svuotamento");
     expect(await readShopping("A")).toEqual({ toTake: [], taken: [] });
+
+    // Offline (CA-25): the queue that waits for the network is not kept in the
+    // browser either.
+    await undoButton(page).click();
+    await expect(toTakeSection(page)).toBeVisible();
+    await page.context().setOffline(true);
+    await showSpesaField(page);
+    const input = spesaField(page);
+    await input.fill("Lampadine");
+    await input.press("Enter");
+    await page.getByRole("checkbox", { name: "Preso: Pane" }).click();
+    await expect(offlineNote(page)).toContainText("Sei senza rete.");
+    await expectClean("offline");
+    await page.context().setOffline(false);
+    await expect(offlineNote(page)).toHaveCount(0, { timeout: 5000 });
+    await expectClean("tornata la rete");
   });
 });
 
@@ -988,5 +1031,185 @@ test.describe("tempo reale", () => {
     } finally {
       await second.context.close();
     }
+  });
+
+  test("senza il canale del tempo reale la pagina rilegge da sola entro 5 secondi", async ({
+    page,
+    browser,
+    baseURL,
+  }, testInfo) => {
+    await addShopping("B", ["Biscotti"]);
+    // The realtime socket is closed as soon as it opens: only the re-read of
+    // the page is left.
+    await page.routeWebSocket(/\/realtime\/v1\/websocket/, (socket) => {
+      void socket.close();
+    });
+    await openSpesa(page, baseURL, "B");
+    await expect(titles(toTakeSection(page))).toHaveText(["Biscotti"]);
+    const second = await openSecond(browser, baseURL, testInfo, "B2");
+    try {
+      await showSpesaField(second.page);
+      const input = spesaField(second.page);
+      await input.fill("Yogurt");
+      await input.press("Enter");
+      await expect(titles(toTakeSection(page))).toHaveText(
+        ["Biscotti", "Yogurt"],
+        { timeout: 5000 },
+      );
+    } finally {
+      await second.context.close();
+    }
+  });
+
+  test("il «Preso», «Togli le cose prese» e «Annulla» di Paolo arrivano a Giulia entro 5 secondi", async ({
+    page,
+    browser,
+    baseURL,
+  }, testInfo) => {
+    test.slow();
+    await addShopping("B", ["Yogurt", "Biscotti", "Mele"]);
+    const realtimeListens = watchRealtime(page);
+    await openSpesa(page, baseURL, "B");
+    await expect.poll(realtimeListens, { timeout: 20_000 }).toBe(true);
+    const second = await openSecond(browser, baseURL, testInfo, "B2");
+    try {
+      await second.page
+        .getByRole("checkbox", { name: "Preso: Yogurt" })
+        .click();
+      await expect(titles(takenSection(second.page))).toHaveText(["Yogurt"]);
+      await expect(titles(takenSection(page))).toHaveText(["Yogurt"], {
+        timeout: 5000,
+      });
+      await expect(titles(toTakeSection(page))).toHaveText([
+        "Biscotti",
+        "Mele",
+      ]);
+
+      await clearTakenByUi(second.page);
+      await expect(takenSection(page)).toHaveCount(0, { timeout: 5000 });
+      await expect(titles(toTakeSection(page))).toHaveText([
+        "Biscotti",
+        "Mele",
+      ]);
+
+      await undoButton(second.page).click();
+      await expect(titles(takenSection(page))).toHaveText(["Yogurt"], {
+        timeout: 5000,
+      });
+    } finally {
+      await second.context.close();
+    }
+  });
+
+  test("una modifica altrui che toglie la riga a fuoco sposta il fuoco sul titolo «Spesa»", async ({
+    page,
+    baseURL,
+  }) => {
+    test.slow();
+    await addShopping("A", ["Latte", "Pane"]);
+    await takeShopping("A", ["Pane"]);
+    const realtimeListens = watchRealtime(page);
+    await openSpesa(page, baseURL, "A");
+    const pane = page.getByRole("checkbox", { name: "Rimetti in lista: Pane" });
+    await pane.focus();
+    await expect(pane).toBeFocused();
+    // The change is made only when the server is already watching the table.
+    await expect.poll(realtimeListens, { timeout: 20_000 }).toBe(true);
+    await tearShopping("A");
+    await expect(takenSection(page)).toHaveCount(0, { timeout: 6000 });
+    await expect(spesaTitle(page)).toBeFocused();
+  });
+});
+
+// ------------------------------------------------- errore di lettura e Riprova
+
+/** Every read and write of the things answers 500 until `unroute` is called. */
+async function failShoppingReads(page: Page): Promise<() => Promise<void>> {
+  const pattern = /\/rest\/v1\/shopping_items/;
+  await page.route(pattern, async (route) => {
+    if (route.request().method() === "OPTIONS") {
+      await route.continue();
+      return;
+    }
+    await route.fulfill({
+      status: 500,
+      contentType: "application/json",
+      headers: {
+        "access-control-allow-origin": "*",
+        "access-control-allow-headers": "*",
+      },
+      body: JSON.stringify({ code: "XX000", message: "boom internal detail" }),
+    });
+  });
+  return () => page.unroute(pattern);
+}
+
+test.describe("errore di lettura", () => {
+  test("telefono: errore di pagina, nessun dettaglio tecnico; «Riprova» a lettura tornata mostra la lista", async ({
+    page,
+    baseURL,
+  }) => {
+    test.skip(!isPhone(page), "Caso a 390 px");
+    await addShopping("A", ["Latte"]);
+    const restore = await failShoppingReads(page);
+    await signInAs(page.context(), baseURL as string, "A");
+    await page.goto("/casa/spesa");
+    const error = alerts(page);
+    await expect(error).toContainText("Questa pagina non si è caricata", {
+      timeout: 20_000,
+    });
+    await expect(error).toContainText(
+      "Controlla la connessione e riprova. Se il problema resta, torna a Oggi.",
+    );
+    await expect(error.getByRole("button", { name: "Riprova" })).toBeVisible();
+    await expect(error).not.toContainText("boom");
+    await expect(error).not.toContainText("XX000");
+    await expect(page.getByText("Latte")).toHaveCount(0);
+    await expect(svuotaButton(page)).toHaveCount(0);
+
+    await restore();
+    await error.getByRole("button", { name: "Riprova" }).click();
+    await waitSpesaReady(page);
+    await expect(titles(toTakeSection(page))).toHaveText(["Latte"]);
+    await expect(alerts(page)).toHaveCount(0);
+  });
+
+  test("computer: l'errore è nella colonna «Spesa» e «Riprova» rilegge solo la lista, con il fuoco sul titolo", async ({
+    page,
+    baseURL,
+  }) => {
+    test.skip(isPhone(page), "Caso a 1280 px");
+    await addShopping("A", ["Latte"]);
+    const restore = await failShoppingReads(page);
+    await signInAs(page.context(), baseURL as string, "A");
+    await page.goto("/casa/spesa");
+    const error = page.getByTestId("spesa-errore");
+    await expect(error).toContainText(
+      "Non riusciamo a caricare la spesa. Controlla la connessione e riprova.",
+      { timeout: 20_000 },
+    );
+    await expect(error).not.toContainText("boom");
+    // Not the error of the page: the other entries of Casa are there.
+    await expect(page.getByText("Questa pagina non si è caricata")).toHaveCount(
+      0,
+    );
+    await expect(
+      page.getByRole("navigation", { name: "Sezioni di Casa" }),
+    ).toBeVisible();
+
+    await restore();
+    const reads: string[] = [];
+    page.on("request", (request) => {
+      if (/\/rest\/v1\//.test(request.url())) reads.push(request.url());
+    });
+    await error.getByRole("button", { name: "Riprova" }).click();
+    await waitSpesaReady(page);
+    await expect(titles(toTakeSection(page))).toHaveText(["Latte"]);
+    await expect(alerts(page)).toHaveCount(0);
+    // Only the list was read again, not the rest of the page.
+    expect(reads.length).toBeGreaterThan(0);
+    for (const url of reads) expect(url).toContain("/rest/v1/shopping_items");
+    // The button is gone: the focus goes to the title of the column.
+    await expect(spesaTitle(page)).toBeFocused();
   });
 });
