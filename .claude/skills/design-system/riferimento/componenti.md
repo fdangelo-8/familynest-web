@@ -657,3 +657,24 @@ Definiti dal designer il 21/12/2026 in `docs/specifiche/543-notifiche-grafica.md
 - **N4 `.notifiche-vuoto`**: come `.novita-vuoto`, con `--space-16` sotto l'h1.
 - **N6 link scritto nella testata del telefono:** `BarConfig` `detail.link.text` → `a.btn-link` con il testo visibile e un `VisuallyHidden` che completa il nome; senza `text` resta l'icona. Solo con la forma del telefono.
 - **Pulsante quieto piccolo:** `Button variant="quieto" small` (`.btn-quieto.btn--piccolo`, alto 40, raggio 12, padding 16) è il pulsante delle azioni dentro una riga d'elenco 2.0. Esiste già: nessuna regola nuova.
+
+## Pezzi di A1b · Oggi: riquadri di casa e Personalizza (#534, richiesta condivisa #1002) · costruiti
+
+Blocco «A1b · OGGI» in fondo a `components.css`; esempi nella galleria con `?oggi-a1b=1` (`OggiA1bParts.tsx`). Misure dalle tavole `og1-14` e `og1-15` e da `docs/specifiche/534-oggi-grafica.md` §2. Nessun token nuovo. Icone nuove nello sprite: `grip-vertical` (maniglia), `rows-2` (Esteso), `minus` (Solo il conto): 123 simboli in tutto. Rotta `/oggi/personalizza` in `app-routes.ts`: barra di dettaglio con ripiego `/oggi`, «Oggi» accesa, navigazione in basso, sul computer titolo «Oggi», freccia verso `/oggi` e niente «Nuovo impegno».
+
+- **`.riquadro-casa`** (`section` con `aria-labelledby`): bordo 1 px `--color-filo-2`, raggio `--radius-l`, padding `--space-4`, fondo `--color-carta`, nessuna ombra; due riquadri vicini a `--space-3`.
+  - `__testa` (flex, alta almeno `--size-tocco`): `__titolo` (`h2` o `h3`, 700 `--text-titolo-barra-*`) con dentro `__conto` (400 `--color-inchiostro-2`, `--space-2` a sinistra); a destra `__aggiungi`.
+  - `__aggiungi`: il «+» leggero. Pulsante o link 44 × 44; il cerchio da `--size-bottone-s` (32) a filo `--color-filo-2` è il suo `::before`; passaggio del mouse e premuto `--color-carta-2` sul cerchio. Nome accessibile scritto come azione («Aggiungi alla spesa»).
+  - `__righe` (`ul`): ogni `li` è una riga a filo, alta almeno `--size-riga-alta`, `--space-riga` sopra e sotto, filo `--color-filo` tra le righe. Dentro, in ordine: la spunta (`Checkbox variant="round"`, `.tondo-spunta`, area 44) **oppure** il blocco data della scadenza, poi `__testo` con `__riga-titolo` (400 `--text-corpo-forte-*`) e `__riga-info` (`--text-nota-*`, `--color-inchiostro-2`), poi `Avatar size="pila"` o la freccia sottile `.riga-lista__freccia`. `li.riquadro-casa__riga--fatta` attenua testo e avatar a `--opacity-passato`, senza barrare.
+  - Il **blocco data della scadenza** («mar» sopra «24») è quello che c'è già, `.riga-lista__data` con `__data-giorno` e `__data-numero` (#865, R4): nessuna classe `__data` nuova.
+  - `__altre` («Altre {k} cose»): collegamento sottolineato (600 `--text-controllo-*`, area 44), `justify-self: start`.
+  - `--solo-conto`: senza padding; un solo `a` figlio diretto che è tutta la riga (alto almeno `--size-riga-alta`, padding `--space-4`), con `__titolo` («{titolo} · {n}», 700) e la freccia `.riga-lista__freccia`. Passaggio del mouse `--color-carta-2`, premuto `--color-premuto`.
+- **`.gruppo-personalizza`** (`section` con `aria-labelledby`): `__titolo` (`h2`, 700 `--text-titolo-sezione-*`) con `__conto` (400 `--text-corpo-*` `--color-inchiostro-2`), poi `__righe` (`ul`, filo `--color-filo` tra le righe). Due gruppi di fila distano `--space-10`.
+- **`.riga-personalizza`** (`li` di `.gruppo-personalizza__righe`): flex, `--space-4` tra le parti, alta almeno `--size-riga-alta`.
+  - `__maniglia`: pulsante 24 × 24 con l'icona `grip-vertical` 24, area 44 con il `::before`; `cursor: grab`, `touch-action: none`. Nome «Sposta {nome}» e `aria-describedby` sulla frase dei tasti («Spazio per prendere, frecce per spostare, Spazio per lasciare, Esc per annullare»).
+  - `__testo` con `__titolo` (400 `--text-corpo-forte-*`) e `__info` (`--text-nota-*`, `--color-inchiostro-2`).
+  - `__misura`: pulsante a destra (alto almeno 44), testo 400 `--color-inchiostro-2` e freccia `chevron-right` `--color-inchiostro-3`.
+  - `__aggiungi`: cerchio da `--size-avatar-riga` (40) a filo `--color-filo-2` con il «+», area 44; nella stessa riga il titolo pesa 600.
+  - `--presa`: la riga si alza di 2 px (`--space-half`) e prende `--color-carta-2`; `transition` di `transform` e del fondo in `--durata-rapida` (200 ms) con `--curva`. Le altre righe fanno posto con la stessa durata: lo spostamento lo fa la pagina (`src/components/oggi/`, con WAAPI). Con movimento ridotto niente transizione né sollevamento: le righe cambiano posto subito.
+- Scostamenti dalle tavole, per scelta: il cerchio del «+» delle righe da aggiungere è 40 (misurato in `og1-15`, 39–40) e non 44 come dice la riga della specifica: l'area di tocco è 44; il fondo `--color-carta-2` della riga presa è aggiunto, perché con soli 2 px di spostamento e senza ombra la riga non si distinguerebbe.
+- L'elenco riordinabile con il dito e con la tastiera resta della pagina, come dice la richiesta.

@@ -153,6 +153,16 @@ const ROUTES: readonly RouteDef[] = [
     bottomNav: true,
     desktop: { title: it.shell.today, newEvent: true },
   },
+  // «Personalizza Oggi» (A1b, #1001): the arrow leads back to Oggi, on the
+  // phone and on a computer; no «Nuovo impegno» in the bar of the computer.
+  {
+    path: "/oggi/personalizza",
+    nav: "oggi",
+    phone: { kind: "detail", fallback: "/oggi" },
+    bottomNav: true,
+    desktop: { title: it.shell.today },
+    back: "/oggi",
+  },
   {
     path: "/aggiungi",
     nav: "oggi",

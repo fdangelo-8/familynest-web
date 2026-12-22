@@ -29,6 +29,7 @@ import { SPACES } from "../../src/lib/spaces";
 
 const PROTECTED_ROUTES = [
   "/oggi",
+  "/oggi/personalizza",
   "/aggiungi",
   "/calendario",
   "/casa/spesa",
@@ -197,6 +198,9 @@ test.describe("regole di navigazione (funzioni pure, §2)", () => {
     const phone = (path: string) => getActiveNavItem(path, "mobile");
     expect(phone("/oggi")).toBe("oggi");
     expect(phone("/aggiungi")).toBe("oggi");
+    // «Personalizza Oggi» (A1b, #1001) keeps «Oggi» lit
+    expect(phone("/oggi/personalizza")).toBe("oggi");
+    expect(phone("/oggi/pippo")).toBeNull();
     expect(phone("/calendario")).toBe("calendario");
     expect(phone("/calendario/mese")).toBe("calendario");
     expect(phone("/calendario/messaggio")).toBe("calendario");
@@ -234,6 +238,7 @@ test.describe("regole di navigazione (funzioni pure, §2)", () => {
   test("voce attiva sul computer: le pagine del Nest accendono il profilo", () => {
     const computer = (path: string) => getActiveNavItem(path, "desktop");
     expect(computer("/oggi")).toBe("oggi");
+    expect(computer("/oggi/personalizza")).toBe("oggi");
     expect(computer("/spazi")).toBe("spazi");
     // The profile of a child keeps «Spazi» lit on a computer (#905, decision
     // of 21/12): the title says «Il tuo Nest», the sidebar entry does not move.
@@ -263,6 +268,8 @@ test.describe("regole di navigazione (funzioni pure, §2)", () => {
     expect(
       getNavAriaCurrent("/calendario/messaggio", "desktop", "calendario"),
     ).toBe("true");
+    expect(current("/oggi", "oggi")).toBe("page");
+    expect(current("/oggi/personalizza", "oggi")).toBe("true");
     expect(current("/casa/spesa", "casa")).toBe("page");
     expect(current("/casa/da-fare", "casa")).toBe("true");
     expect(current("/spazi", "spazi")).toBe("page");
@@ -290,6 +297,7 @@ test.describe("regole di navigazione (funzioni pure, §2)", () => {
   test("navigazione in basso", () => {
     for (const path of [
       "/oggi",
+      "/oggi/personalizza",
       "/aggiungi",
       "/calendario",
       "/impegni/x",
@@ -348,6 +356,11 @@ test.describe("regole di navigazione (funzioni pure, §2)", () => {
     expect(getBarConfig("/calendario/messaggio")).toEqual({
       kind: "detail",
       fallback: "/calendario",
+    });
+    // A1b (#1001): the arrow D, back to Oggi
+    expect(getBarConfig("/oggi/personalizza")).toEqual({
+      kind: "detail",
+      fallback: "/oggi",
     });
     expect(getBarConfig("/casa/spesa")).toMatchObject({
       kind: "section",
@@ -424,6 +437,12 @@ test.describe("regole di navigazione (funzioni pure, §2)", () => {
       newEvent: false,
       back: "/calendario",
     });
+    // A1b (#1001): «Oggi» in the bar, the arrow back to Oggi, no «Nuovo impegno»
+    expect(getDesktopBarConfig("/oggi/personalizza")).toEqual({
+      title: "Oggi",
+      newEvent: false,
+      back: "/oggi",
+    });
     expect(getDesktopBarConfig("/spazi/a-tavola").back).toBe("/spazi");
     // #905, R3: the profile of a child has the title «Il tuo Nest», no arrow
     // and the action of the page in the bar (CA-1); the phone is unchanged (CA-2).
@@ -445,6 +464,7 @@ test.describe("regole di navigazione (funzioni pure, §2)", () => {
   test("hasAppRoute legge solo l'elenco delle rotte", () => {
     for (const path of [
       "/oggi",
+      "/oggi/personalizza",
       "/aggiungi",
       "/calendario",
       "/calendario/giorno",
