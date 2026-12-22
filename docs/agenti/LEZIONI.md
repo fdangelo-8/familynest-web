@@ -19,14 +19,14 @@ Una riga per lezione: `errore → regola`. Lezioni imposte da controlli: `docs/a
 - Serie divisa in più scritture → copie fantasma su errore a metà: una `security definer` in transazione, test con errore forzato.
 - Limite per adulto controllato con un conteggio prima dell'insert → `pg_advisory_xact_lock` per membro prima di contare.
 - Serie settimanale con solo il giorno cambiato nel modulo → se la regola resta, sposta i giorni della serie di pari distanza.
-- Test RLS in un solo verso → provali entrambi, anche da amministratore: `update`/`delete` con `returning` danno 0 righe, `insert` con id altrui dà `42501`.
+- Test RLS in un solo verso → provali entrambi, anche da amministratore: `update`/`delete` danno 0 righe, `insert` con id altrui `42501`.
 - Cancellazione account che lascia il registro Auth (mail, IP) → cancella le righe `auth` nella stessa transazione, o chiedi a Francesco.
 - Lavoro su tutti i Nest esposto a chi chiama → `p_household_id` obbligatorio (`22023`); il lavoro globale solo dal job `pg_cron`, via `private`.
 - Regole di visibilità copiate in due funzioni → una sola fonte in `private`, o test di equivalenza.
 - Ruolo e chiamata a `private` in una `security invoker` → `service_role` bloccata: ruolo in un'istruzione a sé; pgTAP con la chiave amministrativa.
 - «Chi ha creato il Nest» → `joined_at = created_at`, mai `is_admin`: solo `create_household` crea un adulto con account in un passo.
 - Chiave primaria composta con FK a `households` e `household_members` → PostgREST la legge come tabella ponte: serve `id` proprio e `unique`.
-- Retry con `p_client_request_id` già registrato → restituisci il risultato salvato prima di ogni controllo di stato.
+- Retry con `p_client_request_id` già registrato → risultato salvato prima di ogni controllo di stato.
 - Due funzioni con lucchetti in ordine diverso → stallo: un solo ordine nella migrazione, anche se la funzione aggiorna un altro membro.
 - Codice FN nuovo → riservalo nel requisito prima della migrazione; elenco in `DATABASE.md`.
 - Lista con limite ferma sui primi N file non lavorabili → cursore `p_after` su chiave ordinata (`collate "C"`), facoltativo, ordine nella firma.
@@ -46,7 +46,7 @@ Una riga per lezione: `errore → regola`. Lezioni imposte da controlli: `docs/a
 - Guardia di sessione che mostra il contenuto su errore tecnico, o lettura parziale con `ok: true` → chiude con `{ ok: false, reason }` e «Riprova».
 - Stessa parte di interfaccia in due disposizioni con lo stesso `id` → un `id` per disposizione, prefisso `m-` o `d-`.
 - «Vai al contenuto» con `next/link` che non sposta il focus → `<a href="#contenuto">` con `focus()` sul `main` (`tabIndex={-1}`).
-- Classe, costante, percorso, variante o testo condiviso cambiati → cerca gli usi in `src/`, `tests/` e PR aperte, anche le costanti locali dei test (titolo 404, #893); aggiorna gli `switch` nella stessa PR.
+- Classe, costante, percorso, variante o testo condiviso cambiati → cerca gli usi in `src/`, `tests/` e PR aperte, anche le costanti locali dei test (titolo 404); aggiorna gli `switch` nella stessa PR.
 - Dati personali letti o restituiti oltre il necessario → si legge e si restituisce solo ciò che la pagina mostra.
 - Componente condiviso con elemento pronto → possiede avviso, azioni e caricamento; la pagina passa dati e callback.
 - Contesto condiviso con un solo posto → due azioni insieme si sovrascrivono: un posto per variante, test di montaggio e smontaggio.
@@ -56,40 +56,39 @@ Una riga per lezione: `errore → regola`. Lezioni imposte da controlli: `docs/a
 - Errore di rete distinto dal `code` → si decide dallo `status`: `0` è rete, il resto è server; `23505` a parte.
 - `aria-pressed`, `aria-busy` sul DOM con un effect → prop del componente condiviso via `richiesta-condivisa`; ripiego: `useLayoutEffect` con issue citata.
 - Preferenza letta senza controllare `error` → controlla sempre; il predefinito più protettivo («Solo io») si vede prima del salvataggio.
-- Dati locali cancellati solo da «Esci» del profilo → si cancellano in ogni uscita e alla pagina di accesso, con una funzione in `src/lib/`.
+- Dati locali cancellati solo da «Esci» del profilo → si cancellano in ogni uscita, con una funzione in `src/lib/`.
 - Regex `[^>]*` o `[\s\S]*?` su HTML esterno: tempo quadratico → `indexOf` e tetti di lunghezza; dopo un tag saltato riparti dopo il `>`.
-- Accesso globale tolto (es. il + in basso) → verifica pagina per pagina e a ogni larghezza che ne resti un altro.
+- Accesso globale tolto (es. il + in basso) → verifica ogni pagina e ogni larghezza.
 - Layout radice con `cookies()` → pagine dinamiche; due layout radice → ricarica e toast persi: un solo layout radice; cookie nei layout di sezione.
+- Array o `it-IT` nei componenti o nei messaggi → il file dei messaggi ha solo chiavi di testo; liste nel codice; locale da `LOCALE_TAGS[DEFAULT_LOCALE]`.
+- Cambio di voce dentro un pannello aperto → `history.replaceState`, non `push`; con lo stato di Next, `useSearchParams` non si aggiorna.
 
 ## Processo
 
 - Lista di issue o PR vuota per un istante → ricontrolla prima di creare issue nuove.
-- «CI verde» su un commit vecchio, o `--watch` letto prima dei run del nuovo SHA → esito solo sul commit pushato, a run completati.
+- CI: esito solo sul commit pushato e a run completati; run o parte annullata (concorrenza, nuovo push) non è fallimento: il coordinatore rilancia l'ultimo commit.
 - Job rosso per infrastruttura (CodeQL 500; `db` con «porta 54322 già in uso») → non è del codice: rilancia una volta, poi segnala al coordinatore.
-- Suite oltre il timeout, senza test rossi → non è un esito: misura le ultime run, alza il timeout prima di nuove pagine.
-- Stack Supabase con cartella o project-id comuni, o disco pieno (`node_modules`, `.next`, `test-results`) → risorse del proprio worktree: `supabase stop --workdir`, cancella a fine lavoro.
-- Requisito perso o criterio scostato in PR → il revisore confronta PR e issue; ogni elemento perso si decide per iscritto prima del test; il coordinatore aggiorna il criterio nell'issue.
-- `test` verde con `test (parte N)` `skipped` (senza `suite-completa`) → esito non valido: contano solo le sei parti in `success`.
-- Run o parte annullata (concorrenza, nuovo push) → non è un fallimento: il coordinatore rilancia l'ultimo commit; `test` rosso per una parte annullata non è un esito.
+- Suite oltre il timeout senza test rossi → non è un esito: misura le ultime run, poi alza il timeout.
+- Stack Supabase o disco pieno nel worktree (`node_modules`, `.next`, `test-results`) → `supabase stop --workdir`, cancella a fine lavoro.
+- Requisito perso o criterio scostato in PR → il revisore confronta PR e issue; ogni elemento perso si decide per iscritto prima del test.
 - Terzo esito visivo negativo sulla stessa pagina per misure → chiedi a Francesco per iscritto: A chiudi con richiesta condivisa, B altro giro.
 - Analista: criterio con valori oltre i limiti del database → controlla lunghezze e vincoli; checkout locale vecchio → `git fetch` e migrazioni da `origin/main`.
 - `db` rosso per un test con data passata, correzione in attesa → PR minima di sblocco, unita per prima.
 - Valore predefinito del database cambiato → cerca i valori vecchi in `tests/`, riferimenti visivi compresi, prima della PR.
 - PR condivisa e `db/*` dipendenti → unisci in sequenza e rilancia la suite; `db/*` non tocca `tests/`: se una migrazione cambia test esistenti, prima una `fix/` valida su entrambi i database.
-- `db/*` che cambia cosa mostra una pagina → riferimenti visivi in una `fix/` unita subito dopo, o le altre PR cadono sulle baseline vecchie (#934 → #939 → #917, #849, #897).
+- `db/*` che cambia cosa mostra una pagina → riferimenti visivi in una `fix/` unita subito dopo, o le altre PR cadono sulle baseline vecchie.
 - Riga nuova in mezzo a una tabella condivisa (`registro.md`) → conflitto con la PR parallela: in coda, come sezione propria.
 - Design approvato in ritardo o «da decidere» → un'issue per ogni punto approvato, subito; prima rileggi i commenti di Francesco.
-- File di corpo PR o issue chiamato `body.md` nello scratchpad → nome unico per agente e PR (`pr-<n>-<agente>.md`); un agente ne ha già sovrascritto un altro (21/12).
-- Comando bloccato da hook o modalità automatica (21–22/12: `cat >>` sul progetto, script Python vuoto) → non si riprova per altra via: progetto solo con Edit e Write, bozze con Write nello scratchpad, esito con `npx prettier --check`, mai `prettier --write` (salvo `npm run db:types:local`). Permessi: script che leggono o stampano, scritture in /tmp, scratchpad o /dev/null (`guard-bash.mjs`).
+- File di corpo PR o issue chiamato `body.md` nello scratchpad → nome unico per agente e PR (`pr-<n>-<agente>.md`).
 
 ## Test
 
 - Falsi errori di insert in locale (pool saturo) → verifica sulla preview prima di dichiarare un bug.
 - Selettori fragili (testi, classi, `.first()`, campi multipli) → ruolo e nome con `exact: true`, nel contenitore; nomi unici negli esempi della galleria.
-- Token o stili confrontati come stringhe → la build minifica: normalizza prima del confronto.
+- Stili confrontati come stringhe (la build minifica, i commenti `/* */` hanno `#numero`) → normalizza e togli i commenti prima del confronto.
 - Orologio fermo senza `pauseAt` → blocca il `goto`: usa `page.clock.pauseAt` e `runFor`, e riavvia dopo ogni navigazione.
 - `height` che dipende da font o andata a capo in CI → escludila solo dove dipende dal testo.
-- Riferimento oltre tolleranza o pagina nuova → la PR lo elenca; il tester rigenera con `visual-baseline` la sola spec toccata; sotto il 2% `update=changed` nasconde la deriva.
+- Riferimento oltre tolleranza o pagina nuova → la PR lo elenca; `visual-baseline` rigenera la sola spec toccata; sotto il 2% `update=changed` nasconde la deriva: su pagina ridisegnata usa `update=all`.
 - Box interno misurato (altezza, posizione) → verifica ciò che l'utente vede: testo intero e leggibile.
 - Numero di CA nel nome del test → deve esistere nella issue e il test lo copre; un CA non coperto non si cita.
 - Correzione approvata che cambia lo stile del mockup → il test elenca le differenze approvate, citando la decisione; mai disattivarlo.
@@ -102,25 +101,29 @@ Una riga per lezione: `errore → regola`. Lezioni imposte da controlli: `docs/a
 - Login su utenti condivisi in parallelo → ogni test crea e cancella il proprio utente nel `finally`.
 - Test di isolamento che cercano per nome → id fissi `SEED_HOME_A`/`SEED_HOME_B`; attendi il caricamento prima di controllare un'assenza.
 - `page.route` finto → intercetta solo la richiesta simulata (non prefetch né navigazione), 500 (riprova a 1, 2, 4 s), `unrouteAll()` nel `finally`.
-- Didascalia nel font dei codici su più righe → una riga, max 40 caratteri: in CI il `monospace` cambia e la galleria cresce.
-- Test con data reale (anche pgTAP) o regex di data senza anno → date calcolate nel test, `pauseAt` o data futura, mai una passata; anno facoltativo nella regex: a fine mese il giorno cade nel mese dopo (#919, #922); finestra su `now()` → data relativa.
-- `fit()` dello screenshot in una sola passata → ripeti finché l'altezza è stabile (casa-spesa, #849).
+- `page.route` soddisfatto ignora `setOffline` → il finto fa fallire le scritture quando `navigator.onLine` è falso.
+- `toBeVisible` è vero anche con opacità 0 → prima dello screenshot aspetta `opacity` 1 e la fine delle animazioni.
+- Screenshot a pagina intera senza ridimensionare la viewport → i pannelli a `100dvh` appaiono tagliati: misura alla viewport reale.
+- Span nascosto in modo assoluto → nel nome accessibile compare uno spazio prima della virgola: leggi il nome calcolato e usa una regex che lo ammette.
+- Riscrittura di test → ogni criterio della versione precedente resta coperto: elenco dei CA prima e dopo nella PR.
+- Didascalia del codice su più righe → una riga, max 40 caratteri (in CI il `monospace` cambia).
+- Data reale (anche pgTAP) o regex di data senza anno → data calcolata nel test, `pauseAt` o futura; anno facoltativo: a fine mese il giorno cade nel mese dopo; finestra su `now()` → data relativa.
+- `fit()` dello screenshot in una sola passata → ripeti finché l'altezza è stabile.
 - Data nel testo (toast, screenshot) → `dateText` di `tests/fixtures/casa.ts`; nello screenshot una data fissa, mai «oggi».
 - Fixture con ruolo amministrativo → la scrittura testata passa dalla sessione (es. `update_event_visibility`); l'admin solo per preparare, nel commento.
 - Privacy controllata solo sul DOM → registra le risposte di rete (documento, fetch, xhr) e cerca nomi, date e id.
 - Testo cercato in tutta la pagina con una palette aperta → controlla solo la superficie del test.
-- Commenti CSS con «#numero» letti come colori → togli i `/* … */` prima di cercare colori.
 - E2E con utente senza Nest → il redirect annulla il `goto` (`ERR_ABORTED`): usa un utente con Nest; per l'onboarding, `withUser({})`.
 - `test-mirato` con una lista lunga → «workflow file issue»: gruppi di 4–5 spec, uno alla volta; run concorrenti sullo stesso branch si annullano.
 - Pagina ridisegnata → aggiorna le spec a11y e visive delle altre aree che la aprono, prima della suite.
-- Test unitario con oggetto costruito a mano → non prova il lettore reale (es. `pickupMemberId`): una spec E2E per ogni lettore.
-- Misura su elemento che compare dopo il flag client (`?flag=1`) → `expect(locator).toBeVisible()` prima di `scrollWidth`, `boundingBox` o `evaluateAll`: non aspettano (#943, #945).
+- Test unitario con oggetto a mano → non prova il lettore reale: una spec E2E per ogni lettore.
+- Misura su elemento che compare dopo il flag client (`?flag=1`) → `expect(locator).toBeVisible()` prima di `scrollWidth`, `boundingBox` o `evaluateAll`: non aspettano.
 
 ## Design
 
 - Grafiche «fatte dall'AI» o testi generici → mockup alla lettera; testi di bottoni specifici («Aggiungi», non «Scrivi»).
 - Frase sul comportamento in guida senza controllo del CSS → verificala su `components.css` prima di approvare.
-- Scorciatoia a una lettera senza spegnimento (WCAG 2.1.4) → lo decide il designer; in galleria ruba la lettera alle altre spec: `shortcut` in uno scenario a parte.
+- Scorciatoia a una lettera (WCAG 2.1.4) → la decide il designer; in galleria va in uno scenario `shortcut` a parte.
 - Esempio di galleria diverso dalla pagina → stessa struttura e testo; il tester visivo confronta con la pagina.
 - Finestra grande con modulo lungo → testata fissa (`modale--impegno`), altrimenti «Salva» esce dallo schermo a 1280x800.
 - Regola CSS sul selettore figlio diretto della colonna, ma nel JSX sta dentro `.contenitore-selettore` → non scatta: scrivi sul wrapper, anche nella media query.
