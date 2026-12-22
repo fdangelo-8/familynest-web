@@ -14,7 +14,8 @@ const frameOf = (page: Page) =>
   page.getByTestId(FRAME).locator(".accesso-cornice");
 const sceneOf = (page: Page) =>
   frameOf(page).locator(".accesso-cornice__scena");
-const svgOf = (page: Page) => sceneOf(page).locator("svg");
+// The picture itself: the mark in the text of the scene has its own svg.
+const svgOf = (page: Page) => sceneOf(page).locator(".scena--accesso > svg");
 
 async function open(
   page: Page,
@@ -73,7 +74,7 @@ test.describe("scena dell'accesso", () => {
   }) => {
     await open(page, { width: 1280, height: 800 });
     await expect(sceneOf(page)).toHaveAttribute("aria-hidden", "true");
-    await expect(sceneOf(page).locator("svg")).toHaveCount(1);
+    await expect(sceneOf(page).locator(".scena--accesso svg")).toHaveCount(1);
     const svg = svgOf(page);
     await expect(svg).toHaveAttribute("viewBox", "0 0 720 800");
     await expect(svg).toHaveAttribute("preserveAspectRatio", "xMidYMax slice");
@@ -323,10 +324,9 @@ test.describe("il marchio si disegna nell'entrata del telefono", () => {
     await open(page, { width: 390, height: 844 });
     await replay(page);
     for (const selector of [".marchio__tetto", ".marchio__secondo"]) {
-      await expect(mark(page).locator(selector)).toHaveAttribute(
-        "pathLength",
-        "101",
-      );
+      await expect(
+        mark(page).locator(`.marchio__intero ${selector}`),
+      ).toHaveAttribute("pathLength", "101");
     }
     await expect
       .poll(() =>
@@ -379,12 +379,14 @@ test.describe("il marchio si disegna nell'entrata del telefono", () => {
       [],
     );
     const dashes = await mark(page).evaluate((el) =>
-      Array.from(el.querySelectorAll(".marchio__tetto, .marchio__secondo")).map(
-        (path) => {
-          const style = getComputedStyle(path);
-          return [style.strokeDasharray, parseFloat(style.strokeDashoffset)];
-        },
-      ),
+      Array.from(
+        el.querySelectorAll(
+          ".marchio__intero .marchio__tetto, .marchio__intero .marchio__secondo",
+        ),
+      ).map((path) => {
+        const style = getComputedStyle(path);
+        return [style.strokeDasharray, parseFloat(style.strokeDashoffset)];
+      }),
     );
     expect(dashes).toEqual([
       ["none", 0],
