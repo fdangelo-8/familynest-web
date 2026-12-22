@@ -209,6 +209,7 @@ test.describe("regole di navigazione (funzioni pure, §2)", () => {
     expect(phone("/spazi/palestra")).toBeNull();
     expect(phone("/figli/sofia")).toBe("spazi");
     expect(phone("/figli/sofia/lista-desideri")).toBe("spazi");
+    expect(phone("/liste-desideri")).toBe("spazi");
     for (const path of [
       "/notifiche",
       "/ricerca",
@@ -391,8 +392,22 @@ test.describe("regole di navigazione (funzioni pure, §2)", () => {
       "/figli/6f1c2d3e-0000-4000-8000-000000000001/lista-desideri";
     expect(getBarConfig(wishlist)).toEqual({
       kind: "detail",
-      fallback: "/figli/6f1c2d3e-0000-4000-8000-000000000001",
+      fallback: "/liste-desideri",
     });
+    expect(getBarConfig("/liste-desideri")).toEqual({
+      kind: "detail",
+      fallback: "/spazi",
+    });
+    for (const path of [wishlist, "/liste-desideri"]) {
+      expect(hasBottomNav(path), path).toBe(false);
+      expect(getDesktopBarConfig(path), path).toEqual({
+        title: "Liste dei desideri",
+        titleHidden: true,
+        newEvent: false,
+        desktopAction: true,
+        back: null,
+      });
+    }
     // The search has no header on the phone (#40).
     expect(getBarConfig("/ricerca")).toEqual({ kind: "none" });
     expect(getBarConfig("/pippo")).toEqual({
@@ -459,6 +474,7 @@ test.describe("regole di navigazione (funzioni pure, §2)", () => {
       "/spazi/a-tavola",
       "/figli/abc",
       "/figli/abc/lista-desideri",
+      "/liste-desideri",
       "/notifiche",
       "/ricerca",
       "/nest",
@@ -761,7 +777,7 @@ test.describe("sessione con utenti", () => {
   test("CA-18 e CA-15: A apre /spazi, 200, Spazi attiva, riga «Il tuo Nest»", async ({
     page,
     baseURL,
-  }) => {
+  }, testInfo) => {
     withUser("A");
     const response = await openAs(page, baseURL, "A", "/spazi");
     expect(response?.status()).toBe(200);
@@ -769,11 +785,24 @@ test.describe("sessione con utenti", () => {
     await expect(
       mainNav(page).getByRole("link", { name: "Spazi" }),
     ).toHaveAttribute("aria-current", "page");
-    const row = page
-      .getByRole("main")
-      .getByRole("link", { name: /Il tuo Nest/ });
-    await expect(row).toHaveAttribute("href", "/nest");
-    await expect(row).toContainText("Persone, piano, impostazioni");
+    // A15 (#548): «Liste dei desideri» is a space, so on a computer «Il tuo
+    // Nest» is only in the sidebar; on the phone it is the row of the page.
+    if (testInfo.project.name === "mobile") {
+      const row = page
+        .getByRole("main")
+        .getByRole("link", { name: /Il tuo Nest/ });
+      await expect(row).toHaveAttribute("href", "/nest");
+      await expect(row).toContainText("Persone, piano, impostazioni");
+    } else {
+      await expect(
+        page.getByRole("main").getByRole("link", { name: /Il tuo Nest/ }),
+      ).toHaveCount(0);
+      await expect(
+        page
+          .getByTestId("barra-laterale")
+          .getByRole("link", { name: /Il tuo Nest/ }),
+      ).toHaveAttribute("href", "/nest");
+    }
   });
 
   test("CA-16: /esplora e /esplora/a-tavola portano a /spazi", async ({
@@ -794,6 +823,9 @@ test.describe("sessione con utenti", () => {
     withUser("A");
     for (const route of ["/oggi", "/calendario", "/casa/spesa", "/spazi"]) {
       await openAs(page, baseURL, "A", route);
+      // There is always exactly one <main id="contenuto">, also while the
+      // page streams in (the loading shell is swapped, never added).
+      await expect(page.locator("main#contenuto"), route).toHaveCount(1);
       // The <main> can be swapped (loading shell -> page): read it again until
       // the one that stays is measured (a detached node has no styles).
       await expect
@@ -1558,13 +1590,24 @@ test.describe("telefono: punto delle novità e ordine del Tab", () => {
     baseURL,
   }) => {
     withUser("A");
+    // After 22:00 (Rome) «La giornata» gives way to «Domani», which has no
+    // «+»: the clock is fixed on an afternoon (Tuesday 20 October 2026, 15:52).
+    await page.clock.setFixedTime(new Date("2026-10-20T13:52:00Z"));
     await openReady(page, baseURL, "/oggi");
+    // The «+» sits in «La giornata»: it exists once the first reading is done.
+    await expect(page.locator('[aria-busy="true"]')).toHaveCount(0, {
+      timeout: 20_000,
+    });
     const entry = page.getByRole("link", {
       name: "Nuovo impegno",
       exact: true,
     });
     await expect(entry).toBeVisible();
-    await expect(entry).toHaveAttribute("href", "/aggiungi");
+    // The «+» of La giornata carries the day of today (#534).
+    await expect(entry).toHaveAttribute(
+      "href",
+      /\/aggiungi(\?giorno=\d{4}-\d{2}-\d{2})?$/,
+    );
     // a square of 44 px on the right, full (the design of `og1-02`)
     const box = (await entry.boundingBox())!;
     expect([Math.round(box.width), Math.round(box.height)]).toEqual([44, 44]);
@@ -1576,7 +1619,7 @@ test.describe("telefono: punto delle novità e ordine del Tab", () => {
         timeout: 2000,
       });
     }).toPass();
-    await expect(page).toHaveURL(/\/aggiungi$/);
+    await expect(page).toHaveURL(/\/aggiungi(\?giorno=\d{4}-\d{2}-\d{2})?$/);
   });
 
   test("CA-9: nell'app «Spazi» non ha il punto delle novità", async ({
