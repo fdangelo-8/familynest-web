@@ -291,7 +291,9 @@ test.describe("#1012 e #1015: la rete cade con l'idea aperta", () => {
       await signInAt(page, baseURL, ctx, listPath(ctx.mia));
       const links = ideaLinks(page);
       await expect(links).toHaveCount(3);
-      await links.nth(0).click();
+      await main(page)
+        .getByRole("link", { name: /^Bracciali di perline/ })
+        .click();
       await expect(
         page.getByRole("heading", { level: 1, name: "Bracciali di perline" }),
       ).toBeVisible();
