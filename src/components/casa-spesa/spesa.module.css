@@ -51,7 +51,65 @@
   margin-block-start: var(--space-8);
 }
 
+/* Loading (spec 540 §5, board computer/casa/06): rows as skeletons. Phone:
+   a bar, then rows of 72 with a circle of 24, two bars and a circle of 28 at
+   the end. Computer: rows with a circle of 40 and two bars. */
+.skBar {
+  width: calc(2 * var(--space-10));
+  height: var(--text-sezione-line);
+  margin-block-start: var(--space-3);
+}
+
+.skRows {
+  margin-block-start: var(--space-2);
+}
+
+.skRow {
+  display: grid;
+  grid-template-columns: var(--size-avatar-s) minmax(0, 1fr) var(
+      --size-avatar-pila
+    );
+  gap: var(--space-3);
+  align-items: center;
+  min-height: var(--size-scelta);
+  padding: var(--space-2) var(--space-4);
+}
+
+.skRow + .skRow {
+  box-shadow: inset 0 var(--border-sottile) 0 var(--color-filo);
+}
+
+.skCircle {
+  width: var(--size-avatar-s);
+  height: var(--size-avatar-s);
+  border-radius: var(--radius-tondo);
+}
+
+.skAvatar {
+  width: var(--size-avatar-pila);
+  height: var(--size-avatar-pila);
+  border-radius: var(--radius-tondo);
+}
+
+.skText {
+  display: grid;
+  gap: var(--space-2);
+}
+
 @media (min-width: 900px) and (min-height: 600px) {
+  .skRows {
+    margin-block-start: var(--space-6);
+  }
+  .skRow {
+    grid-template-columns: var(--size-avatar-riga) minmax(0, 1fr);
+    padding-inline: var(--space-0);
+    min-height: var(--size-scelta);
+  }
+  .skCircle {
+    width: var(--size-avatar-riga);
+    height: var(--size-avatar-riga);
+  }
+
   .titleFirst {
     margin-block-start: var(--space-0);
   }

@@ -186,6 +186,14 @@ test.describe("axe", () => {
     await expect(
       page.getByRole("status").filter({ hasText: "Sei senza rete." }),
     ).toBeVisible();
+    // The write waits for the connection: the thing taken says so.
+    await expect(
+      page
+        .getByTestId("spesa-presi")
+        .getByRole("listitem")
+        .filter({ hasText: "Pane" })
+        .locator(".riga-lista__info"),
+    ).toHaveText("Preso da te · in attesa di connessione");
     expect(await seriousViolations(page)).toEqual([]);
   });
 

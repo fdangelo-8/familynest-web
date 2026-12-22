@@ -51,13 +51,28 @@ export function splitShopping(
   };
 }
 
-function Loading() {
+/** Rows drawn as skeletons: phone 3 rows of 72, computer 6 rows (board 06). */
+function Loading({ desktop }: { desktop: boolean }) {
+  const rows = desktop ? 6 : 3;
   return (
     <div aria-busy="true" aria-live="polite" data-testid="spesa-caricamento">
       <VisuallyHidden>{it.loading}</VisuallyHidden>
-      <div className="gruppo-skeleton" aria-hidden="true">
-        <Skeleton shape="testo-corto" />
-        <Skeleton shape="grande" />
+      <div aria-hidden="true">
+        {desktop ? null : <div className={cx("skeleton", styles.skBar)} />}
+        <div className={styles.skRows}>
+          {Array.from({ length: rows }, (_, index) => (
+            <div className={styles.skRow} key={index}>
+              <div className={cx("skeleton", styles.skCircle)} />
+              <div className={styles.skText}>
+                <Skeleton shape="testo" />
+                <Skeleton shape="testo-corto" />
+              </div>
+              {desktop ? null : (
+                <div className={cx("skeleton", styles.skAvatar)} />
+              )}
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -336,7 +351,7 @@ export function SpesaColumn({
       <>
         {title}
         {field}
-        <Loading />
+        <Loading desktop={desktop} />
       </>
     );
   }
