@@ -1,32 +1,45 @@
 import type { MemberColor } from "@/components/ui/Avatar/Avatar";
-import { dayAndMonth, howMuch, nextBirthday } from "@/lib/datetime";
+import type { IconName } from "@/components/ui/Icon/Icon";
+import { nextBirthday, nextChristmas } from "@/components/liste-desideri/model";
+import {
+  dayAndMonth,
+  formatMonthName,
+  formatWeekdayLower,
+  toDayKey,
+} from "@/lib/datetime";
+import { it } from "./messages/it";
 
 /*
- * What the wish list of a child reads and how it turns into text (#32). Pure
- * functions: «now» is always an argument (the page takes it in the browser).
+ * What the wish list of a child reads and how it turns into text (#32, A15
+ * #548). Pure functions: «now» is always an argument (the page takes it in the
+ * browser).
  */
 
 export const IDEA_MAX = 80;
 export const NOTE_MAX = 80;
 export const LINK_MAX = 2000;
+export const SHOP_MAX = 40;
 /** Most ideas in a list, as in the database */
 export const MAX_IDEAS = 50;
+/** Highest price the database takes, in euro cents */
+export const PRICE_MAX_CENTS = 9_999_999;
+
+export type Occasion = "christmas" | "birthday" | "none";
 
 export type WishItem = {
   id: string;
   title: string;
-  /** Address of the shop, or null */
-  url: string | null;
-  shopName: string | null;
+  note: string | null;
+  /** «Solo per noi»: sizes and shoe numbers, never shown from the link */
+  privateNote: string | null;
   /** Euro cents, or null */
   priceCents: number | null;
-  note: string | null;
-  /** `data:` address of the reduced copy of the photo, or null */
-  photoSrc: string | null;
+  occasion: Occasion;
+  /** Who added it: id of an adult of the Nest, or null if no longer there */
+  addedById: string | null;
   createdAt: string;
-  /** Name left by whoever takes it: only the adults of the Nest see it */
-  giverName: string | null;
-  takenAt: string | null;
+  /** Somebody took it. The name of who gives is never read here. */
+  reserved: boolean;
 };
 
 export type WishlistData = {
@@ -38,6 +51,10 @@ export type WishlistData = {
     birthDate: string | null;
   };
   items: WishItem[];
+  /** Names of the adults who added the ideas, by id of the member */
+  authors: Record<string, string>;
+  /** The member of who is looking, or null */
+  meId: string | null;
   /** `expires_at` of the active link (not disabled, not expired), or null */
   activeLinkExpiresAt: string | null;
   /**
@@ -48,30 +65,6 @@ export type WishlistData = {
   readAt: Date;
 };
 
-/** The ideas nobody took, the latest added first. */
-export function freeItems(items: ReadonlyArray<WishItem>): WishItem[] {
-  return items
-    .filter((item) => item.takenAt === null)
-    .sort(
-      (a, b) =>
-        b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id),
-    );
-}
-
-/** The ideas somebody took, the latest taken first. */
-export function takenItems(items: ReadonlyArray<WishItem>): WishItem[] {
-  return items
-    .filter((item) => item.takenAt !== null)
-    .sort(
-      (a, b) =>
-        (b.takenAt ?? "").localeCompare(a.takenAt ?? "") ||
-        b.id.localeCompare(a.id),
-    );
-}
-
-/** The title of the line under a title: «Feltrinelli · lo vuole tanto». */
-export { wishlistInfoLine } from "@/lib/wishlist-texts";
-
 /** `14 dicembre`: day and month, never the year. */
 export function dayAndMonthName(day: number, month: number): string {
   return new Date(Date.UTC(2000, month - 1, day)).toLocaleDateString("it-IT", {
@@ -81,54 +74,207 @@ export function dayAndMonthName(day: number, month: number): string {
   });
 }
 
-export type OccasionView = {
-  /** The big number or word («55», «Oggi»); null when the birth date is missing */
-  number: string | null;
-  unit: string | null;
-  /** «Oggi» is a word: smaller type */
-  word: boolean;
-  info: string;
-  missing: boolean;
-};
-
-/** The row of the birthday (#32 §3.1; counter rule of the profile, #31). */
-export function occasionView(
-  birthDate: string | null,
-  now: Date,
-): OccasionView {
-  const next = birthDate ? nextBirthday(birthDate, now) : null;
-  if (!next) {
-    return {
-      number: null,
-      unit: null,
-      word: false,
-      info: "Manca la data di nascita",
-      missing: true,
-    };
-  }
-  const how = howMuch(next.daysLeft);
-  const age = `compie ${next.turnsAge} ${next.turnsAge === 1 ? "anno" : "anni"}`;
-  const day = dayAndMonthName(
-    Number(next.dayKey.slice(8, 10)),
-    Number(next.dayKey.slice(5, 7)),
-  );
-  return {
-    number: how.number,
-    unit: how.unit,
-    word: how.word,
-    info: next.daysLeft === 0 ? `Oggi, ${age}` : `${day}, ${age}`,
-    missing: false,
-  };
+/** «14 maggio» of a `YYYY-MM-DD` key. */
+function dayMonthOf(dayKey: string): string {
+  return `${Number(dayKey.slice(8, 10))} ${formatMonthName(dayKey).toLowerCase()}`;
 }
 
-/** «Compleanno, 14 dicembre» in the profile of the child (#32 §9). */
-export function birthdayTitle(birthDate: string | null, now: Date): string {
-  const next = birthDate ? nextBirthday(birthDate, now) : null;
-  if (!next) return "Compleanno";
-  return `Compleanno, ${dayAndMonthName(
-    Number(next.dayKey.slice(8, 10)),
-    Number(next.dayKey.slice(5, 7)),
-  )}`;
+export type Pill = {
+  occasion: Occasion;
+  label: string;
+  /** The day of the occasion; null for «Senza occasione» */
+  dayKey: string | null;
+};
+
+/**
+ * The pills of a list with ideas: Christmas and the birthday (only with a
+ * birth date) by date, on the same day the birthday first; «Senza occasione»
+ * last.
+ */
+export function buildPills(birthDate: string | null, today: string): Pill[] {
+  const dated: Pill[] = [
+    {
+      occasion: "christmas",
+      label: it.pillChristmas,
+      dayKey: nextChristmas(today),
+    },
+  ];
+  if (birthDate) {
+    const next = nextBirthday(birthDate, today);
+    dated.push({
+      occasion: "birthday",
+      label: it.pillBirthday.replace("{date}", dayMonthOf(next.dayKey)),
+      dayKey: next.dayKey,
+    });
+  }
+  dated.sort((a, b) => {
+    const left = a.dayKey ?? "";
+    const right = b.dayKey ?? "";
+    if (left !== right) return left < right ? -1 : 1;
+    return a.occasion === "birthday" ? -1 : 1;
+  });
+  return [...dated, { occasion: "none", label: it.pillNone, dayKey: null }];
+}
+
+/** The pill chosen when the page opens: the one with the nearest date. */
+export function defaultOccasion(pills: readonly Pill[]): Occasion {
+  return pills[0]?.occasion ?? "none";
+}
+
+/** Under the name: «Natale · venerdì 25 dicembre». */
+export function subtitleOf(
+  occasion: Occasion,
+  birthDate: string | null,
+  today: string,
+): string {
+  if (occasion === "none") return it.pillNone;
+  const dayKey =
+    occasion === "christmas"
+      ? nextChristmas(today)
+      : birthDate
+        ? nextBirthday(birthDate, today).dayKey
+        : nextChristmas(today);
+  const name = occasion === "christmas" ? it.pillChristmas : it.subBirthday;
+  return `${name} · ${formatWeekdayLower(dayKey)} ${dayMonthOf(dayKey)}`;
+}
+
+/** Under the name of an empty list: the next birthday, else Christmas. */
+export function emptySubtitle(birthDate: string | null, today: string): string {
+  return subtitleOf(birthDate ? "birthday" : "christmas", birthDate, today);
+}
+
+/** The ideas of a pill, the latest added first. */
+export function itemsOf(
+  items: ReadonlyArray<WishItem>,
+  occasion: Occasion,
+): WishItem[] {
+  return items
+    .filter((item) => item.occasion === occasion)
+    .sort(
+      (a, b) =>
+        b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id),
+    );
+}
+
+const priceFormat = new Intl.NumberFormat("it-IT", {
+  useGrouping: "always",
+});
+const priceFormatCents = new Intl.NumberFormat("it-IT", {
+  useGrouping: "always",
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+/** «circa 45 €», «circa 45,50 €», «circa 1.200 €»; spaces that do not break. */
+export function priceText(cents: number | null): string {
+  if (cents == null || !Number.isInteger(cents) || cents <= 0) return "";
+  const number =
+    cents % 100 === 0
+      ? priceFormat.format(cents / 100)
+      : priceFormatCents.format(cents / 100);
+  return `circa\u00a0${number}\u00a0€`;
+}
+
+/**
+ * Euro cents of what was typed («45», «24,90», «1.200»), or null when it is
+ * not a price between 0,01 and 99.999,99 euros.
+ */
+export function parsePrice(text: string): number | null {
+  const clean = text.trim().replace(/\s+/g, "");
+  const match = /^(\d{1,3}(?:\.\d{3})+|\d{1,5})(?:,(\d{1,2}))?$/.exec(clean);
+  if (!match) return null;
+  const euros = Number((match[1] ?? "").replace(/\./g, ""));
+  const cents = Number((match[2] ?? "").padEnd(2, "0"));
+  const total = euros * 100 + cents;
+  return total >= 1 && total <= PRICE_MAX_CENTS ? total : null;
+}
+
+/** The parts of the line under an idea, joined with «·» (spec §3). */
+export function ideaLine(item: WishItem, data: WishlistData): string {
+  const own = [
+    item.privateNote ? `${it.privateNote}${item.privateNote}` : null,
+    item.note,
+  ]
+    .filter((part): part is string => Boolean(part))
+    .join(", ");
+  const author =
+    item.addedById === null
+      ? null
+      : item.addedById === data.meId
+        ? it.ideaMine
+        : data.authors[item.addedById]
+          ? it.ideaOf.replace("{name}", data.authors[item.addedById] ?? "")
+          : null;
+  return [own || null, priceText(item.priceCents) || null, author]
+    .filter((part): part is string => part !== null)
+    .join(it.separator);
+}
+
+const WORDS: ReadonlyArray<readonly [IconName, readonly string[]]> = [
+  ["book", ["libro", "libri", "fumetto", "fumetti", "albo"]],
+  [
+    "shirt",
+    [
+      "body",
+      "maglia",
+      "maglietta",
+      "felpa",
+      "vestito",
+      "gonna",
+      "pantaloni",
+      "pigiama",
+      "giacca",
+      "cappotto",
+      "tuta",
+      "scarpe",
+      "calze",
+    ],
+  ],
+  [
+    "volleyball",
+    [
+      "pattini",
+      "pallone",
+      "palla",
+      "bici",
+      "bicicletta",
+      "monopattino",
+      "racchetta",
+      "skateboard",
+      "sci",
+    ],
+  ],
+  [
+    "backpack",
+    [
+      "astuccio",
+      "zaino",
+      "quaderno",
+      "quaderni",
+      "diario",
+      "pennarelli",
+      "colori",
+      "matite",
+    ],
+  ],
+];
+
+/** The icon of an idea from the words of its title (spec §5), a star for the rest. */
+export function ideaIcon(title: string): IconName {
+  const clean = title.trim();
+  if (/^«.*»$/.test(clean)) return "book";
+  const words = new Set(
+    clean
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .split(/[^a-z0-9]+/)
+      .filter(Boolean),
+  );
+  for (const [icon, list] of WORDS) {
+    if (list.some((word) => words.has(word))) return icon;
+  }
+  return "star";
 }
 
 export type ShareView =
@@ -154,13 +300,13 @@ function takenText(count: number): string {
   return count === 1 ? "1 regalo già preso" : `${count} regali già presi`;
 }
 
-/** What the dark block says (#32 §3.3 and designer §4). */
+/** What the block of the link says (#32 §3.3, kept until A15 part 4). */
 export function shareView(data: WishlistData): ShareView {
   if (data.activeLinkExpiresAt) {
     const expires = new Date(data.activeLinkExpiresAt);
     // The link works until the day before the expiry (midnight of Rome).
     const lastDay = new Date(expires.getTime() - 1);
-    const taken = data.items.filter((item) => item.takenAt !== null).length;
+    const taken = data.items.filter((item) => item.reserved).length;
     return {
       kind: "active",
       until: `Attivo fino al ${dayAndMonth(lastDay, data.readAt)}`,
@@ -169,7 +315,7 @@ export function shareView(data: WishlistData): ShareView {
   }
   if (
     !data.child.birthDate ||
-    !nextBirthday(data.child.birthDate, data.readAt)
+    !nextBirthday(data.child.birthDate, toDayKey(data.readAt))
   ) {
     return { kind: "no-birth" };
   }
@@ -182,47 +328,6 @@ export function shareView(data: WishlistData): ShareView {
     };
   }
   return { kind: "none" };
-}
-
-/** The «n idee» of the section in the profile (#32 §9). */
-export function ideasCountText(count: number): string {
-  if (count === 0) return "Nessuna idea";
-  return count === 1 ? "1 idea" : `${count} idee`;
-}
-
-/** «Non ancora condivisa · 2 già presi» (the profile never shows who). */
-export function wishlistRowInfo(shared: boolean, taken: number): string {
-  const base = shared ? "Condivisa" : "Non ancora condivisa";
-  if (taken === 0) return base;
-  return `${base} · ${taken} ${taken === 1 ? "già preso" : "già presi"}`;
-}
-
-const HEX = /^\\x([0-9a-fA-F]*)$/;
-
-/**
- * The photo comes from the database as `bytea` (`\x…` in hexadecimal). It
- * becomes a `data:` address, so no request is made to show it and the address
- * of the photo carries nothing. Null if it cannot be read.
- */
-export function photoSrcOf(
-  contentType: string | null | undefined,
-  data: string | null | undefined,
-): string | null {
-  if (contentType !== "image/webp" && contentType !== "image/jpeg") return null;
-  const match = data ? HEX.exec(data) : null;
-  if (!match || !match[1] || match[1].length % 2 !== 0) return null;
-  const hex = match[1];
-  let binary = "";
-  for (let index = 0; index < hex.length; index += 2) {
-    binary += String.fromCharCode(
-      Number.parseInt(hex.slice(index, index + 2), 16),
-    );
-  }
-  try {
-    return `data:${contentType};base64,${btoa(binary)}`;
-  } catch {
-    return null;
-  }
 }
 
 /** Spaces at the ends removed and runs of spaces made one, as in the database. */

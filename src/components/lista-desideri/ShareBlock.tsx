@@ -15,23 +15,18 @@ const TITLES: Record<ShareView["kind"], string> = {
 
 /**
  * The dark block of the sharing (#32 §3.3 and §6; designer §4): the state of
- * the link, its expiry and «Disattiva il link». The only dark element of the
- * page. Without a birth date there is no «Condividi»: the link would have no
- * expiry (decision D2).
+ * the link, its expiry and «Disattiva il link». It stays until the sheet of
+ * the link of A15 part 4 takes its place, so that turning a link off remains
+ * possible. «Condividi» is in the bar of the page, not here. Without a birth
+ * date there is no link: it would have no expiry (decision D2).
  */
 export function ShareBlock({
   view,
-  sharing,
-  onShare,
   onDisable,
-  shareRef,
   disableRef,
 }: {
   view: ShareView;
-  sharing: boolean;
-  onShare: () => void;
   onDisable: () => void;
-  shareRef: Ref<HTMLButtonElement>;
   disableRef: Ref<HTMLButtonElement>;
 }) {
   return (
@@ -52,21 +47,9 @@ export function ShareBlock({
                     ? `${view.until}. Condividi per crearne uno nuovo.`
                     : view.kind === "disabled"
                       ? "Chi lo apre vede che la lista non è più attiva. Condividi per crearne uno nuovo."
-                      : "Crea il link e mandalo a nonni e parenti: vedono le idee e segnano cosa regalano."}
+                      : "Tocca «Condividi» per creare il link e mandarlo a nonni e parenti: vedono le idee e segnano cosa regalano."}
             </span>
           </span>
-          {view.kind === "no-birth" ? null : (
-            <Button
-              variant="chiaro"
-              small
-              loading={sharing}
-              buttonRef={shareRef}
-              onClick={onShare}
-              data-testid="lista-condividi"
-            >
-              Condividi
-            </Button>
-          )}
         </li>
         {view.kind === "active" ? (
           <li className="riga-lista riga-lista--notte">
