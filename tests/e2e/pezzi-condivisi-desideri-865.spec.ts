@@ -245,14 +245,9 @@ test.describe("galleria: riga scelta (#1016)", () => {
     await expect(rows).toHaveCount(2);
     await expect(rows.nth(0)).toHaveClass(/riga-lista--corrente/);
     await expect(rows.nth(1)).not.toHaveClass(/riga-lista--corrente/);
-    await expect(rows.nth(0).locator("a")).toHaveAttribute(
-      "aria-current",
-      "true",
-    );
-    await expect(rows.nth(1).locator("a")).not.toHaveAttribute(
-      "aria-current",
-      /.*/,
-    );
+    // The row is the link itself (`a.riga-lista--avatar`).
+    await expect(rows.nth(0)).toHaveAttribute("aria-current", "true");
+    await expect(rows.nth(1)).not.toHaveAttribute("aria-current", /.*/);
   });
 });
 
@@ -267,7 +262,7 @@ test.describe("rotta e Spazi", () => {
     // On a computer the idea is a panel over the list (A15 part 3, #1012): the
     // bar has no arrow and keeps the page's action.
     const desktop = getDesktopBarConfig(path);
-    expect(desktop.back).toBeUndefined();
+    expect(desktop.back ?? null).toBeNull();
     expect(desktop.desktopAction).toBe(true);
     expect(desktop.titleHidden).toBe(true);
   });
