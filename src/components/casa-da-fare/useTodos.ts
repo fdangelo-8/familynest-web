@@ -22,6 +22,12 @@ import {
 import { useToast } from "@/components/ui/Toast/ToastProvider";
 import { getWeekStart } from "@/lib/datetime";
 import { t } from "@/lib/i18n";
+import {
+  getPendingCheck,
+  setPendingCheck,
+  subscribePendingChecks,
+  type CheckOutcome,
+} from "@/lib/pending-checks";
 import { createClient } from "@/lib/supabase/client";
 import type { Database } from "@/types/database";
 import { it } from "./messages/it";
@@ -46,7 +52,14 @@ type DoneState = Pick<PageTodo, "doneAt" | "doneSortAt" | "doneById">;
 
 type Op =
   | { type: "add"; tempId: string; title: string; inserted: boolean }
-  | { type: "done"; id: string; doneAt: string | null; previous: DoneState };
+  | {
+      type: "done";
+      id: string;
+      doneAt: string | null;
+      previous: DoneState;
+      /** The write already started by the single writer, if any */
+      promise?: Promise<CheckOutcome>;
+    };
 
 type OpResult = "done" | "network";
 
@@ -326,7 +339,23 @@ export function useTodos({
           ];
         }
       }
-      setTodos(() => rows.map((row) => toTodo(row, keys, assignees)));
+      // A choice still on its way wins over what was read: the database
+      // will end with it (the write may even come from the page before).
+      const me = identityRef.current?.meMemberId ?? null;
+      const settled = rows.map((row): TodoRow => {
+        const wanted = getPendingCheck("todos", row.id);
+        if (wanted === undefined || wanted === (row.done_at !== null)) {
+          return row;
+        }
+        return wanted
+          ? {
+              ...row,
+              done_at: new Date().toISOString(),
+              done_by_member_id: me,
+            }
+          : { ...row, done_at: null };
+      });
+      setTodos(() => settled.map((row) => toTodo(row, keys, assignees)));
       membersRef.current = nextMembers;
       setMembers(nextMembers);
       setNow(new Date());
@@ -449,12 +478,19 @@ export function useTodos({
 
       const id = resolveId(op.id);
       if (!id) return "done";
-      const { error } = await supabase
-        .from("todos")
-        .update({ done_at: op.doneAt })
-        .eq("id", id);
-      if (error) {
-        if (isNetworkError(error)) return "network";
+      let started = op.promise;
+      op.promise = undefined;
+      if (!started) {
+        // A retry: a later choice on the same row already speaks for it.
+        const later = queueRef.current
+          .slice(1)
+          .some((other) => other.type === "done" && resolveId(other.id) === id);
+        if (later) return "done";
+        started = setPendingCheck("todos", id, op.doneAt !== null);
+      }
+      const outcome = await started;
+      if (outcome === "network") return "network";
+      if (outcome === "rejected") {
         for (const todo of todosRef.current) {
           if (todo.id === op.id || todo.id === id) stopSettling(todo.key);
         }
@@ -508,11 +544,17 @@ export function useTodos({
   const enqueue = useCallback(
     (op: Op) => {
       mutationRef.current += 1;
+      if (op.type === "done") {
+        // The write starts at once; the single writer keeps the last choice
+        // and sends it with keepalive if the page goes away.
+        const id = resolveId(op.id);
+        if (id) op.promise = setPendingCheck("todos", id, op.doneAt !== null);
+      }
       queueRef.current.push(op);
       syncPending();
       void processQueue();
     },
-    [processQueue, syncPending],
+    [processQueue, resolveId, syncPending],
   );
 
   // First read.
@@ -544,6 +586,13 @@ export function useTodos({
       cancelled = true;
     };
   }, [applyRead, getClient, attempt]);
+
+  // A write of the single writer ended (maybe started by the page before):
+  // read again so a refusal or an old reading is aligned with the database.
+  useEffect(() => {
+    if (status !== "ready") return;
+    return subscribePendingChecks(() => void refetch());
+  }, [refetch, status]);
 
   // Aggiungi saved, changed or removed a thing: read again.
   useEffect(
