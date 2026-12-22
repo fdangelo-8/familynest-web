@@ -50,7 +50,7 @@ test.describe("link scritto nella testata del telefono (N6)", () => {
 
 test.describe("classi di Notifiche A10 (N2, N3, N4)", () => {
   const css = readFileSync("src/app/components.css", "utf8");
-  const block = css.slice(css.indexOf("NOTIFICHE · A10"));
+  const block = css.slice(css.indexOf("NOTIFICHE · A10 (#543, #972)"));
 
   test("ci sono tutte le classi della specifica", () => {
     for (const name of [
