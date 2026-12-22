@@ -397,7 +397,7 @@ test.describe("il marchio si disegna nell'entrata del telefono", () => {
       const style = getComputedStyle(el);
       return [style.animationName, style.animationDuration];
     });
-    expect(fade).toEqual(["accesso-dissolvenza", "0.15s"]);
+    expect(fade).toEqual(["accesso-dissolvenza", "0.2s"]);
   });
 
   test("CA-12: senza la classe dell'entrata il marchio è intero e la scritta visibile", async ({

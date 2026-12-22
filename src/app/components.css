@@ -12799,7 +12799,11 @@ a.conti__conto:active {
 @media (prefers-reduced-motion: reduce) {
   .accesso-cornice--animata .entrata__marchio,
   .accesso-cornice--animata .entrata__frase > span,
-  .accesso-cornice--animata .entrata__foglio,
+  .accesso-cornice--animata .entrata__foglio {
+    animation: accesso-dissolvenza var(--durata-rapida) linear both;
+    animation-delay: 0s;
+  }
+  /* Testa raccolta: 150 ms (specifica 553 §3.1) */
   .accesso-cornice--entrata:has(
       .entrata__foglio input:focus,
       .entrata__foglio .avviso
