@@ -156,7 +156,11 @@ test.describe("scena dell'accesso", () => {
       await expect(svgOf(page).locator("g.solo-chiaro")).toBeVisible();
       // The ids of the gradients come from `useId`: leave them out.
       markup.push(
-        (await svgOf(page).evaluate((el) => el.outerHTML))
+        (
+          await svgOf(page)
+            .locator("g.solo-chiaro")
+            .evaluate((el) => el.outerHTML)
+        )
           .replace(/ id="[^"]*"/g, "")
           .replace(/url\(#[^)]*\)/g, "url()"),
       );
@@ -233,17 +237,13 @@ test.describe("scena dell'accesso", () => {
   test("CA-8: niente testo, immagini o indirizzi esterni, nessuna richiesta fuori sede", async ({
     page,
   }) => {
-    const foreign: string[] = [];
-    page.on("request", (request) => {
-      const url = new URL(request.url());
-      if (
-        url.protocol.startsWith("http") &&
-        url.origin !== new URL(page.url()).origin
-      ) {
-        foreign.push(request.url());
-      }
-    });
+    const urls: string[] = [];
+    page.on("request", (request) => urls.push(request.url()));
     await open(page, { width: 1280, height: 800 });
+    const origin = new URL(page.url()).origin;
+    const foreign = urls.filter(
+      (url) => url.startsWith("http") && new URL(url).origin !== origin,
+    );
     const found = await svgOf(page).evaluate(
       (el) =>
         el.querySelectorAll("text, image, [href], [*|href], foreignObject")
@@ -393,7 +393,11 @@ test.describe("il marchio si disegna nell'entrata del telefono", () => {
       ["none", 0],
     ]);
     // The mark still comes in, with the short fade of the entrance.
-    expect(names).toContain("accesso-dissolvenza");
+    const fade = await mark(page).evaluate((el) => {
+      const style = getComputedStyle(el);
+      return [style.animationName, style.animationDuration];
+    });
+    expect(fade).toEqual(["accesso-dissolvenza", "0.15s"]);
   });
 
   test("CA-12: senza la classe dell'entrata il marchio è intero e la scritta visibile", async ({
