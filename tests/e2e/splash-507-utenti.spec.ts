@@ -42,7 +42,10 @@ async function openOggi(
   } else {
     await who.signInContext(page.context(), baseURL);
   }
-  await page.goto("/oggi", { waitUntil: "commit" });
+  // A person without a Nest lands on the onboarding: go there directly
+  await page.goto(typeof who === "string" ? "/oggi" : "/onboarding", {
+    waitUntil: "commit",
+  });
   await expect(splash(page)).toHaveAttribute("data-splash", /breve|lunga/, {
     timeout: 20_000,
   });
@@ -158,7 +161,7 @@ test.describe("splash con la sessione aperta", () => {
       // A new launch of the app for the second person: another tab, same browser
       const next = await page.context().newPage();
       await next.setViewportSize(PHONE);
-      await next.goto("/oggi", { waitUntil: "commit" });
+      await next.goto("/onboarding", { waitUntil: "commit" });
       await expect(next.getByTestId("splash")).toHaveAttribute(
         "data-splash",
         /breve|lunga/,
