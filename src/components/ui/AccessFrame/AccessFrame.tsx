@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Brand } from "../Brand/Brand";
+import { TodayScene } from "../TodayScene/TodayScene";
 import { cx } from "../cx";
 
 export type AccessPhrase = {
@@ -25,11 +26,11 @@ export type AccessFrameProps = {
    */
   back?: ReactNode;
   /**
-   * The picture of the left half from 900 px: `TodayScene shape="accesso"`
-   * (F6, #507, not on `main` yet). Without it the half is the plain
-   * `--color-scena-accesso`.
+   * First time on this device (`variant="entrata"` only): the mark draws
+   * itself, the phrase rises line by line and the sheet comes in. The page
+   * decides; a touch or a key takes it off. Default false.
    */
-  scene?: ReactNode;
+  animated?: boolean;
   /**
    * Tag of the phone phrase of `variant="entrata"`: `h1` on the page; `p` only
    * where the page already has its own `h1` (the gallery).
@@ -56,7 +57,7 @@ export function AccessFrame({
   phrase,
   variant = "pagina",
   back,
-  scene,
+  animated = false,
   phraseAs: Phrase = "h1",
   children,
   "data-testid": testId,
@@ -68,11 +69,12 @@ export function AccessFrame({
       className={cx(
         "accesso-cornice",
         entrance ? "accesso-cornice--entrata" : "accesso-cornice--pagina",
+        entrance && animated && "accesso-cornice--animata",
       )}
       data-testid={testId}
     >
       <div className="accesso-cornice__scena" aria-hidden="true">
-        {scene}
+        <TodayScene shape="accesso" />
         <div className="accesso-cornice__testo">
           <span className="accesso-cornice__marchio">
             <Brand mark />
@@ -91,7 +93,7 @@ export function AccessFrame({
         {entrance ? (
           <div className="entrata__testa tema-notte">
             <span className="entrata__marchio">
-              <Brand mark />
+              <Brand mark draw />
             </span>
             <Phrase className="entrata__frase">
               {parts.map((part) => (
