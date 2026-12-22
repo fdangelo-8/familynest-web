@@ -331,6 +331,8 @@ export async function clearTakenByUi(page: Page): Promise<void> {
   const sheet = svuotaSheet(page);
   await expect(sheet).toBeVisible();
   await sheet.getByTestId("sheet-azione-piede").click();
+  // The sheet leaves with its exit animation: wait, or the next one is mixed up.
+  await expect(sheet).toHaveCount(0);
 }
 
 /** Opens «Svuota» and empties the whole list, confirmed. */

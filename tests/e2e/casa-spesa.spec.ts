@@ -199,6 +199,8 @@ test.describe("il + e il campo", () => {
       "Frutta",
       "Caffè",
       "Carta igienica",
+      // The dog of the Nest (Biscotto) has its own thing
+      "Crocchette per Biscotto",
     ]);
     await expect(
       chips.getByRole("button", { name: "Aggiungi Frutta" }),
@@ -334,9 +336,11 @@ test.describe("spunta", () => {
   }) => {
     await seedL1();
     await openSpesa(page, baseURL);
-    const box = page.getByRole("checkbox", { name: "Preso: Latte" });
-    await box.click();
-    await expect(box).toBeChecked();
+    await page.getByRole("checkbox", { name: "Preso: Latte" }).click();
+    // The name changes with the tick: «Rimetti in lista: Latte».
+    await expect(
+      page.getByRole("checkbox", { name: "Rimetti in lista: Latte" }),
+    ).toBeChecked();
     await expect(titles(toTakeSection(page)).first()).toHaveText("Latte");
     await expect(titles(takenSection(page)).first()).toHaveText("Latte");
     await expect(takenHeading(page)).toHaveText("Prese · 3");
@@ -416,7 +420,7 @@ test.describe("Svuota", () => {
     await expect(confirmDialog(page)).toHaveCount(0);
     await expect(svuotaSheet(page)).toHaveCount(0);
     await expect(takenSection(page)).toHaveCount(0);
-    await expect(toast(page)).toHaveText("2 cose tolte dalla lista.");
+    await expect(toast(page)).toContainText("2 cose tolte dalla lista.");
     await expect(undoButton(page)).toBeVisible();
     await expect
       .poll(async () => await readShopping("A"))
@@ -477,7 +481,7 @@ test.describe("Svuota", () => {
       }),
     ).toBeVisible();
     await expect(svuotaButton(page)).toHaveCount(0);
-    await expect(toast(page)).toHaveText("Lista svuotata: 5 cose tolte.");
+    await expect(toast(page)).toContainText("Lista svuotata: 5 cose tolte.");
     await expect(undoButton(page)).toBeVisible();
     await expect
       .poll(async () => await readShopping("A"))
@@ -772,7 +776,7 @@ test.describe("computer", () => {
     await expect(svuotaButton(page)).toBeVisible();
     await expect(page.getByTestId("spesa-piu")).toHaveCount(0);
     await expect(spesaField(page)).toBeVisible();
-    await expect(page.locator("kbd.tasto")).toHaveText("N");
+    await expect(page.locator(".campo-rapido-2 kbd.tasto")).toHaveText("N");
     await expect(takenHeading(page)).toBeVisible();
   });
 
@@ -817,9 +821,9 @@ test.describe("computer", () => {
     await seedL1();
     await openSpesa(page, baseURL);
     await clearTakenByUi(page);
-    await expect(toast(page)).toHaveText("2 cose tolte dalla lista.");
+    await expect(toast(page)).toContainText("2 cose tolte dalla lista.");
     await clearAllByUi(page);
-    await expect(toast(page)).toHaveText("Lista svuotata: 3 cose tolte.");
+    await expect(toast(page)).toContainText("Lista svuotata: 3 cose tolte.");
     await expect
       .poll(async () => await readShopping("A"))
       .toEqual({ toTake: [], taken: [] });

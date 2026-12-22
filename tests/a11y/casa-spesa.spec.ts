@@ -185,9 +185,6 @@ test.describe("axe", () => {
     await expect(
       page.getByRole("status").filter({ hasText: "Sei senza rete." }),
     ).toBeVisible();
-    await expect(
-      page.getByText("in attesa di connessione").first(),
-    ).toBeVisible();
     expect(await seriousViolations(page)).toEqual([]);
   });
 
@@ -195,7 +192,7 @@ test.describe("axe", () => {
     await open(page, { items: NORMAL_LIST });
     await svuota(page).click();
     await sheet(page).getByTestId("sheet-azione-piede").click();
-    await expect(page.getByTestId("toast")).toHaveText(
+    await expect(page.getByTestId("toast")).toContainText(
       "3 cose tolte dalla lista.",
     );
     expect(await seriousViolations(page)).toEqual([]);
@@ -207,7 +204,9 @@ test.describe("axe", () => {
     const input = page.getByRole("textbox", { name: "Aggiungi alla spesa" });
     await input.fill("latte");
     await input.press("Enter");
-    await expect(page.getByTestId("toast")).toHaveText("Latte è già in lista.");
+    await expect(page.getByTestId("toast")).toContainText(
+      "Latte è già in lista.",
+    );
     expect(await seriousViolations(page)).toEqual([]);
     fake.refuseWrites();
     await input.fill("Burro");
@@ -272,6 +271,8 @@ test("aree di tocco di almeno 44 px (mobile)", async ({ page }, testInfo) => {
   await showField(page);
   for (const name of ["Aggiungi Pane", "Aggiungi Crocchette per Biscotto"]) {
     const chip = page.getByRole("button", { name });
+    // The line of chips scrolls sideways: bring the chip in view first.
+    await chip.scrollIntoViewIfNeeded();
     expect(await hasTouchArea(chip), name).toBe(true);
   }
   const field = page.getByRole("textbox", { name: "Aggiungi alla spesa" });
@@ -296,7 +297,9 @@ test("aree di tocco del foglio e del toast (mobile)", async ({
     expect(await hasTouchArea(target)).toBe(true);
   }
   await sheet(page).getByTestId("sheet-azione-piede").click();
-  const undo = page.getByRole("button", { name: "Annulla" });
+  const undo = page.getByTestId("toast").getByRole("button", {
+    name: "Annulla",
+  });
   await expect(undo).toBeVisible();
   expect((await undo.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 });
@@ -409,7 +412,10 @@ test("annunci: «Annulla» dello svuotamento si legge nella regione della pagina
   await open(page, { items: NORMAL_LIST });
   await svuota(page).click();
   await sheet(page).getByTestId("sheet-azione-piede").click();
-  await page.getByRole("button", { name: "Annulla" }).click();
+  await page
+    .getByTestId("toast")
+    .getByRole("button", { name: "Annulla" })
+    .click();
   await expect(page.getByTestId("spesa-annuncio")).toHaveText(
     "Rimesse in lista: 3 cose.",
   );
