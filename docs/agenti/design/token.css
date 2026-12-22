@@ -449,6 +449,18 @@
   --durata-barra: 520ms; /* movimento della barra */
   --durata-splash-breve: 1400ms; /* splash alle riaperture */
   --durata-splash-lungo: 2900ms; /* splash alla prima apertura del giorno */
+  /* #888 (A20, specifica 553 §2.1): cornice dell'accesso */
+  --text-titolo-entrata-size: 2.25rem; /* 36px: frase dell'entrata sul telefono */
+  --text-titolo-entrata-line: 2.5rem; /* 40px */
+  --text-titolo-accesso-size: 2.5rem; /* 40px: frase della scena al computer */
+  --text-titolo-accesso-line: 2.875rem; /* 46px */
+  --text-titolo-accesso-tracking: -0.02em;
+  --size-modulo-accesso: 384px; /* gruppo della metà destra */
+  --color-scena-accesso: #0b2a31; /* metà sinistra: come --color-notte, uguale nei due temi */
+  --color-velo-scena: rgba(11, 42, 49, 0.88); /* velo dal basso sulla scena */
+  --durata-entrata-marchio: 1100ms; /* entrata: il marchio si disegna */
+  --durata-entrata-frase: 900ms; /* entrata: la frase sale */
+  --durata-entrata-foglio: 1000ms; /* entrata: il foglio entra dal basso */
 
   /* ---------- Opacità ---------- */
   --opacity-passato: 0.5;

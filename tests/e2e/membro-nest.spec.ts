@@ -247,7 +247,7 @@ test.describe("scheda adulto", () => {
     });
   });
 
-  test("CA-32 (altri indirizzi): un figlio porta alla sua pagina, un indirizzo non valido dà «Questa pagina non c'è»", async ({
+  test("CA-32 (altri indirizzi): un figlio porta alla sua pagina, un indirizzo non valido dà «Qui non c'è niente»", async ({
     page,
     baseURL,
   }) => {

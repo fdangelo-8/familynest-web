@@ -703,6 +703,10 @@ Un nome `--color-*` per ogni ruolo; `*` = token nuovo. Valori in `docs/design/ta
 | `membro-sabbia/azzurro/rosa/ardesia-corsia`                                 | #A3845D · #4792AA · #BC7390 · #68778D (Passo 12) | il pieno: #D9B88F · #7CC7E0 · #F0A3C0 · #68778D |
 | `membro-sabbia/azzurro/rosa/ardesia-tinta` (nuovi, prima usavano il neutro) | #FAF5EF · #EDF7FB · #FDF2F6 · #EAECEF            | #1E2B2E (quello «di casa»)                      |
 
+### Cornice dell'accesso (#888)
+
+Valori in `:root`, uguali nei due temi: `--text-titolo-entrata-size|line` `2.25rem` / `2.5rem` (frase dell'entrata sul telefono), `--text-titolo-accesso-size|line` `2.5rem` / `2.875rem` (frase della scena al computer), `--text-titolo-accesso-tracking` `-0.02em`, `--size-modulo-accesso` `384px`, `--color-scena-accesso` `#0b2a31` (come `--color-notte`), `--color-velo-scena` `rgba(11, 42, 49, 0.88)`, `--durata-entrata-marchio` `1100ms`, `--durata-entrata-frase` `900ms`, `--durata-entrata-foglio` `1000ms`.
+
 ### Da chiarire
 
 - **`--color-notte-2`** (#2A2925, bruno) sopra il nuovo fondo di marca verde scuro fa 1,04 : 1: resta com'è nei due temi, decorativo; il valore giusto lo deve dare Fable.
