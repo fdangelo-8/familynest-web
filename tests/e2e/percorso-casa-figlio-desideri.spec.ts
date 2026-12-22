@@ -14,7 +14,6 @@ import {
   shareButton,
   submitIdea,
   toastWith,
-  wishH1,
 } from "../fixtures/desideri";
 import {
   NOT_FOUND,
@@ -65,6 +64,14 @@ const cards = (page: Page): Locator =>
   page.locator("li.riga-regalo:visible, li.scheda-regalo:visible");
 const publicRow = (page: Page, title: string): Locator =>
   cards(page).filter({ hasText: title });
+/** The list is there when its «+» is named after the child (no heading at 1280). */
+const wishHeading = (page: Page): Locator =>
+  page.getByRole("button", { name: "Aggiungi un'idea per Mia" });
+const birthdayPill = (page: Page): Locator =>
+  page
+    .getByRole("main")
+    .getByRole("group", { name: "Occasione" })
+    .getByRole("button", { name: /^Compleanno/ });
 const giveButton = (scope: Locator): Locator =>
   scope.getByRole("button", { name: "Lo regalo io", exact: true });
 
@@ -131,17 +138,23 @@ test.describe("percorso del figlio e della lista desideri", () => {
       // ---- Lista desideri: la riga del profilo porta alla lista, ancora vuota
       await page.getByRole("link", { name: "I suoi desideri" }).click();
       await expect(page).toHaveURL(new RegExp(`${listPath(ctx.mia)}$`));
-      await expect(h1(page)).toHaveText(wishH1("Mia"));
+      await expect(wishHeading(page)).toBeVisible();
 
-      // ---- Aggiungo due desideri
+      // ---- Aggiungo due desideri. Il link si condivide per il compleanno,
+      // quindi le idee vanno nell'occasione «Compleanno» (con l'orologio vero
+      // quella proposta all'apertura può essere «Natale»).
       for (const idea of [IDEA, OTHER_IDEA]) {
         const add = await openAdd(page);
+        await add
+          .getByRole("group", { name: "Occasione" })
+          .getByRole("button", { name: "Compleanno", exact: true })
+          .click();
         await fillIdea(add, { idea });
         await submitIdea(add).click();
         await expect(addDialog(page)).toBeHidden({ timeout: 30_000 });
         await expect(ideaRow(page, idea)).toHaveCount(1);
       }
-      await expect(ideaRows(page, "Da regalare")).toHaveCount(2);
+      await expect(ideaRows(page)).toHaveCount(2);
       expect((await ideasOfNest(ctx)).map((row) => row.title).sort()).toEqual([
         OTHER_IDEA,
         IDEA,
@@ -219,16 +232,16 @@ test.describe("percorso del figlio e della lista desideri", () => {
         await secondContext.close();
       }
 
-      // ---- Il genitore vede l'effetto: «Già presi», riga del profilo, notifica
+      // ---- Il genitore vede l'effetto: «Prenotato», riga del profilo, notifica
+      // (A15 #548: la lista dice solo «Prenotato»; chi regala si legge nella
+      // notifica, mai nella lista).
       await page.goto(listPath(ctx.mia));
-      await expect(h1(page)).toHaveText(wishH1("Mia"));
-      await expect(ideaRows(page, "Già presi")).toHaveCount(1);
-      await expect(ideaRows(page, "Già presi").first()).toContainText(IDEA);
-      await expect(ideaRows(page, "Già presi").first()).toContainText(GIVER);
-      await expect(ideaRows(page, "Da regalare")).toHaveCount(1);
-      await expect(ideaRows(page, "Da regalare").first()).toContainText(
-        OTHER_IDEA,
-      );
+      await expect(wishHeading(page)).toBeVisible();
+      await birthdayPill(page).click();
+      await expect(ideaRows(page)).toHaveCount(2);
+      await expect(ideaRow(page, IDEA)).toContainText("Prenotato");
+      await expect(ideaRow(page, IDEA)).not.toContainText(GIVER);
+      await expect(ideaRow(page, OTHER_IDEA)).not.toContainText("Prenotato");
 
       await page.goto(`/figli/${ctx.mia}`);
       await expect(h1(page)).toHaveText("Mia");

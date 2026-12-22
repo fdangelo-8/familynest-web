@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button/Button";
 import { useIsDesktop } from "@/components/ui/overlay";
 import { Sheet } from "@/components/ui/Sheet/Sheet";
+import { it } from "./messages/it";
 
 /**
  * When the clipboard cannot be used (permission denied, browser without it)
@@ -33,26 +34,26 @@ export function CopyLinkSheet({
     <Sheet
       open
       onClose={onClose}
-      title="Copia il link"
+      title={it.copyTitle}
       aria-describedby={textId}
       closeRequested={leaving}
       footerEnd
       footer={
         <Button full={!desktop} onClick={() => setLeaving(true)}>
-          Fatto
+          {it.copyDone}
         </Button>
       }
       data-testid="lista-copia-link"
     >
       <p className="t-corpo t-secondario" id={textId}>
-        Tieni premuto il link e copialo, poi mandalo a nonni e parenti.
+        {it.copyText}
       </p>
       <div className="campo">
         <input
           ref={inputRef}
           type="text"
           className="campo__input"
-          aria-label="Link della lista"
+          aria-label={it.copyField}
           readOnly
           autoComplete="off"
           value={url}
