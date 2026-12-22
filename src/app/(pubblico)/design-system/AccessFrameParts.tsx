@@ -122,16 +122,32 @@ function WaitingRow({ waiting }: { waiting: boolean }) {
 
 export function AccessFrameSection() {
   const t = it.accesso;
+  // 0 = still, as the page shows it after the first time; each press of
+  // «Rivedi l'entrata» mounts the frame again with the entrance running.
+  const [run, setRun] = useState(0);
   return (
     <Section id="accesso-pezzi" title="Pezzi dell'accesso (#888)">
       <Example caption="AccessFrame · entrata" wide>
         <div data-testid="ds-accesso-cornice-entrata">
-          <AccessFrame phrase={PHRASE} variant="entrata" phraseAs="p">
+          <AccessFrame
+            key={run}
+            phrase={PHRASE}
+            variant="entrata"
+            phraseAs="p"
+            animated={run > 0}
+          >
             <TextField label="La tua mail" type="email" name="ds-mail" />
             <Button full>Entra</Button>
             <LegalLine />
           </AccessFrame>
         </div>
+        <Button
+          variant="secondary"
+          onClick={() => setRun((n) => n + 1)}
+          data-testid="ds-rivedi-entrata"
+        >
+          Rivedi l&apos;entrata
+        </Button>
       </Example>
       <Example caption="AccessFrame · pagina" wide>
         <div data-testid="ds-accesso-cornice-pagina">

@@ -505,6 +505,10 @@ function toRow(
           { ...rideParams(item.event, item.leg, now), name: item.actor.name },
         ),
       };
+    // Shown by the redesigned page of A10 (#543), in «Tocca a te»: until then
+    // the row is not in the list, as before this kind was read.
+    case "recurring_todo_turn":
+      return null;
   }
 }
 
