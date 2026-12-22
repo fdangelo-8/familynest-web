@@ -269,6 +269,8 @@ const EMPTY_TEXT =
 /** Opens a page of the app and waits for React to take over. */
 async function open(page: Page, path: string) {
   await page.goto(path);
+  // Two `main#contenuto` exist while the page streams: wait for a title first.
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await waitHydrated(main(page));
 }
 
