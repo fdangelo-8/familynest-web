@@ -100,7 +100,9 @@ test.describe("con un utente usa e getta", () => {
 
   test("#32: blocco, mai condivisa", async ({ page }) => {
     await parents(page, { share: "mai" });
-    await expect(page.getByText("Non ancora condivisa")).toBeVisible();
+    await expect(
+      page.getByText("Non ancora condivisa", { exact: true }),
+    ).toBeVisible();
     await shoot(page, "blocco-mai-condivisa.png");
   });
 
