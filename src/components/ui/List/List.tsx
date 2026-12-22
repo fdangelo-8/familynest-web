@@ -89,12 +89,6 @@ type ListRowBase = {
    * the panel). Without `href`, or with `false`, nothing.
    */
   current?: boolean | "page" | "true";
-  /**
-   * Accessible name of the link when the content does not give it (a row of
-   * the ideas: the title, plus «, prenotata»). The line under the title then
-   * becomes the description. Only with `href`.
-   */
-  label?: string;
 };
 
 /** The circle of a person on the left of a row (#618): 40 px, the initial in 700. */
@@ -204,7 +198,6 @@ export function ListRow({
   trailing,
   busy,
   current,
-  label,
   waiting,
   readyText,
   "data-testid": testId,
@@ -288,8 +281,6 @@ export function ListRow({
           aria-current={
             current === "true" ? "true" : current ? "page" : undefined
           }
-          aria-label={label}
-          aria-describedby={label && text ? textId : undefined}
           data-testid={testId}
         >
           {content}

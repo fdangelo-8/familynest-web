@@ -194,7 +194,12 @@ test.describe("la lista di un figlio", () => {
       const icons = await rows(page)
         .locator("svg use")
         .evaluateAll((uses) => uses.map((use) => use.getAttribute("href")));
-      expect(icons.filter((href) => href?.startsWith("#i-"))).toEqual([
+      // Dalla parte 3 ogni riga è un collegamento e ha la freccia a destra.
+      expect(
+        icons.filter(
+          (href) => href?.startsWith("#i-") && href !== "#i-chevron-right",
+        ),
+      ).toEqual([
         "#i-volleyball",
         "#i-book",
         "#i-shirt",

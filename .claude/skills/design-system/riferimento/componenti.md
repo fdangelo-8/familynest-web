@@ -682,9 +682,9 @@ Blocco «A1b · OGGI» in fondo a `components.css`; esempi nella galleria con `?
 
 ## `ListRow current` e il + tondo a filo (A15 #548, #1016) · costruiti (PR `shared/liste-desideri-a15-parte-3`)
 
-Fonte: `docs/specifiche/548-liste-desideri-grafica.md` §4 «Sinistra» e «Destra», tavole `docs/design/computer/desideri-e-aiutanti-p12-16/01` e `02`. `ListRow current` e `.riga-lista--corrente` sono nel codice dalla PR #1011; il valore `"true"` di `aria-current`, la prop `label` di `ListRow` e la classe `.btn-icona--filo` arrivano con la PR `shared/liste-desideri-a15-parte-3` (A15 parte 3, #1012, #1016). Galleria: esempio `ds-riga-corrente` in `/design-system#liste-desideri`.
+Fonte: `docs/specifiche/548-liste-desideri-grafica.md` §4 «Sinistra» e «Destra», tavole `docs/design/computer/desideri-e-aiutanti-p12-16/01` e `02`. `ListRow current` e `.riga-lista--corrente` sono nel codice dalla PR #1011; il valore `"true"` di `aria-current`, e la classe `.btn-icona--filo` arrivano con la PR `shared/liste-desideri-a15-parte-3` (A15 parte 3, #1012, #1016). Galleria: esempio `ds-riga-corrente` in `/design-system#liste-desideri`.
 
-- **`ListRow label`** (`label?: string`, solo con `href`): il nome accessibile del collegamento, quando il titolo visibile non basta (A15: «{idea}, prenotata»). Scrive `aria-label` sul collegamento e `aria-describedby` sul testo sotto il titolo, così il lettore lo legge comunque.
+- **Nome accessibile di una riga che è un collegamento:** viene dal contenuto (titolo, riga sotto, etichetta «Prenotato»), non da `aria-label`: axe (`label-content-name-mismatch`, serious) vuole il testo visibile dentro il nome. Per questo la riga di A15 non porta `aria-label`.
 - **`Panel address`** (`address?: boolean`): il pannello è una pagina con il proprio indirizzo (A15: `/figli/<id>/lista-desideri/<idea>` su computer). Niente voce di cronologia in più e niente `popstate`: chi lo chiude cambia indirizzo con `router.replace`. Resta il fuoco restituito all'elemento che lo ha aperto.
 
 - **`ListRow current`** (`.riga-lista--corrente`): la riga scelta di una colonna di scelta da computer, dove ogni riga porta a una pagina (i figli nella colonna di sinistra di A15; poi persone, liste). Una sola riga scelta per lista. Vale solo con `href`: su una riga ferma o con `onClick` la prop non fa niente (niente classe, niente `aria-current`).

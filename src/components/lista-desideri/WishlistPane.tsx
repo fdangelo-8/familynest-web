@@ -89,7 +89,9 @@ export function useFocusRequests(): FocusRequests {
 function writeOccasion(occasion: Occasion) {
   const url = new URL(window.location.href);
   url.searchParams.set("occasione", occasionSlug(occasion));
-  window.history.replaceState(window.history.state, "", url);
+  // `null` state: Next copies its own entries into it and updates
+  // `useSearchParams`; passing `history.state` back would make it skip both.
+  window.history.replaceState(null, "", url);
 }
 
 /** The test id of the link of an idea: where the focus goes. */
@@ -359,12 +361,6 @@ export function WishlistPane({
                   icon={ideaIcon(item.title)}
                   title={item.title}
                   text={line || undefined}
-                  textId={line ? `idea-info-${item.id}` : undefined}
-                  label={
-                    item.reserved
-                      ? t(it.ideaRowReserved, { title: item.title })
-                      : item.title
-                  }
                   tag={item.reserved ? it.reservedTag : undefined}
                   tagVariant="quieta"
                   arrow

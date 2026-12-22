@@ -132,4 +132,4 @@ Costruiti il 20/12/2026 su `shared/liste-desideri-865` (`docs/specifiche/548-lis
 
 ## Costruiti in A15 parte 3 (#1012, #1016)
 
-22/12/2026, `shared/liste-desideri-a15-parte-3`. `ListRow current` accetta `"true"` (`aria-current="true"`), `ListRow label` (nome accessibile del collegamento, `aria-describedby` sul testo), `Panel address` (pannello con indirizzo proprio, senza voce di cronologia), `.btn-icona--filo` al posto della regola discendente su `.btn-icona--pieno`, `ChildrenColumn currentKind`. Galleria: `ds-riga-corrente`. `componenti.md`: la sezione «`ListRow current` e il + tondo a filo» passa a «costruiti». Nessun token nuovo.
+22/12/2026, `shared/liste-desideri-a15-parte-3`. `ListRow current` accetta `"true"` (`aria-current="true"`), `Panel address` (pannello con indirizzo proprio, senza voce di cronologia), `.btn-icona--filo` al posto della regola discendente su `.btn-icona--pieno`, `ChildrenColumn currentKind`. Galleria: `ds-riga-corrente`. `componenti.md`: la sezione «`ListRow current` e il + tondo a filo» passa a «costruiti». Nessun token nuovo.

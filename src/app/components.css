@@ -5245,7 +5245,8 @@ main[tabindex="-1"]:focus {
       [aria-disabled="true"],
       .btn-icona--carta,
       .btn-icona--piccolo,
-      .btn-icona--pieno
+      .btn-icona--pieno,
+      .btn-icona--filo
     ),
   .chip:hover:not(
       :disabled,
@@ -5303,7 +5304,8 @@ main[tabindex="-1"]:focus {
     [aria-disabled="true"],
     .btn-icona--carta,
     .btn-icona--piccolo,
-    .btn-icona--pieno
+    .btn-icona--pieno,
+    .btn-icona--filo
   ),
 .scelta:active:not(:disabled, [aria-disabled="true"]) {
   background: var(--color-carta);

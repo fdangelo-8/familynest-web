@@ -107,7 +107,6 @@ export const it = {
   // Error of the whole page
   exitToday: "Torna a Oggi",
   // The page of an idea (A15 #548, part 3)
-  ideaRowReserved: "{title}, prenotata",
   edit: "Modifica",
   ideaFor: "Per {name}",
   ideaForOccasion: "Per {name} · {occasion}",
