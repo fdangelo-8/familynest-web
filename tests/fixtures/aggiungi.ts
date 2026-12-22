@@ -187,9 +187,29 @@ export async function openEvent(
       name: /^(Buongiorno|Buon pomeriggio|Buona sera|Buona notte|Eccoti)/,
     }),
   ).toBeVisible({ timeout: 20_000 });
-  const entry = page.getByRole("link", { name: "Nuovo impegno", exact: true });
+  // On a computer Oggi has two (the bar, then the «+» of La giornata): the bar.
+  const entry = page
+    .getByRole("link", { name: "Nuovo impegno", exact: true })
+    .first();
+  // The greeting is there at once, the day is read after it.
+  await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0, {
+    timeout: 20_000,
+  });
+  // On a phone at night «Domani» takes the place of La giornata and has no «+»
+  // (og1-07): the sheet is asked of the app router, as a link would do.
+  const noEntry = (await entry.count()) === 0;
   await expect(async () => {
-    await entry.click();
+    if (noEntry) {
+      await page.evaluate(() =>
+        (
+          window as unknown as {
+            next: { router: { push: (href: string) => void } };
+          }
+        ).next.router.push("/aggiungi"),
+      );
+    } else {
+      await entry.click();
+    }
     await expect(eventDialogOf(page)).toBeVisible({ timeout: 2000 });
   }).toPass();
 }

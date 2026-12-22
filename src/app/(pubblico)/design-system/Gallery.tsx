@@ -71,6 +71,7 @@ import { BarActionsSection } from "./BarActionsParts";
 import { CalendarioComputerSection } from "./CalendarioComputerParts";
 import { WishlistPartsSection } from "./DesideriParts";
 import { CasaSection } from "./CasaParts";
+import { AccessFrameSection } from "./AccessFrameParts";
 import { IlTuoNestSection } from "./IlTuoNestParts";
 import { ImpegnoSection } from "./ImpegnoParts";
 import { NewsSection } from "./NewsParts";
@@ -2074,6 +2075,7 @@ export function Gallery() {
       <EditableRowsSection />
       <MonthSection />
       <IlTuoNestSection />
+      <AccessFrameSection />
       <ProfileSettingsSection />
       <WishlistPartsSection />
       <NewsSection />

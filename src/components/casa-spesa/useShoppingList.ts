@@ -14,6 +14,14 @@ import {
   subscribeListsChanged,
 } from "@/components/aggiungi/coordination";
 import { useToast } from "@/components/ui/Toast/ToastProvider";
+import {
+  createKeepaliveClient,
+  getPendingCheck,
+  setPendingCheck,
+  subscribePendingChecks,
+  type CheckOutcome,
+} from "@/lib/pending-checks";
+import { failureOf } from "@/lib/notifications";
 import { createClient } from "@/lib/supabase/client";
 import type { Database } from "@/types/database";
 import {
@@ -46,8 +54,72 @@ type Op =
       checked: boolean;
       previousCheckedAt: string | null;
     }
-  | { type: "clear"; token: number; items: ShoppingItem[] }
-  | { type: "restore"; items: ShoppingItem[] };
+  | { type: "clear"; token: number; items: ShoppingItem[]; ka: Keepalive }
+  | { type: "restore"; items: ShoppingItem[]; ka: Keepalive };
+
+type KeepaliveOutcome = "ok" | "network" | "rejected";
+
+/**
+ * The keepalive requests sent for ONE strappo or «Annulla» when the page goes
+ * away (#995). The two functions are all or nothing and cannot be repeated (a
+ * second call with a done id answers P0001), so the normal request of the op
+ * never overtakes its keepalive and never sends the ids it already did.
+ */
+type Keepalive = {
+  pending: Promise<void>[];
+  outcomes: KeepaliveOutcome[];
+  /** Ids the database has already done through a keepalive that answered ok */
+  doneIds: Set<string>;
+};
+
+function newKeepalive(): Keepalive {
+  return { pending: [], outcomes: [], doneIds: new Set() };
+}
+
+/** One keepalive per op; again only if none before it did something. */
+function canSendKeepalive(ka: Keepalive): boolean {
+  if (ka.pending.length > 0) return false;
+  if (ka.outcomes.length === 0) return true;
+  // A call that was refused changed nothing: it can be sent again.
+  if (!ka.outcomes.includes("ok")) {
+    ka.outcomes = [];
+    return true;
+  }
+  return false;
+}
+
+async function settleKeepalive(ka: Keepalive): Promise<void> {
+  while (ka.pending.length > 0) await Promise.all(ka.pending);
+}
+
+function sendKeepalive(
+  op: Extract<Op, { type: "clear" | "restore" }>,
+  ids: string[],
+): void {
+  const client = createKeepaliveClient();
+  const name =
+    op.type === "clear"
+      ? "clear_checked_shopping_items"
+      : "restore_shopping_items";
+  const promise: Promise<void> = Promise.resolve(
+    client.rpc(name, { item_ids: ids }),
+  )
+    .then(
+      ({ error, status }): KeepaliveOutcome =>
+        !error
+          ? "ok"
+          : failureOf(status) === "network"
+            ? "network"
+            : "rejected",
+      (): KeepaliveOutcome => "network",
+    )
+    .then((outcome) => {
+      op.ka.outcomes.push(outcome);
+      if (outcome === "ok") for (const id of ids) op.ka.doneIds.add(id);
+      op.ka.pending = op.ka.pending.filter((p) => p !== promise);
+    });
+  op.ka.pending.push(promise);
+}
 
 type OpResult = "done" | "network";
 
@@ -235,6 +307,8 @@ export function useShoppingList({
   const queueRef = useRef<Op[]>([]);
   const inFlightRef = useRef<Op | null>(null);
   const processingRef = useRef(false);
+  // Checks sent straight to the single writer (not through the queue).
+  const directChecksRef = useRef(0);
   const idMapRef = useRef(new Map<string, string>());
   const mutationRef = useRef(0);
   const fetchSeqRef = useRef(0);
@@ -310,6 +384,17 @@ export function useShoppingList({
     ) => {
       const keys = new Map<string, string>();
       for (const item of itemsRef.current) keys.set(item.id, item.key);
+      // A check not yet confirmed wins over an older reading of the row.
+      rows = rows.map((row) => {
+        const wanted = getPendingCheck("shopping_items", row.id);
+        if (wanted === undefined || wanted === (row.checked_at !== null)) {
+          return row;
+        }
+        return {
+          ...row,
+          checked_at: wanted ? new Date().toISOString() : null,
+        };
+      });
       // Remember what had the focus: a change by someone else can remove it.
       const active = document.activeElement;
       // Only this column: Da fare rows carry the same data attributes.
@@ -352,7 +437,10 @@ export function useShoppingList({
   );
 
   const queueIsBusy = useCallback(
-    () => queueRef.current.length > 0 || processingRef.current,
+    () =>
+      queueRef.current.length > 0 ||
+      processingRef.current ||
+      directChecksRef.current > 0,
     [],
   );
 
@@ -393,6 +481,51 @@ export function useShoppingList({
   const resolveId = useCallback((id: string): string | null => {
     const mapped = idMapRef.current.get(id) ?? id;
     return mapped.startsWith("tmp-") ? null : mapped;
+  }, []);
+
+  /** Sends the check through the single writer; undoes the row if refused. */
+  const writeCheck = useCallback(
+    async (
+      op: Extract<Op, { type: "check" }>,
+      id: string,
+    ): Promise<CheckOutcome> => {
+      const outcome = await setPendingCheck("shopping_items", id, op.checked);
+      if (outcome === "rejected") {
+        // The row goes back at once: no waiting in the wrong list.
+        for (const item of itemsRef.current) {
+          if (item.id !== op.id && item.id !== id) continue;
+          const timer = settleTimers.current.get(item.key);
+          if (timer !== undefined) window.clearTimeout(timer);
+          settleTimers.current.delete(item.key);
+          setSettling((set) => set.delete(item.key));
+        }
+        setItems((current) =>
+          current.map((item) =>
+            item.id === op.id || item.id === id
+              ? { ...item, checkedAt: op.previousCheckedAt }
+              : item,
+          ),
+        );
+        toastRejected();
+        dirtyRef.current = true;
+      }
+      return outcome;
+    },
+    [setItems, setSettling, toastRejected],
+  );
+
+  /** Waits until none of these rows has a tick still on its way. */
+  const waitForChecks = useCallback((ids: string[]): Promise<void> => {
+    const waiting = () =>
+      ids.some((id) => getPendingCheck("shopping_items", id) !== undefined);
+    if (!waiting()) return Promise.resolve();
+    return new Promise<void>((resolve) => {
+      const stop = subscribePendingChecks(() => {
+        if (waiting()) return;
+        stop();
+        resolve();
+      });
+    });
   }, []);
 
   const runOp = useCallback(
@@ -450,68 +583,85 @@ export function useShoppingList({
       if (op.type === "check") {
         const id = resolveId(op.id);
         if (!id) return "done";
-        const { error } = await supabase
-          .from("shopping_items")
-          .update({ checked_at: op.checked ? new Date().toISOString() : null })
-          .eq("id", id);
-        if (error) {
-          if (isNetworkError(error)) return "network";
-          // The row goes back at once: no waiting in the wrong list.
-          for (const item of itemsRef.current) {
-            if (item.id !== op.id && item.id !== id) continue;
-            const timer = settleTimers.current.get(item.key);
-            if (timer !== undefined) window.clearTimeout(timer);
-            settleTimers.current.delete(item.key);
-            setSettling((set) => set.delete(item.key));
-          }
-          setItems((current) =>
-            current.map((item) =>
-              item.id === op.id || item.id === id
-                ? { ...item, checkedAt: op.previousCheckedAt }
-                : item,
-            ),
-          );
-          toastRejected();
-          dirtyRef.current = true;
-        }
-        return "done";
+        // Kept for a retry: if the row was toggled again meanwhile, the later
+        // choice has its own write and this one is no longer wanted.
+        const shown = itemsRef.current.find(
+          (item) => item.id === op.id || item.id === id,
+        );
+        if (shown && (shown.checkedAt !== null) !== op.checked) return "done";
+        const outcome = await writeCheck(op, id);
+        return outcome === "network" ? "network" : "done";
       }
 
       if (op.type === "clear") {
-        const ids = op.items
+        const all = op.items
           .map((item) => resolveId(item.id))
           .filter((id): id is string => id !== null);
+        if (all.length === 0) return "done";
+        // The ticks of these rows must have arrived: the function only takes
+        // away rows that are already taken.
+        await waitForChecks(all);
+        // Never overtake the keepalive of this op; what it did is not sent.
+        await settleKeepalive(op.ka);
+        const ids = all.filter((id) => !op.ka.doneIds.has(id));
         if (ids.length === 0) return "done";
         const { error } = await supabase.rpc("clear_checked_shopping_items", {
           item_ids: ids,
         });
         if (error) {
           if (isNetworkError(error)) return "network";
+          // Refused because the keepalive of this op arrived first: done.
+          await settleKeepalive(op.ka);
+          if (op.ka.doneIds.size > 0) {
+            dirtyRef.current = true;
+            return "done";
+          }
           setItems((current) => mergeBack(current, op.items));
           toastRejected();
           dirtyRef.current = true;
         }
+        // A keepalive of this op still on its way must answer before the next
+        // op starts (an old clear must not overtake a later restore).
+        await settleKeepalive(op.ka);
         return "done";
       }
 
       // restore
-      const ids = op.items
+      const all = op.items
         .map((item) => resolveId(item.id))
         .filter((id): id is string => id !== null);
+      if (all.length === 0) return "done";
+      await waitForChecks(all);
+      await settleKeepalive(op.ka);
+      const ids = all.filter((id) => !op.ka.doneIds.has(id));
       if (ids.length === 0) return "done";
       const { error } = await supabase.rpc("restore_shopping_items", {
         item_ids: ids,
       });
       if (error) {
         if (isNetworkError(error)) return "network";
+        await settleKeepalive(op.ka);
+        if (op.ka.doneIds.size > 0) {
+          dirtyRef.current = true;
+          return "done";
+        }
         const keys = new Set(op.items.map((item) => item.key));
         setItems((current) => current.filter((item) => !keys.has(item.key)));
         toastRejected();
         dirtyRef.current = true;
       }
+      await settleKeepalive(op.ka);
       return "done";
     },
-    [getClient, resolveId, setItems, setSettling, showToast, toastRejected],
+    [
+      getClient,
+      resolveId,
+      setItems,
+      showToast,
+      toastRejected,
+      waitForChecks,
+      writeCheck,
+    ],
   );
 
   const processQueue = useCallback(async () => {
@@ -700,6 +850,75 @@ export function useShoppingList({
     return () => window.clearInterval(timer);
   }, [networkDown, processQueue, refetch]);
 
+  // The page goes away (#995, CA-12 of #941): every strappo and every
+  // «Annulla» still in the queue or on its way is sent again with `keepalive`,
+  // ONE call per op (the functions are all or nothing and cannot be repeated:
+  // a done or not yet taken id fails the whole call with P0001). Each op
+  // remembers its keepalive (`Keepalive`): the normal request waits for it and
+  // does not send what it already did, and an op with one on its way gets no
+  // second one (`visibilitychange` and `pagehide` both fire).
+  // - What a later op of the other kind covers is not sent (a strappo then
+  //   «Annulla» of the same rows sends only the restore).
+  // - Rows whose tick is still on its way go in a separate call of their own,
+  //   so they cannot fail the others. The listeners are added at the first
+  //   strappo, after those of `pending-checks`, so the tick leaves first.
+  // Limits that remain: two requests of different ops can reach the server in
+  // any order once the page is really gone (a strappo still in flight as a
+  // normal request may arrive after the restore); a row whose tick is still on
+  // its way can stay in «Presi»; ticks queued behind a restore (#995, case b)
+  // are not sent on exit; a change of page inside the app removes the
+  // listeners while the queue goes on.
+  const flushOnExit = useCallback(() => {
+    const ops = queueRef.current.filter(
+      (op): op is Extract<Op, { type: "clear" | "restore" }> =>
+        op.type === "clear" || op.type === "restore",
+    );
+    ops.forEach((op, index) => {
+      if (!canSendKeepalive(op.ka)) return;
+      const covered = new Set<string>();
+      for (const later of ops.slice(index + 1)) {
+        if (later.type === op.type) continue;
+        for (const item of later.items) covered.add(item.key);
+      }
+      const ids = op.items
+        .filter((item) => !covered.has(item.key))
+        .map((item) => resolveId(item.id))
+        .filter((id): id is string => id !== null);
+      if (ids.length === 0) return;
+      if (op.type === "restore") {
+        sendKeepalive(op, ids);
+        return;
+      }
+      const waiting = ids.filter(
+        (id) => getPendingCheck("shopping_items", id) !== undefined,
+      );
+      const ready = ids.filter((id) => !waiting.includes(id));
+      if (ready.length > 0) sendKeepalive(op, ready);
+      if (waiting.length > 0) sendKeepalive(op, waiting);
+    });
+  }, [resolveId]);
+
+  const exitCleanup = useRef<(() => void) | null>(null);
+  const armExit = useCallback(() => {
+    if (exitCleanup.current) return;
+    const onHidden = () => {
+      if (document.visibilityState === "hidden") flushOnExit();
+    };
+    window.addEventListener("pagehide", flushOnExit);
+    document.addEventListener("visibilitychange", onHidden);
+    exitCleanup.current = () => {
+      window.removeEventListener("pagehide", flushOnExit);
+      document.removeEventListener("visibilitychange", onHidden);
+    };
+  }, [flushOnExit]);
+
+  useEffect(() => {
+    return () => {
+      exitCleanup.current?.();
+      exitCleanup.current = null;
+    };
+  }, []);
+
   useEffect(() => {
     const timers = settleTimers.current;
     return () => {
@@ -772,14 +991,50 @@ export function useShoppingList({
             : i,
         ),
       );
-      enqueue({
+      const op: Extract<Op, { type: "check" }> = {
         type: "check",
         id: item.id,
         checked,
         previousCheckedAt: item.checkedAt,
+      };
+      const id = resolveId(item.id);
+      const behindStrappo = queueRef.current.some(
+        (queued) =>
+          (queued.type === "clear" || queued.type === "restore") &&
+          queued.items.some((taken) => taken.key === key),
+      );
+      if (!id || behindStrappo) {
+        // Not inserted yet, or a strappo/restore of this row is still in the
+        // queue: the check keeps its place in the queue, behind it.
+        enqueue(op);
+        return;
+      }
+      // The write starts at once, outside the queue: the single writer keeps
+      // the last choice and sends it with keepalive if the page goes away.
+      mutationRef.current += 1;
+      directChecksRef.current += 1;
+      void writeCheck(op, id).then((outcome) => {
+        directChecksRef.current -= 1;
+        if (outcome === "network") {
+          // No connection: the queue sends it again when the network is back.
+          enqueue(op);
+        } else if (!queueIsBusy() && dirtyRef.current) {
+          dirtyRef.current = false;
+          void refetch();
+        }
       });
     },
-    [enqueue, requestFocus, rootRef, setItems, setSettling],
+    [
+      enqueue,
+      queueIsBusy,
+      refetch,
+      requestFocus,
+      resolveId,
+      rootRef,
+      setItems,
+      setSettling,
+      writeCheck,
+    ],
   );
 
   const retry = useCallback(() => {
@@ -811,19 +1066,26 @@ export function useShoppingList({
       setItems((current) =>
         current.filter((item) => !removedKeys.has(item.key)),
       );
-      enqueue({ type: "clear", token, items: removed });
+      armExit();
+      enqueue({ type: "clear", token, items: removed, ka: newKeepalive() });
 
       const undo = () => {
         const queue = queueRef.current;
         const index = queue.findIndex(
           (op) => op.type === "clear" && op.token === token,
         );
-        if (index >= 0 && queue[index] !== inFlightRef.current) {
+        const queued = index >= 0 ? queue[index] : undefined;
+        // A strappo already sent with keepalive (maybe done by the database)
+        // counts as sent: the restore goes behind it.
+        const departed =
+          queued?.type === "clear" &&
+          (queued.ka.pending.length > 0 || queued.ka.outcomes.length > 0);
+        if (index >= 0 && queue[index] !== inFlightRef.current && !departed) {
           // Not sent yet: nothing to take back from the server.
           queue.splice(index, 1);
           mutationRef.current += 1;
         } else {
-          enqueue({ type: "restore", items: removed });
+          enqueue({ type: "restore", items: removed, ka: newKeepalive() });
         }
         setItems((current) => mergeBack(current, removed));
         requestFocus([".strappo__lama"]);
@@ -850,7 +1112,7 @@ export function useShoppingList({
         ]);
       }
     },
-    [enqueue, requestFocus, setItems, showToast],
+    [armExit, enqueue, requestFocus, setItems, showToast],
   );
 
   return {

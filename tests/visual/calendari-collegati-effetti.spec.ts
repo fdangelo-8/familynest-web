@@ -68,7 +68,7 @@ test.describe("etichetta della fonte", () => {
     test.skip(!signedIn, "utente di test A non ancora creato (#55)");
   });
 
-  test("Oggi: la scheda «Prossimo» ha l'etichetta «Outlook»", async ({
+  test("Oggi: la riga di «La giornata» ha l'etichetta «Outlook»", async ({
     page,
   }) => {
     await page.clock.setFixedTime(oggiNow("normale"));
