@@ -669,14 +669,14 @@ Blocco «A1b · OGGI» in fondo a `components.css`; esempi nella galleria con `?
 - **`.riquadro-casa`** (`section` con `aria-labelledby`): bordo 1 px `--color-filo-2`, raggio `--radius-l`, padding `--space-4`, fondo `--color-carta`, nessuna ombra; due riquadri vicini a `--space-3`.
   - `__testa` (flex, alta `--size-bottone-s` (32), `--space-1` sotto: la prima riga comincia a 53 dal bordo del riquadro, misura di `og1-14`): `__titolo` (`h2` o `h3`, 700 `--text-titolo-barra-*`) con dentro `__conto` (400 `--color-inchiostro-2`, `--space-2` a sinistra); a destra `__aggiungi`.
   - `__aggiungi`: il «+» leggero. Pulsante o link: il cerchio da `--size-bottone-s` (32) a filo `--color-filo-2` è l'elemento stesso, a filo del padding del riquadro; l'area di tocco da 44 è il suo `::before`; passaggio del mouse e premuto `--color-carta-2`. Nome accessibile scritto come azione («Aggiungi alla spesa»).
-  - `__righe` (`ul`): ogni `li` è una riga a filo, `--space-riga` sopra e sotto, filo `--color-filo` (bordo sopra) tra le righe; il testo non ha spazio tra titolo e riga sotto, così la riga a due linee è 64 e quella a una linea 59 (`min-height` `--size-riga` + `--space-half` + il filo), come in `og1-14`. Dentro, in ordine: la spunta (`Checkbox variant="round"`, `.tondo-spunta`, area 44) **oppure** il blocco data della scadenza, poi `__testo` con `__riga-titolo` (400 `--text-corpo-forte-*`) e `__riga-info` (`--text-nota-*`, `--color-inchiostro-2`), poi `Avatar size="pila"` o la freccia sottile `.riga-lista__freccia`. `li.riquadro-casa__riga--fatta` attenua testo e avatar a `--opacity-passato`, senza barrare (cambia con la #1023: vedi «Riga fatta e area di tocco del testo dei riquadri di casa» qui sotto).
+  - `__righe` (`ul`): ogni `li` è una riga a filo, `--space-riga` sopra e sotto, filo `--color-filo` (bordo sopra) tra le righe; il testo non ha spazio tra titolo e riga sotto, così la riga a due linee è 64 e quella a una linea 59 (`min-height` `--size-riga` + `--space-half` + il filo), come in `og1-14`. Dentro, in ordine: la spunta (`Checkbox variant="round"`, `.tondo-spunta`, area 44) **oppure** il blocco data della scadenza, poi `__testo` con `__riga-titolo` (400 `--text-corpo-forte-*`) e `__riga-info` (`--text-nota-*`, `--color-inchiostro-2`), poi `Avatar size="pila"` o la freccia sottile `.riga-lista__freccia`. `li.riquadro-casa__riga--fatta` attenua testo e avatar a `--opacity-passato`, senza barrare (cambia con la #1023: vedi «Riga fatta e area di tocco del testo dei riquadri di casa» qui sotto, che porta anche i testi a 16/22 e 14/20, il padding del `li` a 11 e lo spazio sotto l'ultima riga).
   - Il **blocco data della scadenza** («mar» sopra «24») è quello che c'è già, `.riga-lista__data` con `__data-giorno` e `__data-numero` (#865, R4): nessuna classe `__data` nuova.
   - `__altre` («Altre {k} cose»): collegamento sottolineato (600 `--text-controllo-size`, alto una riga di `--text-corpo-line`, senza padding ai lati, `--space-3` sopra), `justify-self: start`; l'area da 44 è il suo `::before`. Il riquadro «Spesa» di `og1-14` è alto 291.
   - `--solo-conto`: senza padding; un solo `a` figlio diretto che è tutta la riga (alto almeno `--size-riga-alta`, padding `--space-4`), con `__titolo` («{titolo} · {n}», 700) e la freccia `.riga-lista__freccia`. Passaggio del mouse `--color-carta-2`, premuto `--color-premuto`.
 - **`.gruppo-personalizza`** (`section` con `aria-labelledby`): `__titolo` (`h2`, 700 `--text-titolo-sezione-*`) con `__conto` (400 `--text-corpo-*` `--color-inchiostro-2`), poi `__righe` (`ul`, filo `--color-filo` tra le righe). Due gruppi di fila distano `--space-10`.
 - **`.riga-personalizza`** (`li` di `.gruppo-personalizza__righe`): flex, `--space-4` tra le parti, `--space-4` sopra e sotto il testo (due linee, 38) e filo tra le righe: passo 71 (`og1-15`).
   - `__maniglia`: pulsante 24 × 24 con l'icona `grip-vertical` 24, area 44 con il `::before`; `cursor: grab`, `touch-action: none`. Nome «Sposta {nome}» e `aria-describedby` sulla frase dei tasti («Spazio per prendere, frecce per spostare, Spazio per lasciare, Esc per annullare»).
-  - `__testo` con `__titolo` (400 `--text-corpo-forte-*`) e `__info` (`--text-nota-*`, `--color-inchiostro-2`).
+  - `__testo` con `__titolo` (400 `--text-corpo-forte-*`) e `__info` (`--text-nota-*`, `--color-inchiostro-2`). Con la #1023 diventano 16/22 e 14/20, con il padding della riga a 14 (sezione qui sotto).
   - `__misura`: pulsante a destra (alto almeno 44), testo 400 `--color-inchiostro-2` e freccia `chevron-right` `--color-inchiostro-3`.
   - `__aggiungi`: cerchio da `--size-controllo` (40) a filo `--color-filo-2` con il «+», area 44; nella stessa riga il titolo pesa 600.
   - `--presa`: la riga si alza di 2 px (`--space-half`) e basta, niente fondo né ombra (tavola `og1-15`; come renderla più visibile lo decide il designer); `transition` di `transform` in `--durata-rapida` (200 ms) con `--curva`. Le altre righe fanno posto con la stessa durata: lo spostamento lo fa la pagina (`src/components/oggi/`, con WAAPI). Con movimento ridotto niente transizione né sollevamento: le righe cambiano posto subito.
@@ -701,7 +701,7 @@ Fonte: `docs/specifiche/548-liste-desideri-grafica.md` §4 «Sinistra» e «Dest
 
 ## Riga fatta e area di tocco del testo dei riquadri di casa (#1023, per A1b #1001) · da costruire
 
-Correzione di `.riquadro-casa` (costruito con la #1002), chiesta dalla revisione della PR #1021. Fonti: tavola `docs/design/telefono/animali/4-6-la-spunta.png` (la spunta in un riquadro, citata da `docs/specifiche/534-oggi-grafica.md`, riga «Spunta in un riquadro»), `og1-14` e la versione al buio `oggi-p12-16/06`. Solo regole nel blocco «A1b · OGGI» di `components.css`: nessun token nuovo, nessuna classe nuova. **`--opacity-passato` non cambia**: lo usano anche scheletri, spinner e bottoni in caricamento.
+Correzione di `.riquadro-casa` e `.riga-personalizza` (costruiti con la #1002) e delle distanze di Oggi e Personalizza, chiesta dalla revisione della PR #1021 (punti 1–4 del confronto visivo). Fonti: tavola `docs/design/telefono/animali/4-6-la-spunta.png` (la spunta in un riquadro, citata da `docs/specifiche/534-oggi-grafica.md`, riga «Spunta in un riquadro»), `og1-14`, `og1-15`, `computer/oggi/02` e la versione al buio `oggi-p12-16/06`. Regole nel blocco «A1b · OGGI» di `components.css`. Nessun token nuovo. Classi nuove: `.riquadri-casa`, `.pagina--personalizza`, `.impostazioni__titolo--cima` (punti 1 e 3, in fondo alla sezione). **`--opacity-passato` non cambia**: lo usano anche scheletri, spinner e bottoni in caricamento.
 
 - **Riga fatta (`li.riquadro-casa__riga--fatta`)**: niente opacità su nessuna parte della riga. La regola `:where(.riquadro-casa__testo, .avatar) { opacity: var(--opacity-passato) }` se ne va.
   - `__riga-titolo`: colore `--color-inchiostro-2`, peso 400 come prima, **non barrato** (`text-decoration: none`).
@@ -721,10 +721,65 @@ L'iniziale dell'avatar (`--c-iniziale` su `--c`) torna al contrasto delle righe 
 
 - **Area di tocco di `a.riquadro-casa__testo`** (schema di #204 e #243: area sulla colonna del testo, alta quanto la riga):
   - `a.riquadro-casa__testo { position: relative; -webkit-tap-highlight-color: transparent; }`
-  - `a.riquadro-casa__testo::before { content: ""; position: absolute; top: 50%; left: 0; right: 0; height: max(100% + 2 * var(--space-riga), var(--size-tocco)); transform: translateY(-50%); }`
+  - `a.riquadro-casa__testo::before { content: ""; position: absolute; top: 50%; left: 0; right: 0; height: max(100% + 2 * (var(--space-riga) - var(--space-half)), var(--size-tocco)); transform: translateY(-50%); }` (l'aggiunta è il padding del `li` del punto 4, 11 px per parte).
   - Qui il link è già tutta la colonna del testo (`flex: 1 1 0`), quindi il `::before` si appoggia al link stesso; in #204 invece il titolo stava dentro `.riga-lista__testo`, che faceva da riferimento.
-  - Misure: riga a una linea, link alto 20 → area alta 46 e larga quanto la colonna, dentro la riga da 59 (6,5 px liberi sopra e sotto); riga a due linee, link 38 → area 64, alta quanto la riga; titolo che va a capo → area alta quanto la riga. Non esce mai dalla riga, perché l'aggiunta è uguale al padding del `li` (`--space-riga`), quindi non tocca le righe vicine. L'area di «Altre {k} cose» comincia 1 px sotto l'ultima riga: nessuna sovrapposizione.
+  - Misure (con i testi del punto 4): riga a una linea, link alto 22 → area alta 44 e larga quanto la colonna, dentro la riga da 59 (7,5 px liberi sopra e sotto); riga a due linee, link 42 → area 64, alta quanto la riga; titolo che va a capo → area alta quanto la riga. Non esce mai dalla riga, perché l'aggiunta è uguale al padding del `li`, quindi non tocca le righe vicine. L'area di «Altre {k} cose» comincia 1 px sotto l'ultima riga: nessuna sovrapposizione. Nell'ultima riga di un riquadro senza «Altre» (punto 2) l'area finisce 5 px sopra il bordo del riquadro.
   - Vicini: il tondo da 24 con l'area da 44 finisce 6 px prima della colonna (`gap` `--space-4`). Blocco data, avatar e freccia non sono controlli e restano fuori dall'area.
   - Solo sul link: `span.riquadro-casa__testo` (righe senza indirizzo) non ha area.
   - Aspetto a riposo identico al pixel. Fuoco: anello globale attorno al link, cioè alla colonna del testo (`--color-fuoco`, 11,86:1 in chiaro, 16,65:1 al buio). Nessuno stato nuovo di passaggio del mouse o premuto. Nome accessibile: il testo del link, come oggi.
-- **Galleria** (`OggiA1bParts.tsx`, `?oggi-a1b=1`): stessa struttura della pagina (LEZIONI). Il testo delle righe è `a.riquadro-casa__testo` (con `href="#oggi-a1b"`, come «Altre 3 cose»), e il `li` ha `riquadro-casa__riga--fatta` quando il tondo è pieno. Una riga di «Spesa» parte già fatta, così lo screenshot la mostra.
+- **Galleria** (`OggiA1bParts.tsx`, `?oggi-a1b=1`): stessa struttura della pagina (LEZIONI). Il testo delle righe è `a.riquadro-casa__testo` (con `href="#oggi-a1b"`, come «Altre 3 cose»), e il `li` ha `riquadro-casa__riga--fatta` quando il tondo è pieno. Una riga di «Spesa» parte già fatta, così lo screenshot la mostra. Con la #1023 la galleria mette i riquadri dentro `div.riquadri-casa`, e un riquadro senza «Altre» (per esempio «Da fare in casa») mostra il punto 2.
+
+### Testi delle righe (punto 4 della revisione di #1021)
+
+Misurati sulle tavole (`og1-14`, `og1-15`, `computer/oggi/02`) confrontando la larghezza del testo con Figtree disegnato a 15 e 16 px: i titoli delle righe sono a 16, le righe sotto a 14, sul telefono e sul computer. Si usano token che esistono già, come `.riepilogo-casa__testo` e `.notifica__titolo`:
+
+- `.riquadro-casa__riga-titolo` e `.riga-personalizza__titolo`: `--text-controllo-size` / `--text-controllo-line` (16/22, al posto di `--text-corpo-forte-*` 15/20), peso `--weight-normale` (400) come adesso. Nella riga da aggiungere di Personalizza il titolo resta 600.
+- `.riquadro-casa__riga-info` e `.riga-personalizza__info`: `--text-piccolo-size` / `--text-piccolo-line` (14/20, al posto di `--text-nota-*` 13/18), `--color-inchiostro-2` come adesso.
+- Il blocco di testo a due linee passa da 38 a 42 px. Per tenere le altezze delle tavole cambia il padding:
+  - `.riquadro-casa__righe > li`: `padding-block: calc(var(--space-riga) - var(--space-half))` (11 al posto di 13). Il `min-height` resta.
+  - `a.riquadro-casa__testo::before`: l'aggiunta è lo stesso valore, `max(100% + 2 * (var(--space-riga) - var(--space-half)), var(--size-tocco))` (vedi sopra).
+  - `.riga-personalizza`: `padding-block: calc(var(--space-4) - var(--space-half))` (14 al posto di 16).
+- `.riga-personalizza__misura` («Esteso», «Solo il conto») non cambia: 15/20 `--text-corpo-*`, come sulla tavola.
+
+| Misura                                         | Tavola    | Con questi valori      |
+| ---------------------------------------------- | --------- | ---------------------- |
+| Riga di un riquadro, due linee / una linea     | 64 / 59   | 64 (11 + 42 + 11) / 59 |
+| Linee di base dal bordo alto della riga        | 27,5 e 49 | 27,6 e 47,9            |
+| Riquadro «Spesa» con «Altre 3 cose» (`og1-14`) | 291       | 291                    |
+| Passo delle righe di Personalizza (`og1-15`)   | 71        | 71 (14 + 42 + 14 + 1)  |
+| Area di tocco del testo, una linea / due linee | —         | 44 / 64                |
+
+Contrasti sul fondo del riquadro e della pagina (`--color-carta`), formula WCAG 2.1, invariati perché cambiano solo le misure: titolo `--color-inchiostro` 15,76:1 in chiaro e 15,82:1 al buio; riga sotto `--color-inchiostro-2` 5,86:1 e 9,42:1 (testo normale, soglia 4,5:1); riga fatta come sopra. Al 200% del testo le righe vanno a capo come prima: i token sono in rem, i padding in px.
+
+### Spazio sopra il primo riquadro (punto 1)
+
+Oggi mette i riquadri in un `div` senza classe, e il primo riquadro tocca il blocco prima (0 px invece di 24, specifica 534 §2: «`--space-6` sopra il primo»). Classe nuova **`.riquadri-casa`** su quel `div` (`OggiPage.tsx`, `tilesBlock`, telefono e computer):
+
+- `.riquadri-casa { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: var(--space-6); }`. Tra un riquadro e l'altro resta `.riquadro-casa + .riquadro-casa` (`--space-3`, 12).
+- **Telefono:** `.oggi-pagina` è un blocco senza `gap`, quindi il margine dà i 24 px, qualunque sia il blocco sopra: «La giornata», «Domani» (prima dei riquadri) o la lista di partenza.
+- **Computer:** i riquadri sono il secondo figlio diretto di `.colonne.colonne--oggi`, che ha già `gap: var(--grid-gutter)` (24). Lo spazio lo dà il `gap`, e il margine va tolto in tutte le disposizioni: `.colonne--oggi > .riquadri-casa { margin-top: var(--space-0); }`, senza media query (la classe `.colonne--oggi` c'è solo sul computer). Risultato:
+  - 900–1279 a una colonna, 1280–1439 nella colonna 1 e con il pannello aperto (sotto e da 1440): 24 tra la giornata e il primo riquadro. Sulla tavola `computer/oggi/09` (1040) dal fondo giallo di «Liberi insieme» al bordo di «Le mie cose» ci sono 26,5 px: il resto viene dal fondo della riga «Liberi insieme», che esce dalla giornata, e non si corregge qui.
+  - Da 1440 senza pannello (tre colonne, `computer/oggi/02`): i riquadri sono una colonna a sé e partono in alto, come la giornata. Non serve nessuna regola per il pannello.
+  - 1280–1439: «I prossimi giorni» occupa due righe della griglia (`grid-row: 1 / span 2`). Se è più alta della giornata, la riga 1 si allunga e i riquadri scendono oltre i 24. Succede già oggi e non dipende da questa correzione.
+- Il `div` vuoto che tiene il posto quando non c'è nessun riquadro (computer, `tilesBlock ?? <div />`) resta senza classe: non ha né `.riquadri-casa` né margine.
+
+### Spazio sotto l'ultima riga (punto 2)
+
+In `og1-14` («Da fare in casa», senza «Altre») dalla linea di base dell'ultima riga sotto al bordo del riquadro ci sono 21,5 px; il riquadro è alto 187,5. Oggi sotto l'ultima riga ci sono il padding del `li` e quello del riquadro (36 misurati dal tester). Con il punto 4 il `li` ha 11 sotto: si toglie quello, non il padding del riquadro.
+
+- `.riquadro-casa__righe:last-child { margin-block-end: calc(var(--space-half) - var(--space-riga)); }` (−11). Vale solo quando l'elenco è l'ultimo figlio del riquadro, cioè senza «Altre {k} cose»: con «Altre» non cambia niente e «Spesa» resta 291.
+- Il `li` non cambia (padding, `min-height`, centratura): l'ultima riga entra per 11 px nel padding del riquadro, che sotto di lei resta di 5.
+- Risultato, riga a due linee: dalla linea di base della riga sotto al bordo 5,1 + 11 + 16 − 11 = 21,1 (tavola 21,5); «Da fare in casa» alto 1 + 16 + 32 + 4 + 64 + 64 + 5 + 1 = 187 (tavola 187,5). Ultima riga a una linea (nessuna tavola): 28,9 dalla linea di base al bordo, la riga resta da 59 come le altre.
+- Area di tocco: tondo e testo restano dentro il riquadro (l'area del testo finisce 5 px sopra il bordo).
+- `--solo-conto` non ha elenco: non cambia.
+
+### Cima di Personalizza (punto 3)
+
+Sulla tavola `og1-15` il titolo «Personalizza Oggi» comincia a 78 (inchiostro della maiuscola; scatola del titolo a 70,5, cioè 6,5 sotto la testata di dettaglio alta 64) e la frase finisce 46,5 px sopra l'inchiostro di «In Oggi» (tra le scatole 38). Oggi il titolo prende `--space-5` della pagina più `--space-6` di `.impostazioni__titolo` (inchiostro a 114) e tra frase e gruppo c'è il `gap` di `.pagina` (24). Classi da usare in `PersonalizePage.tsx`, solo nello stato normale e nel caricamento (l'errore di pagina resta com'è):
+
+- `main.pagina.pagina-desktop.pagina-desktop--centrata.pagina--personalizza` e `h1.impostazioni__titolo.impostazioni__titolo--cima`. La frase resta `.impostazioni__frase` (`--space-2` sopra, giusto sulla tavola).
+- Regole, solo nella forma del telefono (`@media not all and (min-width: 900px) and (min-height: 600px)`), sul computer la pagina non cambia:
+  - `.pagina--personalizza { padding-top: calc(var(--space-1) + var(--space-half)); row-gap: calc(var(--space-10) - var(--space-half)); }` (6 sopra; 38 tra la testa della pagina e «In Oggi», e tra la testa e lo scheletro).
+  - `.impostazioni__titolo--cima { margin-top: var(--space-0); }`
+- Risultato: scatola del titolo a 70 (inchiostro 77,5, tavola 78); da inchiostro della frase a inchiostro di «In Oggi» 47,2 (tavola 46,5); «In Oggi» a 208,5 come sulla tavola, con un margine di 1 px. Il conto parte dalla testata di dettaglio del telefono alta 64 (`.testata--dettaglio`: `min-height: calc(var(--size-barra-alta) + var(--space-2))`, senza area sicura). Nel render del tester il titolo cade circa 1,5 px più in alto (76): la tolleranza nei criteri è ±2.
+- I due gruppi restano a `--space-10` l'uno dall'altro.
