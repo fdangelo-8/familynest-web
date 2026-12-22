@@ -22,6 +22,7 @@ import {
   MENSA,
   REGALO,
   seedHome,
+  takenAt,
   tickShopping,
   tickTodo,
   tile,
@@ -137,7 +138,7 @@ test.describe("riquadri in Oggi", () => {
     const take = async (names: string[]) => {
       const { error } = await admin
         .from("shopping_items")
-        .update({ checked_at: new Date().toISOString() })
+        .update({ checked_at: takenAt() })
         .eq("household_id", casa.householdId)
         .in("name", names);
       if (error) throw new Error("Cose prese di prova non segnate");
@@ -205,7 +206,7 @@ test.describe("riquadri in Oggi", () => {
   }) => {
     await seedHome(casa);
     const admin = casa.users["Marco"]!.admin;
-    const now = new Date().toISOString();
+    const now = takenAt();
     for (const title of [CI, REGALO]) {
       const { error } = await admin
         .from("todos")

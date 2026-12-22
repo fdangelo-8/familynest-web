@@ -29,6 +29,9 @@ export const SAVE_FAILED_LAYOUT =
 /** The message closes after 5 s of the stopped clock */
 export const TOAST_RUN_MS = 5200;
 
+/** An instant a little ahead: `checked_at` cannot be before `created_at`. */
+export const takenAt = () => new Date(Date.now() + 2000).toISOString();
+
 export type Ids = {
   ci: string;
   latte: string;
@@ -65,14 +68,17 @@ export async function seedHome(casa: CasaNest): Promise<Ids> {
     if (error || !data) throw new Error("Cosa da prendere di prova non creata");
     ids.push(data.id as string);
   }
+  // A new row always starts «to buy» (trigger): it is taken with an update.
   const { error: takenError } = await marco.admin
     .from("shopping_items")
-    .insert({
-      household_id: casa.householdId,
-      name: BURRO,
-      checked_at: new Date().toISOString(),
-    });
+    .insert({ household_id: casa.householdId, name: BURRO });
   if (takenError) throw new Error("Burro di prova non creato");
+  const { error: takeError } = await marco.admin
+    .from("shopping_items")
+    .update({ checked_at: takenAt() })
+    .eq("household_id", casa.householdId)
+    .eq("name", BURRO);
+  if (takeError) throw new Error("Burro di prova non preso");
 
   const antiparassitario = await casa.deadline("Marco", {
     title: ANTIPARASSITARIO,

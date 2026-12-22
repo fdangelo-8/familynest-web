@@ -15,6 +15,7 @@ import {
   SAVE_FAILED_CHECK,
   seedHome,
   slowWrites,
+  takenAt,
   tickShopping,
   tickTodo,
   TOAST_RUN_MS,
@@ -386,7 +387,7 @@ test.describe("uscire subito dalla pagina (CA-14 … CA-23, #925)", () => {
   }) => {
     await seedHome(casa);
     const { error } = await casa.users["Marco"]!.admin.from("todos")
-      .update({ done_at: new Date().toISOString() })
+      .update({ done_at: takenAt() })
       .eq("household_id", casa.householdId)
       .eq("title", REGALO);
     if (error) throw new Error("Cosa fatta di prova non segnata");
@@ -406,7 +407,7 @@ test.describe("uscire subito dalla pagina (CA-14 … CA-23, #925)", () => {
   }) => {
     await seedHome(casa);
     const { error } = await casa.users["Marco"]!.admin.from("todos")
-      .update({ done_at: new Date().toISOString() })
+      .update({ done_at: takenAt() })
       .eq("household_id", casa.householdId)
       .eq("title", REGALO);
     if (error) throw new Error("Cosa fatta di prova non segnata");
@@ -606,7 +607,7 @@ test.describe("computer, isolamento e tempo reale (CA-26, CA-27, CA-28)", () => 
     await open(page, baseURL, casa, "Marco", { lens: "io", pause: false });
     await expect(tickShopping(page, "Pane integrale")).toBeVisible();
     const { error } = await casa.users["Marco"]!.client.from("shopping_items")
-      .update({ checked_at: new Date().toISOString() })
+      .update({ checked_at: takenAt() })
       .eq("id", ids.pane);
     expect(error).toBeNull();
     await expect(
