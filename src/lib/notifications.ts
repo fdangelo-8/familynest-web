@@ -80,12 +80,19 @@ export type RecurringTodoTurnNotification = NotificationBase & {
     title: string;
     /** Time of the turn, `HH:MM` (Rome), or null for «in qualsiasi momento» */
     time: string | null;
-    /** «Chi è libero»: nobody is on turn; otherwise it is the reader's turn */
+    /**
+     * «Chi è libero»: nobody is on turn that day, because the thing is for
+     * anyone or («Per giorno della settimana») nobody is set for that weekday;
+     * every adult is reminded. Otherwise it is the reader's turn.
+     */
     anyone: boolean;
     /** «Per chi è» (avatar), or null */
     forMember: NotificationActor | null;
   };
-  /** Already done on `day`, by anyone: the page does not offer «La faccio io» */
+  /**
+   * Already done on `day`, by anyone: the page does not offer «La faccio io».
+   * The checks are kept 7 days: for an older turn it is always false.
+   */
   isDone: boolean;
 };
 
@@ -498,6 +505,15 @@ export function recurringTodoClock(
 
 const DAY_KEY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 
+/** ISO weekday (1 = Monday … 7 = Sunday) of a calendar date `YYYY-MM-DD`. */
+function isoWeekday(day: string): number {
+  const [year, month, date] = day.split("-").map(Number);
+  const weekday = new Date(
+    Date.UTC(year ?? 0, (month ?? 1) - 1, date),
+  ).getUTCDay();
+  return weekday === 0 ? 7 : weekday;
+}
+
 /** The key a check of a thing of every day is found by. */
 function checkKey(todoId: string, day: string): string {
   return `${todoId}|${day}`;
@@ -737,32 +753,61 @@ export async function listNotifications(
   const occasions = await readOccasions(rows, client);
   if (!occasions.ok) return { ok: false, reason: occasions.reason };
 
-  // Things of every day: which turns are already done on their day. One read;
-  // if it fails, the whole list fails.
-  const turns = rows.filter(
-    (raw) =>
-      raw.kind === "recurring_todo_turn" &&
-      raw.recurring_todo_id !== null &&
-      raw.occurrence_date !== null,
+  // Things of every day: which turns are already done on their day, and for
+  // «Per giorno della settimana» whether somebody is on turn that day. Reads
+  // only the turns that will be shown (same rules as the row); if a read
+  // fails, the whole list fails.
+  const turns = rows.flatMap((raw) =>
+    raw.kind === "recurring_todo_turn" &&
+    raw.recurring_todo &&
+    raw.occurrence_date !== null &&
+    DAY_KEY.test(raw.occurrence_date)
+      ? [{ todo: raw.recurring_todo, day: raw.occurrence_date }]
+      : [],
   );
   const checked = new Set<string>();
+  const weekdayPeople = new Set<string>();
   if (turns.length > 0) {
     try {
       const supabase = client ?? createBrowserClient();
-      const todoIds = [
-        ...new Set(turns.map((raw) => raw.recurring_todo_id as string)),
+      const todoIds = [...new Set(turns.map(({ todo }) => todo.id))];
+      const days = [...new Set(turns.map(({ day }) => day))];
+      const weekdayIds = [
+        ...new Set(
+          turns
+            .filter(({ todo }) => todo.rotation === "weekday")
+            .map(({ todo }) => todo.id),
+        ),
       ];
-      const days = [
-        ...new Set(turns.map((raw) => raw.occurrence_date as string)),
-      ];
-      const { data, error, status } = await supabase
-        .from("recurring_todo_checks")
-        .select("todo_id, done_on")
-        .in("todo_id", todoIds)
-        .in("done_on", days);
-      if (error) return { ok: false, reason: failureOf(status) };
-      if (!Array.isArray(data)) return { ok: false, reason: "server" };
-      for (const row of data) checked.add(checkKey(row.todo_id, row.done_on));
+      const [checks, people] = await Promise.all([
+        supabase
+          .from("recurring_todo_checks")
+          .select("todo_id, done_on")
+          .in("todo_id", todoIds)
+          .in("done_on", days),
+        weekdayIds.length === 0
+          ? Promise.resolve(null)
+          : supabase
+              .from("recurring_todo_members")
+              .select("todo_id, weekday")
+              .in("todo_id", weekdayIds),
+      ]);
+      if (checks.error) return { ok: false, reason: failureOf(checks.status) };
+      if (!Array.isArray(checks.data)) return { ok: false, reason: "server" };
+      for (const row of checks.data) {
+        checked.add(checkKey(row.todo_id, row.done_on));
+      }
+      if (people) {
+        if (people.error) {
+          return { ok: false, reason: failureOf(people.status) };
+        }
+        if (!Array.isArray(people.data)) return { ok: false, reason: "server" };
+        for (const row of people.data) {
+          if (row.weekday !== null) {
+            weekdayPeople.add(checkKey(row.todo_id, String(row.weekday)));
+          }
+        }
+      }
     } catch {
       return { ok: false, reason: "network" };
     }
@@ -788,7 +833,12 @@ export async function listNotifications(
               id: todo.id,
               title: todo.title,
               time: recurringTodoClock(todo.time_slot, todo.at_time),
-              anyone: todo.rotation === "anyone",
+              anyone:
+                todo.rotation === "anyone" ||
+                (todo.rotation === "weekday" &&
+                  !weekdayPeople.has(
+                    checkKey(todo.id, String(isoWeekday(day))),
+                  )),
               forMember: toActor(todo.for_member ?? null),
             },
             isDone: checked.has(checkKey(todo.id, day)),

@@ -27,6 +27,7 @@ type Check = { todo_id: string; done_on: string };
 function turnsClient(
   rows: unknown[],
   checks: Check[] | { error: { code: string }; status: number } = [],
+  members: { todo_id: string; weekday: number | null }[] = [],
 ) {
   const asked: { table: string; filters: unknown[][] }[] = [];
   const client = {
@@ -34,20 +35,28 @@ function turnsClient(
       const filters: unknown[][] = [];
       asked.push({ table, filters });
       const chain: Record<string, unknown> = {};
-      const done = () =>
-        table === "notifications"
-          ? { data: rows, error: null, status: 200 }
-          : Array.isArray(checks)
-            ? { data: checks, error: null, status: 200 }
-            : { data: null, error: checks.error, status: checks.status };
+      const done = () => {
+        if (table === "notifications") {
+          return { data: rows, error: null, status: 200 };
+        }
+        if (table === "recurring_todo_members") {
+          return { data: members, error: null, status: 200 };
+        }
+        return Array.isArray(checks)
+          ? { data: checks, error: null, status: 200 }
+          : { data: null, error: checks.error, status: checks.status };
+      };
       for (const method of ["select", "gte", "order", "in", "limit"]) {
         chain[method] = (...args: unknown[]) => {
           filters.push([method, ...args]);
-          // The list ends with `limit`; the checks with their second `in`.
+          // The list ends with `limit`, the checks with their second `in`,
+          // the people with their only `in`.
+          const ins = filters.filter(([name]) => name === "in").length;
           const last =
             table === "notifications"
               ? method === "limit"
-              : filters.filter(([name]) => name === "in").length === 2;
+              : method === "in" &&
+                ins === (table === "recurring_todo_members" ? 1 : 2);
           return last ? Promise.resolve(done()) : chain;
         };
       }
@@ -236,6 +245,46 @@ test.describe("turni di una cosa di ogni giorno (#972)", () => {
       "in",
       "done_on",
       ["2026-11-05", "2026-11-04"],
+    ]);
+  });
+
+  test("«Per giorno della settimana»: senza nessuno quel giorno è «chi è libero», con una persona no", async () => {
+    // 2026-11-05 is a Thursday (4), 2026-11-06 a Friday (5), 2026-11-08 a Sunday (7).
+    const weekday = thing(80, { rotation: "weekday" });
+    const { client, asked } = turnsClient(
+      [
+        turn(1, "2026-11-05", weekday),
+        turn(2, "2026-11-06", weekday),
+        turn(3, "2026-11-08", weekday),
+        turn(4, "2026-11-05", thing(81)),
+        turn(5, "2026-11-05", thing(82, { rotation: "weekday" })),
+      ],
+      [],
+      [
+        { todo_id: ID(80), weekday: 4 },
+        { todo_id: ID(80), weekday: 7 },
+        // Another thing has Thursday: it says nothing about this one.
+        { todo_id: ID(82), weekday: 1 },
+        { todo_id: ID(80), weekday: null },
+      ],
+    );
+    const found = await turns(client);
+    expect(found.map((item) => item.todo.anyone)).toEqual([
+      false,
+      true,
+      false,
+      false,
+      true,
+    ]);
+    // Only the weekday things are asked for people.
+    const people = asked.filter(
+      (call) => call.table === "recurring_todo_members",
+    );
+    expect(people).toHaveLength(1);
+    expect(people[0]?.filters).toContainEqual([
+      "in",
+      "todo_id",
+      [ID(80), ID(82)],
     ]);
   });
 
