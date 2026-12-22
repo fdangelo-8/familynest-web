@@ -576,22 +576,24 @@ test.describe("computer e stati", () => {
         ).toHaveCount(0);
         const retry = page.getByRole("button", { name: "Riprova" });
         await expect(retry).toHaveCount(1);
-        const box = await page
-          .getByRole("heading", { name: "Le liste non si sono caricate" })
-          .boundingBox();
-        const area = await page.locator("#contenuto").boundingBox();
-        expect(box).not.toBeNull();
-        expect(area).not.toBeNull();
-        const centre = box!.x + box!.width / 2;
-        expect(Math.abs(centre - (area!.x + area!.width / 2))).toBeLessThan(40);
+        // The frame of the error: centred in the page, at most 480 px.
         const frame = await page
           .getByRole("heading", { name: "Le liste non si sono caricate" })
-          .evaluate(
-            (el) =>
-              el.closest(".errore-pagina")?.getBoundingClientRect().width ?? 0,
-          );
-        expect(frame).toBeGreaterThan(0);
-        expect(frame).toBeLessThanOrEqual(480);
+          .evaluate((el) => {
+            const box = el.closest(".errore-pagina")?.getBoundingClientRect();
+            const area = document
+              .getElementById("contenuto")
+              ?.getBoundingClientRect();
+            return box && area
+              ? {
+                  width: box.width,
+                  off: box.x + box.width / 2 - (area.x + area.width / 2),
+                }
+              : null;
+          });
+        expect(frame).not.toBeNull();
+        expect(frame!.width).toBeLessThanOrEqual(480);
+        expect(Math.abs(frame!.off)).toBeLessThan(2);
         // «Riprova» reads everything again: the columns come back.
         await page.unrouteAll({ behavior: "ignoreErrors" });
         await retry.click();
