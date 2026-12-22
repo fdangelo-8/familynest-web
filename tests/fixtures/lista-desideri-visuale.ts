@@ -245,6 +245,31 @@ export async function pinLinkExpiry(page: Page, expiresAt: string) {
   });
 }
 
+/** A code of the same shape as the real one (64 hex characters), always the same. */
+export const PINNED_SHARE_CODE =
+  "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+
+/**
+ * «Condividi la lista» creates a link with a random code, and the sheet «Copia
+ * il link» shows the end of the address: without this the picture changes at
+ * every run. Pins the code the page receives; the database is untouched.
+ */
+export async function pinShareCode(page: Page) {
+  await page.route("**/rest/v1/rpc/share_wishlist", async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    const response = await route.fetch();
+    const json: unknown = await response.json();
+    const rows: Array<{ code?: string }> = Array.isArray(json) ? json : [json];
+    for (const row of rows) {
+      if (row && typeof row.code === "string") row.code = PINNED_SHARE_CODE;
+    }
+    return route.fulfill({
+      response,
+      json: Array.isArray(json) ? rows : rows[0],
+    });
+  });
+}
+
 /**
  * Opens /figli/<id>/lista-desideri and waits for the real page: the name of
  * the child is the h1 at 390 px; at 1280 px the right column has no heading
