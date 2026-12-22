@@ -39,10 +39,6 @@ export const it = {
     addSizes: "Aggiungi le taglie",
   },
   offlineText: "Puoi guardare il profilo; per cambiarlo serve la connessione.",
-  notFound: {
-    title: "Questa pagina non c’è",
-    text: "Il link potrebbe essere vecchio o scritto male.",
-  },
   backToToday: "Torna a Oggi",
   saved: "Modifiche salvate",
   removed: "non è più nel {nest}.",
