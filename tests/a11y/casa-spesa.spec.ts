@@ -525,12 +525,20 @@ test.describe("movimento ridotto", () => {
 
   test("scheletri fermi nel caricamento", async ({ page }) => {
     await open(page, { items: NORMAL_LIST, reads: "slow" }, false);
-    const skeleton = page.locator(".skeleton").first();
-    await expect(skeleton).toBeAttached();
-    const name = await skeleton.evaluate(
-      (el) => getComputedStyle(el).animationName,
+    await expect(page.getByTestId("spesa-caricamento")).toContainText(
+      "Caricamento in corso",
     );
-    expect(name).toBe("none");
+    // Read in one synchronous step, only inside the column of Spesa: the other
+    // columns answer at once and drop their own skeletons.
+    const names = await page.evaluate(() =>
+      Array.from(
+        document.querySelectorAll(
+          '[data-testid="spesa-caricamento"] .skeleton',
+        ),
+      ).map((el) => getComputedStyle(el).animationName),
+    );
+    expect(names.length).toBeGreaterThan(0);
+    expect(names.filter((name) => name !== "none")).toEqual([]);
   });
 
   test("i tondi non si animano", async ({ page }) => {
