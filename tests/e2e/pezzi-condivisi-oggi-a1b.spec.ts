@@ -255,7 +255,10 @@ test("#1002: la maniglia è un pulsante con area da 44 e la misura sta a destra"
   const sizeBox = await size.boundingBox();
   const rowBox = await row.boundingBox();
   expect(sizeBox!.x + sizeBox!.width).toBeCloseTo(rowBox!.x + rowBox!.width, 0);
-  expect(sizeBox!.height).toBeGreaterThanOrEqual(44);
+  const sizeArea = await size.evaluate((node) =>
+    parseFloat(getComputedStyle(node, "::before").height),
+  );
+  expect(sizeArea).toBeGreaterThanOrEqual(44);
   const handleBox = await handle.boundingBox();
   expect(handleBox!.x).toBeLessThan(sizeBox!.x);
 });

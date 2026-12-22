@@ -14306,11 +14306,13 @@ a.conti__conto:active {
   color: var(--color-inchiostro-2);
 }
 .riga-personalizza__misura {
+  position: relative;
   flex: none;
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: var(--size-tocco);
+  /* Alto come la riga di testo (passo di 71, og1-15); l'area da 44 è il ::before */
+  min-height: var(--text-corpo-line);
   padding: var(--space-0);
   border: 0;
   background: transparent;
@@ -14320,6 +14322,15 @@ a.conti__conto:active {
   color: var(--color-inchiostro-2);
   text-align: end;
   cursor: pointer;
+}
+.riga-personalizza__misura::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: var(--size-tocco);
+  transform: translateY(-50%);
 }
 .riga-personalizza__misura .icona {
   flex: none;
@@ -14338,6 +14349,9 @@ a.conti__conto:active {
   place-items: center;
   width: var(--size-controllo);
   height: var(--size-controllo);
+  /* 40 di cerchio ma passo di 71 come le altre righe (og1-15): il cerchio
+     rientra di un filo sopra e sotto */
+  margin-block: calc(-1 * var(--border-sottile));
   padding: var(--space-0);
   border: var(--border-sottile) solid var(--color-filo-2);
   border-radius: var(--radius-tondo);
