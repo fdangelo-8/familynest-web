@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import {
   clearAppearanceCookie,
+  clearPersonCookies,
   clearSessionCookies,
   clearSharedDeviceCookie,
 } from "@/lib/auth/session-cookies";
@@ -115,6 +116,7 @@ export async function POST(request: NextRequest) {
     const response = json({ ok: true }, 200);
     clearSessionCookies(request, response);
     clearAppearanceCookie(response);
+    clearPersonCookies(response, request.nextUrl.origin);
     clearSharedDeviceCookie(response);
     return response;
   } catch {
