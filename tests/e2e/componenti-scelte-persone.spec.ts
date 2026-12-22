@@ -66,6 +66,52 @@ test.describe("Scelte a schede e a tessere", () => {
     await expect(radios(group).nth(1)).toHaveAttribute("aria-checked", "false");
   });
 
+  test("#966: una scelta disattivata resta visibile, inattiva e saltata", async ({
+    page,
+  }) => {
+    const group = tid(page, "ds-scelte-disattivata");
+    const off = radios(group).nth(0);
+    const on = radios(group).nth(1);
+    await expect(off).toHaveAttribute("aria-disabled", "true");
+    await expect(off).toHaveAccessibleName(/Nessuna cosa presa\./);
+    await expect(off).toHaveAttribute("tabindex", "-1");
+    await expect(on).toHaveAttribute("tabindex", "0");
+    await expect(on).not.toHaveAttribute("aria-disabled", "true");
+    // The tap does nothing.
+    await off.click({ force: true });
+    await expect(off).toHaveAttribute("aria-checked", "false");
+    await expect(on).toHaveAttribute("aria-checked", "true");
+    // Arrows skip it, in both directions: the only enabled card keeps it.
+    await on.focus();
+    await page.keyboard.press("ArrowUp");
+    await expect(on).toBeFocused();
+    await expect(off).toHaveAttribute("aria-checked", "false");
+    await page.keyboard.press("ArrowDown");
+    await expect(on).toBeFocused();
+    await expect(off).toHaveAttribute("aria-checked", "false");
+    // Not-allowed cursor and the disabled opacity.
+    await expect(off).toHaveCSS("cursor", "not-allowed");
+    const opacity = await resolve(
+      off,
+      "var(--opacity-disabilitato)",
+      "opacity",
+    );
+    expect(await css(off, "opacity")).toBe(opacity);
+  });
+
+  test("#966: .vuoto-nudo non ha riquadro né margine esterno", async ({
+    page,
+  }) => {
+    const empty = tid(page, "ds-vuoto-nudo");
+    await expect(
+      empty.getByRole("heading", { name: "La lista è vuota" }),
+    ).toBeVisible();
+    expect(await css(empty, "margin-top")).toBe("0px");
+    expect(await css(empty, "border-top-width")).toBe("0px");
+    expect(await css(empty, "background-color")).toBe("rgba(0, 0, 0, 0)");
+    expect(await css(empty, "align-items")).toBe("flex-start");
+  });
+
   test("CA-3: le frecce spostano fuoco e scelta, in giro; Tab porta fuori", async ({
     page,
   }) => {
