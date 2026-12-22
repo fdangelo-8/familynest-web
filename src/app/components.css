@@ -14033,7 +14033,9 @@ a.conti__conto:active {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  min-height: var(--size-tocco);
+  /* Il cerchio del + (32) sta a filo del padding; l'area da 44 è il suo ::before */
+  min-height: var(--size-bottone-s);
+  margin-block-end: var(--space-1);
 }
 .riquadro-casa__titolo {
   flex: 1 1 0;
@@ -14058,35 +14060,31 @@ a.conti__conto:active {
   flex: none;
   display: grid;
   place-items: center;
-  width: var(--size-tocco);
-  height: var(--size-tocco);
+  width: var(--size-bottone-s);
+  height: var(--size-bottone-s);
   padding: var(--space-0);
-  border: 0;
+  border: var(--border-sottile) solid var(--color-filo-2);
+  border-radius: var(--radius-tondo);
   background: transparent;
   color: var(--color-inchiostro);
   text-decoration: none;
   cursor: pointer;
+  transition: background-color var(--durata-rapida) var(--curva);
 }
 .riquadro-casa__aggiungi::before {
   content: "";
   position: absolute;
   top: 50%;
   left: 50%;
-  width: var(--size-bottone-s);
-  height: var(--size-bottone-s);
+  width: var(--size-tocco);
+  height: var(--size-tocco);
   transform: translate(-50%, -50%);
-  border: var(--border-sottile) solid var(--color-filo-2);
-  border-radius: var(--radius-tondo);
-  transition: background-color var(--durata-rapida) var(--curva);
 }
-.riquadro-casa__aggiungi .icona {
-  position: relative;
-}
-.riquadro-casa__aggiungi:active::before {
+.riquadro-casa__aggiungi:active {
   background: var(--color-carta-2);
 }
 @media (hover: hover) {
-  .riquadro-casa__aggiungi:hover::before {
+  .riquadro-casa__aggiungi:hover {
     background: var(--color-carta-2);
   }
 }
@@ -14106,10 +14104,15 @@ a.conti__conto:active {
   display: flex;
   align-items: center;
   gap: var(--space-4);
-  min-height: var(--size-riga-alta);
+  /* Misure di og1-14: riga di una linea 59 (con il filo), di due linee 64 */
+  min-height: calc(
+    var(--size-riga) + var(--space-half) + var(--border-sottile)
+  );
   padding-block: var(--space-riga);
   color: var(--color-inchiostro);
-  text-decoration: none;
+}
+.riquadro-casa__righe > li:first-child {
+  min-height: calc(var(--size-riga) + var(--space-half));
 }
 .riquadro-casa__righe > li + li {
   border-top: var(--border-sottile) solid var(--color-filo);
@@ -14120,7 +14123,7 @@ a.conti__conto:active {
 .riquadro-casa__testo {
   flex: 1 1 0;
   display: grid;
-  gap: var(--space-half);
+  gap: var(--space-0);
   min-width: var(--space-0);
 }
 .riquadro-casa__riga-titolo {
@@ -14149,17 +14152,30 @@ a.conti__conto:active {
 
 /* «Altre {k} cose»: collegamento sottolineato, area da 44 */
 .riquadro-casa__altre {
+  position: relative;
   justify-self: start;
   display: inline-flex;
   align-items: center;
-  min-height: var(--size-tocco);
-  padding: var(--space-0) var(--space-1);
+  /* Alto come la riga di testo (og1-14); l'area da 44 è il ::before */
+  min-height: var(--text-corpo-line);
+  margin-block-start: var(--space-3);
+  padding: var(--space-0);
+  line-height: var(--text-corpo-line);
   font-size: var(--text-controllo-size);
   font-weight: var(--weight-forte);
   color: var(--color-inchiostro);
   text-decoration: underline;
   text-underline-offset: var(--space-link);
   text-decoration-thickness: var(--border-link);
+}
+.riquadro-casa__altre::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  min-height: var(--size-tocco);
+  transform: translateY(-50%);
 }
 
 /* «Solo il conto»: una riga sola, tutta un collegamento verso la pagina */
@@ -14239,8 +14255,9 @@ a.conti__conto:active {
   display: flex;
   align-items: center;
   gap: var(--space-4);
+  /* og1-15: due linee di testo (38) con 16 sopra e sotto, più il filo: 71 */
   min-height: var(--size-riga-alta);
-  padding-block: var(--space-riga);
+  padding-block: var(--space-4);
   color: var(--color-inchiostro);
   transition:
     transform var(--durata-rapida) var(--curva),
@@ -14277,7 +14294,7 @@ a.conti__conto:active {
 .riga-personalizza__testo {
   flex: 1 1 0;
   display: grid;
-  gap: var(--space-half);
+  gap: var(--space-0);
   min-width: var(--space-0);
 }
 .riga-personalizza__titolo {
@@ -14321,8 +14338,8 @@ a.conti__conto:active {
   flex: none;
   display: grid;
   place-items: center;
-  width: var(--size-avatar-riga);
-  height: var(--size-avatar-riga);
+  width: var(--size-controllo);
+  height: var(--size-controllo);
   padding: var(--space-0);
   border: var(--border-sottile) solid var(--color-filo-2);
   border-radius: var(--radius-tondo);
@@ -14363,13 +14380,12 @@ a.conti__conto:active {
   }
 }
 
-/* La riga presa: sale di 2 px e prende il fondo quieto; la pagina fa posto
-   alle altre con la stessa durata e la stessa curva. */
+/* La riga presa: sale di 2 px, niente altro (tavola og1-15); la pagina fa
+   posto alle altre con la stessa durata e la stessa curva. */
 .riga-personalizza--presa {
   position: relative;
   z-index: 1;
   transform: translateY(calc(-1 * var(--space-half)));
-  background: var(--color-carta-2);
 }
 .riga-personalizza--presa .riga-personalizza__maniglia {
   cursor: grabbing;

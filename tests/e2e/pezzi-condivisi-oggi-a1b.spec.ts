@@ -69,19 +69,21 @@ test("#1002: il + leggero è un cerchio da 32 con area da 44, il titolo pesa 700
   const tile = page.getByTestId("ds-riquadro-spesa");
   const plus = tile.getByRole("button", { name: "Aggiungi alla spesa" });
   const box = await plus.boundingBox();
-  expect(box!.width).toBe(44);
-  expect(box!.height).toBe(44);
+  expect(box!.width).toBe(32);
+  expect(box!.height).toBe(32);
   const circle = await plus.evaluate((node) => {
-    const cs = getComputedStyle(node, "::before");
+    const cs = getComputedStyle(node);
+    const area = getComputedStyle(node, "::before");
     return {
-      width: cs.width,
-      height: cs.height,
+      width: area.width,
+      height: area.height,
       border: cs.borderTopWidth,
       radius: cs.borderTopLeftRadius,
     };
   });
-  expect(circle.width).toBe("32px");
-  expect(circle.height).toBe("32px");
+  // The area of touch is the ::before
+  expect(circle.width).toBe("44px");
+  expect(circle.height).toBe("44px");
   expect(circle.border).toBe("1px");
   expect(parseFloat(circle.radius)).toBeGreaterThanOrEqual(16);
   const title = await tile
@@ -115,7 +117,15 @@ test("#1002: «Altre 3 cose» è un collegamento sottolineato con area da 44", a
     .getByRole("link", { name: "Altre 3 cose", exact: true });
   await expect(more).toBeVisible();
   const box = await more.boundingBox();
-  expect(box!.height).toBeGreaterThanOrEqual(44);
+  // The line of text is 22 high and starts at the edge of the rows (x = 40)
+  expect(box!.height).toBe(22);
+  const tile = await page.getByTestId("ds-riquadro-spesa").boundingBox();
+  expect(box!.x - tile!.x).toBe(17);
+  const area = await more.evaluate((node) => {
+    const cs = getComputedStyle(node, "::before");
+    return parseFloat(cs.height);
+  });
+  expect(area).toBeGreaterThanOrEqual(44);
   expect(
     await more.evaluate((node) => getComputedStyle(node).textDecorationLine),
   ).toBe("underline");
@@ -129,10 +139,20 @@ test("#1002: le righe del riquadro hanno il filo tra l'una e l'altra e la spunta
   await expect(rows).toHaveCount(3);
   const second = await rows.nth(1).evaluate((node) => {
     const cs = getComputedStyle(node);
-    return { top: cs.borderTopWidth, min: parseFloat(cs.minHeight) };
+    return { top: cs.borderTopWidth };
   });
   expect(second.top).toBe("1px");
-  expect(second.min).toBe(64);
+  // Measures of og1-14 (2x): two lines 64, one line 59 with its line, the
+  // «Spesa» tile 291 high and the first row 53 from the edge of the tile
+  const heights = await rows.evaluateAll((nodes) =>
+    nodes.map((node) => node.getBoundingClientRect().height),
+  );
+  expect(heights).toEqual([64, 59, 64]);
+  const tile = page.getByTestId("ds-riquadro-spesa");
+  const tileBox = await tile.boundingBox();
+  const firstBox = await rows.first().boundingBox();
+  expect(firstBox!.y - tileBox!.y).toBe(53);
+  expect(tileBox!.height).toBe(291);
   const check = rows
     .first()
     .getByRole("checkbox", { name: "Segna «Latte intero» come preso" });
@@ -263,6 +283,25 @@ test("#1002: le righe da aggiungere hanno il cerchio + con area da 44 e il titol
   expect(parseFloat(style.radius)).toBeGreaterThanOrEqual(20);
   expect(style.area).toEqual(["44px", "44px"]);
   expect(style.weight).toBe("600");
+});
+
+test("#1002: le righe di Personalizza hanno il passo di 71 (og1-15) e la riga presa non ha fondo", async ({
+  page,
+}) => {
+  await open(page, 390, 844);
+  for (const group of ["ds-gruppo-in-oggi", "ds-gruppo-non-in-oggi"]) {
+    const tops = await page
+      .getByTestId(group)
+      .locator("li")
+      .evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().top));
+    for (let i = 1; i < tops.length; i += 1) {
+      expect(tops[i]! - tops[i - 1]!, group).toBe(71);
+    }
+  }
+  const background = await page
+    .getByTestId("ds-personalizza-spesa")
+    .evaluate((node) => getComputedStyle(node).backgroundColor);
+  expect(background).toBe("rgba(0, 0, 0, 0)");
 });
 
 test("#1002: la riga presa si alza di 2 px in 200 ms; con movimento ridotto resta ferma", async ({

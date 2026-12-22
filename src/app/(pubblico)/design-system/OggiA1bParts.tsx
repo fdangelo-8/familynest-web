@@ -119,6 +119,7 @@ function DeadlinesTile() {
             </span>
             <span className="riquadro-casa__riga-info">Ogni mese</span>
           </span>
+          <Avatar name="Biscotto" color="zafferano" size="pila" />
           <Icon name="chevron-right" className="riga-lista__freccia" />
         </li>
         <li>
