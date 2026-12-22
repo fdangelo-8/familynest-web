@@ -1,8 +1,9 @@
 /*
  * Colours and shapes of the picture of the access pages (`TodayScene
- * shape="accesso"`, specification 553 §2.3). They are not part of the token
- * palette: the colours of a picture live only in the picture, and here, outside
- * the CSS and the UI components, where nothing may write a colour by hand.
+ * shape="accesso"`, specification 553 §2.3 and 634 §6). They are not part of
+ * the token palette: the colours of a picture live only in the picture. This
+ * is the one declared exception to «no hand-written colours»: hex only, only
+ * in this folder (decision on #903, checked by `design-system-static` CA-10).
  */
 
 export const ACCESS_SCENE = {

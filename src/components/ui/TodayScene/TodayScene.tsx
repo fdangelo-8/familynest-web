@@ -1,12 +1,12 @@
 import { useId } from "react";
-import { ACCESS_SCENE as S } from "@/lib/access-scene";
+import { ACCESS_SCENE as S } from "./palette";
 
 export type TodaySceneShape = "accesso";
 
 /*
  * The colours live only inside the SVG (specification 553 §2.3, as in F6
- * #507), and are read from `src/lib/access-scene.ts`: no UI component writes a
- * colour. The two themes are two groups of the same drawing; the shared
+ * #507), and are read from `./palette.ts`, the only file of the UI components
+ * allowed to hold hex colours. The two themes are two groups of the same drawing; the shared
  * classes `.solo-chiaro` and `.solo-scuro` show one of them, with the same
  * rule as the rest of the app (`data-aspetto` first, then the system).
  */
