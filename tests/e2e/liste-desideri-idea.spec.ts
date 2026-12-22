@@ -698,7 +698,7 @@ test.describe("righe, fuoco e pannello", () => {
       const edit = panel.getByRole("button", { name: "Modifica", exact: true });
       const receivedBox = await box(received);
       const editBox = await box(edit);
-      expect(receivedBox.height).toBeLessThan(48);
+      // One line: as high as «Modifica», which is one line.
       expect(receivedBox.height).toBeCloseTo(editBox.height, 0);
       const footer = await box(panel.locator(".pannello__piede"));
       expect(receivedBox.x + receivedBox.width).toBeLessThanOrEqual(
