@@ -99,7 +99,7 @@ test.describe("accesso e isolamento", () => {
     await expect(page).toHaveURL(/\/onboarding/);
   });
 
-  test("CA-3: B non vede la lista di Sofia: «Questa pagina non c’è» e nessun dato nell'HTML", async ({
+  test("CA-3: B non vede la lista di Sofia: «Qui non c'è niente» e nessun dato nell'HTML", async ({
     page,
     baseURL,
   }) => {
@@ -113,7 +113,7 @@ test.describe("accesso e isolamento", () => {
     expect(html).not.toMatch(/Casa D(?:'|&#x27;|’)Angelo/);
   });
 
-  test("CA-4: animale, adulto (anche sé stessi), id non valido e id casuale: «Questa pagina non c’è», mai l'errore di caricamento", async ({
+  test("CA-4: animale, adulto (anche sé stessi), id non valido e id casuale: «Qui non c'è niente», mai l'errore di caricamento", async ({
     page,
     baseURL,
   }) => {
@@ -135,7 +135,7 @@ test.describe("accesso e isolamento", () => {
     });
   });
 
-  test("CA-5: V non vede la lista di Mia: «Questa pagina non c’è», né HTML né risposte di rete con i suoi dati", async ({
+  test("CA-5: V non vede la lista di Mia: «Qui non c'è niente», né HTML né risposte di rete con i suoi dati", async ({
     page,
     baseURL,
   }) => {

@@ -98,7 +98,7 @@ test.describe("accesso e isolamento", () => {
     await expect(page).toHaveURL(/\/onboarding/);
   });
 
-  test("CA-16: adulti, animale, id non valido e inesistente: «Questa pagina non c’è»", async ({
+  test("CA-16: adulti, animale, id non valido e inesistente: «Qui non c'è niente»", async ({
     page,
     baseURL,
   }) => {
@@ -119,7 +119,30 @@ test.describe("accesso e isolamento", () => {
     }
   });
 
-  test("CA-17: un'altra casa non vede il figlio: «Questa pagina non c’è» e nessun dato in rete", async ({
+  test("CA-16 (posizione): lo stato «non c'è» ha un solo main e il titolo sta dove sta nella 404 della cornice, a 390 e a 1280", async ({
+    page,
+    baseURL,
+  }) => {
+    needsSeed("A");
+    await signInAs(page.context(), baseURL as string, "A");
+    for (const size of [
+      { width: 390, height: 844 },
+      { width: 1280, height: 800 },
+    ]) {
+      await page.setViewportSize(size);
+      await page.goto("/pagina-che-non-esiste-894");
+      await expect(h1(page)).toHaveText(NOT_FOUND);
+      const frame = await h1(page).boundingBox();
+      await page.goto(childPath(LAURA));
+      await expect(h1(page)).toHaveText(NOT_FOUND);
+      await expect(page.locator("main")).toHaveCount(1);
+      const missing = await h1(page).boundingBox();
+      expect(missing?.x).toBeCloseTo(frame?.x ?? -1, 0);
+      expect(missing?.y).toBeCloseTo(frame?.y ?? -1, 0);
+    }
+  });
+
+  test("CA-17: un'altra casa non vede il figlio: «Qui non c'è niente» e nessun dato in rete", async ({
     page,
     baseURL,
   }) => {

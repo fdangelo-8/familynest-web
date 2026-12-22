@@ -86,6 +86,29 @@ export const it = {
       "Qui leggerai le regole per usare {app}. Stiamo preparando questa pagina.",
     privacySoon:
       "Qui leggerai quali dati raccoglie {app}, perché e come li proteggiamo. Stiamo preparando questa pagina.",
+    // Pieces of the access pages shared by A20-A23 (#888, specification 553 §9).
+    legalRules: "Le regole del servizio sono nei ",
+    legalTerms: "Termini d'uso",
+    legalData: "Come trattiamo i tuoi dati è scritto nell'",
+    legalPrivacy: "Informativa sulla privacy",
+    consentsLegend: "Consensi",
+    consentTerms:
+      "Ho letto l'informativa sulla privacy e accetto i termini d'uso",
+    consentPrivacyLink: "Informativa",
+    consentTermsLink: "Termini",
+    consentAdult: "Ho almeno 18 anni",
+    consentAdultNote:
+      "Gli account sono per gli adulti. I figli li aggiungi tu, senza account.",
+    consentNews: "Mandatemi le novità dell'app per mail",
+    consentNewsNote:
+      "Facoltativo. Al massimo una al mese. Puoi smettere quando vuoi.",
+    sharedDevice: "Questo telefono non è solo mio",
+    sharedDeviceNote:
+      "Non resti dentro a lungo: ti chiediamo di nuovo la password più spesso.",
+    resendReady: "Puoi chiederla di nuovo.",
+    resendTitle: "Manda di nuovo la mail",
+    resendWait: "Puoi chiederla tra {seconds} secondi",
+    resendWaitOne: "Puoi chiederla tra 1 secondo",
   },
   // System pages (A23 #556, shared part #868): 404, error, maintenance and the
   // expired link. `{app}` is the product name, `{ora}` an hour, `{nome}` the

@@ -37,8 +37,11 @@ async function openAddFromBar(page: Page): Promise<void> {
 /** Opens «Nuovo impegno» from the entry of Oggi, writes a title and saves. */
 async function saveEventFromBar(page: Page): Promise<void> {
   await expect(async () => {
+    // On the computer Oggi also has the «+» of La giornata (#534): the bar
+    // comes first in the page.
     await page
       .getByRole("link", { name: "Nuovo impegno", exact: true })
+      .first()
       .click();
     await expect(eventDialogOf(page)).toBeVisible({ timeout: 2000 });
   }).toPass();
@@ -73,6 +76,9 @@ test.describe("Aggiungi più volte di seguito", () => {
     baseURL,
     casa,
   }) => {
+    // The timers stay the real ones; only the date is fixed on an afternoon:
+    // after 22:00 (Rome) Oggi has no «+» of La giornata (it shows «Domani»).
+    await page.clock.setFixedTime(NOW);
     await casa.signIn(page, baseURL, "Marco");
     await page.goto("/oggi");
     await expect(

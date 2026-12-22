@@ -223,10 +223,14 @@ test.describe("etichetta della fonte", () => {
       await u.rita.signInContext(page.context(), baseURL as string);
       const seen = watchSourceAnswers(page);
       await page.goto("/oggi");
-      await expect(
-        page.getByRole("link", { name: new RegExp(VISITA) }).first(),
-      ).toBeVisible();
-      await page.getByRole("button", { name: /Nest/ }).first().click();
+      // With the lens «Io» Oggi shows only what is hers (A1a): the visit of
+      // U is Rita's to see with the lens «Nest».
+      await expect(async () => {
+        await page.getByRole("button", { name: /Nest/ }).first().click();
+        await expect(
+          page.getByRole("link", { name: new RegExp(VISITA) }).first(),
+        ).toBeVisible({ timeout: 2000 });
+      }).toPass();
       await expect(page.getByRole("main")).not.toContainText("Google");
       // The network too: what reached Rita's browser has no provider, calendar or mail.
       await expect.poll(() => seen.count()).toBeGreaterThan(0);

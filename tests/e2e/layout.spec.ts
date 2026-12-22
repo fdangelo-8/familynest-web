@@ -823,6 +823,9 @@ test.describe("sessione con utenti", () => {
     withUser("A");
     for (const route of ["/oggi", "/calendario", "/casa/spesa", "/spazi"]) {
       await openAs(page, baseURL, "A", route);
+      // There is always exactly one <main id="contenuto">, also while the
+      // page streams in (the loading shell is swapped, never added).
+      await expect(page.locator("main#contenuto"), route).toHaveCount(1);
       // The <main> can be swapped (loading shell -> page): read it again until
       // the one that stays is measured (a detached node has no styles).
       await expect
@@ -1587,13 +1590,24 @@ test.describe("telefono: punto delle novità e ordine del Tab", () => {
     baseURL,
   }) => {
     withUser("A");
+    // After 22:00 (Rome) «La giornata» gives way to «Domani», which has no
+    // «+»: the clock is fixed on an afternoon (Tuesday 20 October 2026, 15:52).
+    await page.clock.setFixedTime(new Date("2026-10-20T13:52:00Z"));
     await openReady(page, baseURL, "/oggi");
+    // The «+» sits in «La giornata»: it exists once the first reading is done.
+    await expect(page.locator('[aria-busy="true"]')).toHaveCount(0, {
+      timeout: 20_000,
+    });
     const entry = page.getByRole("link", {
       name: "Nuovo impegno",
       exact: true,
     });
     await expect(entry).toBeVisible();
-    await expect(entry).toHaveAttribute("href", "/aggiungi");
+    // The «+» of La giornata carries the day of today (#534).
+    await expect(entry).toHaveAttribute(
+      "href",
+      /\/aggiungi(\?giorno=\d{4}-\d{2}-\d{2})?$/,
+    );
     // a square of 44 px on the right, full (the design of `og1-02`)
     const box = (await entry.boundingBox())!;
     expect([Math.round(box.width), Math.round(box.height)]).toEqual([44, 44]);
@@ -1605,7 +1619,7 @@ test.describe("telefono: punto delle novità e ordine del Tab", () => {
         timeout: 2000,
       });
     }).toPass();
-    await expect(page).toHaveURL(/\/aggiungi$/);
+    await expect(page).toHaveURL(/\/aggiungi(\?giorno=\d{4}-\d{2}-\d{2})?$/);
   });
 
   test("CA-9: nell'app «Spazi» non ha il punto delle novità", async ({
