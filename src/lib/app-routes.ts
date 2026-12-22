@@ -84,7 +84,16 @@ export type BarConfig =
       /** The title is the page's h1 on the phone (Notifiche) */
       titleIsHeading?: boolean;
       /** Icon link on the right, instead of the page's own action */
-      link?: { href: string; icon: IconName; label: string };
+      link?: {
+        href: string;
+        icon: IconName;
+        label: string;
+        /**
+         * Written link («Impostazioni», `a.btn-link`) instead of the icon: the
+         * name is this text followed by the hidden rest of `label` (N6, #972)
+         */
+        text?: string;
+      };
     }
   /** No header: the page has its own (the search on the phone) */
   | { kind: "none" };
@@ -152,6 +161,16 @@ const ROUTES: readonly RouteDef[] = [
     phone: section(true),
     bottomNav: true,
     desktop: { title: it.shell.today, newEvent: true },
+  },
+  // «Personalizza Oggi» (A1b, #1001): the arrow leads back to Oggi, on the
+  // phone and on a computer; no «Nuovo impegno» in the bar of the computer.
+  {
+    path: "/oggi/personalizza",
+    nav: "oggi",
+    phone: { kind: "detail", fallback: "/oggi" },
+    bottomNav: true,
+    desktop: { title: it.shell.today },
+    back: "/oggi",
   },
   {
     path: "/aggiungi",

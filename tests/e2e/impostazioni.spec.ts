@@ -32,7 +32,7 @@ async function open(page: Page, path: string, name: string) {
   await page.goto(path);
   await expect(
     page.getByRole("heading", { level: 1, name, exact: true }),
-  ).toBeAttached();
+  ).toBeVisible();
   await waitHydrated(main(page));
 }
 

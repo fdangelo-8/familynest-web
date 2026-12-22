@@ -276,7 +276,10 @@ test.describe("token e base", () => {
     // Approved differences: the navigation of the old frame (`.nav-basso*`,
     // `.btn-aggiungi*`, `.nav-alto*`) was replaced by the new frame in F5
     // (#506, §2 of docs/specifiche/506-guscio-navigazione.md).
-    const REPLACED_IN_F5 = /^(nav-basso|nav-alto|btn-aggiungi)(__|--|$)/;
+    // The month was redrawn in A6 (#539, #967): no colour for weekends and
+    // holidays any more (`docs/specifiche/539-calendario-mese-grafica.md` §8).
+    const REPLACED_IN_F5 =
+      /^(nav-basso|nav-alto|btn-aggiungi)(__|--|$)|^griglia-mese__cella--(weekend|festa)$/;
     const missing = [...wanted].filter(
       (name) => !foundSet.has(name) && !REPLACED_IN_F5.test(name),
     );
@@ -298,13 +301,14 @@ test.describe("icone", () => {
   // Then «list-checks» and «alarm-clock» of Casa 2.0 (#813), and five of the
   // wish lists (A15, #865): share, book, shirt, volleyball, star.
   // Then «arrow-down», «external-link» and «graduation-cap» of A4c (#796).
-  test("CA-12: uno sprite con 120 simboli, senza stethoscope", async ({
+  // Then «grip-vertical», «rows-2» and «minus» of A1b (#1002).
+  test("CA-12: uno sprite con 123 simboli, senza stethoscope", async ({
     page,
   }) => {
     await expect(
       page.locator('svg.sprite-icone[aria-hidden="true"]'),
     ).toHaveCount(1);
-    await expect(page.locator("svg.sprite-icone symbol")).toHaveCount(120);
+    await expect(page.locator("svg.sprite-icone symbol")).toHaveCount(123);
     await expect(page.locator("#i-stethoscope")).toHaveCount(0);
     await expect(page.locator("#i-calendar")).toHaveCount(1);
   });
@@ -1477,9 +1481,11 @@ test.describe("correzioni approvate (#52)", () => {
   });
 
   test("CA-9 (#52): le combinazioni di colore dei numeri", async ({ page }) => {
+    // A6 (#539): no colour for weekends and holidays; today is a ring, the
+    // chosen day the full disc.
     await addCells(page, [
-      "griglia-mese__cella--fuori griglia-mese__cella--festa",
-      "griglia-mese__cella--weekend",
+      "griglia-mese__cella--fuori",
+      "griglia-mese__cella--selezionata",
       "griglia-mese__cella--oggi",
       "",
     ]);
@@ -1489,13 +1495,20 @@ test.describe("correzioni approvate (#52)", () => {
         .locator(".griglia-mese__numero")
         .evaluate((el) => {
           const s = getComputedStyle(el);
-          return { color: s.color, background: s.backgroundColor };
+          return {
+            color: s.color,
+            background: s.backgroundColor,
+            shadow: s.boxShadow,
+          };
         });
-    sameColor((await read(0)).color, "#b3261e");
-    sameColor((await read(1)).color, "#55686c");
+    sameColor((await read(0)).color, "#55686c");
+    const chosen = await read(1);
+    sameColor(chosen.color, "#ffffff"); // #634: --color-latte
+    sameColor(chosen.background, "#10262a");
     const today = await read(2);
-    sameColor(today.color, "#ffffff"); // #634: --color-latte
-    sameColor(today.background, "#10262a");
+    sameColor(today.color, "#10262a");
+    expect(today.shadow).not.toBe("none");
+    expect(today.background).toBe("rgba(0, 0, 0, 0)");
     sameColor((await read(3)).color, "#10262a");
   });
 

@@ -3571,75 +3571,252 @@ button.riga-lista {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr)); /* #313 */
 }
+/* Calendario Mese (A6, #539, richiesta #967): la griglia di
+   docs/specifiche/539-calendario-mese-grafica.md. Un disco per giorno: la
+   forma dice «niente scuola», il fondo dice scelto, «niente scuola» o
+   «Liberi insieme», l'anello dice oggi. */
 .griglia-mese__intestazione {
-  height: var(--space-6);
   display: flex;
+  justify-content: center;
   align-items: center;
-  padding-left: var(--space-2);
+  padding-bottom: var(--space-3);
   font-size: var(--text-etichetta-size);
-  font-weight: var(--weight-forte);
+  line-height: var(--text-etichetta-line);
+  font-weight: var(--weight-normale);
   color: var(--color-inchiostro-2);
 }
 .griglia-mese__cella {
   min-height: var(--size-cella-mese); /* #313 */
   border: 0;
-  border-top: var(--border-sottile) solid var(--color-filo);
   background: transparent;
-  display: grid;
-  grid-template-rows: auto auto;
-  align-content: start;
-  justify-items: start;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
   gap: var(--space-1);
-  padding: var(--space-1);
+  padding: 0;
   cursor: pointer;
   color: var(--color-inchiostro);
+  font: inherit;
+  outline: none;
 }
 .griglia-mese__numero {
-  min-width: var(--size-avatar-s);
-  /* #313: al 100% il cerchio resta di 24 px (con min-height la riga di 26 px
-     lo allungherebbe e sposterebbe il numero); col testo grande cresce con
-     il numero (18 px × 4/3 = 24 px al 100%) */
-  height: max(var(--size-avatar-s), calc(var(--text-cella-size) * 4 / 3));
+  position: relative;
+  /* #313: al 100% il disco è di 32 px, col testo grande cresce restando tondo */
+  min-width: max(
+    var(--size-avatar-m),
+    calc(var(--text-corpo-line) + var(--space-1))
+  );
+  min-height: max(
+    var(--size-avatar-m),
+    calc(var(--text-corpo-line) + var(--space-1))
+  );
   border-radius: var(--radius-tondo);
   display: grid;
   place-items: center;
-  font-family: var(--font-titoli);
-  font-weight: var(--weight-sottile);
-  font-size: var(--text-cella-size);
-  line-height: var(--text-cella-line);
+  font-family: var(--font-testo);
+  font-weight: var(--weight-forte);
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-line);
   font-variant-numeric: tabular-nums;
+  color: var(--color-inchiostro);
+  transition:
+    background-color var(--durata-rapida) var(--curva),
+    box-shadow var(--durata-rapida) var(--curva);
 }
 .griglia-mese__punti {
   display: flex;
-  padding-left: var(--space-1);
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-half);
+  height: var(--size-pallino);
+  animation: mese-appare var(--durata-rapida) var(--curva);
 }
-.griglia-mese__punti .avatar {
-  box-shadow: 0 0 0 var(--border-sottile) var(--color-carta);
+/* Un puntino per persona, con il bordino dei segni chiari (#970) */
+.griglia-mese__punto,
+.griglia-mese__altri {
+  flex: none;
+  width: var(--size-pallino);
+  height: var(--size-pallino);
+  border-radius: var(--radius-tondo);
+  background: var(--c);
+  box-shadow: inset 0 0 0 var(--border-sottile) var(--color-filo-campo);
 }
-.griglia-mese__punti .avatar + .avatar {
-  margin-left: calc(-1 * var(--space-half));
+.griglia-mese__altri {
+  background: var(--color-inchiostro-2);
 }
 .griglia-mese__cella--fuori .griglia-mese__numero {
   color: var(--color-inchiostro-2); /* #52 */
 }
-.griglia-mese__cella--weekend .griglia-mese__numero {
-  color: var(--color-inchiostro-2);
+.griglia-mese__cella--scuola .griglia-mese__numero {
+  border-radius: var(--radius-s);
+  background: var(--color-scelta-tenue);
+  box-shadow: inset 0 0 0 var(--border-sottile) var(--color-filo-campo);
 }
-.griglia-mese__cella--festa .griglia-mese__numero {
-  color: var(--color-allerta);
+.griglia-mese__cella--insieme .griglia-mese__numero {
+  background: var(--color-insieme);
+  box-shadow: inset 0 0 0 var(--border-sottile) var(--color-insieme-bordo);
 }
 .griglia-mese__cella--oggi .griglia-mese__numero {
+  box-shadow: inset 0 0 0 var(--border-medio) var(--color-inchiostro);
+}
+.griglia-mese__cella--selezionata .griglia-mese__numero {
   background: var(--color-pieno);
   color: var(--color-latte);
+  box-shadow: none;
 }
-.griglia-mese__cella--selezionata {
-  background: var(--color-superficie);
-  border-radius: var(--radius-m);
-  border-top-color: transparent;
-  box-shadow: inset 0 0 0 var(--border-sottile) var(--color-filo-2);
+/* Segni sul numero: la stellina in alto a destra, il punto rosso in alto a sinistra */
+.icona.griglia-mese__stellina {
+  width: var(--size-stellina);
+  height: var(--size-stellina);
+  color: var(--color-inchiostro);
+  fill: currentColor;
+  stroke: var(--color-carta);
+  stroke-width: var(--space-1);
+  paint-order: stroke;
 }
-.griglia-mese__cella--selezionata .griglia-mese__punti .avatar {
-  box-shadow: 0 0 0 var(--border-sottile) var(--color-superficie);
+.griglia-mese__numero > .griglia-mese__stellina {
+  position: absolute;
+  top: calc(var(--space-half) - var(--size-stellina) / 2);
+  right: calc(var(--size-stellina) / -2);
+  animation: mese-appare var(--durata-rapida) var(--curva);
+}
+.griglia-mese__stessa-ora {
+  position: absolute;
+  top: calc(var(--space-half) - var(--size-segno-mese) / 2);
+  left: calc(var(--size-segno-mese) / -2);
+  width: var(--size-segno-mese);
+  height: var(--size-segno-mese);
+  border-radius: var(--radius-tondo);
+  background: var(--color-allerta-pieno);
+  box-shadow: 0 0 0 var(--border-sottile) var(--color-carta);
+  animation: mese-appare var(--durata-rapida) var(--curva);
+}
+@keyframes mese-appare {
+  from {
+    opacity: 0;
+  }
+}
+/* Fuoco da tastiera: l'anello sta sul disco e ne segue la forma */
+.griglia-mese__cella:focus-visible {
+  position: relative;
+  z-index: calc(var(--z-base) + 1);
+}
+.griglia-mese__cella:focus-visible .griglia-mese__numero {
+  outline: var(--border-fuoco) solid var(--color-fuoco);
+  outline-offset: var(--space-half);
+}
+/* Passaggio del mouse e premuto (non disegnati): anello del colore del bordino
+   del disco; oggi tiene il suo anello e il giorno scelto non cambia */
+@media (hover: hover) {
+  button.griglia-mese__cella:not(
+      .griglia-mese__cella--selezionata,
+      .griglia-mese__cella--oggi
+    ):hover
+    .griglia-mese__numero {
+    box-shadow: inset 0 0 0 var(--border-medio) var(--color-filo-campo);
+  }
+  button.griglia-mese__cella--insieme:not(
+      .griglia-mese__cella--selezionata,
+      .griglia-mese__cella--oggi
+    ):hover
+    .griglia-mese__numero {
+    box-shadow: inset 0 0 0 var(--border-medio) var(--color-insieme-bordo);
+  }
+}
+button.griglia-mese__cella:not(
+    .griglia-mese__cella--selezionata,
+    .griglia-mese__cella--oggi
+  ):active
+  .griglia-mese__numero {
+  box-shadow: inset 0 0 0 var(--border-medio) var(--color-filo-campo);
+}
+button.griglia-mese__cella--insieme:not(
+    .griglia-mese__cella--selezionata,
+    .griglia-mese__cella--oggi
+  ):active
+  .griglia-mese__numero {
+  box-shadow: inset 0 0 0 var(--border-medio) var(--color-insieme-bordo);
+}
+button.griglia-mese__cella--selezionata {
+  cursor: default;
+}
+/* Legenda sotto la griglia */
+.legenda-mese {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-4);
+  row-gap: var(--space-1);
+  margin: var(--space-0);
+  padding: var(--space-0);
+  list-style: none;
+}
+.legenda-mese__voce {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-etichetta-size);
+  line-height: var(--text-etichetta-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+.legenda-mese__segno {
+  flex: none;
+}
+.legenda-mese__segno--scuola {
+  width: var(--size-segno-legenda);
+  height: var(--size-segno-legenda);
+  border-radius: var(--radius-xs);
+  background: var(--color-scelta-tenue);
+  box-shadow: inset 0 0 0 var(--border-sottile) var(--color-filo-campo);
+}
+.legenda-mese__segno--stessa-ora {
+  width: var(--size-segno-mese);
+  height: var(--size-segno-mese);
+  border-radius: var(--radius-tondo);
+  background: var(--color-allerta-pieno);
+}
+/* Titolo del mese: l'anno attenuato, sulla stessa linea di base */
+.periodo__anno {
+  margin-inline-start: var(--space-2);
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+/* Pagina del mese: come `.settimana`; la griglia sta a 12 px dal filtro e la
+   legenda a 8 dalla griglia, dopo l'avviso d'errore la griglia a 8 */
+.mese {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  align-content: start;
+  min-width: var(--space-0);
+}
+.mese > .griglia-mese {
+  margin-top: calc(var(--space-1) * -1);
+}
+.mese > .avviso + .griglia-mese {
+  margin-top: calc(var(--space-2) - var(--space-4));
+}
+.mese > .legenda-mese {
+  margin-top: calc(var(--space-2) - var(--space-4));
+}
+@media (min-width: 900px) and (min-height: 600px) {
+  .mese {
+    max-width: var(--grid-colonna-stretta);
+  }
+  /* Da computer «Nuovo impegno» è già nella barra in alto */
+  .mese .btn-icona--pieno {
+    display: none;
+  }
+}
+.mese .periodo h1 {
+  white-space: normal;
+}
+.mese .periodo__frecce {
+  flex: none;
+  align-items: center;
 }
 
 /* Vista Giorno «chi è dove» e griglia settimana: posizioni in classi generate (vedi fondo file) */
@@ -5753,11 +5930,13 @@ button.riga-lista {
 
 /* Movimento ridotto: niente animazioni né transizioni, ovunque. Fanno
    eccezione i fogli, le finestre, i dialoghi e il velo (F4c, #505): hanno una
-   breve dissolvenza e nessuno spostamento, regolata più sotto. */
+   breve dissolvenza e nessuno spostamento, regolata più sotto. Anche il
+   marchio dell'entrata dell'accesso (#903): compare con la sola dissolvenza;
+   i suoi tratti restano esclusi da questa eccezione e non si disegnano. */
 @media (prefers-reduced-motion: reduce) {
-  *:not(.foglio, .modale, .dialogo, .velo),
-  *:not(.foglio, .modale, .dialogo, .velo)::before,
-  *:not(.foglio, .modale, .dialogo, .velo)::after {
+  *:not(.foglio, .modale, .dialogo, .velo, .entrata__marchio),
+  *:not(.foglio, .modale, .dialogo, .velo, .entrata__marchio)::before,
+  *:not(.foglio, .modale, .dialogo, .velo, .entrata__marchio)::after {
     animation: none !important;
     transition: none !important;
   }
@@ -6049,74 +6228,12 @@ button.riga-lista {
   background: var(--color-latte-2);
 }
 
-/* Calendario Mese (#27, richiesta condivisa #189): righe della griglia, punti
-   oltre 4, passaggio e premuto sulle celle, link «Oggi» e contorno dei punti. */
+/* Calendario Mese (#27, richiesta condivisa #189; A6 #967): le righe della
+   griglia, una per settimana, sulle sette colonne di `.griglia-mese`. */
 .griglia-mese__riga {
   grid-column: 1 / -1;
   display: grid;
   grid-template-columns: subgrid;
-}
-.griglia-mese__altri {
-  display: none;
-  width: var(--size-punto-membro);
-  height: var(--size-punto-membro);
-  border-radius: var(--radius-tondo);
-  background: var(--color-inchiostro-2);
-  margin-left: calc(-1 * var(--space-half));
-}
-@media (max-width: 767px) {
-  .griglia-mese__punti--molti .avatar:nth-child(n + 4) {
-    display: none;
-  }
-  .griglia-mese__punti--molti .griglia-mese__altri {
-    display: block;
-  }
-}
-/* Contorno di ogni punto, compreso «e altri»: al posto dell'anello color carta */
-.griglia-mese__punti .avatar.avatar--punto,
-.griglia-mese__cella--selezionata .griglia-mese__punti .avatar.avatar--punto,
-.griglia-mese__punti .griglia-mese__altri {
-  box-shadow: 0 0 0 var(--border-sottile) var(--color-filo-campo);
-}
-/* Passaggio e premuto: cornice senza fondo, così i contrasti restano quelli
-   a riposo (il numero rosso di una festa sul fondo carta-2 non arriva a 4,5:1) */
-@media (hover: hover) {
-  .griglia-mese__cella {
-    transition: box-shadow var(--durata-rapida) var(--curva);
-  }
-  button.griglia-mese__cella:not(.griglia-mese__cella--selezionata):hover {
-    border-radius: var(--radius-m);
-    border-top-color: transparent;
-    box-shadow: inset 0 0 0 var(--border-sottile) var(--color-filo-2);
-  }
-}
-button.griglia-mese__cella:not(.griglia-mese__cella--selezionata):active {
-  border-radius: var(--radius-m);
-  border-top-color: transparent;
-  box-shadow: inset 0 0 0 var(--border-sottile) var(--color-filo-2);
-}
-button.griglia-mese__cella--selezionata {
-  cursor: default;
-}
-/* Il fuoco sta sopra le celle vicine */
-.griglia-mese__cella:focus-visible {
-  position: relative;
-  z-index: calc(var(--z-base) + 1);
-}
-/* Link «Oggi» quando si guarda un altro mese: dopo le frecce, su una riga sua
-   fino a 1023 px */
-.periodo--con-oggi {
-  flex-wrap: wrap;
-  row-gap: var(--space-0);
-}
-.periodo__oggi {
-  display: flex;
-}
-@media (max-width: 1023px) {
-  .periodo__oggi {
-    flex-basis: 100%;
-    justify-content: flex-end;
-  }
 }
 
 /* Impostazioni della casa (#41): la sezione raggiunta con un'ancora
@@ -8415,6 +8532,18 @@ body {
 }
 .riga-impegno--occupato .icona {
   vertical-align: middle;
+}
+/* Ricorrenza del giorno scelto (A6, §2.7): non è un link, l'icona al posto
+   dell'ora, niente pila di pallini né freccia */
+.riga-impegno--ricorrenza {
+  grid-template-columns: var(--size-icona-l) minmax(0, 1fr);
+  column-gap: var(--space-5);
+}
+.riga-impegno__icona {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-inchiostro);
 }
 /* «Liberi insieme»: riga gialla che rientra di --space-3 da ogni lato */
 .riga-impegno--insieme {
@@ -12738,8 +12867,50 @@ a.conti__conto:active {
 }
 /* Prima volta su questo apparecchio: marchio, frase riga per riga, foglio.
    La classe la mette la pagina; un tocco o un tasto la toglie. */
-.accesso-cornice--animata .entrata__marchio {
-  animation: accesso-compare var(--durata-entrata-marchio) var(--curva) both;
+.accesso-cornice--animata .entrata__marchio .marchio__tetto,
+.accesso-cornice--animata .entrata__marchio .marchio__secondo {
+  stroke-dasharray: 101;
+}
+/* Il marchio si disegna in --durata-entrata-marchio (1100 ms): il tetto da 100
+   a 900 ms, il secondo tratto da 400 a 900, la scritta da 700 a 1100. I tempi
+   sono percentuali dei keyframe, come nello splash. */
+.accesso-cornice--animata .entrata__marchio .marchio__tetto {
+  animation: accesso-tetto var(--durata-entrata-marchio) var(--curva) both;
+}
+.accesso-cornice--animata .entrata__marchio .marchio__secondo {
+  animation: accesso-secondo var(--durata-entrata-marchio) var(--curva) both;
+}
+.accesso-cornice--animata .entrata__marchio .marchio__lettere {
+  animation: accesso-scritta var(--durata-entrata-marchio) var(--curva) both;
+}
+@keyframes accesso-tetto {
+  0%,
+  9.0909% {
+    stroke-dashoffset: 101;
+  }
+  81.8182%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes accesso-secondo {
+  0%,
+  36.3636% {
+    stroke-dashoffset: 101;
+  }
+  81.8182%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes accesso-scritta {
+  0%,
+  63.6364% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
 }
 .accesso-cornice--animata .entrata__frase > span {
   animation: accesso-sale var(--durata-entrata-frase) var(--curva) both;
@@ -12756,11 +12927,6 @@ a.conti__conto:active {
     var(--durata-entrata-marchio) + var(--durata-entrata-frase)
   );
 }
-@keyframes accesso-compare {
-  from {
-    opacity: 0;
-  }
-}
 @keyframes accesso-sale {
   from {
     opacity: 0;
@@ -12775,7 +12941,11 @@ a.conti__conto:active {
 @media (prefers-reduced-motion: reduce) {
   .accesso-cornice--animata .entrata__marchio,
   .accesso-cornice--animata .entrata__frase > span,
-  .accesso-cornice--animata .entrata__foglio,
+  .accesso-cornice--animata .entrata__foglio {
+    animation: accesso-dissolvenza var(--durata-rapida) linear both;
+    animation-delay: 0s;
+  }
+  /* Testa raccolta: 150 ms (specifica 553 §3.1) */
   .accesso-cornice--entrata:has(
       .entrata__foglio input:focus,
       .entrata__foglio .avviso
@@ -12783,6 +12953,14 @@ a.conti__conto:active {
     .entrata__foglio {
     animation: accesso-dissolvenza var(--durata-salto) linear both;
     animation-delay: 0s;
+  }
+  /* Senza movimento il marchio non si disegna: tratti interi e scritta ferma,
+     compare solo con la dissolvenza dell'entrata. */
+  .accesso-cornice--animata .entrata__marchio .marchio__tetto,
+  .accesso-cornice--animata .entrata__marchio .marchio__secondo,
+  .accesso-cornice--animata .entrata__marchio .marchio__lettere {
+    animation: none;
+    stroke-dasharray: none;
   }
   @keyframes accesso-dissolvenza {
     from {
@@ -12859,6 +13037,13 @@ a.conti__conto:active {
   .accesso-cornice__scena > :not(.accesso-cornice__testo) {
     position: absolute;
     inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  /* La scena (TodayScene shape="accesso"): ferma, riempie la metà e si taglia
+     ai lati con la casa in basso al centro. I colori stanno dentro l'SVG. */
+  .scena--accesso svg {
+    display: block;
     width: 100%;
     height: 100%;
   }
@@ -14053,6 +14238,410 @@ a.conti__conto:active {
 }
 
 /* =========================================================
+   A1b · OGGI: riquadri di casa e Personalizza (#534, richiesta condivisa
+   #1002). Specifica: docs/specifiche/534-oggi-grafica.md §2 e §6; misure
+   dalle tavole og1-14 e og1-15 (780 px = 2x). Blocco a sé, in fondo. Solo
+   variabili. L'elenco da riordinare (tastiera e dito) è della pagina.
+   ========================================================= */
+
+/* Riquadro di casa: bordo `--color-filo-2`, raggio `--radius-l`, nessuna
+   ombra. Uno sotto l'altro, a tutta larghezza. */
+.riquadro-casa {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: var(--space-4);
+  border: var(--border-sottile) solid var(--color-filo-2);
+  border-radius: var(--radius-l);
+  background: var(--color-carta);
+  box-shadow: none;
+}
+.riquadro-casa + .riquadro-casa {
+  margin-block-start: var(--space-3);
+}
+.riquadro-casa__testa {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  /* Il cerchio del + (32) sta a filo del padding; l'area da 44 è il suo ::before */
+  min-height: var(--size-bottone-s);
+  margin-block-end: var(--space-1);
+}
+.riquadro-casa__titolo {
+  flex: 1 1 0;
+  min-width: var(--space-0);
+  margin: var(--space-0);
+  font-size: var(--text-titolo-barra-size);
+  line-height: var(--text-titolo-barra-line);
+  font-weight: var(--weight-pieno);
+  color: var(--color-inchiostro);
+}
+.riquadro-casa__conto {
+  margin-inline-start: var(--space-2);
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+
+/* Il «+» leggero: cerchio da 32 a filo, area di tocco da 44 */
+.riquadro-casa__aggiungi {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--size-bottone-s);
+  height: var(--size-bottone-s);
+  padding: var(--space-0);
+  border: var(--border-sottile) solid var(--color-filo-2);
+  border-radius: var(--radius-tondo);
+  background: transparent;
+  color: var(--color-inchiostro);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--durata-rapida) var(--curva);
+}
+.riquadro-casa__aggiungi::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--size-tocco);
+  height: var(--size-tocco);
+  transform: translate(-50%, -50%);
+}
+.riquadro-casa__aggiungi:active {
+  background: var(--color-carta-2);
+}
+@media (hover: hover) {
+  .riquadro-casa__aggiungi:hover {
+    background: var(--color-carta-2);
+  }
+}
+.riquadro-casa__aggiungi:disabled,
+.riquadro-casa__aggiungi[aria-disabled="true"] {
+  opacity: var(--opacity-disabilitato);
+  cursor: not-allowed;
+}
+
+/* Righe: spunta (o il blocco data della scadenza), testo, chi, freccia */
+.riquadro-casa__righe {
+  margin: var(--space-0);
+  padding: var(--space-0);
+  list-style: none;
+}
+.riquadro-casa__righe > li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  /* Misure di og1-14: riga di una linea 59, di due linee 64; il filo è
+     interno (come in `.riga-lista`) e non allunga la riga */
+  min-height: calc(
+    var(--size-riga) + var(--space-half) + var(--border-sottile)
+  );
+  padding-block: var(--space-riga);
+  color: var(--color-inchiostro);
+}
+.riquadro-casa__righe > li + li {
+  box-shadow: inset 0 var(--border-sottile) 0 var(--color-filo);
+}
+.riquadro-casa__righe > li > :where(.tondo-spunta, .riga-lista__data) {
+  flex: none;
+}
+.riquadro-casa__testo {
+  flex: 1 1 0;
+  display: grid;
+  gap: var(--space-0);
+  min-width: var(--space-0);
+}
+.riquadro-casa__riga-titolo {
+  font-size: var(--text-corpo-forte-size);
+  line-height: var(--text-corpo-forte-line);
+  font-weight: var(--weight-normale);
+}
+.riquadro-casa__riga-info {
+  font-size: var(--text-nota-size);
+  line-height: var(--text-nota-line);
+  color: var(--color-inchiostro-2);
+}
+.riquadro-casa__righe > li > .avatar {
+  flex: none;
+}
+.riquadro-casa__righe .riga-lista__freccia {
+  flex: none;
+  color: var(--color-inchiostro-3);
+}
+/* Riga fatta: resta al suo posto, attenuata e non barrata */
+.riquadro-casa__righe
+  > li.riquadro-casa__riga--fatta
+  :where(.riquadro-casa__testo, .avatar) {
+  opacity: var(--opacity-passato);
+}
+
+/* «Altre {k} cose»: collegamento sottolineato, area da 44 */
+.riquadro-casa__altre {
+  position: relative;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  /* Alto come la riga di testo (og1-14); l'area da 44 è il ::before */
+  min-height: var(--text-corpo-line);
+  margin-block-start: var(--space-3);
+  padding: var(--space-0);
+  line-height: var(--text-corpo-line);
+  font-size: var(--text-controllo-size);
+  font-weight: var(--weight-forte);
+  color: var(--color-inchiostro);
+  text-decoration: underline;
+  text-underline-offset: var(--space-link);
+  text-decoration-thickness: var(--border-link);
+}
+.riquadro-casa__altre::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  min-height: var(--size-tocco);
+  transform: translateY(-50%);
+}
+
+/* «Solo il conto»: una riga sola, tutta un collegamento verso la pagina */
+.riquadro-casa--solo-conto {
+  padding: var(--space-0);
+}
+.riquadro-casa--solo-conto > a {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--size-riga-alta);
+  padding: var(--space-4);
+  border-radius: var(--radius-l);
+  color: var(--color-inchiostro);
+  text-decoration: none;
+}
+.riquadro-casa--solo-conto .riquadro-casa__titolo {
+  flex: 1 1 0;
+}
+.riquadro-casa--solo-conto .riga-lista__freccia {
+  flex: none;
+  color: var(--color-inchiostro-3);
+}
+.riquadro-casa--solo-conto > a:active {
+  background: var(--color-premuto);
+}
+@media (hover: hover) {
+  .riquadro-casa--solo-conto > a {
+    transition: background-color var(--durata-rapida) var(--curva);
+  }
+  .riquadro-casa--solo-conto > a:hover {
+    background: var(--color-carta-2);
+  }
+  .riquadro-casa--solo-conto > a:active {
+    background: var(--color-premuto);
+  }
+}
+
+/* Personalizza Oggi: due gruppi, «In Oggi» e «Non in Oggi» */
+.gruppo-personalizza {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.gruppo-personalizza + .gruppo-personalizza {
+  margin-block-start: var(--space-10);
+}
+.gruppo-personalizza__titolo {
+  margin: var(--space-0);
+  font-size: var(--text-titolo-sezione-size);
+  line-height: var(--text-titolo-sezione-line);
+  letter-spacing: var(--text-titolo-sezione-tracking);
+  font-weight: var(--weight-pieno);
+  color: var(--color-inchiostro);
+}
+.gruppo-personalizza__conto {
+  margin-inline-start: var(--space-2);
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-line);
+  letter-spacing: normal;
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+.gruppo-personalizza__righe {
+  margin: var(--space-0);
+  padding: var(--space-0);
+  list-style: none;
+}
+.gruppo-personalizza__righe > li + li {
+  border-top: var(--border-sottile) solid var(--color-filo);
+}
+
+/* Riga di Personalizza: maniglia a sinistra, testo, misura a destra (o il
+   «+» in cerchio per le righe da aggiungere). Il trascinamento è della
+   pagina; qui `--presa`: la riga si alza di 2 px e le altre fanno posto in
+   `--durata-rapida` (200 ms). */
+.riga-personalizza {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  /* og1-15: due linee di testo (38) con 16 sopra e sotto, più il filo: 71 */
+  min-height: var(--size-riga-alta);
+  padding-block: var(--space-4);
+  color: var(--color-inchiostro);
+  transition:
+    transform var(--durata-rapida) var(--curva),
+    background-color var(--durata-rapida) var(--curva);
+}
+.riga-personalizza__maniglia {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--size-icona-l);
+  height: var(--size-icona-l);
+  padding: var(--space-0);
+  border: 0;
+  background: transparent;
+  color: var(--color-inchiostro);
+  cursor: grab;
+  touch-action: none;
+}
+.riga-personalizza__maniglia::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--size-tocco);
+  height: var(--size-tocco);
+  transform: translate(-50%, -50%);
+}
+.riga-personalizza__maniglia:disabled,
+.riga-personalizza__maniglia[aria-disabled="true"] {
+  opacity: var(--opacity-disabilitato);
+  cursor: not-allowed;
+}
+.riga-personalizza__testo {
+  flex: 1 1 0;
+  display: grid;
+  gap: var(--space-0);
+  min-width: var(--space-0);
+}
+.riga-personalizza__titolo {
+  font-size: var(--text-corpo-forte-size);
+  line-height: var(--text-corpo-forte-line);
+  font-weight: var(--weight-normale);
+}
+.riga-personalizza__info {
+  font-size: var(--text-nota-size);
+  line-height: var(--text-nota-line);
+  color: var(--color-inchiostro-2);
+}
+.riga-personalizza__misura {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  /* Alto come la riga di testo (passo di 71, og1-15); l'area da 44 è il ::before */
+  min-height: var(--text-corpo-line);
+  padding: var(--space-0);
+  border: 0;
+  background: transparent;
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+  text-align: end;
+  cursor: pointer;
+}
+.riga-personalizza__misura::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: var(--size-tocco);
+  transform: translateY(-50%);
+}
+.riga-personalizza__misura .icona {
+  flex: none;
+  color: var(--color-inchiostro-3);
+}
+.riga-personalizza__misura:disabled {
+  opacity: var(--opacity-disabilitato);
+  cursor: not-allowed;
+}
+
+/* Riga da aggiungere: il titolo pesa 600 e il «+» sta in un cerchio a filo */
+.riga-personalizza__aggiungi {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--size-controllo);
+  height: var(--size-controllo);
+  /* 40 di cerchio ma passo di 71 come le altre righe (og1-15): il cerchio
+     rientra di un filo sopra e sotto */
+  margin-block: calc(-1 * var(--border-sottile));
+  padding: var(--space-0);
+  border: var(--border-sottile) solid var(--color-filo-2);
+  border-radius: var(--radius-tondo);
+  background: transparent;
+  color: var(--color-inchiostro);
+  cursor: pointer;
+}
+.riga-personalizza__aggiungi::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--size-tocco);
+  height: var(--size-tocco);
+  transform: translate(-50%, -50%);
+}
+.riga-personalizza__aggiungi:disabled {
+  opacity: var(--opacity-disabilitato);
+  cursor: not-allowed;
+}
+.riga-personalizza__aggiungi
+  ~ .riga-personalizza__testo
+  .riga-personalizza__titolo {
+  font-weight: var(--weight-semi);
+}
+.riga-personalizza__aggiungi:active {
+  background: var(--color-carta-2);
+}
+.riga-personalizza__misura:active:not(:disabled) {
+  color: var(--color-inchiostro);
+}
+@media (hover: hover) {
+  .riga-personalizza__aggiungi:hover:not(:disabled) {
+    background: var(--color-carta-2);
+  }
+  .riga-personalizza__misura:hover:not(:disabled) {
+    color: var(--color-inchiostro);
+  }
+}
+
+/* La riga presa: sale di 2 px, niente altro (tavola og1-15); la pagina fa
+   posto alle altre con la stessa durata e la stessa curva. */
+.riga-personalizza--presa {
+  position: relative;
+  z-index: 1;
+  transform: translateY(calc(-1 * var(--space-half)));
+}
+.riga-personalizza--presa .riga-personalizza__maniglia {
+  cursor: grabbing;
+}
+@media (prefers-reduced-motion: reduce) {
+  .riga-personalizza {
+    transition: none;
+  }
+  .riga-personalizza--presa {
+    transform: none;
+  }
+}
+
+/* =========================================================
    «LISTE DEI DESIDERI» · A15 (#548), parte 1: l'elenco
    Solo variabili. Specifica: docs/specifiche/548-liste-desideri-grafica.md,
    §3 «Elenco» e §5 «Stati». Righe e frasi sono ListRow 2.0 così com'è.
@@ -14160,4 +14749,223 @@ a.conti__conto:active {
     max-width: none;
     margin-inline: var(--space-0);
   }
+}
+
+/* ========================================================================
+   NOTIFICHE · A10 (#543, #972): riepilogo, righe e vuoto
+   Specifica: docs/specifiche/543-notifiche-grafica.md §2 (N2, N3, N4).
+   P = calc(var(--space-4) + var(--space-half)) (18, misurato sulla scheda).
+   ======================================================================== */
+
+/* N2 · Riepilogo «Da stamattina, in casa» */
+.riepilogo-casa {
+  padding: calc(var(--space-4) + var(--space-half))
+    calc(var(--space-4) + var(--space-half)) var(--space-0);
+  border-radius: var(--radius-l);
+  background: var(--color-carta-2);
+}
+.riepilogo-casa__titolo {
+  margin: var(--space-0);
+  font-size: var(--text-sottotitolo-size);
+  line-height: var(--text-sottotitolo-line);
+  font-weight: var(--weight-pieno);
+  color: var(--color-inchiostro);
+}
+.riepilogo-casa__sotto {
+  margin: var(--space-0);
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+.riepilogo-casa__righe {
+  margin: var(--space-0);
+  margin-inline: calc(-1 * (var(--space-4) + var(--space-half)));
+  padding: var(--space-0);
+  list-style: none;
+}
+.riepilogo-casa__riga {
+  position: relative;
+  display: grid;
+  grid-template-columns:
+    var(--size-icona-l) minmax(0, 1fr)
+    var(--size-icona-m);
+  column-gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-riga) calc(var(--space-4) + var(--space-half));
+  color: inherit;
+  text-decoration: none;
+  transition: background-color var(--durata-rapida);
+}
+.riepilogo-casa__righe li + li > .riepilogo-casa__riga::before {
+  content: "";
+  position: absolute;
+  inset-inline: calc(var(--space-4) + var(--space-half));
+  top: var(--space-0);
+  height: var(--border-sottile);
+  background: var(--color-filo);
+}
+.riepilogo-casa__righe li:last-child > .riepilogo-casa__riga {
+  border-end-start-radius: var(--radius-l);
+  border-end-end-radius: var(--radius-l);
+}
+.riepilogo-casa__icona {
+  color: var(--color-inchiostro);
+}
+.riepilogo-casa__testo {
+  margin-inline-start: var(--space-2);
+  font-size: var(--text-controllo-size);
+  line-height: var(--text-controllo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro);
+}
+.riepilogo-casa__testo b {
+  font-weight: inherit;
+}
+.riepilogo-casa__freccia {
+  color: var(--color-inchiostro-3);
+}
+a.riepilogo-casa__riga:active {
+  background: var(--color-premuto);
+}
+a.riepilogo-casa__riga:focus-visible {
+  outline-offset: calc(-1 * var(--border-fuoco));
+}
+@media (hover: hover) {
+  a.riepilogo-casa__riga:hover {
+    background: var(--color-premuto);
+  }
+}
+
+/* N3 · Righe di «Tocca a te» e «In casa» */
+.righe-notifiche {
+  margin: var(--space-0);
+  padding: var(--space-0);
+  list-style: none;
+}
+.righe-notifiche > li + li {
+  box-shadow: inset 0 var(--border-sottile) 0 var(--color-filo);
+}
+.notifica {
+  display: grid;
+  grid-template-columns:
+    var(--size-avatar-riga) minmax(0, 1fr)
+    minmax(0, max-content);
+  grid-template-areas:
+    "capo corpo coda"
+    ". azioni azioni";
+  column-gap: var(--space-4);
+  align-items: start;
+  padding-block: var(--space-riga);
+  color: inherit;
+  text-decoration: none;
+  transition: background-color var(--durata-rapida);
+}
+.notifica:has(.notifica__azioni) {
+  padding-block-end: var(--space-4);
+}
+.notifica > :is(.avatar, .notifica__icona) {
+  grid-area: capo;
+}
+.notifica__icona {
+  grid-area: capo;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-avatar-riga);
+  height: var(--size-avatar-riga);
+  color: var(--color-inchiostro);
+}
+.notifica__corpo {
+  grid-area: corpo;
+  min-width: var(--space-0);
+}
+.notifica__titolo {
+  margin: var(--space-0);
+  font-size: var(--text-controllo-size);
+  line-height: var(--text-controllo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro);
+}
+.notifica__titolo b {
+  font-weight: inherit;
+}
+.notifica--da-leggere .notifica__titolo {
+  font-weight: var(--weight-forte);
+}
+.notifica__sotto {
+  margin: var(--space-0);
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+.notifica__etichetta {
+  grid-area: coda;
+  justify-self: end;
+}
+.notifica__punto {
+  grid-area: coda;
+  align-self: start;
+  width: var(--size-pallino-urgente);
+  height: var(--size-pallino-urgente);
+  border-radius: var(--radius-tondo);
+  background: var(--color-pieno);
+}
+.notifica__azioni {
+  grid-area: azioni;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-6);
+  row-gap: var(--space-2);
+  margin-block-start: var(--space-2);
+}
+a.notifica:active {
+  background: var(--color-premuto);
+}
+@media (hover: hover) {
+  a.notifica:hover {
+    background: var(--color-carta-2);
+  }
+  a.notifica:active {
+    background: var(--color-premuto);
+  }
+}
+/* Uscita: dissolvenza, poi la riga si toglie. Ritorno con «Annulla». */
+.notifica--esce {
+  opacity: 0;
+  transition: opacity var(--durata-rapida) var(--curva);
+}
+.righe-notifiche > li {
+  transition: opacity var(--durata-rapida) var(--curva);
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+/* N4 · Vuoto: come .novita-vuoto, con --space-16 sotto l'h1 */
+.notifiche-vuoto {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-block-start: var(--space-16);
+  text-align: start;
+}
+.notifiche-vuoto__icona {
+  color: var(--color-inchiostro);
+}
+.notifiche-vuoto__titolo {
+  margin: var(--space-4) var(--space-0) var(--space-0);
+  font-size: var(--text-titolo-sezione-size);
+  line-height: var(--text-titolo-sezione-line);
+  font-weight: var(--weight-pieno);
+  color: var(--color-inchiostro);
+}
+.notifiche-vuoto__frase {
+  margin: var(--space-1) var(--space-0) var(--space-0);
+  font-size: var(--text-sottotitolo-size);
+  line-height: var(--text-sottotitolo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
 }

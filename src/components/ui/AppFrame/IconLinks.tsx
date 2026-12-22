@@ -7,6 +7,7 @@ import { plural } from "@/lib/i18n";
 import { it } from "@/lib/i18n/messages/it";
 import { cx } from "../cx";
 import { Icon, type IconName } from "../Icon/Icon";
+import { VisuallyHidden } from "../VisuallyHidden/VisuallyHidden";
 import { useOptionalNest } from "./NestProvider";
 
 /**
@@ -103,12 +104,27 @@ export function BarIconLink({
   href,
   icon,
   label,
+  text,
 }: {
   href: string;
   icon: IconName;
   /** Accessible name, written as the action */
   label: string;
+  /**
+   * Written link instead of the icon (N6): `text` is seen, and the rest of
+   * `label` after it is hidden («Impostazioni» + « delle notifiche»).
+   */
+  text?: string;
 }) {
+  if (text !== undefined) {
+    const rest = label.startsWith(text) ? label.slice(text.length) : "";
+    return (
+      <Link href={href} className="btn-link">
+        {text}
+        {rest ? <VisuallyHidden>{rest}</VisuallyHidden> : null}
+      </Link>
+    );
+  }
   return (
     <Link href={href} className="btn-icona" aria-label={label}>
       <Icon name={icon} />
