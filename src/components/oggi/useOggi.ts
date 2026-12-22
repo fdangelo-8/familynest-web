@@ -8,7 +8,13 @@ import {
 import { subscribeEventsChanged } from "@/lib/events-changed";
 import { subscribePendingChecks } from "@/lib/pending-checks";
 import { createClient } from "@/lib/supabase/client";
-import { readOggi, type Client, type OggiData, type ReadFailure } from "./read";
+import {
+  readOggi,
+  readShopping,
+  type Client,
+  type OggiData,
+  type ReadFailure,
+} from "./read";
 
 type State = {
   /** Last good reading; null until the first one works */
@@ -84,9 +90,43 @@ export function useOggi(todayKey: string): Oggi {
     }));
   }, []);
 
+  /**
+   * The background read of the shopping list (realtime, and the fallback
+   * poll): only the list is read and only if it changed, and it never touches
+   * `stale` or `failure`. The alert «Non riusciamo ad aggiornare» is the
+   * business of the readings the person causes: a background read must not
+   * make it vanish under the finger that is about to tap «Riprova», nor flash
+   * a new alert for a list nobody asked about.
+   */
+  const refreshShopping = useCallback(async (): Promise<void> => {
+    const current = dataRef.current;
+    if (!current) return;
+    clientRef.current ??= createClient();
+    const mine = sequence.current;
+    try {
+      const shopping = await readShopping(clientRef.current);
+      // A full reading started meanwhile has the newer truth.
+      if (mine !== sequence.current || dataRef.current !== current) return;
+      const same =
+        shopping.length === current.shopping.length &&
+        shopping.every(
+          (item, index) =>
+            JSON.stringify(item) === JSON.stringify(current.shopping[index]),
+        );
+      if (same) return;
+      const next = { ...current, shopping, shoppingCount: shopping.length };
+      dataRef.current = next;
+      setState((previous) => ({ ...previous, data: next }));
+    } catch {
+      // Nothing to say: the next reading will try again.
+    }
+  }, []);
+
+  const refreshShoppingRef = useRef(refreshShopping);
   useEffect(() => {
     refreshRef.current = refresh;
-  }, [refresh]);
+    refreshShoppingRef.current = refreshShopping;
+  }, [refresh, refreshShopping]);
 
   // First reading, and again when the day changes.
   useEffect(() => {
@@ -132,7 +172,7 @@ export function useOggi(todayKey: string): Oggi {
     let channel: ReturnType<Client["channel"]> | null = null;
     const schedule = () => {
       window.clearTimeout(timer);
-      timer = window.setTimeout(() => void refreshRef.current(), 120);
+      timer = window.setTimeout(() => void refreshShoppingRef.current(), 120);
     };
     void (async () => {
       const { data } = await supabase.auth.getSession();
@@ -187,10 +227,12 @@ export function useOggi(todayKey: string): Oggi {
   // Without a working channel the page reads again every few seconds.
   useEffect(() => {
     if (!householdId || realtimeOk) return;
-    const timer = window.setInterval(
-      () => void refreshRef.current(),
-      FALLBACK_POLL_MS,
-    );
+    const timer = window.setInterval(() => {
+      // Not while the tab is hidden: nobody sees the list.
+      if (document.visibilityState === "visible") {
+        void refreshShoppingRef.current();
+      }
+    }, FALLBACK_POLL_MS);
     return () => window.clearInterval(timer);
   }, [householdId, realtimeOk]);
 
