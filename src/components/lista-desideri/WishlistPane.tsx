@@ -57,11 +57,17 @@ export function WishlistPane({
   wishlist,
   childId,
   computer,
+  alone = false,
+  alsoRetry,
   onChanged,
 }: {
   wishlist: Wishlist;
   childId: string;
   computer: boolean;
+  /** Alone in the page (no columns): a read error is the h1 of the page */
+  alone?: boolean;
+  /** Another read to run again together with this one («Riprova») */
+  alsoRetry?: () => Promise<unknown>;
   /** An idea was added or the link changed: the page may read other counts again */
   onChanged?: () => void;
 }) {
@@ -126,7 +132,7 @@ export function WishlistPane({
   };
 
   const handleRetry = async () => {
-    const ok = await wishlist.retry();
+    const [ok] = await Promise.all([wishlist.retry(), alsoRetry?.()]);
     // The error is gone: the focus goes to the ideas.
     if (ok) requestAnimationFrame(() => ideasRef.current?.focus());
   };
@@ -171,7 +177,7 @@ export function WishlistPane({
       <>
         {bars}
         <PageError
-          headingLevel={computer ? 2 : 1}
+          headingLevel={computer && !alone ? 2 : 1}
           title={it.errorTitle}
           text={it.errorText}
           retrying={wishlist.retrying}

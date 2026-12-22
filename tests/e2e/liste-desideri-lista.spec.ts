@@ -568,11 +568,37 @@ test.describe("computer e stati", () => {
         const add = page.getByRole("button", { name: "Nuova idea" });
         await expect(add).toBeVisible();
         await expect(add).toHaveAttribute("aria-disabled", "true");
+        // One centred error, at most 480 px wide, no columns, one «Riprova»,
+        // no second alert about the children (spec §5, mockup 10).
+        await expect(page.locator(".colonne-desideri")).toHaveCount(0);
         await expect(
-          page
-            .locator(".colonne-desideri__destra")
-            .getByRole("button", { name: "Riprova" }),
+          page.getByText("Non riusciamo a caricare i figli."),
+        ).toHaveCount(0);
+        const retry = page.getByRole("button", { name: "Riprova" });
+        await expect(retry).toHaveCount(1);
+        const box = await page
+          .getByRole("heading", { name: "Le liste non si sono caricate" })
+          .boundingBox();
+        const area = await page.locator("#contenuto").boundingBox();
+        expect(box).not.toBeNull();
+        expect(area).not.toBeNull();
+        const centre = box!.x + box!.width / 2;
+        expect(Math.abs(centre - (area!.x + area!.width / 2))).toBeLessThan(40);
+        const frame = await page
+          .getByRole("heading", { name: "Le liste non si sono caricate" })
+          .evaluate(
+            (el) =>
+              el.closest(".errore-pagina")?.getBoundingClientRect().width ?? 0,
+          );
+        expect(frame).toBeGreaterThan(0);
+        expect(frame).toBeLessThanOrEqual(480);
+        // «Riprova» reads everything again: the columns come back.
+        await page.unrouteAll({ behavior: "ignoreErrors" });
+        await retry.click();
+        await expect(
+          page.getByRole("button", { name: "Aggiungi un'idea per Mia" }),
         ).toBeVisible();
+        await expect(page.locator(".colonne-desideri")).toHaveCount(1);
       } finally {
         await page.unrouteAll({ behavior: "ignoreErrors" });
       }

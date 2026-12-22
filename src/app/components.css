@@ -14250,6 +14250,12 @@ a.conti__conto:active {
 .riga-lista--corrente {
   background: var(--color-carta-2);
 }
+/* Errore di lettura della lista sul computer: solo, centrato, al massimo 480 */
+.lista-desideri--sola {
+  width: 100%;
+  max-width: var(--size-finestra-media);
+  margin-inline: auto;
+}
 @container contenuto (min-width: 56.25rem) {
   .colonne-desideri {
     grid-template-columns: var(--size-colonna-casa) minmax(0, 1fr);

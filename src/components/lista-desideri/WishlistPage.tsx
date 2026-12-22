@@ -62,6 +62,30 @@ export function WishlistPage({ childId }: { childId: string }) {
     );
   }
 
+  // The list itself did not load: one centred error, no columns (spec §5,
+  // mockup 10), and one «Riprova» that reads both again. The alert of the
+  // left column below is only for a failed read of the children while the
+  // list did load.
+  if (wishlist.status === "error") {
+    return (
+      <main
+        id="contenuto"
+        tabIndex={-1}
+        className="pagina pagina-desktop pagina-desktop--centrata"
+      >
+        <div className="lista-desideri lista-desideri--sola">
+          <WishlistPane
+            wishlist={wishlist}
+            childId={childId}
+            computer
+            alone
+            alsoRetry={children.retry}
+          />
+        </div>
+      </main>
+    );
+  }
+
   const left =
     children.read && children.read.ok ? (
       <ChildrenColumn
