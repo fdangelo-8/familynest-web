@@ -1,4 +1,10 @@
-import { expect, test, type Page } from "@playwright/test";
+import {
+  expect,
+  test,
+  type BrowserContext,
+  type Locator,
+  type Page,
+} from "@playwright/test";
 import {
   ALL_TAKEN_LIST,
   FEW_LIST,
@@ -12,10 +18,15 @@ import {
   installScadenzeFake,
 } from "../fixtures/scadenze-fake";
 import { NORMAL_TODOS, installTodosFake } from "../fixtures/todos-fake";
+import { waitForAnimationsToEnd } from "../fixtures/animations";
 import { hasTestUser } from "../fixtures/visual-login";
 import { signInAsCached } from "../fixtures/visual-login-cached";
 
-// Casa · Spesa (#21): one screenshot per state, at 390 and 1280 px (projects).
+// Casa · Spesa (#21, redrawn by #540 / A7): one screenshot per state, at 390 and
+// 1280 px (projects), light and dark. The states: the list with the «Prese»
+// group, the field with the common things, the «Svuota la lista» sheet (and its
+// disabled choices), the confirmation, the emptied list with its toast, empty,
+// all taken, loading, read error, offline.
 // The list is served by a fake of the shopping-list endpoints (see
 // fixtures/spesa-fake.ts): nothing is written to the database, and the shots
 // do not depend on what other suites do in the same Nest. Sign-in, the Nest
@@ -96,40 +107,48 @@ async function shoot(page: Page, name: string) {
   await expect(page).toHaveScreenshot(name);
 }
 
-test("normale", async ({ page }) => {
-  await open(page, { items: NORMAL_LIST });
-  await expect(page.getByTestId("spesa-riga")).toHaveCount(7);
-  await shoot(page, "normale.png");
-});
+/**
+ * Sheet and dialog states: the window keeps its size (the sheet and the
+ * dialog are fixed to the window), once their entrance is over.
+ */
+async function shootWindow(page: Page, name: string) {
+  await page.mouse.move(0, 0);
+  await waitForAnimationsToEnd(page);
+  await expect(page).toHaveScreenshot(name);
+}
 
-test("vuoto", async ({ page }) => {
-  await open(page, { items: [] });
-  await expect(page.getByText("Una lista per tutta la casa")).toBeVisible();
-  await shoot(page, "vuoto.png");
-});
+const svuota = (page: Page) =>
+  page.getByRole("button", { name: "Svuota", exact: true });
+const sheet = (page: Page) =>
+  page.getByRole("dialog", { name: "Svuota la lista" });
+const confirm = (page: Page) =>
+  page.getByRole("alertdialog", { name: "Svuotare tutta la lista?" });
+const field = (page: Page) =>
+  page.getByRole("textbox", { name: "Aggiungi alla spesa" });
 
-test("tutto preso", async ({ page }) => {
-  await open(page, { items: ALL_TAKEN_LIST });
-  await expect(page.getByText("Tutto preso")).toBeVisible();
-  await shoot(page, "tutto-preso.png");
-});
+/** Opens the field on the phone (the computer shows it already). */
+async function showField(page: Page) {
+  const plus = page.getByTestId("spesa-piu");
+  if ((await plus.count()) > 0 && (await plus.isVisible())) await plus.click();
+  await expect(field(page)).toBeVisible();
+}
 
-test("le più comuni con poche cose", async ({ page }) => {
-  await open(page, { items: FEW_LIST });
-  await expect(
-    page.getByRole("group", { name: "Le più comuni" }),
-  ).toBeVisible();
-  await shoot(page, "poche-cose.png");
-});
+async function openSheet(page: Page) {
+  await svuota(page).click();
+  await expect(sheet(page)).toBeVisible();
+}
 
-test("nomi lunghi", async ({ page }) => {
-  await open(page, { items: LONG_LIST });
-  await expect(page.getByTestId("spesa-riga")).toHaveCount(4);
-  await shoot(page, "nomi-lunghi.png");
-});
+/** In the sheet: chooses «Svuota tutta la lista» and goes on to the confirmation. */
+async function chooseAll(page: Page) {
+  await sheet(page)
+    .getByRole("radio", { name: /^Svuota tutta/ })
+    .click();
+  await sheet(page).getByTestId("sheet-azione-piede").click();
+  await expect(confirm(page)).toBeVisible();
+}
 
-test("caricamento", async ({ page }) => {
-  await open(page, { items: NORMAL_LIST, reads: "slow" }, false);
+/** Loading: the page is painted, with its skeleton, and still waits. */
+async function expectLoading(page: Page) {
   // The document is streamed: wait until the page is painted, not only present
   // in a hidden staging container (#196).
   await expect(
@@ -145,12 +164,10 @@ test("caricamento", async ({ page }) => {
   await expect(
     page.locator('[aria-busy="true"][aria-live="polite"]'),
   ).toContainText("Caricamento in corso");
-  await shoot(page, "caricamento.png");
-});
+}
 
-test("errore di lettura", async ({ page }, testInfo) => {
-  await open(page, { reads: "error" }, false);
-  if (testInfo.project.name === "desktop") {
+async function expectReadError(page: Page, project: string) {
+  if (project === "desktop") {
     // Computer (Casa 2.0 frame): the entries stay, the column draws the error
     await expect(
       page.getByText("Non riusciamo a caricare la spesa."),
@@ -160,12 +177,11 @@ test("errore di lettura", async ({ page }, testInfo) => {
       page.getByRole("heading", { name: "Questa pagina non si è caricata" }),
     ).toBeVisible();
   }
-  await shoot(page, "errore-pagina.png");
-});
+}
 
-test("offline", async ({ page, context }) => {
-  await open(page, { items: NORMAL_LIST });
-  const bread = page.getByRole("checkbox", { name: "Preso: Pane" });
+/** Goes offline with the list on screen and takes «Pane»: it waits for the connection. */
+async function goOfflineAndTake(page: Page, context: BrowserContext) {
+  const bread: Locator = page.getByRole("checkbox", { name: "Preso: Pane" });
   // The list must be on screen before the connection goes
   await expect(bread).toBeVisible();
   await context.setOffline(true);
@@ -177,31 +193,135 @@ test("offline", async ({ page, context }) => {
   await expect(
     page.getByRole("checkbox", { name: "Rimetti in lista: Pane" }),
   ).toBeVisible();
+}
+
+// --- light ------------------------------------------------------------------
+
+test("normale", async ({ page }) => {
+  await open(page, { items: NORMAL_LIST });
+  await expect(page.getByTestId("spesa-riga")).toHaveCount(7);
+  await shoot(page, "normale.png");
+});
+
+test("vuoto", async ({ page }) => {
+  await open(page, { items: [] });
+  await expect(page.getByTestId("spesa-vuoto")).toBeVisible();
+  await shoot(page, "vuoto.png");
+});
+
+test("tutto preso", async ({ page }) => {
+  await open(page, { items: ALL_TAKEN_LIST });
+  await expect(page.getByText("Tutto preso")).toBeVisible();
+  await shoot(page, "tutto-preso.png");
+});
+
+test("campo aperto con le più comuni", async ({ page }) => {
+  await open(page, { items: FEW_LIST });
+  await showField(page);
+  await field(page).focus();
+  await expect(
+    page.getByRole("group", { name: "Le più comuni" }),
+  ).toBeVisible();
+  await shoot(page, "poche-cose.png");
+});
+
+test("campo del computer a riposo", async ({ page }, testInfo) => {
+  test.skip(
+    testInfo.project.name !== "desktop",
+    "il campo sempre visibile con «N» c'è solo sul computer",
+  );
+  await open(page, { items: NORMAL_LIST });
+  await expect(field(page)).toBeVisible();
+  await shoot(page, "campo-computer.png");
+});
+
+test("nomi lunghi", async ({ page }) => {
+  await open(page, { items: LONG_LIST });
+  await expect(page.getByTestId("spesa-riga")).toHaveCount(4);
+  await shoot(page, "nomi-lunghi.png");
+});
+
+test("caricamento", async ({ page }) => {
+  await open(page, { items: NORMAL_LIST, reads: "slow" }, false);
+  await expectLoading(page);
+  await shoot(page, "caricamento.png");
+});
+
+test("errore di lettura", async ({ page }, testInfo) => {
+  await open(page, { reads: "error" }, false);
+  await expectReadError(page, testInfo.project.name);
+  await shoot(page, "errore-pagina.png");
+});
+
+test("offline", async ({ page, context }) => {
+  await open(page, { items: NORMAL_LIST });
+  await goOfflineAndTake(page, context);
   await shoot(page, "offline.png");
 });
 
-test("toast dello strappo", async ({ page }) => {
+test("foglio «Svuota la lista»", async ({ page }) => {
+  await open(page, { items: NORMAL_LIST });
+  await openSheet(page);
+  await shootWindow(page, "foglio-svuota.png");
+});
+
+test("foglio «Svuota la lista» senza cose prese", async ({ page }) => {
+  await open(page, {
+    items: [
+      { name: "Latte", quantity: "2 l", by: "Laura" },
+      { name: "Pane", by: "Marco" },
+    ],
+  });
+  await openSheet(page);
+  await expect(sheet(page).getByText("Nessuna cosa presa.")).toBeVisible();
+  await shootWindow(page, "foglio-senza-prese.png");
+});
+
+test("foglio «Svuota la lista» senza rete", async ({ page, context }) => {
+  await open(page, { items: NORMAL_LIST });
+  await context.setOffline(true);
+  await openSheet(page);
+  await expect(sheet(page).getByText("Serve la connessione.")).toBeVisible();
+  await shootWindow(page, "foglio-senza-rete.png");
+});
+
+test("conferma di «Svuota tutta la lista»", async ({ page }) => {
+  await open(page, { items: NORMAL_LIST });
+  await openSheet(page);
+  await chooseAll(page);
+  await shootWindow(page, "conferma.png");
+});
+
+test("toast di «Togli le cose prese»", async ({ page }) => {
   await open(page, { items: NORMAL_LIST });
   await freeze(page);
-  await page
-    .getByRole("button", { name: /Togli dalla lista le 3 cose/ })
-    .click();
-  const toast = page
-    .getByRole("status")
-    .filter({ hasText: "tolte dalla lista" });
-  await expect(toast).toBeVisible();
+  await openSheet(page);
+  await sheet(page).getByTestId("sheet-azione-piede").click();
+  const toast = page.getByTestId("toast");
+  await expect(toast).toContainText("3 cose tolte dalla lista.");
   await expect(toast.getByRole("button", { name: "Annulla" })).toBeVisible();
-  await shoot(page, "toast-strappo.png");
+  await shoot(page, "toast-prese-tolte.png");
+});
+
+test("lista svuotata con il toast", async ({ page }) => {
+  await open(page, { items: NORMAL_LIST });
+  await freeze(page);
+  await openSheet(page);
+  await chooseAll(page);
+  await confirm(page).getByRole("button", { name: "Svuota tutto" }).click();
+  const toast = page.getByTestId("toast");
+  await expect(toast).toContainText("Lista svuotata: 7 cose tolte.");
+  await expect(page.getByTestId("spesa-vuoto")).toBeVisible();
+  await shoot(page, "lista-svuotata.png");
 });
 
 test("toast del doppione", async ({ page }) => {
   await open(page, { items: NORMAL_LIST });
   await freeze(page);
-  const field = page.getByRole("textbox", { name: "Aggiungi alla spesa…" });
-  await field.fill("latte");
-  await field.press("Enter");
-  const toast = page.getByRole("status").filter({ hasText: "già in lista" });
-  await expect(toast).toBeVisible();
+  await showField(page);
+  await field(page).fill("latte");
+  await field(page).press("Enter");
+  await expect(page.getByTestId("toast")).toContainText("è già in lista.");
   await shoot(page, "toast-doppione.png");
 });
 
@@ -210,11 +330,10 @@ test("toast di modifica rifiutata", async ({ page }) => {
   await freeze(page);
   fake.refuseWrites();
   await page.getByRole("checkbox", { name: "Preso: Latte" }).click();
-  const toast = page
-    .getByRole("status")
-    .filter({ hasText: "Non siamo riusciti a salvare la modifica" });
-  await expect(toast).toBeVisible();
-  // The row is back in "Da prendere" once its short wait is over.
+  await expect(page.getByTestId("toast")).toContainText(
+    "Non siamo riusciti a salvare la modifica",
+  );
+  // The row is back in the list once its short wait is over.
   await page.clock.runFor(700);
   await expect(
     page.getByRole("checkbox", { name: "Preso: Latte" }),
@@ -222,25 +341,61 @@ test("toast di modifica rifiutata", async ({ page }) => {
   await shoot(page, "toast-rifiutato.png");
 });
 
-test("lama trascinata", async ({ page }) => {
-  await open(page, { items: NORMAL_LIST });
-  // Same wait as the other shots: the whole list is drawn before measuring.
-  await expect(page.getByTestId("spesa-riga")).toHaveCount(7);
-  const blade = page.getByRole("button", {
-    name: /Togli dalla lista le 3 cose/,
+// --- dark -------------------------------------------------------------------
+
+test.describe("tema scuro", () => {
+  test.use({ colorScheme: "dark" });
+
+  test("scuro: normale", async ({ page }) => {
+    await open(page, { items: NORMAL_LIST });
+    await expect(page.getByTestId("spesa-riga")).toHaveCount(7);
+    await shoot(page, "scuro-normale.png");
   });
-  await fit(page);
-  const strip = page.getByTestId("spesa-strappo");
-  const box = (await blade.boundingBox())!;
-  const stripBox = (await strip.boundingBox())!;
-  const travel = stripBox.width - box.width - 2 * 4;
-  const y = box.y + box.height / 2;
-  await page.mouse.move(box.x + box.width / 2, y);
-  await page.mouse.down();
-  await page.mouse.move(box.x + box.width / 2 + travel * 0.5, y, { steps: 8 });
-  await expect(strip).toHaveClass(/is-trascinato/);
-  await page.evaluate(() => window.scrollTo(0, 0));
-  // The pointer stays on the blade: that is the dragged state.
-  await expect(page).toHaveScreenshot("lama-trascinata.png");
-  await page.mouse.up();
+
+  test("scuro: campo aperto con le più comuni", async ({ page }) => {
+    await open(page, { items: FEW_LIST });
+    await showField(page);
+    await field(page).focus();
+    await expect(
+      page.getByRole("group", { name: "Le più comuni" }),
+    ).toBeVisible();
+    await shoot(page, "scuro-poche-cose.png");
+  });
+
+  test("scuro: vuoto", async ({ page }) => {
+    await open(page, { items: [] });
+    await expect(page.getByTestId("spesa-vuoto")).toBeVisible();
+    await shoot(page, "scuro-vuoto.png");
+  });
+
+  test("scuro: caricamento", async ({ page }) => {
+    await open(page, { items: NORMAL_LIST, reads: "slow" }, false);
+    await expectLoading(page);
+    await shoot(page, "scuro-caricamento.png");
+  });
+
+  test("scuro: errore di lettura", async ({ page }, testInfo) => {
+    await open(page, { reads: "error" }, false);
+    await expectReadError(page, testInfo.project.name);
+    await shoot(page, "scuro-errore-pagina.png");
+  });
+
+  test("scuro: offline", async ({ page, context }) => {
+    await open(page, { items: NORMAL_LIST });
+    await goOfflineAndTake(page, context);
+    await shoot(page, "scuro-offline.png");
+  });
+
+  test("scuro: foglio «Svuota la lista»", async ({ page }) => {
+    await open(page, { items: NORMAL_LIST });
+    await openSheet(page);
+    await shootWindow(page, "scuro-foglio-svuota.png");
+  });
+
+  test("scuro: conferma di «Svuota tutta la lista»", async ({ page }) => {
+    await open(page, { items: NORMAL_LIST });
+    await openSheet(page);
+    await chooseAll(page);
+    await shootWindow(page, "scuro-conferma.png");
+  });
 });
