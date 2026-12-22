@@ -5752,11 +5752,13 @@ button.riga-lista {
 
 /* Movimento ridotto: niente animazioni né transizioni, ovunque. Fanno
    eccezione i fogli, le finestre, i dialoghi e il velo (F4c, #505): hanno una
-   breve dissolvenza e nessuno spostamento, regolata più sotto. */
+   breve dissolvenza e nessuno spostamento, regolata più sotto. Anche il
+   marchio dell'entrata dell'accesso (#903): compare con la sola dissolvenza;
+   i suoi tratti restano esclusi da questa eccezione e non si disegnano. */
 @media (prefers-reduced-motion: reduce) {
-  *:not(.foglio, .modale, .dialogo, .velo),
-  *:not(.foglio, .modale, .dialogo, .velo)::before,
-  *:not(.foglio, .modale, .dialogo, .velo)::after {
+  *:not(.foglio, .modale, .dialogo, .velo, .entrata__marchio),
+  *:not(.foglio, .modale, .dialogo, .velo, .entrata__marchio)::before,
+  *:not(.foglio, .modale, .dialogo, .velo, .entrata__marchio)::after {
     animation: none !important;
     transition: none !important;
   }
