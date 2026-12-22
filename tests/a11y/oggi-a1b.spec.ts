@@ -154,6 +154,7 @@ test.describe("tastiera e tocco", () => {
     for (const target of [
       tickTodo(page),
       page.getByRole("link", { name: "Aggiungi a Spesa", exact: true }),
+      tile(page, "Spesa").getByRole("link", { name: "Altre 3 cose" }),
     ]) {
       const area = await touchArea(target);
       expect(area.width).toBeGreaterThanOrEqual(44);

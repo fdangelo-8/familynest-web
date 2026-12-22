@@ -130,6 +130,12 @@ test("tocco: i conti, il «+» e «Riprova» hanno almeno 44 px", async ({
   for (let i = 0; i < count; i++) {
     const target = targets.nth(i);
     if (!(await target.isVisible())) continue;
+    // The boxes of the house (A1b #1001) widen their small controls with a
+    // `::before`, which the box does not show: `tests/a11y/oggi-a1b.spec.ts`
+    // measures them with that area.
+    if (await target.evaluate((node) => node.closest("[data-tile]") !== null)) {
+      continue;
+    }
     const box = await target.boundingBox();
     const name =
       (await target.getAttribute("aria-label")) ??
