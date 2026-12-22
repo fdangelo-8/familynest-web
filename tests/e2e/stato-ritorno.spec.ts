@@ -51,7 +51,6 @@ import {
   nextDecember14,
   openAdd,
   shareBlock,
-  wishH1,
 } from "../fixtures/desideri";
 import {
   field as childField,
@@ -561,10 +560,10 @@ test("CA-1 (profilo di un figlio): il foglio di modifica non si ripresenta apert
 // ------------------------------------------------------------ lista desideri
 
 test.describe("lista desideri", () => {
-  // The name of the child is the h1 at 390 px and the h2 of the right column
-  // at 1280 px (A15 part 2).
+  // The list is there when its «+» is named after the child: at 1280 px the
+  // right column has no heading with the name (A15 part 2).
   const wishHeading = (page: Page) =>
-    page.getByRole("heading", { name: wishH1("Sofia"), exact: true });
+    page.getByRole("button", { name: "Aggiungi un'idea per Sofia" });
 
   async function openWishlist(page: Page, childId: string): Promise<void> {
     await waitHydrated(frameNav(page));

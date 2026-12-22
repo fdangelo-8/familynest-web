@@ -247,17 +247,15 @@ export async function pinLinkExpiry(page: Page, expiresAt: string) {
 
 /**
  * Opens /figli/<id>/lista-desideri and waits for the real page: the name of
- * the child is the h1 at 390 px and the h2 of the right column at 1280 px
+ * the child is the h1 at 390 px; at 1280 px the right column has no heading
+ * with the name, so the «+» of the list (named after the child) is the signal
  * (A15 part 2).
  */
 export async function openWishlist(page: Page, childId: string) {
   await expect(async () => {
     await page.goto(`/figli/${childId}/lista-desideri`);
     await expect(
-      page.getByRole("heading", {
-        name: `I desideri di ${CHILD}`,
-        exact: true,
-      }),
+      page.getByRole("button", { name: `Aggiungi un'idea per ${CHILD}` }),
     ).toBeVisible({ timeout: 10_000 });
   }).toPass({ timeout: 60_000 });
   await settle(page);

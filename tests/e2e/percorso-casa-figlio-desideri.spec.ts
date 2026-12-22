@@ -14,7 +14,6 @@ import {
   shareButton,
   submitIdea,
   toastWith,
-  wishH1,
 } from "../fixtures/desideri";
 import {
   NOT_FOUND,
@@ -65,9 +64,9 @@ const cards = (page: Page): Locator =>
   page.locator("li.riga-regalo:visible, li.scheda-regalo:visible");
 const publicRow = (page: Page, title: string): Locator =>
   cards(page).filter({ hasText: title });
-/** The name of the child: the h1 at 390 px, the h2 of the column at 1280. */
+/** The list is there when its «+» is named after the child (no heading at 1280). */
 const wishHeading = (page: Page): Locator =>
-  page.getByRole("heading", { name: wishH1("Mia"), exact: true });
+  page.getByRole("button", { name: "Aggiungi un'idea per Mia" });
 const birthdayPill = (page: Page): Locator =>
   page
     .getByRole("main")

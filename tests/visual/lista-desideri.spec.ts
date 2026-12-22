@@ -226,10 +226,7 @@ test.describe("con un utente usa e getta", () => {
       release();
     }
     await expect(
-      page.getByRole("heading", {
-        name: `I desideri di ${CHILD}`,
-        exact: true,
-      }),
+      page.getByRole("button", { name: `Aggiungi un'idea per ${CHILD}` }),
     ).toBeVisible();
   });
 

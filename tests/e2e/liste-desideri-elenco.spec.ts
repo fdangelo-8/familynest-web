@@ -195,9 +195,10 @@ test.describe("elenco delle liste dei desideri", () => {
       await expect(page).toHaveURL(
         new RegExp(`/figli/${ctx.mia}/lista-desideri$`),
       );
-      // The name is the h1 at 390 px and the h2 of the right column at 1280.
+      // The page of the list: at 1280 px the right column has no heading with
+      // the name, the «+» of the list is named after the child.
       await expect(
-        page.getByRole("heading", { name: "I desideri di Mia", exact: true }),
+        page.getByRole("button", { name: "Aggiungi un'idea per Mia" }),
       ).toBeVisible();
     }, BIRTHS);
   });

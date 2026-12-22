@@ -456,8 +456,6 @@ export async function activeLinksOf(ctx: Scope): Promise<LinkState[]> {
 
 // ------------------------------------------------------------------ locators
 
-export const wishH1 = (name: string) => `I desideri di ${name}`;
-
 /** The «+» next to «Idee regalo», present at 390 and at 1280 px (A15 part 2). */
 export const addTrigger = (page: Page): Locator =>
   page
@@ -509,9 +507,10 @@ export async function openList(
   if (options.clock) await setClock(page, options.clock);
   await ctx.nest.signIn(page, baseURL, who);
   await page.goto(listPath(childId));
-  // The list of the child: the h1 at 390 px, the h2 of the right column at 1280.
+  // The list is loaded when its «+» has the name of the child: at 1280 px the
+  // right column has no heading with the name (A15 part 2).
   await expect(
-    page.getByRole("heading", { name: wishH1(name), exact: true }),
+    page.getByRole("button", { name: `Aggiungi un'idea per ${name}` }),
   ).toBeVisible();
 }
 

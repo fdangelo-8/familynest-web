@@ -458,8 +458,9 @@ test.describe("«I suoi desideri» nel profilo del figlio", () => {
       await expect(page.getByText("Nonna Anna")).toHaveCount(0);
       await expect(page.getByText("Zia Carla")).toHaveCount(0);
       await link.click();
+      // At 1280 px the right column has no heading with the name of the child.
       await expect(
-        page.getByRole("heading", { name: "I desideri di Mia", exact: true }),
+        page.getByRole("button", { name: "Aggiungi un'idea per Mia" }),
       ).toBeVisible();
     });
   });
