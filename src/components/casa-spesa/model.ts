@@ -1,6 +1,7 @@
 import type { MemberColor } from "@/components/ui/Avatar/Avatar";
 import { withPendingInfo } from "@/lib/casa-info";
 import { plural, t } from "@/lib/i18n";
+import { DEFAULT_LOCALE, LOCALE_TAGS } from "@/lib/i18n/config";
 import { it } from "./messages/it";
 
 /** A thing on the shopping list, as the page shows it. */
@@ -31,7 +32,10 @@ export const FEW_THINGS_LIMIT = 3;
 
 /** Comparison key for duplicates: same cleaning as the quick field, no case. */
 export function nameKey(name: string): string {
-  return name.replace(/\s+/g, " ").trim().toLocaleLowerCase("it-IT");
+  return name
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLocaleLowerCase(LOCALE_TAGS[DEFAULT_LOCALE]);
 }
 
 function timeValue(value: string | null): number {
