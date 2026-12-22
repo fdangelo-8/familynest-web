@@ -2,7 +2,8 @@
 
 Issue #671. Designer, 11/12, rivista dopo la revisione della PR #782; completata il 22/12 con le note
 del 20/12 dai test della PR #908 (teste dei giorni e delle corsie misurate sulle tavole, strisce e
-segni al 200%, larghezze 1040 / 1280 / 1440, zoom, scuro: §1.1, §4.1, §4.4, §5.1, §9, §11, §12).
+segni col testo grande, larghezze 1040 / 1280 / 1440, zoom, scuro: §1.1, §4.1, §4.4, §5.1, §9, §11,
+§12). §4.1 e §5.1 sostituiscono CA-35 e CA-36 (le tavole dicono altro); CA-37 e CA-38 sono in §4.4.
 Fonte di verità: le tavole
 elencate nella issue (§0). Questa specifica dice solo ciò che le tavole non dicono: soglie, misure in
 token, stati, testi nuovi, accessibilità. Dove tace valgono A4 (`537-calendario-settimana*.md`), A5
@@ -42,12 +43,12 @@ testo al 200% fa scattare da solo le forme strette. La pagina non scorre mai in 
 | 40–52rem      | sab/dom a strisce anche a pannello chiuso               | come sopra                | come sopra                                                                                          |
 | < 40rem (640) | elenco della settimana di A4 (stessa lente e filtro)    | elenco di A4              | colonne ≥ 96: l'area del giorno scorre in orizzontale al suo interno, con colonna ore e teste ferme |
 
-Esempi: 1280 col pannello (724 = 45rem) → griglia con strisce, come in `02`; 1024 col pannello (508)
-→ elenco di A4; 1280 col testo al 200% (968 px = 30rem) → elenco di A4. La soglia di 52rem tiene ogni
+Esempi: 1280 col pannello (724 = 45,25rem) → griglia con strisce, come in `02`; 1024 col pannello (508)
+→ elenco di A4; 1280 col testo al 200% (968 px = 30,25rem) → elenco di A4. La soglia di 52rem tiene ogni
 colonna dei giorni a ≥ 111 px, così due impegni affiancati sono larghi ≥ 44 ciascuno (§11). Il giorno
 non passa mai alla colonna unica di A5 («sempre a colonne»).
 
-### 1.1 Le tre larghezze, il testo al 200% e lo zoom
+### 1.1 Le tre larghezze, il testo grande e lo zoom
 
 Barra laterale e pannello di F5: da 900 a 1279 px barra a icone 72 e pannello 380; da 1280 barra
 intera 248 e pannello 420 (col pannello la barra passa a icone). Larghezza delle colonne: settimana
@@ -62,11 +63,23 @@ giorno a 6 persone (contenuto − 52) / 6.
 
 \* sotto 96 px la colonna resta 96 e l'area del giorno scorre in orizzontale al suo interno (§1).
 
-- **Testo al 200%** (carattere del sistema o del browser a 32 px; la finestra resta quella): 1040,
-  1280 e 1440 hanno 28–35rem di contenuto, quindi settimana e corsie sono l'elenco di A4, la barra è
-  su due righe con «Chi vedo», il giorno tiene colonne di 192 px (6rem) e scorre dentro l'area. Le
-  strisce col testo al 200% si vedono solo da circa 1840 px di finestra (contenuto ≥ 40rem = 1280 px
-  col pannello aperto): è il caso del §4.4.
+**Testo grande** (`font-size` del documento ingrandito; la finestra resta quella). L'area del
+contenuto è larga al massimo `--size-contenuto-max` (1200 con i margini, F5 §1), quindi il contenuto
+non supera mai 1136 px. La griglia (≥ 40rem) c'è solo fino a 1136 / 40 = 28,4 px di testo, cioè
+**circa il 177%** (176% a 1440, dove il contenuto è 1128). Oltre, a qualsiasi finestra, settimana e
+corsie sono l'elenco di A4.
+
+| Testo        | 1040 (904)       | 1280 (968)                                 | 1440 (1128)                                      | Finestra ≥ 1448 (1136)     |
+| ------------ | ---------------- | ------------------------------------------ | ------------------------------------------------ | -------------------------- |
+| 150% (24 px) | 37,7rem: elenco  | 40,3rem: 5 × 166 + strisce, corsie 7 × 119 | 47rem: 5 × 198 + strisce (CA-37), corsie 7 × 142 | 47,3rem: come 1440         |
+| 175% (28 px) | 32,3rem: elenco  | 34,6rem: elenco                            | 40,3rem: 5 × 198 + strisce                       | 40,6rem: 5 × 199 + strisce |
+| 200% (32 px) | 28,25rem: elenco | 30,25rem: elenco (CA-40)                   | 35,25rem: elenco                                 | 35,5rem: elenco            |
+
+Col pannello aperto e il testo al 150% o più c'è sempre l'elenco (1440: 884 / 24 = 36,8rem). La
+barra della vista sta su due righe e i volti diventano «Chi vedo» in tutte le celle (servono 60rem e
+70rem). Il giorno a colonne c'è sempre: colonne di almeno 6rem (144 px al 150%, 192 al 200%) e, se
+non entrano, l'area del giorno scorre dentro di sé.
+
 - **Zoom del browser al 200%:** la finestra in px CSS si dimezza (1040 → 520, 1280 → 640, 1440 →
   720): è sotto 900, quindi valgono A4 e A5 del telefono (CA-3), niente di questa pagina. Al 150% 1440
   diventa 960 × 600: barra a icone, contenuto 824 (51,5rem) → strisce anche a pannello chiuso, barra
@@ -111,8 +124,8 @@ Con la lente «Nest» i volti stanno in fila **da 70rem (1120) di contenuto**; s
 (CA-14); 1280 chiuso (968) → «Chi vedo», come la tavola `07` («ci sta di misura», risposte 189 e
 201); 1024 → «Chi vedo» (CA-14, tavola tablet `08`).
 
-**Contrasto da decidere:** CA-1 chiede i sei volti a 1280 × 800, la tavola `07` mostra «Chi vedo». A
-1280 la riga con sei volti (≈ 1090 px) non entra in 968: il default segue la tavola. Domanda D1 (§13).
+A 1280 la riga con sei volti (≈ 1090 px) non entra in 968: vale la tavola `07` (decisione D1
+dell'11/12, §13; CA-1 è già adeguato).
 
 «Chi vedo» apre un fumetto (`--size-fumetto`, `--shadow-fumetto`, `--radius-m`) sotto il pulsante: un
 `menu` con una riga `menuitemcheckbox` per persona (pallino 28, nome, spunta `check` a destra), righe
@@ -134,8 +147,9 @@ pulsante dice `Chi vedo · {n}`.
 - Teste dei giorni e riga «Tutto il giorno» ferme sopra l'area che scorre, in una riga propria con
   le stesse colonne dell'area (`scrollbar-gutter: stable` su tutte e due, così la barra di
   scorrimento non sposta le colonne).
-- **Testa del giorno** (misurata sulle tavole `01`, `02`, `04`; sostituisce il «13 px / corpo 700» di
-  prima e il 22 px 400 della galleria). Alta almeno `--size-riga-alta` (64, filo compreso), filo
+- **Testa del giorno** (misurata sulle tavole `01`, `02`, `04`). **Sostituisce CA-35** (nome 13 px,
+  numero 15 px): le tavole dicono nome 12 px 400 e numero 18 px 700. Sostituisce anche il «13 px /
+  corpo 700» di prima e il 22 px 400 della galleria. Testo nuovo di CA-35 al §13. Alta almeno `--size-riga-alta` (64, filo compreso), filo
   sotto `--border-sottile` `--color-filo` (nelle tavole è il filo leggero, come quello tra le
   colonne); contenuto in basso, padding `0 --space-2 --space-3`.
   Una riga: nome + numero sulla stessa linea di base, distanza `--space-2`; se la colonna è stretta
@@ -146,8 +160,9 @@ pulsante dice `Chi vedo · {n}`.
     disco **tondo** di `--size-cerchio-giorno` (28) × 28, `--radius-tondo`. Il disco c'è sempre (così
     tutti i numeri stanno allo stesso posto), pieno solo oggi: fondo `--color-pieno`, cifre
     `--color-latte`. Lato = `max(--size-cerchio-giorno, --text-cella-line)` sia in larghezza sia in
-    altezza: al 100% è 28 × 28, al 200% 52 × 52, sempre tondo. Niente padding orizzontale (era la
-    causa dell'ovale 39 × 26), niente `height` sulla testa (al 200% tagliava il disco).
+    altezza: al 100% è 28 × 28, al 150% 39 × 39, al 175% 45,5 × 45,5, sempre tondo. Niente padding
+    orizzontale (era la causa dell'ovale 39 × 26), niente `height` sulla testa (col testo grande
+    tagliava il disco).
   - Oggi: `aria-current="date"` sulla testa.
 - «Tutto il giorno»: riga alta almeno 26 (area 44 per voce), voci fondo `--color-carta-2`,
   `--text-tag-*`; si apre come un blocco. Se nella settimana non c'è niente, la riga non c'è.
@@ -190,17 +205,19 @@ riceve il fuoco; collegato con `aria-describedby`. Al tocco non c'è: il tocco a
 Col pannello aperto (e sotto 52rem) sabato e domenica sono strisce larghe `--size-tocco` (44), fondo
 `--color-carta-2`, filo a sinistra `--border-sottile` `--color-filo` (risposta 177, CA-16). Clic o
 Invio riaprono **tutte e due** le colonne finché il pannello resta aperto (CA-18); chiuso il pannello
-torna tutto com'era. Nessuna animazione di larghezza.
+torna tutto com'era. Strisce a pannello chiuso (contenuto 40–52rem, per esempio testo al 150%): il
+clic riapre il fine settimana fino al cambio di settimana. Nessuna animazione di larghezza.
 
-**Due pezzi, un comando** (corregge il `button` unico su due righe di #908, che al 200% spostava i
-segni: la testa cresceva e il corpo partiva più in basso delle colonne dei giorni).
+**Due pezzi, un comando** (corregge il `button` unico su due righe di #908, che col testo grande
+spostava i segni: la testa cresceva e il corpo partiva più in basso delle colonne dei giorni).
 
 - **Testa** (`.griglia-settimana__striscia-testa`), nella riga delle teste, quindi sempre alta
   quanto le teste dei giorni: nome sopra, numero sotto, centrati, distanza 0, in basso con padding
   `--space-3` come le teste. Nome `--text-tag-*` 400 `--color-inchiostro-2` minuscolo (`sab`,
-  `dom`); numero `--text-tag-*` 700 `--color-inchiostro` (tavola `02`: «sab / 21»). Oggi di sabato o
-  domenica (non disegnato, ricavato dalle teste): numero in un disco `max(--size-avatar-s, --text-tag-line)` `--color-pieno` /
-  `--color-latte`. Sotto, nella riga «Tutto il giorno», un segno 8 × 8 (`--space-2`,
+  `dom`); numero `--text-tag-*` 700 `--color-inchiostro-2`, dello stesso colore del nome come nella
+  tavola `02` («sab / 21», più chiaro dei numeri dei giorni feriali). Oggi di sabato o domenica (non
+  disegnato, ricavato dalle teste; pezzo R3): numero in un disco tondo di lato
+  `max(--size-avatar-s, --text-tag-line)` (24 al 100%), fondo `--color-pieno`, cifre `--color-latte`. Sotto, nella riga «Tutto il giorno», un segno 8 × 8 (`--space-2`,
   `--radius-tondo`) `--c-corsia` per impegno di tutto il giorno, centrati e affiancati a `--space-1`
   (la stellina della tavola è delle ricorrenze, B9). È un `div` `aria-hidden="true"`, senza fuoco: il
   clic fa la stessa cosa del pulsante (comodità del mouse).
@@ -214,17 +231,24 @@ segni: la testa cresceva e il corpo partiva più in basso delle colonne dei gior
   `da-*` e `per-*`, stessa `--h`), almeno `--space-2`. Impegni che si sovrappongono nel tempo:
   barrette affiancate a `--space-1`, al massimo 3 (28 px); oltre, il nome del pulsante dice il
   numero. Viaggi e «Liberi insieme» non hanno segno.
-- **Passaggio del mouse e premuto:** fondo `--color-premuto` su testa e corpo insieme (`:has()` sulla
-  griglia), solo in `@media (hover: hover)` per il passaggio.
-- **Testo al 200%:** la testa cresce con la riga delle teste e i segni restano all'altezza della
-  loro ora, perché stanno nell'area delle ore (test: a ogni misura del testo la cima del segno delle
-  11:00 è a ±1 px dalla cima di un blocco delle 11:00 di un giorno feriale). Nome e numero al 200%
-  sono 24 px in 44: `sab` ci sta, `dom` (circa 48 px) va a capo dentro la parola senza trattino
-  (`overflow-wrap: anywhere`). È la regola già approvata nella #327 («una parola più larga della
-  colonna si spezza senza trattino»): non serve una decisione nuova. Il numero (due cifre, circa 30
-  px) non va mai a capo. Proposta a parte per tenere intero `dom` (non approvata, fuori da questa
-  specifica):
-  `docs/agenti/proposte/calendario-computer.md`.
+- **Passaggio del mouse e premuto:** fondo `--color-carta` su testa e corpo insieme, in chiaro e al
+  buio (la striscia «si riapre» come un giorno normale; da `--color-carta-2` è un salto di 1,09:1 in
+  chiaro e 1,11:1 al buio, come gli altri passaggi del mouse). **Non** `--color-premuto`: al buio
+  l'ardesia ci scende a 2,76:1. Su `--color-carta` i segni restano ≥ 3:1 in tutti e due i temi
+  (§11). Regola: `.griglia-settimana:has(.griglia-settimana__striscia--prima:hover)` accende
+  anche la testa di sabato, e viceversa (stesso per `--seconda` e per `:active`); il passaggio solo in
+  `@media (hover: hover)`, transizione `background-color` in `--durata-rapida`.
+- **Testo grande (CA-37, CA-38).** Le strisce si vedono col testo fino a circa il 177% (§1.1). La
+  testa della striscia sta nella riga delle teste, quindi è alta quanto le teste dei giorni anche
+  quando cresce (al 175%: nome e numero 21 px su due righe di 28, 56 + 12 = 68 px, la riga delle
+  teste diventa 68). I segni stanno nell'area delle ore e non si spostano: il bordo alto del segno
+  di un impegno delle 11:00 è all'altezza della riga delle 11:00 della colonna di venerdì (±1 px),
+  a ogni misura del testo (la stessa misura di CA-37; i segni non hanno rientro in alto).
+- **Nome e numero nei 44 px (CA-38),** misurati con Figtree: `dom` 400 è largo 2,02 em, cioè 24 px al
+  100%, 36 al 150%, 42,4 al 175% e 43 al 177,5% (il massimo raggiungibile); `sab` 33 al 175%; il
+  numero 700 a due cifre al massimo 29. Quindi **nei casi che si verificano nulla va a capo**. Resta
+  `overflow-wrap: anywhere` come rete (per esempio con un carattere di sistema più largo): in quel
+  caso vale la regola #327, la parola si spezza senza trattino.
 
 ### 4.5 Clic
 
@@ -243,6 +267,9 @@ fondo `--color-carta-2`, righe divise da `--color-filo`.
 
 Corregge la testa di A4 riusata in #908 («Lun» sopra, numero centrato in un pulsante): sul computer
 la testa è **testo**, non un pulsante (non c'è un elenco del giorno da scegliere sotto la tabella).
+**Sostituisce CA-36** («stessa forma e stesse misure di CA-35», cioè disco da 28 su ogni numero): la
+tavola `05` ha nome 13 px 600, numero 18 px 700 senza disco e il disco da 32 solo oggi. Testo nuovo
+di CA-36 al §13.
 
 - `th scope="col"`: padding `--space-8 --space-2 --space-4` (alta 80 al 100%, come la tavola), filo
   sotto `--border-sottile` `--color-filo`, fondo `--color-carta` anche nella colonna di oggi (il
@@ -252,8 +279,10 @@ la testa è **testo**, non un pulsante (non c'è un elenco del giorno da sceglie
   minuscolo (`lun`), `--text-nota-*` (13/18), **600**, `--color-inchiostro-2`. Numero
   `--text-cella-*` (18/26), 700, `--color-inchiostro`, cifre tabellari, senza disco.
 - Oggi: il numero sta in un disco tondo `--size-avatar-m` (32), fondo `--color-pieno`, cifre
-  `--color-latte`; lato `max(--size-avatar-m, --text-cella-line)` (52 al 200%). Il nome resta a
-  `--space-2` dal disco (tavola: «mer ⬤18»). `aria-current="date"` sul `th`.
+  `--color-latte`; lato `max(--size-avatar-m, --text-cella-line)` (39 al 150%, 45,5 al 175%). Il
+  nome resta a `--space-2` dal disco (tavola: «mer ⬤18»). `aria-current="date"` sul `th`.
+
+### 5.2 Celle
 
 - **Scheda:** come il blocco §4.2 (tinta, barra, raggio), alta almeno 44. Riga 1 il titolo (700) su
   una riga con i puntini, riga 2 l'ora d'inizio (400), che può andare a capo. Una sotto l'altra in
@@ -342,10 +371,11 @@ riprova.` + «Riprova»), pulsanti `aria-disabled="true"`.
 - **Testo lungo:** titoli fino a 120 caratteri vanno a capo nei blocchi singoli (il blocco cresce);
   puntini solo negli affiancati e nelle schede delle corsie, sempre col fumetto e il nome accessibile
   intero. Nomi lunghi nelle corsie e nelle teste del giorno: vanno a capo.
-- **Testo al 200%:** scattano le soglie del §1 (1040, 1280 e 1440: elenco di A4, barra su due righe,
-  «Chi vedo»; §1.1). L'ora non cresce col testo; i blocchi sì. Teste dei giorni e delle corsie
-  crescono (dischi 52 × 52, tondi); nessuna ha `height`. Strisce e segni: §4.4. Nel pannello il
-  corpo scorre, il piede resta.
+- **Testo grande:** scattano le soglie del §1 (tabella del §1.1). Al 150% la griglia e le corsie ci
+  sono a 1280 e 1440, con le strisce a pannello chiuso; al 175% solo da 1440; al 200% mai (CA-40,
+  elenco di A4). La barra della vista è su due righe con «Chi vedo». L'ora non cresce col testo; i
+  blocchi sì. Teste dei giorni e delle corsie crescono (dischi 39 al 150%, 45,5 al 175%, tondi);
+  nessuna ha `height`. Strisce e segni: §4.4. Nel pannello il corpo scorre, il piede resta.
 - **Disattivo:** solo «Copia» e «Apri WhatsApp» mentre il messaggio si prepara o senza dati.
 - **Scuro** (tavole `01`, `02`, `05`, `12` scure; le derivate non sono approvate una per una, vale
   la tavolozza): solo token; barre e segni dai `.membro-*` scuri (Tommaso `--color-membro-blu-corsia`),
@@ -383,13 +413,13 @@ HH:MM–HH:MM`; strisce §4.4; oggi `aria-current="date"`.
   segni `--c-corsia` ≥ 3:1 (decisione del 25/11). Il colore non è mai l'unico segno: stessa ora =
   contorno + nome accessibile.
 - **Contrasti delle teste e delle strisce** (chiaro / scuro): nome `--color-inchiostro-2` su
-  `--color-carta` 5,86 / 9,42, su `--color-carta-2` (striscia) 5,40 / 8,51; numero
-  `--color-inchiostro` su `--color-carta` 15,76 / 15,82, su `--color-carta-2` 14,51 / 14,28; disco di
-  oggi `--color-latte` su `--color-pieno` 15,76 / 4,82 (18 px 700 non è «testo grande»: serve 4,5,
-  c'è). Segni `--c-corsia` su `--color-carta-2`: da 3,21 (chiaro) e da 3,57 (scuro, ardesia). Sul
-  fondo del passaggio del mouse `--color-premuto`: da 3,01 in chiaro, ma al buio l'ardesia scende a
-  2,76: eccezione dichiarata, solo durante il passaggio del mouse; numero e ora degli impegni restano
-  nel nome del pulsante e nel pannello.
+  `--color-carta` 5,86 / 9,42; numero `--color-inchiostro` su `--color-carta` 15,76 / 15,82; nella
+  striscia nome e numero `--color-inchiostro-2` su `--color-carta-2` 5,40 / 8,51 e, al passaggio del
+  mouse, su `--color-carta` 5,86 / 9,42; disco di oggi `--color-latte` su `--color-pieno` 15,76 /
+  4,82 (18 px 700 non è «testo grande»: serve 4,5, c'è). Segni `--c-corsia` a riposo su
+  `--color-carta-2`: da 3,21 (chiaro, sabbia) e da 3,57 (scuro, ardesia); al passaggio del mouse e
+  premuto su `--color-carta`: da 3,49 e da 3,96. **Nessuna eccezione** (con `--color-premuto`
+  l'ardesia al buio sarebbe scesa a 2,76: per questo il passaggio usa `--color-carta`, §4.4).
 
 ## 12. Pezzi nuovi (`richiesta-condivisa`)
 
@@ -421,11 +451,14 @@ I pezzi sopra sono stati costruiti in #908 (#796). Queste correzioni toccano cla
 | --- | ------------------------------------------------------------------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | R1  | `--size-cerchio-giorno`                                                   | token nuovo     | 28px, in `globals.css` e `token.css`: disco del numero nella testa della settimana                                                  |
 | R2  | `.griglia-settimana__giorno`, `__nome`, `__numero`                        | classi cambiate | §4.1: `min-height` al posto di `height`, filo `--color-filo`, nome 12/16 400, numero 18/26 700 in disco tondo, oggi pieno           |
-| R3  | `.griglia-settimana__striscia` e `__striscia-testa`                       | struttura nuova | §4.4: testa nella riga delle teste (`div` `aria-hidden`), corpo `button` nell'area delle ore; tolto `grid-row: 1 / span 2`          |
+| R3  | `.griglia-settimana__striscia` e `__striscia-testa`                       | struttura nuova | §4.4: testa (`div` `aria-hidden`) tra le teste, `button` tra le ore; numero `--color-inchiostro-2`; disco 24 di oggi sab/dom        |
 | R4  | `.griglia-settimana__striscia--prima`, `--seconda`                        | varianti        | colonne 7 e 8 solo dentro `.griglia-settimana--strisce` (facoltativo della revisione di #908)                                       |
 | R5  | `.griglia-settimana__segno`                                               | classe cambiata | §4.4: barretta 8 × durata con `da-*` / `per-*`, minimo 8; `--col` per i sovrapposti (1–3); segno 8 × 8 nella riga «Tutto il giorno» |
 | R6  | `.corsie--blocchi .corsie__giorno` (+ `__giorno-nome`, `__giorno-numero`) | variante        | §5.1: testa a sinistra, testo e non pulsante, nome 13/18 600, numero 18/26 700, disco 32 solo oggi                                  |
-| R7  | Test                                                                      | test            | al 200% segno delle 11:00 allineato (±1) al blocco delle 11:00; dischi tondi (larghezza = altezza ±1) a 100% e 200%                 |
+| R7  | Test                                                                      | test            | al 100%, 150% (CA-37, CA-38) e 175% a 1440: bordo alto del segno delle 11:00 a ±1 dalla riga delle 11:00 di venerdì; dischi tondi   |
+| R8  | `scrollbar-gutter: stable`                                                | regola          | sulla riga delle teste e sull'area delle ore di `.griglia-settimana` (§4.1), così le colonne restano allineate con la barra         |
+| R9  | Passaggio del mouse e premuto della striscia                              | regola          | §4.4: fondo `--color-carta` (non `--color-premuto`), con `:has()` sulla griglia che accende testa e corpo insieme                   |
+| R10 | Galleria `/design-system?calendario-computer=1`                           | esempio         | rifatto come la pagina: teste nuove, striscia in due pezzi, segni a barretta, minuscole; riferimenti visivi rigenerati              |
 
 ## 13. Testi e domande
 
@@ -453,3 +486,19 @@ Decisioni del coordinatore dell'11/12 (commento su #671, modificabili da Frances
 - **D5** Sul computer gli orari si scrivono senza spazi attorno al trattino, come nelle tavole e nei
   CA (`9:30–11:00`; `formatTimeRange` dà `9:30 – 11:00`): serve una funzione compatta in
   `src/lib/`.
+
+Testo nuovo di CA-35 e CA-36 (le misure del 22/12 vengono dalle tavole `01`, `02` e `05`; il
+coordinatore li riporta nella issue):
+
+- **CA-35:** Data la griglia con le ore («Io»), allora ogni testa dei giorni ha sulla stessa riga il
+  nome breve in minuscolo (`mer`, 12 px, peso 400, colore `--color-inchiostro-2`) e il numero (18 px,
+  peso 700). Ogni numero sta al centro di un disco tondo largo e alto 28 px (±1), pieno solo oggi
+  (`9`, fondo `--color-pieno`, cifre `--color-latte`). La testa è alta almeno 64 px e quella di oggi
+  ha `aria-current="date"`. Con il testo al 150% (dati di CA-37) il disco di oggi è largo e alto 39
+  px (±1), con larghezza uguale all'altezza, e nessuna parte è tagliata.
+- **CA-36:** Date le corsie, allora ogni testa di colonna è testo e non un pulsante: nome breve in
+  minuscolo (`mer`, 13 px, peso 600) e numero (18 px, peso 700) sulla stessa riga, allineati a
+  sinistra della cella come nella tavola `05` (`mer 9`); il numero non è centrato sotto il nome. Solo
+  il numero di oggi sta in un disco tondo pieno largo e alto 32 px (±1); la testa è alta 80 px (±1),
+  quella di oggi ha `aria-current="date"` e ha fondo bianco (il grigio della colonna di oggi comincia
+  dalle celle).

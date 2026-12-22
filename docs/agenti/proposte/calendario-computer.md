@@ -1,18 +1,10 @@
-# Proposta · Calendario sul computer: strisce del fine settimana col testo grande
+# Proposta ritirata · Calendario sul computer: strisce del fine settimana col testo grande
 
-Designer, 22/12/2026, da #671 (A4c) e dal test visivo della PR #908. **Non è nella specifica**: lo sviluppo resta fedele alla tavola `docs/design/computer/calendario-p12-16/02` (strisce di 44 px, risposta 177) finché Francesco non decide.
+Designer, 22/12/2026, da #671 (A4c). **Ritirata lo stesso giorno, prima di arrivare a Francesco: non serve una `proposta-design`.**
 
-## Cosa non va
+La proposta voleva allargare le strisce del fine settimana col testo grande, perché «dom» al 200% non sta in 44 px. Quel caso però non si presenta mai.
 
-Col pannello aperto sabato e domenica sono strisce larghe 44 px, con il giorno breve e il numero (12 px). Con il testo del sistema al 200% le lettere diventano 24 px: «sab» ci sta, «dom» è largo circa 48 px e va a capo dentro la parola («do» / «m»). La regola della #327 lo accetta, ma si legge male proprio nel punto in cui serve capire a colpo d'occhio quale giorno è chiuso.
+- L'area del contenuto è larga al massimo 1136 px (`--size-contenuto-max`, F5 §1). La griglia con le strisce c'è solo fino a 40rem, quindi fino al testo al 177% circa. Al 200% si vede sempre l'elenco di A4.
+- Misurato con Figtree, «dom» 400 è largo 2,02 em: 36 px al 150% e 43 px al 177,5%, che è il massimo raggiungibile. Sta sempre nei 44 px della striscia.
 
-Succede solo su schermi larghi (da circa 1840 px) con il testo al 200%: sotto, la settimana passa già all'elenco di A4.
-
-## Cosa cambierei
-
-- **Prima:** striscia larga sempre `--size-tocco` (44 px).
-- **Dopo:** striscia larga `max(var(--size-tocco), 2.25rem)`. Al 100% resta 44 px (2.25rem = 36 px), quindi la tavola e CA-16 non cambiano di un pixel; al 150% è 54 px, al 200% 72 px, e «dom» resta intero. Le cinque colonne dei giorni perdono al massimo 56 px in tutto, solo col testo grande.
-
-## Perché
-
-Il fine settimana chiuso deve restare riconoscibile anche per chi usa il testo grande. Nessun colore o token nuovo: cambia solo la larghezza, e solo quando il testo cresce.
+Le strisce restano larghe 44 px come nella tavola `docs/design/computer/calendario-p12-16/02` (risposta 177). Dettagli nel §4.4 di `docs/specifiche/671-calendario-computer-grafica.md`.
