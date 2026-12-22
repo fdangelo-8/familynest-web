@@ -281,6 +281,12 @@ test.describe("strappo, Annulla e uscita immediata (#995)", () => {
     });
     await openSpesa(page, baseURL);
     await take(page, "Latte");
+    const answers: number[] = [];
+    page.on("response", (response) => {
+      if (/clear_checked_shopping_items/.test(response.url())) {
+        answers.push(response.status());
+      }
+    });
     const cleared = page.waitForResponse(
       (response) =>
         /clear_checked_shopping_items/.test(response.url()) && response.ok(),
@@ -290,12 +296,12 @@ test.describe("strappo, Annulla e uscita immediata (#995)", () => {
     await setVisibility(page, "visible");
     await cleared;
     await undo(page).click();
-    // Wait for the held keepalive to arrive, then check the database.
-    await page.waitForTimeout(3000);
-    expect(await readShopping("A")).toEqual({
-      toTake: ["Pane"],
-      taken: ["Latte"],
-    });
+    // First the held keepalive must have been answered (the normal request
+    // and the keepalive: two answers), then the Latte must still be in «Presi».
+    await expect.poll(() => answers.length, { timeout: 10_000 }).toBe(2);
+    await expect
+      .poll(async () => await readShopping("A"), { timeout: 10_000 })
+      .toEqual({ toTake: ["Pane"], taken: ["Latte"] });
     await expect(page.getByText(SAVE_FAILED)).toHaveCount(0);
   });
 
