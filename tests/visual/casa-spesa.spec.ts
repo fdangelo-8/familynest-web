@@ -160,7 +160,9 @@ async function expectLoading(page: Page) {
       .filter({ visible: true })
       .first(),
   ).toBeVisible();
-  // The page's own loading state (the route frame shows a similar one first).
+  // The page's own loading state (the route frame shows a similar one first):
+  // shoot this one, with the title and the rows drawn as skeletons.
+  await expect(page.getByTestId("spesa-caricamento")).toBeVisible();
   await expect(
     page.locator('[aria-busy="true"][aria-live="polite"]'),
   ).toContainText("Caricamento in corso");
@@ -189,10 +191,18 @@ async function goOfflineAndTake(page: Page, context: BrowserContext) {
   await expect(
     page.getByRole("status").filter({ hasText: "Sei senza rete." }),
   ).toBeVisible();
-  await page.clock.runFor(700);
+  // The page clock runs on its own here (installed, not paused): the row
+  // leaves for «Prese» after its short wait, with no need to advance it.
   await expect(
     page.getByRole("checkbox", { name: "Rimetti in lista: Pane" }),
   ).toBeVisible();
+  // Specification §5: a taken row that has not left yet says so under its name
+  await expect(
+    page
+      .getByRole("listitem")
+      .filter({ hasText: "Pane" })
+      .locator(".riga-lista__info"),
+  ).toHaveText("Preso da te · in attesa di connessione");
 }
 
 // --- light ------------------------------------------------------------------
