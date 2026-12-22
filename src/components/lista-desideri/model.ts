@@ -1,5 +1,6 @@
 import type { MemberColor } from "@/components/ui/Avatar/Avatar";
 import type { IconName } from "@/components/ui/Icon/Icon";
+import { DEFAULT_LOCALE, LOCALE_TAGS } from "@/lib/i18n";
 import { nextBirthday, nextChristmas } from "@/components/liste-desideri/model";
 import {
   dayAndMonth,
@@ -8,6 +9,8 @@ import {
   toDayKey,
 } from "@/lib/datetime";
 import { it } from "./messages/it";
+
+const TAG = LOCALE_TAGS[DEFAULT_LOCALE];
 
 /*
  * What the wish list of a child reads and how it turns into text (#32, A15
@@ -67,7 +70,7 @@ export type WishlistData = {
 
 /** `14 dicembre`: day and month, never the year. */
 export function dayAndMonthName(day: number, month: number): string {
-  return new Date(Date.UTC(2000, month - 1, day)).toLocaleDateString("it-IT", {
+  return new Date(Date.UTC(2000, month - 1, day)).toLocaleDateString(TAG, {
     day: "numeric",
     month: "long",
     timeZone: "UTC",
@@ -156,10 +159,10 @@ export function itemsOf(
     );
 }
 
-const priceFormat = new Intl.NumberFormat("it-IT", {
+const priceFormat = new Intl.NumberFormat(TAG, {
   useGrouping: "always",
 });
-const priceFormatCents = new Intl.NumberFormat("it-IT", {
+const priceFormatCents = new Intl.NumberFormat(TAG, {
   useGrouping: "always",
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
