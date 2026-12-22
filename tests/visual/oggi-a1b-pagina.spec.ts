@@ -42,20 +42,19 @@ async function openOggi(
   await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
   if (width) await page.setViewportSize({ width, height: 900 });
   await page.clock.setFixedTime(oggiNow("normale"));
+  // The lens is kept in the session (the lens of the sidebar at 1040 px is not
+  // a button of the page).
+  await page.addInitScript((value) => {
+    if (!window.sessionStorage.getItem("familynest.lens")) {
+      window.sessionStorage.setItem("familynest.lens", value);
+    }
+  }, lens);
   await installHome(page, options);
   await page.goto("/oggi");
   await expect(page.getByRole("main")).toBeVisible();
   await expect(page.locator('[aria-busy="true"]')).toHaveCount(0, {
     timeout: 20_000,
   });
-  if (lens === "nest") {
-    const nest = page
-      .getByRole("button", { name: /Nest$/ })
-      .locator("visible=true")
-      .first();
-    await nest.click();
-    await expect(nest).toHaveAttribute("aria-pressed", "true");
-  }
   await page.evaluate(() => document.fonts.ready);
 }
 
@@ -66,7 +65,7 @@ async function openPersonalize(
 ) {
   await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
   await page.clock.setFixedTime(oggiNow("normale"));
-  await installHome(page, options);
+  await installHome(page, { ...options, withoutMembers: true });
   await page.goto("/oggi/personalizza");
   await expect(
     page.getByRole("heading", { level: 1, name: "Personalizza Oggi" }),

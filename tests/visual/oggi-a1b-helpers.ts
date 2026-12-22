@@ -57,6 +57,8 @@ export type HomeOptions = {
   empty?: boolean;
   /** The writes of a check never answer: the row stays barred with its message */
   holdChecks?: boolean;
+  /** The page never reads the members (Personalizza): do not wait for them */
+  withoutMembers?: boolean;
 };
 
 const SHOPPING: { name: string; quantity: string | null; who: string[] }[] = [
@@ -80,6 +82,9 @@ export async function installHome(
   const membersReady = new Promise<void>((resolve) => {
     resolveMembers = resolve;
   });
+  // «Personalizza Oggi» reads only counts and never the members: nothing to
+  // wait for there.
+  if (options.withoutMembers) resolveMembers();
   page.on("response", async (response) => {
     const url = decodeURIComponent(response.url());
     if (
