@@ -84,6 +84,7 @@ Una riga per lezione: `errore → regola`. Le lezioni già imposte da controlli 
 - Design approvato in ritardo o stato «da decidere» → un'issue per ogni punto approvato, subito; prima rileggi i commenti di Francesco.
 - Riga nuova in mezzo a una tabella condivisa (`registro.md`) → conflitto con la PR parallela: in coda, come sezione propria.
 - File di corpo PR o issue nello scratchpad chiamato `body.md` → nome unico per agente e PR (es. `pr-<n>-<agente>.md`); un agente ha già sovrascritto il file di un altro (21/12).
+- Comando vietato anche se vuoto o verso `/dev/null` (`python3`, `node -e`, heredoc, `>`, `>>`, `tee`) → non si apre mai: esito con `npx prettier --check`, correzioni con Edit (mai `prettier --write`), bozze con Write su un file nello scratchpad (21/12).
 
 ## Test
 
