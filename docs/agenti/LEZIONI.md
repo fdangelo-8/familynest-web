@@ -77,14 +77,15 @@ Una riga per lezione: `errore → regola`. Lezioni imposte da controlli: `docs/a
 - Valore predefinito del database cambiato → cerca i valori vecchi in `tests/`, riferimenti visivi compresi, prima della PR.
 - PR condivisa e `db/*` dipendenti → unisci in sequenza e rilancia la suite; `db/*` non tocca `tests/`: se una migrazione cambia test esistenti, prima una `fix/` valida su entrambi i database.
 - `db/*` che cambia cosa mostra una pagina → riferimenti visivi in una `fix/` unita subito dopo, o le altre PR cadono sulle baseline vecchie (#934 → #939 → #917, #849, #897).
+- Riga nuova in mezzo a una tabella condivisa (`registro.md`) → conflitto con la PR parallela: in coda, come sezione propria.
 - Design approvato in ritardo o «da decidere» → un'issue per ogni punto approvato, subito; prima rileggi i commenti di Francesco.
 - File di corpo PR o issue chiamato `body.md` nello scratchpad → nome unico per agente e PR (`pr-<n>-<agente>.md`); un agente ne ha già sovrascritto un altro (21/12).
-- Comando bloccato da hook o modalità automatica (21–22/12: `cat >>` sul progetto, script Python vuoto) → non si riprova per altra via: progetto solo con Edit e Write, bozze con Write nello scratchpad, esito con `npx prettier --check`, mai `prettier --write`. Permessi: script che leggono o stampano, scritture in /tmp, scratchpad o /dev/null (`guard-bash.mjs`).
+- Comando bloccato da hook o modalità automatica (21–22/12: `cat >>` sul progetto, script Python vuoto) → non si riprova per altra via: progetto solo con Edit e Write, bozze con Write nello scratchpad, esito con `npx prettier --check`, mai `prettier --write` (salvo `npm run db:types:local`). Permessi: script che leggono o stampano, scritture in /tmp, scratchpad o /dev/null (`guard-bash.mjs`).
 
 ## Test
 
 - Falsi errori di insert in locale (pool saturo) → verifica sulla preview prima di dichiarare un bug.
-- Selettori fragili (testi, classi, `.first()`) → ruolo e nome con `exact: true`, nel contenitore; nomi unici negli esempi della galleria.
+- Selettori fragili (testi, classi, `.first()`, campi multipli) → ruolo e nome con `exact: true`, nel contenitore; nomi unici negli esempi della galleria.
 - Token o stili confrontati come stringhe → la build minifica: normalizza prima del confronto.
 - Orologio fermo senza `pauseAt` → blocca il `goto`: usa `page.clock.pauseAt` e `runFor`, e riavvia dopo ogni navigazione.
 - `height` che dipende da font o andata a capo in CI → escludila solo dove dipende dal testo.
@@ -98,6 +99,7 @@ Una riga per lezione: `errore → regola`. Lezioni imposte da controlli: `docs/a
 - `boundingBox` letto una volta su un elemento che React sostituisce → `expect.poll` finché stabile; area di tocco → `elementFromPoint`.
 - Fuoco su un campo con `outline: none` → controlla il contenitore `:focus-within`, se documentato.
 - Due `<main>` in streaming → aspetta l'h1, poi `getByRole("main")`.
+- Login su utenti condivisi in parallelo → ogni test crea e cancella il proprio utente nel `finally`.
 - Test di isolamento che cercano per nome → id fissi `SEED_HOME_A`/`SEED_HOME_B`; attendi il caricamento prima di controllare un'assenza.
 - `page.route` finto → intercetta solo la richiesta simulata (non prefetch né navigazione), 500 (riprova a 1, 2, 4 s), `unrouteAll()` nel `finally`.
 - Didascalia nel font dei codici su più righe → una riga, max 40 caratteri: in CI il `monospace` cambia e la galleria cresce.

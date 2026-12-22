@@ -124,7 +124,3 @@ Le lezioni unite in una regola di `LEZIONI.md` durante la compattazione sono nel
   > Imposta da: `tests/fixtures/casa.ts`.
 - Clic o tasti prima dell'idratazione → `waitHydrated` (`tests/fixtures/esplora.ts`), mai attese a tempo; animazione o `force: true` → `waitForAnimationsToEnd` (`tests/fixtures/animations.ts`); navigazione trattenuta → `tests/fixtures/held-navigation.ts`.
   > Imposta da: fixture `tests/fixtures/esplora.ts`, `animations.ts`, `held-navigation.ts`.
-- Login su utenti condivisi in parallelo → ogni test crea e cancella il proprio utente nel `finally`.
-  > Imposta da: fixture `tests/fixtures/accesso-password.ts` e `calendari-collegati.ts` (pulizia nel `finally`).
-- Riga nuova in mezzo a una tabella condivisa (`registro.md`) → conflitto con la PR parallela: in coda, come sezione propria.
-  > Imposta da: `.claude/commands/sviluppa.md` (file condivisi: su `registro.md` solo aggiunte in coda, sezioni proprie).
