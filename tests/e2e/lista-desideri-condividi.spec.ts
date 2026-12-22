@@ -22,7 +22,6 @@ import {
   insertLink,
   linksOf,
   openAdd,
-  openIdea,
   openList,
   publicPath,
   recordRequests,
@@ -66,7 +65,7 @@ const needsThrowaway = () =>
 
 const CODE_RX = /^[0-9a-f]{64}$/;
 const NEVER_SHARED_INFO =
-  "Crea il link e mandalo a nonni e parenti: vedono le idee e segnano cosa regalano.";
+  "Tocca «Condividi» per creare il link e mandarlo a nonni e parenti: vedono le idee e segnano cosa regalano.";
 const COPIED = "Link copiato. Mandalo a nonni e parenti.";
 
 /** Allows the page to write and read the clipboard. */
@@ -202,7 +201,9 @@ test.describe("condividere e disattivare il link", () => {
         const vera = await context.newPage();
         await ctx.nest.signInContext(context, baseURL, "Vera");
         await vera.goto(`/figli/${ctx.mia}/lista-desideri`);
-        await expect(h1(vera)).toHaveText("I desideri di Mia");
+        await expect(
+          vera.getByRole("heading", { name: "I desideri di Mia", exact: true }),
+        ).toBeVisible();
         await shareButton(vera).click();
         await expect(toastWith(vera, COPIED)).toBeVisible();
         expect(await clipboardOf(vera)).toBe(first);
@@ -606,6 +607,9 @@ test.describe("notifica «regalo preso»", () => {
     });
   });
 
+  // A15 (#548, #1004): il foglio «Modifica l'idea» arriva con la parte 3; fin
+  // lì l'idea si elimina dal client dell'adulto (la stessa funzione che userà
+  // il foglio), non dalla pagina.
   test("CA-49: eliminando l'idea la notifica sparisce", async ({
     page,
     baseURL,
@@ -622,16 +626,11 @@ test.describe("notifica «regalo preso»", () => {
       await openNotifications(page);
       await expect(giftRow(page)).toHaveCount(1);
 
-      await openList(page, baseURL, ctx, "Ugo", ctx.mia, "Mia");
-      const dialog = await openIdea(page, T_I1);
-      await dialog
-        .getByRole("button", { name: "Elimina l'idea", exact: true })
-        .click();
-      const confirm = confirmDialog(page, `Eliminare «${T_I1}»?`);
-      await confirm
-        .getByRole("button", { name: "Elimina l'idea", exact: true })
-        .click();
-      await expect(confirm).toBeHidden();
+      const removed = await ctx.nest.users["Ugo"]!.client.rpc(
+        "delete_wishlist_item",
+        { p_item_id: wish.ids.I1! },
+      );
+      expect(removed.error).toBeNull();
 
       await openNotifications(page);
       await expect(page.getByText("Nonna Rosa")).toHaveCount(0);

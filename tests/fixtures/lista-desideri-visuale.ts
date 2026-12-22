@@ -245,12 +245,19 @@ export async function pinLinkExpiry(page: Page, expiresAt: string) {
   });
 }
 
-/** Opens /figli/<id>/lista-desideri and waits for the real page (h1). */
+/**
+ * Opens /figli/<id>/lista-desideri and waits for the real page: the name of
+ * the child is the h1 at 390 px and the h2 of the right column at 1280 px
+ * (A15 part 2).
+ */
 export async function openWishlist(page: Page, childId: string) {
   await expect(async () => {
     await page.goto(`/figli/${childId}/lista-desideri`);
     await expect(
-      page.getByRole("heading", { level: 1, name: `I desideri di ${CHILD}` }),
+      page.getByRole("heading", {
+        name: `I desideri di ${CHILD}`,
+        exact: true,
+      }),
     ).toBeVisible({ timeout: 10_000 });
   }).toPass({ timeout: 60_000 });
   await settle(page);
@@ -290,10 +297,6 @@ export async function shoot(page: Page, name: string, fullPage = true) {
   await page.mouse.move(0, 0);
   await expect(page).toHaveScreenshot(name, { fullPage });
 }
-
-/** The rows of the parents' page, by the name of the title-button. */
-export const ideaButton = (page: Page, title: string) =>
-  page.getByRole("button", { name: title, exact: true });
 
 /** The reads of the list answer like this; the writes go on. */
 export async function answerListReads(

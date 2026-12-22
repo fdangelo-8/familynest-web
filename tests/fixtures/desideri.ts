@@ -11,7 +11,7 @@ import {
   setClock,
   type Day,
 } from "./casa";
-import { h1, section, type FigliCtx } from "./figlio";
+import type { FigliCtx } from "./figlio";
 
 // Helpers of the tests of «Lista desideri» (#32, /figli/<id>/lista-desideri)
 // and of its public page (#33, /desideri/<codice>), PR #279. Every test builds
@@ -458,24 +458,14 @@ export async function activeLinksOf(ctx: Scope): Promise<LinkState[]> {
 
 export const wishH1 = (name: string) => `I desideri di ${name}`;
 
-/** The «+» of the bar (390) or, for the empty state, the button of the page. */
+/** The «+» next to «Idee regalo», present at 390 and at 1280 px (A15 part 2). */
 export const addTrigger = (page: Page): Locator =>
   page
-    .locator(".testata, .barra-alto, main")
-    .getByRole("button", { name: "Aggiungi un'idea", exact: true })
-    .first();
-/** The button inside `main` (head at 1280, empty state at both sizes). */
-export const mainAdd = (page: Page): Locator =>
-  page
-    .locator("main")
-    .getByRole("button", { name: "Aggiungi un'idea", exact: true });
-export const barAdd = (page: Page): Locator =>
-  page
-    .locator(".testata, .barra-alto")
-    .getByRole("button", { name: "Aggiungi un'idea", exact: true });
+    .getByRole("main")
+    .getByRole("button", { name: /^Aggiungi un'idea per /u });
 
 export const addDialog = (page: Page): Locator =>
-  page.getByRole("dialog", { name: "Aggiungi un'idea", exact: true });
+  page.getByRole("dialog", { name: /^Nuova idea per /u });
 export const editDialog = (page: Page): Locator =>
   page.getByRole("dialog", { name: "Modifica l'idea", exact: true });
 export const copyDialog = (page: Page): Locator =>
@@ -483,23 +473,22 @@ export const copyDialog = (page: Page): Locator =>
 export const confirmDialog = (page: Page, title: string): Locator =>
   page.getByRole("alertdialog", { name: title, exact: true });
 
-export const occasionRow = (page: Page): Locator =>
-  page.locator(".riga-scadenza");
 export const shareBlock = (page: Page): Locator =>
   page.locator(".scheda--scura");
+/** «Condividi» (390) or «Condividi la lista» (1280): both named «Condividi la lista». */
 export const shareButton = (page: Page): Locator =>
-  shareBlock(page).getByRole("button", { name: "Condividi", exact: true });
+  page.getByRole("button", { name: "Condividi la lista", exact: true });
 export const disableButton = (page: Page): Locator =>
   shareBlock(page).getByRole("button", {
     name: "Disattiva il link",
     exact: true,
   });
 
-/** The rows of a section of the page of the parents («Da regalare», «Già presi»). */
-export const ideaRows = (page: Page, title: string): Locator =>
-  section(page, title).locator("li.riga-regalo");
+/** The rows of the ideas of the chosen occasion (A15 part 2). */
+export const ideaRows = (page: Page): Locator =>
+  page.getByRole("main").locator(".lista-desideri__righe > li");
 export const ideaRow = (page: Page, title: string): Locator =>
-  page.locator("li.riga-regalo").filter({ hasText: title });
+  ideaRows(page).filter({ hasText: title });
 
 export const toastWith = (page: Page, text: string): Locator =>
   page.getByTestId("toast").filter({ hasText: text });
@@ -520,10 +509,13 @@ export async function openList(
   if (options.clock) await setClock(page, options.clock);
   await ctx.nest.signIn(page, baseURL, who);
   await page.goto(listPath(childId));
-  await expect(h1(page)).toHaveText(wishH1(name));
+  // The list of the child: the h1 at 390 px, the h2 of the right column at 1280.
+  await expect(
+    page.getByRole("heading", { name: wishH1(name), exact: true }),
+  ).toBeVisible();
 }
 
-/** Opens the sheet to add an idea and waits for its animation. */
+/** Opens the sheet «Nuova idea» and waits for its animation. */
 export async function openAdd(page: Page): Promise<Locator> {
   await addTrigger(page).click();
   const dialog = addDialog(page);
@@ -537,26 +529,18 @@ export async function fillIdea(
   values: { link?: string; idea?: string; note?: string },
 ) {
   if (values.link !== undefined) {
-    await field(dialog, "Link del negozio").fill(values.link);
+    await field(dialog, "Dove si compra").fill(values.link);
   }
   if (values.idea !== undefined) {
-    await field(dialog, "Oppure scrivi l'idea").fill(values.idea);
+    await field(dialog, "Che cosa").fill(values.idea);
   }
   if (values.note !== undefined) {
-    await field(dialog, "Nota per chi regala").fill(values.note);
+    await field(dialog, "Nota").fill(values.note);
   }
 }
 
 export const submitIdea = (dialog: Locator): Locator =>
-  dialog.getByRole("button", { name: "Aggiungi alla lista", exact: true });
-
-/** Opens the sheet of an idea of the page of the parents. */
-export async function openIdea(page: Page, title: string): Promise<Locator> {
-  await page.getByRole("button", { name: title, exact: true }).click();
-  const dialog = editDialog(page);
-  await expect(dialog).toBeVisible();
-  return dialog;
-}
+  dialog.getByRole("button", { name: "Aggiungi", exact: true });
 
 // ------------------------------------------------------------------- network
 

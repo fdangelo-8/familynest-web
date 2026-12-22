@@ -318,7 +318,7 @@ export function WishlistPane({
           childId={childId}
           childName={name}
           pills={pills}
-          initialOccasion={defaultOccasion(pills)}
+          initialOccasion={chosen}
           onClose={() => setSheet(null)}
           onAdded={async (occasion) => {
             await wishlist.reload();

@@ -511,13 +511,32 @@ test.describe("computer e stati", () => {
       await seedSofia(ctx);
       await openLista(page, baseURL, ctx, ctx.mia);
       await expect(rows(page)).toHaveCount(5);
-      for (const name of ["Aggiungi un'idea per Mia", "Condividi la lista"]) {
-        const box = await page
-          .getByRole("button", { name })
-          .first()
-          .boundingBox();
-        expect(box?.height ?? 0).toBeGreaterThanOrEqual(44 - 0.5);
-        expect(box?.width ?? 0).toBeGreaterThanOrEqual(44 - 0.5);
+      const names = ["Aggiungi un'idea per Mia", "Condividi la lista"];
+      if (!isMobile()) names.push("Nuova idea");
+      for (const name of names) {
+        // The area of touch is measured with `elementFromPoint` (LEZIONI): the
+        // points of a 44 px square centred on the control hit the control.
+        const button = page.getByRole("button", { name }).first();
+        await button.evaluate((el) => el.scrollIntoView({ block: "center" }));
+        const bad = await button.evaluate((el) => {
+          const box = el.getBoundingClientRect();
+          const cx = box.left + box.width / 2;
+          const cy = box.top + box.height / 2;
+          const misses: string[] = [];
+          for (const dx of [-21, 0, 21]) {
+            for (const dy of [-21, 0, 21]) {
+              const hit = document.elementFromPoint(cx + dx, cy + dy);
+              if (
+                !hit ||
+                !(el === hit || el.contains(hit) || hit.contains(el))
+              ) {
+                misses.push(`${dx},${dy}`);
+              }
+            }
+          }
+          return misses;
+        });
+        expect(bad, name).toEqual([]);
       }
     }, BIRTHS);
   });
