@@ -228,21 +228,34 @@ const ROUTES: readonly RouteDef[] = [
     // (the sidebar leads there) and the action of the page in the bar (R3).
     desktop: { title: yourNest(), desktopAction: true },
   },
+  // Wish lists (A15 #548, #948): the list of the children and the list of one
+  // child are the same page on a computer (two columns): no arrow, the h1 is
+  // unseen, the bar shows the actions of the page (R2, R3). On the phone the
+  // arrow leads back in the history, without history to the list.
+  {
+    path: "/liste-desideri",
+    nav: "spazi",
+    phone: { kind: "detail", fallback: "/spazi" },
+    bottomNav: false,
+    desktop: {
+      title: it.shell.wishlistsTitle,
+      titleHidden: true,
+      desktopAction: true,
+    },
+  },
   {
     path: "/figli/[id]/lista-desideri",
     nav: "spazi",
-    // Only a well-formed id goes in the address of the fallback.
-    phone: ([id]) => ({
-      kind: "detail",
-      fallback: id && UUID.test(id) ? `/figli/${id}` : "/nest",
-    }),
-    bottomNav: true,
-    desktop: { title: it.shell.spaces },
-    back: ([id]) => (id && UUID.test(id) ? `/figli/${id}` : "/nest"),
+    phone: { kind: "detail", fallback: "/liste-desideri" },
+    bottomNav: false,
+    desktop: {
+      title: it.shell.wishlistsTitle,
+      titleHidden: true,
+      desktopAction: true,
+    },
   },
   // One idea of a child's wish list (A15 #548, #865): the arrow leads back to
-  // the list. The row `/liste-desideri` comes with the page of A15, so the
-  // entry of Spazi appears only when that page exists.
+  // the list.
   {
     path: "/figli/[id]/lista-desideri/[idea]",
     nav: "spazi",
