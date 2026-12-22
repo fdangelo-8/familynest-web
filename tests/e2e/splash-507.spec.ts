@@ -81,9 +81,10 @@ test.describe("splash dell'app installata", () => {
     await expect(splash(page)).toHaveAttribute("data-splash", "lunga");
     await expect(splash(page)).toContainText("La casa,");
     await expect(splash(page)).toContainText("in un posto solo.");
-    await expect(
-      splash(page).getByRole("img", { name: "FamilyNest" }),
-    ).toHaveCount(1);
+    // Lo splash è aria-hidden: il nome si cerca nel marchio, non per ruolo
+    await expect(splash(page).locator('[aria-label="FamilyNest"]')).toHaveCount(
+      1,
+    );
     await expect(page.getByTestId("splash-versione")).toHaveCount(0);
   });
 
