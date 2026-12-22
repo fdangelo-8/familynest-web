@@ -525,7 +525,8 @@ test.describe("computer e stati", () => {
       await page.goto("/liste-desideri");
       await expect(
         main(page).getByRole("link", { name: /^Mia/ }),
-      ).toHaveAttribute("aria-current", "page");
+      ).toHaveAttribute("aria-current", "true");
+      await expect(main(page).locator("[aria-current='page']")).toHaveCount(0);
       await expect(
         main(page).getByRole("heading", { name: "Le prossime occasioni" }),
       ).toBeVisible();

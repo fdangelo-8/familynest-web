@@ -59,6 +59,31 @@ export function WishlistPartsSection() {
           </div>
         </Example>
 
+        <Example caption="ListRow current · riga scelta" wide>
+          <div data-testid="ds-riga-corrente">
+            <List
+              flush
+              className="liste-desideri__figli liste-desideri__figli--colonna"
+            >
+              <ListRow
+                href="#liste-desideri"
+                avatar={{ name: "Bruna", color: "pomodoro" }}
+                title="Bruna"
+                text="3 idee · non ancora condivisa"
+                arrow={false}
+                current="true"
+              />
+              <ListRow
+                href="#liste-desideri"
+                avatar={{ name: "Dario", color: "pomodoro" }}
+                title="Dario"
+                text="Ancora nessuna idea"
+                arrow={false}
+              />
+            </List>
+          </div>
+        </Example>
+
         <Example caption="testa-persona--media · pallino da 56">
           <div
             className="testa-persona testa-persona--media"
