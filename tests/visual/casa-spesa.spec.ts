@@ -279,6 +279,8 @@ test("foglio «Svuota la lista» senza cose prese", async ({ page }) => {
 
 test("foglio «Svuota la lista» senza rete", async ({ page, context }) => {
   await open(page, { items: NORMAL_LIST });
+  // The list must be on screen (with «Svuota») before the connection goes
+  await expect(page.getByTestId("spesa-riga")).toHaveCount(7);
   await context.setOffline(true);
   await openSheet(page);
   await expect(sheet(page).getByText("Serve la connessione.")).toBeVisible();
@@ -305,9 +307,10 @@ test("toast di «Togli le cose prese»", async ({ page }) => {
 
 test("lista svuotata con il toast", async ({ page }) => {
   await open(page, { items: NORMAL_LIST });
-  await freeze(page);
   await openSheet(page);
+  // The confirmation opens after the sheet leaves: stop the clock only then
   await chooseAll(page);
+  await freeze(page);
   await confirm(page).getByRole("button", { name: "Svuota tutto" }).click();
   const toast = page.getByTestId("toast");
   await expect(toast).toContainText("Lista svuotata: 7 cose tolte.");
