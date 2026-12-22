@@ -13,7 +13,8 @@ import { List, ValueRow } from "@/components/ui/List/List";
 import { useIsDesktop } from "@/components/ui/overlay";
 import { PageError } from "@/components/ui/PageError/PageError";
 import { useToast } from "@/components/ui/Toast/ToastProvider";
-import { brandText } from "@/lib/brand";
+import { SystemPage } from "@/components/ui/SystemPage/SystemPage";
+import { brandText, messages } from "@/lib/brand";
 import { openCalendarForChild } from "@/lib/calendar-child-filter";
 import { t } from "@/lib/i18n";
 import { ChildSheet, type SheetFocus } from "./ChildSheet";
@@ -37,6 +38,8 @@ import {
   type SaveResult,
 } from "./save";
 import { useChildProfile } from "./useChildProfile";
+
+const notFoundTexts = messages.systemPages.notFound;
 
 type OpenSheet = (focus: SheetFocus) => void;
 
@@ -122,6 +125,19 @@ export function ChildPage({
     return result;
   };
 
+  // The page is the same as the 404 of the frame: `SystemPage` is the `main`.
+  if (status === "missing") {
+    return (
+      <SystemPage
+        brand={false}
+        eyebrow={notFoundTexts.eyebrow}
+        title={notFoundTexts.title}
+        text={notFoundTexts.text}
+        primary={{ label: notFoundTexts.action, href: "/oggi" }}
+      />
+    );
+  }
+
   return (
     <main
       ref={mainRef}
@@ -154,15 +170,6 @@ export function ChildPage({
             exit={{ label: it.backToToday, href: "/oggi" }}
           />
         </ErrorBlock>
-      ) : null}
-
-      {status === "missing" ? (
-        <PageError
-          headingLevel={1}
-          title={it.notFound.title}
-          text={it.notFound.text}
-          action={{ label: it.backToToday, href: "/oggi" }}
-        />
       ) : null}
 
       {ready ? (

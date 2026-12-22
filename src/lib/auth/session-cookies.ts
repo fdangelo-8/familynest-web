@@ -11,6 +11,7 @@ import {
   clearLinkResultOptions,
   linkCookieBaseOptions,
 } from "@/lib/calendar-sync/link-cookie";
+import { SHARED_DEVICE_COOKIE } from "./shared-device";
 import { clearLinkAddressCookie } from "./link-address-cookie";
 import {
   RECOVERY_COOKIE_NAME,
@@ -82,6 +83,14 @@ export function clearPersonCookies(
     expires: new Date(0),
   });
   response.cookies.set(LINK_RESULT_COOKIE, "", clearLinkResultOptions(origin));
+}
+
+/**
+ * `fn-telefono-condiviso` leaves with the session (#553 C2, CA-S7): the next
+ * person on this browser does not inherit «Questo telefono non è solo mio».
+ */
+export function clearSharedDeviceCookie(response: NextResponse): void {
+  response.cookies.set(SHARED_DEVICE_COOKIE, "", DELETE_COOKIE_OPTIONS);
 }
 
 /**

@@ -173,6 +173,9 @@ test("sopra la pagina (Oggi): aprire Aggiungi e chiudere con Esc non riparte la 
   baseURL,
   casa,
 }) => {
+  // After 22:00 (Rome) «La giornata» gives way to «Domani», which has no «+»:
+  // the clock is fixed on an afternoon (Tuesday 20 October 2026, 15:52).
+  await page.clock.setFixedTime(new Date("2026-10-20T13:52:00Z"));
   await casa.signIn(page, baseURL, "Marco");
   await shortViewport(page);
   await page.goto("/oggi");
@@ -181,13 +184,16 @@ test("sopra la pagina (Oggi): aprire Aggiungi e chiudere con Esc non riparte la 
   ).toBeVisible({
     timeout: 20_000,
   });
+  // The greeting is there at once and the rest is read after: the first
+  // reading (the skeleton) is over before the page is marked.
+  await expect(loading(page)).toHaveCount(0, { timeout: 20_000 });
   await markNode(page);
   await scrollDown(page);
-  // On the phone the opener is the «+» «Nuovo impegno» of the page (F5); on a
-  // computer the quick field.
-  const opener = isMobileProject()
-    ? page.getByRole("link", { name: "Nuovo impegno", exact: true })
-    : page.getByRole("main").locator("a.campo-rapido");
+  // The opener is the «+» «Nuovo impegno» of La giornata (the quick field of
+  // Oggi is gone, #534): inside the page on both layouts.
+  const opener = page
+    .getByRole("main")
+    .getByRole("link", { name: "Nuovo impegno", exact: true });
   // The «+» sits in the page: it is brought into view first, so that the
   // focus on it does not scroll the page later.
   await opener.scrollIntoViewIfNeeded();
