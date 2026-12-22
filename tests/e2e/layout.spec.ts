@@ -213,6 +213,7 @@ test.describe("regole di navigazione (funzioni pure, §2)", () => {
     expect(phone("/spazi/palestra")).toBeNull();
     expect(phone("/figli/sofia")).toBe("spazi");
     expect(phone("/figli/sofia/lista-desideri")).toBe("spazi");
+    expect(phone("/liste-desideri")).toBe("spazi");
     for (const path of [
       "/notifiche",
       "/ricerca",
@@ -404,8 +405,22 @@ test.describe("regole di navigazione (funzioni pure, §2)", () => {
       "/figli/6f1c2d3e-0000-4000-8000-000000000001/lista-desideri";
     expect(getBarConfig(wishlist)).toEqual({
       kind: "detail",
-      fallback: "/figli/6f1c2d3e-0000-4000-8000-000000000001",
+      fallback: "/liste-desideri",
     });
+    expect(getBarConfig("/liste-desideri")).toEqual({
+      kind: "detail",
+      fallback: "/spazi",
+    });
+    for (const path of [wishlist, "/liste-desideri"]) {
+      expect(hasBottomNav(path), path).toBe(false);
+      expect(getDesktopBarConfig(path), path).toEqual({
+        title: "Liste dei desideri",
+        titleHidden: true,
+        newEvent: false,
+        desktopAction: true,
+        back: null,
+      });
+    }
     // The search has no header on the phone (#40).
     expect(getBarConfig("/ricerca")).toEqual({ kind: "none" });
     expect(getBarConfig("/pippo")).toEqual({
@@ -479,6 +494,7 @@ test.describe("regole di navigazione (funzioni pure, §2)", () => {
       "/spazi/a-tavola",
       "/figli/abc",
       "/figli/abc/lista-desideri",
+      "/liste-desideri",
       "/notifiche",
       "/ricerca",
       "/nest",
@@ -781,7 +797,7 @@ test.describe("sessione con utenti", () => {
   test("CA-18 e CA-15: A apre /spazi, 200, Spazi attiva, riga «Il tuo Nest»", async ({
     page,
     baseURL,
-  }) => {
+  }, testInfo) => {
     withUser("A");
     const response = await openAs(page, baseURL, "A", "/spazi");
     expect(response?.status()).toBe(200);
@@ -789,11 +805,24 @@ test.describe("sessione con utenti", () => {
     await expect(
       mainNav(page).getByRole("link", { name: "Spazi" }),
     ).toHaveAttribute("aria-current", "page");
-    const row = page
-      .getByRole("main")
-      .getByRole("link", { name: /Il tuo Nest/ });
-    await expect(row).toHaveAttribute("href", "/nest");
-    await expect(row).toContainText("Persone, piano, impostazioni");
+    // A15 (#548): «Liste dei desideri» is a space, so on a computer «Il tuo
+    // Nest» is only in the sidebar; on the phone it is the row of the page.
+    if (testInfo.project.name === "mobile") {
+      const row = page
+        .getByRole("main")
+        .getByRole("link", { name: /Il tuo Nest/ });
+      await expect(row).toHaveAttribute("href", "/nest");
+      await expect(row).toContainText("Persone, piano, impostazioni");
+    } else {
+      await expect(
+        page.getByRole("main").getByRole("link", { name: /Il tuo Nest/ }),
+      ).toHaveCount(0);
+      await expect(
+        page
+          .getByTestId("barra-laterale")
+          .getByRole("link", { name: /Il tuo Nest/ }),
+      ).toHaveAttribute("href", "/nest");
+    }
   });
 
   test("CA-16: /esplora e /esplora/a-tavola portano a /spazi", async ({

@@ -9,7 +9,7 @@ import {
   type LinkDestination,
   type LinkResult,
 } from "./oauth";
-import { linkCookieBaseOptions } from "./link-cookie";
+import { OAUTH_COOKIE_PATH, linkCookieBaseOptions } from "./link-cookie";
 
 /*
  * Answers of the two routes of the link (`collega` and `ritorno`): always a
@@ -17,8 +17,6 @@ import { linkCookieBaseOptions } from "./link-cookie";
  * (HttpOnly, SameSite=Lax because the way back from the provider is a
  * navigation from another site, `Max-Age` and `expires` together).
  */
-
-const OAUTH_COOKIE_PATH = "/calendari-collegati";
 
 const baseOptions = linkCookieBaseOptions;
 

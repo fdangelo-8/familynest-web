@@ -418,7 +418,9 @@ export type DataFile = {
 /** Taps «I tuoi dati» and reads the file the browser downloads. */
 export async function downloadData(page: Page) {
   const waiting = page.waitForEvent("download");
-  await rowOf(page, "Esporta i miei dati").click();
+  // While the page streams in the row can exist twice, one copy hidden (#817):
+  // only the visible one is clicked.
+  await rowOf(page, "Esporta i miei dati").filter({ visible: true }).click();
   const download = await waiting;
   const path = await download.path();
   const text = await readFile(path, "utf8");
