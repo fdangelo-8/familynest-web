@@ -12,7 +12,7 @@ import {
   toastWith,
 } from "../fixtures/aggiungi-casa";
 import { waitForAnimationsToEnd } from "../fixtures/animations";
-import { clearTakenByUi, watchRealtime } from "../fixtures/spesa";
+import { clearTakenByUi, isPhone, watchRealtime } from "../fixtures/spesa";
 
 // Aggiungi · modifica della Spesa (#335): CA-1 ... CA-31. Every test builds its
 // own throwaway Nests (fixtures `casa` = Casa D'Angelo, `bianchi` = Casa Bianchi)
@@ -984,8 +984,13 @@ test.describe("Aggiungi · modifica della Spesa · strappo", () => {
     await torn.getByRole("button", { name: "Annulla" }).click();
 
     await expect(titlesOf(taken(page))).toHaveText(["Latte"]);
-    await expect(taken(page).locator(".avatar")).toHaveText(["L"]);
+    // The avatar on a taken row is drawn on the phone only (#540 spec): the
+    // computer column shows none, the assignment is kept all the same.
+    const avatars = taken(page).locator(".avatar");
+    const expected = isPhone(page) ? ["L"] : [];
+    await expect(avatars).toHaveText(expected);
     await page.reload();
-    await expect(taken(page).locator(".avatar")).toHaveText(["L"]);
+    await expect(titlesOf(taken(page))).toHaveText(["Latte"]);
+    await expect(avatars).toHaveText(expected);
   });
 });
