@@ -246,21 +246,15 @@ export const expectLatteTaken = (casa: CasaNest) =>
     (value) => value !== null,
   );
 
-/**
- * The touch area of a control: its own box or the one of its `::before`, the
- * way the design system widens the small controls to 44 px.
- */
-export async function touchArea(
-  target: Locator,
-): Promise<{ width: number; height: number }> {
-  return target.evaluate((node) => {
-    const own = node.getBoundingClientRect();
-    const before = getComputedStyle(node, "::before");
-    const width = Number.parseFloat(before.width);
-    const height = Number.parseFloat(before.height);
-    return {
-      width: Math.max(own.width, Number.isNaN(width) ? 0 : width),
-      height: Math.max(own.height, Number.isNaN(height) ? 0 : height),
-    };
+/** The layout of Marco in the database: the order and the size of the boxes. */
+export async function setLayout(
+  casa: CasaNest,
+  who: string,
+  layout: { tile: string; size: "expanded" | "count_only" }[],
+): Promise<void> {
+  const { error } = await casa.users[who]!.client.rpc("set_today_layout", {
+    p_tiles: layout.map((entry) => entry.tile),
+    p_sizes: layout.map((entry) => entry.size),
   });
+  if (error) throw new Error("Preferenze di Oggi di prova non scritte");
 }

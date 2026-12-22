@@ -391,10 +391,64 @@ function failureReason(error: unknown): ReadFailure {
 export type PersonalizeData = {
   layout: LayoutEntry[];
   meId: string;
-  todos: OpenTodo[];
+  todos: TodoCountRow[];
   shoppingCount: number;
-  deadlines: OpenDeadline[];
+  deadlines: DeadlineCountRow[];
 };
+
+/** What is needed to count the things to do: no title, no name. */
+export type TodoCountRow = Pick<
+  OpenTodo,
+  "id" | "isPrivate" | "createdById" | "assigneeIds"
+>;
+export type DeadlineCountRow = Pick<OpenDeadline, "id" | "isPrivate">;
+
+async function readTodoCounts(client: Client): Promise<TodoCountRow[]> {
+  const { data, error, status } = await client
+    .from("todos")
+    .select(
+      "id, is_private, created_by_member_id, assignee_member_id, todo_assignees(member_id)",
+    )
+    .is("done_at", null);
+  if (error) throw failure(status);
+  if (!data) throw new ReadFailed("server");
+  return data.map((row) => {
+    const ids = new Set<string>();
+    if (row.assignee_member_id) ids.add(row.assignee_member_id);
+    for (const assignee of row.todo_assignees ?? []) {
+      ids.add(assignee.member_id);
+    }
+    return {
+      id: row.id,
+      isPrivate: row.is_private,
+      createdById: row.created_by_member_id,
+      assigneeIds: [...ids],
+    };
+  });
+}
+
+async function readShoppingCount(client: Client): Promise<number> {
+  const { data, error, status } = await client
+    .from("shopping_items")
+    .select("id")
+    .is("checked_at", null);
+  if (error) throw failure(status);
+  if (!data) throw new ReadFailed("server");
+  return data.length;
+}
+
+async function readDeadlineCounts(
+  client: Client,
+  todayKey: string,
+): Promise<DeadlineCountRow[]> {
+  const { data, error, status } = await client
+    .from("deadlines")
+    .select("id, is_private")
+    .gte("due_date", todayKey);
+  if (error) throw failure(status);
+  if (!data) throw new ReadFailed("server");
+  return data.map((row) => ({ id: row.id, isPrivate: row.is_private }));
+}
 
 export type PersonalizeRead =
   { ok: true; data: PersonalizeData } | { ok: false; reason: ReadFailure };
@@ -418,9 +472,9 @@ export async function readPersonalize(
         .select("id")
         .eq("user_id", userId)
         .maybeSingle(),
-      readTodos(client),
-      readShopping(client),
-      readDeadlines(client, todayKey),
+      readTodoCounts(client),
+      readShoppingCount(client),
+      readDeadlineCounts(client, todayKey),
     ]);
     if (me.error) throw failure(me.status);
     if (!me.data) throw new ReadFailed("server");
@@ -430,7 +484,7 @@ export async function readPersonalize(
         layout,
         meId: me.data.id,
         todos,
-        shoppingCount: shopping.length,
+        shoppingCount: shopping,
         deadlines,
       },
     };

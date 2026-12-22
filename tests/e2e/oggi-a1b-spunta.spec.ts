@@ -154,6 +154,59 @@ test.describe("la spunta (CA-10, CA-11)", () => {
 });
 
 test.describe("errori (CA-12, CA-13)", () => {
+  test("CA-13: «Annulla» rifiutata con anche la rilettura che fallisce: la riga esce da sola e il conto dice «1 da fare»", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    await start(page, baseURL, casa);
+    try {
+      let patches = 0;
+      let failing = false;
+      await page.route(/\/rest\/v1\/todos/, async (route) => {
+        const method = route.request().method();
+        if (method === "OPTIONS") {
+          await route.fulfill({ status: 204, headers: CORS });
+          return;
+        }
+        const refuse = () =>
+          route.fulfill({
+            status: 500,
+            contentType: "application/json",
+            headers: CORS,
+            body: JSON.stringify({ code: "XX000", message: "boom" }),
+          });
+        if (method === "PATCH") {
+          patches += 1;
+          if (patches === 1) {
+            await route.continue();
+            // From now on nothing can be read or written again.
+            failing = true;
+            return;
+          }
+          await refuse();
+          return;
+        }
+        if (failing) {
+          await refuse();
+          return;
+        }
+        await route.continue();
+      });
+      await tickTodo(page).click();
+      await expect.poll(() => doneAtOf(casa)).not.toBeNull();
+      await undoOf(page, "Fatto:").click();
+      await expect(page.getByText(SAVE_FAILED_CHECK)).toBeVisible();
+      // The page must say what the database has, with no reading at all.
+      await expect(tile(page, "Le mie cose")).not.toContainText(CI);
+      await expect(miniature(page, "1")).toBeVisible();
+      await expect(topCount(page, "1 da fare")).toBeVisible();
+      expect(await doneAtOf(casa)).not.toBeNull();
+    } finally {
+      await page.unrouteAll({ behavior: "ignoreErrors" });
+    }
+  });
+
   test("CA-12: la scrittura rifiutata: compare il messaggio, la riga torna, «2 da fare» e done_at è nullo", async ({
     page,
     baseURL,

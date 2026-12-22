@@ -30,8 +30,9 @@ import {
   topCount,
 } from "../fixtures/oggi-a1b";
 
-// Oggi A1b (#1001): the boxes of the house in Oggi (CA-1 … CA-9), what never
-// reaches the browser (CA-40) and the isolation between Nests (CA-41). Data of
+// Oggi A1b (#1001): the boxes of the house in Oggi (CA-1 … CA-8; CA-9, the
+// panel at 1280 px, moved to #1024), what never reaches the browser (CA-40)
+// and the isolation between Nests (CA-41). Data of
 // #534 §11, with the dates of the test: the page runs with the clock stopped
 // on the Tuesday of the test at 15:52 (Rome).
 
@@ -110,6 +111,16 @@ test.describe("riquadri in Oggi", () => {
     await expect(first.locator(".riga-lista__data-numero")).toHaveText(
       dateBlock(d(7)).number,
     );
+    // The date is read by a screen reader: its block is not hidden from it.
+    await expect(first.locator(".riga-lista__data")).not.toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+    expect(
+      await first
+        .locator(".riga-lista__data")
+        .evaluate((node) => node.closest("[aria-hidden='true']") === null),
+    ).toBe(true);
     const second = rowsOf(page, "Scadenze").nth(1);
     await expect(second).toContainText(BOLLO);
     await expect(second).toContainText("Ogni anno");

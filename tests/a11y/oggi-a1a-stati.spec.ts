@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page, type Route } from "@playwright/test";
+import { pointsOutsideTouchArea } from "../fixtures/area-tocco";
 import { installOggiFake, oggiNow } from "../fixtures/oggi-visuale";
 import { hasTestUser } from "../fixtures/visual-login";
 import { signInAsCached } from "../fixtures/visual-login-cached";
@@ -130,16 +131,23 @@ test("tocco: i conti, il «+» e «Riprova» hanno almeno 44 px", async ({
   for (let i = 0; i < count; i++) {
     const target = targets.nth(i);
     if (!(await target.isVisible())) continue;
-    // The boxes of the house (A1b #1001) widen their small controls with a
-    // `::before`, which the box does not show: `tests/a11y/oggi-a1b.spec.ts`
-    // measures them with that area.
-    if (await target.evaluate((node) => node.closest("[data-tile]") !== null)) {
-      continue;
-    }
-    const box = await target.boundingBox();
     const name =
       (await target.getAttribute("aria-label")) ??
       ((await target.innerText()) || `controllo ${i}`);
+    // The boxes of the house (A1b #1001) widen their small controls with a
+    // `::before` that the box does not show: every control of a box is
+    // measured with its real touch area (a square of 44 px that must reach
+    // the control), none is left out.
+    if (await target.evaluate((node) => node.closest("[data-tile]") !== null)) {
+      expect
+        .soft(
+          await pointsOutsideTouchArea(target),
+          `area di tocco di «${name.trim().replace(/\s+/g, " ")}»`,
+        )
+        .toEqual([]);
+      continue;
+    }
+    const box = await target.boundingBox();
     // Links inside a sentence are the declared exception: only boxes that
     // hold a whole row or a control are measured.
     if (!box || box.height < 20) continue;

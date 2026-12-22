@@ -55,6 +55,8 @@ export function useChecks({
   const [marks, setMarksState] = useState<ReadonlyMap<string, Mark>>(new Map());
   const marksRef = useRef<ReadonlyMap<string, Mark>>(marks);
   const retries = useRef(new Map<string, Retry>());
+  /** The row and place of each row checked here, to put it back if the undo fails */
+  const lastBarred = useRef(new Map<string, Mark>());
   const toastKey = useRef<string | null>(null);
   const onGoneRef = useRef(onGone);
 
@@ -95,8 +97,14 @@ export function useChecks({
         }
         // Refused: the row goes back to how the database has it.
         retries.current.delete(key);
-        if (checked) setMark(key, { clear: true });
-        else setMark(key, { mark: "gone" });
+        if (checked) {
+          setMark(key, { clear: true });
+        } else {
+          // The undo was refused: the database has the thing done. The row
+          // goes out again with the place it had, with no reading needed.
+          const last = lastBarred.current.get(key);
+          if (last) setMark(key, { ...last, mark: "gone" });
+        }
         showToast({ text: it.checkFailed, icon: null });
       });
     },
@@ -135,7 +143,7 @@ export function useChecks({
         if (toastKey.current === key) hideToast();
         return;
       }
-      setMark(key, {
+      const barred: Mark = {
         tile: kind,
         mark: "barred",
         row,
@@ -143,7 +151,9 @@ export function useChecks({
           0,
           tile.rows.findIndex((item) => item.id === row.id),
         ),
-      });
+      };
+      lastBarred.current.set(key, barred);
+      setMark(key, barred);
       haptic("leggera");
       send(kind, row.id, true);
       toastKey.current = key;

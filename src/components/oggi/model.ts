@@ -315,7 +315,7 @@ export function eventRowsOf(model: DayModel): EventRow[] {
 
 /** Things to do that count for the lens: mine, or all the shared ones. */
 export function countTodos(
-  todos: readonly OpenTodo[],
+  todos: readonly Pick<OpenTodo, "isPrivate" | "createdById" | "assigneeIds">[],
   lens: Lens,
   meId: string,
 ): number {

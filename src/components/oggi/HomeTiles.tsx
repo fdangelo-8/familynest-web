@@ -21,7 +21,10 @@ import type { TileSize } from "./read";
  * «A1b · OGGI» of `components.css`.
  */
 
-/** The text of a row is the link: the whole column is the touch area. */
+/**
+ * The text of a row is the link. Its box is as high as the text: the 44 px
+ * area is asked of the designer for `.riquadro-casa__testo` (shared request).
+ */
 function RowText({ row }: { row: ShownRow }) {
   return (
     <Link href={row.href} className="riquadro-casa__testo">
@@ -59,7 +62,7 @@ function Row({
           aria-label={label}
         />
       ) : row.date ? (
-        <span className="riga-lista__data" aria-hidden="true">
+        <span className="riga-lista__data">
           <span className="riga-lista__data-giorno">{row.date.weekday}</span>
           <span className="riga-lista__data-numero">{row.date.day}</span>
         </span>

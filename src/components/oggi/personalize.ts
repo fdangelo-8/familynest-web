@@ -3,10 +3,10 @@ import type { Lens } from "@/lib/lens";
 import { it } from "./messages/it";
 import type {
   HomeTile,
+  DeadlineCountRow,
   LayoutEntry,
-  OpenDeadline,
-  OpenTodo,
   TileSize,
+  TodoCountRow,
 } from "./read";
 import { countTodos } from "./model";
 
@@ -52,9 +52,9 @@ export function countLine(tile: HomeTile, count: number): string {
 export function tileCount(
   tile: HomeTile,
   numbers: {
-    todos: readonly OpenTodo[];
+    todos: readonly TodoCountRow[];
     shoppingCount: number;
-    deadlines: readonly OpenDeadline[];
+    deadlines: readonly DeadlineCountRow[];
     lens: Lens;
     meId: string;
   },
