@@ -184,6 +184,9 @@ test.describe("salto", () => {
     await page.mouse.down();
     await page.waitForTimeout(300);
     await gone(page);
+    // The click that the browser would send to the control under the finger
+    // while it is still down (a touch sends it to the element at the point)
+    await page.evaluate(() => document.getElementById("probe")?.click());
     await page.mouse.up();
     const clicks = () =>
       page.evaluate(
@@ -194,7 +197,8 @@ test.describe("salto", () => {
     expect(
       await page.evaluate(() => document.activeElement?.id ?? ""),
     ).not.toBe("probe");
-    // Counter-proof: the same button answers to a plain click afterwards
+    // Counter-proof: once the finger is up, the same button answers again
+    await page.waitForTimeout(400);
     await page.locator("#probe").click();
     expect(await clicks()).toBe(1);
   });

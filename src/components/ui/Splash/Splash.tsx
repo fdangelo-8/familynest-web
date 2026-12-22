@@ -48,22 +48,33 @@ function readDecision(): Decision {
 /**
  * The touch that skips the splash must not reach the page: the splash is gone
  * after 150 ms, and the click of a finger held longer would land on the
- * control below. The click that ends this touch is stopped, once, in the
- * capture phase; the block expires by itself if no click comes.
+ * control below. The click that ends this touch is stopped in the capture
+ * phase. The block lasts until the finger is lifted (plus a moment for the
+ * click that follows), so a later tap is never touched; if the lift never
+ * comes, it expires by itself.
  */
 function blockNextClick(): void {
   let expire = 0;
   const stop = (event: Event) => {
     event.preventDefault();
     event.stopPropagation();
-    release();
   };
   const release = () => {
     window.removeEventListener("click", stop, true);
+    window.removeEventListener("pointerup", lifted, true);
+    window.removeEventListener("pointercancel", lifted, true);
     window.clearTimeout(expire);
   };
+  const lifted = () => {
+    window.removeEventListener("pointerup", lifted, true);
+    window.removeEventListener("pointercancel", lifted, true);
+    window.clearTimeout(expire);
+    expire = window.setTimeout(release, 100);
+  };
   window.addEventListener("click", stop, true);
-  expire = window.setTimeout(release, 3000);
+  window.addEventListener("pointerup", lifted, true);
+  window.addEventListener("pointercancel", lifted, true);
+  expire = window.setTimeout(release, 10_000);
 }
 
 /**
