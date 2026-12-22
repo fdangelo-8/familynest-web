@@ -173,6 +173,10 @@ type Sandbox = {
   attrs: Record<string, string>;
   session: Map<string, string>;
   local: Map<string, string>;
+  /** The document goes away (`pagehide`) */
+  leave: () => void;
+  /** What `Splash` does at the end: takes `data-splash` away */
+  finish: () => void;
 };
 
 /** Runs the script of the first frame as a browser would, with a fixed clock */
@@ -204,13 +208,19 @@ function runScript(options: {
       return map.has(key) ? map.get(key)! : null;
     },
     setItem: (key: string, value: string) => void map.set(key, value),
+    removeItem: (key: string) => void map.delete(key),
   });
+  const pagehide: Array<() => void> = [];
   const sandbox: Record<string, unknown> = {
     document: {
       documentElement: {
         setAttribute: (name: string, value: string) =>
           void (attrs[name] = value),
+        hasAttribute: (name: string) => name in attrs,
       },
+    },
+    addEventListener: (type: string, listener: () => void) => {
+      if (type === "pagehide") pagehide.push(listener);
     },
     sessionStorage: storage(session),
     localStorage: storage(local, options.localThrows),
@@ -228,7 +238,15 @@ function runScript(options: {
   sandbox.window = sandbox;
   vm.createContext(sandbox);
   vm.runInContext(splashBootstrapScript(), sandbox);
-  return { attrs, session, local };
+  return {
+    attrs,
+    session,
+    local,
+    leave: () => pagehide.forEach((listener) => listener()),
+    finish: () => {
+      delete attrs["data-splash"];
+    },
+  };
 }
 
 test.describe("script del primo fotogramma", () => {
@@ -237,6 +255,16 @@ test.describe("script del primo fotogramma", () => {
     expect(result.attrs["data-splash"]).toBe("lunga");
     expect(result.attrs["data-splash-versione"]).toBeUndefined();
     expect(result.session.get(SPLASH_LAUNCH_KEY)).toBe("1");
+  });
+
+  test("se il documento se ne va con lo splash ancora acceso, il segno d'avvio torna indietro; a splash finito resta", () => {
+    const early = runScript({ standalone: true });
+    early.leave();
+    expect(early.session.has(SPLASH_LAUNCH_KEY)).toBe(false);
+    const done = runScript({ standalone: true });
+    done.finish();
+    done.leave();
+    expect(done.session.get(SPLASH_LAUNCH_KEY)).toBe("1");
   });
 
   test("nella scheda del browser non scrive niente, nemmeno nel deposito", () => {

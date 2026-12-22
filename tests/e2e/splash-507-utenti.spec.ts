@@ -9,10 +9,13 @@ import {
   type ThrowawayUser,
 } from "../fixtures/throwaway-user";
 
-// F6 (#507) with people signed in: CA-9 (background) and CA-20 (the splash
-// shows nothing of the person) use the shared user A, read-only; the tests that
-// press «Esci» (CA-8, CA-21) use their own throwaway users, created and deleted
-// in `finally`, so the shared sessions of the other tests are never closed.
+// F6 (#507) with people signed in. CA-9 (background) and CA-20 (the splash
+// shows nothing of the person) use the shared user A, read-only. The tests that
+// press «Esci» (CA-8, CA-21) use throwaway users with a Nest of their own,
+// created with `create_household` and deleted in `finally`, so the shared
+// sessions of the other tests are never closed. The two redirects of /oggi
+// (no Nest → /onboarding, no session → /accesso) must end on a page that has
+// the splash, whole.
 
 const PHONE = { width: 390, height: 844 };
 const PEOPLE = ["Marco", "Giulia", "Paolo", "D'Angelo", "Bianchi"];
@@ -30,22 +33,55 @@ const needsShared = () => test.skip(!usersConfigured("A"), skipReason("A"));
 const needsThrowaway = () =>
   test.skip(!throwawayConfigured(), throwawaySkipReason);
 
-/** Opens Oggi as the installed app and waits for the end of the splash */
-async function openOggi(
-  page: Page,
-  baseURL: string,
-  who: "A" | "B" | ThrowawayUser,
-) {
+type NestUser = {
+  user: ThrowawayUser;
+  /** Everything that must not be in the storage of the splash */
+  secrets: string[];
+};
+
+/** A throwaway adult with a Nest of their own */
+async function createNestUser(
+  fullName: string,
+  nestName: string,
+  memberName: string,
+): Promise<NestUser> {
+  const user = await createThrowawayUser(fullName);
+  try {
+    const { error } = await user.client.rpc("create_household", {
+      name: nestName,
+      household_type: "single",
+      member_name: memberName,
+      color: "pomodoro",
+    });
+    if (error) throw new Error("Nest di prova non creato");
+    const { data: householdId } = await user.client.rpc("current_household_id");
+    if (typeof householdId !== "string") throw new Error("Nest senza id");
+    return {
+      user,
+      secrets: [
+        householdId,
+        nestName,
+        memberName,
+        fullName,
+        user.id,
+        user.email,
+      ],
+    };
+  } catch (caught) {
+    await user.remove();
+    throw caught;
+  }
+}
+
+/** Opens /oggi as the installed app and waits for the splash */
+async function openOggi(page: Page, baseURL: string, who: "A" | ThrowawayUser) {
   await page.setViewportSize(PHONE);
   if (typeof who === "string") {
     await signInAs(page.context(), baseURL, who);
   } else {
     await who.signInContext(page.context(), baseURL);
   }
-  // A person without a Nest lands on the onboarding: go there directly
-  await page.goto(typeof who === "string" ? "/oggi" : "/onboarding", {
-    waitUntil: "commit",
-  });
+  await page.goto("/oggi", { waitUntil: "commit" });
   await expect(splash(page)).toHaveAttribute("data-splash", /breve|lunga/, {
     timeout: 20_000,
   });
@@ -117,15 +153,54 @@ test.describe("splash con la sessione aperta", () => {
     expect(after.lastHiddenAt).toBe(saved.lastHiddenAt);
   });
 
-  test("CA-8: dopo «Esci» si arriva su /accesso senza splash", async ({
+  test("/oggi che porta a /onboarding (senza Nest): la pagina finale ha lo splash", async ({
     page,
     baseURL,
   }) => {
     needsThrowaway();
-    const user = await createThrowawayUser("Persona di prova");
+    const user = await createThrowawayUser("Persona senza Nest");
+    try {
+      await page.setViewportSize(PHONE);
+      await installApp(page);
+      await user.signInContext(page.context(), baseURL as string);
+      await page.goto("/oggi", { waitUntil: "commit" });
+      await expect(page).toHaveURL(/\/onboarding$/, { timeout: 20_000 });
+      await expect(splash(page)).toHaveAttribute("data-splash", /breve|lunga/, {
+        timeout: 20_000,
+      });
+      await expect(splash(page)).toBeVisible();
+    } finally {
+      await user.remove();
+    }
+  });
+
+  test("/oggi che porta a /accesso (senza sessione): la pagina finale ha lo splash", async ({
+    page,
+  }) => {
+    await page.setViewportSize(PHONE);
+    await installApp(page);
+    await page.goto("/oggi", { waitUntil: "commit" });
+    await expect(page).toHaveURL(/\/accesso$/, { timeout: 20_000 });
+    await expect(splash(page)).toHaveAttribute("data-splash", /breve|lunga/, {
+      timeout: 20_000,
+    });
+    await expect(splash(page)).toBeVisible();
+  });
+
+  test("CA-8: con un Nest, dopo «Esci» si arriva su /accesso senza splash", async ({
+    page,
+    baseURL,
+  }) => {
+    needsThrowaway();
+    const { user } = await createNestUser(
+      "Persona di prova",
+      "Casa di prova",
+      "Prova",
+    );
     try {
       await installApp(page);
       await openOggi(page, baseURL as string, user);
+      await expect(page).toHaveURL(/\/oggi$/);
       await expect(splash(page)).toHaveCount(0, { timeout: 8_000 });
       const response = await page.request.post("/auth/signout", {
         maxRedirects: 0,
@@ -147,28 +222,38 @@ test.describe("splash con la sessione aperta", () => {
     baseURL,
   }) => {
     needsThrowaway();
-    const first = await createThrowawayUser("Prima persona");
-    const second = await createThrowawayUser("Seconda persona");
+    const first = await createNestUser("Prima Persona", "Casa Prima", "Primo");
+    let second: NestUser | undefined;
     try {
+      second = await createNestUser(
+        "Seconda Persona",
+        "Casa Seconda",
+        "Secondo",
+      );
       await installApp(page);
-      await openOggi(page, baseURL as string, first);
+      await openOggi(page, baseURL as string, first.user);
+      await expect(page).toHaveURL(/\/oggi$/);
       await expect(splash(page)).toHaveCount(0, { timeout: 8_000 });
       const firstRun = await splashStorage(page);
 
       await page.request.post("/auth/signout", { maxRedirects: 0 });
       await page.context().clearCookies();
-      await second.signInContext(page.context(), baseURL as string);
+      await second.user.signInContext(page.context(), baseURL as string);
       // A new launch of the app for the second person: another tab, same browser
       const next = await page.context().newPage();
       await next.setViewportSize(PHONE);
-      await next.goto("/onboarding", { waitUntil: "commit" });
+      await next.goto("/oggi", { waitUntil: "commit" });
       await expect(next.getByTestId("splash")).toHaveAttribute(
         "data-splash",
         /breve|lunga/,
         { timeout: 20_000 },
       );
+      await expect(next).toHaveURL(/\/oggi$/);
       const text = (await next.getByTestId("splash").textContent()) ?? "";
       for (const name of PEOPLE) expect(text).not.toContain(name);
+      for (const secret of [...first.secrets, ...second.secrets]) {
+        expect(text).not.toContain(secret);
+      }
       await expect(next.getByTestId("splash")).toHaveCount(0, {
         timeout: 8_000,
       });
@@ -180,12 +265,8 @@ test.describe("splash con la sessione aperta", () => {
           SEED_HOME_A,
           SEED_HOME_B,
           ...PEOPLE,
-          "Prima persona",
-          "Seconda persona",
-          first.email,
-          second.email,
-          first.id,
-          second.id,
+          ...first.secrets,
+          ...second.secrets,
         ]) {
           expect(dump).not.toContain(forbidden);
         }
@@ -195,8 +276,8 @@ test.describe("splash con la sessione aperta", () => {
         }
       }
     } finally {
-      await first.remove();
-      await second.remove();
+      await first.user.remove();
+      await second?.user.remove();
     }
   });
 });

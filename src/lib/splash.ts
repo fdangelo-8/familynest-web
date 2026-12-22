@@ -134,7 +134,11 @@ export function splashBootstrapScript(): string {
     "var d=new Date(Date.UTC(+p.year,+p.month-1,+p.day-(+p.hour<4?1:0)));" +
     "var dayKey=d.getUTCFullYear()+'-'+('0'+(d.getUTCMonth()+1)).slice(-2)+'-'+('0'+d.getUTCDate()).slice(-2);" +
     "var r=decideSplash({installed:true,firstLoad:first,pathname:location.pathname,publicPaths:c.publicPaths,computerShape:innerWidth>=900&&innerHeight>=600,state:state,nowMs:now,dayKey:dayKey,version:c.version});" +
-    "if(r.kind!=='none'){var h=document.documentElement;h.setAttribute('data-splash',r.kind);if(r.showVersion)h.setAttribute('data-splash-versione','1')}" +
+    "if(r.kind!=='none'){var h=document.documentElement;h.setAttribute('data-splash',r.kind);if(r.showVersion)h.setAttribute('data-splash-versione','1');" +
+    // A document that goes away while the splash is still on (the redirect of a
+    // page that answers late, to /onboarding or /accesso) gives the launch back:
+    // the page that follows has the splash, whole.
+    "if(first)addEventListener('pagehide',function(){try{if(h.hasAttribute('data-splash'))sessionStorage.removeItem(c.launchKey)}catch(e){}})}" +
     "}catch(e){}" +
     `})(${config});`
   );
