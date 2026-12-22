@@ -385,11 +385,11 @@ test.describe("con un utente usa e getta", () => {
     page,
   }, info) => {
     await parents(page, { share: "attivo" });
-    // The rows are not controls until part 3 of A15: the order is «Condividi»,
-    // the occasions, the «+» of «Idee regalo», «Disattiva il link».
+    // The rows are links from part 3 of A15 (#1012): the order is «Condividi»,
+    // the occasions, the «+» of «Idee regalo», the six rows, «Disattiva il link».
     await tabTo(page, shareButton(page));
     const order: string[] = [];
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 24; i++) {
       const name = await focusedName(page);
       order.push(name);
       expect(await focusRingVisible(page), name).toBe(true);
@@ -407,7 +407,11 @@ test.describe("con un utente usa e getta", () => {
           .replace(/^Compleanno.*/, "Compleanno")
           .replace(/^Notifiche.*/, "Notifiche")
           .replace(/^Nuova idea.*/, "Nuova idea")
-          .replace(/^SSofia.*/, "Sofia"),
+          .replace(/^SSofia.*/, "Sofia")
+          .replace(
+            /^(Diario segreto|Set di acquerelli|Cuffie senza fili|Biglietti per|Casco per|Puzzle da).*/,
+            "Riga",
+          ),
       ),
     ).toEqual([
       "Condividi la lista",
@@ -416,6 +420,7 @@ test.describe("con un utente usa e getta", () => {
       "Natale",
       "Senza occasione",
       "Aggiungi un'idea per Sofia",
+      ...Array.from({ length: 6 }, () => "Riga"),
       "Disattiva il link",
     ]);
 

@@ -616,6 +616,14 @@ test.describe("righe, fuoco e pannello", () => {
       await expect(page).toHaveURL(
         new RegExp(`${listPath(ctx.mia)}(\\?occasione=natale)?$`),
       );
+      await expect
+        .poll(() =>
+          page.evaluate(() => {
+            const el = document.activeElement;
+            return `${el?.tagName}|${el?.getAttribute("data-testid") ?? ""}|${el?.className ?? ""}`;
+          }),
+        )
+        .toContain("idea-");
       await expect(row).toBeFocused();
       await expect(row).not.toHaveAttribute("aria-current", /.+/);
     }, BIRTHS);
