@@ -745,7 +745,9 @@ test.describe("punto 10: «Nuovo impegno» su desktop", () => {
       // «+»: the clock is fixed on an afternoon (Tuesday 20 October 2026).
       await page.clock.setFixedTime(new Date("2026-10-20T13:52:00Z"));
       await openFrame(page, route);
-      if (route === "/oggi") {
+      // /aggiungi is Today under the sheet: same page, same «+».
+      const showsToday = route === "/oggi" || route === "/aggiungi";
+      if (showsToday) {
         // The «+» sits in «La giornata»: it exists after the first reading.
         await expect(page.locator('[aria-busy="true"]')).toHaveCount(0, {
           timeout: 20_000,
@@ -757,7 +759,7 @@ test.describe("punto 10: «Nuovo impegno» su desktop", () => {
       if (getDesktopBarConfig(route).newEvent) {
         await expect(inBar).toHaveAttribute("href", "/aggiungi");
         // Oggi also has the «+» of La giornata (#534), after the bar.
-        await expect(visibleAdd(page)).toHaveCount(route === "/oggi" ? 2 : 1);
+        await expect(visibleAdd(page)).toHaveCount(showsToday ? 2 : 1);
       } else {
         await expect(inBar).toHaveCount(0);
       }
