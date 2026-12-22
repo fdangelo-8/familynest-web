@@ -125,7 +125,7 @@ export async function waitForMonth(page: Page, title = MONTH_TITLE) {
   await expect(
     page.getByRole("heading", { level: 1, name: title }),
   ).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByRole("grid")).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator(".griglia-mese")).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('[aria-busy="true"]')).toHaveCount(0, {
     timeout: 30_000,
   });
