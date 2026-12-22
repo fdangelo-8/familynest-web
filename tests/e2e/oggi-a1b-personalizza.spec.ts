@@ -436,8 +436,9 @@ test.describe("isolamento delle preferenze (CA-35)", () => {
       /Scadenze[\s\S]*Esteso/,
     ]);
     await expectNeverSeen(page, net.bodies, [
+      // The id of Paolo as a member of the Nest is not private (the Nest's
+      // own people are listed); his choices and their rows are.
       "count_only",
-      bianchi.members["Paolo"]!,
       ...(paoloRows ?? []).map((row) => row.id as string),
     ]);
   });
