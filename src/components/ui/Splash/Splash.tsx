@@ -61,6 +61,8 @@ function blockNextClick(): void {
   };
   const release = () => {
     window.removeEventListener("click", stop, true);
+    window.removeEventListener("pointerdown", release, true);
+    document.removeEventListener("visibilitychange", release);
     window.removeEventListener("pointerup", lifted, true);
     window.removeEventListener("pointercancel", lifted, true);
     window.clearTimeout(expire);
@@ -72,6 +74,9 @@ function blockNextClick(): void {
     expire = window.setTimeout(release, 100);
   };
   window.addEventListener("click", stop, true);
+  // A new touch or leaving the app ends the block at once
+  window.addEventListener("pointerdown", release, true);
+  document.addEventListener("visibilitychange", release);
   window.addEventListener("pointerup", lifted, true);
   window.addEventListener("pointercancel", lifted, true);
   expire = window.setTimeout(release, 10_000);
