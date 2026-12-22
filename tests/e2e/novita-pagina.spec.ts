@@ -269,8 +269,19 @@ const EMPTY_TEXT =
 /** Opens a page of the app and waits for React to take over. */
 async function open(page: Page, path: string) {
   await page.goto(path);
-  // Two `main#contenuto` exist while the page streams: wait for a title first.
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  // Two `main#contenuto` exist while the page streams. Wait for something that
+  // lives only inside the real page's main: the phone header's h1 (e.g.
+  // «Spazi») sits in the frame, outside the loading boundary, so it is visible
+  // together with the fallback main and proves nothing.
+  const narrow = (page.viewportSize()?.width ?? 0) < 1024;
+  if (path === "/spazi" && narrow) {
+    // The page's own h1 is display:none below 1024 px: use «Il tuo Nest».
+    await expect(
+      main(page).getByRole("navigation", { name: "Il tuo Nest" }),
+    ).toBeVisible();
+  } else {
+    await expect(main(page).getByRole("heading", { level: 1 })).toBeVisible();
+  }
   await waitHydrated(main(page));
 }
 
