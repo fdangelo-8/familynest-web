@@ -23,6 +23,7 @@ import {
   recordResponses,
   withAltraCasa,
   withFigli,
+  type FigliCtx,
 } from "../fixtures/figlio";
 import {
   throwawayConfigured,
@@ -46,6 +47,10 @@ import {
 test.use({ locale: "it-IT", timezoneId: "Europe/Rome" });
 
 const NOV_18 = new Date("2026-11-18T10:00:00Z");
+
+/** Mia is born 14/05/2017: on 18/11/2026 the first occasion is Christmas. */
+const withMia = (body: (ctx: FigliCtx) => Promise<void>) =>
+  withFigli(body, { Mia: "2017-05-14" });
 
 const isMobile = () => test.info().project.name === "mobile";
 const only390 = () =>
@@ -102,7 +107,7 @@ test.describe("accesso e isolamento", () => {
   }) => {
     only390();
     needsThrowaway();
-    await withFigli(async (ctx) => {
+    await withMia(async (ctx) => {
       await ctx.nest.signIn(page, baseURL, "Ugo");
       const paths = [
         listPath(ctx.fido),
@@ -124,7 +129,7 @@ test.describe("accesso e isolamento", () => {
   }) => {
     only390();
     needsThrowaway();
-    await withFigli(async (ctx) => {
+    await withMia(async (ctx) => {
       await seedList(ctx);
       await withAltraCasa(async (altra) => {
         const responses = recordResponses(page);
@@ -144,7 +149,7 @@ test.describe("accesso e isolamento", () => {
   test("CA-6: V, con la propria sessione, non legge né scrive la lista di Mia", async () => {
     only390();
     needsThrowaway();
-    await withFigli(async (ctx) => {
+    await withMia(async (ctx) => {
       const wish = await seedList(ctx);
       const link = await insertLink(ctx, wish.listId, {
         occasion: nextDecember14(),
@@ -211,7 +216,7 @@ test.describe("accesso e isolamento", () => {
   test("CA-7: un client senza sessione non legge né scrive la lista", async () => {
     only390();
     needsThrowaway();
-    await withFigli(async (ctx) => {
+    await withMia(async (ctx) => {
       const wish = await seedList(ctx);
       const link = await insertLink(ctx, wish.listId, {
         occasion: nextDecember14(),
@@ -258,7 +263,7 @@ test.describe("contenuto della lista", () => {
   }) => {
     only390();
     needsThrowaway();
-    await withFigli(async (ctx) => {
+    await withMia(async (ctx) => {
       const list = await createList(ctx, ctx.mia);
       for (const title of ["Pattini", "Diario"]) {
         await insertIdea(ctx, list, { title, occasion: "christmas" });
@@ -308,7 +313,7 @@ test.describe("contenuto della lista", () => {
   }) => {
     only390();
     needsThrowaway();
-    await withFigli(async (ctx) => {
+    await withMia(async (ctx) => {
       const list = await createList(ctx, ctx.mia);
       await insertLink(ctx, list, { occasion: nextDecember14() });
       await ctx.nest.signIn(page, baseURL, "Ugo");
@@ -326,7 +331,7 @@ test.describe("contenuto della lista", () => {
       only1280();
       needsThrowaway();
       await page.setViewportSize({ width, height: 800 });
-      await withFigli(async (ctx) => {
+      await withMia(async (ctx) => {
         const list = await createList(ctx, ctx.mia);
         await insertIdea(ctx, list, {
           title: "Pattini",

@@ -106,7 +106,7 @@ export function WishlistsPage() {
         tabIndex={-1}
         className="pagina pagina--liste-desideri"
       >
-        {offlineAlert}
+        {/* The offline notice is the one of the list on the right (one alert). */}
         {title}
         <div className="colonne-desideri">
           <div className="colonne-desideri__sinistra">

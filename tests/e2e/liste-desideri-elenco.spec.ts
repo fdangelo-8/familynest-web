@@ -195,7 +195,10 @@ test.describe("elenco delle liste dei desideri", () => {
       await expect(page).toHaveURL(
         new RegExp(`/figli/${ctx.mia}/lista-desideri$`),
       );
-      await expect(h1(page)).toHaveText("I desideri di Mia");
+      // The name is the h1 at 390 px and the h2 of the right column at 1280.
+      await expect(
+        page.getByRole("heading", { name: "I desideri di Mia", exact: true }),
+      ).toBeVisible();
     }, BIRTHS);
   });
 

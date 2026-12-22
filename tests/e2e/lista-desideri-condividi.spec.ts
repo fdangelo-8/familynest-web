@@ -458,7 +458,9 @@ test.describe("«I suoi desideri» nel profilo del figlio", () => {
       await expect(page.getByText("Nonna Anna")).toHaveCount(0);
       await expect(page.getByText("Zia Carla")).toHaveCount(0);
       await link.click();
-      await expect(h1(page)).toHaveText("I desideri di Mia");
+      await expect(
+        page.getByRole("heading", { name: "I desideri di Mia", exact: true }),
+      ).toBeVisible();
     });
   });
 
