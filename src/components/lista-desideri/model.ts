@@ -1,6 +1,6 @@
 import type { MemberColor } from "@/components/ui/Avatar/Avatar";
 import type { IconName } from "@/components/ui/Icon/Icon";
-import { DEFAULT_LOCALE, LOCALE_TAGS } from "@/lib/i18n";
+import { DEFAULT_LOCALE, LOCALE_TAGS, plural, t } from "@/lib/i18n";
 import { nextBirthday, nextChristmas } from "@/components/liste-desideri/model";
 import {
   dayAndMonth,
@@ -296,8 +296,7 @@ export type ShareView =
 
 /** Plural of «regalo già preso» for the block of the link. */
 function takenText(count: number): string {
-  if (count === 0) return "Ancora nessun regalo preso";
-  return count === 1 ? "1 regalo già preso" : `${count} regali già presi`;
+  return plural(it.taken, count);
 }
 
 /** What the block of the link says (#32 §3.3, kept until A15 part 4). */
@@ -309,7 +308,7 @@ export function shareView(data: WishlistData): ShareView {
     const taken = data.items.filter((item) => item.reserved).length;
     return {
       kind: "active",
-      until: `Attivo fino al ${dayAndMonth(lastDay, data.readAt)}`,
+      until: t(it.activeUntil, { date: dayAndMonth(lastDay, data.readAt) }),
       taken: takenText(taken),
     };
   }
@@ -324,7 +323,7 @@ export function shareView(data: WishlistData): ShareView {
     const lastDay = new Date(new Date(data.endedLink.expiresAt).getTime() - 1);
     return {
       kind: "expired",
-      until: `Era attivo fino al ${dayAndMonth(lastDay, data.readAt)}`,
+      until: t(it.endedUntil, { date: dayAndMonth(lastDay, data.readAt) }),
     };
   }
   return { kind: "none" };

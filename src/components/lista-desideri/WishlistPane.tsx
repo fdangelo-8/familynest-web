@@ -100,15 +100,12 @@ export function WishlistPane({
     setSharing(true);
     const result = await shareWishlist(childId);
     if (!result.ok) {
-      showToast({
-        text: "Non siamo riusciti a creare il link. Controlla la connessione e riprova.",
-        icon: null,
-      });
+      showToast({ text: it.shareFailed, icon: null });
     } else {
       const url = buildWishlistLink(window.location.origin, result.code);
       const copied = await copyToClipboard(url);
       if (copied) {
-        showToast({ text: "Link copiato. Mandalo a nonni e parenti." });
+        showToast({ text: it.shareCopied });
       } else {
         setSheet({ type: "copy", url });
       }
@@ -124,9 +121,7 @@ export function WishlistPane({
     if (!result.ok) return false;
     await wishlist.reload();
     onChanged?.();
-    showToast({
-      text: "Link disattivato. Chi lo apre vede che la lista non è più attiva.",
-    });
+    showToast({ text: it.disabledToast });
     return true;
   };
 
@@ -345,12 +340,12 @@ export function WishlistPane({
             }
           });
         }}
-        title="Disattivare il link?"
-        text="Chi ha il link non vedrà più la lista. I regali già presi restano segnati."
-        errorText="Non siamo riusciti a disattivare il link. Controlla la connessione e riprova."
+        title={it.disableTitle}
+        text={it.disableText}
+        errorText={it.disableError}
         actions={[
           {
-            label: "Disattiva",
+            label: it.disableAction,
             variant: "pericolo-pieno",
             onClick: handleDisable,
           },

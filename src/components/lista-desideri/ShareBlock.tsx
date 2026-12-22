@@ -3,14 +3,16 @@
 import type { Ref } from "react";
 import { Button } from "@/components/ui/Button/Button";
 import { Icon } from "@/components/ui/Icon/Icon";
+import { t } from "@/lib/i18n";
+import { it } from "./messages/it";
 import type { ShareView } from "./model";
 
 const TITLES: Record<ShareView["kind"], string> = {
-  active: "Condivisa con un link",
-  none: "Non ancora condivisa",
-  "no-birth": "Non ancora condivisa",
-  expired: "Il link è scaduto",
-  disabled: "Link disattivato",
+  active: it.blockActive,
+  none: it.blockNone,
+  "no-birth": it.blockNone,
+  expired: it.blockExpired,
+  disabled: it.blockDisabled,
 };
 
 /**
@@ -42,12 +44,12 @@ export function ShareBlock({
               {view.kind === "active"
                 ? view.taken
                 : view.kind === "no-birth"
-                  ? "Per condividere serve la data del compleanno."
+                  ? it.blockNoBirth
                   : view.kind === "expired"
-                    ? `${view.until}. Condividi per crearne uno nuovo.`
+                    ? t(it.blockExpiredText, { until: view.until })
                     : view.kind === "disabled"
-                      ? "Chi lo apre vede che la lista non è più attiva. Condividi per crearne uno nuovo."
-                      : "Tocca «Condividi» per creare il link e mandarlo a nonni e parenti: vedono le idee e segnano cosa regalano."}
+                      ? it.blockDisabledText
+                      : it.blockNoneText}
             </span>
           </span>
         </li>
@@ -58,9 +60,7 @@ export function ShareBlock({
             </span>
             <span className="riga-lista__testo">
               <span className="riga-lista__titolo">{view.until}</span>
-              <span className="riga-lista__info">
-                Il giorno dopo il compleanno
-              </span>
+              <span className="riga-lista__info">{it.blockDayAfter}</span>
             </span>
             <Button
               variant="link"
@@ -69,7 +69,7 @@ export function ShareBlock({
               onClick={onDisable}
               data-testid="lista-disattiva"
             >
-              Disattiva il link
+              {it.blockDisable}
             </Button>
           </li>
         ) : null}
