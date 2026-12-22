@@ -175,7 +175,7 @@ export function priceText(cents: number | null): string {
     cents % 100 === 0
       ? priceFormat.format(cents / 100)
       : priceFormatCents.format(cents / 100);
-  return `circa\u00a0${number}\u00a0€`;
+  return t(it.price, { amount: number });
 }
 
 /**

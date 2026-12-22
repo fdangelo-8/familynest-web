@@ -143,7 +143,7 @@ export function WishlistPane({
           onClick={() => void handleShare()}
         />
       ) : null}
-      {computer && (status === "loading" || ready) ? (
+      {computer ? (
         <BarAction
           variant="primary"
           icon="plus"
@@ -168,13 +168,16 @@ export function WishlistPane({
 
   if (!ready || !data || !share) {
     return (
-      <PageError
-        headingLevel={computer ? 2 : 1}
-        title={it.errorTitle}
-        text={it.errorText}
-        retrying={wishlist.retrying}
-        onRetry={() => void handleRetry()}
-      />
+      <>
+        {bars}
+        <PageError
+          headingLevel={computer ? 2 : 1}
+          title={it.errorTitle}
+          text={it.errorText}
+          retrying={wishlist.retrying}
+          onRetry={() => void handleRetry()}
+        />
+      </>
     );
   }
 

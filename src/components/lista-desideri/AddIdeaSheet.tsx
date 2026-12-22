@@ -50,6 +50,7 @@ export function AddIdeaSheet({
   const base = useId();
   const formId = `${base}-form`;
   const whatId = `${base}-che-cosa`;
+  const occasionLabelId = `${base}-occasione`;
   const priceId = `${base}-prezzo`;
   const linkId = `${base}-link`;
   const desktop = useIsDesktop();
@@ -211,17 +212,22 @@ export function AddIdeaSheet({
           error={errors.what}
           onChange={(event) => setWhat(event.target.value)}
         />
-        <ChipGroup aria-label={it.fieldOccasion}>
-          {pills.map((pill) => (
-            <Chip
-              key={pill.occasion}
-              pressed={occasion === pill.occasion}
-              onClick={() => setOccasion(pill.occasion)}
-            >
-              {pill.occasion === "birthday" ? it.subBirthday : pill.label}
-            </Chip>
-          ))}
-        </ChipGroup>
+        <div className="sottofoglio__gruppo">
+          <p className="sottofoglio__etichetta" id={occasionLabelId}>
+            {it.fieldOccasion}
+          </p>
+          <ChipGroup aria-labelledby={occasionLabelId}>
+            {pills.map((pill) => (
+              <Chip
+                key={pill.occasion}
+                pressed={occasion === pill.occasion}
+                onClick={() => setOccasion(pill.occasion)}
+              >
+                {pill.occasion === "birthday" ? it.subBirthday : pill.label}
+              </Chip>
+            ))}
+          </ChipGroup>
+        </div>
         <TextField
           label={it.fieldNote}
           help={it.fieldNoteHelp}

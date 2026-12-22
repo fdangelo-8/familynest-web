@@ -266,12 +266,18 @@ test.describe("con un utente usa e getta", () => {
       if (/^Disattiva il link/.test(name)) break;
       await page.keyboard.press("Tab");
     }
-    expect(order[0]).toMatch(/^Condividi/);
-    const plus = order.findIndex((name) => /^Aggiungi un'idea per /.test(name));
-    const off = order.findIndex((name) => /^Disattiva il link/.test(name));
-    expect(plus, order.join(" | ")).toBeGreaterThan(0);
-    expect(off, order.join(" | ")).toBeGreaterThan(plus);
-    expect(order.some((name) => /^Compleanno/.test(name))).toBe(true);
+    // The whole order, so that a stop more or less is seen. The date of the
+    // birthday pill is left out of its name.
+    expect(
+      order.map((name) => name.replace(/^Compleanno.*/, "Compleanno")),
+    ).toEqual([
+      "Condividi la lista",
+      "Compleanno",
+      "Natale",
+      "Senza occasione",
+      "Aggiungi un'idea per Sofia",
+      "Disattiva il link",
+    ]);
 
     // The sheet: the focus goes in, stays in, Esc gives it back.
     const opener = addButton(page);

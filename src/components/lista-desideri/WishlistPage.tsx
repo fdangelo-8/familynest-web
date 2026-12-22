@@ -4,9 +4,12 @@ import { ChildrenColumn } from "@/components/liste-desideri/ChildrenColumn";
 import { it as listsIt } from "@/components/liste-desideri/messages/it";
 import { useChildren } from "@/components/liste-desideri/useChildren";
 import { ChildrenSkeleton } from "@/components/liste-desideri/WishlistsLoading";
+import { Alert } from "@/components/ui/Alert/Alert";
+import { Button } from "@/components/ui/Button/Button";
 import { SystemPage } from "@/components/ui/SystemPage/SystemPage";
 import { useShellLayout } from "@/lib/breakpoints";
 import { messages } from "@/lib/brand";
+import { it } from "./messages/it";
 import { useWishlist } from "./useWishlist";
 import { WishlistPane } from "./WishlistPane";
 
@@ -69,7 +72,22 @@ export function WishlistPage({ childId }: { childId: string }) {
       />
     ) : children.read === null ? (
       <ChildrenSkeleton />
-    ) : null;
+    ) : (
+      <Alert
+        variant="errore"
+        action={
+          <Button
+            variant="link"
+            loading={children.retrying}
+            onClick={() => void children.retry()}
+          >
+            {it.retry}
+          </Button>
+        }
+      >
+        {it.childrenFailed}
+      </Alert>
+    );
 
   return (
     <main

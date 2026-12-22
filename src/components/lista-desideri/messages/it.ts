@@ -8,7 +8,6 @@ export const it = {
   // Bar and head
   share: "Condividi",
   shareComputer: "Condividi la lista",
-  shareLabel: "Condividi la lista di {name}",
   newIdea: "Nuova idea",
   // Pills and subtitles
   occasionGroup: "Occasione",
@@ -43,6 +42,10 @@ export const it = {
     "Controlla la connessione e riprova. Chi ha il link continua a vedere la lista e le prenotazioni restano.",
   offlineLead: "Sei offline.",
   offlineText: "Vedi le liste com'erano; per cambiarle serve la connessione.",
+  price: "circa\u00a0{amount}\u00a0€",
+  childrenFailed:
+    "Non riusciamo a caricare i figli. Controlla la connessione e riprova.",
+  retry: "Riprova",
   // Sheet «Nuova idea»
   sheetTitle: "Nuova idea per {name}",
   fieldWhat: "Che cosa",

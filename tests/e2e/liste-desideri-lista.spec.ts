@@ -436,6 +436,47 @@ test.describe("nuova idea", () => {
       await expect(dialog.getByLabel("Che cosa", { exact: true })).toHaveValue(
         "Scatola di perline",
       );
+      // Nothing was saved.
+      expect((await ideasOfNest(ctx)).length).toBe(6);
+    }, BIRTHS);
+  });
+
+  test("limite dal server: la 50ª idea entra, la 51ª no, l'avviso sta nel foglio che resta aperto", async ({
+    page,
+    baseURL,
+  }) => {
+    only390();
+    needsThrowaway();
+    test.setTimeout(120_000);
+    await withFigli(async (ctx) => {
+      const listId = await createList(ctx, ctx.mia);
+      for (let index = 0; index < 49; index += 1) {
+        await insertIdea(ctx, listId, {
+          title: `Idea ${index + 1}`,
+          occasion: "christmas",
+          createdAt: new Date(Date.now() - (60 - index) * MINUTE),
+        });
+      }
+      await openLista(page, baseURL, ctx, ctx.mia);
+      await page
+        .getByRole("button", { name: "Aggiungi un'idea per Mia" })
+        .click();
+      const dialog = page.getByRole("dialog", { name: "Nuova idea per Mia" });
+      await expect(dialog).toBeVisible();
+      // Another adult adds the 50th idea while the sheet is open.
+      await insertIdea(ctx, listId, {
+        title: "Idea 50",
+        occasion: "christmas",
+      });
+      await dialog.getByLabel("Che cosa", { exact: true }).fill("Una in più");
+      await dialog
+        .getByRole("button", { name: "Aggiungi", exact: true })
+        .click();
+      await expect(
+        dialog.getByText("Puoi aggiungere fino a 50 idee."),
+      ).toBeVisible();
+      await expect(dialog).toBeVisible();
+      expect((await ideasOfNest(ctx)).length).toBe(50);
     }, BIRTHS);
   });
 
@@ -499,6 +540,111 @@ test.describe("computer e stati", () => {
       // Un solo h1, quello della pagina, che non si vede.
       await expect(h1(page)).toHaveCount(1);
       await expect(h1(page)).toHaveText("Liste dei desideri");
+    }, BIRTHS);
+  });
+
+  test("errore di lettura a 1280 px: «Nuova idea» resta in barra, inattiva, e c'è «Riprova»", async ({
+    page,
+    baseURL,
+  }) => {
+    only1280();
+    needsThrowaway();
+    await withFigli(async (ctx) => {
+      await seedSofia(ctx);
+      await page.route("**/rest/v1/wishlists*", async (route) => {
+        if (route.request().method() !== "GET") return route.fallback();
+        return route.fulfill({
+          status: 500,
+          headers: { "access-control-allow-origin": "*" },
+          contentType: "application/json",
+          body: JSON.stringify({ message: "boom" }),
+        });
+      });
+      try {
+        await openLista(page, baseURL, ctx, ctx.mia);
+        await expect(
+          page.getByRole("heading", { name: "Le liste non si sono caricate" }),
+        ).toBeVisible();
+        const add = page.getByRole("button", { name: "Nuova idea" });
+        await expect(add).toBeVisible();
+        await expect(add).toHaveAttribute("aria-disabled", "true");
+        await expect(
+          page.getByRole("button", { name: "Riprova" }),
+        ).toBeVisible();
+      } finally {
+        await page.unrouteAll({ behavior: "ignoreErrors" });
+      }
+    }, BIRTHS);
+  });
+
+  test("errore di lettura dei figli a 1280 px: la colonna di sinistra dice cosa non va e «Riprova» la riempie", async ({
+    page,
+    baseURL,
+  }) => {
+    only1280();
+    needsThrowaway();
+    await withFigli(async (ctx) => {
+      await seedSofia(ctx);
+      await page.route("**/rest/v1/wishlist_share_links*", async (route) => {
+        if (route.request().method() !== "GET") return route.fallback();
+        return route.fulfill({
+          status: 500,
+          headers: { "access-control-allow-origin": "*" },
+          contentType: "application/json",
+          body: JSON.stringify({ message: "boom" }),
+        });
+      });
+      try {
+        await openLista(page, baseURL, ctx, ctx.mia);
+        const notice = page
+          .getByRole("alert")
+          .filter({ hasText: "Non riusciamo a caricare i figli." });
+        await expect(notice).toBeVisible();
+        await page.unrouteAll({ behavior: "ignoreErrors" });
+        await notice.getByRole("button", { name: "Riprova" }).click();
+        await expect(
+          main(page).getByRole("link", { name: /^Mia/ }),
+        ).toBeVisible();
+      } finally {
+        await page.unrouteAll({ behavior: "ignoreErrors" });
+      }
+    }, BIRTHS);
+  });
+
+  test("il «+» tondo a 1280 px cambia fondo al passaggio del mouse e da premuto", async ({
+    page,
+    baseURL,
+  }) => {
+    only1280();
+    needsThrowaway();
+    await withFigli(async (ctx) => {
+      await seedSofia(ctx);
+      await openLista(page, baseURL, ctx, ctx.mia);
+      const plus = page.getByRole("button", {
+        name: "Aggiungi un'idea per Mia",
+      });
+      await expect(plus).toBeVisible();
+      const background = () =>
+        plus.evaluate((el) => getComputedStyle(el).backgroundColor);
+      const paper2 = await page.evaluate(() => {
+        const probe = document.createElement("div");
+        probe.style.background = "var(--color-carta-2)";
+        document.body.appendChild(probe);
+        const value = getComputedStyle(probe).backgroundColor;
+        probe.remove();
+        return value;
+      });
+      const rest = await background();
+      expect(rest).not.toBe(paper2);
+      await plus.hover();
+      await expect.poll(background).toBe(paper2);
+      await page.mouse.move(0, 0);
+      await expect.poll(background).toBe(rest);
+      await plus.hover();
+      await page.mouse.down();
+      await expect.poll(background).toBe(paper2);
+      await page.mouse.move(0, 0);
+      await page.mouse.up();
     }, BIRTHS);
   });
 
