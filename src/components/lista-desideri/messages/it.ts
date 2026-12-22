@@ -21,7 +21,6 @@ export const it = {
   add: "Aggiungi un'idea per {name}",
   addInactive: "Aggiungi un'idea",
   reservedTag: "Prenotato",
-  privateNote: "Solo per noi: ",
   ideaMine: "idea tua",
   ideaOf: "idea di {name}",
   separator: "\u00a0· ",

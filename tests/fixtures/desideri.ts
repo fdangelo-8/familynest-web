@@ -50,6 +50,12 @@ export type IdeaSpec = {
   note?: string;
   /** Name left by the giver: the idea is taken */
   giver?: string;
+  /** A15 (#548): the occasion of the idea (the database default is the birthday) */
+  occasion?: "christmas" | "birthday" | "none";
+  /** A15 (#548): «Solo per noi» */
+  privateNote?: string;
+  /** A15 (#548): the member who added the idea */
+  addedBy?: string;
 };
 
 /** I1 ... I5 of the issues, in the order they were added. */
@@ -146,6 +152,9 @@ export async function insertIdea(
         shop_name: spec.shop,
         price_cents: spec.price,
         note: spec.note,
+        occasion: spec.occasion,
+        private_note: spec.privateNote,
+        added_by_member_id: spec.addedBy,
         created_at: spec.createdAt?.toISOString(),
       })
       .select("id")

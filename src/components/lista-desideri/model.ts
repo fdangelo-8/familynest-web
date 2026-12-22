@@ -191,10 +191,7 @@ export function parsePrice(text: string): number | null {
 
 /** The parts of the line under an idea, joined with «·» (spec §3). */
 export function ideaLine(item: WishItem, data: WishlistData): string {
-  const own = [
-    item.privateNote ? `${it.privateNote}${item.privateNote}` : null,
-    item.note,
-  ]
+  const own = [item.privateNote, item.note]
     .filter((part): part is string => Boolean(part))
     .join(", ");
   const author =
