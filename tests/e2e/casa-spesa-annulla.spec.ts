@@ -4,13 +4,15 @@ import { addShopping, readShopping, test } from "../fixtures/spesa";
 
 // Casa · Spesa (#995, CA-12 of #941): the strappo and «Annulla» survive the
 // exit from the page. The functions are slowed down by one second INSIDE the
-// page (wrapped `fetch`): only the normal requests wait, a `keepalive` request
-// goes out at once, as it does when the page is going away.
+// page (wrapped `fetch`, no `page.route`): only the normal requests wait, a
+// `keepalive` request goes out at once, as it does when the page is going away.
 
 const field = (page: Page) =>
   page.getByRole("textbox", {
     name: /^(Aggiungi alla spesa…|Cosa manca in casa\?)$/,
   });
+const SAVE_FAILED =
+  "Non siamo riusciti a salvare la modifica. Riprova tra qualche secondo.";
 
 async function slowFunctions(page: Page, names: string[]): Promise<void> {
   await page.addInitScript((slow: string[]) => {
@@ -39,20 +41,35 @@ async function openSpesa(page: Page, baseURL: string | undefined) {
   await expect(field(page)).toBeVisible({ timeout: 20_000 });
 }
 
-/** Takes Latte, waits for the tick to arrive and for the row to settle. */
-async function takeLatte(page: Page): Promise<void> {
+/** The page is only hidden (app or tab switched), not unloaded. */
+async function setVisibility(
+  page: Page,
+  state: "hidden" | "visible",
+): Promise<void> {
+  await page.evaluate((value) => {
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      get: () => value,
+    });
+    document.dispatchEvent(new Event("visibilitychange"));
+  }, state);
+}
+
+/** Takes a thing, waits for the tick to arrive and for the row to go down. */
+async function take(page: Page, name: string): Promise<void> {
   const arrived = page.waitForResponse(
     (response) =>
       /\/rest\/v1\/shopping_items/.test(response.url()) &&
       response.request().method() === "PATCH" &&
       response.ok(),
   );
-  await page.getByRole("checkbox", { name: "Preso: Latte" }).click();
+  await page.getByRole("checkbox", { name: `Preso: ${name}` }).click();
   await arrived;
   await expect(
-    page.getByRole("button", { name: /^Togli dalla lista/ }),
+    page
+      .getByTestId("spesa-presi")
+      .getByRole("checkbox", { name: `Rimetti in lista: ${name}` }),
   ).toBeVisible();
-  await page.waitForTimeout(700);
 }
 
 const tear = (page: Page) =>
@@ -60,127 +77,204 @@ const tear = (page: Page) =>
 const undo = (page: Page) =>
   page.locator(".toast").getByRole("button", { name: "Annulla" });
 
+async function tearAndWait(page: Page): Promise<void> {
+  const cleared = page.waitForResponse(
+    (response) =>
+      /clear_checked_shopping_items/.test(response.url()) && response.ok(),
+  );
+  await tear(page).click();
+  await cleared;
+}
+
 test.describe("strappo, Annulla e uscita immediata (#995)", () => {
   test("strappo, then reload at once: the items are cleared", async ({
     page,
     baseURL,
   }) => {
-    try {
-      await addShopping("A", ["Latte", "Pane"]);
-      await slowFunctions(page, ["clear_checked_shopping_items"]);
-      await openSpesa(page, baseURL);
-      await takeLatte(page);
-      await tear(page).click();
-      await page.reload();
-      await expect
-        .poll(async () => await readShopping("A"), { timeout: 10_000 })
-        .toEqual({ toTake: ["Pane"], taken: [] });
-    } finally {
-      await page.unrouteAll({ behavior: "ignoreErrors" });
-    }
+    await addShopping("A", ["Latte", "Pane"]);
+    await slowFunctions(page, ["clear_checked_shopping_items"]);
+    await openSpesa(page, baseURL);
+    await take(page, "Latte");
+    await tear(page).click();
+    await page.reload();
+    await expect
+      .poll(async () => await readShopping("A"), { timeout: 10_000 })
+      .toEqual({ toTake: ["Pane"], taken: [] });
+  });
+
+  test("two strappi in a row, then reload at once: both are cleared", async ({
+    page,
+    baseURL,
+  }) => {
+    await addShopping("A", ["Latte", "Pane", "Mele"]);
+    await slowFunctions(page, ["clear_checked_shopping_items"]);
+    await openSpesa(page, baseURL);
+    await take(page, "Latte");
+    await tear(page).click();
+    await take(page, "Pane");
+    await tear(page).click();
+    await page.reload();
+    await expect
+      .poll(async () => await readShopping("A"), { timeout: 10_000 })
+      .toEqual({ toTake: ["Mele"], taken: [] });
   });
 
   test("strappo, Annulla while the strappo is on its way, reload at once: the items stay", async ({
     page,
     baseURL,
   }) => {
-    try {
-      await addShopping("A", ["Latte", "Pane"]);
-      await slowFunctions(page, [
-        "clear_checked_shopping_items",
-        "restore_shopping_items",
-      ]);
-      await openSpesa(page, baseURL);
-      await takeLatte(page);
-      await tear(page).click();
-      await undo(page).click();
-      await page.reload();
-      await page.waitForTimeout(1500);
-      await expect
-        .poll(async () => await readShopping("A"), { timeout: 10_000 })
-        .toEqual({ toTake: ["Pane"], taken: ["Latte"] });
-    } finally {
-      await page.unrouteAll({ behavior: "ignoreErrors" });
-    }
+    await addShopping("A", ["Latte", "Pane"]);
+    await slowFunctions(page, [
+      "clear_checked_shopping_items",
+      "restore_shopping_items",
+    ]);
+    await openSpesa(page, baseURL);
+    await take(page, "Latte");
+    await tear(page).click();
+    await undo(page).click();
+    await page.reload();
+    await expect(field(page)).toBeVisible({ timeout: 20_000 });
+    await expect
+      .poll(async () => await readShopping("A"), { timeout: 10_000 })
+      .toEqual({ toTake: ["Pane"], taken: ["Latte"] });
   });
 
   test("strappo arrived, slow Annulla, reload at once: the items are restored", async ({
     page,
     baseURL,
   }) => {
-    try {
-      await addShopping("A", ["Latte", "Pane"]);
-      await slowFunctions(page, ["restore_shopping_items"]);
-      await openSpesa(page, baseURL);
-      await takeLatte(page);
-      const cleared = page.waitForResponse(
-        (response) =>
-          /clear_checked_shopping_items/.test(response.url()) && response.ok(),
-      );
-      await tear(page).click();
-      await cleared;
-      await undo(page).click();
-      await page.reload();
-      await expect
-        .poll(async () => await readShopping("A"), { timeout: 10_000 })
-        .toEqual({ toTake: ["Pane"], taken: ["Latte"] });
-    } finally {
-      await page.unrouteAll({ behavior: "ignoreErrors" });
-    }
+    await addShopping("A", ["Latte", "Pane"]);
+    await slowFunctions(page, ["restore_shopping_items"]);
+    await openSpesa(page, baseURL);
+    await take(page, "Latte");
+    await tearAndWait(page);
+    await undo(page).click();
+    await page.reload();
+    await expect
+      .poll(async () => await readShopping("A"), { timeout: 10_000 })
+      .toEqual({ toTake: ["Pane"], taken: ["Latte"] });
   });
 
   test("strappo arrived, slow Annulla, leaving for another page: the items are restored", async ({
     page,
     baseURL,
   }) => {
-    try {
-      await addShopping("A", ["Latte", "Pane"]);
-      await slowFunctions(page, ["restore_shopping_items"]);
-      await openSpesa(page, baseURL);
-      await takeLatte(page);
-      const cleared = page.waitForResponse(
-        (response) =>
-          /clear_checked_shopping_items/.test(response.url()) && response.ok(),
-      );
-      await tear(page).click();
-      await cleared;
-      await undo(page).click();
-      await page.goto("/casa/da-fare");
-      await expect
-        .poll(async () => await readShopping("A"), { timeout: 10_000 })
-        .toEqual({ toTake: ["Pane"], taken: ["Latte"] });
-    } finally {
-      await page.unrouteAll({ behavior: "ignoreErrors" });
-    }
+    await addShopping("A", ["Latte", "Pane"]);
+    await slowFunctions(page, ["restore_shopping_items"]);
+    await openSpesa(page, baseURL);
+    await take(page, "Latte");
+    await tearAndWait(page);
+    await undo(page).click();
+    // A full navigation (the page is unloaded), not a change inside the app.
+    await page.goto("/casa/da-fare");
+    await expect
+      .poll(async () => await readShopping("A"), { timeout: 10_000 })
+      .toEqual({ toTake: ["Pane"], taken: ["Latte"] });
   });
 
   test("strappo arrived, slow Annulla, then «Rimetti in lista»: Latte goes back to the things to take", async ({
     page,
     baseURL,
   }) => {
-    try {
-      await addShopping("A", ["Latte", "Pane"]);
-      await slowFunctions(page, ["restore_shopping_items"]);
-      await openSpesa(page, baseURL);
-      await takeLatte(page);
-      const cleared = page.waitForResponse(
-        (response) =>
-          /clear_checked_shopping_items/.test(response.url()) && response.ok(),
-      );
-      await tear(page).click();
-      await cleared;
-      await undo(page).click();
-      await page
-        .getByRole("checkbox", { name: "Rimetti in lista: Latte" })
-        .click();
-      await expect
-        .poll(async () => await readShopping("A"), { timeout: 10_000 })
-        .toEqual({ toTake: ["Latte", "Pane"], taken: [] });
-      await expect(
-        page.getByRole("checkbox", { name: "Preso: Latte" }),
-      ).toBeVisible();
-    } finally {
-      await page.unrouteAll({ behavior: "ignoreErrors" });
-    }
+    await addShopping("A", ["Latte", "Pane"]);
+    await slowFunctions(page, ["restore_shopping_items"]);
+    await openSpesa(page, baseURL);
+    await take(page, "Latte");
+    await tearAndWait(page);
+    await undo(page).click();
+    await page
+      .getByRole("checkbox", { name: "Rimetti in lista: Latte" })
+      .click();
+    await expect
+      .poll(async () => await readShopping("A"), { timeout: 10_000 })
+      .toEqual({ toTake: ["Latte", "Pane"], taken: [] });
+    await expect(
+      page.getByRole("checkbox", { name: "Preso: Latte" }),
+    ).toBeVisible();
+  });
+
+  test("page only hidden while the strappo is slow: no error, the list stays right", async ({
+    page,
+    baseURL,
+  }) => {
+    await addShopping("A", ["Latte", "Pane"]);
+    await slowFunctions(page, ["clear_checked_shopping_items"]);
+    await openSpesa(page, baseURL);
+    await take(page, "Latte");
+    await tear(page).click();
+    await setVisibility(page, "hidden");
+    // The keepalive goes out at once and does the strappo.
+    await expect
+      .poll(async () => await readShopping("A"), { timeout: 10_000 })
+      .toEqual({ toTake: ["Pane"], taken: [] });
+    // Hiding twice sends nothing more; back on screen the normal request
+    // (refused by the database: already done) is not an error.
+    await setVisibility(page, "hidden");
+    await setVisibility(page, "visible");
+    await page.waitForTimeout(1500);
+    await expect(page.getByText(SAVE_FAILED)).toHaveCount(0);
+    await expect(page.getByRole("checkbox", { name: /: Latte$/ })).toHaveCount(
+      0,
+    );
+    expect(await readShopping("A")).toEqual({ toTake: ["Pane"], taken: [] });
+  });
+
+  test("page only hidden while Annulla is slow: no error, the items stay", async ({
+    page,
+    baseURL,
+  }) => {
+    await addShopping("A", ["Latte", "Pane"]);
+    await slowFunctions(page, ["restore_shopping_items"]);
+    await openSpesa(page, baseURL);
+    await take(page, "Latte");
+    await tearAndWait(page);
+    await undo(page).click();
+    await setVisibility(page, "hidden");
+    await expect
+      .poll(async () => await readShopping("A"), { timeout: 10_000 })
+      .toEqual({ toTake: ["Pane"], taken: ["Latte"] });
+    await setVisibility(page, "hidden");
+    await setVisibility(page, "visible");
+    await page.waitForTimeout(1500);
+    await expect(page.getByText(SAVE_FAILED)).toHaveCount(0);
+    await expect(
+      page
+        .getByTestId("spesa-presi")
+        .getByRole("checkbox", { name: "Rimetti in lista: Latte" }),
+    ).toBeVisible();
+    expect(await readShopping("A")).toEqual({
+      toTake: ["Pane"],
+      taken: ["Latte"],
+    });
+  });
+
+  test("page hidden with a strappo queued behind another, then Annulla: the things stay", async ({
+    page,
+    baseURL,
+  }) => {
+    await addShopping("A", ["Latte", "Pane", "Mele"]);
+    await slowFunctions(page, ["clear_checked_shopping_items"]);
+    await openSpesa(page, baseURL);
+    await take(page, "Latte");
+    await tear(page).click();
+    await take(page, "Pane");
+    await tear(page).click();
+    // The second strappo waits behind the first (still on its way).
+    await setVisibility(page, "hidden");
+    await expect
+      .poll(async () => await readShopping("A"), { timeout: 10_000 })
+      .toEqual({ toTake: ["Mele"], taken: [] });
+    await setVisibility(page, "visible");
+    // The database did it already: «Annulla» must still bring Pane back.
+    await undo(page).click();
+    await expect
+      .poll(async () => await readShopping("A"), { timeout: 15_000 })
+      .toEqual({ toTake: ["Mele"], taken: ["Pane"] });
+    await expect(page.getByText(SAVE_FAILED)).toHaveCount(0);
+    await expect(
+      page
+        .getByTestId("spesa-presi")
+        .getByRole("checkbox", { name: "Rimetti in lista: Pane" }),
+    ).toBeVisible();
   });
 });
