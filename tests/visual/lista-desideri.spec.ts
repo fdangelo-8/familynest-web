@@ -237,7 +237,7 @@ test.describe("con un utente usa e getta", () => {
     await expect(async () => {
       await page.goto(`/figli/${nest.childId}/lista-desideri`);
       await expect(
-        page.getByRole("heading", { name: "Questa pagina non si è caricata" }),
+        page.getByRole("heading", { name: "Le liste non si sono caricate" }),
       ).toBeVisible({ timeout: 15_000 });
     }).toPass({ timeout: 60_000 });
     await page.evaluate(() => document.fonts.ready);
