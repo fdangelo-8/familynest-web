@@ -1,4 +1,7 @@
 import type { MemberColor } from "@/components/ui/Avatar/Avatar";
+import { withPendingInfo } from "@/lib/casa-info";
+import { plural, t } from "@/lib/i18n";
+import { it } from "./messages/it";
 
 /** A thing on the shopping list, as the page shows it. */
 export type ShoppingItem = {
@@ -63,6 +66,56 @@ export function byLastTaken(a: ShoppingItem, b: ShoppingItem): number {
   return compareTime(b.checkedAt, a.checkedAt) || compareStrings(a.id, b.id);
 }
 
-export function thingsLabel(count: number): string {
-  return count === 1 ? "1 cosa" : `${count} cose`;
+/**
+ * The field takes one or more things divided by commas: every piece is
+ * cleaned, the empty ones are dropped, order is kept.
+ */
+export function splitQuickNames(text: string): string[] {
+  return text
+    .split(",")
+    .map((piece) => piece.replace(/\s+/g, " ").trim())
+    .filter((piece) => piece !== "");
+}
+
+/** The line under a row: quantity, «preso da te» and the wait for the network. */
+export function itemInfo(
+  item: Pick<ShoppingItem, "quantity" | "checkedAt">,
+  pending: boolean,
+): string | undefined {
+  const parts: string[] = [];
+  if (item.quantity) parts.push(item.quantity);
+  if (pending && item.checkedAt !== null) {
+    parts.push(parts.length > 0 ? it.pending.takenInline : it.pending.taken);
+  }
+  return withPendingInfo(parts.join(" · "), pending);
+}
+
+/** «5 cose: le 3 da prendere e le 2 prese.» and its shorter forms. */
+export function clearAllLine(toTake: number, taken: number): string {
+  const total = toTake + taken;
+  if (taken === 0) return plural(it.clear.allOnlyToTake, total);
+  if (toTake === 0) return plural(it.clear.allOnlyTaken, total);
+  return t(it.clear.allLine, {
+    total,
+    toTake: plural(it.clear.allLineToTake, toTake),
+    taken: plural(it.clear.allLineTaken, taken),
+  });
+}
+
+/** The text of the confirmation: the first sentence depends on the numbers. */
+export function confirmText(toTake: number, taken: number): string {
+  const total = toTake + taken;
+  let first: string;
+  if (total === 1) {
+    first = toTake === 1 ? it.confirm.one.toTake : it.confirm.one.taken;
+  } else if (toTake === 0) {
+    first = t(it.confirm.allTaken, { total });
+  } else if (taken === 0) {
+    first = t(it.confirm.allToTake, { total });
+  } else if (toTake === 1) {
+    first = t(it.confirm.oneToTake, { total });
+  } else {
+    first = t(it.confirm.some, { total, toTake });
+  }
+  return `${first}${it.confirm.end}`;
 }

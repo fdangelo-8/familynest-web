@@ -1,0 +1,61 @@
+/* Casa · Spesa (#540, specification 540-spesa-grafica.md): the distances that
+   only this page needs, inside the column of Casa (`.casa-colonna`, S8).
+   Only variables. Phone first; the computer shape starts at 900 px wide and
+   600 px tall, as the rest of Casa. */
+
+/* The row of «Svuota» on the phone: alone, on the right, 8 under the tabs */
+.clearRow {
+  display: flex;
+  justify-content: flex-end;
+  margin-block-start: var(--space-2);
+}
+
+/* The title when nothing sits between it and the tabs */
+.titleFirst {
+  margin-block-start: var(--space-4);
+}
+
+/* Things to buy: a plain list under the title, the field or the chips */
+.toTake {
+  margin-block-start: var(--space-3);
+}
+
+/* The most common things, under the field */
+.chips {
+  margin-block-start: var(--space-3);
+}
+
+/* What follows the chips sits 8 under them */
+.afterChips {
+  margin-block-start: var(--space-2);
+}
+
+/* The note of the 12 hours, under the last thing taken */
+.note {
+  margin: var(--space-3) var(--space-0) var(--space-0);
+  font-size: var(--text-piccolo-size);
+  line-height: var(--text-piccolo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+
+/* The empty list: 24 under the title or the field */
+.empty {
+  margin-block-start: var(--space-6);
+}
+
+.emptyAfterChips {
+  margin-block-start: var(--space-8);
+}
+
+@media (min-width: 900px) and (min-height: 600px) {
+  .titleFirst {
+    margin-block-start: var(--space-0);
+  }
+  .empty {
+    margin-block-start: var(--space-16);
+  }
+  .emptyAfterChips {
+    margin-block-start: var(--space-8);
+  }
+}

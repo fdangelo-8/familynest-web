@@ -1,134 +1,41 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMemo, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { editHref, rememberOpener } from "@/components/aggiungi/coordination";
-import { Avatar } from "@/components/ui/Avatar/Avatar";
-import { Checkbox } from "@/components/ui/Checkbox/Checkbox";
+import { Alert } from "@/components/ui/Alert/Alert";
+import { Button } from "@/components/ui/Button/Button";
+import { Chip, ChipGroup } from "@/components/ui/Chip/Chip";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog/ConfirmDialog";
 import { cx } from "@/components/ui/cx";
-import { EmptyState } from "@/components/ui/EmptyState/EmptyState";
 import { Icon } from "@/components/ui/Icon/Icon";
+import { IconButton } from "@/components/ui/IconButton/IconButton";
+import { CheckRow, type CheckRowPerson } from "@/components/ui/List/CheckRow";
+import { List } from "@/components/ui/List/List";
 import { QuickAddField } from "@/components/ui/QuickAddField/QuickAddField";
+import { Skeleton } from "@/components/ui/Skeleton/Skeleton";
 import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
+import { formatList, plural, t } from "@/lib/i18n";
+import { haptic } from "@/lib/haptic";
+import { ClearSheet, type ClearChoice, type ClearSnapshot } from "./ClearSheet";
+import { it } from "./messages/it";
 import {
   byCreation,
   byLastTaken,
   COMMON_THINGS,
+  confirmText,
   FEW_THINGS_LIMIT,
+  itemInfo,
   nameKey,
-  thingsLabel,
+  splitQuickNames,
   type ShoppingItem,
   type ShoppingMember,
 } from "./model";
-
-import { Tear } from "./Tear";
-import type { ShoppingList } from "./useShoppingList";
-
-export const TO_TAKE_HEADING = '[data-focus="to-take-heading"]';
-export const COMMON_HEADING = '[data-focus="common-heading"]';
-
-/** «, se ne occupa Laura» / «, se ne occupano Laura e Sofia» (read, not seen). */
-function carersText(names: string[]): string {
-  const list =
-    names.length === 1
-      ? names[0]
-      : `${names.slice(0, -1).join(", ")} e ${names[names.length - 1]}`;
-  return `, se ne occupa${names.length === 1 ? "" : "no"} ${list}`;
-}
-
-function Row({
-  item,
-  carers,
-  author,
-  onToggle,
-  onEdit,
-}: {
-  item: ShoppingItem;
-  /** The people who take care of it, if any */
-  carers: ShoppingMember[];
-  /** Who added it: shown when nobody takes care of it */
-  author: ShoppingMember | undefined;
-  onToggle: (key: string) => void;
-  /** Opens the sheet to edit it (a thing not saved yet has no button) */
-  onEdit: (item: ShoppingItem) => void;
-}) {
-  const taken = item.checkedAt !== null;
-  const editable = !taken && !item.id.startsWith("tmp-");
-  const shown = carers.length > 0 ? carers : author ? [author] : [];
-  const avatars = shown.map((member) => (
-    <Avatar key={member.id} name={member.name} color={member.color} nameShown />
-  ));
-  return (
-    <li
-      className={cx(
-        "riga-lista",
-        taken && "riga-lista--preso",
-        editable && "riga-lista--modificabile",
-      )}
-      data-item-key={item.key}
-      data-testid="spesa-riga"
-    >
-      <Checkbox
-        variant="round"
-        checked={taken}
-        onChange={() => onToggle(item.key)}
-        aria-label={
-          taken ? `Rimetti in lista: ${item.name}` : `Preso: ${item.name}`
-        }
-      />
-      <span className="riga-lista__testo">
-        {editable ? (
-          <button
-            type="button"
-            className="riga-lista__titolo"
-            data-edit-id={item.id}
-            aria-label={`Modifica: ${item.name}`}
-            onClick={() => onEdit(item)}
-          >
-            {item.name}
-          </button>
-        ) : (
-          <span className="riga-lista__titolo">{item.name}</span>
-        )}
-        {carers.length > 0 ? (
-          <VisuallyHidden>
-            {carersText(carers.map((c) => c.name))}
-          </VisuallyHidden>
-        ) : null}
-      </span>
-      <span className="riga-lista__valore">
-        <span className="riga-lista__quantita">{item.quantity ?? ""}</span>
-        {avatars.length > 1 ? (
-          <span className="avatar-gruppo">{avatars}</span>
-        ) : (
-          avatars
-        )}
-      </span>
-    </li>
-  );
-}
-
-function SectionHead({
-  title,
-  info,
-  headingProps,
-}: {
-  title: string;
-  info?: string;
-  headingProps?: Record<string, string | number>;
-}) {
-  return (
-    <div className="sezione__testa">
-      <h3 className="sezione__titolo" tabIndex={-1} {...headingProps}>
-        {title}
-      </h3>
-      {info ? <span className="sezione__info">{info}</span> : null}
-    </div>
-  );
-}
+import styles from "./spesa.module.css";
+import { TITLE_FOCUS, type ShoppingList } from "./useShoppingList";
 
 /**
- * The rows of «Da prendere» and «Presi». A row that was just toggled stays in
+ * The rows of «Da prendere» and «Prese». A row that was just toggled stays in
  * its list while it settles.
  */
 export function splitShopping(
@@ -145,18 +52,43 @@ export function splitShopping(
   };
 }
 
-/** What goes inside the «Spesa» column (the frame draws the column itself). */
+function Loading() {
+  return (
+    <div aria-busy="true" aria-live="polite" data-testid="spesa-caricamento">
+      <VisuallyHidden>{it.loading}</VisuallyHidden>
+      <div className="gruppo-skeleton" aria-hidden="true">
+        <Skeleton shape="testo-corto" />
+        <Skeleton shape="grande" />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * What goes inside the «Spesa» column: «Svuota», the title with the + (phone),
+ * the field, the things to buy, «Prese» and the states. The column is the one
+ * of `CasaLayout` (`.casa-colonna`), drawn by the page of Casa.
+ */
 export function SpesaColumn({
   list,
   quick,
   onQuickChange,
+  desktop,
 }: {
   list: ShoppingList;
   quick: string;
   onQuickChange: (value: string) => void;
+  desktop: boolean;
 }) {
   const router = useRouter();
-  const { items, members, meMemberId, settling, requestFocus } = list;
+  const { status, items, members, settling } = list;
+  const [open, setOpen] = useState(false);
+  const [clearing, setClearing] = useState<ClearSnapshot | null>(null);
+  const [confirming, setConfirming] = useState<ClearSnapshot | null>(null);
+  const fieldId = useId();
+  const plusRef = useRef<HTMLButtonElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
 
   const membersById = useMemo(
     () => new Map(members.map((member) => [member.id, member])),
@@ -166,150 +98,372 @@ export function SpesaColumn({
     () => splitShopping(items, settling),
     [items, settling],
   );
-
   const isEmpty = toTake.length === 0 && taken.length === 0;
+  const ready = status === "ready";
+
+  // The field of the phone opens with the focus in it.
+  useEffect(() => {
+    if (open) inputRef.current?.focus();
+  }, [open]);
+
+  // The computer: with an empty list the field has the focus from the start.
+  const focusedEmpty = useRef(false);
+  useEffect(() => {
+    if (desktop && ready && isEmpty && !focusedEmpty.current) {
+      focusedEmpty.current = true;
+      inputRef.current?.focus();
+    }
+  }, [desktop, ready, isEmpty]);
+
+  // «Riprova» worked: the button is gone and the focus goes to the title.
+  const lastStatus = useRef(status);
+  useEffect(() => {
+    if (lastStatus.current === "error" && status === "ready") {
+      titleRef.current?.focus();
+    }
+    lastStatus.current = status;
+  }, [status]);
+
+  const closeField = () => {
+    setOpen(false);
+    plusRef.current?.focus();
+  };
+
+  // After «Svuota» the button can be gone (empty list): the focus is not lost,
+  // it goes to the title (phone) or to the field (computer).
+  const keepFocus = () => {
+    window.requestAnimationFrame(() => {
+      const active = document.activeElement;
+      if (active && active !== document.body) return;
+      if (desktop) inputRef.current?.focus();
+      else titleRef.current?.focus();
+    });
+  };
+
   const pets = members.filter((member) => member.kind === "pet");
-  const otherAdult = members.find(
-    (member) => member.kind === "adult" && member.id !== meMemberId,
-  );
   const inList = new Set(toTake.map((item) => nameKey(item.name)));
   const chips = [
     ...COMMON_THINGS,
-    ...pets.map((pet) => `Crocchette per ${pet.name}`),
+    ...pets.map((pet) => t(it.common.pet, { name: pet.name })),
   ].filter((name) => !inList.has(nameKey(name)));
-  const showCommon =
-    (isEmpty || toTake.length < FEW_THINGS_LIMIT) && chips.length > 0;
-  const clearableCount = taken.filter((item) => item.checkedAt !== null).length;
+  const showChips = desktop
+    ? toTake.length < FEW_THINGS_LIMIT && chips.length > 0
+    : open && chips.length > 0;
 
   const addChip = (name: string) => {
-    const index = chips.indexOf(name);
-    const neighbour = chips[index + 1] ?? chips[index - 1];
-    requestFocus([
-      ...(neighbour ? [`[data-chip="${CSS.escape(neighbour)}"]`] : []),
-      TO_TAKE_HEADING,
-    ]);
-    list.addItem(name);
+    list.addItems([name]);
+    inputRef.current?.focus();
   };
 
   const openEditor = (item: ShoppingItem) => {
-    const desktop = window.matchMedia("(min-width: 1024px)").matches;
     rememberOpener({
       kind: "shopping",
       id: item.id,
       primary: `[data-edit-id="${CSS.escape(item.id)}"]`,
       fallbacks: [
-        TO_TAKE_HEADING,
-        COMMON_HEADING,
+        TITLE_FOCUS,
         desktop ? '[data-casa-column="spesa"] h2' : "h1",
       ],
     });
     router.push(editHref("spesa", item.id));
   };
 
-  const renderRows = (rows: ShoppingItem[]) => (
-    <ul className="scheda lista">
-      {rows.map((item) => (
-        <Row
-          key={item.key}
-          item={item}
-          carers={item.assigneeIds.flatMap((id) => membersById.get(id) ?? [])}
-          author={item.authorId ? membersById.get(item.authorId) : undefined}
-          onToggle={list.toggleItem}
-          onEdit={openEditor}
+  const openClear = () => {
+    setClearing({
+      toTake: toTake.length,
+      taken: taken.length,
+      takenKeys: taken.map((item) => item.key),
+    });
+  };
+
+  const closeClear = (chosen: ClearChoice | null) => {
+    const snapshot = clearing;
+    setClearing(null);
+    if (chosen === "all" && snapshot) setConfirming(snapshot);
+    else keepFocus();
+  };
+
+  const renderRow = (item: ShoppingItem, inTaken: boolean) => {
+    const carers = item.assigneeIds.flatMap((id) => membersById.get(id) ?? []);
+    const author = item.authorId ? membersById.get(item.authorId) : undefined;
+    const shown: ShoppingMember[] =
+      carers.length > 0 ? carers : author ? [author] : [];
+    // «Prese» on the computer has no circles.
+    const people: CheckRowPerson[] =
+      inTaken && desktop
+        ? []
+        : shown.map((member) => ({ name: member.name, color: member.color }));
+    const checked = item.checkedAt !== null;
+    const waiting = list.offline && list.pending.has(item.key);
+    return (
+      <CheckRow
+        key={item.key}
+        checked={checked}
+        done={inTaken}
+        onCheckedChange={() => list.toggleItem(item.key)}
+        checkLabel={t(checked ? it.uncheck : it.check, { name: item.name })}
+        title={item.name}
+        onOpen={
+          inTaken || item.id.startsWith("tmp-")
+            ? undefined
+            : () => openEditor(item)
+        }
+        openLabel={t(it.edit, { name: item.name })}
+        info={itemInfo(item, waiting)}
+        hiddenText={
+          carers.length > 0
+            ? t(plural(it.carers, carers.length), {
+                names: formatList(carers.map((member) => member.name)),
+              })
+            : undefined
+        }
+        people={people}
+        itemKey={item.key}
+        editId={item.id}
+        data-testid="spesa-riga"
+      />
+    );
+  };
+
+  const count = ready ? toTake.length : 0;
+  const clearButton =
+    ready && !isEmpty ? (
+      <Button
+        variant="link"
+        aria-haspopup="dialog"
+        onClick={openClear}
+        data-testid="spesa-svuota"
+      >
+        {it.clear.open}
+      </Button>
+    ) : null;
+
+  const title = (
+    <div
+      className={cx(
+        "titolo-gruppo",
+        !(clearButton && !desktop) && styles.titleFirst,
+      )}
+    >
+      <h2
+        className="titolo-gruppo__titolo"
+        tabIndex={-1}
+        ref={titleRef}
+        data-focus="spesa-heading"
+      >
+        {it.title}
+        {count > 0 ? (
+          <>
+            {" "}
+            {desktop ? (
+              <span className="titolo-gruppo__conto">
+                {t(it.countDesktop, { count })}
+              </span>
+            ) : (
+              <>
+                <span className="titolo-gruppo__conto">{count}</span>
+                <VisuallyHidden>{it.countHidden}</VisuallyHidden>
+              </>
+            )}
+          </>
+        ) : null}
+      </h2>
+      {desktop ? (
+        clearButton
+      ) : (
+        <IconButton
+          icon="plus"
+          className="btn-icona--pieno"
+          aria-label={it.add}
+          expanded={open}
+          controls={fieldId}
+          buttonRef={plusRef}
+          onClick={() => (open ? closeField() : setOpen(true))}
+          data-testid="spesa-piu"
         />
-      ))}
-    </ul>
+      )}
+    </div>
   );
 
-  const quickLabel = isEmpty ? "Cosa manca in casa?" : "Aggiungi alla spesa…";
+  const field =
+    desktop || open ? (
+      <QuickAddField
+        layout={desktop ? "computer" : "telefono"}
+        label={it.add}
+        placeholder={desktop ? undefined : it.addPlaceholderPhone}
+        shortcutHint={desktop ? "N" : undefined}
+        id={fieldId}
+        inputRef={inputRef}
+        value={quick}
+        onChange={onQuickChange}
+        onSubmit={(text) => list.addItems(splitQuickNames(text))}
+        onEscape={desktop ? undefined : closeField}
+        data-testid="spesa-campo"
+      />
+    ) : null;
 
-  let toTakeSection: ReactNode = null;
-  if (toTake.length > 0) {
-    toTakeSection = (
-      <section className="sezione" data-testid="spesa-da-prendere">
-        <SectionHead
-          title="Da prendere"
-          info={thingsLabel(toTake.length)}
-          headingProps={{ "data-focus": "to-take-heading" }}
-        />
-        {renderRows(toTake)}
-      </section>
-    );
-  } else if (taken.length > 0) {
-    toTakeSection = (
-      <section className="sezione" data-testid="spesa-da-prendere">
-        <SectionHead
-          title="Da prendere"
-          headingProps={{ "data-focus": "to-take-heading" }}
-        />
-        <EmptyState
-          icon="check"
-          title="Tutto preso"
-          text="Quando hai finito, togli i presi con le forbici qui sotto."
-          actions={null}
-        />
-      </section>
+  if (status === "error") {
+    // Only the computer gets here: the phone shows the error of the page.
+    return (
+      <>
+        {title}
+        <div data-testid="spesa-errore">
+          <Alert
+            variant="errore"
+            action={
+              <Button
+                variant="link"
+                loading={list.retrying}
+                onClick={list.retry}
+              >
+                {it.retry}
+              </Button>
+            }
+          >
+            {it.loadError}
+          </Alert>
+        </div>
+      </>
     );
   }
 
+  if (status === "loading") {
+    return (
+      <>
+        {title}
+        {field}
+        <Loading />
+      </>
+    );
+  }
+
+  const chipsBlock = showChips ? (
+    <div className={styles.chips}>
+      <ChipGroup
+        scroll={!desktop}
+        aria-label={it.common.label}
+        data-testid="spesa-piu-comuni"
+      >
+        {chips.map((name) => (
+          <Chip
+            key={name}
+            action
+            aria-label={t(it.common.chip, { name })}
+            onClick={() => addChip(name)}
+          >
+            {name}
+          </Chip>
+        ))}
+      </ChipGroup>
+    </div>
+  ) : null;
+  const after = showChips ? styles.afterChips : undefined;
+
+  const hasField = desktop || open;
+
   return (
     <>
-      <QuickAddField
-        label={quickLabel}
-        value={quick}
-        onChange={onQuickChange}
-        onSubmit={list.addItem}
-        active={isEmpty}
-      />
-
-      {showCommon ? (
-        <section className="sezione" data-testid="spesa-piu-comuni">
-          <SectionHead
-            title="Le più comuni"
-            info="un tocco per aggiungere"
-            headingProps={{ "data-focus": "common-heading" }}
-          />
-          <div className="gruppo-chip" role="group" aria-label="Le più comuni">
-            {chips.map((name) => (
-              <button
-                key={name}
-                type="button"
-                className="chip"
-                aria-label={`Aggiungi ${name}`}
-                data-chip={name}
-                onClick={() => addChip(name)}
-              >
-                <Icon name="plus" size="s" />
-                {name}
-              </button>
-            ))}
-          </div>
-        </section>
+      {desktop ? null : clearButton ? (
+        <div className={styles.clearRow}>{clearButton}</div>
       ) : null}
+      {title}
+      {field}
+      {chipsBlock}
 
       {isEmpty ? (
-        <EmptyState
-          icon="users"
-          title="Una lista per tutta la casa"
-          text={
-            otherAdult
-              ? `Quando ${otherAdult.name} aggiunge qualcosa, lo vedi subito anche tu.`
-              : "Quando qualcuno entra nel Nest, vedrete la stessa lista."
-          }
-          actions={null}
-        />
+        <div
+          className={cx(
+            "vuoto-nudo",
+            styles.empty,
+            after && styles.emptyAfterChips,
+          )}
+          data-testid="spesa-vuoto"
+        >
+          <Icon name="shopping-cart" size="xl" className="vuoto-nudo__icona" />
+          <h3 className="vuoto-nudo__titolo">
+            {desktop ? it.empty.titleDesktop : it.empty.title}
+          </h3>
+          <p className="vuoto-nudo__testo">
+            {desktop ? it.empty.textDesktop : it.empty.text}
+          </p>
+          {desktop || hasField ? null : (
+            <div className="vuoto-nudo__azione">
+              <Button
+                variant="secondary"
+                aria-controls={fieldId}
+                onClick={() => setOpen(true)}
+                data-testid="spesa-vuoto-aggiungi"
+              >
+                {it.add}
+              </Button>
+            </div>
+          )}
+        </div>
       ) : (
         <>
-          {toTakeSection}
+          {toTake.length > 0 ? (
+            <div
+              className={cx(styles.toTake, after)}
+              data-testid="spesa-da-prendere"
+            >
+              <List flush>{toTake.map((item) => renderRow(item, false))}</List>
+            </div>
+          ) : (
+            <div
+              className={cx("riquadro-nest", after)}
+              data-testid="spesa-tutto-preso"
+            >
+              <Icon name="circle-check" size="l" />
+              <p className="riquadro-nest__titolo">{it.allTaken}</p>
+            </div>
+          )}
           {taken.length > 0 ? (
-            <section className="sezione" data-testid="spesa-presi">
-              <SectionHead title="Presi" info={String(taken.length)} />
-              {renderRows(taken)}
-              <Tear count={clearableCount} onTear={list.tear} />
+            <section className="gruppo-righe" data-testid="spesa-presi">
+              <h3
+                className="titoletto-gruppo"
+                aria-label={plural(it.taken.read, taken.length)}
+              >
+                {it.taken.title}
+                <span aria-hidden="true">{it.taken.separator}</span>
+                {taken.length}
+              </h3>
+              <List flush>{taken.map((item) => renderRow(item, true))}</List>
+              <p className={styles.note}>{it.taken.note}</p>
             </section>
           ) : null}
         </>
       )}
+
+      {clearing ? (
+        <ClearSheet
+          snapshot={clearing}
+          offline={list.offline}
+          onTakeOut={() => list.clearTaken(clearing.takenKeys)}
+          onClose={closeClear}
+        />
+      ) : null}
+      <ConfirmDialog
+        open={confirming !== null}
+        onClose={() => {
+          setConfirming(null);
+          keepFocus();
+        }}
+        title={it.confirm.title}
+        text={
+          confirming ? confirmText(confirming.toTake, confirming.taken) : ""
+        }
+        actions={[
+          {
+            label: it.confirm.action,
+            variant: "pericolo-pieno",
+            onClick: async () => {
+              haptic("leggera");
+              await list.clearAll();
+            },
+          },
+        ]}
+        data-testid="spesa-conferma"
+      />
     </>
   );
 }
