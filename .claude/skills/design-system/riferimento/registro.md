@@ -106,6 +106,10 @@ Costruiti il 20/12/2026 su `shared/liste-desideri-865` (`docs/specifiche/548-lis
 
 21/12/2026, designer, `docs/design-scadenze-a9`. Definiti in `componenti.md` («Scadenze 2.0 (#542)») i pezzi della specifica `docs/specifiche/542-scadenze-grafica.md` §8, da costruire su `shared/scadenze-a9`: `ListRow` con coda nelle righe-link, `.riga-lista__allerta`, `RepeatField variant="aperta"` (`.scelta-aperta`), `NextDueBox` (`.riquadro-prossima`), `PageFooter` (`.piede-pagina`), `PersonPicker single`, `.impegno__quando-allerta`, `.foglio--scadenza` (disattivato grigio del pieno, solo lì), `.pagina--scadenza`. Nessun token nuovo.
 
+## Notifiche 2.0 (A10, #543)
+
+21/12/2026, `docs/design-notifiche-a10`. Specifica grafica in `docs/specifiche/543-notifiche-grafica.md`. `componenti.md`: sezione «Notifiche 2.0 (A10, #543) · da costruire» con `.riepilogo-casa`, `.righe-notifiche` e `.notifica`, `.notifiche-vuoto`, il link scritto della testata (`BarConfig` `detail.link.text`). Nessun token nuovo, nessuna icona nuova.
+
 ## Pezzi condivisi di A7 · Spesa (#966)
 
-21/12/2026, `shared/spesa-a7-966`. `ChoiceOption.disabled` (`aria-disabled`, tocco senza effetto, frecce la saltano; la fermata di tabulazione resta sulla scelta corrente anche se disattivata) e `.vuoto-nudo` in `components.css`; `.tessera-scelta[aria-disabled]` spenta come il chip. L'icona `trash-2` era già nello sprite. Galleria: due esempi nuovi nella sezione «Scelte e persone».
+21/12/2026, `shared/spesa-a7-966`. `ChoiceOption.disabled` (`aria-disabled`, tocco senza effetto, frecce la saltano; la fermata di tabulazione resta sulla scelta corrente anche se disattivata) e `.vuoto-nudo` in `components.css`; `.tessera-scelta[aria-disabled]` spenta come il chip. L'icona `trash-2` era già nello sprite. Galleria: tre esempi nuovi nella sezione «Scelte e persone».
