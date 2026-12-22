@@ -67,6 +67,7 @@ import { useToast } from "@/components/ui/Toast/ToastProvider";
 import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
 import { BenvenutoSection } from "./BenvenutoParts";
 import { OggiSection } from "./OggiParts";
+import { OggiA1bSection } from "./OggiA1bParts";
 import { BarActionsSection } from "./BarActionsParts";
 import { CalendarioComputerSection } from "./CalendarioComputerParts";
 import { WishlistPartsSection } from "./DesideriParts";
@@ -1974,6 +1975,7 @@ export function Gallery() {
   const a2Touchups = useQueryFlag("ritocchi-a2");
   const welcomeParts = useQueryFlag("riquadri-benvenuto");
   const oggiParts = useQueryFlag("oggi-a1a");
+  const oggiA1bParts = useQueryFlag("oggi-a1b");
   const a3Parts = useQueryFlag("impegno-a3");
   const casaParts = useQueryFlag("casa-2-0");
   const barActions = useQueryFlag("barra-azioni");
@@ -2026,6 +2028,7 @@ export function Gallery() {
       {a2Touchups ? <RitocchiA2Parts /> : null}
       {welcomeParts ? <BenvenutoSection /> : null}
       {oggiParts ? <OggiSection /> : null}
+      {oggiA1bParts ? <OggiA1bSection /> : null}
       {a3Parts ? <ImpegnoSection /> : null}
       {casaParts ? <CasaSection /> : null}
       {calendarComputer ? <CalendarioComputerSection /> : null}
