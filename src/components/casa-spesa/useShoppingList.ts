@@ -14,6 +14,12 @@ import {
   subscribeListsChanged,
 } from "@/components/aggiungi/coordination";
 import { useToast } from "@/components/ui/Toast/ToastProvider";
+import {
+  getPendingCheck,
+  setPendingCheck,
+  subscribePendingChecks,
+  type CheckOutcome,
+} from "@/lib/pending-checks";
 import { createClient } from "@/lib/supabase/client";
 import type { Database } from "@/types/database";
 import {
@@ -235,6 +241,8 @@ export function useShoppingList({
   const queueRef = useRef<Op[]>([]);
   const inFlightRef = useRef<Op | null>(null);
   const processingRef = useRef(false);
+  // Checks sent straight to the single writer (not through the queue).
+  const directChecksRef = useRef(0);
   const idMapRef = useRef(new Map<string, string>());
   const mutationRef = useRef(0);
   const fetchSeqRef = useRef(0);
@@ -310,6 +318,17 @@ export function useShoppingList({
     ) => {
       const keys = new Map<string, string>();
       for (const item of itemsRef.current) keys.set(item.id, item.key);
+      // A check not yet confirmed wins over an older reading of the row.
+      rows = rows.map((row) => {
+        const wanted = getPendingCheck("shopping_items", row.id);
+        if (wanted === undefined || wanted === (row.checked_at !== null)) {
+          return row;
+        }
+        return {
+          ...row,
+          checked_at: wanted ? new Date().toISOString() : null,
+        };
+      });
       // Remember what had the focus: a change by someone else can remove it.
       const active = document.activeElement;
       // Only this column: Da fare rows carry the same data attributes.
@@ -352,7 +371,10 @@ export function useShoppingList({
   );
 
   const queueIsBusy = useCallback(
-    () => queueRef.current.length > 0 || processingRef.current,
+    () =>
+      queueRef.current.length > 0 ||
+      processingRef.current ||
+      directChecksRef.current > 0,
     [],
   );
 
@@ -393,6 +415,51 @@ export function useShoppingList({
   const resolveId = useCallback((id: string): string | null => {
     const mapped = idMapRef.current.get(id) ?? id;
     return mapped.startsWith("tmp-") ? null : mapped;
+  }, []);
+
+  /** Sends the check through the single writer; undoes the row if refused. */
+  const writeCheck = useCallback(
+    async (
+      op: Extract<Op, { type: "check" }>,
+      id: string,
+    ): Promise<CheckOutcome> => {
+      const outcome = await setPendingCheck("shopping_items", id, op.checked);
+      if (outcome === "rejected") {
+        // The row goes back at once: no waiting in the wrong list.
+        for (const item of itemsRef.current) {
+          if (item.id !== op.id && item.id !== id) continue;
+          const timer = settleTimers.current.get(item.key);
+          if (timer !== undefined) window.clearTimeout(timer);
+          settleTimers.current.delete(item.key);
+          setSettling((set) => set.delete(item.key));
+        }
+        setItems((current) =>
+          current.map((item) =>
+            item.id === op.id || item.id === id
+              ? { ...item, checkedAt: op.previousCheckedAt }
+              : item,
+          ),
+        );
+        toastRejected();
+        dirtyRef.current = true;
+      }
+      return outcome;
+    },
+    [setItems, setSettling, toastRejected],
+  );
+
+  /** Waits until none of these rows has a tick still on its way. */
+  const waitForChecks = useCallback((ids: string[]): Promise<void> => {
+    const waiting = () =>
+      ids.some((id) => getPendingCheck("shopping_items", id) !== undefined);
+    if (!waiting()) return Promise.resolve();
+    return new Promise<void>((resolve) => {
+      const stop = subscribePendingChecks(() => {
+        if (waiting()) return;
+        stop();
+        resolve();
+      });
+    });
   }, []);
 
   const runOp = useCallback(
@@ -450,31 +517,14 @@ export function useShoppingList({
       if (op.type === "check") {
         const id = resolveId(op.id);
         if (!id) return "done";
-        const { error } = await supabase
-          .from("shopping_items")
-          .update({ checked_at: op.checked ? new Date().toISOString() : null })
-          .eq("id", id);
-        if (error) {
-          if (isNetworkError(error)) return "network";
-          // The row goes back at once: no waiting in the wrong list.
-          for (const item of itemsRef.current) {
-            if (item.id !== op.id && item.id !== id) continue;
-            const timer = settleTimers.current.get(item.key);
-            if (timer !== undefined) window.clearTimeout(timer);
-            settleTimers.current.delete(item.key);
-            setSettling((set) => set.delete(item.key));
-          }
-          setItems((current) =>
-            current.map((item) =>
-              item.id === op.id || item.id === id
-                ? { ...item, checkedAt: op.previousCheckedAt }
-                : item,
-            ),
-          );
-          toastRejected();
-          dirtyRef.current = true;
-        }
-        return "done";
+        // Kept for a retry: if the row was toggled again meanwhile, the later
+        // choice has its own write and this one is no longer wanted.
+        const shown = itemsRef.current.find(
+          (item) => item.id === op.id || item.id === id,
+        );
+        if (shown && (shown.checkedAt !== null) !== op.checked) return "done";
+        const outcome = await writeCheck(op, id);
+        return outcome === "network" ? "network" : "done";
       }
 
       if (op.type === "clear") {
@@ -482,6 +532,9 @@ export function useShoppingList({
           .map((item) => resolveId(item.id))
           .filter((id): id is string => id !== null);
         if (ids.length === 0) return "done";
+        // The ticks of these rows must have arrived: the function only takes
+        // away rows that are already taken.
+        await waitForChecks(ids);
         const { error } = await supabase.rpc("clear_checked_shopping_items", {
           item_ids: ids,
         });
@@ -499,6 +552,7 @@ export function useShoppingList({
         .map((item) => resolveId(item.id))
         .filter((id): id is string => id !== null);
       if (ids.length === 0) return "done";
+      await waitForChecks(ids);
       const { error } = await supabase.rpc("restore_shopping_items", {
         item_ids: ids,
       });
@@ -511,7 +565,15 @@ export function useShoppingList({
       }
       return "done";
     },
-    [getClient, resolveId, setItems, setSettling, showToast, toastRejected],
+    [
+      getClient,
+      resolveId,
+      setItems,
+      showToast,
+      toastRejected,
+      waitForChecks,
+      writeCheck,
+    ],
   );
 
   const processQueue = useCallback(async () => {
@@ -772,14 +834,50 @@ export function useShoppingList({
             : i,
         ),
       );
-      enqueue({
+      const op: Extract<Op, { type: "check" }> = {
         type: "check",
         id: item.id,
         checked,
         previousCheckedAt: item.checkedAt,
+      };
+      const id = resolveId(item.id);
+      const behindStrappo = queueRef.current.some(
+        (queued) =>
+          (queued.type === "clear" || queued.type === "restore") &&
+          queued.items.some((taken) => taken.key === key),
+      );
+      if (!id || behindStrappo) {
+        // Not inserted yet, or a strappo/restore of this row is still in the
+        // queue: the check keeps its place in the queue, behind it.
+        enqueue(op);
+        return;
+      }
+      // The write starts at once, outside the queue: the single writer keeps
+      // the last choice and sends it with keepalive if the page goes away.
+      mutationRef.current += 1;
+      directChecksRef.current += 1;
+      void writeCheck(op, id).then((outcome) => {
+        directChecksRef.current -= 1;
+        if (outcome === "network") {
+          // No connection: the queue sends it again when the network is back.
+          enqueue(op);
+        } else if (!queueIsBusy() && dirtyRef.current) {
+          dirtyRef.current = false;
+          void refetch();
+        }
       });
     },
-    [enqueue, requestFocus, rootRef, setItems, setSettling],
+    [
+      enqueue,
+      queueIsBusy,
+      refetch,
+      requestFocus,
+      resolveId,
+      rootRef,
+      setItems,
+      setSettling,
+      writeCheck,
+    ],
   );
 
   const retry = useCallback(() => {
