@@ -8,7 +8,7 @@ Una riga per lezione: `errore → regola`. Lezioni imposte da controlli: `docs/a
 - `ALTER TYPE ... ADD VALUE` e il suo insert, o DDL, estensioni e dati insieme → una migrazione per passo.
 - Nomi di colonne supposti → verifica lo schema nelle migrazioni.
 - Migrazione già unita → mai modificarla: correzioni in nuove migrazioni `db/*`; prima del push, PR aperta.
-- Deploy migrazioni fallito per credenziali → il coordinatore controlla il run `db` su `main` dopo ogni merge `db/*`; issue per Francesco.
+- Deploy migrazioni fallito per credenziali → il coordinatore controlla il run `db` su `main` dopo ogni merge `db/*`; issue a Francesco.
 - `security definer` che si fida del jsonb del client → fonte in una tabella lato server; il client manda solo id, la funzione verifica appartenenza, finestra e stato.
 - Realtime `DELETE` senza filtro né RLS → arriva a tutti con il solo `id`: la pagina ignora gli id sconosciuti.
 - Scadenza dei dati in un trigger di scrittura → job `pg_cron`.
@@ -21,22 +21,22 @@ Una riga per lezione: `errore → regola`. Lezioni imposte da controlli: `docs/a
 - Serie settimanale con solo il giorno cambiato nel modulo → se la regola resta, sposta i giorni della serie di pari distanza.
 - Test RLS in un solo verso → provali entrambi, anche da amministratore: `update`/`delete` danno 0 righe, `insert` con id altrui `42501`.
 - Cancellazione account che lascia il registro Auth (mail, IP) → cancella le righe `auth` nella stessa transazione, o chiedi a Francesco.
-- Lavoro su tutti i Nest esposto a chi chiama → `p_household_id` obbligatorio (`22023`); il lavoro globale solo dal job `pg_cron`, via `private`.
+- Lavoro su tutti i Nest esposto a chi chiama → `p_household_id` obbligatorio (`22023`); lavoro globale solo da `pg_cron`, via `private`.
 - Regole di visibilità copiate in due funzioni → una sola fonte in `private`, o test di equivalenza.
-- Ruolo e chiamata a `private` in una `security invoker` → `service_role` bloccata: ruolo in un'istruzione a sé; pgTAP con la chiave amministrativa.
+- Ruolo e `private` in una `security invoker` → `service_role` bloccata: ruolo in un'istruzione a sé; pgTAP con chiave amministrativa.
 - «Chi ha creato il Nest» → `joined_at = created_at`, mai `is_admin`: solo `create_household` crea un adulto con account in un passo.
-- Chiave primaria composta con FK a `households` e `household_members` → PostgREST la legge come tabella ponte: serve `id` proprio e `unique`.
+- Chiave primaria composta con FK → PostgREST la legge come tabella ponte: serve `id` proprio e `unique`.
 - Retry con `p_client_request_id` già registrato → risultato salvato prima di ogni controllo di stato.
 - Due funzioni con lucchetti in ordine diverso → stallo: un solo ordine nella migrazione, anche se la funzione aggiorna un altro membro.
 - Codice FN nuovo → riservalo nel requisito prima della migrazione; elenco in `DATABASE.md`.
-- Lista con limite ferma sui primi N file non lavorabili → cursore `p_after` su chiave ordinata (`collate "C"`), facoltativo, ordine nella firma.
+- Lista con limite ferma sui primi N file non lavorabili → cursore `p_after` su chiave ordinata (`collate "C"`), ordine nella firma.
 
 ## Sviluppo
 
-- Middleware Edge per l'auth che rompeva i redirect → sessione controllata lato server nei layout e nelle route.
+- Middleware Edge che rompe i redirect → sessione controllata lato server nei layout e nelle route.
 - PR grandi o file JSX riscritti per intero → pochi file per volta, modifiche mirate, commit frequenti.
 - Date nel giorno sbagliato → UTC nel salvataggio, `Europe/Rome` nella visualizzazione, con funzioni centralizzate.
-- Azione su una serie che riapre la pagina su una sua volta → il giorno di inizio della volta (`toDayKey(startsAt)`), non quello della serie.
+- Azione su una serie che riapre la pagina su una sua volta → il giorno di inizio della volta (`toDayKey(startsAt)`), non della serie.
 - Selettori di data nativi del browser → componente del design system.
 - Sezione attiva per prefisso (`/casa/...`) → rotte attive per elenco esplicito delle pagine esistenti.
 - Form con dati personali senza `method="post"` e `action`, o `name` sul campo → POST verso rotta con 303; campo senza `name`.
@@ -44,54 +44,56 @@ Una riga per lezione: `errore → regola`. Lezioni imposte da controlli: `docs/a
 - Cookie cancellati con `maxAge: 0` restano → `expires: new Date(0)` con lo stesso `path`; con scadenza, `maxAge` in secondi, almeno 1.
 - `redirect()` in server action rifiutato dal client o preso da un `try` → la action restituisce la destinazione; nei `catch` prima `unstable_rethrow(error)`.
 - Guardia di sessione che mostra il contenuto su errore tecnico, o lettura parziale con `ok: true` → chiude con `{ ok: false, reason }` e «Riprova».
-- Stessa parte di interfaccia in due disposizioni con lo stesso `id` → un `id` per disposizione, prefisso `m-` o `d-`.
+- Stessa parte di interfaccia in due disposizioni con lo stesso `id` → un `id` per disposizione (`m-` o `d-`).
 - «Vai al contenuto» con `next/link` che non sposta il focus → `<a href="#contenuto">` con `focus()` sul `main` (`tabIndex={-1}`).
-- Classe, costante, percorso, variante o testo condiviso cambiati → cerca gli usi in `src/`, `tests/` e PR aperte, anche le costanti locali dei test (titolo 404); aggiorna gli `switch` nella stessa PR.
+- Classe, costante, percorso o testo condiviso cambiati → cerca gli usi in `src/`, `tests/` e PR aperte, anche le costanti locali dei test; aggiorna gli `switch` nella stessa PR.
 - Dati personali letti o restituiti oltre il necessario → si legge e si restituisce solo ciò che la pagina mostra.
 - Componente condiviso con elemento pronto → possiede avviso, azioni e caricamento; la pagina passa dati e callback.
-- Contesto condiviso con un solo posto → due azioni insieme si sovrascrivono: un posto per variante, test di montaggio e smontaggio.
+- Contesto condiviso con un solo posto → due azioni insieme si sovrascrivono: un posto per variante; test di montaggio e smontaggio.
 - Azione inattiva come `Link` → `aria-disabled` e `preventDefault`; test: `click({ force: true })` con controllo positivo.
 - `aria-current="page"` su tutte le pagine di una sezione → `"true"` per la sezione, `"page"` solo sull'indirizzo esatto (`getNavAriaCurrent`).
-- Scorciatoia globale ignorata con il fuoco in un campo → la specifica dice dove vale; test da un elemento che non è un campo.
-- Errore di rete distinto dal `code` → si decide dallo `status`: `0` è rete, il resto è server; `23505` a parte.
-- `aria-pressed`, `aria-busy` sul DOM con un effect → prop del componente condiviso via `richiesta-condivisa`; ripiego: `useLayoutEffect` con issue citata.
+- Scorciatoia globale ignorata con il fuoco in un campo → la specifica dice dove vale; test da un elemento non campo.
+- Errore di rete distinto dal `code` → decide lo `status`: `0` rete, il resto server; `23505` a parte.
+- `aria-pressed`, `aria-busy` sul DOM con un effect → prop del componente condiviso (`richiesta-condivisa`); ripiego `useLayoutEffect` con issue citata.
 - Preferenza letta senza controllare `error` → controlla sempre; il predefinito più protettivo («Solo io») si vede prima del salvataggio.
-- Dati locali cancellati solo da «Esci» del profilo → si cancellano in ogni uscita, con una funzione in `src/lib/`.
+- Dati locali cancellati solo da «Esci» del profilo → si cancellano in ogni uscita e alla pagina di accesso, con una funzione in `src/lib/`.
 - Regex `[^>]*` o `[\s\S]*?` su HTML esterno: tempo quadratico → `indexOf` e tetti di lunghezza; dopo un tag saltato riparti dopo il `>`.
-- Accesso globale tolto (es. il + in basso) → verifica ogni pagina e ogni larghezza.
-- Layout radice con `cookies()` → pagine dinamiche; due layout radice → ricarica e toast persi: un solo layout radice; cookie nei layout di sezione.
-- Array o `it-IT` nei componenti o nei messaggi → il file dei messaggi ha solo chiavi di testo; liste nel codice; locale da `LOCALE_TAGS[DEFAULT_LOCALE]`.
-- Cambio di voce dentro un pannello aperto → `history.replaceState`, non `push`; con lo stato di Next, `useSearchParams` non si aggiorna.
+- Accesso globale tolto (es. il + in basso) → verifica pagina per pagina e a ogni larghezza che ne resti un altro.
+- Layout radice con `cookies()` → pagine dinamiche; due layout radice → ricarica e toast persi: un solo layout, cookie nei layout di sezione.
+- Array o `it-IT` nei componenti o nei messaggi → il file ha solo chiavi di testo; liste nel codice; locale da `LOCALE_TAGS[DEFAULT_LOCALE]`.
+- Cambio di voce con il pannello aperto → `Link replace`, non `push`; chiusura con `router.back()` (`router.replace` solo se aperto dall'indirizzo); `history.replaceState(null, …)` aggiorna `useSearchParams`.
 
 ## Processo
 
-- Lista di issue o PR vuota per un istante → ricontrolla prima di creare issue nuove.
-- CI: esito solo sul commit pushato e a run completati; run o parte annullata (concorrenza, nuovo push) non è fallimento: il coordinatore rilancia l'ultimo commit.
-- Job rosso per infrastruttura (CodeQL 500; `db` con «porta 54322 già in uso») → non è del codice: rilancia una volta, poi segnala al coordinatore.
+- Lista di issue o PR vuota per un istante → ricontrolla prima di creare issue.
+- CI: esito solo sul commit pushato a run completati; run annullata non è fallimento: il coordinatore rilancia l'ultimo commit.
+- Job rosso per infrastruttura (CodeQL 500; `db` con «porta 54322 già in uso») → non è del codice: rilancia una volta, poi segnala.
 - Suite oltre il timeout senza test rossi → non è un esito: misura le ultime run, poi alza il timeout.
 - Stack Supabase o disco pieno nel worktree (`node_modules`, `.next`, `test-results`) → `supabase stop --workdir`, cancella a fine lavoro.
 - Requisito perso o criterio scostato in PR → il revisore confronta PR e issue; ogni elemento perso si decide per iscritto prima del test.
 - Terzo esito visivo negativo sulla stessa pagina per misure → chiedi a Francesco per iscritto: A chiudi con richiesta condivisa, B altro giro.
-- Analista: criterio con valori oltre i limiti del database → controlla lunghezze e vincoli; checkout locale vecchio → `git fetch` e migrazioni da `origin/main`.
+- Analista: criterio oltre i limiti del database → controlla lunghezze e vincoli; checkout vecchio → `git fetch`, migrazioni da `origin/main`.
 - `db` rosso per un test con data passata, correzione in attesa → PR minima di sblocco, unita per prima.
 - Valore predefinito del database cambiato → cerca i valori vecchi in `tests/`, riferimenti visivi compresi, prima della PR.
-- PR condivisa e `db/*` dipendenti → unisci in sequenza e rilancia la suite; `db/*` non tocca `tests/`: se una migrazione cambia test esistenti, prima una `fix/` valida su entrambi i database.
+- PR condivisa e `db/*` dipendenti → unisci in sequenza e rilancia la suite; se una migrazione cambia test esistenti, prima una `fix/` valida su entrambi i database.
 - `db/*` che cambia cosa mostra una pagina → riferimenti visivi in una `fix/` unita subito dopo, o le altre PR cadono sulle baseline vecchie.
 - Riga nuova in mezzo a una tabella condivisa (`registro.md`) → conflitto con la PR parallela: in coda, come sezione propria.
-- Design approvato in ritardo o «da decidere» → un'issue per ogni punto approvato, subito; prima rileggi i commenti di Francesco.
+- Design approvato in ritardo o «da decidere» → un'issue per ogni punto, subito; prima rileggi i commenti di Francesco.
 - File di corpo PR o issue chiamato `body.md` nello scratchpad → nome unico per agente e PR (`pr-<n>-<agente>.md`).
+- `test` verde con parti `skipped` (senza `suite-completa`) → esito non valido: contano solo le sei parti in `success`; la CI non lo impedisce.
+- Formattazione → `npx prettier --check`; mai `prettier --write` sul progetto, salvo `db:types:local`; bozze con Write nello scratchpad.
 
 ## Test
 
 - Falsi errori di insert in locale (pool saturo) → verifica sulla preview prima di dichiarare un bug.
-- Selettori fragili (testi, classi, `.first()`, campi multipli) → ruolo e nome con `exact: true`, nel contenitore; nomi unici negli esempi della galleria.
-- Stili confrontati come stringhe (la build minifica, i commenti `/* */` hanno `#numero`) → normalizza e togli i commenti prima del confronto.
+- Selettori fragili (testi, classi, `.first()`, campi multipli) → ruolo e nome con `exact: true`, nel contenitore; nomi unici nella galleria.
+- Stili come stringhe (build minificata, commenti `/* */` con `#numero`) → normalizza e togli i commenti prima.
 - Orologio fermo senza `pauseAt` → blocca il `goto`: usa `page.clock.pauseAt` e `runFor`, e riavvia dopo ogni navigazione.
 - `height` che dipende da font o andata a capo in CI → escludila solo dove dipende dal testo.
-- Riferimento oltre tolleranza o pagina nuova → la PR lo elenca; `visual-baseline` rigenera la sola spec toccata; sotto il 2% `update=changed` nasconde la deriva: su pagina ridisegnata usa `update=all`.
+- Riferimento oltre tolleranza o pagina nuova → la PR lo elenca; `visual-baseline` rigenera la sola spec; sotto il 2% `update=changed` nasconde la deriva: su pagina ridisegnata `update=all`.
 - Box interno misurato (altezza, posizione) → verifica ciò che l'utente vede: testo intero e leggibile.
 - Numero di CA nel nome del test → deve esistere nella issue e il test lo copre; un CA non coperto non si cita.
-- Correzione approvata che cambia lo stile del mockup → il test elenca le differenze approvate, citando la decisione; mai disattivarlo.
+- Correzione approvata che cambia lo stile del mockup → il test elenca le differenze approvate, con la decisione; mai disattivarlo.
 - Test con utente autenticato saltati in CI → verifica in locale e dillo nell'esito.
 - Due tester con seed diversi sullo stesso Supabase locale → un seed per sessione.
 - Puntatore sopra un toast o elemento (`onMouseEnter` ferma il conto) → `page.mouse.move(0, 0)` prima di screenshot o `clock.runFor`.
@@ -104,20 +106,20 @@ Una riga per lezione: `errore → regola`. Lezioni imposte da controlli: `docs/a
 - `page.route` soddisfatto ignora `setOffline` → il finto fa fallire le scritture quando `navigator.onLine` è falso.
 - `toBeVisible` è vero anche con opacità 0 → prima dello screenshot aspetta `opacity` 1 e la fine delle animazioni.
 - Screenshot a pagina intera senza ridimensionare la viewport → i pannelli a `100dvh` appaiono tagliati: misura alla viewport reale.
-- Span nascosto in modo assoluto → nel nome accessibile compare uno spazio prima della virgola: leggi il nome calcolato e usa una regex che lo ammette.
-- Riscrittura di test → ogni criterio della versione precedente resta coperto: elenco dei CA prima e dopo nella PR.
+- Testo nascosto assoluto (`.visivamente-nascosto`) in un nome → spazio prima della virgola: nascondi in linea con `font-size: 0`; test con `toHaveAccessibleName` esatto.
+- Riscrittura di test → ogni criterio precedente resta coperto: elenco dei CA prima e dopo.
 - Didascalia del codice su più righe → una riga, max 40 caratteri (in CI il `monospace` cambia).
-- Data reale (anche pgTAP) o regex di data senza anno → data calcolata nel test, `pauseAt` o futura; anno facoltativo: a fine mese il giorno cade nel mese dopo; finestra su `now()` → data relativa.
+- Data reale (anche pgTAP) o regex di data senza anno → data calcolata nel test, `pauseAt` o futura; anno facoltativo (a fine mese il giorno cade nel mese dopo); `now()` → relativa.
 - `fit()` dello screenshot in una sola passata → ripeti finché l'altezza è stabile.
-- Data nel testo (toast, screenshot) → `dateText` di `tests/fixtures/casa.ts`; nello screenshot una data fissa, mai «oggi».
-- Fixture con ruolo amministrativo → la scrittura testata passa dalla sessione (es. `update_event_visibility`); l'admin solo per preparare, nel commento.
-- Privacy controllata solo sul DOM → registra le risposte di rete (documento, fetch, xhr) e cerca nomi, date e id.
+- Data nel testo (toast, screenshot) → `dateText` di `tests/fixtures/casa.ts`; nello screenshot data fissa, mai «oggi».
+- Fixture con ruolo amministrativo → la scrittura testata passa dalla sessione (es. `update_event_visibility`); admin solo per preparare.
+- Privacy solo sul DOM → registra le risposte di rete (documento, fetch, xhr) e cerca nomi, date e id.
 - Testo cercato in tutta la pagina con una palette aperta → controlla solo la superficie del test.
 - E2E con utente senza Nest → il redirect annulla il `goto` (`ERR_ABORTED`): usa un utente con Nest; per l'onboarding, `withUser({})`.
 - `test-mirato` con una lista lunga → «workflow file issue»: gruppi di 4–5 spec, uno alla volta; run concorrenti sullo stesso branch si annullano.
 - Pagina ridisegnata → aggiorna le spec a11y e visive delle altre aree che la aprono, prima della suite.
 - Test unitario con oggetto a mano → non prova il lettore reale: una spec E2E per ogni lettore.
-- Misura su elemento che compare dopo il flag client (`?flag=1`) → `expect(locator).toBeVisible()` prima di `scrollWidth`, `boundingBox` o `evaluateAll`: non aspettano.
+- Misura su elemento che compare dopo il flag client (`?flag=1`) → `expect(locator).toBeVisible()` prima di `scrollWidth`, `boundingBox` o `evaluateAll`.
 
 ## Design
 
