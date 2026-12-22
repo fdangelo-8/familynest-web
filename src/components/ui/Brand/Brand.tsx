@@ -26,7 +26,19 @@ const LETTERING_2 =
  * bar) and the sign alone (bar of icons); CSS shows one of the two. Neither is
  * a link and neither takes the focus.
  */
-export function Brand({ mark = false }: { mark?: boolean }) {
+export function Brand({
+  mark = false,
+  draw = false,
+}: {
+  mark?: boolean;
+  /**
+   * The two strokes get `pathLength="101"` so the entrance of the access page
+   * can draw them (#903). Only that entrance asks: the other marks stay as
+   * they were.
+   */
+  draw?: boolean;
+}) {
+  const length = draw ? "101" : undefined;
   if (mark) {
     return (
       <span
@@ -41,8 +53,16 @@ export function Brand({ mark = false }: { mark?: boolean }) {
           focusable="false"
         >
           <g transform="scale(0.270833)">
-            <path className="marchio__tetto" d={SIGN_ROOF} />
-            <path className="marchio__secondo" d={SIGN_SECOND} />
+            <path
+              className="marchio__tetto"
+              d={SIGN_ROOF}
+              pathLength={length}
+            />
+            <path
+              className="marchio__secondo"
+              d={SIGN_SECOND}
+              pathLength={length}
+            />
           </g>
           <path className="marchio__lettere" d={LETTERING_1} />
           <path className="marchio__lettere" d={LETTERING_2} />
@@ -53,8 +73,12 @@ export function Brand({ mark = false }: { mark?: boolean }) {
           aria-hidden="true"
           focusable="false"
         >
-          <path className="marchio__tetto" d={SIGN_ROOF} />
-          <path className="marchio__secondo" d={SIGN_SECOND} />
+          <path className="marchio__tetto" d={SIGN_ROOF} pathLength={length} />
+          <path
+            className="marchio__secondo"
+            d={SIGN_SECOND}
+            pathLength={length}
+          />
         </svg>
       </span>
     );

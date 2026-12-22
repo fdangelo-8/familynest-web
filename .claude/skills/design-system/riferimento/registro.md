@@ -102,6 +102,10 @@ Costruiti il 20/12/2026 su `shared/liste-desideri-865` (`docs/specifiche/548-lis
 
 21/12/2026, `shared/proposte-pezzi-795` (per B6 #565, `docs/specifiche/565-proposte-grafica.md` §8). `VoteButton` (`.voto`), `StatusSteps` (`.tappe`), `Alert bordered` (`.avviso--bordato`, anche con `info`), `PreviewNotice` (`.prova`), `src/lib/preview-features.ts` (`isPreviewActive`, `answerPreview`). Le quattro rotte di `/impostazioni/proposte` e `/impostazioni/anteprima` in `app-routes.ts` e le due voci dell'elenco di Impostazioni da computer arrivano con le pagine di B6 (#954), insieme: senza pagina cadono i test delle Novità. Le icone `lightbulb`, `megaphone`, `star`, `circle-check` e `shield-check` erano già nello sprite. Nessun token nuovo. Fuori da questa richiesta restano C1 (`BarAction` con testo), C4 (`EmptyState variant="card"`) e le parti [L1]–[L5] in attesa di approvazione. `componenti.md` e la galleria (`#proposte`) aggiornati.
 
+## Pezzi condivisi di A6 · Calendario mese (#967, #539)
+
+21/12/2026, `shared/calendario-mese-a6` (parte 1 di A6, `docs/specifiche/539-calendario-mese-grafica.md` §8). `.griglia-mese` ridisegnata (disco di 32 con puntini di 6 sotto, stellina, punto rosso, quadrato «niente scuola», fondo giallo, bordino dei segni chiari di #970), `.legenda-mese`, `.periodo__anno`, `.mese`; token `--size-cella-mese` 52, `--size-stellina`, `--size-segno-mese`, `--size-segno-legenda`; letture `listOccasions` e `listSchoolDaysOff` in `src/lib/calendar-marks.ts`. Tolte `.griglia-mese__cella--weekend`, `--festa`, `.griglia-mese__punti--molti`, `.periodo--con-oggi`, `.periodo__oggi`. Rientro 1 (22/12/2026): aggiunte `.riga-impegno--ricorrenza` e `.riga-impegno__icona` (esempio in galleria), `EventOverlap.day` (regola 4), `reason` in `listOccasions` e `listSchoolDaysOff`, colonne scelte sulle due funzioni (niente `age`, `years`, `name` in rete); tolti `src/lib/holidays.ts` e `useCalendarLens`. Resta alla parte 2 la testa del giorno scelto.
+
 ## Spesa A7: stato vuoto nudo e scelta disattivata (#540)
 
 21/12/2026, designer, `docs/design-spesa-a7`. Specifica grafica di A7 in `docs/specifiche/540-spesa-grafica.md`. `componenti.md`: sezione «Stato vuoto nudo e scelta disattivata», da costruire con la richiesta condivisa #966 (`.vuoto-nudo`, `ChoiceOption.disabled`). Nessun token nuovo.
@@ -113,3 +117,11 @@ Costruiti il 20/12/2026 su `shared/liste-desideri-865` (`docs/specifiche/548-lis
 ## Notifiche 2.0 (A10, #543)
 
 21/12/2026, `docs/design-notifiche-a10`. Specifica grafica in `docs/specifiche/543-notifiche-grafica.md`. `componenti.md`: sezione «Notifiche 2.0 (A10, #543) · da costruire» con `.riepilogo-casa`, `.righe-notifiche` e `.notifica`, `.notifiche-vuoto`, il link scritto della testata (`BarConfig` `detail.link.text`). Nessun token nuovo, nessuna icona nuova.
+
+## Pezzi condivisi di A1b · Oggi: riquadri di casa e Personalizza (#1002)
+
+22/12/2026, `shared/oggi-a1b` (per A1b #1001, `docs/specifiche/534-oggi-grafica.md` §2 e §6, «Richiesta 2» della #534). Costruiti: `.riquadro-casa` (`__testa`, `__titolo`, `__conto`, `__aggiungi`, `__righe`, `__testo`, `__riga-titolo`, `__riga-info`, `__altre`, `--solo-conto`; il blocco data della scadenza è `.riga-lista__data` di R4), `.gruppo-personalizza` (`__titolo`, `__conto`, `__righe`), `.riga-personalizza` (`__maniglia`, `__testo`, `__titolo`, `__info`, `__misura`, `__aggiungi`, `--presa`). Icone nuove nello sprite: `grip-vertical`, `rows-2`, `minus` (123 simboli). Rotta `/oggi/personalizza` in `app-routes.ts` (dettaglio, ripiego `/oggi`, «Oggi» accesa, senza «Nuovo impegno» sul computer) con il test della tabella delle rotte. Esempi nella galleria con `?oggi-a1b=1`. Nessun token nuovo. Scostamenti: cerchio del «+» delle righe da aggiungere da 40 (misura di `og1-15`) con area 44. La riga presa solo si alza di 2 px (nessun fondo: il designer decide come renderla più visibile). `componenti.md` aggiornato («Pezzi di A1b · Oggi»).
+
+## Scena dell'accesso e marchio che si disegna (#903)
+
+22/12/2026, `shared/benvenuto-903` (resto di #888, specifica `docs/specifiche/553-accesso-grafica.md` §2.3 e §3.1). Nuovo `TodayScene shape="accesso"` (solo questa forma; F6 #507 aggiunge le altre), messo da `AccessFrame` da sé: la prop `scene` si toglie e arriva `animated`. `Brand mark`: `pathLength="101"` sui due tratti; entrata del telefono con keyframe `accesso-tetto`, `accesso-secondo`, `accesso-scritta` al posto di `accesso-compare`. Galleria `accesso-pezzi`: pulsante «Rivedi l'entrata». `componenti.md` aggiornato. Nessun token nuovo.

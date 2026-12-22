@@ -377,7 +377,10 @@ Pagine ed elenchi senza ombre. L'ombra «card» del canvas di Fable (`0 1px 2px,
 | `--size-foto-scheda`           | `160px`  |                                                                                                                                           |
 | `--size-ora-calendario`        | `50px`   | altezza di un'ora nella vista Giorno mobile                                                                                               |
 | `--size-ora-desktop`           | `40px`   | altezza di un'ora nella griglia settimana desktop                                                                                         |
-| `--size-cella-mese`            | `48px`   |                                                                                                                                           |
+| `--size-cella-mese`            | `52px`   | passo verticale della griglia del mese (A6, #539; era 48)                                                                                 |
+| `--size-stellina`              | `10px`   | stellina delle ricorrenze sul numero del mese (A6)                                                                                        |
+| `--size-segno-mese`            | `9px`    | punto rosso «alla stessa ora» sul numero del mese (A6)                                                                                    |
+| `--size-segno-legenda`         | `14px`   | quadrato «niente scuola» della legenda del mese (A6)                                                                                      |
 | `--size-pallino`               | `6px`    |                                                                                                                                           |
 | `--size-pallino-urgente`       | `8px`    |                                                                                                                                           |
 | `--size-tacca`                 | `4px`    |                                                                                                                                           |
