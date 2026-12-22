@@ -221,6 +221,20 @@ export async function installSpesaFake(
     },
   );
 
+  await page.route("**/rest/v1/rpc/clear_shopping_list", async (route) => {
+    if (route.request().method() === "OPTIONS") {
+      return route.fulfill({ status: 204, headers: CORS });
+    }
+    if (writesRefused) {
+      return json(route, 403, { code: "42501", message: "fake refusal" });
+    }
+    const list = await ensureRows();
+    const gone = [...list];
+    removed.push(...gone);
+    rows = [];
+    return json(route, 200, gone);
+  });
+
   await page.route("**/rest/v1/rpc/restore_shopping_items", async (route) => {
     if (route.request().method() === "OPTIONS") {
       return route.fulfill({ status: 204, headers: CORS });
