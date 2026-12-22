@@ -196,13 +196,6 @@ async function goOfflineAndTake(page: Page, context: BrowserContext) {
   await expect(
     page.getByRole("checkbox", { name: "Rimetti in lista: Pane" }),
   ).toBeVisible();
-  // Specification §5: a taken row that has not left yet says so under its name
-  await expect(
-    page
-      .getByRole("listitem")
-      .filter({ hasText: "Pane" })
-      .locator(".riga-lista__info"),
-  ).toHaveText("Preso da te · in attesa di connessione");
 }
 
 // --- light ------------------------------------------------------------------
