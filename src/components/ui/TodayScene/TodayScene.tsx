@@ -1,13 +1,14 @@
 import { useId } from "react";
+import { ACCESS_SCENE as S } from "@/lib/access-scene";
 
 export type TodaySceneShape = "accesso";
 
 /*
  * The colours live only inside the SVG (specification 553 §2.3, as in F6
- * #507): the pictures are not part of the token palette. The two themes are
- * two groups of the same drawing; the shared classes `.solo-chiaro` and
- * `.solo-scuro` show one of them, with the same rule as the rest of the app
- * (`data-aspetto` first, then the system).
+ * #507), and are read from `src/lib/access-scene.ts`: no UI component writes a
+ * colour. The two themes are two groups of the same drawing; the shared
+ * classes `.solo-chiaro` and `.solo-scuro` show one of them, with the same
+ * rule as the rest of the app (`data-aspetto` first, then the system).
  */
 
 // The 14 stars of F6 (viewBox 390 × 300), stretched here by 1.85 × 1.6.
@@ -32,10 +33,6 @@ const STAR_OPACITY = [0.42, 0.65, 0.89] as const;
 
 const round = (value: number) => Math.round(value * 10) / 10;
 
-const HILL_BACK = "M0 556 C120 538 240 540 330 558 S560 640 720 616 V800 H0 Z";
-const HILL_FRONT = "M0 662 C180 640 420 650 560 680 S680 700 720 690 V800 H0 Z";
-const ROOF = "288,554 360,486 432,554";
-
 export type TodaySceneProps = {
   /** Only `"accesso"` for now (720 × 800); F6 (#507) adds the others */
   shape: TodaySceneShape;
@@ -53,34 +50,35 @@ export function TodayScene({ shape }: TodaySceneProps) {
   const id = useId();
   const skyLight = `${id}-cielo-chiaro`;
   const skyDark = `${id}-cielo-scuro`;
+  const { light, dark } = S;
   return (
     <div className={`scena scena--${shape}`} aria-hidden="true">
       <svg
-        viewBox="0 0 720 800"
+        viewBox={S.viewBox}
         preserveAspectRatio="xMidYMax slice"
         focusable="false"
       >
         <defs>
           <linearGradient id={skyLight} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#3F4A86" />
-            <stop offset="0.25" stopColor="#765981" />
-            <stop offset="0.5" stopColor="#965F71" />
-            <stop offset="0.7" stopColor="#81595E" />
+            <stop offset="0" stopColor={light.sky[0]} />
+            <stop offset="0.25" stopColor={light.sky[1]} />
+            <stop offset="0.5" stopColor={light.sky[2]} />
+            <stop offset="0.7" stopColor={light.sky[3]} />
           </linearGradient>
           <linearGradient id={skyDark} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#091C35" />
-            <stop offset="0.6" stopColor="#122D43" />
+            <stop offset="0" stopColor={dark.sky[0]} />
+            <stop offset="0.6" stopColor={dark.sky[1]} />
           </linearGradient>
         </defs>
         <g className="solo-chiaro">
           <rect width="720" height="800" fill={`url(#${skyLight})`} />
-          <circle cx="640" cy="549" r="122" fill="#B7A583" opacity="0.35" />
-          <circle cx="640" cy="549" r="74" fill="#B7A583" />
-          <path d={HILL_BACK} fill="#31515E" />
-          <polygon points={ROOF} fill="#0D363D" />
-          <rect x="309" y="554" width="101" height="85" fill="#869191" />
-          <rect x="344" y="582" width="32" height="31" fill="#89856D" />
-          <path d={HILL_FRONT} fill="#1B3C47" />
+          <circle cx="640" cy="549" r="122" fill={light.sun} opacity="0.35" />
+          <circle cx="640" cy="549" r="74" fill={light.sun} />
+          <path d={S.hillBack} fill={light.hillBack} />
+          <polygon points={S.roof} fill={S.roofColor} />
+          <rect x="309" y="554" width="101" height="85" fill={light.house} />
+          <rect x="344" y="582" width="32" height="31" fill={light.window} />
+          <path d={S.hillFront} fill={light.hillFront} />
         </g>
         <g className="solo-scuro">
           <rect width="720" height="800" fill={`url(#${skyDark})`} />
@@ -90,17 +88,17 @@ export function TodayScene({ shape }: TodaySceneProps) {
               cx={round(x * 1.85)}
               cy={round(y * 1.6)}
               r={STAR_RADIUS[index % 3]}
-              fill="#E8EEF6"
+              fill={dark.star}
               opacity={STAR_OPACITY[index % 3]}
             />
           ))}
-          <circle cx="470" cy="355" r="56" fill="#EEF2F7" />
-          <circle cx="448" cy="344" r="50" fill="#10293F" />
-          <path d={HILL_BACK} fill="#14333F" />
-          <polygon points={ROOF} fill="#0D363D" />
-          <rect x="309" y="554" width="101" height="85" fill="#778A8F" />
-          <rect x="344" y="582" width="32" height="31" fill="#86856D" />
-          <path d={HILL_FRONT} fill="#0E2C35" />
+          <circle cx="470" cy="355" r="56" fill={dark.moon} />
+          <circle cx="448" cy="344" r="50" fill={dark.moonShadow} />
+          <path d={S.hillBack} fill={dark.hillBack} />
+          <polygon points={S.roof} fill={S.roofColor} />
+          <rect x="309" y="554" width="101" height="85" fill={dark.house} />
+          <rect x="344" y="582" width="32" height="31" fill={dark.window} />
+          <path d={S.hillFront} fill={dark.hillFront} />
         </g>
       </svg>
     </div>
