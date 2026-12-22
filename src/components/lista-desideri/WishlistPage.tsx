@@ -1,7 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { Alert } from "@/components/ui/Alert/Alert";
 import { BarAction } from "@/components/ui/AppFrame/BarAction";
 import { Avatar } from "@/components/ui/Avatar/Avatar";
@@ -13,6 +20,8 @@ import { buildWishlistLink } from "@/lib/origin";
 import { PageError } from "@/components/ui/PageError/PageError";
 import { useToast } from "@/components/ui/Toast/ToastProvider";
 import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
+import { SystemPage } from "@/components/ui/SystemPage/SystemPage";
+import { messages } from "@/lib/brand";
 import { formatTime } from "@/lib/datetime";
 import { formatWishlistPrice } from "@/lib/wishlist-texts";
 import { AddIdeaSheet } from "./AddIdeaSheet";
@@ -32,10 +41,21 @@ import {
 import { useWishlist } from "./useWishlist";
 import { WishlistSkeleton } from "./WishlistSkeleton";
 
+const notFoundTexts = messages.systemPages.notFound;
+
 type Sheet =
   | { type: "add" }
   | { type: "edit"; item: WishItem }
   | { type: "copy"; url: string };
+
+/** Where the head of the page has no button of its own (see the bar CSS). */
+const NARROW_QUERY = "(max-width: 1023px), (max-height: 599px)";
+
+function subscribeNarrow(notify: () => void): () => void {
+  const list = window.matchMedia(NARROW_QUERY);
+  list.addEventListener("change", notify);
+  return () => list.removeEventListener("change", notify);
+}
 
 /** Puts the address in the clipboard; false if the browser does not allow it. */
 async function copyToClipboard(text: string): Promise<boolean> {
@@ -56,6 +76,13 @@ async function copyToClipboard(text: string): Promise<boolean> {
 export function WishlistPage({ childId }: { childId: string }) {
   const wishlist = useWishlist(childId);
   const { showToast } = useToast();
+  // A15 (#948): from 1024 px (and 600 px of height) the computer has the
+  // button of the head, so the bar gets the action only below that.
+  const phone = useSyncExternalStore(
+    subscribeNarrow,
+    () => window.matchMedia(NARROW_QUERY).matches,
+    () => true,
+  );
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [disabling, setDisabling] = useState(false);
   const [sharing, setSharing] = useState(false);
@@ -163,6 +190,19 @@ export function WishlistPage({ childId }: { childId: string }) {
     showToast({ text: "Idea eliminata." });
   };
 
+  // The page is the same as the 404 of the frame: `SystemPage` is the `main`.
+  if (status === "missing") {
+    return (
+      <SystemPage
+        brand={false}
+        eyebrow={notFoundTexts.eyebrow}
+        title={notFoundTexts.title}
+        text={notFoundTexts.text}
+        primary={{ label: notFoundTexts.action, href: "/oggi" }}
+      />
+    );
+  }
+
   return (
     <main
       ref={mainRef}
@@ -170,7 +210,7 @@ export function WishlistPage({ childId }: { childId: string }) {
       tabIndex={-1}
       className="pagina pagina-desktop pagina-desktop--centrata"
     >
-      {status === "loading" || ready ? (
+      {phone && (status === "loading" || ready) ? (
         <BarAction
           icon="plus"
           label="Aggiungi un'idea"
@@ -191,15 +231,6 @@ export function WishlistPage({ childId }: { childId: string }) {
             void wishlist.retry();
           }}
           exit={{ label: "Torna a Oggi", href: "/oggi" }}
-        />
-      ) : null}
-
-      {status === "missing" ? (
-        <PageError
-          headingLevel={1}
-          title="Questa pagina non c’è"
-          text="Il link potrebbe essere vecchio o scritto male."
-          action={{ label: "Torna a Oggi", href: "/oggi" }}
         />
       ) : null}
 
