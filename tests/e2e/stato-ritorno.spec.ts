@@ -42,7 +42,6 @@ import {
   birthIn,
   createList,
   disableButton,
-  editDialog as ideaDialog,
   field as ideaField,
   fillIdea,
   IDEAS,
@@ -51,9 +50,7 @@ import {
   listPath,
   nextDecember14,
   openAdd,
-  openIdea,
   shareBlock,
-  wishH1,
 } from "../fixtures/desideri";
 import {
   field as childField,
@@ -563,10 +560,15 @@ test("CA-1 (profilo di un figlio): il foglio di modifica non si ripresenta apert
 // ------------------------------------------------------------ lista desideri
 
 test.describe("lista desideri", () => {
+  // The list is there when its «+» is named after the child: at 1280 px the
+  // right column has no heading with the name (A15 part 2).
+  const wishHeading = (page: Page) =>
+    page.getByRole("button", { name: "Aggiungi un'idea per Sofia" });
+
   async function openWishlist(page: Page, childId: string): Promise<void> {
     await waitHydrated(frameNav(page));
     await navigateInApp(page, listPath(childId));
-    await expect(h1(page, wishH1("Sofia"))).toBeVisible({ timeout: 20_000 });
+    await expect(wishHeading(page)).toBeVisible({ timeout: 20_000 });
   }
 
   test("CA-1 (lista desideri, aggiungi): il foglio non si ripresenta aperto e, riaperto, ha i campi vuoti", async ({
@@ -588,51 +590,23 @@ test.describe("lista desideri", () => {
     await waitHydrated(addTrigger(page));
     const dialog = await openAdd(page);
     await fillIdea(dialog, { idea: "Corso di pattinaggio" });
-    await expect(ideaField(dialog, "Oppure scrivi l'idea")).toHaveValue(
+    await expect(ideaField(dialog, "Che cosa")).toHaveValue(
       "Corso di pattinaggio",
     );
 
     await leaveAndComeBack(page, new RegExp(`/figli/${sofia}/lista-desideri`));
 
     // Specification (#32): «Ogni apertura riparte da campi vuoti».
-    await expect(h1(page, wishH1("Sofia"))).toBeVisible();
+    await expect(wishHeading(page)).toBeVisible();
     await expect(addDialog(page)).toHaveCount(0);
     const again = await openAdd(page);
-    await expect(ideaField(again, "Oppure scrivi l'idea")).toHaveValue("");
-    await expect(ideaField(again, "Link del negozio")).toHaveValue("");
+    await expect(ideaField(again, "Che cosa")).toHaveValue("");
+    await expect(ideaField(again, "Dove si compra")).toHaveValue("");
     await expectNotReloaded(page);
   });
 
-  test("CA-1 (lista desideri, modifica): il foglio non si ripresenta aperto né con il testo scritto", async ({
-    page,
-    baseURL,
-    casa,
-  }) => {
-    const sofia = casa.members["Sofia"]!;
-    const scope = {
-      admin: casa.users["Marco"]!.admin,
-      householdId: casa.householdId,
-    };
-    const listId = await createList(scope, sofia);
-    await insertIdea(scope, listId, IDEAS.I1);
-    await casa.signIn(page, baseURL, "Marco");
-    await startAtCalendar(page);
-
-    await openWishlist(page, sofia);
-    const dialog = await openIdea(page, IDEAS.I1.title);
-    await ideaField(dialog, "Nota per chi regala").fill("Quello blu");
-
-    await leaveAndComeBack(page, new RegExp(`/figli/${sofia}/lista-desideri`));
-
-    // Specification (#32 §5.3): closing without saving loses what was written.
-    await expect(h1(page, wishH1("Sofia"))).toBeVisible();
-    await expect(ideaDialog(page)).toHaveCount(0);
-    const again = await openIdea(page, IDEAS.I1.title);
-    await expect(ideaField(again, "Nota per chi regala")).toHaveValue(
-      IDEAS.I1.note!,
-    );
-    await expectNotReloaded(page);
-  });
+  // «CA-1 (lista desideri, modifica)»: il foglio «Modifica l'idea» c'è dalla
+  // parte 3 di A15 (#548); la prova torna con lui. Decisione #1004.
 
   test("CA-1 (lista desideri, disattiva il link): il dialogo di conferma non si ripresenta aperto", async ({
     page,
@@ -659,7 +633,7 @@ test.describe("lista desideri", () => {
 
     await leaveAndComeBack(page, new RegExp(`/figli/${sofia}/lista-desideri`));
 
-    await expect(h1(page, wishH1("Sofia"))).toBeVisible();
+    await expect(wishHeading(page)).toBeVisible();
     await expect(page.getByRole("alertdialog")).toHaveCount(0);
     await expect(shareBlock(page)).toContainText("Condivisa con un link");
     await expectNotReloaded(page);

@@ -117,12 +117,13 @@ Valori di F2 (#196), formula WCAG 2.1 sui valori dei token. Le coppie del §7 di
 | `--color-insieme-testo`          | `--color-insieme`                                 | 8,26:1            | Liberi insieme                                                                  |
 | `--color-inchiostro`             | `--color-adesso` / `--color-adesso-tinta`         | 10,02:1 / 13,69:1 | «adesso»                                                                        |
 | `--color-filo-campo`             | `--color-superficie` / `--color-carta-2`          | 3,19:1 / 2,93:1   | bordo del campo (3:1 sul bianco; su carta-2 eccezione dichiarata, #634)         |
+| `--color-carta-2` (fondo)        | `--color-carta` (chiaro / scuro)                  | 1,09:1 / 1,11:1   | riga scelta `.riga-lista--corrente` (eccezione dichiarata, #1020)               |
 | `--c-iniziale`                   | `--c` di ogni colore delle persone                | da 4,55:1         | iniziale dell'avatar (tabella in `riferimento/token.md`)                        |
 | `--c-corsia`                     | bianco e fondo dell'impegno, in entrambi i temi   | da 3,00:1         | barra delle corsie (decisione di Francesco del 25/11)                           |
 | `--color-fuoco` (al buio, scuro) | `--color-carta` (scuro)                           | 16,65:1           | anello del fuoco al buio                                                        |
 | `--color-latte`                  | `--color-notte`                                   | 15,11:1           | anello del fuoco sopra i fondi di marca (`--color-info` qui non basta: 2,38:1). |
 
-Solo decorativi, mai testo né unico bordo di un controllo: `--color-inchiostro-3` (2,98:1), `--color-filo`, `--color-filo-2`. L'interruttore spento (pallino bianco su `--color-filo-2`, 1,64:1) resta sotto 3:1 come prima: lo risolve F4a (#503).
+Solo decorativi, mai testo né unico bordo di un controllo: `--color-inchiostro-3` (2,98:1), `--color-filo`, `--color-filo-2`. L'interruttore spento (pallino bianco su `--color-filo-2`, 1,64:1) resta sotto 3:1 come prima: lo risolve F4a (#503). Anche la riga scelta `.riga-lista--corrente` (riga della tabella) resta sotto 3:1 come nel disegno approvato di A15: eccezione dichiarata a WCAG 1.4.11, la decide Francesco nella `proposta-design` #1020.
 
 ## Iconografia
 
