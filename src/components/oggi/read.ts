@@ -30,13 +30,51 @@ export type People = {
   householdId: string;
 };
 
-/** What the counts need of a thing to do: nothing about its title. */
+/** A thing to do still open: what the counts and the box «Le mie cose» show. */
 export type OpenTodo = {
   id: string;
+  title: string;
   isPrivate: boolean;
   createdById: string | null;
+  /** `YYYY-MM-DD`, a day without time */
+  dueDate: string | null;
+  forId: string | null;
+  createdAt: string;
   /** The people it is for (the old column and the table of the assignees) */
   assigneeIds: string[];
+};
+
+/** A thing still to buy: what the box «Spesa» shows. */
+export type OpenShoppingItem = {
+  id: string;
+  name: string;
+  quantity: string | null;
+  createdAt: string;
+  assigneeIds: string[];
+};
+
+/** A deadline from today on: what the box «Scadenze» shows. */
+export type OpenDeadline = {
+  id: string;
+  title: string;
+  /** `YYYY-MM-DD` */
+  dueDate: string;
+  isPrivate: boolean;
+  forId: string | null;
+  recurrence: Database["public"]["Enums"]["deadline_recurrence"];
+  intervalDays: number | null;
+  assigneeIds: string[];
+};
+
+/** Boxes the person can put in Oggi (the others of the database are hidden). */
+export type HomeTile = "my_things" | "shopping" | "deadlines";
+export type TileSize = Database["public"]["Enums"]["today_tile_size"];
+
+/** One place of the layout: «La giornata» (`day`) and the three boxes. */
+export type LayoutEntry = {
+  tile: "day" | HomeTile;
+  enabled: boolean;
+  size: TileSize;
 };
 
 export type Household = {
@@ -57,7 +95,12 @@ export type OggiData = {
   people: People;
   events: KeyedEvent[];
   todos: OpenTodo[];
+  shopping: OpenShoppingItem[];
+  /** Same number as `shopping.length` (the count of the top) */
   shoppingCount: number;
+  deadlines: OpenDeadline[];
+  /** The layout of the person: the enabled ones first, in order */
+  layout: LayoutEntry[];
   household: Household;
   invites: InviteEntry[];
   welcome: MemberWelcome;
@@ -127,11 +170,11 @@ async function readEvents(client: Client, todayKey: string) {
   return keyEvents(result.events);
 }
 
-async function readTodos(client: Client): Promise<OpenTodo[]> {
+export async function readTodos(client: Client): Promise<OpenTodo[]> {
   const { data, error, status } = await client
     .from("todos")
     .select(
-      "id, is_private, created_by_member_id, assignee_member_id, todo_assignees(member_id)",
+      "id, title, is_private, created_by_member_id, assignee_member_id, due_date, for_member_id, created_at, todo_assignees(member_id)",
     )
     .is("done_at", null);
   if (error) throw failure(status);
@@ -144,21 +187,98 @@ async function readTodos(client: Client): Promise<OpenTodo[]> {
     }
     return {
       id: row.id,
+      title: row.title,
       isPrivate: row.is_private,
       createdById: row.created_by_member_id,
+      dueDate: row.due_date,
+      forId: row.for_member_id,
+      createdAt: row.created_at,
       assigneeIds: [...ids],
     };
   });
 }
 
-async function readShoppingCount(client: Client): Promise<number> {
+/** The things to buy, in the order they were put on the list. */
+export async function readShopping(
+  client: Client,
+): Promise<OpenShoppingItem[]> {
   const { data, error, status } = await client
     .from("shopping_items")
-    .select("id")
-    .is("checked_at", null);
+    .select(
+      "id, name, quantity, created_at, shopping_item_assignees(member_id)",
+    )
+    .is("checked_at", null)
+    .order("created_at", { ascending: true })
+    .order("id", { ascending: true });
   if (error) throw failure(status);
   if (!data) throw new ReadFailed("server");
-  return data.length;
+  return data.map((row) => ({
+    id: row.id,
+    name: row.name,
+    quantity: row.quantity,
+    createdAt: row.created_at,
+    assigneeIds: (row.shopping_item_assignees ?? []).map(
+      (link) => link.member_id,
+    ),
+  }));
+}
+
+/** The deadlines from today on (`todayKey`, Rome), by date. */
+export async function readDeadlines(
+  client: Client,
+  todayKey: string,
+): Promise<OpenDeadline[]> {
+  const { data, error, status } = await client
+    .from("deadlines")
+    .select(
+      "id, title, due_date, is_private, for_member_id, recurrence, recurrence_interval_days, deadline_assignees(member_id)",
+    )
+    .gte("due_date", todayKey)
+    .order("due_date", { ascending: true })
+    .order("created_at", { ascending: true })
+    .order("id", { ascending: true });
+  if (error) throw failure(status);
+  if (!data) throw new ReadFailed("server");
+  return data.map((row) => ({
+    id: row.id,
+    title: row.title,
+    dueDate: row.due_date,
+    isPrivate: row.is_private,
+    forId: row.for_member_id,
+    recurrence: row.recurrence,
+    intervalDays: row.recurrence_interval_days,
+    assigneeIds: (row.deadline_assignees ?? []).map((link) => link.member_id),
+  }));
+}
+
+const HOME_TILES: readonly string[] = ["my_things", "shopping", "deadlines"];
+
+/**
+ * The layout of the person (`get_today_layout`): «La giornata» and the three
+ * boxes. `pets` and `birthdays` are dropped: they are in neither Oggi nor
+ * «Personalizza Oggi» (decision of 20/12). The enabled ones come first, in
+ * their order.
+ */
+export async function readLayout(client: Client): Promise<LayoutEntry[]> {
+  const { data, error, status } = await client.rpc("get_today_layout");
+  if (error) throw failure(status);
+  if (!data || data.length === 0) throw new ReadFailed("server");
+  const entries: LayoutEntry[] = [];
+  for (const row of data) {
+    if (row.tile !== "day" && !HOME_TILES.includes(row.tile)) continue;
+    entries.push({
+      tile: row.tile as LayoutEntry["tile"],
+      enabled: row.enabled,
+      size: row.size,
+    });
+  }
+  // «La giornata» is always in, first.
+  const day = entries.find((entry) => entry.tile === "day");
+  if (!day) throw new ReadFailed("server");
+  return [
+    { ...day, enabled: true },
+    ...entries.filter((entry) => entry.tile !== "day"),
+  ];
 }
 
 async function readHousehold(client: Client): Promise<Household> {
@@ -217,38 +337,104 @@ export async function readOggi(
   welcome: MemberWelcome | null,
 ): Promise<OggiRead> {
   try {
-    const [people, events, todos, shoppingCount, household, invites, welcomed] =
-      await Promise.all([
-        readPeople(client),
-        readEvents(client, todayKey),
-        readTodos(client),
-        readShoppingCount(client),
-        readHousehold(client),
-        readInvites(client),
-        welcome && welcome.status !== "error"
-          ? Promise.resolve(welcome)
-          : readMemberWelcome(client),
-      ]);
+    const [
+      people,
+      events,
+      todos,
+      shopping,
+      deadlines,
+      layout,
+      household,
+      invites,
+      welcomed,
+    ] = await Promise.all([
+      readPeople(client),
+      readEvents(client, todayKey),
+      readTodos(client),
+      readShopping(client),
+      readDeadlines(client, todayKey),
+      readLayout(client),
+      readHousehold(client),
+      readInvites(client),
+      welcome && welcome.status !== "error"
+        ? Promise.resolve(welcome)
+        : readMemberWelcome(client),
+    ]);
     return {
       ok: true,
       data: {
         people,
         events,
         todos,
-        shoppingCount,
+        shopping,
+        shoppingCount: shopping.length,
+        deadlines,
+        layout,
         household,
         invites,
         welcome: welcomed.status === "error" ? { status: "none" } : welcomed,
       },
     };
   } catch (error) {
-    // Anything that is not a failure with a known answer is a lost connection.
+    return { ok: false, reason: failureReason(error) };
+  }
+}
+
+/** Anything that is not a failure with a known answer is a lost connection. */
+function failureReason(error: unknown): ReadFailure {
+  return error instanceof ReadFailed && error.message === "server"
+    ? "server"
+    : "network";
+}
+
+/** What «Personalizza Oggi» needs: the layout and the numbers of the boxes. */
+export type PersonalizeData = {
+  layout: LayoutEntry[];
+  meId: string;
+  todos: OpenTodo[];
+  shoppingCount: number;
+  deadlines: OpenDeadline[];
+};
+
+export type PersonalizeRead =
+  { ok: true; data: PersonalizeData } | { ok: false; reason: ReadFailure };
+
+/**
+ * Reads the layout and the counts of the boxes (all or nothing). Only the
+ * person of the session is read: no name of the others.
+ */
+export async function readPersonalize(
+  client: Client,
+  todayKey: string,
+): Promise<PersonalizeRead> {
+  try {
+    const { data: session } = await client.auth.getSession();
+    const userId = session.session?.user.id;
+    if (!userId) throw new ReadFailed("server");
+    const [layout, me, todos, shopping, deadlines] = await Promise.all([
+      readLayout(client),
+      client
+        .from("household_members")
+        .select("id")
+        .eq("user_id", userId)
+        .maybeSingle(),
+      readTodos(client),
+      readShopping(client),
+      readDeadlines(client, todayKey),
+    ]);
+    if (me.error) throw failure(me.status);
+    if (!me.data) throw new ReadFailed("server");
     return {
-      ok: false,
-      reason:
-        error instanceof ReadFailed && error.message === "server"
-          ? "server"
-          : "network",
+      ok: true,
+      data: {
+        layout,
+        meId: me.data.id,
+        todos,
+        shoppingCount: shopping.length,
+        deadlines,
+      },
     };
+  } catch (error) {
+    return { ok: false, reason: failureReason(error) };
   }
 }

@@ -6,6 +6,7 @@ import {
   type ListKind,
 } from "@/components/aggiungi/coordination";
 import { subscribeEventsChanged } from "@/lib/events-changed";
+import { subscribePendingChecks } from "@/lib/pending-checks";
 import { createClient } from "@/lib/supabase/client";
 import { readOggi, type Client, type OggiData, type ReadFailure } from "./read";
 
@@ -21,6 +22,9 @@ type State = {
   /** The first reading is over, well or badly */
   settled: boolean;
 };
+
+/** Without a working realtime channel the page is read again this often. */
+const FALLBACK_POLL_MS = 4000;
 
 const START: State = {
   data: null,
@@ -100,12 +104,95 @@ export function useOggi(todayKey: string): Oggi {
     const kinds: ListKind[] = ["todos", "deadlines", "shopping"];
     const stops = kinds.map((kind) => subscribeListsChanged(kind, reload));
     stops.push(subscribeEventsChanged(reload));
+    // A check was written (maybe started by the page before): read again so
+    // a refusal or an old reading lines up with the database.
+    stops.push(subscribePendingChecks(reload));
     return () => {
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("online", reload);
       stops.forEach((stop) => stop());
     };
   }, []);
+
+  // The shopping list in real time (decision 4 of 20/12): when another session
+  // of the Nest changes `shopping_items` the page reads again. An unknown id of
+  // a deletion is ignored (it can come from another Nest).
+  const householdId = state.data?.people.householdId ?? null;
+  const shoppingIdsRef = useRef<ReadonlySet<string>>(new Set());
+  useEffect(() => {
+    shoppingIdsRef.current = new Set(state.data?.shopping.map((i) => i.id));
+  }, [state.data]);
+  const [realtimeOk, setRealtimeOk] = useState(false);
+  useEffect(() => {
+    if (!householdId) return;
+    clientRef.current ??= createClient();
+    const supabase = clientRef.current;
+    let closed = false;
+    let timer: number | undefined;
+    let channel: ReturnType<Client["channel"]> | null = null;
+    const schedule = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => void refreshRef.current(), 120);
+    };
+    void (async () => {
+      const { data } = await supabase.auth.getSession();
+      if (closed) return;
+      if (data.session) supabase.realtime.setAuth(data.session.access_token);
+      const filter = `household_id=eq.${householdId}`;
+      channel = supabase
+        .channel(`oggi-shopping-${householdId}`)
+        .on(
+          "postgres_changes",
+          {
+            event: "INSERT",
+            schema: "public",
+            table: "shopping_items",
+            filter,
+          },
+          schedule,
+        )
+        .on(
+          "postgres_changes",
+          {
+            event: "UPDATE",
+            schema: "public",
+            table: "shopping_items",
+            filter,
+          },
+          schedule,
+        )
+        .on(
+          // A deletion cannot be filtered by Nest: it arrives with the bare id.
+          "postgres_changes",
+          { event: "DELETE", schema: "public", table: "shopping_items" },
+          (payload) => {
+            const id = (payload.old as { id?: string }).id;
+            if (id && shoppingIdsRef.current.has(id)) schedule();
+          },
+        )
+        .subscribe((status) => {
+          const connected = status === "SUBSCRIBED";
+          setRealtimeOk(connected);
+          // What happened while the channel was down is not sent again.
+          if (connected) schedule();
+        });
+    })();
+    return () => {
+      closed = true;
+      window.clearTimeout(timer);
+      if (channel) void supabase.removeChannel(channel);
+    };
+  }, [householdId]);
+
+  // Without a working channel the page reads again every few seconds.
+  useEffect(() => {
+    if (!householdId || realtimeOk) return;
+    const timer = window.setInterval(
+      () => void refreshRef.current(),
+      FALLBACK_POLL_MS,
+    );
+    return () => window.clearInterval(timer);
+  }, [householdId, realtimeOk]);
 
   const retry = useCallback(() => {
     setRetrying(true);
