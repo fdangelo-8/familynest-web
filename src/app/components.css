@@ -14193,6 +14193,410 @@ a.conti__conto:active {
 }
 
 /* =========================================================
+   A1b · OGGI: riquadri di casa e Personalizza (#534, richiesta condivisa
+   #1002). Specifica: docs/specifiche/534-oggi-grafica.md §2 e §6; misure
+   dalle tavole og1-14 e og1-15 (780 px = 2x). Blocco a sé, in fondo. Solo
+   variabili. L'elenco da riordinare (tastiera e dito) è della pagina.
+   ========================================================= */
+
+/* Riquadro di casa: bordo `--color-filo-2`, raggio `--radius-l`, nessuna
+   ombra. Uno sotto l'altro, a tutta larghezza. */
+.riquadro-casa {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: var(--space-4);
+  border: var(--border-sottile) solid var(--color-filo-2);
+  border-radius: var(--radius-l);
+  background: var(--color-carta);
+  box-shadow: none;
+}
+.riquadro-casa + .riquadro-casa {
+  margin-block-start: var(--space-3);
+}
+.riquadro-casa__testa {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  /* Il cerchio del + (32) sta a filo del padding; l'area da 44 è il suo ::before */
+  min-height: var(--size-bottone-s);
+  margin-block-end: var(--space-1);
+}
+.riquadro-casa__titolo {
+  flex: 1 1 0;
+  min-width: var(--space-0);
+  margin: var(--space-0);
+  font-size: var(--text-titolo-barra-size);
+  line-height: var(--text-titolo-barra-line);
+  font-weight: var(--weight-pieno);
+  color: var(--color-inchiostro);
+}
+.riquadro-casa__conto {
+  margin-inline-start: var(--space-2);
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+
+/* Il «+» leggero: cerchio da 32 a filo, area di tocco da 44 */
+.riquadro-casa__aggiungi {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--size-bottone-s);
+  height: var(--size-bottone-s);
+  padding: var(--space-0);
+  border: var(--border-sottile) solid var(--color-filo-2);
+  border-radius: var(--radius-tondo);
+  background: transparent;
+  color: var(--color-inchiostro);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--durata-rapida) var(--curva);
+}
+.riquadro-casa__aggiungi::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--size-tocco);
+  height: var(--size-tocco);
+  transform: translate(-50%, -50%);
+}
+.riquadro-casa__aggiungi:active {
+  background: var(--color-carta-2);
+}
+@media (hover: hover) {
+  .riquadro-casa__aggiungi:hover {
+    background: var(--color-carta-2);
+  }
+}
+.riquadro-casa__aggiungi:disabled,
+.riquadro-casa__aggiungi[aria-disabled="true"] {
+  opacity: var(--opacity-disabilitato);
+  cursor: not-allowed;
+}
+
+/* Righe: spunta (o il blocco data della scadenza), testo, chi, freccia */
+.riquadro-casa__righe {
+  margin: var(--space-0);
+  padding: var(--space-0);
+  list-style: none;
+}
+.riquadro-casa__righe > li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  /* Misure di og1-14: riga di una linea 59, di due linee 64; il filo è
+     interno (come in `.riga-lista`) e non allunga la riga */
+  min-height: calc(
+    var(--size-riga) + var(--space-half) + var(--border-sottile)
+  );
+  padding-block: var(--space-riga);
+  color: var(--color-inchiostro);
+}
+.riquadro-casa__righe > li + li {
+  box-shadow: inset 0 var(--border-sottile) 0 var(--color-filo);
+}
+.riquadro-casa__righe > li > :where(.tondo-spunta, .riga-lista__data) {
+  flex: none;
+}
+.riquadro-casa__testo {
+  flex: 1 1 0;
+  display: grid;
+  gap: var(--space-0);
+  min-width: var(--space-0);
+}
+.riquadro-casa__riga-titolo {
+  font-size: var(--text-corpo-forte-size);
+  line-height: var(--text-corpo-forte-line);
+  font-weight: var(--weight-normale);
+}
+.riquadro-casa__riga-info {
+  font-size: var(--text-nota-size);
+  line-height: var(--text-nota-line);
+  color: var(--color-inchiostro-2);
+}
+.riquadro-casa__righe > li > .avatar {
+  flex: none;
+}
+.riquadro-casa__righe .riga-lista__freccia {
+  flex: none;
+  color: var(--color-inchiostro-3);
+}
+/* Riga fatta: resta al suo posto, attenuata e non barrata */
+.riquadro-casa__righe
+  > li.riquadro-casa__riga--fatta
+  :where(.riquadro-casa__testo, .avatar) {
+  opacity: var(--opacity-passato);
+}
+
+/* «Altre {k} cose»: collegamento sottolineato, area da 44 */
+.riquadro-casa__altre {
+  position: relative;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  /* Alto come la riga di testo (og1-14); l'area da 44 è il ::before */
+  min-height: var(--text-corpo-line);
+  margin-block-start: var(--space-3);
+  padding: var(--space-0);
+  line-height: var(--text-corpo-line);
+  font-size: var(--text-controllo-size);
+  font-weight: var(--weight-forte);
+  color: var(--color-inchiostro);
+  text-decoration: underline;
+  text-underline-offset: var(--space-link);
+  text-decoration-thickness: var(--border-link);
+}
+.riquadro-casa__altre::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  min-height: var(--size-tocco);
+  transform: translateY(-50%);
+}
+
+/* «Solo il conto»: una riga sola, tutta un collegamento verso la pagina */
+.riquadro-casa--solo-conto {
+  padding: var(--space-0);
+}
+.riquadro-casa--solo-conto > a {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--size-riga-alta);
+  padding: var(--space-4);
+  border-radius: var(--radius-l);
+  color: var(--color-inchiostro);
+  text-decoration: none;
+}
+.riquadro-casa--solo-conto .riquadro-casa__titolo {
+  flex: 1 1 0;
+}
+.riquadro-casa--solo-conto .riga-lista__freccia {
+  flex: none;
+  color: var(--color-inchiostro-3);
+}
+.riquadro-casa--solo-conto > a:active {
+  background: var(--color-premuto);
+}
+@media (hover: hover) {
+  .riquadro-casa--solo-conto > a {
+    transition: background-color var(--durata-rapida) var(--curva);
+  }
+  .riquadro-casa--solo-conto > a:hover {
+    background: var(--color-carta-2);
+  }
+  .riquadro-casa--solo-conto > a:active {
+    background: var(--color-premuto);
+  }
+}
+
+/* Personalizza Oggi: due gruppi, «In Oggi» e «Non in Oggi» */
+.gruppo-personalizza {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.gruppo-personalizza + .gruppo-personalizza {
+  margin-block-start: var(--space-10);
+}
+.gruppo-personalizza__titolo {
+  margin: var(--space-0);
+  font-size: var(--text-titolo-sezione-size);
+  line-height: var(--text-titolo-sezione-line);
+  letter-spacing: var(--text-titolo-sezione-tracking);
+  font-weight: var(--weight-pieno);
+  color: var(--color-inchiostro);
+}
+.gruppo-personalizza__conto {
+  margin-inline-start: var(--space-2);
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-line);
+  letter-spacing: normal;
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+.gruppo-personalizza__righe {
+  margin: var(--space-0);
+  padding: var(--space-0);
+  list-style: none;
+}
+.gruppo-personalizza__righe > li + li {
+  border-top: var(--border-sottile) solid var(--color-filo);
+}
+
+/* Riga di Personalizza: maniglia a sinistra, testo, misura a destra (o il
+   «+» in cerchio per le righe da aggiungere). Il trascinamento è della
+   pagina; qui `--presa`: la riga si alza di 2 px e le altre fanno posto in
+   `--durata-rapida` (200 ms). */
+.riga-personalizza {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  /* og1-15: due linee di testo (38) con 16 sopra e sotto, più il filo: 71 */
+  min-height: var(--size-riga-alta);
+  padding-block: var(--space-4);
+  color: var(--color-inchiostro);
+  transition:
+    transform var(--durata-rapida) var(--curva),
+    background-color var(--durata-rapida) var(--curva);
+}
+.riga-personalizza__maniglia {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--size-icona-l);
+  height: var(--size-icona-l);
+  padding: var(--space-0);
+  border: 0;
+  background: transparent;
+  color: var(--color-inchiostro);
+  cursor: grab;
+  touch-action: none;
+}
+.riga-personalizza__maniglia::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--size-tocco);
+  height: var(--size-tocco);
+  transform: translate(-50%, -50%);
+}
+.riga-personalizza__maniglia:disabled,
+.riga-personalizza__maniglia[aria-disabled="true"] {
+  opacity: var(--opacity-disabilitato);
+  cursor: not-allowed;
+}
+.riga-personalizza__testo {
+  flex: 1 1 0;
+  display: grid;
+  gap: var(--space-0);
+  min-width: var(--space-0);
+}
+.riga-personalizza__titolo {
+  font-size: var(--text-corpo-forte-size);
+  line-height: var(--text-corpo-forte-line);
+  font-weight: var(--weight-normale);
+}
+.riga-personalizza__info {
+  font-size: var(--text-nota-size);
+  line-height: var(--text-nota-line);
+  color: var(--color-inchiostro-2);
+}
+.riga-personalizza__misura {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  /* Alto come la riga di testo (passo di 71, og1-15); l'area da 44 è il ::before */
+  min-height: var(--text-corpo-line);
+  padding: var(--space-0);
+  border: 0;
+  background: transparent;
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+  text-align: end;
+  cursor: pointer;
+}
+.riga-personalizza__misura::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: var(--size-tocco);
+  transform: translateY(-50%);
+}
+.riga-personalizza__misura .icona {
+  flex: none;
+  color: var(--color-inchiostro-3);
+}
+.riga-personalizza__misura:disabled {
+  opacity: var(--opacity-disabilitato);
+  cursor: not-allowed;
+}
+
+/* Riga da aggiungere: il titolo pesa 600 e il «+» sta in un cerchio a filo */
+.riga-personalizza__aggiungi {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--size-controllo);
+  height: var(--size-controllo);
+  /* 40 di cerchio ma passo di 71 come le altre righe (og1-15): il cerchio
+     rientra di un filo sopra e sotto */
+  margin-block: calc(-1 * var(--border-sottile));
+  padding: var(--space-0);
+  border: var(--border-sottile) solid var(--color-filo-2);
+  border-radius: var(--radius-tondo);
+  background: transparent;
+  color: var(--color-inchiostro);
+  cursor: pointer;
+}
+.riga-personalizza__aggiungi::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--size-tocco);
+  height: var(--size-tocco);
+  transform: translate(-50%, -50%);
+}
+.riga-personalizza__aggiungi:disabled {
+  opacity: var(--opacity-disabilitato);
+  cursor: not-allowed;
+}
+.riga-personalizza__aggiungi
+  ~ .riga-personalizza__testo
+  .riga-personalizza__titolo {
+  font-weight: var(--weight-semi);
+}
+.riga-personalizza__aggiungi:active {
+  background: var(--color-carta-2);
+}
+.riga-personalizza__misura:active:not(:disabled) {
+  color: var(--color-inchiostro);
+}
+@media (hover: hover) {
+  .riga-personalizza__aggiungi:hover:not(:disabled) {
+    background: var(--color-carta-2);
+  }
+  .riga-personalizza__misura:hover:not(:disabled) {
+    color: var(--color-inchiostro);
+  }
+}
+
+/* La riga presa: sale di 2 px, niente altro (tavola og1-15); la pagina fa
+   posto alle altre con la stessa durata e la stessa curva. */
+.riga-personalizza--presa {
+  position: relative;
+  z-index: 1;
+  transform: translateY(calc(-1 * var(--space-half)));
+}
+.riga-personalizza--presa .riga-personalizza__maniglia {
+  cursor: grabbing;
+}
+@media (prefers-reduced-motion: reduce) {
+  .riga-personalizza {
+    transition: none;
+  }
+  .riga-personalizza--presa {
+    transform: none;
+  }
+}
+
+/* =========================================================
    «LISTE DEI DESIDERI» · A15 (#548), parte 1: l'elenco
    Solo variabili. Specifica: docs/specifiche/548-liste-desideri-grafica.md,
    §3 «Elenco» e §5 «Stati». Righe e frasi sono ListRow 2.0 così com'è.

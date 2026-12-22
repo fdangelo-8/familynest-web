@@ -301,13 +301,14 @@ test.describe("icone", () => {
   // Then «list-checks» and «alarm-clock» of Casa 2.0 (#813), and five of the
   // wish lists (A15, #865): share, book, shirt, volleyball, star.
   // Then «arrow-down», «external-link» and «graduation-cap» of A4c (#796).
-  test("CA-12: uno sprite con 120 simboli, senza stethoscope", async ({
+  // Then «grip-vertical», «rows-2» and «minus» of A1b (#1002).
+  test("CA-12: uno sprite con 123 simboli, senza stethoscope", async ({
     page,
   }) => {
     await expect(
       page.locator('svg.sprite-icone[aria-hidden="true"]'),
     ).toHaveCount(1);
-    await expect(page.locator("svg.sprite-icone symbol")).toHaveCount(120);
+    await expect(page.locator("svg.sprite-icone symbol")).toHaveCount(123);
     await expect(page.locator("#i-stethoscope")).toHaveCount(0);
     await expect(page.locator("#i-calendar")).toHaveCount(1);
   });
