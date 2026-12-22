@@ -13,6 +13,8 @@ import { buildWishlistLink } from "@/lib/origin";
 import { PageError } from "@/components/ui/PageError/PageError";
 import { useToast } from "@/components/ui/Toast/ToastProvider";
 import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
+import { SystemPage } from "@/components/ui/SystemPage/SystemPage";
+import { messages } from "@/lib/brand";
 import { formatTime } from "@/lib/datetime";
 import { formatWishlistPrice } from "@/lib/wishlist-texts";
 import { AddIdeaSheet } from "./AddIdeaSheet";
@@ -31,6 +33,8 @@ import {
 } from "./model";
 import { useWishlist } from "./useWishlist";
 import { WishlistSkeleton } from "./WishlistSkeleton";
+
+const notFoundTexts = messages.systemPages.notFound;
 
 type Sheet =
   | { type: "add" }
@@ -163,6 +167,19 @@ export function WishlistPage({ childId }: { childId: string }) {
     showToast({ text: "Idea eliminata." });
   };
 
+  // The page is the same as the 404 of the frame: `SystemPage` is the `main`.
+  if (status === "missing") {
+    return (
+      <SystemPage
+        brand={false}
+        eyebrow={notFoundTexts.eyebrow}
+        title={notFoundTexts.title}
+        text={notFoundTexts.text}
+        primary={{ label: notFoundTexts.action, href: "/oggi" }}
+      />
+    );
+  }
+
   return (
     <main
       ref={mainRef}
@@ -191,15 +208,6 @@ export function WishlistPage({ childId }: { childId: string }) {
             void wishlist.retry();
           }}
           exit={{ label: "Torna a Oggi", href: "/oggi" }}
-        />
-      ) : null}
-
-      {status === "missing" ? (
-        <PageError
-          headingLevel={1}
-          title="Questa pagina non c’è"
-          text="Il link potrebbe essere vecchio o scritto male."
-          action={{ label: "Torna a Oggi", href: "/oggi" }}
         />
       ) : null}
 
