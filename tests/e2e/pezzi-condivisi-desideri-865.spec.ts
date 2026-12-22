@@ -235,6 +235,27 @@ test.describe("ValueRow «Apri»: indirizzi non ammessi", () => {
   }
 });
 
+test.describe("galleria: riga scelta (#1016)", () => {
+  test("PS-4: la prima riga è scelta con aria-current=true, la seconda no", async ({
+    page,
+  }) => {
+    await page.goto("/design-system");
+    await waitHydrated(tid(page, "ds-riga-persona"));
+    const rows = tid(page, "ds-riga-corrente").locator(".riga-lista--avatar");
+    await expect(rows).toHaveCount(2);
+    await expect(rows.nth(0)).toHaveClass(/riga-lista--corrente/);
+    await expect(rows.nth(1)).not.toHaveClass(/riga-lista--corrente/);
+    await expect(rows.nth(0).locator("a")).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
+    await expect(rows.nth(1).locator("a")).not.toHaveAttribute(
+      "aria-current",
+      /.*/,
+    );
+  });
+});
+
 test.describe("rotta e Spazi", () => {
   test("la rotta dell'idea ha la freccia verso la Lista, Spazi acceso e niente barra in basso", () => {
     const path = `/figli/${CHILD}/lista-desideri/${IDEA}`;
@@ -243,9 +264,12 @@ test.describe("rotta e Spazi", () => {
     expect(phone.kind === "detail" && phone.fallback).toBe(
       `/figli/${CHILD}/lista-desideri`,
     );
-    expect(getDesktopBarConfig(path).back).toBe(
-      `/figli/${CHILD}/lista-desideri`,
-    );
+    // On a computer the idea is a panel over the list (A15 part 3, #1012): the
+    // bar has no arrow and keeps the page's action.
+    const desktop = getDesktopBarConfig(path);
+    expect(desktop.back).toBeUndefined();
+    expect(desktop.desktopAction).toBe(true);
+    expect(desktop.titleHidden).toBe(true);
   });
 
   test("un indirizzo dell'idea con un id che non è un uuid non è una rotta", () => {

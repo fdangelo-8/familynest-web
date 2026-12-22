@@ -217,8 +217,136 @@ test.describe("con un utente usa e getta", () => {
     await shoot(page, "foglio-aggiungi-compilato.png", false);
   });
 
-  // «foglio Modifica l'idea» (libera, già presa, con errore) e «conferma
-  // Elimina l'idea»: il foglio arriva con la parte 3 di A15 (#548, #1004).
+  // ---- A15 part 3 (#1012): the page of an idea, the panel, the sheet «Modifica
+  // l'idea» and the confirmation «Elimina l'idea» ---------------------------
+
+  const isMobile = () => test.info().project.name === "mobile";
+
+  async function ideaId(nest: WishNest, title: string): Promise<string> {
+    const { data, error } = await nest.user.admin
+      .from("wishlist_items")
+      .select("id")
+      .eq("household_id", nest.householdId)
+      .eq("title", title)
+      .single();
+    if (error || !data) throw new Error("Idea di prova non trovata");
+    return data.id;
+  }
+
+  /** Opens the page of an idea (390 px) or its panel over the list (1280 px). */
+  async function openIdea(
+    page: Page,
+    title: string,
+    options: Parameters<typeof wishNest>[1] = { share: "attivo" },
+  ): Promise<WishNest> {
+    const nest = await wishNest(page, { login: true, ...options });
+    user = nest.user;
+    const id = await ideaId(nest, title);
+    await expect(async () => {
+      await page.goto(`/figli/${nest.childId}/lista-desideri/${id}`);
+      await expect(
+        page.getByRole("heading", { name: title, exact: true }),
+      ).toBeVisible({ timeout: 10_000 });
+    }).toPass({ timeout: 60_000 });
+    await settle(page);
+    await waitForAnimationsToEnd(page);
+    return nest;
+  }
+
+  async function editSheet(page: Page) {
+    await page.getByRole("button", { name: "Modifica", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Modifica l'idea" });
+    await expect(dialog).toBeVisible();
+    await waitForAnimationsToEnd(page);
+    return dialog;
+  }
+
+  test("A15: pagina dell'idea libera (390) e pannello (1280)", async ({
+    page,
+  }) => {
+    await openIdea(page, "Diario segreto con lucchetto");
+    await shoot(page, isMobile() ? "idea-libera.png" : "idea-pannello.png");
+  });
+
+  test("A15: pagina dell'idea prenotata", async ({ page }) => {
+    await openIdea(page, "Casco per la bici");
+    await expect(page.getByText(/^Prenotato da /)).toBeVisible();
+    await shoot(page, "idea-prenotata.png");
+  });
+
+  test("A15: pagina dell'idea, caricamento (scheletro)", async ({ page }) => {
+    const nest = await wishNest(page, { login: true, share: "attivo" });
+    user = nest.user;
+    const id = await ideaId(nest, "Diario segreto con lucchetto");
+    let release: () => void = () => {};
+    const hold = new Promise<void>((resolve) => (release = resolve));
+    await page.route("**/rest/v1/wishlist_items?*", async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      await hold;
+      return route.fallback();
+    });
+    try {
+      await page.goto(`/figli/${nest.childId}/lista-desideri/${id}`);
+      await expect(page.locator("[aria-busy='true']").first()).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      await shoot(page, "idea-caricamento.png");
+    } finally {
+      release();
+    }
+  });
+
+  test("A15: pagina dell'idea, errore di lettura", async ({ page }) => {
+    const nest = await wishNest(page, { login: true, share: "attivo" });
+    user = nest.user;
+    const id = await ideaId(nest, "Diario segreto con lucchetto");
+    await page.route("**/rest/v1/wishlist_items?*", async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      return route.fulfill({
+        status: 500,
+        headers: { "access-control-allow-origin": "*" },
+        contentType: "application/json",
+        body: JSON.stringify({ message: "boom" }),
+      });
+    });
+    await page.goto(`/figli/${nest.childId}/lista-desideri/${id}`);
+    await expect(
+      page.getByRole("heading", { name: "L'idea non si è caricata" }),
+    ).toBeVisible({ timeout: 15_000 });
+    await page.evaluate(() => document.fonts.ready);
+    await shoot(page, "idea-errore.png");
+  });
+
+  test("A15: foglio «Modifica l'idea»", async ({ page }) => {
+    await openIdea(page, "Diario segreto con lucchetto");
+    await editSheet(page);
+    await shoot(page, "foglio-modifica.png", false);
+  });
+
+  test("A15: foglio «Modifica l'idea» con errore", async ({ page }) => {
+    await openIdea(page, "Diario segreto con lucchetto");
+    const dialog = await editSheet(page);
+    await dialog.getByLabel("Che cosa", { exact: true }).fill("");
+    await dialog.getByRole("button", { name: "Salva", exact: true }).click();
+    await expect(
+      dialog.getByText("Scrivi che cosa vorrebbe Sofia."),
+    ).toBeVisible();
+    await shoot(page, "foglio-modifica-errore.png", false);
+  });
+
+  test("A15: conferma «Elimina l'idea» di un'idea prenotata", async ({
+    page,
+  }) => {
+    await openIdea(page, "Casco per la bici");
+    const remove = isMobile()
+      ? page.getByRole("button", { name: "Elimina l'idea", exact: true })
+      : page.getByRole("button", { name: "Elimina", exact: true });
+    await remove.click();
+    await expect(
+      page.getByRole("alertdialog", { name: "Eliminare «Casco per la bici»?" }),
+    ).toBeVisible();
+    await waitForAnimationsToEnd(page);
+    await shoot(page, "idea-elimina-conferma.png", false);
+  });
 
   // ---- loading, errors, offline ------------------------------------------
 
