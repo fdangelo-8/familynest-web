@@ -262,7 +262,7 @@ export function ListRow({
           <span className="riga-lista__titolo">
             {title}
             {titleSuffix ? (
-              <span className="visivamente-nascosto">{titleSuffix}</span>
+              <span className="riga-lista__titolo-nascosto">{titleSuffix}</span>
             ) : null}
           </span>
           {text ? (

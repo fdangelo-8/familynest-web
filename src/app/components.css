@@ -15210,3 +15210,12 @@ a.notifica:active {
     display: none;
   }
 }
+/* Text read after a title («…, prenotata») and never seen. It stays inline and
+   takes no room: a block-level hidden text (`.visivamente-nascosto` is
+   absolute) makes the name of the link «titolo , prenotata», with a space
+   before the comma. */
+.riga-lista__titolo-nascosto {
+  display: inline;
+  font-size: 0;
+  line-height: 0;
+}
