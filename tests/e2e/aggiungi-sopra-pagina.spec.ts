@@ -253,6 +253,11 @@ test.describe("Tasto N", () => {
     await page.goto("/casa/spesa");
     const field = page.getByRole("textbox", { name: "Aggiungi alla spesa" });
     await expect(field).toBeVisible();
+    // With an empty list the field takes the focus by itself once it has loaded
+    // (#1032): wait for that, then leave the field to try «n» outside of it.
+    await expect(page.getByTestId("spesa-caricamento")).toHaveCount(0);
+    await field.blur();
+    await expect(field).not.toBeFocused();
     // F5 (#506, §8): «n» presses «Nuovo impegno» where the top bar has it;
     // Casa has none, so «n» does nothing there.
     await page.keyboard.press("n");
