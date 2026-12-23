@@ -630,6 +630,11 @@ test.describe("notifica «regalo preso»", () => {
       const wish = await seedList(ctx, ctx.mia, ["I1", "I2", "I3"]);
       const link = await activeLink(wish);
       await reservePublic(link.code, wish.ids.I1!, "Nonna Rosa");
+      await backdateGiftNotices(
+        ctx.admin,
+        ctx.householdId,
+        new Date(Date.now() - 86_400_000),
+      );
 
       await ctx.nest.signIn(page, baseURL, "Ugo");
       await openNotifications(page);
