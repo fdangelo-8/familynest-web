@@ -2,13 +2,12 @@ import type { MemberColor } from "@/components/ui/Avatar/Avatar";
 import type { IconName } from "@/components/ui/Icon/Icon";
 import {
   addDaysToDayKey,
+  dayAndMonth,
   daysUntilDay,
-  formatDaysUntil,
   formatDeadline,
   formatLongDay,
   formatTime,
   formatWeekday,
-  isUrgent,
   startOfDay,
   toDayKey,
   type Instant,
@@ -17,13 +16,14 @@ import { formatEveningDay } from "@/lib/calendar";
 import { formatDayInSentence, joinNames } from "@/lib/event-texts";
 import { it } from "@/lib/i18n/messages/it";
 import { plural, t, type Params } from "@/lib/i18n/translate";
-import { giftTakenParts } from "@/lib/notifications";
 import type {
   NotificationActor,
   NotificationItem,
   NotificationOccurrence,
-  RideLeg,
+  OccasionReminderNotification,
 } from "@/lib/notifications";
+
+const text_ = it.notifiche;
 
 /** A member of the Nest as the page needs it (names of the people in a text). */
 export type Member = {
@@ -33,88 +33,98 @@ export type Member = {
   kind: "adult" | "child" | "pet";
 };
 
-/** A piece of a row text: plain, bold (`<b>`) or red (`.t-allerta`). */
-export type Part = {
-  kind: "text" | "bold" | "urgent";
-  text: string;
-};
+/** A piece of a row text: plain or bold (`<b>`). */
+export type Part = { kind: "text" | "bold"; text: string };
 
 export type RowLead =
   | { type: "avatar"; name: string; color: MemberColor }
-  | { type: "icon"; icon: IconName; together: boolean };
+  | { type: "icon"; icon: IconName };
 
-export type RowView = {
-  /** Position in the page (`0`, `1`, ...): used in ids and focus, never an id of data */
+/** What the reads of today give to the summary. */
+export type SummaryData = {
+  /** Things added today to the shopping list by somebody else */
+  shopping: number;
+  /** Things to do done today by others, one entry for each person */
+  done: { memberId: string; count: number }[];
+};
+
+export type SummaryRow = {
+  key: string;
+  icon: IconName;
+  text: string;
+  /** Null: the row is not a link and has no chevron */
+  href: string | null;
+};
+
+/** What a row of «Tocca a te» can do. */
+export type TurnAction =
+  | { kind: "recurring"; todoId: string }
+  | {
+      kind: "deadline";
+      deadlineId: string;
+      dueDate: string;
+      /** Only a deadline that repeats can be marked done by the database */
+      repeats: boolean;
+    }
+  | { kind: "todo"; todoId: string }
+  | { kind: "event"; href: string }
+  | { kind: "birthday"; childId: string; canSnooze: boolean };
+
+export type TurnRow = {
+  /** Position in the list read: used in ids and focus, never an id of data */
   index: number;
-  /** Id of the notification: only for the calls that mark it read */
   notificationId: string;
-  /** Not read when the page was opened */
-  isNew: boolean;
+  lead: RowLead;
+  title: string;
+  sub: string;
+  /** «Scaduta» */
+  expired: boolean;
+  action: TurnAction;
+};
+
+export type HomeRow = {
+  index: number;
+  notificationId: string;
   lead: RowLead;
   parts: Part[];
-  /** `14:20` */
-  time: string;
-  /** «Fatto» and «Apri» to the list of things to do (kind «Da fare assegnato») */
-  todo: { id: string; title: string; isDone: boolean } | null;
-  /** «Apri» to an event (kind «Cambio d'orario») */
-  openHref: string | null;
-  /** Text of the open button: «Apri», or «Vedi l'impegno» for a ride request */
-  openLabel: string;
-  /**
-   * «Prepara la lista» (to the wish list of the child) and «Dopo» (kind
-   * «Compleanno che si avvicina», birthday not passed yet)
-   */
-  birthday: { childId: string; canSnooze: boolean } | null;
+  /** «Ieri, 18:40» */
+  when: string;
+  /** Null: the row does not lead anywhere */
+  href: string | null;
 };
-
-export type SectionView = {
-  key: string;
-  title: string;
-  newCount: number;
-  rows: RowView[];
-};
-
-const text = (value: string): Part => ({ kind: "text", text: value });
-const bold = (value: string): Part => ({ kind: "bold", text: value });
 
 const BOLD = /<b>(.*?)<\/b>/g;
 
-/** A message of `i18n` with `<b>` tags to the parts of a row; the values are plain text. */
+/** A message with `<b>` tags to the parts of a row; the values are plain text. */
 function richParts(template: string, params: Params): Part[] {
   const parts: Part[] = [];
+  const push = (kind: Part["kind"], value: string) =>
+    parts.push({ kind, text: t(value, params) });
   let last = 0;
   for (const match of template.matchAll(BOLD)) {
-    if (match.index > last) {
-      parts.push(text(t(template.slice(last, match.index), params)));
-    }
-    parts.push(bold(t(match[1] ?? "", params)));
+    if (match.index > last) push("text", template.slice(last, match.index));
+    push("bold", match[1] ?? "");
     last = match.index + match[0].length;
   }
-  if (last < template.length) parts.push(text(t(template.slice(last), params)));
+  if (last < template.length) push("text", template.slice(last));
   return parts;
 }
 
-function leadOf(actor: NotificationActor): RowLead {
+const plain = (parts: readonly Part[]): string =>
+  parts.map((part) => part.text).join("");
+
+const capitalize = (value: string): string =>
+  value.charAt(0).toUpperCase() + value.slice(1);
+
+function avatar(actor: NotificationActor): RowLead {
   return { type: "avatar", name: actor.name, color: actor.color };
 }
+
+const icon = (name: IconName): RowLead => ({ type: "icon", icon: name });
 
 /** The detail of the occurrence a row is about. */
 function occurrenceHref(event: NotificationOccurrence): string {
   return `/impegni/${encodeURIComponent(event.id)}?giorno=${event.occurrenceDate}`;
-}
-
-/** Bringing is at the start of the event, picking up at its end. */
-function rideParams(
-  event: NotificationOccurrence,
-  leg: RideLeg,
-  now: Date,
-): Params {
-  const at = leg === "escort" ? event.startsAt : event.endsAt;
-  return {
-    title: event.title,
-    day: dayInPhrase(toDayKey(at), now),
-    time: formatTime(at),
-  };
 }
 
 /** `venerdì` from a day key. */
@@ -123,26 +133,9 @@ function weekdayOf(dayKey: string): string {
 }
 
 /** `oggi`, `domani`, the weekday in the next 6 days, else `giovedì 29 ottobre`. */
-function dayInPhrase(dayKey: string, now: Date): string {
+function dayInPhrase(dayKey: string, now: Instant): string {
   const days = daysUntilDay(dayKey, now);
   if (days === 0) return "oggi";
-  if (days === 1) return "domani";
-  if (days >= 2 && days <= 6) return weekdayOf(dayKey);
-  return formatDayInSentence(dayKey, now);
-}
-
-const cakeLead: RowLead = { type: "icon", icon: "cake", together: false };
-
-const capitalize = (value: string): string =>
-  value.charAt(0).toUpperCase() + value.slice(1);
-
-/** `7 anni`, `1 anno`. */
-function ageLabel(age: number): string {
-  return age === 1 ? "1 anno" : `${age} anni`;
-}
-
-/** `domani`, the weekday in the next 6 days, else `sabato 21 novembre` (from tomorrow on). */
-function whenFuture(dayKey: string, days: number, now: Instant): string {
   if (days === 1) return "domani";
   if (days >= 2 && days <= 6) return weekdayOf(dayKey);
   return formatDayInSentence(dayKey, now);
@@ -153,222 +146,292 @@ function whenPast(dayKey: string, days: number, now: Instant): string {
   return days === -1 ? "ieri" : formatDayInSentence(dayKey, now);
 }
 
-/** The words before the name: `what` for a sentence, `todayWhat` after «Oggi è». Null `what` = «Altro». */
-function occasionWords(
-  kind: "birthday" | "anniversary" | "name_day" | "other",
-): {
-  what: string | null;
-  todayWhat: string;
-} {
-  switch (kind) {
-    case "birthday":
-      return {
-        what: it.notifiche.occasionBirthday,
-        todayWhat: it.notifiche.occasionTodayBirthday,
-      };
-    case "anniversary":
-      return {
-        what: it.notifiche.occasionAnniversary,
-        todayWhat: it.notifiche.occasionTodayAnniversary,
-      };
-    case "name_day":
-      return {
-        what: it.notifiche.occasionNameDay,
-        todayWhat: it.notifiche.occasionTodayNameDay,
-      };
-    case "other":
-      return { what: null, todayWhat: "" };
-  }
-}
+const ageLabel = (age: number): string => plural(text_.age, age);
 
-/** `entro venerdì`, `entro giovedì 29 ottobre`, `scaduto ieri`, `scaduto il 15 ottobre`. */
-function deadlinePhrase(dueDate: string, now: Date): string {
+/** `entro venerdì`, or `scaduto ieri` once the day is past. */
+function duePhrase(dueDate: string, now: Date): string {
   if (daysUntilDay(dueDate, now) < 0) {
     return formatDeadline(startOfDay(dueDate), now, { capitalized: false });
   }
-  return `entro ${dayInPhrase(dueDate, now)}`;
+  return t(text_.dueWithin, { day: dayInPhrase(dueDate, now) });
 }
 
-/** `Oggi`, `Ieri`, `Sabato 17 ottobre`, `Martedì 29 dicembre 2025`. */
-export function sectionTitle(dayKey: string, now: Date): string {
+function deadlineSub(days: number): string {
+  if (days === 0) return text_.dueToday;
+  if (days === 1) return text_.dueTomorrow;
+  if (days > 1) return t(text_.dueInDays, { days });
+  if (days === -1) return text_.dueYesterday;
+  return t(text_.dueDaysAgo, { days: -days });
+}
+
+/** «Oggi alle 18:30, Piscina comunale»; Oggi, Domani, the weekday or the day. */
+function eventSub(
+  instant: string,
+  place: string | null | undefined,
+  now: Date,
+): string {
+  const dayKey = toDayKey(instant);
+  const days = daysUntilDay(dayKey, now);
+  const day =
+    days === 0
+      ? text_.today
+      : days === 1
+        ? text_.tomorrow
+        : capitalize(dayInPhrase(dayKey, now));
+  const time = formatTime(instant);
+  return place?.trim()
+    ? t(text_.eventAtPlace, { day, time, place: place.trim() })
+    : t(text_.eventAt, { day, time });
+}
+
+/**
+ * «Tocca a te»: what still waits for the reader, newest first. A thing has one
+ * row even if more notifications speak of it. `removed` are the rows whose
+ * action worked since the page was read.
+ */
+export function buildTurnRows(args: {
+  notifications: readonly NotificationItem[];
+  now: Date;
+}): TurnRow[] {
+  const { now } = args;
   const today = toDayKey(now);
-  if (dayKey === today) return "Oggi";
-  if (dayKey === addDaysToDayKey(today, -1)) return "Ieri";
-  const base = formatLongDay(startOfDay(dayKey));
-  return dayKey.slice(0, 4) === today.slice(0, 4)
-    ? base
-    : `${base} ${dayKey.slice(0, 4)}`;
+  const seen = new Set<string>();
+  const rows: TurnRow[] = [];
+  args.notifications.forEach((item, index) => {
+    const add = (
+      key: string,
+      row: Pick<TurnRow, "lead" | "title" | "sub" | "action"> & {
+        expired?: boolean;
+      },
+    ) => {
+      if (seen.has(key)) return;
+      seen.add(key);
+      rows.push({ index, notificationId: item.id, expired: false, ...row });
+    };
+    switch (item.kind) {
+      case "recurring_todo_turn": {
+        if (item.day !== today || item.isDone) return;
+        const { todo } = item;
+        const template = todo.time
+          ? todo.anyone
+            ? text_.turnAnyoneAt
+            : text_.turnYoursAt
+          : todo.anyone
+            ? text_.turnAnyoneToday
+            : text_.turnYoursToday;
+        add(`r:${todo.id}`, {
+          lead: todo.forMember ? avatar(todo.forMember) : icon("repeat"),
+          title: todo.title,
+          sub: t(template, { time: todo.time ?? "" }),
+          action: { kind: "recurring", todoId: todo.id },
+        });
+        return;
+      }
+      case "deadline_reminder": {
+        const { deadline } = item;
+        // A due date later than the one this reminder was about means that the
+        // deadline was done (it repeats) or moved: nothing to do here.
+        const about = addDaysToDayKey(
+          toDayKey(item.createdAt),
+          item.daysBefore,
+        );
+        if (deadline.dueDate > about) return;
+        const days = daysUntilDay(deadline.dueDate, now);
+        add(`d:${deadline.id}`, {
+          lead: deadline.forMember
+            ? avatar(deadline.forMember)
+            : icon("file-clock"),
+          title: deadline.title,
+          sub: deadlineSub(days),
+          expired: days < 0,
+          action: {
+            kind: "deadline",
+            deadlineId: deadline.id,
+            dueDate: deadline.dueDate,
+            repeats: deadline.repeats,
+          },
+        });
+        return;
+      }
+      case "todo_assigned": {
+        const { todo, actor } = item;
+        if (todo.isDone) return;
+        add(`t:${todo.id}`, {
+          lead: avatar(actor),
+          title: todo.title,
+          sub: todo.dueDate
+            ? t(text_.assignedByDue, {
+                name: actor.name,
+                when: duePhrase(todo.dueDate, now),
+              })
+            : t(text_.assignedBy, { name: actor.name }),
+          action: { kind: "todo", todoId: todo.id },
+        });
+        return;
+      }
+      case "event_reminder":
+      case "ride_reminder":
+      case "ride_request": {
+        const { event } = item;
+        if (Date.parse(event.endsAt) <= now.getTime()) return;
+        const leg = item.kind === "event_reminder" ? null : item.leg;
+        const title =
+          item.kind === "event_reminder"
+            ? event.title
+            : item.kind === "ride_reminder"
+              ? t(
+                  item.leg === "escort"
+                    ? text_.rideEscortTitle
+                    : text_.ridePickupTitle,
+                  { title: event.title },
+                )
+              : t(
+                  item.leg === "escort"
+                    ? text_.rideRequestEscortTitle
+                    : text_.rideRequestPickupTitle,
+                  { title: event.title, name: item.actor.name },
+                );
+        add(
+          `${item.kind === "ride_request" ? "q" : "e"}:${event.id}|${event.occurrenceDate}|${leg ?? ""}`,
+          {
+            lead:
+              item.kind === "ride_request"
+                ? avatar(item.actor)
+                : icon(item.kind === "event_reminder" ? "bell-ring" : "car"),
+            title,
+            // Picking up is at the end of the event.
+            sub: eventSub(
+              leg === "pickup" ? event.endsAt : event.startsAt,
+              event.location,
+              now,
+            ),
+            action: { kind: "event", href: occurrenceHref(event) },
+          },
+        );
+        return;
+      }
+      case "child_birthday_soon": {
+        const days = daysUntilDay(item.occasionDate, now);
+        if (days < 0) return;
+        const params = {
+          age: ageLabel(item.child.age),
+          days,
+          day: formatDayInSentence(item.occasionDate, now),
+        };
+        add(`b:${item.child.id}|${item.occasionDate}`, {
+          lead: icon("cake"),
+          title: t(text_.birthdayTitle, { name: item.child.name }),
+          sub: t(
+            days === 0
+              ? text_.birthdayTodayLine
+              : days === 1
+                ? text_.birthdayTomorrowLine
+                : text_.birthdayIn,
+            params,
+          ),
+          action: {
+            kind: "birthday",
+            childId: item.child.id,
+            canSnooze: item.daysBefore === 30 && !item.snoozed && days >= 24,
+          },
+        });
+        return;
+      }
+    }
+  });
+  return rows;
 }
 
-type RowContext = {
+/** The name of an occasion: its title, else the names of its members. */
+function occasionWho(
+  item: OccasionReminderNotification,
+  members: readonly Member[],
+): string {
+  return (
+    item.occasion.title ??
+    joinNames(
+      item.occasion.memberIds.flatMap((id) => {
+        const member = members.find((m) => m.id === id);
+        return member ? [member.name] : [];
+      }),
+    )
+  );
+}
+
+type Context = {
   members: readonly Member[];
   meId: string | null;
   now: Date;
 };
 
-/**
- * The row of one notification, or null when it cannot be shown: an evening
- * «liberi insieme» needs the other adults to be named. (The notifications of a
- * person who left the Nest, or of a thing the reader cannot read any more,
- * never get here: the list drops them.)
- */
-function toRow(
+/** The text and the destination of a «da sapere» notification, or null. */
+function homeRow(
   item: NotificationItem,
-  index: number,
-  context: RowContext,
-  isNew: boolean,
-): RowView | null {
+  context: Context,
+): { lead: RowLead; parts: Part[]; href: string | null } | null {
   const { now } = context;
-  const base = {
-    index,
-    notificationId: item.id,
-    isNew,
-    time: formatTime(item.createdAt),
-    todo: null,
-    openHref: null,
-    openLabel: it.notifiche.open,
-    birthday: null,
-  };
   switch (item.kind) {
-    case "todo_assigned": {
-      const due = item.todo.dueDate;
+    case "event_time_changed":
       return {
-        ...base,
-        lead: {
-          type: "avatar",
+        lead: avatar(item.actor),
+        parts: richParts(text_.eventMovedRow, {
           name: item.actor.name,
-          color: item.actor.color,
-        },
-        parts: [
-          bold(item.actor.name),
-          text(" ti ha assegnato "),
-          bold(item.todo.title),
-          text(`${due ? `, ${deadlinePhrase(due, now)}` : ""}.`),
-        ],
-        todo: {
-          id: item.todo.id,
-          title: item.todo.title,
-          isDone: item.todo.isDone,
-        },
+          title: item.event.title,
+          day: dayInPhrase(item.event.occurrenceDate, now),
+          time: formatTime(item.event.startsAt),
+        }),
+        href: occurrenceHref(item.event),
       };
-    }
-    case "deadline_reminder": {
-      const days = daysUntilDay(item.deadline.dueDate, now);
-      const when = formatDaysUntil(startOfDay(item.deadline.dueDate), now);
-      const note = item.deadline.note?.trim();
+    case "shopping_added":
       return {
-        ...base,
-        lead: { type: "icon", icon: "file-clock", together: false },
-        parts: [
-          bold(item.deadline.title),
-          text(days >= 0 ? " scade " : " è scaduta "),
-          { kind: isUrgent(days) ? "urgent" : "text", text: when },
-          text(note ? `. ${note}` : "."),
-        ],
+        lead: avatar(item.actor),
+        parts: richParts(
+          item.itemCount === 1
+            ? text_.shoppingAdded.one
+            : text_.shoppingAdded.other,
+          { name: item.actor.name, count: item.itemCount },
+        ),
+        href: null,
       };
-    }
+    case "gift_taken":
+      return {
+        lead: icon("gift"),
+        parts: richParts(text_.giftTaken, {
+          giver: item.giverName,
+          item: item.itemTitle,
+          child: item.childName,
+        }),
+        href: null,
+      };
     case "free_together": {
       const others = context.members
         .filter((m) => m.kind === "adult" && m.id !== context.meId)
         .map((m) => m.name);
       if (others.length === 0) return null;
-      const day = formatEveningDay(item.eveningDate, now);
       return {
-        ...base,
-        lead: { type: "icon", icon: "heart", together: true },
-        parts: [
-          text(`${day} ${joinNames(["tu", ...others])} siete `),
-          bold("liberi insieme"),
-          text(` dalle ${formatTime(item.freeFrom)}.`),
-        ],
-      };
-    }
-    case "event_time_changed":
-      return {
-        ...base,
-        lead: {
-          type: "avatar",
-          name: item.actor.name,
-          color: item.actor.color,
-        },
-        parts: [
-          bold(item.actor.name),
-          text(" ha spostato "),
-          bold(item.event.title),
-          text(
-            `: ora è ${dayInPhrase(item.event.occurrenceDate, now)} alle ${formatTime(item.event.startsAt)}.`,
-          ),
-        ],
-        openHref: `/impegni/${encodeURIComponent(item.event.id)}?giorno=${item.event.occurrenceDate}`,
-      };
-    case "shopping_added":
-      return {
-        ...base,
-        lead: {
-          type: "avatar",
-          name: item.actor.name,
-          color: item.actor.color,
-        },
-        parts: [
-          bold(item.actor.name),
-          text(
-            ` ha aggiunto ${item.itemCount} ${item.itemCount === 1 ? "cosa" : "cose"} alla spesa.`,
-          ),
-        ],
-      };
-    case "gift_taken": {
-      // No action: the «Apri» proposed in #39 is not approved (#32 §10).
-      const words = giftTakenParts(item);
-      return {
-        ...base,
-        lead: { type: "icon", icon: "gift", together: false },
-        parts: [
-          bold(words.giverName),
-          text(words.verb),
-          bold(words.itemTitle),
-          text(`${words.connector}${words.childName}.`),
-        ],
+        lead: icon("heart"),
+        parts: richParts(text_.freeTogether, {
+          day: formatEveningDay(item.eveningDate, now),
+          names: joinNames([text_.you, ...others]),
+          time: formatTime(item.freeFrom),
+        }),
+        href: null,
       };
     }
     case "member_joined":
       return {
-        ...base,
-        lead: leadOf(item.actor),
-        parts: richParts(it.notifiche.memberJoined, { name: item.actor.name }),
+        lead: avatar(item.actor),
+        parts: richParts(text_.memberJoined, { name: item.actor.name }),
+        href: null,
       };
     case "invitation_link_requested":
       return {
-        ...base,
-        lead: leadOf(item.actor),
-        parts: richParts(it.notifiche.invitationLinkRequested, {
+        lead: avatar(item.actor),
+        parts: richParts(text_.invitationLinkRequested, {
           name: item.actor.name,
         }),
-        // The page of the invited adult in «Il tuo Nest» has «Manda di nuovo l'invito».
-        openHref: `/membri/${encodeURIComponent(item.actor.memberId)}`,
-        openLabel: it.notifiche.resendInvitation,
-      };
-    case "event_reminder":
-      return {
-        ...base,
-        lead: { type: "icon", icon: "bell-ring", together: false },
-        parts: richParts(it.notifiche.eventReminder, {
-          title: item.event.title,
-          day: dayInPhrase(toDayKey(item.event.startsAt), now),
-          time: formatTime(item.event.startsAt),
-        }),
-        openHref: occurrenceHref(item.event),
-      };
-    case "ride_reminder":
-      return {
-        ...base,
-        lead: { type: "icon", icon: "car", together: false },
-        parts: richParts(
-          item.leg === "escort"
-            ? it.notifiche.rideEscort
-            : it.notifiche.ridePickup,
-          rideParams(item.event, item.leg, now),
-        ),
-        openHref: occurrenceHref(item.event),
+        // The page of the invited adult has «Manda di nuovo l'invito».
+        href: `/membri/${encodeURIComponent(item.actor.memberId)}`,
       };
     case "overlap_tomorrow": {
       const [first, second] =
@@ -378,54 +441,22 @@ function toRow(
       const subject = context.members.find(
         (m) => m.id === item.subjectMemberId,
       );
-      // The day is worked out when the row is read, so it stays true later.
-      const dayText = dayInPhrase(toDayKey(first.startsAt), now);
-      const titles = {
-        first: first.title,
-        second: second.title,
-        day: dayText.charAt(0).toUpperCase() + dayText.slice(1),
-      };
       // Somebody who is no longer in the Nest cannot be named: no row.
       if (item.subjectMemberId !== context.meId && !subject) return null;
       return {
-        ...base,
-        lead: { type: "icon", icon: "triangle-alert", together: false },
+        lead: icon("triangle-alert"),
         parts: richParts(
           item.subjectMemberId === context.meId
-            ? it.notifiche.overlapMine
-            : it.notifiche.overlapOther,
-          { ...titles, name: subject?.name ?? "" },
+            ? text_.overlapMine
+            : text_.overlapOther,
+          {
+            first: first.title,
+            second: second.title,
+            day: capitalize(dayInPhrase(toDayKey(first.startsAt), now)),
+            name: subject?.name ?? "",
+          },
         ),
-        openHref: occurrenceHref(first),
-      };
-    }
-    case "child_birthday_soon": {
-      const days = daysUntilDay(item.occasionDate, now);
-      const { name } = item.child;
-      const age = ageLabel(item.child.age);
-      const params = { name, age };
-      let template: string = it.notifiche.birthdaySoon;
-      if (days === 1) template = it.notifiche.birthdayTomorrow;
-      else if (days === 0) template = it.notifiche.birthdayToday;
-      else if (days < 0) template = it.notifiche.childBirthdayPast;
-      return {
-        ...base,
-        lead: cakeLead,
-        parts: richParts(template, {
-          ...params,
-          days,
-          day: capitalize(formatDayInSentence(item.occasionDate, now)),
-          when: whenPast(item.occasionDate, days, now),
-        }),
-        // After the birthday there is nothing left to prepare or to put off.
-        birthday:
-          days < 0
-            ? null
-            : {
-                childId: item.child.id,
-                canSnooze:
-                  item.daysBefore === 30 && !item.snoozed && days >= 24,
-              },
+        href: occurrenceHref(first),
       };
     }
     case "occasion_reminder": {
@@ -434,116 +465,207 @@ function toRow(
       const when =
         days < 0
           ? whenPast(item.occasionDate, days, now)
-          : whenFuture(item.occasionDate, days, now);
+          : dayInPhrase(item.occasionDate, now);
       if (occasion.childId !== null) {
         if (!occasion.title || occasion.age === null) return null;
         const template =
           days === 0
-            ? it.notifiche.birthdayToday
+            ? text_.birthdayTodayRow
             : days < 0
-              ? it.notifiche.childBirthdayPast
-              : it.notifiche.childBirthdayFuture;
+              ? text_.childBirthdayPast
+              : text_.childBirthdayFuture;
         return {
-          ...base,
-          lead: cakeLead,
+          lead: icon("cake"),
           parts: richParts(template, {
             name: occasion.title,
             age: ageLabel(occasion.age),
             when,
           }),
+          href: null,
         };
       }
-      // Without a title the names of the members; nobody to name, no row.
-      const who =
-        occasion.title ??
-        joinNames(
-          occasion.memberIds.flatMap((id) => {
-            const member = context.members.find((m) => m.id === id);
-            return member ? [member.name] : [];
-          }),
-        );
+      const who = occasionWho(item, context.members);
       if (!who) return null;
-      const words = occasionWords(occasion.kind);
-      const isOther = words.what === null;
-      let template: string;
-      if (days < 0) {
-        template = isOther
-          ? it.notifiche.occasionOtherPast
-          : it.notifiche.occasionPast;
-      } else if (days === 0) {
-        template = isOther
-          ? it.notifiche.occasionOtherToday
-          : it.notifiche.occasionToday;
-      } else {
-        template = isOther
-          ? it.notifiche.occasionOtherFuture
-          : it.notifiche.occasionFuture;
-      }
-      let parts = richParts(template, {
-        what: (days === 0 ? words.todayWhat : words.what) ?? "",
+      const words = {
+        birthday: [text_.rowBirthday, text_.rowTodayBirthday],
+        anniversary: [text_.rowAnniversary, text_.rowTodayAnniversary],
+        name_day: [text_.rowNameDay, text_.rowTodayNameDay],
+        other: null,
+      }[occasion.kind];
+      const template = !words
+        ? days < 0
+          ? text_.occasionOtherPast
+          : days === 0
+            ? text_.occasionOtherTodayRow
+            : text_.occasionOtherFuture
+        : days < 0
+          ? text_.occasionPast
+          : days === 0
+            ? text_.occasionTodayRow
+            : text_.occasionFuture;
+      const parts = richParts(template, {
+        what: words?.[days === 0 ? 1 : 0] ?? "",
         who,
         when,
       });
       if (occasion.kind === "anniversary" && occasion.years !== null) {
-        parts = [
-          ...parts,
-          text(` ${plural(it.notifiche.yearsTogether, occasion.years)}`),
-        ];
+        parts.push({
+          kind: "text",
+          text: ` ${plural(text_.yearsTogether, occasion.years)}`,
+        });
       }
-      return { ...base, lead: cakeLead, parts };
+      return { lead: icon("cake"), parts, href: null };
     }
-    case "ride_request":
-      return {
-        ...base,
-        lead: leadOf(item.actor),
-        openHref: occurrenceHref(item.event),
-        openLabel: it.notifiche.openEvent,
-        parts: richParts(
-          item.leg === "escort"
-            ? it.notifiche.rideRequestEscort
-            : it.notifiche.rideRequestPickup,
-          { ...rideParams(item.event, item.leg, now), name: item.actor.name },
-        ),
-      };
-    // Shown by the redesigned page of A10 (#543), in «Tocca a te»: until then
-    // the row is not in the list, as before this kind was read.
-    case "recurring_todo_turn":
+    default:
       return null;
   }
 }
 
-/**
- * One section for each day (Rome) a notification was born, newest first, as
- * the list gives them. `newIds` are the ones that were not read when the page
- * opened (they keep the dot for the whole visit).
- */
-export function buildSections(args: {
-  notifications: readonly NotificationItem[];
-  members: readonly Member[];
-  meId: string | null;
-  newIds: ReadonlySet<string>;
-  now: Date;
-}): SectionView[] {
-  const sections: SectionView[] = [];
-  let index = 0;
-  for (const item of args.notifications) {
-    const isNew = args.newIds.has(item.id);
-    const row = toRow(item, index, args, isNew);
-    if (!row) continue;
-    index += 1;
-    const dayKey = toDayKey(item.createdAt);
-    let section = sections[sections.length - 1];
-    if (!section || section.key !== dayKey) {
-      section = {
-        key: dayKey,
-        title: sectionTitle(dayKey, args.now),
-        newCount: 0,
-        rows: [],
-      };
-      sections.push(section);
+/** «Ieri, 18:40», «Lunedì, 9:15» (2 to 6 days ago), «14 dicembre, 9:15». */
+export function pastWhen(instant: string, now: Date): string {
+  const dayKey = toDayKey(instant);
+  const days = daysUntilDay(dayKey, now);
+  const time = formatTime(instant);
+  if (days === -1) return t(text_.yesterdayAt, { time });
+  const day =
+    days >= -6
+      ? formatLongDay(instant).split(" ")[0]!
+      : dayAndMonth(instant, now);
+  return t(text_.dayAt, { day, time });
+}
+
+/** «In casa»: the things to know of the days before today, newest first. */
+export function buildHomeRows(
+  args: Context & { notifications: readonly NotificationItem[] },
+): HomeRow[] {
+  const today = toDayKey(args.now);
+  return args.notifications.flatMap((item, index) => {
+    if (toDayKey(item.createdAt) >= today) return [];
+    const row = homeRow(item, args);
+    return row
+      ? [
+          {
+            index,
+            notificationId: item.id,
+            when: pastWhen(item.createdAt, args.now),
+            ...row,
+          },
+        ]
+      : [];
+  });
+}
+
+const SUMMARY_ICON: Partial<Record<NotificationItem["kind"], IconName>> = {
+  gift_taken: "gift",
+  free_together: "heart",
+  overlap_tomorrow: "triangle-alert",
+  member_joined: "user-plus",
+  invitation_link_requested: "link",
+};
+
+/** The rows of «Da stamattina, in casa», in the order of the requirement. */
+export function buildSummaryRows(
+  args: Context & {
+    notifications: readonly NotificationItem[];
+    data: SummaryData;
+  },
+): SummaryRow[] {
+  const { now, members, data } = args;
+  const today = toDayKey(now);
+  const todays = args.notifications.filter(
+    (item) => toDayKey(item.createdAt) === today,
+  );
+  const rows: SummaryRow[] = [];
+
+  const moved = new Map<string, NotificationOccurrence>();
+  for (const item of todays) {
+    if (item.kind === "event_time_changed" && !moved.has(item.event.id)) {
+      moved.set(item.event.id, item.event);
     }
-    section.rows.push(row);
-    if (isNew) section.newCount += 1;
   }
-  return sections;
+  const [firstMoved] = moved.values();
+  if (firstMoved && moved.size === 1) {
+    rows.push({
+      key: "events",
+      icon: "calendar",
+      text: t(text_.eventMoved, {
+        title: firstMoved.title,
+        time: formatTime(firstMoved.startsAt),
+      }),
+      href: occurrenceHref(firstMoved),
+    });
+  } else if (moved.size > 1) {
+    rows.push({
+      key: "events",
+      icon: "calendar",
+      text: plural(text_.eventsMoved, moved.size),
+      href: "/calendario",
+    });
+  }
+
+  if (data.shopping > 0) {
+    rows.push({
+      key: "shopping",
+      icon: "shopping-cart",
+      text: plural(text_.shoppingMore, data.shopping),
+      href: "/casa/spesa",
+    });
+  }
+
+  data.done
+    .flatMap(({ memberId, count }) => {
+      const member = members.find((m) => m.id === memberId);
+      return member ? [{ name: member.name, count, memberId }] : [];
+    })
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "it"))
+    .forEach(({ name, count }, position) => {
+      rows.push({
+        key: `done-${position}`,
+        icon: "list-checks",
+        text: plural(text_.doneByMember, count, { name }),
+        href: "/casa/da-fare",
+      });
+    });
+
+  todays.forEach((item, position) => {
+    if (item.kind !== "occasion_reminder") return;
+    const days = daysUntilDay(item.occasionDate, now);
+    const who = occasionWho(item, members);
+    if (days < 0 || !who) return;
+    const template = {
+      birthday: text_.occasionBirthday,
+      anniversary: text_.occasionAnniversary,
+      name_day: text_.occasionNameDay,
+      other: "{who}",
+    }[item.occasion.childId !== null ? "birthday" : item.occasion.kind];
+    const what = t(template, { who });
+    rows.push({
+      key: `occasion-${position}`,
+      icon: "cake",
+      text: t(
+        days === 0
+          ? text_.occasionTodayLine
+          : days === 1
+            ? text_.occasionTomorrow
+            : text_.occasionInDays,
+        { days, what },
+      ),
+      href: null,
+    });
+  });
+
+  todays.forEach((item, position) => {
+    const name = SUMMARY_ICON[item.kind];
+    if (!name) return;
+    const row = homeRow(item, args);
+    if (!row) return;
+    rows.push({
+      key: `other-${position}`,
+      icon: name,
+      text: plain(row.parts),
+      href: row.href,
+    });
+  });
+
+  return rows;
 }

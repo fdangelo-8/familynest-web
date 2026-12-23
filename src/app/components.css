@@ -15129,6 +15129,90 @@ a.riquadro-casa__testo::before {
 }
 
 /* ========================================================================
+   NOTIFICHE · A10, disposizione della pagina (#543)
+   Specifica: docs/specifiche/543-notifiche-grafica.md §3 (N5, N7), §4.
+   Sta prima della sezione dei pezzi, che il suo test legge fino in fondo.
+   ======================================================================== */
+.notifiche > * + * {
+  margin-block-start: var(--space-4);
+}
+.notifiche__titolo {
+  margin: var(--space-0);
+}
+/* Dopo il titolo, il riepilogo o l'ultima riga: 28 fino al titolo di gruppo */
+.notifiche > .notifiche__sezione {
+  margin-block-start: calc(var(--space-6) + var(--space-1));
+}
+.notifiche__sezione > .avviso {
+  margin-block-start: var(--space-3);
+}
+/* Il link scritto «Impostazioni» nella testata del telefono (N6): la colonna
+   destra si allarga quanto serve alla parola. */
+.testata--dettaglio:has(> .btn-link) {
+  grid-template-columns:
+    minmax(var(--size-tocco), 1fr) auto
+    minmax(var(--size-tocco), max-content);
+}
+.testata--dettaglio > .btn-link {
+  grid-column: 3;
+  justify-self: end;
+}
+
+/* N5 · Piede, solo con la forma del computer */
+.notifiche > .notifiche__piede {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-block-start: var(--space-8);
+  padding-block-start: var(--space-4);
+  border-block-start: var(--border-sottile) solid var(--color-filo);
+}
+
+/* Scheletro (§4) */
+.notifiche__scheletro-riepilogo {
+  height: calc(4 * var(--size-riga-alta));
+  border-radius: var(--radius-l);
+}
+.notifiche__scheletro-titolo {
+  width: 40%;
+  height: var(--space-5);
+  margin-block: calc(var(--space-6) + var(--space-1)) var(--space-0);
+  border-radius: var(--radius-s);
+}
+.notifiche__scheletro-capo {
+  grid-area: capo;
+  width: var(--size-avatar-riga);
+  height: var(--size-avatar-riga);
+}
+.notifiche__scheletro-barre {
+  display: grid;
+  gap: var(--space-2);
+  padding-block-start: var(--space-1);
+}
+.notifiche__scheletro-barra {
+  width: 60%;
+  height: var(--space-3);
+}
+.notifiche__scheletro-barra--corta {
+  width: 40%;
+}
+
+/* Con la forma del computer il titolo è quello della barra in alto: l'h1
+   resta per i lettori di schermo (come `.visivamente-nascosto`). */
+@media (min-width: 900px) and (min-height: 600px) {
+  .notifiche__titolo {
+    position: absolute;
+    width: var(--border-sottile);
+    height: var(--border-sottile);
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* ========================================================================
    NOTIFICHE · A10 (#543, #972): riepilogo, righe e vuoto
    Specifica: docs/specifiche/543-notifiche-grafica.md §2 (N2, N3, N4).
    P = calc(var(--space-4) + var(--space-half)) (18, misurato sulla scheda).

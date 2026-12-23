@@ -61,6 +61,8 @@ export type DeadlineReminderNotification = NotificationBase & {
     /** `YYYY-MM-DD` */
     dueDate: string;
     note: string | null;
+    /** It repeats: only such a deadline can be marked done */
+    repeats: boolean;
     /** «Per chi è»: the person the deadline is for (avatar), or null */
     forMember: NotificationActor | null;
   };
@@ -121,6 +123,8 @@ export type EventTimeChangedNotification = NotificationBase & {
     endsAt: string;
     /** Rome day of the occurrence, `YYYY-MM-DD` (the `?giorno=` of the detail) */
     occurrenceDate: string;
+    /** Place, or null */
+    location: string | null;
   };
 };
 
@@ -361,6 +365,7 @@ type RawNotification = {
     title: string;
     due_date: string;
     note: string | null;
+    recurrence?: string;
     for_member: { id: string; name: string; color: MemberColor } | null;
   } | null;
   recurring_todo?: {
@@ -389,7 +394,7 @@ const COLUMNS = `
   actor:household_members!notifications_actor_fkey(id, name, color),
   todo:todos!notifications_todo_fkey(id, title, due_date, done_at),
   deadline:deadlines!notifications_deadline_fkey(
-    id, title, due_date, note,
+    id, title, due_date, note, recurrence,
     for_member:household_members!deadlines_for_member_fkey(id, name, color)
   ),
   recurring_todo:recurring_todos!notifications_recurring_todo_fkey(
@@ -604,6 +609,8 @@ function toItem(raw: RawNotification): NotificationItem | null {
           title: raw.deadline.title,
           dueDate: raw.deadline.due_date,
           note: raw.deadline.note,
+          repeats:
+            !!raw.deadline.recurrence && raw.deadline.recurrence !== "none",
           forMember: toActor(raw.deadline.for_member ?? null),
         },
       };
@@ -714,6 +721,7 @@ export async function listNotifications(
               startsAt: result.occurrence.startsAt,
               endsAt: result.occurrence.endsAt,
               occurrenceDate: result.occurrence.occurrenceDate,
+              location: result.occurrence.location,
             }
           : null;
       });

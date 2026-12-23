@@ -1,17 +1,13 @@
-import type { ReactNode } from "react";
-import { PAGE_TITLE } from "./texts";
+import { it } from "@/lib/i18n/messages/it";
 
 /**
- * Header of the page from 1024 px (`.intestazione-desktop`, hidden below):
- * the h1 and, on the right, «Segna tutte come lette». Below 1024 px the h1 is
- * the one of the top bar, so there is one visible h1 at every width.
+ * The h1 of the page: seen on the phone; on a computer the title is the one of
+ * the bar and the h1 stays for screen readers (`.notifiche__titolo`).
  */
-export function PageHeader({ children }: { children: ReactNode }) {
+export function PageHeader() {
   return (
-    <div className="intestazione-desktop">
-      {/* The title seen is the one of the top bar (C4 of the designer) */}
-      <h1 className="t-titolo-pagina visivamente-nascosto">{PAGE_TITLE}</h1>
-      {children}
-    </div>
+    <h1 className="t-titolo-pagina notifiche__titolo">
+      {it.shell.notifications}
+    </h1>
   );
 }
