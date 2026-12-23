@@ -13,7 +13,7 @@ Una riga per lezione: `errore → regola`. Lezioni imposte da controlli: `docs/a
 - Realtime `DELETE` senza filtro né RLS → arriva a tutti con il solo `id`: la pagina ignora gli id sconosciuti.
 - Scadenza dei dati in un trigger di scrittura → job `pg_cron`.
 - `grant insert` su `id` → mai: lo genera il database; la coda offline usa un id temporaneo e riconcilia con una lettura.
-- «Solo io» o «Occupato» modificabili da chi li vede → solo l'autore cambia persone e accompagnatore (`security definer` in `private`, trigger, test).
+- «Solo io» o «Occupato» modificabili da chi li vede → solo l'autore cambia persone e accompagnatore (`security definer`, trigger, test).
 - Righe mascherate con tipi generati `string` → funzione unica in `src/lib/` con tipo a varianti (`isMasked`).
 - RPC anonima «solo POST» che rifiuta solo `GET` → rifiuta ogni metodo diverso da `POST` prima di leggere; test per ciascuno.
 - Serie divisa in più scritture → copie fantasma su errore a metà: una `security definer` in transazione, test con errore forzato.
@@ -34,7 +34,6 @@ Una riga per lezione: `errore → regola`. Lezioni imposte da controlli: `docs/a
 ## Sviluppo
 
 - Middleware Edge che rompe i redirect → sessione controllata lato server nei layout e nelle route.
-- PR grandi o file JSX riscritti per intero → pochi file per volta, modifiche mirate, commit frequenti.
 - Date nel giorno sbagliato → UTC nel salvataggio, `Europe/Rome` nella visualizzazione, con funzioni centralizzate.
 - Azione su una serie che riapre la pagina su una sua volta → il giorno di inizio della volta (`toDayKey(startsAt)`), non della serie.
 - Selettori di data nativi del browser → componente del design system.
@@ -46,7 +45,7 @@ Una riga per lezione: `errore → regola`. Lezioni imposte da controlli: `docs/a
 - Guardia di sessione che mostra il contenuto su errore tecnico, o lettura parziale con `ok: true` → chiude con `{ ok: false, reason }` e «Riprova».
 - Stessa parte di interfaccia in due disposizioni con lo stesso `id` → un `id` per disposizione (`m-` o `d-`).
 - «Vai al contenuto» con `next/link` che non sposta il focus → `<a href="#contenuto">` con `focus()` sul `main` (`tabIndex={-1}`).
-- Classe, costante, percorso o testo condiviso cambiati → cerca gli usi in `src/`, `tests/` e PR aperte, anche le costanti locali dei test; aggiorna gli `switch` nella stessa PR.
+- Classe, costante, percorso o testo condiviso cambiati → cerca gli usi in `src/`, `tests/` e PR aperte, costanti locali dei test incluse; aggiorna gli `switch`.
 - Dati personali letti o restituiti oltre il necessario → si legge e si restituisce solo ciò che la pagina mostra.
 - Componente condiviso con elemento pronto → possiede avviso, azioni e caricamento; la pagina passa dati e callback.
 - Contesto condiviso con un solo posto → due azioni insieme si sovrascrivono: un posto per variante; test di montaggio e smontaggio.
@@ -54,14 +53,15 @@ Una riga per lezione: `errore → regola`. Lezioni imposte da controlli: `docs/a
 - `aria-current="page"` su tutte le pagine di una sezione → `"true"` per la sezione, `"page"` solo sull'indirizzo esatto (`getNavAriaCurrent`).
 - Scorciatoia globale ignorata con il fuoco in un campo → la specifica dice dove vale; test da un elemento non campo.
 - Errore di rete distinto dal `code` → decide lo `status`: `0` rete, il resto server; `23505` a parte.
-- `aria-pressed`, `aria-busy` sul DOM con un effect → prop del componente condiviso (`richiesta-condivisa`); ripiego `useLayoutEffect` con issue citata.
+- `aria-pressed`/`aria-busy` messi con un effect → prop del componente condiviso (`richiesta-condivisa`); ripiego `useLayoutEffect` con issue.
 - Preferenza letta senza controllare `error` → controlla sempre; il predefinito più protettivo («Solo io») si vede prima del salvataggio.
-- Dati locali cancellati solo da «Esci» del profilo → si cancellano in ogni uscita e alla pagina di accesso, con una funzione in `src/lib/`.
+- Dati locali cancellati solo da «Esci» → si cancellano in ogni uscita e alla pagina di accesso, con una funzione in `src/lib/`.
 - Regex `[^>]*` o `[\s\S]*?` su HTML esterno: tempo quadratico → `indexOf` e tetti di lunghezza; dopo un tag saltato riparti dopo il `>`.
 - Accesso globale tolto (es. il + in basso) → verifica pagina per pagina e a ogni larghezza che ne resti un altro.
-- Layout radice con `cookies()` → pagine dinamiche; due layout radice → ricarica e toast persi: un solo layout, cookie nei layout di sezione.
+- Layout radice con `cookies()` → pagine dinamiche; due layout radice → ricarica e toast persi: un layout, cookie nelle sezioni.
 - Array o `it-IT` nei componenti o nei messaggi → il file ha solo chiavi di testo; liste nel codice; locale da `LOCALE_TAGS[DEFAULT_LOCALE]`.
-- Cambio di voce con il pannello aperto → `Link replace`, non `push`; chiusura con `router.back()` (`router.replace` solo se aperto dall'indirizzo); `history.replaceState(null, …)` aggiorna `useSearchParams`.
+- Cambio di voce a pannello aperto → `Link replace`; chiusura con `router.back()`, `router.replace` se aperto dall'indirizzo; `history.replaceState(null, …)` aggiorna `useSearchParams`.
+- `package.json` in un client → tutto il file nel bundle: importa solo la costante della versione.
 
 ## Processo
 
@@ -72,16 +72,15 @@ Una riga per lezione: `errore → regola`. Lezioni imposte da controlli: `docs/a
 - Stack Supabase o disco pieno nel worktree (`node_modules`, `.next`, `test-results`) → `supabase stop --workdir`, cancella a fine lavoro.
 - Requisito perso o criterio scostato in PR → il revisore confronta PR e issue; ogni elemento perso si decide per iscritto prima del test.
 - Terzo esito visivo negativo sulla stessa pagina per misure → chiedi a Francesco per iscritto: A chiudi con richiesta condivisa, B altro giro.
-- Analista: criterio oltre i limiti del database → controlla lunghezze e vincoli; checkout vecchio → `git fetch`, migrazioni da `origin/main`.
+- Analista: criterio oltre i limiti del database → controlla lunghezze e vincoli; checkout vecchio → `git fetch`.
 - `db` rosso per un test con data passata, correzione in attesa → PR minima di sblocco, unita per prima.
 - Valore predefinito del database cambiato → cerca i valori vecchi in `tests/`, riferimenti visivi compresi, prima della PR.
-- PR condivisa e `db/*` dipendenti → unisci in sequenza e rilancia la suite; se una migrazione cambia test esistenti, prima una `fix/` valida su entrambi i database.
+- PR condivisa e `db/*` dipendenti → unisci in sequenza e rilancia la suite; se una migrazione cambia test esistenti, prima una `fix/`.
 - `db/*` che cambia cosa mostra una pagina → riferimenti visivi in una `fix/` unita subito dopo, o le altre PR cadono sulle baseline vecchie.
 - Riga nuova in mezzo a una tabella condivisa (`registro.md`) → conflitto con la PR parallela: in coda, come sezione propria.
 - Design approvato in ritardo o «da decidere» → un'issue per ogni punto, subito; prima rileggi i commenti di Francesco.
 - File di corpo PR o issue chiamato `body.md` nello scratchpad → nome unico per agente e PR (`pr-<n>-<agente>.md`).
-- `test` verde con parti `skipped` (senza `suite-completa`) → esito non valido: contano solo le sei parti in `success`; la CI non lo impedisce.
-- Formattazione → `npx prettier --check`; mai `prettier --write` sul progetto, salvo `db:types:local`; bozze con Write nello scratchpad.
+- `test` verde con parti `skipped` → esito non valido: contano solo le sei parti in `success`; la CI non lo impedisce.
 
 ## Test
 
@@ -90,7 +89,7 @@ Una riga per lezione: `errore → regola`. Lezioni imposte da controlli: `docs/a
 - Stili come stringhe (build minificata, commenti `/* */` con `#numero`) → normalizza e togli i commenti prima.
 - Orologio fermo senza `pauseAt` → blocca il `goto`: usa `page.clock.pauseAt` e `runFor`, e riavvia dopo ogni navigazione.
 - `height` che dipende da font o andata a capo in CI → escludila solo dove dipende dal testo.
-- Riferimento oltre tolleranza o pagina nuova → la PR lo elenca; `visual-baseline` rigenera la sola spec; sotto il 2% `update=changed` nasconde la deriva: su pagina ridisegnata `update=all`.
+- Riferimento oltre tolleranza o pagina nuova → la PR lo elenca; `visual-baseline` rigenera la spec; `update=changed` sotto il 2% nasconde la deriva: pagina ridisegnata → `update=all`.
 - Box interno misurato (altezza, posizione) → verifica ciò che l'utente vede: testo intero e leggibile.
 - Numero di CA nel nome del test → deve esistere nella issue e il test lo copre; un CA non coperto non si cita.
 - Correzione approvata che cambia lo stile del mockup → il test elenca le differenze approvate, con la decisione; mai disattivarlo.
@@ -105,21 +104,23 @@ Una riga per lezione: `errore → regola`. Lezioni imposte da controlli: `docs/a
 - `page.route` finto → intercetta solo la richiesta simulata (non prefetch né navigazione), 500 (riprova a 1, 2, 4 s), `unrouteAll()` nel `finally`.
 - `page.route` soddisfatto ignora `setOffline` → il finto fa fallire le scritture quando `navigator.onLine` è falso.
 - `toBeVisible` è vero anche con opacità 0 → prima dello screenshot aspetta `opacity` 1 e la fine delle animazioni.
-- Screenshot a pagina intera senza ridimensionare la viewport → i pannelli a `100dvh` appaiono tagliati: misura alla viewport reale.
-- Testo nascosto assoluto (`.visivamente-nascosto`) in un nome → spazio prima della virgola: nascondi in linea con `font-size: 0`; test con `toHaveAccessibleName` esatto.
+- Screenshot a pagina intera → finestra alta fissa prima dello scatto, non ridimensionata durante: `100dvh` si taglia, i dialoghi vanno e vengono.
+- Testo nascosto assoluto (`.visivamente-nascosto`) in un nome → spazio prima della virgola: nascondilo con `font-size: 0`; test con `toHaveAccessibleName`.
 - Riscrittura di test → ogni criterio precedente resta coperto: elenco dei CA prima e dopo.
 - Didascalia del codice su più righe → una riga, max 40 caratteri (in CI il `monospace` cambia).
-- Data reale (anche pgTAP) o regex di data senza anno → data calcolata nel test, `pauseAt` o futura; anno facoltativo (a fine mese il giorno cade nel mese dopo); `now()` → relativa.
+- Data reale o regex di data senza anno → data calcolata nel test, `pauseAt` o futura; anno facoltativo (a fine mese il giorno cade nel mese dopo); `now()` → relativa.
 - `fit()` dello screenshot in una sola passata → ripeti finché l'altezza è stabile.
-- Data nel testo (toast, screenshot) → `dateText` di `tests/fixtures/casa.ts`; nello screenshot data fissa, mai «oggi».
+- Data nel testo o nello screenshot → `dateText` di `tests/fixtures/casa.ts`; `created_at` del database fissato nella fixture; mai «oggi».
 - Fixture con ruolo amministrativo → la scrittura testata passa dalla sessione (es. `update_event_visibility`); admin solo per preparare.
 - Privacy solo sul DOM → registra le risposte di rete (documento, fetch, xhr) e cerca nomi, date e id.
 - Testo cercato in tutta la pagina con una palette aperta → controlla solo la superficie del test.
 - E2E con utente senza Nest → il redirect annulla il `goto` (`ERR_ABORTED`): usa un utente con Nest; per l'onboarding, `withUser({})`.
-- `test-mirato` con una lista lunga → «workflow file issue»: gruppi di 4–5 spec, uno alla volta; run concorrenti sullo stesso branch si annullano.
+- `test-mirato` con una lista lunga → gruppi di 4–5 spec, uno alla volta; run concorrenti sullo stesso branch si annullano.
 - Pagina ridisegnata → aggiorna le spec a11y e visive delle altre aree che la aprono, prima della suite.
 - Test unitario con oggetto a mano → non prova il lettore reale: una spec E2E per ogni lettore.
-- Misura su elemento che compare dopo il flag client (`?flag=1`) → `expect(locator).toBeVisible()` prima di `scrollWidth`, `boundingBox` o `evaluateAll`.
+- Test del CSS «da intestazione a fine file» → le regole aggiunte dopo sfuggono: cerca il selettore nell'intero file.
+- Test instabile su uno stato → attendi la risposta reale e la fine delle sincronizzazioni; poi `toHaveCount(1)` e `toBeVisible`.
+- Misura su elemento che compare dopo il flag client (`?flag=1`) → prima `toBeVisible()`, poi `scrollWidth`, `boundingBox` o `evaluateAll`.
 
 ## Design
 
@@ -128,7 +129,8 @@ Una riga per lezione: `errore → regola`. Lezioni imposte da controlli: `docs/a
 - Scorciatoia a una lettera (WCAG 2.1.4) → la decide il designer; in galleria va in uno scenario `shortcut` a parte.
 - Esempio di galleria diverso dalla pagina → stessa struttura e testo; il tester visivo confronta con la pagina.
 - Finestra grande con modulo lungo → testata fissa (`modale--impegno`), altrimenti «Salva» esce dallo schermo a 1280x800.
-- Regola CSS sul selettore figlio diretto della colonna, ma nel JSX sta dentro `.contenitore-selettore` → non scatta: scrivi sul wrapper, anche nella media query.
+- Regola CSS sul figlio diretto della colonna, ma nel JSX sta in `.contenitore-selettore` → non scatta: scrivi sul wrapper, anche nella media query.
 - Controllo a fondo trasparente → `:hover` in `@media (hover: hover)`, `:active` nel CSS, test del computed style; classe «piena» riusata → variante con nome.
 - Testo su accento al buio → token dedicato con contrasto ≥ 4,5:1 (es. `--color-adesso-testo`), non `--color-inchiostro`; il designer corregge la specifica.
 - Valore non approvato scritto nel codice o nei dati → resta vuoto finché approvato; un test lo verifica.
+- Stessa variante in più specifiche → una descrizione nella skill `design-system`; le specifiche rimandano a quella (#985).

@@ -23,8 +23,12 @@ Le lezioni unite in una regola di `LEZIONI.md` durante la compattazione sono nel
 
   > Imposta da: `guard`, che su `feat/*` fa fallire la PR se tocca `src/app/components.css` (verificato su PR #740).
 
-- «Nest» scritto a mano in un componente → `BRAND.short` o `BRAND` da `src/lib/brand.ts`.
-  > Imposta da: `tests/e2e/brand-static.spec.ts` (#502, controlli statici sul nome del prodotto).
+- «Nest» scritto a mano in un componente o in un messaggio (anche di conferma) → `BRAND.short`, `BRAND` o `brandText()` / `{nest}` da `src/lib/brand.ts`.
+  > Imposta da: `tests/e2e/brand-static.spec.ts` (#502, CA-12 per i messaggi; #1035 ha corretto «Svuota tutto»).
+- Campo con `autoFocus` (lista vuota) → il primo Tab salta «Vai al contenuto»: il fuoco iniziale vale finché il campo non si usa; il link non si ruba se ha già il fuoco.
+  > Imposta da: `tests/e2e/casa-spesa.spec.ts` (CA-28, fuoco nel campo a lista vuota) e il test di «Vai al contenuto» (CA-11 di #67); correzione in #1035.
+- PR grandi o file JSX riscritti per intero → pochi file per volta, modifiche mirate, commit frequenti.
+  > Imposta da: ARCHITETTURA §5 (regole del 21/12: pagine grandi in PR più piccole, una per blocco di criteri).
 - CSS module o `<style>` sotto `(app)` → niente; le classi di disposizione vanno nel blocco del designer di `components.css`, via `richiesta-condivisa`.
   > Imposta da: `.claude/agents/sviluppatore.md` (righe 43 e 58).
 - Chiave salvata nuova con «familynest.» in `src/` → usa un nome senza il prodotto (es. `casa.view`).
@@ -42,6 +46,8 @@ Le lezioni unite in una regola di `LEZIONI.md` durante la compattazione sono nel
   > Imposta da: `.claude/hooks/guard-bash.mjs` (blocca `gh issue`, `gh pr`, `gh label`, `gh project`) e la skill `flusso-git`.
 - Due tester in parallelo sulla stessa PR condividono branch locale e indice git: un commit ha cancellato per errore gli spec dell'altro → ogni tester committa solo i propri file con pathspec esplicito, fa `git pull --no-rebase` prima del push e controlla `git show --stat` del proprio commit.
   > Imposta da: `.claude/agents/tester-funzionale.md` (pull prima del commit, pathspec esplicito, nessun `git add -A`).
+- Formattazione → `npx prettier --check`, non `prettier --write` sul progetto; `db:types:local` è l'unico `prettier --write` previsto; bozze con Write nello scratchpad.
+  > Imposta da: `npm run check` (script `format:check`, `prettier --check .`) e `package.json` (`db:types:local`).
 - Job di un workflow con lo stesso nome della suite completa (`test`): `pr-checks` tiene un solo controllo per nome, e il test mirato nascondeva una suite rossa → il job mirato ha un nome suo.
   > Imposta da: `.github/workflows/ci.yml` (job `test (parte N)` e riassuntivo `test`).
 - Vercel conta anche le build ignorate nel limite di 100 deployment al giorno del piano gratuito → per i rami senza anteprima si usa `git.deploymentEnabled` in `vercel.json`.
