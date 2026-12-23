@@ -737,6 +737,56 @@ test.describe("righe, fuoco e pannello", () => {
     }, BIRTHS);
   });
 
+  test("a 1280 px cambiare l'altezza della finestra non ricarica l'idea né chiude il dialogo", async ({
+    page,
+    baseURL,
+  }) => {
+    only1280();
+    needsThrowaway();
+    await withFigli(async (ctx) => {
+      const { ids } = await seedSofia(ctx);
+      await signInAt(
+        page,
+        baseURL,
+        ctx,
+        ideaPath(ctx.mia, ids["Pattini a rotelle"]!),
+      );
+      const panel = page.locator(".pannello");
+      await expect(
+        panel.getByRole("heading", { level: 2, name: "Pattini a rotelle" }),
+      ).toBeVisible();
+      await panel.getByRole("button", { name: "Elimina", exact: true }).click();
+      const confirm = confirmDialog(page, "Eliminare «Pattini a rotelle»?");
+      await expect(confirm).toBeVisible();
+
+      const reads: string[] = [];
+      page.on("request", (request) => {
+        if (request.url().includes("/rest/v1/")) reads.push(request.url());
+      });
+      await page.evaluate(() => {
+        (window as unknown as { __marker: string }).__marker = "same-page";
+      });
+      for (const height of [1400, 700, 800, 1350]) {
+        await page.setViewportSize({ width: 1280, height });
+        await page.evaluate(
+          () => new Promise((done) => requestAnimationFrame(done)),
+        );
+        await expect(confirm).toBeVisible();
+        await expect(
+          panel.getByRole("heading", { level: 2, name: "Pattini a rotelle" }),
+        ).toBeVisible();
+        await expect(panel.getByText("Prenotato da nonna Anna")).toBeVisible();
+      }
+      // The same document (no reload) and no new reading of the database.
+      expect(
+        await page.evaluate(
+          () => (window as unknown as { __marker?: string }).__marker,
+        ),
+      ).toBe("same-page");
+      expect(reads).toEqual([]);
+    }, BIRTHS);
+  });
+
   test("a 1280 px lista, idea A, idea B, Esc: torna la lista, il fuoco è sulla riga B e un solo «Indietro» lascia la lista", async ({
     page,
     baseURL,
