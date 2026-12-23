@@ -191,6 +191,39 @@ test("#1023 CA-2b: ai bordi dell'area risponde il link, accanto al tondo il tond
     });
 });
 
+for (const tile of ["spesa", "da-fare", "scadenze"]) {
+  test(`#1023: i quattro angoli dell'area del «+» rispondono al «+» (${tile})`, async ({
+    page,
+  }) => {
+    await open(page);
+    const missed = await page
+      .getByTestId(`ds-riquadro-${tile}`)
+      .evaluate((node) => {
+        // Without person and arrow the text of the first row reaches the right
+        // edge, under the «+», as in a row of the page with nobody assigned
+        const link = node.querySelector("li a.riquadro-casa__testo")!;
+        while (link.nextElementSibling) link.nextElementSibling.remove();
+        const plus = node.querySelector(".riquadro-casa__aggiungi")!;
+        plus.scrollIntoView({ block: "center" });
+        const box = plus.getBoundingClientRect();
+        const x = box.left + box.width / 2;
+        const y = box.top + box.height / 2;
+        // 1 px inside the square of 44 px centred on the button
+        const reach = 22 - 1;
+        return [
+          [-reach, -reach],
+          [reach, -reach],
+          [-reach, reach],
+          [reach, reach],
+        ].filter(
+          ([dx, dy]) =>
+            !plus.contains(document.elementFromPoint(x + dx!, y + dy!)),
+        );
+      });
+    expect(missed).toEqual([]);
+  });
+}
+
 test("#1023 CA-T1 e CA-T2: titoli a 16/22 e righe sotto a 14/20", async ({
   page,
 }) => {
