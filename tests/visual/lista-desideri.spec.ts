@@ -14,6 +14,7 @@ import {
   openPublic,
   openWishlist,
   PINNED_SHARE_CODE,
+  pinIdeaDates,
   pinLinkExpiry,
   pinShareCode,
   settle,
@@ -57,6 +58,7 @@ test.describe("con un utente usa e getta", () => {
     const nest = await wishNest(page, { login: true, ...options });
     user = nest.user;
     if (expiry) await pinLinkExpiry(page, expiry);
+    await pinIdeaDates(page);
     await openWishlist(page, nest.childId);
     return nest;
   }
