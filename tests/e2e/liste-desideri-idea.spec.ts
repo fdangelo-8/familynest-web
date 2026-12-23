@@ -700,9 +700,25 @@ test.describe("righe, fuoco e pannello", () => {
       const editBox = await box(edit);
       // One line: as high as «Modifica», which is one line.
       expect(receivedBox.height).toBeCloseTo(editBox.height, 0);
-      const footer = await box(panel.locator(".pannello__piede"));
-      expect(receivedBox.x + receivedBox.width).toBeLessThanOrEqual(
-        footer.x + footer.width,
+      // Every button of the footer ends at or before the right edge of the
+      // content of the panel (the body's padding box edge, where «Apri» ends).
+      const bodyBox = await box(panel.locator(".pannello__corpo"));
+      const bodyPadding = await panel
+        .locator(".pannello__corpo")
+        .evaluate((el) => parseFloat(getComputedStyle(el).paddingRight));
+      const contentRight = bodyBox.x + bodyBox.width - bodyPadding;
+      const openBox = await box(panel.getByRole("link", { name: /^Apri / }));
+      expect(openBox.x + openBox.width).toBeLessThanOrEqual(contentRight + 1);
+      for (const button of [
+        panel.getByRole("button", { name: "Elimina", exact: true }),
+        edit,
+        received,
+      ]) {
+        const found = await box(button);
+        expect(found.x + found.width).toBeLessThanOrEqual(contentRight + 1);
+      }
+      expect(receivedBox.x + receivedBox.width).toBeGreaterThan(
+        contentRight - 12,
       );
 
       // The panel is as high as the window and does not move when the page
