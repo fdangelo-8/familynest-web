@@ -198,15 +198,14 @@ test.describe("telefono: la scena", () => {
     expect(Math.abs(sun.y + sun.height / 2 - top - 84)).toBeLessThanOrEqual(1);
     const house = await box(picture.locator("rect").nth(1));
     expect(Math.abs(house.y - top - 143)).toBeLessThanOrEqual(1);
-    // Under the drawing, in the corners of the sheet, there is still the hill.
-    const under = await page.evaluate(
-      (y) =>
-        [2, window.innerWidth - 2].map(
-          (x) => document.elementFromPoint(x, y)?.getAttribute("height") ?? "",
-        ),
-      top + 214,
-    );
-    expect(under).toEqual(["60", "60"]);
+    // Under the drawing, in the corners of the sheet, the same colour as the
+    // front hill just above: the pixels of two points, one over the other.
+    const pixel = (x: number, y: number) =>
+      page.screenshot({ clip: { x, y, width: 2, height: 2 }, scale: "css" });
+    for (const x of [1, PHONE.width - 3]) {
+      const hill = await pixel(x, top + 206);
+      expect((await pixel(x, top + 214)).equals(hill), `x ${x}`).toBe(true);
+    }
   });
 
   test("CA-5: dopo 120 px compare la barra raccolta e la scena non si vede più", async ({
