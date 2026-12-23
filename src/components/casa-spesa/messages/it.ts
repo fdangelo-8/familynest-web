@@ -104,7 +104,7 @@ export const it = {
     allTaken: "Tolgo {total} cose, tutte già prese.",
     oneToTake: "Tolgo {total} cose, anche quella ancora da prendere.",
     some: "Tolgo {total} cose, anche le {toTake} ancora da prendere.",
-    end: " Vale per tutti nel Nest. Subito dopo puoi ancora annullare.",
+    end: " Vale per tutti nel {nest}. Subito dopo puoi ancora annullare.",
     action: "Svuota tutto",
   },
   // The toasts (10 seconds, with «Annulla»)

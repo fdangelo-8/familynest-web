@@ -1,4 +1,5 @@
 import type { MemberColor } from "@/components/ui/Avatar/Avatar";
+import { brandText } from "@/lib/brand";
 import { withPendingInfo } from "@/lib/casa-info";
 import { plural, t } from "@/lib/i18n";
 import { DEFAULT_LOCALE, LOCALE_TAGS } from "@/lib/i18n/config";
@@ -112,5 +113,5 @@ export function confirmText(toTake: number, taken: number): string {
   } else {
     first = t(it.confirm.some, { total, toTake });
   }
-  return `${first}${it.confirm.end}`;
+  return `${first}${brandText(it.confirm.end)}`;
 }
