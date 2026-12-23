@@ -29,12 +29,19 @@ export function ChildrenColumn({
   today,
   computer,
   selectedId,
+  currentKind = "page",
 }: {
   people: readonly WishlistChild[];
   /** Today in Rome, `YYYY-MM-DD` */
   today: string;
   computer: boolean;
   selectedId?: string;
+  /**
+   * `aria-current` of the chosen row: `"page"` where the row leads to the open
+   * address (`/figli/<id>/lista-desideri`), `"true"` on `/liste-desideri`
+   * (chosen, but not the open page, #1016).
+   */
+  currentKind?: "page" | "true";
 }) {
   const initials = initialsOf(people);
   const occasions = buildOccasions(people, today);
@@ -60,7 +67,7 @@ export function ChildrenColumn({
             title={child.name}
             text={childLine(child, computer)}
             arrow={!computer}
-            current={child.id === selectedId}
+            current={child.id === selectedId ? currentKind : false}
           />
         ))}
       </List>

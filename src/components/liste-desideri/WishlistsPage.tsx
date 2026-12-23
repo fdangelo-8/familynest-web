@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useSyncExternalStore } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { ChildWishlist } from "@/components/lista-desideri/ChildWishlist";
 import { Alert } from "@/components/ui/Alert/Alert";
 import { Button } from "@/components/ui/Button/Button";
@@ -30,6 +30,7 @@ function subscribeOnline(notify: () => void) {
 export function WishlistsPage() {
   const computer = useShellLayout() !== "telefono";
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const [listOffline, setListOffline] = useState(false);
   const online = useSyncExternalStore(
     subscribeOnline,
     () => navigator.onLine,
@@ -66,7 +67,7 @@ export function WishlistsPage() {
 
   const children = read.children;
   const first = children[0];
-  const offlineAlert = online ? null : (
+  const offlineNotice = (
     <Alert
       variant="offline"
       lead={it.offlineLead}
@@ -75,6 +76,7 @@ export function WishlistsPage() {
       {it.offlineText}
     </Alert>
   );
+  const offlineAlert = online ? null : offlineNotice;
   const title = (
     <h1
       ref={headingRef}
@@ -106,8 +108,10 @@ export function WishlistsPage() {
         tabIndex={-1}
         className="pagina pagina--liste-desideri"
       >
-        {/* The offline notice is the one of the list on the right (one alert). */}
         {title}
+        {/* One notice above both columns (#1015): no network, or the list on
+            the right could not be read again */}
+        {!online || listOffline ? offlineNotice : null}
         <div className="colonne-desideri">
           <div className="colonne-desideri__sinistra">
             <ChildrenColumn
@@ -115,6 +119,7 @@ export function WishlistsPage() {
               today={today}
               computer
               selectedId={first.id}
+              currentKind="true"
             />
           </div>
           <div className="colonne-desideri__destra lista-desideri">
@@ -123,6 +128,7 @@ export function WishlistsPage() {
               childId={first.id}
               computer
               onChanged={() => void reload()}
+              onOffline={setListOffline}
             />
           </div>
         </div>

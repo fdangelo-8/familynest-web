@@ -283,9 +283,13 @@ const ROUTES: readonly RouteDef[] = [
       fallback: id && UUID.test(id) ? `/figli/${id}/lista-desideri` : "/nest",
     }),
     bottomNav: false,
-    desktop: { title: it.shell.spaces },
-    back: ([id]) =>
-      id && UUID.test(id) ? `/figli/${id}/lista-desideri` : "/nest",
+    // On a computer the idea is a panel over the list: the bar is the one of
+    // the list («Condividi la lista», «Nuova idea»), without the arrow.
+    desktop: {
+      title: it.shell.wishlistsTitle,
+      titleHidden: true,
+      desktopAction: true,
+    },
     accepts: ([id, idea]) =>
       Boolean(id && UUID.test(id) && idea && UUID.test(idea)),
   },

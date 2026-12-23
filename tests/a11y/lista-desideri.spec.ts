@@ -178,8 +178,132 @@ test.describe("con un utente usa e getta", () => {
     await axe(page);
   });
 
-  // «axe: foglio Modifica l'idea» e la conferma «Elimina l'idea»: il foglio
-  // arriva con la parte 3 di A15 (#548, #1004); le prove tornano con lui.
+  // ---- A15 part 3 (#1012): the page of an idea, the panel, the sheet and the
+  // confirmations ----------------------------------------------------------
+
+  const isMobile = () => test.info().project.name === "mobile";
+
+  /** Opens the page of an idea (390 px) or its panel over the list (1280 px). */
+  async function openIdea(page: Page, title: string): Promise<WishNest> {
+    const nest = await wishNest(page, { login: true, share: "attivo" });
+    user = nest.user;
+    const { data, error } = await nest.user.admin
+      .from("wishlist_items")
+      .select("id")
+      .eq("household_id", nest.householdId)
+      .eq("title", title)
+      .single();
+    if (error || !data) throw new Error("Idea di prova non trovata");
+    await expect(async () => {
+      await page.goto(`/figli/${nest.childId}/lista-desideri/${data.id}`);
+      await expect(
+        page.getByRole("heading", { name: title, exact: true }),
+      ).toBeVisible({ timeout: 10_000 });
+    }).toPass({ timeout: 60_000 });
+    await waitForAnimationsToEnd(page);
+    return nest;
+  }
+
+  const modifyButton = (page: Page) =>
+    page.getByRole("button", { name: "Modifica", exact: true });
+
+  test("axe: idea libera (390) e pannello (1280)", async ({ page }) => {
+    await openIdea(page, "Diario segreto con lucchetto");
+    await axe(page);
+  });
+
+  test("axe: idea prenotata", async ({ page }) => {
+    await openIdea(page, "Casco per la bici");
+    await axe(page);
+  });
+
+  test("axe: foglio «Modifica l'idea», normale e con errore", async ({
+    page,
+  }) => {
+    await openIdea(page, "Diario segreto con lucchetto");
+    await modifyButton(page).click();
+    const dialog = page.getByRole("dialog", { name: "Modifica l'idea" });
+    await expect(dialog).toBeVisible();
+    await waitForAnimationsToEnd(page);
+    await axe(page);
+    await dialog.getByLabel("Che cosa", { exact: true }).fill("");
+    await dialog.getByRole("button", { name: "Salva", exact: true }).click();
+    const error = dialog.getByText("Scrivi che cosa vorrebbe Sofia.");
+    await expect(error).toBeVisible();
+    await expect(
+      dialog.getByLabel("Che cosa", { exact: true }),
+    ).toHaveAttribute("aria-describedby", /.+/);
+    await axe(page);
+  });
+
+  test("axe: conferme «Elimina» e «Segna come ricevuto»", async ({ page }) => {
+    await openIdea(page, "Casco per la bici");
+    const remove = isMobile()
+      ? page.getByRole("button", { name: "Elimina l'idea", exact: true })
+      : page.getByRole("button", { name: "Elimina", exact: true });
+    await remove.click();
+    await expect(page.getByRole("alertdialog")).toBeVisible();
+    await waitForAnimationsToEnd(page);
+    await axe(page);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("alertdialog")).toBeHidden();
+
+    await page
+      .getByRole("button", { name: "Segna come ricevuto", exact: true })
+      .click();
+    await expect(page.getByRole("alertdialog")).toBeVisible();
+    await waitForAnimationsToEnd(page);
+    await axe(page);
+  });
+
+  test("tastiera a 390 px: ordine del fuoco della pagina dell'idea e Esc dal foglio", async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== "mobile", "ordine della pagina telefono");
+    // An idea with a link of the shop: «Apri» is in the order (CA-24).
+    await openIdea(page, "Diario segreto con lucchetto");
+    await tabTo(page, page.getByRole("link", { name: "Indietro" }));
+    const order: string[] = [];
+    for (let i = 0; i < 8; i++) {
+      const name = await focusedName(page);
+      order.push(name);
+      expect(await focusRingVisible(page), name).toBe(true);
+      if (name === "Elimina l'idea") break;
+      await page.keyboard.press("Tab");
+    }
+    expect(order).toEqual([
+      "Indietro",
+      "Modifica",
+      "Apri Feltrinelli, si apre in una nuova scheda",
+      "Segna come ricevuto",
+      "Elimina l'idea",
+    ]);
+
+    await modifyButton(page).focus();
+    await page.keyboard.press("Enter");
+    await expect(
+      page.getByRole("dialog", { name: "Modifica l'idea" }),
+    ).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(
+      page.getByRole("dialog", { name: "Modifica l'idea" }),
+    ).toBeHidden();
+    await expect(modifyButton(page)).toBeFocused();
+  });
+
+  test("aree di tocco a 390 px: pagina dell'idea", async ({ page }, info) => {
+    test.skip(info.project.name !== "mobile", "solo telefono");
+    await openIdea(page, "Casco per la bici");
+    await touchArea(modifyButton(page), "Modifica");
+    await touchArea(
+      page.getByRole("button", { name: "Segna come ricevuto", exact: true }),
+      "Segna come ricevuto",
+    );
+    await touchArea(
+      page.getByRole("button", { name: "Elimina l'idea", exact: true }),
+      "Elimina l'idea",
+    );
+  });
 
   test("axe: conferma «Disattiva il link»", async ({ page }) => {
     await parents(page, { share: "attivo" });
@@ -255,11 +379,11 @@ test.describe("con un utente usa e getta", () => {
     page,
   }, info) => {
     await parents(page, { share: "attivo" });
-    // The rows are not controls until part 3 of A15: the order is «Condividi»,
-    // the occasions, the «+» of «Idee regalo», «Disattiva il link».
+    // The rows are links from part 3 of A15 (#1012): the order is «Condividi»,
+    // the occasions, the «+» of «Idee regalo», the six rows, «Disattiva il link».
     await tabTo(page, shareButton(page));
     const order: string[] = [];
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 24; i++) {
       const name = await focusedName(page);
       order.push(name);
       expect(await focusRingVisible(page), name).toBe(true);
@@ -277,7 +401,12 @@ test.describe("con un utente usa e getta", () => {
           .replace(/^Compleanno.*/, "Compleanno")
           .replace(/^Notifiche.*/, "Notifiche")
           .replace(/^Nuova idea.*/, "Nuova idea")
-          .replace(/^SSofia.*/, "Sofia"),
+          .replace(/^SSofia.*/, "Sofia")
+          // `focusedName` reads the text of the row: only the title is kept
+          .replace(
+            /^(Diario segreto con lucchetto|Set di acquerelli con pennelli|Cuffie senza fili per bambini|Biglietti per il musical|Casco per la bici|Puzzle da 1000 pezzi).*/,
+            "$1",
+          ),
       ),
     ).toEqual([
       "Condividi la lista",
@@ -286,6 +415,12 @@ test.describe("con un utente usa e getta", () => {
       "Natale",
       "Senza occasione",
       "Aggiungi un'idea per Sofia",
+      "Diario segreto con lucchetto",
+      "Set di acquerelli con pennelli",
+      "Cuffie senza fili per bambini",
+      "Biglietti per il musical",
+      "Casco per la bici",
+      "Puzzle da 1000 pezzi",
       "Disattiva il link",
     ]);
 

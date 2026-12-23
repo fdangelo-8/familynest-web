@@ -698,9 +698,12 @@ Blocco «A1b · OGGI» in fondo a `components.css`; esempi nella galleria con `?
 - Scostamenti dalle tavole, per scelta: il cerchio del «+» delle righe da aggiungere è 40 (misurato in `og1-15`, 39–40) e non 44 come dice la riga della specifica: l'area di tocco è 44. `__altre` non ha padding ai lati: il testo parte sulla stessa linea della spunta (x = 40 in `og1-14`).
 - L'elenco riordinabile con il dito e con la tastiera resta della pagina, come dice la richiesta.
 
-## `ListRow current` e il + tondo a filo (A15 #548, #1016) · da costruire
+## `ListRow current` e il + tondo a filo (A15 #548, #1016) · costruiti (PR `shared/liste-desideri-a15-parte-3`)
 
-Fonte: `docs/specifiche/548-liste-desideri-grafica.md` §4 «Sinistra» e «Destra», tavole `docs/design/computer/desideri-e-aiutanti-p12-16/01` e `02`. `ListRow current` e `.riga-lista--corrente` sono nel codice dalla PR #1011; il valore `"true"` di `aria-current` e la classe `.btn-icona--filo` arrivano con la PR `shared/*` della #1016.
+Fonte: `docs/specifiche/548-liste-desideri-grafica.md` §4 «Sinistra» e «Destra», tavole `docs/design/computer/desideri-e-aiutanti-p12-16/01` e `02`. `ListRow current` e `.riga-lista--corrente` sono nel codice dalla PR #1011; il valore `"true"` di `aria-current`, e la classe `.btn-icona--filo` arrivano con la PR `shared/liste-desideri-a15-parte-3` (A15 parte 3, #1012, #1016). Galleria: esempio `ds-riga-corrente` in `/design-system#liste-desideri`.
+
+- **`ListRow nameFromTitle` e `titleSuffix`** (solo con `href`): il nome del collegamento è il titolo più il testo `titleSuffix` (solo per lo schermo, con la sua virgola, nella classe `.riga-lista__titolo-nascosto`: in linea e senza spazio, perché `.visivamente-nascosto` è assoluta e fa leggere «titolo , prenotata»); la riga sotto e `tag` restano a vista ma `aria-hidden`, e la riga sotto è la descrizione del collegamento (`textId`). Codice di A15 (grafica §10); nessuna regola di design nuova.
+- **`Panel address`** (`address?: boolean`): il pannello è una pagina con il proprio indirizzo (A15: `/figli/<id>/lista-desideri/<idea>` su computer). Non scrive né ascolta la cronologia: come si chiude lo decide la pagina. Resta il fuoco restituito all'elemento che lo ha aperto.
 
 - **`ListRow current`** (`.riga-lista--corrente`): la riga scelta di una colonna di scelta da computer, dove ogni riga porta a una pagina (i figli nella colonna di sinistra di A15; poi persone, liste). Una sola riga scelta per lista. Vale solo con `href`: su una riga ferma o con `onClick` la prop non fa niente (niente classe, niente `aria-current`).
   - **Aspetto:** fondo `--color-carta-2` a riposo, da bordo a bordo della riga (con il raggio che le dà la colonna, `--radius-m` in A15). Il testo non cambia: titolo 600 `--color-inchiostro` (14,51:1 in chiaro, 14,28:1 al buio), riga sotto `--color-inchiostro-2` (5,40:1 e 8,51:1). Nessun bordo, nessuna spunta, nessun peso diverso: è il disegno di Fable.

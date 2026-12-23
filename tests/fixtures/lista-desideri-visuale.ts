@@ -245,6 +245,39 @@ export async function pinLinkExpiry(page: Page, expiresAt: string) {
   });
 }
 
+/** Day an idea was added on screen: «il 28 ottobre», before FIXED_NOW. */
+export const IDEA_ADDED_AT = "2026-10-28T09:00:00+01:00";
+/** Day an idea was taken on screen: «il 30 ottobre». */
+export const IDEA_TAKEN_AT = "2026-10-30T09:00:00+01:00";
+
+/**
+ * The database writes `created_at` of the ideas and of the reservations with
+ * its own clock, and the page of an idea shows «Aggiunta … il <giorno>» and
+ * «Prenotato … il <giorno>». Pins the dates the page of one idea receives, so
+ * the pictures do not depend on the day of the run. The list read goes through
+ * another table and is not touched (its order is by date).
+ */
+export async function pinIdeaDates(page: Page) {
+  await page.route("**/rest/v1/wishlist_items*", async (route) => {
+    if (route.request().method() !== "GET") return route.fallback();
+    const response = await route.fetch();
+    const json: unknown = await response.json();
+    const rows: Array<{
+      created_at?: string;
+      wishlist_reservations?: Array<{ created_at?: string }>;
+    }> = Array.isArray(json) ? json : [json as never];
+    for (const row of rows) {
+      if (!row || typeof row !== "object") continue;
+      if (typeof row.created_at === "string") row.created_at = IDEA_ADDED_AT;
+      const taken = row.wishlist_reservations;
+      for (const reservation of Array.isArray(taken) ? taken : []) {
+        reservation.created_at = IDEA_TAKEN_AT;
+      }
+    }
+    return route.fulfill({ response, json });
+  });
+}
+
 /** A code of the same shape as the real one (64 hex characters), always the same. */
 export const PINNED_SHARE_CODE =
   "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
@@ -319,6 +352,16 @@ export async function settle(page: Page) {
 export async function shoot(page: Page, name: string, fullPage = true) {
   await page.mouse.move(0, 0);
   await expect(page).toHaveScreenshot(name, { fullPage });
+}
+
+/**
+ * At 1280 px: a tall window, set before the page is opened, so the full-page
+ * picture never has to resize the window (the sticky side bar and panel are as
+ * high as the window). Nothing to do on the phone.
+ */
+export async function tallWindow(page: Page) {
+  if (test.info().project.name === "mobile") return;
+  await page.setViewportSize({ width: 1280, height: 1000 });
 }
 
 /** The reads of the list answer like this; the writes go on. */

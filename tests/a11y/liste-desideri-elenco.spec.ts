@@ -42,3 +42,30 @@ for (const scheme of ["light", "dark"] as const) {
     );
   });
 }
+
+// #1015 CA-8: senza rete, a 1280 px, un solo avviso «Sei offline.» sopra le
+// due colonne e nessuna violazione grave.
+test("/liste-desideri senza rete a 1280 px: un solo avviso e axe senza violazioni gravi", async ({
+  page,
+  baseURL,
+}, info) => {
+  test.skip(!throwawayConfigured(), throwawaySkipReason);
+  test.skip(info.project.name === "mobile", "solo a 1280 px");
+  await withFigli(
+    async (ctx) => {
+      await setClock(page, new Date("2026-11-18T10:00:00Z"));
+      await ctx.nest.signIn(page, baseURL, "Ugo");
+      await page.goto("/liste-desideri");
+      await expect(page.getByRole("link", { name: /^Mia/ })).toBeVisible();
+      await page.context().setOffline(true);
+      const notices = page
+        .getByRole("status")
+        .filter({ hasText: "Sei offline." });
+      await expect(notices).toHaveCount(1);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+      expect(await seriousViolations(page)).toEqual([]);
+      await page.context().setOffline(false);
+    },
+    { Mia: "2017-05-14", Nico: "2020-02-09" },
+  );
+});

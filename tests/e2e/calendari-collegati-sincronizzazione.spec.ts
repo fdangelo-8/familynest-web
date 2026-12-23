@@ -1,4 +1,4 @@
-import type { Locator } from "@playwright/test";
+import type { Locator, Request } from "@playwright/test";
 import {
   GOOGLE,
   accountSection,
@@ -41,6 +41,11 @@ test.use({ locale: "it-IT", timezoneId: "Europe/Rome" });
 test.describe.configure({ timeout: 90_000 });
 
 const VISITA = "Visita in banca";
+
+/** «Synchronise now» of the page: answered when the work is finished. */
+const isSync = (request: Request) =>
+  request.method() === "POST" &&
+  new URL(request.url()).pathname === "/calendari-collegati/sincronizza";
 
 /** The different texts of some blocks (a column of U appears with the event). */
 async function distinctTexts(blocks: Locator): Promise<string[]> {
@@ -314,13 +319,32 @@ test.describe("sincronizzazione", () => {
     needsFake();
     test.setTimeout(120_000);
     await withLinker(baseURL, async (u) => {
+      // The requests of synchronisation of the page still on their way.
+      const syncing = new Set<Request>();
+      page.on("request", (request) => {
+        if (isSync(request)) syncing.add(request);
+      });
+      page.on("requestfinished", (request) => syncing.delete(request));
+      page.on("requestfailed", (request) => syncing.delete(request));
+
       await linkAs(u, page, GOOGLE);
+      // The first synchronisation starts after the answer of the link.
+      await expect
+        .poll(async () => (await u.accounts())[0]?.last_synced_at)
+        .toBeTruthy();
       const section = accountSection(page, "google", GOOGLE.email);
       for (const name of ["Tennis", "Festività in Italia"]) {
         const row = calendarRow(section, name);
         await waitHydrated(rowSwitch(row, name));
+        // Answered when the synchronisation of the account is over.
+        const synced = page.waitForResponse(
+          (response) =>
+            isSync(response.request()) &&
+            (response.request().postData() ?? "").includes("accountId"),
+        );
         await rowSwitch(row, name).click();
         await expectSwitch(row, name, true);
+        expect((await synced).status()).toBe(204);
         await expect
           .poll(
             async () =>
@@ -331,7 +355,10 @@ test.describe("sincronizzazione", () => {
       }
       expect((await u.calendars()).filter((c) => c.is_enabled)).toHaveLength(3);
 
-      // l'account risulta vecchio: aprendo la pagina riparte la sincronizzazione
+      // l'account risulta vecchio: aprendo la pagina riparte la sincronizzazione.
+      // Nessuna deve essere ancora in corso: alla fine scrive l'ora di adesso
+      // sull'account, che non sarebbe più vecchio.
+      await expect.poll(() => syncing.size).toBe(0);
       const [account] = await u.accounts();
       const hourAgo = new Date(Date.now() - 3_600_000).toISOString();
       const { error } = await u.user.admin
