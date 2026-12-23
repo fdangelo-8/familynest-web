@@ -16,6 +16,8 @@ Le lezioni unite in una regola di `LEZIONI.md` durante la compattazione sono nel
   > Imposta da: `.github/workflows/guard.yml` (un branch `db/*` tocca solo quelle aree).
 - `security definer`, `service_role` o `pg_cron` che scrive (anche `run_scheduled_*`) → blocco `exception when integrity_constraint_violation` con `private.raise_without_detail(sqlstate, sqlerrm)`; niente `language sql`. Le scritture dirette sotto RLS non portano dettaglio.
   > Imposta da: test di catalogo pgTAP (controllo dei blocchi di eccezione nelle funzioni che scrivono).
+- Due funzioni con lucchetti in ordine diverso → stallo: un solo ordine nella migrazione, anche se la funzione aggiorna un altro membro.
+  > Imposta da: `supabase/tests/household_lock_order.test.sql` (controlla nel sorgente di ogni funzione la posizione di ciascun lucchetto).
 
 ## Sviluppo
 
@@ -26,9 +28,13 @@ Le lezioni unite in una regola di `LEZIONI.md` durante la compattazione sono nel
 - «Nest» scritto a mano in un componente o in un messaggio (anche di conferma) → `BRAND.short`, `BRAND` o `brandText()` / `{nest}` da `src/lib/brand.ts`.
   > Imposta da: `tests/e2e/brand-static.spec.ts` (#502, CA-12 per i messaggi; #1035 ha corretto «Svuota tutto»).
 - Campo con `autoFocus` (lista vuota) → il primo Tab salta «Vai al contenuto»: il fuoco iniziale vale finché il campo non si usa; il link non si ruba se ha già il fuoco.
-  > Imposta da: `tests/e2e/casa-spesa.spec.ts` (CA-28, fuoco nel campo a lista vuota) e il test di «Vai al contenuto» (CA-11 di #67); correzione in #1035.
-- PR grandi o file JSX riscritti per intero → pochi file per volta, modifiche mirate, commit frequenti.
-  > Imposta da: ARCHITETTURA §5 (regole del 21/12: pagine grandi in PR più piccole, una per blocco di criteri).
+  > Imposta da: `tests/e2e/casa-spesa.spec.ts` (CA-28, fuoco nel campo a lista vuota, riga 785) e `tests/e2e/correzioni-proposte.spec.ts` (CA-11 di #67, riga 501); correzione in #1035.
+- Mai importare `package.json` nel codice del client → tutto il file finisce nel bundle; la versione è la costante `APP_VERSION` in `src/lib/app-version.ts`, senza import.
+  > Imposta da: `tests/e2e/aspetto-pezzi.spec.ts` CA-16 (`APP_VERSION` uguale alla versione di `package.json`) e CA-17 (nei file mandati al browser non c'è il resto di `package.json`); correzione di #1017.
+- Cookie cancellati con `maxAge: 0` restano → `expires: new Date(0)` con lo stesso `path`; con scadenza, `maxAge` in secondi, almeno 1.
+  > Imposta da: `tests/e2e/pezzi-accesso-888.spec.ts` (cancellazione del cookie con `expires: new Date(0)`).
+- `aria-current="page"` su tutte le pagine di una sezione → `"true"` per la sezione, `"page"` solo sull'indirizzo esatto (`getNavAriaCurrent`).
+  > Imposta da: `tests/e2e/correzioni-proposte.spec.ts` e `tests/e2e/layout.spec.ts` (usano `getNavAriaCurrent`).
 - CSS module o `<style>` sotto `(app)` → niente; le classi di disposizione vanno nel blocco del designer di `components.css`, via `richiesta-condivisa`.
   > Imposta da: `.claude/agents/sviluppatore.md` (righe 43 e 58).
 - Chiave salvata nuova con «familynest.» in `src/` → usa un nome senza il prodotto (es. `casa.view`).
@@ -46,8 +52,6 @@ Le lezioni unite in una regola di `LEZIONI.md` durante la compattazione sono nel
   > Imposta da: `.claude/hooks/guard-bash.mjs` (blocca `gh issue`, `gh pr`, `gh label`, `gh project`) e la skill `flusso-git`.
 - Due tester in parallelo sulla stessa PR condividono branch locale e indice git: un commit ha cancellato per errore gli spec dell'altro → ogni tester committa solo i propri file con pathspec esplicito, fa `git pull --no-rebase` prima del push e controlla `git show --stat` del proprio commit.
   > Imposta da: `.claude/agents/tester-funzionale.md` (pull prima del commit, pathspec esplicito, nessun `git add -A`).
-- Formattazione → `npx prettier --check`, non `prettier --write` sul progetto; `db:types:local` è l'unico `prettier --write` previsto; bozze con Write nello scratchpad.
-  > Imposta da: `npm run check` (script `format:check`, `prettier --check .`) e `package.json` (`db:types:local`).
 - Job di un workflow con lo stesso nome della suite completa (`test`): `pr-checks` tiene un solo controllo per nome, e il test mirato nascondeva una suite rossa → il job mirato ha un nome suo.
   > Imposta da: `.github/workflows/ci.yml` (job `test (parte N)` e riassuntivo `test`).
 - Vercel conta anche le build ignorate nel limite di 100 deployment al giorno del piano gratuito → per i rami senza anteprima si usa `git.deploymentEnabled` in `vercel.json`.
