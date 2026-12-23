@@ -15,7 +15,8 @@ export type LocalState = {
 /**
  * The page runs as the installed app: the `display-mode` query is replaced
  * before the page loads, for every page of the context. `state` is written
- * once, before the first load; `hiddenAgoMs` is relative to the real clock.
+ * once, before the first load; `hiddenAgoMs` is relative to the clock of the
+ * page (pin it first with `page.clock.setFixedTime`).
  */
 export async function installApp(
   page: Page,
@@ -55,10 +56,37 @@ export async function installApp(
 
 export const splash = (page: Page) => page.getByTestId("splash");
 
+/** The pinned «now» of the tests: 18/11/2026, 15:00 in Rome (CET, UTC+1) */
+export const SPLASH_NOW = new Date("2026-11-18T14:00:00Z");
+
+/** The state of someone who already saw the long splash on `SPLASH_NOW` */
 export const todayState = (): LocalState => ({
-  lastLongDay: splashDayKey(new Date()),
+  lastLongDay: splashDayKey(SPLASH_NOW),
   lastVersion: APP_VERSION,
 });
+
+/**
+ * Records whether the splash was EVER switched on (`data-splash` on <html>),
+ * even for an instant: «non compare mai» cannot be checked after the fact.
+ */
+export async function watchSplash(page: Page) {
+  await page.context().addInitScript(() => {
+    new MutationObserver(() => {
+      if (document.documentElement?.hasAttribute("data-splash")) {
+        (window as unknown as { splashShown?: boolean }).splashShown = true;
+      }
+    }).observe(document, {
+      attributes: true,
+      subtree: true,
+      attributeFilter: ["data-splash"],
+    });
+  });
+}
+
+export const splashShown = (page: Page) =>
+  page.evaluate(() =>
+    Boolean((window as unknown as { splashShown?: boolean }).splashShown),
+  );
 
 /**
  * Opens `path` with the page clock stopped BEFORE the app starts: the files of

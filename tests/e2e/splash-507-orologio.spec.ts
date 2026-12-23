@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { APP_VERSION } from "../../src/lib/app-version";
 import {
+  SPLASH_NOW,
   STATE_KEY,
   installApp,
   openWithStoppedClock,
@@ -89,10 +90,21 @@ test.describe("lunghezze esatte", () => {
     await openWithStoppedClock(page, "/accesso", AFTERNOON);
     await expect(splash(page)).toHaveAttribute("data-splash", "breve");
     await page.clock.runFor(50);
-    const opacity = await splash(page)
-      .locator(".marchio__nome")
-      .evaluate((el) => getComputedStyle(el).opacity);
-    expect(opacity).toBe("1");
+    // The mark and the name: the product of the opacities up to the splash
+    const seen = await splash(page).evaluate((root) =>
+      [".marchio__segno", ".marchio__tetto", ".marchio__nome"].map(
+        (selector) => {
+          let node: Element | null = root.querySelector(selector);
+          let opacity = 1;
+          while (node && node !== root) {
+            opacity *= Number(getComputedStyle(node).opacity);
+            node = node.parentElement;
+          }
+          return opacity;
+        },
+      ),
+    );
+    expect(seen).toEqual([1, 1, 1]);
     await page.clock.runFor(1029);
     await expect(splash(page)).toHaveCount(1);
     await page.clock.runFor(1);
@@ -111,6 +123,50 @@ test.describe("lunghezze esatte", () => {
     await expect(splash(page)).toHaveCount(1);
     await page.clock.runFor(1);
     await gone(page);
+  });
+});
+
+test.describe("buio e deposito chiuso", () => {
+  for (const [kind, state, length] of [
+    ["breve", TODAY, 1400],
+    ["lunga", undefined, 2900],
+  ] as const) {
+    test(`F6-4: al buio la ${kind} dura ${length} ms, come in chiaro`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme: "dark" });
+      await page.setViewportSize(PHONE);
+      await installApp(page, state);
+      await openWithStoppedClock(page, "/accesso", AFTERNOON);
+      await expect(splash(page)).toHaveAttribute("data-splash", kind);
+      await page.clock.runFor(length - 1);
+      await expect(splash(page)).toHaveCount(1);
+      await page.clock.runFor(1);
+      await gone(page);
+    });
+  }
+
+  test("CA-12: con il deposito chiuso lo splash non c'è più a 1400 ms, senza errori", async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.setViewportSize(PHONE);
+    await installApp(page);
+    await page.addInitScript(() => {
+      const original = Storage.prototype.getItem;
+      Storage.prototype.getItem = function (key: string) {
+        if (this === window.localStorage) throw new Error("storage shut");
+        return original.call(this, key);
+      };
+    });
+    await openWithStoppedClock(page, "/accesso", AFTERNOON);
+    await expect(splash(page)).toHaveAttribute("data-splash", "breve");
+    await page.clock.runFor(1400);
+    await gone(page);
+    expect(await topAtCentre(page, 195, 422)).not.toBe("splash");
+    await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+    expect(errors).toEqual([]);
   });
 });
 
@@ -163,8 +219,8 @@ test.describe("salto", () => {
     page,
   }) => {
     await page.setViewportSize(PHONE);
-    await installApp(page, { ...todayState(), hiddenAgoMs: 600_000 });
-    await page.goto("/accesso");
+    await installApp(page, TODAY);
+    await openWithStoppedClock(page, "/accesso", AFTERNOON);
     await expect(splash(page)).toHaveAttribute("data-splash", "breve");
     // A real button of the page, right under the finger
     await page.evaluate(() => {
@@ -182,7 +238,14 @@ test.describe("salto", () => {
     const url = page.url();
     await page.mouse.move(195, 422);
     await page.mouse.down();
-    await page.waitForTimeout(300);
+    await expect
+      .poll(() =>
+        splash(page).evaluate((el) =>
+          el.getAnimations().some((a) => !(a instanceof CSSAnimation)),
+        ),
+      )
+      .toBe(true);
+    await page.clock.runFor(300);
     await gone(page);
     // The click that the browser would send to the control under the finger
     // while it is still down (a touch sends it to the element at the point)
@@ -198,7 +261,7 @@ test.describe("salto", () => {
       await page.evaluate(() => document.activeElement?.id ?? ""),
     ).not.toBe("probe");
     // Counter-proof: once the finger is up, the same button answers again
-    await page.waitForTimeout(400);
+    await page.clock.runFor(400);
     await page.locator("#probe").click();
     expect(await clicks()).toBe(1);
   });
@@ -239,6 +302,7 @@ test.describe("giorno dello splash e colori", () => {
     }) => {
       await page.emulateMedia({ colorScheme: scheme });
       await page.setViewportSize(PHONE);
+      await page.clock.setFixedTime(SPLASH_NOW);
       await installApp(page);
       await page.goto("/accesso");
       await expect(splash(page)).toHaveAttribute("data-splash", "lunga");
@@ -274,6 +338,7 @@ test.describe("giorno dello splash e colori", () => {
   }) => {
     await page.emulateMedia({ colorScheme: "dark" });
     await page.setViewportSize({ width: 768, height: 1024 });
+    await page.clock.setFixedTime(SPLASH_NOW);
     await installApp(page, { ...todayState(), hiddenAgoMs: 600_000 });
     await page.goto("/accesso");
     await expect(splash(page)).toHaveAttribute("data-splash", "breve");

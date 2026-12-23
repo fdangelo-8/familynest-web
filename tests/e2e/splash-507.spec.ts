@@ -1,15 +1,18 @@
 import { expect, test } from "@playwright/test";
 import { APP_VERSION } from "../../src/lib/app-version";
-import { splashDayKey } from "../../src/lib/datetime";
 import {
+  SPLASH_NOW,
   STATE_KEY,
   installApp,
   splash,
+  splashShown,
   todayState,
+  watchSplash,
   type LocalState,
 } from "../fixtures/splash";
 
-// F6 (#507): the splash of the installed app, with the page clock running (the
+// F6 (#507): the splash of the installed app, with the date pinned
+// (`setFixedTime`: timers keep running) and the timers real (the
 // exact lengths and the skip are in `splash-507-orologio.spec.ts`, which stops
 // the clock; users and Nests in `splash-507-utenti.spec.ts`). «App installata»
 // is the `display-mode` query replaced before the page loads (spec 507 §9).
@@ -19,11 +22,12 @@ import {
 const SPLASH = "splash";
 
 test.describe("splash dell'app installata", () => {
-  test.beforeEach(({}, info) => {
+  test.beforeEach(async ({ page }, info) => {
     test.skip(
       info.project.name !== "desktop",
       "ogni test imposta la sua finestra",
     );
+    await page.clock.setFixedTime(SPLASH_NOW);
   });
 
   test("CA-1: la prima apertura è lunga, con il nome e la frase, senza la riga della versione", async ({
@@ -47,8 +51,11 @@ test.describe("splash dell'app installata", () => {
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await installApp(page, { ...todayState(), hiddenAgoMs: 600_000 });
+    await watchSplash(page);
     await page.goto("/accesso");
     await expect(splash(page)).toHaveAttribute("data-splash", "breve");
+    // Counter-proof of the recorder used by the «mai» tests
+    expect(await splashShown(page)).toBe(true);
     await expect(splash(page)).not.toContainText("La casa,");
     await expect(splash(page)).toHaveCount(0, { timeout: 4_000 });
     // Sotto c'è la pagina, raggiungibile dal centro della finestra
@@ -74,7 +81,7 @@ test.describe("splash dell'app installata", () => {
       (key) => JSON.parse(localStorage.getItem(key) ?? "{}") as LocalState,
       STATE_KEY,
     );
-    expect(saved.lastLongDay).toBe(splashDayKey(new Date()));
+    expect(saved.lastLongDay).toBe("2026-11-18");
     expect(saved.lastVersion).toBe(APP_VERSION);
   });
 
@@ -84,7 +91,7 @@ test.describe("splash dell'app installata", () => {
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await installApp(page, {
-      lastLongDay: splashDayKey(new Date()),
+      lastLongDay: "2026-11-18",
       lastVersion: "0.0.1",
       hiddenAgoMs: 600_000,
     });
@@ -109,24 +116,26 @@ test.describe("splash dell'app installata", () => {
     );
   });
 
-  test("CA-7: tornando entro un minuto niente splash; dopo un minuto la lunga con la versione", async ({
+  test("CA-7: a 59 s niente splash, mai; a 60 s la lunga con la versione", async ({
     page,
     context,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await installApp(page, {
-      lastLongDay: splashDayKey(new Date()),
+      lastLongDay: "2026-11-18",
       lastVersion: "0.0.1",
-      hiddenAgoMs: 55_000,
+      hiddenAgoMs: 59_000,
     });
+    await watchSplash(page);
     await page.goto("/accesso");
     await expect(page.locator("main, h1").first()).toBeVisible();
     await expect(splash(page)).toHaveCount(0);
+    expect(await splashShown(page)).toBe(false);
 
-    // Un altro avvio, oltre il minuto: la lunga con la riga della versione
+    // Un altro avvio, a un minuto esatto: la lunga con la riga della versione
     await page.evaluate((key) => {
       const state = JSON.parse(localStorage.getItem(key) ?? "{}");
-      state.lastHiddenAt = new Date(Date.now() - 65_000).toISOString();
+      state.lastHiddenAt = new Date(Date.now() - 60_000).toISOString();
       localStorage.setItem(key, JSON.stringify(state));
     }, STATE_KEY);
     const next = await context.newPage();
@@ -168,6 +177,8 @@ test.describe("splash dell'app installata", () => {
     await page.waitForFunction(
       () => !(window as unknown as { leaving?: boolean }).leaving,
     );
+    // Without a session the onboarding sends to the access page
+    await expect(page).toHaveURL(/\/accesso$/);
     await expect(splash(page)).toHaveAttribute("data-splash", /breve|lunga/);
     await expect(splash(page)).toBeVisible();
     const saved = await page.evaluate(
@@ -180,6 +191,7 @@ test.describe("splash dell'app installata", () => {
   test("CA-10: nella scheda del browser non c'è mai, a 390 e a 1280", async ({
     page,
   }) => {
+    await watchSplash(page);
     for (const size of [
       { width: 390, height: 844 },
       { width: 1280, height: 800 },
@@ -190,6 +202,7 @@ test.describe("splash dell'app installata", () => {
         page.getByRole("heading", { level: 1 }).first(),
       ).toBeVisible();
       await expect(splash(page)).toHaveCount(0);
+      expect(await splashShown(page)).toBe(false);
       expect(
         await page.evaluate(() => localStorage.getItem("fn-splash-v1")),
       ).toBeNull();
@@ -199,9 +212,11 @@ test.describe("splash dell'app installata", () => {
   test("CA-11: sulle pagine pubbliche non compare", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await installApp(page);
+    await watchSplash(page);
     await page.goto("/privacy");
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
     await expect(splash(page)).toHaveCount(0);
+    expect(await splashShown(page)).toBe(false);
   });
 
   test("CA-29: nell'app installata con la forma del computer non compare", async ({
@@ -209,9 +224,11 @@ test.describe("splash dell'app installata", () => {
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await installApp(page);
+    await watchSplash(page);
     await page.goto("/accesso");
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
     await expect(splash(page)).toHaveCount(0);
+    expect(await splashShown(page)).toBe(false);
   });
 
   test("CA-12: se il deposito lancia un errore, lo splash è breve e la pagina si usa", async ({
@@ -326,20 +343,27 @@ test.describe("splash dell'app installata", () => {
       await installApp(page, { ...todayState(), hiddenAgoMs: 600_000 });
       await page.goto("/accesso");
       await expect(splash(page)).toHaveAttribute("data-splash", "breve");
-      const colors = await splash(page).evaluate((el) => {
+      const { colors, all } = await splash(page).evaluate((el) => {
         const animations = el.getAnimations();
-        const result: string[] = [];
-        // Inizio, metà del passaggio (1000 ms) e dopo la fine (1300 ms)
-        for (const time of [0, 1000, 1300]) {
+        const at = (time: number) => {
           for (const animation of animations) {
             animation.pause();
             animation.currentTime = time;
           }
-          result.push(getComputedStyle(el).backgroundColor);
-        }
-        return result;
+          return getComputedStyle(el).backgroundColor;
+        };
+        return {
+          // Inizio, metà del passaggio (1000 ms) e dopo la fine (1300 ms)
+          colors: [at(0), at(1000), at(1300)],
+          all: Array.from({ length: 28 }, (_, step) => at(step * 50)),
+        };
       });
       expect(colors).toEqual([...expected]);
+      // F6-4: al buio mai i colori chiari, in nessun istante
+      if (scheme === "dark") {
+        expect(all).not.toContain("rgb(187, 225, 244)");
+        expect(all).not.toContain("rgb(42, 127, 142)");
+      }
     });
   }
 

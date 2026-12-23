@@ -1,7 +1,16 @@
 import { expect, test, type Page } from "@playwright/test";
 import { signInAs, skipReason, usersConfigured } from "../fixtures/auth";
 import { SEED_HOME_A, SEED_HOME_B } from "../fixtures/invito";
-import { STATE_KEY, installApp, splash } from "../fixtures/splash";
+import { APP_VERSION } from "../../src/lib/app-version";
+import {
+  SPLASH_NOW,
+  STATE_KEY,
+  installApp,
+  openWithStoppedClock,
+  splash,
+  splashShown,
+  watchSplash,
+} from "../fixtures/splash";
 import {
   createThrowawayUser,
   throwawayConfigured,
@@ -119,10 +128,10 @@ test.describe("splash con la sessione aperta", () => {
     baseURL,
   }) => {
     needsShared();
+    await page.clock.setFixedTime(SPLASH_NOW);
     await installApp(page);
     await openOggi(page, baseURL as string, "A");
     await expect(splash(page)).toHaveCount(0, { timeout: 8_000 });
-    const before = Date.now();
     await page.evaluate(() => {
       const state = { value: "hidden" };
       (window as unknown as { visibility: typeof state }).visibility = state;
@@ -135,18 +144,18 @@ test.describe("splash con la sessione aperta", () => {
     const saved = JSON.parse((await splashStorage(page)).state ?? "{}") as {
       lastHiddenAt?: string;
     };
-    const hiddenAt = Date.parse(saved.lastHiddenAt ?? "");
-    expect(hiddenAt).toBeGreaterThanOrEqual(before - 50);
-    expect(hiddenAt).toBeLessThanOrEqual(Date.now() + 50);
-    // Back to the app: no splash, and the instant stays the one of the exit
+    expect(saved.lastHiddenAt).toBe(SPLASH_NOW.toISOString());
+    // Back to the app five minutes later: no splash, and the instant stays
+    // the one of the exit
+    await page.clock.setFixedTime(new Date(SPLASH_NOW.getTime() + 300_000));
     await page.evaluate(() => {
       (
         window as unknown as { visibility: { value: string } }
       ).visibility.value = "visible";
       document.dispatchEvent(new Event("visibilitychange"));
     });
-    await page.waitForTimeout(500);
     await expect(splash(page)).toHaveCount(0);
+    await expect(page.locator("html")).not.toHaveAttribute("data-splash");
     const after = JSON.parse((await splashStorage(page)).state ?? "{}") as {
       lastHiddenAt?: string;
     };
@@ -213,6 +222,93 @@ test.describe("splash con la sessione aperta", () => {
       ).toBeVisible();
       await expect(splash(page)).toHaveCount(0);
     } finally {
+      await user.remove();
+    }
+  });
+
+  test("CA-8: ricarica di /oggi ed «Esci» premuto davvero: nessun altro splash", async ({
+    page,
+    baseURL,
+  }) => {
+    needsThrowaway();
+    const { user } = await createNestUser(
+      "Persona di prova",
+      "Casa di prova",
+      "Prova",
+    );
+    try {
+      await installApp(page);
+      await watchSplash(page);
+      await openOggi(page, baseURL as string, user);
+      await expect(splash(page)).toHaveCount(0, { timeout: 8_000 });
+
+      await page.reload();
+      await expect(page).toHaveURL(/\/oggi$/);
+      await expect(
+        page.getByRole("heading", { level: 1 }).first(),
+      ).toBeVisible();
+      await expect(splash(page)).toHaveCount(0);
+      expect(await splashShown(page)).toBe(false);
+
+      await page.goto("/profilo");
+      await page.getByRole("button", { name: "Esci", exact: true }).click();
+      await page
+        .getByRole("dialog")
+        .getByRole("button", { name: "Esci", exact: true })
+        .click();
+      await expect(page).toHaveURL(/\/accesso$/, { timeout: 20_000 });
+      await expect(
+        page.getByRole("heading", { level: 1 }).first(),
+      ).toBeVisible();
+      await expect(splash(page)).toHaveCount(0);
+      expect(await splashShown(page)).toBe(false);
+    } finally {
+      await user.remove();
+    }
+  });
+
+  test("CA-19: con la lettura di Oggi trattenuta, a 1400 ms si vede lo scheletro", async ({
+    page,
+    baseURL,
+  }) => {
+    needsThrowaway();
+    const { user } = await createNestUser(
+      "Persona di prova",
+      "Casa di prova",
+      "Prova",
+    );
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let held = 0;
+    try {
+      await page.setViewportSize(PHONE);
+      await installApp(page, {
+        lastLongDay: "2026-11-18",
+        lastVersion: APP_VERSION,
+        lastHiddenAt: "2026-11-18T13:50:00.000Z",
+      });
+      await user.signInContext(page.context(), baseURL as string);
+      // The reads of the page are the browser's: they wait here
+      await page.route("**/rest/v1/**", async (route) => {
+        held += 1;
+        await gate;
+        await route.continue().catch(() => undefined);
+      });
+      await openWithStoppedClock(page, "/oggi", SPLASH_NOW);
+      await expect(splash(page)).toHaveAttribute("data-splash", "breve");
+      await expect.poll(() => held).toBeGreaterThan(0);
+      await page.clock.runFor(1400);
+      await expect(splash(page)).toHaveCount(0);
+      await expect(
+        page.locator('[aria-busy="true"]').filter({
+          has: page.locator(".skeleton"),
+        }),
+      ).toBeVisible();
+    } finally {
+      release();
+      await page.unrouteAll({ behavior: "ignoreErrors" });
       await user.remove();
     }
   });

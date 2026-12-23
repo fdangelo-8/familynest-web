@@ -51,9 +51,29 @@ test.describe("scena di Oggi", () => {
     }
   });
 
+  test("CA-23, F6-1: con l'attributo del tema scuro, a sistema chiaro, la scena è la notte", async ({
+    page,
+  }) => {
+    await open(page);
+    await page.evaluate(() => {
+      document.documentElement.setAttribute("data-aspetto", "scuro");
+    });
+    for (const moment of MOMENTS) {
+      const scene = page.getByTestId(`ds-scena-${moment}`).getByTestId("scena");
+      await expect(visibleLayer(scene)).toHaveCount(1);
+      await expect(visibleLayer(scene)).toHaveAttribute(
+        "data-momento",
+        "notte",
+      );
+      await expect(scene.locator(".solo-chiaro")).toBeHidden();
+    }
+  });
+
   test("CA-23, F6-1: nel tema scuro la scena è sempre la notte", async ({
     page,
   }) => {
+    // 13:00 di Roma, come in F6-1
+    await page.clock.setFixedTime(new Date("2026-11-18T12:00:00Z"));
     await open(page, "dark");
     for (const moment of MOMENTS) {
       const scene = page.getByTestId(`ds-scena-${moment}`).getByTestId("scena");
@@ -100,6 +120,8 @@ test.describe("scena di Oggi", () => {
         opacity: s.getAttribute("opacity"),
       })),
     }));
+    await expect(svg).toHaveAttribute("viewBox", "0 0 390 300");
+    await expect(svg).toHaveAttribute("preserveAspectRatio", "xMidYMax slice");
     expect(drawn.stops).toEqual(["#081a33", "#1e3a5c"]);
     const colors = drawn.fills.map((f) => f.fill);
     for (const color of [
@@ -126,17 +148,26 @@ test.describe("scena di Oggi", () => {
     }
   });
 
-  test("F6-3: nessun filtro né fusione di colori sulla scena", async ({
+  test("F6-3: nessun filtro né fusione di colori sulla scena, in chiaro e al buio", async ({
     page,
   }) => {
-    await open(page);
-    const flat = await page.getByTestId("ds-scena-sera").evaluate((el) =>
-      Array.from(el.querySelectorAll("*")).every((node) => {
-        const style = getComputedStyle(node);
-        return style.filter === "none" && style.mixBlendMode === "normal";
-      }),
-    );
-    expect(flat).toBe(true);
+    for (const scheme of ["light", "dark"] as const) {
+      await open(page, scheme);
+      const flat = await page.getByTestId("ds-scena-sera").evaluate((el) =>
+        Array.from(el.querySelectorAll("*")).every((node) => {
+          const style = getComputedStyle(node);
+          return style.filter === "none" && style.mixBlendMode === "normal";
+        }),
+      );
+      expect(flat, scheme).toBe(true);
+    }
+  });
+
+  test("F6-5: al buio il fondo dietro la scena è #1d3536", async ({ page }) => {
+    await open(page, "dark");
+    await expect(
+      page.getByTestId("ds-scena-sera").getByTestId("scena"),
+    ).toHaveCSS("background-color", "rgb(29, 53, 54)");
   });
 
   test("CA-25: sera → notte: la scena nuova entra con 600 ms di opacità", async ({
