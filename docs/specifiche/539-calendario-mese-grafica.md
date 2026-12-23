@@ -96,7 +96,7 @@ Decisione di Francesco del 21/12/2026 (#970, opzione A): un bordino interno di 1
 
 - **Testa:** `.testa-giornata` di Oggi con `padding-top: 0`, `--space-8` sopra dopo la legenda (misurato 31). `h2.testa-giornata__titolo` («Mercoledì 9»; fuori dal mese «Giovedì 1 luglio»), `p.testa-giornata__meta` con l'informazione (regola 7), a destra `a.btn-icona.btn-icona--pieno` «Nuovo impegno» con `plus` 24. Al 200% titolo e informazione vanno a capo, il «+» resta in alto a destra.
 - **Primo elemento** subito sotto la testa, senza spazio in più: il «+» alto 44 fa già la distanza (ap1-24, ap1-26).
-- **Avviso senza scuola:** `Alert variant="info" icon="graduation-cap" bordered` (`.avviso--bordato`, §8): fondo `--color-superficie`, filo `--border-sottile` `--color-filo-2` (misurato `#C3CCC9`), raggio `--radius-m` (misurato 12), icona 20 `--color-inchiostro` allineata alla prima riga, testo `--color-inchiostro`, nessuna azione, largo quanto il contenuto. Sotto, le righe senza spazio in più.
+- **Avviso senza scuola:** `Alert variant="info" icon="graduation-cap" bordered` (`.avviso--bordato`, §8): fondo, filo e raggio come nella descrizione unica di `.avviso--bordato` in `.claude/skills/design-system/riferimento/componenti.md` («Pezzi condivisi di B6 · Proposte», `Alert bordered`; raggio misurato 12: obiettivo `--radius-m`, correzione del codice con #1033), icona 20 `--color-inchiostro` allineata alla prima riga, testo `--color-inchiostro`, nessuna azione, largo quanto il contenuto. Sotto, le righe senza spazio in più.
 - **Riga della ricorrenza:** `div.riga-impegno.riga-impegno--ricorrenza` (non è un link): prima colonna `--size-icona-l` con `Icon name="cake" size="l"` (24, `--color-inchiostro`) al posto dell'ora, `column-gap: var(--space-5)` (titolo a 68 dal bordo come in ap1-25, contro 82 delle righe con l'ora), titolo 600 e seconda riga `Ricorrenza · ogni anno` come la riga impegno, nessuna pila di pallini, nessuna freccia. Divisore `--color-filo` con le righe vicine, come le altre.
 - **Altre righe:** quelle della Settimana, nell'ordine del requisito (regola 8): «Tutto il giorno», gruppi `.sovrapposti`, righe in ordine d'inizio, `.riga-impegno--insieme` alla sua ora, righe mascherate. Nel mese non c'è la linea dell'«adesso» (non disegnata).
 
@@ -191,7 +191,7 @@ In `src/app/components.css`, nel blocco del calendario, al posto delle regole di
 4. **`.legenda-mese`**, `__voce`, `__segno`, `__segno--scuola`, `__segno--stessa-ora` (§2.5).
 5. **`.periodo__anno`** (§2.1).
 6. **`.riga-impegno--ricorrenza`** e `.riga-impegno__icona` (§2.7).
-7. **`.avviso--bordato`** e la prop `bordered` di `Alert` (§2.7). Generica, non più legata a `offline`: raggio `--radius-m`, misurato uguale in `ap1-26` e in `rt1-23`.
+7. **`.avviso--bordato`** e la prop `bordered` di `Alert` (§2.7). Generica, non più legata a `offline`. Costruita con B6 (#795): fondo, filo e raggio nella descrizione unica di `componenti.md` (`Alert bordered`); il raggio misurato 12 in `ap1-26` e in `rt1-23` vince sul `--radius-l` del codice (#985): obiettivo `--radius-m`, correzione con #1033.
 8. **`.mese`** (contenitore della pagina) con la stessa regola di `.settimana` da 900 px: `max-width: var(--grid-colonna-stretta)` e il «+» nascosto.
 9. Icone: `graduation-cap` (PR #908), `cake`, `sparkle`, `triangle-alert` (già nello sprite).
 

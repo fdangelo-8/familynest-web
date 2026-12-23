@@ -51,6 +51,27 @@ export function splitShopping(
   };
 }
 
+const SKIP_LINK = "a.vai-al-contenuto";
+
+/**
+ * Focus placed by the page, not by the person: until the field is used, the
+ * first Tab still goes to «Vai al contenuto», as on every other page (#67).
+ */
+function focusKeepingSkipLink(input: HTMLInputElement) {
+  input.focus();
+  const events = ["keydown", "pointerdown", "blur"] as const;
+  const handOver = (event: Event) => {
+    events.forEach((name) => input.removeEventListener(name, handOver));
+    if (!(event instanceof KeyboardEvent)) return;
+    if (event.key !== "Tab" || event.shiftKey || input.value !== "") return;
+    const link = document.querySelector<HTMLAnchorElement>(SKIP_LINK);
+    if (!link) return;
+    event.preventDefault();
+    link.focus();
+  };
+  events.forEach((name) => input.addEventListener(name, handOver));
+}
+
 /** Rows drawn as skeletons: phone 3 rows of 72, computer 6 rows (board 06). */
 function Loading({ desktop }: { desktop: boolean }) {
   const rows = desktop ? 6 : 3;
@@ -125,7 +146,9 @@ export function SpesaColumn({
   useEffect(() => {
     if (desktop && ready && isEmpty && !focusedEmpty.current) {
       focusedEmpty.current = true;
-      inputRef.current?.focus();
+      // Never take the focus back from someone already on «Vai al contenuto».
+      if (document.activeElement?.matches(SKIP_LINK)) return;
+      if (inputRef.current) focusKeepingSkipLink(inputRef.current);
     }
   }, [desktop, ready, isEmpty]);
 
