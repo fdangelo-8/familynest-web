@@ -60,6 +60,35 @@ const patches = (page: Page, pattern: RegExp, bodies: string[]) =>
     }
   });
 
+const answers = (page: Page, pattern: RegExp, statuses: number[]) =>
+  page.on("response", (response) => {
+    const method = response.request().method();
+    if (method === "PATCH" && pattern.test(response.url())) {
+      statuses.push(response.status());
+    }
+  });
+
+/**
+ * Lets the `count`-th write held by `slowWrites` leave and waits for its
+ * answer. The delay runs on the page clock, which is stopped, and it may be set
+ * well after the tap: a new choice waits for the answer to the one before. So
+ * the clock moves until the request has left, not once after the tap.
+ */
+async function letWriteGo(
+  page: Page,
+  bodies: string[],
+  statuses: number[],
+  count: number,
+): Promise<void> {
+  await expect
+    .poll(async () => {
+      if (bodies.length < count) await page.clock.runFor(1100);
+      return bodies.length;
+    })
+    .toBe(count);
+  await expect.poll(() => statuses.length).toBe(count);
+}
+
 test.describe("la spunta (CA-10, CA-11)", () => {
   test("CA-10: «Fatto» con «Annulla», i conti scendono, la scrittura parte subito e chiuso il messaggio la riga esce", async ({
     page,
@@ -546,16 +575,18 @@ test.describe("senza rete e privacy (CA-24, CA-25)", () => {
     patches(page, /\/rest\/v1\/todos/, todoBodies);
     patches(page, /\/rest\/v1\/shopping_items/, shoppingBodies);
     await slowWrites(page);
-    // The delay of the writes runs on the page clock, which is stopped: each
-    // second of the clock lets the held request go.
+    const todoAnswers: number[] = [];
+    const shoppingAnswers: number[] = [];
+    answers(page, /\/rest\/v1\/todos/, todoAnswers);
+    answers(page, /\/rest\/v1\/shopping_items/, shoppingAnswers);
     await tickTodo(page).click();
-    await page.clock.runFor(1100);
+    await letWriteGo(page, todoBodies, todoAnswers, 1);
     await undoOf(page, "Fatto:").click();
-    await page.clock.runFor(1100);
+    await letWriteGo(page, todoBodies, todoAnswers, 2);
     await tickShopping(page).click();
-    await page.clock.runFor(1100);
+    await letWriteGo(page, shoppingBodies, shoppingAnswers, 1);
     await undoOf(page, "Preso:").click();
-    await page.clock.runFor(1100);
+    await letWriteGo(page, shoppingBodies, shoppingAnswers, 2);
     // The requests are seen while the page is still there; then it is left.
     await expectUndone(casa);
     await expectLatteUntaken(casa);
