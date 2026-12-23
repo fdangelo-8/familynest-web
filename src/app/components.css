@@ -305,6 +305,24 @@
   box-shadow: var(--shadow-controllo);
   color: var(--color-latte);
 }
+/* «+» tondo a filo da 40 (area 44 come `.btn-icona`): il «+» di «Idee regalo»
+   da computer, A15 #548 (#1016). Fondo trasparente, filo interno
+   `--color-filo-2`; passaggio del mouse e premuto `--color-carta-2`. */
+.btn-icona--filo {
+  border-radius: var(--radius-tondo);
+  background: transparent;
+  box-shadow: inset 0 0 0 var(--border-sottile) var(--color-filo-2);
+  color: var(--color-inchiostro);
+  transition: background-color var(--durata-rapida);
+}
+.btn-icona--filo:active:not(:disabled, [aria-disabled="true"]) {
+  background: var(--color-carta-2);
+}
+@media (hover: hover) {
+  .btn-icona--filo:hover:not(:disabled, [aria-disabled="true"]) {
+    background: var(--color-carta-2);
+  }
+}
 /* Testa di «La giornata» (A1a #820): titolo e meta a sinistra, il «+» a destra
    (sempre in alto a destra: col testo grande il testo va su due righe). Senza
    il testo il «+» resta a destra. */
@@ -5228,7 +5246,8 @@ main[tabindex="-1"]:focus {
       [aria-disabled="true"],
       .btn-icona--carta,
       .btn-icona--piccolo,
-      .btn-icona--pieno
+      .btn-icona--pieno,
+      .btn-icona--filo
     ),
   .chip:hover:not(
       :disabled,
@@ -5286,7 +5305,8 @@ main[tabindex="-1"]:focus {
     [aria-disabled="true"],
     .btn-icona--carta,
     .btn-icona--piccolo,
-    .btn-icona--pieno
+    .btn-icona--pieno,
+    .btn-icona--filo
   ),
 .scelta:active:not(:disabled, [aria-disabled="true"]) {
   background: var(--color-carta);
@@ -14901,26 +14921,162 @@ a.conti__conto:active {
     padding-inline-start: var(--space-8);
     border-inline-start: var(--border-sottile) solid var(--color-filo);
   }
-  /* Il + è tondo a filo sul computer (variante di C9) */
-  .colonne-desideri .lista-desideri__idee .btn-icona--pieno {
-    border: var(--border-sottile) solid var(--color-filo-2);
-    border-radius: 50%;
-    background: transparent;
-    box-shadow: none;
-    color: var(--color-inchiostro);
-    transition: background-color var(--durata-rapida);
+}
+
+/* ========================================================================
+   «LISTE DEI DESIDERI» · A15 (#548), parte 3: l'idea
+   Solo variabili. Specifica: docs/specifiche/548-liste-desideri-grafica.md,
+   §3 «Idea», §4 (pannello e una colonna) e §5 (scheletro). Telefono: la
+   pagina; computer: il pannello a destra con la lista sempre visibile.
+   Sta prima di «Notifiche · A10»: il test di quella sezione legge il file da
+   lì alla fine e vieta le misure scritte a mano, che qui restano solo nelle
+   larghezze delle query.
+   ======================================================================== */
+.idea-desideri {
+  padding-top: var(--space-2);
+}
+.idea-desideri__titolo {
+  margin: var(--space-0);
+}
+.idea-desideri__sotto,
+.idea-pannello__sotto {
+  margin: var(--space-2) var(--space-0) var(--space-0);
+  font-size: var(--text-sottotitolo-size);
+  line-height: var(--text-sottotitolo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+.idea-pannello__sotto {
+  margin-top: var(--space-0);
+}
+.idea-desideri__prenotata {
+  margin-top: var(--space-4);
+}
+.idea-desideri__sezione {
+  margin-top: var(--space-10);
+}
+.idea-pannello__titoletto {
+  margin-top: var(--space-6);
+}
+.idea-desideri__righe {
+  margin-top: var(--space-2);
+}
+.idea-desideri__azioni {
+  margin-top: var(--space-6);
+}
+.idea-desideri__elimina {
+  display: flex;
+  justify-content: flex-start;
+  margin-top: var(--space-6);
+}
+.idea-desideri__nota {
+  margin: var(--space-4) var(--space-0) var(--space-0);
+  font-size: var(--text-piccolo-size);
+  line-height: var(--text-piccolo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+.idea-pannello__errore {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-4);
+}
+/* Scheletro: le barre del titolo e della riga sotto, quattro righe di valori */
+.idea-desideri__scheletro-testa {
+  display: grid;
+  gap: var(--space-2);
+  padding-block: var(--space-6);
+}
+.idea-desideri__scheletro-testa > .skeleton--testo-corto {
+  width: 50%;
+  height: calc(var(--space-6) + var(--space-1) + var(--space-half));
+}
+.idea-desideri__scheletro-testa > .skeleton--testo {
+  width: 70%;
+}
+.idea-desideri__scheletro {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+.idea-desideri__scheletro-riga {
+  display: grid;
+  gap: var(--space-2);
+}
+.idea-desideri__scheletro-riga > .skeleton--testo-corto {
+  width: 25%;
+}
+.idea-desideri__scheletro-riga > .skeleton--testo {
+  width: 60%;
+}
+/* Con il pannello aperto il contenitore si restringe: a una colonna la
+   sinistra sparisce e sopra le pillole c'è la testa piccola (pallino 40 e
+   nome). Oltre i 900 px restano le due colonne e la testa non c'è. */
+.lista-desideri__testa-piccola {
+  display: none;
+}
+.colonne-desideri--pannello .colonne-desideri__sinistra {
+  display: none;
+}
+.colonne-desideri--pannello .lista-desideri__testa-piccola {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+.lista-desideri__testa-nome {
+  margin: var(--space-0);
+  font-size: var(--text-titolo-sezione-size);
+  line-height: var(--text-titolo-sezione-line);
+  font-weight: var(--weight-normale);
+  min-width: var(--space-0);
+}
+@container contenuto (min-width: 56.25rem) {
+  .colonne-desideri--pannello .colonne-desideri__sinistra {
+    display: block;
   }
-  .colonne-desideri
-    .lista-desideri__idee
-    .btn-icona--pieno:active:not(:disabled, [aria-disabled="true"]) {
-    background: var(--color-carta-2);
+  .colonne-desideri--pannello .lista-desideri__testa-piccola {
+    display: none;
   }
-  @media (hover: hover) {
-    .colonne-desideri
-      .lista-desideri__idee
-      .btn-icona--pieno:hover:not(:disabled, [aria-disabled="true"]) {
-      background: var(--color-carta-2);
-    }
+}
+/* Text read after a title («…, prenotata») and never seen. It stays inline and
+   takes no room: a block-level hidden text (`.visivamente-nascosto` is
+   absolute) makes the name of the link «titolo , prenotata», with a space
+   before the comma. */
+.riga-lista__titolo-nascosto {
+  display: inline;
+  font-size: 0;
+  line-height: 0;
+}
+/* L'idea aperta nel pannello (tavola 02): la barra in alto resta nello spazio
+   a sinistra del pannello (420 px). Il titolo sta su una riga e non si stringe;
+   a farsi stretta è la ricerca; il tasto N non si vede (la tavola non lo
+   disegna; con la tastiera «N» funziona e `aria-keyshortcuts` resta). */
+@media (min-width: 900px) and (min-height: 600px) {
+  .guscio--pannello:has(.colonne-desideri--pannello) .barra-alto {
+    gap: var(--space-3);
+    padding-inline: var(--space-5);
+  }
+  .guscio--pannello:has(.colonne-desideri--pannello) .barra-alto__titolo {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+  .guscio--pannello:has(.colonne-desideri--pannello) .barra-alto__azioni {
+    flex: 1 1 auto;
+    min-width: var(--space-0);
+    justify-content: flex-end;
+    gap: var(--space-3);
+  }
+  .guscio--pannello:has(.colonne-desideri--pannello) .pulsante-barra .tasto {
+    display: none;
+  }
+  /* Piede del pannello: «Segna come ricevuto» sta su una riga */
+  .pannello__piede:has(.idea-pannello__ricevuto),
+  .pannello__piede:has(.idea-pannello__ricevuto) .pannello__piede-fine {
+    gap: var(--space-2);
+  }
+  .pannello__piede:has(.idea-pannello__ricevuto) :is(button, a) {
+    white-space: nowrap;
   }
 }
 

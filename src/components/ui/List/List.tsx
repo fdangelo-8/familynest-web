@@ -61,6 +61,20 @@ type ListRowBase = {
   text?: string;
   /** `id` of the line under the title, for an `aria-describedby` that points at it */
   textId?: string;
+  /**
+   * The name of the link is only the title (A15 #548 §10): the line under the
+   * title and the `tag` stay on screen but are hidden from the name
+   * (`aria-hidden`); the line is the description of the link (`textId`).
+   * Only with `href`. No `aria-label`: the name still comes from the content.
+   */
+  nameFromTitle?: boolean;
+  /** The link replaces the current history entry instead of adding one. Only with `href`. */
+  replace?: boolean;
+  /**
+   * Text only for screen readers, written straight after the title, with its
+   * own comma (», prenotata»). Used with `nameFromTitle`.
+   */
+  titleSuffix?: string;
   /** `danger`: title and icon in the alert colour («Togli Laura dal Nest») */
   tone?: "danger";
   /** Current value on the right, before the arrow (quick choice) */
@@ -82,10 +96,13 @@ type ListRowBase = {
   busy?: boolean;
   /**
    * The row is the chosen one of a list of choices that are pages («Sofia»
-   * in the two columns of the wish lists, A15 #548): `aria-current="page"`
-   * and a quiet background (`.riga-lista--corrente`). Only with `href`.
+   * in the two columns of the wish lists, A15 #548, #1016): a quiet
+   * background (`.riga-lista--corrente`). `true` and `"page"` give
+   * `aria-current="page"` (the row leads to the open address); `"true"` gives
+   * `aria-current="true"` (chosen, but not the open page, or the idea open in
+   * the panel). Without `href`, or with `false`, nothing.
    */
-  current?: boolean;
+  current?: boolean | "page" | "true";
 };
 
 /** The circle of a person on the left of a row (#618): 40 px, the initial in 700. */
@@ -195,11 +212,15 @@ export function ListRow({
   trailing,
   busy,
   current,
+  nameFromTitle,
+  replace,
+  titleSuffix,
   waiting,
   readyText,
   "data-testid": testId,
 }: ListRowProps) {
   const interactive = href !== undefined || onClick !== undefined;
+  const nameOnlyTitle = nameFromTitle === true && href !== undefined;
   const resend = waiting !== undefined;
   const rowClasses = cx(
     "riga-lista",
@@ -241,16 +262,28 @@ export function ListRow({
           <Icon name={icon} size="l" className="riga-lista__icona" />
         ) : null}
         <span className="riga-lista__testo">
-          <span className="riga-lista__titolo">{title}</span>
+          <span className="riga-lista__titolo">
+            {title}
+            {titleSuffix ? (
+              <span className="riga-lista__titolo-nascosto">{titleSuffix}</span>
+            ) : null}
+          </span>
           {text ? (
-            <span className="riga-lista__info" id={textId}>
+            <span
+              className="riga-lista__info"
+              id={textId}
+              aria-hidden={nameOnlyTitle ? true : undefined}
+            >
               {text}
             </span>
           ) : null}
         </span>
         {value ? <span className="riga-lista__valore">{value}</span> : null}
         {tag ? (
-          <span className="riga-lista__etichetta">
+          <span
+            className="riga-lista__etichetta"
+            aria-hidden={nameOnlyTitle ? true : undefined}
+          >
             <Tag variant={tagVariant}>{tag}</Tag>
           </span>
         ) : null}
@@ -270,12 +303,16 @@ export function ListRow({
       <li>
         <Link
           href={href}
+          replace={replace}
           className={cx(
             rowClasses,
             "riga-lista--cliccabile",
             current && "riga-lista--corrente",
           )}
-          aria-current={current ? "page" : undefined}
+          aria-current={
+            current === "true" ? "true" : current ? "page" : undefined
+          }
+          aria-describedby={nameOnlyTitle && text ? textId : undefined}
           data-testid={testId}
         >
           {content}

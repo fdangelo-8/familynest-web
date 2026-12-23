@@ -346,3 +346,99 @@ export function isShopAddress(text: string): boolean {
     return false;
   }
 }
+
+// ------------------------------------------------------------ one idea (part 3)
+
+const SLUGS: Record<string, Occasion> = {
+  natale: "christmas",
+  compleanno: "birthday",
+  senza: "none",
+};
+
+/** `?occasione=` of the address for an occasion. */
+export function occasionSlug(occasion: Occasion): string {
+  return (
+    Object.entries(SLUGS).find(([, value]) => value === occasion)?.[0] ??
+    "senza"
+  );
+}
+
+/** The occasion of `?occasione=`, or null for an unknown or missing value. */
+export function occasionOfSlug(slug: string | null): Occasion | null {
+  return slug !== null && Object.hasOwn(SLUGS, slug)
+    ? (SLUGS[slug] ?? null)
+    : null;
+}
+
+/** What the page of an idea reads (the name of who gives is only read here). */
+export type IdeaDetail = {
+  id: string;
+  title: string;
+  note: string | null;
+  privateNote: string | null;
+  priceCents: number | null;
+  occasion: Occasion;
+  url: string | null;
+  shopName: string | null;
+  addedById: string | null;
+  createdAt: string;
+  reservation: { giverName: string; createdAt: string } | null;
+  /** Names of the other adults with an account (only read when it is taken) */
+  otherAdults: string[];
+};
+
+/** The line under the title: «Per Sofia · Natale», «Per Sofia» without occasion. */
+export function ideaForLine(name: string, occasion: Occasion): string {
+  if (occasion === "none") return t(it.ideaFor, { name });
+  return t(it.ideaForOccasion, {
+    name,
+    occasion: occasion === "christmas" ? it.pillChristmas : it.subBirthday,
+  });
+}
+
+/** «Lo vedi solo tu», «Lo vedete solo tu, Laura e Paolo». */
+export function whoSees(names: readonly string[]): string {
+  if (names.length === 0) return it.whoOne;
+  const joined =
+    names.length === 1
+      ? (names[0] ?? "")
+      : `${names.slice(0, -1).join(", ")} e ${names[names.length - 1] ?? ""}`;
+  return t(it.whoMany, { names: joined });
+}
+
+/** The shop of an idea: its name, else the domain of the link without `www.`. */
+export function shopOf(idea: IdeaDetail): string | null {
+  if (idea.shopName) return idea.shopName;
+  if (!idea.url) return null;
+  try {
+    return new URL(idea.url).hostname.replace(/^www\./, "") || null;
+  } catch {
+    return null;
+  }
+}
+
+/** «da Laura, il 4 novembre», «da te, il 4 novembre», «il 4 novembre». */
+export function addedLine(
+  idea: IdeaDetail,
+  data: WishlistData,
+  now: Date,
+): string {
+  const date = dayAndMonth(new Date(idea.createdAt), now);
+  if (idea.addedById !== null && idea.addedById === data.meId) {
+    return t(it.addedByMe, { date });
+  }
+  const author = idea.addedById ? data.authors[idea.addedById] : undefined;
+  return author
+    ? t(it.addedBy, { name: author, date })
+    : t(it.addedOn, { date });
+}
+
+/** The text of the box «Prenotato da …» of a taken idea. */
+export function reservedText(idea: IdeaDetail, now: Date): string {
+  if (!idea.reservation) return "";
+  return t(it.reservedBox, {
+    giver: idea.reservation.giverName,
+    date: dayAndMonth(new Date(idea.reservation.createdAt), now),
+    who: whoSees(idea.otherAdults),
+  });
+}
