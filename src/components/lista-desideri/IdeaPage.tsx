@@ -343,6 +343,7 @@ export function IdeaPage({
           <>
             <Button
               variant="secondary"
+              small
               inactive={!ready}
               aria-haspopup="dialog"
               onClick={openEdit}
@@ -351,6 +352,7 @@ export function IdeaPage({
             </Button>
             <Button
               className="idea-pannello__ricevuto"
+              small
               inactive={!ready}
               aria-haspopup="dialog"
               onClick={() => setDialog("received")}

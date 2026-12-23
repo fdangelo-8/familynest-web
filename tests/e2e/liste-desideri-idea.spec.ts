@@ -138,7 +138,8 @@ async function seedSofia(ctx: FigliCtx) {
     "nonna Anna",
     takenAt,
   );
-  return { listId, ids, takenAt };
+  // «Pattini a rotelle» is the third idea: its time of insertion
+  return { listId, ids, takenAt, addedAt: new Date(base + 2 * MINUTE) };
 }
 
 async function openNotifications(page: Page) {
@@ -158,7 +159,7 @@ test.describe("la pagina dell'idea", () => {
     only390();
     needsThrowaway();
     await withFigli(async (ctx) => {
-      const { ids, takenAt } = await seedSofia(ctx);
+      const { ids, takenAt, addedAt } = await seedSofia(ctx);
       await signInAt(
         page,
         baseURL,
@@ -192,7 +193,7 @@ test.describe("la pagina dell'idea", () => {
       await expect(open).toHaveAttribute("target", "_blank");
       await expect(open).toHaveAttribute("rel", "noopener noreferrer nofollow");
       await expect(valueRow(page, "Aggiunta")).toContainText(
-        `da Vera, il ${dayText(romeDay(), TODAY)}`,
+        `da Vera, il ${dayText(romeDay(addedAt), TODAY)}`,
       );
       await expect(
         page.getByText(
