@@ -57,7 +57,7 @@ async function AppFrame({
                 calendar or loads the page again. */}
               <CalendarFilterProvider>
                 <Shell sidebar={<SideNav />}>
-                  <PhoneHeader scene={!frame.failed} />
+                  <PhoneHeader />
                   <DesktopBar />
                   {frame.failed ? <FrameError /> : children}
                   <BottomNav />

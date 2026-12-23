@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { getBarConfig } from "@/lib/app-routes";
-import { useInstalledApp } from "@/lib/use-installed-app";
 import { cx } from "../cx";
 import { Lens } from "../Lens/Lens";
 import { BarActionSlot } from "./BarAction";
@@ -13,6 +12,7 @@ import {
   SearchLink,
 } from "./IconLinks";
 import { useNotificationCount } from "./NotificationCount";
+import { useSceneShown } from "./scene-presence";
 import { useFramePathname } from "./useFramePathname";
 
 /** Scroll after which the bar of the header on the scene appears (A1c). */
@@ -32,16 +32,9 @@ function subscribeScroll(notify: () => void): () => void {
  * (`og1-03`); back at the top it goes away.
  *
  * In the installed app the header of Oggi stands on the scene (A1c, #1007):
- * the controls on white discs, and the bar after 120 px of scrolling. `scene`
- * is true when the page under it can draw the scene.
+ * the controls on white discs, and the bar after 120 px of scrolling.
  */
-export function PhoneHeader({
-  pathname: given,
-  scene = false,
-}: {
-  pathname?: string;
-  scene?: boolean;
-}) {
+export function PhoneHeader({ pathname: given }: { pathname?: string }) {
   const framePathname = useFramePathname();
   // `pathname` is for the gallery, which shows the header of a route.
   const pathname = given ?? framePathname;
@@ -66,8 +59,10 @@ export function PhoneHeader({
     return () => observer.disconnect();
   }, [isSection, pathname]);
 
-  const installed = useInstalledApp();
-  const onScene = scene && installed && pathname === "/oggi";
+  // The scene itself says it is there: the skeleton of `loading.tsx` and the
+  // error page of Oggi have none, and the header stays in flow.
+  const sceneShown = useSceneShown();
+  const onScene = sceneShown && pathname === "/oggi";
   const pastScene = useSyncExternalStore(
     subscribeScroll,
     () => window.scrollY >= SCENE_COLLAPSE_AFTER,

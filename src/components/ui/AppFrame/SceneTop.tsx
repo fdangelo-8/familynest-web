@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
+import { useAnnounceScene } from "./scene-presence";
 
 /**
  * The scene at the top of a page of the installed app on the phone (A1c,
@@ -12,6 +13,7 @@ import { useEffect, useRef, type ReactNode } from "react";
  */
 export function SceneTop({ children }: { children: ReactNode }) {
   const picture = useRef<HTMLDivElement | null>(null);
+  useAnnounceScene();
 
   useEffect(() => {
     const element = picture.current;

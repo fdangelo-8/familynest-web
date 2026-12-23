@@ -109,6 +109,13 @@ test.describe("senza rete e rete lenta", () => {
     }
     await expect(page.getByText("Yoga").first()).toBeVisible();
     await expect(counts(page)).toBeVisible();
+    // Boards rt1-23 and computer/oggi/07: 14/20, no bold lead, two lines.
+    await expect(notice).toHaveCSS("font-size", "14px");
+    await expect(notice).toHaveCSS("line-height", "20px");
+    await expect(notice.locator("b")).toHaveCSS("font-weight", "400");
+    if (info.project.name === "mobile") {
+      expect((await box(notice)).height).toBeLessThanOrEqual(70);
+    }
 
     await page.context().setOffline(false);
     await expect(notice).toHaveCount(0, { timeout: 5000 });
@@ -204,6 +211,27 @@ test.describe("senza rete e rete lenta", () => {
     );
     await page.clock.runFor(200);
     await expect(slow(page)).toHaveCount(0);
+  });
+
+  test("#1007: con «Non riusciamo ad aggiornare» a schermo un «Riprova» lento non dice «Aggiorno…»", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    await readAt1552(page, baseURL, casa);
+    const reads = await failReads(page, [READ_EVENTS]);
+    await comeBack(page);
+    await expect(failed(page)).toBeVisible();
+    reads.recover();
+    // The last route wins: from here the reading is held back.
+    const gate = await gateReads(page, READ_EVENTS);
+    await failed(page).getByRole("button", { name: "Riprova" }).click();
+    await gate.requested;
+    await page.clock.runFor(2100);
+    await expect(failed(page)).toBeVisible();
+    await expect(page.getByText(/Aggiorno…/)).toHaveCount(0);
+    gate.release();
+    await expect(failed(page)).toHaveCount(0);
   });
 
   test("CA-18: alla prima apertura c'è lo scheletro e niente «Aggiorno…»", async ({

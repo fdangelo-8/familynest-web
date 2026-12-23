@@ -112,7 +112,9 @@ function OggiContent({ nowMs }: { nowMs: number }) {
   const installed = useInstalledApp();
   const tablet = useTabletPortrait();
   const online = useOnline();
-  const slow = useSlowAfter(oggi.reading && online);
+  // With «Aggiornamento non riuscito» on screen the wait is the «Riprova»
+  // spinner: never two notices together.
+  const slow = useSlowAfter(oggi.reading && online && !oggi.stale);
 
   const members = useMemo(
     () => (data ? withInitials(data.people.members) : []),

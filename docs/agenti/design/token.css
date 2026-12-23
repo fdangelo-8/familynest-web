@@ -465,7 +465,8 @@
   --size-scheletro-conto: 30px; /* conti di TodaySkeleton */
   --size-scheletro-nota: 10px; /* seconda barra delle righe di TodaySkeleton */
   /* A1c (#1007, specifica 534 grafica §2): la cima di Oggi sulla scena */
-  --size-scena-oggi: 212px; /* scena sul telefono, sotto la zona sicura */
+  --size-scena-oggi: 236px; /* scena sul telefono: 212 visibili + 24 sotto il foglio */
+  --size-scena-oggi-l: 300px; /* tablet in verticale: il disegno largo intero */
   --size-finestra-scena-l: 400px; /* finestra della scena da 1280 */
   --size-finestra-scena-a: 172px;
   --size-finestra-scena-s-l: 300px; /* da 900 a 1279 */

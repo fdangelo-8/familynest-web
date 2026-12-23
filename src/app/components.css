@@ -13162,6 +13162,11 @@ a.conti__conto:active {
 .testata--scena .btn-icona--nudo {
   border-radius: var(--radius-tondo);
 }
+/* Il cielo cambia con il momento: l'anello del fuoco sta dentro il disco
+   bianco, così si vede su ogni scena (#1007) */
+.testata--scena .btn-icona--nudo:focus-visible {
+  outline-offset: calc(-1 * var(--border-fuoco));
+}
 @media (hover: hover) {
   .testata--scena .btn-icona--nudo:hover {
     background: var(--color-carta);
@@ -13173,6 +13178,12 @@ a.conti__conto:active {
 /* La barra raccolta compare in dissolvenza */
 .testata-raccolta--scena {
   animation: entra-dissolvenza var(--durata-rapida) var(--curva) both;
+}
+
+/* Con la barra raccolta la scena non si vede più (CA-5): sotto la barra resta
+   il bianco del foglio */
+.guscio__area:has(> .testata-raccolta--scena) .cima-scena {
+  visibility: hidden;
 }
 
 /* La pagina: la scena a tutta larghezza, poi il foglio che sale di 24 */
@@ -13191,9 +13202,13 @@ a.conti__conto:active {
 .cima-scena__quadro {
   height: var(--size-scena-oggi);
 }
+/* Tablet in verticale: il disegno largo resta intero, con sole e luna */
+.cima-scena__quadro:has(.scena--largo) {
+  height: var(--size-scena-oggi-l);
+}
 .foglio-oggi {
   position: relative;
-  z-index: 1;
+  z-index: var(--z-base);
   flex: 1;
   margin-top: calc(-1 * var(--space-6));
   border-radius: var(--radius-xl) var(--radius-xl) var(--space-0) var(--space-0);
@@ -13202,11 +13217,15 @@ a.conti__conto:active {
 /* Sul tablet in verticale il contenuto resta nella colonna di 640 */
 .foglio-oggi > .oggi-pagina {
   width: 100%;
-  max-width: var(--grid-colonna-stretta);
+  max-width: var(--size-colonna-tablet);
   margin-inline: auto;
   padding: var(--space-0)
     max(var(--grid-margine-mobile), var(--area-sicura-destra)) var(--space-6)
     max(var(--grid-margine-mobile), var(--area-sicura-sinistra));
+}
+/* Data e saluto 20 sotto il bordo del foglio (tavole og1-02, rt1-23) */
+.foglio-oggi .cima-oggi {
+  padding-top: var(--space-5);
 }
 
 /* Computer: la scena riempie la finestra a destra del saluto */
@@ -13216,6 +13235,9 @@ a.conti__conto:active {
   }
   .fascia-oggi__scena {
     justify-self: end;
+    /* La finestra parte a y 80, sopra la fascia, e non spinge giù le colonne
+       (tavole computer/oggi/02, 07 e 09) */
+    margin-block: calc(-1 * var(--space-6)) calc(-1 * var(--space-8));
     width: var(--size-finestra-scena-s-l);
     height: var(--size-finestra-scena-s-a);
     overflow: hidden;
@@ -13229,12 +13251,21 @@ a.conti__conto:active {
   }
 }
 
-/* Senza rete: l'avviso resta dov'è (non si attacca in cima) */
+/* Senza rete: l'avviso resta dov'è (non si attacca in cima). Testo 14/20 senza
+   grassetto, icona sulla prima riga (rt1-23, computer/oggi/07) */
 .oggi-pagina__avviso > .avviso.avviso--offline {
   position: static;
+  align-items: start;
+  padding: calc(var(--space-3) + var(--space-half)) var(--space-4);
+  font-size: var(--text-piccolo-size);
+  line-height: var(--text-piccolo-line);
 }
-.oggi-pagina__avviso > .avviso.avviso--offline.avviso--bordato {
-  padding: var(--space-4);
+.oggi-pagina__avviso > .avviso.avviso--offline .avviso__testo b {
+  font-weight: var(--weight-normale);
+}
+.oggi-pagina__avviso > .avviso.avviso--offline .oggi-pagina__riprova {
+  font-size: inherit;
+  line-height: inherit;
 }
 .oggi-pagina__avviso > .avviso.avviso--bordato > .icona {
   color: var(--color-inchiostro);

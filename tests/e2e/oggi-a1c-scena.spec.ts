@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { addDays } from "../fixtures/casa";
+import { holdNavigation } from "../fixtures/held-navigation";
 import { at, d, ev, expect, h1, open, T, test } from "../fixtures/oggi";
 import {
   asInstalledApp,
@@ -12,6 +13,7 @@ import {
   scene,
   scrollTo,
 } from "../fixtures/oggi-a1c";
+import { splash } from "../fixtures/splash";
 
 // Oggi A1c (#1007): the scene, the top on the scene and the window of the
 // computer (CA-1 … CA-11, CA-19, CA-20, CA-24). The phone tests run on the
@@ -151,13 +153,15 @@ test.describe("telefono: la scena", () => {
     await expect(picture).toHaveAttribute("viewBox", "0 0 390 300");
     const sceneBox = await box(picture);
     expect(sceneBox.width).toBe(PHONE.width);
-    expect(Math.abs(sceneBox.height - 212)).toBeLessThanOrEqual(1);
+    // 212 px above the sheet (boards og1-02, rt1-23) and 24 under it.
+    expect(Math.abs(sceneBox.height - 236)).toBeLessThanOrEqual(1);
     const mainBox = await box(page.getByRole("main"));
     expect(sceneBox.y).toBeGreaterThanOrEqual(mainBox.y);
     const sheet = await box(page.locator(".foglio-oggi"));
     expect(
       Math.abs(sceneBox.y + sceneBox.height - sheet.y - 24),
     ).toBeLessThanOrEqual(1);
+    expect(Math.abs(sheet.y - mainBox.y - 212)).toBeLessThanOrEqual(1);
 
     const header = page.getByTestId("testata");
     for (const control of [
@@ -248,6 +252,68 @@ test.describe("telefono: la scena", () => {
     expect(title.y).toBeGreaterThanOrEqual(headerBox.y + headerBox.height);
   });
 
+  test("#1007: sulla scena l'anello del fuoco sta dentro il disco", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    await openApp(page, baseURL, casa, "Marco", at(T, "23:10"));
+    const search = page
+      .getByTestId("testata")
+      .getByRole("link", { name: "Cerca" });
+    await page.getByTestId("testata").getByRole("button").last().focus();
+    await page.keyboard.press("Tab");
+    await expect(search).toBeFocused();
+    await expect(search).toHaveCSS("outline-style", "solid");
+    await expect(search).toHaveCSS("outline-offset", "-2px");
+  });
+
+  for (const state of ["loading", "error"] as const) {
+    test(`#1007: senza scena (${state === "loading" ? "scheletro di loading.tsx" : "error.tsx"}) la testata resta nel flusso`, async ({
+      page,
+      baseURL,
+      casa,
+    }) => {
+      await asInstalledApp(page, at(T, "15:52"));
+      if (state === "error") {
+        // Only Oggi asks this query: its render fails and `error.tsx` shows.
+        await page.addInitScript(() => {
+          const original = window.matchMedia.bind(window);
+          window.matchMedia = (query: string) => {
+            if (query.startsWith("(min-width: 768px)")) {
+              throw new Error("forced render error");
+            }
+            return original(query);
+          };
+        });
+      }
+      await casa.signIn(page, baseURL, "Marco");
+      let release = () => {};
+      let title = page.getByRole("main").getByRole("heading", { level: 1 });
+      if (state === "loading") {
+        const held = await holdNavigation(page, /\/oggi\?_rsc=/);
+        release = held.release;
+        await page.goto("/spazi");
+        await held.clickWhenReady(
+          page.getByRole("link", { name: "Oggi", exact: true }),
+        );
+        await expect(page).toHaveURL(/\/spazi$/);
+        title = page.locator('main [aria-busy="true"]').first();
+      } else {
+        await page.goto("/oggi");
+      }
+      await expect(title).toBeVisible();
+      await expect(splash(page)).toHaveCount(0);
+      const header = page.getByTestId("testata");
+      await expect(header).not.toHaveClass(/testata--scena/);
+      const headerBox = await box(header);
+      expect((await box(title)).y).toBeGreaterThanOrEqual(
+        headerBox.y + headerBox.height,
+      );
+      release();
+    });
+  }
+
   test("CA-9: tablet in verticale con la scena larga, finestra bassa con quella del telefono", async ({
     page,
     baseURL,
@@ -258,6 +324,11 @@ test.describe("telefono: la scena", () => {
     const picture = scene(page).locator("svg").locator("visible=true");
     await expect(picture).toHaveAttribute("viewBox", "0 0 768 300");
     expect((await box(picture)).width).toBe(768);
+    // Board tablet/verticale/06: the whole drawing, the sheet at about 277.
+    const sheet = await box(page.locator(".foglio-oggi"));
+    const mainBox = await box(page.getByRole("main"));
+    expect(Math.abs(sheet.y - mainBox.y - 276)).toBeLessThanOrEqual(1);
+    expect((await box(page.locator(".oggi-pagina"))).width).toBe(640);
     await page.emulateMedia({ colorScheme: "dark" });
     await expect(momentLayer(page)).toHaveAttribute("data-momento", "notte");
     await page.setViewportSize({ width: 844, height: 390 });
@@ -291,6 +362,11 @@ test.describe("computer: la scena nella fascia", () => {
       expect(Math.abs(found.height - h)).toBeLessThanOrEqual(1);
       const title = await box(h1(page));
       expect(found.x).toBeGreaterThanOrEqual(title.x + title.width);
+      // Boards computer/oggi/02, 07, 09: the window starts at y 80 and does
+      // not push the columns down.
+      expect(Math.abs(found.y - 80)).toBeLessThanOrEqual(1);
+      const columns = await box(page.locator(".oggi-pagina__colonne"));
+      expect(columns.y).toBeGreaterThanOrEqual(found.y + found.height);
     }
     await expect(page.getByTestId("barra-laterale")).toBeVisible();
     await expect(page.locator(".barra-alto")).toBeVisible();
