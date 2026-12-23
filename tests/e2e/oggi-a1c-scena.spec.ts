@@ -151,9 +151,11 @@ test.describe("telefono: la scena", () => {
     await openApp(page, baseURL, casa);
     const picture = scene(page).locator("svg").locator("visible=true");
     await expect(picture).toHaveAttribute("viewBox", "0 0 390 300");
-    const sceneBox = await box(picture);
-    expect(sceneBox.width).toBe(PHONE.width);
-    // 212 px above the sheet (boards og1-02, rt1-23) and 24 under it.
+    const drawing = await box(picture);
+    expect(drawing.width).toBe(PHONE.width);
+    expect(Math.abs(drawing.height - 212)).toBeLessThanOrEqual(1);
+    // The scene goes on 24 px under the sheet.
+    const sceneBox = await box(scene(page));
     expect(Math.abs(sceneBox.height - 236)).toBeLessThanOrEqual(1);
     const mainBox = await box(page.getByRole("main"));
     expect(sceneBox.y).toBeGreaterThanOrEqual(mainBox.y);
@@ -178,6 +180,33 @@ test.describe("telefono: la scena", () => {
       );
     }
     await expectDecorative(page);
+  });
+
+  test("#1007: a 390 il disegno sta dove lo mettono le tavole, con la collina sotto il foglio", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    // Afternoon: the sun of the boards og1-02 and rt1-23.
+    await openApp(page, baseURL, casa);
+    const top = (await box(page.getByRole("main"))).y;
+    const picture = scene(page).locator("svg").locator("visible=true");
+    // viewBox y = screen y + 88 (specification 507 §A).
+    const roof = await box(picture.locator("polygon"));
+    expect(Math.abs(roof.y - top - 118)).toBeLessThanOrEqual(1);
+    const sun = await box(picture.locator("circle").nth(1));
+    expect(Math.abs(sun.y + sun.height / 2 - top - 84)).toBeLessThanOrEqual(1);
+    const house = await box(picture.locator("rect").nth(1));
+    expect(Math.abs(house.y - top - 143)).toBeLessThanOrEqual(1);
+    // Under the drawing, in the corners of the sheet, there is still the hill.
+    const under = await page.evaluate(
+      (y) =>
+        [2, window.innerWidth - 2].map(
+          (x) => document.elementFromPoint(x, y)?.getAttribute("height") ?? "",
+        ),
+      top + 214,
+    );
+    expect(under).toEqual(["60", "60"]);
   });
 
   test("CA-5: dopo 120 px compare la barra raccolta e la scena non si vede più", async ({
@@ -265,7 +294,7 @@ test.describe("telefono: la scena", () => {
     await page.keyboard.press("Tab");
     await expect(search).toBeFocused();
     await expect(search).toHaveCSS("outline-style", "solid");
-    await expect(search).toHaveCSS("outline-offset", "-2px");
+    await expect(search).toHaveCSS("outline-offset", "-4px");
   });
 
   for (const state of ["loading", "error"] as const) {
@@ -329,7 +358,14 @@ test.describe("telefono: la scena", () => {
     const sheet = await box(page.locator(".foglio-oggi"));
     const mainBox = await box(page.getByRole("main"));
     expect(Math.abs(sheet.y - mainBox.y - 276)).toBeLessThanOrEqual(1);
-    expect((await box(page.locator(".oggi-pagina"))).width).toBe(640);
+    // Boards 06 and 07: the content is the window less 24 px a side.
+    const counts = page.getByRole("list", { name: "Conti di oggi" });
+    for (const width of [768, 834]) {
+      await page.setViewportSize({ width, height: 1024 });
+      await expect.poll(async () => (await box(counts)).width).toBe(width - 48);
+      expect((await box(counts)).x).toBe(24);
+    }
+    await page.setViewportSize({ width: 768, height: 1024 });
     await page.emulateMedia({ colorScheme: "dark" });
     await expect(momentLayer(page)).toHaveAttribute("data-momento", "notte");
     await page.setViewportSize({ width: 844, height: 390 });

@@ -13165,7 +13165,7 @@ a.conti__conto:active {
 /* Il cielo cambia con il momento: l'anello del fuoco sta dentro il disco
    bianco, così si vede su ogni scena (#1007) */
 .testata--scena .btn-icona--nudo:focus-visible {
-  outline-offset: calc(-1 * var(--border-fuoco));
+  outline-offset: calc(-1 * var(--space-1));
 }
 @media (hover: hover) {
   .testata--scena .btn-icona--nudo:hover {
@@ -13202,6 +13202,13 @@ a.conti__conto:active {
 .cima-scena__quadro {
   height: var(--size-scena-oggi);
 }
+/* Telefono: il disegno è alto quanto si vede sopra il foglio (212), così
+   y del viewBox = y dello schermo + 88 (507 grafica §A); nei 24 sotto il
+   foglio continua la collina davanti */
+.cima-scena__quadro .scena--telefono .scena__quadro svg {
+  height: calc(100% - var(--space-6));
+  overflow: visible;
+}
 /* Tablet in verticale: il disegno largo resta intero, con sole e luna */
 .cima-scena__quadro:has(.scena--largo) {
   height: var(--size-scena-oggi-l);
@@ -13214,7 +13221,7 @@ a.conti__conto:active {
   border-radius: var(--radius-xl) var(--radius-xl) var(--space-0) var(--space-0);
   background: var(--color-carta);
 }
-/* Sul tablet in verticale il contenuto resta nella colonna di 640 */
+/* La colonna del foglio; sul tablet in verticale è fluida (sotto) */
 .foglio-oggi > .oggi-pagina {
   width: 100%;
   max-width: var(--size-colonna-tablet);
@@ -13222,6 +13229,13 @@ a.conti__conto:active {
   padding: var(--space-0)
     max(var(--grid-margine-mobile), var(--area-sicura-destra)) var(--space-6)
     max(var(--grid-margine-mobile), var(--area-sicura-sinistra));
+}
+/* Tablet in verticale: tutta la finestra meno 24 per lato, senza tetto (tavole
+   tablet/verticale/06 e 07; la stessa query di TABLET_PORTRAIT_QUERY) */
+@media (min-width: 768px) and (max-width: 899px) and (min-height: 600px) {
+  .foglio-oggi > .oggi-pagina {
+    max-width: none;
+  }
 }
 /* Data e saluto 20 sotto il bordo del foglio (tavole og1-02, rt1-23) */
 .foglio-oggi .cima-oggi {
