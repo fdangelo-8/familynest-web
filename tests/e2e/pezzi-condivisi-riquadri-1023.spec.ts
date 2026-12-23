@@ -157,9 +157,10 @@ function hits(page: Page) {
     return {
       rowHeight: row!.getBoundingClientRect().height,
       areaHeight: h,
-      roundRightEdge: at(t.right + 9, yt),
+      // Circle 26 (#1028): its area ends at +9, the link starts at +12
+      roundRightEdge: at(t.right + 8, yt),
       linkLeftEdge: at(a.left + 1, ya),
-      between: at(t.right + 13, yt),
+      between: at(t.right + 10, yt),
       insideTop: at(a.left + 1, ya - (h / 2 - 1)),
       insideBottom: at(a.left + 1, ya + (h / 2 - 1)),
       outsideTop: at(a.left + 1, ya - (h / 2 + 1)),
