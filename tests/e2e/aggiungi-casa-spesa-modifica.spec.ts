@@ -12,7 +12,7 @@ import {
   toastWith,
 } from "../fixtures/aggiungi-casa";
 import { waitForAnimationsToEnd } from "../fixtures/animations";
-import { watchRealtime } from "../fixtures/spesa";
+import { clearTakenByUi, isPhone, watchRealtime } from "../fixtures/spesa";
 
 // Aggiungi · modifica della Spesa (#335): CA-1 ... CA-31. Every test builds its
 // own throwaway Nests (fixtures `casa` = Casa D'Angelo, `bianchi` = Casa Bianchi)
@@ -351,9 +351,9 @@ test.describe("Aggiungi · modifica della Spesa · salvataggio", () => {
     await expect
       .poll(async () => (await itemOf(casa, "Marco", "Latte"))?.quantity)
       .toBeNull();
-    await expect(
-      rowOf(page, "Latte").locator(".riga-lista__quantita"),
-    ).toHaveText("");
+    await expect(rowOf(page, "Latte").locator(".riga-lista__info")).toHaveCount(
+      0,
+    );
   });
 
   test("CA-8: «Salva» senza cambiare niente chiude il foglio, senza toast e senza scritture", async ({
@@ -663,7 +663,7 @@ test.describe("Aggiungi · modifica della Spesa · cancellazione", () => {
     await expect(toast.getByRole("button", { name: "Annulla" })).toHaveCount(0);
     await expect(titlesOf(toTake(page))).toHaveText(["Pane"]);
     await expect(
-      page.getByRole("heading", { level: 3, name: "Da prendere" }),
+      page.getByRole("heading", { level: 2, name: /^Spesa/ }),
     ).toBeFocused();
 
     await page.reload();
@@ -720,7 +720,7 @@ test.describe("Aggiungi · modifica della Spesa · cancellazione", () => {
     expect(await itemOf(casa, "Marco", "Latte")).toBeDefined();
   });
 
-  test("CA-22: eliminata l'unica cosa, la spesa mostra lo stato vuoto e il fuoco va su «Le più comuni»", async ({
+  test("CA-22: eliminata l'unica cosa, la spesa mostra lo stato vuoto e il fuoco va sul titolo", async ({
     page,
     baseURL,
     casa,
@@ -732,11 +732,9 @@ test.describe("Aggiungi · modifica della Spesa · cancellazione", () => {
       .getByRole("button", { name: "Elimina dalla spesa", exact: true })
       .click();
 
+    await expect(page.getByTestId("spesa-vuoto")).toBeVisible();
     await expect(
-      page.getByText("Una lista per tutta la casa", { exact: true }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("heading", { level: 3, name: "Le più comuni" }),
+      page.getByRole("heading", { level: 2, name: /^Spesa/ }),
     ).toBeFocused();
   });
 });
@@ -980,16 +978,23 @@ test.describe("Aggiungi · modifica della Spesa · strappo", () => {
     await page.getByRole("checkbox", { name: "Preso: Latte" }).click();
     await expect(titlesOf(taken(page))).toHaveText(["Latte"]);
 
-    const blade = page.getByRole("button", { name: /^Togli dalla lista/ });
-    await blade.focus();
-    await blade.press("Enter");
+    await clearTakenByUi(page);
     const torn = toastOf(page).filter({ hasText: "tolta dalla lista." });
     await expect(torn).toBeVisible();
     await torn.getByRole("button", { name: "Annulla" }).click();
 
     await expect(titlesOf(taken(page))).toHaveText(["Latte"]);
-    await expect(taken(page).locator(".avatar")).toHaveText(["L"]);
+    // The avatar on a taken row is drawn on the phone only (#540 spec): the
+    // computer column shows none, the assignment is kept all the same.
+    const avatars = taken(page).locator(".avatar");
+    const expected = isPhone(page) ? ["L"] : [];
+    await expect(avatars).toHaveText(expected);
+    // On both shapes the hidden text of the row keeps the assignment.
+    const carer = ", se ne occupa Laura";
+    await expect(taken(page).getByTestId("spesa-riga")).toContainText(carer);
     await page.reload();
-    await expect(taken(page).locator(".avatar")).toHaveText(["L"]);
+    await expect(titlesOf(taken(page))).toHaveText(["Latte"]);
+    await expect(avatars).toHaveText(expected);
+    await expect(taken(page).getByTestId("spesa-riga")).toContainText(carer);
   });
 });

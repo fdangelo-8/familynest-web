@@ -324,7 +324,7 @@ test.describe("isolamento e stato vuoto", () => {
     }
     await page.goto("/casa/spesa");
     await waitForPage(page);
-    await expect(page.getByText("Una lista per tutta la casa")).toBeVisible();
+    await expect(page.getByTestId("spesa-vuoto")).toBeVisible();
     // «Latte» and «Pane» are also suggestions in «Le più comuni»: on the whole
     // page only the occurrences inside that group are accepted.
     const common = page.getByRole("group", { name: "Le più comuni" });

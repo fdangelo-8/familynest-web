@@ -21,14 +21,15 @@ import {
   subscribePendingChecks,
   type CheckOutcome,
 } from "@/lib/pending-checks";
+import { plural, t } from "@/lib/i18n";
 import { failureOf } from "@/lib/notifications";
 import { createClient } from "@/lib/supabase/client";
 import type { Database } from "@/types/database";
+import { it } from "./messages/it";
 import {
   byCreation,
   byLastTaken,
   nameKey,
-  thingsLabel,
   type ShoppingItem,
   type ShoppingMember,
 } from "./model";
@@ -123,8 +124,8 @@ function sendKeepalive(
 
 type OpResult = "done" | "network";
 
-const SAVE_FAILED =
-  "Non siamo riusciti a salvare la modifica. Riprova tra qualche secondo.";
+/** How long the toast of «Svuota» keeps its «Annulla» (decision of #540). */
+const UNDO_MS = 10_000;
 /** Without a working realtime channel the list is re-read this often. */
 const FALLBACK_POLL_MS = 4000;
 const REFETCH_DELAY_MS = 120;
@@ -160,6 +161,11 @@ function toItem(
     authorId: row.added_by_member_id,
   };
 }
+
+/** Marks the title «Spesa»: where the focus goes when its row is gone. */
+export const TITLE_FOCUS = '[data-focus="spesa-heading"]';
+/** Marks «Svuota»: where the focus goes back to after «Annulla». */
+export const CLEAR_FOCUS = '[data-testid="spesa-svuota"]';
 
 export type Identity = { householdId: string; meMemberId: string | null };
 
@@ -257,9 +263,15 @@ export type ShoppingList = {
   retrying: boolean;
   /** Text for the polite live region */
   announcement: string;
-  addItem: (name: string) => void;
+  /** Keys of the rows with a change that waits for the connection */
+  pending: ReadonlySet<string>;
+  /** Adds the things in order; a duplicate gets the toast and is skipped */
+  addItems: (names: string[]) => void;
   toggleItem: (key: string) => void;
-  tear: (fromKeyboard: boolean) => void;
+  /** «Togli le cose prese»: takes away these rows (the taken ones among them) */
+  clearTaken: (keys: ReadonlyArray<string>) => void;
+  /** «Svuota tutta la lista»: resolves when the function has answered */
+  clearAll: () => Promise<void>;
   retry: () => void;
   /** After the next render, focuses the first of these selectors that exists */
   requestFocus: (selectors: string[], scope?: "column" | "page") => void;
@@ -299,6 +311,7 @@ export function useShoppingList({
   const [attempt, setAttempt] = useState(0);
   const [realtimeOk, setRealtimeOk] = useState(false);
   const [announcement, setAnnouncement] = useState("");
+  const [pending, setPending] = useState<ReadonlySet<string>>(new Set());
 
   const clientRef = useRef<Client | null>(null);
   const itemsRef = useRef<ShoppingItem[]>([]);
@@ -372,7 +385,7 @@ export function useShoppingList({
   });
 
   const toastRejected = useCallback(() => {
-    showToast({ text: SAVE_FAILED, icon: null });
+    showToast({ text: it.saveFailed, icon: null });
   }, [showToast]);
 
   /** Server truth replaces the local list, keeping the React keys. */
@@ -401,32 +414,14 @@ export function useShoppingList({
       const root = columnOf(rootRef.current);
       if (root && active && root.contains(active)) {
         const row = active.closest<HTMLElement>("[data-item-key]");
-        const chip = active.closest<HTMLElement>("[data-chip]");
-        const headings = [
-          '[data-focus="to-take-heading"]',
-          '[data-focus="common-heading"]',
-        ];
-        if (active.closest(".strappo__lama")) {
-          focusRequest.current = [
-            ".strappo__lama",
-            '[data-testid="spesa-presi"] h3',
-            ...headings,
-          ];
-        } else if (row?.dataset.itemKey) {
-          const inTaken = row.closest('[data-testid="spesa-presi"]');
+        // A row that others take away: the focus goes to the title.
+        if (row?.dataset.itemKey) {
           const control = active.closest("[data-edit-id]")
             ? "[data-edit-id]"
             : '[role="checkbox"]';
           focusRequest.current = [
             `[data-item-key="${CSS.escape(row.dataset.itemKey)}"] ${control}`,
-            ...(inTaken ? ['[data-testid="spesa-presi"] h3'] : []),
-            ...headings,
-          ];
-        } else if (chip?.dataset.chip) {
-          focusRequest.current = [
-            `[data-chip="${CSS.escape(chip.dataset.chip)}"]`,
-            '[data-focus="common-heading"]',
-            '[data-focus="to-take-heading"]',
+            TITLE_FOCUS,
           ];
         }
       }
@@ -435,6 +430,25 @@ export function useShoppingList({
     },
     [rootRef, setItems],
   );
+
+  /** Which rows have a change that still waits in the queue. */
+  const syncPending = useCallback(() => {
+    const keys = new Set<string>();
+    for (const op of queueRef.current) {
+      if (op.type === "add") {
+        keys.add(op.tempId);
+      } else if (op.type === "check") {
+        for (const item of itemsRef.current) {
+          if (item.id === op.id || item.key === op.id) keys.add(item.key);
+        }
+      }
+    }
+    setPending((current) =>
+      current.size === keys.size && [...keys].every((key) => current.has(key))
+        ? current
+        : keys,
+    );
+  }, []);
 
   const queueIsBusy = useCallback(
     () =>
@@ -542,7 +556,7 @@ export function useShoppingList({
             setItems((current) => current.filter((i) => i.id !== op.tempId));
             if (error.code === "23505") {
               // Someone else added the same thing a moment ago.
-              showToast({ lead: op.name, text: "è già in lista.", icon: null });
+              showToast({ lead: op.name, text: it.alreadyIn, icon: null });
             } else {
               toastRejected();
               onAddRejectedRef.current(op.name);
@@ -682,10 +696,12 @@ export function useShoppingList({
           break;
         }
         queueRef.current.shift();
+        syncPending();
       }
     } finally {
       inFlightRef.current = null;
       processingRef.current = false;
+      syncPending();
     }
     if (blocked) {
       setNetworkDown(true);
@@ -696,15 +712,16 @@ export function useShoppingList({
       dirtyRef.current = false;
       void refetch();
     }
-  }, [refetch, runOp]);
+  }, [refetch, runOp, syncPending]);
 
   const enqueue = useCallback(
     (op: Op) => {
       mutationRef.current += 1;
       queueRef.current.push(op);
+      syncPending();
       void processQueue();
     },
-    [processQueue],
+    [processQueue, syncPending],
   );
 
   // First read.
@@ -926,33 +943,48 @@ export function useShoppingList({
     };
   }, []);
 
-  const addItem = useCallback(
-    (name: string) => {
-      const existing = itemsRef.current.find(
-        (item) =>
-          item.checkedAt === null && nameKey(item.name) === nameKey(name),
-      );
-      if (existing) {
-        showToast({ lead: existing.name, text: "è già in lista.", icon: null });
-        return;
+  const addItems = useCallback(
+    (names: string[]) => {
+      const added: string[] = [];
+      // The first thing that is already there (in the list or earlier in this
+      // same submit) gets the toast; the others are skipped quietly.
+      let duplicate: string | null = null;
+      const seen = new Map<string, string>();
+      for (const name of names) {
+        const key = nameKey(name);
+        const existing = itemsRef.current.find(
+          (item) => item.checkedAt === null && nameKey(item.name) === key,
+        );
+        const repeated = seen.get(key);
+        if (existing || repeated !== undefined) {
+          duplicate ??= existing?.name ?? repeated ?? name;
+          continue;
+        }
+        seen.set(key, name);
+        tempCounter.current += 1;
+        const tempId = `tmp-${tempCounter.current}`;
+        setItems((current) => [
+          ...current,
+          {
+            key: tempId,
+            id: tempId,
+            name,
+            quantity: null,
+            checkedAt: null,
+            createdAt: new Date().toISOString(),
+            authorId: identityRef.current?.meMemberId ?? null,
+            assigneeIds: [],
+          },
+        ]);
+        added.push(name);
+        enqueue({ type: "add", tempId, name, inserted: false });
       }
-      tempCounter.current += 1;
-      const tempId = `tmp-${tempCounter.current}`;
-      setItems((current) => [
-        ...current,
-        {
-          key: tempId,
-          id: tempId,
-          name,
-          quantity: null,
-          checkedAt: null,
-          createdAt: new Date().toISOString(),
-          authorId: identityRef.current?.meMemberId ?? null,
-          assigneeIds: [],
-        },
-      ]);
-      setAnnouncement(`Aggiunto: ${name}`);
-      enqueue({ type: "add", tempId, name, inserted: false });
+      if (duplicate !== null) {
+        showToast({ lead: duplicate, text: it.alreadyIn, icon: null });
+      }
+      if (added.length > 0) {
+        setAnnouncement(t(it.added, { names: added.join(", ") }));
+      }
     },
     [enqueue, setItems, showToast],
   );
@@ -977,7 +1009,14 @@ export function useShoppingList({
         const timer = window.setTimeout(() => {
           settleTimers.current.delete(key);
           if (rowHadFocus) {
-            requestFocus([`[data-item-key="${key}"] [role="checkbox"]`]);
+            // The last thing to take went to «Prese»: the focus goes to the title.
+            const lastOne = !itemsRef.current.some(
+              (i) => i.checkedAt === null && !settlingRef.current.has(i.key),
+            );
+            requestFocus([
+              ...(checked && lastOne ? [TITLE_FOCUS] : []),
+              `[data-item-key="${key}"] [role="checkbox"]`,
+            ]);
           }
           setSettling((set) => set.delete(key));
         }, readSettleMs());
@@ -1051,13 +1090,16 @@ export function useShoppingList({
     })();
   }, [processQueue, refetch, status]);
 
-  const tear = useCallback(
-    (fromKeyboard: boolean) => {
-      // Only what the list shows as taken (and is really taken) goes away.
+  const clearTaken = useCallback(
+    (keys: ReadonlyArray<string>) => {
+      // Only what the sheet showed as taken (and is still taken) goes away.
+      const wanted = new Set(keys);
       const removed = itemsRef.current
         .filter(
           (item) =>
-            item.checkedAt !== null && !settlingRef.current.has(item.key),
+            wanted.has(item.key) &&
+            item.checkedAt !== null &&
+            !settlingRef.current.has(item.key),
         )
         .sort(byLastTaken);
       if (removed.length === 0) return;
@@ -1088,32 +1130,75 @@ export function useShoppingList({
           enqueue({ type: "restore", items: removed, ka: newKeepalive() });
         }
         setItems((current) => mergeBack(current, removed));
-        requestFocus([".strappo__lama"]);
+        setAnnouncement(plural(it.restored, removed.length));
+        requestFocus([CLEAR_FOCUS, TITLE_FOCUS]);
       };
 
       showToast({
-        lead: thingsLabel(removed.length),
-        text:
-          removed.length === 1 ? "tolta dalla lista." : "tolte dalla lista.",
-        icon: "scissors",
+        text: plural(it.toast.takenRemoved, removed.length),
+        icon: null,
+        duration: UNDO_MS,
         onUndo: undo,
       });
-
-      if (fromKeyboard) {
-        // The toast stays while it has the focus: the keyboard goes to "Annulla".
-        window.setTimeout(() => {
-          document.querySelector<HTMLElement>(".toast__azione")?.focus();
-        }, 0);
-      } else {
-        requestFocus([
-          '[data-focus="to-take-heading"]',
-          '[data-focus="common-heading"]',
-          ".campo-rapido__input",
-        ]);
-      }
     },
     [armExit, enqueue, requestFocus, setItems, showToast],
   );
+
+  /** Waits (a few seconds at most) until nothing of ours is still on its way. */
+  const waitForIdleQueue = useCallback(async () => {
+    for (let i = 0; i < 100 && queueIsBusy(); i += 1) {
+      await new Promise((resolve) => window.setTimeout(resolve, 50));
+    }
+  }, [queueIsBusy]);
+
+  const clearAll = useCallback(async () => {
+    await waitForIdleQueue();
+    const supabase = getClient();
+    const { data, error } = await supabase.rpc("clear_shopping_list");
+    if (error) {
+      toastRejected();
+      dirtyRef.current = true;
+      void refetch();
+      return;
+    }
+    // The server says what it took away, also what others added meanwhile.
+    const removed: ShoppingItem[] = (data ?? []).map((row) =>
+      toItem(row, new Map(), new Map()),
+    );
+    mutationRef.current += 1;
+    for (const timer of settleTimers.current.values()) {
+      window.clearTimeout(timer);
+    }
+    settleTimers.current.clear();
+    setSettling((set) => set.clear());
+    setItems(() => []);
+    if (removed.length === 0) return;
+    armExit();
+
+    const undo = () => {
+      enqueue({ type: "restore", items: removed, ka: newKeepalive() });
+      setItems((current) => mergeBack(current, removed));
+      setAnnouncement(plural(it.restored, removed.length));
+      requestFocus([CLEAR_FOCUS, TITLE_FOCUS]);
+    };
+    showToast({
+      text: plural(it.toast.cleared, removed.length),
+      icon: null,
+      duration: UNDO_MS,
+      onUndo: undo,
+    });
+  }, [
+    armExit,
+    enqueue,
+    getClient,
+    refetch,
+    requestFocus,
+    setItems,
+    setSettling,
+    showToast,
+    toastRejected,
+    waitForIdleQueue,
+  ]);
 
   return {
     status,
@@ -1124,9 +1209,11 @@ export function useShoppingList({
     offline: networkDown || browserOffline,
     retrying,
     announcement,
-    addItem,
+    pending,
+    addItems,
     toggleItem,
-    tear,
+    clearTaken,
+    clearAll,
     retry,
     requestFocus,
   };

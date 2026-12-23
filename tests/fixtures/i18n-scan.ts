@@ -114,7 +114,6 @@ export const LOCALE_LITERAL_LEGACY_FILES: readonly string[] = [
   "src/components/casa-spesa/model.ts",
   "src/components/figli/model.ts",
   "src/components/impegni/model.ts",
-  "src/components/lista-desideri/model.ts",
   "src/components/ui/Avatar/Avatar.tsx",
   "src/components/ui/ColorChoice/ColorChoice.tsx",
   "src/lib/calendar.ts",

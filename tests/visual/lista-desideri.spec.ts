@@ -11,10 +11,11 @@ import {
   LINK_EXPIRES_AT,
   answerListReads,
   answerPublicReads,
-  ideaButton,
   openPublic,
   openWishlist,
+  PINNED_SHARE_CODE,
   pinLinkExpiry,
+  pinShareCode,
   settle,
   shoot,
   wishNest,
@@ -61,9 +62,9 @@ test.describe("con un utente usa e getta", () => {
   }
 
   async function addButton(page: Page) {
-    const button = page.getByRole("button", { name: "Aggiungi un'idea" });
+    const button = page.getByRole("button", { name: /^Aggiungi un'idea per / });
     await button.click();
-    const dialog = page.getByRole("dialog", { name: "Aggiungi un'idea" });
+    const dialog = page.getByRole("dialog", { name: "Nuova idea per Sofia" });
     await expect(dialog).toBeVisible();
     await waitForAnimationsToEnd(page);
     return dialog;
@@ -73,9 +74,25 @@ test.describe("con un utente usa e getta", () => {
 
   test("#32: lista con idee, link attivo", async ({ page }) => {
     await parents(page, { share: "attivo" });
-    await expect(ideaButton(page, "Casco per la bici")).toBeVisible();
+    await expect(page.getByText("Casco per la bici")).toBeVisible();
     await expect(page.getByText("Attivo fino al 15 dicembre")).toBeVisible();
     await shoot(page, "lista-normale.png");
+  });
+
+  test("A15: lista con idee, tema scuro", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await parents(page, { share: "attivo" });
+    await expect(page.getByText("Casco per la bici")).toBeVisible();
+    await shoot(page, "lista-normale-scuro.png");
+  });
+
+  test("A15: lista vuota, tema scuro", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await parents(page, { ideas: "nessuna" });
+    await expect(
+      page.getByRole("heading", { name: "Ancora nessuna idea" }),
+    ).toBeVisible();
+    await shoot(page, "lista-vuota-scuro.png");
   });
 
   test("#32: lista con le foto del negozio", async ({ page }) => {
@@ -85,13 +102,15 @@ test.describe("con un utente usa e getta", () => {
 
   test("#32: lista vuota", async ({ page }) => {
     await parents(page, { ideas: "nessuna" });
-    await expect(page.getByText("Ancora nessuna idea")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Ancora nessuna idea" }),
+    ).toBeVisible();
     await shoot(page, "lista-vuota.png");
   });
 
   test("#32: tutte le idee già prese", async ({ page }) => {
     await parents(page, { ideas: "tutte-prese", share: "attivo" });
-    await expect(page.getByText("Nonno Piero")).toBeVisible();
+    await expect(page.getByText("Prenotato").first()).toBeVisible();
     await shoot(page, "lista-tutte-prese.png");
   });
 
@@ -99,7 +118,9 @@ test.describe("con un utente usa e getta", () => {
 
   test("#32: blocco, mai condivisa", async ({ page }) => {
     await parents(page, { share: "mai" });
-    await expect(page.getByText("Non ancora condivisa")).toBeVisible();
+    await expect(
+      page.getByText("Non ancora condivisa", { exact: true }),
+    ).toBeVisible();
     await shoot(page, "blocco-mai-condivisa.png");
   });
 
@@ -115,7 +136,9 @@ test.describe("con un utente usa e getta", () => {
 
   test("#32: blocco, senza data di nascita", async ({ page }) => {
     await parents(page, { birth: null });
-    await expect(page.getByText("Manca la data di nascita")).toBeVisible();
+    await expect(
+      page.getByText("Per condividere serve la data del compleanno."),
+    ).toBeVisible();
     await shoot(page, "blocco-senza-data.png");
   });
 
@@ -127,7 +150,9 @@ test.describe("con un utente usa e getta", () => {
       });
     });
     await parents(page, { share: "mai" });
-    await page.getByRole("button", { name: "Condividi", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Condividi la lista", exact: true })
+      .click();
     await expect(
       page.getByText("Link copiato. Mandalo a nonni e parenti."),
     ).toBeVisible();
@@ -143,11 +168,28 @@ test.describe("con un utente usa e getta", () => {
         configurable: true,
       });
     });
+    // The code of the link is random: the picture shows the end of it.
+    await pinShareCode(page);
     await parents(page, { share: "mai" });
-    await page.getByRole("button", { name: "Condividi", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Condividi la lista", exact: true })
+      .click();
     const dialog = page.getByRole("dialog", { name: "Copia il link" });
     await expect(dialog).toBeVisible();
+    const field = dialog.getByRole("textbox");
+    await expect(field).toHaveValue(new RegExp(`${PINNED_SHARE_CODE}$`));
+    // The sheet selects the address a moment after opening: wait for it.
+    await expect
+      .poll(() =>
+        field.evaluate(
+          (el: HTMLInputElement) =>
+            el.selectionStart === 0 && el.selectionEnd === el.value.length,
+        ),
+      )
+      .toBe(true);
+    await expect(dialog).toHaveCSS("opacity", "1");
     await waitForAnimationsToEnd(page);
+    await expect(dialog).toBeVisible();
     await shoot(page, "condividi-copia-a-mano.png");
   });
 
@@ -156,84 +198,49 @@ test.describe("con un utente usa e getta", () => {
     await page.getByRole("button", { name: "Disattiva il link" }).click();
     const dialog = page.getByRole("alertdialog");
     await expect(dialog).toBeVisible();
+    // Visible is also true at opacity 0: wait for the fade-in of the dialog and
+    // of the veil to be over before the picture.
+    await expect(dialog).toHaveCSS("opacity", "1");
+    await expect(page.getByTestId("velo")).toHaveCSS("opacity", "1");
     await waitForAnimationsToEnd(page);
+    await expect(dialog).toBeVisible();
     await shoot(page, "disattiva-conferma.png");
   });
 
   // ---- sheets and dialogs ------------------------------------------------
 
-  test("#32: foglio «Aggiungi un'idea»", async ({ page }) => {
+  test("A15: foglio «Nuova idea»", async ({ page }) => {
     await parents(page, { share: "attivo" });
     await addButton(page);
     await shoot(page, "foglio-aggiungi.png", false);
   });
 
-  test("#32: foglio «Aggiungi un'idea» con errore", async ({ page }) => {
+  test("A15: foglio «Nuova idea» con errore", async ({ page }) => {
     await parents(page, { share: "attivo" });
     const dialog = await addButton(page);
-    await dialog.getByRole("button", { name: "Aggiungi alla lista" }).click();
+    await dialog.getByRole("button", { name: "Aggiungi", exact: true }).click();
     await expect(
-      dialog.getByText(
-        "Incolla il link di un negozio o scrivi l'idea qui sotto.",
-      ),
+      dialog.getByText("Scrivi che cosa vorrebbe Sofia."),
     ).toBeVisible();
     await shoot(page, "foglio-aggiungi-errore.png", false);
   });
 
-  test("#32: foglio «Aggiungi un'idea» compilato", async ({ page }) => {
+  test("A15: foglio «Nuova idea» compilato", async ({ page }) => {
     await parents(page, { share: "attivo" });
     const dialog = await addButton(page);
     await dialog
-      .getByLabel("Oppure scrivi l'idea")
+      .getByLabel("Che cosa", { exact: true })
       .fill("Corso di pattinaggio");
-    await dialog.getByLabel("Nota per chi regala").fill("lo chiede da un anno");
+    await dialog
+      .getByLabel("Nota", { exact: true })
+      .fill("lo chiede da un anno");
+    await dialog.getByLabel("Solo per noi", { exact: true }).fill("n. 33");
+    await dialog.getByLabel("Costa circa", { exact: true }).fill("45");
     await shoot(page, "foglio-aggiungi-compilato.png", false);
   });
 
-  test("#32: foglio «Modifica l'idea»", async ({ page }) => {
-    await parents(page, { share: "attivo" });
-    await ideaButton(page, "Diario segreto con lucchetto").click();
-    const dialog = page.getByRole("dialog", { name: "Modifica l'idea" });
-    await expect(dialog).toBeVisible();
-    await waitForAnimationsToEnd(page);
-    await shoot(page, "foglio-modifica.png", false);
-  });
-
-  test("#32: foglio «Modifica l'idea» già presa", async ({ page }) => {
-    await parents(page, { share: "attivo" });
-    await ideaButton(page, "Casco per la bici").click();
-    const dialog = page.getByRole("dialog", { name: "Modifica l'idea" });
-    await expect(dialog).toBeVisible();
-    await expect(dialog.getByText("La regala Nonna Anna.")).toBeVisible();
-    await waitForAnimationsToEnd(page);
-    await shoot(page, "foglio-modifica-presa.png", false);
-  });
-
-  test("#32: foglio «Modifica l'idea» con errore", async ({ page }) => {
-    await parents(page, { share: "attivo" });
-    await ideaButton(page, "Biglietti per il musical").click();
-    const dialog = page.getByRole("dialog", { name: "Modifica l'idea" });
-    await expect(dialog).toBeVisible();
-    await dialog.getByLabel("Nome dell'idea").fill("");
-    await dialog.getByRole("button", { name: "Salva le modifiche" }).click();
-    await expect(
-      dialog.getByText("Scrivi il nome dell'idea per salvarla."),
-    ).toBeVisible();
-    await waitForAnimationsToEnd(page);
-    await shoot(page, "foglio-modifica-errore.png", false);
-  });
-
-  test("#32: conferma «Elimina l'idea»", async ({ page }) => {
-    await parents(page, { share: "attivo" });
-    await ideaButton(page, "Casco per la bici").click();
-    const sheet = page.getByRole("dialog", { name: "Modifica l'idea" });
-    await expect(sheet).toBeVisible();
-    await sheet.getByRole("button", { name: "Elimina l'idea" }).click();
-    const dialog = page.getByRole("alertdialog");
-    await expect(dialog).toBeVisible();
-    await waitForAnimationsToEnd(page);
-    await shoot(page, "elimina-conferma.png", false);
-  });
+  // «foglio Modifica l'idea» (libera, già presa, con errore) e «conferma
+  // Elimina l'idea»: il foglio arriva con la parte 3 di A15 (#548, #1004).
 
   // ---- loading, errors, offline ------------------------------------------
 
@@ -261,7 +268,7 @@ test.describe("con un utente usa e getta", () => {
       release();
     }
     await expect(
-      page.getByRole("heading", { level: 1, name: `I desideri di ${CHILD}` }),
+      page.getByRole("button", { name: `Aggiungi un'idea per ${CHILD}` }),
     ).toBeVisible();
   });
 
@@ -272,7 +279,7 @@ test.describe("con un utente usa e getta", () => {
     await expect(async () => {
       await page.goto(`/figli/${nest.childId}/lista-desideri`);
       await expect(
-        page.getByRole("heading", { name: "Questa pagina non si è caricata" }),
+        page.getByRole("heading", { name: "Le liste non si sono caricate" }),
       ).toBeVisible({ timeout: 15_000 });
     }).toPass({ timeout: 60_000 });
     await page.evaluate(() => document.fonts.ready);

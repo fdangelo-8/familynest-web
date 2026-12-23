@@ -245,12 +245,42 @@ export async function pinLinkExpiry(page: Page, expiresAt: string) {
   });
 }
 
-/** Opens /figli/<id>/lista-desideri and waits for the real page (h1). */
+/** A code of the same shape as the real one (64 hex characters), always the same. */
+export const PINNED_SHARE_CODE =
+  "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+
+/**
+ * «Condividi la lista» creates a link with a random code, and the sheet «Copia
+ * il link» shows the end of the address: without this the picture changes at
+ * every run. Pins the code the page receives; the database is untouched.
+ */
+export async function pinShareCode(page: Page) {
+  await page.route("**/rest/v1/rpc/share_wishlist", async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    const response = await route.fetch();
+    const json: unknown = await response.json();
+    const rows: Array<{ code?: string }> = Array.isArray(json) ? json : [json];
+    for (const row of rows) {
+      if (row && typeof row.code === "string") row.code = PINNED_SHARE_CODE;
+    }
+    return route.fulfill({
+      response,
+      json: Array.isArray(json) ? rows : rows[0],
+    });
+  });
+}
+
+/**
+ * Opens /figli/<id>/lista-desideri and waits for the real page: the name of
+ * the child is the h1 at 390 px; at 1280 px the right column has no heading
+ * with the name, so the «+» of the list (named after the child) is the signal
+ * (A15 part 2).
+ */
 export async function openWishlist(page: Page, childId: string) {
   await expect(async () => {
     await page.goto(`/figli/${childId}/lista-desideri`);
     await expect(
-      page.getByRole("heading", { level: 1, name: `I desideri di ${CHILD}` }),
+      page.getByRole("button", { name: `Aggiungi un'idea per ${CHILD}` }),
     ).toBeVisible({ timeout: 10_000 });
   }).toPass({ timeout: 60_000 });
   await settle(page);
@@ -290,10 +320,6 @@ export async function shoot(page: Page, name: string, fullPage = true) {
   await page.mouse.move(0, 0);
   await expect(page).toHaveScreenshot(name, { fullPage });
 }
-
-/** The rows of the parents' page, by the name of the title-button. */
-export const ideaButton = (page: Page, title: string) =>
-  page.getByRole("button", { name: title, exact: true });
 
 /** The reads of the list answer like this; the writes go on. */
 export async function answerListReads(

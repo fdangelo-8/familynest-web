@@ -20,8 +20,6 @@ import { urgentLabel } from "@/components/casa-scadenze/model";
 import { useDeadlines } from "@/components/casa-scadenze/useDeadlines";
 import { SpesaColumn, splitShopping } from "@/components/casa-spesa/SpesaPage";
 import { useShoppingList } from "@/components/casa-spesa/useShoppingList";
-import { Alert } from "@/components/ui/Alert/Alert";
-import { Button } from "@/components/ui/Button/Button";
 import {
   CasaLayout,
   type CasaEntry,
@@ -49,30 +47,6 @@ const SECTIONS: ReadonlyArray<{
 
 function reloadPage() {
   window.location.reload();
-}
-
-/** One list could not be read: the entries of Casa stay usable. */
-function ColumnError({
-  what,
-  retrying,
-  onRetry,
-}: {
-  what: string;
-  retrying: boolean;
-  onRetry: () => void;
-}) {
-  return (
-    <Alert
-      variant="errore"
-      action={
-        <Button variant="link" onClick={onRetry} loading={retrying}>
-          {it.retry}
-        </Button>
-      }
-    >
-      {t(it.loadError, { what })}
-    </Alert>
-  );
 }
 
 function ColumnLoading({ children }: { children?: ReactNode }) {
@@ -300,25 +274,19 @@ export function CasaPage({
       </section>
     );
   } else if (current === "spesa") {
-    const section = SECTIONS[0]!;
     column = (
-      <Column section={section} info={toTakeText || undefined}>
-        {shopping.status === "loading" ? (
-          <ColumnLoading />
-        ) : shopping.status === "error" ? (
-          <ColumnError
-            what={it.whatSpesa}
-            retrying={shopping.retrying}
-            onRetry={shopping.retry}
-          />
-        ) : (
-          <SpesaColumn
-            list={shopping}
-            quick={shoppingQuick}
-            onQuickChange={setShoppingQuick}
-          />
-        )}
-      </Column>
+      <section
+        className="casa-colonna"
+        data-casa-column="spesa"
+        aria-label={SECTIONS[0]!.title}
+      >
+        <SpesaColumn
+          list={shopping}
+          quick={shoppingQuick}
+          onQuickChange={setShoppingQuick}
+          desktop={desktop}
+        />
+      </section>
     );
   } else {
     const section = SECTIONS[2]!;
