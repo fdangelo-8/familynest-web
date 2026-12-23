@@ -403,9 +403,7 @@ test.describe("letta e non letta", () => {
           .getByRole("main")
           .getByRole("link", { name: "Impostazioni", exact: true }),
       ).toHaveAttribute("href", "/impostazioni/notifiche");
-      await expect(
-        page.getByRole("link", { name: "Notifiche", exact: true }),
-      ).toHaveAttribute("aria-current", "page");
+      await expect(bell(page)).toHaveAttribute("aria-current", "page");
     }
   });
 });
