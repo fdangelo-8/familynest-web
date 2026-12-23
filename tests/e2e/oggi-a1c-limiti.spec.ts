@@ -122,11 +122,32 @@ test("#1007 requisito 4: senza rete e senza dati resta l'errore della giornata, 
   casa,
 }) => {
   await ev(casa, "Marco", { title: "Yoga", from: "18:00", to: "19:00" });
-  await page.route(READ_EVENTS, (route) => route.abort("internetdisconnected"));
-  await open(page, baseURL, casa, "Marco", { lens: "io", pause: false });
+  // The first reading of the events is on its way when the network drops, and
+  // then fails: the device already says it has no connection.
+  let drop: () => void = () => {};
+  const dropped = new Promise<void>((resolve) => {
+    drop = resolve;
+  });
+  let seen: () => void = () => {};
+  const requested = new Promise<void>((resolve) => {
+    seen = resolve;
+  });
+  await page.route(READ_EVENTS, async (route) => {
+    if (route.request().method() === "OPTIONS") return route.continue();
+    seen();
+    await dropped;
+    await route.abort("internetdisconnected");
+  });
+  await open(page, baseURL, casa, "Marco", {
+    lens: "io",
+    pause: false,
+    settle: false,
+  });
+  await requested;
+  await page.context().setOffline(true);
+  drop();
   const error = page.getByText("Non riusciamo a caricare la giornata").first();
   await expect(error).toBeVisible();
-  await page.context().setOffline(true);
   await expect(
     page
       .getByText(
