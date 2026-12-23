@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
+  addDays,
   capitalise,
   dayNumber,
   monthName,
@@ -370,7 +371,9 @@ test.describe("«Tocca a te», criteri", () => {
     nest,
   }) => {
     const todoId = await freeTurn(nest, "Buttare la carta");
-    const id = await monthlyDeadline(nest, "Retta asilo", D);
+    // Due tomorrow: the default reminders are 30, 7 and 1 days before.
+    const tomorrow = addDays(D, 1);
+    const id = await monthlyDeadline(nest, "Retta asilo", tomorrow);
     await runJob(nest, "deadline_reminders", atD("09:00"));
     await open(page, baseURL, nest, "Giulia", {
       time: atD("12:00"),
@@ -400,7 +403,7 @@ test.describe("«Tocca a te», criteri", () => {
 
     expect(writes).toEqual([]);
     expect(await checksOf(nest, todoId)).toEqual([]);
-    expect(await dueDateOf(nest, id)).toBe(D);
+    expect(await dueDateOf(nest, id)).toBe(tomorrow);
     await expect(rows(page)).toHaveCount(2);
     await expect(alertWith(page, "Non siamo riusciti")).toHaveCount(0);
   });
