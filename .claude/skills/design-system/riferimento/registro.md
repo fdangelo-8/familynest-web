@@ -165,3 +165,7 @@ Costruiti il 20/12/2026 su `shared/liste-desideri-865` (`docs/specifiche/548-lis
 ## Riquadri di Oggi: riga spuntata e area di tocco, nel codice (#1023)
 
 23/12/2026, `shared/riquadri-oggi-1023`. In `components.css`, blocco «A1b · OGGI»: riga fatta senza opacità (titolo `--color-inchiostro-2`, non barrato), area di tocco di `a.riquadro-casa__testo`, testi a 16/22 e 14/20, padding 11 e 14, spazio sotto l'ultima riga, `.riquadri-casa`, `.pagina--personalizza`, `.impostazioni__titolo--cima`. Galleria `?oggi-a1b=1`: i riquadri in `div.riquadri-casa`, testo delle righe come link, una riga di «Spesa» già fatta, riquadro «Da fare in casa». `--opacity-passato` e i token non cambiano. Le classi di pagina le usa A1b (PR #1021).
+
+## Schede di scelta e foglio della misura (#1049)
+
+23/12/2026, designer. In `componenti.md`, sezione «Schede di scelta come nelle tavole e foglio della misura»: la scheda A (`.scelta`) si corregge per tutti, misurata su sette tavole (riga sotto 14/20 con 4 sopra, altezza minima 84, icona a 20 dal bordo); vince sulla riga «Scheda A» della specifica 504. Classe di disposizione nuova `.foglio-misura` (con `__gruppo` e `__etichetta`) per il foglio della misura di Personalizza (`og1-16`). Nessun token nuovo.

@@ -803,3 +803,87 @@ Sulla tavola `og1-15` il titolo «Personalizza Oggi» comincia a 78 (inchiostro 
   - `.impostazioni__titolo--cima { margin-top: var(--space-0); }`
 - Risultato: scatola del titolo a 70 (inchiostro 77,5, tavola 78); da inchiostro della frase a inchiostro di «In Oggi» 47,2 (tavola 46,5); «In Oggi» a 208,5 come sulla tavola, con un margine di 1 px. Il conto parte dalla testata di dettaglio del telefono alta 64 (`.testata--dettaglio`: `min-height: calc(var(--size-barra-alta) + var(--space-2))`, senza area sicura). Nel render del tester il titolo cade circa 1,5 px più in alto (76): la tolleranza nei criteri è ±2.
 - I due gruppi restano a `--space-10` l'uno dall'altro.
+
+## Schede di scelta come nelle tavole e foglio della misura (#1049, per A1b #1001) · da costruire
+
+Richiesta condivisa dalla revisione visiva della PR #1021 (foglio della misura, `og1-16`). Due parti: la scheda A (`.scelta`) si corregge per tutti, perché ogni tavola che la disegna la vuole così; le distanze del foglio della misura stanno in una classe di disposizione sua, `.foglio-misura`, perché vengono da come `TileSheet` mette insieme i pezzi, non da regole condivise sbagliate. Nessun token nuovo.
+
+### Scheda A (`.scelta`): regole condivise
+
+Misurate su sei tavole, d'accordo su tutte e quattro le regole: `oggi/og1-16`, `decisioni-p8/ap1-40`, `casa/svuota-le-prese-o-tutto`, `app-fase-b/cb1-44`, `notifiche/come-riceverle` e `computer/il-tuo-impostazioni-notifiche/06`. La tavola dell'avvio `avvio/1-di-4-chi-vive-con-te` conferma solo la riga sotto a 14/20 con 4 sopra. Ha un'altra disposizione: niente icona a sinistra (il testo parte a circa 18 dal bordo) e, a destra, i cerchi al posto della spunta. Le sue schede con una riga sotto sono alte 88: con queste regole diventano 84 (oggi 72), con un residuo dichiarato di 4 px. Vincono sulla riga «Scheda A» di `docs/specifiche/504-componenti-scelte-persone.md` §2 (riga sotto 13/18): la tavola `k2` del Passo 5 è più vecchia, e tra due schermate vale il passo più recente.
+
+| Regola                        | Oggi                    | Diventa                                                                 | Perché (tavole)                                                                                               |
+| ----------------------------- | ----------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `.scelta__info`               | `--text-nota-*` (13/18) | `--text-piccolo-size` / `--text-piccolo-line` (14/20); colore invariato | passo delle linee 20 in tutte                                                                                 |
+| `.scelta__info`, spazio sopra | 0                       | `margin-top: var(--space-1)` (4)                                        | scheda con due linee sotto alta 98 (16 + 22 + 4 + 40 + 16), con tre linee 118 (`come-riceverle`)              |
+| `.scelta`, `min-height`       | `--size-scelta` (72)    | `calc(var(--size-scelta) + var(--space-3))` (84)                        | scheda con il solo titolo 84 (`cb1-44`, computer `06`); con una linea sotto 84 (`og1-16`, `ap1-40`, `svuota`) |
+| `.scelta > .icona` (nuova)    | icona a 16 dal bordo    | `margin-inline: var(--space-1)`                                         | icona a 20 dal bordo e testo a 64 dal bordo (x = 44 e 88 a 390), in tutte le tavole, anche sul computer       |
+
+Non cambiano: padding (`calc(var(--space-4) - <bordo>)`, 16 dal bordo esterno, anche da scelta), titolo 600 16/22, colonna e misura della spunta, `gap` `--space-4`, distanza tra schede `--space-3`, colori, raggio. `--size-scelta` resta 72: lo usano anche `.tessera-scelta`, `.riga-scadenza`, `.stato-vuoto` e gli scheletri della Spesa, che non cambiano. La tessera B (`.tessera-scelta`) non cambia.
+
+Altezze che ne vengono, a ogni larghezza:
+
+- solo titolo: 84;
+- titolo e una riga sotto: 84 (contenuto 22 + 4 + 20 = 46, centrato);
+- titolo e due righe: 98;
+- titolo e tre righe: 118;
+- titolo su due righe e una riga sotto: 100 (2 × 22 + 4 + 20 + 2 × 16). In `come-riceverle` («Subito solo quello che tocca a te») la scheda è alta 102, perché lì le due righe del titolo distano 24 e non 22: è un residuo dichiarato di 2 px.
+
+**Dove va a capo la riga sotto.** Nessuna regola forza l'a capo: dipende solo dalla larghezza del testo. La colonna del testo, a 390 px, è larga 222 = 342 − 2 × 16 (padding) − 32 (icona 24 con 4 per lato) − 16 (`gap`) − 24 (spunta) − 16 (`gap`). La stessa colonna si misura sulle tavole: il testo parte a x = 88 e la spunta a 325. Verifica fatta con Chromium (Playwright) a 390 px, con il Figtree dell'app (lo stesso file di `next/font`) e le classi di `components.css`. A 13 px il render coincide al pixel con quello della PR #1021 («Il titolo e le prossime due scadenze.» con l'inchiostro da 81 a 281). Larghezze a 14 px su una riga:
+
+| Riga sotto (tavola)                                                  | Larghezza a 14 px | Righe nel render | Righe sulla tavola  |
+| -------------------------------------------------------------------- | ----------------- | ---------------- | ------------------- |
+| «Il titolo e le prossime due scadenze.» (`og1-16`)                   | 225               | 2, dopo «due»    | 2, dopo «due»       |
+| «Una riga: «Scadenze · 2».» (`og1-16`)                               | 158               | 1                | 1                   |
+| «Compare nel calendario di tutti.» (`ap1-40`)                        | 203               | 1                | 1                   |
+| «Gli altri vedono soltanto…» (`ap1-40`)                              | 413               | 2, dopo «sei»    | 2, dopo «occupato,» |
+| «Scegli chi lo vede; per gli altri sei occupato.» (`ap1-40`)         | 273               | 2, dopo «sei»    | 2, dopo «sei»       |
+| «Un avviso per ogni cosa che cambia in casa.» (`come-riceverle`)     | 281               | 2, dopo «che»    | 2, dopo «che»       |
+| «3 cose. Quelle da prendere restano.» (`svuota`)                     | 223               | **2**            | 1                   |
+| «9 cose: le 6 da prendere e le 3 prese.» (`svuota`)                  | 225               | 2, dopo «3»      | 2, dopo «3»         |
+| «Scuro quando lo diventa il telefono, di solito la sera.» (`cb1-44`) | 330               | 2, dopo «il»     | 2, dopo «telefono,» |
+| «Il resto arriva insieme, nel riepilogo.» (`come-riceverle`)         | 220               | 1                | 1                   |
+| «Un avviso al giorno. Gli impegni che…» (`come-riceverle`)           | 475               | 3                | 3, con altri punti  |
+
+Il Figtree dell'app è circa il 2% più largo di quello delle tavole: «Una riga: «Scadenze · 2».» misura 158 contro 155,5, e «Scuro quando lo diventa il telefono,» 228 contro circa 222. Le righe vicine ai 222 px possono quindi andare a capo in un punto diverso. Tutte le schede misurate a 390 px hanno lo stesso numero di righe della tavola, e quindi la stessa altezza, tranne una: «Togli le cose prese» di «Svuota la lista» con «3 cose» (223 contro 222) va su due righe, ed è alta 98 invece di 84. È un residuo dichiarato. Con «1 cosa» la riga misura 222 e sta su una riga. Non si stringe e non si allarga la colonna per un caso solo: con un pixel in più «Esteso» non andrebbe più a capo (225), e la colonna resta quella delle tavole. «Esteso» va a capo con 3 px di margine.
+
+Contrasti, invariati perché cambia solo la misura (testo normale, soglia 4,5:1): `--color-inchiostro-2` su `--color-superficie` 5,86:1 in chiaro e 8,04:1 al buio; sulla scheda scelta (`--color-carta-2`) 5,40:1 e 8,51:1; premuta o sotto il mouse (`--color-scelta-tenue`) 4,75:1 e 6,58:1. Testo ingrandito: token in rem, `min-height` e non `height`; al 200% le schede crescono con il testo.
+
+Chi la usa (tutti seguono da soli, nessun file di pagina cambia per questa parte): `ChoiceGroup variant="cards"` in Personalizza (foglio della misura), Aspetto e «Come vuoi riceverle» (Impostazioni), visibilità delle Impostazioni, «Chi lo vede» di Nuovo impegno e del dettaglio, «Svuota la lista» (Spesa), ruolo di un adulto (Il tuo Nest), giorni dell'orario (profilo di un figlio), «Quale settimana» (messaggio della settimana); `.scelta` scritta a mano nel primo passo dell'avvio («Chi vive con te?») e nei fogli dei calendari collegati (`TargetSheet`, `CalendarSheet`); la galleria (`ds-scelte-*`, scelta disabilitata).
+
+### Foglio della misura (`.foglio-misura`): classe di disposizione
+
+`TileSheet` (`src/components/oggi/TileSheet.tsx`) oggi mette `.colonna` (classe di pagina, `gap` 24) e `p.campo__etichetta` fuori da un `.campo` (13/18, nessuno spazio sotto). Al loro posto:
+
+```
+div.foglio-misura                      (figlio diretto di .foglio__contenuto)
+  ul.lista.lista--flush > riga «In Oggi» (ListRow con l'interruttore, com'è)
+  div.foglio-misura__gruppo
+    p.foglio-misura__etichetta «Misura» (aria-hidden="true": il nome lo dà già il radiogroup)
+    ChoiceGroup variant="cards"         (com'è)
+```
+
+Regole, in fondo al blocco «A1b · OGGI» di `components.css`:
+
+- `.foglio-misura { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; }`
+- `.foglio-misura .riga-lista--2 { gap: var(--space-5); }` e `.foglio-misura .riga-lista__titolo { font-size: var(--text-controllo-size); line-height: var(--text-controllo-line); }`: «In Oggi» a 16/22 con il testo a x = 68, come le righe dei sottofogli (`ap1-39`). La riga resta alta 64.
+- `.foglio-misura__gruppo { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); margin-top: var(--space-4); }`
+- `.foglio-misura__etichetta`: si aggiunge al selettore della regola di `.sottofoglio__etichetta` (`margin: 0`, `--text-piccolo-*` 14/20, `--weight-semi`, `--color-inchiostro-2`): è la stessa etichetta di «Lo porta» in `ap1-39`.
+- Solo nella forma del foglio (`.foglio--con-piede` c'è solo lì): `.foglio--con-piede .foglio__contenuto:has(> .foglio-misura) { padding-top: calc(var(--space-3) + var(--space-half)); padding-bottom: var(--space-6); }` (14 sopra, 24 sotto). Nella finestra da 480 del computer restano i padding di `.modale--finestra .foglio__contenuto` (12, 24, 24).
+
+Distanze dal filo della testata (bordo basso), a 390, in px:
+
+| Punto                               | `og1-16` | Con queste regole | Render della PR #1021 |
+| ----------------------------------- | -------- | ----------------- | --------------------- |
+| centro dell'interruttore            | 45,75    | 46                | 40                    |
+| inchiostro di «In Oggi» (maiuscola) | 39,5     | 40,4              | 34                    |
+| inchiostro di «Misura»              | 100      | 99,1              | 98                    |
+| bordo alto della scheda «Esteso»    | 122      | 122               | 114                   |
+| scheda «Esteso», altezza            | 98       | 98                | 72                    |
+| scheda «Solo il conto», altezza     | 84       | 84                | 72                    |
+| filo del piede                      | 340      | 340               | 286                   |
+| foglio intero (con la testata)      | 491      | 486               | 432                   |
+
+I 5 px che restano sull'altezza del foglio vengono dal piede condiviso. `.foglio__piede` di F4c (#505) ha 16 px sopra e 16 sotto il pulsante; le tavole dei fogli hanno 14 e 24, anche `ap1-39`, `ap1-40` e `svuota`. È uguale in tutti i fogli con il piede. Non ho trovato nel registro né in queste parti una decisione che lo accetti: è un residuo dichiarato qui per la prima volta, e questa richiesta non lo tocca. Il tester misura le distanze dal filo della testata. Altezze di «Esteso» (98) e «Solo il conto» (84) verificate con il render descritto sopra.
+
+Fuori da questa richiesta, visto sulla tavola: l'interruttore di Fable è 50 × 30, quello del codice 44 × 26 (`--size-interruttore-*`), in tutti i fogli.
