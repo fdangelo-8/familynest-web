@@ -14359,8 +14359,12 @@ a.conti__conto:active {
   min-height: calc(
     var(--size-riga) + var(--space-half) + var(--border-sottile)
   );
-  padding-block: var(--space-riga);
+  padding-block: calc(var(--space-riga) - var(--space-half));
   color: var(--color-inchiostro);
+}
+/* Senza «Altre» l'ultima riga entra nel padding del riquadro (#1023, og1-14) */
+.riquadro-casa__righe:last-child {
+  margin-block-end: calc(var(--space-half) - var(--space-riga));
 }
 .riquadro-casa__righe > li + li {
   box-shadow: inset 0 var(--border-sottile) 0 var(--color-filo);
@@ -14374,14 +14378,32 @@ a.conti__conto:active {
   gap: var(--space-0);
   min-width: var(--space-0);
 }
+/* Il link del testo: area di tocco sulla colonna, mai fuori dalla riga
+   (#1023; schema di #204 e #243) */
+a.riquadro-casa__testo {
+  position: relative;
+  -webkit-tap-highlight-color: transparent;
+}
+a.riquadro-casa__testo::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: max(
+    100% + 2 * (var(--space-riga) - var(--space-half)),
+    var(--size-tocco)
+  );
+  transform: translateY(-50%);
+}
 .riquadro-casa__riga-titolo {
-  font-size: var(--text-corpo-forte-size);
-  line-height: var(--text-corpo-forte-line);
+  font-size: var(--text-controllo-size);
+  line-height: var(--text-controllo-line);
   font-weight: var(--weight-normale);
 }
 .riquadro-casa__riga-info {
-  font-size: var(--text-nota-size);
-  line-height: var(--text-nota-line);
+  font-size: var(--text-piccolo-size);
+  line-height: var(--text-piccolo-line);
   color: var(--color-inchiostro-2);
 }
 .riquadro-casa__righe > li > .avatar {
@@ -14391,11 +14413,13 @@ a.conti__conto:active {
   flex: none;
   color: var(--color-inchiostro-3);
 }
-/* Riga fatta: resta al suo posto, attenuata e non barrata */
+/* Riga fatta: resta al suo posto, titolo grigio e non barrato, senza opacità
+   (contrasto del testo, #1023) */
 .riquadro-casa__righe
   > li.riquadro-casa__riga--fatta
-  :where(.riquadro-casa__testo, .avatar) {
-  opacity: var(--opacity-passato);
+  .riquadro-casa__riga-titolo {
+  color: var(--color-inchiostro-2);
+  text-decoration: none;
 }
 
 /* «Altre {k} cose»: collegamento sottolineato, area da 44 */
@@ -14503,9 +14527,9 @@ a.conti__conto:active {
   display: flex;
   align-items: center;
   gap: var(--space-4);
-  /* og1-15: due linee di testo (38) con 16 sopra e sotto, più il filo: 71 */
+  /* og1-15: due linee di testo (42) con 14 sopra e sotto, più il filo: 71 */
   min-height: var(--size-riga-alta);
-  padding-block: var(--space-4);
+  padding-block: calc(var(--space-4) - var(--space-half));
   color: var(--color-inchiostro);
   transition:
     transform var(--durata-rapida) var(--curva),
@@ -14546,13 +14570,13 @@ a.conti__conto:active {
   min-width: var(--space-0);
 }
 .riga-personalizza__titolo {
-  font-size: var(--text-corpo-forte-size);
-  line-height: var(--text-corpo-forte-line);
+  font-size: var(--text-controllo-size);
+  line-height: var(--text-controllo-line);
   font-weight: var(--weight-normale);
 }
 .riga-personalizza__info {
-  font-size: var(--text-nota-size);
-  line-height: var(--text-nota-line);
+  font-size: var(--text-piccolo-size);
+  line-height: var(--text-piccolo-line);
   color: var(--color-inchiostro-2);
 }
 .riga-personalizza__misura {
@@ -14658,6 +14682,28 @@ a.conti__conto:active {
   }
   .riga-personalizza--presa {
     transform: none;
+  }
+}
+
+/* Il blocco dei riquadri di Oggi: 24 sopra sul telefono; sul computer li dà
+   già il `gap` di `.colonne` (#1023) */
+.riquadri-casa {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: var(--space-6);
+}
+.colonne--oggi > .riquadri-casa {
+  margin-top: var(--space-0);
+}
+
+/* Cima di Personalizza sul telefono (og1-15); sul computer niente cambia */
+@media not all and (min-width: 900px) and (min-height: 600px) {
+  .pagina--personalizza {
+    padding-top: calc(var(--space-1) + var(--space-half));
+    row-gap: calc(var(--space-10) - var(--space-half));
+  }
+  .impostazioni__titolo--cima {
+    margin-top: var(--space-0);
   }
 }
 
