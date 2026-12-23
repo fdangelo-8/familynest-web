@@ -133,7 +133,7 @@ Nessun testo con «sincronizzare», «coda», «offline», «cache»: si dice «
 | Computer da 900 e tablet in orizzontale      | Solo se installata come app (`display-mode: standalone`) c'è copia e coda; Oggi usa l'avviso di `07`; il resto come il telefono, nelle disposizioni di 534/537/538. Nella scheda del browser vale la riga «senza coda». |
 | Finestra alta meno di 600                    | Come il telefono (D8).                                                                                                                                                                                                  |
 
-**Scuro** (D7, nel codice dal #634): nessuna regola propria, solo token semantici. L'avviso bordato ha fondo `--color-superficie` scuro sopra `--color-carta` scuro, quindi si stacca un poco più che in chiaro; l'avviso del computer usa `--color-allerta-fondo` e `--color-allerta` scuri; il toast resta quello di F4a.
+**Scuro** (D7, nel codice dal #634): nessuna regola propria, solo token semantici. L'avviso bordato ha il fondo della pagina (`--color-carta`, descrizione unica in `componenti.md`, `Alert bordered`) e si stacca solo con il filo, in chiaro e al buio; l'avviso del computer usa `--color-allerta-fondo` e `--color-allerta` scuri; il toast resta quello di F4a.
 
 ## 6. Accessibilità
 
@@ -141,14 +141,14 @@ Nessun testo con «sincronizzare», «coda», «offline», «cache»: si dice «
 
 | Testo o segno                                            | Fondo                   | Chiaro  | Scuro   |
 | -------------------------------------------------------- | ----------------------- | ------- | ------- |
-| Testo e icona dell'avviso bordato (`--color-inchiostro`) | `--color-superficie`    | 15,76:1 | 13,49:1 |
+| Testo e icona dell'avviso bordato (`--color-inchiostro`) | `--color-carta`         | 15,76:1 | 15,82:1 |
 | «In attesa di connessione» (`--color-inchiostro-2`)      | `--color-carta`         | 5,86:1  | 9,42:1  |
 | «In attesa di connessione» dentro un riquadro            | `--color-superficie`    | 5,86:1  | 8,04:1  |
 | Icona dell'avviso del computer (`--color-allerta`)       | `--color-allerta-fondo` | 5,78:1  | 7,58:1  |
 | Testo dell'avviso del computer (`--color-inchiostro`)    | `--color-allerta-fondo` | 13,92:1 | 13,34:1 |
 | Toast (`--color-latte`)                                  | `--color-notte`         | 15,11:1 | 15,11:1 |
 
-Il bordo dell'avviso bordato (`--color-filo-2`: 1,64:1 in chiaro; in scuro 1,77:1 sul fondo dell'avviso e 2,08:1 su `--color-carta`) è decorativo: l'avviso non è un controllo e si legge da icona e testo.
+Il filo dell'avviso bordato (`--color-filo-2` su `--color-carta`: 1,64:1 in chiaro, 2,08:1 al buio) va bene così: è una linea decorativa, non testo né confine di un controllo; l'avviso non si tocca e si legge da icona e testo (WCAG 1.4.11 non lo chiede).
 
 **Ruoli e nomi:**
 

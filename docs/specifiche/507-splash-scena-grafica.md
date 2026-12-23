@@ -149,9 +149,9 @@ Dentro `SkeletonGroup` (CA-27). Misure da `og1-12`, a 390 px:
   | versione, `--color-latte-2` su notte                         | 11,02:1                               |
   | segno, `--color-logo-a-notte` / `--color-logo-b-notte`       | 13,85:1 / 8,67:1 (grafica, basta 3:1) |
   | `SlowNotice`, `--color-inchiostro-2` su `--color-carta`      | 5,86:1 in chiaro, 9,42:1 al buio      |
-  | avviso bordato, `--color-inchiostro` su `--color-superficie` | 15,76:1 / 13,49:1                     |
+  | avviso bordato, `--color-inchiostro` su `--color-carta` (A1) | 15,76:1 / 15,82:1                     |
 
-  Il bordo `--color-filo-2` è solo decorativo. Marchio e fondo si sovrappongono per poco (da 860 a 1020 ms nella breve, da 1950 a 2200 nella lunga): in quei momenti il marchio sta già sfumando ed è all'inizio del passaggio di colore, quindi non c'è niente da leggere. Con il movimento ridotto vale D-F6-4.
+  Il filo `--color-filo-2` dell'avviso bordato (su `--color-carta` 1,64:1 in chiaro, 2,08:1 al buio) è solo decorativo e va bene così: non è testo né il confine di un controllo. Marchio e fondo si sovrappongono per poco (da 860 a 1020 ms nella breve, da 1950 a 2200 nella lunga): in quei momenti il marchio sta già sfumando ed è all'inizio del passaggio di colore, quindi non c'è niente da leggere. Con il movimento ridotto vale D-F6-4.
 
 - **Lampi:** nessuno. Al buio il fondo resta scuro dall'inizio alla fine (Passo 15).
 - **Scena:** è decorativa, e il momento lo dice già il saluto. Non contiene testo (CA-22).
