@@ -125,7 +125,7 @@ Dentro `SkeletonGroup` (CA-27). Misure da `og1-12`, a 390 px:
 
 **Senza rete:** il requisito usa l'`Alert variant="offline"` che c'è già (allegato §8). Sul telefono però `rt1-23` (Passo 6, più recente della tavola k3) disegna un avviso **bordato**, e 534 lo prevede già per Oggi. La variante che serve è definita qui, ma la costruisce A1 (#534) con la sua richiesta, perché F6 non ha un criterio per verificarla:
 
-- `.avviso--bordato` (prop `bordered` di `Alert`), insieme a `.avviso--offline`: fondo `--color-superficie`, bordo `--border-sottile` `--color-filo-2`, raggio `--radius-l`, icona `wifi-off` in `--color-inchiostro`, `position: static` (resta dov'è, non si attacca in cima), nessun `lead`. Oggi `Alert` mette `it.offlineLead` quando `lead` manca: con `bordered` il lead predefinito si spegne, e resta solo quello passato dalla pagina. Padding `--space-4`, `--space-3` tra icona e testo. Senza «Riprova».
+- `.avviso--bordato` (prop `bordered` di `Alert`), insieme a `.avviso--offline`: fondo, filo e raggio come nella descrizione unica di `.avviso--bordato` in `.claude/skills/design-system/riferimento/componenti.md` («Pezzi condivisi di B6 · Proposte», `Alert bordered`), icona `wifi-off` in `--color-inchiostro`, `position: static` (resta dov'è, non si attacca in cima), nessun `lead`. Oggi `Alert` mette `it.offlineLead` quando `lead` manca: con `bordered` il lead predefinito si spegne, e resta solo quello passato dalla pagina. Padding `--space-4`, `--space-3` tra icona e testo. Senza «Riprova».
 - Spesa e le altre pagine che usano già `.avviso--offline` restano come sono.
 
 ## 7. Telefono, tablet, computer, chiaro e scuro
@@ -149,9 +149,9 @@ Dentro `SkeletonGroup` (CA-27). Misure da `og1-12`, a 390 px:
   | versione, `--color-latte-2` su notte                         | 11,02:1                               |
   | segno, `--color-logo-a-notte` / `--color-logo-b-notte`       | 13,85:1 / 8,67:1 (grafica, basta 3:1) |
   | `SlowNotice`, `--color-inchiostro-2` su `--color-carta`      | 5,86:1 in chiaro, 9,42:1 al buio      |
-  | avviso bordato, `--color-inchiostro` su `--color-superficie` | 15,76:1 / 13,49:1                     |
+  | avviso bordato, `--color-inchiostro` su `--color-carta` (A1) | 15,76:1 / 15,82:1                     |
 
-  Il bordo `--color-filo-2` è solo decorativo. Marchio e fondo si sovrappongono per poco (da 860 a 1020 ms nella breve, da 1950 a 2200 nella lunga): in quei momenti il marchio sta già sfumando ed è all'inizio del passaggio di colore, quindi non c'è niente da leggere. Con il movimento ridotto vale D-F6-4.
+  Il filo `--color-filo-2` dell'avviso bordato (su `--color-carta` 1,64:1 in chiaro, 2,08:1 al buio) è solo decorativo e va bene così: non è testo né il confine di un controllo. Marchio e fondo si sovrappongono per poco (da 860 a 1020 ms nella breve, da 1950 a 2200 nella lunga): in quei momenti il marchio sta già sfumando ed è all'inizio del passaggio di colore, quindi non c'è niente da leggere. Con il movimento ridotto vale D-F6-4.
 
 - **Lampi:** nessuno. Al buio il fondo resta scuro dall'inizio alla fine (Passo 15).
 - **Scena:** è decorativa, e il momento lo dice già il saluto. Non contiene testo (CA-22).
