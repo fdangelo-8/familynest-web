@@ -13145,6 +13145,10 @@ a.conti__conto:active {
 .testata--scena .testata__sinistra {
   min-height: var(--size-tocco);
 }
+/* La lente sulla scena è una capsula di 44 con i segmenti di 36 */
+.testata--scena .selettore.lente--barra:not(.selettore--carta) {
+  min-height: var(--size-tocco);
+}
 .testata.testata--scena .testata__azioni {
   gap: var(--space-2);
   margin-right: var(--space-0);

@@ -283,7 +283,6 @@ test.describe("computer: la scena nella fascia", () => {
     }
     await expect(page.getByTestId("barra-laterale")).toBeVisible();
     await expect(page.locator(".barra-alto")).toBeVisible();
-    await page.setViewportSize({ width: 1280, height: 500 });
     await page.setViewportSize({ width: 1280, height: 600 });
     await scrollTo(page, 300);
     await expect(collapsedBar(page)).toBeHidden();

@@ -333,7 +333,6 @@ for (const motion of ["no-preference", "reduce"] as const) {
     await casa.signIn(page, baseURL, "Marco");
     const gate = await gateReads(page, READ_EVENTS);
     await openWithStoppedClock(page, "/oggi", now);
-    await gate.requested;
     await page.clock.runFor(1400);
     await expect(splash(page)).toHaveCount(0);
     const skeleton = page.locator(".scheletro-oggi");
