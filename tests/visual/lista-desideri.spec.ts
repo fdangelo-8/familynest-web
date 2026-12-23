@@ -19,6 +19,7 @@ import {
   pinShareCode,
   settle,
   shoot,
+  tallWindow,
   wishNest,
   type WishNest,
 } from "../fixtures/lista-desideri-visuale";
@@ -196,6 +197,7 @@ test.describe("con un utente usa e getta", () => {
   });
 
   test("#32: «Disattiva il link», conferma", async ({ page }) => {
+    await tallWindow(page);
     await parents(page, { share: "attivo" });
     await page.getByRole("button", { name: "Disattiva il link" }).click();
     const dialog = page.getByRole("alertdialog");
@@ -305,8 +307,10 @@ test.describe("con un utente usa e getta", () => {
   });
 
   test("A15: pagina dell'idea prenotata", async ({ page }) => {
+    await tallWindow(page);
     await openIdea(page, "Casco per la bici");
     await expect(page.getByText(/^Prenotato da /)).toBeVisible();
+    await expect(page.locator("[aria-busy='true']")).toHaveCount(0);
     await shoot(page, "idea-prenotata.png");
   });
 
@@ -332,6 +336,7 @@ test.describe("con un utente usa e getta", () => {
   });
 
   test("A15: pagina dell'idea, errore di lettura", async ({ page }) => {
+    await tallWindow(page);
     const nest = await wishNest(page, { login: true, share: "attivo" });
     user = nest.user;
     const id = await ideaId(nest, "Diario segreto con lucchetto");

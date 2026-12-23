@@ -354,6 +354,16 @@ export async function shoot(page: Page, name: string, fullPage = true) {
   await expect(page).toHaveScreenshot(name, { fullPage });
 }
 
+/**
+ * At 1280 px: a tall window, set before the page is opened, so the full-page
+ * picture never has to resize the window (the sticky side bar and panel are as
+ * high as the window). Nothing to do on the phone.
+ */
+export async function tallWindow(page: Page) {
+  if (test.info().project.name === "mobile") return;
+  await page.setViewportSize({ width: 1280, height: 1000 });
+}
+
 /** The reads of the list answer like this; the writes go on. */
 export async function answerListReads(
   page: Page,
