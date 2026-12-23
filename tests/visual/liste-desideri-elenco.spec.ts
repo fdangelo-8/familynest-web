@@ -144,7 +144,9 @@ test("A15: elenco senza rete", async ({ page, baseURL }) => {
     // The right column must be read before the network goes: otherwise the
     // picture catches its skeleton (runs 51214222028 and 51214233165).
     if ((page.viewportSize()?.width ?? 0) >= 900) {
-      await expect(main(page).getByText("I1", { exact: true })).toBeVisible();
+      await expect(
+        main(page).getByText("Nessuna idea per questa occasione."),
+      ).toBeVisible();
     }
     await page.context().setOffline(true);
     await expect(page.getByText("Sei offline.")).toBeVisible();
