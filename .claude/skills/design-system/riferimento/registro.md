@@ -169,3 +169,7 @@ Costruiti il 20/12/2026 su `shared/liste-desideri-865` (`docs/specifiche/548-lis
 ## Schede di scelta e foglio della misura (#1049)
 
 23/12/2026, designer. In `componenti.md`, sezione «Schede di scelta come nelle tavole e foglio della misura»: la scheda A (`.scelta`) si corregge per tutti, misurata su sette tavole (riga sotto 14/20 con 4 sopra, altezza minima 84, icona a 20 dal bordo); vince sulla riga «Scheda A» della specifica 504. Classe di disposizione nuova `.foglio-misura` (con `__gruppo` e `__etichetta`) per il foglio della misura di Personalizza (`og1-16`). Nessun token nuovo.
+
+## Spunta da 26 e segno della scheda scelta (#1028)
+
+23/12/2026, `docs/design-spunta-1028`, designer. `componenti.md`, sezione nuova «Spunta da 26 e segno della scheda scelta»: token nuovo `--size-spunta` (26) per `.tondo-spunta`, con 12 fino al testo (margine di −4 sul tondo nei riquadri di casa, consensi a 26); il segno di `.scelta` scelta passa a 22 (`--size-casella`), centrato nella colonna da 24. Il titolo della scheda resta 16/22: le tavole non confermano i 17 della richiesta. Residuo nuovo dichiarato: i pulsanti 2.0 hanno 24 ai lati nelle tavole, 20 nel codice (fuori dalla #1028). Ritocchi a `token.md`, alla riga dell'area di tocco in `SKILL.md`, a `ConsentGroup` e a `RepeatField variant="aperta"`. Una sola PR `shared/*` costruisce la #1049 e la #1028.
