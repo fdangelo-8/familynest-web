@@ -327,14 +327,33 @@ test.describe("con un utente usa e getta", () => {
       await hold;
       return route.fallback();
     });
+    // The held route also holds the counts of the left column, which the panel
+    // hides at 1280 px (#1039): ask for the skeleton of the idea, and on a
+    // computer for the one in the panel (the server draws the phone).
+    const skeleton = (
+      isMobile() ? page : page.getByTestId("idea-pannello")
+    ).locator(".idea-desideri__scheletro");
     try {
       await page.goto(`/figli/${nest.childId}/lista-desideri/${id}`);
-      await expect(page.locator("[aria-busy='true']").first()).toBeVisible();
+      await expect(skeleton.filter({ visible: true })).toBeVisible();
+      if (!isMobile()) {
+        // The list next to the panel is not held: it is part of the picture.
+        await expect(
+          page.getByRole("button", { name: "Disattiva il link" }),
+        ).toBeVisible();
+      }
       await page.evaluate(() => document.fonts.ready);
       await shoot(page, "idea-caricamento.png");
     } finally {
       release();
     }
+    await expect(
+      page.getByRole("heading", {
+        name: "Diario segreto con lucchetto",
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(skeleton).toHaveCount(0);
   });
 
   test("A15: pagina dell'idea, errore di lettura", async ({ page }) => {
