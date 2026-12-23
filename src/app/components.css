@@ -14309,6 +14309,9 @@ a.conti__conto:active {
 /* Il «+» leggero: cerchio da 32 a filo, area di tocco da 44 */
 .riquadro-casa__aggiungi {
   position: relative;
+  /* La sua area da 44 scende di 2 px sulla prima riga: lì vince il «+», non
+     il link del testo (#1023) */
+  z-index: 1;
   flex: none;
   display: grid;
   place-items: center;
