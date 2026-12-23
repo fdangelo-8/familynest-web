@@ -32,7 +32,6 @@ type PictureProps = {
 function Picture({ shape, moment, gradientId }: PictureProps) {
   const measures = SCENE_MEASURES[shape];
   const colors = TODAY_SCENE_COLORS[moment];
-  const [skyTop, skyBottom] = colors.sky;
   const { house, window: win } = measures;
   return (
     <svg
@@ -42,8 +41,9 @@ function Picture({ shape, moment, gradientId }: PictureProps) {
     >
       <defs>
         <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor={skyTop} />
-          <stop offset="1" stopColor={skyBottom} />
+          {colors.sky[shape].map(([offset, color]) => (
+            <stop key={offset} offset={offset} stopColor={color} />
+          ))}
         </linearGradient>
       </defs>
       <rect width={measures.width} height="300" fill={`url(#${gradientId})`} />

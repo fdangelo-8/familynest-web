@@ -35,6 +35,8 @@ Nella breve ci sono solo segno e nome (`sp1-02`), centrati allo stesso modo. Nie
 
 Misure prese dalle PNG a 390 px. Segno da 329,5 a 382, nome 26 px, frase da 474,5 a 523, versione alla riga 778–790 su 844. Tra segno e nome ci sono 29–30 px: si usa `--space-8`, con 3 px di tolleranza.
 
+**Correzione dopo il test visivo (23/12/2026, valgono queste righe sopra la tabella):** tra segno e nome `calc(var(--space-8) - var(--space-1))` (28: su `sp1-10` si vedono 33,5 px di vuoto); riga della versione `--text-nota-*` (13/18).
+
 ## 3. Il movimento
 
 La fine la decide il timer del requisito (CA-3, CA-4). Nel CSS ogni strato ha **una sola animazione lunga quanto lo splash** (`--durata-splash-breve`, `--durata-splash-lungo`, le due ridotte), con i tempi messi come percentuali dei keyframe. Così non servono ritardi scritti a mano. Le curve del canvas (`splash.md`) diverse da `--curva` stanno dentro i keyframe di `.splash`, come le percentuali.
@@ -109,6 +111,7 @@ Dentro `SkeletonGroup` (CA-27). Misure da `og1-12`, a 390 px:
 | Titolo        | barra alta `--space-5`, larga `--size-scheletro-titolo` (150), raggio `--radius-s`, a `--space-12` sotto i conti                                                                                                                                                                                                                                                               |
 | Quattro righe | alte `--size-riga-alta` (64), con il filo `--color-filo` sotto tutte tranne l'ultima. Cerchio 40 (`--size-avatar-riga`, token di F6 se #618 non è ancora unito), poi `--space-4`, poi due barre con raggio tondo: la prima alta `--space-3`, la seconda alta `--size-scheletro-nota` (10). Larghezze riga per riga: 50/30, 60/35, 50/30, 60/30 % della colonna, come nella PNG |
 
+- **Correzione dopo il test visivo (23/12/2026):** le larghezze delle barre si misurano sulla colonna del testo e sono 58/34, 71/51, 60/46, 73/41 % (su `og1-12` 166/97, 203/146, 172/132, 209/117 px); tra la barra del titolo e le righe non c'è margine.
 - Colore `--color-scheletro` nei due temi. Pulsa come `.skeleton`; con movimento ridotto è fermo.
 - Le barre hanno `aria-hidden="true"`; il testo nascosto è «Caricamento in corso».
 - Quando arrivano i dati, il contenuto entra in `--durata-rapida` (opacità) senza spostare niente.
@@ -120,6 +123,7 @@ Dentro `SkeletonGroup` (CA-27). Misure da `og1-12`, a 390 px:
 **`SlowNotice`** (`.riga-aggiorno`, CA-28), da `rt1-22`:
 
 - griglia `var(--size-icona-m) minmax(0, 1fr)`, `gap: var(--space-2)`; icona `refresh-cw` 20 in `--color-inchiostro-2`, allineata alla prima riga; testo 400 `--text-corpo-*` `--color-inchiostro-2`; nessun fondo, nessun bordo; `--space-4` sopra e sotto;
+- **Correzione dopo il test visivo (23/12/2026):** misure di `rt1-22`: testo `--text-piccolo-*` (14/20), icona `--size-icona-s` (16) e colonna larga quanto l'icona;
 - l'icona fa un giro ogni `calc(var(--durata-ampia) * 3)`, lineare; con movimento ridotto è ferma;
 - quando la pagina la toglie sfuma in `--durata-salto`, poi esce dal flusso; il contenuto sotto risale senza animazione.
 
@@ -217,6 +221,8 @@ Coordinate nel viewBox. Sul telefono sono misurate su `sf1-02`, `og1-06` e `oggi
 | Pomeriggio | `#86C8EE` → `#DDF0F8`      | 232,172 · `#FFF4C8`      | `#7FC3B5` / `#4FA394`      | `#FFFFFF` | `#CFE3EE` |
 | Sera       | `#6D5681` → `#D88780`      | 300,230 · `#FFD9A6`      | `#5C7E90` / `#3C6072`      | `#E9E2DC` | `#FFDFA8` |
 | Notte      | `#081A33` → `#1E3A5C`      | luna e stelle, qui sopra | `#1F3F50` / `#16303E`      | `#C9D3DA` | `#FFDFA8` |
+
+**Cielo della sera (23/12/2026, dal test visivo; decisione del coordinatore, Francesco può cambiarla):** vale la tavola `og1-06`, con tre colori e non due. Telefono: `#6D5681` alla y 88 del viewBox (la cima di ciò che si vede), `#CA707A` alla y 213, `#D88780` dalla y 253 in giù. Largo, che si vede per intero: `#6D5681` alla y 0, `#CA707A` alla y 192, `#D88780` dalla y 253.
 
 Il tetto è sempre `#0F3D44`. Da dove vengono i colori:
 

@@ -100,8 +100,40 @@ export const MOON = {
   shadowShift: [-8, -4],
 } as const;
 
+/** A colour of the sky and where it is, from the top (0) to the bottom (1) */
+type SkyStop = readonly [offset: number, color: string];
+type Sky = Record<SceneShapeName, ReadonlyArray<SkyStop>>;
+
+/** Two colours from top to bottom, the same in both shapes */
+function plainSky(top: string, bottom: string): Sky {
+  const stops: ReadonlyArray<SkyStop> = [
+    [0, top],
+    [1, bottom],
+  ];
+  return { telefono: stops, largo: stops };
+}
+
+/*
+ * The evening has three colours, measured on `og1-06`: violet at the top of
+ * what is seen, the pink at 125 px and the peach behind the hill at 165 px. In
+ * the telephone drawing the picture that is seen starts at y 88 of 300 (box
+ * 390 × 212); in the wide one it starts at 0, so only the pink keeps its share.
+ */
+const EVENING_SKY: Sky = {
+  telefono: [
+    [88 / 300, "#6D5681"],
+    [213 / 300, "#CA707A"],
+    [253 / 300, "#D88780"],
+  ],
+  largo: [
+    [0, "#6D5681"],
+    [192 / 300, "#CA707A"],
+    [253 / 300, "#D88780"],
+  ],
+};
+
 type DayColors = {
-  sky: readonly [string, string];
+  sky: Sky;
   sun: string;
   hillBack: string;
   hillFront: string;
@@ -113,7 +145,7 @@ export const TODAY_SCENE_COLORS: Record<SceneMoment, DayColors> & {
   notte: DayColors & { moon: string; moonShadow: string; star: string };
 } = {
   mattina: {
-    sky: ["#BFE3F2", "#F8E6D8"],
+    sky: plainSky("#BFE3F2", "#F8E6D8"),
     sun: "#FFF4C8",
     hillBack: "#7FC3B5",
     hillFront: "#4FA394",
@@ -121,7 +153,7 @@ export const TODAY_SCENE_COLORS: Record<SceneMoment, DayColors> & {
     window: "#CFE3EE",
   },
   pomeriggio: {
-    sky: ["#86C8EE", "#DDF0F8"],
+    sky: plainSky("#86C8EE", "#DDF0F8"),
     sun: "#FFF4C8",
     hillBack: "#7FC3B5",
     hillFront: "#4FA394",
@@ -129,7 +161,7 @@ export const TODAY_SCENE_COLORS: Record<SceneMoment, DayColors> & {
     window: "#CFE3EE",
   },
   sera: {
-    sky: ["#6D5681", "#D88780"],
+    sky: EVENING_SKY,
     sun: "#FFD9A6",
     hillBack: "#5C7E90",
     hillFront: "#3C6072",
@@ -137,7 +169,7 @@ export const TODAY_SCENE_COLORS: Record<SceneMoment, DayColors> & {
     window: "#FFDFA8",
   },
   notte: {
-    sky: ["#081A33", "#1E3A5C"],
+    sky: plainSky("#081A33", "#1E3A5C"),
     sun: "#EEF2F7",
     hillBack: "#1F3F50",
     hillFront: "#16303E",

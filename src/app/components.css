@@ -15186,7 +15186,8 @@ html[data-splash] .splash,
 .marchio--pila {
   display: grid;
   justify-items: center;
-  gap: var(--space-8);
+  /* 28: su sp1-10 tra segno e nome si vedono 33,5 px, con l'interlinea */
+  gap: calc(var(--space-8) - var(--space-1));
 }
 .marchio--pila .marchio__segno {
   width: var(--size-splash-segno);
@@ -15223,8 +15224,8 @@ html[data-splash] .splash,
   padding-block-end: calc(var(--space-12) + env(safe-area-inset-bottom));
   padding-inline: var(--space-6);
   text-align: center;
-  font-size: var(--text-corpo-size);
-  line-height: var(--text-corpo-line);
+  font-size: var(--text-nota-size);
+  line-height: var(--text-nota-line);
   font-weight: var(--weight-normale);
   color: var(--color-latte-2);
 }
@@ -15602,7 +15603,6 @@ html[data-splash="lunga"] .splash,
 }
 .scheletro-oggi__righe {
   display: grid;
-  margin-block-start: var(--space-4);
 }
 .scheletro-oggi__riga {
   display: grid;
@@ -15631,21 +15631,31 @@ html[data-splash="lunga"] .splash,
 .scheletro-oggi__barra--nota {
   height: var(--size-scheletro-nota);
 }
-/* Larghezze, riga per riga, come nella tavola: 50/30, 60/35, 50/30, 60/30 % */
-.scheletro-oggi__riga:nth-child(odd) .scheletro-oggi__barra {
-  width: 50%;
+/* Larghezze, riga per riga, misurate su og1-12: barre di 166/97, 203/146,
+   172/132 e 209/117 px sulla colonna del testo di 286 px a 390 */
+.scheletro-oggi__riga:nth-child(1) .scheletro-oggi__barra {
+  width: 58%;
 }
-.scheletro-oggi__riga:nth-child(even) .scheletro-oggi__barra {
-  width: 60%;
+.scheletro-oggi__riga:nth-child(1) .scheletro-oggi__barra--nota {
+  width: 34%;
 }
-.scheletro-oggi__riga:nth-child(odd) .scheletro-oggi__barra--nota {
-  width: 30%;
+.scheletro-oggi__riga:nth-child(2) .scheletro-oggi__barra {
+  width: 71%;
 }
 .scheletro-oggi__riga:nth-child(2) .scheletro-oggi__barra--nota {
-  width: 35%;
+  width: 51%;
+}
+.scheletro-oggi__riga:nth-child(3) .scheletro-oggi__barra {
+  width: 60%;
+}
+.scheletro-oggi__riga:nth-child(3) .scheletro-oggi__barra--nota {
+  width: 46%;
+}
+.scheletro-oggi__riga:nth-child(4) .scheletro-oggi__barra {
+  width: 73%;
 }
 .scheletro-oggi__riga:nth-child(4) .scheletro-oggi__barra--nota {
-  width: 30%;
+  width: 41%;
 }
 /* Il contenuto vero entra al posto dello scheletro: sola dissolvenza */
 .entra-dissolvenza {
@@ -15661,16 +15671,16 @@ html[data-splash="lunga"] .splash,
    Da rt1-22: icona che gira piano e testo, senza fondo né bordo. */
 .riga-aggiorno {
   display: grid;
-  grid-template-columns: var(--size-icona-m) minmax(0, 1fr);
+  grid-template-columns: var(--size-icona-s) minmax(0, 1fr);
   gap: var(--space-2);
   padding-block: var(--space-4);
   color: var(--color-inchiostro-2);
-  font-size: var(--text-corpo-size);
-  line-height: var(--text-corpo-line);
+  font-size: var(--text-piccolo-size);
+  line-height: var(--text-piccolo-line);
   font-weight: var(--weight-normale);
 }
 .riga-aggiorno > .icona {
-  margin-block: calc((var(--text-corpo-line) - var(--size-icona-m)) / 2);
+  margin-block: calc((var(--text-piccolo-line) - var(--size-icona-s)) / 2);
   animation: gira calc(var(--durata-ampia) * 3) linear infinite;
 }
 .riga-aggiorno--esce {

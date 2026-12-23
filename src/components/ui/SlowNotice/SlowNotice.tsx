@@ -49,7 +49,7 @@ export function SlowNotice({
       role="status"
       data-testid={testId}
     >
-      <Icon name="refresh-cw" />
+      <Icon name="refresh-cw" size="s" />
       <span>{children}</span>
     </div>
   );
