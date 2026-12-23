@@ -175,6 +175,8 @@ type Sandbox = {
   local: Map<string, string>;
   /** The document goes away (`pagehide`) */
   leave: () => void;
+  /** The document is shown (`pageshow`), from the back/forward cache or not */
+  show: (persisted: boolean) => void;
   /** What `Splash` does at the end: takes `data-splash` away */
   finish: () => void;
 };
@@ -211,16 +213,25 @@ function runScript(options: {
     removeItem: (key: string) => void map.delete(key),
   });
   const pagehide: Array<() => void> = [];
+  const pageshow: Array<(event: { persisted: boolean }) => void> = [];
   const sandbox: Record<string, unknown> = {
     document: {
       documentElement: {
         setAttribute: (name: string, value: string) =>
           void (attrs[name] = value),
         hasAttribute: (name: string) => name in attrs,
+        removeAttribute: (name: string) => void delete attrs[name],
       },
+      // Before hydration the splash has no attribute of its own
+      querySelector: () => null,
     },
-    addEventListener: (type: string, listener: () => void) => {
-      if (type === "pagehide") pagehide.push(listener);
+    addEventListener: (
+      type: string,
+      listener: (event: { persisted: boolean }) => void,
+    ) => {
+      if (type === "pagehide")
+        pagehide.push(() => listener({ persisted: false }));
+      if (type === "pageshow") pageshow.push(listener);
     },
     sessionStorage: storage(session),
     localStorage: storage(local, options.localThrows),
@@ -243,6 +254,8 @@ function runScript(options: {
     session,
     local,
     leave: () => pagehide.forEach((listener) => listener()),
+    show: (persisted) =>
+      pageshow.forEach((listener) => listener({ persisted })),
     finish: () => {
       delete attrs["data-splash"];
     },
@@ -265,6 +278,14 @@ test.describe("script del primo fotogramma", () => {
     done.finish();
     done.leave();
     expect(done.session.get(SPLASH_LAUNCH_KEY)).toBe("1");
+  });
+
+  test("tornando dalla bfcache con lo splash ancora acceso, lo splash non riprende a metà", () => {
+    const result = runScript({ standalone: true });
+    result.show(false);
+    expect(result.attrs["data-splash"]).toBe("lunga");
+    result.show(true);
+    expect(result.attrs["data-splash"]).toBeUndefined();
   });
 
   test("nella scheda del browser non scrive niente, nemmeno nel deposito", () => {

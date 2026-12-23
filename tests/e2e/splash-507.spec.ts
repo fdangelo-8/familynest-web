@@ -152,6 +152,31 @@ test.describe("splash dell'app installata", () => {
     await expect(splash(page)).toHaveCount(0);
   });
 
+  test("se la pagina se ne va a splash acceso e già interattiva, quella d'arrivo ha il suo splash", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await installApp(page);
+    await page.goto("/accesso");
+    // `data-splash` on the splash itself: the app has started and listens
+    await expect(page.locator("div.splash[data-splash]")).toHaveCount(1);
+    // A redirect that arrives late: the browser says «hidden» while leaving
+    await page.evaluate((target) => {
+      (window as unknown as { leaving: boolean }).leaving = true;
+      location.assign(target);
+    }, new URL("/onboarding", page.url()).href);
+    await page.waitForFunction(
+      () => !(window as unknown as { leaving?: boolean }).leaving,
+    );
+    await expect(splash(page)).toHaveAttribute("data-splash", /breve|lunga/);
+    await expect(splash(page)).toBeVisible();
+    const saved = await page.evaluate(
+      (key) => JSON.parse(localStorage.getItem(key) ?? "{}") as LocalState,
+      STATE_KEY,
+    );
+    expect(saved.lastHiddenAt).toBeUndefined();
+  });
+
   test("CA-10: nella scheda del browser non c'è mai, a 390 e a 1280", async ({
     page,
   }) => {

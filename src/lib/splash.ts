@@ -138,7 +138,10 @@ export function splashBootstrapScript(): string {
     // A document that goes away while the splash is still on (the redirect of a
     // page that answers late, to /onboarding or /accesso) gives the launch back:
     // the page that follows has the splash, whole.
-    "if(first)addEventListener('pagehide',function(){try{if(h.hasAttribute('data-splash'))sessionStorage.removeItem(c.launchKey)}catch(e){}})}" +
+    "if(first)addEventListener('pagehide',function(){try{if(h.hasAttribute('data-splash'))sessionStorage.removeItem(c.launchKey)}catch(e){}});" +
+    // Back from the back/forward cache with the splash still on: it is not
+    // taken up half way (the attribute is also on the splash after hydration).
+    "addEventListener('pageshow',function(e){if(!e.persisted||!h.hasAttribute('data-splash'))return;h.removeAttribute('data-splash');var s=document.querySelector('.splash[data-splash]');if(s)s.removeAttribute('data-splash')})}" +
     "}catch(e){}" +
     `})(${config});`
   );

@@ -187,13 +187,16 @@ export function Splash() {
   }, [kind, skip]);
 
   // The moment the app goes to the background (for «niente splash se si torna
-  // entro 1 minuto»). Only in the installed app: a tab writes nothing.
+  // entro 1 minuto»). Only in the installed app: a tab writes nothing. Not
+  // while the splash is on: the browser says «hidden» also when the document
+  // goes away (a redirect), and the page that follows must have its splash —
+  // the same condition as the `pagehide` of the script of the first frame.
   useEffect(() => {
     if (!isInstalledApp()) return;
     const onChange = () => {
-      if (document.visibilityState === "hidden") {
-        writeSplashState({ lastHiddenAt: new Date().toISOString() });
-      }
+      if (document.visibilityState !== "hidden") return;
+      if (document.documentElement.hasAttribute("data-splash")) return;
+      writeSplashState({ lastHiddenAt: new Date().toISOString() });
     };
     document.addEventListener("visibilitychange", onChange);
     return () => document.removeEventListener("visibilitychange", onChange);
