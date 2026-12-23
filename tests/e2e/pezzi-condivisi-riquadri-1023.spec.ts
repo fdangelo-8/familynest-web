@@ -227,7 +227,8 @@ test("#1023 CA-T3 e CA-T5: padding delle righe, altezze e passo", async ({
   expect(await css(row, "padding-bottom")).toBe("14px");
   const size = row.locator(".riga-personalizza__misura");
   expect(await css(size, "font-size")).toBe("15px");
-  expect(await css(size, "line-height")).toBe("20px");
+  // Unchanged: --text-corpo-* (15/22)
+  expect(await css(size, "line-height")).toBe("22px");
 });
 
 test("#1023 CA-T8: senza «Altre» il riquadro è alto 187", async ({ page }) => {
