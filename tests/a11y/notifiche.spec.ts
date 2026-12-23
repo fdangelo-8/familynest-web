@@ -69,6 +69,33 @@ async function hasFocusRing(target: Locator) {
   });
 }
 
+/**
+ * True when the two touch areas (each control, at least 44 x 44 px around its
+ * centre) do not cover each other.
+ */
+async function touchAreasApart(a: Locator, b: Locator, size = 44) {
+  const boxes = await Promise.all(
+    [a, b].map(async (target) => {
+      const box = (await target.boundingBox())!;
+      const width = Math.max(box.width, size);
+      const height = Math.max(box.height, size);
+      return {
+        left: box.x + box.width / 2 - width / 2,
+        right: box.x + box.width / 2 + width / 2,
+        top: box.y + box.height / 2 - height / 2,
+        bottom: box.y + box.height / 2 + height / 2,
+      };
+    }),
+  );
+  const [one, two] = boxes as [(typeof boxes)[number], (typeof boxes)[number]];
+  return (
+    one.right <= two.left + 0.5 ||
+    two.right <= one.left + 0.5 ||
+    one.bottom <= two.top + 0.5 ||
+    two.bottom <= one.top + 0.5
+  );
+}
+
 const rows = (page: Page) => page.getByTestId("notifica");
 const todoRow = (page: Page) =>
   rows(page).filter({ hasText: "Firmare autorizzazione gita" });
@@ -212,6 +239,87 @@ test("la testata del telefono ha «Indietro» e «Impostazioni delle notifiche»
   await expect(page.getByRole("link", { name: "Indietro" })).toBeVisible();
 });
 
+test("ordine del fuoco da tastiera (specifica §6), senza trappole", async ({
+  page,
+}, testInfo) => {
+  await openNotifiche(page, { repeats: true });
+  const mobile = testInfo.project.name === "mobile";
+  const summaryLinks = page.locator("a.riepilogo-casa__riga");
+  await expect(summaryLinks).toHaveCount(2);
+  const deadlineRow = rows(page).filter({ hasText: "Rinnovo carta" });
+  const order = [
+    ...(mobile
+      ? [
+          page.getByRole("link", { name: "Indietro" }),
+          page.getByRole("link", { name: "Impostazioni delle notifiche" }),
+        ]
+      : []),
+    summaryLinks.nth(0),
+    summaryLinks.nth(1),
+    // Each row of «Tocca a te»: the main button, then the link.
+    todoRow(page).getByRole("button", { name: "Fatto" }),
+    todoRow(page).getByRole("link", { name: "Apri" }),
+    deadlineRow.getByRole("button", { name: "Fatta" }),
+    deadlineRow.getByRole("link", { name: "Sposta la data" }),
+    page.locator("a.notifica"),
+    ...(mobile
+      ? []
+      : [
+          page
+            .getByRole("main")
+            .getByRole("link", { name: "Impostazioni", exact: true }),
+          page.getByRole("button", { name: "Segna tutte come lette" }),
+        ]),
+  ];
+
+  await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("link", { name: "Vai al contenuto" }),
+  ).toBeFocused();
+  await order[0]!.focus();
+  for (const [index, target] of order.entries()) {
+    if (index > 0) await page.keyboard.press("Tab");
+    await expect(target, `passo ${index + 1}`).toBeFocused();
+  }
+  await page.keyboard.press("Tab");
+  await expect(order[order.length - 1]!).not.toBeFocused();
+});
+
+test("«Dopo» offline resta raggiungibile ma non attivo", async ({
+  page,
+  context,
+}) => {
+  await openNotifiche(page, { scenario: "compleanni", summary: "off" });
+  await context.setOffline(true);
+  await expect(page.getByTestId("avviso-offline")).toBeVisible();
+  const after = page.getByRole("button", { name: "Dopo" });
+  await expect(after).toBeVisible();
+  await expect(after).toHaveAttribute("aria-disabled", "true");
+  await after.focus();
+  await expect(after).toBeFocused();
+});
+
+test("axe: «Segna tutte» (desktop)", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "sul telefono non c'è");
+  await openNotifiche(page);
+  await page.getByRole("button", { name: "Segna tutte come lette" }).click();
+  await expect(page.locator(".notifica__punto")).toHaveCount(0);
+  await expectNoViolations(page);
+});
+
+test("axe: «Segna tutte» non riuscito (desktop)", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "sul telefono non c'è");
+  const fake = await openNotifiche(page);
+  fake.failMarking();
+  await page.getByRole("button", { name: "Segna tutte come lette" }).click();
+  await expect(page.locator(".avviso[role=alert]")).toContainText(
+    "Non siamo riusciti a segnare le notifiche come lette",
+  );
+  await expectNoViolations(page);
+});
+
 test("il fuoco è visibile su riepilogo, azioni e righe di «In casa»", async ({
   page,
 }) => {
@@ -290,6 +398,58 @@ test("«Prepara la lista» e «Dopo» descrivono la riga; dopo «Dopo» il fuoco
   await page.keyboard.press("Enter");
   await expect(prepare).toBeFocused();
   await expect(after).toHaveCount(0);
+});
+
+test("aree di tocco di «Prepara la lista» e «Dopo», «Fatta» e «Sposta la data» (mobile), senza sovrapposizioni", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile", "area di tocco: mobile");
+  const apartAndTouchable = async (a: Locator, b: Locator) => {
+    expect(await hasTouchArea(a, 44)).toBe(true);
+    expect(await hasTouchArea(b, 44)).toBe(true);
+    expect(await touchAreasApart(a, b)).toBe(true);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+  };
+  await openNotifiche(page, BIRTHDAYS);
+  const row = rows(page).first();
+  await apartAndTouchable(
+    row.getByRole("link", { name: "Prepara la lista" }),
+    row.getByRole("button", { name: "Dopo" }),
+  );
+
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  await openNotifiche(page, { repeats: true });
+  const deadline = rows(page).filter({ hasText: "Rinnovo carta" });
+  await apartAndTouchable(
+    deadline.getByRole("button", { name: "Fatta" }),
+    deadline.getByRole("link", { name: "Sposta la data" }),
+  );
+});
+
+test("axe: «Dopo» in corso e riuscito", async ({ page }) => {
+  const fake = await openNotifiche(page, { ...BIRTHDAYS, snooze: "slow" });
+  const after = page.getByRole("button", { name: "Dopo" });
+  await after.click();
+  await expect(after).toHaveAttribute("aria-busy", "true");
+  await expectNoViolations(page);
+  fake.release();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Te lo ricordiamo" }),
+  ).toBeVisible();
+  await expectNoViolations(page);
+});
+
+test("axe: «Dopo» con errore di rete", async ({ page }) => {
+  await openNotifiche(page, { ...BIRTHDAYS, snooze: "network" });
+  await page.getByRole("button", { name: "Dopo" }).click();
+  await expect(page.locator(".avviso[role=alert]")).toContainText(
+    "Non siamo riusciti a rimandare l'avviso.",
+  );
+  await expectNoViolations(page);
 });
 
 test("axe: «Dopo» non più possibile", async ({ page }) => {

@@ -169,6 +169,15 @@ test("compleanni e ricorrenze", async ({ page }) => {
   await shoot(page, "compleanni.png");
 });
 
+test("«Dopo» in corso", async ({ page }) => {
+  await open(page, { scenario: "compleanni", summary: "off", snooze: "slow" });
+  await freeze(page);
+  const after = page.getByRole("button", { name: "Dopo" });
+  await after.click();
+  await expect(after).toHaveAttribute("aria-busy", "true");
+  await shoot(page, "dopo-in-corso.png");
+});
+
 test("«Dopo» riuscito con toast", async ({ page }) => {
   await open(page, { scenario: "compleanni", summary: "off" });
   await freeze(page);
@@ -189,4 +198,18 @@ test("«Dopo» non più possibile", async ({ page }) => {
   ).toBeVisible();
   await freeze(page);
   await shoot(page, "dopo-non-possibile.png");
+});
+
+test("«Dopo» non riuscito per la rete", async ({ page }) => {
+  await open(page, {
+    scenario: "compleanni",
+    summary: "off",
+    snooze: "network",
+  });
+  await page.getByRole("button", { name: "Dopo" }).click();
+  await expect(
+    page.getByText("Non siamo riusciti a rimandare l'avviso."),
+  ).toBeVisible();
+  await freeze(page);
+  await shoot(page, "dopo-errore-rete.png");
 });

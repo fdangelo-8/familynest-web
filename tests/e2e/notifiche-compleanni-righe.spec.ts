@@ -339,7 +339,8 @@ test.describe("righe degli avvisi di compleanni e ricorrenze", () => {
     baseURL,
     casa,
   }) => {
-    // Sofia turned `AGE` yesterday; the alert of 30 days is still in the list.
+    // Sofia turned `AGE` yesterday: the alert of 30 days is still stored, but
+    // the page has no row for it any more (#543).
     await setBirth(casa, "Sofia", birthFor(d(-1)));
     await insertBirthdaySoon(casa, "Marco", d(-1), dAt(-5, "09:00"));
     await openAt(page, baseURL, casa, "Marco", 0);

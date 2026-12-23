@@ -31,6 +31,8 @@ export type NotificheFakeOptions = {
   list?: "ok" | "slow" | "error";
   /** What the update of «Fatto» finds */
   todo?: "ok" | "already" | "gone" | "error";
+  /** The deadline of «normale» repeats: its row has «Fatta» too */
+  repeats?: boolean;
 };
 
 export type NotificheFake = {
@@ -236,7 +238,7 @@ export async function installNotificheFake(
           title: "Rinnovo carta d'identità di Sofia",
           due_date: "2026-10-27",
           note: "Serve per il nuoto.",
-          recurrence: "none",
+          recurrence: options.repeats ? "monthly" : "none",
           for_member: actor("Sofia"),
         },
       },
