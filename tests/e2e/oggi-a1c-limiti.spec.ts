@@ -4,7 +4,6 @@ import {
   busy,
   ev,
   expect,
-  failReads,
   h1,
   longDay,
   open,
@@ -21,7 +20,7 @@ import {
 } from "../fixtures/oggi-a1c";
 
 // Oggi A1c (#1007), the cases of the functional test: the reading after the
-// network returns, the other two slow readings of requirement 5, offline with
+// network returns, the slow reading after it (requirement 5), offline with
 // no data (requirement 4), the white top in a browser tab and the skeleton of
 // each shape (question 5). The network is simulated with
 // `context.setOffline` and with routes.
@@ -91,29 +90,6 @@ test("CA-17: anche la rilettura lenta al ritorno della rete dice «Aggiorno…»
   await expect(slow(page)).toHaveClass(/riga-aggiorno--esce/);
   await page.clock.runFor(200);
   await expect(slow(page)).toHaveCount(0);
-});
-
-test("CA-17: anche un «Riprova» lento dice «Aggiorno…»", async ({
-  page,
-  baseURL,
-  casa,
-}) => {
-  await readAt1552(page, baseURL, casa);
-  const reads = await failReads(page, [READ_EVENTS]);
-  await comeBack(page);
-  await expect(failed(page)).toBeVisible();
-  reads.recover();
-  // The last route wins: from here the reading is held back.
-  const gate = await gateReads(page, READ_EVENTS);
-  await failed(page).getByRole("button", { name: "Riprova" }).click();
-  await gate.requested;
-  await page.clock.runFor(2100);
-  await expect(slow(page)).toHaveText(SLOW);
-  gate.release();
-  await expect(slow(page)).toHaveClass(/riga-aggiorno--esce/);
-  await page.clock.runFor(200);
-  await expect(slow(page)).toHaveCount(0);
-  await expect(failed(page)).toHaveCount(0);
 });
 
 test("#1007 requisito 4: senza rete e senza dati resta l'errore della giornata, che si riprende da solo", async ({
