@@ -1,10 +1,12 @@
-import { capitalise, dateText, setClock, weekdayName } from "../fixtures/casa";
+import { capitalise, setClock, weekdayName } from "../fixtures/casa";
+import { createEvent, type EventSpec } from "../fixtures/impegni";
 import {
   alertWith,
   assign,
   at,
   bell,
   day,
+  EMPTY,
   expect,
   failRequests,
   holdRequests,
@@ -16,23 +18,26 @@ import {
   open,
   PATH,
   REST_NOTIFICATIONS,
+  retime,
   rowOf,
   rows,
   runJob,
-  sectionNews,
-  sectionTitles,
-  setPreference,
-  T,
+  section,
+  stamp,
+  subOf,
+  summaryRows,
   test,
   toast,
   unreadCount,
   reload,
   RPC_MARK_READ,
+  type CasaNest,
 } from "../fixtures/notifiche";
 
-// Notifiche (#39), list, states, read and unread, bell: CA-22 ... CA-32 and CA-56.
-// The clock of the browser is on T, the most recent Tuesday (the «martedì 20
-// ottobre» of the criteria). Every test builds its own throwaway Nest.
+// Notifiche (#39, redrawn by #543), list, states, read and unread, bell:
+// CA-22 ... CA-32 and CA-56. The clock of the browser is on T, the most recent
+// Tuesday. Every test builds its own throwaway Nest. «Read» and «unread» show
+// in «In casa», filled here with changes of time made by Paolo.
 
 test.use({ locale: "it-IT", timezoneId: "Europe/Rome" });
 
@@ -41,70 +46,65 @@ const ERROR_TITLE = "Questa pagina non si è caricata";
 const ERROR_TEXT =
   "Controlla la connessione e riprova. Se il problema resta, torna a Oggi.";
 
+/** Paolo moves an event with Giulia: a row of «In casa» for her. */
+async function moved(
+  nest: CasaNest,
+  title: string,
+  createdAt: Date,
+  readAt?: Date,
+): Promise<void> {
+  const spec: EventSpec = {
+    title,
+    day: day(2),
+    from: "17:00",
+    to: "18:00",
+    members: ["Giulia"],
+  };
+  const id = await createEvent(nest, "Paolo", spec);
+  await retime(nest, "Paolo", id, spec, { from: "18:00", to: "19:00" });
+  await stamp(nest, { event_id: id }, { createdAt, readAt });
+}
+
 test.describe("elenco", () => {
-  test("CA-22: le sezioni vanno dal giorno più recente, le righe dalla più recente, e ogni riga ha la sua ora", async ({
+  test("CA-22: le righe vanno dalla più recente; quelle di «In casa» dicono quando sono arrivate", async ({
     page,
     baseURL,
     nest,
   }) => {
     await assign(nest, "Cosa uno", { when: at(0, "14:20") });
-    await assign(nest, "Cosa due", { when: at(0, "08:00") });
-    await assign(nest, "Cosa tre", { when: at(-1, "19:05") });
-    await assign(nest, "Cosa quattro", { when: at(-3, "12:00") });
+    await assign(nest, "Cosa due", { when: at(-1, "08:00") });
+    await moved(nest, "Nuoto", at(-1, "19:05"));
+    await moved(nest, "Calcio", at(-3, "12:00"));
     await open(page, baseURL, nest, "Giulia", { time: at(0, "15:00") });
 
-    const older = `${capitalise(weekdayName(day(-3)))} ${dateText(T, day(-3))}`;
-    await expect(sectionTitles(page)).toHaveText(["Oggi", "Ieri", older]);
-    await expect(rows(page)).toContainText([
+    await expect(section(page, "tocca").getByTestId("notifica")).toContainText([
       "Cosa uno",
       "Cosa due",
-      "Cosa tre",
-      "Cosa quattro",
     ]);
-    await expect(page.locator(".riga-notifica__ora")).toHaveText([
-      "14:20",
-      "8:00",
-      "19:05",
-      "12:00",
-    ]);
+    const home = section(page, "casa").getByTestId("notifica");
+    await expect(home).toContainText(["Nuoto", "Calcio"]);
+    await expect(subOf(home.nth(0))).toHaveText("Ieri, 19:05");
+    await expect(subOf(home.nth(1))).toHaveText(
+      `${capitalise(weekdayName(day(-3)))}, 12:00`,
+    );
   });
 
-  test("CA-23: «N nuove» nella testa del giorno, il pallino e «Nuova.» solo sulle non lette", async ({
+  test("CA-23: «N da leggere», il pallino e «Da leggere.» solo sulle non lette", async ({
     page,
     baseURL,
     nest,
   }) => {
-    await assign(nest, "Cosa uno", { when: at(0, "09:00") });
-    await assign(nest, "Cosa due", { when: at(0, "10:00") });
-    await assign(nest, "Cosa tre", { when: at(0, "11:00") });
-    await assign(nest, "Cosa quattro", {
-      when: at(-1, "09:00"),
-      readAt: at(-1, "20:00"),
-    });
-    await assign(nest, "Cosa cinque", {
-      when: at(-1, "10:00"),
-      readAt: at(-1, "20:00"),
-    });
+    await moved(nest, "Nuoto", at(-1, "09:00"));
+    await moved(nest, "Calcio", at(-1, "10:00"));
+    await moved(nest, "Danza", at(-2, "09:00"), at(-2, "20:00"));
     await open(page, baseURL, nest, "Giulia", { time: at(0, "15:00") });
 
-    const today = page.locator(`section[data-sezione="${day(0)}"]`);
-    const yesterday = page.locator(`section[data-sezione="${day(-1)}"]`);
-    await expect(today.locator(".sezione__testa")).toContainText("3 nuove");
-    await expect(yesterday.locator(".sezione__testa")).not.toContainText(
-      "nuov",
-    );
-    await expect(today.locator("li.riga-notifica.is-nuova")).toHaveCount(3);
-    await expect(today.locator(".riga-notifica__testo")).toHaveText([
-      /^Nuova\./,
-      /^Nuova\./,
-      /^Nuova\./,
-    ]);
-    await expect(yesterday.locator("li.riga-notifica")).toHaveCount(2);
-    await expect(yesterday.locator("li.is-nuova")).toHaveCount(0);
-    await expect(yesterday.locator(".riga-notifica__testo")).toHaveText([
-      /^Paolo/,
-      /^Paolo/,
-    ]);
+    await expect(
+      page.getByRole("heading", { level: 2, name: "In casa, 2 da leggere" }),
+    ).toBeVisible();
+    await expect(newRows(page)).toHaveCount(2);
+    await expect(page.locator(".notifica__punto")).toHaveCount(2);
+    await expect(rowOf(page, "Danza").getByText("Da leggere.")).toHaveCount(0);
   });
 
   test("CA-24: si vedono le notifiche degli ultimi 30 giorni e la pulizia toglie le più vecchie dal database", async ({
@@ -130,28 +130,28 @@ test.describe("elenco", () => {
 });
 
 test.describe("stati", () => {
-  test("CA-25 (vuoto): senza notifiche c'è «Tutto tranquillo» e, a 1280, «Segna tutte come lette» è disabilitato", async ({
+  test("CA-25 (vuoto): senza notifiche c'è «Niente di nuovo», senza riepilogo, sezioni e piede", async ({
     page,
     baseURL,
     solo,
   }) => {
-    await setPreference(solo, "Rita", "morning_digest", false);
     await open(page, baseURL, solo, "Rita");
 
-    await expect(page.getByText("Tutto tranquillo")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 2, name: EMPTY }),
+    ).toBeVisible();
     await expect(
       page.getByText(
-        "Quando qualcuno ti assegna una cosa o si avvicina una scadenza, lo trovi qui.",
+        "Qui arrivano gli avvisi degli impegni, le scadenze e quello che gli altri cambiano in casa.",
       ),
     ).toBeVisible();
     await expect(rows(page)).toHaveCount(0);
-    await expect(page.getByTestId("sintesi")).toHaveCount(0);
-    if (!isMobileProject()) {
-      await expect(markAllButton(page)).toBeDisabled();
-    }
+    await expect(summaryRows(page)).toHaveCount(0);
+    await expect(page.getByRole("heading", { level: 2 })).toHaveCount(1);
+    await expect(markAllButton(page)).toHaveCount(0);
   });
 
-  test("CA-26 (caricamento): scheletri con «Caricamento in corso», e la barra o l'intestazione sono già quelle giuste", async ({
+  test("CA-26 (caricamento): scheletri con «Caricamento in corso», e l'intestazione è già quella giusta", async ({
     page,
     baseURL,
     nest,
@@ -175,10 +175,8 @@ test.describe("stati", () => {
       await expect(
         page.getByRole("link", { name: "Impostazioni delle notifiche" }),
       ).toBeVisible();
-    } else {
-      await expect(markAllButton(page)).toBeVisible();
-      await expect(markAllButton(page)).toBeDisabled();
     }
+    await expect(markAllButton(page)).toHaveCount(0);
 
     release();
     await loaded(page);
@@ -210,7 +208,7 @@ test.describe("stati", () => {
     ).toHaveAttribute("href", "/oggi");
     await expect(rows(page)).toHaveCount(0);
     await expect(page.getByText("boom")).toHaveCount(0);
-    // The frame stays: the gear on mobile, the bell on desktop.
+    // The frame stays: the settings on mobile, the bell on desktop.
     if (isMobileProject()) {
       await expect(
         page.getByRole("link", { name: "Impostazioni delle notifiche" }),
@@ -254,8 +252,8 @@ test.describe("letta e non letta", () => {
     baseURL,
     nest,
   }) => {
-    await assign(nest, "Cosa uno", { when: at(0, "09:00") });
-    await assign(nest, "Cosa due", { when: at(0, "10:00") });
+    await moved(nest, "Nuoto", at(-1, "09:00"));
+    await moved(nest, "Calcio", at(-1, "10:00"));
     await open(page, baseURL, nest, "Giulia", { path: "/oggi", pause: false });
 
     const counted = page.getByRole("link", { name: "Notifiche, 2 nuove" });
@@ -285,37 +283,37 @@ test.describe("letta e non letta", () => {
     baseURL,
     nest,
   }) => {
-    await assign(nest, "Chiamare il dentista", { when: at(0, "09:00") });
+    await moved(nest, "Nuoto", at(-1, "09:00"));
     await open(page, baseURL, nest, "Giulia", { pause: false });
-    await expect(rowOf(page, "Chiamare il dentista")).toHaveClass(/is-nuova/);
+    await expect(newRows(page)).toContainText(["Nuoto"]);
     await expect.poll(() => unreadCount(nest, "Giulia")).toBe(0);
 
-    await assign(nest, "Ritirare il pacco", { when: at(0, "10:00") });
+    await moved(nest, "Calcio", at(-1, "10:00"));
     await reload(page);
     await expect(rows(page)).toHaveCount(2);
-    await expect(rowOf(page, "Ritirare il pacco")).toHaveClass(/is-nuova/);
-    await expect(rowOf(page, "Chiamare il dentista")).not.toHaveClass(
-      /is-nuova/,
-    );
+    await expect(newRows(page)).toHaveCount(1);
+    await expect(newRows(page)).toContainText(["Calcio"]);
   });
 
-  test("CA-30: «Segna tutte come lette» toglie subito pallini, «3 nuove» e pallino della campanella", async ({
+  test("CA-30: «Segna tutte come lette» toglie subito pallini, «3 da leggere» e pallino della campanella", async ({
     page,
     baseURL,
     nest,
   }) => {
     test.skip(isMobileProject(), "Il bottone c'è solo a 1280 px");
     for (const [title, time] of [
-      ["Cosa uno", "09:00"],
-      ["Cosa due", "10:00"],
-      ["Cosa tre", "11:00"],
+      ["Nuoto", "09:00"],
+      ["Calcio", "10:00"],
+      ["Danza", "11:00"],
     ] as const) {
-      await assign(nest, title, { when: at(0, time) });
+      await moved(nest, title, at(-1, time));
     }
     await open(page, baseURL, nest, "Giulia");
 
     await expect(newRows(page)).toHaveCount(3);
-    await expect(sectionNews(page)).toHaveText(["3 nuove"]);
+    await expect(
+      page.getByRole("heading", { level: 2, name: "In casa, 3 da leggere" }),
+    ).toBeVisible();
     await expect(
       page.getByRole("link", { name: "Notifiche, 3 nuove" }),
     ).toBeVisible();
@@ -325,7 +323,9 @@ test.describe("letta e non letta", () => {
     await button.click();
 
     await expect(newRows(page)).toHaveCount(0);
-    await expect(sectionNews(page)).toHaveCount(0);
+    await expect(
+      page.getByRole("heading", { level: 2, name: "In casa", exact: true }),
+    ).toBeVisible();
     const quiet = page.getByRole("link", { name: "Notifiche", exact: true });
     await expect(quiet).toBeVisible();
     await expect(quiet.locator(".btn-icona__punto")).toHaveCount(0);
@@ -346,15 +346,10 @@ test.describe("letta e non letta", () => {
     nest,
   }) => {
     test.skip(isMobileProject(), "Il bottone c'è solo a 1280 px");
-    for (const [title, time] of [
-      ["Cosa uno", "09:00"],
-      ["Cosa due", "10:00"],
-      ["Cosa tre", "11:00"],
-    ] as const) {
-      await assign(nest, title, { when: at(0, time) });
-    }
+    await moved(nest, "Nuoto", at(-1, "09:00"));
+    await moved(nest, "Calcio", at(-1, "10:00"));
     await open(page, baseURL, nest, "Giulia");
-    await expect(newRows(page)).toHaveCount(3);
+    await expect(newRows(page)).toHaveCount(2);
 
     const button = markAllButton(page);
     const restore = await failRequests(page, RPC_MARK_READ, "POST", "server");
@@ -366,8 +361,7 @@ test.describe("letta e non letta", () => {
         "Non siamo riusciti a segnare le notifiche come lette per un problema nostro. Riprova tra qualche minuto.",
       ),
     ).toBeVisible();
-    await expect(newRows(page)).toHaveCount(3);
-    await expect(sectionNews(page)).toHaveText(["3 nuove"]);
+    await expect(newRows(page)).toHaveCount(2);
     await expect(button).toBeEnabled();
     await expect(button).not.toHaveAttribute("aria-disabled", "true");
     await expect(button).toBeFocused();
@@ -381,15 +375,16 @@ test.describe("letta e non letta", () => {
         "Non siamo riusciti a segnare le notifiche come lette. Controlla la connessione e riprova.",
       ),
     ).toBeVisible();
-    await expect(newRows(page)).toHaveCount(3);
+    await expect(newRows(page)).toHaveCount(2);
     await expect(button).toBeFocused();
   });
 
-  test("CA-32: a 390 c'è la barra con l'ingranaggio e non «Segna tutte»; a 1280 c'è l'intestazione e la campanella è la pagina corrente", async ({
+  test("CA-32: a 390 c'è il link alle impostazioni in alto e non «Segna tutte»; a 1280 c'è il piede e la campanella è la pagina corrente", async ({
     page,
     baseURL,
     nest,
   }) => {
+    await assign(nest, FIRMARE, { when: at(0, "09:00") });
     await open(page, baseURL, nest, "Giulia");
 
     await expect(page).toHaveTitle("FamilyNest · Notifiche");
@@ -406,11 +401,9 @@ test.describe("letta e non letta", () => {
       await expect(
         page
           .getByRole("main")
-          .getByRole("link", { name: "Impostazioni delle notifiche" }),
-      ).toHaveCount(0);
-      await expect(
-        page.getByRole("link", { name: "Notifiche", exact: true }),
-      ).toHaveAttribute("aria-current", "page");
+          .getByRole("link", { name: "Impostazioni", exact: true }),
+      ).toHaveAttribute("href", "/impostazioni/notifiche");
+      await expect(bell(page)).toHaveAttribute("aria-current", "page");
     }
   });
 });

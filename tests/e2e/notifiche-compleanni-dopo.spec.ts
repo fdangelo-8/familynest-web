@@ -2,7 +2,6 @@ import AxeBuilder from "@axe-core/playwright";
 import {
   alertRows,
   AGE,
-  capitalDay,
   d,
   dAt,
   expect,
@@ -13,7 +12,7 @@ import {
   refuseSnooze,
   RPC_SNOOZE,
   runBirthdays,
-  expectSentence,
+  sentenceDay,
   sofiaAlert,
   test,
   userOf,
@@ -24,6 +23,7 @@ import {
   failRequests,
   reload,
   rows,
+  subOf,
   textOf,
   toast,
 } from "../fixtures/notifiche";
@@ -79,9 +79,8 @@ test.describe("«Dopo» sull'avviso del compleanno di un figlio", () => {
     await openAt(page, baseURL, casa, "Marco", 7);
 
     const row = rows(page).first();
-    await expectSentence(
-      row,
-      `Tra 23 giorni Sofia compie ${AGE} anni. ${capitalDay(d(7), d(30))}.`,
+    await expect(subOf(row)).toHaveText(
+      `Compie ${AGE} anni tra 23 giorni, ${sentenceDay(d(7), d(30))}`,
     );
     await expect(prepareLink(row)).toBeVisible();
     await expect(laterButton(row)).toHaveCount(0);
@@ -114,18 +113,14 @@ test.describe("«Dopo» sull'avviso del compleanno di un figlio", () => {
       "Marco",
       dAt(7, "12:00"),
       async (page) => {
-        const again = rows(page).filter({ hasText: "Tra 23 giorni" });
-        // The first alert (put off) and the new one both say 23 days now:
-        // neither of them has «Dopo».
-        await expect(again).toHaveCount(2);
-        for (const row of await again.all()) {
-          await expectSentence(
-            row,
-            `Tra 23 giorni Sofia compie ${AGE} anni. ${capitalDay(d(7), d(30))}.`,
-          );
-          await expect(prepareLink(row)).toBeVisible();
-          await expect(laterButton(row)).toHaveCount(0);
-        }
+        // One row for one birthday, even with two alerts; it has no «Dopo».
+        await expect(rows(page)).toHaveCount(1);
+        const row = rows(page).first();
+        await expect(subOf(row)).toHaveText(
+          `Compie ${AGE} anni tra 23 giorni, ${sentenceDay(d(7), d(30))}`,
+        );
+        await expect(prepareLink(row)).toBeVisible();
+        await expect(laterButton(row)).toHaveCount(0);
       },
     );
   });
@@ -187,19 +182,20 @@ test.describe("«Dopo» sull'avviso del compleanno di un figlio", () => {
     await nonnaAnnaAlert(casa);
     // The clock keeps running: axe needs the page to answer.
     await openAt(page, baseURL, casa, "Marco", 0, { pause: false });
-    await expect(rows(page)).toHaveCount(2);
+    // Sofia is a row of «Tocca a te», Nonna Anna a line of the summary.
+    await expect(rows(page)).toHaveCount(1);
 
     const sofiaRow = rows(page).filter({ hasText: "Sofia" });
     const textId = await textOf(sofiaRow).getAttribute("id");
+    const subId = await subOf(sofiaRow).getAttribute("id");
     expect(textId).toBeTruthy();
-    await expect(prepareLink(sofiaRow)).toHaveAttribute(
-      "aria-describedby",
-      textId!,
-    );
-    await expect(laterButton(sofiaRow)).toHaveAttribute(
-      "aria-describedby",
-      textId!,
-    );
+    expect(subId).toBeTruthy();
+    for (const control of [prepareLink(sofiaRow), laterButton(sofiaRow)]) {
+      await expect(control).toHaveAttribute(
+        "aria-describedby",
+        `${textId} ${subId}`,
+      );
+    }
 
     const results = await new AxeBuilder({ page }).analyze();
     expect(

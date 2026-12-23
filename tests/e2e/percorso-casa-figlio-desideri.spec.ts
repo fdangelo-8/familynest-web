@@ -32,6 +32,7 @@ import {
   withFigli,
 } from "../fixtures/figlio";
 import { contextLike, recordBodies } from "../fixtures/percorso-casa";
+import { backdateGiftNotices } from "../fixtures/notifiche";
 import {
   throwawayConfigured,
   throwawaySkipReason,
@@ -250,16 +251,22 @@ test.describe("percorso del figlio e della lista desideri", () => {
         page.getByRole("link", { name: "I suoi desideri", exact: true }),
       ).toHaveAttribute("href", listPath(ctx.mia));
 
+      // From the day after it arrived the notice is a row of «In casa».
+      await backdateGiftNotices(
+        ctx.nest.users["Ugo"]!.admin,
+        ctx.nest.householdId,
+        new Date(Date.now() - 86_400_000),
+      );
       const gift = (where: Page) =>
         where
-          .locator("li.riga-notifica")
+          .getByTestId("notifica")
           .filter({ hasText: `${GIVER} regala ${IDEA} a Mia.` });
       await page.goto("/notifiche");
       await expect(
         page.getByRole("heading", { level: 1, name: "Notifiche" }),
       ).toBeVisible();
       await expect(gift(page)).toHaveCount(1);
-      await expect(gift(page)).toHaveClass(/\bis-nuova\b/);
+      await expect(gift(page)).toHaveClass(/\bnotifica--da-leggere\b/);
 
       // Anche l'altro adulto della casa trova la notifica.
       const veraContext = await contextLike(browser, baseURL, page);

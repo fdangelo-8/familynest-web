@@ -1,7 +1,7 @@
+import { weekdayName } from "../fixtures/casa";
 import {
   AGE,
   birthFor,
-  capitalDay,
   d,
   dAt,
   expect,
@@ -21,17 +21,26 @@ import {
   test,
   withPageAt,
 } from "../fixtures/notifiche-compleanni";
-import { rows, rowOf, textOf } from "../fixtures/notifiche";
+import {
+  EMPTY,
+  rows,
+  rowOf,
+  section,
+  subOf,
+  summaryRows,
+  textOf,
+} from "../fixtures/notifiche";
 
-// Notifiche (#715, PR #728): the rows of the alerts of birthdays and
-// occasions, CA-1 ... CA-9 and CA-26 (an alert of 30 days with the birthday
-// already past). D is today in Rome; the clock of the browser is moved to
-// D + n. «Riga» = `li[data-testid="notifica"]`.
+// Notifiche (#715, redrawn by #543): the alerts of birthdays and occasions. The
+// alert of a child is a row of «Tocca a te» until the birthday; the reminders
+// of the day are lines of «Da stamattina, in casa», those of the days before
+// are rows of «In casa». D is today in Rome; the clock of the browser is moved
+// to D + n.
 
 test.use({ locale: "it-IT", timezoneId: "Europe/Rome" });
 
 test.describe("righe degli avvisi di compleanni e ricorrenze", () => {
-  test("CA-1: a 30 giorni dal compleanno di Sofia la riga ha il testo, il nome in grassetto, la torta e i due bottoni", async ({
+  test("CA-1: a 30 giorni dal compleanno di Sofia la riga di «Tocca a te» ha titolo, giorno, torta e i due bottoni", async ({
     page,
     baseURL,
     casa,
@@ -40,13 +49,12 @@ test.describe("righe degli avvisi di compleanni e ricorrenze", () => {
     await openAt(page, baseURL, casa, "Marco", 0);
 
     await expect(rows(page)).toHaveCount(1);
-    const row = rows(page).first();
-    await expectSentence(
-      row,
-      `Tra 30 giorni Sofia compie ${AGE} anni. ${capitalDay(d(0), d(30))}.`,
+    const row = section(page, "tocca").getByTestId("notifica");
+    await expect(textOf(row)).toHaveText("Compleanno di Sofia");
+    await expect(subOf(row)).toHaveText(
+      `Compie ${AGE} anni tra 30 giorni, ${sentenceDay(d(0), d(30))}`,
     );
-    await expect(textOf(row).locator("b")).toHaveText(["Sofia"]);
-    await expect(row.locator(".icona-riquadro use")).toHaveAttribute(
+    await expect(row.locator(".notifica__icona use")).toHaveAttribute(
       "href",
       "#i-cake",
     );
@@ -72,7 +80,7 @@ test.describe("righe degli avvisi di compleanni e ricorrenze", () => {
     await expect(page).toHaveURL(new RegExp(`/figli/${sofia}/lista-desideri$`));
   });
 
-  test("CA-3: i giorni mancanti si calcolano alla lettura: a D + 2 «Tra 28 giorni», a D + 29 «Domani»", async ({
+  test("CA-3: i giorni mancanti si calcolano alla lettura: a D + 2 «tra 28 giorni», a D + 29 «domani»", async ({
     browser,
     viewport,
     baseURL,
@@ -88,9 +96,8 @@ test.describe("righe degli avvisi di compleanni e ricorrenze", () => {
       "Marco",
       dAt(2, "12:00"),
       async (page) => {
-        await expectSentence(
-          rows(page).first(),
-          `Tra 28 giorni Sofia compie ${AGE} anni. ${capitalDay(d(2), d(30))}.`,
+        await expect(subOf(rows(page).first())).toHaveText(
+          `Compie ${AGE} anni tra 28 giorni, ${sentenceDay(d(2), d(30))}`,
         );
       },
     );
@@ -103,15 +110,14 @@ test.describe("righe degli avvisi di compleanni e ricorrenze", () => {
       dAt(29, "12:00"),
       async (page) => {
         await expect(rows(page)).toHaveCount(1);
-        await expectSentence(
-          rows(page).first(),
-          `Domani Sofia compie ${AGE} anni.`,
+        await expect(subOf(rows(page).first())).toHaveText(
+          `Compie ${AGE} anni domani`,
         );
       },
     );
   });
 
-  test("CA-4: gli avvisi di 7 giorni prima e del giorno stesso dicono la data in frase e «Oggi», senza bottoni", async ({
+  test("CA-4: l'avviso di 7 giorni prima sta nel riepilogo il suo giorno e in «In casa» dopo, senza bottoni", async ({
     browser,
     viewport,
     baseURL,
@@ -129,15 +135,10 @@ test.describe("righe degli avvisi di compleanni e ricorrenze", () => {
       "Marco",
       dAt(-7, "12:00"),
       async (page) => {
-        // Only the alert of 7 days exists on D - 7 (the one of D is not born yet).
-        await expect(rows(page)).toHaveCount(1);
-        const row = rows(page).first();
-        await expectSentence(
-          row,
-          `Sofia compie ${AGE} anni ${sentenceDay(d(-7), d(0))}.`,
-        );
-        await expect(textOf(row).locator("b")).toHaveText(["Sofia"]);
-        await expectNoActions(row);
+        await expect(summaryRows(page)).toHaveText([
+          "Tra 7 giorni: compleanno di Sofia",
+        ]);
+        await expect(rows(page)).toHaveCount(0);
       },
     );
     // The job of the day itself runs after the first look.
@@ -150,12 +151,14 @@ test.describe("righe degli avvisi di compleanni e ricorrenze", () => {
       "Marco",
       dAt(0, "12:00"),
       async (page) => {
-        // Both alerts (7 days before and the day itself) read «Oggi» now.
-        await expect(rows(page)).toHaveCount(2);
-        for (const row of await rows(page).all()) {
-          await expectSentence(row, `Oggi Sofia compie ${AGE} anni.`);
-          await expectNoActions(row);
-        }
+        await expect(summaryRows(page)).toHaveText([
+          "Oggi: compleanno di Sofia",
+        ]);
+        await expect(rows(page)).toHaveCount(1);
+        const row = rows(page).first();
+        await expectSentence(row, `Oggi Sofia compie ${AGE} anni.`);
+        await expect(textOf(row).locator("b")).toHaveText(["Sofia"]);
+        await expectNoActions(row);
       },
     );
   });
@@ -193,11 +196,24 @@ test.describe("righe degli avvisi di compleanni e ricorrenze", () => {
       "Marco",
       dAt(0, "12:00"),
       async (page) => {
+        await expect(summaryRows(page)).toHaveText([
+          "Tra 7 giorni: compleanno di Nonna Anna",
+        ]);
+      },
+    );
+    await withPageAt(
+      browser,
+      viewport,
+      baseURL,
+      casa,
+      "Marco",
+      dAt(1, "12:00"),
+      async (page) => {
         await expect(rows(page)).toHaveCount(1);
         const row = rows(page).first();
         await expectSentence(
           row,
-          `Il compleanno di Nonna Anna è ${sentenceDay(d(0), d(7))}.`,
+          `Il compleanno di Nonna Anna è ${weekdayName(d(7))}.`,
         );
         await expect(textOf(row).locator("b")).toHaveText(["Nonna Anna"]);
         await expect(textOf(row)).not.toContainText("anni");
@@ -215,11 +231,15 @@ test.describe("righe degli avvisi di compleanni e ricorrenze", () => {
       "Marco",
       dAt(7, "12:00"),
       async (page) => {
-        await expect(rows(page)).toHaveCount(2);
-        for (const row of await rows(page).all()) {
-          await expectSentence(row, "Oggi è il compleanno di Nonna Anna.");
-          await expectNoActions(row);
-        }
+        await expect(summaryRows(page)).toHaveText([
+          "Oggi: compleanno di Nonna Anna",
+        ]);
+        await expect(rows(page)).toHaveCount(1);
+        await expectSentence(
+          rows(page).first(),
+          "Oggi è il compleanno di Nonna Anna.",
+        );
+        await expectNoActions(rows(page).first());
       },
     );
   });
@@ -236,16 +256,16 @@ test.describe("righe degli avvisi di compleanni e ricorrenze", () => {
       year: Number(d(7).slice(0, 4)) - 12,
     });
     await runBirthdays(casa, dAt(0, "09:00"));
-    await openAt(page, baseURL, casa, "Marco", 0);
+    await openAt(page, baseURL, casa, "Marco", 1);
 
     await expect(rows(page)).toHaveCount(1);
     await expectSentence(
       rows(page).first(),
-      `L'anniversario di Marco e Laura è ${sentenceDay(d(0), d(7))}. 12 anni insieme.`,
+      `L'anniversario di Marco e Laura è ${weekdayName(d(7))}. 12 anni insieme.`,
     );
   });
 
-  test("CA-8: l'onomastico di Sofia e «Altro» con titolo dicono «Oggi è…», senza bottoni", async ({
+  test("CA-8: l'onomastico di Sofia e «Altro» con titolo di oggi sono righe del riepilogo, senza link", async ({
     page,
     baseURL,
     casa,
@@ -263,13 +283,15 @@ test.describe("righe degli avvisi di compleanni e ricorrenze", () => {
     await runBirthdays(casa, dAt(0, "09:00"));
     await openAt(page, baseURL, casa, "Marco", 0);
 
-    await expect(rows(page)).toHaveCount(2);
-    await expectSentence(
-      rowOf(page, "onomastico"),
-      "Oggi è l'onomastico di Sofia.",
-    );
-    await expectSentence(rowOf(page, "Santa Lucia"), "Oggi è Santa Lucia.");
-    for (const row of await rows(page).all()) await expectNoActions(row);
+    await expect(summaryRows(page)).toHaveCount(2);
+    await expect(
+      summaryRows(page).filter({ hasText: "Oggi: onomastico di Sofia" }),
+    ).toHaveCount(1);
+    await expect(
+      summaryRows(page).filter({ hasText: "Oggi: Santa Lucia" }),
+    ).toHaveCount(1);
+    await expect(page.locator("a.riepilogo-casa__riga")).toHaveCount(0);
+    await expect(rows(page)).toHaveCount(0);
   });
 
   test("CA-9: Laura non vede il proprio compleanno (sorpresa), Marco sì e senza età", async ({
@@ -293,7 +315,7 @@ test.describe("righe degli avvisi di compleanni e ricorrenze", () => {
       "Laura",
       dAt(0, "12:00"),
       async (page) => {
-        await expect(page.getByText("Tutto tranquillo")).toBeVisible();
+        await expect(page.getByText(EMPTY)).toBeVisible();
         await expect(rows(page)).toHaveCount(0);
       },
     );
@@ -305,32 +327,26 @@ test.describe("righe degli avvisi di compleanni e ricorrenze", () => {
       "Marco",
       dAt(0, "12:00"),
       async (page) => {
-        await expect(rows(page)).toHaveCount(1);
-        const row = rows(page).first();
-        await expectSentence(
-          row,
-          `Il compleanno di Laura è ${sentenceDay(d(0), d(7))}.`,
-        );
-        await expect(textOf(row)).not.toContainText("anni");
+        await expect(summaryRows(page)).toHaveText([
+          "Tra 7 giorni: compleanno di Laura",
+        ]);
       },
     );
   });
 
-  test("CA-26: un avviso di 30 giorni con il compleanno già passato resta nell'elenco senza «Prepara la lista» né «Dopo»", async ({
+  test("CA-26: un avviso di 30 giorni con il compleanno già passato non chiede più niente", async ({
     page,
     baseURL,
     casa,
   }) => {
-    // Sofia turned `AGE` yesterday; the alert of 30 days is still in the list.
+    // Sofia turned `AGE` yesterday: the alert of 30 days is still stored, but
+    // the page has no row for it any more (#543).
     await setBirth(casa, "Sofia", birthFor(d(-1)));
     await insertBirthdaySoon(casa, "Marco", d(-1), dAt(-5, "09:00"));
     await openAt(page, baseURL, casa, "Marco", 0);
 
-    await expect(rows(page)).toHaveCount(1);
-    const row = rows(page).first();
-    await expectSentence(row, `Sofia ha compiuto ${AGE} anni ieri.`);
-    await expect(prepareLink(row)).toHaveCount(0);
-    await expect(laterButton(row)).toHaveCount(0);
-    await expectNoActions(row);
+    await expect(page.getByText(EMPTY)).toBeVisible();
+    await expect(rows(page)).toHaveCount(0);
+    await expect(rowOf(page, "Sofia")).toHaveCount(0);
   });
 });
