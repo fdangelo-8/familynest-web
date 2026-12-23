@@ -10,9 +10,11 @@ import {
   baseURL,
   failWrites,
   fakeDeletion,
+  freezePasswordDate,
   openProfile,
   shoot,
   throwawayWithNest,
+  waitForHydratedRows,
 } from "../fixtures/profilo-visuale";
 
 // PR #235 (#38): references of «Il tuo profilo» (/profilo) at 390 and 1280 px,
@@ -419,12 +421,14 @@ test.describe("utenti usa e getta", () => {
     try {
       await openProfile(page);
       // The mail cannot be 254 characters long in the seed: written in the page.
+      await waitForHydratedRows(page);
       await page.evaluate(() => {
         const mail = [...document.querySelectorAll(".riga-dato")]
           .find((row) => row.textContent?.startsWith("Mail"))
           ?.querySelector(".riga-dato__valore-testo");
         if (mail) mail.textContent = `${"lunga".repeat(48)}@esempio.test`;
       });
+      await freezePasswordDate(page);
       await page.mouse.move(0, 0);
       await expect(page).toHaveScreenshot("profilo-testi-lunghi.png", {
         fullPage: true,
