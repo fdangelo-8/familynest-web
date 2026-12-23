@@ -1,24 +1,22 @@
 import { expect, type Page, type Route } from "@playwright/test";
 
-// A fake of the endpoints the Notifiche page (#39) reads and writes in the
+// A fake of the endpoints the Notifiche page (#543) reads and writes in the
 // browser, for its visual and accessibility tests: the notifications, the
-// summary of the morning (events, things to do, preferences), the occurrence
-// of a changed event and the two writes («Fatto», «Segna tutte»). Nothing is
-// written to the database and the shots do not depend on what other suites do
-// in the same Nest.
+// reads of the summary (shopping list and things to do done today), the
+// occurrence of a changed event and the writes («Fatto», «Segna tutte»,
+// «Dopo»). Nothing is written to the database and the shots do not depend on
+// what other suites do in the same Nest.
 //
 // Sign-in, the Nest and its members (Marco, Laura, Sofia, Tommaso, Biscotto)
 // are real: the ids of the members are read from the real response and used
-// in the fake rows. "Now" is Tuesday 20 October 2026, 15:52 (Rome), like the
-// mockup (24-notifiche.html and 09-oggi.html): the call at 16:00 comes first
-// in the summary.
+// in the fake rows. "Now" is Tuesday 20 October 2026, 15:52 (Rome).
 
 export const NOTIFICHE_NOW = new Date("2026-10-20T15:52:00+02:00");
 
 export type NotificheScenario =
-  /** Mockup «normale»: today unread, yesterday read */
+  /** Today: two rows of «Tocca a te» and «Liberi insieme»; yesterday: «In casa» */
   | "normale"
-  /** Mockup «vuoto»: nothing in the last 30 days */
+  /** Nothing in the last 30 days */
   | "vuoto"
   /** Birthdays and occasions (#715): two alerts of a child, then three reminders */
   | "compleanni";
@@ -27,8 +25,8 @@ export type NotificheFakeOptions = {
   /** What «Dopo» finds: ok, held until release() ("slow"), too late (55000), server error, no network */
   snooze?: "ok" | "slow" | "gone" | "error" | "network";
   scenario?: NotificheScenario;
-  /** "on": the summary is there; "off": the switch is off; "error": it fails alone */
-  digest?: "on" | "off" | "error";
+  /** What the reads of today find: things, nothing, or a failure of the summary */
+  summary?: "on" | "off" | "error";
   /** "slow": the list waits until release() is called; "error": it fails */
   list?: "ok" | "slow" | "error";
   /** What the update of «Fatto» finds */
@@ -47,7 +45,7 @@ export type NotificheFake = {
 const CORS = {
   "access-control-allow-origin": "*",
   "access-control-allow-headers": "*",
-  "access-control-allow-methods": "GET,POST,PATCH,DELETE,OPTIONS",
+  "access-control-allow-methods": "GET,HEAD,POST,PATCH,DELETE,OPTIONS",
   "access-control-expose-headers": "*",
 };
 
@@ -68,80 +66,12 @@ type Member = { id: string; name: string; color: string };
 
 const rome = (value: string) => new Date(`${value}:00+02:00`).toISOString();
 
-type FakeEvent = {
-  title: string;
-  from: string;
-  to: string;
-  visibility?: "private" | "busy" | "household";
-  author?: string;
-  who: string[];
-  location?: string | null;
-  masked?: boolean;
-};
-
-// Same day as the mockup: the call at 16:00, the dinner at 19:30 and the
-// «Occupato» of Laura that leave Friday free from 18:00 (and tonight from 21:30).
-const EVENTS: FakeEvent[] = [
-  {
-    title: "Palestra",
-    from: "2026-10-20T07:00",
-    to: "2026-10-20T08:00",
-    author: "Marco",
-    who: ["Marco"],
-  },
-  // Laura is busy until the dinner: the first window of tonight is 21:30.
-  {
-    title: "",
-    from: "2026-10-20T17:00",
-    to: "2026-10-20T19:30",
-    visibility: "busy",
-    author: "Laura",
-    who: [],
-    masked: true,
-  },
-  {
-    title: "Call con Acme",
-    from: "2026-10-20T16:00",
-    to: "2026-10-20T17:00",
-    visibility: "busy",
-    author: "Marco",
-    who: ["Marco"],
-    location: "Teams",
-  },
-  {
-    title: "Cena dai nonni",
-    from: "2026-10-20T19:30",
-    to: "2026-10-20T21:30",
-    author: "Marco",
-    who: ["Marco", "Laura", "Sofia", "Tommaso"],
-    location: "Monza",
-  },
-  {
-    title: "",
-    from: "2026-10-21T17:00",
-    to: "2026-10-21T23:00",
-    visibility: "busy",
-    author: "Laura",
-    who: [],
-    masked: true,
-  },
-  {
-    title: "",
-    from: "2026-10-22T17:00",
-    to: "2026-10-22T20:30",
-    visibility: "busy",
-    author: "Laura",
-    who: [],
-    masked: true,
-  },
-];
-
 export async function installNotificheFake(
   page: Page,
   options: NotificheFakeOptions = {},
 ): Promise<NotificheFake> {
   const scenario = options.scenario ?? "normale";
-  const digestMode = options.digest ?? "on";
+  const summaryMode = options.summary ?? "on";
   const listMode = options.list ?? "ok";
   const todoMode = options.todo ?? "ok";
   const snoozeMode = options.snooze ?? "ok";
@@ -163,8 +93,8 @@ export async function installNotificheFake(
     if (!found) throw new Error(`member ${name} not found in the Nest`);
     return found;
   };
-  const idOf = (name: string | undefined) =>
-    name ? (members.find((m) => m.name === name)?.id ?? null) : null;
+  const idOf = (name: string) =>
+    members.find((m) => m.name === name)?.id ?? null;
 
   // The members of the Nest are real: read the response of the page and
   // remember it (the same query the page makes, with the user column).
@@ -306,6 +236,8 @@ export async function installNotificheFake(
           title: "Rinnovo carta d'identità di Sofia",
           due_date: "2026-10-27",
           note: "Serve per il nuoto.",
+          recurrence: "none",
+          for_member: actor("Sofia"),
         },
       },
       {
@@ -322,7 +254,7 @@ export async function installNotificheFake(
         id: uuid(904),
         kind: "shopping_added",
         created_at: rome("2026-10-19T19:05"),
-        read_at: rome("2026-10-19T20:00"),
+        read_at: null,
         item_count: 3,
         actor: actor("Laura"),
       },
@@ -426,40 +358,19 @@ export async function installNotificheFake(
     return route.fulfill({ status: 204, headers: CORS, body: "" });
   });
 
-  await handle("**/rest/v1/rpc/get_notification_preferences*", (route) =>
-    digestMode === "error"
-      ? fail(route)
-      : json(route, 200, [{ morning_digest: digestMode === "on" }]),
-  );
-
-  // Only the reading of the summary (the time of the summary and the lens) is
-  // fake: the other reads of the profile are real.
-  await handle("**/rest/v1/profiles*", (route) =>
-    decodeURIComponent(route.request().url()).includes("morning_digest_time")
-      ? json(route, 200, [
-          { morning_digest_time: "07:30:00", start_lens: "io" },
-        ])
-      : route.fallback(),
-  );
-
-  await handle("**/rest/v1/rpc/list_calendar_events*", async (route) => {
-    await membersReady;
-    return json(
-      route,
-      200,
-      EVENTS.map((event, index) => ({
-        id: event.masked ? null : uuid(100 + index),
-        starts_at: rome(event.from),
-        ends_at: rome(event.to),
-        visibility: event.visibility ?? "household",
-        author_member_id: idOf(event.author ?? "Marco"),
-        title: event.masked ? null : event.title,
-        location: event.masked ? null : (event.location ?? null),
-        escort_member_id: null,
-        member_ids: event.masked ? null : event.who.map((name) => idOf(name)),
-        is_masked: event.masked === true,
-      })),
-    );
+  // The summary: only how many things were added to the shopping list today.
+  await handle("**/rest/v1/shopping_items*", (route) => {
+    if (route.request().method() !== "HEAD") return route.fallback();
+    if (summaryMode === "error") return fail(route);
+    const count = summaryMode === "on" ? 3 : 0;
+    return route.fulfill({
+      status: 200,
+      headers: {
+        ...CORS,
+        "content-range": count ? `0-${count - 1}/${count}` : "*/0",
+      },
+      body: "",
+    });
   });
 
   await handle("**/rest/v1/rpc/get_event_occurrence*", async (route) => {
@@ -491,8 +402,8 @@ export async function installNotificheFake(
     const request = route.request();
     const url = decodeURIComponent(request.url());
     if (request.method() === "GET") {
-      // The summary asks for the titles of the things to do for Marco; the
-      // reading after a «Fatto» that changed nothing asks for `done_at`.
+      // The reading after a «Fatto» that changed nothing asks for `done_at`;
+      // the summary asks who did the things of today.
       if (url.includes("select=done_at")) {
         if (todoMode === "error") return fail(route);
         return json(
@@ -501,7 +412,13 @@ export async function installNotificheFake(
           todoMode === "already" ? [{ done_at: rome("2026-10-20T15:40") }] : [],
         );
       }
-      return json(route, 200, [{ title: "Chiamare il commercialista" }]);
+      if (url.includes("select=done_by_member_id")) {
+        if (summaryMode === "error") return fail(route);
+        await membersReady;
+        const laura = { done_by_member_id: idOf("Laura") };
+        return json(route, 200, summaryMode === "on" ? [laura, laura] : []);
+      }
+      return route.fallback();
     }
     if (request.method() === "PATCH") {
       const body = request.postDataJSON() as { done_at: string | null };
@@ -534,6 +451,9 @@ export async function installNotificheFake(
   };
 }
 
+/** The rows of a scenario: two of «Tocca a te» and two of «In casa». */
+const ROWS = 4;
+
 /**
  * Opens `/notifiche` with the fake and the page clock at the mockup's «now».
  * With `ready` it waits for the page to be read (the rows, or the empty
@@ -549,11 +469,11 @@ export async function openNotifiche(
   await page.goto("/notifiche");
   if (ready) {
     if (options.scenario === "vuoto") {
-      await expect(page.getByText("Tutto tranquillo")).toBeVisible({
+      await expect(page.getByText("Niente di nuovo")).toBeVisible({
         timeout: 20_000,
       });
     } else {
-      await expect(page.getByTestId("notifica")).toHaveCount(5, {
+      await expect(page.getByTestId("notifica")).toHaveCount(ROWS, {
         timeout: 20_000,
       });
     }

@@ -35,6 +35,7 @@ import {
   withFigli,
   type FigliCtx,
 } from "../fixtures/figlio";
+import { backdateGiftNotices } from "../fixtures/notifiche";
 import {
   throwawayConfigured,
   throwawaySkipReason,
@@ -311,11 +312,16 @@ test.describe("la pagina dell'idea", () => {
     test.setTimeout(60_000);
     await withFigli(async (ctx) => {
       const wish = await seedList(ctx);
+      await backdateGiftNotices(
+        ctx.admin,
+        ctx.householdId,
+        new Date(NOV_18.getTime() - 86_400_000),
+      );
       await setClock(page, NOV_18);
       await ctx.nest.signIn(page, baseURL, "Ugo");
       await openNotifications(page);
       const notice = (name: string) =>
-        page.locator("li.riga-notifica").filter({ hasText: name });
+        page.getByTestId("notifica").filter({ hasText: name });
       await page.goto(ideaPath(ctx.mia, wish.ids.I4!));
       await page
         .getByRole("button", { name: "Elimina l'idea", exact: true })
@@ -350,7 +356,12 @@ test.describe("la pagina dell'idea", () => {
       const wish = await seedList(ctx, ctx.mia, ["I1", "I2", "I3"]);
       const link = await activeLink(wish);
       await reservePublic(link.code, wish.ids.I1!, "Nonna Rosa");
-      const gift = page.locator("li.riga-notifica").filter({
+      await backdateGiftNotices(
+        ctx.admin,
+        ctx.householdId,
+        new Date(NOV_18.getTime() - 86_400_000),
+      );
+      const gift = page.getByTestId("notifica").filter({
         hasText: `Nonna Rosa regala ${T_I1} a Mia.`,
       });
 

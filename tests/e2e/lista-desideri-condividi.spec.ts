@@ -42,6 +42,7 @@ import {
   withAltraCasa,
   withFigli,
 } from "../fixtures/figlio";
+import { backdateGiftNotices } from "../fixtures/notifiche";
 import {
   throwawayConfigured,
   throwawaySkipReason,
@@ -525,7 +526,7 @@ test.describe("notifica «regalo preso»", () => {
 
   const giftRow = (page: Page) =>
     page
-      .locator("li.riga-notifica")
+      .getByTestId("notifica")
       .filter({ hasText: `Nonna Rosa regala ${T_I1} a Mia.` });
 
   test("CA-46: quando qualcuno prende un'idea gli adulti del Nest trovano la notifica non letta con l'icona, il grassetto e nessun bottone", async ({
@@ -541,12 +542,17 @@ test.describe("notifica «regalo preso»", () => {
       expect(await reservePublic(link.code, wish.ids.I1!, "Nonna Rosa")).toBe(
         "reserved",
       );
+      await backdateGiftNotices(
+        ctx.admin,
+        ctx.householdId,
+        new Date(Date.now() - 86_400_000),
+      );
 
       await ctx.nest.signIn(page, baseURL, "Ugo");
       await openNotifications(page);
       const row = giftRow(page);
       await expect(row).toHaveCount(1);
-      await expect(row).toHaveClass(/\bis-nuova\b/);
+      await expect(row).toHaveClass(/\bnotifica--da-leggere\b/);
       await expect(row.locator("svg use[href='#i-gift']")).toHaveCount(1);
       await expect(row.locator("b")).toHaveText(["Nonna Rosa", T_I1]);
       await expect(row.getByRole("button")).toHaveCount(0);

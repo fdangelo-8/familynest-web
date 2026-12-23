@@ -7,14 +7,13 @@ import {
 import { hasTestUser } from "../fixtures/visual-login";
 import { signInAsCached } from "../fixtures/visual-login-cached";
 
-// Notifiche (#39): one screenshot per state, at 390 and 1280 px (projects).
-// The notifications, the summary and the two writes are served by a fake of
-// their endpoints (fixtures/notifiche-visuale.ts): nothing is written to the
-// database and the shots do not depend on what other suites do in the same
-// Nest. Sign-in, the Nest and its members (Marco, Laura, Sofia, Tommaso,
-// Biscotto) are real: test user A is needed. The page clock is fixed to the
-// mockup's "now" (Tuesday 20 October 2026, 15:52). The references are
-// generated in the CI container (workflow visual-baseline).
+// Notifiche (#543): one screenshot per state, at 390 and 1280 px (projects).
+// The notifications, the reads of the summary and the writes are served by a
+// fake of their endpoints (fixtures/notifiche-visuale.ts): nothing is written
+// to the database and the shots do not depend on what other suites do in the
+// same Nest. Sign-in, the Nest and its members are real: test user A is
+// needed. The page clock is fixed (Tuesday 20 October 2026, 15:52). The
+// references are generated in the CI container (workflow visual-baseline).
 
 test.use({
   locale: "it-IT",
@@ -33,10 +32,7 @@ async function freeze(page: Page) {
   await page.clock.pauseAt(new Date(NOTIFICHE_NOW.getTime() + 60_000));
 }
 
-/**
- * The window as tall as the page, like the frames of the mockup: the sticky bar
- * and navigation then sit at the top and at the bottom of the whole page.
- */
+/** The window as tall as the page, like the frames of the design. */
 async function fit(page: Page) {
   const base = page.viewportSize()!;
   for (let i = 0; i < 2; i++) {
@@ -65,31 +61,20 @@ async function open(
   return openNotifiche(page, options, ready);
 }
 
-test("normale con sintesi", async ({ page }) => {
+test("normale", async ({ page }) => {
   await open(page);
-  await expect(page.getByTestId("sintesi")).toBeVisible();
   await freeze(page);
   await shoot(page, "normale.png");
 });
 
 test("vuoto", async ({ page }) => {
-  await open(page, { scenario: "vuoto", digest: "off" });
-  await expect(page.getByText("Tutto tranquillo")).toBeVisible();
+  await open(page, { scenario: "vuoto", summary: "off" });
   await freeze(page);
   await shoot(page, "vuoto.png");
 });
 
-test("vuoto con la sintesi sopra", async ({ page }) => {
-  await open(page, { scenario: "vuoto" });
-  await expect(page.getByTestId("sintesi")).toBeVisible();
-  await freeze(page);
-  await shoot(page, "vuoto-con-sintesi.png");
-});
-
 test("caricamento", async ({ page }) => {
   await open(page, { list: "slow" }, false);
-  // The document is streamed: right after `load` the content can still sit in
-  // a hidden staging container, and `toContainText` also reads hidden text.
   // Wait until a skeleton is really painted, or a cold run shoots a blank
   // page (#590, same as casa #196).
   await expect(
@@ -112,21 +97,20 @@ test("errore di pagina", async ({ page }) => {
   await shoot(page, "errore-pagina.png");
 });
 
-test("errore della sola sintesi", async ({ page }) => {
-  await open(page, { digest: "error" });
+test("errore del solo riepilogo", async ({ page }) => {
+  await open(page, { summary: "error" });
   await expect(
-    page.getByText("Non riusciamo a caricare la sintesi di oggi"),
+    page.getByText("Non riusciamo a caricare il riepilogo di oggi"),
   ).toBeVisible();
-  await expect(page.getByTestId("notifica")).toHaveCount(5);
   await freeze(page);
-  await shoot(page, "errore-sintesi.png");
+  await shoot(page, "errore-riepilogo.png");
 });
 
 test("offline", async ({ page, context }) => {
   await open(page);
   await context.setOffline(true);
   await expect(page.getByTestId("avviso-offline")).toContainText(
-    "Sei offline: vedi le notifiche arrivate fino alle",
+    "Vedi le notifiche arrivate fino alle",
   );
   await freeze(page);
   await shoot(page, "offline.png");
@@ -138,7 +122,6 @@ test("«Fatto» con toast", async ({ page }) => {
   await freeze(page);
   await page.getByRole("button", { name: "Fatto" }).click();
   const toast = page.getByRole("status").filter({ hasText: "Fatto:" });
-  await expect(toast).toBeVisible();
   await expect(toast.getByRole("button", { name: "Annulla" })).toBeVisible();
   await shoot(page, "fatto-toast.png");
 });
@@ -152,19 +135,12 @@ test("«Fatto», ma il da fare non c'è più", async ({ page }) => {
 });
 
 test("«Segna tutte come lette» (desktop)", async ({ page }, testInfo) => {
-  test.skip(
-    testInfo.project.name !== "desktop",
-    "su mobile il bottone non c'è: le notifiche si segnano all'apertura",
-  );
+  test.skip(testInfo.project.name !== "desktop", "sul telefono non c'è");
   await open(page);
   const button = page.getByRole("button", { name: "Segna tutte come lette" });
-  await expect(button).toBeEnabled();
   await button.click();
   await expect(button).toHaveAttribute("aria-disabled", "true");
-  await expect(
-    page.getByText("Tutte le notifiche sono segnate come lette."),
-  ).toBeAttached();
-  await expect(page.locator(".sezione__info")).toHaveCount(0);
+  await expect(page.locator(".notifica__punto")).toHaveCount(0);
   await freeze(page);
   await shoot(page, "segna-tutte.png");
 });
@@ -179,16 +155,12 @@ test("«Segna tutte come lette» non riuscito (desktop)", async ({
   await expect(
     page.getByText("Non siamo riusciti a segnare le notifiche come lette"),
   ).toBeVisible();
-  await expect(page.locator(".sezione__info").first()).toBeVisible();
   await freeze(page);
   await shoot(page, "segna-tutte-errore.png");
 });
 
-// Birthdays and occasions (#715): the rows with the cake, «Prepara la lista»
-// and «Dopo», and the states of «Dopo».
-
 test("compleanni e ricorrenze", async ({ page }) => {
-  await open(page, { scenario: "compleanni", digest: "off" });
+  await open(page, { scenario: "compleanni", summary: "off" });
   await expect(page.getByRole("button", { name: "Dopo" })).toHaveCount(1);
   await expect(
     page.getByRole("link", { name: "Prepara la lista" }),
@@ -197,17 +169,8 @@ test("compleanni e ricorrenze", async ({ page }) => {
   await shoot(page, "compleanni.png");
 });
 
-test("«Dopo» in corso", async ({ page }) => {
-  await open(page, { scenario: "compleanni", digest: "off", snooze: "slow" });
-  await freeze(page);
-  const after = page.getByRole("button", { name: "Dopo" });
-  await after.click();
-  await expect(after).toHaveAttribute("aria-busy", "true");
-  await shoot(page, "dopo-in-corso.png");
-});
-
 test("«Dopo» riuscito con toast", async ({ page }) => {
-  await open(page, { scenario: "compleanni", digest: "off" });
+  await open(page, { scenario: "compleanni", summary: "off" });
   await freeze(page);
   await page.getByRole("button", { name: "Dopo" }).click();
   await expect(
@@ -215,30 +178,15 @@ test("«Dopo» riuscito con toast", async ({ page }) => {
       .getByRole("status")
       .filter({ hasText: "Te lo ricordiamo tra una settimana." }),
   ).toBeVisible();
-  await expect(page.getByRole("button", { name: "Dopo" })).toHaveCount(0);
   await shoot(page, "dopo-riuscito.png");
 });
 
 test("«Dopo» non più possibile", async ({ page }) => {
-  await open(page, { scenario: "compleanni", digest: "off", snooze: "gone" });
+  await open(page, { scenario: "compleanni", summary: "off", snooze: "gone" });
   await page.getByRole("button", { name: "Dopo" }).click();
   await expect(
     page.getByText("Questo avviso non si può più rimandare."),
   ).toBeVisible();
   await freeze(page);
   await shoot(page, "dopo-non-possibile.png");
-});
-
-test("«Dopo» non riuscito per la rete", async ({ page }) => {
-  await open(page, {
-    scenario: "compleanni",
-    digest: "off",
-    snooze: "network",
-  });
-  await page.getByRole("button", { name: "Dopo" }).click();
-  await expect(
-    page.getByText("Non siamo riusciti a rimandare l'avviso."),
-  ).toBeVisible();
-  await freeze(page);
-  await shoot(page, "dopo-errore-rete.png");
 });

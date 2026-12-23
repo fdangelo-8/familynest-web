@@ -712,16 +712,15 @@ test.describe("notifiche (#39)", () => {
 });
 
 test.describe("barra mobile (#39, #40)", () => {
-  test("/notifiche: titolo h1, ingranaggio verso le impostazioni delle notifiche", () => {
+  test("/notifiche: la testata ha il link scritto «Impostazioni», l'h1 è nella pagina", () => {
     expect(getBarConfig("/notifiche")).toEqual({
       kind: "detail",
       fallback: "/oggi",
-      title: "Notifiche",
-      titleIsHeading: true,
       link: {
         href: "/impostazioni/notifiche",
         icon: "settings-2",
         label: "Impostazioni delle notifiche",
+        text: "Impostazioni",
       },
     });
   });

@@ -572,8 +572,9 @@ export function buildSummaryRows(
 ): SummaryRow[] {
   const { now, members, data } = args;
   const today = toDayKey(now);
+  // A day after today is a device clock that runs behind: still today's news.
   const todays = args.notifications.filter(
-    (item) => toDayKey(item.createdAt) === today,
+    (item) => toDayKey(item.createdAt) >= today,
   );
   const rows: SummaryRow[] = [];
 

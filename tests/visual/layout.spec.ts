@@ -91,7 +91,7 @@ async function open(page: import("@playwright/test").Page, route: string) {
   }
   if (isSpesa) await expect(page.getByTestId("spesa-riga")).toHaveCount(7);
   if (isNotifiche) {
-    await expect(page.getByTestId("notifica")).toHaveCount(5, {
+    await expect(page.getByTestId("notifica")).toHaveCount(4, {
       timeout: 20_000,
     });
   }

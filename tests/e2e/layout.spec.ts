@@ -389,16 +389,15 @@ test.describe("regole di navigazione (funzioni pure, §2)", () => {
       kind: "detail",
       fallback: "/nest",
     });
-    // «Notifiche» (#39): the title is the h1, the gear leads to the settings.
+    // «Notifiche» (#543): the page has its h1, the header a written link.
     expect(getBarConfig("/notifiche")).toEqual({
       kind: "detail",
       fallback: "/oggi",
-      title: "Notifiche",
-      titleIsHeading: true,
       link: {
         href: "/impostazioni/notifiche",
         icon: "settings-2",
         label: "Impostazioni delle notifiche",
+        text: "Impostazioni",
       },
     });
     const wishlist =
