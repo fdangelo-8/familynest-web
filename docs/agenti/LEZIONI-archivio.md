@@ -17,7 +17,7 @@ Le lezioni unite in una regola di `LEZIONI.md` durante la compattazione sono nel
 - `security definer`, `service_role` o `pg_cron` che scrive (anche `run_scheduled_*`) → blocco `exception when integrity_constraint_violation` con `private.raise_without_detail(sqlstate, sqlerrm)`; niente `language sql`. Le scritture dirette sotto RLS non portano dettaglio.
   > Imposta da: test di catalogo pgTAP (controllo dei blocchi di eccezione nelle funzioni che scrivono).
 - Due funzioni con lucchetti in ordine diverso → stallo: un solo ordine nella migrazione, anche se la funzione aggiorna un altro membro.
-  > Imposta da: `supabase/tests/household_lock_order.test.sql` (controlla nel sorgente di ogni funzione la posizione di ciascun lucchetto).
+  > Imposta da: `supabase/tests/household_lock_order.test.sql` in modo parziale: controlla nel sorgente la posizione dei lucchetti solo di `accept_invitation_with_color`, `delete_own_account`, `invite_adult` e `request_account_deletion`; le funzioni nuove vanno aggiunte (riga in `LEZIONI.md`).
 
 ## Sviluppo
 
