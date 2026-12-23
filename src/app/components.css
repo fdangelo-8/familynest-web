@@ -2909,7 +2909,7 @@ button.riga-lista {
   grid-template-columns: auto minmax(0, 1fr) var(--size-icona-l);
   gap: var(--space-4);
   align-items: center;
-  min-height: var(--size-scelta);
+  min-height: calc(var(--size-scelta) + var(--space-3));
   padding: calc(var(--space-4) - var(--border-sottile));
   border-radius: var(--radius-l);
   background: var(--color-superficie);
@@ -2927,9 +2927,14 @@ button.riga-lista {
 }
 .scelta__info {
   display: block;
-  font-size: var(--text-nota-size);
-  line-height: var(--text-nota-line);
+  margin-top: var(--space-1);
+  font-size: var(--text-piccolo-size);
+  line-height: var(--text-piccolo-line);
   color: var(--color-inchiostro-2);
+}
+/* L'icona a 20 dal bordo e il testo a 64, come nelle tavole (#1049) */
+.scelta > .icona {
+  margin-inline: var(--space-1);
 }
 /* La spunta: cerchio pieno con il segno, solo sulla scelta, sempre a destra
    (spec. 504 §2). Nella scheda nuova è l'ultimo elemento; nelle schede
@@ -2951,6 +2956,12 @@ button.riga-lista {
   display: grid;
   place-items: center;
   visibility: hidden;
+}
+/* Nella scheda il segno è da 22, centrato nella colonna da 24 (#1028) */
+.scelta > .scelta__radio {
+  width: var(--size-casella);
+  height: var(--size-casella);
+  justify-self: center;
 }
 .scelta__radio::after {
   content: "";
@@ -5570,8 +5581,8 @@ div.blocco-orario {
   );
   /* The foot may hold two buttons one above the other (save and delete). */
   scroll-padding-block-end: calc(
-    2 * var(--space-4) + 2 * var(--size-azione) + 2 * var(--space-3) +
-      env(safe-area-inset-bottom)
+    var(--space-3) + var(--space-half) + var(--space-6) + 2 *
+      var(--size-azione) + 2 * var(--space-3) + env(safe-area-inset-bottom)
   );
 }
 .foglio__contenuto {
@@ -5611,8 +5622,8 @@ div.blocco-orario {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
-  padding: var(--space-4) var(--space-6)
-    calc(var(--space-4) + env(safe-area-inset-bottom));
+  padding: calc(var(--space-3) + var(--space-half)) var(--space-6)
+    calc(var(--space-6) + env(safe-area-inset-bottom));
   background: var(--color-superficie);
   border-top: var(--border-sottile) solid var(--color-filo-barra);
 }
@@ -7676,13 +7687,13 @@ body {
   gap: var(--space-2);
 }
 
-/* Spunta neutra: cerchio a filo da 24 (bordo --color-filo-campo, area di tocco
-   44 con ::before), --color-pieno con il segno --color-latte quando è fatta.
-   Le regole del mockup di .tondo-spunta restano com'erano più sopra; queste le
-   completano. */
+/* Spunta neutra: cerchio a filo da 26 (#1028; bordo --color-filo-campo, area di
+   tocco 44 con ::before), --color-pieno con il segno --color-latte quando è
+   fatta. Le regole del mockup di .tondo-spunta restano com'erano più sopra;
+   queste le completano. */
 .tondo-spunta {
-  width: var(--size-icona-l);
-  height: var(--size-icona-l);
+  width: var(--size-spunta);
+  height: var(--size-spunta);
   box-shadow: none;
   border: var(--border-medio) solid var(--color-filo-campo);
   background: var(--color-superficie);
@@ -10803,7 +10814,8 @@ ol.novita-uscite {
   margin-top: var(--space-6);
 }
 .sottofoglio__etichetta,
-.sottofoglio__gruppo > .campo__etichetta {
+.sottofoglio__gruppo > .campo__etichetta,
+.foglio-misura__etichetta {
   margin: var(--space-0);
   font-size: var(--text-piccolo-size);
   line-height: var(--text-piccolo-line);
@@ -12717,15 +12729,15 @@ a.conti__conto:active {
 }
 .consenso {
   display: grid;
-  grid-template-columns: var(--size-icona-l) minmax(0, 1fr);
+  grid-template-columns: var(--size-spunta) minmax(0, 1fr);
   column-gap: var(--space-3);
 }
 .consenso .tondo-spunta {
-  width: var(--size-icona-l);
-  height: var(--size-icona-l);
+  width: var(--size-spunta);
+  height: var(--size-spunta);
   align-self: start;
   margin-block-start: calc(
-    (var(--text-controllo-line) - var(--size-icona-l)) / 2
+    (var(--text-controllo-line) - var(--size-spunta)) / 2
   );
 }
 .consenso__testo {
@@ -14377,6 +14389,10 @@ a.conti__conto:active {
 .riquadro-casa__righe > li > :where(.tondo-spunta, .riga-lista__data) {
   flex: none;
 }
+/* Dal tondo al testo 12, non 16 come il gap della riga (#1028, og1-14) */
+.riquadro-casa__righe > li > .tondo-spunta {
+  margin-inline-end: calc(var(--space-3) - var(--space-4));
+}
 .riquadro-casa__testo {
   flex: 1 1 0;
   display: grid;
@@ -14710,6 +14726,31 @@ a.riquadro-casa__testo::before {
   .impostazioni__titolo--cima {
     margin-top: var(--space-0);
   }
+}
+
+/* Foglio della misura di un riquadro (#1049, og1-16) */
+.foglio-misura {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+}
+.foglio-misura .riga-lista--2 {
+  gap: var(--space-5);
+}
+.foglio-misura .riga-lista__titolo {
+  font-size: var(--text-controllo-size);
+  line-height: var(--text-controllo-line);
+}
+.foglio-misura__gruppo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+/* Solo il foglio dal basso: la finestra del computer non ha .foglio--con-piede */
+.foglio--con-piede .foglio__contenuto:has(> .foglio-misura) {
+  padding-top: calc(var(--space-3) + var(--space-half));
+  padding-bottom: var(--space-6);
 }
 
 /* =========================================================

@@ -51,7 +51,7 @@ export function TileSheet({
         />
       }
     >
-      <div className="colonna">
+      <div className="foglio-misura">
         <List flush>
           <ListRow
             icon="eye"
@@ -65,8 +65,11 @@ export function TileSheet({
             }
           />
         </List>
-        <div>
-          <p className="campo__etichetta">{it.sheetSize}</p>
+        <div className="foglio-misura__gruppo">
+          {/* Hidden: the radiogroup already carries the name «Misura» */}
+          <p className="foglio-misura__etichetta" aria-hidden="true">
+            {it.sheetSize}
+          </p>
           <ChoiceGroup
             label={it.sheetSize}
             variant="cards"
