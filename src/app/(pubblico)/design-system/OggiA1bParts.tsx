@@ -38,18 +38,80 @@ function PlusButton({ label }: { label: string }) {
   );
 }
 
+/** The text of a row is the link, as in the page. */
+function RowText({ title, info }: { title: string; info?: string }) {
+  return (
+    <a className="riquadro-casa__testo" href="#oggi-a1b">
+      <span className="riquadro-casa__riga-titolo">{title}</span>
+      {info ? <span className="riquadro-casa__riga-info">{info}</span> : null}
+    </a>
+  );
+}
+
+type CheckRow = { id: string; title: string; info?: string; who: string };
+
+/** Rows with the round box: a full box marks the row as done. */
+function CheckRows({
+  rows,
+  initialDone,
+  label,
+}: {
+  rows: CheckRow[];
+  initialDone?: string;
+  label: (title: string) => string;
+}) {
+  const [done, setDone] = useState<Record<string, boolean>>(
+    initialDone ? { [initialDone]: true } : {},
+  );
+  return (
+    <ul className="riquadro-casa__righe">
+      {rows.map((row) => (
+        <li
+          key={row.id}
+          className={done[row.id] ? "riquadro-casa__riga--fatta" : undefined}
+        >
+          <Checkbox
+            variant="round"
+            checked={done[row.id] === true}
+            onChange={(value) =>
+              setDone((current) => ({ ...current, [row.id]: value }))
+            }
+            aria-label={label(row.title)}
+          />
+          <RowText title={row.title} info={row.info} />
+          <Avatar
+            name={row.who}
+            color={row.who === "Laura" ? "glicine" : "pomodoro"}
+            size="pila"
+          />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const SHOPPING: CheckRow[] = [
+  { id: "latte", title: "Latte intero", info: "2 bottiglie", who: "Laura" },
+  { id: "pane", title: "Pane integrale", who: "Marco" },
+  { id: "uova", title: "Uova", info: "Una confezione da 6", who: "Laura" },
+];
+
+const HOUSE_TODOS: CheckRow[] = [
+  {
+    id: "mensa",
+    title: "Pagare la mensa",
+    info: "Entro venerdì",
+    who: "Laura",
+  },
+  {
+    id: "idraulico",
+    title: "Chiamare l'idraulico",
+    info: "Entro venerdì",
+    who: "Marco",
+  },
+];
+
 function ShoppingTile() {
-  const [done, setDone] = useState<Record<string, boolean>>({});
-  const rows = [
-    { id: "latte", title: "Latte intero", info: "2 bottiglie", who: "Laura" },
-    { id: "pane", title: "Pane integrale", info: "", who: "Marco" },
-    {
-      id: "uova",
-      title: "Uova",
-      info: "Una confezione da 6",
-      who: "Laura",
-    },
-  ];
   return (
     <section
       className="riquadro-casa"
@@ -62,34 +124,37 @@ function ShoppingTile() {
         </h3>
         <PlusButton label="Aggiungi alla spesa" />
       </div>
-      <ul className="riquadro-casa__righe">
-        {rows.map((row) => (
-          <li key={row.id}>
-            <Checkbox
-              variant="round"
-              checked={done[row.id] === true}
-              onChange={(value) =>
-                setDone((current) => ({ ...current, [row.id]: value }))
-              }
-              aria-label={`Segna «${row.title}» come preso`}
-            />
-            <span className="riquadro-casa__testo">
-              <span className="riquadro-casa__riga-titolo">{row.title}</span>
-              {row.info ? (
-                <span className="riquadro-casa__riga-info">{row.info}</span>
-              ) : null}
-            </span>
-            <Avatar
-              name={row.who}
-              color={row.who === "Laura" ? "glicine" : "pomodoro"}
-              size="pila"
-            />
-          </li>
-        ))}
-      </ul>
+      <CheckRows
+        rows={SHOPPING}
+        initialDone="uova"
+        label={(title) => `Segna «${title}» come preso`}
+      />
       <a className="riquadro-casa__altre" href="#oggi-a1b">
         Altre 3 cose
       </a>
+    </section>
+  );
+}
+
+/** A tile without «Altre»: the last row enters the padding of the tile. */
+function HouseTodosTile() {
+  return (
+    <section
+      className="riquadro-casa"
+      aria-labelledby="ds-riquadro-da-fare"
+      data-testid="ds-riquadro-da-fare"
+    >
+      <div className="riquadro-casa__testa">
+        <h3 className="riquadro-casa__titolo" id="ds-riquadro-da-fare">
+          Da fare in casa{" "}
+          <span className="riquadro-casa__conto">2 da fare</span>
+        </h3>
+        <PlusButton label="Aggiungi a Da fare in casa" />
+      </div>
+      <CheckRows
+        rows={HOUSE_TODOS}
+        label={(title) => `Segna fatto: ${title}`}
+      />
     </section>
   );
 }
@@ -113,12 +178,7 @@ function DeadlinesTile() {
             <span className="riga-lista__data-giorno">mar</span>
             <span className="riga-lista__data-numero">24</span>
           </span>
-          <span className="riquadro-casa__testo">
-            <span className="riquadro-casa__riga-titolo">
-              Antiparassitario di Biscotto
-            </span>
-            <span className="riquadro-casa__riga-info">Ogni mese</span>
-          </span>
+          <RowText title="Antiparassitario di Biscotto" info="Ogni mese" />
           <Avatar name="Biscotto" color="zafferano" size="pila" />
           <Icon name="chevron-right" className="riga-lista__freccia" />
         </li>
@@ -127,9 +187,7 @@ function DeadlinesTile() {
             <span className="riga-lista__data-giorno">lun</span>
             <span className="riga-lista__data-numero">30</span>
           </span>
-          <span className="riquadro-casa__testo">
-            <span className="riquadro-casa__riga-titolo">Bollo auto</span>
-          </span>
+          <RowText title="Bollo auto" />
           <Icon name="chevron-right" className="riga-lista__freccia" />
         </li>
       </ul>
@@ -282,14 +340,13 @@ export function OggiA1bSection() {
         Oggi: riquadri di casa e Personalizza (#1002)
       </h2>
       <div className={styles.esempi}>
-        <Example caption="riquadro-casa · esteso, con righe e «Altre»">
-          <ShoppingTile />
-        </Example>
-        <Example caption="riquadro-casa · scadenze con il blocco data">
-          <DeadlinesTile />
-        </Example>
-        <Example caption="riquadro-casa--solo-conto · una riga sola">
-          <CountOnlyTile />
+        <Example caption="riquadri-casa · i riquadri di Oggi">
+          <div className="riquadri-casa">
+            <ShoppingTile />
+            <HouseTodosTile />
+            <DeadlinesTile />
+            <CountOnlyTile />
+          </div>
         </Example>
         <Example caption="gruppo-personalizza e riga-personalizza · riga presa">
           <PersonalizeGroups />
