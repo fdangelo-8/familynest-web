@@ -7,21 +7,31 @@ import {
   useMemo,
   useRef,
   useState,
+  type ReactNode,
 } from "react";
 import { useNowMinute } from "@/components/calendario/useNowMinute";
 import { withInitials } from "@/components/settimana/model";
+import { Alert } from "@/components/ui/Alert/Alert";
 import { useNest } from "@/components/ui/AppFrame/NestProvider";
+import { SceneTop } from "@/components/ui/AppFrame/SceneTop";
 import { Button } from "@/components/ui/Button/Button";
 import { useLens } from "@/components/ui/Lens/Lens";
-import { useShellLayout } from "@/lib/breakpoints";
+import { TodaySkeleton } from "@/components/ui/Skeleton/TodaySkeleton";
+import { SlowNotice } from "@/components/ui/SlowNotice/SlowNotice";
+import { TodayScene } from "@/components/ui/TodayScene/TodayScene";
+import { useShellLayout, useTabletPortrait } from "@/lib/breakpoints";
+import { useOnline, useSlowAfter } from "@/lib/connection";
 import {
   addDaysToDayKey,
   dayMoment,
   formatGreeting,
   formatLongDay,
+  formatTime,
   toDayKey,
 } from "@/lib/datetime";
+import { t } from "@/lib/i18n";
 import { createClient } from "@/lib/supabase/client";
+import { useInstalledApp } from "@/lib/use-installed-app";
 import { it } from "./messages/it";
 import { HomeTile } from "./HomeTiles";
 import {
@@ -38,7 +48,6 @@ import {
   DayBlock,
   LoadFailed,
   CountsPlaceholder,
-  OggiSkeleton,
   OggiSkeletonColumns,
   StarterList,
   Summary,
@@ -49,16 +58,46 @@ import {
 } from "./Sections";
 import { useOggi } from "./useOggi";
 
+/**
+ * The `main` of the page. In the installed app on the phone the scene is at
+ * the top and the content rises over it (`.foglio-oggi`).
+ */
+function OggiMain({
+  scene,
+  children,
+}: {
+  scene?: ReactNode;
+  children: ReactNode;
+}) {
+  const content = <div className="oggi-pagina">{children}</div>;
+  return (
+    <main
+      id="contenuto"
+      tabIndex={-1}
+      className={
+        scene ? "pagina pagina-desktop pagina--scena" : "pagina pagina-desktop"
+      }
+    >
+      {scene ? (
+        <>
+          <SceneTop>{scene}</SceneTop>
+          <div className="foglio-oggi">{content}</div>
+        </>
+      ) : (
+        content
+      )}
+    </main>
+  );
+}
+
 /** What the server sends: the clock and the data are the browser's. */
 function Waiting() {
   return (
-    <main id="contenuto" tabIndex={-1} className="pagina pagina-desktop">
-      <div className="oggi-pagina">
-        {/*The place of the date and the greeting: the clock is the browser's */}
-        <div className="oggi-pagina__cima-segnaposto" aria-hidden="true" />
-        <OggiSkeleton />
-      </div>
-    </main>
+    <OggiMain>
+      {/*The place of the date and the greeting: the clock is the browser's */}
+      <div className="oggi-pagina__cima-segnaposto" aria-hidden="true" />
+      <TodaySkeleton />
+    </OggiMain>
   );
 }
 
@@ -70,6 +109,12 @@ function OggiContent({ nowMs }: { nowMs: number }) {
   const tomorrowKey = addDaysToDayKey(todayKey, 1);
   const oggi = useOggi(todayKey);
   const { data } = oggi;
+  const installed = useInstalledApp();
+  const tablet = useTabletPortrait();
+  const online = useOnline();
+  // With «Aggiornamento non riuscito» on screen the wait is the «Riprova»
+  // spinner: never two notices together.
+  const slow = useSlowAfter(oggi.reading && online && !oggi.stale);
 
   const members = useMemo(
     () => (data ? withInitials(data.people.members) : []),
@@ -246,36 +291,47 @@ function OggiContent({ nowMs }: { nowMs: number }) {
     />
   );
 
+  // The scene: at the top of the installed app on the phone, in the window of
+  // the band on the computer. It follows the moment of the greeting.
+  const moment = dayMoment(nowMs);
+  const phoneScene =
+    !desktop && installed ? (
+      <TodayScene shape={tablet ? "largo" : "telefono"} moment={moment} />
+    ) : null;
+  const sceneWindow = (
+    <div className="fascia-oggi__scena" aria-hidden="true">
+      <TodayScene shape="telefono" moment={moment} />
+    </div>
+  );
+
   // Nothing read yet: the date and the greeting are there, the rest is a sketch.
   if (!data || !today || !tomorrow || !views) {
     const failed = oggi.settled && oggi.failure ? oggi.failure : null;
     return (
-      <main id="contenuto" tabIndex={-1} className="pagina pagina-desktop">
-        <div className="oggi-pagina">
-          {desktop ? (
-            <div className="fascia-oggi">
-              <div>
-                {top}
-                {failed ? null : <CountsPlaceholder />}
-              </div>
-              <div className="fascia-oggi__scena" aria-hidden="true" />
+      <OggiMain scene={phoneScene}>
+        {desktop ? (
+          <div className="fascia-oggi">
+            <div>
+              {top}
+              {failed ? null : <CountsPlaceholder />}
             </div>
-          ) : (
-            top
-          )}
-          {failed ? (
-            <LoadFailed
-              reason={failed}
-              retrying={oggi.retrying}
-              onRetry={oggi.retry}
-            />
-          ) : desktop ? (
-            <OggiSkeletonColumns />
-          ) : (
-            <OggiSkeleton />
-          )}
-        </div>
-      </main>
+            {sceneWindow}
+          </div>
+        ) : (
+          top
+        )}
+        {failed ? (
+          <LoadFailed
+            reason={failed}
+            retrying={oggi.retrying}
+            onRetry={oggi.retry}
+          />
+        ) : desktop ? (
+          <OggiSkeletonColumns />
+        ) : (
+          <TodaySkeleton />
+        )}
+      </OggiMain>
     );
   }
 
@@ -317,15 +373,46 @@ function OggiContent({ nowMs }: { nowMs: number }) {
       </Button>
     </div>
   );
-  const updateFailed = oggi.stale ? (
+  // Without a connection that notice takes the place of the failed update.
+  const offlineText = t(it.offlineText, {
+    time: formatTime(oggi.lastOkAt || nowMs),
+  });
+  const offlineNotice = online ? null : (
     <div className="oggi-pagina__avviso">
-      <UpdateFailed
-        at={oggi.lastOkAt || nowMs}
-        retrying={oggi.retrying}
-        onRetry={oggi.retry}
-      />
+      {desktop ? (
+        <Alert variant="offline" lead={it.offlineLead}>
+          {offlineText}{" "}
+          <Button
+            variant="link"
+            loading={oggi.retrying}
+            onClick={oggi.retry}
+            className="oggi-pagina__riprova"
+          >
+            {it.retry}
+          </Button>
+        </Alert>
+      ) : (
+        <Alert variant="offline" bordered lead={it.offlineLead}>
+          {offlineText}
+        </Alert>
+      )}
     </div>
-  ) : null;
+  );
+  const updateFailed =
+    online && oggi.stale ? (
+      <div className="oggi-pagina__avviso">
+        <UpdateFailed
+          at={oggi.lastOkAt || nowMs}
+          retrying={oggi.retrying}
+          onRetry={oggi.retry}
+        />
+      </div>
+    ) : null;
+  const slowNotice = (
+    <SlowNotice visible={slow} data-testid="rete-lenta">
+      {t(it.slowText, { time: formatTime(oggi.lastOkAt || nowMs) })}
+    </SlowNotice>
+  );
   const summaryBlock = summary ? (
     <Summary
       view={summary}
@@ -344,19 +431,22 @@ function OggiContent({ nowMs }: { nowMs: number }) {
   );
 
   if (desktop) {
+    // The content comes in over the skeleton with a fade, nothing moves.
     return (
-      <main id="contenuto" tabIndex={-1} className="pagina pagina-desktop">
-        <div className="oggi-pagina">
-          <div className="fascia-oggi">
-            <div>
-              {top}
-              {counts}
-            </div>
-            <div className="fascia-oggi__scena" aria-hidden="true" />
+      <OggiMain>
+        <div className="fascia-oggi">
+          <div>
+            {top}
+            <div className="entra-dissolvenza">{counts}</div>
           </div>
+          {sceneWindow}
+        </div>
+        <div className="entra-dissolvenza">
           {updateFailed}
+          {slowNotice}
           <div className="colonne colonne--oggi oggi-pagina__colonne">
             <div className="oggi-pagina__colonna-giornata">
+              {offlineNotice}
               {summaryBlock}
               {dayBlock}
             </div>
@@ -366,7 +456,7 @@ function OggiContent({ nowMs }: { nowMs: number }) {
           </div>
           {customizeLink}
         </div>
-      </main>
+      </OggiMain>
     );
   }
 
@@ -379,11 +469,12 @@ function OggiContent({ nowMs }: { nowMs: number }) {
     <TomorrowBlock model={tomorrow} tomorrowKey={tomorrowKey} />
   );
   return (
-    <main id="contenuto" tabIndex={-1} className="pagina pagina-desktop">
-      <div className="oggi-pagina">
-        {top}
+    <OggiMain scene={phoneScene}>
+      {top}
+      <div className="entra-dissolvenza">
         {counts}
-        {updateFailed}
+        {offlineNotice ?? updateFailed}
+        {slowNotice}
         {summaryBlock ? (
           <div className="oggi-pagina__sintesi">{summaryBlock}</div>
         ) : null}
@@ -394,7 +485,7 @@ function OggiContent({ nowMs }: { nowMs: number }) {
         {place === "after-tiles" ? tomorrowBlock : null}
         {customizeLink}
       </div>
-    </main>
+    </OggiMain>
   );
 }
 

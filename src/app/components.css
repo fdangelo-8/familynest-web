@@ -12224,15 +12224,6 @@ a.conti__conto:active {
   .oggi-pagina.oggi-pagina .giornata-vuota {
     margin-top: 0;
   }
-
-  /* Caricamento (og1-12): i conti sono tre blocchi alti 30, a 16 l'uno */
-  .scheletro-oggi__conti {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    column-gap: var(--space-4);
-    margin-top: calc(var(--space-4) + var(--space-half));
-    padding-top: var(--space-5);
-  }
 }
 
 /* Computer */
@@ -12267,34 +12258,24 @@ a.conti__conto:active {
   }
 }
 
-/* Caricamento di Oggi */
+/* Caricamento di Oggi sul computer (le colonne). Sul telefono lo scheletro è
+   TodaySkeleton (F6 #507): queste regole valgono solo dentro il gruppo. */
 .scheletro-oggi__gruppo.scheletro-oggi__gruppo {
   gap: 0;
 }
-.scheletro-oggi__conto.scheletro-oggi__conto {
-  width: 100%;
-  height: calc(var(--space-8) - var(--space-half));
-  border-radius: var(--radius-s);
-}
-/* La barra del titolo: alta 20, larga 150, 28 sotto i conti */
-.scheletro-oggi__titolo.scheletro-oggi__titolo {
-  width: 44%;
-  height: var(--space-5);
-  margin-top: calc(var(--space-12) + var(--space-1));
-  border-radius: var(--radius-m);
-}
 /* Una riga: cerchio da 40 e due barre, 13 sopra e sotto, una linea tra le righe */
-.scheletro-oggi__riga {
+:where(.scheletro-oggi__gruppo) .scheletro-oggi__riga {
   display: flex;
   align-items: center;
   gap: var(--space-4);
   padding-block: var(--space-riga);
   border-bottom: var(--border-sottile) solid var(--color-filo-2);
 }
-.scheletro-oggi__riga:last-child {
+:where(.scheletro-oggi__gruppo) .scheletro-oggi__riga:last-child {
   border-bottom: 0;
 }
-.scheletro-oggi__cerchio.scheletro-oggi__cerchio {
+:where(.scheletro-oggi__gruppo)
+  .scheletro-oggi__cerchio.scheletro-oggi__cerchio {
   flex: none;
   width: var(--space-10);
   height: var(--space-10);
@@ -12305,7 +12286,7 @@ a.conti__conto:active {
   gap: calc(var(--space-3) - var(--space-half));
   min-width: 0;
 }
-.scheletro-oggi__barra.scheletro-oggi__barra {
+:where(.scheletro-oggi__gruppo) .scheletro-oggi__barra.scheletro-oggi__barra {
   width: 60%;
   height: var(--space-3);
   border-radius: var(--radius-capsula);
@@ -13139,6 +13120,174 @@ a.conti__conto:active {
     animation: none;
     border-top-color: transparent;
   }
+}
+
+/* =========================================================
+   A1c · OGGI: LA CIMA SULLA SCENA (#1007). Solo nell'app installata con la
+   forma del telefono (PhoneHeader e SceneTop), la finestra della scena sul
+   computer e gli avvisi di rete di Oggi. Specifica:
+   docs/specifiche/534-oggi-grafica.md §2, §3. Solo variabili.
+   ========================================================= */
+
+/* I comandi stanno sopra la scena: la testata esce dal flusso e la scena parte
+   dal bordo dell'area */
+.guscio__area:has(> .testata--scena) {
+  position: relative;
+}
+.testata.testata--scena {
+  position: absolute;
+  top: var(--space-0);
+  left: var(--space-0);
+  right: var(--space-0);
+  z-index: var(--z-nav);
+  padding-top: calc(var(--space-12) + var(--area-sicura-alto));
+}
+.testata--scena .testata__sinistra {
+  min-height: var(--size-tocco);
+}
+/* La lente sulla scena è una capsula di 44 con i segmenti di 36 */
+.testata--scena .selettore.lente--barra:not(.selettore--carta) {
+  min-height: var(--size-tocco);
+}
+.testata.testata--scena .testata__azioni {
+  gap: var(--space-2);
+  margin-right: var(--space-0);
+}
+/* Lente e dischi stanno sempre su bianco, qualunque sia lo sfondo */
+.testata--scena .btn-icona--nudo,
+.testata--scena .selettore.lente--barra:not(.selettore--carta) {
+  background: var(--color-superficie);
+  box-shadow: var(--shadow-disco);
+}
+.testata--scena .btn-icona--nudo {
+  border-radius: var(--radius-tondo);
+}
+/* Il cielo cambia con il momento: l'anello del fuoco sta dentro il disco
+   bianco, così si vede su ogni scena (#1007) */
+.testata--scena .btn-icona--nudo:focus-visible {
+  outline-offset: calc(-1 * var(--space-1));
+}
+@media (hover: hover) {
+  .testata--scena .btn-icona--nudo:hover {
+    background: var(--color-carta);
+  }
+}
+.testata--scena .btn-icona--nudo:active {
+  background: var(--color-carta);
+}
+/* La barra raccolta compare in dissolvenza */
+.testata-raccolta--scena {
+  animation: entra-dissolvenza var(--durata-rapida) var(--curva) both;
+}
+
+/* Con la barra raccolta la scena non si vede più (CA-5): sotto la barra resta
+   il bianco del foglio */
+.guscio__area:has(> .testata-raccolta--scena) .cima-scena {
+  visibility: hidden;
+}
+
+/* La pagina: la scena a tutta larghezza, poi il foglio che sale di 24 */
+.pagina.pagina--scena {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0);
+  width: 100%;
+  max-width: none;
+  padding: var(--space-0);
+}
+.cima-scena {
+  flex: none;
+  padding-top: var(--area-sicura-alto);
+}
+.cima-scena__quadro {
+  height: var(--size-scena-oggi);
+}
+/* Telefono: il disegno è alto quanto si vede sopra il foglio (212), così
+   y del viewBox = y dello schermo + 88 (507 grafica §A); nei 24 sotto il
+   foglio continua la collina davanti */
+.cima-scena__quadro .scena--telefono .scena__quadro svg {
+  height: calc(100% - var(--space-6));
+  overflow: visible;
+}
+/* Tablet in verticale: il disegno largo resta intero, con sole e luna */
+.cima-scena__quadro:has(.scena--largo) {
+  height: var(--size-scena-oggi-l);
+}
+.foglio-oggi {
+  position: relative;
+  z-index: var(--z-base);
+  flex: 1;
+  margin-top: calc(-1 * var(--space-6));
+  border-radius: var(--radius-xl) var(--radius-xl) var(--space-0) var(--space-0);
+  background: var(--color-carta);
+}
+/* La colonna del foglio; sul tablet in verticale è fluida (sotto) */
+.foglio-oggi > .oggi-pagina {
+  width: 100%;
+  max-width: var(--size-colonna-tablet);
+  margin-inline: auto;
+  padding: var(--space-0)
+    max(var(--grid-margine-mobile), var(--area-sicura-destra)) var(--space-6)
+    max(var(--grid-margine-mobile), var(--area-sicura-sinistra));
+}
+/* Tablet in verticale: tutta la finestra meno 24 per lato, senza tetto (tavole
+   tablet/verticale/06 e 07; la stessa query di TABLET_PORTRAIT_QUERY) */
+@media (min-width: 768px) and (max-width: 899px) and (min-height: 600px) {
+  .foglio-oggi > .oggi-pagina {
+    max-width: none;
+  }
+}
+/* Data e saluto 20 sotto il bordo del foglio (tavole og1-02, rt1-23) */
+.foglio-oggi .cima-oggi {
+  padding-top: var(--space-5);
+}
+
+/* Computer: la scena riempie la finestra a destra del saluto */
+@media (min-width: 900px) and (min-height: 600px) {
+  .fascia-oggi {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .fascia-oggi__scena {
+    justify-self: end;
+    /* La finestra parte a y 80, sopra la fascia, e non spinge giù le colonne
+       (tavole computer/oggi/02, 07 e 09) */
+    margin-block: calc(-1 * var(--space-6)) calc(-1 * var(--space-8));
+    width: var(--size-finestra-scena-s-l);
+    height: var(--size-finestra-scena-s-a);
+    overflow: hidden;
+    border-radius: var(--radius-xl);
+  }
+}
+@media (min-width: 1280px) and (min-height: 600px) {
+  .fascia-oggi__scena {
+    width: var(--size-finestra-scena-l);
+    height: var(--size-finestra-scena-a);
+  }
+}
+
+/* Senza rete: l'avviso resta dov'è (non si attacca in cima). Testo 14/20 senza
+   grassetto, icona sulla prima riga (rt1-23, computer/oggi/07) */
+.oggi-pagina__avviso > .avviso.avviso--offline {
+  position: static;
+  align-items: start;
+  /* A destra 8 e non 16: con l'ora a cinque cifre il testo resta su due righe */
+  padding: calc(var(--space-3) + var(--space-half)) var(--space-2)
+    calc(var(--space-3) + var(--space-half)) var(--space-4);
+  font-size: var(--text-piccolo-size);
+  line-height: var(--text-piccolo-line);
+}
+.oggi-pagina__avviso > .avviso.avviso--offline .avviso__testo b {
+  font-weight: var(--weight-normale);
+}
+.oggi-pagina__avviso > .avviso.avviso--offline .oggi-pagina__riprova {
+  font-size: inherit;
+  line-height: inherit;
+}
+.oggi-pagina__avviso > .avviso.avviso--bordato > .icona {
+  color: var(--color-inchiostro);
+}
+.oggi-pagina__colonna-giornata > .oggi-pagina__avviso {
+  margin: var(--space-0) var(--space-0) var(--space-4);
 }
 
 /* =========================================================
