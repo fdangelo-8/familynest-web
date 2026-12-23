@@ -265,6 +265,8 @@ test.describe("con un utente usa e getta", () => {
   ): Promise<WishNest> {
     const nest = await wishNest(page, { login: true, ...options });
     user = nest.user;
+    await pinLinkExpiry(page, LINK_EXPIRES_AT);
+    await pinIdeaDates(page);
     const id = await ideaId(nest, title);
     await expect(async () => {
       await page.goto(`/figli/${nest.childId}/lista-desideri/${id}`);
