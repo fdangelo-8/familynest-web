@@ -125,7 +125,7 @@ Dentro `SkeletonGroup` (CA-27). Misure da `og1-12`, a 390 px:
 
 **Senza rete:** il requisito usa l'`Alert variant="offline"` che c'è già (allegato §8). Sul telefono però `rt1-23` (Passo 6, più recente della tavola k3) disegna un avviso **bordato**, e 534 lo prevede già per Oggi. La variante che serve è definita qui, ma la costruisce A1 (#534) con la sua richiesta, perché F6 non ha un criterio per verificarla:
 
-- `.avviso--bordato` (prop `bordered` di `Alert`), insieme a `.avviso--offline`: fondo `--color-superficie`, bordo `--border-sottile` `--color-filo-2`, raggio `--radius-l`, icona `wifi-off` in `--color-inchiostro`, `position: static` (resta dov'è, non si attacca in cima), nessun `lead`. Oggi `Alert` mette `it.offlineLead` quando `lead` manca: con `bordered` il lead predefinito si spegne, e resta solo quello passato dalla pagina. Padding `--space-4`, `--space-3` tra icona e testo. Senza «Riprova».
+- `.avviso--bordato` (prop `bordered` di `Alert`), insieme a `.avviso--offline`: fondo, filo e raggio come nella descrizione unica di `.avviso--bordato` in `.claude/skills/design-system/riferimento/componenti.md` («Pezzi condivisi di B6 · Proposte», `Alert bordered`), icona `wifi-off` in `--color-inchiostro`, `position: static` (resta dov'è, non si attacca in cima), nessun `lead`. Oggi `Alert` mette `it.offlineLead` quando `lead` manca: con `bordered` il lead predefinito si spegne, e resta solo quello passato dalla pagina. Padding `--space-4`, `--space-3` tra icona e testo. Senza «Riprova».
 - Spesa e le altre pagine che usano già `.avviso--offline` restano come sono.
 
 ## 7. Telefono, tablet, computer, chiaro e scuro
