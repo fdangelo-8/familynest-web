@@ -64,6 +64,10 @@ export const it = {
   // States (§7.1)
   updateFailed:
     "Non riusciamo ad aggiornare. Vedi le cose com'erano alle {time}.",
+  offlineLead: "Senza rete.",
+  offlineText:
+    "Vedi le cose com'erano alle {time}; quello che aggiungi parte appena torna.",
+  slowText: "Aggiorno… Intanto vedi le cose com'erano alle {time}.",
   errorTitle: "Non riusciamo a caricare la giornata",
   errorOffline:
     "Sembra che manchi la rete. Appena torna, la giornata compare da sola.",

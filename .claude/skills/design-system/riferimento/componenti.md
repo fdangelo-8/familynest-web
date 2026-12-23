@@ -491,9 +491,11 @@ Blocco «A1 · OGGI» in fondo a `components.css`; esempi nella galleria con `?o
 - `.giornata-vuota` (`__titolo`, `__testo`, `__azione`, opzionale). Diversa da `.giornata-vuota--casa`.
 - `.domani` (`__testa`, `__titolo`, `__meta`, `__vuoto`, `__link`): la pagina lo mostra solo sul telefono.
 - `.prossimi-giorni` (`__testa`, `__giorno` con `span` per «domani», `__vuoto`, `__azione`): solo computer.
-- `.fascia-oggi` (`__scena`, vuota finché A1c non la riempie; 3fr/2fr da 900 px) e `.colonne--oggi`: figli diretti giornata, riquadri, prossimi giorni; una colonna fino a 1279 px e con il pannello aperto sotto 1440, due (7fr/5fr) da 1280, tre da 1440 con `--size-contenuto-max`.
+- `.fascia-oggi` (`__scena`: la finestra della scena, `TodayScene shape="telefono"`, 300 × 156 da 900 px e 400 × 172 da 1280, raggio `--radius-xl`; la colonna di sinistra prende il resto) e `.colonne--oggi`: figli diretti giornata, riquadri, prossimi giorni; una colonna fino a 1279 px e con il pannello aperto sotto 1440, due (7fr/5fr) da 1280, tre da 1440 con `--size-contenuto-max`.
 - Sul computer la data della fascia è 15/20 (`--text-corpo-forte-*`, peso 400) e le colonne di `.colonne--oggi` hanno canalina `--space-8`.
 - Scostamento: il saluto sul computer usa `--text-titolo-pagina-*` (30/36), non 34/40 delle tavole: nessun token di quella misura.
+- **La cima sulla scena (A1c, #1007), solo app installata con la forma del telefono.** `PhoneHeader` (prop `scene`) su `/oggi` diventa `.testata--scena`: fuori dal flusso sopra la scena, lente e dischi da 44 su `--color-superficie` con `--shadow-disco`; la barra raccolta (`.testata-raccolta--scena`) compare in dissolvenza dopo 120 px. La pagina usa `main.pagina--scena` con `SceneTop` (`.cima-scena`, `__quadro`: alta `--size-scena-oggi`, metà velocità con WAAPI, piena con il movimento ridotto) e `.foglio-oggi`, che sale di `--space-6` con `--radius-xl`; sul tablet in verticale la scena è `largo` e il contenuto resta nella colonna di 640.
+- Avvisi di rete di Oggi: senza rete `Alert variant="offline"` (`bordered` sul telefono; pieno con «Riprova» in linea sul computer), sempre fermo; rete lenta `SlowNotice`.
 
 ### Pagine di sistema · `SystemPage` (A23 #556, richiesta condivisa #868) · costruito
 

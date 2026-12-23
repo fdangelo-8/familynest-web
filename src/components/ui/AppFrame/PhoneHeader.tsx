@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { getBarConfig } from "@/lib/app-routes";
+import { useInstalledApp } from "@/lib/use-installed-app";
+import { cx } from "../cx";
 import { Lens } from "../Lens/Lens";
 import { BarActionSlot } from "./BarAction";
 import {
@@ -13,6 +15,14 @@ import {
 import { useNotificationCount } from "./NotificationCount";
 import { useFramePathname } from "./useFramePathname";
 
+/** Scroll after which the bar of the header on the scene appears (A1c). */
+const SCENE_COLLAPSE_AFTER = 120;
+
+function subscribeScroll(notify: () => void): () => void {
+  window.addEventListener("scroll", notify, { passive: true });
+  return () => window.removeEventListener("scroll", notify);
+}
+
 /**
  * Header of the phone (§4), drawn only with the phone shape (CSS). The shape
  * follows the route: a section (Oggi, Calendario, Casa, Spazi) has the lens or
@@ -20,8 +30,18 @@ import { useFramePathname } from "./useFramePathname";
  * «Indietro» and the page's own action. When the header of a section scrolls
  * out of the screen, a white bar of 56 px with the same controls stays on top
  * (`og1-03`); back at the top it goes away.
+ *
+ * In the installed app the header of Oggi stands on the scene (A1c, #1007):
+ * the controls on white discs, and the bar after 120 px of scrolling. `scene`
+ * is true when the page under it can draw the scene.
  */
-export function PhoneHeader({ pathname: given }: { pathname?: string }) {
+export function PhoneHeader({
+  pathname: given,
+  scene = false,
+}: {
+  pathname?: string;
+  scene?: boolean;
+}) {
   const framePathname = useFramePathname();
   // `pathname` is for the gallery, which shows the header of a route.
   const pathname = given ?? framePathname;
@@ -46,10 +66,18 @@ export function PhoneHeader({ pathname: given }: { pathname?: string }) {
     return () => observer.disconnect();
   }, [isSection, pathname]);
 
+  const installed = useInstalledApp();
+  const onScene = scene && installed && pathname === "/oggi";
+  const pastScene = useSyncExternalStore(
+    subscribeScroll,
+    () => window.scrollY >= SCENE_COLLAPSE_AFTER,
+    () => false,
+  );
+
   if (config.kind === "none") return null;
 
   if (config.kind === "section") {
-    const collapsed = scrolledAway;
+    const collapsed = onScene ? pastScene : scrolledAway;
     const title = config.title ? (
       config.titleIsHeading ? (
         <h1 className="testata__titolo">{config.title}</h1>
@@ -66,11 +94,11 @@ export function PhoneHeader({ pathname: given }: { pathname?: string }) {
     return (
       <>
         <header
-          className={
-            config.title
-              ? "testata testata--sezione"
-              : "testata testata--sezione testata--lente"
-          }
+          className={cx(
+            "testata testata--sezione",
+            !config.title && "testata--lente",
+            onScene && "testata--scena",
+          )}
           data-testid="testata"
           ref={header}
           inert={collapsed}
@@ -89,11 +117,11 @@ export function PhoneHeader({ pathname: given }: { pathname?: string }) {
         </header>
         {collapsed ? (
           <div
-            className={
-              config.title
-                ? "testata-raccolta"
-                : "testata-raccolta testata-raccolta--lente"
-            }
+            className={cx(
+              "testata-raccolta",
+              !config.title && "testata-raccolta--lente",
+              onScene && "testata-raccolta--scena",
+            )}
             data-testid="testata-raccolta"
           >
             {config.title ? (

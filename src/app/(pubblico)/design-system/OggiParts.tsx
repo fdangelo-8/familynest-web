@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/Button/Button";
 import { Icon } from "@/components/ui/Icon/Icon";
+import { TodayScene } from "@/components/ui/TodayScene/TodayScene";
 import styles from "./gallery.module.css";
 
 // A1a (#534, request #820): the pieces of Oggi without the scene. Shown only
@@ -249,7 +250,9 @@ export function OggiSection() {
                 <Top name="Marco" />
                 <Counts testId="ds-conti-fascia" />
               </div>
-              <div className="fascia-oggi__scena" aria-hidden="true" />
+              <div className="fascia-oggi__scena" aria-hidden="true">
+                <TodayScene shape="telefono" moment="pomeriggio" />
+              </div>
             </div>
             <div
               className="colonne colonne--oggi"
