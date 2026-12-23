@@ -8,6 +8,7 @@ import { NORMAL_TODOS, installTodosFake } from "../fixtures/todos-fake";
 import { installNotificheFake } from "../fixtures/notifiche-visuale";
 import { waitForAnimationsToEnd } from "../fixtures/animations";
 import { installOggiFake } from "../fixtures/oggi-visuale";
+import { freezePasswordDate } from "../fixtures/profilo-visuale";
 import { hasTestUser, signInAs } from "../fixtures/visual-login";
 
 // Layout and navigation (#10): the app frame in every section, at 390 and
@@ -114,6 +115,8 @@ for (const p of PAGES) {
       await expect(page.locator("input.campo-ricerca__input")).toBeFocused();
       await waitForAnimationsToEnd(page);
     }
+    // The day the password was set is real: pinned in the reference (#1055).
+    if (p.route === "/profilo") await freezePasswordDate(page);
     await expect(page).toHaveScreenshot(`${p.file}.png`);
   });
 }

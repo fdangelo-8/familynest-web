@@ -330,9 +330,11 @@ test.describe("/spazi e «Indietro» di /nest (utente A)", () => {
   }, testInfo) => {
     test.skip(testInfo.project.name !== "mobile", "solo a 390 px");
     await page.goto("/spazi");
-    await expect(
-      page.locator("h1:visible, h1.visivamente-nascosto"),
-    ).toHaveCount(1);
+    // Headings of the accessibility tree only. The page is streamed into a
+    // hidden box and shown a moment later: a selector that also counts hidden
+    // headings saw 1 before that moment and 2 after it (the h1 of the page is
+    // `display: none` on the phone, the header has its own) (#1055).
+    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
     const nav = page.getByRole("navigation", {
       name: "Navigazione principale",
     });
