@@ -223,16 +223,18 @@ test("#1023 CA-T3 e CA-T5: padding delle righe, altezze e passo", async ({
   const tile = page.getByTestId("ds-riquadro-spesa");
   expect(await css(tile.locator("li").first(), "padding-top")).toBe("11px");
   expect(await css(tile.locator("li").first(), "padding-bottom")).toBe("11px");
-  expect(
-    await tile
-      .locator("li")
-      .evaluateAll((nodes) =>
-        nodes.map((node) => node.getBoundingClientRect().height),
-      ),
-  ).toEqual([64, 59, 64]);
-  expect(
-    Math.abs((await tile.boundingBox())!.height - 291),
-  ).toBeLessThanOrEqual(1);
+  await expect
+    .poll(() =>
+      tile
+        .locator("li")
+        .evaluateAll((nodes) =>
+          nodes.map((node) => node.getBoundingClientRect().height),
+        ),
+    )
+    .toEqual([64, 59, 64]);
+  await expect
+    .poll(async () => Math.abs((await tile.boundingBox())!.height - 291))
+    .toBeLessThanOrEqual(1);
   // The step between two rows of the same group is 71 (og1-15)
   const rows = page.getByTestId("ds-gruppo-in-oggi").locator("li");
   await expect(rows).toHaveCount(5);
@@ -254,32 +256,193 @@ test("#1023 CA-T3 e CA-T5: padding delle righe, altezze e passo", async ({
   expect(await css(size, "line-height")).toBe("22px");
 });
 
-test("#1023 CA-T8: senza «Altre» il riquadro è alto 187", async ({ page }) => {
+/** Tile height, gaps under the last row and margin of the list of rows. */
+function bottomOfTile(tile: Locator) {
+  return tile.evaluate((node) => {
+    const list = node.querySelector(".riquadro-casa__righe")!;
+    const last = list.querySelector("li:last-child")!;
+    const info = last.querySelector(".riquadro-casa__riga-info")!;
+    // An empty inline block sits on the baseline of the text
+    const probe = document.createElement("span");
+    probe.style.display = "inline-block";
+    info.append(probe);
+    const baseline = probe.getBoundingClientRect().bottom;
+    probe.remove();
+    const box = node.getBoundingClientRect();
+    const border = parseFloat(getComputedStyle(node).borderBottomWidth);
+    return {
+      height: box.height,
+      underRow: box.bottom - last.getBoundingClientRect().bottom,
+      // Down to the border, as in the sum of componenti.md (#1023, point 2)
+      underBaseline: box.bottom - border - baseline,
+    };
+  });
+}
+
+test("#1023 CA-T8: senza «Altre» il riquadro è alto 187, 21 sotto la linea di base", async ({
+  page,
+}) => {
   await open(page);
   const tile = page.getByTestId("ds-riquadro-da-fare");
-  const box = (await tile.boundingBox())!;
-  expect(Math.abs(box.height - 187)).toBeLessThanOrEqual(1);
-  const last = (await tile.locator("li").last().boundingBox())!;
+  await expect
+    .poll(async () => Math.abs((await bottomOfTile(tile)).height - 187))
+    .toBeLessThanOrEqual(1);
   // 5 of padding left under the row, plus the 1 px line of the tile
-  expect(box.y + box.height - (last.y + last.height)).toBeCloseTo(6, 0);
+  await expect
+    .poll(async () => (await bottomOfTile(tile)).underRow)
+    .toBeCloseTo(6, 0);
+  await expect
+    .poll(async () => Math.abs((await bottomOfTile(tile)).underBaseline - 21))
+    .toBeLessThanOrEqual(1);
+  await expect
+    .poll(() => css(tile.locator(".riquadro-casa__righe"), "margin-bottom"))
+    .toBe("-11px");
+  // With «Altre» nothing changes
+  const spesa = page
+    .getByTestId("ds-riquadro-spesa")
+    .locator(".riquadro-casa__righe");
+  await expect.poll(() => css(spesa, "margin-bottom")).toBe("0px");
 });
 
-test("#1023 CA-T6 e CA-T7: 24 sopra i riquadri, 0 dentro .colonne--oggi", async ({
+test("#1023 CA-T4: l'area di tocco non esce dalla sua riga", async ({
+  page,
+}) => {
+  await open(page);
+  const links = page.locator("#oggi-a1b li > a.riquadro-casa__testo");
+  // Spesa 3, Da fare in casa 2, Scadenze 2
+  await expect(links).toHaveCount(7);
+  await expect
+    .poll(() =>
+      links.evaluateAll((nodes) =>
+        nodes
+          .map((node) => {
+            const area = parseFloat(getComputedStyle(node, "::before").height);
+            const link = node.getBoundingClientRect();
+            const row = node.closest("li")!.getBoundingClientRect();
+            const middle = link.top + link.height / 2;
+            return {
+              link: link.height,
+              area,
+              inside:
+                middle - area / 2 >= row.top - 0.5 &&
+                middle + area / 2 <= row.bottom + 0.5,
+            };
+          })
+          // 11 above and below the link, never under 44: 44 for one line, 64
+          // for two, more when the title wraps (the whole row)
+          .filter((a) => !a.inside || a.area !== Math.max(a.link + 22, 44)),
+      ),
+    )
+    .toEqual([]);
+});
+
+test("#1023 CA-T6: .riquadri-casa è una griglia a una colonna, 24 dal blocco prima", async ({
   page,
 }) => {
   await open(page);
   const tiles = page.locator("#oggi-a1b .riquadri-casa");
-  expect(await css(tiles, "margin-top")).toBe("24px");
-  await tiles.evaluate((node) => {
-    node.parentElement!.classList.add("colonne", "colonne--oggi");
+  await expect.poll(() => css(tiles, "display")).toBe("grid");
+  await expect.poll(() => css(tiles, "margin-top")).toBe("24px");
+  await expect
+    .poll(() =>
+      tiles.evaluate((node) => {
+        const width = node.getBoundingClientRect().width;
+        const columns = getComputedStyle(node).gridTemplateColumns.split(" ");
+        return columns.length === 1 && parseFloat(columns[0]!) === width;
+      }),
+    )
+    .toBe(true);
+  // As on the phone page: a plain block before, the margin gives the 24
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const host = document.createElement("div");
+        const before = document.createElement("div");
+        before.style.height = "50px";
+        const block = document.createElement("div");
+        block.className = "riquadri-casa";
+        block.append(document.createElement("div"));
+        host.append(before, block);
+        document.body.append(host);
+        const gap =
+          block.getBoundingClientRect().top -
+          before.getBoundingClientRect().bottom;
+        host.remove();
+        return gap;
+      }),
+    )
+    .toBe(24);
+});
+
+/** The columns of Oggi on a bare element, with the three blocks of the page. */
+function columns(page: Page, panel: boolean) {
+  return page.evaluate((withPanel) => {
+    const host = document.createElement("div");
+    if (withPanel) host.className = "guscio--pannello";
+    const grid = document.createElement("div");
+    grid.className = "colonne colonne--oggi";
+    const day = document.createElement("div");
+    day.style.height = "100px";
+    const tiles = document.createElement("div");
+    tiles.className = "riquadri-casa";
+    tiles.style.height = "100px";
+    const next = document.createElement("div");
+    next.style.height = "100px";
+    grid.append(day, tiles, next);
+    host.append(grid);
+    document.body.append(host);
+    const d = day.getBoundingClientRect();
+    const t = tiles.getBoundingClientRect();
+    const result = {
+      marginTop: getComputedStyle(tiles).marginTop,
+      // Tiles under the day, or at the top of their own column
+      place:
+        t.top === d.top ? "accanto" : `sotto ${Math.round(t.top - d.bottom)}`,
+    };
+    host.remove();
+    return result;
+  }, panel);
+}
+
+for (const [width, height, panel, place] of [
+  [1000, 800, false, "sotto 24"],
+  [1280, 800, false, "sotto 24"],
+  [1280, 800, true, "sotto 24"],
+  [1440, 900, false, "accanto"],
+  [1440, 900, true, "sotto 24"],
+] as const) {
+  test(`#1023 CA-T7: riquadri sul computer a ${width} px${panel ? " con il pannello" : ""}`, async ({
+    page,
+  }) => {
+    await open(page, width, height);
+    await expect
+      .poll(() => columns(page, panel))
+      .toEqual({ marginTop: "0px", place });
   });
-  expect(await css(tiles, "margin-top")).toBe("0px");
+}
+
+test("#1023 CA-T11: la galleria ha i riquadri in .riquadri-casa e uno senza «Altre»", async ({
+  page,
+}) => {
+  await open(page);
+  const block = page.locator("#oggi-a1b div.riquadri-casa");
+  for (const tile of ["spesa", "da-fare", "scadenze", "solo-conto"]) {
+    await expect(block.getByTestId(`ds-riquadro-${tile}`)).toBeVisible();
+  }
+  const without = block.getByTestId("ds-riquadro-da-fare");
+  await expect(without.locator("li")).toHaveCount(2);
+  await expect(without.locator(".riquadro-casa__altre")).toHaveCount(0);
+  await expect(
+    block.getByTestId("ds-riquadro-spesa").locator(".riquadro-casa__altre"),
+  ).toHaveCount(1);
 });
 
 // The page «Personalizza Oggi» arrives with A1b (#1021): here the classes are
 // measured on a bare element.
 for (const [width, height, expected] of [
   [390, 844, { paddingTop: "6px", rowGap: "38px", marginTop: "0px" }],
+  // Under 600 px of height the page keeps the shape of the phone (D8)
+  [900, 500, { paddingTop: "6px", rowGap: "38px", marginTop: "0px" }],
   [1280, 800, null],
 ] as const) {
   test(`#1023 CA-T10: la cima di Personalizza a ${width} px`, async ({
@@ -303,6 +466,7 @@ for (const [width, height, expected] of [
         return result;
       }, modified);
     // On the computer nothing changes
-    expect(await measure(true)).toEqual(expected ?? (await measure(false)));
+    const wanted = expected ?? (await measure(false));
+    await expect.poll(() => measure(true)).toEqual(wanted);
   });
 }
