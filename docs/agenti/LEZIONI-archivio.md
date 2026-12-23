@@ -31,10 +31,8 @@ Le lezioni unite in una regola di `LEZIONI.md` durante la compattazione sono nel
   > Imposta da: `tests/e2e/casa-spesa.spec.ts` (CA-28, fuoco nel campo a lista vuota, riga 785) e `tests/e2e/correzioni-proposte.spec.ts` (CA-11 di #67, riga 501); correzione in #1035.
 - Mai importare `package.json` nel codice del client → tutto il file finisce nel bundle; la versione è la costante `APP_VERSION` in `src/lib/app-version.ts`, senza import.
   > Imposta da: `tests/e2e/aspetto-pezzi.spec.ts` CA-16 (`APP_VERSION` uguale alla versione di `package.json`) e CA-17 (nei file mandati al browser non c'è il resto di `package.json`); correzione di #1017.
-- Cookie cancellati con `maxAge: 0` restano → `expires: new Date(0)` con lo stesso `path`; con scadenza, `maxAge` in secondi, almeno 1.
-  > Imposta da: `tests/e2e/pezzi-accesso-888.spec.ts` (cancellazione del cookie con `expires: new Date(0)`).
 - `aria-current="page"` su tutte le pagine di una sezione → `"true"` per la sezione, `"page"` solo sull'indirizzo esatto (`getNavAriaCurrent`).
-  > Imposta da: `tests/e2e/correzioni-proposte.spec.ts` e `tests/e2e/layout.spec.ts` (usano `getNavAriaCurrent`).
+  > Imposta da: `tests/e2e/correzioni-proposte.spec.ts` e `tests/e2e/layout.spec.ts`: il controllo copre solo BottomNav e SideNav (`getNavAriaCurrent`); le altre navigazioni di sezione restano in `LEZIONI.md`.
 - CSS module o `<style>` sotto `(app)` → niente; le classi di disposizione vanno nel blocco del designer di `components.css`, via `richiesta-condivisa`.
   > Imposta da: `.claude/agents/sviluppatore.md` (righe 43 e 58).
 - Chiave salvata nuova con «familynest.» in `src/` → usa un nome senza il prodotto (es. `casa.view`).
