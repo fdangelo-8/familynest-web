@@ -909,7 +909,7 @@ La richiesta diceva 17. Le tavole dicono 16. Larghezza dell'inchiostro dei titol
 | «Scuro» (`cb1-44` e computer `06`)  | 43,5   | 42       | 45       |
 | «Come il telefono» (`cb1-44`)       | 126    | 127,5    | 133,5    |
 
-Lo scarto dai 16 è tra −1% e +3,5%; i 17 sono tra il 4% e l'8% più larghi. L'altezza della maiuscola è 12 su ogni tavola (11,5 a 16 e 12,5–13 a 17). Il titolo resta 600 `--text-controllo-*` (16/22), come dice la #1049. **Le altezze delle schede della #1049 non cambiano:** 84 (solo titolo), 84 (una riga sotto), 98 (due righe), 118 (tre righe), 100 (titolo su due righe e una riga sotto). Anche i pulsanti del piede sono a 16 («Salva» 37 sulla tavola, 38,5 nell'app a 16 e 40 a 17).
+Rispetto ai 16 la tavola va da −1,2% a +3,6%, mentre i 17 sono dal 4% all'8% più larghi. Solo «Scuro», da solo, sta a metà tra i due; tutti gli altri titoli sono vicini ai 16. L'altezza della maiuscola è 12 su ogni tavola (11,5 a 16 e 12,5–13 a 17). Il titolo resta 600 `--text-controllo-*` (16/22), come dice la #1049. **Le altezze delle schede della #1049 non cambiano:** 84 (solo titolo), 84 (una riga sotto), 98 (due righe), 118 (tre righe), 100 (titolo su due righe e una riga sotto). Anche i pulsanti del piede sono a 16 («Salva» 37 sulla tavola, 38,5 nell'app a 16 e 40 a 17).
 
 ### Spunta tonda (`.tondo-spunta`): 26, con 12 fino al testo
 
