@@ -170,6 +170,27 @@ for (const state of STATES) {
   });
 }
 
+// The dark theme has its own contrasts: the same states, plus the full page of
+// the design («tavola»: summary, expired deadline, unread rows).
+test.describe("tema scuro", () => {
+  test.use({ colorScheme: "dark" });
+  for (const state of STATES) {
+    test(`axe al buio: ${state.name}`, async ({ page }) => {
+      await openNotifiche(page, state.options, state.ready);
+      await state.wait(page);
+      await expectNoViolations(page);
+    });
+  }
+});
+
+for (const scheme of ["light", "dark"] as const) {
+  test(`axe: come la tavola (${scheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await openNotifiche(page, { scenario: "tavola" });
+    await expectNoViolations(page);
+  });
+}
+
 test("axe: offline", async ({ page, context }) => {
   await openNotifiche(page);
   await context.setOffline(true);

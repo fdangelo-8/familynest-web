@@ -86,7 +86,34 @@ test("caricamento", async ({ page }) => {
   await expect(page.locator('[aria-busy="true"]').first()).toContainText(
     "Caricamento in corso",
   );
+  // Spec §4: the block of the summary is as wide as the column.
+  const widths = await page
+    .locator(".notifiche__scheletro-riepilogo")
+    .filter({ visible: true })
+    .first()
+    .evaluate((el) => [
+      el.getBoundingClientRect().width,
+      el.closest(".notifiche")!.getBoundingClientRect().width,
+    ]);
+  expect(widths[0]).toBe(widths[1]);
   await shoot(page, "caricamento.png");
+});
+
+// The rows of the design (docs/design/telefono/notifiche/), light and dark.
+for (const scheme of ["light", "dark"] as const) {
+  test(`come la tavola (${scheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+    await open(page, { scenario: "tavola" });
+    await freeze(page);
+    await shoot(page, `tavola-${scheme}.png`);
+  });
+}
+
+test("vuoto al buio", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  await open(page, { scenario: "vuoto", summary: "off" });
+  await freeze(page);
+  await shoot(page, "vuoto-dark.png");
 });
 
 test("errore di pagina", async ({ page }) => {

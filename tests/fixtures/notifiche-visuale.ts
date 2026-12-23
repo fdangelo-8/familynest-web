@@ -19,7 +19,13 @@ export type NotificheScenario =
   /** Nothing in the last 30 days */
   | "vuoto"
   /** Birthdays and occasions (#715): two alerts of a child, then three reminders */
-  | "compleanni";
+  | "compleanni"
+  /**
+   * The rows of the design (`docs/design/telefono/notifiche/`): four lines of
+   * the summary, three of «Tocca a te» (one expired) and three of «In casa»
+   * (two unread).
+   */
+  | "tavola";
 
 export type NotificheFakeOptions = {
   /** What «Dopo» finds: ok, held until release() ("slow"), too late (55000), server error, no network */
@@ -210,6 +216,93 @@ export async function installNotificheFake(
         },
       ];
     }
+    if (scenario === "tavola") {
+      const moved = (n: number, created: string, read: string | null) => ({
+        ...blank,
+        id: uuid(n),
+        kind: "event_time_changed",
+        created_at: rome(created),
+        read_at: read,
+        event_id: uuid(500),
+        occurrence_date: "2026-10-22",
+        actor: actor("Laura"),
+      });
+      return [
+        {
+          ...blank,
+          id: uuid(921),
+          kind: "recurring_todo_turn",
+          created_at: rome("2026-10-20T15:00"),
+          read_at: null,
+          occurrence_date: "2026-10-20",
+          recurring_todo: {
+            id: uuid(700),
+            title: "Passeggiata della sera di Biscotto",
+            time_slot: "at",
+            at_time: "21:00:00",
+            rotation: "anyone",
+            for_member: actor("Biscotto"),
+          },
+        },
+        {
+          ...blank,
+          id: uuid(922),
+          kind: "deadline_reminder",
+          created_at: rome("2026-10-12T09:00"),
+          read_at: null,
+          days_before: 0,
+          deadline: {
+            id: uuid(400),
+            title: "Antiparassitario di Biscotto",
+            due_date: "2026-10-12",
+            note: null,
+            recurrence: "monthly",
+            for_member: actor("Biscotto"),
+          },
+        },
+        {
+          ...blank,
+          id: uuid(923),
+          kind: "ride_reminder",
+          created_at: rome("2026-10-20T13:00"),
+          read_at: null,
+          days_before: 0,
+          event_id: uuid(501),
+          occurrence_date: "2026-10-20",
+          ride_leg: "pickup",
+        },
+        moved(924, "2026-10-20T14:20", null),
+        {
+          ...blank,
+          id: uuid(925),
+          kind: "occasion_reminder",
+          created_at: rome("2026-10-20T08:00"),
+          read_at: null,
+          days_before: 7,
+          occasion_id: uuid(630),
+          occasion_date: "2026-10-27",
+        },
+        moved(926, "2026-10-19T14:20", null),
+        {
+          ...blank,
+          id: uuid(927),
+          kind: "shopping_added",
+          created_at: rome("2026-10-19T12:05"),
+          read_at: null,
+          item_count: 3,
+          actor: actor("Laura"),
+        },
+        {
+          ...blank,
+          id: uuid(928),
+          kind: "shopping_added",
+          created_at: rome("2026-10-18T18:40"),
+          read_at: rome("2026-10-18T19:00"),
+          item_count: 1,
+          actor: actor("Laura"),
+        },
+      ];
+    }
     // Newest first, like the database.
     return [
       {
@@ -325,6 +418,13 @@ export async function installNotificheFake(
       },
       {
         ...base,
+        occasion_id: uuid(630),
+        occurs_on: "2026-10-27",
+        kind: "birthday",
+        title: "nonna Rita",
+      },
+      {
+        ...base,
         occasion_id: uuid(610),
         occurs_on: "2026-10-26",
         kind: "anniversary",
@@ -375,18 +475,32 @@ export async function installNotificheFake(
     });
   });
 
+  // The things of every day already done: none.
+  await handle("**/rest/v1/recurring_todo_checks*", (route) =>
+    json(route, 200, []),
+  );
+
   await handle("**/rest/v1/rpc/get_event_occurrence*", async (route) => {
     await membersReady;
+    const { p_event_id } = route.request().postDataJSON() as {
+      p_event_id?: string;
+    };
+    // «tavola» has two events: the moved one and the one to pick up from today.
+    const pickup = scenario === "tavola" && p_event_id === uuid(501);
+    const moved = scenario === "tavola" && !pickup;
+    const day = pickup ? "2026-10-20" : "2026-10-22";
+    const starts = rome(`${day}T${moved ? "17:00" : "18:00"}`);
+    const ends = rome(`${day}T${pickup ? "18:30" : "19:30"}`);
     return json(route, 200, [
       {
-        id: uuid(500),
+        id: pickup ? uuid(501) : uuid(500),
         title: "Nuoto Sofia",
-        starts_at: rome("2026-10-22T18:00"),
-        ends_at: rome("2026-10-22T19:30"),
-        occurrence_date: "2026-10-22",
-        series_starts_at: rome("2026-10-22T18:00"),
-        series_ends_at: rome("2026-10-22T19:30"),
-        location: null,
+        starts_at: starts,
+        ends_at: ends,
+        occurrence_date: day,
+        series_starts_at: starts,
+        series_ends_at: ends,
+        location: pickup ? "Piscina comunale" : null,
         notes: null,
         visibility: "household",
         author_member_id: idOf("Laura"),
@@ -455,6 +569,8 @@ export async function installNotificheFake(
 
 /** The rows of a scenario: two of «Tocca a te» and two of «In casa». */
 const ROWS = 4;
+/** «tavola»: three of «Tocca a te» and three of «In casa». */
+const TAVOLA_ROWS = 6;
 
 /**
  * Opens `/notifiche` with the fake and the page clock at the mockup's «now».
@@ -475,9 +591,10 @@ export async function openNotifiche(
         timeout: 20_000,
       });
     } else {
-      await expect(page.getByTestId("notifica")).toHaveCount(ROWS, {
-        timeout: 20_000,
-      });
+      await expect(page.getByTestId("notifica")).toHaveCount(
+        options.scenario === "tavola" ? TAVOLA_ROWS : ROWS,
+        { timeout: 20_000 },
+      );
     }
     await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
   }
