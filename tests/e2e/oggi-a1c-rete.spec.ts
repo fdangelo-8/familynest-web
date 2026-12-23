@@ -14,7 +14,7 @@ import {
 } from "../fixtures/oggi";
 import {
   CI,
-  doneAtOf,
+  expectUndone,
   seedHome,
   tickTodo,
   toastOf,
@@ -159,7 +159,8 @@ test.describe("senza rete e rete lenta", () => {
     await page.context().setOffline(false);
     await expect(offline(page)).toHaveCount(0);
     await page.clock.runFor(3000);
-    await expect.poll(() => doneAtOf(casa)).toBeNull();
+    // Null now and still null on further readings: no late write.
+    await expectUndone(casa);
   });
 
   test("CA-17: una rilettura di più di 2 s dice «Aggiorno…», e sparisce con i dati", async ({
@@ -214,7 +215,7 @@ test.describe("senza rete e rete lenta", () => {
     await open(page, baseURL, casa, "Marco", { lens: "io", settle: false });
     await page.clock.runFor(3100);
     await expect(busy(page).first()).toBeVisible();
-    await expect(slow(page)).toHaveCount(0);
+    await expect(page.getByText(/Aggiorno…/)).toHaveCount(0);
     gate.release();
   });
 
@@ -280,7 +281,13 @@ test("CA-22: senza rete un altro Nest non vede niente del Nest A", async ({
   await expect(offline(page)).toBeVisible();
   await expect(scene(page)).toBeVisible();
   const seen = `${await page.content()}\n${bodies.join("\n")}`;
-  for (const text of ["Segreto del Nest A", secret, casa.householdId]) {
+  for (const text of [
+    "Segreto del Nest A",
+    secret,
+    casa.householdId,
+    casa.name,
+    ...Object.values(casa.members),
+  ]) {
     expect(seen).not.toContain(text);
   }
 });
@@ -338,8 +345,12 @@ for (const motion of ["no-preference", "reduce"] as const) {
     const skeleton = page.locator(".scheletro-oggi");
     await expect(skeleton).toHaveAttribute("aria-busy", "true");
     await expect(skeleton).toContainText("Caricamento in corso");
-    expect((await box(skeleton)).y).toBeGreaterThan((await box(scene(page))).y);
-    await expect(slow(page)).toHaveCount(0);
+    // Under the scene: at most the 24 px of the sheet that rises over it.
+    const picture = await box(scene(page));
+    expect((await box(skeleton)).y).toBeGreaterThanOrEqual(
+      picture.y + picture.height - 25,
+    );
+    await expect(page.getByText(/Aggiorno…/)).toHaveCount(0);
     if (motion === "reduce") {
       expect(
         await skeleton.evaluate(
