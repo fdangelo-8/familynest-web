@@ -15377,7 +15377,7 @@ a.riepilogo-casa__riga:focus-visible {
   width: var(--size-pallino-urgente);
   height: var(--size-pallino-urgente);
   border-radius: var(--radius-tondo);
-  background: var(--color-inchiostro);
+  background: var(--color-pieno);
 }
 .notifica__azioni {
   grid-area: azioni;

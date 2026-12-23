@@ -14,6 +14,7 @@ import {
 } from "@/lib/datetime";
 import { formatEveningDay } from "@/lib/calendar";
 import { formatDayInSentence, joinNames } from "@/lib/event-texts";
+import { DEFAULT_LOCALE, LOCALE_TAGS } from "@/lib/i18n/config";
 import { it } from "@/lib/i18n/messages/it";
 import { plural, t, type Params } from "@/lib/i18n/translate";
 import type {
@@ -618,7 +619,11 @@ export function buildSummaryRows(
       const member = members.find((m) => m.id === memberId);
       return member ? [{ name: member.name, count, memberId }] : [];
     })
-    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "it"))
+    .sort(
+      (a, b) =>
+        b.count - a.count ||
+        a.name.localeCompare(b.name, LOCALE_TAGS[DEFAULT_LOCALE]),
+    )
     .forEach(({ name, count }, position) => {
       rows.push({
         key: `done-${position}`,
