@@ -449,6 +449,20 @@
   --durata-barra: 520ms; /* movimento della barra */
   --durata-splash-breve: 1400ms; /* splash alle riaperture */
   --durata-splash-lungo: 2900ms; /* splash alla prima apertura del giorno */
+  /* #507 (F6, specifica 507 §9): splash e scheletro di Oggi */
+  --durata-splash-breve-ridotto: 1080ms; /* breve con movimento ridotto */
+  --durata-splash-lungo-ridotto: 1750ms; /* lunga con movimento ridotto */
+  --text-splash-nome-size: 1.625rem; /* 26px: nome nello splash */
+  --text-splash-nome-line: 2rem; /* 32px */
+  --text-splash-nome-tracking: -0.019em;
+  --text-splash-frase-size: 1.375rem; /* 22px: frase della lunga */
+  --text-splash-frase-line: 1.8125rem; /* 29px */
+  --text-splash-frase-tracking: -0.014em;
+  --size-splash-segno: 52px; /* segno nello splash */
+  --size-splash-sale: 14px; /* la frase della lunga sale di 14 px */
+  --size-scheletro-titolo: 150px; /* barra del titolo di TodaySkeleton */
+  --size-scheletro-conto: 30px; /* conti di TodaySkeleton */
+  --size-scheletro-nota: 10px; /* seconda barra delle righe di TodaySkeleton */
   /* #888 (A20, specifica 553 §2.1): cornice dell'accesso */
   --text-titolo-entrata-size: 2.25rem; /* 36px: frase dell'entrata sul telefono */
   --text-titolo-entrata-line: 2.5rem; /* 40px */
@@ -472,6 +486,7 @@
   --z-velo: 5;
   --z-foglio: 6;
   --z-toast: 7;
+  --z-splash: 8; /* splash sopra fogli e toast */
 }
 
 /* #634: tema scuro. Due blocchi identici (un test lo controlla): il primo con
