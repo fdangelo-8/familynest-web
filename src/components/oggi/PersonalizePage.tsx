@@ -135,10 +135,12 @@ export function PersonalizePage() {
     <main
       id="contenuto"
       tabIndex={-1}
-      className="pagina pagina-desktop pagina-desktop--centrata"
+      className="pagina pagina-desktop pagina-desktop--centrata pagina--personalizza"
     >
       <div>
-        <h1 className="impostazioni__titolo">{it.customizeTitle}</h1>
+        <h1 className="impostazioni__titolo impostazioni__titolo--cima">
+          {it.customizeTitle}
+        </h1>
         <p className="impostazioni__frase">{it.customizeText}</p>
       </div>
       {state.status === "ready" ? <Ready data={state.data} /> : <Loading />}

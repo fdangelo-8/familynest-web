@@ -19,10 +19,8 @@ import {
 // open, with a row taken, error), at 390 and 1280 px (the two projects). The
 // data is real (a throwaway Nest); the clock is stopped on Tuesday 15:52.
 //
-// Two groups stay red until the shared request #1023 is merged, and they say
-// so by naming the control: the barred row (`.riquadro-casa__riga--fatta`,
-// contrast of the dimmed text) and the links of the text of the rows (touch
-// area under 44 px). No exclusion hides them.
+// The barred row and the links of the text of the rows are judged like every
+// other element (shared request #1023, merged with #1042). No exclusion.
 
 test.use({ locale: "it-IT", timezoneId: "Europe/Rome" });
 

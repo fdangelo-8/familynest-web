@@ -306,7 +306,10 @@ function OggiContent({ nowMs }: { nowMs: number }) {
         ];
   });
   // The tiles stand in a plain box: they touch each other with their own gap.
-  const tilesBlock = tileNodes.length > 0 ? <div>{tileNodes}</div> : null;
+  const tilesBlock =
+    tileNodes.length > 0 ? (
+      <div className="riquadri-casa">{tileNodes}</div>
+    ) : null;
   const customizeLink = (
     <div>
       <Button variant="link-secondario" href="/oggi/personalizza">
