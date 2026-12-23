@@ -819,7 +819,7 @@ Misurate su sei tavole, d'accordo su tutte e quattro le regole: `oggi/og1-16`, `
 | `.scelta`, `min-height`       | `--size-scelta` (72)    | `calc(var(--size-scelta) + var(--space-3))` (84)                        | scheda con il solo titolo 84 (`cb1-44`, computer `06`); con una linea sotto 84 (`og1-16`, `ap1-40`, `svuota`) |
 | `.scelta > .icona` (nuova)    | icona a 16 dal bordo    | `margin-inline: var(--space-1)`                                         | icona a 20 dal bordo e testo a 64 dal bordo (x = 44 e 88 a 390), in tutte le tavole, anche sul computer       |
 
-Non cambiano: padding (`calc(var(--space-4) - <bordo>)`, 16 dal bordo esterno, anche da scelta), titolo 600 16/22, colonna e misura della spunta, `gap` `--space-4`, distanza tra schede `--space-3`, colori, raggio. `--size-scelta` resta 72: lo usano anche `.tessera-scelta`, `.riga-scadenza`, `.stato-vuoto` e gli scheletri della Spesa, che non cambiano. La tessera B (`.tessera-scelta`) non cambia.
+Non cambiano: padding (`calc(var(--space-4) - <bordo>)`, 16 dal bordo esterno, anche da scelta), titolo 600 16/22, colonna della spunta (24; il segno passa a 22 con la #1028, sezione «Spunta da 26 e segno della scheda scelta»), `gap` `--space-4`, distanza tra schede `--space-3`, colori, raggio. `--size-scelta` resta 72: lo usano anche `.tessera-scelta`, `.riga-scadenza`, `.stato-vuoto` e gli scheletri della Spesa, che non cambiano. La tessera B (`.tessera-scelta`) non cambia.
 
 Altezze che ne vengono, a ogni larghezza:
 
@@ -884,13 +884,13 @@ Distanze dal filo della testata (bordo basso), a 390, in px:
 | filo del piede                      | 340      | 340               | 286                   |
 | foglio intero (con la testata)      | 491      | 486               | 432                   |
 
-I 5 px che restano sull'altezza del foglio vengono dal piede condiviso. `.foglio__piede` di F4c (#505) ha 16 px sopra e 16 sotto il pulsante; le tavole dei fogli hanno 14 e 24, anche `ap1-39`, `ap1-40` e `svuota`. È uguale in tutti i fogli con il piede. Non ho trovato nel registro né in queste parti una decisione che lo accetti: è un residuo dichiarato qui per la prima volta, e questa richiesta non lo tocca. Il tester misura le distanze dal filo della testata. Altezze di «Esteso» (98) e «Solo il conto» (84) verificate con il render descritto sopra.
+I 5 px che restano sull'altezza del foglio vengono dal piede condiviso. `.foglio__piede` di F4c (#505) ha 16 px sopra e 16 sotto il pulsante; le tavole dei fogli hanno 14 e 24, anche `ap1-39`, `ap1-40` e `svuota`. È uguale in tutti i fogli con il piede. **Il piede lo corregge la #1028** (sezione «Spunta da 26 e segno della scheda scelta», «Piede dei fogli»): con il piede delle tavole il foglio della misura è alto 492, e il pixel che resta viene dalla testata. Il tester misura le distanze dal filo della testata. Altezze di «Esteso» (98) e «Solo il conto» (84) verificate con il render descritto sopra.
 
 Fuori da questa richiesta, visto sulla tavola: l'interruttore di Fable è 50 × 30, quello del codice 44 × 26 (`--size-interruttore-*`), in tutti i fogli.
 
 ## Spunta da 26 e segno della scheda scelta (#1028) · da costruire, insieme alla #1049
 
-Richiesta condivisa nata dal confronto visivo di A1b (PR #1021). **Una sola PR `shared/*` costruisce questa sezione e quella della #1049 qui sopra**, con un solo giro di riferimenti visivi. Token nuovo: `--size-spunta`. Si costruisce dopo l'unione della PR #1021.
+Richiesta condivisa nata dal confronto visivo di A1b (PR #1021). **Una sola PR `shared/*` costruisce questa sezione e quella della #1049 qui sopra**, con un solo giro di riferimenti visivi. Token nuovo: `--size-spunta`. Tre parti: la spunta tonda, il segno della scheda scelta e il piede dei fogli. Due punti della #1049 cambiano: il segno della scheda (da 24 a 22) e il residuo del piede, che qui si corregge. Si costruisce dopo l'unione della PR #1021.
 
 Misure prese sulle tavole a 2x con uno script Node (`sharp`): riquadro dell'inchiostro, convertito in px CSS. Le larghezze dei testi sono confrontate con il Figtree dell'app (lo stesso file di `next/font`), disegnato da Chromium (Playwright) a 2x con la stessa soglia.
 
@@ -946,15 +946,54 @@ Le tavole disegnano il cerchio pieno della scheda scelta a **22**, centrato nell
 - La tessera B (`.tessera-scelta`) non cambia. Non l'ho misurata, e la #1049 la lascia com'è.
 - Colori invariati: `--color-pieno` con `--color-latte`, 15,76:1 in chiaro e 4,82:1 al buio. Il segno è decorativo (`aria-hidden`): la scelta la dicono `aria-checked` e il bordo da 2.
 
-### Piede dei fogli: niente di nuovo da costruire
+### Piede dei fogli (`.foglio__piede`): 14 sopra e 24 sotto, come nelle tavole
 
-Su `og1-16`, `ap1-40` e `4-3-si-ripete-aperto` il piede ha il filo da 1 px, 14 px sopra il pulsante, il pulsante alto 52 e 24 px sotto: 91 px. Nel codice è alto 85 (1 + 16 + 52 + 16). Sono i 14 e 24 contro 16 e 16 che la #1049 ha già dichiarato come residuo: questa richiesta non li tocca. «Annulla» parte a 28 (24 più i 4 di `.btn-link`) e il pulsante finisce a 24 dal bordo, come nel codice.
+Decisione del coordinatore sulla revisione della PR #1052 (opzione A, modificabile da Francesco): il CA-3 della #1028 chiede il piede delle tavole, quindi si corregge qui. Non è più un residuo: prende il posto del residuo che la #1049 aveva dichiarato.
 
-Una differenza che la #1049 non dichiara: **i pulsanti 2.0 hanno 24 px ai lati, non 20.** «Salva», «Fatto» e «Aggiungi» nel piede sono larghi 87, 87 e 114 (inchiostro del testo a 24 + 1 dal bordo del pulsante), e così anche «Riprova» (`.btn-secondary`) in `animali/4-1-errore`. Nel codice `.btn-primary`, `.btn-secondary` e `.btn-quieto` hanno `padding` `--space-2` `--space-5`. Non è una regola del piede, ma di tutti i pulsanti, e toccherebbe quasi tutti i riferimenti visivi. Per questo resta fuori dalla #1028: è un **residuo dichiarato**, da aprire come richiesta condivisa a parte (`padding-inline: var(--space-6)`), se il coordinatore lo decide.
+Misure sulle tavole a 2x, dal filo del piede al fondo della schermata, con uno script Node (`sharp`). In tutte il filo è 1, poi 14 fino al pulsante, il pulsante è alto 52 e sotto restano 24, per un totale di 91:
+
+| Tavola                                                 | Sopra | Pulsante | Sotto |
+| ------------------------------------------------------ | ----- | -------- | ----- |
+| `oggi/og1-16` (misura di un riquadro)                  | 14    | 52       | 24    |
+| `decisioni-p8/ap1-38` (si ripete)                      | 14    | 52       | 24    |
+| `decisioni-p8/ap1-39` (chi porta e chi riprende)       | 14    | 52       | 24    |
+| `decisioni-p8/ap1-40` (chi lo vede)                    | 14    | 52       | 24    |
+| `casa/svuota-le-prese-o-tutto`                         | 14    | 52       | 24    |
+| `animali/4-3-si-ripete-aperto`                         | 14    | 52       | 24    |
+| `animali/4-5-modifica`                                 | 14    | 52       | 24    |
+| `pagine-mancanti-p7/mn1-24` e `mn1-25`                 | 14    | 52       | 24    |
+| `componenti/ap1-05` (Novità, due gruppi)               | 14    | 52       | 24    |
+| `componenti/k3-02-dopo` (il foglio dei Componenti 2.0) | 14    | 52       | 24    |
+
+Nel codice il piede è alto 85 (1 + 16 + 52 + 16). In orizzontale è già giusto: «Annulla» parte a 28 (24 più i 4 di `.btn-link`) e il pulsante finisce a 24 dal bordo.
+
+- **Regola:** nella regola di `.foglio__piede` (F4c), `padding: calc(var(--space-3) + var(--space-half)) var(--space-6) calc(var(--space-6) + env(safe-area-inset-bottom));`. Prima era `var(--space-4) var(--space-6) calc(var(--space-4) + env(safe-area-inset-bottom))`. L'area sicura si aggiunge come prima.
+- **Dove vale:** solo nella forma del foglio dal basso. La finestra del computer usa `.modale__piede`, che non cambia, quindi a 1280 non cambia niente.
+- **Non cambiano:** filo (`--border-sottile` `--color-filo-barra`), `gap` `--space-3` tra le righe del piede (per esempio la nota dell'invito sopra i pulsanti), posizione fissa in fondo, `.foglio--con-piede .foglio__contenuto` (16 sotto il contenuto) e le regole di #841 e #1049 sul contenuto.
+- **Effetto:** ogni foglio con il piede cresce di 6 px. Se il foglio è già all'altezza massima, l'area che scorre si accorcia di 6. Aree di tocco invariate: il pulsante è alto 52 e «Annulla» 44.
+- **Foglio della misura (#1049), ricalcolo dal bordo alto del foglio:** testata 60 + filo 1, poi 340 fino al filo del piede, poi piede 91. Totale **492** (tavola 491, prima 486). Il pixel che resta viene dalla testata (`.foglio__testa` 8 + 44 + 8 = 60, sulla tavola 59). Vale per tutti i fogli, è fuori da questa richiesta ed è un residuo dichiarato. Le distanze misurate dal filo della testata coincidono tutte con la tavola.
+
+Fogli con il piede (`Sheet` con `footer`, `SheetFooter`, `SheetFooterGroups`):
+
+- Aggiungi: `EventSheet`, i sottofogli di `EventInnerSheets`, `EventConflicts` e `ThingsSheet`.
+- Impegno: `VisibilitySheet`, `RidesSheet` e `OccupiedView`.
+- Calendari collegati: `CalendarSheet` e `TargetSheet`.
+- Spesa: `ClearSheet`.
+- Desideri: `GiveSheet`, `AddIdeaSheet`, `EditIdeaSheet` e `CopyLinkSheet`.
+- Figli: `ChildSheet`.
+- Il tuo Nest: `InviteFlow`.
+- Settimana: `MessagePage`.
+- Componenti comuni: `ConfirmDialog` (forma foglio, con «Annulla» al centro), `MemberSheet`, `AddMemberSheet` e `NewsSheet`.
+- In arrivo con la PR #1021: `TileSheet`.
+- Galleria: `Gallery`, `IlTuoNestParts` e `ImpegnoParts`.
+
+Riferimenti visivi da rigenerare, solo gli screenshot a 390 e solo quelli con un foglio aperto, con `update=all`: `aggiungi-casa`, `aggiungi-impegno`, `aggiungi-membro-colori-926`, `calendari-collegati`, `calendari-collegati-effetti`, `calendario-settimana`, `casa-spesa`, `componenti-fogli-conferme-data`, `componenti-membri`, `design-system`, `design-system-novita`, `dettaglio-impegno`, `dettaglio-impegno-base`, `dettaglio-impegno-scuro`, `figlio`, `il-tuo-nest`, `impostazioni-novita`, `layout`, `lista-desideri`, `onboarding-persone`, `pezzi-condivisi-a2`, `pezzi-condivisi-a2-ritocchi`, `pezzi-pagine-221`, `profilo`, `tema-scuro`, più `oggi-a1b-pagina` della PR #1021. L'elenco viene da una ricerca sui nomi: confermalo con `grep -rlE "SheetFooter|footer=|foglio__piede" src` e `grep -lE "dialog|foglio|Sheet" tests/visual/*.spec.ts`. Nelle prove funzionali, `componenti-fogli-conferme-data.spec.ts` CA-4 controlla solo il filo e la posizione del piede, quindi passa così com'è.
+
+**Fuori dalla #1028:** nelle tavole i pulsanti 2.0 hanno 24 px ai lati, nel codice 20 (`--space-5`). «Salva», «Fatto» e «Aggiungi» sono larghi 87, 87 e 114, e così anche «Riprova» in `animali/4-1-errore`. La differenza riguarda tutti i pulsanti, non il piede: la gestisce il coordinatore a parte.
 
 ### Prove da aggiornare (sviluppatore `shared/*` e tester)
 
-- `tests/e2e/componenti-casa.spec.ts`, CA-35 (righe 76–78 e 723–730): il tondo passa da 24 a 26.
+- `tests/e2e/componenti-casa.spec.ts`, CA-35 (righe 76–78 e 723–730): il tondo passa da 24 a 26. Vanno aggiornati anche il titolo di CA-35 («24 x 24» diventa «26 x 26») e il commento di CA-1 (riga 76). Alla riga 81 il raggio in % è moltiplicato per 24: passa anche così, ma è meglio usare la larghezza misurata e chiedere almeno la metà, cioè 13.
 - `tests/e2e/pezzi-condivisi-riquadri-1023.spec.ts`, `hits()`: con il tondo da 26 l'area finisce a `t.right + 9` e il link comincia a `t.right + 12`. Quindi `roundRightEdge` va letto a `t.right + 8` e `between` a `t.right + 10`.
 - `tests/a11y/design-system-extra.spec.ts:111`: il minimo per `.tondo-spunta` è 22, e passa anche con 26. Se il tester vuole, lo alza a 26.
-- Riferimenti visivi per il tondo, da rigenerare con `update=all`, a 390 e 1280, in chiaro e al buio: `casa-spesa`, `casa-da-fare`, `aggiungi-casa`, `layout` (`casa-spesa`), `correzioni-proposte` (`casa-spesa-360`), `oggi-a1b`, `design-system`, `pezzi-accesso-888`, `tema-scuro`, e `oggi-a1b-pagina` della PR #1021. Per il segno da 22: le stesse spec della #1049, §4. Prima della PR controlla con `grep -rlE "tondo-spunta|CheckRow|ConsentGroup|ShoppingPreview|scelta" src tests`.
+- Riferimenti visivi per il tondo, da rigenerare con `update=all`, a 390 e 1280, in chiaro e al buio: `casa-spesa`, `casa-da-fare`, `aggiungi-casa`, `layout` (`casa-spesa`), `correzioni-proposte` (`casa-spesa-360`), `oggi-a1b`, `design-system`, `pezzi-accesso-888`, `tema-scuro`, e `oggi-a1b-pagina` della PR #1021. Per il segno da 22: le stesse spec della #1049, §4 del commento https://github.com/fdangelo-8/familynest-web/issues/1049#issuecomment-7985008624. Prima della PR controlla con `grep -rlE "tondo-spunta|CheckRow|ConsentGroup|ShoppingPreview|scelta" src tests`.
