@@ -338,7 +338,8 @@ Pagine ed elenchi senza ombre. L'ombra «card» del canvas di Fable (`0 1px 2px,
 | `--size-interruttore-l`        | `44px`   |                                                                                                                                           |
 | `--size-interruttore-a`        | `26px`   |                                                                                                                                           |
 | `--size-interruttore-pallino`  | `20px`   |                                                                                                                                           |
-| `--size-casella`               | `22px`   | checkbox e radio                                                                                                                          |
+| `--size-casella`               | `22px`   | checkbox e radio; dalla #1028 anche il segno della scheda scelta (`.scelta > .scelta__radio`)                                             |
+| `--size-spunta`                | `26px`   | **nuovo (#1028)**: spunta tonda `.tondo-spunta` (`og1-14`, Spesa, `4-6-la-spunta`, consensi); da portare nel codice con la #1049          |
 | `--size-icona-s`               | `16px`   |                                                                                                                                           |
 | `--size-icona-m`               | `20px`   |                                                                                                                                           |
 | `--size-icona-l`               | `24px`   |                                                                                                                                           |
