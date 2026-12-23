@@ -1,9 +1,17 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useNowMinute } from "@/components/calendario/useNowMinute";
 import { withInitials } from "@/components/settimana/model";
 import { useNest } from "@/components/ui/AppFrame/NestProvider";
+import { Button } from "@/components/ui/Button/Button";
 import { useLens } from "@/components/ui/Lens/Lens";
 import { useShellLayout } from "@/lib/breakpoints";
 import {
@@ -15,14 +23,16 @@ import {
 } from "@/lib/datetime";
 import { createClient } from "@/lib/supabase/client";
 import { it } from "./messages/it";
+import { HomeTile } from "./HomeTiles";
 import {
   buildDay,
   buildStarter,
   buildSummary,
   buildUpcoming,
-  countTodos,
   tomorrowPlace,
 } from "./model";
+import { buildTiles, enabledTiles, viewOfTile, type TileView } from "./tiles";
+import { useChecks } from "./useChecks";
 import {
   Counts,
   DayBlock,
@@ -66,6 +76,64 @@ function OggiContent({ nowMs }: { nowMs: number }) {
     [data],
   );
   const meId = data?.people.meId ?? "";
+
+  // The boxes of the house, with the rows checked in this page.
+  const focusAfter = useRef<string | null>(null);
+  const onGone = useCallback((key: string) => {
+    // A row leaves while it has the focus: the focus goes to the next row, or
+    // to the «+» of its box, or to the page when the box leaves too.
+    const row = document.querySelector<HTMLElement>(
+      `[data-row="${CSS.escape(key)}"]`,
+    );
+    if (!row?.contains(document.activeElement)) return;
+    const near = (row.nextElementSibling ??
+      row.previousElementSibling) as HTMLElement | null;
+    const section = row.closest<HTMLElement>("[data-tile]");
+    focusAfter.current = near?.dataset.row
+      ? `[data-row="${CSS.escape(near.dataset.row)}"] [role="checkbox"]`
+      : section?.dataset.tile
+        ? `[data-tile="${section.dataset.tile}"] .riquadro-casa__aggiungi`
+        : "#contenuto";
+  }, []);
+  const checks = useChecks({ onGone });
+  const { marks, settle } = checks;
+  useEffect(() => {
+    settle();
+  }, [data, settle]);
+  useLayoutEffect(() => {
+    const selector = focusAfter.current;
+    if (!selector) return;
+    focusAfter.current = null;
+    const target =
+      document.querySelector<HTMLElement>(selector) ??
+      document.getElementById("contenuto");
+    target?.focus();
+  }, [marks]);
+  const nowDate = useMemo(() => new Date(nowMs), [nowMs]);
+  const tiles = useMemo(
+    () =>
+      data
+        ? buildTiles({
+            data,
+            lens,
+            meId,
+            members,
+            now: nowDate,
+          })
+        : null,
+    [data, lens, meId, members, nowDate],
+  );
+  const views = useMemo(
+    () =>
+      tiles
+        ? {
+            my_things: viewOfTile(tiles.my_things, marks),
+            shopping: viewOfTile(tiles.shopping, marks),
+            deadlines: viewOfTile(tiles.deadlines, marks),
+          }
+        : null,
+    [tiles, marks],
+  );
 
   // The person who joined with an invitation: a sentence under the counts.
   const welcome = data?.welcome;
@@ -179,7 +247,7 @@ function OggiContent({ nowMs }: { nowMs: number }) {
   );
 
   // Nothing read yet: the date and the greeting are there, the rest is a sketch.
-  if (!data || !today || !tomorrow) {
+  if (!data || !today || !tomorrow || !views) {
     const failed = oggi.settled && oggi.failure ? oggi.failure : null;
     return (
       <main id="contenuto" tabIndex={-1} className="pagina pagina-desktop">
@@ -211,13 +279,43 @@ function OggiContent({ nowMs }: { nowMs: number }) {
     );
   }
 
+  // The counts of the top follow the checks at once, like the boxes.
   const counts = (
     <Counts
       events={today.remaining}
-      todos={countTodos(data.todos, lens, meId)}
-      shopping={data.shoppingCount}
+      todos={views.my_things.count}
+      shopping={views.shopping.count}
       todayKey={todayKey}
     />
+  );
+  const tileNodes = enabledTiles(data.layout).flatMap((entry) => {
+    const view: TileView = views[entry.tile as keyof typeof views];
+    const empty =
+      entry.size === "count_only"
+        ? view.count === 0
+        : view.count === 0 && view.shown.length === 0;
+    return empty
+      ? []
+      : [
+          <HomeTile
+            key={entry.tile}
+            view={view}
+            size={entry.size}
+            onCheck={checks.toggle}
+          />,
+        ];
+  });
+  // The tiles stand in a plain box: they touch each other with their own gap.
+  const tilesBlock =
+    tileNodes.length > 0 ? (
+      <div className="riquadri-casa">{tileNodes}</div>
+    ) : null;
+  const customizeLink = (
+    <div>
+      <Button variant="link-secondario" href="/oggi/personalizza">
+        {it.customize}
+      </Button>
+    </div>
   );
   const updateFailed = oggi.stale ? (
     <div className="oggi-pagina__avviso">
@@ -262,20 +360,24 @@ function OggiContent({ nowMs }: { nowMs: number }) {
               {summaryBlock}
               {dayBlock}
             </div>
-            {/* The place of the boxes of the house (A1b) */}
-            <div />
+            {/* The boxes of the house; the place stays when there are none */}
+            {tilesBlock ?? <div />}
             {starterBlock ?? <UpcomingBlock days={upcoming} />}
           </div>
+          {customizeLink}
         </div>
       </main>
     );
   }
 
-  // On the phone «Domani» sits after the last box of the house (none until A1b)
-  // or after «La giornata»; at night, with nothing left today, in its place.
-  // «Domani» is always there: with nothing tomorrow it says «Domani è libero».
-  const instead =
-    tomorrowPlace(dayMoment(nowMs), today.remaining) === "instead";
+  // On the phone «Domani» sits after the last box of the house in the morning
+  // and in the afternoon, right after «La giornata» from 19:00, and in its
+  // place at night with nothing left today. «Domani» is always there: with
+  // nothing tomorrow it says «Domani è libero».
+  const place = tomorrowPlace(dayMoment(nowMs), today.remaining);
+  const tomorrowBlock = (
+    <TomorrowBlock model={tomorrow} tomorrowKey={tomorrowKey} />
+  );
   return (
     <main id="contenuto" tabIndex={-1} className="pagina pagina-desktop">
       <div className="oggi-pagina">
@@ -286,8 +388,11 @@ function OggiContent({ nowMs }: { nowMs: number }) {
           <div className="oggi-pagina__sintesi">{summaryBlock}</div>
         ) : null}
         {starterBlock}
-        {instead ? null : dayBlock}
-        <TomorrowBlock model={tomorrow} tomorrowKey={tomorrowKey} />
+        {place === "instead" ? null : dayBlock}
+        {place === "after-tiles" ? null : tomorrowBlock}
+        {tilesBlock}
+        {place === "after-tiles" ? tomorrowBlock : null}
+        {customizeLink}
       </div>
     </main>
   );
