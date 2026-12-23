@@ -6,7 +6,6 @@ import {
   SPLASH_NOW,
   STATE_KEY,
   installApp,
-  openWithStoppedClock,
   splash,
   splashShown,
   watchSplash,
@@ -253,7 +252,7 @@ test.describe("splash con la sessione aperta", () => {
       await page.goto("/profilo");
       await page.getByRole("button", { name: "Esci", exact: true }).click();
       await page
-        .getByRole("dialog")
+        .getByRole("alertdialog")
         .getByRole("button", { name: "Esci", exact: true })
         .click();
       await expect(page).toHaveURL(/\/accesso$/, { timeout: 20_000 });
@@ -267,7 +266,7 @@ test.describe("splash con la sessione aperta", () => {
     }
   });
 
-  test("CA-19: con la lettura di Oggi trattenuta, a 1400 ms si vede lo scheletro", async ({
+  test("CA-19: con la lettura di Oggi trattenuta, finito lo splash si vede lo scheletro", async ({
     page,
     baseURL,
   }) => {
@@ -296,11 +295,15 @@ test.describe("splash con la sessione aperta", () => {
         await gate;
         await route.continue().catch(() => undefined);
       });
-      await openWithStoppedClock(page, "/oggi", SPLASH_NOW);
-      await expect(splash(page)).toHaveAttribute("data-splash", "breve");
-      await expect.poll(() => held).toBeGreaterThan(0);
-      await page.clock.runFor(1400);
-      await expect(splash(page)).toHaveCount(0);
+      // The date is pinned, the timers run: the page arrives in streaming and
+      // a stopped clock would never show it. The 1400 ms are CA-3.
+      await page.clock.setFixedTime(SPLASH_NOW);
+      await page.goto("/oggi", { waitUntil: "commit" });
+      await expect(splash(page)).toHaveAttribute("data-splash", "breve", {
+        timeout: 20_000,
+      });
+      await expect.poll(() => held, { timeout: 20_000 }).toBeGreaterThan(0);
+      await expect(splash(page)).toHaveCount(0, { timeout: 8_000 });
       await expect(
         page.locator('[aria-busy="true"]').filter({
           has: page.locator(".skeleton"),
