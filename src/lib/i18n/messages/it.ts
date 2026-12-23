@@ -241,6 +241,10 @@ export const it = {
     assignedBy: "Da {name}",
     assignedByDue: "Da {name}, {when}",
     dueWithin: "entro {day}",
+    // Days inside a sentence
+    dayToday: "oggi",
+    dayTomorrow: "domani",
+    dayYesterday: "ieri",
     eventAt: "{day} alle {time}",
     eventAtPlace: "{day} alle {time}, {place}",
     rideEscortTitle: "Portare: {title}",

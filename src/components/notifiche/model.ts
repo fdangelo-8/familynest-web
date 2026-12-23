@@ -132,18 +132,18 @@ function weekdayOf(dayKey: string): string {
   return formatWeekday(startOfDay(dayKey), { capitalized: false });
 }
 
-/** `oggi`, `domani`, the weekday in the next 6 days, else `giovedì 29 ottobre`. */
+/** Today or tomorrow in words, the weekday in the next 6 days, else `giovedì 29 ottobre`. */
 function dayInPhrase(dayKey: string, now: Instant): string {
   const days = daysUntilDay(dayKey, now);
-  if (days === 0) return "oggi";
-  if (days === 1) return "domani";
+  if (days === 0) return text_.dayToday;
+  if (days === 1) return text_.dayTomorrow;
   if (days >= 2 && days <= 6) return weekdayOf(dayKey);
   return formatDayInSentence(dayKey, now);
 }
 
-/** `ieri`, else `sabato 14 novembre`. */
+/** Yesterday in words, else `sabato 14 novembre`. */
 function whenPast(dayKey: string, days: number, now: Instant): string {
-  return days === -1 ? "ieri" : formatDayInSentence(dayKey, now);
+  return days === -1 ? text_.dayYesterday : formatDayInSentence(dayKey, now);
 }
 
 const ageLabel = (age: number): string => plural(text_.age, age);

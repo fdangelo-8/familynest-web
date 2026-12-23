@@ -15175,6 +15175,7 @@ a.riquadro-casa__testo::before {
 
 /* Scheletro (§4) */
 .notifiche__scheletro-riepilogo {
+  width: 100%;
   height: calc(4 * var(--size-riga-alta));
   border-radius: var(--radius-l);
 }
@@ -15274,6 +15275,8 @@ a.riquadro-casa__testo::before {
   border-end-end-radius: var(--radius-l);
 }
 .riepilogo-casa__icona {
+  /* L'icona (24) non alza la riga oltre il testo (22): la riga resta 48. */
+  margin-block: calc((var(--text-controllo-line) - var(--size-icona-l)) / 2);
   color: var(--color-inchiostro);
 }
 .riepilogo-casa__testo {
@@ -15374,7 +15377,7 @@ a.riepilogo-casa__riga:focus-visible {
   width: var(--size-pallino-urgente);
   height: var(--size-pallino-urgente);
   border-radius: var(--radius-tondo);
-  background: var(--color-pieno);
+  background: var(--color-inchiostro);
 }
 .notifica__azioni {
   grid-area: azioni;
@@ -15384,6 +15387,10 @@ a.riepilogo-casa__riga:focus-visible {
   column-gap: var(--space-6);
   row-gap: var(--space-2);
   margin-block-start: var(--space-2);
+}
+/* Un link da solo parte dal filo del testo, non dal suo rientro. */
+.notifica__azioni > .btn-link:first-child {
+  margin-inline-start: calc(-1 * var(--space-1));
 }
 a.notifica:active {
   background: var(--color-premuto);
