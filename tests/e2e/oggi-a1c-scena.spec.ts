@@ -127,6 +127,17 @@ test.describe("telefono: la scena", () => {
           .map((animation) => animation.effect?.getTiming().duration),
       );
       expect(durations).toEqual(motion === "reduce" ? [] : [600]);
+      // The animation of the new scene is one of opacity.
+      const animated = await momentLayer(page).evaluate((layer) =>
+        layer
+          .getAnimations({ subtree: true })
+          .flatMap((animation) =>
+            (animation.effect as KeyframeEffect)
+              .getKeyframes()
+              .flatMap((frame) => Object.keys(frame)),
+          ),
+      );
+      if (motion === "no-preference") expect(animated).toContain("opacity");
     });
   }
 
