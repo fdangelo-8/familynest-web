@@ -315,8 +315,10 @@ test.describe("con un utente usa e getta", () => {
   });
 
   test("A15: pagina dell'idea, caricamento (scheletro)", async ({ page }) => {
+    await tallWindow(page);
     const nest = await wishNest(page, { login: true, share: "attivo" });
     user = nest.user;
+    await pinLinkExpiry(page, LINK_EXPIRES_AT);
     const id = await ideaId(nest, "Diario segreto con lucchetto");
     let release: () => void = () => {};
     const hold = new Promise<void>((resolve) => (release = resolve));
@@ -339,6 +341,7 @@ test.describe("con un utente usa e getta", () => {
     await tallWindow(page);
     const nest = await wishNest(page, { login: true, share: "attivo" });
     user = nest.user;
+    await pinLinkExpiry(page, LINK_EXPIRES_AT);
     const id = await ideaId(nest, "Diario segreto con lucchetto");
     await page.route("**/rest/v1/wishlist_items?*", async (route) => {
       if (route.request().method() !== "GET") return route.fallback();
