@@ -96,7 +96,11 @@ async function dueDateOf(nest: CasaNest, id: string): Promise<string> {
   return (data as { due_date: string }).due_date;
 }
 
-/** A thing of every day, «chi è libero» at 21:00, with today's alert. */
+/**
+ * A thing of every day, «chi è libero», with today's alert. Its time is 00:00:
+ * the job of the database refuses an instant in the future, so a later time
+ * could not have its alert when the tests run before that hour.
+ */
 async function freeTurn(nest: CasaNest, title: string): Promise<string> {
   const saved = await userOf(nest, "Paolo").client.rpc("save_recurring_todo", {
     p_todo_id: null as unknown as string,
@@ -105,7 +109,7 @@ async function freeTurn(nest: CasaNest, title: string): Promise<string> {
     p_repeat: "daily",
     p_weekdays: null as unknown as number[],
     p_time_slot: "at",
-    p_at_time: "21:00",
+    p_at_time: "00:00",
     p_rotation: "anyone",
     p_member_ids: null as unknown as string[],
     p_notify: true,
@@ -114,7 +118,7 @@ async function freeTurn(nest: CasaNest, title: string): Promise<string> {
   expect(saved.error).toBeNull();
   const job = await userOf(nest, "Paolo").admin.rpc("run_recurring_todos_job", {
     p_household_id: nest.householdId,
-    p_at: atD("21:00").toISOString(),
+    p_at: atD("00:01").toISOString(),
   });
   expect(job.error).toBeNull();
   return saved.data as string;
@@ -232,7 +236,7 @@ test.describe("«Tocca a te», criteri", () => {
     ).toBeVisible();
 
     const row = rowOf(page, "Buttare la carta");
-    await expect(subOf(row)).toHaveText("Alle 21:00, chi è libero");
+    await expect(subOf(row)).toHaveText("Alle 00:00, chi è libero");
     await row.getByRole("button", { name: "La faccio io" }).click();
 
     await expect(row).toHaveCount(0);
