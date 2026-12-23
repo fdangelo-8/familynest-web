@@ -13256,7 +13256,9 @@ a.conti__conto:active {
 .oggi-pagina__avviso > .avviso.avviso--offline {
   position: static;
   align-items: start;
-  padding: calc(var(--space-3) + var(--space-half)) var(--space-4);
+  /* A destra 8 e non 16: con l'ora a cinque cifre il testo resta su due righe */
+  padding: calc(var(--space-3) + var(--space-half)) var(--space-2)
+    calc(var(--space-3) + var(--space-half)) var(--space-4);
   font-size: var(--text-piccolo-size);
   line-height: var(--text-piccolo-line);
 }
