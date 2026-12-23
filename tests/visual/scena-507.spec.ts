@@ -1,9 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// F6 (#507): the scene of Oggi and the slow notice, on the gallery section
-// `?scena-oggi=1`, one picture per piece. Static page, pinned clock, reduced
-// motion. `TodaySkeleton` has no reference yet: it does not pass the
-// comparison with `og1-12` (see the outcome on PR #1017).
+// F6 (#507): the scene of Oggi, its skeleton (`og1-12`) and the slow notice,
+// on the gallery section `?scena-oggi=1`, one picture per piece. Static page,
+// pinned clock, reduced motion (the skeleton does not pulse).
 
 test.use({
   locale: "it-IT",
@@ -29,8 +28,14 @@ const PIECES = {
     "ds-scena-notte",
     "ds-scena-largo",
     "ds-rete-lenta",
+    "ds-oggi-scheletro",
   ],
-  dark: ["ds-scena-notte", "ds-scena-largo", "ds-rete-lenta"],
+  dark: [
+    "ds-scena-notte",
+    "ds-scena-largo",
+    "ds-rete-lenta",
+    "ds-oggi-scheletro",
+  ],
 } as const;
 
 for (const scheme of ["light", "dark"] as const) {
