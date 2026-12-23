@@ -104,7 +104,7 @@ export function SideNav({
       {/* The mark is not a link and takes no focus (§5): the sign alone in the
           narrow bar, the sign and the words in the full one (CSS) */}
       <div className="barra-laterale__marchio">
-        <Brand mark />
+        <Brand mark="barra" />
       </div>
 
       <div className="barra-laterale__lente">

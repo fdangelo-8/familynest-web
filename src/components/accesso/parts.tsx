@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Icon } from "@/components/ui/Icon/Icon";
+import { it } from "@/lib/i18n/messages/it";
 
 // The mark lives in one place (#502); this file only re-exports it.
 export { Brand } from "@/components/ui/Brand/Brand";
@@ -40,9 +41,9 @@ export function Stickers() {
 export function Claim({ as: Tag }: { as: "h1" | "p" }) {
   return (
     <Tag className="t-display claim">
-      La casa,
+      {it.claim.first}
       <br />
-      <b>in un posto solo.</b>
+      <b>{it.claim.second}</b>
     </Tag>
   );
 }

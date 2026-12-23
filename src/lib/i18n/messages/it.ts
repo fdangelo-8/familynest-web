@@ -24,6 +24,16 @@ export const it = {
   open: "Apri",
   showPassword: "Mostra la password",
   offlineLead: "Sei offline.",
+  // The phrase of the brand, in one place (#507): the access pages and the
+  // long splash show it on two lines
+  claim: {
+    first: "La casa,",
+    second: "in un posto solo.",
+  },
+  // Splash of the installed app (#507): the line after an update
+  splash: {
+    version: "Aggiornata alla versione {version}",
+  },
   // Product name (#502): `{app}` is the name, `{nest}` is the home. The two
   // articles of «Il tuo {nest}» change here when the final name arrives.
   brand: {
