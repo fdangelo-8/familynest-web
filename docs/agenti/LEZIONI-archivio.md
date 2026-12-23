@@ -90,6 +90,8 @@ Le lezioni unite in una regola di `LEZIONI.md` durante la compattazione sono nel
   > Imposta da: `CLAUDE.md` (decisione di Francesco del 05/11) e hook in `.claude/settings.json` / `.claude/hooks/`.
 - PR che chiude solo una parte di una issue → la CI vuole «Closes #N»: apri una issue per la parte, chiudila con «Closes»; la PR madre scrive «Refs #N».
   > Imposta da: `.github/workflows/guard.yml` (la descrizione di fix/, feat/, shared/, db/ deve contenere «Closes #N»).
+- Comando bloccato da hook o modalità automatica (21–22/12: `cat >>` sul progetto, script Python vuoto) → non si riprova per altra via: solo Edit e Write, niente script che scrivono file né redirezioni. Permessi: script che leggono o stampano, scritture in /tmp, scratchpad o /dev/null.
+  > Imposta da: `.claude/hooks/guard-bash.mjs` (redirezioni, `tee`, `cp`/`mv`, script che scrivono file).
 
 ## Test
 

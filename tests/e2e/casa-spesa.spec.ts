@@ -1,3 +1,4 @@
+import { createClient } from "@supabase/supabase-js";
 import {
   expect,
   test as plain,
@@ -16,80 +17,64 @@ import {
 import {
   addShopping,
   apiAs,
-  dragBlade,
+  clearAllByUi,
+  clearTakenByUi,
+  HOME_A,
   HOME_B,
-  holdsFor,
+  idsOfShopping,
+  isPhone,
   readShopping,
+  showSpesaField,
+  spesaField,
+  spesaTitle,
+  svuotaButton,
+  svuotaSheet,
   takeShopping,
   tearShopping,
   test,
+  waitSpesaReady,
   watchRealtime,
 } from "../fixtures/spesa";
 
-// Casa · Spesa (#21, PR #79): one test for every acceptance criterion.
+// Casa · Spesa (#540, A7): one test for every acceptance criterion. Dati L1:
+// Nest A (Marco), Latte, Pane, Uova, Mele and Yogurt added in this order, then
+// Mele and, a second later, Yogurt taken: 3 to take and 2 taken.
 //
-// The tests with the test users need a seeded database (#55): they are skipped
-// in CI while the remote project is not seeded, and are checked on a local
-// Supabase (`npx supabase start`, `npm run seed:test-users`, see
-// .env.example). Every test starts from empty lists, creates its own data
-// through the API and leaves the lists empty (fixtures/spesa.ts). Desktop and
-// mobile share the two Nests, so the tests run one at a time (lock).
+// The tests need a seeded database: they are skipped without it. Every test
+// starts from empty lists, creates its data through the API and leaves the
+// lists empty (fixtures/spesa.ts). Desktop and mobile share the two Nests, so
+// the tests run one at a time (lock).
 
-const FIELD = /^(Aggiungi alla spesa…|Cosa manca in casa\?)$/;
 const SAVE_FAILED =
   "Non siamo riusciti a salvare la modifica. Riprova tra qualche secondo.";
-const OFFLINE_ALERT =
-  "Puoi continuare a spuntare e ad aggiungere: parte tutto appena torna la connessione.";
-const COMMON = [
-  "Latte",
-  "Pane",
-  "Uova",
-  "Frutta",
-  "Caffè",
-  "Carta igienica",
-] as const;
 
 // ------------------------------------------------------------------- locators
 
-const field = (page: Page) => page.getByRole("textbox", { name: FIELD });
 const toTakeSection = (page: Page) => page.getByTestId("spesa-da-prendere");
 const takenSection = (page: Page) => page.getByTestId("spesa-presi");
-const commonSection = (page: Page) => page.getByTestId("spesa-piu-comuni");
 const titles = (section: Locator) => section.locator(".riga-lista__titolo");
 const toast = (page: Page) => page.getByTestId("toast");
 // Next.js keeps an empty role="alert" (route announcer) in every page.
 const alerts = (page: Page) =>
   page.getByRole("alert").filter({ hasText: /\S/ });
-// The notice without a connection (#541): a status, with no «Riprova».
 const offlineNote = (page: Page) =>
   page.getByRole("status").filter({ hasText: "Sei senza rete." });
-const blade = (page: Page) =>
-  page.getByRole("button", { name: /^Togli dalla lista/ });
-const chips = (page: Page) =>
-  commonSection(page).getByRole("group", { name: "Le più comuni" });
-const switcher = (page: Page) =>
-  page.getByRole("group", { name: "Sezione della casa" });
-const column = (page: Page) => page.getByRole("region", { name: "Spesa" });
-const toTakeHeading = (page: Page) =>
-  page.getByRole("heading", { level: 3, name: "Da prendere" });
 const takenHeading = (page: Page) =>
-  page.getByRole("heading", { level: 3, name: "Presi" });
-const row = (section: Locator, name: string) =>
-  section.getByRole("listitem").filter({ hasText: name });
-
-function isMobile(testInfo: TestInfo): boolean {
-  return testInfo.project.name === "mobile";
-}
+  page.getByRole("heading", { level: 3, name: /^Prese,/ });
+const emptyState = (page: Page) => page.getByTestId("spesa-vuoto");
+const confirmDialog = (page: Page) =>
+  page.getByRole("alertdialog", { name: "Svuotare tutta la lista?" });
+const undoButton = (page: Page) =>
+  toast(page).getByRole("button", { name: "Annulla" });
 
 async function openSpesa(
   page: Page,
   baseURL: string | undefined,
-  user: TestUserKey,
+  user: TestUserKey = "A",
 ): Promise<void> {
   await signInAs(page.context(), baseURL as string, user);
   await page.goto("/casa/spesa");
-  // On a busy machine the page can take longer than 5 s to read the list.
-  await expect(field(page)).toBeVisible({ timeout: 20_000 });
+  await waitSpesaReady(page);
 }
 
 /** A second browser of the same Nest, with the viewport of the project. */
@@ -108,24 +93,41 @@ async function openSecond(
   return { context, page };
 }
 
-async function tearByClick(page: Page): Promise<void> {
-  await blade(page).click();
-  await expect(toast(page)).toBeVisible();
+/** Dati L1: 3 to take (Latte, Pane, Uova) and 2 taken (Yogurt, then Mele). */
+async function seedL1(quantities: Record<string, string> = {}): Promise<void> {
+  const named = ["Latte", "Pane", "Uova", "Mele", "Yogurt"].map((name) =>
+    quantities[name] ? { name, quantity: quantities[name] } : name,
+  );
+  await addShopping("A", named);
+  await takeShopping("A", ["Mele"]);
+  await new Promise((resolve) => setTimeout(resolve, 1100));
+  await takeShopping("A", ["Yogurt"]);
+}
+
+/** Counts the requests that write to `shopping_items` (insert only). */
+function countInserts(page: Page): () => number {
+  let count = 0;
+  page.on("request", (request) => {
+    if (
+      request.method() === "POST" &&
+      /\/rest\/v1\/shopping_items/.test(request.url())
+    ) {
+      count += 1;
+    }
+  });
+  return () => count;
 }
 
 // ------------------------------------------------------- access and structure
 
 plain.describe("accesso", () => {
-  plain(
-    "CA-1: senza sessione /casa/spesa porta a /accesso",
-    async ({ page }) => {
-      await page.goto("/casa/spesa");
-      await expect(page).toHaveURL(/\/accesso$/);
-    },
-  );
+  plain("senza sessione /casa/spesa porta a /accesso", async ({ page }) => {
+    await page.goto("/casa/spesa");
+    await expect(page).toHaveURL(/\/accesso$/);
+  });
 
   plain(
-    "CA-2: l'utente C, senza Nest, viene portato su /onboarding",
+    "l'utente C, senza Nest, viene portato su /onboarding",
     async ({ page, baseURL }) => {
       plain.skip(!usersConfigured("C"), skipReason("C"));
       await signInAs(page.context(), baseURL as string, "C");
@@ -135,915 +137,910 @@ plain.describe("accesso", () => {
   );
 });
 
+// ----------------------------------------------------------------- struttura
+
 test.describe("struttura", () => {
-  test("CA-3: /casa porta a /casa/spesa, titolo della scheda e un solo h1", async ({
+  test("CA-1: h2 «Spesa» con 3, le righe, «Prese» con 2 e la nota, niente forbici", async ({
     page,
     baseURL,
   }) => {
-    await signInAs(page.context(), baseURL as string, "A");
-    await page.goto("/casa");
-    await expect(page).toHaveURL(/\/casa\/spesa$/);
-    await expect(page).toHaveTitle("FamilyNest · Casa · Spesa");
-    const headings = page.getByRole("heading", { level: 1 });
-    await expect(headings).toHaveCount(1);
-    await expect(headings).toHaveText("Casa");
+    await seedL1();
+    await openSpesa(page, baseURL);
+    await expect(spesaTitle(page)).toHaveAccessibleName("Spesa 3 da prendere");
+    await expect(titles(toTakeSection(page))).toHaveText([
+      "Latte",
+      "Pane",
+      "Uova",
+    ]);
+    const taken = takenSection(page);
+    await expect(takenHeading(page)).toHaveAccessibleName("Prese, 2 cose");
+    await expect(takenHeading(page)).toHaveText("Prese · 2");
+    await expect(titles(taken)).toHaveText(["Yogurt", "Mele"]);
+    await expect(
+      taken.getByText("Le cose prese spariscono dopo 12 ore."),
+    ).toBeVisible();
+    await expect(page.getByText("Da prendere", { exact: true })).toHaveCount(0);
+    await expect(page.getByText("Presi", { exact: true })).toHaveCount(0);
+    await expect(page.locator(".strappo")).toHaveCount(0);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
   });
 
-  test("CA-3: a pagina caricata c'è un solo landmark main, con id «contenuto»", async ({
+  test("CA-2: la quantità sotto il titolo e il pallino «M»", async ({
     page,
     baseURL,
   }) => {
-    await openSpesa(page, baseURL, "A");
-    // While the page streams in, React 19 keeps the skeleton and the real page
-    // (in a hidden div) for an instant: the accessibility tree has one main,
-    // so the roles are the right way to count them.
-    const main = page.getByRole("main");
-    await expect(main).toHaveCount(1);
-    await expect(main).toHaveAttribute("id", "contenuto");
-  });
-
-  test("CA-4: il selettore «Sezione della casa» e la voce Casa attiva", async ({
-    page,
-    baseURL,
-  }, testInfo) => {
-    test.skip(!isMobile(testInfo), "Il selettore c'è solo su mobile (390 px)");
-    await openSpesa(page, baseURL, "A");
-    const group = switcher(page);
-    await expect(group).toBeVisible();
-    const entries = group.locator(".selettore__voce");
-    await expect(entries).toHaveText(["Spesa", "Da fare", "Scadenze"]);
-    await expect(
-      group.getByRole("button", { name: "Spesa", pressed: true }),
-    ).toBeVisible();
-    await expect(
-      page
-        .getByRole("navigation", { name: "Navigazione principale" })
-        .locator('[aria-current="page"]'),
-    ).toHaveText(/Casa/);
-  });
-
-  test("CA-5: «Da fare» e «Scadenze» portano alle loro pagine", async ({
-    page,
-    baseURL,
-  }, testInfo) => {
-    test.skip(!isMobile(testInfo), "Il selettore c'è solo su mobile (390 px)");
-    await openSpesa(page, baseURL, "A");
-    await switcher(page).getByRole("link", { name: "Da fare" }).click();
-    await expect(page).toHaveURL(/\/casa\/da-fare$/);
-    await page.goBack();
-    await expect(page).toHaveURL(/\/casa\/spesa$/);
-    await expect(field(page)).toBeVisible();
-    await switcher(page).getByRole("link", { name: "Scadenze" }).click();
-    await expect(page).toHaveURL(/\/casa\/scadenze$/);
-  });
-
-  test("CA-6: su desktop il nome del Nest sopra l'h1, la regione «Spesa» e nessun selettore", async ({
-    page,
-    baseURL,
-  }, testInfo) => {
-    test.skip(isMobile(testInfo), "Caso a 1280 px");
-    await openSpesa(page, baseURL, "A");
-    const nest = page.getByRole("main").getByText("Casa D'Angelo", {
-      exact: true,
-    });
-    const h1 = page.getByRole("heading", { level: 1, name: "Casa" });
-    await expect(nest).toBeVisible();
-    await expect(h1).toBeVisible();
-    const nestBox = await nest.boundingBox();
-    const h1Box = await h1.boundingBox();
-    expect(nestBox?.y).toBeLessThan(h1Box?.y ?? 0);
-    await expect(
-      column(page).getByRole("heading", { level: 2, name: "Spesa" }),
-    ).toBeVisible();
-    await expect(switcher(page)).toHaveCount(0);
+    await seedL1({ Latte: "2 bottiglie" });
+    await openSpesa(page, baseURL);
+    const latte = toTakeSection(page)
+      .getByRole("listitem")
+      .filter({ hasText: "Latte" });
+    await expect(latte.locator(".riga-lista__info")).toHaveText("2 bottiglie");
+    await expect(latte.locator(".avatar")).toHaveText("M");
   });
 });
 
-// ------------------------------------------------------------- list and order
+// ------------------------------------------------------------ il + e il campo
 
-test.describe("lista e ordine", () => {
-  test("CA-7: Da prendere in ordine di aggiunta, con quantità, avatar e conteggi", async ({
-    page,
-    baseURL,
-  }, testInfo) => {
-    await addShopping("A", [
-      { name: "Latte", quantity: "2 l" },
-      "Pane",
-      { name: "Mele", quantity: "1 kg" },
-    ]);
-    await openSpesa(page, baseURL, "A");
-    const section = toTakeSection(page);
-    await expect(titles(section)).toHaveText(["Latte", "Pane", "Mele"]);
-    await expect(section.locator(".sezione__info")).toHaveText("3 cose");
-    await expect(section.locator(".riga-lista__quantita")).toHaveText([
-      "2 l",
-      "",
-      "1 kg",
-    ]);
-    await expect(section.locator(".avatar")).toHaveText(["M", "M", "M"]);
-    if (isMobile(testInfo)) {
-      await expect(switcher(page).locator(".selettore__conteggio")).toHaveText(
-        "3",
-      );
-    } else {
-      await expect(
-        column(page)
-          .locator(".sezione__testa")
-          .first()
-          .locator(".sezione__info"),
-      ).toHaveText("3 da prendere");
-    }
-  });
-
-  test("CA-8: spuntando Pane e poi Mele, Presi mostra Mele sopra Pane e i conteggi", async ({
-    page,
-    baseURL,
-  }, testInfo) => {
-    await addShopping("A", ["Latte", "Pane", "Mele"]);
-    await openSpesa(page, baseURL, "A");
-    await page.getByRole("checkbox", { name: "Preso: Pane" }).click();
-    await expect(
-      page.getByRole("checkbox", { name: "Preso: Pane" }),
-    ).toHaveCount(0);
-    await page.getByRole("checkbox", { name: "Preso: Mele" }).click();
-    await expect(titles(takenSection(page))).toHaveText(["Mele", "Pane"]);
-    await expect(takenSection(page).locator(".sezione__info")).toHaveText("2");
-    await expect(toTakeSection(page).locator(".sezione__info")).toHaveText(
-      "1 cosa",
-    );
-    if (!isMobile(testInfo)) {
-      await expect(
-        column(page)
-          .locator(".sezione__testa")
-          .first()
-          .locator(".sezione__info"),
-      ).toHaveText("1 da prendere");
-    }
-  });
-
-  test("CA-9: la spunta porta la riga in Presi entro 2 secondi e resta dopo il ricaricamento", async ({
+test.describe("il + e il campo", () => {
+  test("CA-3: il + apre il campo con il fuoco, i chip senza quelli già in lista (telefono)", async ({
     page,
     baseURL,
   }) => {
-    await addShopping("A", ["Latte", "Pane"]);
-    await openSpesa(page, baseURL, "A");
-    await page.getByRole("checkbox", { name: "Preso: Latte" }).click();
-    const done = page.getByRole("checkbox", {
-      name: "Rimetti in lista: Latte",
+    test.skip(!isPhone(page), "telefono");
+    await seedL1();
+    await openSpesa(page, baseURL);
+    const plus = page.getByTestId("spesa-piu");
+    await expect(plus).toHaveAttribute("aria-expanded", "false");
+    await plus.click();
+    await expect(plus).toHaveAttribute("aria-expanded", "true");
+    const input = spesaField(page);
+    await expect(input).toBeFocused();
+    await expect(input).toHaveAttribute("placeholder", "Cosa manca?");
+    const chips = page.getByRole("group", { name: "Le più comuni" });
+    await expect(chips.getByRole("button")).toHaveText([
+      "Frutta",
+      "Caffè",
+      "Carta igienica",
+      // The dog of the Nest (Biscotto) has its own thing
+      "Crocchette per Biscotto",
+    ]);
+    await expect(
+      chips.getByRole("button", { name: "Aggiungi Frutta" }),
+    ).toBeVisible();
+  });
+
+  test("CA-4: «  Detersivo   per i piatti » diventa una cosa, 4 da prendere, campo vuoto con il fuoco", async ({
+    page,
+    baseURL,
+  }) => {
+    await seedL1();
+    await openSpesa(page, baseURL);
+    await showSpesaField(page);
+    const input = spesaField(page);
+    await input.fill("  Detersivo   per i piatti ");
+    await input.press("Enter");
+    await expect(titles(toTakeSection(page)).last()).toHaveText(
+      "Detersivo per i piatti",
+    );
+    await expect(spesaTitle(page)).toHaveAccessibleName("Spesa 4 da prendere");
+    await expect(input).toHaveValue("");
+    await expect(input).toBeFocused();
+    await expect
+      .poll(async () => (await readShopping("A")).toTake)
+      .toContain("Detersivo per i piatti");
+  });
+
+  test("CA-5: le virgole dividono, il doppione dà il toast, 5 da prendere", async ({
+    page,
+    baseURL,
+  }) => {
+    await seedL1();
+    await openSpesa(page, baseURL);
+    await showSpesaField(page);
+    const input = spesaField(page);
+    await input.fill("carta da forno, limoni,, latte, Limoni");
+    await input.press("Enter");
+    await expect(titles(toTakeSection(page))).toHaveText([
+      "Latte",
+      "Pane",
+      "Uova",
+      "carta da forno",
+      "limoni",
+    ]);
+    await expect(toast(page)).toHaveText("Latte è già in lista.");
+    await expect(spesaTitle(page)).toHaveAccessibleName("Spesa 5 da prendere");
+    await expect
+      .poll(async () => (await readShopping("A")).toTake)
+      .toEqual(["Latte", "Pane", "Uova", "carta da forno", "limoni"]);
+  });
+
+  test("CA-6: campo vuoto, spazi o «, ,» non partono; 81 caratteri diventano 80", async ({
+    page,
+    baseURL,
+  }) => {
+    await seedL1();
+    await openSpesa(page, baseURL);
+    await showSpesaField(page);
+    const inserts = countInserts(page);
+    const input = spesaField(page);
+    await input.press("Enter");
+    await input.fill("    ");
+    await input.press("Enter");
+    await input.fill(", ,");
+    await input.press("Enter");
+    await input.fill("a".repeat(81));
+    await expect(input).toHaveValue("a".repeat(80));
+    await input.fill("");
+    // Nothing left the page: wait for a refetch-free moment, then count.
+    await expect.poll(() => inserts()).toBe(0);
+    await expect(titles(toTakeSection(page))).toHaveCount(3);
+  });
+
+  test("CA-7: Esc chiude il campo, il fuoco torna sul +, il testo resta (telefono)", async ({
+    page,
+    baseURL,
+  }) => {
+    test.skip(!isPhone(page), "telefono");
+    await seedL1();
+    await openSpesa(page, baseURL);
+    await showSpesaField(page);
+    const inserts = countInserts(page);
+    const input = spesaField(page);
+    await input.fill("Lampadine");
+    await input.press("Escape");
+    await expect(spesaField(page)).toHaveCount(0);
+    const plus = page.getByTestId("spesa-piu");
+    await expect(plus).toBeFocused();
+    await expect(plus).toHaveAttribute("aria-expanded", "false");
+    await plus.click();
+    await expect(spesaField(page)).toHaveValue("Lampadine");
+    expect(inserts()).toBe(0);
+  });
+
+  test("CA-8: un insert che risponde 500 toglie la riga, dà il toast e rimette il testo", async ({
+    page,
+    baseURL,
+  }) => {
+    await seedL1();
+    await openSpesa(page, baseURL);
+    await showSpesaField(page);
+    await page.route(/\/rest\/v1\/shopping_items/, async (route) => {
+      if (route.request().method() === "POST") {
+        await route.fulfill({
+          status: 500,
+          contentType: "application/json",
+          headers: { "access-control-allow-origin": "*" },
+          body: JSON.stringify({ code: "XX000", message: "boom" }),
+        });
+        return;
+      }
+      await route.continue();
     });
-    await expect(done).toBeVisible({ timeout: 2000 });
-    await expect(done).toHaveAttribute("aria-checked", "true");
-    await expect(row(takenSection(page), "Latte")).toHaveCount(1);
-    await expect(row(toTakeSection(page), "Latte")).toHaveCount(0);
+    const input = spesaField(page);
+    await input.fill("Lampadine");
+    await input.press("Enter");
+    await expect(toast(page)).toHaveText(SAVE_FAILED);
+    await expect(titles(toTakeSection(page))).toHaveText([
+      "Latte",
+      "Pane",
+      "Uova",
+    ]);
+    await expect(input).toHaveValue("Lampadine");
+  });
+});
+
+// -------------------------------------------------------------------- spunta
+
+test.describe("spunta", () => {
+  test("CA-9: il tondo si riempie subito, dopo l'attesa Latte è la prima di «Prese»", async ({
+    page,
+    baseURL,
+  }) => {
+    await seedL1();
+    await openSpesa(page, baseURL);
+    await page.getByRole("checkbox", { name: "Preso: Latte" }).click();
+    // The name changes with the tick: «Rimetti in lista: Latte».
+    await expect(
+      page.getByRole("checkbox", { name: "Rimetti in lista: Latte" }),
+    ).toBeChecked();
+    await expect(titles(toTakeSection(page)).first()).toHaveText("Latte");
+    await expect(titles(takenSection(page)).first()).toHaveText("Latte");
+    await expect(takenHeading(page)).toHaveText("Prese · 3");
+    await expect(spesaTitle(page)).toHaveAccessibleName("Spesa 2 da prendere");
     await expect
       .poll(async () => (await readShopping("A")).taken)
-      .toEqual(["Latte"]);
-    await page.reload();
-    await expect(
-      takenSection(page).getByRole("checkbox", {
-        name: "Rimetti in lista: Latte",
-      }),
-    ).toBeVisible();
+      .toEqual(["Latte", "Yogurt", "Mele"]);
   });
 
-  test("CA-9: la riga spuntata resta al suo posto per 600 ms e poi passa in Presi", async ({
+  test("CA-10: «Rimetti in lista: Mele» la porta per ultima tra quelle da prendere", async ({
     page,
     baseURL,
   }) => {
-    await addShopping("A", ["Latte", "Pane"]);
-    await signInAs(page.context(), baseURL as string, "A");
-    await page.clock.install({ time: new Date() });
-    await page.goto("/casa/spesa");
-    await expect(field(page)).toBeVisible();
-    await page.clock.pauseAt(new Date(Date.now() + 5000));
-    const tick = page.getByRole("checkbox", { name: "Preso: Latte" });
-    await tick.click();
-    // Done at once, but still in its place.
-    const checked = toTakeSection(page).getByRole("checkbox", {
-      name: "Rimetti in lista: Latte",
-    });
-    await expect(checked).toHaveAttribute("aria-checked", "true");
-    await expect(row(takenSection(page), "Latte")).toHaveCount(0);
-    await page.clock.runFor(550);
-    await expect(row(takenSection(page), "Latte")).toHaveCount(0);
-    await page.clock.runFor(100);
-    await expect(row(takenSection(page), "Latte")).toHaveCount(1);
-    await expect(row(toTakeSection(page), "Latte")).toHaveCount(0);
-  });
-
-  test("CA-10: «Rimetti in lista» riporta la cosa al suo posto, anche dopo il ricaricamento", async ({
-    page,
-    baseURL,
-  }) => {
-    await addShopping("A", ["Latte", "Pane", "Mele"]);
-    await takeShopping("A", ["Latte"]);
-    await openSpesa(page, baseURL, "A");
-    await expect(titles(toTakeSection(page))).toHaveText(["Pane", "Mele"]);
+    await seedL1();
+    await openSpesa(page, baseURL);
     await page
-      .getByRole("checkbox", { name: "Rimetti in lista: Latte" })
+      .getByRole("checkbox", { name: "Rimetti in lista: Mele" })
       .click();
     await expect(titles(toTakeSection(page))).toHaveText([
       "Latte",
       "Pane",
+      "Uova",
       "Mele",
     ]);
-    await expect(takenSection(page)).toHaveCount(0);
     await expect
       .poll(async () => (await readShopping("A")).toTake)
-      .toEqual(["Latte", "Pane", "Mele"]);
-    await page.reload();
-    await expect(titles(toTakeSection(page))).toHaveText([
-      "Latte",
-      "Pane",
-      "Mele",
-    ]);
+      .toEqual(["Latte", "Pane", "Uova", "Mele"]);
   });
 
-  test("CA-11: senza cose prese non ci sono Presi né forbici", async ({
+  test("CA-11: con tutto preso c'è «Tutto preso» e «Prese» con 5", async ({
     page,
     baseURL,
   }) => {
-    await addShopping("A", ["Latte", "Pane"]);
-    await openSpesa(page, baseURL, "A");
-    await expect(toTakeSection(page)).toBeVisible();
-    await expect(takenHeading(page)).toHaveCount(0);
-    await expect(takenSection(page)).toHaveCount(0);
-    await expect(blade(page)).toHaveCount(0);
+    await seedL1();
+    await takeShopping("A", ["Latte", "Pane", "Uova"]);
+    await openSpesa(page, baseURL);
+    await expect(page.getByTestId("spesa-tutto-preso")).toHaveText(
+      "Tutto preso",
+    );
+    await expect(toTakeSection(page)).toHaveCount(0);
+    await expect(takenHeading(page)).toHaveText("Prese · 5");
   });
 });
 
-// ------------------------------------------------------------------ quick add
+// -------------------------------------------------------------------- Svuota
 
-test.describe("campo rapido", () => {
-  test("CA-12: Invio aggiunge in fondo con l'avatar, il campo resta a fuoco, la cosa resta dopo il ricaricamento", async ({
+test.describe("Svuota", () => {
+  test("CA-12: il foglio «Svuota la lista» con le due scelte e i numeri", async ({
     page,
     baseURL,
   }) => {
-    const logged: string[] = [];
-    page.on("console", (message) => logged.push(message.text()));
-    await addShopping("A", ["Latte"]);
-    await openSpesa(page, baseURL, "A");
-    const input = field(page);
-    await input.fill("Pomodori");
-    await input.press("Enter");
-    const rows = toTakeSection(page).getByRole("listitem");
-    await expect(titles(toTakeSection(page))).toHaveText(["Latte", "Pomodori"]);
-    await expect(rows.last().locator(".avatar")).toHaveText("M");
-    await expect(input).toHaveValue("");
-    await expect(input).toBeFocused();
-    await expect
-      .poll(async () => (await readShopping("A")).toTake)
-      .toEqual(["Latte", "Pomodori"]);
-    await page.reload();
-    await expect(titles(toTakeSection(page))).toHaveText(["Latte", "Pomodori"]);
-    // The text typed by the user is never written in the console.
-    expect(logged.filter((text) => text.includes("Pomodori"))).toEqual([]);
-  });
-
-  test("CA-12: il nome si può aggiungere anche subito di seguito, con il fuoco sul campo", async ({
-    page,
-    baseURL,
-  }) => {
-    await addShopping("A", ["Latte"]);
-    await openSpesa(page, baseURL, "A");
-    const input = field(page);
-    await input.fill("Burro");
-    await input.press("Enter");
-    await input.fill("Sale");
-    await input.press("Enter");
-    await expect(titles(toTakeSection(page))).toHaveText([
-      "Latte",
-      "Burro",
-      "Sale",
-    ]);
-    await expect(input).toBeFocused();
-  });
-
-  test("CA-13: il testo viene ripulito dagli spazi", async ({
-    page,
-    baseURL,
-  }) => {
-    await addShopping("A", ["Latte"]);
-    await openSpesa(page, baseURL, "A");
-    const input = field(page);
-    await input.fill("   Basilico   fresco  ");
-    await input.press("Enter");
-    const added = titles(toTakeSection(page)).last();
-    await expect(added).toHaveText("Basilico fresco");
-    // toHaveText normalises the spaces: the exact text is checked on the DOM too.
-    expect(await added.evaluate((node) => node.textContent)).toBe(
-      "Basilico fresco",
-    );
-    await expect
-      .poll(async () => (await readShopping("A")).toTake)
-      .toEqual(["Latte", "Basilico fresco"]);
-  });
-
-  test("CA-14: Invio con il campo vuoto o di soli spazi non fa nulla", async ({
-    page,
-    baseURL,
-  }) => {
-    await addShopping("A", ["Latte", "Pane"]);
-    await openSpesa(page, baseURL, "A");
-    const rows = toTakeSection(page).getByRole("listitem");
-    await expect(rows).toHaveCount(2);
-    const input = field(page);
-    await input.press("Enter");
-    await input.fill("     ");
-    await input.press("Enter");
-    await holdsFor(
-      1000,
-      async () =>
-        (await rows.count()) === 2 &&
-        (await toast(page).count()) === 0 &&
-        (await alerts(page).count()) === 0,
-      "righe, avvisi e toast devono restare invariati",
-    );
-    expect((await readShopping("A")).toTake).toEqual(["Latte", "Pane"]);
-  });
-
-  test("CA-15: il campo accetta al massimo 80 caratteri e la riga salvata ne ha 80", async ({
-    page,
-    baseURL,
-  }) => {
-    await addShopping("A", ["Latte"]);
-    await openSpesa(page, baseURL, "A");
-    const input = field(page);
-    const typed = "abcdefghij".repeat(9);
-    await input.pressSequentially(typed);
-    await expect(input).toHaveValue(typed.slice(0, 80));
-    await input.press("Enter");
-    await expect(titles(toTakeSection(page))).toHaveCount(2);
-    await expect
-      .poll(async () => (await readShopping("A")).toTake[1]?.length)
-      .toBe(80);
-  });
-
-  test("CA-16: un doppione in Da prendere non si aggiunge e compare il toast", async ({
-    page,
-    baseURL,
-  }) => {
-    await addShopping("A", ["Latte"]);
-    await openSpesa(page, baseURL, "A");
-    const input = field(page);
-    await input.fill("latte");
-    await input.press("Enter");
-    await expect(toast(page)).toContainText("Latte");
-    await expect(toast(page)).toContainText("già in lista");
-    await expect(input).toHaveValue("");
-    await holdsFor(
-      800,
-      async () =>
-        (await toTakeSection(page).getByRole("listitem").count()) === 1,
-      "nessuna riga nuova",
-    );
-    expect((await readShopping("A")).toTake).toEqual(["Latte"]);
-  });
-
-  test("CA-16: il doppione ignora maiuscole e spazi; se è solo in Presi si aggiunge", async ({
-    page,
-    baseURL,
-  }) => {
-    await addShopping("A", ["Latte", "Pane"]);
-    await takeShopping("A", ["Pane"]);
-    await openSpesa(page, baseURL, "A");
-    const input = field(page);
-    await input.fill("  LATTE ");
-    await input.press("Enter");
-    await expect(toast(page)).toContainText("già in lista");
-    await input.fill("pane");
-    await input.press("Enter");
-    await expect(titles(toTakeSection(page))).toHaveText(["Latte", "pane"]);
-    await expect(titles(takenSection(page))).toHaveText(["Pane"]);
-  });
-});
-
-// ------------------------------------------------------------- tear and undo
-
-test.describe("strappo e Annulla", () => {
-  test("CA-17: le forbici si chiamano «Togli dalla lista le 3 cose prese» (e al singolare)", async ({
-    page,
-    baseURL,
-  }) => {
-    await addShopping("A", ["Latte", "Pane", "Mele"]);
-    await takeShopping("A", ["Latte", "Pane", "Mele"]);
-    await openSpesa(page, baseURL, "A");
+    await seedL1();
+    await openSpesa(page, baseURL);
+    await svuotaButton(page).click();
+    const sheet = svuotaSheet(page);
+    await expect(sheet).toBeVisible();
+    const taken = sheet.getByRole("radio", { name: /^Togli le cose prese/ });
+    await expect(taken).toBeChecked();
+    await expect(taken).toContainText("2 cose. Quelle da prendere restano.");
     await expect(
-      page.getByRole("button", { name: "Togli dalla lista le 3 cose prese" }),
-    ).toBeVisible();
-    await page
-      .getByRole("checkbox", { name: "Rimetti in lista: Latte" })
-      .click();
-    await page
-      .getByRole("checkbox", { name: "Rimetti in lista: Pane" })
-      .click();
-    await expect(
-      page.getByRole("button", { name: "Togli dalla lista la cosa presa" }),
-    ).toBeVisible();
-  });
-
-  test("CA-18: trascinando le forbici all'85% le tre cose spariscono con il toast", async ({
-    page,
-    baseURL,
-  }) => {
-    await addShopping("A", ["Latte", "Pane", "Mele", "Uova", "Caffè"]);
-    await takeShopping("A", ["Latte", "Pane", "Mele"]);
-    await openSpesa(page, baseURL, "A");
-    await expect(titles(takenSection(page))).toHaveCount(3);
-    await dragBlade(page, 0.85);
-    await expect(takenSection(page)).toHaveCount(0);
-    await expect(blade(page)).toHaveCount(0);
-    await expect(titles(toTakeSection(page))).toHaveText(["Uova", "Caffè"]);
-    await expect(toast(page)).toHaveText(/3 cose tolte dalla lista\./);
-    await expect(
-      toast(page).getByRole("button", { name: "Annulla" }),
-    ).toBeVisible();
-    await expect.poll(async () => (await readShopping("A")).taken).toEqual([]);
-    await expect(toast(page)).toBeHidden({ timeout: 10_000 });
-    await page.reload();
-    await expect(titles(toTakeSection(page))).toHaveText(["Uova", "Caffè"]);
-    await expect(takenSection(page)).toHaveCount(0);
-  });
-
-  test("CA-19: trascinando le forbici al 50% e rilasciandole non succede niente", async ({
-    page,
-    baseURL,
-  }) => {
-    await addShopping("A", ["Latte", "Pane", "Mele"]);
-    await takeShopping("A", ["Latte", "Pane", "Mele"]);
-    await openSpesa(page, baseURL, "A");
-    await dragBlade(page, 0.5);
-    await expect(titles(takenSection(page))).toHaveCount(3);
-    await holdsFor(
-      700,
-      async () => (await toast(page).count()) === 0,
-      "nessun toast",
+      sheet.getByRole("radio", { name: /^Svuota tutta la lista/ }),
+    ).toContainText("5 cose: le 3 da prendere e le 2 prese.");
+    await expect(sheet.getByTestId("sheet-azione-piede")).toHaveText(
+      "Togli le cose prese",
     );
-    expect((await readShopping("A")).taken).toHaveLength(3);
+    await expect(sheet.getByTestId("sheet-annulla")).toHaveText("Annulla");
   });
 
-  test("CA-39: trascinando la lama al 75% la lama torna all'inizio e non si toglie nulla", async ({
+  test("CA-13: «Togli le cose prese» senza conferma, toast per 10 secondi", async ({
     page,
     baseURL,
   }) => {
-    await addShopping("A", ["Latte", "Pane", "Mele"]);
-    await takeShopping("A", ["Latte", "Pane", "Mele"]);
-    await openSpesa(page, baseURL, "A");
-    const lama = blade(page);
-    await lama.scrollIntoViewIfNeeded();
-    const start = await lama.boundingBox();
-    const run = await dragBlade(page, 0.75);
-    // Back at the beginning of the line.
-    await expect
-      .poll(async () => Math.round((await lama.boundingBox())?.x ?? -1))
-      .toBe(Math.round(start?.x ?? -2));
-    expect(run).toBeGreaterThan(100);
-    await expect(titles(takenSection(page))).toHaveCount(3);
-    await holdsFor(
-      700,
-      async () => (await toast(page).count()) === 0,
-      "nessun toast",
-    );
-    await page.reload();
-    await expect(titles(takenSection(page))).toHaveCount(3);
-    expect((await readShopping("A")).taken).toHaveLength(3);
-  });
-
-  test("CA-18: durante il trascinamento la lama segue il puntatore (--strappo-avanzamento)", async ({
-    page,
-    baseURL,
-  }) => {
-    await addShopping("A", ["Latte"]);
-    await takeShopping("A", ["Latte"]);
-    await openSpesa(page, baseURL, "A");
-    const lama = blade(page);
-    await lama.hover();
-    const box = await lama.boundingBox();
-    if (!box) throw new Error("Forbici non trovate");
-    const x = box.x + box.width / 2;
-    const y = box.y + box.height / 2;
-    await page.mouse.move(x, y);
-    await page.mouse.down();
-    await page.mouse.move(x + 60, y, { steps: 6 });
-    const strip = page.getByTestId("spesa-strappo");
-    await expect(strip).toHaveClass(/is-trascinato/);
-    await expect
-      .poll(async () =>
-        strip.evaluate((node) =>
-          parseFloat(
-            (node as HTMLElement).style.getPropertyValue(
-              "--strappo-avanzamento",
-            ),
-          ),
-        ),
-      )
-      .toBeCloseTo(60, -1);
-    await page.mouse.up();
-    await expect(strip).not.toHaveClass(/is-trascinato/);
-  });
-
-  test("CA-20: da tastiera, Invio sulle forbici strappa e il fuoco va su «Annulla»", async ({
-    page,
-    baseURL,
-  }) => {
-    await addShopping("A", ["Latte", "Pane", "Mele", "Uova"]);
-    await takeShopping("A", ["Latte", "Pane", "Mele"]);
-    await openSpesa(page, baseURL, "A");
-    await blade(page).focus();
-    await page.keyboard.press("Enter");
+    await seedL1();
+    await openSpesa(page, baseURL);
+    await page.clock.install();
+    await clearTakenByUi(page);
+    await expect(confirmDialog(page)).toHaveCount(0);
+    await expect(svuotaSheet(page)).toHaveCount(0);
     await expect(takenSection(page)).toHaveCount(0);
-    await expect(toast(page)).toHaveText(/3 cose tolte dalla lista\./);
-    const undo = toast(page).getByRole("button", { name: "Annulla" });
-    await expect(undo).toBeVisible();
-    await expect(undo).toBeFocused();
+    await expect(toast(page)).toContainText("2 cose tolte dalla lista.");
+    await expect(undoButton(page)).toBeVisible();
     await expect
-      .poll(async () => (await readShopping("A")).taken, { timeout: 15_000 })
-      .toEqual([]);
-  });
-
-  test("CA-20: da tastiera anche Spazio sulle forbici strappa", async ({
-    page,
-    baseURL,
-  }) => {
-    await addShopping("A", ["Latte", "Pane"]);
-    await takeShopping("A", ["Latte"]);
-    await openSpesa(page, baseURL, "A");
-    await blade(page).focus();
-    await page.keyboard.press("Space");
-    await expect(takenSection(page)).toHaveCount(0);
-    await expect(toast(page)).toHaveText(/1 cosa tolta dalla lista\./);
-    // The page updates first and the server follows: wait for the database.
-    await expect
-      .poll(async () => (await readShopping("A")).taken, { timeout: 15_000 })
-      .toEqual([]);
-  });
-
-  test("CA-21: «Annulla» riporta le cose in Presi nello stesso ordine, anche dopo il ricaricamento", async ({
-    page,
-    baseURL,
-  }) => {
-    await addShopping("A", ["Alfa", "Beta", "Gamma", "Delta"]);
-    await takeShopping("A", ["Alfa", "Beta", "Gamma"]);
-    await openSpesa(page, baseURL, "A");
-    await expect(titles(takenSection(page))).toHaveText([
-      "Gamma",
-      "Beta",
-      "Alfa",
-    ]);
-    await tearByClick(page);
-    await expect(takenSection(page)).toHaveCount(0);
-    // The toast counts down 5 s of real time and stops while the pointer is on
-    // it: without this, a slow write could outlast it before «Annulla» (#690).
-    await toast(page).hover();
-    // «Annulla» only after the tear is written: the restore follows it.
-    await expect
-      .poll(async () => (await readShopping("A")).taken, { timeout: 15_000 })
-      .toEqual([]);
-    await toast(page).getByRole("button", { name: "Annulla" }).click();
-    await expect(titles(takenSection(page))).toHaveText([
-      "Gamma",
-      "Beta",
-      "Alfa",
-    ]);
-    // The page updates first and the server follows: wait for the database
-    // (same wait as CA-20 and CA-22), then reload.
-    await expect
-      .poll(async () => (await readShopping("A")).taken, { timeout: 15_000 })
-      .toEqual(["Gamma", "Beta", "Alfa"]);
-    await page.reload();
-    await expect(titles(takenSection(page))).toHaveText([
-      "Gamma",
-      "Beta",
-      "Alfa",
-    ]);
-  });
-
-  test("CA-21: dopo «Annulla» il fuoco va sulle forbici", async ({
-    page,
-    baseURL,
-  }) => {
-    await addShopping("A", ["Latte", "Pane"]);
-    await takeShopping("A", ["Latte"]);
-    await openSpesa(page, baseURL, "A");
-    await tearByClick(page);
-    // The toast counts down 5 s of real time and stops while the pointer is on
-    // it: without this, a slow write could outlast it before «Annulla» (#690).
-    await toast(page).hover();
-    // «Annulla» only after the tear is written: the restore follows it.
-    await expect
-      .poll(async () => (await readShopping("A")).taken, { timeout: 15_000 })
-      .toEqual([]);
-    await toast(page).getByRole("button", { name: "Annulla" }).click();
-    await expect(blade(page)).toBeFocused();
-  });
-
-  test("CA-22: lo strappo di una sola cosa dice «1 cosa tolta dalla lista.» e dopo 5 secondi non si recupera", async ({
-    page,
-    baseURL,
-  }) => {
-    await addShopping("A", ["Latte", "Pane"]);
-    await takeShopping("A", ["Latte"]);
-    await signInAs(page.context(), baseURL as string, "A");
-    await page.clock.install({ time: new Date() });
-    await page.goto("/casa/spesa");
-    await expect(field(page)).toBeVisible();
-    await page.clock.pauseAt(new Date(Date.now() + 5000));
-    await tearByClick(page);
-    await expect(toast(page)).toHaveText(/1 cosa tolta dalla lista\./);
-    await page.clock.runFor(4800);
+      .poll(async () => await readShopping("A"))
+      .toEqual({ toTake: ["Latte", "Pane", "Uova"], taken: [] });
+    await page.clock.runFor(9000);
     await expect(toast(page)).toBeVisible();
-    await page.clock.runFor(400);
+    await page.clock.runFor(2000);
     await expect(toast(page)).toHaveCount(0);
+  });
+
+  test("CA-14: «Annulla» rimette Mele e Yogurt in «Prese»", async ({
+    page,
+    baseURL,
+  }) => {
+    await seedL1();
+    await openSpesa(page, baseURL);
+    await clearTakenByUi(page);
     await expect(takenSection(page)).toHaveCount(0);
-    // The queue runs on real time: the server may still be writing.
+    await undoButton(page).click();
+    await expect(titles(takenSection(page))).toHaveText(["Yogurt", "Mele"]);
     await expect
-      .poll(async () => (await readShopping("A")).taken, { timeout: 15_000 })
-      .toEqual([]);
+      .poll(async () => (await readShopping("A")).taken)
+      .toEqual(["Yogurt", "Mele"]);
   });
 
-  test("CA-36: un semplice clic sulle forbici strappa subito, con «Annulla»", async ({
+  test("CA-15: «Svuota tutta la lista» chiede la conferma con i numeri", async ({
     page,
     baseURL,
   }) => {
-    await addShopping("A", ["Latte", "Pane", "Mele", "Uova"]);
-    await takeShopping("A", ["Latte", "Pane", "Mele"]);
-    await openSpesa(page, baseURL, "A");
-    await tearByClick(page);
-    await expect(takenSection(page)).toHaveCount(0);
-    await expect(toast(page)).toHaveText(/3 cose tolte dalla lista\./);
-    await expect(
-      toast(page).getByRole("button", { name: "Annulla" }),
-    ).toBeVisible();
-    await expect(titles(toTakeSection(page))).toHaveText(["Uova"]);
-    // Focus after a tap or a drag: the heading «Da prendere».
-    await expect(toTakeHeading(page)).toBeFocused();
-  });
-});
-
-// ----------------------------------------------------------------- empty state
-
-test.describe("stato vuoto", () => {
-  test("CA-23: lista vuota di Marco, chip, messaggio con Laura e nessuna sezione", async ({
-    page,
-    baseURL,
-  }) => {
-    await openSpesa(page, baseURL, "A");
-    await expect(
-      page.getByRole("textbox", { name: "Cosa manca in casa?" }),
-    ).toHaveAttribute("placeholder", "Cosa manca in casa?");
-    await expect(
-      commonSection(page).getByRole("heading", { name: "Le più comuni" }),
-    ).toBeVisible();
-    await expect(commonSection(page).locator(".sezione__info")).toHaveText(
-      "un tocco per aggiungere",
+    await seedL1();
+    await openSpesa(page, baseURL);
+    await svuotaButton(page).click();
+    const sheet = svuotaSheet(page);
+    await sheet.getByRole("radio", { name: /^Svuota tutta la lista/ }).click();
+    await sheet.getByTestId("sheet-azione-piede").click();
+    const dialog = confirmDialog(page);
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText(
+      "Tolgo 5 cose, anche le 3 ancora da prendere. Vale per tutti nel Nest. Subito dopo puoi ancora annullare.",
     );
-    await expect(chips(page).getByRole("button")).toHaveText([
-      ...COMMON,
-      "Crocchette per Biscotto",
-    ]);
+    await expect(dialog.getByRole("button", { name: "Annulla" })).toBeVisible();
     await expect(
-      page.getByText("Una lista per tutta la casa", { exact: true }),
-    ).toBeVisible();
-    await expect(
-      page.getByText(
-        "Quando Laura aggiunge qualcosa, lo vedi subito anche tu.",
-      ),
-    ).toBeVisible();
-    await expect(toTakeHeading(page)).toHaveCount(0);
-    await expect(takenHeading(page)).toHaveCount(0);
-    await expect(blade(page)).toHaveCount(0);
-  });
-
-  test("CA-24: Casa Bianchi, sei chip senza «Crocchette» e il testo con Paolo", async ({
-    page,
-    baseURL,
-  }) => {
-    await openSpesa(page, baseURL, "B");
-    await expect(chips(page).getByRole("button")).toHaveText([...COMMON]);
-    await expect(
-      chips(page).getByRole("button", { name: /Crocchette/ }),
-    ).toHaveCount(0);
-    await expect(
-      page.getByText(
-        "Quando Paolo aggiunge qualcosa, lo vedi subito anche tu.",
-      ),
+      dialog.getByRole("button", { name: "Svuota tutto" }),
     ).toBeVisible();
   });
 
-  test("CA-25: il tocco su «Uova» aggiunge la cosa e passa allo stato normale", async ({
+  test("CA-16: «Svuota tutto» svuota il Nest, lista vuota e toast", async ({
     page,
     baseURL,
   }) => {
-    await openSpesa(page, baseURL, "A");
-    await page.getByRole("button", { name: "Aggiungi Uova" }).click();
+    await seedL1();
+    await openSpesa(page, baseURL);
+    await clearAllByUi(page);
+    await expect(emptyState(page)).toBeVisible();
     await expect(
-      page.getByText("Una lista per tutta la casa", { exact: true }),
-    ).toHaveCount(0);
-    await expect(titles(toTakeSection(page))).toHaveText(["Uova"]);
-    await expect(toTakeSection(page).locator(".avatar")).toHaveText("M");
-    await expect(chips(page).getByRole("button")).toHaveText([
-      "Latte",
-      "Pane",
-      "Frutta",
-      "Caffè",
-      "Carta igienica",
-      "Crocchette per Biscotto",
-    ]);
+      emptyState(page).getByRole("heading", {
+        name: isPhone(page) ? "La lista è vuota" : "La spesa è vuota",
+      }),
+    ).toBeVisible();
+    await expect(svuotaButton(page)).toHaveCount(0);
+    await expect(toast(page)).toContainText("Lista svuotata: 5 cose tolte.");
+    await expect(undoButton(page)).toBeVisible();
     await expect
-      .poll(async () => (await readShopping("A")).toTake)
-      .toEqual(["Uova"]);
-    await page.reload();
-    await expect(titles(toTakeSection(page))).toHaveText(["Uova"]);
-    await expect(
-      chips(page).getByRole("button", { name: "Aggiungi Uova" }),
-    ).toHaveCount(0);
+      .poll(async () => await readShopping("A"))
+      .toEqual({ toTake: [], taken: [] });
+    if (isPhone(page)) {
+      await expect(
+        emptyState(page).getByRole("button", { name: "Aggiungi alla spesa" }),
+      ).toBeVisible();
+      await expect(
+        emptyState(page).getByText(
+          "Scrivi la prima cosa che manca: la vedono tutti, subito.",
+        ),
+      ).toBeVisible();
+    }
   });
 
-  test("CA-25: con tutte le cose strappate si torna allo stato vuoto", async ({
+  test("CA-17: «Annulla» del toast rimette tutto nello stesso ordine", async ({
     page,
     baseURL,
   }) => {
-    await addShopping("A", ["Latte"]);
-    await takeShopping("A", ["Latte"]);
-    await openSpesa(page, baseURL, "A");
-    await tearByClick(page);
-    await expect(
-      page.getByText("Una lista per tutta la casa", { exact: true }),
-    ).toBeVisible();
-    await expect(toast(page)).toHaveText(/1 cosa tolta dalla lista\./);
-  });
-});
-
-// ------------------------------------------------------ few things to take
-
-test.describe("«Le più comuni» con poche cose", () => {
-  test("CA-37: con 3 cose da prendere non c'è, con una sola compare senza i chip già in lista", async ({
-    page,
-    baseURL,
-  }) => {
-    await addShopping("A", ["Latte", "Pane", "Mele"]);
-    await openSpesa(page, baseURL, "A");
-    await expect(toTakeSection(page)).toBeVisible();
-    await expect(commonSection(page)).toHaveCount(0);
-    await page.getByRole("checkbox", { name: "Preso: Pane" }).click();
-    await page.getByRole("checkbox", { name: "Preso: Mele" }).click();
-    await expect(titles(takenSection(page))).toHaveCount(2);
-    await expect(chips(page).getByRole("button")).toHaveText([
-      "Pane",
-      "Uova",
-      "Frutta",
-      "Caffè",
-      "Carta igienica",
-      "Crocchette per Biscotto",
-    ]);
-    await expect(
-      chips(page).getByRole("button", { name: "Aggiungi Latte" }),
-    ).toHaveCount(0);
-  });
-
-  test("CA-37: con due cose il tocco su un chip porta a tre e la sezione sparisce", async ({
-    page,
-    baseURL,
-  }) => {
-    await addShopping("A", ["Latte", "Pane"]);
-    await openSpesa(page, baseURL, "A");
-    await expect(commonSection(page)).toBeVisible();
-    await page.getByRole("button", { name: "Aggiungi Uova" }).click();
+    await seedL1();
+    await openSpesa(page, baseURL);
+    await clearAllByUi(page);
+    await expect(emptyState(page)).toBeVisible();
+    await undoButton(page).click();
     await expect(titles(toTakeSection(page))).toHaveText([
       "Latte",
       "Pane",
       "Uova",
     ]);
-    await expect(commonSection(page)).toHaveCount(0);
-    // Focus: the section is gone, so the heading «Da prendere».
-    await expect(toTakeHeading(page)).toBeFocused();
+    await expect(titles(takenSection(page))).toHaveText(["Yogurt", "Mele"]);
+    await expect
+      .poll(async () => await readShopping("A"))
+      .toEqual({
+        toTake: ["Latte", "Pane", "Uova"],
+        taken: ["Yogurt", "Mele"],
+      });
   });
 
-  test("CA-37: un chip dà il fuoco al chip successivo (o al precedente se è l'ultimo)", async ({
+  test("CA-18: «Annulla» della conferma non toglie niente e il fuoco torna su «Svuota»", async ({
     page,
     baseURL,
   }) => {
-    await openSpesa(page, baseURL, "A");
-    await page.getByRole("button", { name: "Aggiungi Uova" }).click();
+    await seedL1();
+    await openSpesa(page, baseURL);
+    let calls = 0;
+    await page.route(/\/rpc\/clear_shopping_list/, async (route) => {
+      calls += 1;
+      await route.continue();
+    });
+    await svuotaButton(page).click();
+    const sheet = svuotaSheet(page);
+    await sheet.getByRole("radio", { name: /^Svuota tutta la lista/ }).click();
+    await sheet.getByTestId("sheet-azione-piede").click();
+    await confirmDialog(page).getByRole("button", { name: "Annulla" }).click();
+    await expect(confirmDialog(page)).toHaveCount(0);
+    await expect(svuotaButton(page)).toBeFocused();
+    await expect(titles(toTakeSection(page))).toHaveCount(3);
+    expect(calls).toBe(0);
+    expect(await readShopping("A")).toEqual({
+      toTake: ["Latte", "Pane", "Uova"],
+      taken: ["Yogurt", "Mele"],
+    });
+  });
+
+  test("CA-19: senza cose prese «Togli le cose prese» è disattivata", async ({
+    page,
+    baseURL,
+  }) => {
+    await addShopping("A", ["Latte", "Pane", "Uova"]);
+    await openSpesa(page, baseURL);
+    await svuotaButton(page).click();
+    const sheet = svuotaSheet(page);
+    const taken = sheet.getByRole("radio", { name: /^Togli le cose prese/ });
+    await expect(taken).toHaveAttribute("aria-disabled", "true");
+    await expect(taken).toContainText("Nessuna cosa presa.");
     await expect(
-      page.getByRole("button", { name: "Aggiungi Frutta" }),
-    ).toBeFocused();
-    await page
-      .getByRole("button", { name: "Aggiungi Crocchette per Biscotto" })
-      .click();
-    await expect(
-      page.getByRole("button", { name: "Aggiungi Carta igienica" }),
-    ).toBeFocused();
-    await expect(page.getByTestId("spesa-annuncio")).toHaveText(
-      "Aggiunto: Crocchette per Biscotto",
+      sheet.getByRole("radio", { name: /^Svuota tutta la lista/ }),
+    ).toBeChecked();
+    await expect(sheet.getByTestId("sheet-azione-piede")).toHaveText(
+      "Svuota tutta la lista",
     );
   });
 
-  test("CA-38: «Tutto preso» con i presi, le forbici e senza il conteggio", async ({
-    page,
-    baseURL,
-  }, testInfo) => {
-    await addShopping("A", ["Latte", "Pane"]);
-    await takeShopping("A", ["Latte", "Pane"]);
-    await openSpesa(page, baseURL, "A");
-    const section = toTakeSection(page);
-    await expect(toTakeHeading(page)).toBeVisible();
-    await expect(
-      section.getByText("Tutto preso", { exact: true }),
-    ).toBeVisible();
-    await expect(
-      section.getByText(
-        "Quando hai finito, togli i presi con le forbici qui sotto.",
-      ),
-    ).toBeVisible();
-    await expect(section.locator(".sezione__info")).toHaveCount(0);
-    await expect(takenHeading(page)).toBeVisible();
-    await expect(titles(takenSection(page))).toHaveText(["Pane", "Latte"]);
-    await expect(blade(page)).toBeVisible();
-    if (isMobile(testInfo)) {
-      await expect(switcher(page).locator(".selettore__conteggio")).toHaveCount(
-        0,
-      );
-    } else {
-      await expect(
-        column(page)
-          .locator(".sezione__testa")
-          .first()
-          .locator(".sezione__info"),
-      ).toHaveCount(0);
-    }
-    // With 0 things to take «Le più comuni» is there (without the taken ones' rule).
-    await expect(commonSection(page)).toBeVisible();
-    await expect(
-      chips(page).getByRole("button", { name: "Aggiungi Latte" }),
-    ).toBeVisible();
-  });
-
-  test("CA-38: spuntando l'ultima cosa si arriva a «Tutto preso» con il fuoco sul tondo", async ({
+  test("CA-20: se clear_shopping_list risponde 500 la lista resta e c'è il toast", async ({
     page,
     baseURL,
   }) => {
-    await addShopping("A", ["Latte"]);
-    await openSpesa(page, baseURL, "A");
-    await page.getByRole("checkbox", { name: "Preso: Latte" }).click();
-    await expect(page.getByText("Tutto preso", { exact: true })).toBeVisible();
-    await expect(
-      takenSection(page).getByRole("checkbox", {
-        name: "Rimetti in lista: Latte",
-      }),
-    ).toBeFocused();
+    await seedL1();
+    await openSpesa(page, baseURL);
+    await page.route(/\/rpc\/clear_shopping_list/, async (route) => {
+      await route.fulfill({
+        status: 500,
+        contentType: "application/json",
+        headers: { "access-control-allow-origin": "*" },
+        body: JSON.stringify({ code: "XX000", message: "boom" }),
+      });
+    });
+    await clearAllByUi(page);
+    await expect(toast(page)).toHaveText(SAVE_FAILED);
+    await expect(page.getByTestId("spesa-riga")).toHaveCount(5);
+    await expect(confirmDialog(page)).toHaveCount(0);
   });
-});
 
-// --------------------------------------------------------------------- realtime
-
-test.describe("tempo reale", () => {
-  test("CA-26: quello che Paolo aggiunge compare da Giulia entro 5 secondi", async ({
+  test("CA-21: due browser, lo svuotamento arriva al secondo entro 5 secondi", async ({
     page,
     browser,
     baseURL,
   }, testInfo) => {
-    test.slow(); // the wait for the realtime server can take up to 20 s
+    test.slow();
+    await seedL1();
+    const realtimeListens = watchRealtime(page);
+    await openSpesa(page, baseURL);
+    const second = await openSecond(browser, baseURL, testInfo, "A");
+    try {
+      await expect.poll(realtimeListens, { timeout: 20_000 }).toBe(true);
+      await clearAllByUi(page);
+      await expect(emptyState(second.page)).toBeVisible({ timeout: 5000 });
+      await expect(emptyState(second.page).getByRole("heading")).toHaveText(
+        isPhone(second.page) ? "La lista è vuota" : "La spesa è vuota",
+      );
+    } finally {
+      await second.context.close();
+    }
+  });
+
+  test("CA-22: restore lenta di un secondo, «Annulla» e ricarico subito: le 5 cose tornano", async ({
+    page,
+    baseURL,
+  }) => {
+    await seedL1();
+    await page.addInitScript(() => {
+      const original = window.fetch.bind(window);
+      window.fetch = (input, init) => {
+        const url =
+          typeof input === "string"
+            ? input
+            : input instanceof URL
+              ? input.href
+              : input.url;
+        if (!url.includes("/rpc/restore_shopping_items") || init?.keepalive) {
+          return original(input, init);
+        }
+        return new Promise<Response>((resolve, reject) => {
+          window.setTimeout(() => {
+            original(input, init).then(resolve, reject);
+          }, 1000);
+        });
+      };
+    });
+    await openSpesa(page, baseURL);
+    await clearAllByUi(page);
+    await expect(emptyState(page)).toBeVisible();
+    await undoButton(page).click();
+    await page.reload();
+    await expect
+      .poll(async () => await readShopping("A"), { timeout: 10_000 })
+      .toEqual({
+        toTake: ["Latte", "Pane", "Uova"],
+        taken: ["Yogurt", "Mele"],
+      });
+  });
+});
+
+// ------------------------------------------------------ vuota e dodici ore
+
+test.describe("lista vuota e 12 ore", () => {
+  test("CA-23: il pulsante del vuoto apre il campo con il fuoco (telefono)", async ({
+    page,
+    baseURL,
+  }) => {
+    test.skip(!isPhone(page), "telefono");
+    await openSpesa(page, baseURL);
+    await expect(emptyState(page)).toBeVisible();
+    await emptyState(page)
+      .getByRole("button", { name: "Aggiungi alla spesa" })
+      .click();
+    await expect(spesaField(page)).toBeFocused();
+    await expect(page.getByTestId("spesa-piu")).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+  });
+
+  test("CA-24: passate le 12 ore le cose prese spariscono da sole", async ({
+    page,
+    baseURL,
+  }) => {
+    test.slow();
+    await seedL1();
+    const realtimeListens = watchRealtime(page);
+    await openSpesa(page, baseURL);
+    await expect.poll(realtimeListens, { timeout: 20_000 }).toBe(true);
+    const admin = createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL as string,
+      process.env.SUPABASE_SECRET_KEY as string,
+      { auth: { persistSession: false } },
+    );
+    const at = new Date(Date.now() + (12 * 60 + 1) * 60_000).toISOString();
+    const { error } = await admin.rpc("run_shopping_purge", {
+      p_household_id: HOME_A,
+      p_at: at,
+    });
+    expect(error).toBeNull();
+    await expect(takenSection(page)).toHaveCount(0, { timeout: 10_000 });
+    await expect(titles(toTakeSection(page))).toHaveText([
+      "Latte",
+      "Pane",
+      "Uova",
+    ]);
+  });
+});
+
+// ------------------------------------------------------------------ senza rete
+
+test.describe("senza rete", () => {
+  test("CA-25: offline si aggiunge e si spunta, tornata la rete tutto parte", async ({
+    page,
+    baseURL,
+  }) => {
+    await seedL1();
+    await openSpesa(page, baseURL);
+    await showSpesaField(page);
+    await page.context().setOffline(true);
+    const input = spesaField(page);
+    await input.fill("Lampadine");
+    await input.press("Enter");
+    await page.getByRole("checkbox", { name: "Preso: Pane" }).click();
+    await expect(offlineNote(page)).toContainText("Sei senza rete.");
+    await expect(page.getByRole("button", { name: "Riprova" })).toHaveCount(0);
+    await expect(
+      toTakeSection(page)
+        .getByRole("listitem")
+        .filter({ hasText: "Lampadine" })
+        .locator(".riga-lista__info"),
+    ).toHaveText("In attesa di connessione");
+    await expect(
+      takenSection(page)
+        .getByRole("listitem")
+        .filter({ hasText: "Pane" })
+        .locator(".riga-lista__info"),
+    ).toHaveText("Preso da te · in attesa di connessione");
+    await page.context().setOffline(false);
+    await expect(offlineNote(page)).toHaveCount(0, { timeout: 5000 });
+    await expect(page.getByText("in attesa di connessione")).toHaveCount(0, {
+      timeout: 5000,
+    });
+    await expect
+      .poll(async () => await readShopping("A"))
+      .toEqual({
+        toTake: ["Latte", "Uova", "Lampadine"],
+        taken: ["Pane", "Yogurt", "Mele"],
+      });
+  });
+
+  test("CA-26: offline «Svuota tutta la lista» è disattivata, «Togli le cose prese» parte al ritorno", async ({
+    page,
+    baseURL,
+  }) => {
+    await seedL1();
+    await openSpesa(page, baseURL);
+    await page.context().setOffline(true);
+    await svuotaButton(page).click();
+    const sheet = svuotaSheet(page);
+    const all = sheet.getByRole("radio", { name: /^Svuota tutta la lista/ });
+    await expect(all).toHaveAttribute("aria-disabled", "true");
+    await expect(all).toContainText("Serve la connessione.");
+    await sheet.getByTestId("sheet-azione-piede").click();
+    await expect(takenSection(page)).toHaveCount(0);
+    await page.context().setOffline(false);
+    await expect
+      .poll(async () => await readShopping("A"), { timeout: 5000 })
+      .toEqual({ toTake: ["Latte", "Pane", "Uova"], taken: [] });
+  });
+});
+
+// ------------------------------------------------------------- computer 1280
+
+test.describe("computer", () => {
+  test("CA-27: la voce Spesa, il titolo con «Svuota» e il campo con il suggerimento «N»", async ({
+    page,
+    baseURL,
+  }) => {
+    test.skip(isPhone(page), "computer");
+    await seedL1();
+    await openSpesa(page, baseURL);
+    const nav = page.getByRole("navigation", { name: "Sezioni di Casa" });
+    const entry = nav.getByRole("link", { name: /^Spesa/ });
+    await expect(entry).toHaveAttribute("aria-current", "page");
+    await expect(entry).toContainText("3 da prendere");
+    await expect(spesaTitle(page)).toHaveText("Spesa 3 da prendere");
+    await expect(svuotaButton(page)).toBeVisible();
+    await expect(page.getByTestId("spesa-piu")).toHaveCount(0);
+    await expect(spesaField(page)).toBeVisible();
+    await expect(page.locator(".campo-rapido-2 kbd.tasto")).toHaveText("N");
+    await expect(takenHeading(page)).toBeVisible();
+  });
+
+  test("CA-28: lista vuota, testo del computer, niente pulsante e fuoco nel campo", async ({
+    page,
+    baseURL,
+  }) => {
+    test.skip(isPhone(page), "computer");
+    await openSpesa(page, baseURL);
+    await expect(
+      emptyState(page).getByText("La spesa è vuota", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      emptyState(page).getByText(
+        "Scrivi qui sopra la prima cosa. Con una virgola ne aggiungi più di una: «latte, pane, uova».",
+      ),
+    ).toBeVisible();
+    await expect(emptyState(page).getByRole("button")).toHaveCount(0);
+    await expect(spesaField(page)).toBeFocused();
+  });
+
+  test("CA-29: N porta il fuoco nel campo; con il fuoco nel campo scrive «n»", async ({
+    page,
+    baseURL,
+  }) => {
+    test.skip(isPhone(page), "computer");
+    await seedL1();
+    await openSpesa(page, baseURL);
+    await page.getByRole("heading", { level: 1 }).evaluate((node) => {
+      (node as HTMLElement).focus();
+    });
+    await page.keyboard.press("n");
+    await expect(spesaField(page)).toBeFocused();
+    await page.keyboard.press("n");
+    await expect(spesaField(page)).toHaveValue("n");
+  });
+
+  test("CA-30: «Togli le cose prese» e «Svuota tutto» danno gli stessi risultati", async ({
+    page,
+    baseURL,
+  }) => {
+    await seedL1();
+    await openSpesa(page, baseURL);
+    await clearTakenByUi(page);
+    await expect(toast(page)).toContainText("2 cose tolte dalla lista.");
+    await clearAllByUi(page);
+    await expect(toast(page)).toContainText("Lista svuotata: 3 cose tolte.");
+    await expect
+      .poll(async () => await readShopping("A"))
+      .toEqual({ toTake: [], taken: [] });
+  });
+});
+
+// ------------------------------------------------------ isolamento e privacy
+
+test.describe("isolamento e privacy", () => {
+  test("CA-31: Giulia non vede le cose del Nest A, né nel documento né nelle risposte", async ({
+    page,
+    baseURL,
+  }) => {
+    await seedL1();
+    const ids = await idsOfShopping("A");
+    expect(ids).toHaveLength(5);
+    // The raw text of every response (the document with its RSC payload, where
+    // the quotes are escaped, and the calls to the API), not only the DOM.
+    const bodies: string[] = [];
+    page.on("response", async (response) => {
+      try {
+        const type = response.headers()["content-type"] ?? "";
+        if (/image|font|css|javascript/.test(type)) return;
+        bodies.push(await response.text());
+      } catch {
+        // a redirect or a closed page has no body
+      }
+    });
+    await openSpesa(page, baseURL, "B");
+    await expect(page.getByTestId("spesa-riga")).toHaveCount(0);
+    const all = [await page.content(), ...bodies].join("\n");
+    for (const name of ["Latte", "Pane", "Uova", "Mele", "Yogurt"]) {
+      expect(all, `${name} nelle risposte di rete`).not.toMatch(
+        new RegExp(`name\\\\*":\\\\*"${name}\\\\*"`),
+      );
+      await expect(
+        page.getByRole("listitem").filter({ hasText: name }),
+      ).toHaveCount(0);
+    }
+    for (const id of ids)
+      expect(all, "id di una cosa del Nest A").not.toContain(id);
+    expect(all).not.toContain(HOME_A);
+  });
+
+  test("CA-32: Giulia non può svuotare né rimettere le cose del Nest A", async () => {
+    await seedL1();
+    const marco = await apiAs("A");
+    const { data: removed, error } = await marco.rpc("clear_shopping_list");
+    expect(error).toBeNull();
+    const ids = (removed ?? []).map((row) => row.id);
+    expect(ids).toHaveLength(5);
+    const giulia = await apiAs("B");
+    const clear = await giulia.rpc("clear_shopping_list");
+    expect(clear.error).toBeNull();
+    const restore = await giulia.rpc("restore_shopping_items", {
+      item_ids: ids,
+    });
+    expect(restore.error).not.toBeNull();
+    expect(await readShopping("A")).toEqual({ toTake: [], taken: [] });
+    // The Nest A gets its things back only with its own session.
+    const back = await marco.rpc("restore_shopping_items", { item_ids: ids });
+    expect(back.error).toBeNull();
+    await expect
+      .poll(async () => (await readShopping("A")).toTake.length)
+      .toBe(3);
+    expect((await readShopping("A")).taken).toHaveLength(2);
+    expect(await idsOfShopping("A")).toHaveLength(5);
+    expect(await idsOfShopping("A")).toEqual(expect.arrayContaining(ids));
+    expect(HOME_B).not.toBe(HOME_A);
+  });
+
+  test("CA-33: nel browser non resta il nome né l'id delle cose", async ({
+    page,
+    baseURL,
+  }) => {
+    test.slow();
+    await seedL1();
+    const ids = await idsOfShopping("A");
+    const names = ["Latte", "Pane", "Uova", "Mele", "Yogurt", "Lampadine"];
+    const inBrowser = () =>
+      page.evaluate(async () => {
+        const databases = (await indexedDB.databases?.()) ?? [];
+        const caches_ = "caches" in window ? await caches.keys() : [];
+        return JSON.stringify([
+          { ...localStorage },
+          { ...sessionStorage },
+          document.cookie,
+          databases.map((db) => db.name),
+          caches_,
+        ]);
+      });
+    const expectClean = async (label: string) => {
+      const stored = await inBrowser();
+      for (const name of names) {
+        expect(stored, `${label}: ${name}`).not.toContain(name);
+      }
+      for (const id of ids) expect(stored, `${label}: id`).not.toContain(id);
+    };
+    await openSpesa(page, baseURL);
+    await expectClean("dopo la lettura");
+    await clearTakenByUi(page);
+    await expect(takenSection(page)).toHaveCount(0);
+    await clearAllByUi(page);
+    await expect(emptyState(page)).toBeVisible();
+    await expectClean("dopo lo svuotamento");
+    expect(await readShopping("A")).toEqual({ toTake: [], taken: [] });
+
+    // Offline (CA-25): the queue that waits for the network is not kept in the
+    // browser either.
+    await undoButton(page).click();
+    await expect(toTakeSection(page)).toBeVisible();
+    await page.context().setOffline(true);
+    await showSpesaField(page);
+    const input = spesaField(page);
+    await input.fill("Lampadine");
+    await input.press("Enter");
+    await page.getByRole("checkbox", { name: "Preso: Pane" }).click();
+    await expect(offlineNote(page)).toContainText("Sei senza rete.");
+    await expectClean("offline");
+    await page.context().setOffline(false);
+    await expect(offlineNote(page)).toHaveCount(0, { timeout: 5000 });
+    await expectClean("tornata la rete");
+  });
+});
+
+// --------------------------------------------------- caricamento e errore
+
+test.describe("caricamento ed errore", () => {
+  test("durante la lettura si vede un contenitore aria-busy e niente «Svuota»", async ({
+    page,
+    baseURL,
+  }) => {
+    await seedL1();
+    await signInAs(page.context(), baseURL as string, "A");
+    await page.route(/\/rest\/v1\/shopping_items/, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      await route.continue();
+    });
+    await page.goto("/casa/spesa");
+    const busy = page.getByTestId("spesa-caricamento");
+    await expect(busy).toHaveAttribute("aria-busy", "true");
+    await expect(busy).toContainText("Caricamento in corso");
+    await expect(svuotaButton(page)).toHaveCount(0);
+    await waitSpesaReady(page);
+    await expect(svuotaButton(page)).toBeVisible();
+  });
+
+  test("una spunta rifiutata dal server rimette la riga com'era", async ({
+    page,
+    baseURL,
+  }) => {
+    await seedL1();
+    await openSpesa(page, baseURL);
+    await page.route(/\/rest\/v1\/shopping_items/, async (route) => {
+      if (route.request().method() === "PATCH") {
+        await route.fulfill({
+          status: 403,
+          contentType: "application/json",
+          headers: { "access-control-allow-origin": "*" },
+          body: JSON.stringify({ code: "42501", message: "denied" }),
+        });
+        return;
+      }
+      await route.continue();
+    });
+    await page.getByRole("checkbox", { name: "Preso: Latte" }).click();
+    await expect(toast(page)).toHaveText(SAVE_FAILED);
+    await expect(titles(toTakeSection(page))).toHaveText([
+      "Latte",
+      "Pane",
+      "Uova",
+    ]);
+    await expect(alerts(page)).toHaveCount(0);
+  });
+});
+
+// ------------------------------------------------------------ tempo reale
+
+test.describe("tempo reale", () => {
+  test("quello che Paolo aggiunge compare da Giulia entro 5 secondi", async ({
+    page,
+    browser,
+    baseURL,
+  }, testInfo) => {
+    test.slow();
     await addShopping("B", ["Biscotti"]);
     const realtimeListens = watchRealtime(page);
     await openSpesa(page, baseURL, "B");
-    // Paolo writes only when the server is already watching the table (#729).
     await expect.poll(realtimeListens, { timeout: 20_000 }).toBe(true);
     const second = await openSecond(browser, baseURL, testInfo, "B2");
     try {
-      await expect(toTakeSection(page).locator(".sezione__info")).toHaveText(
-        "1 cosa",
-      );
-      const input = field(second.page);
+      await showSpesaField(second.page);
+      const input = spesaField(second.page);
       await input.fill("Yogurt");
       await input.press("Enter");
       await expect(titles(toTakeSection(page))).toHaveText(
         ["Biscotti", "Yogurt"],
         { timeout: 5000 },
       );
-      await expect(
-        row(toTakeSection(page), "Yogurt").locator(".avatar"),
-      ).toHaveText("P");
-      await expect(toTakeSection(page).locator(".sezione__info")).toHaveText(
-        "2 cose",
+      await expect(spesaTitle(page)).toHaveAccessibleName(
+        "Spesa 2 da prendere",
       );
-      if (isMobile(testInfo)) {
-        await expect(
-          switcher(page).locator(".selettore__conteggio"),
-        ).toHaveText("2");
-      }
     } finally {
       await second.context.close();
     }
   });
 
-  test("CA-26: senza il canale del tempo reale la pagina rilegge da sola entro 5 secondi", async ({
+  test("senza il canale del tempo reale la pagina rilegge da sola entro 5 secondi", async ({
     page,
     browser,
     baseURL,
   }, testInfo) => {
     await addShopping("B", ["Biscotti"]);
-    // The realtime socket is closed as soon as it opens: only the polling is left.
+    // The realtime socket is closed as soon as it opens: only the re-read of
+    // the page is left.
     await page.routeWebSocket(/\/realtime\/v1\/websocket/, (socket) => {
       void socket.close();
     });
@@ -1051,7 +1048,8 @@ test.describe("tempo reale", () => {
     await expect(titles(toTakeSection(page))).toHaveText(["Biscotti"]);
     const second = await openSecond(browser, baseURL, testInfo, "B2");
     try {
-      const input = field(second.page);
+      await showSpesaField(second.page);
+      const input = spesaField(second.page);
       await input.fill("Yogurt");
       await input.press("Enter");
       await expect(titles(toTakeSection(page))).toHaveText(
@@ -1063,16 +1061,15 @@ test.describe("tempo reale", () => {
     }
   });
 
-  test("CA-27: spunta, strappo e Annulla di Paolo arrivano a Giulia entro 5 secondi", async ({
+  test("il «Preso», «Togli le cose prese» e «Annulla» di Paolo arrivano a Giulia entro 5 secondi", async ({
     page,
     browser,
     baseURL,
   }, testInfo) => {
-    test.slow(); // the wait for the realtime server can take up to 20 s
+    test.slow();
     await addShopping("B", ["Yogurt", "Biscotti", "Mele"]);
     const realtimeListens = watchRealtime(page);
     await openSpesa(page, baseURL, "B");
-    // Paolo writes only when the server is already watching the table (#729).
     await expect.poll(realtimeListens, { timeout: 20_000 }).toBe(true);
     const second = await openSecond(browser, baseURL, testInfo, "B2");
     try {
@@ -1088,17 +1085,14 @@ test.describe("tempo reale", () => {
         "Mele",
       ]);
 
-      await tearByClick(second.page);
+      await clearTakenByUi(second.page);
       await expect(takenSection(page)).toHaveCount(0, { timeout: 5000 });
       await expect(titles(toTakeSection(page))).toHaveText([
         "Biscotti",
         "Mele",
       ]);
 
-      await second.page
-        .getByRole("status")
-        .getByRole("button", { name: "Annulla" })
-        .click();
+      await undoButton(second.page).click();
       await expect(titles(takenSection(page))).toHaveText(["Yogurt"], {
         timeout: 5000,
       });
@@ -1107,11 +1101,11 @@ test.describe("tempo reale", () => {
     }
   });
 
-  test("CA-27: una modifica altrui che toglie la riga a fuoco sposta il fuoco sul titolo della sezione", async ({
+  test("una modifica altrui che toglie la riga a fuoco sposta il fuoco sul titolo «Spesa»", async ({
     page,
     baseURL,
   }) => {
-    test.slow(); // the wait for the realtime server can take up to 20 s
+    test.slow();
     await addShopping("A", ["Latte", "Pane"]);
     await takeShopping("A", ["Pane"]);
     const realtimeListens = watchRealtime(page);
@@ -1123,344 +1117,79 @@ test.describe("tempo reale", () => {
     await expect.poll(realtimeListens, { timeout: 20_000 }).toBe(true);
     await tearShopping("A");
     await expect(takenSection(page)).toHaveCount(0, { timeout: 6000 });
-    await expect(toTakeHeading(page)).toBeFocused();
+    await expect(spesaTitle(page)).toBeFocused();
   });
 });
 
-// -------------------------------------------------------------------- isolation
+// ------------------------------------------------- errore di lettura e Riprova
 
-test.describe("isolamento tra Nest", () => {
-  test("CA-28: Marco non vede niente di Casa Bianchi", async ({
-    page,
-    baseURL,
-  }) => {
-    await addShopping("B2", ["Yogurt", "Biscotti"]);
-    await takeShopping("B2", ["Biscotti"]);
-    await openSpesa(page, baseURL, "A");
-    await expect(
-      page.getByText("Una lista per tutta la casa", { exact: true }),
-    ).toBeVisible();
-    await expect(page.getByText("Yogurt")).toHaveCount(0);
-    await expect(page.getByText("Biscotti")).toHaveCount(0);
-    await expect(
-      page.getByRole("listitem").filter({ hasText: "Yogurt" }),
-    ).toHaveCount(0);
-    expect(await page.content()).not.toContain("Yogurt");
-  });
-
-  test("CA-28: Giulia non vede le cose di Casa D'Angelo", async ({
-    page,
-    baseURL,
-  }) => {
-    await addShopping("A", [{ name: "Latte", quantity: "2 l" }]);
-    await openSpesa(page, baseURL, "B");
-    // «Latte» is also a chip of «Le più comuni»: only the rows are checked.
-    await expect(
-      page.getByRole("listitem").filter({ hasText: "Latte" }),
-    ).toHaveCount(0);
-    await expect(page.getByText("2 l", { exact: true })).toHaveCount(0);
-    await expect(toTakeHeading(page)).toHaveCount(0);
-  });
-
-  test("CA-29: quello che Paolo aggiunge o strappa in Casa Bianchi non cambia la pagina di Marco", async ({
-    page,
-    baseURL,
-  }) => {
-    await addShopping("A", ["Latte", "Pane"]);
-    await takeShopping("A", ["Pane"]);
-    await openSpesa(page, baseURL, "A");
-    const before = {
-      toTake: await titles(toTakeSection(page)).allInnerTexts(),
-      taken: await titles(takenSection(page)).allInnerTexts(),
-    };
-    expect(before).toEqual({ toTake: ["Latte"], taken: ["Pane"] });
-    await addShopping("B2", ["Yogurt", "Biscotti"]);
-    await takeShopping("B2", ["Biscotti"]);
-    await tearShopping("B2");
-    await holdsFor(
-      5500,
-      async () =>
-        (await titles(toTakeSection(page)).allInnerTexts()).join() ===
-          "Latte" &&
-        (await titles(takenSection(page)).allInnerTexts()).join() === "Pane" &&
-        (await page.getByText("Yogurt").count()) === 0 &&
-        (await toast(page).count()) === 0,
-      "la pagina di Marco non deve cambiare",
-    );
-  });
-
-  test("CA-30: Marco, con la sua sessione, non legge né tocca le cose di Casa Bianchi", async () => {
-    await addShopping("B", ["Yogurt", "Biscotti"]);
-    await takeShopping("B", ["Biscotti"]);
-    const giulia = await apiAs("B");
-    const { data: theirs } = await giulia
-      .from("shopping_items")
-      .select("id, name, checked_at");
-    const yogurt = theirs?.find((r) => r.name === "Yogurt")?.id as string;
-    const biscotti = theirs?.find((r) => r.name === "Biscotti")?.id as string;
-    expect(yogurt).toBeTruthy();
-
-    const marco = await apiAs("A");
-    // Read
-    const read = await marco.from("shopping_items").select("id");
-    expect(read.error).toBeNull();
-    expect(read.data).toEqual([]);
-    const readById = await marco
-      .from("shopping_items")
-      .select("id")
-      .in("id", [yogurt, biscotti]);
-    expect(readById.data).toEqual([]);
-    // Insert in the other Nest
-    const insert = await marco
-      .from("shopping_items")
-      .insert({ name: "Intruso", household_id: HOME_B });
-    expect(insert.error).not.toBeNull();
-    // Update
-    await marco
-      .from("shopping_items")
-      .update({ checked_at: new Date().toISOString() })
-      .eq("id", yogurt);
-    // Delete
-    await marco.from("shopping_items").delete().eq("id", biscotti);
-    await marco.from("shopping_items").delete().eq("id", yogurt);
-    // Tear and Annulla through the functions
-    const clear = await marco.rpc("clear_checked_shopping_items", {
-      item_ids: [biscotti],
-    });
-    expect(clear.error).not.toBeNull();
-    const restore = await marco.rpc("restore_shopping_items", {
-      item_ids: [biscotti, yogurt],
-    });
-    expect(restore.error).not.toBeNull();
-
-    const after = await giulia
-      .from("shopping_items")
-      .select("name, checked_at")
-      .order("name");
-    expect(after.data?.map((r) => [r.name, r.checked_at === null])).toEqual([
-      ["Biscotti", false],
-      ["Yogurt", true],
-    ]);
-  });
-});
-
-// --------------------------------------------------------- loading and errors
-
-test.describe("caricamento ed errore", () => {
-  test("CA-31: durante la lettura rallentata si vedono selettore (mobile) e un contenitore aria-busy", async ({
-    page,
-    baseURL,
-  }, testInfo) => {
-    await addShopping("A", ["Latte"]);
-    let release: () => void = () => {};
-    const gate = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    await page.route(/\/rest\/v1\/shopping_items/, async (route) => {
-      await gate;
+/** Every read and write of the things answers 500 until `unroute` is called. */
+async function failShoppingReads(page: Page): Promise<() => Promise<void>> {
+  const pattern = /\/rest\/v1\/shopping_items/;
+  await page.route(pattern, async (route) => {
+    if (route.request().method() === "OPTIONS") {
       await route.continue();
-    });
-    await signInAs(page.context(), baseURL as string, "A");
-    await page.goto("/casa/spesa");
-    const busy = page.locator('[aria-busy="true"]');
-    await expect(busy).toHaveCount(1);
-    await expect(busy).toContainText("Caricamento in corso");
-    if (isMobile(testInfo)) {
-      await expect(switcher(page)).toBeVisible();
-      await expect(switcher(page).locator(".selettore__conteggio")).toHaveCount(
-        0,
-      );
-    } else {
-      await expect(switcher(page)).toHaveCount(0);
-      await expect(
-        page.getByRole("heading", { level: 1, name: "Casa" }),
-      ).toBeVisible();
-      await expect(
-        page.getByRole("main").getByText("Casa D'Angelo"),
-      ).toBeVisible();
+      return;
     }
-    await expect(field(page)).toHaveCount(0);
-    release();
-    await expect(field(page)).toBeVisible();
-    await expect(busy).toHaveCount(0);
-    await expect(titles(toTakeSection(page))).toHaveText(["Latte"]);
-  });
-
-  test("CA-32: offline, spuntare mostra l'avviso «Sei senza rete.» senza «Riprova» e la cosa passa in Presi", async ({
-    page,
-    baseURL,
-  }) => {
-    await addShopping("A", ["Pane", "Latte"]);
-    await openSpesa(page, baseURL, "A");
-    await expect(offlineNote(page)).toHaveCount(0);
-    await page.context().setOffline(true);
-    await page.getByRole("checkbox", { name: "Preso: Pane" }).click();
-    await expect(offlineNote(page)).toContainText(OFFLINE_ALERT);
-    await expect(page.getByRole("button", { name: "Riprova" })).toHaveCount(0);
-    await expect(titles(takenSection(page))).toHaveText(["Pane"]);
-    // The list stays visible.
-    await expect(titles(toTakeSection(page))).toHaveText(["Latte"]);
-  });
-
-  test("CA-33: tornata la rete, l'avviso sparisce entro 5 secondi e la spunta è salvata", async ({
-    page,
-    baseURL,
-  }) => {
-    await addShopping("A", ["Pane", "Latte"]);
-    await openSpesa(page, baseURL, "A");
-    await page.context().setOffline(true);
-    await page.getByRole("checkbox", { name: "Preso: Pane" }).click();
-    await expect(offlineNote(page)).toContainText(OFFLINE_ALERT);
-    await expect(titles(takenSection(page))).toHaveText(["Pane"]);
-    await page.context().setOffline(false);
-    await expect(offlineNote(page)).toHaveCount(0, { timeout: 5000 });
-    await expect
-      .poll(async () => (await readShopping("A")).taken)
-      .toEqual(["Pane"]);
-    await page.reload();
-    await expect(titles(takenSection(page))).toHaveText(["Pane"]);
-  });
-
-  test("CA-34: finché la rete manca l'avviso resta e la cosa resta in Presi; tornata la rete parte da sola", async ({
-    page,
-    baseURL,
-  }) => {
-    await addShopping("A", ["Pane", "Latte"]);
-    await openSpesa(page, baseURL, "A");
-    await page.context().setOffline(true);
-    await page.getByRole("checkbox", { name: "Preso: Pane" }).click();
-    const alert = offlineNote(page);
-    await expect(alert).toContainText(OFFLINE_ALERT);
-    await expect(titles(takenSection(page))).toHaveText(["Pane"]);
-    await holdsFor(
-      1500,
-      async () =>
-        (await alert.count()) === 1 &&
-        (await titles(takenSection(page)).allInnerTexts()).join() === "Pane",
-      "l'avviso resta e Pane resta in Presi",
-    );
-    expect((await readShopping("A")).taken).toEqual([]);
-    // Nothing is lost: with the network back the queue leaves by itself.
-    await page.context().setOffline(false);
-    await expect
-      .poll(async () => (await readShopping("A")).taken)
-      .toEqual(["Pane"]);
-    await expect(alert).toHaveCount(0, { timeout: 5000 });
-  });
-
-  test("CA-33: la coda offline (aggiungere, spuntare, strappare) parte al ritorno della rete", async ({
-    page,
-    baseURL,
-  }) => {
-    await addShopping("A", ["Pane", "Sale"]);
-    await takeShopping("A", ["Sale"]);
-    await openSpesa(page, baseURL, "A");
-    await page.context().setOffline(true);
-    const input = field(page);
-    await input.fill("Burro");
-    await input.press("Enter");
-    await page.getByRole("checkbox", { name: "Preso: Pane" }).click();
-    await expect(titles(takenSection(page))).toHaveText(["Pane", "Sale"]);
-    await tearByClick(page);
-    await expect(takenSection(page)).toHaveCount(0);
-    await expect(titles(toTakeSection(page))).toHaveText(["Burro"]);
-    await expect(offlineNote(page)).toContainText(OFFLINE_ALERT);
-    expect(await readShopping("A")).toEqual({
-      toTake: ["Pane"],
-      taken: ["Sale"],
+    await route.fulfill({
+      status: 500,
+      contentType: "application/json",
+      headers: {
+        "access-control-allow-origin": "*",
+        "access-control-allow-headers": "*",
+      },
+      body: JSON.stringify({ code: "XX000", message: "boom internal detail" }),
     });
-    await page.context().setOffline(false);
-    await expect
-      .poll(async () => readShopping("A"), { timeout: 10_000 })
-      .toEqual({ toTake: ["Burro"], taken: [] });
-    await expect(offlineNote(page)).toHaveCount(0, { timeout: 5000 });
-    await expect(titles(toTakeSection(page))).toHaveText(["Burro"]);
   });
+  return () => page.unroute(pattern);
+}
 
-  test("CA-35: se la lettura iniziale fallisce c'è l'errore di pagina; «Riprova» a lettura tornata mostra la lista", async ({
+test.describe("errore di lettura", () => {
+  test("telefono: errore di pagina, nessun dettaglio tecnico; «Riprova» a lettura tornata mostra la lista", async ({
     page,
     baseURL,
-  }, testInfo) => {
-    test.skip(
-      !isMobile(testInfo),
-      "Su desktop l'errore è nella colonna, vedi il caso successivo (#23 CA-42, #128)",
-    );
+  }) => {
+    test.skip(!isPhone(page), "Caso a 390 px");
     await addShopping("A", ["Latte"]);
-    const cors = {
-      "access-control-allow-origin": "*",
-      "access-control-allow-headers": "*",
-    };
-    await page.route(/\/rest\/v1\/shopping_items/, async (route) => {
-      if (route.request().method() === "OPTIONS") {
-        await route.continue();
-        return;
-      }
-      await route.fulfill({
-        status: 500,
-        contentType: "application/json",
-        headers: cors,
-        body: JSON.stringify({
-          code: "XX000",
-          message: "boom internal detail",
-        }),
-      });
-    });
+    const restore = await failShoppingReads(page);
     await signInAs(page.context(), baseURL as string, "A");
     await page.goto("/casa/spesa");
     const error = alerts(page);
-    await expect(error).toContainText("Questa pagina non si è caricata");
+    await expect(error).toContainText("Questa pagina non si è caricata", {
+      timeout: 20_000,
+    });
     await expect(error).toContainText(
       "Controlla la connessione e riprova. Se il problema resta, torna a Oggi.",
     );
     await expect(error.getByRole("button", { name: "Riprova" })).toBeVisible();
-    // No technical detail, no names, no selector or heading of the page.
     await expect(error).not.toContainText("boom");
     await expect(error).not.toContainText("XX000");
     await expect(page.getByText("Latte")).toHaveCount(0);
-    await expect(switcher(page)).toHaveCount(0);
-    await expect(field(page)).toHaveCount(0);
+    await expect(svuotaButton(page)).toHaveCount(0);
 
-    await page.unroute(/\/rest\/v1\/shopping_items/);
+    await restore();
     await error.getByRole("button", { name: "Riprova" }).click();
-    await expect(field(page)).toBeVisible();
+    await waitSpesaReady(page);
     await expect(titles(toTakeSection(page))).toHaveText(["Latte"]);
     await expect(alerts(page)).toHaveCount(0);
   });
 
-  test("CA-35 (desktop): se si legge tutto tranne la spesa l'errore è nella colonna «Spesa» e «Riprova» rilegge solo quella lista", async ({
+  test("computer: l'errore è nella colonna «Spesa» e «Riprova» rilegge solo la lista, con il fuoco sul titolo", async ({
     page,
     baseURL,
-  }, testInfo) => {
-    test.skip(isMobile(testInfo), "Caso a 1280 px");
+  }) => {
+    test.skip(isPhone(page), "Caso a 1280 px");
     await addShopping("A", ["Latte"]);
-    const cors = {
-      "access-control-allow-origin": "*",
-      "access-control-allow-headers": "*",
-    };
-    await page.route(/\/rest\/v1\/shopping_items/, async (route) => {
-      if (route.request().method() === "OPTIONS") {
-        await route.continue();
-        return;
-      }
-      await route.fulfill({
-        status: 500,
-        contentType: "application/json",
-        headers: cors,
-        body: JSON.stringify({
-          code: "XX000",
-          message: "boom internal detail",
-        }),
-      });
-    });
+    const restore = await failShoppingReads(page);
     await signInAs(page.context(), baseURL as string, "A");
     await page.goto("/casa/spesa");
-    const error = column(page).getByRole("alert");
+    const error = page.getByTestId("spesa-errore");
     await expect(error).toContainText(
       "Non riusciamo a caricare la spesa. Controlla la connessione e riprova.",
       { timeout: 20_000 },
     );
     await expect(error).not.toContainText("boom");
-    // No page error: the other columns are there.
+    // Not the error of the page: the other entries of Casa are there.
     await expect(page.getByText("Questa pagina non si è caricata")).toHaveCount(
       0,
     );
@@ -1468,168 +1197,24 @@ test.describe("caricamento ed errore", () => {
       page.getByRole("navigation", { name: "Sezioni di Casa" }),
     ).toBeVisible();
 
-    await page.unroute(/\/rest\/v1\/shopping_items/);
+    await restore();
+    const reads: string[] = [];
+    page.on("request", (request) => {
+      if (/\/rest\/v1\//.test(request.url())) reads.push(request.url());
+    });
     await error.getByRole("button", { name: "Riprova" }).click();
-    await expect(field(page)).toBeVisible({ timeout: 20_000 });
+    await waitSpesaReady(page);
     await expect(titles(toTakeSection(page))).toHaveText(["Latte"]);
     await expect(alerts(page)).toHaveCount(0);
-    // The button is gone: the focus goes to the title of the column.
-    await expect(
-      column(page).getByRole("heading", { level: 2, name: "Spesa" }),
-    ).toBeFocused();
-  });
-
-  test("Extra: una spunta rifiutata dal server rimette la riga com'era e mostra il toast di errore", async ({
-    page,
-    baseURL,
-  }) => {
-    await addShopping("A", ["Latte", "Pane"]);
-    await openSpesa(page, baseURL, "A");
-    await page.route(/\/rest\/v1\/shopping_items/, async (route) => {
-      if (route.request().method() === "PATCH") {
-        await route.fulfill({
-          status: 403,
-          contentType: "application/json",
-          headers: { "access-control-allow-origin": "*" },
-          body: JSON.stringify({ code: "42501", message: "denied" }),
-        });
-        return;
-      }
-      await route.continue();
-    });
-    await page.getByRole("checkbox", { name: "Preso: Latte" }).click();
-    await expect(toast(page)).toHaveText(SAVE_FAILED);
-    await expect(titles(toTakeSection(page))).toHaveText(["Latte", "Pane"]);
-    await expect(takenSection(page)).toHaveCount(0);
-    // The error is not shown as a lost connection.
-    await expect(alerts(page)).toHaveCount(0);
-  });
-
-  test("Extra: un'aggiunta rifiutata dal server fa sparire la riga e rimette il testo nel campo", async ({
-    page,
-    baseURL,
-  }) => {
-    await addShopping("A", ["Latte"]);
-    await openSpesa(page, baseURL, "A");
-    await page.route(/\/rest\/v1\/shopping_items/, async (route) => {
-      if (route.request().method() === "POST") {
-        await route.fulfill({
-          status: 403,
-          contentType: "application/json",
-          headers: { "access-control-allow-origin": "*" },
-          body: JSON.stringify({ code: "42501", message: "denied" }),
-        });
-        return;
-      }
-      await route.continue();
-    });
-    const input = field(page);
-    await input.fill("Burro");
-    await input.press("Enter");
-    await expect(toast(page)).toHaveText(SAVE_FAILED);
-    await expect(titles(toTakeSection(page))).toHaveText(["Latte"]);
-    await expect(input).toHaveValue("Burro");
-  });
-
-  test("Extra: lo stesso nome aggiunto da un altro nello stesso momento dà il toast del doppione", async ({
-    page,
-    baseURL,
-  }) => {
-    await addShopping("A", ["Latte"]);
-    await openSpesa(page, baseURL, "A");
-    // Someone else adds «Burro» just before: the page does not know it yet.
-    await page.route(/\/rest\/v1\/shopping_items/, async (route) => {
-      if (route.request().method() === "POST") {
-        await route.fulfill({
-          status: 409,
-          contentType: "application/json",
-          headers: { "access-control-allow-origin": "*" },
-          body: JSON.stringify({
-            code: "23505",
-            message: "shopping item already to buy",
-          }),
-        });
-        return;
-      }
-      await route.continue();
-    });
-    const input = field(page);
-    await input.fill("Burro");
-    await input.press("Enter");
-    await expect(toast(page)).toContainText("Burro");
-    await expect(toast(page)).toContainText("è già in lista.");
-    await expect(titles(toTakeSection(page))).toHaveText(["Latte"]);
-  });
-});
-
-// ------------------------------------------------------------------------ focus
-
-test.describe("fuoco e tastiera", () => {
-  test("Fuoco: dopo la spunta il fuoco resta sul tondo della stessa riga", async ({
-    page,
-    baseURL,
-  }) => {
-    await addShopping("A", ["Latte", "Pane"]);
-    await openSpesa(page, baseURL, "A");
-    await page.getByRole("checkbox", { name: "Preso: Latte" }).focus();
-    await page.keyboard.press("Space");
-    await expect(row(takenSection(page), "Latte")).toHaveCount(1);
-    await expect(
-      page.getByRole("checkbox", { name: "Rimetti in lista: Latte" }),
-    ).toBeFocused();
-  });
-
-  test("Fuoco: l'ordine con Tab è campo, chip, tondi di Da prendere, tondi di Presi, forbici", async ({
-    page,
-    baseURL,
-  }) => {
-    await addShopping("A", ["Latte", "Pane"]);
-    await takeShopping("A", ["Pane"]);
-    await openSpesa(page, baseURL, "A");
-    await field(page).focus();
-    const seen: string[] = [];
-    for (let step = 0; step < 25; step += 1) {
-      await page.keyboard.press("Tab");
-      const label = await page.evaluate(
-        () =>
-          document.activeElement?.getAttribute("aria-label") ??
-          (document.activeElement as HTMLElement | null)?.innerText ??
-          "",
-      );
-      seen.push(label.trim());
-      if (label.startsWith("Togli dalla lista")) break;
-    }
-    const first = seen.indexOf("Preso: Latte");
-    const second = seen.indexOf("Rimetti in lista: Pane");
-    const third = seen.findIndex((l) => l.startsWith("Togli dalla lista"));
-    expect(first, seen.join(" | ")).toBeGreaterThan(0);
-    expect(second).toBeGreaterThan(first);
-    expect(third).toBeGreaterThan(second);
-    // Before the first row only the chips of «Le più comuni».
-    expect(
-      seen.slice(0, first).every((l) => l.startsWith("Aggiungi ")),
-      seen.join(" | "),
-    ).toBe(true);
-  });
-});
-
-test.describe("compatibilità con le altre pagine di Casa", () => {
-  test("Extra: su desktop a sinistra ci sono le voci di Casa (Spesa scelta) e una sola colonna, senza «In arrivo» (#541)", async ({
-    page,
-    baseURL,
-  }, testInfo) => {
-    test.skip(isMobile(testInfo), "Le voci di Casa ci sono solo a 1280 px");
-    await openSpesa(page, baseURL, "A");
-    const nav = page.getByRole("navigation", { name: "Sezioni di Casa" });
-    await expect(nav.getByRole("link", { name: /^Spesa/ })).toHaveAttribute(
-      "aria-current",
-      "page",
+    // The list was read again (with the people it needs), not the other
+    // columns of the page.
+    expect(reads.some((url) => url.includes("/rest/v1/shopping_items"))).toBe(
+      true,
     );
-    await expect(nav.getByRole("link", { name: /^Da fare/ })).toBeVisible();
-    await expect(nav.getByRole("link", { name: /^Scadenze/ })).toBeVisible();
-    // The three columns are gone: only the open page is drawn.
-    await expect(page.getByRole("region", { name: "Da fare" })).toHaveCount(0);
-    await expect(page.getByRole("region", { name: "Scadenze" })).toHaveCount(0);
-    await expect(page.getByText("In arrivo")).toHaveCount(0);
+    for (const url of reads) {
+      expect(url).not.toMatch(/\/rest\/v1\/(todos|deadlines)/);
+    }
+    // The button is gone: the focus goes to the title of the column.
+    await expect(spesaTitle(page)).toBeFocused();
   });
 });

@@ -156,7 +156,7 @@ test.describe("Aggiungi · Spesa", () => {
       toTake(page)
         .getByRole("listitem")
         .filter({ hasText: "Uova" })
-        .locator(".riga-lista__quantita"),
+        .locator(".riga-lista__info"),
     ).toHaveText("6");
   });
 
@@ -181,10 +181,10 @@ test.describe("Aggiungi · Spesa", () => {
     await expect(titlesOf(toTake(page))).toHaveText(["Mele", "Latte", "Pane"], {
       timeout: 20_000,
     });
-    await expect(toTake(page).locator(".riga-lista__quantita")).toHaveText([
+    // Pane has no quantity: its row has no line under the title.
+    await expect(toTake(page).locator(".riga-lista__info")).toHaveText([
       "1 kg",
       "2 l",
-      "", // Pane: the row of the page always has the (empty) quantity cell
     ]);
   });
 
