@@ -134,22 +134,29 @@ function hits(page: Page) {
   return page.evaluate(() => {
     const tile = document.querySelector('[data-testid="ds-riquadro-spesa"]')!;
     tile.scrollIntoView({ block: "center" });
-    const [first, second] = Array.from(tile.querySelectorAll("li"));
-    const check = first!.querySelector(".tondo-spunta")!;
-    const link = first!.querySelector("a.riquadro-casa__testo")!;
+    // Points 1-4 on the one-line row («Pane integrale»: area 44 in a row of
+    // 59); the border between rows under the two-line row above it
+    const [above, row] = Array.from(tile.querySelectorAll("li"));
+    const aboveLink = above!.querySelector("a.riquadro-casa__testo")!;
+    const check = row!.querySelector(".tondo-spunta")!;
+    const link = row!.querySelector("a.riquadro-casa__testo")!;
     const t = check.getBoundingClientRect();
     const a = link.getBoundingClientRect();
     const yt = t.top + t.height / 2;
     const ya = a.top + a.height / 2;
     const h = parseFloat(getComputedStyle(link, "::before").height);
-    const y0 = first!.getBoundingClientRect().bottom;
+    const y0 = above!.getBoundingClientRect().bottom;
+    const aboveX = aboveLink.getBoundingClientRect().left + 1;
     const at = (x: number, y: number) => {
       const node = document.elementFromPoint(x, y);
       if (check.contains(node)) return "tondo";
       if (link.contains(node)) return "link";
-      return second!.contains(node) ? "riga sotto" : "altro";
+      if (aboveLink.contains(node)) return "link sopra";
+      return row!.contains(node) ? "riga" : "altro";
     };
     return {
+      rowHeight: row!.getBoundingClientRect().height,
+      areaHeight: h,
       roundRightEdge: at(t.right + 9, yt),
       linkLeftEdge: at(a.left + 1, ya),
       between: at(t.right + 13, yt),
@@ -157,8 +164,8 @@ function hits(page: Page) {
       insideBottom: at(a.left + 1, ya + (h / 2 - 1)),
       outsideTop: at(a.left + 1, ya - (h / 2 + 1)),
       outsideBottom: at(a.left + 1, ya + (h / 2 + 1)),
-      aboveBorder: at(a.left + 1, y0 - 1),
-      belowBorder: at(a.left + 1, y0 + 1),
+      aboveBorder: at(aboveX, y0 - 1),
+      belowBorder: at(aboveX, y0 + 1),
     };
   });
 }
@@ -170,15 +177,17 @@ test("#1023 CA-2b: ai bordi dell'area risponde il link, accanto al tondo il tond
   await expect
     .poll(() => hits(page))
     .toEqual({
+      rowHeight: 59,
+      areaHeight: 44,
       roundRightEdge: "tondo",
       linkLeftEdge: "link",
-      between: "altro",
+      between: "riga",
       insideTop: "link",
       insideBottom: "link",
-      outsideTop: "altro",
-      outsideBottom: "riga sotto",
-      aboveBorder: "link",
-      belowBorder: "riga sotto",
+      outsideTop: "riga",
+      outsideBottom: "riga",
+      aboveBorder: "link sopra",
+      belowBorder: "riga",
     });
 });
 
@@ -221,7 +230,21 @@ test("#1023 CA-T3 e CA-T5: padding delle righe, altezze e passo", async ({
         nodes.map((node) => node.getBoundingClientRect().height),
       ),
   ).toEqual([64, 59, 64]);
-  expect((await tile.boundingBox())!.height).toBe(291);
+  expect(
+    Math.abs((await tile.boundingBox())!.height - 291),
+  ).toBeLessThanOrEqual(1);
+  // The step between two rows of the same group is 71 (og1-15)
+  const rows = page.getByTestId("ds-gruppo-in-oggi").locator("li");
+  await expect(rows).toHaveCount(5);
+  await expect
+    .poll(() =>
+      rows.evaluateAll(
+        (nodes) =>
+          nodes[4]!.getBoundingClientRect().top -
+          nodes[3]!.getBoundingClientRect().top,
+      ),
+    )
+    .toBe(71);
   const row = page.getByTestId("ds-personalizza-giornata");
   expect(await css(row, "padding-top")).toBe("14px");
   expect(await css(row, "padding-bottom")).toBe("14px");

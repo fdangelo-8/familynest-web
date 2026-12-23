@@ -750,7 +750,7 @@ Misurati sulle tavole (`og1-14`, `og1-15`, `computer/oggi/02`) confrontando la l
   - `.riquadro-casa__righe > li`: `padding-block: calc(var(--space-riga) - var(--space-half))` (11 al posto di 13). Il `min-height` resta.
   - `a.riquadro-casa__testo::before`: l'aggiunta è lo stesso valore, `max(100% + 2 * (var(--space-riga) - var(--space-half)), var(--size-tocco))` (vedi sopra).
   - `.riga-personalizza`: `padding-block: calc(var(--space-4) - var(--space-half))` (14 al posto di 16).
-- `.riga-personalizza__misura` («Esteso», «Solo il conto») non cambia: 15/20 `--text-corpo-*`, come sulla tavola.
+- `.riga-personalizza__misura` («Esteso», «Solo il conto») non cambia: 15/22 `--text-corpo-*`, come sulla tavola.
 
 | Misura                                         | Tavola    | Con questi valori      |
 | ---------------------------------------------- | --------- | ---------------------- |
