@@ -17,6 +17,7 @@ import {
   waitForSheet,
 } from "../fixtures/aggiungi-casa";
 import { chooseLens, expect, greeting, test } from "../fixtures/oggi";
+import { showSpesaField, spesaTitle } from "../fixtures/spesa";
 import {
   bodyText,
   contextLike,
@@ -42,7 +43,7 @@ import {
 
 test.use({ locale: "it-IT", timezoneId: "Europe/Rome" });
 
-const SPESA_FIELD = /^(Aggiungi alla spesa…|Cosa manca in casa\?)$/;
+const SPESA_FIELD = "Aggiungi alla spesa";
 const NONNA = "Chiamare la nonna";
 const CUFFIA = "Comprare la cuffia";
 const BOLLO = "Bollo auto";
@@ -148,7 +149,11 @@ test.describe("percorso della casa", () => {
     await goTo(page, "Casa", /\/casa\/spesa$/);
     await showColumn(page, "Spesa");
     const quick = page.getByRole("textbox", { name: SPESA_FIELD });
-    await expect(quick).toBeVisible({ timeout: 20_000 });
+    // On the phone the field is closed until the + opens it.
+    await expect(page.getByTestId("spesa-caricamento")).toHaveCount(0, {
+      timeout: 20_000,
+    });
+    await showSpesaField(page);
     await quick.fill("Latte");
     await quick.press("Enter");
     await expect(titles(toTake(page))).toHaveText(["Latte"]);
@@ -399,9 +404,7 @@ test.describe("percorso della casa", () => {
 
       await other.goto("/casa/spesa");
       await expect(column(other, "Spesa")).toBeVisible({ timeout: 20_000 });
-      await expect(
-        other.getByRole("textbox", { name: SPESA_FIELD }),
-      ).toBeVisible();
+      await expect(spesaTitle(other)).toBeVisible();
       await expect(toTake(other)).toHaveCount(0);
       await expect(taken(other)).toHaveCount(0);
 

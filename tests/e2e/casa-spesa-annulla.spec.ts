@@ -1,16 +1,19 @@
 import { expect, type Page } from "@playwright/test";
 import { signInAs } from "../fixtures/auth";
-import { addShopping, readShopping, test } from "../fixtures/spesa";
+import {
+  addShopping,
+  clearTakenByUi,
+  readShopping,
+  test,
+  waitSpesaReady,
+} from "../fixtures/spesa";
 
-// Casa · Spesa (#995, CA-12 of #941): the strappo and «Annulla» survive the
-// exit from the page. The functions are slowed down by one second INSIDE the
-// page (wrapped `fetch`, no `page.route`): only the normal requests wait, a
-// `keepalive` request goes out at once, as it does when the page is going away.
+// Casa · Spesa (#995, CA-12 of #941, CA-22 of #540): «Togli le cose prese»
+// (the old strappo) and «Annulla» survive the exit from the page. The
+// functions are slowed down by one second INSIDE the page (wrapped `fetch`, no
+// `page.route`): only the normal requests wait, a `keepalive` request goes out
+// at once, as it does when the page is going away.
 
-const field = (page: Page) =>
-  page.getByRole("textbox", {
-    name: /^(Aggiungi alla spesa…|Cosa manca in casa\?)$/,
-  });
 const SAVE_FAILED =
   "Non siamo riusciti a salvare la modifica. Riprova tra qualche secondo.";
 
@@ -56,7 +59,7 @@ const refusedNormal = (page: Page, name: string) =>
 async function openSpesa(page: Page, baseURL: string | undefined) {
   await signInAs(page.context(), baseURL as string, "A");
   await page.goto("/casa/spesa");
-  await expect(field(page)).toBeVisible({ timeout: 20_000 });
+  await waitSpesaReady(page);
 }
 
 /** The page is only hidden (app or tab switched), not unloaded. */
@@ -90,8 +93,10 @@ async function take(page: Page, name: string): Promise<void> {
   ).toBeVisible();
 }
 
-const tear = (page: Page) =>
-  page.getByRole("button", { name: /^Togli dalla lista/ });
+/** «Svuota» → «Togli le cose prese». */
+async function tear(page: Page): Promise<void> {
+  await clearTakenByUi(page);
+}
 const undo = (page: Page) =>
   page.locator(".toast").getByRole("button", { name: "Annulla" });
 
@@ -100,7 +105,7 @@ async function tearAndWait(page: Page): Promise<void> {
     (response) =>
       /clear_checked_shopping_items/.test(response.url()) && response.ok(),
   );
-  await tear(page).click();
+  await tear(page);
   await cleared;
 }
 
@@ -113,7 +118,7 @@ test.describe("strappo, Annulla e uscita immediata (#995)", () => {
     await slowFunctions(page, ["clear_checked_shopping_items"]);
     await openSpesa(page, baseURL);
     await take(page, "Latte");
-    await tear(page).click();
+    await tear(page);
     await page.reload();
     await expect
       .poll(async () => await readShopping("A"), { timeout: 10_000 })
@@ -128,9 +133,9 @@ test.describe("strappo, Annulla e uscita immediata (#995)", () => {
     await slowFunctions(page, ["clear_checked_shopping_items"]);
     await openSpesa(page, baseURL);
     await take(page, "Latte");
-    await tear(page).click();
+    await tear(page);
     await take(page, "Pane");
-    await tear(page).click();
+    await tear(page);
     await page.reload();
     await expect
       .poll(async () => await readShopping("A"), { timeout: 10_000 })
@@ -148,10 +153,10 @@ test.describe("strappo, Annulla e uscita immediata (#995)", () => {
     ]);
     await openSpesa(page, baseURL);
     await take(page, "Latte");
-    await tear(page).click();
+    await tear(page);
     await undo(page).click();
     await page.reload();
-    await expect(field(page)).toBeVisible({ timeout: 20_000 });
+    await waitSpesaReady(page);
     await expect
       .poll(async () => await readShopping("A"), { timeout: 10_000 })
       .toEqual({ toTake: ["Pane"], taken: ["Latte"] });
@@ -219,7 +224,7 @@ test.describe("strappo, Annulla e uscita immediata (#995)", () => {
     await slowFunctions(page, ["clear_checked_shopping_items"]);
     await openSpesa(page, baseURL);
     await take(page, "Latte");
-    await tear(page).click();
+    await tear(page);
     const refused = refusedNormal(page, "clear_checked_shopping_items");
     await setVisibility(page, "hidden");
     // The keepalive goes out at once and does the strappo.
@@ -291,7 +296,7 @@ test.describe("strappo, Annulla e uscita immediata (#995)", () => {
       (response) =>
         /clear_checked_shopping_items/.test(response.url()) && response.ok(),
     );
-    await tear(page).click();
+    await tear(page);
     await setVisibility(page, "hidden");
     await setVisibility(page, "visible");
     await cleared;
@@ -314,9 +319,9 @@ test.describe("strappo, Annulla e uscita immediata (#995)", () => {
     await slowFunctions(page, ["clear_checked_shopping_items"], { ms: 4000 });
     await openSpesa(page, baseURL);
     await take(page, "Latte");
-    await tear(page).click();
+    await tear(page);
     await take(page, "Pane");
-    await tear(page).click();
+    await tear(page);
     // The second strappo waits behind the first (still on its way).
     await setVisibility(page, "hidden");
     await expect

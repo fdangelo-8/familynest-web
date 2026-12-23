@@ -36,7 +36,7 @@ export default function MaintenancePage() {
           aria-busy="true"
         >
           <div className="pagina-sistema__marchio">
-            <Brand mark />
+            <Brand mark="barra" />
           </div>
           <VisuallyHidden>{it.loading}</VisuallyHidden>
         </main>

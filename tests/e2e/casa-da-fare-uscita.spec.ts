@@ -107,6 +107,20 @@ async function doneAtOf(casa: CasaNest): Promise<string | null> {
   return row?.done_at ?? null;
 }
 
+/**
+ * The answer to the «Annulla» write. To be asked before the clicks and awaited
+ * when the page stays: `done_at` is empty also before «Fatto» has arrived, so
+ * reading the database too early would pass and then see «Fatto» land.
+ */
+function undoAnswered(page: Page) {
+  return page.waitForResponse(
+    (response) =>
+      /\/rest\/v1\/todos/.test(response.url()) &&
+      response.request().method() === "PATCH" &&
+      (response.request().postData() ?? "").includes('"done_at":null'),
+  );
+}
+
 async function expectUndone(casa: CasaNest): Promise<void> {
   await expect.poll(() => doneAtOf(casa), { timeout: 15_000 }).toBeNull();
   // Stays so: no late write brings it back.
@@ -176,10 +190,12 @@ test.describe("uscita subito dopo «Fatto» e «Annulla» (#921)", () => {
     await seed(casa);
     await open(page, baseURL, casa);
     await slowWrites(page);
+    const undone = undoAnswered(page);
     await tick(page, T4).click();
     await undo(page).click();
     await switcherVoice(page, "Spesa").click();
     await expect(page).toHaveURL(/\/casa\/spesa/);
+    expect((await undone).ok()).toBe(true);
     await expectUndone(casa);
     await switcherVoice(page, "Da fare").click();
     await expect(titleOf(page)).toBeVisible();
@@ -386,9 +402,11 @@ test.describe("uscita subito dopo «Fatto» e «Annulla» (#921)", () => {
       }
     });
     await slowWrites(page);
+    const undone = undoAnswered(page);
     await tick(page, T4).click();
     await undo(page).click();
     // The requests are seen while the page is still there; then it is left.
+    expect((await undone).ok()).toBe(true);
     await expectUndone(casa);
     await page.reload();
     await expect(titleOf(page)).toBeVisible({ timeout: 20_000 });

@@ -605,8 +605,47 @@ test.describe("lista desideri", () => {
     await expectNotReloaded(page);
   });
 
-  // «CA-1 (lista desideri, modifica)»: il foglio «Modifica l'idea» c'è dalla
-  // parte 3 di A15 (#548); la prova torna con lui. Decisione #1004.
+  test("CA-1 (lista desideri, modifica): il foglio non si ripresenta aperto né con il testo scritto", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    const sofia = casa.members["Sofia"]!;
+    const scope = {
+      admin: casa.users["Marco"]!.admin,
+      householdId: casa.householdId,
+    };
+    const listId = await createList(scope, sofia);
+    const ideaId = await insertIdea(scope, listId, IDEAS.I1);
+    await casa.signIn(page, baseURL, "Marco");
+    await startAtCalendar(page);
+
+    await openWishlist(page, sofia);
+    await navigateInApp(page, `${listPath(sofia)}/${ideaId}`);
+    const modify = page.getByRole("button", { name: "Modifica", exact: true });
+    await expect(modify).toBeVisible({ timeout: 20_000 });
+    await modify.click();
+    const dialog = page.getByRole("dialog", { name: "Modifica l'idea" });
+    await expect(dialog).toBeVisible();
+    await ideaField(dialog, "Nota").fill("Quello blu");
+
+    await leaveAndComeBack(
+      page,
+      new RegExp(`/figli/${sofia}/lista-desideri/${ideaId}`),
+    );
+
+    // Specification (#32 §5.3): closing without saving loses what was written.
+    await expect(
+      page.getByRole("heading", { name: IDEAS.I1.title }).first(),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("dialog", { name: "Modifica l'idea" }),
+    ).toHaveCount(0);
+    await page.getByRole("button", { name: "Modifica", exact: true }).click();
+    const again = page.getByRole("dialog", { name: "Modifica l'idea" });
+    await expect(ideaField(again, "Nota")).toHaveValue(IDEAS.I1.note!);
+    await expectNotReloaded(page);
+  });
 
   test("CA-1 (lista desideri, disattiva il link): il dialogo di conferma non si ripresenta aperto", async ({
     page,

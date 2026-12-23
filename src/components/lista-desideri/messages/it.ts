@@ -106,4 +106,43 @@ export const it = {
   copyField: "Link della lista",
   // Error of the whole page
   exitToday: "Torna a Oggi",
+  // Read after the title of a reserved idea (name of the link: «…, prenotata»)
+  reservedNameSuffix: ", prenotata",
+  // The page of an idea (A15 #548, part 3)
+  edit: "Modifica",
+  ideaFor: "Per {name}",
+  ideaForOccasion: "Per {name} · {occasion}",
+  reservedBox:
+    "Prenotato da {giver} il {date}, dal link. {who}: chi apre la lista legge soltanto «Già prenotato».",
+  whoOne: "Lo vedi solo tu",
+  whoMany: "Lo vedete solo tu e {names}",
+  ideaSection: "L'idea",
+  rowPrivate: "Solo per noi",
+  rowPrivateHelp: "Non si vede dal link.",
+  rowNote: "Nota",
+  rowCost: "Costa",
+  rowWhere: "Dove",
+  openShop: "Apri {shop}, si apre in una nuova scheda",
+  rowAdded: "Aggiunta",
+  addedBy: "da {name}, il {date}",
+  addedByMe: "da te, il {date}",
+  addedOn: "il {date}",
+  received: "Segna come ricevuto",
+  remove: "Elimina l'idea",
+  removeShort: "Elimina",
+  removeNote:
+    "Se elimini un'idea già prenotata, chi l'ha prenotata non riceve niente: avvisalo tu.",
+  ideaErrorTitle: "L'idea non si è caricata",
+  gone: "Questa idea non c'è più.",
+  sheetEditTitle: "Modifica l'idea",
+  save: "Salva",
+  saved: "Modifiche salvate",
+  receivedTitle: "Segnare «{title}» come ricevuto?",
+  receivedText: "Sparisce dalla lista e dalla pagina condivisa.",
+  receivedToast: "«{title}» è segnato come ricevuto.",
+  removeTitle: "Eliminare «{title}»?",
+  removeText: "Sparisce anche dalla pagina condivisa.",
+  removeTextReserved:
+    "Sparisce anche dalla pagina condivisa. {giver} aveva detto che la regalava.",
+  removeToast: "«{title}» è stata eliminata.",
 };

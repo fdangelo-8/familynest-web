@@ -31,7 +31,7 @@ export function WishlistSkeleton({ computer = false }: { computer?: boolean }) {
         <h2 className="titolo-gruppo__titolo">{it.ideasTitle}</h2>
         <IconButton
           icon="plus"
-          className="btn-icona--pieno"
+          className={computer ? "btn-icona--filo" : "btn-icona--pieno"}
           aria-label={it.addInactive}
           aria-disabled
         />

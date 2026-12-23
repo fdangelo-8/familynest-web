@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { signInAs, skipReason, usersConfigured } from "../fixtures/auth";
+import { test as spesaTest } from "../fixtures/spesa";
 import {
   notifyEventsChanged,
   subscribeEventsChanged,
@@ -153,10 +154,10 @@ test.describe("Aggiungi sopra la pagina", () => {
     await expect(page).toHaveURL(/\/calendario$/);
   });
 
-  test("CA-5: aperta direttamente, /aggiungi mostra il foglio sopra Oggi; il velo porta a /oggi", async ({
+  test("CA-5: aperta direttamente, /aggiungi mostra il foglio sopra Oggi; chiuderlo porta a /oggi", async ({
     page,
     baseURL,
-  }) => {
+  }, testInfo) => {
     await signInAs(page.context(), baseURL as string, "A");
     await page.goto("/aggiungi");
     await expect(dialogOf(page)).toBeVisible();
@@ -168,18 +169,24 @@ test.describe("Aggiungi sopra la pagina", () => {
     const active = page.getByRole("navigation", NAV).locator("[aria-current]");
     await expect(active).toHaveText("Oggi");
 
-    // The sheet leaves with an animation and the page changes: if it is
-    // slow, a second tap must not wait for a veil that is already gone (the
-    // click would wait for the whole test timeout). Tap only while the sheet
-    // is there, with a limit of its own.
-    await expect(async () => {
-      if ((await dialogOf(page).count()) > 0) {
-        await page
-          .getByTestId("velo")
-          .click({ position: { x: 5, y: 5 }, timeout: 2000 });
-      }
-      await expect(dialogOf(page)).toHaveCount(0, { timeout: 3000 });
-    }).toPass();
+    if (testInfo.project.name === "mobile") {
+      // #1022: the tall sheet fills the phone screen (ap1-36), no veil to tap
+      await dialogOf(page).getByRole("button", { name: "Chiudi" }).click();
+      await expect(dialogOf(page)).toHaveCount(0);
+    } else {
+      // The sheet leaves with an animation and the page changes: if it is
+      // slow, a second tap must not wait for a veil that is already gone (the
+      // click would wait for the whole test timeout). Tap only while the sheet
+      // is there, with a limit of its own.
+      await expect(async () => {
+        if ((await dialogOf(page).count()) > 0) {
+          await page
+            .getByTestId("velo")
+            .click({ position: { x: 5, y: 5 }, timeout: 2000 });
+        }
+        await expect(dialogOf(page)).toHaveCount(0, { timeout: 3000 });
+      }).toPass();
+    }
     await expect(page).toHaveURL(/\/oggi$/);
     await expectFirstTabOnSkipLink(page);
   });
@@ -212,15 +219,16 @@ async function shortcutTakesN(
   );
 }
 
+const CA7_DESKTOP =
+  "CA-7: su desktop «n» apre Aggiungi; con Alt, in un campo o con un dialogo aperto no";
+
 test.describe("Tasto N", () => {
   test.beforeEach(() => {
     test.skip(!usersConfigured("A"), skipReason("A"));
   });
 
-  test("CA-7: su desktop «n» apre Aggiungi; con Alt, in un campo o con un dialogo aperto no", async ({
-    page,
-    baseURL,
-  }, testInfo) => {
+  // `spesaTest`: the shopping list is empty and no other test touches it meanwhile.
+  spesaTest(CA7_DESKTOP, async ({ page, baseURL }, testInfo) => {
     test.skip(testInfo.project.name !== "desktop", "Solo da 1024 px");
     await openPage(page, baseURL, "/calendario");
 
@@ -245,11 +253,16 @@ test.describe("Tasto N", () => {
 
     // with the focus in a text field: the letter is typed, nothing opens
     await page.goto("/casa/spesa");
-    // the quick field is called "Cosa manca in casa?" while the list is empty
-    const field = page.getByRole("textbox", {
-      name: /^(Aggiungi alla spesa…|Cosa manca in casa\?)$/,
-    });
+    const field = page.getByRole("textbox", { name: "Aggiungi alla spesa" });
     await expect(field).toBeVisible();
+    // With an empty list (emptied by `spesaTest`) the field takes the focus by
+    // itself after loading (#1032, #1035). Wait for the skeleton to go and then
+    // for that focus, which comes just after, before leaving the field to try
+    // «n» outside of it.
+    await expect(page.getByTestId("spesa-caricamento")).toHaveCount(0);
+    await expect(field).toBeFocused();
+    await field.blur();
+    await expect(field).not.toBeFocused();
     // F5 (#506, §8): «n» presses «Nuovo impegno» where the top bar has it;
     // Casa has none, so «n» does nothing there.
     await page.keyboard.press("n");

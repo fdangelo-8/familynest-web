@@ -13,9 +13,13 @@ import {
   answerPublicReads,
   openPublic,
   openWishlist,
+  PINNED_SHARE_CODE,
+  pinIdeaDates,
   pinLinkExpiry,
+  pinShareCode,
   settle,
   shoot,
+  tallWindow,
   wishNest,
   type WishNest,
 } from "../fixtures/lista-desideri-visuale";
@@ -55,6 +59,7 @@ test.describe("con un utente usa e getta", () => {
     const nest = await wishNest(page, { login: true, ...options });
     user = nest.user;
     if (expiry) await pinLinkExpiry(page, expiry);
+    await pinIdeaDates(page);
     await openWishlist(page, nest.childId);
     return nest;
   }
@@ -166,22 +171,43 @@ test.describe("con un utente usa e getta", () => {
         configurable: true,
       });
     });
+    // The code of the link is random: the picture shows the end of it.
+    await pinShareCode(page);
     await parents(page, { share: "mai" });
     await page
       .getByRole("button", { name: "Condividi la lista", exact: true })
       .click();
     const dialog = page.getByRole("dialog", { name: "Copia il link" });
     await expect(dialog).toBeVisible();
+    const field = dialog.getByRole("textbox");
+    await expect(field).toHaveValue(new RegExp(`${PINNED_SHARE_CODE}$`));
+    // The sheet selects the address a moment after opening: wait for it.
+    await expect
+      .poll(() =>
+        field.evaluate(
+          (el: HTMLInputElement) =>
+            el.selectionStart === 0 && el.selectionEnd === el.value.length,
+        ),
+      )
+      .toBe(true);
+    await expect(dialog).toHaveCSS("opacity", "1");
     await waitForAnimationsToEnd(page);
+    await expect(dialog).toBeVisible();
     await shoot(page, "condividi-copia-a-mano.png");
   });
 
   test("#32: «Disattiva il link», conferma", async ({ page }) => {
+    await tallWindow(page);
     await parents(page, { share: "attivo" });
     await page.getByRole("button", { name: "Disattiva il link" }).click();
     const dialog = page.getByRole("alertdialog");
     await expect(dialog).toBeVisible();
+    // Visible is also true at opacity 0: wait for the fade-in of the dialog and
+    // of the veil to be over before the picture.
+    await expect(dialog).toHaveCSS("opacity", "1");
+    await expect(page.getByTestId("velo")).toHaveCSS("opacity", "1");
     await waitForAnimationsToEnd(page);
+    await expect(dialog).toBeVisible();
     await shoot(page, "disattiva-conferma.png");
   });
 
@@ -217,8 +243,173 @@ test.describe("con un utente usa e getta", () => {
     await shoot(page, "foglio-aggiungi-compilato.png", false);
   });
 
-  // «foglio Modifica l'idea» (libera, già presa, con errore) e «conferma
-  // Elimina l'idea»: il foglio arriva con la parte 3 di A15 (#548, #1004).
+  // ---- A15 part 3 (#1012): the page of an idea, the panel, the sheet «Modifica
+  // l'idea» and the confirmation «Elimina l'idea» ---------------------------
+
+  const isMobile = () => test.info().project.name === "mobile";
+
+  async function ideaId(nest: WishNest, title: string): Promise<string> {
+    const { data, error } = await nest.user.admin
+      .from("wishlist_items")
+      .select("id")
+      .eq("household_id", nest.householdId)
+      .eq("title", title)
+      .single();
+    if (error || !data) throw new Error("Idea di prova non trovata");
+    return data.id;
+  }
+
+  /** Opens the page of an idea (390 px) or its panel over the list (1280 px). */
+  async function openIdea(
+    page: Page,
+    title: string,
+    options: Parameters<typeof wishNest>[1] = { share: "attivo" },
+  ): Promise<WishNest> {
+    const nest = await wishNest(page, { login: true, ...options });
+    user = nest.user;
+    await pinLinkExpiry(page, LINK_EXPIRES_AT);
+    await pinIdeaDates(page);
+    const id = await ideaId(nest, title);
+    await expect(async () => {
+      await page.goto(`/figli/${nest.childId}/lista-desideri/${id}`);
+      await expect(
+        page.getByRole("heading", { name: title, exact: true }),
+      ).toBeVisible({ timeout: 10_000 });
+    }).toPass({ timeout: 60_000 });
+    await settle(page);
+    await waitForAnimationsToEnd(page);
+    return nest;
+  }
+
+  async function editSheet(page: Page) {
+    await page.getByRole("button", { name: "Modifica", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Modifica l'idea" });
+    await expect(dialog).toBeVisible();
+    await waitForAnimationsToEnd(page);
+    return dialog;
+  }
+
+  test("A15: pagina dell'idea libera (390) e pannello (1280)", async ({
+    page,
+  }) => {
+    await openIdea(page, "Diario segreto con lucchetto");
+    if (!isMobile()) {
+      // The side bar and the panel are as high as the window (they stay in
+      // place when the page scrolls): the window is as high as the page, so the
+      // full-page picture shows them all the way down, as in board 02.
+      const height = await page.evaluate(
+        () => document.documentElement.scrollHeight,
+      );
+      await page.setViewportSize({ width: 1280, height });
+      await settle(page);
+    }
+    await shoot(page, isMobile() ? "idea-libera.png" : "idea-pannello.png");
+  });
+
+  test("A15: pagina dell'idea prenotata", async ({ page }) => {
+    await tallWindow(page);
+    await openIdea(page, "Casco per la bici");
+    await expect(page.getByText(/^Prenotato da /)).toBeVisible();
+    await expect(page.locator("[aria-busy='true']")).toHaveCount(0);
+    await shoot(page, "idea-prenotata.png");
+  });
+
+  test("A15: pagina dell'idea, caricamento (scheletro)", async ({ page }) => {
+    await tallWindow(page);
+    const nest = await wishNest(page, { login: true, share: "attivo" });
+    user = nest.user;
+    await pinLinkExpiry(page, LINK_EXPIRES_AT);
+    const id = await ideaId(nest, "Diario segreto con lucchetto");
+    let release: () => void = () => {};
+    const hold = new Promise<void>((resolve) => (release = resolve));
+    await page.route("**/rest/v1/wishlist_items?*", async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      await hold;
+      return route.fallback();
+    });
+    // The held route also holds the counts of the left column, which the panel
+    // hides at 1280 px (#1039): ask for the skeleton of the idea, and on a
+    // computer for the one in the panel (the server draws the phone).
+    const skeleton = (
+      isMobile() ? page : page.getByTestId("idea-pannello")
+    ).locator(".idea-desideri__scheletro");
+    try {
+      await page.goto(`/figli/${nest.childId}/lista-desideri/${id}`);
+      await expect(skeleton.filter({ visible: true })).toBeVisible();
+      if (!isMobile()) {
+        // The list next to the panel is not held: it is part of the picture.
+        await expect(
+          page.getByRole("button", { name: "Disattiva il link" }),
+        ).toBeVisible();
+      }
+      await page.evaluate(() => document.fonts.ready);
+      await shoot(page, "idea-caricamento.png");
+    } finally {
+      release();
+    }
+    await expect(
+      page.getByRole("heading", {
+        name: "Diario segreto con lucchetto",
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(skeleton).toHaveCount(0);
+  });
+
+  test("A15: pagina dell'idea, errore di lettura", async ({ page }) => {
+    await tallWindow(page);
+    const nest = await wishNest(page, { login: true, share: "attivo" });
+    user = nest.user;
+    await pinLinkExpiry(page, LINK_EXPIRES_AT);
+    const id = await ideaId(nest, "Diario segreto con lucchetto");
+    await page.route("**/rest/v1/wishlist_items?*", async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      return route.fulfill({
+        status: 500,
+        headers: { "access-control-allow-origin": "*" },
+        contentType: "application/json",
+        body: JSON.stringify({ message: "boom" }),
+      });
+    });
+    await page.goto(`/figli/${nest.childId}/lista-desideri/${id}`);
+    await expect(
+      page.getByRole("heading", { name: "L'idea non si è caricata" }),
+    ).toBeVisible({ timeout: 15_000 });
+    await page.evaluate(() => document.fonts.ready);
+    await shoot(page, "idea-errore.png");
+  });
+
+  test("A15: foglio «Modifica l'idea»", async ({ page }) => {
+    await openIdea(page, "Diario segreto con lucchetto");
+    await editSheet(page);
+    await shoot(page, "foglio-modifica.png", false);
+  });
+
+  test("A15: foglio «Modifica l'idea» con errore", async ({ page }) => {
+    await openIdea(page, "Diario segreto con lucchetto");
+    const dialog = await editSheet(page);
+    await dialog.getByLabel("Che cosa", { exact: true }).fill("");
+    await dialog.getByRole("button", { name: "Salva", exact: true }).click();
+    await expect(
+      dialog.getByText("Scrivi che cosa vorrebbe Sofia."),
+    ).toBeVisible();
+    await shoot(page, "foglio-modifica-errore.png", false);
+  });
+
+  test("A15: conferma «Elimina l'idea» di un'idea prenotata", async ({
+    page,
+  }) => {
+    await openIdea(page, "Casco per la bici");
+    const remove = isMobile()
+      ? page.getByRole("button", { name: "Elimina l'idea", exact: true })
+      : page.getByRole("button", { name: "Elimina", exact: true });
+    await remove.click();
+    await expect(
+      page.getByRole("alertdialog", { name: "Eliminare «Casco per la bici»?" }),
+    ).toBeVisible();
+    await waitForAnimationsToEnd(page);
+    await shoot(page, "idea-elimina-conferma.png", false);
+  });
 
   // ---- loading, errors, offline ------------------------------------------
 

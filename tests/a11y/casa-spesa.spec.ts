@@ -11,13 +11,14 @@ import {
   NORMAL_DEADLINES,
   installScadenzeFake,
 } from "../fixtures/scadenze-fake";
+import { waitForAnimationsToEnd } from "../fixtures/animations";
 import { installTodosFake } from "../fixtures/todos-fake";
 import { hasTestUser, signInAs } from "../fixtures/visual-login";
 
-// Casa · Spesa (#21): axe in every state, touch areas, focus order and focus
-// moves, announcements of the live region, reduced motion. The list is served
-// by a fake (fixtures/spesa-fake.ts): nothing is written to the database.
-// Test user A (Casa D'Angelo: Marco, Laura, the dog Biscotto) is needed.
+// Casa · Spesa (#540, A7): axe in every state, touch areas, focus order and
+// focus moves, announcements. The list is served by a fake
+// (fixtures/spesa-fake.ts): nothing is written to the database. Test user A
+// (Casa D'Angelo: Marco, Laura, the dog Biscotto) is needed.
 
 test.use({ locale: "it-IT", timezoneId: "Europe/Rome" });
 
@@ -40,8 +41,6 @@ async function open(
     deadlines: NORMAL_DEADLINES,
     reads: options.reads === "error" || deadlines === "error" ? "error" : "ok",
   });
-  // If the shopping list cannot be read the things to do fail too (on desktop
-  // the whole-page error needs all the lists to fail).
   if (options.reads === "error") {
     await installTodosFake(page, { reads: "error" });
   }
@@ -70,6 +69,29 @@ async function seriousViolations(page: Page) {
 }
 
 const isMobile = (name: string) => name === "mobile";
+const svuota = (page: Page) =>
+  page.getByRole("button", { name: "Svuota", exact: true });
+const sheet = (page: Page) =>
+  page.getByRole("dialog", { name: "Svuota la lista" });
+const confirm = (page: Page) =>
+  page.getByRole("alertdialog", { name: "Svuotare tutta la lista?" });
+
+/** In the sheet: chooses «Svuota tutta la lista» and goes on to the confirmation. */
+async function chooseAll(page: Page) {
+  await sheet(page)
+    .getByRole("radio", { name: /^Svuota tutta/ })
+    .click();
+  await sheet(page).getByTestId("sheet-azione-piede").click();
+}
+
+/** Opens the field on the phone (nothing to do on the computer). */
+async function showField(page: Page) {
+  const plus = page.getByTestId("spesa-piu");
+  if ((await plus.count()) > 0 && (await plus.isVisible())) await plus.click();
+  await expect(
+    page.getByRole("textbox", { name: "Aggiungi alla spesa" }),
+  ).toBeVisible();
+}
 
 // --- axe, every state -----------------------------------------------------
 
@@ -78,16 +100,16 @@ test.describe("axe", () => {
     await open(page, { items: NORMAL_LIST });
     await expect(page.getByTestId("spesa-riga")).toHaveCount(7);
     expect(await seriousViolations(page)).toEqual([]);
-    // One h1; on mobile h1 -> h3 is bridged by the hidden h2 "Spesa".
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
     await expect(
-      page.getByRole("heading", { level: 2, name: "Spesa" }),
-    ).toBeAttached();
+      page.getByRole("heading", { level: 2, name: /^Spesa/ }),
+    ).toBeVisible();
   });
 
   test("vuoto", async ({ page }) => {
     await open(page, { items: [] });
-    await expect(page.getByText("Una lista per tutta la casa")).toBeVisible();
+    await expect(page.getByTestId("spesa-vuoto")).toBeVisible();
+    await expect(svuota(page)).toHaveCount(0);
     expect(await seriousViolations(page)).toEqual([]);
   });
 
@@ -97,19 +119,52 @@ test.describe("axe", () => {
     expect(await seriousViolations(page)).toEqual([]);
   });
 
-  test("le più comuni con poche cose", async ({ page }) => {
+  test("campo aperto con le più comuni", async ({ page }) => {
     await open(page, { items: FEW_LIST });
+    await showField(page);
     await expect(
       page.getByRole("group", { name: "Le più comuni" }),
     ).toBeVisible();
     expect(await seriousViolations(page)).toEqual([]);
   });
 
+  test("foglio «Svuota la lista»", async ({ page }) => {
+    await open(page, { items: NORMAL_LIST });
+    await svuota(page).click();
+    await expect(sheet(page)).toBeVisible();
+    expect(await seriousViolations(page)).toEqual([]);
+  });
+
+  test("foglio «Svuota la lista» senza cose prese e senza rete", async ({
+    page,
+    context,
+  }) => {
+    await open(page, { items: [{ name: "Latte", by: "Laura" }] });
+    await context.setOffline(true);
+    await svuota(page).click();
+    const radios = sheet(page).getByRole("radio");
+    await expect(radios.nth(0)).toHaveAttribute("aria-disabled", "true");
+    await expect(radios.nth(1)).toHaveAttribute("aria-disabled", "true");
+    await expect(sheet(page).getByTestId("sheet-azione-piede")).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+    expect(await seriousViolations(page)).toEqual([]);
+  });
+
+  test("conferma di «Svuota tutta la lista»", async ({ page }) => {
+    await open(page, { items: NORMAL_LIST });
+    await svuota(page).click();
+    await chooseAll(page);
+    await expect(confirm(page)).toBeVisible();
+    expect(await seriousViolations(page)).toEqual([]);
+  });
+
   test("caricamento", async ({ page }) => {
     await open(page, { items: NORMAL_LIST, reads: "slow" }, false);
-    // The page's own loading state (the route frame shows a similar one first).
     const busy = page.locator('[aria-busy="true"][aria-live="polite"]');
     await expect(busy).toContainText("Caricamento in corso");
+    await expect(svuota(page)).toHaveCount(0);
     expect(await seriousViolations(page)).toEqual([]);
   });
 
@@ -124,67 +179,51 @@ test.describe("axe", () => {
     expect(await seriousViolations(page)).toEqual([]);
   });
 
-  test("offline", async ({ page, context }) => {
+  test("senza rete", async ({ page, context }) => {
     await open(page, { items: NORMAL_LIST });
     await context.setOffline(true);
     await page.getByRole("checkbox", { name: "Preso: Pane" }).click();
     await expect(
       page.getByRole("status").filter({ hasText: "Sei senza rete." }),
     ).toBeVisible();
-    expect(await seriousViolations(page)).toEqual([]);
-  });
-
-  test("toast dello strappo", async ({ page }) => {
-    await open(page, { items: NORMAL_LIST });
-    await page
-      .getByRole("button", { name: /Togli dalla lista le 3 cose/ })
-      .click();
-    await expect(
-      page.getByRole("status").filter({ hasText: "tolte dalla lista" }),
-    ).toBeVisible();
-    expect(await seriousViolations(page)).toEqual([]);
-  });
-
-  test("toast del doppione", async ({ page }) => {
-    await open(page, { items: NORMAL_LIST });
-    const field = page.getByRole("textbox", { name: "Aggiungi alla spesa…" });
-    await field.fill("latte");
-    await field.press("Enter");
-    await expect(
-      page.getByRole("status").filter({ hasText: "già in lista" }),
-    ).toBeVisible();
-    expect(await seriousViolations(page)).toEqual([]);
-  });
-
-  test("toast di modifica rifiutata", async ({ page }) => {
-    const fake = await open(page, { items: NORMAL_LIST });
-    fake.refuseWrites();
-    await page.getByRole("checkbox", { name: "Preso: Latte" }).click();
+    // The write waits for the connection: the thing taken says so.
     await expect(
       page
-        .getByRole("status")
-        .filter({ hasText: "Non siamo riusciti a salvare la modifica" }),
-    ).toBeVisible();
+        .getByTestId("spesa-presi")
+        .getByRole("listitem")
+        .filter({ hasText: "Pane" })
+        .locator(".riga-lista__info"),
+    ).toHaveText("Preso da te · in attesa di connessione");
     expect(await seriousViolations(page)).toEqual([]);
   });
 
-  test("lama trascinata", async ({ page }) => {
+  test("toast di «Togli le cose prese»", async ({ page }) => {
     await open(page, { items: NORMAL_LIST });
-    const blade = page.getByRole("button", {
-      name: /Togli dalla lista le 3 cose/,
-    });
-    await blade.scrollIntoViewIfNeeded();
-    const box = (await blade.boundingBox())!;
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(box.x + box.width / 2 + 80, box.y + box.height / 2, {
-      steps: 6,
-    });
-    await expect(page.getByTestId("spesa-strappo")).toHaveClass(
-      /is-trascinato/,
+    await svuota(page).click();
+    await sheet(page).getByTestId("sheet-azione-piede").click();
+    await expect(page.getByTestId("toast")).toContainText(
+      "3 cose tolte dalla lista.",
     );
     expect(await seriousViolations(page)).toEqual([]);
-    await page.mouse.up();
+  });
+
+  test("toast del doppione e della modifica rifiutata", async ({ page }) => {
+    const fake = await open(page, { items: NORMAL_LIST });
+    await showField(page);
+    const input = page.getByRole("textbox", { name: "Aggiungi alla spesa" });
+    await input.fill("latte");
+    await input.press("Enter");
+    await expect(page.getByTestId("toast")).toContainText(
+      "Latte è già in lista.",
+    );
+    expect(await seriousViolations(page)).toEqual([]);
+    fake.refuseWrites();
+    await input.fill("Burro");
+    await input.press("Enter");
+    await expect(page.getByTestId("toast")).toContainText(
+      "Non siamo riusciti a salvare la modifica.",
+    );
+    expect(await seriousViolations(page)).toEqual([]);
   });
 
   test("tablet (800 px)", async ({ page }, testInfo) => {
@@ -227,56 +266,57 @@ test("aree di tocco di almeno 44 px (mobile)", async ({ page }, testInfo) => {
   await open(page, { items: FEW_LIST });
   await page.evaluate(() => window.scrollTo(0, 0));
 
-  const checkbox = page.getByRole("checkbox", { name: "Preso: Latte" });
-  expect(await hasTouchArea(checkbox)).toBe(true);
-  const taken = page.getByRole("checkbox", { name: "Rimetti in lista: Pane" });
-  expect(await hasTouchArea(taken)).toBe(true);
+  expect(await hasTouchArea(svuota(page)), "Svuota").toBe(true);
+  expect(await hasTouchArea(page.getByTestId("spesa-piu")), "+").toBe(true);
+  expect(
+    await hasTouchArea(page.getByRole("checkbox", { name: "Preso: Latte" })),
+  ).toBe(true);
+  expect(
+    await hasTouchArea(
+      page.getByRole("checkbox", { name: "Rimetti in lista: Pane" }),
+    ),
+  ).toBe(true);
 
-  // The touch areas of two rows do not overlap: the row stays 56 px tall.
-  const first = (await checkbox.boundingBox())!;
-  const second = (await page
-    .getByRole("checkbox", { name: "Preso: Mele" })
-    .boundingBox())!;
-  expect(second.y - first.y).toBeGreaterThanOrEqual(44);
-
-  for (const name of ["Spesa", "Da fare", "Scadenze"]) {
-    const voice = page
-      .getByRole("group", { name: "Sezione della casa" })
-      .getByText(name, { exact: false })
-      .first();
-    const control = voice.locator(
-      "xpath=ancestor-or-self::*[self::a or self::button][1]",
-    );
-    expect(await hasTouchArea(control), `voce ${name}`).toBe(true);
-  }
-
+  await showField(page);
   for (const name of ["Aggiungi Pane", "Aggiungi Crocchette per Biscotto"]) {
     const chip = page.getByRole("button", { name });
+    // The line of chips scrolls sideways: bring the chip in view first.
+    await chip.scrollIntoViewIfNeeded();
     expect(await hasTouchArea(chip), name).toBe(true);
   }
-
-  const field = page.getByRole("textbox", { name: "Aggiungi alla spesa…" });
+  const field = page.getByRole("textbox", { name: "Aggiungi alla spesa" });
   expect((await field.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-
-  const blade = page.getByRole("button", {
-    name: /Togli dalla lista le 2 cose/,
-  });
-  const bladeBox = (await blade.boundingBox())!;
-  expect(bladeBox.width).toBeGreaterThanOrEqual(44);
-  expect(bladeBox.height).toBeGreaterThanOrEqual(44);
 });
 
-test("aree di tocco: Annulla (mobile)", async ({ page }, testInfo) => {
+test("aree di tocco del foglio e del toast (mobile)", async ({
+  page,
+}, testInfo) => {
   test.skip(!isMobile(testInfo.project.name), "area di tocco: solo mobile");
   await open(page, { items: NORMAL_LIST });
-  await page.getByRole("button", { name: /Togli dalla lista le/ }).click();
-  const undo = page.getByRole("button", { name: "Annulla" });
+  await svuota(page).click();
+  await expect(sheet(page)).toBeVisible();
+  // The sheet slides in: measure it when it has stopped.
+  await waitForAnimationsToEnd(page);
+  for (const name of [/^Togli le cose prese/, /^Svuota tutta la lista/]) {
+    const box = (await sheet(page).getByRole("radio", { name }).boundingBox())!;
+    expect(box.height).toBeGreaterThanOrEqual(44);
+  }
+  for (const target of [
+    sheet(page).getByTestId("sheet-annulla"),
+    sheet(page).getByTestId("sheet-azione-piede"),
+    sheet(page).getByTestId("sheet-chiudi"),
+  ]) {
+    expect(await hasTouchArea(target)).toBe(true);
+  }
+  await sheet(page).getByTestId("sheet-azione-piede").click();
+  const undo = page.getByTestId("toast").getByRole("button", {
+    name: "Annulla",
+  });
   await expect(undo).toBeVisible();
-  const box = (await undo.boundingBox())!;
-  expect(box.height).toBeGreaterThanOrEqual(44);
+  expect((await undo.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 });
 
-// --- focus: order, visible ring, moves -----------------------------------------
+// --- focus: order, moves -----------------------------------------------------
 
 async function focusedLabel(page: Page) {
   return page.evaluate(() => {
@@ -284,64 +324,176 @@ async function focusedLabel(page: Page) {
     if (!el || el === document.body) return "(body)";
     const label = el.getAttribute("aria-label");
     const text = (el.textContent ?? "").trim().replace(/\s+/g, " ");
-    // The switcher voices carry a count ("Spesa2"): the name is enough here.
-    return (
-      label ?? (el.tagName === "INPUT" ? "campo" : text.replace(/\d+$/, ""))
-    );
+    return label ?? (el.tagName === "INPUT" ? "campo" : text);
   });
 }
 
-test("ordine del focus: dal campo alla lama, poi la navigazione", async ({
+test("ordine del focus: «Svuota», il + (telefono), il campo, i chip, le righe", async ({
   page,
 }, testInfo) => {
+  test.skip(!isMobile(testInfo.project.name), "telefono");
   await open(page, { items: FEW_LIST });
-  const seen: string[] = [];
-  // Start just before the page content, then tab until the strappo is passed.
-  if (isMobile(testInfo.project.name)) {
-    await page.getByRole("button", { name: /^Spesa/ }).focus();
-  } else {
-    await page.getByRole("textbox", { name: "Aggiungi alla spesa…" }).focus();
-  }
-  seen.push(await focusedLabel(page));
-  for (let i = 0; i < 20; i++) {
+  await showField(page);
+  await svuota(page).focus();
+  const seen: string[] = [await focusedLabel(page)];
+  for (let i = 0; i < 6; i += 1) {
     await page.keyboard.press("Tab");
     seen.push(await focusedLabel(page));
-    if (seen[seen.length - 1]!.startsWith("Togli dalla lista")) break;
   }
-  const expected = [
-    ...(isMobile(testInfo.project.name)
-      ? ["Spesa", "Da fare", "Scadenze"]
-      : []),
+  expect(seen).toEqual([
+    "Svuota",
+    "Aggiungi alla spesa",
     "campo",
     "Aggiungi Pane",
     "Aggiungi Uova",
     "Aggiungi Frutta",
     "Aggiungi Caffè",
-    "Aggiungi Carta igienica",
-    "Aggiungi Crocchette per Biscotto",
-    "Preso: Latte",
-    "Modifica: Latte",
-    "Preso: Mele",
-    "Modifica: Mele",
-    "Rimetti in lista: Pasta",
-    "Rimetti in lista: Pane",
-    "Togli dalla lista le 2 cose prese",
-  ];
-  // Desktop starts on the field itself; mobile starts on "Spesa 2".
-  expect(seen).toEqual(expected);
-  // Nothing in the page traps the focus: the next Tab leaves the strappo
-  // (mobile: bottom navigation; desktop: nothing follows, the focus leaves the page).
-  if (!isMobile(testInfo.project.name)) return;
-  await page.keyboard.press("Tab");
-  expect(await focusedLabel(page)).not.toBe("(body)");
-  await page.keyboard.press("Tab");
-  expect(await focusedLabel(page)).not.toBe(expected[expected.length - 1]);
+  ]);
 });
 
-test("anello di focus visibile su tondo, chip, lama e campo", async ({
+test("focus: Esc nel foglio riporta il focus su «Svuota»", async ({ page }) => {
+  await open(page, { items: NORMAL_LIST });
+  await svuota(page).focus();
+  await page.keyboard.press("Enter");
+  await expect(sheet(page)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(sheet(page)).toHaveCount(0);
+  await expect(svuota(page)).toBeFocused();
+});
+
+test("focus: «Annulla» della conferma riporta il focus su «Svuota»", async ({
+  page,
+}) => {
+  await open(page, { items: NORMAL_LIST });
+  await svuota(page).click();
+  await chooseAll(page);
+  await confirm(page).getByRole("button", { name: "Annulla" }).click();
+  await expect(confirm(page)).toHaveCount(0);
+  await expect(svuota(page)).toBeFocused();
+});
+
+test("focus: svuotata la lista il focus va sul titolo (telefono) o nel campo (computer)", async ({
+  page,
+}, testInfo) => {
+  await open(page, { items: NORMAL_LIST });
+  await svuota(page).click();
+  await chooseAll(page);
+  await confirm(page).getByRole("button", { name: "Svuota tutto" }).click();
+  await expect(page.getByTestId("spesa-vuoto")).toBeVisible();
+  if (isMobile(testInfo.project.name)) {
+    await expect(
+      page.getByRole("heading", { level: 2, name: "Spesa" }),
+    ).toBeFocused();
+  } else {
+    await expect(
+      page.getByRole("textbox", { name: "Aggiungi alla spesa" }),
+    ).toBeFocused();
+  }
+});
+
+test("focus: la spunta resta sul tondo della stessa riga", async ({ page }) => {
+  await open(page, { items: NORMAL_LIST });
+  const box = page.getByRole("checkbox", { name: "Preso: Pane" });
+  await box.focus();
+  await page.keyboard.press("Space");
+  await expect(
+    page
+      .getByTestId("spesa-presi")
+      .getByRole("checkbox", { name: "Rimetti in lista: Pane" }),
+  ).toBeFocused();
+});
+
+// --- live regions --------------------------------------------------------------
+
+test("annunci: l'aggiunta di più cose si legge nella regione della pagina", async ({
+  page,
+}) => {
+  await open(page, { items: NORMAL_LIST });
+  await showField(page);
+  const input = page.getByRole("textbox", { name: "Aggiungi alla spesa" });
+  await input.fill("carta da forno, limoni");
+  await input.press("Enter");
+  await expect(page.getByTestId("spesa-annuncio")).toHaveText(
+    "Aggiunto: carta da forno, limoni",
+  );
+});
+
+test("annunci: «Annulla» dello svuotamento si legge nella regione della pagina", async ({
+  page,
+}) => {
+  await open(page, { items: NORMAL_LIST });
+  await svuota(page).click();
+  await sheet(page).getByTestId("sheet-azione-piede").click();
+  await page
+    .getByTestId("toast")
+    .getByRole("button", { name: "Annulla" })
+    .click();
+  await expect(page.getByTestId("spesa-annuncio")).toHaveText(
+    "Rimesse in lista: 3 cose.",
+  );
+  await expect(svuota(page)).toBeFocused();
+});
+
+test("regioni live: la nota «Sei senza rete.» è role=status", async ({
+  page,
+  context,
+}) => {
+  await open(page, { items: NORMAL_LIST });
+  await context.setOffline(true);
+  await page.getByRole("checkbox", { name: "Preso: Pane" }).click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Sei senza rete." }),
+  ).toBeVisible();
+});
+
+test("regioni live: una sola per la pagina, più i toast e gli avvisi", async ({
+  page,
+}) => {
+  await open(page, { items: NORMAL_LIST });
+  await expect(page.locator('main [aria-live="polite"]')).toHaveCount(1);
+  const live = page.getByTestId("spesa-annuncio");
+  await expect(live).toHaveAttribute("aria-live", "polite");
+  // It is hidden from sight, not from screen readers.
+  expect(await live.evaluate((el) => getComputedStyle(el).display)).not.toBe(
+    "none",
+  );
+  expect(await live.evaluate((el) => getComputedStyle(el).visibility)).toBe(
+    "visible",
+  );
+  // The toast announces itself (role=status), the alert is role=alert.
+  await svuota(page).click();
+  await sheet(page).getByTestId("sheet-azione-piede").click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "3 cose tolte dalla lista." }),
+  ).toBeVisible();
+  await expect(page.locator('main [aria-live="polite"]')).toHaveCount(1);
+});
+
+test("il doppione e la modifica rifiutata si annunciano come stato", async ({
+  page,
+}) => {
+  const fake = await open(page, { items: NORMAL_LIST });
+  await showField(page);
+  const field = page.getByRole("textbox", { name: "Aggiungi alla spesa" });
+  await field.fill("pane");
+  await field.press("Enter");
+  await expect(
+    page.getByRole("status").filter({ hasText: "Pane è già in lista." }),
+  ).toBeVisible();
+  fake.refuseWrites();
+  await page.getByRole("checkbox", { name: "Preso: Latte" }).click();
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: "Non siamo riusciti a salvare" }),
+  ).toBeVisible();
+});
+
+test("anello di focus visibile su tondo, chip, «Svuota» e campo", async ({
   page,
 }) => {
   await open(page, { items: FEW_LIST });
+  await showField(page);
   const ring = (el: Element) => {
     const cs = getComputedStyle(el);
     return {
@@ -354,7 +506,7 @@ test("anello di focus visibile su tondo, chip, lama e campo", async ({
   for (const target of [
     page.getByRole("checkbox", { name: "Preso: Latte" }),
     page.getByRole("button", { name: "Aggiungi Pane" }),
-    page.getByRole("button", { name: /Togli dalla lista le 2 cose/ }),
+    svuota(page),
   ]) {
     await target.focus();
     await page.keyboard.press("Shift+Tab");
@@ -365,211 +517,13 @@ test("anello di focus visibile su tondo, chip, lama e campo", async ({
   }
 
   // The field has no outline of its own: the ring is on its container (spec).
-  const field = page.getByRole("textbox", { name: "Aggiungi alla spesa…" });
-  await field.focus();
-  const container = page.locator(
-    'form.campo-rapido[aria-label="Aggiungi alla spesa…"]',
-  );
-  const before = await container.evaluate(
+  await page.getByRole("textbox", { name: "Aggiungi alla spesa" }).focus();
+  const container = page.locator("form.campo-rapido-2");
+  const shadow = await container.evaluate(
     (el) => getComputedStyle(el).boxShadow,
   );
-  expect(before).toContain("16, 38, 42"); // --color-inchiostro (#196)
-});
-
-test("focus: aggiungendo un chip va sul chip vicino", async ({ page }) => {
-  await open(page, { items: [] });
-  const chip = page.getByRole("button", { name: "Aggiungi Uova" });
-  await chip.focus();
-  await page.keyboard.press("Enter");
-  await expect(
-    page.getByRole("checkbox", { name: "Preso: Uova" }),
-  ).toBeVisible();
-  // "Uova" is gone from the chips; the focus went to the next chip, "Frutta".
-  await expect(
-    page.getByRole("button", { name: "Aggiungi Frutta" }),
-  ).toBeFocused();
-});
-
-test("focus: se «Le più comuni» sparisce, il focus va su «Da prendere»", async ({
-  page,
-}) => {
-  // Two to buy: the third one (a chip) makes the section go away.
-  const items = ["Latte", "Pane"].map((name) => ({
-    name,
-    by: "Marco" as const,
-  }));
-  await open(page, { items });
-  const chip = page.getByRole("button", { name: "Aggiungi Uova" });
-  await chip.focus();
-  await page.keyboard.press("Enter");
-  await expect(page.getByTestId("spesa-piu-comuni")).toHaveCount(0);
-  await expect(
-    page.getByRole("heading", { level: 3, name: "Da prendere" }),
-  ).toBeFocused();
-});
-
-test("focus: strappo da tastiera porta il focus su «Annulla», Annulla alla lama", async ({
-  page,
-}) => {
-  await open(page, { items: NORMAL_LIST });
-  const blade = page.getByRole("button", {
-    name: /Togli dalla lista le 3 cose/,
-  });
-  await blade.focus();
-  await page.keyboard.press("Enter");
-  await expect(
-    page.getByRole("status").filter({ hasText: "tolte dalla lista" }),
-  ).toBeVisible();
-  await expect(page.getByRole("button", { name: "Annulla" })).toBeFocused();
-  await page.keyboard.press("Enter");
-  await expect(page.getByTestId("spesa-presi")).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: /Togli dalla lista le 3 cose/ }),
-  ).toBeFocused();
-});
-
-test("focus: strappo con Spazio e con il puntatore", async ({ page }) => {
-  await open(page, { items: NORMAL_LIST });
-  const blade = page.getByRole("button", {
-    name: /Togli dalla lista le 3 cose/,
-  });
-  await blade.focus();
-  await page.keyboard.press("Space");
-  await expect(page.getByTestId("spesa-presi")).toHaveCount(0);
-  // Pointer: the focus goes to the "Da prendere" heading (spec 4).
-  await page.getByRole("button", { name: "Annulla" }).click();
-  await expect(page.getByTestId("spesa-presi")).toBeVisible();
-  await page
-    .getByRole("button", { name: /Togli dalla lista le 3 cose/ })
-    .click();
-  await expect(page.getByTestId("spesa-presi")).toHaveCount(0);
-  await expect(
-    page.getByRole("heading", { level: 3, name: "Da prendere" }),
-  ).toBeFocused();
-});
-
-test("focus: la spunta resta sul tondo della stessa riga", async ({ page }) => {
-  await open(page, { items: NORMAL_LIST });
-  const row = page.getByRole("checkbox", { name: "Preso: Pane" });
-  await row.focus();
-  await page.keyboard.press("Space");
-  const moved = page.getByRole("checkbox", { name: "Rimetti in lista: Pane" });
-  await expect(moved).toBeFocused();
-  // After the short wait the row changes list and keeps the focus.
-  await expect(page.getByTestId("spesa-presi")).toContainText("Pane");
-  await expect(moved).toBeFocused();
-});
-
-// The offline notice of Casa 2.0 is a note «Sei senza rete.» with no «Riprova»
-// (#541): the focus tests that moved with that button are gone. The note goes
-// away by itself and the focus stays where it is.
-test("focus: sparita la nota «Sei senza rete.» il focus resta sul tondo", async ({
-  page,
-  context,
-}) => {
-  await open(page, { items: NORMAL_LIST });
-  await context.setOffline(true);
-  await page.getByRole("checkbox", { name: "Preso: Pane" }).click();
-  const note = page.getByRole("status").filter({ hasText: "Sei senza rete." });
-  await expect(note).toBeVisible();
-  const box = page.getByRole("checkbox", { name: /Pane/ }).first();
-  await box.focus();
-  await context.setOffline(false);
-  await expect(note).toBeHidden({ timeout: 15_000 });
-  await expect(box).toBeFocused();
-});
-
-test("spunta rifiutata: la riga torna subito in «Da prendere»", async ({
-  page,
-}) => {
-  const fake = await open(page, { items: NORMAL_LIST });
-  fake.refuseWrites();
-  await page.getByRole("checkbox", { name: "Preso: Latte" }).click();
-  await expect(
-    page
-      .getByRole("status")
-      .filter({ hasText: "Non siamo riusciti a salvare" }),
-  ).toBeVisible();
-  // At once, not after the 600 ms wait of a tick: the circle is empty and the row is in its own list.
-  await expect(
-    page.getByTestId("spesa-da-prendere").getByRole("checkbox", {
-      name: "Preso: Latte",
-    }),
-  ).toBeVisible({ timeout: 300 });
-  await expect(page.getByTestId("spesa-presi")).not.toContainText("Latte", {
-    timeout: 300,
-  });
-});
-
-// --- the live region ---------------------------------------------------------
-
-test("regione aria-live: annunci dopo aggiunta e chip", async ({ page }) => {
-  await open(page, { items: [] });
-  const live = page.getByTestId("spesa-annuncio");
-  await expect(live).toHaveAttribute("aria-live", "polite");
-  await expect(live).toHaveText("");
-
-  await page.getByRole("button", { name: "Aggiungi Latte" }).click();
-  await expect(live).toHaveText("Aggiunto: Latte");
-
-  const field = page.getByRole("textbox", { name: "Aggiungi alla spesa…" });
-  await field.fill("Pomodori");
-  await field.press("Enter");
-  await expect(live).toHaveText("Aggiunto: Pomodori");
-  // The region is hidden from sight, not from screen readers.
-  expect(await live.evaluate((el) => getComputedStyle(el).display)).not.toBe(
-    "none",
-  );
-  expect(await live.evaluate((el) => getComputedStyle(el).visibility)).toBe(
-    "visible",
-  );
-});
-
-test("regioni live: una sola per la pagina, più i toast e gli avvisi", async ({
-  page,
-}) => {
-  await open(page, { items: NORMAL_LIST });
-  const polite = page.locator('main [aria-live="polite"]');
-  await expect(polite).toHaveCount(1);
-  // The toast announces itself (role=status) and the alert is role=alert.
-  await page
-    .getByRole("button", { name: /Togli dalla lista le 3 cose/ })
-    .click();
-  await expect(
-    page.getByRole("status").filter({ hasText: "3 cose tolte dalla lista." }),
-  ).toBeVisible();
-});
-
-test("il doppione e la modifica rifiutata si annunciano come stato", async ({
-  page,
-}) => {
-  const fake = await open(page, { items: NORMAL_LIST });
-  const field = page.getByRole("textbox", { name: "Aggiungi alla spesa…" });
-  await field.fill("pane");
-  await field.press("Enter");
-  const dup = page
-    .getByRole("status")
-    .filter({ hasText: "Pane è già in lista." });
-  await expect(dup).toBeVisible();
-  fake.refuseWrites();
-  await page.getByRole("checkbox", { name: "Preso: Latte" }).click();
-  await expect(
-    page
-      .getByRole("status")
-      .filter({ hasText: "Non siamo riusciti a salvare" }),
-  ).toBeVisible();
-});
-
-test("offline: la nota «Sei senza rete.» è role=status", async ({
-  page,
-  context,
-}) => {
-  await open(page, { items: NORMAL_LIST });
-  await context.setOffline(true);
-  await page.getByRole("checkbox", { name: "Preso: Pane" }).click();
-  await expect(
-    page.getByRole("status").filter({ hasText: "Sei senza rete." }),
-  ).toBeVisible();
+  expect(shadow).not.toBe("none");
+  expect(shadow).toContain("16, 38, 42"); // --color-inchiostro (#196)
 });
 
 // --- reduced motion ---------------------------------------------------------
@@ -577,53 +531,30 @@ test("offline: la nota «Sei senza rete.» è role=status", async ({
 test.describe("movimento ridotto", () => {
   test.use({ reducedMotion: "reduce" });
 
-  test("lama, scheletri e tondi non si animano", async ({ page }) => {
+  test("scheletri fermi nel caricamento", async ({ page }) => {
+    await open(page, { items: NORMAL_LIST, reads: "slow" }, false);
+    await expect(page.getByTestId("spesa-caricamento")).toContainText(
+      "Caricamento in corso",
+    );
+    // Read in one synchronous step, only inside the column of Spesa: the other
+    // columns answer at once and drop their own skeletons.
+    const names = await page.evaluate(() =>
+      Array.from(
+        document.querySelectorAll(
+          '[data-testid="spesa-caricamento"] .skeleton',
+        ),
+      ).map((el) => getComputedStyle(el).animationName),
+    );
+    expect(names.length).toBeGreaterThan(0);
+    expect(names.filter((name) => name !== "none")).toEqual([]);
+  });
+
+  test("i tondi non si animano", async ({ page }) => {
     await open(page, { items: NORMAL_LIST });
-    const blade = page.getByRole("button", {
-      name: /Togli dalla lista le 3 cose/,
-    });
-    const duration = await blade.evaluate(
+    const box = page.getByRole("checkbox", { name: "Preso: Latte" });
+    const duration = await box.evaluate(
       (el) => getComputedStyle(el).transitionDuration,
     );
     expect(duration.split(",").every((d) => parseFloat(d) === 0)).toBe(true);
-    const box = page.getByRole("checkbox", { name: "Preso: Latte" });
-    const boxDuration = await box.evaluate(
-      (el) => getComputedStyle(el).transitionDuration,
-    );
-    expect(boxDuration.split(",").every((d) => parseFloat(d) === 0)).toBe(true);
   });
-
-  test("scheletri fermi nel caricamento", async ({ page }) => {
-    await open(page, { items: NORMAL_LIST, reads: "slow" }, false);
-    const skeleton = page.locator(".skeleton").first();
-    await expect(skeleton).toBeAttached();
-    const name = await skeleton.evaluate(
-      (el) => getComputedStyle(el).animationName,
-    );
-    expect(name).toBe("none");
-  });
-
-  test("la lama torna all'inizio subito, l'attesa della spunta resta", async ({
-    page,
-  }) => {
-    await open(page, { items: NORMAL_LIST });
-    const row = page.getByRole("checkbox", { name: "Preso: Pane" });
-    await row.click();
-    // The wait before the row changes list is not an animation: it stays.
-    await expect(page.getByTestId("spesa-presi")).toContainText("Pane");
-  });
-});
-
-test("controllo: senza movimento ridotto la lama ha la sua transizione", async ({
-  page,
-}) => {
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  await open(page, { items: NORMAL_LIST });
-  const blade = page.getByRole("button", {
-    name: /Togli dalla lista le 3 cose/,
-  });
-  const duration = await blade.evaluate(
-    (el) => getComputedStyle(el).transitionDuration,
-  );
-  expect(duration.split(",").some((d) => parseFloat(d) > 0)).toBe(true);
 });

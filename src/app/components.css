@@ -305,6 +305,24 @@
   box-shadow: var(--shadow-controllo);
   color: var(--color-latte);
 }
+/* «+» tondo a filo da 40 (area 44 come `.btn-icona`): il «+» di «Idee regalo»
+   da computer, A15 #548 (#1016). Fondo trasparente, filo interno
+   `--color-filo-2`; passaggio del mouse e premuto `--color-carta-2`. */
+.btn-icona--filo {
+  border-radius: var(--radius-tondo);
+  background: transparent;
+  box-shadow: inset 0 0 0 var(--border-sottile) var(--color-filo-2);
+  color: var(--color-inchiostro);
+  transition: background-color var(--durata-rapida);
+}
+.btn-icona--filo:active:not(:disabled, [aria-disabled="true"]) {
+  background: var(--color-carta-2);
+}
+@media (hover: hover) {
+  .btn-icona--filo:hover:not(:disabled, [aria-disabled="true"]) {
+    background: var(--color-carta-2);
+  }
+}
 /* Testa di «La giornata» (A1a #820): titolo e meta a sinistra, il «+» a destra
    (sempre in alto a destra: col testo grande il testo va su due righe). Senza
    il testo il «+» resta a destra. */
@@ -5173,6 +5191,7 @@ main[tabindex="-1"]:focus {
 .scelta:disabled,
 .scelta[aria-disabled="true"],
 .tessera-scelta:disabled,
+.tessera-scelta[aria-disabled="true"],
 .btn-icona:disabled,
 .btn-tenue:disabled,
 .btn-tratteggiato:disabled,
@@ -5227,7 +5246,8 @@ main[tabindex="-1"]:focus {
       [aria-disabled="true"],
       .btn-icona--carta,
       .btn-icona--piccolo,
-      .btn-icona--pieno
+      .btn-icona--pieno,
+      .btn-icona--filo
     ),
   .chip:hover:not(
       :disabled,
@@ -5285,7 +5305,8 @@ main[tabindex="-1"]:focus {
     [aria-disabled="true"],
     .btn-icona--carta,
     .btn-icona--piccolo,
-    .btn-icona--pieno
+    .btn-icona--pieno,
+    .btn-icona--filo
   ),
 .scelta:active:not(:disabled, [aria-disabled="true"]) {
   background: var(--color-carta);
@@ -5931,11 +5952,13 @@ button.riga-lista {
    eccezione i fogli, le finestre, i dialoghi e il velo (F4c, #505): hanno una
    breve dissolvenza e nessuno spostamento, regolata più sotto. Anche il
    marchio dell'entrata dell'accesso (#903): compare con la sola dissolvenza;
-   i suoi tratti restano esclusi da questa eccezione e non si disegnano. */
+   i suoi tratti restano esclusi da questa eccezione e non si disegnano.
+   Anche lo splash (#507): del suo strato restano solo il fondo e l'uscita
+   (regole in fondo al file); il marchio e la frase dentro restano fermi. */
 @media (prefers-reduced-motion: reduce) {
-  *:not(.foglio, .modale, .dialogo, .velo, .entrata__marchio),
-  *:not(.foglio, .modale, .dialogo, .velo, .entrata__marchio)::before,
-  *:not(.foglio, .modale, .dialogo, .velo, .entrata__marchio)::after {
+  *:not(.foglio, .modale, .dialogo, .velo, .entrata__marchio, .splash),
+  *:not(.foglio, .modale, .dialogo, .velo, .entrata__marchio, .splash)::before,
+  *:not(.foglio, .modale, .dialogo, .velo, .entrata__marchio, .splash)::after {
     animation: none !important;
     transition: none !important;
   }
@@ -7671,10 +7694,17 @@ body {
 
 /* Schede e tessere di scelta: mouse e premuto. La scelta resta del suo fondo. */
 .scelta[aria-checked="true"]:active:not(:disabled, [aria-disabled="true"]),
-.tessera-scelta[aria-checked="true"]:active:not(:disabled) {
+.tessera-scelta[aria-checked="true"]:active:not(
+    :disabled,
+    [aria-disabled="true"]
+  ) {
   background: var(--color-scelta-tenue);
 }
-.tessera-scelta:active:not(:disabled, [aria-checked="true"]) {
+.tessera-scelta:active:not(
+    :disabled,
+    [aria-checked="true"],
+    [aria-disabled="true"]
+  ) {
   background: var(--color-premuto);
 }
 @media (hover: hover) {
@@ -7682,10 +7712,17 @@ body {
     transition: background var(--durata-rapida) var(--curva);
   }
   .scelta[aria-checked="true"]:hover:not(:disabled, [aria-disabled="true"]),
-  .tessera-scelta[aria-checked="true"]:hover:not(:disabled) {
+  .tessera-scelta[aria-checked="true"]:hover:not(
+      :disabled,
+      [aria-disabled="true"]
+    ) {
     background: var(--color-scelta-tenue);
   }
-  .tessera-scelta:hover:not(:disabled, [aria-checked="true"]) {
+  .tessera-scelta:hover:not(
+      :disabled,
+      [aria-checked="true"],
+      [aria-disabled="true"]
+    ) {
     background: var(--color-carta);
   }
 }
@@ -14192,6 +14229,36 @@ a.conti__conto:active {
   }
 }
 
+/* Stato vuoto nudo (A7 Spesa, #966): senza riquadro né fondo, tutto a
+   sinistra. Nessun margine esterno: la distanza sopra la decide la pagina.
+   Stessi valori di .novita-vuoto, che resta com'è. */
+.vuoto-nudo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: start;
+}
+.vuoto-nudo__icona {
+  color: var(--color-inchiostro);
+}
+.vuoto-nudo__titolo {
+  margin: var(--space-4) var(--space-0) var(--space-0);
+  font-size: var(--text-titolo-sezione-size);
+  line-height: var(--text-titolo-sezione-line);
+  font-weight: var(--weight-pieno);
+  color: var(--color-inchiostro);
+}
+.vuoto-nudo__testo {
+  margin: var(--space-1) var(--space-0) var(--space-0);
+  font-size: var(--text-sottotitolo-size);
+  line-height: var(--text-sottotitolo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+.vuoto-nudo__azione {
+  margin-block-start: var(--space-5);
+}
+
 /* =========================================================
    A1b · OGGI: riquadri di casa e Personalizza (#534, richiesta condivisa
    #1002). Specifica: docs/specifiche/534-oggi-grafica.md §2 e §6; misure
@@ -14294,8 +14361,12 @@ a.conti__conto:active {
   min-height: calc(
     var(--size-riga) + var(--space-half) + var(--border-sottile)
   );
-  padding-block: var(--space-riga);
+  padding-block: calc(var(--space-riga) - var(--space-half));
   color: var(--color-inchiostro);
+}
+/* Senza «Altre» l'ultima riga entra nel padding del riquadro (#1023, og1-14) */
+.riquadro-casa__righe:last-child {
+  margin-block-end: calc(var(--space-half) - var(--space-riga));
 }
 .riquadro-casa__righe > li + li {
   box-shadow: inset 0 var(--border-sottile) 0 var(--color-filo);
@@ -14309,14 +14380,32 @@ a.conti__conto:active {
   gap: var(--space-0);
   min-width: var(--space-0);
 }
+/* Il link del testo: area di tocco sulla colonna, mai fuori dalla riga
+   (#1023; schema di #204 e #243) */
+a.riquadro-casa__testo {
+  position: relative;
+  -webkit-tap-highlight-color: transparent;
+}
+a.riquadro-casa__testo::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: max(
+    100% + 2 * (var(--space-riga) - var(--space-half)),
+    var(--size-tocco)
+  );
+  transform: translateY(-50%);
+}
 .riquadro-casa__riga-titolo {
-  font-size: var(--text-corpo-forte-size);
-  line-height: var(--text-corpo-forte-line);
+  font-size: var(--text-controllo-size);
+  line-height: var(--text-controllo-line);
   font-weight: var(--weight-normale);
 }
 .riquadro-casa__riga-info {
-  font-size: var(--text-nota-size);
-  line-height: var(--text-nota-line);
+  font-size: var(--text-piccolo-size);
+  line-height: var(--text-piccolo-line);
   color: var(--color-inchiostro-2);
 }
 .riquadro-casa__righe > li > .avatar {
@@ -14326,11 +14415,13 @@ a.conti__conto:active {
   flex: none;
   color: var(--color-inchiostro-3);
 }
-/* Riga fatta: resta al suo posto, attenuata e non barrata */
+/* Riga fatta: resta al suo posto, titolo grigio e non barrato, senza opacità
+   (contrasto del testo, #1023) */
 .riquadro-casa__righe
   > li.riquadro-casa__riga--fatta
-  :where(.riquadro-casa__testo, .avatar) {
-  opacity: var(--opacity-passato);
+  .riquadro-casa__riga-titolo {
+  color: var(--color-inchiostro-2);
+  text-decoration: none;
 }
 
 /* «Altre {k} cose»: collegamento sottolineato, area da 44 */
@@ -14438,9 +14529,9 @@ a.conti__conto:active {
   display: flex;
   align-items: center;
   gap: var(--space-4);
-  /* og1-15: due linee di testo (38) con 16 sopra e sotto, più il filo: 71 */
+  /* og1-15: due linee di testo (42) con 14 sopra e sotto, più il filo: 71 */
   min-height: var(--size-riga-alta);
-  padding-block: var(--space-4);
+  padding-block: calc(var(--space-4) - var(--space-half));
   color: var(--color-inchiostro);
   transition:
     transform var(--durata-rapida) var(--curva),
@@ -14481,13 +14572,13 @@ a.conti__conto:active {
   min-width: var(--space-0);
 }
 .riga-personalizza__titolo {
-  font-size: var(--text-corpo-forte-size);
-  line-height: var(--text-corpo-forte-line);
+  font-size: var(--text-controllo-size);
+  line-height: var(--text-controllo-line);
   font-weight: var(--weight-normale);
 }
 .riga-personalizza__info {
-  font-size: var(--text-nota-size);
-  line-height: var(--text-nota-line);
+  font-size: var(--text-piccolo-size);
+  line-height: var(--text-piccolo-line);
   color: var(--color-inchiostro-2);
 }
 .riga-personalizza__misura {
@@ -14593,6 +14684,28 @@ a.conti__conto:active {
   }
   .riga-personalizza--presa {
     transform: none;
+  }
+}
+
+/* Il blocco dei riquadri di Oggi: 24 sopra sul telefono; sul computer li dà
+   già il `gap` di `.colonne` (#1023) */
+.riquadri-casa {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: var(--space-6);
+}
+.colonne--oggi > .riquadri-casa {
+  margin-top: var(--space-0);
+}
+
+/* Cima di Personalizza sul telefono (og1-15); sul computer niente cambia */
+@media not all and (min-width: 900px) and (min-height: 600px) {
+  .pagina--personalizza {
+    padding-top: calc(var(--space-1) + var(--space-half));
+    row-gap: calc(var(--space-10) - var(--space-half));
+  }
+  .impostazioni__titolo--cima {
+    margin-top: var(--space-0);
   }
 }
 
@@ -14856,26 +14969,162 @@ a.conti__conto:active {
     padding-inline-start: var(--space-8);
     border-inline-start: var(--border-sottile) solid var(--color-filo);
   }
-  /* Il + è tondo a filo sul computer (variante di C9) */
-  .colonne-desideri .lista-desideri__idee .btn-icona--pieno {
-    border: var(--border-sottile) solid var(--color-filo-2);
-    border-radius: 50%;
-    background: transparent;
-    box-shadow: none;
-    color: var(--color-inchiostro);
-    transition: background-color var(--durata-rapida);
+}
+
+/* ========================================================================
+   «LISTE DEI DESIDERI» · A15 (#548), parte 3: l'idea
+   Solo variabili. Specifica: docs/specifiche/548-liste-desideri-grafica.md,
+   §3 «Idea», §4 (pannello e una colonna) e §5 (scheletro). Telefono: la
+   pagina; computer: il pannello a destra con la lista sempre visibile.
+   Sta prima di «Notifiche · A10»: il test di quella sezione legge il file da
+   lì alla fine e vieta le misure scritte a mano, che qui restano solo nelle
+   larghezze delle query.
+   ======================================================================== */
+.idea-desideri {
+  padding-top: var(--space-2);
+}
+.idea-desideri__titolo {
+  margin: var(--space-0);
+}
+.idea-desideri__sotto,
+.idea-pannello__sotto {
+  margin: var(--space-2) var(--space-0) var(--space-0);
+  font-size: var(--text-sottotitolo-size);
+  line-height: var(--text-sottotitolo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+.idea-pannello__sotto {
+  margin-top: var(--space-0);
+}
+.idea-desideri__prenotata {
+  margin-top: var(--space-4);
+}
+.idea-desideri__sezione {
+  margin-top: var(--space-10);
+}
+.idea-pannello__titoletto {
+  margin-top: var(--space-6);
+}
+.idea-desideri__righe {
+  margin-top: var(--space-2);
+}
+.idea-desideri__azioni {
+  margin-top: var(--space-6);
+}
+.idea-desideri__elimina {
+  display: flex;
+  justify-content: flex-start;
+  margin-top: var(--space-6);
+}
+.idea-desideri__nota {
+  margin: var(--space-4) var(--space-0) var(--space-0);
+  font-size: var(--text-piccolo-size);
+  line-height: var(--text-piccolo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+.idea-pannello__errore {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-4);
+}
+/* Scheletro: le barre del titolo e della riga sotto, quattro righe di valori */
+.idea-desideri__scheletro-testa {
+  display: grid;
+  gap: var(--space-2);
+  padding-block: var(--space-6);
+}
+.idea-desideri__scheletro-testa > .skeleton--testo-corto {
+  width: 50%;
+  height: calc(var(--space-6) + var(--space-1) + var(--space-half));
+}
+.idea-desideri__scheletro-testa > .skeleton--testo {
+  width: 70%;
+}
+.idea-desideri__scheletro {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+.idea-desideri__scheletro-riga {
+  display: grid;
+  gap: var(--space-2);
+}
+.idea-desideri__scheletro-riga > .skeleton--testo-corto {
+  width: 25%;
+}
+.idea-desideri__scheletro-riga > .skeleton--testo {
+  width: 60%;
+}
+/* Con il pannello aperto il contenitore si restringe: a una colonna la
+   sinistra sparisce e sopra le pillole c'è la testa piccola (pallino 40 e
+   nome). Oltre i 900 px restano le due colonne e la testa non c'è. */
+.lista-desideri__testa-piccola {
+  display: none;
+}
+.colonne-desideri--pannello .colonne-desideri__sinistra {
+  display: none;
+}
+.colonne-desideri--pannello .lista-desideri__testa-piccola {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+.lista-desideri__testa-nome {
+  margin: var(--space-0);
+  font-size: var(--text-titolo-sezione-size);
+  line-height: var(--text-titolo-sezione-line);
+  font-weight: var(--weight-normale);
+  min-width: var(--space-0);
+}
+@container contenuto (min-width: 56.25rem) {
+  .colonne-desideri--pannello .colonne-desideri__sinistra {
+    display: block;
   }
-  .colonne-desideri
-    .lista-desideri__idee
-    .btn-icona--pieno:active:not(:disabled, [aria-disabled="true"]) {
-    background: var(--color-carta-2);
+  .colonne-desideri--pannello .lista-desideri__testa-piccola {
+    display: none;
   }
-  @media (hover: hover) {
-    .colonne-desideri
-      .lista-desideri__idee
-      .btn-icona--pieno:hover:not(:disabled, [aria-disabled="true"]) {
-      background: var(--color-carta-2);
-    }
+}
+/* Text read after a title («…, prenotata») and never seen. It stays inline and
+   takes no room: a block-level hidden text (`.visivamente-nascosto` is
+   absolute) makes the name of the link «titolo , prenotata», with a space
+   before the comma. */
+.riga-lista__titolo-nascosto {
+  display: inline;
+  font-size: 0;
+  line-height: 0;
+}
+/* L'idea aperta nel pannello (tavola 02): la barra in alto resta nello spazio
+   a sinistra del pannello (420 px). Il titolo sta su una riga e non si stringe;
+   a farsi stretta è la ricerca; il tasto N non si vede (la tavola non lo
+   disegna; con la tastiera «N» funziona e `aria-keyshortcuts` resta). */
+@media (min-width: 900px) and (min-height: 600px) {
+  .guscio--pannello:has(.colonne-desideri--pannello) .barra-alto {
+    gap: var(--space-3);
+    padding-inline: var(--space-5);
+  }
+  .guscio--pannello:has(.colonne-desideri--pannello) .barra-alto__titolo {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+  .guscio--pannello:has(.colonne-desideri--pannello) .barra-alto__azioni {
+    flex: 1 1 auto;
+    min-width: var(--space-0);
+    justify-content: flex-end;
+    gap: var(--space-3);
+  }
+  .guscio--pannello:has(.colonne-desideri--pannello) .pulsante-barra .tasto {
+    display: none;
+  }
+  /* Piede del pannello: «Segna come ricevuto» sta su una riga */
+  .pannello__piede:has(.idea-pannello__ricevuto),
+  .pannello__piede:has(.idea-pannello__ricevuto) .pannello__piede-fine {
+    gap: var(--space-2);
+  }
+  .pannello__piede:has(.idea-pannello__ricevuto) :is(button, a) {
+    white-space: nowrap;
   }
 }
 
@@ -15096,4 +15345,551 @@ a.notifica:active {
   line-height: var(--text-sottotitolo-line);
   font-weight: var(--weight-normale);
   color: var(--color-inchiostro-2);
+}
+
+/* =========================================================
+   F6 · SPLASH, SCENA DI OGGI, SCHELETRO E RETE LENTA (#507)
+   Specifica grafica 507 §2-§9. Solo token. I colori della scena stanno
+   dentro l'SVG (src/components/ui/TodayScene/palette.ts), mai qui.
+   ========================================================= */
+
+/* ---------- Splash ----------
+   Lo script del primo fotogramma mette `data-splash` ("breve" o "lunga") su
+   <html>; il componente lo mette anche sul suo strato. Ogni strato ha UNA
+   animazione lunga quanto lo splash, con i tempi come percentuali dei
+   keyframe (ms / durata): niente ritardi scritti a mano. Solo opacità e
+   colore, nessun cambio di scala. Fuori dall'app installata lo strato non
+   si vede mai. */
+.splash {
+  position: fixed;
+  inset: var(--space-0);
+  z-index: var(--z-splash);
+  display: none;
+  place-items: center;
+  overflow: hidden;
+  background: var(--color-notte);
+  color: var(--color-latte);
+  --color-logo-a: var(--color-logo-a-notte);
+  --color-logo-b: var(--color-logo-b-notte);
+}
+html[data-splash] .splash,
+.splash[data-splash] {
+  display: grid;
+}
+.splash__gruppo {
+  display: grid;
+  justify-items: center;
+  min-width: var(--space-0);
+  max-width: 100%;
+  padding-inline: var(--space-6);
+  text-align: center;
+}
+/* Il segno sopra il nome (Brand mark="pila") */
+.marchio--pila {
+  display: grid;
+  justify-items: center;
+  /* 28: su sp1-10 tra segno e nome si vedono 33,5 px, con l'interlinea */
+  gap: calc(var(--space-8) - var(--space-1));
+}
+.marchio--pila .marchio__segno {
+  width: var(--size-splash-segno);
+  height: auto;
+}
+.marchio__nome {
+  font-size: var(--text-splash-nome-size);
+  line-height: var(--text-splash-nome-line);
+  letter-spacing: var(--text-splash-nome-tracking);
+  color: var(--color-latte);
+}
+.splash .marchio__tetto,
+.splash .marchio__secondo {
+  stroke-dasharray: 101;
+}
+.splash__frase {
+  display: none;
+  margin: var(--space-6) var(--space-0) var(--space-0);
+  font-size: var(--text-splash-frase-size);
+  line-height: var(--text-splash-frase-line);
+  letter-spacing: var(--text-splash-frase-tracking);
+  font-weight: var(--weight-pieno);
+  color: var(--color-latte);
+}
+.splash__riga {
+  display: block;
+}
+.splash__versione {
+  display: none;
+  position: absolute;
+  inset-inline: var(--space-0);
+  inset-block-end: var(--space-0);
+  margin: var(--space-0);
+  padding-block-end: calc(var(--space-12) + env(safe-area-inset-bottom));
+  padding-inline: var(--space-6);
+  text-align: center;
+  font-size: var(--text-nota-size);
+  line-height: var(--text-nota-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-latte-2);
+}
+:is(html[data-splash="lunga"] .splash, .splash[data-splash="lunga"])
+  .splash__frase {
+  display: block;
+}
+:is(html[data-splash-versione] .splash, .splash--aggiornata) .splash__versione {
+  display: block;
+}
+/* Un tocco o un tasto: ferma tutto, poi l'uscita di --durata-salto la fa il
+   componente */
+.splash--salta,
+.splash--salta * {
+  animation-play-state: paused;
+}
+
+/* Breve · 1400 ms: segno 100-600 (secondo tratto da 300), nome 450-700,
+   segno e nome sfumano 800-1020, fondo 860-1140, velo 1100-1400 */
+html[data-splash="breve"] .splash,
+.splash[data-splash="breve"] {
+  animation:
+    splash-fondo-breve var(--durata-splash-breve) linear both,
+    splash-velo-breve var(--durata-splash-breve) var(--curva) both;
+}
+:is(html[data-splash="breve"] .splash, .splash[data-splash="breve"])
+  .splash__gruppo {
+  animation: splash-gruppo-breve var(--durata-splash-breve) linear both;
+}
+:is(html[data-splash="breve"] .splash, .splash[data-splash="breve"])
+  .marchio__tetto {
+  animation: splash-tetto-breve var(--durata-splash-breve) var(--curva) both;
+}
+:is(html[data-splash="breve"] .splash, .splash[data-splash="breve"])
+  .marchio__secondo {
+  animation: splash-secondo-breve var(--durata-splash-breve) var(--curva) both;
+}
+:is(html[data-splash="breve"] .splash, .splash[data-splash="breve"])
+  .marchio__nome {
+  animation: splash-nome-breve var(--durata-splash-breve) linear both;
+}
+@keyframes splash-fondo-breve {
+  0%,
+  61.4286% {
+    background-color: var(--color-notte);
+  }
+  71.4286% {
+    background-color: var(--color-cielo-mezzo);
+  }
+  81.4286%,
+  100% {
+    background-color: var(--color-cielo);
+  }
+}
+@keyframes splash-velo-breve {
+  0%,
+  78.5714% {
+    opacity: 1;
+    visibility: visible;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@keyframes splash-gruppo-breve {
+  0%,
+  57.1429% {
+    opacity: 1;
+  }
+  72.8571%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes splash-tetto-breve {
+  0%,
+  7.1429% {
+    stroke-dashoffset: 101;
+  }
+  42.8571%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes splash-secondo-breve {
+  0%,
+  21.4286% {
+    stroke-dashoffset: 101;
+  }
+  42.8571%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes splash-nome-breve {
+  0%,
+  32.1429% {
+    opacity: 0;
+  }
+  50%,
+  100% {
+    opacity: 1;
+  }
+}
+
+/* Lunga · 2900 ms: segno 100-900 (secondo tratto da 400), nome e versione
+   700-1100, prima riga 1100-1550, seconda 1250-1700, tutto sfuma 1900-2200,
+   fondo 1950-2400, respiro 2400-2500 (solo il cielo), velo 2500-2900 */
+html[data-splash="lunga"] .splash,
+.splash[data-splash="lunga"] {
+  animation:
+    splash-fondo-lunga var(--durata-splash-lungo) linear both,
+    splash-velo-lunga var(--durata-splash-lungo) var(--curva) both;
+}
+:is(html[data-splash="lunga"] .splash, .splash[data-splash="lunga"])
+  .splash__gruppo {
+  animation: splash-gruppo-lunga var(--durata-splash-lungo) linear both;
+}
+:is(html[data-splash="lunga"] .splash, .splash[data-splash="lunga"])
+  .marchio__tetto {
+  animation: splash-tetto-lunga var(--durata-splash-lungo) var(--curva) both;
+}
+:is(html[data-splash="lunga"] .splash, .splash[data-splash="lunga"])
+  .marchio__secondo {
+  animation: splash-secondo-lunga var(--durata-splash-lungo) var(--curva) both;
+}
+:is(html[data-splash="lunga"] .splash, .splash[data-splash="lunga"])
+  .marchio__nome {
+  animation: splash-nome-lunga var(--durata-splash-lungo) linear both;
+}
+:is(html[data-splash="lunga"] .splash, .splash[data-splash="lunga"])
+  .splash__riga:nth-child(1) {
+  animation: splash-riga-1-lunga var(--durata-splash-lungo) var(--curva) both;
+}
+:is(html[data-splash="lunga"] .splash, .splash[data-splash="lunga"])
+  .splash__riga:nth-child(2) {
+  animation: splash-riga-2-lunga var(--durata-splash-lungo) var(--curva) both;
+}
+:is(html[data-splash="lunga"] .splash, .splash[data-splash="lunga"])
+  .splash__versione {
+  animation: splash-versione-lunga var(--durata-splash-lungo) linear both;
+}
+@keyframes splash-fondo-lunga {
+  0%,
+  67.2414% {
+    background-color: var(--color-notte);
+  }
+  75% {
+    background-color: var(--color-cielo-mezzo);
+  }
+  82.7586%,
+  100% {
+    background-color: var(--color-cielo);
+  }
+}
+@keyframes splash-velo-lunga {
+  0%,
+  86.2069% {
+    opacity: 1;
+    visibility: visible;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@keyframes splash-gruppo-lunga {
+  0%,
+  65.5172% {
+    opacity: 1;
+  }
+  75.8621%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes splash-tetto-lunga {
+  0%,
+  3.4483% {
+    stroke-dashoffset: 101;
+  }
+  31.0345%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes splash-secondo-lunga {
+  0%,
+  13.7931% {
+    stroke-dashoffset: 101;
+  }
+  31.0345%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes splash-nome-lunga {
+  0%,
+  24.1379% {
+    opacity: 0;
+  }
+  37.931%,
+  100% {
+    opacity: 1;
+  }
+}
+/* La frase sale di --size-splash-sale (è uno spostamento, non una scala) */
+@keyframes splash-riga-1-lunga {
+  0%,
+  37.931% {
+    opacity: 0;
+    transform: translateY(var(--size-splash-sale));
+  }
+  53.4483%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes splash-riga-2-lunga {
+  0%,
+  43.1034% {
+    opacity: 0;
+    transform: translateY(var(--size-splash-sale));
+  }
+  58.6207%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes splash-versione-lunga {
+  0%,
+  24.1379% {
+    opacity: 0;
+  }
+  37.931%,
+  65.5172% {
+    opacity: 1;
+  }
+  75.8621%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Movimento ridotto: marchio, nome e frase fermi dall'inizio; restano solo il
+   fondo che si schiarisce e l'uscita (marchio compreso). Breve 1080 ms: fondo
+   800-920, uscita 920-1080. Lunga 1750 ms: fondo 1400-1550, uscita 1550-1750. */
+@media (prefers-reduced-motion: reduce) {
+  html[data-splash="breve"] .splash,
+  .splash[data-splash="breve"] {
+    animation:
+      splash-fondo-breve-ridotto var(--durata-splash-breve-ridotto) linear both,
+      splash-velo-breve-ridotto var(--durata-splash-breve-ridotto) linear both;
+  }
+  html[data-splash="lunga"] .splash,
+  .splash[data-splash="lunga"] {
+    animation:
+      splash-fondo-lunga-ridotto var(--durata-splash-lungo-ridotto) linear both,
+      splash-velo-lunga-ridotto var(--durata-splash-lungo-ridotto) linear both;
+  }
+}
+@keyframes splash-fondo-breve-ridotto {
+  0%,
+  74.0741% {
+    background-color: var(--color-notte);
+  }
+  79.6296% {
+    background-color: var(--color-cielo-mezzo);
+  }
+  85.1852%,
+  100% {
+    background-color: var(--color-cielo);
+  }
+}
+@keyframes splash-velo-breve-ridotto {
+  0%,
+  85.1852% {
+    opacity: 1;
+    visibility: visible;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@keyframes splash-fondo-lunga-ridotto {
+  0%,
+  80% {
+    background-color: var(--color-notte);
+  }
+  84.2857% {
+    background-color: var(--color-cielo-mezzo);
+  }
+  88.5714%,
+  100% {
+    background-color: var(--color-cielo);
+  }
+}
+@keyframes splash-velo-lunga-ridotto {
+  0%,
+  88.5714% {
+    opacity: 1;
+    visibility: visible;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+/* ---------- Scena di Oggi (TodayScene shape="telefono" | "largo") ----------
+   Riempie il contenitore (la pagina ne decide le misure). Due strati nella
+   stessa cella: `.solo-chiaro` (il momento) e `.solo-scuro` (sempre la
+   notte). Il fondo si vede solo prima che l'SVG sia disegnato. */
+.scena--telefono,
+.scena--largo {
+  display: grid;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: hidden;
+  background: var(--color-scena-fondo);
+}
+.scena__strato {
+  position: relative;
+  display: block;
+  grid-area: 1 / 1;
+  min-width: var(--space-0);
+}
+.scena__quadro {
+  position: absolute;
+  inset: var(--space-0);
+}
+.scena__quadro svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* Cambio di momento: il quadro nuovo entra sopra il vecchio in --durata-ampia
+   (col movimento ridotto la regola generale toglie l'animazione: cambio netto) */
+.scena__quadro--entra {
+  animation: scena-entra var(--durata-ampia) var(--curva) both;
+}
+@keyframes scena-entra {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- Scheletro di Oggi (TodaySkeleton) ----------
+   Misure da og1-12. Colore --color-scheletro, pulsa come .skeleton (fermo col
+   movimento ridotto). */
+.scheletro-oggi {
+  display: grid;
+  gap: var(--space-0);
+}
+.scheletro-oggi__conti {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin-block-start: var(--space-12);
+}
+.scheletro-oggi__conto {
+  height: var(--size-scheletro-conto);
+  border-radius: var(--radius-s);
+}
+.scheletro-oggi__titolo {
+  width: var(--size-scheletro-titolo);
+  max-width: 100%;
+  height: var(--space-5);
+  margin-block-start: var(--space-12);
+  border-radius: var(--radius-s);
+}
+.scheletro-oggi__righe {
+  display: grid;
+}
+.scheletro-oggi__riga {
+  display: grid;
+  grid-template-columns: var(--size-avatar-riga) minmax(0, 1fr);
+  column-gap: var(--space-4);
+  align-items: center;
+  min-height: var(--size-riga-alta);
+}
+.scheletro-oggi__riga:not(:last-child) {
+  border-block-end: var(--border-sottile) solid var(--color-filo);
+}
+.scheletro-oggi__cerchio {
+  width: var(--size-avatar-riga);
+  height: var(--size-avatar-riga);
+  border-radius: var(--radius-tondo);
+}
+.scheletro-oggi__barre {
+  display: grid;
+  gap: var(--space-2);
+  min-width: var(--space-0);
+}
+.scheletro-oggi__barra {
+  height: var(--space-3);
+  border-radius: var(--radius-tondo);
+}
+.scheletro-oggi__barra--nota {
+  height: var(--size-scheletro-nota);
+}
+/* Larghezze, riga per riga, misurate su og1-12: barre di 166/97, 203/146,
+   172/132 e 209/117 px sulla colonna del testo di 286 px a 390 */
+.scheletro-oggi__riga:nth-child(1) .scheletro-oggi__barra {
+  width: 58%;
+}
+.scheletro-oggi__riga:nth-child(1) .scheletro-oggi__barra--nota {
+  width: 34%;
+}
+.scheletro-oggi__riga:nth-child(2) .scheletro-oggi__barra {
+  width: 71%;
+}
+.scheletro-oggi__riga:nth-child(2) .scheletro-oggi__barra--nota {
+  width: 51%;
+}
+.scheletro-oggi__riga:nth-child(3) .scheletro-oggi__barra {
+  width: 60%;
+}
+.scheletro-oggi__riga:nth-child(3) .scheletro-oggi__barra--nota {
+  width: 46%;
+}
+.scheletro-oggi__riga:nth-child(4) .scheletro-oggi__barra {
+  width: 73%;
+}
+.scheletro-oggi__riga:nth-child(4) .scheletro-oggi__barra--nota {
+  width: 41%;
+}
+/* Il contenuto vero entra al posto dello scheletro: sola dissolvenza */
+.entra-dissolvenza {
+  animation: entra-dissolvenza var(--durata-rapida) var(--curva) both;
+}
+@keyframes entra-dissolvenza {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- Rete lenta (SlowNotice) ----------
+   Da rt1-22: icona che gira piano e testo, senza fondo né bordo. */
+.riga-aggiorno {
+  display: grid;
+  grid-template-columns: var(--size-icona-s) minmax(0, 1fr);
+  gap: var(--space-2);
+  padding-block: var(--space-4);
+  color: var(--color-inchiostro-2);
+  font-size: var(--text-piccolo-size);
+  line-height: var(--text-piccolo-line);
+  font-weight: var(--weight-normale);
+}
+.riga-aggiorno > .icona {
+  margin-block: calc((var(--text-piccolo-line) - var(--size-icona-s)) / 2);
+  animation: gira calc(var(--durata-ampia) * 3) linear infinite;
+}
+.riga-aggiorno--esce {
+  animation: riga-aggiorno-esce var(--durata-salto) var(--curva) both;
+}
+@keyframes riga-aggiorno-esce {
+  to {
+    opacity: 0;
+  }
 }

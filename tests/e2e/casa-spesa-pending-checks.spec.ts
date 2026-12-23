@@ -1,16 +1,18 @@
 import { expect, type Page } from "@playwright/test";
 import { signInAs } from "../fixtures/auth";
-import { addShopping, readShopping, test } from "../fixtures/spesa";
+import {
+  addShopping,
+  clearTakenByUi,
+  readShopping,
+  test,
+  waitSpesaReady,
+} from "../fixtures/spesa";
 
 // Casa · Spesa (#941): the tick is written at once by the single writer
 // (`pending-checks`, #949) and the database always ends with the last choice,
 // even if the page is left right after the tap. The writes are slowed down by
 // one second so the page goes away while they are still on their way.
 
-const field = (page: Page) =>
-  page.getByRole("textbox", {
-    name: /^(Aggiungi alla spesa…|Cosa manca in casa\?)$/,
-  });
 const SAVE_FAILED =
   "Non siamo riusciti a salvare la modifica. Riprova tra qualche secondo.";
 
@@ -32,7 +34,7 @@ async function slowWrites(page: Page): Promise<void> {
 async function openSpesa(page: Page, baseURL: string | undefined) {
   await signInAs(page.context(), baseURL as string, "A");
   await page.goto("/casa/spesa");
-  await expect(field(page)).toBeVisible({ timeout: 20_000 });
+  await waitSpesaReady(page);
 }
 
 const isPatch = (response: {
@@ -111,7 +113,7 @@ test.describe("spunta e uscita immediata (#941)", () => {
     }
   });
 
-  test("tick, then the strappo at once with a slow tick: the items are cleared without error", async ({
+  test("tick, then «Togli le cose prese» at once with a slow tick: the items are cleared without error", async ({
     page,
     baseURL,
   }) => {
@@ -120,12 +122,13 @@ test.describe("spunta e uscita immediata (#941)", () => {
       await openSpesa(page, baseURL);
       await slowWrites(page);
       await page.getByRole("checkbox", { name: "Preso: Latte" }).click();
-      // The row waits 600 ms, then goes down to «Presi» and can be torn.
+      // The row waits 600 ms, then goes down to «Prese» and can be taken out.
       await expect(
-        page.getByRole("button", { name: /^Togli dalla lista/ }),
+        page
+          .getByTestId("spesa-presi")
+          .getByRole("checkbox", { name: "Rimetti in lista: Latte" }),
       ).toBeVisible();
-      await page.waitForTimeout(700);
-      await page.getByRole("button", { name: /^Togli dalla lista/ }).click();
+      await clearTakenByUi(page);
       await expect
         .poll(async () => await readShopping("A"), { timeout: 10_000 })
         .toEqual({ toTake: ["Pane", "Mele"], taken: [] });
