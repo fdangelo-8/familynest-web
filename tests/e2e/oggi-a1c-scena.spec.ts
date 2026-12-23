@@ -297,7 +297,8 @@ test.describe("telefono: la scena", () => {
         await held.clickWhenReady(
           page.getByRole("link", { name: "Oggi", exact: true }),
         );
-        // The address is already the one of Oggi while its shell is on screen.
+        // The address is already Oggi's while its skeleton is on screen.
+        await expect(page).toHaveURL(/\/oggi$/);
         title = page.locator('main [aria-busy="true"]').first();
       } else {
         await page.goto("/oggi");
@@ -345,10 +346,10 @@ test.describe("computer: la scena nella fascia", () => {
     casa,
   }) => {
     await fillDay(casa);
-    // Two rows more: the page must be long enough to scroll by 300 px.
-    for (const hour of [22, 23]) {
+    // Rows enough to scroll 300 px in a window 600 px high.
+    for (let hour = 8; hour < 14; hour++) {
       await ev(casa, "Marco", {
-        title: `Impegno ${hour}`,
+        title: `Mattina ${hour}`,
         from: `${hour}:00`,
         to: `${hour}:30`,
       });
