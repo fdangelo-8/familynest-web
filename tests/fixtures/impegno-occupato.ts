@@ -44,7 +44,8 @@ export async function withNest(
 /** The first Monday at least two weeks from today. */
 export const MONDAY: Day = (() => {
   const start = addDays(romeDay(), 14);
-  return addDays(start, (7 - weekdayIndex(start)) % 7);
+  // `weekdayIndex`: 0 = Sunday, 1 = Monday.
+  return addDays(start, (8 - weekdayIndex(start)) % 7);
 })();
 export const TUESDAY = addDays(MONDAY, 1);
 export const THURSDAY = addDays(MONDAY, 3);
@@ -124,7 +125,7 @@ export async function make(
     p_all_day: spec.allDay ?? false,
     p_recurrence: spec.until ? "weekly" : "none",
     p_recurrence_weekdays: spec.until
-      ? [weekdayIndex(spec.day) + 1]
+      ? [weekdayIndex(spec.day) || 7]
       : undefined,
     p_recurrence_until: spec.until,
   });

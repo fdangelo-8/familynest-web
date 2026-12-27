@@ -231,7 +231,7 @@ test("CA-10: l'autore tolto dal Nest non lascia un «occupato»", async ({
       await openAs(page, baseURL, nest, "Laura", path(id, THURSDAY));
       await expectGone(page);
     },
-    [...SPECS, { name: "Zio", kind: "adult", color: "salvia", account: true }],
+    [...SPECS, { name: "Zio", kind: "adult", color: "lampone", account: true }],
   );
 });
 
@@ -296,7 +296,7 @@ test("CA-13: l'autore vede tutto, e anche Laura quando diventa «Tutti in casa»
     await expectOccupied(page, CALL_TEXT);
     const { error } = await nest.users["Marco"]!.client.rpc(
       "update_event_visibility",
-      { p_event_id: call, p_visibility: "household" },
+      { p_event_id: call, p_day: THURSDAY, p_visibility: "household" },
     );
     expect(error).toBeNull();
     await page.reload();
