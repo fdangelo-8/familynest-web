@@ -212,6 +212,13 @@ test("pagina di una scadenza", async ({ page }) => {
   await shoot(page, "pagina.png");
 });
 
+test("pagina, conferma di eliminazione", async ({ page }) => {
+  await openDeadline(page);
+  await page.getByRole("button", { name: "Elimina la scadenza" }).click();
+  await expect(page.getByTestId("scadenza-elimina-dialogo")).toBeVisible();
+  await shootWindow(page, "pagina-elimina.png");
+});
+
 test("pagina, «La prossima»", async ({ page }) => {
   await openDeadline(page);
   await page.getByRole("button", { name: "Segna come sistemata" }).click();
