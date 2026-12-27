@@ -6,7 +6,7 @@ import { Panel } from "@/components/ui/Panel/Panel";
 import { notifyEventsChanged } from "@/lib/events-changed";
 import { it } from "@/lib/i18n/messages/it";
 import { EventDetailBody } from "./EventDetailBody";
-import type { EventPanelTarget } from "./useEventPanelAddress";
+import { addressedEvent, type EventPanelTarget } from "./useEventPanelAddress";
 
 const m = it.impegno;
 
@@ -69,6 +69,7 @@ export function EventDetailPanel({
   const index = entries.findIndex(
     (entry) => entry.id === target.id && entry.day === target.day,
   );
+  const listedTitle = entries[index]?.title;
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -86,8 +87,12 @@ export function EventDetailPanel({
       }
       // The arrows choose the event: the panel does not scroll with them.
       event.preventDefault();
-      if (index < 0) return;
-      const next = entries[index + (event.key === "ArrowDown" ? 1 : -1)];
+      const shown = addressedEvent();
+      const at = entries.findIndex(
+        (entry) => entry.id === shown.id && entry.day === shown.day,
+      );
+      if (at < 0) return;
+      const next = entries[at + (event.key === "ArrowDown" ? 1 : -1)];
       if (!next) return;
       // What has the focus in the body is about to leave.
       if (from.closest(".pannello__corpo")) {
@@ -97,7 +102,7 @@ export function EventDetailPanel({
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [entries, index, onStep]);
+  }, [entries, onStep]);
 
   return (
     <EventDetailBody
@@ -114,7 +119,7 @@ export function EventDetailPanel({
           open
           address
           onClose={onClose}
-          title={title ?? entries[index]?.title ?? m.panelTitle}
+          title={title ?? listedTitle ?? m.panelTitle}
           returnFocus={() =>
             deleted.current
               ? document.getElementById("contenuto")

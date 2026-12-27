@@ -36,6 +36,15 @@ export function panelTargetOfHref(
   return id && day ? { id: decodeURIComponent(id), day } : null;
 }
 
+/**
+ * The event the address points at now. The address changes at once, the page
+ * is drawn after: two arrows in a row must start from here.
+ */
+export function addressedEvent(): { id: string | null; day: string | null } {
+  const params = new URLSearchParams(window.location.search);
+  return { id: params.get(EVENT_PARAM), day: params.get(DAY_PARAM) };
+}
+
 /** The address of the page without the panel. */
 function withoutPanel(path: string, query: string): string {
   const params = new URLSearchParams(query);
