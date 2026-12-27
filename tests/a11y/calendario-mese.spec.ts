@@ -141,6 +141,55 @@ for (const scheme of ["light", "dark"] as const) {
   });
 }
 
+for (const scheme of ["light", "dark"] as const) {
+  test(`giorno scelto, tema ${scheme}: senza violazioni, il «+» è di 44 px`, async ({
+    page,
+    baseURL,
+    june,
+  }) => {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+    await openMonth(page, baseURL, june);
+    // Same hour, occasion, day without school, nothing planned.
+    for (const n of [10, 12, 14, 8]) {
+      const cell = grid(page).getByRole("button", {
+        name: new RegExp(`^${n}, `),
+      });
+      await cell.click();
+      await expect(cell).toHaveAttribute("aria-pressed", "true");
+      expect(await axeProblems(page), `giorno ${n}`).toEqual([]);
+    }
+    // From 900 px the «+» is not on the page (it is in the top bar).
+    if ((page.viewportSize()?.width ?? 0) < 900) {
+      const add = page
+        .getByTestId("giorno-scelto")
+        .getByRole("link", { name: "Nuovo impegno" });
+      const box = await add.boundingBox();
+      expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
+      expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+    }
+  });
+}
+
+test("testo al 200%: il giorno scelto non fa scorrere di lato", async ({
+  page,
+  baseURL,
+  june,
+}) => {
+  await openMonth(page, baseURL, june);
+  await page.addStyleTag({ content: "html { font-size: 200% }" });
+  for (const n of [10, 12, 14]) {
+    await grid(page)
+      .getByRole("button", { name: new RegExp(`^${n}, `) })
+      .click();
+    const overflow = await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    );
+    expect(overflow, `giorno ${n}`).toBeLessThanOrEqual(0);
+  }
+});
+
 test("mese in caricamento: senza violazioni e con un solo h1", async ({
   page,
   baseURL,

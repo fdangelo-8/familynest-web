@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 import {
   giveLauraACalendar,
   openAs,
@@ -24,6 +24,17 @@ const NOT_FOUND = /^Qui non c.è niente$/;
 
 const adultPath = (id: string | undefined) => `/membri/${id}`;
 
+/**
+ * A text of the page, once and visible. While the page streams, React can keep
+ * a second, hidden copy of its content (div#S:n[hidden]) next to the visible
+ * one for a moment (#1063): `toBeVisible` fails at once on two matches (strict
+ * mode), `toHaveCount` waits for the final page. A copy that stays still fails.
+ */
+async function expectShownOnce(text: Locator) {
+  await expect(text).toHaveCount(1);
+  await expect(text).toBeVisible();
+}
+
 test.describe("scheda adulto", () => {
   test("CA-26: Marco vede Laura con ruolo, impegni, calendario, nota, «Cambia» e «Togli Laura»", async ({
     page,
@@ -38,7 +49,7 @@ test.describe("scheda adulto", () => {
         adultPath(nest.ids["Laura"]),
         "Laura",
       );
-      await expect(page.getByText("Partecipa", { exact: true })).toBeVisible();
+      await expectShownOnce(page.getByText("Partecipa", { exact: true }));
       await expect(
         page.getByRole("link", { name: "Impegni", exact: true }),
       ).toBeVisible();
@@ -194,7 +205,7 @@ test.describe("scheda adulto", () => {
         adultPath(nest.ids["Marco"]),
         "Marco",
       );
-      await expect(page.getByText("Organizza", { exact: true })).toBeVisible();
+      await expectShownOnce(page.getByText("Organizza", { exact: true }));
       await expect(
         page.getByText("Organizza: può invitare e cambiare le impostazioni", {
           exact: true,
@@ -221,9 +232,9 @@ test.describe("scheda adulto", () => {
         adultPath(nest.ids["Luca"]),
         "Luca",
       );
-      await expect(
+      await expectShownOnce(
         page.getByText("Organizza con te", { exact: true }),
-      ).toBeVisible();
+      );
       await expect(page.getByRole("button", { name: /^Cambia/ })).toHaveCount(
         0,
       );

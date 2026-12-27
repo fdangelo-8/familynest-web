@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { buildNest, CORS, type CasaNest } from "../fixtures/casa";
 import { saveOccasion } from "../fixtures/notifiche-compleanni";
 import {
@@ -10,22 +10,21 @@ import {
   createEvents,
   fit,
   MOCKUP_NEST,
+  shoot,
   THU,
   throwawayConfigured,
   throwawaySkipReason,
   type EventSpec,
 } from "./calendario-settimana-helpers";
 
-// Calendario · Mese, forma del telefono (A6, #539, parte 1): one screenshot per
-// state of the design spec (docs/specifiche/539-calendario-mese-grafica.md),
-// at 390 and 1280 px (projects; from 900 px the spec keeps the column of the
-// phone, references at 1280 are provisional). Only the part of the page that
-// A6 part 1 draws is captured, from the top of the page down to the legend:
-// the chosen day under it is provisional and belongs to part 2. Every test
-// builds its own throwaway Nest (Casa D'Angelo of the mockup) with October
-// 2026, the month of the mockup, and deletes it at the end. Clock fixed at
-// Tuesday 20 October 2026, 15:52 (Rome). References: CI container (workflow
-// visual-baseline).
+// Calendario · Mese, forma del telefono (A6, #539): one screenshot of the whole
+// page per state of the design spec
+// (docs/specifiche/539-calendario-mese-grafica.md), at 390 and 1280 px
+// (projects; from 900 px the spec keeps the column of the phone, references at
+// 1280 are provisional). Every test builds its own throwaway Nest (Casa
+// D'Angelo of the mockup) with October 2026, the month of the mockup, and
+// deletes it at the end. Clock fixed at Tuesday 20 October 2026, 15:52 (Rome).
+// References: CI container (workflow visual-baseline).
 
 test.use({
   locale: "it-IT",
@@ -91,21 +90,13 @@ async function withMonth(
 
 const FULL_MONTH = [...MONTH_EVENTS, ...SAME_HOUR];
 
-/**
- * Screenshot of the part of A6 part 1: from the top of the page to the bottom
- * of the legend (or of `until`, for the states without legend).
- */
-async function shootMonth(page: Page, name: string, until?: Locator) {
-  await page.evaluate(() => document.fonts.ready);
-  await page.mouse.move(0, 0);
-  await fit(page);
-  const end = until ?? page.getByRole("list", { name: "Segni del mese" });
-  const box = await end.boundingBox();
-  const width = page.viewportSize()!.width;
-  if (!box) throw new Error("Fine della parte disegnata non trovata");
-  await expect(page).toHaveScreenshot(name, {
-    clip: { x: 0, y: 0, width, height: Math.ceil(box.y + box.height) + 24 },
-  });
+/** Chooses a day by the start of its accessible name. */
+async function choose(page: Page, start: string) {
+  const day = page
+    .locator(".griglia-mese")
+    .getByRole("button", { name: new RegExp(`^${start}`) });
+  await day.click();
+  await expect(day).toHaveAttribute("aria-pressed", "true");
 }
 
 const filter = (page: Page) => page.getByRole("group", { name: "Chi vedi" });
@@ -143,7 +134,7 @@ for (const scheme of ["light", "dark"] as const) {
       await expect(
         page.locator(".griglia-mese__cella--scuola").first(),
       ).toBeAttached();
-      await shootMonth(page, `pieno-${scheme}.png`);
+      await shoot(page, `pieno-${scheme}.png`);
     });
   });
 }
@@ -157,7 +148,7 @@ test("filtro sugli adulti: Marco e Laura", async ({ page, baseURL }) => {
       await button.click();
       await expect(button).toHaveAttribute("aria-pressed", "true");
     }
-    await shootMonth(page, "filtro-adulti.png");
+    await shoot(page, "filtro-adulti.png");
   });
 });
 
@@ -172,7 +163,7 @@ test("vuoto: nessun puntino né segno, la legenda c'è", async ({
     await expect(
       page.getByRole("list", { name: "Segni del mese" }),
     ).toBeVisible();
-    await shootMonth(page, "vuoto.png");
+    await shoot(page, "vuoto.png");
   });
 });
 
@@ -190,7 +181,7 @@ test("caricamento all'apertura: numeri e scheletro", async ({
     const loading = page.locator('[aria-busy="true"]').first();
     await expect(loading).toBeAttached();
     await expect(page.locator(".griglia-mese__punto")).toHaveCount(0);
-    await shootMonth(page, "caricamento.png", loading);
+    await shoot(page, "caricamento.png");
   });
 });
 
@@ -209,7 +200,7 @@ test("cambio di mese in caricamento: la griglia resta, senza segni", async ({
     ).toBeVisible();
     const loading = page.locator('[aria-busy="true"]').first();
     await expect(loading).toBeAttached();
-    await shootMonth(page, "cambio-mese-caricamento.png", loading);
+    await shoot(page, "cambio-mese-caricamento.png");
   });
 });
 
@@ -223,7 +214,7 @@ test("errore dopo una lettura: l'avviso e il mese di prima", async ({
     await failRoute(page, READ_SCHOOL);
     await page.evaluate(() => window.dispatchEvent(new Event("offline")));
     await expect(notice(page)).toContainText("Il mese non si aggiorna");
-    await shootMonth(page, "errore-dopo-lettura.png");
+    await shoot(page, "errore-dopo-lettura.png");
   });
 });
 
@@ -242,11 +233,7 @@ test("errore di un altro mese: l'avviso e i soli numeri", async ({
     await expect(notice(page)).toContainText(
       "Non riusciamo a caricare questo mese. Controlla la connessione e riprova.",
     );
-    await shootMonth(
-      page,
-      "errore-altro-mese.png",
-      page.locator(".griglia-mese"),
-    );
+    await shoot(page, "errore-altro-mese.png");
   });
 });
 
@@ -265,6 +252,63 @@ test("errore alla prima lettura: la pagina non si carica", async ({
     await page.mouse.move(0, 0);
     await fit(page);
     await expect(page).toHaveScreenshot("errore-prima-lettura.png");
+  });
+});
+
+// The chosen day under the grid (§2.7): one state for each kind of content.
+const DAYS = [
+  // Two events at the same time, in the red outline (ap1-24)
+  { name: "giorno-stessa-ora", start: "22, ", ready: ".sovrapposti" },
+  // The row of the occasion (ap1-25)
+  {
+    name: "giorno-ricorrenza",
+    start: "14, ",
+    ready: ".riga-impegno--ricorrenza",
+  },
+  // The notice of the day without school (ap1-26)
+  {
+    name: "giorno-senza-scuola",
+    start: "29, giovedì 29 ottobre",
+    ready: ".avviso--bordato",
+  },
+  // Nothing planned: only the head with the «+»
+  {
+    name: "giorno-senza-niente",
+    start: "4, domenica",
+    ready: ".testa-giornata",
+  },
+  // A day out of the month: the title says the month
+  {
+    name: "giorno-fuori-mese",
+    start: "1, domenica 1 novembre",
+    ready: ".testa-giornata",
+  },
+] as const;
+
+for (const scheme of ["light", "dark"] as const) {
+  for (const { name, start, ready } of DAYS) {
+    test(`${name} (${scheme})`, async ({ page, baseURL }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await withMonth(FULL_MONTH, async (nest) => {
+        await openMonth(page, baseURL, nest, { lens: "nest" });
+        await waitForMonth(page);
+        await choose(page, start);
+        await expect(
+          page.getByTestId("giorno-scelto").locator(ready).first(),
+        ).toBeVisible();
+        await shoot(page, `${name}-${scheme}.png`);
+      });
+    });
+  }
+}
+
+test("testo al 200%: il giorno senza scuola", async ({ page, baseURL }) => {
+  await withMonth(FULL_MONTH, async (nest) => {
+    await openMonth(page, baseURL, nest, { lens: "nest" });
+    await waitForMonth(page);
+    await choose(page, "29, giovedì 29 ottobre");
+    await page.addStyleTag({ content: "html { font-size: 200% }" });
+    await shoot(page, "testo-200.png");
   });
 });
 
