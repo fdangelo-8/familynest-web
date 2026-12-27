@@ -43,7 +43,9 @@ export type Checks = {
  * write is refused.
  *
  * Nothing is kept in the browser. A write that did not reach the server
- * (no connection) waits in memory and starts again on `online`.
+ * (no connection) waits in memory and starts again on `online`, or at once if
+ * `online` arrived while it was on its way. A new choice on a row always drops
+ * the one that was waiting.
  */
 export function useChecks({
   onGone,
@@ -60,6 +62,8 @@ export function useChecks({
   /** The row and place of each row checked here, to put it back if the undo fails */
   const lastBarred = useRef(new Map<string, Mark>());
   const toastKey = useRef<string | null>(null);
+  /** How many times the network has come back while this page is open */
+  const reconnections = useRef(0);
   const onGoneRef = useRef(onGone);
 
   useEffect(() => {
@@ -87,31 +91,38 @@ export function useChecks({
     (tile: CheckableTile, id: string, checked: boolean) => {
       const key = markKey(tile, id);
       wanted.current.set(key, checked);
-      void setPendingCheck(TABLE[tile], id, checked).then((outcome) => {
-        if (outcome === "superseded") return;
-        // An older choice that answers late says nothing: only the last counts.
-        if (wanted.current.get(key) !== checked) return;
-        if (outcome === "ok") {
-          retries.current.delete(key);
-          return;
-        }
-        if (outcome === "network") {
-          // No answer: the choice waits in memory and goes when the network is back.
-          retries.current.set(key, { tile, id, checked });
-          return;
-        }
-        // Refused: the row goes back to how the database has it.
-        retries.current.delete(key);
-        if (checked) {
-          setMark(key, { clear: true });
-        } else {
-          // The undo was refused: the database has the thing done. The row
-          // goes out again with the place it had, with no reading needed.
-          const last = lastBarred.current.get(key);
-          if (last) setMark(key, { ...last, mark: "gone" });
-        }
-        showToast({ text: it.checkFailed, icon: null });
-      });
+      // A choice that waits for the network is old from now on: if the network
+      // comes back while this one is on its way, it must not leave again.
+      retries.current.delete(key);
+      const attempt = () => {
+        const seen = reconnections.current;
+        void setPendingCheck(TABLE[tile], id, checked).then((outcome) => {
+          if (outcome === "superseded") return;
+          // An older choice that answers late says nothing: only the last counts.
+          if (wanted.current.get(key) !== checked) return;
+          if (outcome === "ok") return;
+          if (outcome === "network") {
+            // The network came back while this request was on its way: its
+            // `online` will not come again, so the choice is sent again now,
+            // once for each time the network comes back.
+            if (reconnections.current !== seen) attempt();
+            // No answer: the choice waits in memory for the network.
+            else retries.current.set(key, { tile, id, checked });
+            return;
+          }
+          // Refused: the row goes back to how the database has it.
+          if (checked) {
+            setMark(key, { clear: true });
+          } else {
+            // The undo was refused: the database has the thing done. The row
+            // goes out again with the place it had, with no reading needed.
+            const last = lastBarred.current.get(key);
+            if (last) setMark(key, { ...last, mark: "gone" });
+          }
+          showToast({ text: it.checkFailed, icon: null });
+        });
+      };
+      attempt();
     },
     [setMark, showToast],
   );
@@ -124,6 +135,7 @@ export function useChecks({
   // The network is back: the choices that did not leave go now.
   useEffect(() => {
     const resend = () => {
+      reconnections.current += 1;
       const waiting = [...retries.current.values()];
       retries.current.clear();
       for (const retry of waiting) {
