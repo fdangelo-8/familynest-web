@@ -16,6 +16,8 @@ Le lezioni unite in una regola di `LEZIONI.md` durante la compattazione sono nel
   > Imposta da: `.github/workflows/guard.yml` (un branch `db/*` tocca solo quelle aree).
 - `security definer`, `service_role` o `pg_cron` che scrive (anche `run_scheduled_*`) → blocco `exception when integrity_constraint_violation` con `private.raise_without_detail(sqlstate, sqlerrm)`; niente `language sql`. Le scritture dirette sotto RLS non portano dettaglio.
   > Imposta da: test di catalogo pgTAP (controllo dei blocchi di eccezione nelle funzioni che scrivono).
+- Due funzioni con lucchetti in ordine diverso → stallo: un solo ordine nella migrazione, anche se la funzione aggiorna un altro membro.
+  > Imposta da: `supabase/tests/household_lock_order.test.sql` in modo parziale: controlla nel sorgente la posizione dei lucchetti solo di `accept_invitation_with_color`, `delete_own_account`, `invite_adult` e `request_account_deletion`; le funzioni nuove vanno aggiunte (riga in `LEZIONI.md`).
 
 ## Sviluppo
 
@@ -23,8 +25,14 @@ Le lezioni unite in una regola di `LEZIONI.md` durante la compattazione sono nel
 
   > Imposta da: `guard`, che su `feat/*` fa fallire la PR se tocca `src/app/components.css` (verificato su PR #740).
 
-- «Nest» scritto a mano in un componente → `BRAND.short` o `BRAND` da `src/lib/brand.ts`.
-  > Imposta da: `tests/e2e/brand-static.spec.ts` (#502, controlli statici sul nome del prodotto).
+- «Nest» scritto a mano in un componente o in un messaggio (anche di conferma) → `BRAND.short`, `BRAND` o `brandText()` / `{nest}` da `src/lib/brand.ts`.
+  > Imposta da: `tests/e2e/brand-static.spec.ts` (#502, CA-12 per i messaggi; #1035 ha corretto «Svuota tutto»).
+- Campo con `autoFocus` (lista vuota) → il primo Tab salta «Vai al contenuto»: il fuoco iniziale vale finché il campo non si usa; il link non si ruba se ha già il fuoco.
+  > Imposta da: `tests/e2e/casa-spesa.spec.ts` (CA-28, fuoco nel campo a lista vuota, riga 785) e `tests/e2e/correzioni-proposte.spec.ts` (CA-11 di #67, riga 501); correzione in #1035.
+- Mai importare `package.json` nel codice del client → tutto il file finisce nel bundle; la versione è la costante `APP_VERSION` in `src/lib/app-version.ts`, senza import.
+  > Imposta da: `tests/e2e/aspetto-pezzi.spec.ts` CA-16 (`APP_VERSION` uguale alla versione di `package.json`) e CA-17 (nei file mandati al browser non c'è il resto di `package.json`); correzione di #1017.
+- `aria-current="page"` su tutte le pagine di una sezione → `"true"` per la sezione, `"page"` solo sull'indirizzo esatto (`getNavAriaCurrent`).
+  > Imposta da: `tests/e2e/correzioni-proposte.spec.ts` e `tests/e2e/layout.spec.ts`: il controllo copre solo BottomNav e SideNav (`getNavAriaCurrent`); le altre navigazioni di sezione restano in `LEZIONI.md`.
 - CSS module o `<style>` sotto `(app)` → niente; le classi di disposizione vanno nel blocco del designer di `components.css`, via `richiesta-condivisa`.
   > Imposta da: `.claude/agents/sviluppatore.md` (righe 43 e 58).
 - Chiave salvata nuova con «familynest.» in `src/` → usa un nome senza il prodotto (es. `casa.view`).
