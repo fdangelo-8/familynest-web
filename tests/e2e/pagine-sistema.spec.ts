@@ -476,6 +476,11 @@ test.describe("SystemPage: richieste del link scaduto e «Riprova»", () => {
     await expect(alert).toHaveCount(0);
   });
 
+  test("CA-32: il titolo del browser dell'errore", async ({ page }) => {
+    await page.goto(`${GALLERY}/errore`);
+    await expect(page).toHaveTitle(pageTitle("Errore"));
+  });
+
   test("errore: «Riprova» mostra lo spinner con lo stesso testo e non si tocca due volte", async ({
     page,
   }) => {

@@ -11,6 +11,7 @@ import {
   mailpitSkipReason,
   newAddress,
   removeByEmail,
+  signInContext,
   submitButton,
   submitMailForm,
   untilHydrated,
@@ -131,7 +132,10 @@ test.describe("link scaduto: password e conferma", () => {
           "Succede.",
         );
       }
-      expect(await seen.text()).not.toContain(user.email);
+      const received = await seen.text();
+      // The record is not empty, so the absence of the address means something
+      expect(received).toContain("Questo link non vale più");
+      expect(received).not.toContain(user.email);
       for (const url of seen.urls) expect(url).not.toContain("@");
     } finally {
       await user.remove();
@@ -162,7 +166,11 @@ test.describe("link scaduto: password e conferma", () => {
       const status = main(page).getByRole("status");
       await expect(status).toHaveText(SENT_PASSWORD);
       await sent(page).click({ force: true });
+      // A request of the page made after the tap: once it has its answer, one
+      // started by the tap would have been seen too.
+      await page.evaluate(() => fetch(location.href, { method: "HEAD" }));
       expect(requests).toBe(1);
+      await expect(sent(page)).toBeFocused();
       const [mail] = await waitForMails(user.email);
       expect(mail?.subject).toBe("Scegli una nuova password per FamilyNest");
       expect(await addressCookie(page)).toBeUndefined();
@@ -321,6 +329,21 @@ test.describe("link scaduto: password e conferma", () => {
     }
   });
 
+  test("CA-25: un adulto con l'accesso fatto e un Nest va a /oggi", async ({
+    page,
+    baseURL,
+  }) => {
+    await needStack();
+    const user = await createPasswordUser({ nest: true });
+    try {
+      await signInContext(page.context(), baseURL!, user);
+      await page.goto(PASSWORD_URL);
+      await expect(page).toHaveURL(/\/oggi$/);
+    } finally {
+      await user.remove();
+    }
+  });
+
   test("le due richieste rifiutano chi arriva da un'altra origine", async ({
     request,
   }) => {
@@ -405,10 +428,49 @@ test.describe("link scaduto: invito", () => {
       ]);
 
       const text = await seen.text();
-      for (const secret of [invite.token, nest.nest, "Bruno"]) {
+      expect(text).toContain("Ilaria");
+      // Bruno and Giulia (the invited person) are the other members of the Nest
+      for (const secret of [invite.token, nest.nest, "Bruno", "Giulia"]) {
         expect(text).not.toContain(secret);
       }
       for (const url of seen.urls) expect(url).not.toContain(invite.token);
+    });
+  });
+
+  test("CA-27: per l'invito «Richiesta mandata» dura 60 secondi e un secondo tocco non chiede di nuovo", async ({
+    page,
+    baseURL,
+  }) => {
+    await needStack();
+    await withInviteNest(async (nest) => {
+      const invite = await nest.invite(
+        await nest.addAdult("Giulia"),
+        "expired",
+      );
+      await setInviteCookie(page, baseURL!, invite.token);
+      let requests = 0;
+      await page.route(REQUEST, (route) => {
+        requests += 1;
+        return route.fulfill({ status: 200 });
+      });
+      const start = new Date();
+      await page.clock.install({ time: start });
+      await page.goto(INVITE_URL);
+      await page.clock.pauseAt(new Date(start.getTime() + 30_000));
+      await untilHydrated(
+        () => askInvite(page).click({ timeout: 1000 }),
+        () => expect(sent(page)).toBeVisible({ timeout: 2000 }),
+      );
+      await sent(page).click({ force: true });
+      await page.clock.runFor(59_000);
+      await expect(sent(page)).toHaveAttribute("aria-disabled", "true");
+      expect(requests).toBe(1);
+      await page.clock.runFor(1_000);
+      await expect(askInvite(page)).toBeVisible();
+      await expect(askInvite(page)).not.toHaveAttribute(
+        "aria-disabled",
+        "true",
+      );
     });
   });
 
@@ -461,4 +523,25 @@ test("CA-31: a 390 px il primo testo parte a 242 e il marchio a 60", async ({
   await measure("/accesso/link-scaduto?tipo=conferma");
   await remember(page, baseURL!, "password", newAddress("misure"));
   await measure(PASSWORD_URL);
+});
+
+test("CA-31: la 404 vera, dentro la cornice, parte anche lei a 242 (390 px)", async ({
+  page,
+  baseURL,
+}, info) => {
+  test.skip(info.project.name !== "mobile", "misure del telefono");
+  await needStack();
+  const user = await createPasswordUser({ nest: true });
+  try {
+    await signInContext(page.context(), baseURL!, user);
+    const response = await page.goto("/indirizzo-che-non-esiste");
+    expect(response?.status()).toBe(404);
+    const eyebrow = page.getByText("Pagina non trovata", { exact: true });
+    await expect(eyebrow).toBeVisible();
+    expect(
+      Math.abs((await eyebrow.boundingBox())!.y - 242),
+    ).toBeLessThanOrEqual(1);
+  } finally {
+    await user.remove();
+  }
 });
