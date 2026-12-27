@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { pickDay } from "../fixtures/campi-data-ora";
 import { expect, test, type CasaNest } from "../fixtures/casa";
 import {
   assigneesOf,
@@ -23,7 +24,8 @@ const newSheet = (page: Page) =>
 const what = (page: Page) =>
   newSheet(page).getByLabel("Che cosa scade", { exact: true });
 const when = (page: Page) =>
-  newSheet(page).getByLabel("Quando", { exact: true });
+  // A date button is named «<label>, <day>» once it has a day
+  newSheet(page).getByLabel(/^Quando(,|$)/);
 const add = (page: Page) =>
   newSheet(page).getByRole("button", { name: "Aggiungi", exact: true });
 const change = (page: Page, row: string) =>
@@ -62,7 +64,7 @@ test.describe("Nuova scadenza", () => {
     await expect(add(page)).toBeDisabled();
     await what(page).fill("Bollo auto");
     await expect(add(page)).toBeDisabled();
-    await when(page).fill("2026-12-07");
+    await pickDay(when(page), "2026-12-07");
     await expect(add(page)).toBeEnabled();
     for (const value of [
       "Tutta la casa",
@@ -82,7 +84,7 @@ test.describe("Nuova scadenza", () => {
   }) => {
     await openNew(page, baseURL, casa, "Marco");
     await what(page).fill("Bollo auto");
-    await when(page).fill("2026-12-07");
+    await pickDay(when(page), "2026-12-07");
     await add(page).click();
 
     await expect(newSheet(page)).toHaveCount(0);
@@ -110,7 +112,7 @@ test.describe("Nuova scadenza", () => {
   }) => {
     await openNew(page, baseURL, casa, "Marco");
     await what(page).fill("Rinnovo carta d'identità");
-    await when(page).fill("2027-03-15");
+    await pickDay(when(page), "2027-03-15");
 
     await change(page, "Riguarda").click();
     const about = sub(page, "Riguarda");
@@ -148,7 +150,7 @@ test.describe("Nuova scadenza", () => {
   }) => {
     await openNew(page, baseURL, casa, "Marco");
     await what(page).fill("Passaporto");
-    await when(page).fill("2026-03-01");
+    await pickDay(when(page), "2026-03-01");
     await add(page).click();
     await expect(when(page)).toHaveAttribute("aria-invalid", "true");
     await expect(when(page)).toHaveAccessibleDescription(
@@ -165,7 +167,7 @@ test.describe("Nuova scadenza", () => {
   }) => {
     await openNew(page, baseURL, casa, "Marco");
     await what(page).fill("Passaporto");
-    await when(page).fill("2101-01-01");
+    await pickDay(when(page), "2101-01-01");
     await add(page).click();
     await expect(when(page)).toHaveAccessibleDescription(
       /Scegli una data entro il 2100\.$/,
@@ -180,7 +182,7 @@ test.describe("Nuova scadenza", () => {
   }) => {
     await openNew(page, baseURL, casa, "Marco");
     await what(page).fill("Bollo auto");
-    await when(page).fill("2026-12-07");
+    await pickDay(when(page), "2026-12-07");
     await change(page, "A chi").click();
     const to = sub(page, "A chi");
     for (const name of ["Marco", "Laura"]) {
@@ -203,7 +205,7 @@ test.describe("Nuova scadenza", () => {
   }) => {
     await openNew(page, baseURL, casa, "Marco");
     await what(page).fill("Bollo auto");
-    await when(page).fill("2026-12-07");
+    await pickDay(when(page), "2026-12-07");
     const hold = await holdRpc(page, "create_deadline");
     await add(page).click();
     await expect(add(page)).toHaveAttribute("aria-busy", "true");
@@ -222,7 +224,7 @@ test.describe("Nuova scadenza", () => {
   }, testInfo) => {
     await openNew(page, baseURL, bianchi, "Paolo");
     await what(page).fill("Assicurazione della casa");
-    await when(page).fill("2027-01-20");
+    await pickDay(when(page), "2027-01-20");
     await change(page, "Chi lo vede").click();
     await sub(page, "Chi lo vede")
       .getByText("Solo io", { exact: true })

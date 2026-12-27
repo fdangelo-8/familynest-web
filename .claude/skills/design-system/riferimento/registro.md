@@ -181,3 +181,7 @@ Costruiti il 20/12/2026 su `shared/liste-desideri-865` (`docs/specifiche/548-lis
 ## `CheckRow` in dissolvenza, fuoco iniziale di `ChoiceGroup`, avviso (#1033)
 
 27/12/2026, `shared/checkrow-choicegroup-avviso-1033`. Nuovo `useRowPresence` e prop `presence` / `onPresenceEnd` di `CheckRow` (`.riga-lista--esce`, `--torna`; `--durata-rapida`, con movimento ridotto `--durata-salto`). Prop `initialFocus` di `ChoiceGroup`. `.avviso--bordato` passa a `--radius-m`; il testo di `.avviso` e della sua azione passa da 16/22 a `--text-piccolo-*` (14/20), misurato su `cb1-07`, `cb1-09`, `cc1-46`, `ap1-26`, `cb1-42` e `computer/casa/07`, per tutti gli avvisi. Galleria `?righe-presenza=1`. Nessun token nuovo.
+
+## A9 · Scadenze ed elenco di una scadenza (#542)
+
+27/12/2026, `shared/scadenze-a9`. Costruisce la sezione «Scadenze 2.0» di `componenti.md` (blocco «SCADENZE · A9» in coda a `components.css`): `RepeatField variant="aperta"`, `NextDueBox`, `PageFooter`, `PersonPicker single` con `leading`, coda di `ListRow` nelle righe-collegamento, `.riga-lista__allerta`, `.foglio--scadenza`. Prop in più per gli stessi usi: `trailing` e `note` di `ValueRow`, `disabled` dell'azione di `SheetFooter`, `newKeyLabel` di `Button` (tasto N su un pulsante della pagina), `initialFocus` di `Chip` e `PersonPicker`, `text` di `ListRow`. Rotta `/casa/scadenze/[id]`. Galleria `?scadenze=1`. Nessun token nuovo.

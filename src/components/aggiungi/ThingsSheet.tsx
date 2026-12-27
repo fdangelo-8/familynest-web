@@ -17,6 +17,7 @@ import { toDayKey } from "../../lib/datetime";
 import { formatList, plural, t } from "../../lib/i18n";
 import { createClient } from "../../lib/supabase/client";
 import { nameKey } from "../casa-spesa/model";
+import { readDeadline } from "../casa-scadenze/data";
 import { useIsDesktop } from "../ui/overlay";
 import { Alert } from "../ui/Alert/Alert";
 import { Avatar } from "../ui/Avatar/Avatar";
@@ -278,12 +279,18 @@ export function ThingsSheet({
           } else if (read.status === "failed") next = { status: "failed" };
         }
       }
-      if (!alive) return;
-      // Without a kind in the address it can be a deadline.
+      // Without a kind in the address it can be a deadline: its sheet takes
+      // over. Neither one: «non c'è più» here.
       if (next.status === "gone" && !editKind && looksLikeId(editId)) {
-        onDeadline({ editId, text: null });
-        return;
+        const read = await readDeadline(editId);
+        if (!alive) return;
+        if (read.status === "found") {
+          onDeadline({ editId, text: null });
+          return;
+        }
+        if (read.status === "failed") next = { status: "failed" };
       }
+      if (!alive) return;
       if (next.status === "ready" && next.kind === "spesa") {
         phraseRef.current = next.record.name;
         setPhrase(next.record.name);

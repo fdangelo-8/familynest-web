@@ -74,6 +74,7 @@ import { CalendarioComputerSection } from "./CalendarioComputerParts";
 import { WishlistPartsSection } from "./DesideriParts";
 import { CasaSection } from "./CasaParts";
 import { PresenceSection } from "./PresenceParts";
+import { DeadlinePartsSection } from "./DeadlineParts";
 import { AccessFrameSection } from "./AccessFrameParts";
 import { IlTuoNestSection } from "./IlTuoNestParts";
 import { ImpegnoSection } from "./ImpegnoParts";
@@ -2048,6 +2049,7 @@ export function Gallery() {
   const a3Parts = useQueryFlag("impegno-a3");
   const casaParts = useQueryFlag("casa-2-0");
   const presenceParts = useQueryFlag("righe-presenza");
+  const deadlineParts = useQueryFlag("scadenze");
   const barActions = useQueryFlag("barra-azioni");
   const calendarComputer = useQueryFlag("calendario-computer");
   if (offlineView) return <OfflineNoticeView />;
@@ -2103,6 +2105,7 @@ export function Gallery() {
       {a3Parts ? <ImpegnoSection /> : null}
       {casaParts ? <CasaSection /> : null}
       {presenceParts ? <PresenceSection /> : null}
+      {deadlineParts ? <DeadlinePartsSection /> : null}
       {calendarComputer ? <CalendarioComputerSection /> : null}
     </main>
   );

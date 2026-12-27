@@ -1,5 +1,5 @@
 import { expect, isMobileProject, test } from "../fixtures/casa";
-import { expectNoDay } from "../fixtures/campi-data-ora";
+import { expectDay, expectNoDay, pickDay } from "../fixtures/campi-data-ora";
 import {
   SAVE_FAILED_ALERT,
   SHARED,
@@ -182,9 +182,9 @@ test.describe("Aggiungi · parti comuni", () => {
       .click();
     const dialog = page.getByRole("dialog", { name: "Nuova scadenza" });
     const title = dialog.getByLabel("Che cosa scade", { exact: true });
-    const date = dialog.getByLabel("Quando", { exact: true });
+    const date = dialog.getByLabel(/^Quando(,|$)/);
     await title.fill("Bollo auto");
-    await date.fill("2026-12-07");
+    await pickDay(date, "2026-12-07");
     await refuseRpc(page, "create_deadline");
     await dialog.getByRole("button", { name: "Aggiungi", exact: true }).click();
 
@@ -194,7 +194,7 @@ test.describe("Aggiungi · parti comuni", () => {
         .filter({ hasText: "Non siamo riusciti a salvare." }),
     ).toBeFocused();
     await expect(title).toHaveValue("Bollo auto");
-    await expect(date).toHaveValue("2026-12-07");
+    await expectDay(date, "2026-12-07");
     await expect(toastOf(page)).toHaveCount(0);
     expect(await deadlinesOf(casa, "Marco")).toHaveLength(0);
   });

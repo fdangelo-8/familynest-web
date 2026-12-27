@@ -16,6 +16,7 @@ import {
   toastWith,
   waitForSheet,
 } from "../fixtures/aggiungi-casa";
+import { pickDay } from "../fixtures/campi-data-ora";
 import { chooseLens, expect, greeting, test } from "../fixtures/oggi";
 import { showSpesaField, spesaTitle } from "../fixtures/spesa";
 import {
@@ -112,7 +113,7 @@ const deadlineDialog = (page: Page, name: string) =>
 async function saveDeadline(page: Page, title: string, date: string) {
   const dialog = deadlineDialog(page, "Nuova scadenza");
   await dialog.getByLabel("Che cosa scade", { exact: true }).fill(title);
-  await dialog.getByLabel("Quando", { exact: true }).fill(date);
+  await pickDay(dialog.getByLabel(/^Quando(,|$)/), date);
   await dialog.getByRole("button", { name: "Aggiungi", exact: true }).click();
   await expect(dialog).toHaveCount(0);
 }
@@ -338,7 +339,7 @@ test.describe("percorso della casa", () => {
       .first()
       .click();
     const change = deadlineDialog(page, "Modifica scadenza");
-    await change.getByLabel("Quando", { exact: true }).fill("2026-12-09");
+    await pickDay(change.getByLabel(/^Quando(,|$)/), "2026-12-09");
     await change.getByRole("button", { name: "Salva", exact: true }).click();
     await expect(change).toHaveCount(0);
     await expect(toastWith(page, "Modifiche salvate.")).toBeVisible();

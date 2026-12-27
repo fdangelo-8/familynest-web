@@ -328,16 +328,21 @@ test.describe("Aggiungi · modifica · Da fare", () => {
       title: BOLLO,
       due: "2026-12-07",
     });
-    await openDirect(page, baseURL, bianchi, "Giulia", editUrl(id), {
-      mode: "edit",
+    await page.clock.install({ time: new Date("2026-10-20T13:52:00Z") });
+    await bianchi.signIn(page, baseURL, "Giulia");
+    await page.goto(editUrl(id));
+    const dialog = page.getByRole("dialog", {
+      name: "Modifica scadenza",
+      exact: true,
     });
-    const s = sheet(page, "edit");
-    await s.expectVoice(SHARED);
-    await expect(s.voice(PRIVATE)).toBeDisabled();
-    await s.field.focus();
-    await s.field.press("Control+End");
-    await s.field.pressSequentially(" scade il 9 dicembre");
-    await s.button("Salva").click();
+    const date = dialog.getByLabel(/^Quando(,|$)/);
+    await expectDay(date, "2026-12-07");
+    // Only its author changes «Chi lo vede»
+    await expect(
+      dialog.getByRole("button", { name: "Cambia Chi lo vede" }),
+    ).toHaveCount(0);
+    await pickDay(date, "2026-12-09");
+    await dialog.getByRole("button", { name: "Salva", exact: true }).click();
     await expect(toastWith(page, "Modifiche salvate.")).toBeVisible();
     await expect
       .poll(
@@ -574,14 +579,14 @@ test.describe("Aggiungi · modifica · Scadenza", () => {
     await openAt(page, editUrl(id));
     const dialog = deadlineSheet(page);
     const title = dialog.getByLabel("Che cosa scade", { exact: true });
-    const date = dialog.getByLabel("Quando", { exact: true });
+    const date = dialog.getByLabel(/^Quando(,|$)/);
     await expect(title).toHaveValue(BOLLO, { timeout: 20_000 });
-    await expect(date).toHaveValue("2026-12-07");
+    await expectDay(date, "2026-12-07");
     await expect(
       dialog.getByText("30 giorni, 7 giorni e 1 giorno prima", { exact: true }),
     ).toBeVisible();
 
-    await date.fill("2026-12-09");
+    await pickDay(date, "2026-12-09");
     await dialog.getByRole("button", { name: "Salva", exact: true }).click();
     await expect(toastWith(page, "Modifiche salvate.")).toBeVisible();
     await expect
@@ -695,11 +700,8 @@ test.describe("Aggiungi · modifica · isolamento tra Nest", () => {
     await expect(page.getByText("Prenotare il campeggio")).toHaveCount(0);
 
     await page.goto(editUrl(deadline));
-    await expect(
-      page
-        .getByRole("dialog", { name: "Modifica scadenza", exact: true })
-        .getByText("Questa cosa non c'è più", { exact: true }),
-    ).toBeVisible({ timeout: 20_000 });
+    await expect(goneMessage(page)).toBeVisible({ timeout: 20_000 });
+    await expectGone(page);
     await expect(page.getByText("Assicurazione del camper")).toHaveCount(0);
   });
 
