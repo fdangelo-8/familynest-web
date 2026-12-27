@@ -140,8 +140,24 @@ test("CA-5 e CA-19: senza `giorno`, e sul computer nella colonna centrata", asyn
     await openAs(page, baseURL, nest, "Laura", path(call));
     await expectOccupied(page, CALL_TEXT);
     await expect(page.getByTestId("impegno-pannello")).toHaveCount(0);
-    const box = (await view(page).boundingBox())!;
-    expect(box.width).toBeLessThanOrEqual(720);
+    // The column of 720 px sits in the middle of what the sidebar leaves free.
+    const side = page.locator(".barra-laterale");
+    await expect(side).toBeVisible();
+    await expect
+      .poll(async () => {
+        const bar = (await side.boundingBox())!;
+        const box = (await view(page).boundingBox())!;
+        const width = await page.evaluate(
+          () => document.documentElement.clientWidth,
+        );
+        const before = box.x - (bar.x + bar.width);
+        const after = width - (box.x + box.width);
+        return {
+          width: Math.round(box.width),
+          centred: before > 0 && Math.abs(before - after) <= 1,
+        };
+      })
+      .toEqual({ width: 720, centred: true });
   });
 });
 
@@ -393,6 +409,51 @@ test("CA-16: l'errore della seconda lettura non è «non c'è più»; «Riprova�
   });
 });
 
+test("CA-16: una riga senza nome, inizio o fine è un errore, mai una vista a metà", async ({
+  page,
+  baseURL,
+}) => {
+  await withNest(async (nest) => {
+    const call = await makeCall(nest);
+    await nest.signIn(page, baseURL, "Laura");
+    let field = "author_name";
+    const cut: string[] = [];
+    try {
+      // The real answer of the database, with one value taken away.
+      await page.route(MASKED_RPC, async (route) => {
+        const response = await route.fetch();
+        const rows = (await response.json()) as Record<string, unknown>[];
+        if (rows.length === 1 && rows[0]![field]) cut.push(field);
+        await route.fulfill({
+          response,
+          json: rows.map((row) => ({ ...row, [field]: null })),
+        });
+      });
+      for (const missing of ["author_name", "starts_at", "ends_at"]) {
+        field = missing;
+        await page.goto(path(call, THURSDAY));
+        await expect(
+          heading(page, "Questa pagina non si è caricata"),
+          missing,
+        ).toBeVisible({ timeout: 30_000 });
+        await expect(
+          page.getByRole("button", { name: "Riprova" }),
+        ).toBeVisible();
+        await expect(page.getByText(GONE)).toHaveCount(0);
+        await expect(view(page)).toHaveCount(0);
+      }
+      // Positive control: each time there was a value to take away.
+      expect([...new Set(cut)]).toEqual([
+        "author_name",
+        "starts_at",
+        "ends_at",
+      ]);
+    } finally {
+      await page.unrouteAll();
+    }
+  });
+});
+
 test("CA-17: lo scheletro resta per tutte e due le letture", async ({
   page,
   baseURL,
@@ -417,6 +478,10 @@ test("CA-17: lo scheletro resta per tutte e due le letture", async ({
       await expect(page.getByTestId("impegno-scheletro")).toBeVisible();
       await expect(page.locator('[aria-busy="true"]').first()).toBeVisible();
       await expect(page.getByText(GONE)).toHaveCount(0);
+      // Not yet known whether it is «occupato»: «Modifica» is there but off.
+      const edit = page.getByRole("button", { name: "Modifica" });
+      await expect(edit).toBeVisible();
+      await expect(edit).toHaveAttribute("aria-disabled", "true");
       release();
       await expectOccupied(page, CALL_TEXT);
       await expect(page.getByRole("button", { name: "Modifica" })).toHaveCount(

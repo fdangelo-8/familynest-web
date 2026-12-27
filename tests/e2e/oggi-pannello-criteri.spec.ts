@@ -191,7 +191,7 @@ test.describe("computer", () => {
     expect(documentTitle).not.toContain("Nuoto");
   });
 
-  test("CA-6: «Laura ha un impegno» non apre il pannello e «Liberi insieme» porta alla settimana", async ({
+  test("CA-6 (e #1072 CA-22): «Laura ha un impegno» non apre il pannello e «Liberi insieme» porta alla settimana", async ({
     page,
     baseURL,
   }) => {
@@ -734,6 +734,11 @@ test.describe("computer", () => {
         panel(page).locator("footer").getByRole("button"),
       ).toHaveText(["Fatto"]);
       await expect(panel(page).locator("h1")).toHaveCount(0);
+      await expect(
+        panel(page).getByRole("button", { name: /Modifica|Elimina/ }),
+      ).toHaveCount(0);
+      // Oggi is there beside the panel.
+      await expect(page.locator("#contenuto h1").first()).toBeVisible();
       await expect(page.locator("#contenuto [aria-current]")).toHaveCount(0);
       await expectAbsent(page, answers, address(id), secrets);
 
