@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { MouseEvent, ReactNode, Ref } from "react";
+import { BrandMark, type BrandMarkName } from "../BrandMark/BrandMark";
 import { cx } from "../cx";
 import { Icon, type IconName } from "../Icon/Icon";
 import { Spinner } from "../Spinner/Spinner";
@@ -35,12 +36,24 @@ export type ButtonProps = {
   full?: boolean;
   /** Smaller button (`.btn--piccolo`) */
   small?: boolean;
+  /**
+   * On the brand night background (`.btn--su-notte`, only inside
+   * `.tema-notte`): `primary` becomes light, `secondary` a thin light outline.
+   * Other variants are unchanged.
+   */
+  onNight?: boolean;
   /** Primary button with the arrow box on the right (`.btn-primary--freccia`) */
   arrow?: boolean;
   /** Icon of the arrow box with `arrow` (default `arrow-right`) */
   arrowIcon?: IconName;
   /** Optional icon on the left */
   icon?: IconName;
+  /**
+   * Mark of a sign-in provider on the left (A20 #888): file of the app, 20 px,
+   * decorative. Used by the secondary buttons «Continua con Apple» and
+   * «Continua con Google»; takes the place of `icon`.
+   */
+  brandMark?: BrandMarkName;
   loading?: boolean;
   disabled?: boolean;
   /** Inactive but still focusable and announced (`aria-disabled`), e.g. while another action runs */
@@ -78,9 +91,11 @@ export function Button({
   variant = "primary",
   full,
   small,
+  onNight,
   arrow,
   arrowIcon = "arrow-right",
   icon,
+  brandMark,
   loading = false,
   disabled = false,
   inactive: inactiveProp = false,
@@ -103,14 +118,24 @@ export function Button({
     VARIANT_CLASS[variant],
     full && "btn--pieno",
     small && "btn--piccolo",
+    onNight &&
+      (variant === "primary" || variant === "secondary") &&
+      "btn--su-notte",
     arrow && "btn-primary--freccia",
+    brandMark === "apple" && "btn--marchio",
     loading && "is-caricamento",
     className,
   );
 
   const content = (
     <>
-      {loading && !arrow ? <Spinner /> : icon ? <Icon name={icon} /> : null}
+      {loading && !arrow ? (
+        <Spinner />
+      ) : brandMark ? (
+        <BrandMark name={brandMark} />
+      ) : icon ? (
+        <Icon name={icon} />
+      ) : null}
       <span className="btn__testo">{children}</span>
       {arrow ? (
         <span className="btn__icona-box">

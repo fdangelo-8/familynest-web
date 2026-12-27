@@ -79,7 +79,11 @@ test.describe("axe", () => {
 
   test("vuoto", async ({ page }) => {
     await open(page, { deadlines: [] });
-    await expect(page.getByText("Nessuna scadenza")).toBeVisible();
+    await expect(
+      page
+        .getByRole("region", { name: "Scadenze" })
+        .getByText("Nessuna scadenza", { exact: true }),
+    ).toBeVisible();
     expect(await seriousViolations(page)).toEqual([]);
   });
 
@@ -171,6 +175,7 @@ test("le righe sono un collegamento alla modifica (#22): un link per riga, nessu
 }) => {
   await open(page, { deadlines: NORMAL_DEADLINES });
   const rows = page.getByTestId("scadenza-riga");
+  await expect(rows.first()).toBeVisible();
   const count = await rows.count();
   expect(count).toBeGreaterThan(0);
   // Each row is one link, and nothing else in it takes the focus.

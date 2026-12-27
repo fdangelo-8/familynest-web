@@ -15,6 +15,25 @@ test.use({
 
 const FIXED_NOW = new Date("2026-10-20T15:00:00+02:00");
 
+/**
+ * The gallery must be hydrated before the picture: some examples change after
+ * it. The line under the title of the computer bar («BarSubtitle · riga
+ * lunga») is written by an effect and, being long, makes the page 20 px taller
+ * (#1055). Then every photo left must be loaded: the broken sample is dropped
+ * for its initial, again only after hydration.
+ */
+async function galleryReady(page: Page, computer: boolean) {
+  if (computer) {
+    const long = page.getByTestId("ds-barra-sottotitolo-lungo");
+    await expect(long.locator(".barra-alto__sotto")).toBeVisible();
+  }
+  await page.waitForFunction(() =>
+    Array.from(document.images).every(
+      (img) => img.complete && img.naturalWidth > 0,
+    ),
+  );
+}
+
 async function settle(page: Page) {
   await page.evaluate(() => document.fonts.ready);
   // Take the pointer and the focus ring out of the picture.
@@ -28,9 +47,10 @@ for (const mode of ["attributo", "sistema"] as const) {
       if (mode === "sistema") await page.emulateMedia({ colorScheme: "dark" });
     });
 
-    test("galleria intera al buio", async ({ page }) => {
+    test("galleria intera al buio", async ({ page }, testInfo) => {
       await page.goto("/design-system");
       await expect(page.locator("h1")).toHaveText("Design system");
+      await galleryReady(page, testInfo.project.name === "desktop");
       if (mode === "attributo") await setAspetto(page, "scuro");
       await settle(page);
       await expect(page).toHaveScreenshot("galleria-scuro.png", {

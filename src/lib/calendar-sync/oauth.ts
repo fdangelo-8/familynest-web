@@ -21,9 +21,9 @@ import { secretsMatch } from "./crypto";
  * word of `LINK_RESULTS`. No mail, no id, no name.
  */
 
-export const OAUTH_COOKIE = "fn-calendar-oauth";
+// The names live in `link-cookie.ts` (pure), so the sign-out can delete them.
+export { OAUTH_COOKIE, LINK_RESULT_COOKIE } from "./link-cookie";
 export const OAUTH_COOKIE_MAX_AGE = 600;
-export const LINK_RESULT_COOKIE = "fn-calendar-link";
 export const LINK_RESULT_MAX_AGE = 120;
 
 /** The two places a link can start from, and where it comes back to. */

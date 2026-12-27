@@ -35,7 +35,9 @@ async function ColorPage() {
   // Signed in without a Nest: the preview carries the names for «già di …».
   const preview = await getInvitationPreview(supabase, token, true);
   if (preview.status === "error") return <OnboardingError />;
-  if (preview.status === "invalid") redirect("/invito/chiudi?vai=errore");
+  if (preview.status === "invalid" || preview.status === "expired") {
+    redirect("/invito/chiudi?vai=errore");
+  }
 
   const taken: TakenColor[] = preview.members.map((member) => ({
     color: member.color,

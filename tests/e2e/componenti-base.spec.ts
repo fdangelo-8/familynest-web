@@ -1450,15 +1450,20 @@ test.describe("isolamento tra Nest", () => {
       }
     });
     await page.goto("/nest");
-    const list = page.getByRole("list", { name: "Chi c’è" });
-    await expect(list.getByRole("listitem")).toHaveCount(4);
-    for (const name of ["Giulia", "Paolo, tu", "Leo", "Anna"]) {
-      await expect(list.getByText(name, { exact: true })).toBeVisible();
-    }
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      "Casa Bianchi",
-    );
+    // A13 (#546): «Persone» (Paolo, Giulia, Leo) and «In attesa» (Anna).
     const main = page.locator("main");
+    await expect(
+      main.getByRole("heading", { level: 2, name: "Persone 3" }),
+    ).toBeVisible();
+    await expect(
+      main.getByRole("heading", { level: 2, name: "In attesa 1" }),
+    ).toBeVisible();
+    for (const name of ["Giulia", "Paolo", "Leo", "Anna"]) {
+      await expect(main.getByText(name, { exact: true })).toBeVisible();
+    }
+    await expect(
+      page.getByRole("heading", { level: 1, includeHidden: true }),
+    ).toHaveText("Il tuo Nest");
     for (const name of ["Marco", "Laura", "Sofia", "Tommaso", "Biscotto"]) {
       await expect(main).not.toContainText(name);
     }

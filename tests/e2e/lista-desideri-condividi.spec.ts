@@ -22,7 +22,6 @@ import {
   insertLink,
   linksOf,
   openAdd,
-  openIdea,
   openList,
   publicPath,
   recordRequests,
@@ -39,11 +38,11 @@ import {
   failRequests,
   h1,
   openChild,
-  section,
   setBirth,
   withAltraCasa,
   withFigli,
 } from "../fixtures/figlio";
+import { backdateGiftNotices } from "../fixtures/notifiche";
 import {
   throwawayConfigured,
   throwawaySkipReason,
@@ -67,7 +66,7 @@ const needsThrowaway = () =>
 
 const CODE_RX = /^[0-9a-f]{64}$/;
 const NEVER_SHARED_INFO =
-  "Crea il link e mandalo a nonni e parenti: vedono le idee e segnano cosa regalano.";
+  "Tocca «Condividi» per creare il link e mandarlo a nonni e parenti: vedono le idee e segnano cosa regalano.";
 const COPIED = "Link copiato. Mandalo a nonni e parenti.";
 
 /** Allows the page to write and read the clipboard. */
@@ -149,9 +148,13 @@ test.describe("condividere e disattivare il link", () => {
   }) => {
     only390();
     needsThrowaway();
+    // The day is read once, before the birth date is set: if the test crosses
+    // midnight (Rome) the birthday stays on the day it was set for, and the
+    // link ends the day after it. Reading «today» at the end gave a day more.
+    const today = romeDay();
     await withFigli(async (ctx) => {
       await seedList(ctx);
-      await setBirth(ctx.admin, ctx.mia, birthIn(10));
+      await setBirth(ctx.admin, ctx.mia, `2016-${addDays(today, 10).slice(5)}`);
       await allowClipboard(page.context());
       await openList(page, baseURL, ctx, "Ugo", ctx.mia, "Mia");
       await shareButton(page).click();
@@ -163,7 +166,6 @@ test.describe("condividere e disattivare il link", () => {
       expect(address.slice(`${origin}/desideri/`.length)).toMatch(CODE_RX);
       const block = shareBlock(page);
       await expect(block).toContainText("Condivisa con un link");
-      const today = romeDay();
       await expect(block).toContainText(
         `Attivo fino al ${dayText(addDays(today, 11), today)}`,
       );
@@ -200,7 +202,9 @@ test.describe("condividere e disattivare il link", () => {
         const vera = await context.newPage();
         await ctx.nest.signInContext(context, baseURL, "Vera");
         await vera.goto(`/figli/${ctx.mia}/lista-desideri`);
-        await expect(h1(vera)).toHaveText("I desideri di Mia");
+        await expect(
+          vera.getByRole("heading", { name: "I desideri di Mia", exact: true }),
+        ).toBeVisible();
         await shareButton(vera).click();
         await expect(toastWith(vera, COPIED)).toBeVisible();
         expect(await clipboardOf(vera)).toBe(first);
@@ -436,8 +440,8 @@ test.describe("condividere e disattivare il link", () => {
 
 // ------------------------------------------------- sezione nel profilo
 
-test.describe("sezione «Lista desideri» nel profilo del figlio", () => {
-  test("CA-43: la riga ha «5 idee», «Compleanno, 14 dicembre», «Non ancora condivisa · 2 già presi», senza nomi, e porta alla lista (anche 1280)", async ({
+test.describe("«I suoi desideri» nel profilo del figlio", () => {
+  test("CA-43: «I suoi desideri» nel profilo, senza nomi di chi ha preso le idee, porta alla lista (anche 1280)", async ({
     page,
     baseURL,
   }) => {
@@ -445,26 +449,24 @@ test.describe("sezione «Lista desideri» nel profilo del figlio", () => {
     await withFigli(async (ctx) => {
       await seedList(ctx);
       await openChild(page, baseURL, ctx, "Ugo", ctx.mia, "Mia");
-      const wishlist = section(page, "Lista desideri");
-      await expect(wishlist.getByRole("heading", { level: 2 })).toHaveText(
-        "Lista desideri",
-      );
-      await expect(wishlist.locator(".sezione__info")).toHaveText("5 idee");
-      const link = wishlist.getByRole("link");
+      // The new profile (#547) has no «Lista desideri» section: the chip
+      // «I suoi desideri» leads to the list.
+      const link = page.getByRole("link", { name: "I suoi desideri" });
       await expect(link).toHaveAttribute(
         "href",
         `/figli/${ctx.mia}/lista-desideri`,
       );
-      await expect(link).toContainText("Compleanno, 14 dicembre");
-      await expect(link).toContainText("Non ancora condivisa · 2 già presi");
-      await expect(wishlist).not.toContainText("Nonna Anna");
-      await expect(wishlist).not.toContainText("Zia Carla");
+      await expect(page.getByText("Nonna Anna")).toHaveCount(0);
+      await expect(page.getByText("Zia Carla")).toHaveCount(0);
       await link.click();
-      await expect(h1(page)).toHaveText("I desideri di Mia");
+      // At 1280 px the right column has no heading with the name of the child.
+      await expect(
+        page.getByRole("button", { name: "Aggiungi un'idea per Mia" }),
+      ).toBeVisible();
     });
   });
 
-  test("CA-44: con un link attivo dice «Condivisa · 2 già presi»; Nico senza idee dice «Nessuna idea»", async ({
+  test("CA-44: con un link attivo e per Nico senza idee il profilo ha sempre «I suoi desideri»", async ({
     page,
     baseURL,
   }) => {
@@ -476,23 +478,20 @@ test.describe("sezione «Lista desideri» nel profilo del figlio", () => {
         await activeLink(wish);
         await openChild(page, baseURL, ctx, "Ugo", ctx.mia, "Mia");
         await expect(
-          section(page, "Lista desideri").getByRole("link"),
-        ).toContainText("Condivisa · 2 già presi");
+          page.getByRole("link", { name: "I suoi desideri" }),
+        ).toHaveAttribute("href", `/figli/${ctx.mia}/lista-desideri`);
 
         await page.goto(`/figli/${ctx.nico}`);
         await expect(h1(page)).toHaveText("Nico");
-        const nico = section(page, "Lista desideri");
-        await expect(nico.locator(".sezione__info")).toHaveText("Nessuna idea");
-        await expect(nico.getByRole("link")).toContainText("Compleanno");
-        await expect(nico.getByRole("link")).toContainText(
-          "Non ancora condivisa",
-        );
+        await expect(
+          page.getByRole("link", { name: "I suoi desideri" }),
+        ).toHaveAttribute("href", `/figli/${ctx.nico}/lista-desideri`);
       },
       { Nico: "" },
     );
   });
 
-  test("CA-45: nel profilo vuoto di Nico la sezione «Lista desideri» sta sotto «Completa il profilo» con il link alla lista", async ({
+  test("CA-45: nel profilo vuoto di Nico «I suoi desideri» sta sopra «Completa il profilo» con il link alla lista", async ({
     page,
     baseURL,
   }) => {
@@ -502,15 +501,15 @@ test.describe("sezione «Lista desideri» nel profilo del figlio", () => {
       await openChild(page, baseURL, ctx, "Ugo", ctx.nico, "Nico");
       const complete = page.getByText("Completa il profilo di Nico");
       await expect(complete).toBeVisible();
-      const wishlist = section(page, "Lista desideri");
-      await expect(wishlist).toBeVisible();
-      await expect(wishlist.getByRole("link")).toHaveAttribute(
+      const wishes = page.getByRole("link", { name: "I suoi desideri" });
+      await expect(wishes).toBeVisible();
+      await expect(wishes).toHaveAttribute(
         "href",
         `/figli/${ctx.nico}/lista-desideri`,
       );
       const completeBox = await complete.boundingBox();
-      const wishlistBox = await wishlist.boundingBox();
-      expect(completeBox!.y).toBeLessThan(wishlistBox!.y);
+      const wishesBox = await wishes.boundingBox();
+      expect(wishesBox!.y).toBeLessThan(completeBox!.y);
     });
   });
 });
@@ -527,7 +526,7 @@ test.describe("notifica «regalo preso»", () => {
 
   const giftRow = (page: Page) =>
     page
-      .locator("li.riga-notifica")
+      .getByTestId("notifica")
       .filter({ hasText: `Nonna Rosa regala ${T_I1} a Mia.` });
 
   test("CA-46: quando qualcuno prende un'idea gli adulti del Nest trovano la notifica non letta con l'icona, il grassetto e nessun bottone", async ({
@@ -543,12 +542,17 @@ test.describe("notifica «regalo preso»", () => {
       expect(await reservePublic(link.code, wish.ids.I1!, "Nonna Rosa")).toBe(
         "reserved",
       );
+      await backdateGiftNotices(
+        ctx.admin,
+        ctx.householdId,
+        new Date(Date.now() - 86_400_000),
+      );
 
       await ctx.nest.signIn(page, baseURL, "Ugo");
       await openNotifications(page);
       const row = giftRow(page);
       await expect(row).toHaveCount(1);
-      await expect(row).toHaveClass(/\bis-nuova\b/);
+      await expect(row).toHaveClass(/\bnotifica--da-leggere\b/);
       await expect(row.locator("svg use[href='#i-gift']")).toHaveCount(1);
       await expect(row.locator("b")).toHaveText(["Nonna Rosa", T_I1]);
       await expect(row.getByRole("button")).toHaveCount(0);
@@ -612,6 +616,9 @@ test.describe("notifica «regalo preso»", () => {
     });
   });
 
+  // A15 (#548, #1004): il foglio «Modifica l'idea» arriva con la parte 3; fin
+  // lì l'idea si elimina dal client dell'adulto (la stessa funzione che userà
+  // il foglio), non dalla pagina.
   test("CA-49: eliminando l'idea la notifica sparisce", async ({
     page,
     baseURL,
@@ -623,21 +630,21 @@ test.describe("notifica «regalo preso»", () => {
       const wish = await seedList(ctx, ctx.mia, ["I1", "I2", "I3"]);
       const link = await activeLink(wish);
       await reservePublic(link.code, wish.ids.I1!, "Nonna Rosa");
+      await backdateGiftNotices(
+        ctx.admin,
+        ctx.householdId,
+        new Date(Date.now() - 86_400_000),
+      );
 
       await ctx.nest.signIn(page, baseURL, "Ugo");
       await openNotifications(page);
       await expect(giftRow(page)).toHaveCount(1);
 
-      await openList(page, baseURL, ctx, "Ugo", ctx.mia, "Mia");
-      const dialog = await openIdea(page, T_I1);
-      await dialog
-        .getByRole("button", { name: "Elimina l'idea", exact: true })
-        .click();
-      const confirm = confirmDialog(page, `Eliminare «${T_I1}»?`);
-      await confirm
-        .getByRole("button", { name: "Elimina l'idea", exact: true })
-        .click();
-      await expect(confirm).toBeHidden();
+      const removed = await ctx.nest.users["Ugo"]!.client.rpc(
+        "delete_wishlist_item",
+        { p_item_id: wish.ids.I1! },
+      );
+      expect(removed.error).toBeNull();
 
       await openNotifications(page);
       await expect(page.getByText("Nonna Rosa")).toHaveCount(0);

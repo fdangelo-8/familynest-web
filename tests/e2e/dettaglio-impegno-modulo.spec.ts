@@ -430,9 +430,12 @@ test.describe("chi può cambiare cosa", () => {
       "Lo vede tutto il Nest. Lo decide Paolo, che l'ha creato.",
     );
     await expect(help).not.toHaveAttribute("aria-live", /.+/);
-    // One paragraph, not two.
+    // One paragraph, not two, in the whole field (the group sits inside
+    // `.contenitore-selettore`, so the field is the `.campo` ancestor).
     await expect(
-      visibility.locator("xpath=..").getByRole("paragraph"),
+      visibility
+        .locator("xpath=ancestor::*[contains(@class,'campo')][1]")
+        .getByRole("paragraph"),
     ).toHaveCount(1);
 
     await switchTo(page, baseURL, bianchi, "Paolo");

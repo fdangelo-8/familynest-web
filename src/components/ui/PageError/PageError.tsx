@@ -10,6 +10,8 @@ type PageErrorBase = {
   text?: string;
   /** Bare icon over the title (default `wifi-off`) */
   icon?: IconName;
+  /** The icon in `--color-inchiostro-2` instead of red: for «non c'è più», which is not a failure (`.errore-pagina__icona--quieta`) */
+  quietIcon?: boolean;
   /** Heading level of the title: 1 when the error replaces the whole page, 2 (default) when the page already has an h1 */
   headingLevel?: 1 | 2;
   /** The retry is running: spinner in the button */
@@ -37,6 +39,7 @@ export function PageError({
   title = "Questa pagina non si è caricata",
   text = "Controlla la connessione e riprova. Se il problema resta, torna a Oggi.",
   icon = "wifi-off",
+  quietIcon = false,
   headingLevel = 2,
   retrying = false,
   exit,
@@ -50,7 +53,12 @@ export function PageError({
       role="alert"
       data-testid={testId}
     >
-      <span className="errore-pagina__icona">
+      <span
+        className={cx(
+          "errore-pagina__icona",
+          quietIcon && "errore-pagina__icona--quieta",
+        )}
+      >
         <Icon name={icon} size="l" />
       </span>
       <Heading className="errore-pagina__titolo">{title}</Heading>

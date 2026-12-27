@@ -462,6 +462,13 @@ test.describe("AddMemberSheet · come nelle tavole", () => {
       // Taken colours (Corallo, Glicine) are dimmed in their tint.
       const taken = group.getByRole("radio", { name: "Corallo, già di Marco" });
       await expect(taken).toBeDisabled();
+      // The switched-off circle shows the initial of whoever has the colour (#913).
+      await expect(taken.locator(".scelta-colore__pallino")).toHaveText("M");
+      await expect(
+        group
+          .getByRole("radio", { name: "Menta", exact: true })
+          .locator(".scelta-colore__pallino"),
+      ).toHaveText("");
       expect(
         await taken
           .locator(".scelta-colore__pallino")

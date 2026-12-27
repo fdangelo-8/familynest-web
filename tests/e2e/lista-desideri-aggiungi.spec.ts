@@ -1,47 +1,36 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { setClock } from "../fixtures/casa";
 import {
   SHOP_ORIGIN,
-  T_I1,
-  T_I4,
   UNREADABLE_LINK,
-  abortServerActions,
-  addDialog,
-  addTrigger,
-  confirmDialog,
   createList,
-  editDialog,
-  field,
-  fillIdea,
-  ideaRow,
-  ideaRows,
   ideasOfNest,
   insertIdea,
-  openAdd,
-  openIdea,
-  openList,
-  reservationsOf,
-  seedList,
-  startCounter,
+  listPath,
   shopHits,
+  startCounter,
   startShop,
-  submitIdea,
-  toastWith,
 } from "../fixtures/desideri";
-import { section, withFigli } from "../fixtures/figlio";
+import { h1, withFigli, type FigliCtx } from "../fixtures/figlio";
 import {
   throwawayConfigured,
   throwawaySkipReason,
 } from "../fixtures/throwaway-user";
 
-// "Lista desideri" (#32, PR #279), aggiungere un'idea (CA-19 ... CA-30) e
-// modificarla o eliminarla (CA-31 ... CA-33). Valgono i testi della specifica
-// grafica dove i CA differiscono (decisione del coordinatore del 05/11: CA-23,
-// CA-25, CA-29, CA-32, CA-33). L'origine di prova dei negozi
-// (SHOP_LINK_TEST_ORIGIN) non è impostata dai workflow: dove serve, il test è
-// saltato con il motivo scritto e c'è l'aggiunta a mano (idea scritta più link
-// che non si può leggere). Un criterio senza «anche 1280» vale a 390 px.
+// "Lista desideri" (#32), aggiungere un'idea con il foglio «Nuova idea» di A15
+// (#548, #1004; CA-19 ... CA-30 della #32 portati sul nuovo foglio). La
+// modifica e l'eliminazione di un'idea (CA-31 ... CA-33 della #32) tornano con
+// la pagina dell'idea, nella parte 3 di A15: finché le righe non portano a
+// nessuna pagina non c'è da dove aprirle. Le prove nuove di A15 (pillole,
+// righe, limite di 50, rete, prezzo) sono in liste-desideri-lista.spec.ts.
+// L'origine di prova dei negozi (SHOP_LINK_TEST_ORIGIN) non è impostata dai
+// workflow: dove serve, il test è saltato con il motivo scritto e c'è
+// l'aggiunta a mano (idea scritta più link). Un criterio senza «anche 1280»
+// vale a 390 px.
 
 test.use({ locale: "it-IT", timezoneId: "Europe/Rome" });
+
+const NOV_18 = new Date("2026-11-18T10:00:00Z");
 
 const isMobile = () => test.info().project.name === "mobile";
 const only390 = () =>
@@ -55,51 +44,79 @@ const needsShop = () =>
     "SHOP_LINK_TEST_ORIGIN non è impostata dal workflow: l'aggiunta da link si prova a mano (idea scritta più link)",
   );
 
-const EMPTY_ERROR = "Incolla il link di un negozio o scrivi l'idea qui sotto.";
 const LINK_ERROR =
-  "Questo non sembra un link. Copialo di nuovo dalla pagina del negozio.";
-const UNREADABLE_ERROR =
-  "Non riusciamo a leggere la pagina del negozio. Scrivi qui il nome dell'idea: la aggiungiamo con il link.";
-const NETWORK_ERROR =
-  "Non siamo riusciti a salvare. Controlla la connessione e riprova.";
+  "Questo indirizzo non si apre: copialo dalla pagina del negozio e incollalo qui.";
+const NAME_ERROR = "Scrivi che cosa vorrebbe Mia.";
 
-// ------------------------------------------------------------------ aggiungere
+/** Nests of the test where Mia (born 14/05/2017) has a birthday occasion. */
+const withMia = (body: (ctx: FigliCtx) => Promise<void>) =>
+  withFigli(body, { Mia: "2017-05-14" });
+
+const rows = (page: Page) =>
+  page.getByRole("main").locator(".lista-desideri__righe > li");
+const field = (scope: Locator, label: string) =>
+  scope.getByLabel(label, { exact: true });
+const submit = (dialog: Locator) =>
+  dialog.getByRole("button", { name: "Aggiungi", exact: true });
+
+/** Opens the list of Mia (Christmas chosen) and the sheet «Nuova idea». */
+async function openSheet(
+  page: Page,
+  baseURL: string | undefined,
+  ctx: FigliCtx,
+): Promise<Locator> {
+  await setClock(page, NOV_18);
+  await ctx.nest.signIn(page, baseURL, "Ugo");
+  await page.goto(listPath(ctx.mia));
+  await expect(
+    page.getByRole("button", { name: "Aggiungi un'idea per Mia" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Aggiungi un'idea per Mia" }).click();
+  const dialog = page.getByRole("dialog", { name: "Nuova idea per Mia" });
+  await expect(dialog).toBeVisible();
+  return dialog;
+}
 
 test.describe("aggiungere un'idea", () => {
-  test("CA-19: il foglio ha nome, campi vuoti senza «name», suggerimento, segnaposto e fuoco sul link (a 1280 anche «Annulla»)", async ({
+  test("CA-19: il foglio ha i campi vuoti senza «name», l'occasione e il fuoco su «Che cosa» (a 1280 anche «Annulla»)", async ({
     page,
     baseURL,
   }) => {
     needsThrowaway();
-    await withFigli(async (ctx) => {
-      await openList(page, baseURL, ctx, "Ugo", ctx.mia, "Mia");
-      await addTrigger(page).click();
-      const dialog = addDialog(page);
-      await expect(dialog).toBeVisible();
-
+    await withMia(async (ctx) => {
+      const dialog = await openSheet(page, baseURL, ctx);
       await expect(
-        dialog.getByRole("heading", { level: 2, name: "Aggiungi un'idea" }),
+        dialog.getByRole("heading", { level: 2, name: "Nuova idea per Mia" }),
       ).toBeVisible();
       await expect(
         dialog.getByRole("button", { name: "Chiudi", exact: true }),
       ).toBeVisible();
-      await expect(
-        dialog.getByText("Prendiamo noi nome, foto e prezzo."),
-      ).toHaveCount(0);
-
-      const link = field(dialog, "Link del negozio");
-      const idea = field(dialog, "Oppure scrivi l'idea");
-      const note = field(dialog, "Nota per chi regala");
-      for (const input of [link, idea, note]) {
-        await expect(input).toHaveValue("");
-        expect(await input.getAttribute("name")).toBeNull();
+      for (const label of [
+        "Che cosa",
+        "Nota",
+        "Solo per noi",
+        "Costa circa",
+        "Dove si compra",
+      ]) {
+        const input = field(dialog, label);
+        await expect(input, label).toHaveValue("");
+        expect(await input.getAttribute("name"), label).toBeNull();
       }
-      await expect(idea).toHaveAttribute(
-        "placeholder",
-        "Es. corso di pattinaggio",
-      );
-      await expect(link).toBeFocused();
-      await expect(submitIdea(dialog)).toBeVisible();
+      await expect(field(dialog, "Che cosa")).toBeFocused();
+      await expect(
+        dialog.getByText("La vede anche chi apre la lista dal link."),
+      ).toBeVisible();
+      await expect(
+        dialog.getByText("Taglia e numero di scarpe. Non si vede dal link."),
+      ).toBeVisible();
+      // Le occasioni del foglio: «Compleanno» c'è perché Mia ha la data.
+      const group = dialog.getByRole("group", { name: "Occasione" });
+      await expect(group.getByRole("button")).toHaveText([
+        "Natale",
+        "Compleanno",
+        "Senza occasione",
+      ]);
+      await expect(submit(dialog)).toBeVisible();
       if (!isMobile()) {
         await expect(
           dialog.getByRole("button", { name: "Annulla", exact: true }),
@@ -108,96 +125,83 @@ test.describe("aggiungere un'idea", () => {
     });
   });
 
-  test("CA-20 (aggiunta a mano): idea scritta con il suo link e la nota: prima riga di «Da regalare», link salvato", async ({
+  test("CA-20 (aggiunta a mano): idea con occasione, nota, «Solo per noi», prezzo e link: riga completa e dati salvati", async ({
     page,
     baseURL,
   }) => {
     only390();
     needsThrowaway();
     test.setTimeout(60_000);
-    await withFigli(async (ctx) => {
-      await openList(page, baseURL, ctx, "Ugo", ctx.mia, "Mia");
-      const dialog = await openAdd(page);
-      await fillIdea(dialog, {
-        link: "https://negozio.example/diario",
-        idea: T_I1,
-        note: "Lo vuole tanto",
-      });
-      await submitIdea(dialog).click();
+    await withMia(async (ctx) => {
+      const dialog = await openSheet(page, baseURL, ctx);
+      await field(dialog, "Che cosa").fill("Diario segreto con lucchetto");
+      await dialog.getByRole("button", { name: "Natale" }).click();
+      await field(dialog, "Nota").fill("Lo vuole tanto");
+      await field(dialog, "Solo per noi").fill("N. 33");
+      await field(dialog, "Costa circa").fill("24,90");
+      await field(dialog, "Dove si compra").fill(
+        "https://negozio.example/diario",
+      );
+      await submit(dialog).click();
       await expect(dialog).toBeHidden({ timeout: 30_000 });
 
-      const first = ideaRows(page, "Da regalare").first();
-      await expect(first.locator(".riga-regalo__titolo")).toHaveText(T_I1);
-      await expect(first.locator(".riga-lista__info")).toHaveText(
-        "Lo vuole tanto",
+      await expect(rows(page).first()).toContainText(
+        "Diario segreto con lucchetto",
       );
-      const rows = await ideasOfNest(ctx);
-      expect(rows).toHaveLength(1);
-      expect(rows[0]!.url).toBe("https://negozio.example/diario");
-      expect(rows[0]!.note).toBe("Lo vuole tanto");
+      await expect(rows(page).first()).toContainText(
+        "N. 33, Lo vuole tanto · circa 24,90 € · idea tua",
+      );
+      const saved = await ideasOfNest(ctx);
+      expect(saved).toHaveLength(1);
+      expect(saved[0]!.url).toBe("https://negozio.example/diario");
+      expect(saved[0]!.note).toBe("Lo vuole tanto");
+      expect(saved[0]!.price_cents).toBe(2490);
+      const { data } = await ctx.admin
+        .from("wishlist_items")
+        .select("occasion, private_note")
+        .eq("id", saved[0]!.id)
+        .single();
+      expect(data).toEqual({ occasion: "christmas", private_note: "N. 33" });
     });
   });
 
-  test("CA-21: solo l'idea scritta: riga senza prezzo, senza riga sotto e con l'icona al posto della foto", async ({
+  test("CA-21: solo il nome: riga senza riga sotto, con l'icona al posto della foto", async ({
     page,
     baseURL,
   }) => {
     only390();
     needsThrowaway();
-    await withFigli(async (ctx) => {
-      await openList(page, baseURL, ctx, "Ugo", ctx.mia, "Mia");
-      const dialog = await openAdd(page);
-      await fillIdea(dialog, { idea: "Corso di pattinaggio" });
-      await submitIdea(dialog).click();
+    await withMia(async (ctx) => {
+      const dialog = await openSheet(page, baseURL, ctx);
+      await field(dialog, "Che cosa").fill("Corso di pattinaggio");
+      await submit(dialog).click();
       await expect(dialog).toBeHidden();
-
-      const row = ideaRow(page, "Corso di pattinaggio");
-      await expect(row).toHaveCount(1);
-      await expect(row.locator(".riga-regalo__prezzo")).toHaveCount(0);
-      await expect(row.locator(".riga-lista__info")).toHaveCount(0);
-      await expect(row.locator("img")).toHaveCount(0);
-      await expect(row.locator(".foto svg")).toHaveCount(1);
-      await expect(
-        page.getByRole("heading", { name: "Da regalare", exact: true }),
-      ).toBeVisible();
+      await expect(rows(page).first()).toContainText("Corso di pattinaggio");
+      await expect(rows(page).first()).toContainText("idea tua");
+      await expect(rows(page).first().locator("img")).toHaveCount(0);
+      await expect(rows(page).first().locator("svg")).not.toHaveCount(0);
     });
   });
 
-  test("CA-23: a campi vuoti compare «Incolla il link di un negozio o scrivi l'idea qui sotto.», il fuoco è sul link e non è salvato nulla", async ({
+  test("CA-24: «ciao» come indirizzo: «Questo indirizzo non si apre…», il fuoco è sul campo e nulla è salvato", async ({
     page,
     baseURL,
   }) => {
     only390();
     needsThrowaway();
-    await withFigli(async (ctx) => {
-      await openList(page, baseURL, ctx, "Ugo", ctx.mia, "Mia");
-      const dialog = await openAdd(page);
-      await submitIdea(dialog).click();
-      await expect(dialog.getByText(EMPTY_ERROR)).toBeVisible();
-      await expect(field(dialog, "Link del negozio")).toBeFocused();
-      await expect(dialog).toBeVisible();
-      expect(await ideasOfNest(ctx)).toEqual([]);
-    });
-  });
-
-  test("CA-24: «ciao» come link: «Questo non sembra un link…» e nulla di salvato", async ({
-    page,
-    baseURL,
-  }) => {
-    only390();
-    needsThrowaway();
-    await withFigli(async (ctx) => {
-      await openList(page, baseURL, ctx, "Ugo", ctx.mia, "Mia");
-      const dialog = await openAdd(page);
-      await fillIdea(dialog, { link: "ciao" });
-      await submitIdea(dialog).click();
+    await withMia(async (ctx) => {
+      const dialog = await openSheet(page, baseURL, ctx);
+      await field(dialog, "Che cosa").fill("Diario");
+      await field(dialog, "Dove si compra").fill("ciao");
+      await submit(dialog).click();
       await expect(dialog.getByText(LINK_ERROR)).toBeVisible();
+      await expect(field(dialog, "Dove si compra")).toBeFocused();
       await expect(dialog).toBeVisible();
       expect(await ideasOfNest(ctx)).toEqual([]);
     });
   });
 
-  test("CA-26: indirizzi interni o vietati danno lo stesso messaggio e il server di prova non riceve richieste", async ({
+  test("CA-26: indirizzi interni o vietati senza nome non salvano nulla e il server di prova non riceve richieste", async ({
     page,
     baseURL,
   }) => {
@@ -206,9 +210,8 @@ test.describe("aggiungere un'idea", () => {
     test.setTimeout(120_000);
     const counter = await startCounter();
     try {
-      await withFigli(async (ctx) => {
-        await openList(page, baseURL, ctx, "Ugo", ctx.mia, "Mia");
-        const dialog = await openAdd(page);
+      await withMia(async (ctx) => {
+        const dialog = await openSheet(page, baseURL, ctx);
         const links = [
           `http://127.0.0.1:${counter.port}/x`,
           `http://localhost:${counter.port}/x`,
@@ -217,9 +220,9 @@ test.describe("aggiungere un'idea", () => {
           "http://10.0.0.1/",
         ];
         for (const link of links) {
-          await field(dialog, "Link del negozio").fill(link);
-          await submitIdea(dialog).click();
-          await expect(dialog.getByText(UNREADABLE_ERROR), link).toBeVisible({
+          await field(dialog, "Dove si compra").fill(link);
+          await submit(dialog).click();
+          await expect(dialog.getByText(NAME_ERROR), link).toBeVisible({
             timeout: 30_000,
           });
           expect(await ideasOfNest(ctx), link).toEqual([]);
@@ -231,68 +234,20 @@ test.describe("aggiungere un'idea", () => {
     }
   });
 
-  test("CA-27: con 50 idee compare «Puoi aggiungere fino a 50 idee.» e le idee restano 50", async ({
+  test("CA-29: due tocchi di seguito su «Aggiungi» salvano una sola idea", async ({
     page,
     baseURL,
   }) => {
     only390();
     needsThrowaway();
-    test.setTimeout(90_000);
-    await withFigli(async (ctx) => {
-      const list = await createList(ctx, ctx.mia);
-      await Promise.all(
-        Array.from({ length: 50 }, (_, index) =>
-          insertIdea(ctx, list, { title: `Idea numero ${index + 1}` }),
-        ),
-      );
-      await openList(page, baseURL, ctx, "Ugo", ctx.mia, "Mia");
-      const dialog = await openAdd(page);
-      await fillIdea(dialog, { idea: "Corso di pattinaggio" });
-      await submitIdea(dialog).click();
-      await expect(
-        dialog.getByText("Puoi aggiungere fino a 50 idee."),
-      ).toBeVisible();
-      await expect(dialog).toBeVisible();
-      expect(await ideasOfNest(ctx)).toHaveLength(50);
-    });
-  });
-
-  test("CA-28: salvataggio fallito per rete: avviso, foglio aperto con il testo scritto e nulla salvato", async ({
-    page,
-    baseURL,
-  }) => {
-    only390();
-    needsThrowaway();
-    await withFigli(async (ctx) => {
-      await openList(page, baseURL, ctx, "Ugo", ctx.mia, "Mia");
-      const dialog = await openAdd(page);
-      await fillIdea(dialog, { idea: "Corso di pattinaggio" });
-      await abortServerActions(page, /\/figli\/[^/]+\/lista-desideri/);
-      await submitIdea(dialog).click();
-      await expect(dialog.getByText(NETWORK_ERROR)).toBeVisible();
-      await expect(dialog).toBeVisible();
-      await expect(field(dialog, "Oppure scrivi l'idea")).toHaveValue(
-        "Corso di pattinaggio",
-      );
-      expect(await ideasOfNest(ctx)).toEqual([]);
-    });
-  });
-
-  test("CA-29: due tocchi di seguito su «Aggiungi alla lista» salvano una sola idea", async ({
-    page,
-    baseURL,
-  }) => {
-    only390();
-    needsThrowaway();
-    await withFigli(async (ctx) => {
-      await openList(page, baseURL, ctx, "Ugo", ctx.mia, "Mia");
-      const dialog = await openAdd(page);
-      await fillIdea(dialog, { idea: "Corso di pattinaggio" });
-      await submitIdea(dialog).click({ clickCount: 2 });
+    await withMia(async (ctx) => {
+      const dialog = await openSheet(page, baseURL, ctx);
+      await field(dialog, "Che cosa").fill("Corso di pattinaggio");
+      await submit(dialog).click({ clickCount: 2 });
       await expect(dialog).toBeHidden();
-      await expect(ideaRow(page, "Corso di pattinaggio")).toHaveCount(1);
-      const rows = await ideasOfNest(ctx);
-      expect(rows.map((row) => row.title)).toEqual(["Corso di pattinaggio"]);
+      await expect(rows(page)).toHaveCount(1);
+      const saved = await ideasOfNest(ctx);
+      expect(saved.map((row) => row.title)).toEqual(["Corso di pattinaggio"]);
     });
   });
 
@@ -302,25 +257,24 @@ test.describe("aggiungere un'idea", () => {
   }) => {
     only1280();
     needsThrowaway();
-    await withFigli(async (ctx) => {
-      await openList(page, baseURL, ctx, "Ugo", ctx.mia, "Mia");
-      let dialog = await openAdd(page);
-      await fillIdea(dialog, { idea: "Corso di pattinaggio" });
+    await withMia(async (ctx) => {
+      let dialog = await openSheet(page, baseURL, ctx);
+      await field(dialog, "Che cosa").fill("Corso di pattinaggio");
       await dialog
         .getByRole("button", { name: "Annulla", exact: true })
         .click();
       await expect(dialog).toBeHidden();
       expect(await ideasOfNest(ctx)).toEqual([]);
 
-      dialog = await openAdd(page);
-      await expect(field(dialog, "Oppure scrivi l'idea")).toHaveValue("");
-      await fillIdea(dialog, { idea: "Corso di pattinaggio" });
+      await page
+        .getByRole("button", { name: "Aggiungi un'idea per Mia" })
+        .click();
+      dialog = page.getByRole("dialog", { name: "Nuova idea per Mia" });
+      await expect(field(dialog, "Che cosa")).toHaveValue("");
+      await field(dialog, "Che cosa").fill("Corso di pattinaggio");
       await page.keyboard.press("Escape");
       await expect(dialog).toBeHidden();
       expect(await ideasOfNest(ctx)).toEqual([]);
-
-      dialog = await openAdd(page);
-      await expect(field(dialog, "Oppure scrivi l'idea")).toHaveValue("");
     });
   });
 });
@@ -331,7 +285,7 @@ test.describe("aggiungere un'idea", () => {
 test.describe("aggiungere da un link (negozio di prova)", () => {
   test.describe.configure({ mode: "default" });
 
-  test("CA-20: da link del negozio di prova: nome, negozio, prezzo e foto copiata (con l'origine di prova)", async ({
+  test("CA-20: da link del negozio di prova: nome, prezzo e foto copiata (con l'origine di prova)", async ({
     page,
     baseURL,
   }) => {
@@ -340,22 +294,18 @@ test.describe("aggiungere da un link (negozio di prova)", () => {
     needsShop();
     const shop = await startShop();
     try {
-      await withFigli(async (ctx) => {
-        await openList(page, baseURL, ctx, "Ugo", ctx.mia, "Mia");
-        const dialog = await openAdd(page);
-        await fillIdea(dialog, {
-          link: `${SHOP_ORIGIN}/diario`,
-          note: "Lo vuole tanto",
-        });
-        await submitIdea(dialog).click();
+      await withMia(async (ctx) => {
+        const dialog = await openSheet(page, baseURL, ctx);
+        await field(dialog, "Dove si compra").fill(`${SHOP_ORIGIN}/diario`);
+        await field(dialog, "Nota").fill("Lo vuole tanto");
+        await submit(dialog).click();
         await expect(dialog).toBeHidden();
-
-        const first = ideaRows(page, "Da regalare").first();
-        await expect(first.locator(".riga-regalo__titolo")).toHaveText(T_I1);
-        await expect(first.locator(".riga-lista__info")).toHaveText(
-          "Feltrinelli · lo vuole tanto",
+        await expect(rows(page).first()).toContainText(
+          "Diario segreto con lucchetto",
         );
-        await expect(first.locator(".riga-regalo__prezzo")).toHaveText("18 €");
+        await expect(rows(page).first()).toContainText(
+          "Lo vuole tanto · circa 18 € · idea tua",
+        );
         const saved = await ideasOfNest(ctx);
         const { data: photoRows } = await ctx.admin
           .from("wishlist_item_photos")
@@ -365,22 +315,15 @@ test.describe("aggiungere da un link (negozio di prova)", () => {
           photoRows,
           `foto copiata nel database; richieste al negozio: ${JSON.stringify(shopHits)}`,
         ).toHaveLength(1);
-        const image = first.locator("img.foto__immagine");
-        await expect(image).toHaveCount(1);
-        expect(await image.getAttribute("src")).not.toContain(
-          new URL(SHOP_ORIGIN!).host,
-        );
-        const rows = await ideasOfNest(ctx);
-        expect(rows).toHaveLength(1);
-        expect(rows[0]!.url).toBe(`${SHOP_ORIGIN}/diario`);
-        expect(rows[0]!.price_cents).toBe(1800);
+        expect(saved[0]!.url).toBe(`${SHOP_ORIGIN}/diario`);
+        expect(saved[0]!.price_cents).toBe(1800);
       });
     } finally {
       shop.close();
     }
   });
 
-  test("CA-22: link e idea scritti: vale il nome scritto, con negozio e prezzo del link (con l'origine di prova)", async ({
+  test("CA-22: link, nome e prezzo scritti: valgono il nome e il prezzo scritti, con il negozio del link (con l'origine di prova)", async ({
     page,
     baseURL,
   }) => {
@@ -389,27 +332,24 @@ test.describe("aggiungere da un link (negozio di prova)", () => {
     needsShop();
     const shop = await startShop();
     try {
-      await withFigli(async (ctx) => {
-        await openList(page, baseURL, ctx, "Ugo", ctx.mia, "Mia");
-        const dialog = await openAdd(page);
-        await fillIdea(dialog, {
-          link: `${SHOP_ORIGIN}/diario`,
-          idea: "Diario per Mia",
-        });
-        await submitIdea(dialog).click();
+      await withMia(async (ctx) => {
+        const dialog = await openSheet(page, baseURL, ctx);
+        await field(dialog, "Che cosa").fill("Diario per Mia");
+        await field(dialog, "Costa circa").fill("20");
+        await field(dialog, "Dove si compra").fill(`${SHOP_ORIGIN}/diario`);
+        await submit(dialog).click();
         await expect(dialog).toBeHidden();
-        const row = ideaRow(page, "Diario per Mia");
-        await expect(row.locator(".riga-lista__info")).toHaveText(
-          "Feltrinelli",
-        );
-        await expect(row.locator(".riga-regalo__prezzo")).toHaveText("18 €");
+        await expect(rows(page).first()).toContainText("Diario per Mia");
+        await expect(rows(page).first()).toContainText("circa 20 €");
+        const saved = await ideasOfNest(ctx);
+        expect(saved[0]!.shop_name).toBe("Feltrinelli");
       });
     } finally {
       shop.close();
     }
   });
 
-  test("CA-25: link che non si legge: errore sull'idea, il link resta scritto, nulla salvato; poi con «Diario» si salva con il link", async ({
+  test("CA-25: link che non si legge con il nome scritto: l'idea si salva con il link, senza prezzo", async ({
     page,
     baseURL,
   }) => {
@@ -419,27 +359,27 @@ test.describe("aggiungere da un link (negozio di prova)", () => {
     const link = SHOP_ORIGIN ? `${SHOP_ORIGIN}/vuota` : UNREADABLE_LINK;
     const shop = SHOP_ORIGIN ? await startShop() : null;
     try {
-      await withFigli(async (ctx) => {
-        await openList(page, baseURL, ctx, "Ugo", ctx.mia, "Mia");
-        const dialog = await openAdd(page);
-        await fillIdea(dialog, { link });
-        await submitIdea(dialog).click();
-        await expect(dialog.getByText(UNREADABLE_ERROR)).toBeVisible({
+      await withMia(async (ctx) => {
+        const dialog = await openSheet(page, baseURL, ctx);
+        await field(dialog, "Dove si compra").fill(link);
+        await submit(dialog).click();
+        // Senza nome e con un link che non si legge: l'errore è sul nome.
+        await expect(dialog.getByText(NAME_ERROR)).toBeVisible({
           timeout: 30_000,
         });
-        await expect(field(dialog, "Oppure scrivi l'idea")).toBeFocused();
-        await expect(field(dialog, "Link del negozio")).toHaveValue(link);
+        await expect(field(dialog, "Che cosa")).toBeFocused();
+        await expect(field(dialog, "Dove si compra")).toHaveValue(link);
         expect(await ideasOfNest(ctx)).toEqual([]);
 
-        await fillIdea(dialog, { idea: "Diario" });
-        await submitIdea(dialog).click();
+        await field(dialog, "Che cosa").fill("Diario");
+        await submit(dialog).click();
         await expect(dialog).toBeHidden({ timeout: 30_000 });
-        const row = ideaRow(page, "Diario");
-        await expect(row.locator(".riga-regalo__prezzo")).toHaveCount(0);
-        const rows = await ideasOfNest(ctx);
-        expect(rows).toHaveLength(1);
-        expect(rows[0]!.title).toBe("Diario");
-        expect(rows[0]!.url).toBe(link);
+        await expect(rows(page).first()).toContainText("Diario");
+        await expect(rows(page).first()).not.toContainText("circa");
+        const saved = await ideasOfNest(ctx);
+        expect(saved).toHaveLength(1);
+        expect(saved[0]!.title).toBe("Diario");
+        expect(saved[0]!.url).toBe(link);
       });
     } finally {
       shop?.close();
@@ -447,138 +387,27 @@ test.describe("aggiungere da un link (negozio di prova)", () => {
   });
 });
 
-// ---------------------------------------------------------- modificare/eliminare
-
-async function openNotifications(page: Page) {
-  await page.goto("/notifiche");
-  await expect(
-    page.getByRole("heading", { level: 1, name: "Notifiche" }),
-  ).toBeVisible();
-}
-
-test.describe("modificare ed eliminare un'idea", () => {
-  test("CA-31: cambiare la nota chiude il foglio, aggiorna la riga e mostra «Modifiche salvate»", async ({
-    page,
-    baseURL,
-  }) => {
-    only390();
-    needsThrowaway();
-    await withFigli(async (ctx) => {
-      await seedList(ctx);
-      await openList(page, baseURL, ctx, "Ugo", ctx.mia, "Mia");
-      const dialog = await openIdea(page, T_I1);
-      await field(dialog, "Nota per chi regala").fill("Quello blu");
-      await dialog
-        .getByRole("button", { name: "Salva le modifiche", exact: true })
-        .click();
-      await expect(dialog).toBeHidden();
-      await expect(ideaRow(page, T_I1).locator(".riga-lista__info")).toHaveText(
-        "Feltrinelli · quello blu",
-      );
-      await expect(toastWith(page, "Modifiche salvate")).toBeVisible();
+test("la lista con idee già scritte mostra la nuova in cima e le altre sotto", async ({
+  page,
+  baseURL,
+}) => {
+  only390();
+  needsThrowaway();
+  // Mia è nata il 14/05/2017: a novembre l'occasione più vicina è Natale.
+  await withMia(async (ctx) => {
+    const list = await createList(ctx, ctx.mia);
+    await insertIdea(ctx, list, {
+      title: "Vecchia idea",
+      occasion: "christmas",
+      createdAt: new Date(Date.now() - 3_600_000),
     });
-  });
-
-  test("CA-32: «Elimina l'idea» e conferma tolgono la riga, l'idea e la sua foto", async ({
-    page,
-    baseURL,
-  }) => {
-    only390();
-    needsThrowaway();
-    await withFigli(async (ctx) => {
-      const wish = await seedList(ctx);
-      await openList(page, baseURL, ctx, "Ugo", ctx.mia, "Mia");
-      const dialog = await openIdea(page, T_I1);
-      await dialog
-        .getByRole("button", { name: "Elimina l'idea", exact: true })
-        .click();
-      const confirm = confirmDialog(page, `Eliminare «${T_I1}»?`);
-      await expect(confirm).toBeVisible();
-      await expect(confirm).toContainText(
-        "Sparisce anche dalla pagina condivisa.",
-      );
-      await confirm
-        .getByRole("button", { name: "Elimina l'idea", exact: true })
-        .click();
-      await expect(confirm).toBeHidden();
-      await expect(ideaRow(page, T_I1)).toHaveCount(0);
-      await expect(
-        section(page, "Da regalare").locator(".sezione__info"),
-      ).toHaveText(/^2\b/);
-
-      const rows = await ideasOfNest(ctx);
-      expect(rows.map((row) => row.id)).not.toContain(wish.ids.I1);
-      const { data: photos } = await ctx.admin
-        .from("wishlist_item_photos")
-        .select("item_id")
-        .eq("item_id", wish.ids.I1!);
-      expect(photos ?? []).toEqual([]);
-    });
-  });
-
-  test("CA-33: eliminare un'idea presa dice chi l'aveva presa e toglie prenotazione e notifica", async ({
-    page,
-    baseURL,
-  }) => {
-    only390();
-    needsThrowaway();
-    test.setTimeout(60_000);
-    await withFigli(async (ctx) => {
-      const wish = await seedList(ctx);
-      // La notifica di «Nonna Anna» c'è, prima di eliminare.
-      await ctx.nest.signIn(page, baseURL, "Ugo");
-      await openNotifications(page);
-      const notice = page
-        .locator("li.riga-notifica")
-        .filter({ hasText: `Nonna Anna regala ${T_I4} a Mia.` });
-      await expect(notice).toHaveCount(1);
-
-      await openList(page, baseURL, ctx, "Ugo", ctx.mia, "Mia");
-      const dialog = await openIdea(page, T_I4);
-      await dialog
-        .getByRole("button", { name: "Elimina l'idea", exact: true })
-        .click();
-      const confirm = confirmDialog(page, `Eliminare «${T_I4}»?`);
-      await expect(confirm).toContainText(
-        "Sparisce anche dalla pagina condivisa. Nonna Anna aveva detto che la regalava.",
-      );
-      await confirm
-        .getByRole("button", { name: "Elimina l'idea", exact: true })
-        .click();
-      await expect(confirm).toBeHidden();
-      await expect(ideaRow(page, T_I4)).toHaveCount(0);
-      expect(await reservationsOf(ctx, wish.ids.I4!)).toEqual([]);
-
-      await openNotifications(page);
-      await expect(
-        page.locator("li.riga-notifica").filter({ hasText: "Zia Carla" }),
-      ).toHaveCount(1);
-      await expect(
-        page.locator("li.riga-notifica").filter({ hasText: "Nonna Anna" }),
-      ).toHaveCount(0);
-    });
-  });
-
-  test("CA-31 (titolo vuoto): «Scrivi il nome dell'idea per salvarla.» e nulla cambia", async ({
-    page,
-    baseURL,
-  }) => {
-    only390();
-    needsThrowaway();
-    await withFigli(async (ctx) => {
-      await seedList(ctx);
-      await openList(page, baseURL, ctx, "Ugo", ctx.mia, "Mia");
-      const dialog = await openIdea(page, T_I1);
-      await field(dialog, "Nome dell'idea").fill("");
-      await dialog
-        .getByRole("button", { name: "Salva le modifiche", exact: true })
-        .click();
-      await expect(
-        dialog.getByText("Scrivi il nome dell'idea per salvarla."),
-      ).toBeVisible();
-      await expect(editDialog(page)).toBeVisible();
-      const rows = await ideasOfNest(ctx);
-      expect(rows.map((row) => row.title)).toContain(T_I1);
-    });
+    const dialog = await openSheet(page, baseURL, ctx);
+    await field(dialog, "Che cosa").fill("Nuova idea di prova");
+    await submit(dialog).click();
+    await expect(dialog).toBeHidden();
+    await expect(h1(page)).toHaveText("I desideri di Mia");
+    await expect(rows(page)).toHaveCount(2);
+    await expect(rows(page).nth(0)).toContainText("Nuova idea di prova");
+    await expect(rows(page).nth(1)).toContainText("Vecchia idea");
   });
 });

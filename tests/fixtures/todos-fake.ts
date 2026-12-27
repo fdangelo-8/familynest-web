@@ -141,7 +141,22 @@ export async function installTodosFake(
         return json(route, 500, { code: "XX000", message: "fake failure" });
       }
       if (mode === "slow") await released;
-      return json(route, 200, await ensureRows(route));
+      // The people come with each thing (`todo_assignees(...)` in the select)
+      return json(
+        route,
+        200,
+        (await ensureRows(route)).map((row) => ({
+          ...row,
+          todo_assignees: row.assignee_member_id
+            ? [
+                {
+                  member_id: row.assignee_member_id,
+                  created_at: row.created_at,
+                },
+              ]
+            : [],
+        })),
+      );
     }
     if (writesRefused) {
       return json(route, 403, { code: "42501", message: "fake refusal" });
@@ -176,6 +191,31 @@ export async function installTodosFake(
       return route.fulfill({ status: 204, headers: CORS, body: "" });
     }
     return route.continue();
+  });
+
+  // The people of each thing (#541): one row for the person of every thing.
+  await page.route("**/rest/v1/todo_assignees*", async (route) => {
+    const request = route.request();
+    if (request.method() === "OPTIONS") {
+      return route.fulfill({ status: 204, headers: CORS });
+    }
+    if (request.method() !== "GET") return route.continue();
+    if (mode === "error") {
+      return json(route, 500, { code: "XX000", message: "fake failure" });
+    }
+    if (mode === "slow") await released;
+    const list = await ensureRows(route);
+    return json(
+      route,
+      200,
+      list
+        .filter((row) => row.assignee_member_id)
+        .map((row) => ({
+          todo_id: row.id,
+          member_id: row.assignee_member_id,
+          created_at: row.created_at,
+        })),
+    );
   });
 
   return {

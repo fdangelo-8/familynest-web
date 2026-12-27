@@ -16,15 +16,8 @@ import {
   toastWith,
   waitForSheet,
 } from "../fixtures/aggiungi-casa";
-import {
-  chooseLens,
-  expect,
-  greeting,
-  info,
-  todoRow as todayTodoRow,
-  sec,
-  test,
-} from "../fixtures/oggi";
+import { chooseLens, expect, greeting, test } from "../fixtures/oggi";
+import { showSpesaField, spesaTitle } from "../fixtures/spesa";
 import {
   bodyText,
   contextLike,
@@ -50,7 +43,7 @@ import {
 
 test.use({ locale: "it-IT", timezoneId: "Europe/Rome" });
 
-const SPESA_FIELD = /^(Aggiungi alla spesa…|Cosa manca in casa\?)$/;
+const SPESA_FIELD = "Aggiungi alla spesa";
 const NONNA = "Chiamare la nonna";
 const CUFFIA = "Comprare la cuffia";
 const BOLLO = "Bollo auto";
@@ -156,7 +149,11 @@ test.describe("percorso della casa", () => {
     await goTo(page, "Casa", /\/casa\/spesa$/);
     await showColumn(page, "Spesa");
     const quick = page.getByRole("textbox", { name: SPESA_FIELD });
-    await expect(quick).toBeVisible({ timeout: 20_000 });
+    // On the phone the field is closed until the + opens it.
+    await expect(page.getByTestId("spesa-caricamento")).toHaveCount(0, {
+      timeout: 20_000,
+    });
+    await showSpesaField(page);
     await quick.fill("Latte");
     await quick.press("Enter");
     await expect(titles(toTake(page))).toHaveText(["Latte"]);
@@ -170,10 +167,11 @@ test.describe("percorso della casa", () => {
     // ---- Da Casa: «Da fare» vuoto porta ad Aggiungi con il tipo già scelto
     await showColumn(page, "Da fare");
     await expect(
-      column(page, "Da fare").getByText("Niente da fare, per ora"),
+      column(page, "Da fare").getByText("Niente da fare", { exact: true }),
     ).toBeVisible();
-    await emptyAction(page, "Da fare", "Aggiungi una cosa da fare").click();
-    await waitForSheet(page, "add");
+    // The empty box of Da fare has no button of its own (#541): the sheet is
+    // asked as the app router does.
+    await openAddFromHere(page, "da-fare");
     const add = sheet(page);
     await expect(add.type("Da fare")).toHaveAttribute("aria-pressed", "true");
     await add.field.fill("Laura deve chiamare la nonna entro venerdì");
@@ -184,7 +182,7 @@ test.describe("percorso della casa", () => {
       toastWith(page, "Dato a Laura: Chiamare la nonna."),
     ).toBeVisible();
     await expect(todoRow(page, NONNA)).toBeVisible({ timeout: 20_000 });
-    await expect(todoGroup(page, "Questa settimana")).toContainText(NONNA);
+    await expect(todoGroup(page, "Laura")).toContainText(NONNA);
 
     // ---- Da Casa: «Scadenze» vuoto porta ad Aggiungi con «Scadenza» scelta
     await reloadCasa(page);
@@ -322,7 +320,7 @@ test.describe("percorso della casa", () => {
     await expect(todoRow(page, CUFFIA).locator(".avatar")).toHaveText("L");
     await expect(
       todoRow(page, CUFFIA).locator(".riga-lista__info"),
-    ).toContainText("Per Sofia, entro 26 ottobre");
+    ).toContainText("Per Sofia · entro 26 ottobre");
 
     await reloadCasa(page);
     await showColumn(page, "Scadenze");
@@ -343,27 +341,18 @@ test.describe("percorso della casa", () => {
       })
       .toBe("2026-12-09");
 
-    // ---- Oggi: la spesa, la scadenza vicina e le cose da fare ci sono
+    // ---- Oggi: i conti della spesa (le tessere con scadenze e cose da fare
+    // tornano con A1b)
     await goTo(page, "Oggi", /\/oggi$/);
     await expect(
       page.getByRole("heading", { level: 1, name: greeting }),
     ).toBeVisible({ timeout: 20_000 });
     await chooseLens(page, "Io");
-    const nest = sec(page, "Nel Nest");
-    const shopping = nest.getByRole("link", { name: /Cose da comprare/ });
+    const shopping = page
+      .getByRole("list", { name: "Conti di oggi" })
+      .getByRole("link", { name: "3 in spesa" });
     await expect(shopping).toBeVisible({ timeout: 20_000 });
-    await expect(shopping.locator(".riga-lista__ora")).toHaveText("3");
     await expect(shopping).toHaveAttribute("href", "/casa/spesa");
-    const near = nest.getByRole("link", { name: new RegExp(ASSICURAZIONE) });
-    await expect(near).toContainText("Scade tra 4 giorni");
-    await expect(near).toHaveAttribute("href", "/casa/scadenze");
-
-    await chooseLens(page, "Nest");
-    const house = sec(page, "Da fare in casa");
-    await expect(house).toBeVisible({ timeout: 20_000 });
-    await expect(info(house)).toHaveText("1 aperto");
-    await expect(todayTodoRow(page, CUFFIA)).toBeVisible();
-    await expect(todayTodoRow(page, NONNA)).toHaveCount(0);
 
     // ---- Ricerca: ritrovo quello che c'è, non quello che è già fatto
     await page.goto("/ricerca");
@@ -415,15 +404,13 @@ test.describe("percorso della casa", () => {
 
       await other.goto("/casa/spesa");
       await expect(column(other, "Spesa")).toBeVisible({ timeout: 20_000 });
-      await expect(
-        other.getByRole("textbox", { name: SPESA_FIELD }),
-      ).toBeVisible();
+      await expect(spesaTitle(other)).toBeVisible();
       await expect(toTake(other)).toHaveCount(0);
       await expect(taken(other)).toHaveCount(0);
 
       await other.goto("/casa/da-fare");
       await expect(
-        column(other, "Da fare").getByText("Niente da fare, per ora"),
+        column(other, "Da fare").getByText("Niente da fare", { exact: true }),
       ).toBeVisible({ timeout: 20_000 });
       await never("Da fare");
 
@@ -438,8 +425,12 @@ test.describe("percorso della casa", () => {
         other.getByRole("heading", { level: 1, name: greeting }),
       ).toBeVisible({ timeout: 20_000 });
       await expect(other.locator('[aria-busy="true"]')).toHaveCount(0);
-      await expect(sec(other, "Nel Nest")).toHaveCount(0);
-      await expect(other.getByText("Cose da comprare")).toHaveCount(0);
+      await expect(
+        other.getByRole("link", { name: /^\d+ in spesa$/ }),
+      ).toHaveCount(0);
+      await expect(
+        other.getByRole("link", { name: "Spesa vuota" }),
+      ).toBeVisible();
       await never("Oggi");
 
       await other.goto("/ricerca");

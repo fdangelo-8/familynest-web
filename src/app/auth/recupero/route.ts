@@ -6,6 +6,7 @@ import {
   recoveryCookieOptions,
 } from "@/lib/auth/recovery-cookie";
 import { isSameOriginPost } from "@/lib/auth/same-origin-post";
+import { cookieOptionsFor, isSharedDevice } from "@/lib/auth/shared-device";
 import { createClient } from "@/lib/supabase/server";
 
 // The button of the page that answers the link of «Password dimenticata»
@@ -60,7 +61,10 @@ export async function POST(request: NextRequest) {
     response.cookies.set(
       RECOVERY_COOKIE_NAME,
       newRecoveryCookieValue(),
-      recoveryCookieOptions(origin),
+      cookieOptionsFor(
+        recoveryCookieOptions(origin),
+        isSharedDevice(request.cookies),
+      ),
     );
     return response;
   } catch {

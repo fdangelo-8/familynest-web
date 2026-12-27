@@ -74,6 +74,7 @@ export async function childNest(
         shoe_size: "33",
         clothing_size: "9–10",
         pajama_size: "140",
+        notes: "Per danza serve il body rosa.",
       });
       if (profile.error) throw new Error("Profilo di prova non creato");
       const teacher = await user.admin.from("child_teachers").insert({
@@ -155,12 +156,12 @@ export async function openChild(page: Page, childId: string) {
   await page.waitForLoadState("load");
 }
 
-/** «aggiornate a …» is the month of the real day of the test: pinned. */
+/** «Aggiornate a …» is the month of the real day of the test: pinned. */
 export async function freezeTexts(page: Page) {
   await page.evaluate(() => {
-    for (const s of document.querySelectorAll(".sezione__info")) {
-      if (/^aggiornate a /.test(s.textContent ?? "")) {
-        s.textContent = "aggiornate a settembre";
+    for (const s of document.querySelectorAll(".figlio-aggiornate")) {
+      if (/^Aggiornate a /.test(s.textContent ?? "")) {
+        s.textContent = "Aggiornate a settembre.";
       }
     }
   });
@@ -178,7 +179,7 @@ export const editButton = (page: Page) =>
   page.getByRole("button", { name: `Modifica il profilo di ${CHILD}` });
 
 export const editDialog = (page: Page) =>
-  page.getByRole("dialog", { name: `Modifica il profilo di ${CHILD}` });
+  page.getByRole("dialog", { name: `Modifica ${CHILD}`, exact: true });
 
 /** The GET of the profile of the child answers like this; writes go on. */
 export async function answerProfileReads(
@@ -200,20 +201,27 @@ export async function answerProfileReads(
 }
 
 /**
- * Fills the sheet so that every kind of error shows at once: no name, an exit
- * before the entrance, a second teacher without name and with a phone that is
- * not a phone. Presses «Salva le modifiche». (A birth date in the future is
- * not here: the calendar does not let it be chosen.)
+ * Fills the sheet so that every error of the main sheet shows at once: no
+ * name and a new teacher with a subject but no name. Presses «Salva». (A
+ * birth date in the future is not here: the calendar does not let it be
+ * chosen; the errors of the hours are in the sheet «Orario».)
  */
 export async function provokeErrors(page: Page) {
   const dialog = editDialog(page);
-  await dialog.getByLabel("Nome", { exact: true }).fill("");
-  await dialog.getByLabel("Entra alle").fill("17:00");
+  await dialog
+    .getByRole("textbox", { name: "Nome", exact: true })
+    .first()
+    .fill("");
   await dialog.getByRole("button", { name: "Aggiungi una maestra" }).click();
-  const second = dialog.getByRole("group", { name: "Maestra 2" });
-  await second.getByLabel("Materia").fill("Matematica");
-  await second.getByLabel("Telefono").fill("abc");
-  await dialog.getByRole("button", { name: "Salva le modifiche" }).click();
+  await dialog
+    .getByRole("textbox", { name: "Materia", exact: true })
+    .last()
+    .fill("Matematica");
+  await dialog
+    .getByRole("textbox", { name: "Nome", exact: true })
+    .last()
+    .fill("");
+  await dialog.getByRole("button", { name: "Salva", exact: true }).click();
   await expect(
     dialog.getByText("Scrivi il nome per continuare."),
   ).toBeVisible();

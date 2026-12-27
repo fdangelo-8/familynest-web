@@ -13,6 +13,9 @@ test.use({
 const IDS = [
   "ds-scelte-schede",
   "ds-scelte-schede-errore",
+  "ds-scelte-disattivata",
+  "ds-scelte-corrente-disattivata",
+  "ds-vuoto-nudo",
   "ds-scelte-tessere",
   "ds-pastiglie",
   "ds-pastiglie-persone",

@@ -1,4 +1,4 @@
-import { createClient } from "@supabase/supabase-js";
+import { createLocalAdminClient } from "../fixtures/admin-locale";
 import { expect, test, type BrowserContext } from "@playwright/test";
 import {
   RECOVERY_COOKIE_MAX_AGE_SECONDS,
@@ -19,7 +19,6 @@ import { COOKIE } from "../fixtures/invito-ingresso";
 // The [CI-utenti] tests create their own throwaway user and generate the link
 // with the administrative key: no mail is sent.
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const secretKey = process.env.SUPABASE_SECRET_KEY;
 const RECOVERY_COOKIE = "familynest_recupero";
 
@@ -196,9 +195,7 @@ async function linkFor(
   email: string,
   kind: "recovery" | "email",
 ): Promise<string> {
-  const admin = createClient(supabaseUrl as string, secretKey as string, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  });
+  const admin = createLocalAdminClient({ autoRefreshToken: false });
   const { data, error } = await admin.auth.admin.generateLink({
     // A token made for a magic link also verifies as `email`.
     type: kind === "recovery" ? "recovery" : "magiclink",

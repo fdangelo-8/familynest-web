@@ -29,6 +29,7 @@ import { SPACES } from "../../src/lib/spaces";
 
 const PROTECTED_ROUTES = [
   "/oggi",
+  "/oggi/personalizza",
   "/aggiungi",
   "/calendario",
   "/casa/spesa",
@@ -101,9 +102,34 @@ test.describe("sessione", () => {
     expect(existsSync("proxy.ts")).toBe(false);
     // Read directly: a missing file makes the read throw (no check-then-read).
     const source = readFileSync("src/proxy.ts", "utf8");
-    expect(source).not.toMatch(/NextResponse\s*\.\s*(redirect|rewrite)/);
-    expect(source).not.toMatch(/\bredirect\s*\(/);
     expect(source).not.toMatch(/runtime\s*[:=]\s*["']edge["']/);
+    // The one exception is maintenance (A23 #556 §5, #868): exactly one
+    // redirect (`/manutenzione` to `/oggi` when it is off), no rewrite (the 503
+    // is an answer with a body), and all of it before `let response`, where
+    // the session and the cookies are never read.
+    const redirects = source.match(/NextResponse\s*\.\s*redirect\s*\(/g) ?? [];
+    expect(redirects).toHaveLength(1);
+    expect(source).toMatch(
+      /NextResponse\s*\.\s*redirect\s*\(\s*new URL\(\s*"\/oggi"/,
+    );
+    expect(source).not.toMatch(/NextResponse\s*\.\s*rewrite/);
+    expect(source).not.toMatch(/\bredirect\s*\(\s*["'`]/);
+    const marker = source.indexOf("let response = NextResponse.next");
+    expect(marker).toBeGreaterThan(0);
+    const before = source.slice(
+      source.indexOf("export async function proxy"),
+      marker,
+    );
+    expect(before).toContain("readMaintenance(");
+    expect(before).not.toMatch(/getClaims|getUser|getSession|\.auth\b|cookies/);
+    const helpers = source.slice(
+      0,
+      source.indexOf("export async function proxy"),
+    );
+    expect(helpers).not.toMatch(
+      /getClaims|getUser|getSession|\.auth\b|request\.cookies/,
+    );
+    expect(source.slice(marker)).toContain("getClaims()");
     // It only reads the session to refresh it.
     expect(source).toContain("getClaims()");
   });
@@ -172,6 +198,9 @@ test.describe("regole di navigazione (funzioni pure, §2)", () => {
     const phone = (path: string) => getActiveNavItem(path, "mobile");
     expect(phone("/oggi")).toBe("oggi");
     expect(phone("/aggiungi")).toBe("oggi");
+    // «Personalizza Oggi» (A1b, #1001) keeps «Oggi» lit
+    expect(phone("/oggi/personalizza")).toBe("oggi");
+    expect(phone("/oggi/pippo")).toBeNull();
     expect(phone("/calendario")).toBe("calendario");
     expect(phone("/calendario/mese")).toBe("calendario");
     expect(phone("/calendario/messaggio")).toBe("calendario");
@@ -184,6 +213,7 @@ test.describe("regole di navigazione (funzioni pure, §2)", () => {
     expect(phone("/spazi/palestra")).toBeNull();
     expect(phone("/figli/sofia")).toBe("spazi");
     expect(phone("/figli/sofia/lista-desideri")).toBe("spazi");
+    expect(phone("/liste-desideri")).toBe("spazi");
     for (const path of [
       "/notifiche",
       "/ricerca",
@@ -209,8 +239,12 @@ test.describe("regole di navigazione (funzioni pure, §2)", () => {
   test("voce attiva sul computer: le pagine del Nest accendono il profilo", () => {
     const computer = (path: string) => getActiveNavItem(path, "desktop");
     expect(computer("/oggi")).toBe("oggi");
+    expect(computer("/oggi/personalizza")).toBe("oggi");
     expect(computer("/spazi")).toBe("spazi");
+    // The profile of a child keeps «Spazi» lit on a computer (#905, decision
+    // of 21/12): the title says «Il tuo Nest», the sidebar entry does not move.
     expect(computer("/figli/sofia")).toBe("spazi");
+    expect(computer("/figli/sofia/lista-desideri")).toBe("spazi");
     for (const path of [
       "/nest",
       "/profilo",
@@ -235,6 +269,8 @@ test.describe("regole di navigazione (funzioni pure, §2)", () => {
     expect(
       getNavAriaCurrent("/calendario/messaggio", "desktop", "calendario"),
     ).toBe("true");
+    expect(current("/oggi", "oggi")).toBe("page");
+    expect(current("/oggi/personalizza", "oggi")).toBe("true");
     expect(current("/casa/spesa", "casa")).toBe("page");
     expect(current("/casa/da-fare", "casa")).toBe("true");
     expect(current("/spazi", "spazi")).toBe("page");
@@ -262,6 +298,7 @@ test.describe("regole di navigazione (funzioni pure, §2)", () => {
   test("navigazione in basso", () => {
     for (const path of [
       "/oggi",
+      "/oggi/personalizza",
       "/aggiungi",
       "/calendario",
       "/impegni/x",
@@ -321,6 +358,11 @@ test.describe("regole di navigazione (funzioni pure, §2)", () => {
       kind: "detail",
       fallback: "/calendario",
     });
+    // A1b (#1001): the arrow D, back to Oggi
+    expect(getBarConfig("/oggi/personalizza")).toEqual({
+      kind: "detail",
+      fallback: "/oggi",
+    });
     expect(getBarConfig("/casa/spesa")).toMatchObject({
       kind: "section",
       lens: false,
@@ -347,24 +389,37 @@ test.describe("regole di navigazione (funzioni pure, §2)", () => {
       kind: "detail",
       fallback: "/nest",
     });
-    // «Notifiche» (#39): the title is the h1, the gear leads to the settings.
+    // «Notifiche» (#543): the page has its h1, the header a written link.
     expect(getBarConfig("/notifiche")).toEqual({
       kind: "detail",
       fallback: "/oggi",
-      title: "Notifiche",
-      titleIsHeading: true,
       link: {
         href: "/impostazioni/notifiche",
         icon: "settings-2",
         label: "Impostazioni delle notifiche",
+        text: "Impostazioni",
       },
     });
     const wishlist =
       "/figli/6f1c2d3e-0000-4000-8000-000000000001/lista-desideri";
     expect(getBarConfig(wishlist)).toEqual({
       kind: "detail",
-      fallback: "/figli/6f1c2d3e-0000-4000-8000-000000000001",
+      fallback: "/liste-desideri",
     });
+    expect(getBarConfig("/liste-desideri")).toEqual({
+      kind: "detail",
+      fallback: "/spazi",
+    });
+    for (const path of [wishlist, "/liste-desideri"]) {
+      expect(hasBottomNav(path), path).toBe(false);
+      expect(getDesktopBarConfig(path), path).toEqual({
+        title: "Liste dei desideri",
+        titleHidden: true,
+        newEvent: false,
+        desktopAction: true,
+        back: null,
+      });
+    }
     // The search has no header on the phone (#40).
     expect(getBarConfig("/ricerca")).toEqual({ kind: "none" });
     expect(getBarConfig("/pippo")).toEqual({
@@ -396,13 +451,34 @@ test.describe("regole di navigazione (funzioni pure, §2)", () => {
       newEvent: false,
       back: "/calendario",
     });
+    // A1b (#1001): «Oggi» in the bar, the arrow back to Oggi, no «Nuovo impegno»
+    expect(getDesktopBarConfig("/oggi/personalizza")).toEqual({
+      title: "Oggi",
+      newEvent: false,
+      back: "/oggi",
+    });
     expect(getDesktopBarConfig("/spazi/a-tavola").back).toBe("/spazi");
+    // #905, R3: the profile of a child has the title «Il tuo Nest», no arrow
+    // and the action of the page in the bar (CA-1); the phone is unchanged (CA-2).
+    expect(getDesktopBarConfig("/figli/sofia")).toEqual({
+      title: "Il tuo Nest",
+      newEvent: false,
+      desktopAction: true,
+      back: null,
+    });
+    expect(getBarConfig("/figli/sofia")).toEqual({
+      kind: "detail",
+      fallback: "/nest",
+    });
+    expect(hasBottomNav("/figli/sofia")).toBe(true);
+    expect(getActiveNavItem("/figli/sofia", "mobile")).toBe("spazi");
     expect(getDesktopBarConfig("/pippo").title).toBeNull();
   });
 
   test("hasAppRoute legge solo l'elenco delle rotte", () => {
     for (const path of [
       "/oggi",
+      "/oggi/personalizza",
       "/aggiungi",
       "/calendario",
       "/calendario/giorno",
@@ -417,6 +493,7 @@ test.describe("regole di navigazione (funzioni pure, §2)", () => {
       "/spazi/a-tavola",
       "/figli/abc",
       "/figli/abc/lista-desideri",
+      "/liste-desideri",
       "/notifiche",
       "/ricerca",
       "/nest",
@@ -611,8 +688,8 @@ test.describe("controlli statici del codice", () => {
 
 const NAV = { name: "Navigazione principale" };
 const LENS = "Punto di vista: solo tu o tutto il Nest";
-// the app writes the title with a typographic apostrophe
-const NOT_FOUND_TITLE = /Questa pagina non c['’]è/;
+// 404 of the app (A23 #556)
+const NOT_FOUND_TITLE = /Qui non c['’]è niente/;
 
 /** Runs a describe only on one Playwright project (390 or 1280 px). */
 function onlyOn(project: "mobile" | "desktop") {
@@ -696,7 +773,7 @@ test.describe("sessione con utenti", () => {
     await expect(page).toHaveURL(/\/casa\/spesa$/);
   });
 
-  test("CA-45: un indirizzo inesistente mostra «Questa pagina non c'è» dentro la cornice, senza voce attiva", async ({
+  test("CA-45: un indirizzo inesistente mostra «Qui non c'è niente» dentro la cornice, senza voce attiva", async ({
     page,
     baseURL,
   }) => {
@@ -719,7 +796,7 @@ test.describe("sessione con utenti", () => {
   test("CA-18 e CA-15: A apre /spazi, 200, Spazi attiva, riga «Il tuo Nest»", async ({
     page,
     baseURL,
-  }) => {
+  }, testInfo) => {
     withUser("A");
     const response = await openAs(page, baseURL, "A", "/spazi");
     expect(response?.status()).toBe(200);
@@ -727,11 +804,24 @@ test.describe("sessione con utenti", () => {
     await expect(
       mainNav(page).getByRole("link", { name: "Spazi" }),
     ).toHaveAttribute("aria-current", "page");
-    const row = page
-      .getByRole("main")
-      .getByRole("link", { name: /Il tuo Nest/ });
-    await expect(row).toHaveAttribute("href", "/nest");
-    await expect(row).toContainText("Persone, piano, impostazioni");
+    // A15 (#548): «Liste dei desideri» is a space, so on a computer «Il tuo
+    // Nest» is only in the sidebar; on the phone it is the row of the page.
+    if (testInfo.project.name === "mobile") {
+      const row = page
+        .getByRole("main")
+        .getByRole("link", { name: /Il tuo Nest/ });
+      await expect(row).toHaveAttribute("href", "/nest");
+      await expect(row).toContainText("Persone, piano, impostazioni");
+    } else {
+      await expect(
+        page.getByRole("main").getByRole("link", { name: /Il tuo Nest/ }),
+      ).toHaveCount(0);
+      await expect(
+        page
+          .getByTestId("barra-laterale")
+          .getByRole("link", { name: /Il tuo Nest/ }),
+      ).toHaveAttribute("href", "/nest");
+    }
   });
 
   test("CA-16: /esplora e /esplora/a-tavola portano a /spazi", async ({
@@ -752,6 +842,9 @@ test.describe("sessione con utenti", () => {
     withUser("A");
     for (const route of ["/oggi", "/calendario", "/casa/spesa", "/spazi"]) {
       await openAs(page, baseURL, "A", route);
+      // There is always exactly one <main id="contenuto">, also while the
+      // page streams in (the loading shell is swapped, never added).
+      await expect(page.locator("main#contenuto"), route).toHaveCount(1);
       // The <main> can be swapped (loading shell -> page): read it again until
       // the one that stays is measured (a detached node has no styles).
       await expect
@@ -1516,13 +1609,24 @@ test.describe("telefono: punto delle novità e ordine del Tab", () => {
     baseURL,
   }) => {
     withUser("A");
+    // After 22:00 (Rome) «La giornata» gives way to «Domani», which has no
+    // «+»: the clock is fixed on an afternoon (Tuesday 20 October 2026, 15:52).
+    await page.clock.setFixedTime(new Date("2026-10-20T13:52:00Z"));
     await openReady(page, baseURL, "/oggi");
+    // The «+» sits in «La giornata»: it exists once the first reading is done.
+    await expect(page.locator('[aria-busy="true"]')).toHaveCount(0, {
+      timeout: 20_000,
+    });
     const entry = page.getByRole("link", {
       name: "Nuovo impegno",
       exact: true,
     });
     await expect(entry).toBeVisible();
-    await expect(entry).toHaveAttribute("href", "/aggiungi");
+    // The «+» of La giornata carries the day of today (#534).
+    await expect(entry).toHaveAttribute(
+      "href",
+      /\/aggiungi(\?giorno=\d{4}-\d{2}-\d{2})?$/,
+    );
     // a square of 44 px on the right, full (the design of `og1-02`)
     const box = (await entry.boundingBox())!;
     expect([Math.round(box.width), Math.round(box.height)]).toEqual([44, 44]);
@@ -1534,7 +1638,7 @@ test.describe("telefono: punto delle novità e ordine del Tab", () => {
         timeout: 2000,
       });
     }).toPass();
-    await expect(page).toHaveURL(/\/aggiungi$/);
+    await expect(page).toHaveURL(/\/aggiungi(\?giorno=\d{4}-\d{2}-\d{2})?$/);
   });
 
   test("CA-9: nell'app «Spazi» non ha il punto delle novità", async ({

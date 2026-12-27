@@ -7,10 +7,10 @@ import {
 import { hasTestUser } from "../fixtures/visual-login";
 import { signInAsCached } from "../fixtures/visual-login-cached";
 
-// Notifiche (#39): axe in every state, one visible h1, names read by screen
-// readers, keyboard order, visible focus, touch areas (mobile). The data are
-// served by a fake (fixtures/notifiche-visuale.ts); sign-in and the Nest are
-// real, so test user A is needed.
+// Notifiche (#543): axe in every state, one h1, names read by screen readers,
+// keyboard order, visible focus, touch areas (mobile). The data are served by
+// a fake (fixtures/notifiche-visuale.ts); sign-in and the Nest are real, so
+// test user A is needed.
 
 test.use({
   locale: "it-IT",
@@ -24,27 +24,23 @@ test.beforeEach(async ({ context, baseURL }) => {
   test.skip(!signedIn, "utente di test A non ancora creato (#55)");
 });
 
-async function seriousViolations(page: Page) {
-  const results = await new AxeBuilder({ page }).analyze();
-  return results.violations
-    .filter((v) => ["serious", "critical"].includes(v.impact ?? ""))
-    .map((v) => ({
-      id: v.id,
-      impact: v.impact,
-      nodes: v.nodes.map((n) => n.target.join(" ")),
-    }));
-}
-
 async function expectNoViolations(page: Page) {
-  expect(await seriousViolations(page)).toEqual([]);
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(
+    results.violations
+      .filter((v) => ["serious", "critical"].includes(v.impact ?? ""))
+      .map((v) => ({
+        id: v.id,
+        impact: v.impact,
+        nodes: v.nodes.map((n) => n.target.join(" ")),
+      })),
+  ).toEqual([]);
 }
 
-/**
- * True when the 44 x 44 px square around the centre of the control hits the
- * control (or something inside it): the touch area is the whole square.
- */
+/** True when the 44 x 44 px square around the centre hits the control. */
 async function hasTouchArea(target: Locator, size = 44) {
   return target.evaluate((el, s) => {
+    el.scrollIntoView({ block: "center" });
     const rect = el.getBoundingClientRect();
     const cx = rect.left + rect.width / 2;
     const cy = rect.top + rect.height / 2;
@@ -73,24 +69,36 @@ async function hasFocusRing(target: Locator) {
   });
 }
 
-/** Names of the controls reached with Tab, in order (aria-label or text). */
-async function tabOrder(page: Page, steps: number) {
-  const names: string[] = [];
-  for (let i = 0; i < steps; i++) {
-    await page.keyboard.press("Tab");
-    names.push(
-      await page.evaluate(() => {
-        const el = document.activeElement as HTMLElement | null;
-        if (!el || el === document.body) return "";
-        return (
-          el.getAttribute("aria-label") ??
-          (el.innerText || el.textContent || "").trim()
-        );
-      }),
-    );
-  }
-  return names;
+/**
+ * True when the two touch areas (each control, at least 44 x 44 px around its
+ * centre) do not cover each other.
+ */
+async function touchAreasApart(a: Locator, b: Locator, size = 44) {
+  const boxes = await Promise.all(
+    [a, b].map(async (target) => {
+      const box = (await target.boundingBox())!;
+      const width = Math.max(box.width, size);
+      const height = Math.max(box.height, size);
+      return {
+        left: box.x + box.width / 2 - width / 2,
+        right: box.x + box.width / 2 + width / 2,
+        top: box.y + box.height / 2 - height / 2,
+        bottom: box.y + box.height / 2 + height / 2,
+      };
+    }),
+  );
+  const [one, two] = boxes as [(typeof boxes)[number], (typeof boxes)[number]];
+  return (
+    one.right <= two.left + 0.5 ||
+    two.right <= one.left + 0.5 ||
+    one.bottom <= two.top + 0.5 ||
+    two.bottom <= one.top + 0.5
+  );
 }
+
+const rows = (page: Page) => page.getByTestId("notifica");
+const todoRow = (page: Page) =>
+  rows(page).filter({ hasText: "Firmare autorizzazione gita" });
 
 const STATES: Array<{
   name: string;
@@ -99,16 +107,18 @@ const STATES: Array<{
   wait: (page: Page) => Promise<void>;
 }> = [
   {
-    name: "normale con sintesi",
+    name: "normale",
     options: {},
     ready: true,
     wait: async (page) => {
-      await expect(page.getByTestId("sintesi")).toBeVisible();
+      await expect(
+        page.getByRole("region", { name: "Da stamattina, in casa" }),
+      ).toBeVisible();
     },
   },
   {
     name: "vuoto",
-    options: { scenario: "vuoto", digest: "off" },
+    options: { scenario: "vuoto", summary: "off" },
     ready: true,
     wait: async () => {},
   },
@@ -133,13 +143,21 @@ const STATES: Array<{
     },
   },
   {
-    name: "errore della sola sintesi",
-    options: { digest: "error" },
+    name: "errore del solo riepilogo",
+    options: { summary: "error" },
     ready: true,
     wait: async (page) => {
       await expect(page.locator(".avviso[role=alert]")).toContainText(
-        "Non riusciamo a caricare la sintesi di oggi",
+        "Non riusciamo a caricare il riepilogo di oggi",
       );
+    },
+  },
+  {
+    name: "compleanni",
+    options: { scenario: "compleanni", summary: "off" },
+    ready: true,
+    wait: async (page) => {
+      await expect(page.getByRole("button", { name: "Dopo" })).toBeVisible();
     },
   },
 ];
@@ -148,6 +166,27 @@ for (const state of STATES) {
   test(`axe: ${state.name}`, async ({ page }) => {
     await openNotifiche(page, state.options, state.ready);
     await state.wait(page);
+    await expectNoViolations(page);
+  });
+}
+
+// The dark theme has its own contrasts: the same states, plus the full page of
+// the design («tavola»: summary, expired deadline, unread rows).
+test.describe("tema scuro", () => {
+  test.use({ colorScheme: "dark" });
+  for (const state of STATES) {
+    test(`axe al buio: ${state.name}`, async ({ page }) => {
+      await openNotifiche(page, state.options, state.ready);
+      await state.wait(page);
+      await expectNoViolations(page);
+    });
+  }
+});
+
+for (const scheme of ["light", "dark"] as const) {
+  test(`axe: come la tavola (${scheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await openNotifiche(page, { scenario: "tavola" });
     await expectNoViolations(page);
   });
 }
@@ -177,18 +216,122 @@ test("axe: «Fatto», ma il da fare non c'è più", async ({ page }) => {
   await expectNoViolations(page);
 });
 
+test("un solo h1, i titoli di sezione col numero e il riepilogo col suo nome", async ({
+  page,
+}) => {
+  await openNotifiche(page);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Notifiche" }),
+  ).toHaveCount(1);
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Tocca a te, 2 cose" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 2, name: "In casa, 1 da leggere" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Da stamattina, in casa" }),
+  ).toBeVisible();
+});
+
+test("i bottoni delle righe sono descritti dal titolo e dalla riga sotto", async ({
+  page,
+}) => {
+  await openNotifiche(page);
+  const row = todoRow(page);
+  const done = row.getByRole("button", { name: "Fatto" });
+  const open = row.getByRole("link", { name: "Apri" });
+  await expect(open).toHaveAttribute("href", "/casa/da-fare");
+  for (const control of [done, open]) {
+    await expect(control).toHaveAccessibleDescription(
+      /Firmare autorizzazione gita Da Laura, entro venerdì/,
+    );
+  }
+});
+
+test("la testata del telefono ha «Indietro» e «Impostazioni delle notifiche»", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile", "solo telefono");
+  await openNotifiche(page);
+  await expect(
+    page.getByRole("link", { name: "Impostazioni delle notifiche" }),
+  ).toHaveAttribute("href", "/impostazioni/notifiche");
+  await expect(page.getByRole("link", { name: "Indietro" })).toBeVisible();
+});
+
+test("ordine del fuoco da tastiera (specifica §6), senza trappole", async ({
+  page,
+}, testInfo) => {
+  await openNotifiche(page, { repeats: true });
+  const mobile = testInfo.project.name === "mobile";
+  const summaryLinks = page.locator("a.riepilogo-casa__riga");
+  await expect(summaryLinks).toHaveCount(2);
+  const deadlineRow = rows(page).filter({ hasText: "Rinnovo carta" });
+  const order = [
+    ...(mobile
+      ? [
+          page.getByRole("link", { name: "Indietro" }),
+          page.getByRole("link", { name: "Impostazioni delle notifiche" }),
+        ]
+      : []),
+    summaryLinks.nth(0),
+    summaryLinks.nth(1),
+    // Each row of «Tocca a te»: the main button, then the link.
+    todoRow(page).getByRole("button", { name: "Fatto" }),
+    todoRow(page).getByRole("link", { name: "Apri" }),
+    deadlineRow.getByRole("button", { name: "Fatta" }),
+    deadlineRow.getByRole("link", { name: "Sposta la data" }),
+    page.locator("a.notifica"),
+    ...(mobile
+      ? []
+      : [
+          page
+            .getByRole("main")
+            .getByRole("link", { name: "Impostazioni", exact: true }),
+          page.getByRole("button", { name: "Segna tutte come lette" }),
+        ]),
+  ];
+
+  await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("link", { name: "Vai al contenuto" }),
+  ).toBeFocused();
+  await order[0]!.focus();
+  for (const [index, target] of order.entries()) {
+    if (index > 0) await page.keyboard.press("Tab");
+    await expect(target, `passo ${index + 1}`).toBeFocused();
+  }
+  await page.keyboard.press("Tab");
+  await expect(order[order.length - 1]!).not.toBeFocused();
+});
+
+test("«Dopo» offline resta raggiungibile ma non attivo", async ({
+  page,
+  context,
+}) => {
+  await openNotifiche(page, { scenario: "compleanni", summary: "off" });
+  await context.setOffline(true);
+  await expect(page.getByTestId("avviso-offline")).toBeVisible();
+  const after = page.getByRole("button", { name: "Dopo" });
+  await expect(after).toBeVisible();
+  await expect(after).toHaveAttribute("aria-disabled", "true");
+  await after.focus();
+  await expect(after).toBeFocused();
+});
+
 test("axe: «Segna tutte» (desktop)", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "desktop", "su mobile non c'è");
+  test.skip(testInfo.project.name !== "desktop", "sul telefono non c'è");
   await openNotifiche(page);
   await page.getByRole("button", { name: "Segna tutte come lette" }).click();
-  await expect(page.locator(".sezione__info")).toHaveCount(0);
+  await expect(page.locator(".notifica__punto")).toHaveCount(0);
   await expectNoViolations(page);
 });
 
 test("axe: «Segna tutte» non riuscito (desktop)", async ({
   page,
 }, testInfo) => {
-  test.skip(testInfo.project.name !== "desktop", "su mobile non c'è");
+  test.skip(testInfo.project.name !== "desktop", "sul telefono non c'è");
   const fake = await openNotifiche(page);
   fake.failMarking();
   await page.getByRole("button", { name: "Segna tutte come lette" }).click();
@@ -198,103 +341,15 @@ test("axe: «Segna tutte» non riuscito (desktop)", async ({
   await expectNoViolations(page);
 });
 
-// --- structure and names ----------------------------------------------------
-
-test("un solo h1 visibile, un h2 per giorno, sintesi con il suo nome", async ({
+test("il fuoco è visibile su riepilogo, azioni e righe di «In casa»", async ({
   page,
 }) => {
   await openNotifiche(page);
-  await expect(
-    page.getByRole("heading", { level: 1, name: "Notifiche" }),
-  ).toHaveCount(1);
-  await expect(page.getByRole("heading", { level: 2 })).toHaveText([
-    "Oggi",
-    "Ieri",
-  ]);
-  await expect(
-    page.getByRole("region", { name: "Il tuo martedì" }),
-  ).toBeVisible();
-});
-
-test("«Fatto» e «Apri» hanno il nome visibile e descrivono la riga", async ({
-  page,
-}) => {
-  await openNotifiche(page);
-  const row = page.getByTestId("notifica").first();
-  const done = row.getByRole("button", { name: "Fatto" });
-  const open = row.getByRole("link", { name: "Apri" });
-  await expect(done).toBeVisible();
-  await expect(open).toHaveAttribute("href", "/casa/da-fare");
-  for (const control of [done, open]) {
-    await expect(control).toHaveAccessibleDescription(
-      /Laura ti ha assegnato Firmare autorizzazione gita/,
-    );
-  }
-  await expect(row).toContainText("Nuova.");
-});
-
-test("la barra mobile ha «Indietro» e l'ingranaggio verso le impostazioni", async ({
-  page,
-}, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "la barra c'è solo su mobile");
-  await openNotifiche(page);
-  await expect(
-    page.getByRole("link", { name: "Impostazioni delle notifiche" }),
-  ).toHaveAttribute("href", "/impostazioni/notifiche");
-  await expect(page.getByRole("link", { name: "Indietro" })).toBeVisible();
-});
-
-// --- keyboard ---------------------------------------------------------------
-
-test("ordine del fuoco da tastiera: intestazione, parole, righe", async ({
-  page,
-}, testInfo) => {
-  await openNotifiche(page);
-  const names = await tabOrder(page, 22);
-  const at = (name: string | RegExp) =>
-    names.findIndex((n) =>
-      typeof name === "string" ? n === name : name.test(n),
-    );
-
-  const skip = at(/Vai al contenuto/);
-  const callTime = at("16:00");
-  const callTitle = at("Call con Acme");
-  const free = at(/liberi dalle/);
-  const todoWord = at("Chiamare il commercialista");
-  const done = at("Fatto");
-  const open = names.findIndex((n, i) => n === "Apri" && i > done);
-
-  expect(skip).toBe(0);
-  for (const index of [callTime, callTitle, free, todoWord, done, open]) {
-    expect(index, names.join(" | ")).toBeGreaterThan(-1);
-  }
-  expect(callTime).toBeLessThan(callTitle);
-  expect(callTitle).toBeLessThan(free);
-  expect(free).toBeLessThan(todoWord);
-  expect(todoWord).toBeLessThan(done);
-  expect(done).toBeLessThan(open);
-
-  if (testInfo.project.name === "mobile") {
-    expect(at("Indietro")).toBeLessThan(at("Impostazioni delle notifiche"));
-    expect(at("Impostazioni delle notifiche")).toBeLessThan(callTime);
-  } else {
-    const markAll = at("Segna tutte come lette");
-    expect(markAll).toBeGreaterThan(-1);
-    expect(markAll).toBeLessThan(callTime);
-  }
-  // No tab stop is a trap: Tab keeps moving (the last steps differ from each other).
-  expect(new Set(names).size).toBeGreaterThan(8);
-});
-
-test("il fuoco è visibile su «Fatto», «Apri» e sulle parole", async ({
-  page,
-}) => {
-  await openNotifiche(page);
-  const row = page.getByTestId("notifica").first();
   for (const target of [
-    page.getByRole("link", { name: "16:00" }),
-    row.getByRole("button", { name: "Fatto" }),
-    row.getByRole("link", { name: "Apri" }),
+    page.locator("a.riepilogo-casa__riga").first(),
+    todoRow(page).getByRole("button", { name: "Fatto" }),
+    todoRow(page).getByRole("link", { name: "Apri" }),
+    page.locator("a.notifica").first(),
   ]) {
     await target.focus();
     await page.keyboard.press("Shift+Tab");
@@ -304,23 +359,7 @@ test("il fuoco è visibile su «Fatto», «Apri» e sulle parole", async ({
   }
 });
 
-test("dopo «Fatto» il fuoco va su «Apri» e dopo «Annulla» torna su «Fatto»", async ({
-  page,
-}) => {
-  await openNotifiche(page);
-  const row = page.getByTestId("notifica").first();
-  await row.getByRole("button", { name: "Fatto" }).focus();
-  await page.keyboard.press("Enter");
-  await expect(row.getByRole("link", { name: "Apri" })).toBeFocused();
-  await page
-    .getByRole("status")
-    .filter({ hasText: "Fatto:" })
-    .getByRole("button", { name: "Annulla" })
-    .click();
-  await expect(row.getByRole("button", { name: "Fatto" })).toBeFocused();
-});
-
-test("offline: «Fatto» e «Segna tutte» restano raggiungibili ma non attivi", async ({
+test("offline: «Fatto» resta raggiungibile ma non attivo", async ({
   page,
   context,
 }, testInfo) => {
@@ -338,38 +377,78 @@ test("offline: «Fatto» e «Segna tutte» restano raggiungibili ma non attivi",
   }
 });
 
-// --- touch areas ------------------------------------------------------------
-
 test("aree di tocco di almeno 44 px (mobile)", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "mobile", "area di tocco: mobile");
   await openNotifiche(page);
-  const row = page.getByTestId("notifica").first();
-  const controls = [
+  const row = todoRow(page);
+  for (const control of [
     row.getByRole("button", { name: "Fatto" }),
     row.getByRole("link", { name: "Apri" }),
     page.getByRole("link", { name: "Impostazioni delle notifiche" }),
     page.getByRole("link", { name: "Indietro" }),
-  ];
-  for (const control of controls) {
+    page.locator("a.riepilogo-casa__riga").first(),
+  ]) {
     expect(await hasTouchArea(control, 44)).toBe(true);
   }
-  // «Fatto» and «Apri» are 8 px apart: the two areas do not overlap.
-  const a = await row.getByRole("button", { name: "Fatto" }).boundingBox();
-  const b = await row.getByRole("link", { name: "Apri" }).boundingBox();
-  expect(b!.x - (a!.x + a!.width)).toBeGreaterThanOrEqual(8);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
 });
 
-// --- birthdays and occasions (#715) ----------------------------------------
+// --- birthdays (#715) -------------------------------------------------------
 
 const BIRTHDAYS: NotificheFakeOptions = {
   scenario: "compleanni",
-  digest: "off",
+  summary: "off",
 };
 
-test("axe: compleanni e ricorrenze", async ({ page }) => {
+test("«Prepara la lista» e «Dopo» descrivono la riga; dopo «Dopo» il fuoco va su «Prepara la lista»", async ({
+  page,
+}) => {
   await openNotifiche(page, BIRTHDAYS);
-  await expect(page.getByRole("button", { name: "Dopo" })).toBeVisible();
-  await expectNoViolations(page);
+  const row = rows(page).first();
+  const prepare = row.getByRole("link", { name: "Prepara la lista" });
+  const after = row.getByRole("button", { name: "Dopo" });
+  await expect(prepare).toHaveAttribute("href", /\/lista-desideri$/);
+  for (const control of [prepare, after]) {
+    await expect(control).toHaveAccessibleDescription(/Compleanno di Sofia/);
+  }
+  await after.focus();
+  await page.keyboard.press("Enter");
+  await expect(prepare).toBeFocused();
+  await expect(after).toHaveCount(0);
+});
+
+test("aree di tocco di «Prepara la lista» e «Dopo», «Fatta» e «Sposta la data» (mobile), senza sovrapposizioni", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile", "area di tocco: mobile");
+  const apartAndTouchable = async (a: Locator, b: Locator) => {
+    expect(await hasTouchArea(a, 44)).toBe(true);
+    expect(await hasTouchArea(b, 44)).toBe(true);
+    expect(await touchAreasApart(a, b)).toBe(true);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+  };
+  await openNotifiche(page, BIRTHDAYS);
+  const row = rows(page).first();
+  await apartAndTouchable(
+    row.getByRole("link", { name: "Prepara la lista" }),
+    row.getByRole("button", { name: "Dopo" }),
+  );
+
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  await openNotifiche(page, { repeats: true });
+  const deadline = rows(page).filter({ hasText: "Rinnovo carta" });
+  await apartAndTouchable(
+    deadline.getByRole("button", { name: "Fatta" }),
+    deadline.getByRole("link", { name: "Sposta la data" }),
+  );
 });
 
 test("axe: «Dopo» in corso e riuscito", async ({ page }) => {
@@ -385,15 +464,6 @@ test("axe: «Dopo» in corso e riuscito", async ({ page }) => {
   await expectNoViolations(page);
 });
 
-test("axe: «Dopo» non più possibile", async ({ page }) => {
-  await openNotifiche(page, { ...BIRTHDAYS, snooze: "gone" });
-  await page.getByRole("button", { name: "Dopo" }).click();
-  await expect(page.locator(".avviso[role=alert]")).toContainText(
-    "Questo avviso non si può più rimandare.",
-  );
-  await expectNoViolations(page);
-});
-
 test("axe: «Dopo» con errore di rete", async ({ page }) => {
   await openNotifiche(page, { ...BIRTHDAYS, snooze: "network" });
   await page.getByRole("button", { name: "Dopo" }).click();
@@ -403,45 +473,13 @@ test("axe: «Dopo» con errore di rete", async ({ page }) => {
   await expectNoViolations(page);
 });
 
-test("«Prepara la lista» e «Dopo» hanno il nome visibile e descrivono la riga", async ({
-  page,
-}) => {
-  await openNotifiche(page, BIRTHDAYS);
-  const row = page.getByTestId("notifica").first();
-  const prepare = row.getByRole("link", { name: "Prepara la lista" });
-  const after = row.getByRole("button", { name: "Dopo" });
-  await expect(prepare).toHaveAttribute("href", /\/lista-desideri$/);
-  for (const control of [prepare, after]) {
-    await expect(control).toHaveAccessibleDescription(/Sofia compie 7 anni/);
-  }
-  // The reminders have no buttons.
-  await expect(
-    page.getByTestId("notifica").nth(2).locator(".riga-notifica__azioni"),
-  ).toHaveCount(0);
-});
-
-test("fuoco da tastiera: «Prepara la lista», «Dopo», poi la riga dopo; dopo «Dopo» su «Prepara la lista»", async ({
-  page,
-}) => {
-  await openNotifiche(page, BIRTHDAYS);
-  const row = page.getByTestId("notifica").first();
-  const prepare = row.getByRole("link", { name: "Prepara la lista" });
-  const after = row.getByRole("button", { name: "Dopo" });
-  await prepare.focus();
-  expect(await hasFocusRing(prepare)).toBe(true);
-  await page.keyboard.press("Tab");
-  await expect(after).toBeFocused();
-  expect(await hasFocusRing(after)).toBe(true);
-  await page.keyboard.press("Tab");
-  await expect(
-    page
-      .getByTestId("notifica")
-      .nth(1)
-      .getByRole("link", { name: "Prepara la lista" }),
-  ).toBeFocused();
-  await after.focus();
-  await page.keyboard.press("Enter");
-  await expect(prepare).toBeFocused();
+test("axe: «Dopo» non più possibile", async ({ page }) => {
+  await openNotifiche(page, { ...BIRTHDAYS, snooze: "gone" });
+  await page.getByRole("button", { name: "Dopo" }).click();
+  await expect(page.locator(".avviso[role=alert]")).toContainText(
+    "Questo avviso non si può più rimandare.",
+  );
+  await expectNoViolations(page);
 });
 
 test("«Dopo» con errore di rete resta con il fuoco", async ({ page }) => {
@@ -451,41 +489,4 @@ test("«Dopo» con errore di rete resta con il fuoco", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(page.locator(".avviso[role=alert]")).toBeVisible();
   await expect(after).toBeFocused();
-});
-
-test("«Dopo» offline resta raggiungibile ma non attivo", async ({
-  page,
-  context,
-}) => {
-  await openNotifiche(page, BIRTHDAYS);
-  await context.setOffline(true);
-  await expect(page.getByTestId("avviso-offline")).toBeVisible();
-  const after = page.getByRole("button", { name: "Dopo" });
-  await expect(after).toHaveAttribute("aria-disabled", "true");
-  await after.focus();
-  await expect(after).toBeFocused();
-});
-
-test("aree di tocco di «Prepara la lista» e «Dopo» (mobile), senza sovrapposizioni", async ({
-  page,
-}, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "area di tocco: mobile");
-  await openNotifiche(page, BIRTHDAYS);
-  const row = page.getByTestId("notifica").first();
-  const prepare = row.getByRole("link", { name: "Prepara la lista" });
-  const after = row.getByRole("button", { name: "Dopo" });
-  expect(await hasTouchArea(prepare, 44)).toBe(true);
-  expect(await hasTouchArea(after, 44)).toBe(true);
-  const a = await prepare.boundingBox();
-  const b = await after.boundingBox();
-  // Same line, 8 px apart, no horizontal scroll.
-  expect(Math.abs(a!.y + a!.height / 2 - (b!.y + b!.height / 2))).toBeLessThan(
-    4,
-  );
-  expect(b!.x - (a!.x + a!.width)).toBeGreaterThanOrEqual(8);
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= window.innerWidth,
-    ),
-  ).toBe(true);
 });

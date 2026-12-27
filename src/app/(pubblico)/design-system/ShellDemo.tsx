@@ -173,7 +173,7 @@ function LensAndMarkExamples() {
           <Lens variant="barra" />
         </Frame>
         <Frame caption="marchio · mark, il segno prima delle parole">
-          <Brand mark />
+          <Brand mark="barra" />
         </Frame>
       </div>
     </section>

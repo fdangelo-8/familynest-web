@@ -7,8 +7,11 @@ import {
   type ThrowawayUser,
 } from "../fixtures/throwaway-user";
 import {
+  at,
+  d,
   expect,
   expectAccessible,
+  ev,
   NOW,
   h1,
   open,
@@ -172,40 +175,44 @@ async function addAndRemoveFirstItem(ctx: Ctx) {
 }
 
 test.describe("lista di partenza", () => {
-  test("CA-31 e CA-55: la lista dice «Per cominciare», «1 di 4», «Quattro cose e la casa è pronta» e ha i quattro passi, con «Collega il tuo calendario» come link a /calendari-collegati", async ({
+  test("CA-31 e CA-55: la lista dice «Quattro cose per partire bene» e «0 di 4», ha i quattro passi e «Porta qui il tuo calendario» è un link a /calendari-collegati", async ({
     page,
     baseURL,
   }) => {
     await withStarterNest([GIULIA, BEA], async (ctx) => {
       await invite(ctx, "Bea");
       await open(page, baseURL, ctx.nest, "Giulia");
-      const list = starter(page, "Quattro cose e la casa è pronta");
+      const list = starter(page, "Quattro cose per partire bene");
       await expect(list).toBeVisible();
-      await expect(list).toContainText("Per cominciare");
-      await expect(list).toContainText("1 di 4");
+      await expect(list).toContainText("0 di 4");
       const steps = list.getByRole("listitem");
       await expect(steps).toHaveCount(4);
-      await expect(steps.nth(0)).toContainText("Crea il Nest");
-      await expect(steps.nth(0)).toContainText(", fatto");
-      await expect(steps.nth(0).getByRole("link")).toHaveCount(0);
-      await expect(steps.nth(1)).toContainText("Collega il tuo calendario");
-      await expect(steps.nth(1)).toContainText(", da fare");
+      await expect(steps.nth(0)).toContainText("Porta qui il tuo calendario");
       await expect(
-        list.getByRole("link", { name: /Collega il tuo calendario/ }),
+        list.getByRole("link", {
+          name: /^Porta qui il tuo calendario, da fare$/,
+        }),
       ).toHaveAttribute("href", "/calendari-collegati");
-      await expect(steps.nth(2)).toContainText(
-        "Scrivi la prima cosa da comprare",
+      await expect(steps.nth(1)).toContainText(
+        "Scrivi la prima cosa nella spesa",
       );
       await expect(
-        list.getByRole("link", { name: /Scrivi la prima cosa da comprare/ }),
+        list.getByRole("link", {
+          name: /^Scrivi la prima cosa nella spesa .*, da fare$/,
+        }),
       ).toHaveAttribute("href", "/casa/spesa");
-      await expect(steps.nth(3)).toContainText("Aspetta che Bea entri");
+      await expect(steps.nth(2)).toContainText(
+        "Aggiungi un impegno di questa settimana",
+      );
+      await expect(steps.nth(3)).toContainText("Bea entra nel Nest");
       await expect(steps.nth(3)).toContainText("Invito inviato");
-      await expect(list.getByRole("link", { name: /Aspetta/ })).toHaveCount(0);
+      await expect(list.getByRole("link", { name: /Bea entra/ })).toHaveCount(
+        0,
+      );
     });
   });
 
-  test("CA-32: con la prima cosa aggiunta e tolta il passo è «fatto», resta un link e la testa dice «2 di 4»", async ({
+  test("CA-32: con la prima cosa aggiunta e tolta il passo è «fatto», non è più un link e la testa dice «1 di 4»", async ({
     page,
     baseURL,
   }) => {
@@ -213,44 +220,53 @@ test.describe("lista di partenza", () => {
       await invite(ctx, "Bea");
       await addAndRemoveFirstItem(ctx);
       await open(page, baseURL, ctx.nest, "Giulia");
-      const list = starter(page, "Quattro cose e la casa è pronta");
-      await expect(list).toContainText("2 di 4");
-      const step = list.getByRole("link", {
-        name: /Scrivi la prima cosa da comprare/,
-      });
-      await expect(step).toContainText(", fatto");
-      await expect(step).toHaveAttribute("href", "/casa/spesa");
-      await expect(list).toContainText("Aspetta che Bea entri");
+      const list = starter(page, "Quattro cose per partire bene");
+      await expect(list).toContainText("1 di 4");
+      await expect(
+        list.getByRole("group", {
+          name: "Scrivi la prima cosa nella spesa, fatto",
+        }),
+      ).toBeVisible();
+      await expect(
+        list.getByRole("link", { name: /Scrivi la prima cosa nella spesa/ }),
+      ).toHaveCount(0);
+      await expect(list).toContainText("Bea entra nel Nest");
     });
   });
 
-  test("CA-33: «Solo io» ha «1 di 3», «Tre cose…» e nessun passo «Aspetta che…»; con un calendario collegato e la prima cosa aggiunta la lista si chiude e non ricompare", async ({
+  test("CA-33: «Solo io» ha «0 di 3» e nessun passo d'invito; con calendario collegato, prima cosa nella spesa e un impegno della settimana la lista si chiude e non ricompare", async ({
     page,
     baseURL,
   }) => {
     await withStarterNest([GIULIA], async (ctx) => {
       await open(page, baseURL, ctx.nest, "Giulia");
-      const list = starter(page, "Tre cose e la casa è pronta");
-      await expect(list).toContainText("Per cominciare");
-      await expect(list).toContainText("1 di 3");
-      await expect(list).not.toContainText("Aspetta che");
+      const list = starter(page, "Tre cose per partire bene");
+      await expect(list).toContainText("0 di 3");
+      await expect(list).not.toContainText("entra nel Nest");
 
       // With the calendar linked the step is done (CA-55).
       await linkCalendar(ctx);
       await reopen(page);
-      const linked = starter(page, "Tre cose e la casa è pronta");
-      await expect(linked).toContainText("2 di 3");
+      const linked = starter(page, "Tre cose per partire bene");
+      await expect(linked).toContainText("1 di 3");
       await expect(
-        linked.getByRole("link", { name: /Collega il tuo calendario/ }),
-      ).toContainText(", fatto");
+        linked.getByRole("group", {
+          name: /^Porta qui il tuo calendario .*, fatto$/,
+        }),
+      ).toBeVisible();
 
       const { error } = await ctx.owner.client
         .from("shopping_items")
         .insert({ name: "Latte" });
       if (error) throw new Error("Cosa da prendere non aggiunta");
+      await ev(ctx.nest, "Giulia", {
+        title: "Dentista",
+        from: "17:00",
+        to: "18:00",
+      });
       await reopen(page);
-      await expect(starter(page, "Tre cose e la casa è pronta")).toHaveCount(0);
-      await expect(page.getByText("Per cominciare")).toHaveCount(0);
+      await expect(starter(page, "Tre cose per partire bene")).toHaveCount(0);
+      await expect(page.getByText("cose per partire bene")).toHaveCount(0);
       // The database has been asked to close it.
       await expect
         .poll(async () => {
@@ -264,12 +280,40 @@ test.describe("lista di partenza", () => {
         .not.toBeNull();
 
       await reopen(page);
-      await expect(starter(page, "Tre cose e la casa è pronta")).toHaveCount(0);
-      await expect(page.getByText("Per cominciare")).toHaveCount(0);
+      await expect(starter(page, "Tre cose per partire bene")).toHaveCount(0);
+      await expect(page.getByText("cose per partire bene")).toHaveCount(0);
     });
   });
 
-  test("CA-50: con un invito scaduto la lista non ha il passo «Aspetta che Bea entri» e dice «1 di 3»", async ({
+  test("§7.3: «un impegno di questa settimana» conta dall'inizio della settimana: un impegno di lunedì, guardato giovedì, spunta il passo", async ({
+    page,
+    baseURL,
+  }) => {
+    await withStarterNest([GIULIA], async (ctx) => {
+      // Monday of the week of T (Tuesday): two days before Thursday.
+      await ev(ctx.nest, "Giulia", {
+        title: "Dentista",
+        day: d(-1),
+        from: "10:00",
+        to: "11:00",
+      });
+      await open(page, baseURL, ctx.nest, "Giulia", {
+        now: at(d(2), "15:52"),
+      });
+      const list = starter(page, "Tre cose per partire bene");
+      await expect(list).toContainText("1 di 3");
+      await expect(
+        list.getByRole("group", {
+          name: /^Aggiungi un impegno di questa settimana, fatto$/,
+        }),
+      ).toBeVisible();
+      await expect(
+        list.getByRole("link", { name: /Aggiungi un impegno/ }),
+      ).toHaveCount(0);
+    });
+  });
+
+  test("CA-50: con un invito scaduto la lista non ha il passo «Bea entra nel Nest» e dice «0 di 3»", async ({
     page,
     baseURL,
   }) => {
@@ -284,10 +328,10 @@ test.describe("lista di partenza", () => {
         .eq("household_id", ctx.nest.householdId);
       if (error) throw new Error("Scadenza dell'invito di prova non scritta");
       await open(page, baseURL, ctx.nest, "Giulia");
-      const list = starter(page, "Tre cose e la casa è pronta");
+      const list = starter(page, "Tre cose per partire bene");
       await expect(list).toBeVisible();
-      await expect(list).toContainText("1 di 3");
-      await expect(list).not.toContainText("Aspetta che Bea entri");
+      await expect(list).toContainText("0 di 3");
+      await expect(list).not.toContainText("Bea entra nel Nest");
       await expect(list).not.toContainText("Invito inviato");
     });
   });
@@ -316,7 +360,7 @@ test.describe("primo accesso di chi è stato invitato", () => {
         await expect(
           summary.getByRole("link", { name: "Vedi la settimana" }),
         ).toHaveAttribute("href", "/calendario");
-        await expect(page.getByText("Per cominciare")).toHaveCount(0);
+        await expect(page.getByText("cose per partire bene")).toHaveCount(0);
 
         // Who sent the invitation does not see the card.
         const other = await browser.newContext({
@@ -394,7 +438,7 @@ test.describe("accessibilità", () => {
       await invite(ctx, "Bea");
       await open(page, baseURL, ctx.nest, "Giulia");
       await expect(
-        starter(page, "Quattro cose e la casa è pronta"),
+        starter(page, "Quattro cose per partire bene"),
       ).toBeVisible();
       await expectAccessible(page, "lista di partenza");
     });

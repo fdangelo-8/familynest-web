@@ -613,7 +613,8 @@ test.describe("pagina «Mail confermata»", () => {
     });
   });
 
-  test("CA-20: «Esci» manda un POST a /auth/signout, porta a /accesso senza sessione e lascia il cookie d'invito", async ({
+  // #883 CA-1 supersedes the «lascia il cookie d'invito» part of CA-20 (#419).
+  test("CA-20 (#883 CA-1): «Esci» manda un POST a /auth/signout, porta a /accesso senza sessione e cancella il cookie d'invito", async ({
     page,
     baseURL,
   }) => {
@@ -631,7 +632,7 @@ test.describe("pagina «Mail confermata»", () => {
       await posted;
       await expect(page).toHaveURL(/\/accesso$/);
       expect(await sessionCookieNames(page.context())).toEqual([]);
-      expect((await inviteCookie(page))?.value).toBe(laura.token);
+      expect(await inviteCookie(page)).toBeUndefined();
     });
   });
 
@@ -705,7 +706,10 @@ test.describe("riga dell'account su /invito/colore", () => {
     });
   });
 
-  test("CA-25: «Esci» manda un POST a /auth/signout, porta a /accesso, il cookie resta e un altro account vede la sua mail", async ({
+  // #883 CA-1 supersedes the «il cookie resta» part of CA-25 (#419): after
+  // sign-out the invitation cookie is gone, and the other account gets it
+  // back by opening the invitation link again (#883 CA-2).
+  test("CA-25 (#883 CA-1, CA-2): «Esci» manda un POST a /auth/signout, porta a /accesso, il cookie è cancellato e un altro account, rimesso il cookie, vede la sua mail", async ({
     page,
     baseURL,
   }) => {
@@ -725,9 +729,10 @@ test.describe("riga dell'account su /invito/colore", () => {
         await posted;
         await expect(page).toHaveURL(/\/accesso$/);
         expect(await sessionCookieNames(page.context())).toEqual([]);
-        expect((await inviteCookie(page))?.value).toBe(laura.token);
+        expect(await inviteCookie(page)).toBeUndefined();
 
         await signInContext(page.context(), baseURL as string, other);
+        await setInviteCookie(page, baseURL as string, laura.token);
         await page.goto("/invito/colore");
         await expect(page).toHaveURL(/\/invito\/colore$/);
         await expect(accountRow(page)).toContainText(accountLine(other.email));

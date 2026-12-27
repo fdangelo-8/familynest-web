@@ -338,7 +338,8 @@ Pagine ed elenchi senza ombre. L'ombra «card» del canvas di Fable (`0 1px 2px,
 | `--size-interruttore-l`        | `44px`   |                                                                                                                                           |
 | `--size-interruttore-a`        | `26px`   |                                                                                                                                           |
 | `--size-interruttore-pallino`  | `20px`   |                                                                                                                                           |
-| `--size-casella`               | `22px`   | checkbox e radio                                                                                                                          |
+| `--size-casella`               | `22px`   | checkbox e radio; dalla #1028 anche il segno della scheda scelta (`.scelta > .scelta__radio`)                                             |
+| `--size-spunta`                | `26px`   | **nuovo (#1028)**: spunta tonda `.tondo-spunta` (`og1-14`, Spesa, `4-6-la-spunta`, consensi); da portare nel codice con la #1049          |
 | `--size-icona-s`               | `16px`   |                                                                                                                                           |
 | `--size-icona-m`               | `20px`   |                                                                                                                                           |
 | `--size-icona-l`               | `24px`   |                                                                                                                                           |
@@ -364,6 +365,7 @@ Pagine ed elenchi senza ombre. L'ombra «card» del canvas di Fable (`0 1px 2px,
 | `--size-colonna-casa`          | `296px`  | **nuovo (#813)**: colonna delle voci di Casa da computer (`.casa-cornice`)                                                                |
 | `--size-avatar-riga`           | `40px`   | **nuovo** (30/11, #618): pallino nelle righe di «Il tuo Nest»; lo porta F6 (#507) se #618 non è ancora unito (cerchio di `TodaySkeleton`) |
 | `--size-splash-segno`          | `52px`   | **nuovo (F6, #507)**: segno nello splash                                                                                                  |
+| `--size-splash-sale`           | `14px`   | **nuovo (F6, #507)**: spostamento della frase della lunga (spec grafica §3, «sale di 14 px»)                                              |
 | `--size-scheletro-titolo`      | `150px`  | **nuovo (F6, #507)**: barra del titolo in `TodaySkeleton`                                                                                 |
 | `--size-scheletro-conto`       | `30px`   | **nuovo (F6, #507)**: altezza dei conti in `TodaySkeleton` (CA-27)                                                                        |
 | `--size-scheletro-nota`        | `10px`   | **nuovo (F6, #507)**: seconda barra delle righe in `TodaySkeleton`                                                                        |
@@ -377,7 +379,10 @@ Pagine ed elenchi senza ombre. L'ombra «card» del canvas di Fable (`0 1px 2px,
 | `--size-foto-scheda`           | `160px`  |                                                                                                                                           |
 | `--size-ora-calendario`        | `50px`   | altezza di un'ora nella vista Giorno mobile                                                                                               |
 | `--size-ora-desktop`           | `40px`   | altezza di un'ora nella griglia settimana desktop                                                                                         |
-| `--size-cella-mese`            | `48px`   |                                                                                                                                           |
+| `--size-cella-mese`            | `52px`   | passo verticale della griglia del mese (A6, #539; era 48)                                                                                 |
+| `--size-stellina`              | `10px`   | stellina delle ricorrenze sul numero del mese (A6)                                                                                        |
+| `--size-segno-mese`            | `9px`    | punto rosso «alla stessa ora» sul numero del mese (A6)                                                                                    |
+| `--size-segno-legenda`         | `14px`   | quadrato «niente scuola» della legenda del mese (A6)                                                                                      |
 | `--size-pallino`               | `6px`    |                                                                                                                                           |
 | `--size-pallino-urgente`       | `8px`    |                                                                                                                                           |
 | `--size-tacca`                 | `4px`    |                                                                                                                                           |
@@ -700,8 +705,43 @@ Un nome `--color-*` per ogni ruolo; `*` = token nuovo. Valori in `docs/design/ta
 | `membro-sabbia/azzurro/rosa/ardesia-corsia`                                 | #A3845D · #4792AA · #BC7390 · #68778D (Passo 12) | il pieno: #D9B88F · #7CC7E0 · #F0A3C0 · #68778D |
 | `membro-sabbia/azzurro/rosa/ardesia-tinta` (nuovi, prima usavano il neutro) | #FAF5EF · #EDF7FB · #FDF2F6 · #EAECEF            | #1E2B2E (quello «di casa»)                      |
 
+### Cornice dell'accesso (#888)
+
+Valori in `:root`, uguali nei due temi: `--text-titolo-entrata-size|line` `2.25rem` / `2.5rem` (frase dell'entrata sul telefono), `--text-titolo-accesso-size|line` `2.5rem` / `2.875rem` (frase della scena al computer), `--text-titolo-accesso-tracking` `-0.02em`, `--size-modulo-accesso` `384px`, `--color-scena-accesso` `#0b2a31` (come `--color-notte`), `--color-velo-scena` `rgba(11, 42, 49, 0.88)`, `--durata-entrata-marchio` `1100ms`, `--durata-entrata-frase` `900ms`, `--durata-entrata-foglio` `1000ms`.
+
 ### Da chiarire
 
 - **`--color-notte-2`** (#2A2925, bruno) sopra il nuovo fondo di marca verde scuro fa 1,04 : 1: resta com'è nei due temi, decorativo; il valore giusto lo deve dare Fable.
 - **Fondo scuro dei quattro colori liberi** (#1E2B2E) e passaggio del mouse dei pieni al buio (nessun cambio): default dell'analista, da far confermare a Francesco.
 - **Bordo dei campi in chiaro su `--color-carta-2`:** 2,93 : 1. Nessun campo con `--color-filo-campo` sta sopra quel fondo.
+
+### Token per le schermate notte del primo avvio (#879, per A22 #555, riusati da A20 #888 e A21 #554)
+
+Nel codice dal 20/12/2026 (`globals.css` e `docs/agenti/design/token.css`). Definiti una volta sola in `:root`: sono fondo di marca, uguali nel chiaro, nello scuro e con `prefers-color-scheme`.
+
+| Variabile                  | Valore    | Uso                                                                                                               |
+| -------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------- |
+| `--color-notte-superficie` | `#213D43` | riquadro del messaggio sopra `--color-notte`; fondo del secondario sotto il mouse (latte 11,58:1, latte-2 8,44:1) |
+| `--color-notte-filo`       | `#40585E` | linee di «oppure» sopra notte, solo decorative (2,00:1)                                                           |
+| `--color-notte-bordo`      | `#A2AEB0` | bordo dei pulsanti secondari sopra notte (6,63:1 su notte)                                                        |
+| `--durata-respiro`         | `2400ms`  | un respiro del posto vuoto del tetto (andata e ritorno); con movimento ridotto è fermo                            |
+| `--size-avatar-tetto`      | `84px`    | pallino sotto il tetto, filo compreso                                                                             |
+| `--size-avatar-anteprima`  | `96px`    | pallino grande di «Scegli il tuo colore»                                                                          |
+| `--size-pallino-colore`    | `56px`    | pallino della scelta colore grande                                                                                |
+| `--size-tetto-larghezza`   | `242px`   | arco del tetto (`HouseArch`)                                                                                      |
+| `--size-tetto-altezza`     | `195px`   | arco del tetto (`HouseArch`)                                                                                      |
+
+Il testo sopra il pulsante chiaro è `--color-adesso-testo` (uguale nei due temi). `--size-avatar-anteprima` è nel codice ma lo usa la pagina «Scegli il tuo colore», non questo lavoro.
+
+## Token di A6 · Calendario mese (#539)
+
+Definiti dal designer il 21/12/2026 in `docs/specifiche/539-calendario-mese-grafica.md`, misurati su `decisioni-p8/ap1-23 … ap1-28`. **Li porta nel codice la richiesta condivisa #967** (`globals.css` e `docs/agenti/design/token.css` nella stessa PR); fino ad allora la tabella delle misure qui sopra ha ancora il valore vecchio di `--size-cella-mese`. Uguali nei due temi.
+
+| Token                  | Valore              | Uso                                                                                                    |
+| ---------------------- | ------------------- | ------------------------------------------------------------------------------------------------------ |
+| `--size-cella-mese`    | `52px` (era `48px`) | altezza minima della cella del mese: disco 32, `--space-1`, puntini 6, aria sotto (passo delle tavole) |
+| `--size-stellina`      | `10px`              | lato della stellina `sparkle` della ricorrenza, nella cella e nella legenda (disegno visibile 9)       |
+| `--size-segno-mese`    | `9px`               | punto rosso «Alla stessa ora» nella cella e nella legenda                                              |
+| `--size-segno-legenda` | `14px`              | quadrato «Niente scuola» della legenda                                                                 |
+
+Nessun colore nuovo: il quadrato «niente scuola» usa `--color-scelta-tenue` (misurato `#E4EAE7`), il punto `--color-allerta-pieno`, il giallo `--color-insieme`, i puntini `--size-pallino` (6). `--size-punto-membro` resta per `Avatar dot`.

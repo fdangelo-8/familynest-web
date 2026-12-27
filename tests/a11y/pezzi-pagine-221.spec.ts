@@ -222,11 +222,11 @@ test("a11y: foglio con ritorno, Esc e X tornano indietro senza chiudere, senza t
   await page.keyboard.press("Escape");
   await expect(counter).toHaveText("Indietro: 1");
   await expect(dialog).toBeVisible();
-  await dialog
-    .getByRole("button", { name: "Chiudi", exact: true })
-    .first()
-    .click();
+  await dialog.getByRole("button", { name: "Indietro", exact: true }).click();
   await expect(counter).toHaveText("Indietro: 2");
+  await expect(
+    dialog.getByRole("button", { name: "Chiudi", exact: true }),
+  ).toHaveCount(0);
   await expect(dialog).toBeVisible();
   const results = await new AxeBuilder({ page }).analyze();
   expect(

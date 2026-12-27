@@ -4,6 +4,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { Alert } from "@/components/ui/Alert/Alert";
 import { Button } from "@/components/ui/Button/Button";
 import { Icon } from "@/components/ui/Icon/Icon";
+import { Tag } from "@/components/ui/Tag/Tag";
 import { TodayNotice } from "@/components/ui/TodayNotice/TodayNotice";
 import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
 import styles from "./gallery.module.css";
@@ -280,6 +281,45 @@ export function BenvenutoSection() {
             <p className="lista-ingresso__fine">
               Tutto pronto. Questo riquadro sparisce da solo domani.
             </p>
+          </div>
+        </Example>
+        <Example caption="lista-ingresso · in attesa">
+          <div data-testid="ds-lista-ingresso-attesa">
+            <section
+              className="lista-ingresso"
+              aria-labelledby="ds-lista-ingresso-attesa-titolo"
+            >
+              <div className="lista-ingresso__testa">
+                <h3
+                  className="lista-ingresso__nome"
+                  id="ds-lista-ingresso-attesa-titolo"
+                >
+                  Per cominciare
+                </h3>
+                <p className="lista-ingresso__meta">0 su 3</p>
+              </div>
+              <ul className="lista-ingresso__passi">
+                <li>
+                  <div className="lista-ingresso__passo lista-ingresso__passo--attesa">
+                    <span
+                      className="lista-ingresso__tondo"
+                      aria-hidden="true"
+                    />
+                    <span className="lista-ingresso__testo">
+                      <span className="lista-ingresso__titolo">
+                        Porta qui il tuo calendario
+                      </span>
+                      <span className="lista-ingresso__sotto">
+                        Si spunta da sola quando entra
+                      </span>
+                    </span>
+                    <Tag className="lista-ingresso__etichetta">
+                      Invito inviato
+                    </Tag>
+                  </div>
+                </li>
+              </ul>
+            </section>
           </div>
         </Example>
         <Example caption="giornata-vuota--casa · il vuoto di «La giornata»">

@@ -1,1113 +1,359 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
-import { People } from "@/components/calendario/Rows";
-import { SourceLabel } from "@/components/calendario/SourceLabel";
-import {
-  MAX_AVATARS,
-  endInDay,
-  eventInfo,
-  eveningOthers,
-  participantsInNestOrder,
-  peopleTag,
-  startInDay,
-  type KeyedEvent,
-  type KeyedFullEvent,
-  type Member,
-} from "@/components/calendario/model";
+import { useId, type ReactNode } from "react";
+import { EventRowView } from "@/components/settimana/WeekRows";
+import type { EventRow } from "@/components/settimana/model";
 import { Alert } from "@/components/ui/Alert/Alert";
-import { Avatar } from "@/components/ui/Avatar/Avatar";
+import { AvatarStack } from "@/components/ui/AvatarStack/AvatarStack";
 import { Button } from "@/components/ui/Button/Button";
-import { Checkbox } from "@/components/ui/Checkbox/Checkbox";
-import { cx } from "@/components/ui/cx";
-import { EmptyState } from "@/components/ui/EmptyState/EmptyState";
 import { Icon } from "@/components/ui/Icon/Icon";
-import { Skeleton } from "@/components/ui/Skeleton/Skeleton";
+import { PageError } from "@/components/ui/PageError/PageError";
+import { Skeleton, SkeletonGroup } from "@/components/ui/Skeleton/Skeleton";
 import { Tag } from "@/components/ui/Tag/Tag";
-import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
-import {
-  BUSY_TITLE,
-  formatBusyAccessibleName,
-  formatFreeEveningRow,
-  type FreeEvening,
-} from "@/lib/calendar";
-import {
-  formatDayNumber,
-  formatTime,
-  formatTimeUntil,
-  getWeekStartKey,
-  howMuch,
-  type CalendarDay,
-} from "@/lib/datetime";
-import { eventHref } from "@/lib/household-events";
-import type { Lens } from "@/lib/lens";
-import {
-  adultsOf,
-  atInfo,
-  doneLabel,
-  untilInfo,
-  weekDayLabel,
-  weekRowInfo,
-  type DopoRow,
-  type EventsView,
-  type HouseView,
-  type SpacesView,
-  type StarterView,
-  type SummaryView,
-  type TodosView,
-  type WeekRow,
+import { capitalize, plural, rich, t } from "@/lib/i18n";
+import { formatTime } from "@/lib/datetime";
+import { it } from "./messages/it";
+import type {
+  DayItem,
+  DayModel,
+  NowRow,
+  StarterView,
+  SummaryView,
+  TogetherRow,
+  UpcomingDay,
 } from "./model";
+import { dayMeta, eventRowsOf, TOMORROW_MAX_ROWS } from "./model";
+import type { ReadFailure } from "./read";
 
 /**
- * The sections of Oggi (#30). Presentational: the page passes the views and
- * the callbacks. Every section takes a prefix (`m-` for the layout below
- * 1024 px, `d-` for the one from 1024 px) so the two layouts that sit in the
- * page never repeat an `id`.
+ * The parts of Oggi (#534, A1a). Presentational: the page passes the models and
+ * the callbacks. Classes of the block «A1 · OGGI» of `components.css`.
  */
 
-export type Ctx = {
-  nowMs: number;
-  lens: Lens;
-  members: readonly Member[];
-  meId: string;
-  /** Rows of «Già fatti» are open (the same for both layouts) */
-  doneOpen: boolean;
-  onToggleDone: () => void;
-  onToggleTodo: (id: string) => void;
-  onRetry: () => void;
-  retrying: boolean;
+/* ---------- Top ---------- */
+
+export function Top({
+  date,
+  greeting,
+  name,
+}: {
+  date: string;
+  greeting: string;
+  name: string | null;
+}) {
+  return (
+    <div className="cima-oggi">
+      <p className="cima-oggi__data">{date}</p>
+      <h1 className="cima-oggi__saluto" tabIndex={-1}>
+        {name ? (
+          <>
+            {greeting}, <b>{name}</b>
+          </>
+        ) : (
+          greeting
+        )}
+      </h1>
+    </div>
+  );
+}
+
+/* ---------- Counts ---------- */
+
+type CountsProps = {
+  events: number;
+  todos: number;
+  shopping: number;
+  todayKey: string;
 };
 
-/* ---------- Pieces ---------- */
-
-function Head({
-  id,
-  title,
-  info,
-  heading,
+function Count({
+  count,
+  forms,
+  href,
 }: {
-  id: string;
-  title: string;
-  info?: ReactNode;
-  /** The title takes the focus when the last row below it leaves */
-  heading?: boolean;
+  count: number;
+  forms: { zero: string; one: string; other: string };
+  href: string;
 }) {
-  return (
-    <div className="sezione__testa">
-      <h2
-        className="sezione__titolo"
-        id={id}
-        tabIndex={heading ? -1 : undefined}
-        data-focus={heading ? "todo-heading" : undefined}
-      >
-        {title}
-      </h2>
-      {info}
-    </div>
-  );
-}
-
-function Info({ children }: { children: ReactNode }) {
-  return <span className="sezione__info">{children}</span>;
-}
-
-/** Error of one part, under the head of its section. */
-function PartError({
-  text,
-  ctx,
-}: {
-  text: string;
-  ctx: Pick<Ctx, "onRetry" | "retrying">;
-}) {
-  return (
-    <Alert
-      variant="errore"
-      icon="wifi-off"
-      action={
-        <Button variant="link" loading={ctx.retrying} onClick={ctx.onRetry}>
-          Riprova
-        </Button>
-      }
-    >
-      {text}
-    </Alert>
-  );
-}
-
-/** Avatars that only decorate a row whose text already names the people. */
-function HiddenPeople({
-  people,
-  members,
-}: {
-  people: readonly Member[];
-  members: readonly Member[];
-}) {
-  if (people.length === 0) return null;
-  if (people.length > MAX_AVATARS) {
-    return <Tag>{peopleTag(people, members)}</Tag>;
-  }
-  return (
-    <span className="avatar-gruppo" aria-hidden="true">
-      {people.map((member) => (
-        <Avatar
-          key={member.id}
-          name={member.name}
-          color={member.color}
-          nameShown
-        />
-      ))}
-    </span>
-  );
-}
-
-/* ---------- Header and alerts ---------- */
-
-export function OfflineAlert({
-  at,
-  retrying,
-  onRetry,
-}: {
-  /** Epoch ms of the last reading that worked */
-  at: number;
-  retrying: boolean;
-  onRetry: () => void;
-}) {
-  return (
-    <div data-oggi-offline="">
-      <Alert
-        variant="errore"
-        icon="wifi-off"
-        action={
-          <Button variant="link" loading={retrying} onClick={onRetry}>
-            Riprova
-          </Button>
-        }
-      >
-        Sei offline. Vedi le cose aggiornate alle {formatTime(at)}; le modifiche
-        partiranno appena torna la connessione.
-      </Alert>
-    </div>
-  );
-}
-
-export function QuickAdd() {
-  return (
-    <Link href="/aggiungi" className="campo-rapido" aria-keyshortcuts="n">
-      <span className="campo-rapido__piu">
-        <Icon name="plus" />
-      </span>
-      {/* Not `.campo-rapido__input`: that class stretches to the height of a real
-          field (`align-self: stretch`) and the text of a span would stay on top. */}
-      <span className="t-secondario">
-        Aggiungi un impegno, una spesa o una cosa da fare. Es. «nuoto Sofia
-        giovedì alle 17»
-      </span>
-      <kbd className="kbd" aria-hidden="true">
-        N
-      </kbd>
-    </Link>
-  );
-}
-
-/* ---------- Event rows ---------- */
-
-function OccupatoRow({
-  event,
-  members,
-  day,
-  past,
-}: {
-  event: KeyedEvent & { masked: true };
-  members: readonly Member[];
-  day: CalendarDay;
-  past?: boolean;
-}) {
-  const author = members.find((member) => member.id === event.authorMemberId);
-  const name = author?.name ?? "";
-  const start = startInDay(event, day);
-  return (
-    <div
-      className={cx(
-        "riga-evento",
-        "riga-evento--occupato",
-        past && "riga-evento--passato",
-      )}
-      role="group"
-      aria-label={formatBusyAccessibleName(name, start, endInDay(event, day))}
-    >
-      <span className="riga-evento__ora">{formatTime(start)}</span>
-      <span className="riga-evento__testo">
-        <span className="riga-evento__titolo">{BUSY_TITLE}</span>
-        <span className="riga-evento__info">{name}</span>
-      </span>
-      {author ? (
-        <span className="avatar-gruppo" aria-hidden="true">
-          <Avatar name={author.name} color={author.color} nameShown />
-        </span>
-      ) : null}
-    </div>
-  );
-}
-
-function EventRow({
-  event,
-  members,
-  day,
-  info,
-  past,
-}: {
-  event: KeyedFullEvent;
-  members: readonly Member[];
-  day: CalendarDay;
-  info: string;
-  past?: boolean;
-}) {
-  return (
-    <Link
-      href={eventHref(event.id, event.startsAt)}
-      className={cx("riga-evento", past && "riga-evento--passato")}
-      data-event-key={event.key}
-    >
-      <span className="riga-evento__ora">
-        {formatTime(startInDay(event, day))}
-      </span>
-      <span className="riga-evento__testo">
-        <span className="riga-evento__titolo">{event.title}</span>
-        {info || event.sourceLabel ? (
-          <span className="riga-evento__info">
-            <SourceLabel label={event.sourceLabel} />
-            {info}
-          </span>
-        ) : null}
-      </span>
-      <People
-        people={participantsInNestOrder(event, members)}
-        members={members}
-      />
-    </Link>
-  );
-}
-
-function InsiemeRow({
-  evening,
-  members,
-  meId,
-}: {
-  evening: FreeEvening;
-  members: readonly Member[];
-  meId: string;
-}) {
-  const adults = adultsOf(members);
-  return (
-    <Link
-      href={`/calendario?settimana=${getWeekStartKey(evening.dayKey)}`}
-      className="riga-evento riga-evento--insieme"
-    >
-      <span className="riga-evento__ora">{formatTime(evening.start)}</span>
-      <span className="riga-evento__testo">
-        <span className="riga-evento__titolo">Liberi insieme</span>
-        <span className="riga-evento__info">
-          {formatFreeEveningRow(evening, eveningOthers(adults, meId))}
-        </span>
-      </span>
-      <People people={adults} members={members} />
-    </Link>
-  );
-}
-
-/* ---------- Prossimo, Dopo ---------- */
-
-export function ProssimoSection({
-  view,
-  ctx,
-  p,
-}: {
-  view: EventsView;
-  ctx: Ctx;
-  p: string;
-}) {
-  const event = view.prossimo;
-  if (!event) return null;
-  const until = formatTimeUntil(event.startsAt, ctx.nowMs);
-  // The note speaks only of my own events (the others see them as they are).
-  const mine = event.authorMemberId === ctx.meId;
-  const visibility =
-    mine && event.visibility === "busy" ? (
-      <span className="riga-evento__info">
-        <Icon name="eye-off" size="s" />
-        Gli altri vedono «occupato»
-      </span>
-    ) : mine && event.visibility === "private" ? (
-      <span className="riga-evento__info">
-        <Icon name="lock" size="s" />
-        Lo vedi solo tu
-      </span>
-    ) : null;
-
-  return (
-    <section className="sezione" aria-labelledby={`${p}prossimo-t`}>
-      <Head
-        id={`${p}prossimo-t`}
-        title="Prossimo"
-        info={until ? <Info>{until}</Info> : null}
-      />
-      <Link
-        href={eventHref(event.id, event.startsAt)}
-        className="scheda scheda--evidenza prossimo"
-        data-event-key={event.key}
-      >
-        <span className="prossimo__alto">
-          <span className="prossimo__ora">{formatTime(event.startsAt)}</span>
-          <span className="prossimo__dati">
-            <span className="prossimo__titolo">{event.title}</span>
-            <span className="prossimo__info">
-              {untilInfo(event, ctx.members, view.today, false, false)}
-            </span>
-          </span>
-        </span>
-        {visibility || event.sourceLabel ? (
-          <p className="prossimo__nota">
-            {/* The label of the source is on the left, the visibility on the right */}
-            {event.sourceLabel ? (
-              <SourceLabel label={event.sourceLabel} />
-            ) : (
-              <span aria-hidden="true" />
-            )}
-            {visibility}
-          </p>
-        ) : null}
-      </Link>
-    </section>
-  );
-}
-
-function DopoItem({
-  row,
-  view,
-  ctx,
-}: {
-  row: DopoRow;
-  view: EventsView;
-  ctx: Ctx;
-}) {
-  if (row.kind === "insieme") {
-    return (
-      <InsiemeRow evening={row.evening} members={ctx.members} meId={ctx.meId} />
-    );
-  }
-  if (row.event.masked) {
-    return (
-      <OccupatoRow event={row.event} members={ctx.members} day={view.today} />
-    );
-  }
-  const event = row.event as KeyedFullEvent;
-  return (
-    <EventRow
-      event={event}
-      members={ctx.members}
-      day={view.today}
-      info={untilInfo(event, ctx.members, view.today, row.inProgress)}
-    />
-  );
-}
-
-export function DopoSection({
-  view,
-  ctx,
-  p,
-}: {
-  view: EventsView;
-  ctx: Ctx;
-  p: string;
-}) {
-  if (view.dopo.length === 0 && view.finished.length === 0) return null;
-  const titles = view.finished.map((event) =>
-    event.masked ? BUSY_TITLE : event.title,
-  );
-  return (
-    <section className="sezione" aria-labelledby={`${p}dopo-t`}>
-      <Head
-        id={`${p}dopo-t`}
-        title="Dopo"
-        info={view.dopoInfo ? <Info>{view.dopoInfo}</Info> : null}
-      />
-      <div className="sezione">
-        {view.dopo.map((row) => (
-          <DopoItem key={row.key} row={row} view={view} ctx={ctx} />
-        ))}
-        {view.finished.length > 0 ? (
-          <>
-            <button
-              type="button"
-              className="riga-gia-fatti"
-              aria-expanded={ctx.doneOpen}
-              aria-controls={`${p}gia-fatti`}
-              onClick={ctx.onToggleDone}
-            >
-              <Icon name="check" size="s" />
-              <span>{doneLabel(titles)}</span>
-              <Icon name="chevron-down" size="s" />
-            </button>
-            <div id={`${p}gia-fatti`} hidden={!ctx.doneOpen}>
-              <div className="sezione">
-                {view.finished.map((event) =>
-                  event.masked ? (
-                    <OccupatoRow
-                      key={event.key}
-                      event={event}
-                      members={ctx.members}
-                      day={view.today}
-                      past
-                    />
-                  ) : (
-                    <EventRow
-                      key={event.key}
-                      event={event as KeyedFullEvent}
-                      members={ctx.members}
-                      day={view.today}
-                      info={untilInfo(
-                        event as KeyedFullEvent,
-                        ctx.members,
-                        view.today,
-                      )}
-                      past
-                    />
-                  ),
-                )}
-              </div>
-            </div>
-          </>
-        ) : null}
-      </div>
-      {view.allDone ? (
-        <EmptyState
-          icon="calendar"
-          title="Per oggi è tutto"
-          text="Il resto della settimana è nel"
-          actions={<Link href="/calendario">calendario</Link>}
-          after="."
-        />
-      ) : null}
-    </section>
-  );
-}
-
-/** «Oggi» when the lens has nothing today and nothing tomorrow. */
-export function TodayEmptySection({
-  p,
-  askForCalendar,
-}: {
-  p: string;
-  /** The person has no linked calendar: the text invites to link one */
-  askForCalendar: boolean;
-}) {
-  return (
-    <section className="sezione" aria-labelledby={`${p}oggi-t`}>
-      <Head id={`${p}oggi-t`} title="Oggi" />
-      <EmptyState
-        icon="calendar"
-        title="Giornata libera, per ora"
-        text={askForCalendar ? "Collega il calendario o" : ""}
-        actions={
-          <Link href="/aggiungi">
-            {askForCalendar ? "aggiungi un impegno" : "Aggiungi un impegno"}
-          </Link>
-        }
-        after={askForCalendar ? "." : " e lo vedi qui."}
-      />
-    </section>
-  );
-}
-
-/** The events could not be read: one notice, where «Prossimo» and «Dopo» would be. */
-export function EventsErrorSection({ ctx, p }: { ctx: Ctx; p: string }) {
-  return (
-    <section className="sezione" aria-labelledby={`${p}oggi-t`}>
-      <Head id={`${p}oggi-t`} title="Oggi" />
-      <PartError
-        text="Non riusciamo a caricare gli impegni. Controlla la connessione e riprova."
-        ctx={ctx}
-      />
-    </section>
-  );
-}
-
-/* ---------- Domani ---------- */
-
-export function DomaniSection({
-  view,
-  ctx,
-  p,
-  columns,
-}: {
-  view: EventsView;
-  ctx: Ctx;
-  p: string;
-  /** Two rows side by side (desktop); one under the other otherwise */
-  columns: boolean;
-}) {
-  if (view.tomorrowEvents.length === 0) return null;
-  return (
-    <section className="sezione" aria-labelledby={`${p}domani-t`}>
-      <Head
-        id={`${p}domani-t`}
-        title="Domani"
-        info={
-          <Info>
-            {formatDayNumber(view.tomorrow.start, { capitalized: false })}
-          </Info>
-        }
-      />
-      <div className={columns ? "colonne colonne--due" : "sezione"}>
-        {view.tomorrowEvents.map((event) => (
-          <EventRow
-            key={event.key}
-            event={event as KeyedFullEvent}
-            members={ctx.members}
-            day={view.tomorrow}
-            info={eventInfo(event as KeyedFullEvent, ctx.members, ctx.meId)}
-          />
-        ))}
-      </div>
-    </section>
-  );
-}
-
-/* ---------- Questa settimana ---------- */
-
-function WeekItem({ row, ctx }: { row: WeekRow; ctx: Ctx }) {
-  const people =
-    row.kind === "insieme"
-      ? adultsOf(ctx.members)
-      : participantsInNestOrder(row.event, ctx.members);
+  const zero = count === 0;
   return (
     <li>
       <Link
-        href={`/calendario?settimana=${getWeekStartKey(row.dayKey)}`}
-        className="riga-lista riga-lista--cliccabile"
+        href={href}
+        className={zero ? "conti__conto conti__conto--zero" : "conti__conto"}
       >
-        <span className="riga-lista__ora">{weekDayLabel(row.dayKey)}</span>
-        <span className="riga-lista__testo">
-          <span className="riga-lista__titolo">
-            {row.kind === "insieme" ? "Liberi insieme" : row.event.title}
-          </span>
-          <span className="riga-lista__info">
-            {row.kind === "event" && row.event.sourceLabel ? (
-              <>
-                <SourceLabel label={row.event.sourceLabel} />{" "}
-              </>
-            ) : null}
-            {weekRowInfo(row, ctx.members, ctx.meId)}
-          </span>
+        {zero ? null : <span className="conti__numero">{count}</span>}
+        <span className="conti__etichetta">
+          {zero ? forms.zero : count === 1 ? forms.one : forms.other}
         </span>
-        <People people={people} members={ctx.members} />
       </Link>
     </li>
   );
 }
 
-export function WeekSection({
-  view,
-  ctx,
-  p,
-}: {
-  view: EventsView;
-  ctx: Ctx;
-  p: string;
-}) {
-  const { week } = view;
+export function Counts({ events, todos, shopping, todayKey }: CountsProps) {
   return (
-    <section className="sezione" aria-labelledby={`${p}settimana-t`}>
-      <Head
-        id={`${p}settimana-t`}
-        title={week.title}
-        info={<Info>{week.range}</Info>}
+    <ul className="conti" aria-label={it.countsLabel}>
+      <Count
+        count={events}
+        forms={it.countEvents}
+        href={`/calendario/giorno?giorno=${todayKey}`}
       />
-      {week.rows.length === 0 ? (
-        <EmptyState
-          icon="calendar-range"
-          title="Ancora niente in programma"
-          text="Gli impegni che aggiungi o che arrivano dal calendario compaiono qui."
-          actions={null}
-        />
+      <Count count={todos} forms={it.countTodos} href="/casa/da-fare" />
+      <Count count={shopping} forms={it.countShopping} href="/casa/spesa" />
+    </ul>
+  );
+}
+
+/* ---------- Rows ---------- */
+
+function TogetherRowView({ row }: { row: TogetherRow }) {
+  return (
+    <Link href={row.href} className="riga-impegno riga-impegno--insieme">
+      <span className="riga-impegno__ora">{row.time}</span>
+      <span className="riga-impegno__testo">
+        <span className="riga-impegno__titolo">{it.together}</span>
+        <span className="riga-impegno__seconda">{row.second}</span>
+      </span>
+      <AvatarStack people={row.dots} />
+    </Link>
+  );
+}
+
+function NowRowView({ row }: { row: NowRow }) {
+  return (
+    <div
+      className="adesso"
+      role="separator"
+      aria-label={t(it.nowLabel, { time: row.time })}
+    >
+      <span className="adesso__ora" aria-hidden="true">
+        {row.time}
+      </span>
+    </div>
+  );
+}
+
+function ItemView({ item }: { item: DayItem }) {
+  if (item.kind === "event") return <EventRowView row={item} />;
+  if (item.kind === "insieme") return <TogetherRowView row={item} />;
+  return <NowRowView row={item} />;
+}
+
+/* ---------- La giornata ---------- */
+
+function DayHead({
+  titleId,
+  meta,
+  dayKey,
+}: {
+  titleId: string;
+  meta: string;
+  dayKey: string;
+}) {
+  return (
+    <div className="testa-giornata">
+      <div className="testa-giornata__testo">
+        <h2 className="testa-giornata__titolo" id={titleId}>
+          {it.dayName}
+        </h2>
+        {meta ? <p className="testa-giornata__meta">{meta}</p> : null}
+      </div>
+      <Link
+        href={`/aggiungi?giorno=${dayKey}`}
+        className="btn-icona btn-icona--pieno"
+        aria-label={it.newEvent}
+      >
+        <Icon name="plus" size="l" />
+      </Link>
+    </div>
+  );
+}
+
+export function DayBlock({
+  model,
+  tomorrowKey,
+  firstDay,
+}: {
+  model: DayModel;
+  tomorrowKey: string;
+  /** The starter list is on screen: the empty day says so (§7.3) */
+  firstDay: boolean;
+}) {
+  const titleId = useId();
+  return (
+    <section aria-labelledby={titleId}>
+      <DayHead titleId={titleId} meta={dayMeta(model)} dayKey={model.dayKey} />
+      {model.rowCount === 0 ? (
+        firstDay ? (
+          <div className="giornata-vuota">
+            <h3 className="giornata-vuota__titolo">{it.firstDayTitle}</h3>
+            <p className="giornata-vuota__testo">{it.firstDayText}</p>
+          </div>
+        ) : (
+          <div className="giornata-vuota">
+            <Icon name="sun" size="l" className="oggi-pagina__vuoto-icona" />
+            <h3 className="giornata-vuota__titolo">{it.emptyTitle}</h3>
+            <p className="giornata-vuota__testo">{it.emptyText}</p>
+            <Button
+              variant="secondary"
+              href={`/calendario/giorno?giorno=${tomorrowKey}`}
+              className="giornata-vuota__azione"
+            >
+              {it.emptyAction}
+            </Button>
+          </div>
+        )
       ) : (
-        <ul className="scheda lista">
-          {week.rows.map((row) => (
-            <WeekItem key={row.key} row={row} ctx={ctx} />
+        <div>
+          {model.items.map((item) => (
+            <ItemView key={item.key} item={item} />
           ))}
-          {week.more > 0 ? (
-            <li>
-              <Link
-                href="/calendario"
-                className="riga-lista riga-lista--cliccabile riga-lista--senza-inizio"
-              >
-                <span className="riga-lista__testo">
-                  <span className="riga-lista__titolo">
-                    {week.more === 1
-                      ? "Altro 1 impegno nel calendario"
-                      : `Altri ${week.more} impegni nel calendario`}
-                  </span>
-                </span>
-                <span className="riga-lista__valore riga-lista__valore--icona">
-                  <Icon name="chevron-right" />
-                </span>
-              </Link>
-            </li>
-          ) : null}
-        </ul>
+        </div>
       )}
     </section>
   );
 }
 
-/* ---------- Things to do ---------- */
+/* ---------- Domani (phone) ---------- */
 
-export function TodoSection({
-  view,
-  failed,
-  ctx,
-  p,
+export function TomorrowBlock({
+  model,
+  tomorrowKey,
 }: {
-  view: TodosView | null;
-  /** The things to do could not be read and have never been */
-  failed: boolean;
-  ctx: Ctx;
-  p: string;
+  model: DayModel;
+  tomorrowKey: string;
 }) {
-  const title = ctx.lens === "io" ? "Le mie cose" : "Da fare in casa";
-  if (failed) {
-    return (
-      <section className="sezione" aria-labelledby={`${p}todo-t`}>
-        <Head id={`${p}todo-t`} title={title} heading />
-        <PartError
-          text="Non riusciamo a caricare le cose da fare. Controlla la connessione e riprova."
-          ctx={ctx}
-        />
-      </section>
-    );
-  }
-  if (!view || view.rows.length === 0) return null;
-  const count =
-    ctx.lens === "io"
-      ? `${view.open} da fare`
-      : view.open === 1
-        ? "1 aperto"
-        : `${view.open} aperti`;
+  const titleId = useId();
+  const rows = eventRowsOf(model);
   return (
-    <section className="sezione" aria-labelledby={`${p}todo-t`}>
-      <Head
-        id={`${p}todo-t`}
-        title={title}
-        info={<Info>{count}</Info>}
-        heading
-      />
-      <ul className="scheda lista">
-        {view.rows.map((row) => (
-          <li
-            key={row.todo.id}
-            data-todo-id={row.todo.id}
-            className={cx("riga-lista", row.barred && "riga-lista--fatto")}
-          >
-            <Checkbox
-              variant="square"
-              checked={row.barred}
-              onChange={() => ctx.onToggleTodo(row.todo.id)}
-              aria-label={`Segna come fatto: ${row.todo.title}`}
-            />
-            <span className="riga-lista__testo">
-              <span className="riga-lista__titolo">{row.todo.title}</span>
-              {row.info ? (
-                <span
-                  className={cx(
-                    "riga-lista__info",
-                    row.info.urgent && "riga-lista__info--allerta",
-                  )}
-                >
-                  {row.info.text}
-                </span>
-              ) : null}
-            </span>
-            {ctx.lens === "io" && row.todo.isPrivate ? (
-              <span className="riga-lista__lucchetto">
-                <Icon name="lock" size="s" />
-                <VisuallyHidden>Visibile solo a te</VisuallyHidden>
-              </span>
-            ) : row.assignee ? (
-              <Avatar name={row.assignee.name} color={row.assignee.color} />
-            ) : null}
-          </li>
-        ))}
-        {view.more > 0 ? (
-          <li>
-            <Link
-              href="/casa/da-fare"
-              className="riga-lista riga-lista--cliccabile riga-lista--senza-inizio"
-            >
-              <span className="riga-lista__testo">
-                <span className="riga-lista__titolo">
-                  {view.more === 1
-                    ? "Altro 1 da fare"
-                    : `Altri ${view.more} da fare`}
-                </span>
-              </span>
-              <span className="riga-lista__valore riga-lista__valore--icona">
-                <Icon name="chevron-right" />
-              </span>
-            </Link>
-          </li>
+    <section className="domani" aria-labelledby={titleId}>
+      <div className="domani__testa">
+        <h2 className="domani__titolo" id={titleId}>
+          {it.tomorrow}
+        </h2>
+        {rows.length > 0 ? (
+          <p className="domani__meta">{plural(it.dayCount, rows.length)}</p>
         ) : null}
-      </ul>
-    </section>
-  );
-}
-
-/* ---------- Nel Nest, Casa ---------- */
-
-export function NelNestSection({
-  events,
-  house,
-  failed,
-  ctx,
-  p,
-}: {
-  events: EventsView | null;
-  house: HouseView | null;
-  failed: boolean;
-  ctx: Ctx;
-  p: string;
-}) {
-  if (failed) {
-    return (
-      <section className="sezione" aria-labelledby={`${p}nest-t`}>
-        <Head id={`${p}nest-t`} title="Nel Nest" />
-        <PartError
-          text="Non riusciamo a caricare i numeri della casa. Controlla la connessione e riprova."
-          ctx={ctx}
-        />
-      </section>
-    );
-  }
-  const others = events?.othersToday ?? [];
-  const shopping = house && house.shoppingCount > 0 ? house : null;
-  const deadline = house?.nestDeadline ?? null;
-  if (others.length === 0 && !shopping && !deadline) return null;
-  const day = events?.today;
-  return (
-    <section className="sezione" aria-labelledby={`${p}nest-t`}>
-      <Head id={`${p}nest-t`} title="Nel Nest" info={<Info>oggi</Info>} />
-      <ul className="scheda lista">
-        {day
-          ? others.map((event) => (
-              <li key={event.key}>
-                <Link
-                  href={eventHref(event.id, event.startsAt)}
-                  className="riga-lista riga-lista--cliccabile"
-                >
-                  <span className="riga-lista__ora">
-                    {formatTime(startInDay(event, day))}
-                  </span>
-                  <span className="riga-lista__testo">
-                    <span className="riga-lista__titolo">{event.title}</span>
-                    <span className="riga-lista__info">
-                      {atInfo(event, ctx.members, day)}
-                    </span>
-                  </span>
-                  <HiddenPeople
-                    people={participantsInNestOrder(event, ctx.members)}
-                    members={ctx.members}
-                  />
-                </Link>
-              </li>
-            ))
-          : null}
-        {shopping ? (
-          <li>
-            <Link
-              href="/casa/spesa"
-              className="riga-lista riga-lista--cliccabile"
-            >
-              <span className="riga-lista__ora">{shopping.shoppingCount}</span>
-              <span className="riga-lista__testo">
-                <span className="riga-lista__titolo">
-                  {shopping.shoppingCount === 1
-                    ? "Cosa da comprare"
-                    : "Cose da comprare"}
-                </span>
-                <span className="riga-lista__info">
-                  {shopping.shoppingInfo}
-                </span>
-              </span>
-              <span className="riga-lista__valore riga-lista__valore--icona">
-                <Icon name="chevron-right" />
-              </span>
-            </Link>
-          </li>
-        ) : null}
-        {deadline ? (
-          <li>
-            <Link
-              href="/casa/scadenze"
-              className="riga-lista riga-lista--cliccabile"
-            >
-              <span className="riga-lista__ora">{deadline.days}</span>
-              <span className="riga-lista__testo">
-                <span className="riga-lista__titolo">
-                  {deadline.deadline.title}
-                </span>
-                <span className="riga-lista__info">
-                  {deadline.days === 0
-                    ? "Scade oggi"
-                    : deadline.days === 1
-                      ? "Scade domani"
-                      : `Scade tra ${deadline.days} giorni`}
-                  {deadline.urgent ? (
-                    <VisuallyHidden>, urgente</VisuallyHidden>
-                  ) : null}
-                </span>
-              </span>
-              {deadline.urgent ? (
-                <span className="pallino-urgente" aria-hidden="true" />
-              ) : null}
-            </Link>
-          </li>
-        ) : null}
-      </ul>
-    </section>
-  );
-}
-
-export type CounterData = {
-  shoppingCount: number;
-  shoppingInfo: string;
-  /** The nearest shared deadlines, nearest first (at most two are shown) */
-  deadlines: HouseView["shared"];
-  /** Shared things still to do, with the line of the counter; null if unknown */
-  todos: { count: number; info: string } | null;
-};
-
-export function CasaSection({
-  counters,
-  failed,
-  at,
-  desktop,
-  ctx,
-  p,
-}: {
-  counters: CounterData | null;
-  failed: boolean;
-  /** Epoch ms of the last reading of the numbers of the house */
-  at: number;
-  desktop: boolean;
-  ctx: Ctx;
-  p: string;
-}) {
-  if (failed || !counters) {
-    return (
-      <section className="sezione" aria-labelledby={`${p}casa-t`}>
-        <Head id={`${p}casa-t`} title="Casa" />
-        {failed ? (
-          <PartError
-            text="Non riusciamo a caricare i numeri della casa. Controlla la connessione e riprova."
-            ctx={ctx}
-          />
-        ) : null}
-      </section>
-    );
-  }
-
-  const cards: ReactNode[] = [];
-  cards.push(
-    <Link key="spesa" href="/casa/spesa" className="scheda contatore">
-      <span className="contatore__etichetta">Spesa</span>
-      <span className="contatore__numero">
-        {counters.shoppingCount}
-        <VisuallyHidden>
-          {counters.shoppingCount === 1
-            ? " cosa da comprare:"
-            : " cose da comprare:"}
-        </VisuallyHidden>
-      </span>
-      <span className="contatore__info">
-        {counters.shoppingCount > 0
-          ? counters.shoppingInfo
-          : "La lista è vuota"}
-      </span>
-    </Link>,
-  );
-
-  const deadlineCard = (
-    view: HouseView["shared"][number] | undefined,
-    key: string,
-  ) => {
-    if (!view) {
-      return (
-        <Link key={key} href="/casa/scadenze" className="scheda contatore">
-          <span className="contatore__etichetta">Scadenza</span>
-          <span />
-          <span className="contatore__info">Nessuna scadenza in arrivo</span>
-        </Link>
-      );
-    }
-    return (
-      <Link key={key} href="/casa/scadenze" className="scheda contatore">
-        <span className="contatore__etichetta">Scadenza</span>
-        <span className="contatore__numero">
-          {howMuch(view.days).number}
-          {view.urgent ? (
-            <span className="pallino-urgente" aria-hidden="true" />
-          ) : null}
-        </span>
-        <span className="contatore__info">
-          {deadlineInfo(view)}
-          {view.urgent ? <VisuallyHidden>, urgente</VisuallyHidden> : null}
-        </span>
-      </Link>
-    );
-  };
-  cards.push(deadlineCard(counters.deadlines[0], "scadenza"));
-
-  if (desktop) {
-    if (counters.todos) {
-      cards.push(
-        <Link key="da-fare" href="/casa/da-fare" className="scheda contatore">
-          <span className="contatore__etichetta">Da fare</span>
-          <span className="contatore__numero">
-            {counters.todos.count}
-            <VisuallyHidden> da fare in casa:</VisuallyHidden>
-          </span>
-          <span className="contatore__info">{counters.todos.info}</span>
-        </Link>,
-      );
-    }
-    if (counters.deadlines[1]) {
-      cards.push(deadlineCard(counters.deadlines[1], "scadenza-2"));
-    }
-  }
-
-  return (
-    <section className="sezione" aria-labelledby={`${p}casa-t`}>
-      <Head
-        id={`${p}casa-t`}
-        title="Casa"
-        info={at > 0 ? <Info>aggiornata alle {formatTime(at)}</Info> : null}
-      />
-      <div
-        className={cx(
-          "griglia-contatori",
-          desktop && cards.length >= 4 && "griglia-contatori--quattro",
-          desktop && cards.length === 3 && "griglia-contatori--tre",
-        )}
-      >
-        {cards}
       </div>
+      {rows.length === 0 ? (
+        <p className="domani__vuoto">{it.tomorrowFree}</p>
+      ) : (
+        <div>
+          {rows.slice(0, TOMORROW_MAX_ROWS).map((row: EventRow) => (
+            <EventRowView key={row.key} row={row} />
+          ))}
+        </div>
+      )}
+      {rows.length > TOMORROW_MAX_ROWS ? (
+        <Link
+          className="domani__link"
+          href={`/calendario/giorno?giorno=${tomorrowKey}`}
+        >
+          {it.tomorrowAll}
+        </Link>
+      ) : null}
     </section>
   );
 }
 
-function deadlineInfo(view: HouseView["shared"][number]): string {
-  const title = `«${view.deadline.title}»`;
-  const { unit } = howMuch(view.days);
-  return unit === null ? `Oggi: ${title}` : `${unit} a ${title}`;
-}
+/* ---------- I prossimi giorni (computer) ---------- */
 
-/* ---------- I tuoi spazi ---------- */
-
-export function SpacesSection({
-  view,
-  p,
-}: {
-  view: SpacesView | null;
-  p: string;
-}) {
-  if (!view) return null;
+export function UpcomingBlock({ days }: { days: UpcomingDay[] }) {
+  const titleId = useId();
   return (
-    <section className="sezione" aria-labelledby={`${p}spazi-t`}>
-      <Head
-        id={`${p}spazi-t`}
-        title="I tuoi spazi"
-        info={
-          <Link href="/spazi" className="sezione__info sezione__link">
-            Spazi
-          </Link>
-        }
-      />
-      <ul className="spazi-fissati">
-        {view.spaces.map((space) => (
-          <li key={space.key}>
-            <Link href={space.href} className="scheda scheda-spazio">
-              <span className="scheda-spazio__icona">
-                <Icon name={space.icon} />
-              </span>
-              <span>
-                <span className="scheda-spazio__titolo">{space.name}</span>
-                <span className="scheda-spazio__info">In arrivo</span>
-              </span>
-            </Link>
-          </li>
-        ))}
-        <li>
-          <Link
-            href="/spazi"
-            className="scheda scheda--tratteggiata scheda-spazio"
-          >
-            <span className="scheda-spazio__icona">
-              <Icon name="layout-grid" />
-            </span>
-            <span>
-              <span className="scheda-spazio__titolo">Spazi</span>
-            </span>
-          </Link>
-        </li>
-      </ul>
+    <section className="prossimi-giorni" aria-labelledby={titleId}>
+      <h2 className="prossimi-giorni__testa" id={titleId}>
+        {it.upcomingTitle}{" "}
+        <span className="t-corpo t-secondario">{it.upcomingFrom}</span>
+      </h2>
+      {days.length === 0 ? (
+        <p className="prossimi-giorni__vuoto">{it.upcomingNothing}</p>
+      ) : (
+        days.map((day) => (
+          <div key={day.dayKey}>
+            <h3 className="prossimi-giorni__giorno">
+              {day.heading}
+              {day.isTomorrow ? " " : null}
+              {day.isTomorrow ? <span>{it.upcomingTomorrow}</span> : null}
+            </h3>
+            {day.rows.map((row) => (
+              <EventRowView key={row.key} row={row} />
+            ))}
+          </div>
+        ))
+      )}
+      <Button
+        variant="quieto"
+        href="/calendario"
+        className="prossimi-giorni__azione"
+      >
+        {it.upcomingOpen}
+      </Button>
     </section>
   );
 }
 
 /* ---------- Starter list, summary ---------- */
 
-export function StarterList({ view, p }: { view: StarterView; p: string }) {
+export function StarterList({ view }: { view: StarterView }) {
+  const titleId = useId();
   return (
-    <section
-      className="scheda scheda--evidenza lista-partenza"
-      aria-labelledby={`${p}lp-t`}
-    >
-      <p className="lista-partenza__sopra">
-        <span>Per cominciare</span>
-        <span>
-          {view.doneCount} di {view.steps.length}
-        </span>
-      </p>
-      <h2 className="lista-partenza__titolo t-titolo-scheda" id={`${p}lp-t`}>
-        {view.title}
-      </h2>
-      <ul className="lista-partenza__passi">
+    <section aria-labelledby={titleId}>
+      <div className="testa-giornata">
+        <div className="testa-giornata__testo">
+          <h2 className="testa-giornata__titolo" id={titleId}>
+            {view.title}
+          </h2>
+          <p className="testa-giornata__meta">
+            {t(it.starterProgress, {
+              done: view.doneCount,
+              total: view.steps.length,
+            })}
+          </p>
+        </div>
+      </div>
+      <ul className="lista-ingresso__passi">
         {view.steps.map((step) => {
-          const classes = cx("passo-partenza", step.done && "is-fatto");
-          const circle = (
-            <span className="passo-partenza__cerchio">
-              {step.done ? <Icon name="check" size="s" /> : null}
-            </span>
-          );
-          const text = (
-            <span className="passo-partenza__testo">
-              {step.text}
-              <VisuallyHidden>
-                {step.done ? ", fatto" : ", da fare"}
-              </VisuallyHidden>
-            </span>
+          const classes = step.done
+            ? "lista-ingresso__passo lista-ingresso__passo--fatto"
+            : "lista-ingresso__passo";
+          // The name starts with the visible text (title, hint, tag) and ends
+          // with the state, so it always contains what is on screen.
+          const visible = [step.title, step.hint, step.tag]
+            .filter(Boolean)
+            .join(" ");
+          const name = `${visible}${step.done ? it.starterDone : it.starterTodo}`;
+          const body = (
+            <>
+              <span className="lista-ingresso__tondo" aria-hidden="true">
+                <Icon name="check" size="s" />
+              </span>
+              <span className="lista-ingresso__testo">
+                <span className="lista-ingresso__titolo">{step.title}</span>
+                {step.hint ? (
+                  <>
+                    {" "}
+                    <span className="lista-ingresso__sotto">{step.hint}</span>
+                  </>
+                ) : null}
+                {step.tag ? (
+                  <>
+                    {" "}
+                    <Tag>{step.tag}</Tag>
+                  </>
+                ) : null}
+              </span>
+            </>
           );
           return (
             <li key={step.key}>
               {step.href ? (
-                <Link href={step.href} className={classes}>
-                  {circle}
-                  {text}
-                  <Icon name="chevron-right" />
+                <Link href={step.href} className={classes} aria-label={name}>
+                  {body}
                 </Link>
               ) : (
-                <div className={classes}>
-                  {circle}
-                  {text}
-                  {step.tag ? <Tag>{step.tag}</Tag> : <span />}
+                <div className={classes} role="group" aria-label={name}>
+                  {body}
                 </div>
               )}
             </li>
@@ -1120,13 +366,13 @@ export function StarterList({ view, p }: { view: StarterView; p: string }) {
 
 function Word({
   children,
-  insieme,
+  together,
 }: {
   children: ReactNode;
-  insieme?: boolean;
+  together?: boolean;
 }) {
   return (
-    <span className={cx("parola", insieme && "parola--insieme")}>
+    <span className={together ? "parola parola--insieme" : "parola"}>
       {children}
     </span>
   );
@@ -1143,59 +389,73 @@ export function Summary({
   /** The person has no linked calendar: a second button leads to the page */
   askForCalendar: boolean;
 }) {
-  const hasShopping = view.shopping > 0;
-
-  const eventPart = view.event ? (
-    <>
-      {view.event.when} c&apos;è <Word>{view.event.title}</Word> alle{" "}
-      {view.event.time}
-    </>
-  ) : null;
+  const tags = {
+    w: (children: ReactNode) => <Word>{children}</Word>,
+    f: (children: ReactNode) => <Word together>{children}</Word>,
+  };
+  const eventPart = view.event
+    ? rich(
+        it.summaryEvent,
+        {
+          when:
+            view.event.when === "today" ? it.summaryToday : it.summaryTomorrow,
+          title: view.event.title,
+          time: view.event.time,
+        },
+        tags,
+      )
+    : null;
   // With the event before it, the sentence goes on in lower case.
-  const lead = view.shopping === 1 ? "manca" : "mancano";
-  const shoppingPart = hasShopping ? (
-    <>
-      {eventPart ? lead : lead.charAt(0).toUpperCase() + lead.slice(1)}{" "}
-      <Word>{view.shopping === 1 ? "1 cosa" : `${view.shopping} cose`}</Word>{" "}
-      dalla spesa
-    </>
-  ) : null;
-
+  const lead = view.shopping === 1 ? it.summaryLeadOne : it.summaryLeadMany;
+  const shoppingPart =
+    view.shopping > 0
+      ? rich(
+          it.summaryShopping,
+          {
+            lead: eventPart ? lead : capitalize(lead),
+            what:
+              view.shopping === 1
+                ? it.summaryThingOne
+                : t(it.summaryThingMany, { count: view.shopping }),
+          },
+          tags,
+        )
+      : null;
   const nothing = !eventPart && !shoppingPart && view.free === null;
   return (
     <section
       className="scheda scheda--evidenza sintesi"
-      aria-label="La casa in una frase"
+      aria-label={it.summaryLabel}
     >
       <p className="sintesi__sopra">
-        {inviter ? <span>Da {inviter}</span> : <span />}
-        <span>Sintesi</span>
+        {inviter ? (
+          <span>{t(it.summaryFrom, { name: inviter })}</span>
+        ) : (
+          <span />
+        )}
+        <span>{it.summaryTag}</span>
       </p>
       <p className="sintesi__frase">
         {nothing ? (
-          "Per ora la casa è tranquilla: niente in programma e niente da comprare."
+          it.summaryNothing
         ) : (
           <>
             {eventPart}
-            {eventPart && shoppingPart ? " e " : null}
+            {eventPart && shoppingPart ? it.summaryAnd : null}
             {shoppingPart}
             {eventPart || shoppingPart ? "." : null}
             {(eventPart || shoppingPart) && view.free ? " " : null}
-            {view.free ? (
-              <>
-                {view.free} siete <Word insieme>liberi insieme</Word>.
-              </>
-            ) : null}
+            {view.free ? rich(it.summaryFree, { day: view.free }, tags) : null}
           </>
         )}
       </p>
       <div className="sintesi__azioni">
         <Button href="/calendario" small>
-          Vedi la settimana
+          {it.summaryWeek}
         </Button>
         {askForCalendar ? (
           <Button href="/calendari-collegati" variant="secondary" small>
-            Collega il calendario
+            {it.summaryLinkCalendar}
           </Button>
         ) : null}
       </div>
@@ -1203,65 +463,142 @@ export function Summary({
   );
 }
 
-/* ---------- Loading ---------- */
+/* ---------- States ---------- */
 
-export function LoadingBody({ desktop }: { desktop: boolean }) {
-  if (!desktop) {
-    return (
-      <div aria-busy="true" aria-live="polite">
-        <VisuallyHidden>Caricamento in corso</VisuallyHidden>
-        <div className="gruppo-skeleton" aria-hidden="true">
-          <Skeleton shape="testo-corto" />
-          <Skeleton shape="grande" />
-        </div>
-        <div className="gruppo-skeleton" aria-hidden="true">
-          <Skeleton shape="testo-corto" />
-          <Skeleton shape="riga" />
-          <Skeleton shape="riga" />
-        </div>
-        <div className="gruppo-skeleton" aria-hidden="true">
-          <Skeleton shape="scheda" />
-        </div>
-      </div>
-    );
-  }
+/** Under the counts: a later reading failed, the page keeps what it has. */
+export function UpdateFailed({
+  at,
+  retrying,
+  onRetry,
+}: {
+  /** Epoch ms of the last reading that worked */
+  at: number;
+  retrying: boolean;
+  onRetry: () => void;
+}) {
   return (
-    <div aria-busy="true" aria-live="polite">
-      <VisuallyHidden>Caricamento in corso</VisuallyHidden>
-      <div className="gruppo-skeleton" aria-hidden="true">
-        <Skeleton shape="riga" />
-      </div>
-      <div className="colonne colonne--due">
-        <div className="gruppo-skeleton" aria-hidden="true">
-          <Skeleton shape="grande" />
-        </div>
-        <div className="gruppo-skeleton" aria-hidden="true">
-          <Skeleton shape="riga" />
-          <Skeleton shape="riga" />
-          <Skeleton shape="riga" />
-        </div>
-      </div>
-      <div className="gruppo-skeleton" aria-hidden="true">
-        <Skeleton shape="scheda" />
+    <Alert variant="errore" icon="triangle-alert">
+      {t(it.updateFailed, { time: formatTime(at) })}{" "}
+      <Button
+        variant="link"
+        loading={retrying}
+        onClick={onRetry}
+        className="oggi-pagina__riprova"
+      >
+        {it.retry}
+      </Button>
+    </Alert>
+  );
+}
+
+/** Nothing could be read at all: in place of the counts and the blocks. */
+export function LoadFailed({
+  reason,
+  retrying,
+  onRetry,
+}: {
+  reason: ReadFailure;
+  retrying: boolean;
+  onRetry: () => void;
+}) {
+  const offline = reason === "network";
+  return (
+    <PageError
+      title={it.errorTitle}
+      text={offline ? it.errorOffline : it.errorGeneric}
+      icon={offline ? "wifi-off" : "circle-alert"}
+      retrying={retrying}
+      onRetry={onRetry}
+    />
+  );
+}
+
+/** A row of the skeleton: circle and two bars, as tall as a real row. */
+function SkeletonRow() {
+  return (
+    <div className="scheletro-oggi__riga">
+      <Skeleton shape="cerchio" className="scheletro-oggi__cerchio" />
+      <div className="scheletro-oggi__testo">
+        <Skeleton className="scheletro-oggi__barra" />
+        <Skeleton className="scheletro-oggi__barra-sotto" />
       </div>
     </div>
   );
 }
 
-export function LoadingSide() {
+/**
+ * What the phone shows under the date and the greeting while the first
+ * reading is going on (og1-12): three counts, the bar of the title and four
+ * rows. The same measures as the real content.
+ */
+export function OggiSkeleton() {
   return (
-    <div aria-busy="true">
-      <div className="gruppo-skeleton" aria-hidden="true">
-        <Skeleton shape="testo-corto" />
-        <Skeleton shape="riga" />
-        <Skeleton shape="riga" />
+    <SkeletonGroup label={it.loading} className="scheletro-oggi__gruppo">
+      <div className="scheletro-oggi__conti">
+        <Skeleton className="scheletro-oggi__conto" />
+        <Skeleton className="scheletro-oggi__conto" />
+        <Skeleton className="scheletro-oggi__conto" />
       </div>
-      <div className="gruppo-skeleton" aria-hidden="true">
-        <Skeleton shape="testo-corto" />
-        <Skeleton shape="riga" />
-        <Skeleton shape="riga" />
-        <Skeleton shape="riga" />
+      <Skeleton className="scheletro-oggi__titolo" />
+      <SkeletonRow />
+      <SkeletonRow />
+      <SkeletonRow />
+      <SkeletonRow />
+    </SkeletonGroup>
+  );
+}
+
+/** The counts of the computer while loading: a dash over the label (06). */
+export function CountsPlaceholder() {
+  const labels = [
+    it.countEvents.other,
+    it.countTodos.other,
+    it.countShopping.other,
+  ];
+  return (
+    <ul className="conti" aria-hidden="true">
+      {labels.map((label) => (
+        <li key={label}>
+          <span className="conti__conto">
+            <span className="conti__numero">–</span>
+            <span className="conti__etichetta">{label}</span>
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The two columns of the computer while loading (06). */
+export function OggiSkeletonColumns() {
+  const titleId = useId();
+  const upcomingId = useId();
+  return (
+    <SkeletonGroup label={it.loading} className="scheletro-oggi__gruppo">
+      <div className="colonne colonne--oggi oggi-pagina__colonne">
+        <section aria-labelledby={titleId}>
+          <div className="testa-giornata">
+            <div className="testa-giornata__testo">
+              <h2 className="testa-giornata__titolo" id={titleId}>
+                {it.dayName}
+              </h2>
+            </div>
+          </div>
+          <SkeletonRow />
+          <SkeletonRow />
+          <SkeletonRow />
+        </section>
+        <div />
+        <section className="prossimi-giorni" aria-labelledby={upcomingId}>
+          <h2 className="prossimi-giorni__testa" id={upcomingId}>
+            {it.upcomingTitle}
+          </h2>
+          <SkeletonRow />
+          <SkeletonRow />
+          <SkeletonRow />
+          <SkeletonRow />
+        </section>
       </div>
-    </div>
+    </SkeletonGroup>
   );
 }

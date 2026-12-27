@@ -57,9 +57,9 @@ select throws_ok(
 select throws_ok(
   $$ insert into public.invitations (household_id, member_id, message)
      values ('11111111-1111-4111-8111-111111111111', 'a1000000-0000-4000-8000-000000000002', repeat('x', 281)) $$,
-  '23514',
+  '42501',
   null,
-  'a message longer than 280 characters is refused'
+  '#952: the message cannot be written by the app'
 );
 select throws_ok(
   $$ update public.invitations set expires_at = now() + interval '1 year' $$,

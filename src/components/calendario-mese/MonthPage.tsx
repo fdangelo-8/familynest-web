@@ -1,17 +1,22 @@
 "use client";
 
-import { usePageSearchParams } from "@/components/ui/AppFrame/usePageSearchParams";
-import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  FilterRow,
+  useCalendarFilter,
+} from "@/components/calendario-filtro/CalendarFilter";
+import { effectiveChosen } from "@/components/calendario-filtro/model";
+import { useNowMinute } from "@/components/calendario/useNowMinute";
+import type { Member } from "@/components/calendario/model";
+import { buildWeek, withInitials } from "@/components/settimana/model";
+import { it as weekIt } from "@/components/settimana/messages/it";
 import { Alert } from "@/components/ui/Alert/Alert";
-import { Button } from "@/components/ui/Button/Button";
 import { ErrorMain } from "@/components/ui/AppFrame/ErrorMain";
+import { usePageSearchParams } from "@/components/ui/AppFrame/usePageSearchParams";
+import { Button } from "@/components/ui/Button/Button";
 import { IconButton } from "@/components/ui/IconButton/IconButton";
-import { Lens } from "@/components/ui/Lens/Lens";
-import { useCalendarLens } from "@/components/calendario/useCalendarLens";
-import { useIsDesktop, useMediaQuery } from "@/components/ui/overlay";
 import { SectionSwitcher } from "@/components/ui/SegmentedControl/SectionSwitcher";
 import { Skeleton, SkeletonGroup } from "@/components/ui/Skeleton/Skeleton";
-import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
 import {
   formatTime,
   getMonthGridDays,
@@ -23,95 +28,87 @@ import {
   startOfDay,
   toDayKey,
 } from "@/lib/datetime";
-import { holidayName } from "@/lib/holidays";
-import type { Member } from "@/components/calendario/model";
-import { useNowMinute } from "@/components/calendario/useNowMinute";
-import { usePeriodData } from "@/components/calendario/usePeriodData";
+import { t } from "@/lib/i18n";
+import { it as baseIt } from "@/lib/i18n/messages/it";
 import { ChosenDay } from "./ChosenDay";
-import { MonthGrid } from "./MonthGrid";
+import { MonthGrid, MonthLegend } from "./MonthGrid";
+import { it } from "./messages/it";
 import {
-  buildChosenDay,
   buildMonthCells,
   defaultChoice,
   monthTitle,
+  monthTitleParts,
 } from "./model";
+import { useMonthData } from "./useMonthData";
 
 const EMPTY_MEMBERS: readonly Member[] = [];
 const PATH = "/calendario/mese";
+const TITLE_ID = "mese-titolo";
 
-/** Left-click without modifiers: the ones that stay on the page. */
-function isPlainClick(event: MouseEvent<HTMLElement>): boolean {
+/** Under the grid while the month is read: a day with its rows (ap1-27). */
+function LoadingBody() {
   return (
-    event.button === 0 &&
-    !event.metaKey &&
-    !event.ctrlKey &&
-    !event.shiftKey &&
-    !event.altKey
-  );
-}
-
-function OpeningBody({ desktop }: { desktop: boolean }) {
-  if (!desktop) {
-    return (
-      <SkeletonGroup>
-        <Skeleton shape="grande" />
-        <Skeleton shape="riga" />
-        <Skeleton shape="riga" />
-      </SkeletonGroup>
-    );
-  }
-  return (
-    <div className="colonne colonne--pannello">
-      <SkeletonGroup className="colonna">
-        <Skeleton shape="grande" />
-        <Skeleton shape="grande" />
-      </SkeletonGroup>
-      <aside className="colonna">
-        <div className="gruppo-skeleton" aria-busy="true">
-          <Skeleton shape="riga" />
-          <Skeleton shape="riga" />
-        </div>
-      </aside>
-    </div>
+    <SkeletonGroup className="settimana__caricamento">
+      <div className="settimana__scheletro-giorno">
+        <Skeleton shape="testo-corto" />
+        {[0, 1].map((index) => (
+          <div key={index} className="settimana__scheletro-riga">
+            <Skeleton shape="cerchio" />
+            <div className="settimana__scheletro-barre">
+              <Skeleton shape="testo" />
+              <Skeleton shape="testo-corto" />
+            </div>
+          </div>
+        ))}
+      </div>
+    </SkeletonGroup>
   );
 }
 
 function MonthContent({ nowMs }: { nowMs: number }) {
   const searchParams = usePageSearchParams();
-  // The computer shell starts at 900 px, the computer layout of the page at
-  // 1024 px: in between the page draws its phone layout and keeps its h1.
-  const wide = useMediaQuery("(min-width: 1024px)");
-  const isDesktop = useIsDesktop() && wide;
-  const lens = useCalendarLens();
+  const filter = useCalendarFilter();
 
   const todayKey = toDayKey(nowMs);
   const todayMonth = getMonthStartKey(todayKey);
   // The month without an address parameter is the one of the day the page was
-  // opened (or of the last «Oggi»): it does not slide by itself at midnight.
-  const [fallbackMonth, setFallbackMonth] = useState(todayMonth);
+  // opened: it does not slide by itself at midnight.
+  const [fallbackMonth] = useState(todayMonth);
   const monthKey = parseMonthParam(
     searchParams.get("mese"),
     startOfDay(fallbackMonth),
   );
-  const monthIsToday = monthKey === todayMonth;
 
   // One reading per month: the grid, from its Monday to its Sunday (28 to 42 days).
   const gridDays = useMemo(() => getMonthGridDays(monthKey), [monthKey]);
-  const { entry, roster, failed, retrying, retry } = usePeriodData(
+  const { entry, roster, failed, retrying, retry } = useMonthData(
     gridDays[0]?.key ?? monthKey,
     gridDays.length,
   );
-  const members = roster?.members ?? EMPTY_MEMBERS;
+  const people = useMemo(
+    () => withInitials(roster?.members ?? EMPTY_MEMBERS),
+    [roster],
+  );
   const meId = roster?.meId ?? null;
+  const rosterIds = useMemo(() => people.map((person) => person.id), [people]);
+  const chosen = useMemo(
+    () => effectiveChosen(filter.chosen, rosterIds),
+    [filter.chosen, rosterIds],
+  );
 
-  // The chosen day is decided when the month opens and then stays (a change of
-  // lens or the clock do not move it).
+  // The chosen day is decided when the month opens and then stays (a change
+  // of filter or the clock do not move it).
   const [choice, setChoice] = useState(() => ({
     monthKey,
     dayKey: defaultChoice(monthKey, todayKey),
+    touched: false,
   }));
   if (choice.monthKey !== monthKey) {
-    setChoice({ monthKey, dayKey: defaultChoice(monthKey, todayKey) });
+    setChoice({
+      monthKey,
+      dayKey: defaultChoice(monthKey, todayKey),
+      touched: false,
+    });
   }
   const chosenKey =
     choice.monthKey === monthKey
@@ -126,35 +123,37 @@ function MonthContent({ nowMs }: { nowMs: number }) {
       buildMonthCells({
         monthKey,
         events: entry?.events ?? null,
-        members,
+        overlaps: entry?.overlaps ?? [],
+        occasions: entry?.occasions ?? [],
+        schoolDaysOff: entry?.schoolDaysOff ?? [],
+        members: people,
         meId,
-        lens,
+        chosen,
         todayKey,
+        nowMs,
       }),
-    [monthKey, entry, members, meId, lens, todayKey],
+    [monthKey, entry, people, meId, chosen, todayKey, nowMs],
   );
   const chosenCell = cells.find((cell) => cell.day.key === chosenKey);
-  const chosenView = useMemo(
-    () =>
-      entry
-        ? buildChosenDay({
-            dayKey: chosenKey,
-            events: entry.events,
-            members,
-            meId,
-            lens,
-            todayKey,
-          })
-        : null,
-    [entry, chosenKey, members, meId, lens, todayKey],
-  );
+  const chosenModel = useMemo(() => {
+    if (!entry) return null;
+    const week = buildWeek({
+      weekKey: getWeekStartKey(chosenKey),
+      events: entry.events,
+      overlaps: entry.overlaps,
+      members: people,
+      meId,
+      chosen,
+      todayKey,
+      nowMs,
+    });
+    return week.days.find((day) => day.key === chosenKey) ?? null;
+  }, [entry, chosenKey, people, meId, chosen, todayKey, nowMs]);
 
   const showPageError = failed && entry === undefined && roster === null;
   const showMonthError = failed && entry === undefined && roster !== null;
   const showAlert = failed && entry !== undefined;
-  // Opening: nothing was ever read, so no grid yet. Later months keep the grid.
-  const opening = !failed && entry === undefined && roster === null;
-  const loading = !failed && entry === undefined && roster !== null;
+  const loading = !failed && entry === undefined;
 
   // The alert goes away while the focus was on «Riprova»: the focus would be
   // lost, so it goes to the title.
@@ -179,167 +178,103 @@ function MonthContent({ nowMs }: { nowMs: number }) {
     window.history.pushState(null, "", `${PATH}?mese=${key.slice(0, 7)}`);
     setAnnouncedMonth(key);
   };
-  const goToday = () => {
-    window.history.pushState(null, "", PATH);
-    setFallbackMonth(todayMonth);
-    setAnnouncedMonth(todayMonth);
-    headingRef.current?.focus({ preventScroll: true });
-  };
 
   const switcherItems = [
     {
       key: "giorno",
-      label: "Giorno",
+      label: weekIt.viewDay,
       href: `/calendario/giorno?giorno=${chosenKey}`,
     },
     {
       key: "settimana",
-      label: "Settimana",
+      label: weekIt.viewWeek,
       href: `/calendario?settimana=${getWeekStartKey(chosenKey)}`,
     },
-    {
-      key: "mese",
-      label: "Mese",
-      href: `${PATH}?mese=${monthKey.slice(0, 7)}`,
-    },
+    { key: "mese", label: weekIt.viewMonth, href: PATH },
   ];
-
-  const period = (
-    <div className={monthIsToday ? "periodo" : "periodo periodo--con-oggi"}>
-      <h1 className="t-titolo-pagina" tabIndex={-1} ref={headingRef}>
-        {monthTitle(monthKey)}
-      </h1>
-      <div className="periodo__frecce">
-        <IconButton
-          icon="chevron-left"
-          aria-label="Mese precedente"
-          onClick={() => goTo(getPreviousMonthKey(monthKey))}
-        />
-        <IconButton
-          icon="chevron-right"
-          aria-label="Mese successivo"
-          onClick={() => goTo(getNextMonthKey(monthKey))}
-        />
-      </div>
-      {monthIsToday ? null : (
-        <div className="periodo__oggi">
-          <Button
-            variant="link"
-            href={PATH}
-            onClick={(event) => {
-              if (!isPlainClick(event)) return;
-              event.preventDefault();
-              goToday();
-            }}
-          >
-            Oggi
-          </Button>
-        </div>
-      )}
-    </div>
-  );
-
-  const switcher = (
-    <SectionSwitcher
-      aria-label="Vista del calendario"
-      items={switcherItems}
-      current="mese"
-    />
-  );
-
-  const status = (
-    <div role="status" className="visivamente-nascosto">
-      {announcedMonth === monthKey && entry ? monthTitle(monthKey) : ""}
-    </div>
-  );
 
   const retryButton = (
     <Button variant="link" loading={retrying} onClick={retry}>
-      Riprova
+      {baseIt.retry}
     </Button>
   );
+  // «Riprova» sits in the sentence, as in the week and in the day.
   const alert = showAlert ? (
-    <Alert variant="errore" icon="wifi-off" action={retryButton}>
-      Non riusciamo ad aggiornare il calendario. Vedi gli impegni salvati alle{" "}
-      {formatTime(entry?.readAt ?? nowMs)}.
+    <Alert variant="errore" icon="triangle-alert">
+      {t(it.updateFailed, { time: formatTime(entry?.readAt ?? nowMs) })}{" "}
+      {retryButton}
+    </Alert>
+  ) : showMonthError ? (
+    <Alert variant="errore" icon="triangle-alert">
+      {it.monthFailed} {retryButton}
     </Alert>
   ) : null;
-  const monthError = showMonthError ? (
-    <Alert variant="errore" icon="wifi-off" action={retryButton}>
-      Non riusciamo a caricare questo mese. Controlla la connessione e riprova.
-    </Alert>
-  ) : null;
 
-  const grid = (
-    <div aria-busy={loading ? "true" : undefined}>
-      {loading ? <VisuallyHidden>Caricamento in corso</VisuallyHidden> : null}
-      <MonthGrid
-        title={monthTitle(monthKey)}
-        cells={cells}
-        meId={meId}
-        chosenKey={chosenKey}
-        onChoose={(dayKey) => setChoice({ monthKey, dayKey })}
-      />
-    </div>
-  );
-
-  const section = chosenCell ? (
-    <ChosenDay
-      day={chosenCell.day}
-      holiday={holidayName(chosenKey)}
-      isToday={chosenCell.isToday}
-      isPast={chosenKey < todayKey}
-      inMonth={chosenCell.inMonth}
-      view={chosenView}
-      loading={loading}
-      members={members}
-      meId={meId}
-      nowMs={nowMs}
-    />
-  ) : null;
-
-  if (!isDesktop) {
-    return (
-      <main id="contenuto" tabIndex={-1} className="pagina pagina-desktop">
-        {period}
-        <div className="contenitore-selettore">{switcher}</div>
-        {alert}
-        {monthError}
-        {opening ? (
-          <OpeningBody desktop={false} />
-        ) : (
-          <>
-            {grid}
-            {section}
-          </>
-        )}
-        {status}
-      </main>
-    );
-  }
-
+  const title = monthTitleParts(monthKey);
   return (
     <main id="contenuto" tabIndex={-1} className="pagina pagina-desktop">
-      <div className="intestazione-desktop">
-        {period}
-        <div className="intestazione-desktop__azioni">
-          <Lens />
-          {switcher}
+      <div className="mese">
+        <div className="contenitore-selettore">
+          <SectionSwitcher
+            aria-label={weekIt.viewLabel}
+            items={switcherItems}
+            current="mese"
+            className="selettore--vista"
+          />
+        </div>
+        <div className="periodo">
+          <h1
+            id={TITLE_ID}
+            className="settimana__intervallo"
+            tabIndex={-1}
+            ref={headingRef}
+          >
+            {title.month} <span className="periodo__anno">{title.year}</span>
+          </h1>
+          <div className="periodo__frecce">
+            <IconButton
+              icon="chevron-left"
+              aria-label={it.previousMonth}
+              className="btn-icona--nudo"
+              onClick={() => goTo(getPreviousMonthKey(monthKey))}
+            />
+            <IconButton
+              icon="chevron-right"
+              aria-label={it.nextMonth}
+              className="btn-icona--nudo"
+              onClick={() => goTo(getNextMonthKey(monthKey))}
+            />
+          </div>
+        </div>
+        <FilterRow
+          people={people}
+          chosen={chosen}
+          loading={roster === null}
+          onAll={filter.chooseAll}
+          onToggle={(id) => filter.toggle(id, rosterIds)}
+        />
+        {alert}
+        <MonthGrid
+          labelledBy={TITLE_ID}
+          cells={cells}
+          meId={meId}
+          chosenKey={chosenKey}
+          showChosen={entry !== undefined || choice.touched}
+          onChoose={(dayKey) => setChoice({ monthKey, dayKey, touched: true })}
+        />
+        {entry !== undefined ? <MonthLegend /> : null}
+        {loading ? <LoadingBody /> : null}
+        {chosenCell && !loading ? (
+          <ChosenDay
+            day={chosenCell.day}
+            inMonth={chosenCell.inMonth}
+            model={chosenModel}
+          />
+        ) : null}
+        <div role="status" className="visivamente-nascosto">
+          {announcedMonth === monthKey && entry ? monthTitle(monthKey) : ""}
         </div>
       </div>
-      {opening ? (
-        <OpeningBody desktop />
-      ) : (
-        <div className="colonne colonne--pannello">
-          <div className="colonna">
-            {alert}
-            {monthError}
-            {grid}
-          </div>
-          <aside className="colonna">{section}</aside>
-        </div>
-      )}
-      {status}
     </main>
   );
 }
@@ -350,7 +285,7 @@ export function MonthPage() {
   if (nowMs === 0) {
     return (
       <main id="contenuto" tabIndex={-1} className="pagina pagina-desktop">
-        <SkeletonGroup className="colonna">
+        <SkeletonGroup className="mese">
           <Skeleton shape="titolo" />
           <Skeleton shape="riga" />
           <Skeleton shape="riga" />

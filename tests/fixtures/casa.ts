@@ -212,6 +212,8 @@ export type TodoSpec = {
   title: string;
   /** Name of the member who takes care of it (adult or child) */
   assignee?: string;
+  /** Names of more people who take care of it (written with `create_todo`) */
+  assignees?: string[];
   /** Name of the member it is for (any kind) */
   forMember?: string;
   due?: Day;
@@ -374,15 +376,26 @@ export async function buildNest(
         await nest.signInContext(page.context(), baseURL, who);
       },
       async todo(who, spec) {
-        const { error: insertError } = await apiOf(who)
-          .from("todos")
-          .insert({
-            title: spec.title,
-            assignee_member_id: memberId(spec.assignee),
-            for_member_id: memberId(spec.forMember),
-            due_date: spec.due ?? null,
-            is_private: spec.priv ?? false,
-          });
+        const people = spec.assignees?.map((label) => memberId(label)!);
+        const { error: insertError } = people
+          ? await apiOf(who).rpc("create_todo", {
+              p_title: spec.title,
+              p_assignee_member_ids: people,
+              ...(spec.forMember
+                ? { p_for_member_id: memberId(spec.forMember)! }
+                : {}),
+              ...(spec.due ? { p_due_date: spec.due } : {}),
+              p_is_private: spec.priv ?? false,
+            })
+          : await apiOf(who)
+              .from("todos")
+              .insert({
+                title: spec.title,
+                assignee_member_id: memberId(spec.assignee),
+                for_member_id: memberId(spec.forMember),
+                due_date: spec.due ?? null,
+                is_private: spec.priv ?? false,
+              });
         if (insertError) throw new Error("Cosa da fare di prova non creata");
         const id = await idByTitle("todos", spec.title);
         if (spec.doneAt) {

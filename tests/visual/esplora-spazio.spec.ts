@@ -232,7 +232,7 @@ test("spazio che non c'è", async ({ page, baseURL }) => {
     await page.clock.install({ time: NOW });
     await page.goto(SPACE_PATH("non-esiste"));
     await expect(
-      page.getByRole("heading", { name: /Questa pagina non c.è/ }),
+      page.getByRole("heading", { name: /Qui non c.è niente/ }),
     ).toBeVisible();
     await shoot(page, "non-trovata.png");
   });

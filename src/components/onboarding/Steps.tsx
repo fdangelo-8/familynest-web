@@ -1,8 +1,19 @@
 /** Step indicator of the onboarding: informative only, never focusable. */
-export function Steps({ current, total }: { current: number; total: number }) {
+export function Steps({
+  current,
+  total,
+  centered = false,
+}: {
+  current: number;
+  total: number;
+  /** Centered in the bar (`.tacche-passi--centro`, invitation #879) */
+  centered?: boolean;
+}) {
   return (
     <div
-      className="tacche-passi"
+      className={
+        centered ? "tacche-passi tacche-passi--centro" : "tacche-passi"
+      }
       role="progressbar"
       aria-valuemin={1}
       aria-valuemax={total}

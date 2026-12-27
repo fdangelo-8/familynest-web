@@ -8,6 +8,7 @@ import { NORMAL_TODOS, installTodosFake } from "../fixtures/todos-fake";
 import { installNotificheFake } from "../fixtures/notifiche-visuale";
 import { waitForAnimationsToEnd } from "../fixtures/animations";
 import { installOggiFake } from "../fixtures/oggi-visuale";
+import { freezePasswordDate } from "../fixtures/profilo-visuale";
 import { hasTestUser, signInAs } from "../fixtures/visual-login";
 
 // Layout and navigation (#10): the app frame in every section, at 390 and
@@ -91,7 +92,7 @@ async function open(page: import("@playwright/test").Page, route: string) {
   }
   if (isSpesa) await expect(page.getByTestId("spesa-riga")).toHaveCount(7);
   if (isNotifiche) {
-    await expect(page.getByTestId("notifica")).toHaveCount(5, {
+    await expect(page.getByTestId("notifica")).toHaveCount(4, {
       timeout: 20_000,
     });
   }
@@ -114,6 +115,8 @@ for (const p of PAGES) {
       await expect(page.locator("input.campo-ricerca__input")).toBeFocused();
       await waitForAnimationsToEnd(page);
     }
+    // The day the password was set is real: pinned in the reference (#1055).
+    if (p.route === "/profilo") await freezePasswordDate(page);
     await expect(page).toHaveScreenshot(`${p.file}.png`);
   });
 }
@@ -134,7 +137,7 @@ test("cornice: lente su «Nest» in Oggi", async ({ page }) => {
 test("cornice: indirizzo inesistente dentro la cornice", async ({ page }) => {
   await open(page, "/pippo");
   await expect(
-    page.getByRole("heading", { level: 1, name: /Questa pagina non c.è/ }),
+    page.getByRole("heading", { level: 1, name: /Qui non c.è niente/ }),
   ).toBeVisible();
   await expect(page).toHaveScreenshot("non-trovata.png");
 });

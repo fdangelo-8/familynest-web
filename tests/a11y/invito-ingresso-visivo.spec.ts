@@ -4,6 +4,7 @@ import {
   throwawayConfigured,
   throwawaySkipReason,
 } from "../fixtures/throwaway-user";
+import { expectAnonymousGroup } from "../fixtures/invito-ingresso";
 import {
   answerContinue,
   caseNest,
@@ -116,9 +117,9 @@ test.describe("invito · benvenuto (07) · accessibilità", () => {
     await waitWelcome(page);
     await expectNoBlocking(page);
     await expectStructure(page);
-    await expect(
-      page.getByRole("img", { name: "Marco e altri 3 nel Nest" }).first(),
-    ).toBeAttached();
+    // Anonymous visitor (#889, R3 of A22 #555): the group is named today and
+    // empty and hidden from screen readers after the migration. Both are valid.
+    await expectAnonymousGroup(page, { label: "Marco e altri 3 nel Nest" });
     // D-1: only initials and colours before the sign-in.
     const html = await page.content();
     for (const secret of [...PRIVATE, nest.token, nest.inviteeId]) {
@@ -133,12 +134,14 @@ test.describe("invito · benvenuto (07) · accessibilità", () => {
     await waitWelcome(page);
     await expectNoBlocking(page);
     await expectStructure(page);
-    await expect(
-      page.getByRole("img", { name: "Marco e altri 8 nel Nest" }).first(),
-    ).toBeAttached();
-    await expect(
-      page.locator(".avatar--altri").filter({ visible: true }),
-    ).toHaveText("+6");
+    const mode = await expectAnonymousGroup(page, {
+      label: "Marco e altri 8 nel Nest",
+    });
+    if (mode === "full") {
+      await expect(
+        page.locator(".avatar--altri").filter({ visible: true }),
+      ).toHaveText("+6");
+    }
   });
 
   test("tastiera: ordine del fuoco, anello visibile, nessuna trappola, aree di tocco", async ({

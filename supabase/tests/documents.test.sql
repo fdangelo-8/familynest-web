@@ -106,11 +106,11 @@ select ok(
   'neither anon nor service_role executes the RPC of the page'
 );
 select ok(
-  has_function_privilege('service_role', 'public.list_document_files_to_remove(integer)', 'execute')
+  has_function_privilege('service_role', 'public.list_document_files_to_remove(integer, text)', 'execute')
   and has_function_privilege('service_role', 'public.run_documents_job(uuid, timestamptz)', 'execute')
-  and not has_function_privilege('authenticated', 'public.list_document_files_to_remove(integer)', 'execute')
+  and not has_function_privilege('authenticated', 'public.list_document_files_to_remove(integer, text)', 'execute')
   and not has_function_privilege('authenticated', 'public.run_documents_job(uuid, timestamptz)', 'execute')
-  and not has_function_privilege('anon', 'public.list_document_files_to_remove(integer)', 'execute')
+  and not has_function_privilege('anon', 'public.list_document_files_to_remove(integer, text)', 'execute')
   and not has_function_privilege('anon', 'public.run_documents_job(uuid, timestamptz)', 'execute'),
   'the RPC of the server and of the job are for service_role only'
 );
@@ -130,7 +130,7 @@ select ok(
      'public.finish_document_upload(uuid)'::regprocedure,
      'public.update_document(uuid, text, public.document_topic, boolean, uuid)'::regprocedure,
      'public.get_document_space()'::regprocedure,
-     'public.list_document_files_to_remove(integer)'::regprocedure,
+     'public.list_document_files_to_remove(integer, text)'::regprocedure,
      'public.run_documents_job(uuid, timestamptz)'::regprocedure
    )),
   'the RPC are security definer with an empty search_path'

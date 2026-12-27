@@ -172,6 +172,7 @@ const EVENTS: KeyedEvent[] = keyEvents([
 const OVERLAPS: EventOverlap[] = [
   {
     memberId: "marco",
+    day: "2027-06-10",
     eventId: "e9",
     startsAt: at(10, "17:00"),
     endsAt: at(10, "18:30"),
@@ -179,6 +180,7 @@ const OVERLAPS: EventOverlap[] = [
   },
   {
     memberId: "marco",
+    day: "2027-06-10",
     eventId: "e10",
     startsAt: at(10, "18:00"),
     endsAt: at(10, "19:00"),

@@ -8,6 +8,7 @@
 
 import { DEFAULT_LOCALE, LOCALE_TAGS, TIME_ZONE } from "./i18n/config";
 import { capitalize } from "./i18n/format";
+import { baseMessages, getLocale } from "./i18n";
 
 const LOCALE = LOCALE_TAGS[DEFAULT_LOCALE];
 const MS_PER_MINUTE = 60_000;
@@ -513,6 +514,15 @@ export function formatTimeRange(start: Instant, end: Instant): string {
 }
 
 /**
+ * `9:30–11:00`: as `formatTimeRange` but with the dash and no spaces around
+ * it. Used by the calendar on the computer (A4c, #796); phone and tablet keep
+ * `formatTimeRange`.
+ */
+export function formatTimeRangeCompact(start: Instant, end: Instant): string {
+  return `${formatTime(start)}–${formatTime(end)}`;
+}
+
+/**
  * `Martedì 20` (capitalized by default). With `withMonth` the month follows
  * (`Domenica 1 novembre`), for the days of the second month in a week.
  */
@@ -530,12 +540,32 @@ export function formatDayNumber(
   return capitalized ? capitalize(text) : text;
 }
 
-/** `Buongiorno` 05:00-12:59, `Buon pomeriggio` 13:00-17:59, else `Buonasera`. */
-export function formatGreeting(now: Instant = new Date()): string {
+export type DayMoment = "mattina" | "pomeriggio" | "sera" | "notte";
+
+/**
+ * Moment of the day in Rome time: mattina 05:00-12:59, pomeriggio
+ * 13:00-18:59, sera 19:00-21:59, notte 22:00-04:59.
+ */
+export function dayMoment(now: Instant = new Date()): DayMoment {
   const { hour } = romeParts(now);
-  if (hour >= 5 && hour < 13) return "Buongiorno";
-  if (hour >= 13 && hour < 18) return "Buon pomeriggio";
-  return "Buonasera";
+  if (hour >= 5 && hour < 13) return "mattina";
+  if (hour >= 13 && hour < 19) return "pomeriggio";
+  if (hour >= 19 && hour < 22) return "sera";
+  return "notte";
+}
+
+/**
+ * The «day of the splash» (#507, answer 155): the Rome day of an instant, but
+ * the day changes at 04:00, so before 04:00 it is still the day before.
+ */
+export function splashDayKey(now: Instant = new Date()): string {
+  const key = toDayKey(now);
+  return romeParts(now).hour < 4 ? addDaysToDayKey(key, -1) : key;
+}
+
+/** `Buongiorno`, `Buon pomeriggio`, `Buona sera` or `Buona notte` (texts in the base messages). */
+export function formatGreeting(now: Instant = new Date()): string {
+  return baseMessages[getLocale()].greeting[dayMoment(now)];
 }
 
 function weekdayName(value: Instant): string {

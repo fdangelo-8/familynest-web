@@ -8,6 +8,7 @@ import {
   recoveryCookieOptions,
 } from "@/lib/auth/recovery-cookie";
 import { safeNextPath } from "@/lib/auth/safe-next";
+import { cookieOptionsFor, isSharedDevice } from "@/lib/auth/shared-device";
 import { INVITE_WELCOME_PATH, readInviteToken } from "@/lib/invitations";
 import { createClient } from "@/lib/supabase/server";
 
@@ -82,7 +83,10 @@ export async function GET(request: NextRequest) {
       response.cookies.set(
         RECOVERY_COOKIE_NAME,
         newRecoveryCookieValue(),
-        recoveryCookieOptions(origin),
+        cookieOptionsFor(
+          recoveryCookieOptions(origin),
+          isSharedDevice(request.cookies),
+        ),
       );
       return response;
     }

@@ -1,4 +1,4 @@
-import { createClient } from "@supabase/supabase-js";
+import { createLocalAdminClient } from "../fixtures/admin-locale";
 import { test as plain } from "@playwright/test";
 import { createEvent } from "../fixtures/calendario";
 import { expect, isMobileProject, setClock, test } from "../fixtures/casa";
@@ -177,9 +177,7 @@ plain.describe("seed: lista di partenza completata (#231)", () => {
   plain(
     "l) starter_list_completed_at è valorizzato in Casa D'Angelo e in Casa Bianchi",
     async () => {
-      const admin = createClient(supabaseUrl!, secretKey!, {
-        auth: { persistSession: false },
-      });
+      const admin = createLocalAdminClient();
       const { data, error } = await admin
         .from("households")
         .select("id, name, starter_list_completed_at")

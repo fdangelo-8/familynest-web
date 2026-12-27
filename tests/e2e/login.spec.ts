@@ -1,4 +1,4 @@
-import { createClient } from "@supabase/supabase-js";
+import { createLocalAdminClient } from "../fixtures/admin-locale";
 import {
   expect,
   test,
@@ -516,9 +516,7 @@ async function newcomer(): Promise<Resident> {
 
 /** A valid link, generated with the admin API: no mail is sent. */
 async function magicLink(address: string, next?: string) {
-  const admin = createClient(supabaseUrl as string, secretKey as string, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  });
+  const admin = createLocalAdminClient({ autoRefreshToken: false });
   const { data, error } = await admin.auth.admin.generateLink({
     type: "magiclink", // the stored token also verifies as `email`
     email: address,

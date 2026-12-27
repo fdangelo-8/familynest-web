@@ -56,6 +56,19 @@ export type SpesaFake = {
 const BASE = Date.parse("2026-10-19T09:00:00Z");
 const HOUSEHOLD = "00000000-0000-4000-8000-0000000000aa";
 
+/**
+ * A route that fulfils a request never reaches the network, so the offline
+ * mode of the context does not stop it: the fake looks at the page itself, as
+ * the real server could not be reached (a write waits for the connection).
+ */
+async function isOffline(page: Page): Promise<boolean> {
+  try {
+    return !(await page.evaluate(() => navigator.onLine));
+  } catch {
+    return false;
+  }
+}
+
 function uuid(n: number): string {
   return `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 }
@@ -167,6 +180,7 @@ export async function installSpesaFake(
       const list = await ensureRows();
       return json(route, 200, list);
     }
+    if (await isOffline(page)) return route.abort("internetdisconnected");
     if (writesRefused) {
       return json(route, 403, { code: "42501", message: "fake refusal" });
     }
@@ -207,6 +221,7 @@ export async function installSpesaFake(
       if (route.request().method() === "OPTIONS") {
         return route.fulfill({ status: 204, headers: CORS });
       }
+      if (await isOffline(page)) return route.abort("internetdisconnected");
       if (writesRefused) {
         return json(route, 403, { code: "42501", message: "fake refusal" });
       }
@@ -220,6 +235,21 @@ export async function installSpesaFake(
       return json(route, 200, gone);
     },
   );
+
+  await page.route("**/rest/v1/rpc/clear_shopping_list", async (route) => {
+    if (route.request().method() === "OPTIONS") {
+      return route.fulfill({ status: 204, headers: CORS });
+    }
+    if (await isOffline(page)) return route.abort("internetdisconnected");
+    if (writesRefused) {
+      return json(route, 403, { code: "42501", message: "fake refusal" });
+    }
+    const list = await ensureRows();
+    const gone = [...list];
+    removed.push(...gone);
+    rows = [];
+    return json(route, 200, gone);
+  });
 
   await page.route("**/rest/v1/rpc/restore_shopping_items", async (route) => {
     if (route.request().method() === "OPTIONS") {

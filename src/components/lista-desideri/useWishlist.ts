@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MEMBER_COLORS, type MemberColor } from "@/components/ui/Avatar/Avatar";
 import { createClient } from "@/lib/supabase/client";
-import { photoSrcOf, type WishItem, type WishlistData } from "./model";
+import type { WishItem, WishlistData } from "./model";
 
 export type WishlistStatus = "loading" | "ready" | "error" | "missing";
 
@@ -21,16 +21,17 @@ function asList<T>(value: T | T[] | null | undefined): T[] {
 
 /**
  * Reads the child and the list with the session of the signed-in user (RLS
- * decides what is visible). «Now» is taken here, in the browser. The code of
- * the link is not read: it is only needed when sharing. On a failure only the
- * fact is kept: the error objects can carry the rows, so they are never read,
- * shown or logged.
+ * decides what is visible). «Now» is taken here, in the browser. Only what the
+ * page shows is read: never the name of who gives, the address of a shop, a
+ * photo or the code of the link (it is only needed when sharing). On a failure
+ * only the fact is kept: the error objects can carry the rows, so they are
+ * never read, shown or logged.
  */
 async function readWishlist(childId: string): Promise<ReadResult> {
   try {
     const supabase = createClient();
     const now = new Date();
-    const [member, list] = await Promise.all([
+    const [member, list, session] = await Promise.all([
       supabase
         .from("household_members")
         .select("id, kind, name, color, birth_date")
@@ -39,41 +40,62 @@ async function readWishlist(childId: string): Promise<ReadResult> {
       supabase
         .from("wishlists")
         .select(
-          "id, wishlist_items(id, title, url, shop_name, price_cents, note, created_at, wishlist_item_photos(content_type, data), wishlist_reservations(giver_name, created_at)), wishlist_share_links(expires_at, disabled_at, created_at)",
+          "id, wishlist_items(id, title, note, private_note, price_cents, occasion, added_by_member_id, created_at, wishlist_reservations(item_id)), wishlist_share_links(expires_at, disabled_at, created_at)",
         )
         .eq("member_id", childId)
         .maybeSingle(),
+      supabase.auth.getSession(),
     ]);
-    if (member.error || list.error) return { kind: "error" };
+    if (member.error || list.error || session.error) return { kind: "error" };
 
     const child = member.data;
     if (!child || child.kind !== "child") return { kind: "missing" };
     if (!isMemberColor(child.color)) return { kind: "error" };
 
-    const items: WishItem[] = asList(list.data?.wishlist_items).map((item) => {
-      const photo = asList(item.wishlist_item_photos)[0];
-      const reservation = asList(item.wishlist_reservations)[0];
-      return {
-        id: item.id,
-        title: item.title,
-        url: item.url,
-        shopName: item.shop_name,
-        priceCents: item.price_cents,
-        note: item.note,
-        photoSrc: photoSrcOf(photo?.content_type, photo?.data),
-        createdAt: item.created_at,
-        giverName: reservation?.giver_name ?? null,
-        takenAt: reservation?.created_at ?? null,
-      };
-    });
-    const active = asList(list.data?.wishlist_share_links).find(
+    const rows = asList(list.data?.wishlist_items);
+    const authorIds = [
+      ...new Set(
+        rows
+          .map((item) => item.added_by_member_id)
+          .filter((id): id is string => id !== null),
+      ),
+    ];
+    const userId = session.data.session?.user.id ?? null;
+    const [authors, me] = await Promise.all([
+      authorIds.length > 0
+        ? supabase
+            .from("household_members")
+            .select("id, name")
+            .in("id", authorIds)
+        : Promise.resolve({ data: [], error: null }),
+      userId
+        ? supabase
+            .from("household_members")
+            .select("id")
+            .eq("user_id", userId)
+            .maybeSingle()
+        : Promise.resolve({ data: null, error: null }),
+    ]);
+    if (authors.error || me.error) return { kind: "error" };
+
+    const items: WishItem[] = rows.map((item) => ({
+      id: item.id,
+      title: item.title,
+      note: item.note,
+      privateNote: item.private_note,
+      priceCents: item.price_cents,
+      occasion: item.occasion,
+      addedById: item.added_by_member_id,
+      createdAt: item.created_at,
+      reserved: asList(item.wishlist_reservations).length > 0,
+    }));
+    const links = asList(list.data?.wishlist_share_links);
+    const active = links.find(
       (link) => link.disabled_at === null && new Date(link.expires_at) > now,
     );
     const latest = active
       ? undefined
-      : [...asList(list.data?.wishlist_share_links)].sort((a, b) =>
-          b.created_at.localeCompare(a.created_at),
-        )[0];
+      : [...links].sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
 
     return {
       kind: "ok",
@@ -85,6 +107,10 @@ async function readWishlist(childId: string): Promise<ReadResult> {
           birthDate: child.birth_date,
         },
         items,
+        authors: Object.fromEntries(
+          authors.data.map((author) => [author.id, author.name]),
+        ),
+        meId: me.data?.id ?? null,
         activeLinkExpiresAt: active?.expires_at ?? null,
         endedLink: latest
           ? {
@@ -150,8 +176,12 @@ export function useWishlist(childId: string): Wishlist {
 
   useEffect(() => {
     alive.current = true;
-    // Reads once when the page opens.
-    const first = () => void run();
+    // Reads once when the page opens (and when the child changes).
+    loaded.current = false;
+    const first = () => {
+      setStatus("loading");
+      void run();
+    };
     first();
     return () => {
       alive.current = false;

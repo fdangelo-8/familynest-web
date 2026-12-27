@@ -157,15 +157,16 @@ export function formatTripPhrase(trip: {
 export type LensChoice = "io" | "nest";
 
 /**
- * True if the event belongs to the person: author, participant or escort
- * («la porta»). A masked «Occupato» of someone else is never theirs; their own
- * «Occupato» comes back as a full row.
+ * True if the event belongs to the person: author, participant, escort
+ * («la porta») or pickup («riprende»). A masked «Occupato» of someone else is
+ * never theirs; their own «Occupato» comes back as a full row.
  */
 export function isInvolved(event: HouseholdEvent, memberId: string): boolean {
   if (event.masked) return false;
   return (
     event.authorMemberId === memberId ||
     event.escortMemberId === memberId ||
+    event.pickupMemberId === memberId ||
     event.memberIds.includes(memberId)
   );
 }

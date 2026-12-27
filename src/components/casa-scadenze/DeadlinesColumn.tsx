@@ -141,7 +141,7 @@ export function useDeadlineViews(list: DeadlinesList): DeadlineView[] {
 
 /**
  * The «Scadenze» column of Casa. The page error and the focus after
- * «Riprova» belong to the page and to the frame.
+ * «Riprova» belong to the page (`CasaPage`).
  */
 export function DeadlinesColumn({
   list,

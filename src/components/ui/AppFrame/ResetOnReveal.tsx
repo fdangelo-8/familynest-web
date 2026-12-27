@@ -39,6 +39,13 @@ function useRevealCount(): number {
   return count;
 }
 
+// The wish list of a child and one of its ideas are one page (A15 #548): the
+// layout draws the list once and the idea opens over it (panel) or in its place
+// (phone). Going from one to the other must not count as coming back, or the
+// list would start over (read again, offline error) at every closing.
+const WISHLIST_IDEA = /^(\/figli\/[^/]+\/lista-desideri)\/[^/]+$/;
+const pageOf = (pathname: string) => pathname.replace(WISHLIST_IDEA, "$1");
+
 /**
  * A number that goes up every time the path is one this component has
  * already shown. The router keeps a hidden copy of the lower levels too
@@ -50,7 +57,7 @@ function useRevealCount(): number {
  * already read when the connection is lost (#26, CA-35).
  */
 function useRevisitCount(): number {
-  const pathname = usePathname();
+  const pathname = pageOf(usePathname());
   const [track, setTrack] = useState(() => ({
     pathname,
     seen: new Set<string>([pathname]),

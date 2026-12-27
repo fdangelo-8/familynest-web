@@ -61,6 +61,12 @@ export const NEST_MEMBERS: MemberSpec[] = [
   { name: "Leo", kind: "child", color: "salvia" },
 ];
 
+/** Casa Bianchi with an invited adult who has no account yet: Laura (#891). */
+export const INVITED_MEMBERS: MemberSpec[] = [
+  ...NEST_MEMBERS,
+  { name: "Laura", kind: "adult", color: "zafferano" },
+];
+
 /** A Nest «Solo io»: one adult only. */
 export const SOLO_MEMBERS: MemberSpec[] = [
   { name: "Rita", kind: "adult", color: "pomodoro", account: true },
@@ -71,6 +77,8 @@ type Fixtures = {
   nest: CasaNest;
   /** U: a Nest with one adult, Rita */
   solo: CasaNest;
+  /** Casa Bianchi plus Laura, an invited adult without an account (#891) */
+  invited: CasaNest;
   /** Casa D'Angelo (Marco with an account, Laura, Sofia, Tommaso, Biscotto) */
   dangelo: CasaNest;
 };
@@ -96,6 +104,9 @@ export const test = base.extend<Fixtures>({
   },
   solo: async ({}, provide) => {
     await provideNest("Casa Rossi", SOLO_MEMBERS, provide);
+  },
+  invited: async ({}, provide) => {
+    await provideNest("Casa Bianchi", INVITED_MEMBERS, provide);
   },
   dangelo: async ({}, provide) => {
     await provideNest("Casa D'Angelo", D_ANGELO, provide);
@@ -250,6 +261,23 @@ export async function stamp(
   if (error) throw new Error("Notifica di prova non spostata");
 }
 
+/**
+ * Moves the «regalo preso» notices of a Nest to `createdAt` (administrative
+ * key): from the day before they are rows of «In casa» (#543).
+ */
+export async function backdateGiftNotices(
+  admin: ThrowawayUser["admin"],
+  householdId: string,
+  createdAt: Date,
+): Promise<void> {
+  const { error } = await admin
+    .from("notifications")
+    .update({ created_at: createdAt.toISOString() })
+    .eq("household_id", householdId)
+    .eq("kind", "gift_taken");
+  if (error) throw new Error("Notifica di prova non spostata");
+}
+
 /** Inserts a notification directly (administrative key), the way the database would. */
 export async function insertNotification(
   nest: CasaNest,
@@ -279,6 +307,7 @@ export async function insertNotification(
 
 export type NewAvviso =
   | { kind: "member_joined"; recipient: string; actor: string }
+  | { kind: "invitation_link_requested"; recipient: string; actor: string }
   | {
       kind: "event_reminder";
       recipient: string;
@@ -330,6 +359,7 @@ export async function insertAvviso(
   let fields: Record<string, string | number>;
   switch (row.kind) {
     case "member_joined":
+    case "invitation_link_requested":
       fields = { actor_member_id: memberId(nest, row.actor) };
       break;
     case "event_reminder":
@@ -556,26 +586,30 @@ export async function withPageAt<R>(
 
 // ---------------------------------------------------------------- locators
 
-export const rows = (page: Page): Locator => page.locator("li.riga-notifica");
+export const rows = (page: Page): Locator => page.getByTestId("notifica");
+/** The rows of «In casa» still to read (the dot and «Da leggere.»). */
 export const newRows = (page: Page): Locator =>
-  page.locator("li.riga-notifica.is-nuova");
+  page.locator(
+    '[data-testid="notifica"]:is(.notifica--da-leggere, :has(> .notifica--da-leggere))',
+  );
 /** The row whose text contains `text`. */
 export const rowOf = (page: Page, text: string | RegExp): Locator =>
   rows(page).filter({ hasText: text });
-/** The text of a row (`p.riga-notifica__testo`). */
+/** The title of a row (in «In casa» the whole sentence). */
 export const textOf = (row: Locator): Locator =>
-  row.locator("p.riga-notifica__testo");
-export const timeOf = (row: Locator): Locator =>
-  row.locator(".riga-notifica__ora");
-export const sectionTitles = (page: Page): Locator =>
-  page.locator("h2.sezione__titolo");
-export const sectionNews = (page: Page): Locator =>
-  page.locator(".sezione__info");
-/** The summary of the morning: a region called «Il tuo martedì». */
-export const digest = (page: Page, name: string): Locator =>
-  page.getByRole("region", { name, exact: true });
-export const sentence = (page: Page): Locator =>
-  page.locator("p.sintesi__frase");
+  row.locator(".notifica__titolo");
+/** The line under the title (in «In casa» when it arrived). */
+export const subOf = (row: Locator): Locator => row.locator(".notifica__sotto");
+/** A section of the page: «Tocca a te» or «In casa». */
+export const section = (page: Page, name: "tocca" | "casa"): Locator =>
+  page.locator(`section[data-sezione="${name}"]`);
+/** «Da stamattina, in casa». */
+export const summary = (page: Page): Locator =>
+  page.getByRole("region", { name: "Da stamattina, in casa", exact: true });
+export const summaryRows = (page: Page): Locator =>
+  page.locator(".riepilogo-casa__riga");
+/** The title of the empty page. */
+export const EMPTY = "Niente di nuovo";
 export const markAllButton = (page: Page): Locator =>
   page.getByRole("button", { name: "Segna tutte come lette", exact: true });
 /** The bell: «Notifiche» or «Notifiche, 3 nuove». */
@@ -598,7 +632,7 @@ export const RPC_MARK_READ = /\/rest\/v1\/rpc\/mark_notifications_read(\?|$)/;
 // The page reads the events through list_household_events_with_source (#34);
 // the old name is still matched so that the pattern keeps covering both.
 export const RPC_LIST_EVENTS =
-  /\/rest\/v1\/rpc\/list_household_events(_with_source)?(\?|$)/;
+  /\/rest\/v1\/rpc\/list_(household|calendar)_events(_with_source)?(\?|$)/;
 
 /**
  * Makes the requests with this method to the matching path fail: `server` is

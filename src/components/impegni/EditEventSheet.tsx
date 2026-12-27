@@ -6,6 +6,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog/ConfirmDialog";
 import { Sheet } from "@/components/ui/Sheet/Sheet";
 import type { Instant } from "@/lib/datetime";
 import type { EventCalendarLink } from "@/lib/household-events";
+import { brandText } from "@/lib/brand";
 import { t } from "@/lib/i18n";
 import { it } from "@/lib/i18n/messages/it";
 import { createClient } from "@/lib/supabase/client";
@@ -54,8 +55,7 @@ import {
 
 const m = it.impegno;
 const SAVE_FAILED = m.saveFailed;
-const ALSO_ON_FAILED =
-  "Non siamo riusciti a mandare l'impegno al calendario esterno. Controlla la connessione e riprova.";
+const ALSO_ON_FAILED = m.alsoOnSendFailed;
 
 type Times = { start: Date; end: Date };
 
@@ -159,10 +159,10 @@ function EditEventSheetOpen({
   const alsoOnRow: AlsoOnRow | undefined =
     isAuthor && !imported && alsoOnProvider && alsoOnCalendar
       ? {
-          title: `Anche su ${alsoOnProvider}`,
+          title: t(m.alsoOnTitle, { provider: alsoOnProvider }),
           info: alsoOnBroken
-            ? `${alsoOnProvider} non si sincronizza: ricollegalo da Calendari collegati.`
-            : `Nel calendario ${alsoOnCalendar}`,
+            ? t(m.alsoOnBroken, { provider: alsoOnProvider })
+            : t(m.alsoOnCalendar, { calendar: alsoOnCalendar }),
           checked: alsoOnChecked,
           disabled: alsoOnBroken || saving,
           warning: alsoOnBroken,
@@ -242,7 +242,7 @@ function EditEventSheetOpen({
     }
     const retry: AlsoOnRetry = {
       calls,
-      providerLabel: alsoOnProvider ?? "il calendario esterno",
+      providerLabel: alsoOnProvider ?? m.externalCalendar,
     };
     for (const call of calls) {
       if (!(await setAlsoOn(supabase(), call.id, call.enabled))) {
@@ -315,7 +315,9 @@ function EditEventSheetOpen({
     setSaving(false);
     setAlertText(
       result === "private-at-source"
-        ? `Su ${link.providerLabel ?? "il calendario"} questo impegno è privato: non si può mostrare a tutto il Nest.`
+        ? brandText(m.privateAtSource, {
+            provider: link.providerLabel ?? m.thisCalendar,
+          })
         : SAVE_FAILED,
     );
   }
@@ -462,8 +464,7 @@ function EditEventSheetOpen({
               imported
                 ? {
                     text: t(m.changeOnProvider, {
-                      provider:
-                        link.providerLabel ?? "il calendario di origine",
+                      provider: link.providerLabel ?? m.originCalendar,
                     }),
                   }
                 : undefined

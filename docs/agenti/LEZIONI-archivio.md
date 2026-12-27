@@ -16,6 +16,8 @@ Le lezioni unite in una regola di `LEZIONI.md` durante la compattazione sono nel
   > Imposta da: `.github/workflows/guard.yml` (un branch `db/*` tocca solo quelle aree).
 - `security definer`, `service_role` o `pg_cron` che scrive (anche `run_scheduled_*`) → blocco `exception when integrity_constraint_violation` con `private.raise_without_detail(sqlstate, sqlerrm)`; niente `language sql`. Le scritture dirette sotto RLS non portano dettaglio.
   > Imposta da: test di catalogo pgTAP (controllo dei blocchi di eccezione nelle funzioni che scrivono).
+- Due funzioni con lucchetti in ordine diverso → stallo: un solo ordine nella migrazione, anche se la funzione aggiorna un altro membro.
+  > Imposta da: `supabase/tests/household_lock_order.test.sql` in modo parziale: controlla nel sorgente la posizione dei lucchetti solo di `accept_invitation_with_color`, `delete_own_account`, `invite_adult` e `request_account_deletion`; le funzioni nuove vanno aggiunte (riga in `LEZIONI.md`).
 
 ## Sviluppo
 
@@ -23,13 +25,27 @@ Le lezioni unite in una regola di `LEZIONI.md` durante la compattazione sono nel
 
   > Imposta da: `guard`, che su `feat/*` fa fallire la PR se tocca `src/app/components.css` (verificato su PR #740).
 
-- «Nest» scritto a mano in un componente → `BRAND.short` o `BRAND` da `src/lib/brand.ts`.
-  > Imposta da: `tests/e2e/brand-static.spec.ts` (#502, controlli statici sul nome del prodotto).
+- «Nest» scritto a mano in un componente o in un messaggio (anche di conferma) → `BRAND.short`, `BRAND` o `brandText()` / `{nest}` da `src/lib/brand.ts`.
+  > Imposta da: `tests/e2e/brand-static.spec.ts` (#502, CA-12 per i messaggi; #1035 ha corretto «Svuota tutto»).
+- Campo con `autoFocus` (lista vuota) → il primo Tab salta «Vai al contenuto»: il fuoco iniziale vale finché il campo non si usa; il link non si ruba se ha già il fuoco.
+  > Imposta da: `tests/e2e/casa-spesa.spec.ts` (CA-28, fuoco nel campo a lista vuota, riga 785) e `tests/e2e/correzioni-proposte.spec.ts` (CA-11 di #67, riga 501); correzione in #1035.
+- Mai importare `package.json` nel codice del client → tutto il file finisce nel bundle; la versione è la costante `APP_VERSION` in `src/lib/app-version.ts`, senza import.
+  > Imposta da: `tests/e2e/aspetto-pezzi.spec.ts` CA-16 (`APP_VERSION` uguale alla versione di `package.json`) e CA-17 (nei file mandati al browser non c'è il resto di `package.json`); correzione di #1017.
+- `aria-current="page"` su tutte le pagine di una sezione → `"true"` per la sezione, `"page"` solo sull'indirizzo esatto (`getNavAriaCurrent`).
+  > Imposta da: `tests/e2e/correzioni-proposte.spec.ts` e `tests/e2e/layout.spec.ts`: il controllo copre solo BottomNav e SideNav (`getNavAriaCurrent`); le altre navigazioni di sezione restano in `LEZIONI.md`.
 - CSS module o `<style>` sotto `(app)` → niente; le classi di disposizione vanno nel blocco del designer di `components.css`, via `richiesta-condivisa`.
   > Imposta da: `.claude/agents/sviluppatore.md` (righe 43 e 58).
+- Chiave salvata nuova con «familynest.» in `src/` → usa un nome senza il prodotto (es. `casa.view`).
+  > Imposta da: brand-static (CI, CA-1).
+- `VisuallyHidden` con spazi a inizio o fine → lo spazio lo mette la struttura; il test normalizza gli spazi.
+  > Imposta da: test a11y e e2e che normalizzano gli spazi.
+- Costante di un modulo `"use client"` importata dal server → dal server solo `import type`.
+  > Imposta da: `npm run build` e test E2E sul rendering delle pagine.
 
 ## Processo
 
+- PR condivisa o `db/*` che tocca CSS condiviso, trigger o funzioni → etichetta `suite-completa` prima del merge; `test-mirato` e `check` non bastano.
+  > Imposta da: `.github/workflows/ci.yml` (la suite completa parte con l'etichetta `suite-completa`).
 - `gh issue …` e `gh pr …` falliscono con «GitHub GraphQL is not available» → usare `node scripts/agenti/gh.mjs`, che usa l'API REST.
   > Imposta da: `.claude/hooks/guard-bash.mjs` (blocca `gh issue`, `gh pr`, `gh label`, `gh project`) e la skill `flusso-git`.
 - Due tester in parallelo sulla stessa PR condividono branch locale e indice git: un commit ha cancellato per errore gli spec dell'altro → ogni tester committa solo i propri file con pathspec esplicito, fa `git pull --no-rebase` prima del push e controlla `git show --stat` del proprio commit.
@@ -65,7 +81,7 @@ Le lezioni unite in una regola di `LEZIONI.md` durante la compattazione sono nel
 - Script o file condivisi (`scripts/`, `.env.example`, `package.json`) affidati all'architetto dati → solo su `shared/*`.
   > Imposta da: `.claude/hooks/guard-files.mjs` (file condivisi e configurazione solo su `shared/*`).
 - Edit bloccato da un hook, aggirato con `sed -i` (tester, commit 710eabe, 3 righe corrette: resta errore) → solo Edit o Write; mai `sed -i`, script, `tee`, copie, nemmeno per annullare; altrimenti `BLOCCATO`. Dal 26/11 `sed -i`, `perl -i`, `ruby -i`, `awk -i inplace`, `ed`, `ex` e le redirezioni o `tee` verso file del repository sono bloccati su qualsiasi percorso, per tutti gli agenti (dopo tre casi del 25-26/11 su test e documentazione).
-  > Imposta da: `.claude/hooks/guard-bash.mjs` (#627, limiti in #630).
+  > Imposta da: `.claude/hooks/guard-bash.mjs` (#627, limiti in #630). Dal 20/12 (approvato da Francesco) l'hook blocca anche gli script che scrivono file: `python -c`, `node -e` (e `ruby -e`, `perl -e`, `deno eval`, `bun -e`) o un heredoc verso l'interprete che usano `open(..., "w")`, `writeFile`, `write_text`, `shutil.copy` e simili. Vale anche per il codice passato con una pipe (`echo ... | python3`). Bloccati pure `cp`, `mv`, `install` e `rsync` con destinazione nel repository (esclusi `git mv`, `install -d`, e le destinazioni in `/tmp`, scratchpad e `/dev/null`; nelle sessioni `admin/*` la copia di file di configurazione resta ammessa). Restano permessi gli script che leggono o stampano e quelli lanciati da file (`node scripts/agenti/gh.mjs`).
 - `git checkout` nella copia principale che cambia il branch agli altri → si lavora solo nel proprio worktree; per leggere un altro commit (revisore) usa `git show <ref>:<file>`.
   > Imposta da: ARCHITETTURA §5 (un git worktree per agente) e skill `flusso-git`.
 - `main` rosso per ore dopo un merge → il coordinatore segue la CI di `main` fino all'esito, dopo ogni merge.
@@ -76,6 +92,14 @@ Le lezioni unite in una regola di `LEZIONI.md` durante la compattazione sono nel
   > Imposta da: ARCHITETTURA §4 (l'analista consegna requisito e criteri prima dello sviluppo).
 - Skill esterne → copia fissa, letta tutta, senza script né login; licenza in `LICENZE-TERZE-PARTI.md`.
   > Imposta da: ARCHITETTURA §2 (nessun pacchetto o skill senza approvazione) e `.claude/skills/LICENZE-TERZE-PARTI.md`.
+- Push da copia locale vecchia → annulla lavoro già unito → `git pull --rebase origin <branch>` prima del push (tester: `--no-rebase`).
+  > Imposta da: skill `flusso-git`, sezione «Lavorare sul branch di un altro agente».
+- Modifica con `sed -i`, `cat >>`, `tee`, redirezioni o script Python/Node → vietata anche sui test: solo Edit e Write.
+  > Imposta da: `CLAUDE.md` (decisione di Francesco del 05/11) e hook in `.claude/settings.json` / `.claude/hooks/`.
+- PR che chiude solo una parte di una issue → la CI vuole «Closes #N»: apri una issue per la parte, chiudila con «Closes»; la PR madre scrive «Refs #N».
+  > Imposta da: `.github/workflows/guard.yml` (la descrizione di fix/, feat/, shared/, db/ deve contenere «Closes #N»).
+- Comando bloccato da hook o modalità automatica (21–22/12: `cat >>` sul progetto, script Python vuoto) → non si riprova per altra via: solo Edit e Write, niente script che scrivono file né redirezioni. Permessi: script che leggono o stampano, scritture in /tmp, scratchpad o /dev/null.
+  > Imposta da: `.claude/hooks/guard-bash.mjs` (redirezioni, `tee`, `cp`/`mv`, script che scrivono file).
 
 ## Test
 
@@ -87,6 +111,10 @@ Le lezioni unite in una regola di `LEZIONI.md` durante la compattazione sono nel
   > Imposta da: `scripts/seed-test-users.ts` (rifiuta un URL non locale).
 - Script che scrive sul remoto e riconosce i test dalla mail → marca i dati (`app_metadata.familynest_test_user`) e cancella solo quelli.
   > Imposta da: `scripts/seed-test-users.ts` (`TEST_MARKER`, controlli prima di ogni scrittura).
+- axe `label-content-name-mismatch` → il nome accessibile comincia con il testo visibile; i dettagli in `aria-describedby`.
+  > Imposta da: test axe in CI (`tests/a11y/`).
+- Saluto di Oggi cambiato → aggiorna `GREETING` in `tests/fixtures/oggi.ts` e i casi d'ora in `oggi-struttura.spec.ts`.
+  > Imposta da: `tests/fixtures/oggi.ts` (il saluto è una regex) e `tests/e2e/oggi-struttura.spec.ts`: il test fallisce se non cambia.
 
 ## Design
 

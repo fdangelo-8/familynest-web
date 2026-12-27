@@ -39,9 +39,15 @@ test("CA-10: nessun valore scritto a mano fuori da :root", () => {
 
   for (const file of files("src/components/ui", /\.(tsx?|css)$/)) {
     const text = readFileSync(file, "utf8");
+    // Declared exception (decision on #903; spec 553 §2.3, 634 §6): the
+    // colours of the picture of the access pages are not tokens. Only hex
+    // colours, and only in the folder of `TodayScene`. `rgba(`, `style=` and
+    // CSS values stay forbidden there too.
+    const hexAllowed = file.split("\\").join("/").includes("/TodayScene/");
     if (/\bstyle\s*=/.test(text)) offenders.push(`${file}: style=`);
     if (file.endsWith(".css") && FORBIDDEN.test(text)) offenders.push(file);
-    if (/#[0-9a-fA-F]{6}\b|\brgba?\(/.test(text))
+    if (/\brgba?\(/.test(text)) offenders.push(`${file}: color`);
+    if (!hexAllowed && /#[0-9a-fA-F]{6}\b/.test(text))
       offenders.push(`${file}: color`);
   }
 

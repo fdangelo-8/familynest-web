@@ -4,6 +4,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
@@ -16,6 +17,7 @@ import { Skeleton } from "@/components/ui/Skeleton/Skeleton";
 import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
 import type { MemberColor } from "@/components/ui/Avatar/Avatar";
 import { it as baseIt } from "@/lib/i18n/messages/it";
+import { takeCalendarChild } from "@/lib/calendar-child-filter";
 import { memberColorClass } from "@/lib/member-colors";
 import { it } from "./messages/it";
 import { toggleChosen, type DayView, type FilterMode } from "./model";
@@ -80,6 +82,18 @@ export function CalendarFilterProvider({ children }: { children: ReactNode }) {
   ) {
     setState(START);
   }
+
+  // A child chosen elsewhere (A14, #860): when the calendar opens, the filter
+  // starts on that child only. The id is read once from memory, never from the
+  // address or the storage; reloading the page starts over from «Tutti».
+  const onCalendar = isCalendarPath(framePath);
+  useEffect(() => {
+    if (!onCalendar) return;
+    const childId = takeCalendarChild();
+    if (childId === null) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reads a one-shot value from memory, not from props or state
+    setState((current) => ({ ...current, chosen: [childId], dayView: "auto" }));
+  }, [onCalendar]);
 
   // A change of the filter loses the choice of the day view (#538, rule 1).
   const toggle = useCallback((id: string, rosterIds: readonly string[]) => {

@@ -36,7 +36,7 @@ export type { CasaNest, Day };
 
 export const LENS = "Punto di vista: solo tu o tutto il Nest";
 export const LENS_KEY = "familynest.lens";
-const GREETING = /^(Buongiorno|Buon pomeriggio|Buonasera|Eccoti),/;
+const GREETING = /^(Buongiorno|Buon pomeriggio|Buona sera|Buona notte|Eccoti),/;
 
 /** The most recent Tuesday that is not in the future (Rome). */
 export const T: Day = lastTuesday();
@@ -312,7 +312,8 @@ export async function failReads(
   };
 }
 
-export const READ_EVENTS = "**/rest/v1/rpc/list_household_events*";
+// Oggi reads with `list_calendar_events` (it also says who picks up, #820)
+export const READ_EVENTS = "**/rest/v1/rpc/list_calendar_events*";
 export const READ_TODOS = "**/rest/v1/todos*";
 export const READ_DEADLINES = "**/rest/v1/deadlines*";
 export const READ_SHOPPING = "**/rest/v1/shopping_items*";

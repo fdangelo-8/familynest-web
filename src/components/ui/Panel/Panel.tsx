@@ -19,6 +19,12 @@ export type PanelProps = {
   /** Foot: «Elimina» on the left (`footerStart`), the actions on the right (`footerEnd`) */
   footerStart?: ReactNode;
   footerEnd?: ReactNode;
+  /**
+   * The panel has its own address (an idea of a wish list, A15 #548): the
+   * address is the history entry, so the panel adds none and does not listen
+   * to «back». The page opens it from the address and closes it in `onClose`.
+   */
+  address?: boolean;
   "data-testid"?: string;
 };
 
@@ -37,6 +43,7 @@ export function Panel({
   children,
   footerStart,
   footerEnd,
+  address = false,
   "data-testid": testId,
 }: PanelProps) {
   const shell = useShell();
@@ -55,6 +62,15 @@ export function Panel({
     opener.current = document.activeElement as HTMLElement | null;
     closing.current = false;
     setPanelOpen?.(true);
+
+    if (address) {
+      return () => {
+        setPanelOpen?.(false);
+        const back = opener.current;
+        opener.current = null;
+        if (back?.isConnected) back.focus();
+      };
+    }
 
     // One entry of the history: «back» of the browser closes the panel and
     // leaves the page (the address does not change).
@@ -104,7 +120,7 @@ export function Panel({
       opener.current = null;
       if (back?.isConnected) back.focus();
     };
-  }, [open, setPanelOpen]);
+  }, [open, address, setPanelOpen]);
 
   const requestClose = useCallback(() => onCloseRef.current(), []);
   useEscapeLayer(open, requestClose);

@@ -20,23 +20,24 @@ import {
   subscribeListsChanged,
 } from "@/components/aggiungi/coordination";
 import { useToast } from "@/components/ui/Toast/ToastProvider";
+import { getWeekStart } from "@/lib/datetime";
+import { t } from "@/lib/i18n";
+import {
+  getPendingCheck,
+  setPendingCheck,
+  subscribePendingChecks,
+  type CheckOutcome,
+} from "@/lib/pending-checks";
 import { createClient } from "@/lib/supabase/client";
 import type { Database } from "@/types/database";
-import {
-  countOpen,
-  filterAnnouncement,
-  groupTodos,
-  type Todo,
-  type TodoFilter,
-  type TodoMember,
-} from "./model";
+import { it } from "./messages/it";
+import type { PageTodo, TodoMember } from "./model";
 
 type Client = SupabaseClient<Database>;
 type TodoRow = Pick<
   Database["public"]["Tables"]["todos"]["Row"],
   | "id"
   | "title"
-  | "assignee_member_id"
   | "for_member_id"
   | "due_date"
   | "is_private"
@@ -47,31 +48,46 @@ type TodoRow = Pick<
 
 export type TodosStatus = "loading" | "ready" | "error";
 
-type DoneState = Pick<Todo, "doneAt" | "doneSortAt" | "doneById">;
+type DoneState = Pick<PageTodo, "doneAt" | "doneSortAt" | "doneById">;
 
 type Op =
   | { type: "add"; tempId: string; title: string; inserted: boolean }
-  | { type: "done"; id: string; doneAt: string | null; previous: DoneState };
+  | {
+      type: "done";
+      id: string;
+      doneAt: string | null;
+      previous: DoneState;
+      /** The write already started by the single writer, if any */
+      promise?: Promise<CheckOutcome>;
+    };
 
 type OpResult = "done" | "network";
 
-const SAVE_FAILED =
-  "Non siamo riusciti a salvare la modifica. Riprova tra qualche secondo.";
+const SAVE_FAILED = it.saveFailed;
 /** While the connection is down the queue is tried again this often. */
 const RETRY_MS = 4000;
 /** How often "now" is read again (the day can change under an open page). */
 const CLOCK_MS = 60 * 1000;
 
+/** The title «Da fare»: the focus goes there when nothing is left to do. */
+export const TITLE_FOCUS = '[data-focus="todo-heading"]';
+
 function checkboxSelector(key: string): string {
   return `[data-item-key="${CSS.escape(key)}"] [role="checkbox"]`;
 }
 
-function toTodo(row: TodoRow, keys: Map<string, string>): Todo {
+function toTodo(
+  row: TodoRow,
+  keys: Map<string, string>,
+  assignees: ReadonlyMap<string, string[]>,
+): PageTodo {
+  const assigneeIds = assignees.get(row.id) ?? [];
   return {
     key: keys.get(row.id) ?? row.id,
     id: row.id,
     title: row.title,
-    assigneeId: row.assignee_member_id,
+    assigneeId: assigneeIds[0] ?? null,
+    assigneeIds,
     forId: row.for_member_id,
     dueDate: row.due_date,
     isPrivate: row.is_private,
@@ -82,29 +98,57 @@ function toTodo(row: TodoRow, keys: Map<string, string>): Todo {
   };
 }
 
+type TodoRows = {
+  rows: TodoRow[];
+  /** Todo id → the people who take care of it, in the order they were added */
+  assignees: Map<string, string[]>;
+};
+
 type ReadResult =
-  | { kind: "ok"; rows: TodoRow[]; members: TodoMember[] }
+  | ({ kind: "ok"; members: TodoMember[] } & TodoRows)
   | { kind: "network" }
   | { kind: "error" };
 
 const TODO_COLUMNS =
-  "id, title, assignee_member_id, for_member_id, due_date, is_private, done_at, done_by_member_id, created_at";
+  "id, title, for_member_id, due_date, is_private, done_at, done_by_member_id, created_at";
 
+/**
+ * The things still to do and the ones done since Monday of this week (the
+ * ones done before are never read).
+ */
 async function readTodoRows(
   supabase: Client,
   householdId: string,
 ): Promise<
-  { kind: "ok"; rows: TodoRow[] } | { kind: "network" } | { kind: "error" }
+  ({ kind: "ok" } & TodoRows) | { kind: "network" } | { kind: "error" }
 > {
+  const weekStart = getWeekStart(new Date()).toISOString();
+  // The people of each thing come with the thing (same filter): only the
+  // links of the things that are read.
   const { data, error } = await supabase
     .from("todos")
-    .select(TODO_COLUMNS)
+    .select(`${TODO_COLUMNS}, todo_assignees(member_id, created_at)`)
     .eq("household_id", householdId)
+    .or(`done_at.is.null,done_at.gte.${weekStart}`)
     .order("created_at", { ascending: true })
-    .order("id", { ascending: true });
-  if (error)
+    .order("id", { ascending: true })
+    .order("created_at", {
+      ascending: true,
+      referencedTable: "todo_assignees",
+    });
+  if (error) {
     return isNetworkError(error) ? { kind: "network" } : { kind: "error" };
-  return { kind: "ok", rows: data ?? [] };
+  }
+  const assignees = new Map<string, string[]>();
+  const rows: TodoRow[] = [];
+  for (const { todo_assignees: links, ...row } of data ?? []) {
+    rows.push(row);
+    assignees.set(
+      row.id,
+      links.map((link) => link.member_id),
+    );
+  }
+  return { kind: "ok", rows, assignees };
 }
 
 async function readEverything(
@@ -129,27 +173,30 @@ async function readEverything(
   return {
     kind: "ok",
     rows: todosResult.rows,
+    assignees: todosResult.assignees,
     members: membersResult.data ?? [],
   };
 }
 
 export type Todos = {
   status: TodosStatus;
-  todos: Todo[];
+  todos: PageTodo[];
   members: TodoMember[];
   /** The member of the signed-in user */
   meMemberId: string | null;
   /** Keys of the rows that were just toggled and wait before changing group */
   settling: ReadonlySet<string>;
+  /** Keys of the rows with a change that has not left yet */
+  pending: ReadonlySet<string>;
   /** The Rome day and time the page works with */
   now: Date;
-  filter: TodoFilter;
   /** The browser is offline or a request did not reach the server */
   offline: boolean;
   retrying: boolean;
   /** Text for the polite live region */
   announcement: string;
-  setFilter: (value: TodoFilter) => void;
+  /** Says a text in the polite live region (the change of view) */
+  announce: (text: string) => void;
   addTodo: (title: string) => void;
   toggleTodo: (key: string) => void;
   retry: () => void;
@@ -182,11 +229,11 @@ export function useTodos({
   const [status, setStatus] = useState<TodosStatus>("loading");
   const [meMemberId, setMeMemberId] = useState<string | null>(null);
   const identityRef = useRef<Identity | null>(null);
-  const [todos, setTodosState] = useState<Todo[]>([]);
+  const [todos, setTodosState] = useState<PageTodo[]>([]);
   const [members, setMembers] = useState<TodoMember[]>([]);
   const [settling, setSettlingState] = useState<ReadonlySet<string>>(new Set());
+  const [pending, setPending] = useState<ReadonlySet<string>>(new Set());
   const [now, setNow] = useState(() => new Date());
-  const [filter, setFilterState] = useState<TodoFilter>("all");
   const [networkDown, setNetworkDown] = useState(false);
   const [browserOffline, setBrowserOffline] = useState(false);
   const [retrying, setRetrying] = useState(false);
@@ -195,7 +242,7 @@ export function useTodos({
   const [announcement, setAnnouncement] = useState("");
 
   const clientRef = useRef<Client | null>(null);
-  const todosRef = useRef<Todo[]>([]);
+  const todosRef = useRef<PageTodo[]>([]);
   const membersRef = useRef<TodoMember[]>([]);
   const settlingRef = useRef<Set<string>>(new Set());
   const settleStops = useRef(
@@ -222,10 +269,13 @@ export function useTodos({
     return clientRef.current;
   }, []);
 
-  const setTodos = useCallback((update: (current: Todo[]) => Todo[]) => {
-    todosRef.current = update(todosRef.current);
-    setTodosState(todosRef.current);
-  }, []);
+  const setTodos = useCallback(
+    (update: (current: PageTodo[]) => PageTodo[]) => {
+      todosRef.current = update(todosRef.current);
+      setTodosState(todosRef.current);
+    },
+    [],
+  );
 
   const setSettling = useCallback((update: (set: Set<string>) => void) => {
     const next = new Set(settlingRef.current);
@@ -235,7 +285,7 @@ export function useTodos({
   }, []);
 
   // Default scope is this column: Spesa and Da fare share temporary keys.
-  // "page" is for controls outside the columns (the filter chips).
+  // "page" is for controls outside the column (the title, the +).
   const requestFocus = useCallback(
     (selectors: string[], scope: "column" | "page" = "column") => {
       focusRequest.current = selectors;
@@ -269,7 +319,11 @@ export function useTodos({
 
   /** Server truth replaces the local list, keeping the React keys. */
   const applyRead = useCallback(
-    (rows: TodoRow[], nextMembers: TodoMember[]) => {
+    (
+      rows: TodoRow[],
+      assignees: ReadonlyMap<string, string[]>,
+      nextMembers: TodoMember[],
+    ) => {
       const keys = new Map<string, string>();
       for (const todo of todosRef.current) keys.set(todo.id, todo.key);
       // Remember what had the focus: a change by someone else can remove it.
@@ -285,7 +339,23 @@ export function useTodos({
           ];
         }
       }
-      setTodos(() => rows.map((row) => toTodo(row, keys)));
+      // A choice still on its way wins over what was read: the database
+      // will end with it (the write may even come from the page before).
+      const me = identityRef.current?.meMemberId ?? null;
+      const settled = rows.map((row): TodoRow => {
+        const wanted = getPendingCheck("todos", row.id);
+        if (wanted === undefined || wanted === (row.done_at !== null)) {
+          return row;
+        }
+        return wanted
+          ? {
+              ...row,
+              done_at: new Date().toISOString(),
+              done_by_member_id: me,
+            }
+          : { ...row, done_at: null };
+      });
+      setTodos(() => settled.map((row) => toTodo(row, keys, assignees)));
       membersRef.current = nextMembers;
       setMembers(nextMembers);
       setNow(new Date());
@@ -320,9 +390,25 @@ export function useTodos({
       return;
     }
     setNetworkDown(false);
-    applyRead(result.rows, result.members);
+    applyRead(result.rows, result.assignees, result.members);
     notifyListsRefreshed("todos");
   }, [applyRead, getClient, queueIsBusy]);
+
+  /** Which rows have a change that waits in the queue. */
+  const syncPending = useCallback(() => {
+    const keys = new Set<string>();
+    for (const op of queueRef.current) {
+      const id = op.type === "add" ? op.tempId : op.id;
+      for (const todo of todosRef.current) {
+        if (todo.key === id || todo.id === id) keys.add(todo.key);
+      }
+    }
+    setPending((current) =>
+      current.size === keys.size && [...keys].every((key) => current.has(key))
+        ? current
+        : keys,
+    );
+  }, []);
 
   const resolveId = useCallback((id: string): string | null => {
     const mapped = idMapRef.current.get(id) ?? id;
@@ -352,7 +438,9 @@ export function useTodos({
             .insert({ title: op.title });
           if (error) {
             if (isNetworkError(error)) return "network";
-            setTodos((current) => current.filter((t) => t.id !== op.tempId));
+            setTodos((current) =>
+              current.filter((todo) => todo.id !== op.tempId),
+            );
             toastRejected();
             onAddRejectedRef.current(op.title);
             dirtyRef.current = true;
@@ -366,7 +454,7 @@ export function useTodos({
         const read = await readTodoRows(supabase, identity.householdId);
         if (read.kind === "network") return "network";
         if (read.kind === "error") return "done";
-        const known = new Set(todosRef.current.map((t) => t.id));
+        const known = new Set(todosRef.current.map((todo) => todo.id));
         const match = read.rows
           .filter(
             (row) =>
@@ -390,12 +478,19 @@ export function useTodos({
 
       const id = resolveId(op.id);
       if (!id) return "done";
-      const { error } = await supabase
-        .from("todos")
-        .update({ done_at: op.doneAt })
-        .eq("id", id);
-      if (error) {
-        if (isNetworkError(error)) return "network";
+      let started = op.promise;
+      op.promise = undefined;
+      if (!started) {
+        // A retry: a later choice on the same row already speaks for it.
+        const later = queueRef.current
+          .slice(1)
+          .some((other) => other.type === "done" && resolveId(other.id) === id);
+        if (later) return "done";
+        started = setPendingCheck("todos", id, op.doneAt !== null);
+      }
+      const outcome = await started;
+      if (outcome === "network") return "network";
+      if (outcome === "rejected") {
         for (const todo of todosRef.current) {
           if (todo.id === op.id || todo.id === id) stopSettling(todo.key);
         }
@@ -430,6 +525,7 @@ export function useTodos({
           break;
         }
         queueRef.current.shift();
+        syncPending();
       }
     } finally {
       processingRef.current = false;
@@ -443,15 +539,22 @@ export function useTodos({
       dirtyRef.current = false;
       void refetch();
     }
-  }, [refetch, runOp]);
+  }, [refetch, runOp, syncPending]);
 
   const enqueue = useCallback(
     (op: Op) => {
       mutationRef.current += 1;
+      if (op.type === "done") {
+        // The write starts at once; the single writer keeps the last choice
+        // and sends it with keepalive if the page goes away.
+        const id = resolveId(op.id);
+        if (id) op.promise = setPendingCheck("todos", id, op.doneAt !== null);
+      }
       queueRef.current.push(op);
+      syncPending();
       void processQueue();
     },
-    [processQueue],
+    [processQueue, resolveId, syncPending],
   );
 
   // First read.
@@ -475,7 +578,7 @@ export function useTodos({
       }
       identityRef.current = identity;
       setMeMemberId(identity.meMemberId);
-      applyRead(result.rows, result.members);
+      applyRead(result.rows, result.assignees, result.members);
       setStatus("ready");
       setRetrying(false);
     })();
@@ -483,6 +586,13 @@ export function useTodos({
       cancelled = true;
     };
   }, [applyRead, getClient, attempt]);
+
+  // A write of the single writer ended (maybe started by the page before):
+  // read again so a refusal or an old reading is aligned with the database.
+  useEffect(() => {
+    if (status !== "ready") return;
+    return subscribePendingChecks(() => void refetch());
+  }, [refetch, status]);
 
   // Aggiungi saved, changed or removed a thing: read again.
   useEffect(
@@ -531,30 +641,7 @@ export function useTodos({
     };
   }, []);
 
-  const setFilter = useCallback(
-    (value: TodoFilter) => {
-      if (value === filter) return;
-      setFilterState(value);
-      const groups = groupTodos(todosRef.current, {
-        settling: settlingRef.current,
-        filter: value,
-        meMemberId: identityRef.current?.meMemberId ?? null,
-        now: new Date(),
-      });
-      setAnnouncement(
-        filterAnnouncement({
-          filter: value,
-          filterName:
-            membersRef.current.find((member) => member.id === value)?.name ??
-            "",
-          open: countOpen([...groups.thisWeek, ...groups.later]),
-          shown:
-            groups.thisWeek.length + groups.later.length + groups.done.length,
-        }),
-      );
-    },
-    [filter],
-  );
+  const announce = useCallback((text: string) => setAnnouncement(text), []);
 
   const addTodo = useCallback(
     (title: string) => {
@@ -567,6 +654,7 @@ export function useTodos({
           id: tempId,
           title,
           assigneeId: null,
+          assigneeIds: [],
           forId: null,
           dueDate: null,
           isPrivate: false,
@@ -576,9 +664,7 @@ export function useTodos({
           createdAt: new Date().toISOString(),
         },
       ]);
-      // A new thing has nobody in charge: with a filter on it would stay hidden.
-      setFilterState("all");
-      setAnnouncement(`Aggiunto: ${title}`);
+      setAnnouncement(t(it.added, { title }));
       enqueue({ type: "add", tempId, title, inserted: false });
     },
     [enqueue, setTodos],
@@ -586,7 +672,7 @@ export function useTodos({
 
   const toggleTodo = useCallback(
     (key: string) => {
-      const todo = todosRef.current.find((t) => t.key === key);
+      const todo = todosRef.current.find((item) => item.key === key);
       if (!todo) return;
       const markDone = todo.doneAt === null;
       const waiting = settleStops.current.get(key);
@@ -604,7 +690,12 @@ export function useTodos({
           checkboxSelector(key),
         );
         if (checkbox?.contains(document.activeElement)) {
-          requestFocus([checkboxSelector(key)]);
+          // The last thing to do is done: the box of «Nothing to do» comes
+          // and the focus goes to the title of the page.
+          const lastOne = todosRef.current.every(
+            (item) => item.doneAt !== null,
+          );
+          requestFocus(lastOne ? [TITLE_FOCUS] : [checkboxSelector(key)]);
         }
         setSettling((set) => set.delete(key));
       };
@@ -626,9 +717,9 @@ export function useTodos({
           },
         });
         showToast({
-          text: "Fatto:",
+          text: it.doneToast,
           emphasis: todo.title,
-          after: ".",
+          after: it.doneToastEnd,
           onClose: () => {
             if (!cancelled) settle();
           },
@@ -647,17 +738,17 @@ export function useTodos({
       }
 
       setTodos((current) =>
-        current.map((t) =>
-          t.key === key
+        current.map((item) =>
+          item.key === key
             ? markDone
               ? {
-                  ...t,
+                  ...item,
                   doneAt,
                   doneSortAt: doneAt,
                   doneById: identityRef.current?.meMemberId ?? null,
                 }
-              : { ...t, doneAt: null }
-            : t,
+              : { ...item, doneAt: null }
+            : item,
         ),
       );
       setNow(new Date());
@@ -698,12 +789,12 @@ export function useTodos({
     members,
     meMemberId,
     settling,
+    pending,
     now,
-    filter,
     offline: networkDown || browserOffline,
     retrying,
     announcement,
-    setFilter,
+    announce,
     addTodo,
     toggleTodo,
     retry,

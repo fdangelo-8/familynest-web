@@ -42,7 +42,7 @@ F7b fornisce i dati (copia e coda); le pagine li mostrano con i loro componenti.
 
 ### 3.2 Avviso «Senza rete» sulle pagine
 
-- **Telefono e tablet in verticale, app installata:** avviso **bordato** di 507 §6 (`.avviso--bordato` + `.avviso--offline`, prop `bordered` di `Alert`): fondo `--color-superficie`, bordo `--border-sottile` `--color-filo-2`, raggio `--radius-l`, icona `wifi-off` 20 in `--color-inchiostro`, testo 400 `--text-corpo-*` `--color-inchiostro`, padding `--space-4`, `--space-3` tra icona e testo, senza «Riprova», senza lead. Posizione: Oggi sotto i conti (`rt1-23`); calendario sotto la testa del periodo, sopra le righe (`ap1-43`); Impegno sotto la testata (536, con il testo di §4.1).
+- **Telefono e tablet in verticale, app installata:** avviso **bordato** di 507 §6 (`.avviso--bordato` + `.avviso--offline`, prop `bordered` di `Alert`): fondo, filo e raggio come nella descrizione unica di `.avviso--bordato` in `.claude/skills/design-system/riferimento/componenti.md` («Pezzi condivisi di B6 · Proposte», `Alert bordered`), icona `wifi-off` 20 in `--color-inchiostro`, testo 400 `--text-corpo-*` `--color-inchiostro`, padding `--space-4`, `--space-3` tra icona e testo, senza «Riprova», senza lead. Posizione: Oggi sotto i conti (`rt1-23`); calendario sotto la testa del periodo, sopra le righe (`ap1-43`); Impegno sotto la testata (536, con il testo di §4.1).
 - **Computer (da 900 px) e tablet in orizzontale:** su Oggi l'avviso a fondo pieno di `computer/oggi/07` sotto i conti, sopra «La giornata», come nella tavola, con «Riprova» `.lk2` in linea (534 §3). Sulle altre pagine del computer vale l'avviso che deciderà la loro specifica del computer (per il calendario A4c, #671; la 537 vale sotto i 900 px).
 - **Impegno senza rete (al lancio):** la coda ha solo `create_event` (requisito, punto 6). Quindi «Modifica», «Cambia» ed «Elimina» non vanno in coda: al tocco mostrano il toast `offline.needsNetwork` (§4.3) e non cambiano niente. L'avviso non promette modifiche che non partono (§4.1, default domanda 8).
 - Compare quando `navigator.onLine` diventa falso o una lettura risponde con stato 0; sparisce all'evento `online` dopo la prima lettura riuscita. Entrata e uscita in dissolvenza `--durata-rapida`; il contenuto sotto si sposta senza animazione. Con movimento ridotto la stessa dissolvenza (decisione del 13/11).
@@ -133,7 +133,7 @@ Nessun testo con «sincronizzare», «coda», «offline», «cache»: si dice «
 | Computer da 900 e tablet in orizzontale      | Solo se installata come app (`display-mode: standalone`) c'è copia e coda; Oggi usa l'avviso di `07`; il resto come il telefono, nelle disposizioni di 534/537/538. Nella scheda del browser vale la riga «senza coda». |
 | Finestra alta meno di 600                    | Come il telefono (D8).                                                                                                                                                                                                  |
 
-**Scuro** (D7, nel codice dal #634): nessuna regola propria, solo token semantici. L'avviso bordato ha fondo `--color-superficie` scuro sopra `--color-carta` scuro, quindi si stacca un poco più che in chiaro; l'avviso del computer usa `--color-allerta-fondo` e `--color-allerta` scuri; il toast resta quello di F4a.
+**Scuro** (D7, nel codice dal #634): nessuna regola propria, solo token semantici. L'avviso bordato ha il fondo della pagina (`--color-carta`, descrizione unica in `componenti.md`, `Alert bordered`) e si stacca solo con il filo, in chiaro e al buio; l'avviso del computer usa `--color-allerta-fondo` e `--color-allerta` scuri; il toast resta quello di F4a.
 
 ## 6. Accessibilità
 
@@ -141,14 +141,14 @@ Nessun testo con «sincronizzare», «coda», «offline», «cache»: si dice «
 
 | Testo o segno                                            | Fondo                   | Chiaro  | Scuro   |
 | -------------------------------------------------------- | ----------------------- | ------- | ------- |
-| Testo e icona dell'avviso bordato (`--color-inchiostro`) | `--color-superficie`    | 15,76:1 | 13,49:1 |
+| Testo e icona dell'avviso bordato (`--color-inchiostro`) | `--color-carta`         | 15,76:1 | 15,82:1 |
 | «In attesa di connessione» (`--color-inchiostro-2`)      | `--color-carta`         | 5,86:1  | 9,42:1  |
 | «In attesa di connessione» dentro un riquadro            | `--color-superficie`    | 5,86:1  | 8,04:1  |
 | Icona dell'avviso del computer (`--color-allerta`)       | `--color-allerta-fondo` | 5,78:1  | 7,58:1  |
 | Testo dell'avviso del computer (`--color-inchiostro`)    | `--color-allerta-fondo` | 13,92:1 | 13,34:1 |
 | Toast (`--color-latte`)                                  | `--color-notte`         | 15,11:1 | 15,11:1 |
 
-Il bordo dell'avviso bordato (`--color-filo-2`: 1,64:1 in chiaro; in scuro 1,77:1 sul fondo dell'avviso e 2,08:1 su `--color-carta`) è decorativo: l'avviso non è un controllo e si legge da icona e testo.
+Il filo dell'avviso bordato (`--color-filo-2` su `--color-carta`: 1,64:1 in chiaro, 2,08:1 al buio) va bene così: è una linea decorativa, non testo né confine di un controllo; l'avviso non si tocca e si legge da icona e testo (WCAG 1.4.11 non lo chiede).
 
 **Ruoli e nomi:**
 
@@ -169,7 +169,7 @@ Nessun token, colore, icona o classe nuova. F7b usa solo ciò che c'è già o ch
 
 | Pezzo                                                                           | Stato                                                                                                                           |
 | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `.avviso--bordato` (prop `bordered` di `Alert`)                                 | Definito in 507 §6, lo costruisce A1 (#534). Se F7b arriva prima, lo porta con la sua `richiesta-condivisa`, con quelle misure. |
+| `.avviso--bordato` (prop `bordered` di `Alert`)                                 | Già nel codice (B6, #795) e descritto una volta sola in `componenti.md`; la parte `offline` (507, §6) la porta A1 (#534) o F7b. |
 | `Alert` `errore`, `offline`; `Toast` con `onUndo` e `onClose`; `VisuallyHidden` | Già in `src/components/ui/`.                                                                                                    |
 | Icone `wifi-off`, `refresh-cw`, `triangle-alert`                                | Già nello sprite.                                                                                                               |
 | Riga impegno 2.0                                                                | Richiesta di A2/A4 (537 §2); la seconda riga accetta un testo al posto della meta.                                              |

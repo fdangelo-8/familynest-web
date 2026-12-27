@@ -606,8 +606,10 @@ test.describe("A2 · campi e salvataggio", () => {
 
     await page.keyboard.press("Escape");
     await expect(eventDialogOf(page)).toHaveCount(0);
+    // On a computer Oggi has two (the bar, then the «+» of La giornata): the
+    // sheet was opened from the first one (`openEvent`).
     await expect(
-      page.getByRole("link", { name: "Nuovo impegno", exact: true }),
+      page.getByRole("link", { name: "Nuovo impegno", exact: true }).first(),
     ).toBeFocused();
   });
 });

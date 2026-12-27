@@ -25,6 +25,7 @@ import {
   refuseWrites,
   seedDeadline,
   sheet,
+  showByDeadline,
   todoGroup,
   todoRow,
   todosOf,
@@ -178,7 +179,7 @@ test.describe("Aggiungi · modifica · Da fare", () => {
     const row = todoRow(page, GITA);
     await expect(row.locator(".avatar")).toHaveText("L");
     await expect(row.locator(".riga-lista__info")).toContainText(
-      "Per Sofia, entro 26 ottobre",
+      "Per Sofia · entro 26 ottobre",
     );
   });
 
@@ -426,6 +427,7 @@ test.describe("Aggiungi · modifica · «Annulla» dopo «Salva»", () => {
     casa,
   }) => {
     await seedGita(casa);
+    await showByDeadline(page);
     await openEditFromRow(page, baseURL, casa, "Marco", GITA);
     await expect(todoGroup(page, "Questa settimana")).toContainText(GITA);
     await giveToLauraMonday(page);
@@ -806,8 +808,9 @@ test.describe("Aggiungi · modifica · fuoco ed errori", () => {
 
     await expect(s.dialog).toHaveCount(0);
     await expect(toastWith(page, "Modifiche salvate.")).toBeVisible();
+    // Two people: the thing is under both, the focus goes to the first one.
     await expect(
-      page.getByRole("button", { name: `Modifica: ${GITA}` }),
+      page.getByRole("button", { name: `Modifica: ${GITA}` }).first(),
     ).toBeFocused();
   });
 
@@ -821,6 +824,7 @@ test.describe("Aggiungi · modifica · fuoco ed errori", () => {
       title: "Sistemare la cantina",
       due: "2026-11-10",
     });
+    await showByDeadline(page);
     await openEditFromRow(page, baseURL, casa, "Marco", GITA);
     const s = sheet(page, "edit");
     await s.button("Elimina cosa da fare").click();
@@ -848,6 +852,7 @@ test.describe("Aggiungi · modifica · fuoco ed errori", () => {
       title: "Sistemare la cantina",
       due: "2026-10-22",
     });
+    await showByDeadline(page);
     await openEditFromRow(page, baseURL, casa, "Marco", GITA);
     const s = sheet(page, "edit");
     await s.button("Elimina cosa da fare").click();

@@ -14,7 +14,6 @@ import {
   shareButton,
   submitIdea,
   toastWith,
-  wishH1,
 } from "../fixtures/desideri";
 import {
   NOT_FOUND,
@@ -22,9 +21,10 @@ import {
   h1,
   openSheet,
   pageText,
+  profileSection,
   readProfile,
+  rowsOf,
   saveButton,
-  section,
   setBirth,
   sheetOf,
   toastOf,
@@ -32,6 +32,7 @@ import {
   withFigli,
 } from "../fixtures/figlio";
 import { contextLike, recordBodies } from "../fixtures/percorso-casa";
+import { backdateGiftNotices } from "../fixtures/notifiche";
 import {
   throwawayConfigured,
   throwawaySkipReason,
@@ -64,6 +65,14 @@ const cards = (page: Page): Locator =>
   page.locator("li.riga-regalo:visible, li.scheda-regalo:visible");
 const publicRow = (page: Page, title: string): Locator =>
   cards(page).filter({ hasText: title });
+/** The list is there when its «+» is named after the child (no heading at 1280). */
+const wishHeading = (page: Page): Locator =>
+  page.getByRole("button", { name: "Aggiungi un'idea per Mia" });
+const birthdayPill = (page: Page): Locator =>
+  page
+    .getByRole("main")
+    .getByRole("group", { name: "Occasione" })
+    .getByRole("button", { name: /^Compleanno/ });
 const giveButton = (scope: Locator): Locator =>
   scope.getByRole("button", { name: "Lo regalo io", exact: true });
 
@@ -83,21 +92,16 @@ test.describe("percorso del figlio e della lista desideri", () => {
 
       // ---- Dal Nest alle impostazioni della casa, e da lì al profilo di Mia
       // F5 (#506): the square of the Nest left the header; the entrance is the
-      // row «Il tuo Nest» at the bottom of Spazi.
+      // row «Il tuo Nest» at the bottom of Spazi (A15 #548: with the space
+      // «Liste dei desideri» on a computer the entrance is only the sidebar).
       await page.goto("/spazi");
-      const nestLink = page
-        .getByRole("main")
-        .getByRole("link", { name: /^Il tuo Nest/ });
+      const nestLink = page.getByRole("link", { name: /Il tuo Nest/ }).first();
       await expect(nestLink).toBeVisible({ timeout: 20_000 });
       await nestLink.click();
       await expect(page).toHaveURL(/\/nest$/);
-      await expect(h1(page)).toHaveText("Casa Prova");
-      // A18 (#551): «Chi c’è» is no longer in the settings; the row of Mia is in
-      // the list of the Nest.
-      await page
-        .getByRole("list", { name: "Chi c’è" })
-        .getByRole("link", { name: /^Mia/ })
-        .click();
+      await expect(h1(page)).toHaveText("Il tuo Nest");
+      // A13 (#546): the row of Mia is in the group «Persone» of the Nest.
+      await page.getByRole("main").getByRole("link", { name: /^Mia/ }).click();
       await expect(page).toHaveURL(new RegExp(`/figli/${ctx.mia}$`));
       await expect(h1(page)).toHaveText("Mia");
 
@@ -108,22 +112,23 @@ test.describe("percorso del figlio e della lista desideri", () => {
         .click();
       const dialog = sheetOf(page, "Mia");
       await expect(dialog).toBeVisible();
-      await expect(field(dialog, "Nome della scuola")).toBeFocused();
-      await field(dialog, "Nome della scuola").fill("scuola Manzoni");
+      await expect(field(dialog, "Scuola")).toBeFocused();
+      await field(dialog, "Scuola").fill("scuola Manzoni");
       await field(dialog, "Classe").fill("4ª B");
       await saveButton(dialog).click();
       await expect(dialog).toBeHidden();
       await expect(toastOf(page, "Modifiche salvate")).toBeVisible();
-      await expect(
-        section(page, "Scuola").locator(".sezione__info"),
-      ).toHaveText("4ª B");
+      expect(await rowsOf(profileSection(page, "Scuola"))).toEqual([
+        "Scuola scuola Manzoni",
+        "Classe 4ª B",
+      ]);
       await expect(page.getByText("Completa il profilo di Mia")).toHaveCount(0);
 
       const sheet = await openSheet(page, "Mia");
       await field(sheet, "Scarpe").fill("33");
       await saveButton(sheet).click();
       await expect(sheet).toBeHidden();
-      await expect(section(page, "Taglie").locator(".chip")).toHaveText([
+      expect(await rowsOf(profileSection(page, "Taglie"))).toEqual([
         "Scarpe 33",
       ]);
       const saved = await readProfile(ctx, ctx.mia);
@@ -132,26 +137,25 @@ test.describe("percorso del figlio e della lista desideri", () => {
       expect(saved.row?.shoe_size).toBe("33");
 
       // ---- Lista desideri: la riga del profilo porta alla lista, ancora vuota
-      const wishlist = section(page, "Lista desideri");
-      await expect(wishlist.locator(".sezione__info")).toHaveText(
-        "Nessuna idea",
-      );
-      await expect(wishlist.getByRole("link")).toContainText(
-        "Non ancora condivisa",
-      );
-      await wishlist.getByRole("link").click();
+      await page.getByRole("link", { name: "I suoi desideri" }).click();
       await expect(page).toHaveURL(new RegExp(`${listPath(ctx.mia)}$`));
-      await expect(h1(page)).toHaveText(wishH1("Mia"));
+      await expect(wishHeading(page)).toBeVisible();
 
-      // ---- Aggiungo due desideri
+      // ---- Aggiungo due desideri. Il link si condivide per il compleanno,
+      // quindi le idee vanno nell'occasione «Compleanno» (con l'orologio vero
+      // quella proposta all'apertura può essere «Natale»).
       for (const idea of [IDEA, OTHER_IDEA]) {
         const add = await openAdd(page);
+        await add
+          .getByRole("group", { name: "Occasione" })
+          .getByRole("button", { name: "Compleanno", exact: true })
+          .click();
         await fillIdea(add, { idea });
         await submitIdea(add).click();
         await expect(addDialog(page)).toBeHidden({ timeout: 30_000 });
         await expect(ideaRow(page, idea)).toHaveCount(1);
       }
-      await expect(ideaRows(page, "Da regalare")).toHaveCount(2);
+      await expect(ideaRows(page)).toHaveCount(2);
       expect((await ideasOfNest(ctx)).map((row) => row.title).sort()).toEqual([
         OTHER_IDEA,
         IDEA,
@@ -229,33 +233,40 @@ test.describe("percorso del figlio e della lista desideri", () => {
         await secondContext.close();
       }
 
-      // ---- Il genitore vede l'effetto: «Già presi», riga del profilo, notifica
+      // ---- Il genitore vede l'effetto: «Prenotato», riga del profilo, notifica
+      // (A15 #548: la lista dice solo «Prenotato»; chi regala si legge nella
+      // notifica, mai nella lista).
       await page.goto(listPath(ctx.mia));
-      await expect(h1(page)).toHaveText(wishH1("Mia"));
-      await expect(ideaRows(page, "Già presi")).toHaveCount(1);
-      await expect(ideaRows(page, "Già presi").first()).toContainText(IDEA);
-      await expect(ideaRows(page, "Già presi").first()).toContainText(GIVER);
-      await expect(ideaRows(page, "Da regalare")).toHaveCount(1);
-      await expect(ideaRows(page, "Da regalare").first()).toContainText(
-        OTHER_IDEA,
-      );
+      await expect(wishHeading(page)).toBeVisible();
+      await birthdayPill(page).click();
+      await expect(ideaRows(page)).toHaveCount(2);
+      await expect(ideaRow(page, IDEA)).toContainText("Prenotato");
+      await expect(ideaRow(page, IDEA)).not.toContainText(GIVER);
+      await expect(ideaRow(page, OTHER_IDEA)).not.toContainText("Prenotato");
 
       await page.goto(`/figli/${ctx.mia}`);
       await expect(h1(page)).toHaveText("Mia");
+      // A14 (#547): the profile no longer sums up the list; it only leads to it.
       await expect(
-        section(page, "Lista desideri").getByRole("link"),
-      ).toContainText("Condivisa · 1 già preso");
+        page.getByRole("link", { name: "I suoi desideri", exact: true }),
+      ).toHaveAttribute("href", listPath(ctx.mia));
 
+      // From the day after it arrived the notice is a row of «In casa».
+      await backdateGiftNotices(
+        ctx.nest.users["Ugo"]!.admin,
+        ctx.nest.householdId,
+        new Date(Date.now() - 86_400_000),
+      );
       const gift = (where: Page) =>
         where
-          .locator("li.riga-notifica")
+          .getByTestId("notifica")
           .filter({ hasText: `${GIVER} regala ${IDEA} a Mia.` });
       await page.goto("/notifiche");
       await expect(
         page.getByRole("heading", { level: 1, name: "Notifiche" }),
       ).toBeVisible();
       await expect(gift(page)).toHaveCount(1);
-      await expect(gift(page)).toHaveClass(/\bis-nuova\b/);
+      await expect(gift(page)).toHaveClass(/\bnotifica--da-leggere\b/);
 
       // Anche l'altro adulto della casa trova la notifica.
       const veraContext = await contextLike(browser, baseURL, page);

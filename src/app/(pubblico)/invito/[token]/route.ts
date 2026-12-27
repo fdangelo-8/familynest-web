@@ -47,7 +47,7 @@ export async function GET(
       token,
       false,
     );
-    if (preview.status === "invalid") {
+    if (preview.status === "invalid" || preview.status === "expired") {
       clear();
       return response;
     }

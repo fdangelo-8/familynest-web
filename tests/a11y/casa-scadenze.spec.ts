@@ -155,7 +155,9 @@ test.describe("axe", () => {
       page,
       baseURL,
       casa,
-      page.getByText("Nessuna scadenza", { exact: true }),
+      page
+        .getByRole("region", { name: "Scadenze" })
+        .getByText("Nessuna scadenza", { exact: true }),
     );
     expect(await seriousViolations(page)).toEqual([]);
   });
@@ -313,7 +315,9 @@ test.describe("aree di tocco e tastiera", () => {
       page,
       baseURL,
       casa,
-      page.getByText("Nessuna scadenza", { exact: true }),
+      page
+        .getByRole("region", { name: "Scadenze" })
+        .getByText("Nessuna scadenza", { exact: true }),
     );
     const voices = switcher(page).locator(".selettore__voce");
     // The voices are 32 px high: the 44 px area comes from ::before (#63).

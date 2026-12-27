@@ -3,10 +3,11 @@
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { PageError } from "@/components/ui/PageError/PageError";
+import { it } from "./messages/it";
 
 /**
  * Whole-page error when the server could not check the child: no partial
- * content, no pencil. «Riprova» reads the page again.
+ * content, no «Modifica». «Riprova» reads the page again.
  */
 export function ChildError() {
   const router = useRouter();
@@ -18,7 +19,7 @@ export function ChildError() {
         headingLevel={1}
         retrying={retrying}
         onRetry={() => startTransition(() => router.refresh())}
-        exit={{ label: "Torna a Oggi", href: "/oggi" }}
+        exit={{ label: it.backToToday, href: "/oggi" }}
       />
     </main>
   );

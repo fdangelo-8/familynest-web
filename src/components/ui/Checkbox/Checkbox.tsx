@@ -9,6 +9,10 @@ export type CheckboxProps = {
   /** Required: the box has no visible text */
   "aria-label": string;
   disabled?: boolean;
+  /** For a visible `<label htmlFor>` that toggles the box (ConsentGroup, #888) */
+  id?: string;
+  /** `id` of a note under the title (`aria-describedby`) */
+  "aria-describedby"?: string;
   /** `"square"` is the checkbox (`.casella`), `"round"` the round tick (`.tondo-spunta`) */
   variant?: "square" | "round";
   className?: string;
@@ -22,12 +26,16 @@ export function Checkbox({
   disabled,
   variant = "square",
   className,
+  id,
+  "aria-describedby": describedBy,
   "aria-label": ariaLabel,
   "data-testid": testId,
 }: CheckboxProps) {
   return (
     <button
       type="button"
+      id={id}
+      aria-describedby={describedBy}
       role="checkbox"
       aria-checked={checked}
       aria-label={ariaLabel}

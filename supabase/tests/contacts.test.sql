@@ -110,7 +110,7 @@ select ok(
    from pg_proc p
    where p.oid in (
      'private.child_teachers_write()'::regprocedure,
-     'public.save_child_profile(uuid, text, public.member_color, jsonb, date, text, text, time, time, smallint[], text, text, text, text)'::regprocedure
+     'public.save_child_profile(uuid, text, public.member_color, jsonb, date, text, text, time, time, smallint[], text, text, text, text, text)'::regprocedure
    )),
   'the trigger of the view and save_child_profile run as the caller, with an empty search_path'
 );

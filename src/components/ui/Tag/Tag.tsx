@@ -3,7 +3,12 @@ import { cx } from "../cx";
 
 export type TagProps = {
   children: ReactNode;
-  variant?: "default" | "allerta" | "insieme" | "scura";
+  /**
+   * `quieta` (R6, #865): grey background and secondary text, for a state that
+   * is not an alert («Prenotato»). The base label has a white background that
+   * does not show on a white page.
+   */
+  variant?: "default" | "allerta" | "insieme" | "scura" | "quieta";
   small?: boolean;
   className?: string;
   "data-testid"?: string;

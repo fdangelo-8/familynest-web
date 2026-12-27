@@ -40,6 +40,9 @@
   --color-corsia-vuota: #eef1ef; /* superato (#634): nessun uso */
   --color-notte: #0b2a31; /* blocchi scuri e fondo di marca: porte, piano, onboarding */
   --color-notte-2: #2a2925; /* elementi sopra notte */
+  --color-notte-superficie: #213d43; /* riquadri sopra notte (messaggio di chi invita), uguale nei due temi (#879) */
+  --color-notte-filo: #40585e; /* linee decorative sopra notte («oppure»), uguale nei due temi (#879) */
+  --color-notte-bordo: #a2aeb0; /* bordo dei pulsanti secondari sopra notte, 6,63:1, uguale nei due temi (#879) */
   --color-latte: #ffffff; /* testo e segni sopra i fondi pieni e sopra notte */
   --color-latte-2: #d5dedc; /* testo secondario sopra fumetto e notte, mai sopra pieno */
   --color-barra: rgba(255, 255, 255, 0.52); /* barra di navigazione */
@@ -238,6 +241,10 @@
   --text-numero-s-line: 2.125rem; /* 34px: contatori piccoli */
   --text-cella-size: 1.125rem; /* 18px */
   --text-cella-line: 1.625rem; /* 26px: numeri del mese e della striscia */
+  --text-conto-size: 1.5rem; /* 24px: i conti di Oggi (700, cifre tabellari) */
+  --text-conto-line: 1.75rem; /* 28px */
+  --text-conto-etichetta-size: 0.84375rem; /* 13,5px: etichetta dei conti sul computer */
+  --text-conto-etichetta-line: 1.125rem; /* 18px */
   /* Iniziali degli avatar: restano in px (cerchio di misura fissa, #313). */
   --text-avatar-xs-size: 8px;
   --text-avatar-s-size: 10px;
@@ -324,6 +331,7 @@
   --size-interruttore-a: 26px;
   --size-interruttore-pallino: 20px;
   --size-casella: 22px; /* checkbox e radio */
+  --size-spunta: 26px; /* spunta tonda */
   --size-icona-s: 16px;
   --size-icona-m: 20px;
   --size-icona-l: 24px;
@@ -339,6 +347,11 @@
   --size-avatar-blocco: 22px; /* pallino dei blocchi del calendario (A5, #538) */
   --size-avatar-tessera: 56px; /* pallino della tessera del Nest (F4b) */
   --size-avatar-riga: 40px; /* pallino delle righe con la persona (#618) */
+  --size-avatar-tetto: 84px; /* pallino sotto il tetto, filo compreso (#879) */
+  --size-avatar-anteprima: 96px; /* pallino grande di «Scegli il tuo colore» (#879) */
+  --size-pallino-colore: 56px; /* pallino della scelta colore grande (#879) */
+  --size-tetto-larghezza: 242px; /* arco del tetto della casa (#879) */
+  --size-tetto-altezza: 195px; /* arco del tetto della casa (#879) */
   --size-tessera-alta: 160px; /* altezza minima delle tessere di Spazi da computer (A16) */
   --size-quadrato-nest: 40px;
   --size-colonna-ora: 48px; /* colonna dell'orario nelle righe */
@@ -388,8 +401,18 @@
   --size-foto-scheda: 160px;
   --size-ora-calendario: 50px; /* altezza di un'ora nella vista Giorno mobile */
   --size-ora-giorno: 56px; /* ora del Giorno 2.0 (A5, #538); A5 toglie il token sopra */
-  --size-ora-desktop: 40px; /* altezza di un'ora nella griglia settimana desktop */
-  --size-cella-mese: 48px;
+  --size-ora-desktop: 45px; /* altezza di un'ora nella griglia settimana desktop (decisione 215, #796) */
+  --size-ora-tocco: 47px; /* la stessa ora con il dito: [data-gesto="tocco"] (#796) */
+  --size-colonna-ore: 52px; /* colonna delle ore della settimana da computer (#796) */
+  --size-colonna-nomi: 132px; /* colonna dei nomi delle corsie da computer (#796) */
+  --text-impegno-size: 0.75rem; /* 12px: testo dei blocchi della settimana */
+  --text-impegno-line: 0.9375rem; /* 15px */
+  --text-impegno-stretto-size: 0.6875rem; /* 11px: colonna sotto 100 px */
+  --text-impegno-stretto-line: 0.8125rem; /* 13px */
+  --size-cella-mese: 52px; /* passo verticale della griglia del mese (A6, #539) */
+  --size-stellina: 10px; /* stellina delle ricorrenze sul numero del mese */
+  --size-segno-mese: 9px; /* punto rosso «alla stessa ora» */
+  --size-segno-legenda: 14px; /* quadrato «niente scuola» della legenda */
   --size-pallino: 6px;
   --size-pallino-urgente: 8px;
   --size-tacca: 4px;
@@ -419,6 +442,7 @@
   --durata-normale: 300ms;
   --durata-ampia: 600ms;
   --durata-salto: 150ms; /* dissolvenze brevi e movimento ridotto */
+  --durata-respiro: 2400ms; /* un respiro del posto vuoto, andata e ritorno (#879) */
   --curva: cubic-bezier(0.32, 0.72, 0, 1);
   --curva-entrata: cubic-bezier(0.22, 1, 0.36, 1);
   --curva-scatto: cubic-bezier(0.16, 1, 0.3, 1); /* scatti brevi */
@@ -426,6 +450,32 @@
   --durata-barra: 520ms; /* movimento della barra */
   --durata-splash-breve: 1400ms; /* splash alle riaperture */
   --durata-splash-lungo: 2900ms; /* splash alla prima apertura del giorno */
+  /* #507 (F6, specifica 507 §9): splash e scheletro di Oggi */
+  --durata-splash-breve-ridotto: 1080ms; /* breve con movimento ridotto */
+  --durata-splash-lungo-ridotto: 1750ms; /* lunga con movimento ridotto */
+  --text-splash-nome-size: 1.625rem; /* 26px: nome nello splash */
+  --text-splash-nome-line: 2rem; /* 32px */
+  --text-splash-nome-tracking: -0.019em;
+  --text-splash-frase-size: 1.375rem; /* 22px: frase della lunga */
+  --text-splash-frase-line: 1.8125rem; /* 29px */
+  --text-splash-frase-tracking: -0.014em;
+  --size-splash-segno: 52px; /* segno nello splash */
+  --size-splash-sale: 14px; /* la frase della lunga sale di 14 px */
+  --size-scheletro-titolo: 150px; /* barra del titolo di TodaySkeleton */
+  --size-scheletro-conto: 30px; /* conti di TodaySkeleton */
+  --size-scheletro-nota: 10px; /* seconda barra delle righe di TodaySkeleton */
+  /* #888 (A20, specifica 553 §2.1): cornice dell'accesso */
+  --text-titolo-entrata-size: 2.25rem; /* 36px: frase dell'entrata sul telefono */
+  --text-titolo-entrata-line: 2.5rem; /* 40px */
+  --text-titolo-accesso-size: 2.5rem; /* 40px: frase della scena al computer */
+  --text-titolo-accesso-line: 2.875rem; /* 46px */
+  --text-titolo-accesso-tracking: -0.02em;
+  --size-modulo-accesso: 384px; /* gruppo della metà destra */
+  --color-scena-accesso: #0b2a31; /* metà sinistra: come --color-notte, uguale nei due temi */
+  --color-velo-scena: rgba(11, 42, 49, 0.88); /* velo dal basso sulla scena */
+  --durata-entrata-marchio: 1100ms; /* entrata: il marchio si disegna */
+  --durata-entrata-frase: 900ms; /* entrata: la frase sale */
+  --durata-entrata-foglio: 1000ms; /* entrata: il foglio entra dal basso */
 
   /* ---------- Opacità ---------- */
   --opacity-passato: 0.5;
@@ -437,6 +487,7 @@
   --z-velo: 5;
   --z-foglio: 6;
   --z-toast: 7;
+  --z-splash: 8; /* splash sopra fogli e toast */
 }
 
 /* #634: tema scuro. Due blocchi identici (un test lo controlla): il primo con

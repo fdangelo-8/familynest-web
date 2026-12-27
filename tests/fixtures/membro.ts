@@ -27,7 +27,7 @@ export const IDS = {
   anna: "b1000000-0000-4000-8000-000000000004",
 } as const;
 
-export const NOT_FOUND = "Questa pagina non c’è";
+export const NOT_FOUND = "Qui non c'è niente";
 export const LOAD_ERROR = "Questa pagina non si è caricata";
 export const PAGE_TITLE = "FamilyNest · Un membro del Nest";
 
@@ -56,6 +56,9 @@ export const nestList = (page: Page) =>
 export async function openMember(page: Page, id: string, name: string) {
   await page.goto(memberPath(id));
   await expect(h1(page)).toHaveText(name);
+  // While the page streams in, the loading `main` and the real one can both
+  // be in the document: wait until only the real one is left (#886).
+  await expect(page.locator("main")).toHaveCount(1);
 }
 
 /** Text of the whole page as the user reads it. */

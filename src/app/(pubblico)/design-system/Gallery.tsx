@@ -66,10 +66,18 @@ import { Toggle } from "@/components/ui/Toggle/Toggle";
 import { useToast } from "@/components/ui/Toast/ToastProvider";
 import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
 import { BenvenutoSection } from "./BenvenutoParts";
+import { OggiSection } from "./OggiParts";
+import { SplashSceneSection } from "./SplashSceneParts";
+import { OggiA1bSection } from "./OggiA1bParts";
+import { BarActionsSection } from "./BarActionsParts";
+import { CalendarioComputerSection } from "./CalendarioComputerParts";
+import { WishlistPartsSection } from "./DesideriParts";
 import { CasaSection } from "./CasaParts";
+import { AccessFrameSection } from "./AccessFrameParts";
 import { IlTuoNestSection } from "./IlTuoNestParts";
 import { ImpegnoSection } from "./ImpegnoParts";
 import { NewsSection } from "./NewsParts";
+import { ProposteSection } from "./ProposteParts";
 import { ProfileSettingsSection } from "./ProfileSettingsParts";
 import { ShellDemo } from "./ShellDemo";
 import styles from "./gallery.module.css";
@@ -352,22 +360,31 @@ function RitocchiA2Parts() {
           </p>
         </div>
       </Example>
-      <Example caption="Riga data e riga dedotta · filo">
-        <List flush data-testid="ds-dato-dedotta">
-          <ValueRow
-            label="Giorno"
-            value="Martedì 20 ottobre"
-            onEdit={() => undefined}
-          />
-          <li className="riga-dedotta">
+      <Example caption="Riga data e righe dedotte · filo solo tra le dedotte">
+        <div data-testid="ds-dato-dedotta">
+          <div className="riga-dato">
+            <span className="riga-dato__testo">
+              <span className="riga-dato__etichetta">Giorno</span>
+              <span className="riga-dato__valore">Martedì 20 ottobre</span>
+            </span>
+          </div>
+          <div className="riga-dedotta">
             <span className="riga-dedotta__etichetta">Ora</span>
             <span className="riga-dedotta__corpo">
               <span className="riga-dedotta__testa">
                 <span className="riga-dedotta__valore">17:00</span>
               </span>
             </span>
-          </li>
-        </List>
+          </div>
+          <div className="riga-dedotta">
+            <span className="riga-dedotta__etichetta">Per chi</span>
+            <span className="riga-dedotta__corpo">
+              <span className="riga-dedotta__testa">
+                <span className="riga-dedotta__valore">Marco e Laura</span>
+              </span>
+            </span>
+          </div>
+        </div>
       </Example>
       <Example caption="Foglio dei sovrapposti · 8 px e 12 px">
         <div data-testid="ds-sovrapposti-foglio">
@@ -983,6 +1000,41 @@ const CHOICE_COHABITANTS = [
   },
 ] as const;
 
+// #966: the first answer cannot be chosen now; the reason is its line.
+const CHOICE_REMOVAL = [
+  {
+    value: "presi",
+    title: "Togli le cose prese",
+    line: "Nessuna cosa presa.",
+    icon: "circle-check",
+    disabled: true,
+  },
+  {
+    value: "tutto",
+    title: "Svuota tutta la lista",
+    line: "3 cose, tutte da prendere.",
+    icon: "trash-2",
+  },
+] as const;
+
+// Offline and nothing taken: both disabled, the second is still the choice.
+const CHOICE_REMOVAL_OFFLINE = [
+  {
+    value: "presi",
+    title: "Togli le cose prese",
+    line: "Nessuna cosa presa.",
+    icon: "circle-check",
+    disabled: true,
+  },
+  {
+    value: "tutto",
+    title: "Svuota tutta la lista",
+    line: "Serve la connessione.",
+    icon: "trash-2",
+    disabled: true,
+  },
+] as const;
+
 const CHOICE_TILES = [
   { value: "coppia", title: "In coppia", icon: "heart" },
   { value: "famiglia", title: "In famiglia", icon: "house" },
@@ -1067,6 +1119,7 @@ const FILTERS = [
 function ChoicesPeopleSection() {
   const [household, setHousehold] = useState<string | null>("famiglia");
   const [tile, setTile] = useState<string | null>("famiglia");
+  const [removal, setRemoval] = useState<string | null>("tutto");
   const [kinds, setKinds] = useState<string[]>(["compleanno"]);
   const [people, setPeople] = useState<string[]>(["sofia", "biscotto"]);
   const [forWhom, setForWhom] = useState<string[]>(["tommaso"]);
@@ -1112,6 +1165,36 @@ function ChoicesPeopleSection() {
           error={it.choicesPeople.chooseOne}
           data-testid="ds-scelte-schede-errore"
         />
+      </Example>
+      <Example caption="ChoiceGroup · una scelta disattivata">
+        <ChoiceGroup
+          label="Cosa vuoi togliere?"
+          value={removal}
+          onChange={setRemoval}
+          options={CHOICE_REMOVAL}
+          data-testid="ds-scelte-disattivata"
+        />
+      </Example>
+      <Example caption="ChoiceGroup · scelta corrente disattivata">
+        <ChoiceGroup
+          label="Cosa vuoi togliere?"
+          value="tutto"
+          onChange={() => undefined}
+          options={CHOICE_REMOVAL_OFFLINE}
+          data-testid="ds-scelte-corrente-disattivata"
+        />
+      </Example>
+      <Example caption="Stato vuoto nudo">
+        <div className="vuoto-nudo" data-testid="ds-vuoto-nudo">
+          <Icon name="shopping-cart" size="xl" className="vuoto-nudo__icona" />
+          <h3 className="vuoto-nudo__titolo">La lista è vuota</h3>
+          <p className="vuoto-nudo__testo">
+            Scrivi la prima cosa che manca: la vedono tutti, subito.
+          </p>
+          <div className="vuoto-nudo__azione">
+            <Button variant="secondary">Aggiungi alla spesa</Button>
+          </div>
+        </div>
       </Example>
       <Example caption="ChoiceGroup · tessere (B)">
         <ChoiceGroup
@@ -1958,10 +2041,25 @@ export function Gallery() {
   const travelAndLines = useQueryFlag("giorno-condivisi-2");
   const a2Touchups = useQueryFlag("ritocchi-a2");
   const welcomeParts = useQueryFlag("riquadri-benvenuto");
+  const oggiParts = useQueryFlag("oggi-a1a");
+  const splashScene = useQueryFlag("scena-oggi");
+  const oggiA1bParts = useQueryFlag("oggi-a1b");
   const a3Parts = useQueryFlag("impegno-a3");
   const casaParts = useQueryFlag("casa-2-0");
+  const barActions = useQueryFlag("barra-azioni");
+  const calendarComputer = useQueryFlag("calendario-computer");
   if (offlineView) return <OfflineNoticeView />;
   if (shellDemo) return <ShellDemo />;
+  // Alone on the page: the key «N» presses the first button of the bar, and the
+  // other examples of the gallery have their own (#862)
+  if (barActions) {
+    return (
+      <main className={styles.pagina}>
+        <h1 className="t-titolo-pagina">Design system</h1>
+        <BarActionsSection />
+      </main>
+    );
+  }
   return (
     <main className={styles.pagina}>
       <h1 className="t-titolo-pagina">Design system</h1>
@@ -1981,8 +2079,11 @@ export function Gallery() {
       <EditableRowsSection />
       <MonthSection />
       <IlTuoNestSection />
+      <AccessFrameSection />
       <ProfileSettingsSection />
+      <WishlistPartsSection />
       <NewsSection />
+      <ProposteSection />
       {passwordField ? <PasswordFieldSection /> : null}
       {splitUnico ? <SplitUnicoSection /> : null}
       {pageParts ? <PageParts /> : null}
@@ -1994,8 +2095,12 @@ export function Gallery() {
       {travelAndLines ? <DayTravelAndLines /> : null}
       {a2Touchups ? <RitocchiA2Parts /> : null}
       {welcomeParts ? <BenvenutoSection /> : null}
+      {oggiParts ? <OggiSection /> : null}
+      {splashScene ? <SplashSceneSection /> : null}
+      {oggiA1bParts ? <OggiA1bSection /> : null}
       {a3Parts ? <ImpegnoSection /> : null}
       {casaParts ? <CasaSection /> : null}
+      {calendarComputer ? <CalendarioComputerSection /> : null}
     </main>
   );
 }
@@ -4768,35 +4873,52 @@ function EditableRowsSection() {
   );
 }
 
-const MONTH_WEEK = [
-  { day: "27", label: "27 ottobre", dots: [] as string[] },
-  { day: "28", label: "28 ottobre", dots: ["salvia"] },
-  { day: "29", label: "29 ottobre", dots: ["pomodoro", "glicine", "cobalto"] },
+type MonthCellExample = {
+  day: string;
+  label: string;
+  dots: readonly string[];
+  classes?: string;
+  star?: boolean;
+  sameTime?: boolean;
+};
+
+const MONTH_WEEK: MonthCellExample[] = [
+  { day: "28", label: "28 giugno", dots: [], classes: "fuori" },
+  {
+    day: "29",
+    label: "29 giugno",
+    dots: ["salvia"],
+    classes: "oggi",
+  },
   {
     day: "30",
-    label: "30 ottobre",
-    dots: ["pomodoro", "glicine", "salvia", "cobalto", "zafferano", "peonia"],
+    label: "30 giugno",
+    dots: ["pomodoro", "glicine", "cobalto"],
+    classes: "selezionata",
+    star: true,
+    sameTime: true,
   },
-  { day: "31", label: "31 ottobre", dots: [] as string[] },
-  { day: "1", label: "1 novembre", dots: [] as string[] },
-  { day: "2", label: "2 novembre", dots: [] as string[] },
+  {
+    day: "1",
+    label: "1 luglio",
+    dots: ["pomodoro", "glicine", "salvia", "cobalto", "zafferano", "peonia"],
+    classes: "scuola",
+    sameTime: true,
+  },
+  { day: "2", label: "2 luglio", dots: ["salvia"], classes: "insieme" },
+  { day: "3", label: "3 luglio", dots: [], star: true },
+  { day: "4", label: "4 luglio", dots: [] },
 ];
 
 function MonthDots({ dots }: { dots: readonly string[] }) {
+  const many = dots.length > 5;
+  const shown = many ? dots.slice(0, 4) : dots;
   return (
-    <span
-      className={`griglia-mese__punti${dots.length > 4 ? " griglia-mese__punti--molti" : ""}`}
-    >
-      {dots.map((color) => (
-        <span
-          key={color}
-          className={`avatar avatar--punto membro-${color}`}
-          aria-hidden="true"
-        />
+    <span className="griglia-mese__punti" aria-hidden="true">
+      {shown.map((color) => (
+        <span key={color} className={`griglia-mese__punto membro-${color}`} />
       ))}
-      {dots.length > 4 ? (
-        <span className="griglia-mese__altri" aria-hidden="true" />
-      ) : null}
+      {many ? <span className="griglia-mese__altri" /> : null}
     </span>
   );
 }
@@ -4805,33 +4927,45 @@ function MonthRow({ loading }: { loading?: boolean }) {
   return (
     <div className="griglia-mese">
       <div className="griglia-mese__riga">
-        {["L", "M", "M", "G", "V", "S", "D"].map((letter, index) => (
+        {["lun", "mar", "mer", "gio", "ven", "sab", "dom"].map((name) => (
           <span
-            key={index}
+            key={name}
             className="griglia-mese__intestazione"
             aria-hidden="true"
           >
-            {letter}
+            {name}
           </span>
         ))}
       </div>
       <div className="griglia-mese__riga">
-        {MONTH_WEEK.map((cell, index) => (
+        {MONTH_WEEK.map((cell) => (
           <button
             key={cell.label}
             type="button"
             className={[
               "griglia-mese__cella",
-              index >= 5 ? "griglia-mese__cella--weekend" : "",
-              index === 5 ? "griglia-mese__cella--festa" : "",
-              index === 2 ? "griglia-mese__cella--selezionata" : "",
-            ]
-              .filter(Boolean)
-              .join(" ")}
+              ...(loading || !cell.classes
+                ? []
+                : cell.classes
+                    .split(" ")
+                    .map((name) => `griglia-mese__cella--${name}`)),
+            ].join(" ")}
             aria-label={cell.label}
           >
-            <span className="griglia-mese__numero">{cell.day}</span>
-            <MonthDots dots={loading ? [] : cell.dots} />
+            <span className="griglia-mese__numero">
+              {cell.day}
+              {!loading && cell.star ? (
+                <Icon name="sparkle" className="griglia-mese__stellina" />
+              ) : null}
+              {!loading && cell.sameTime ? (
+                <span className="griglia-mese__stessa-ora" />
+              ) : null}
+            </span>
+            {loading ? (
+              <span className="griglia-mese__punti" aria-hidden="true" />
+            ) : (
+              <MonthDots dots={cell.dots} />
+            )}
           </button>
         ))}
       </div>
@@ -4842,37 +4976,62 @@ function MonthRow({ loading }: { loading?: boolean }) {
 function MonthSection() {
   return (
     <Section id="griglia-mese" title="Calendario Mese">
-      <Example caption="griglia-mese__altri">
+      <Example caption="griglia-mese: fuori mese, oggi, scelto con stellina e punto rosso, niente scuola con sei persone, Liberi insieme">
         <MonthRow />
       </Example>
-      <Example caption="griglia in caricamento">
+      <Example caption="griglia in caricamento: solo i numeri">
         <MonthRow loading />
       </Example>
-      <Example caption="contorno dei punti">
-        <div className="griglia-mese">
-          <div className="griglia-mese__riga">
-            <button
-              type="button"
-              className="griglia-mese__cella"
-              aria-label="15 novembre"
-            >
-              <span className="griglia-mese__numero">15</span>
-              <MonthDots dots={["zafferano", "peonia", "salvia"]} />
-            </button>
+      <Example caption="legenda-mese">
+        <ul className="legenda-mese" aria-label="Segni del mese">
+          <li className="legenda-mese__voce">
+            <Icon
+              name="sparkle"
+              className="griglia-mese__stellina legenda-mese__segno"
+            />
+            Ricorrenza
+          </li>
+          <li className="legenda-mese__voce">
+            <span
+              className="legenda-mese__segno legenda-mese__segno--scuola"
+              aria-hidden="true"
+            />
+            Niente scuola
+          </li>
+          <li className="legenda-mese__voce">
+            <span
+              className="legenda-mese__segno legenda-mese__segno--stessa-ora"
+              aria-hidden="true"
+            />
+            Alla stessa ora
+          </li>
+        </ul>
+      </Example>
+      <Example caption="riga-impegno--ricorrenza · riga-impegno__icona">
+        <div data-testid="ds-riga-ricorrenza">
+          <div className="riga-impegno riga-impegno--ricorrenza">
+            <span className="riga-impegno__icona">
+              <Icon name="cake" size="l" />
+            </span>
+            <span className="riga-impegno__testo">
+              <span className="riga-impegno__titolo">
+                Compleanno di nonna Rosa
+              </span>
+              <span className="riga-impegno__seconda">
+                Ricorrenza · ogni anno
+              </span>
+            </span>
           </div>
         </div>
       </Example>
-      <Example caption="periodo--con-oggi">
-        <div className="periodo periodo--con-oggi">
-          <h3 className="t-titolo-pagina">Dicembre 2026</h3>
+      <Example caption="periodo__anno">
+        <div className="periodo">
+          <h3 className="settimana__intervallo">
+            Giugno <span className="periodo__anno">2027</span>
+          </h3>
           <div className="periodo__frecce">
             <IconButton icon="chevron-left" aria-label="Mese precedente" />
             <IconButton icon="chevron-right" aria-label="Mese successivo" />
-          </div>
-          <div className="periodo__oggi">
-            <Link href="#griglia-mese" className="btn-link">
-              Oggi
-            </Link>
           </div>
         </div>
       </Example>

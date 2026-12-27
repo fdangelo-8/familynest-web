@@ -1,7 +1,6 @@
-import { createBrowserClient } from "@supabase/ssr";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { addDaysToDayKey, toDayKey } from "@/lib/datetime";
-import { getPublicEnv } from "@/lib/env";
+import { createKeepaliveClient } from "@/lib/pending-checks";
 import type { Database } from "@/types/database";
 import type { EventOccurrence as BaseOccurrence } from "@/lib/household-events";
 import type { DetailExtras, EventField } from "./occurrence";
@@ -288,23 +287,6 @@ export async function saveVisibility(
 
 export type { DeleteScope } from "@/lib/pending-deletions";
 import type { DeleteScope } from "@/lib/pending-deletions";
-
-/**
- * A client of the signed-in user whose requests are sent with `keepalive`, so
- * the browser finishes them even if the page goes away (#793). The session is
- * the one of the browser cookies; `isSingleton: false` leaves the shared
- * client of the page as it is. `supabase-js` has no `keepalive` for a single
- * call, so the `fetch` of the client adds it.
- */
-export function createKeepaliveClient(): Client {
-  const { supabaseUrl, supabasePublishableKey } = getPublicEnv();
-  return createBrowserClient<Database>(supabaseUrl, supabasePublishableKey, {
-    isSingleton: false,
-    global: {
-      fetch: (input, init) => fetch(input, { ...init, keepalive: true }),
-    },
-  });
-}
 
 /**
  * Deletes the open occurrence («this»), or it and the following ones. Never

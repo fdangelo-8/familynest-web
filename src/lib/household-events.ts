@@ -305,6 +305,8 @@ export async function listCalendarEvents(
  */
 export type EventOverlap = {
   memberId: string;
+  /** Rome day the occurrence starts, `YYYY-MM-DD` (`day` of the function) */
+  day: string;
   /** Event id; null on a masked row */
   eventId: string | null;
   startsAt: string;
@@ -350,6 +352,7 @@ export async function listEventOverlaps(
     if (typeof raw !== "object" || raw === null) continue;
     const row = raw as {
       member_id: string | null;
+      day: string | null;
       event_id: string | null;
       starts_at: string;
       ends_at: string;
@@ -358,6 +361,7 @@ export async function listEventOverlaps(
     if (typeof row.member_id !== "string") continue;
     overlaps.push({
       memberId: row.member_id,
+      day: typeof row.day === "string" ? row.day : toDayKey(row.starts_at),
       eventId: row.is_masked === true ? null : row.event_id,
       startsAt: row.starts_at,
       endsAt: row.ends_at,

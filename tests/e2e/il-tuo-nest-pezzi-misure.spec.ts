@@ -167,6 +167,86 @@ test.describe("C6 · sottotitolo della barra", () => {
     expect(tall!.height).toBeGreaterThan(normal!.height);
   });
 
+  test("#876 CA-1: il titolo della barra di /nest è aria-hidden", async ({
+    page,
+  }, info) => {
+    test.skip(
+      info.project.name !== "desktop",
+      "solo con la forma del computer",
+    );
+    const title = tid(page, "ds-barra-sottotitolo")
+      .locator(".barra-alto__testa > .barra-alto__titolo")
+      .first();
+    await expect(title).toHaveText("Il tuo Nest");
+    await expect(title).toHaveAttribute("aria-hidden", "true");
+  });
+
+  test("#876 CA-2: il caricamento è uno scheletro nascosto, senza testo né id", async ({
+    page,
+  }, info) => {
+    test.skip(
+      info.project.name !== "desktop",
+      "solo con la forma del computer",
+    );
+    const bar = tid(page, "ds-barra-sottotitolo-caricamento");
+    const skeleton = bar.getByTestId("barra-alto-sotto-scheletro");
+    await expect(skeleton).toHaveAttribute("aria-hidden", "true");
+    await expect(skeleton).toHaveClass(/skeleton/);
+    await expect(skeleton).toHaveText("");
+    await expect(skeleton).not.toHaveAttribute("id", /.*/);
+    await expect(bar.locator("p.barra-alto__sotto")).toHaveCount(0);
+    const box = (await skeleton.boundingBox())!;
+    expect(Math.abs(box.width - 240)).toBeLessThanOrEqual(1);
+  });
+
+  test("#876: a 1280 px la riga sta sulla linea del titolo e si stringe prima «Cerca»", async ({
+    page,
+  }, info) => {
+    test.skip(
+      info.project.name !== "desktop",
+      "solo con la forma del computer",
+    );
+    await page.setViewportSize({ width: 1280, height: 800 });
+    // With «Invita una persona» in the bar, as on the page.
+    const bar = tid(page, "ds-barra-invita");
+    const title = (await bar
+      .locator(".barra-alto__testa > .barra-alto__titolo")
+      .first()
+      .boundingBox())!;
+    const sub = (await bar.locator("p.barra-alto__sotto").boundingBox())!;
+    // Same line: the line does not go under the title.
+    expect(sub.y).toBeLessThan(title.y + title.height);
+  });
+
+  for (const width of [1280, 1100, 1024, 1000]) {
+    test(`#876: a ${width} px «Cerca» si stringe fino al minimo prima che la riga vada a capo`, async ({
+      page,
+    }, info) => {
+      test.skip(
+        info.project.name !== "desktop",
+        "solo con la forma del computer",
+      );
+      await page.setViewportSize({ width, height: 800 });
+      const bar = tid(page, "ds-barra-invita");
+      const title = (await bar
+        .locator(".barra-alto__testa > .barra-alto__titolo")
+        .first()
+        .boundingBox())!;
+      const sub = (await bar.locator("p.barra-alto__sotto").boundingBox())!;
+      const search = (await bar.locator(".campo-cerca-barra").boundingBox())!;
+      const min = await bar
+        .locator(".campo-cerca-barra")
+        .evaluate((el) => parseFloat(getComputedStyle(el).minWidth));
+      const wrapped = sub.y >= title.y + title.height - 1;
+      if (wrapped) {
+        // The line goes under the title only with «Cerca» at its minimum.
+        expect(search.width).toBeLessThanOrEqual(min + 1);
+      } else {
+        expect(sub.y).toBeLessThan(title.y + title.height);
+      }
+    });
+  }
+
   test("CA-29: con il telefono o sotto 600 px di altezza il sottotitolo non è nel DOM", async ({
     page,
   }) => {

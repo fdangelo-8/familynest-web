@@ -198,7 +198,7 @@ Senza scena e senza saluto. La barra in basso segue `docs/specifiche/691-dati-te
 
 ### Da 900 px (computer, 1280)
 
-La pagina può comparire anche nella scheda del browser del computer. Marchio in alto a sinistra con gli stessi margini; `.senza-rete__gruppo` largo al massimo `--size-dialogo` (400), centrato in orizzontale e in verticale nello spazio sotto il marchio. La forma installata usa `pagina-desktop--centrata`, come la pagina «Questa pagina non c'è».
+La pagina può comparire anche nella scheda del browser del computer. Marchio in alto a sinistra con gli stessi margini; `.senza-rete__gruppo` largo al massimo `--size-dialogo` (400), centrato in orizzontale e in verticale nello spazio sotto il marchio. La forma installata usa `pagina-desktop--centrata`, come la pagina inesistente «Qui non c'è niente» (`systemPages.notFound`, `docs/specifiche/556-pagine-sistema.md`).
 
 ## 9. Testi
 

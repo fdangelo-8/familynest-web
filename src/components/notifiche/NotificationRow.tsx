@@ -1,139 +1,184 @@
+import Link from "next/link";
 import { Avatar } from "@/components/ui/Avatar/Avatar";
 import { Button } from "@/components/ui/Button/Button";
 import { cx } from "@/components/ui/cx";
 import { Icon } from "@/components/ui/Icon/Icon";
+import { Tag } from "@/components/ui/Tag/Tag";
 import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
+import { editHref } from "@/components/aggiungi/coordination";
 import { it } from "@/lib/i18n/messages/it";
-import type { RowView } from "./model";
+import type { HomeRow, RowLead, TurnRow } from "./model";
 
-/** Id of the text of a row: «Fatto» and «Apri» are described by it. */
-export function rowTextId(row: RowView): string {
-  return `notifica-testo-${row.index}`;
+function Lead({ lead }: { lead: RowLead }) {
+  if (lead.type === "avatar") {
+    return <Avatar name={lead.name} color={lead.color} size="riga" nameShown />;
+  }
+  return (
+    <span className="notifica__icona" aria-hidden="true">
+      <Icon name={lead.icon} size="l" />
+    </span>
+  );
 }
 
-/**
- * One notification (`li.riga-notifica`). The row is not clickable: the only
- * actions are its buttons. «Fatto» only for a thing to do not done yet.
- */
-export function NotificationRow({
+/** A row of «Tocca a te»: not clickable, its buttons are the only actions. */
+export function TurnRowItem({
   row,
-  isDone,
-  isGone,
-  isBusy,
+  busy,
   inactive,
+  leaving,
+  snoozeHidden,
   onDone,
-  isSnoozeHidden,
-  isSnoozeBusy,
   onSnooze,
 }: {
-  row: RowView;
-  /** The thing to do is done (when the page opened, or by «Fatto» since) */
-  isDone: boolean;
-  /** The thing to do is not there any more: no buttons */
-  isGone: boolean;
-  /** «Fatto» is running */
-  isBusy: boolean;
-  /** Offline: «Fatto» stays but does nothing */
+  row: TurnRow;
+  /** The action is running: spinner, a second tap does nothing */
+  busy: boolean;
+  /** Offline: the buttons that write stay but do nothing */
   inactive: boolean;
+  /** The row is going away (short fade) */
+  leaving: boolean;
+  /** «Dopo» was used or refused since the page opened */
+  snoozeHidden: boolean;
   onDone: () => void;
-  /** «Dopo» was used or refused since the page opened: it is gone */
-  isSnoozeHidden: boolean;
-  /** «Dopo» is running */
-  isSnoozeBusy: boolean;
   onSnooze: () => void;
 }) {
-  const textId = rowTextId(row);
-  const showDone = row.todo !== null && !isDone && !isGone;
-  const showOpen = !isGone && (row.todo !== null || row.openHref !== null);
-  const showSnooze = row.birthday?.canSnooze === true && !isSnoozeHidden;
+  const titleId = `notifica-${row.index}-titolo`;
+  const subId = `notifica-${row.index}-sotto`;
+  const describedBy = `${titleId} ${subId}`;
+  const { action } = row;
+
+  const done = (label: string) => (
+    <Button
+      variant="quieto"
+      small
+      loading={busy}
+      inactive={inactive}
+      onClick={onDone}
+      aria-describedby={describedBy}
+    >
+      {label}
+    </Button>
+  );
 
   return (
     <li
-      className={cx("riga-notifica", row.isNew && "is-nuova")}
+      className={cx("notifica", leaving && "notifica--esce")}
       data-riga={row.index}
       data-testid="notifica"
     >
-      {row.lead.type === "avatar" ? (
-        <Avatar
-          name={row.lead.name}
-          color={row.lead.color}
-          size="m"
-          nameShown
-        />
-      ) : (
-        <span
-          className={cx(
-            "icona-riquadro",
-            row.lead.together && "icona-riquadro--insieme",
-          )}
-        >
-          <Icon name={row.lead.icon} />
-        </span>
-      )}
-      <div>
-        <p className="riga-notifica__testo" id={textId}>
-          {row.isNew ? <VisuallyHidden>Nuova. </VisuallyHidden> : null}
-          {row.parts.map((part, index) =>
-            part.kind === "bold" ? (
-              <b key={index}>{part.text}</b>
-            ) : part.kind === "urgent" ? (
-              <span key={index} className="t-allerta">
-                {part.text}
-              </span>
-            ) : (
-              part.text
-            ),
-          )}
+      <Lead lead={row.lead} />
+      <div className="notifica__corpo">
+        <p className="notifica__titolo" id={titleId}>
+          {row.title}
         </p>
-        {showDone || showOpen || row.birthday ? (
-          <div className="riga-notifica__azioni">
-            {showDone ? (
-              <Button
-                variant="primary"
-                small
-                loading={isBusy}
-                inactive={inactive}
-                onClick={onDone}
-                aria-describedby={textId}
-              >
-                Fatto
-              </Button>
-            ) : null}
-            {showOpen ? (
-              <Button
-                variant="secondary"
-                small
-                href={row.todo ? "/casa/da-fare" : (row.openHref ?? "")}
-                aria-describedby={textId}
-              >
-                {row.openLabel}
-              </Button>
-            ) : null}
-            {row.birthday ? (
-              <Button
-                variant="secondary"
-                small
-                href={`/figli/${encodeURIComponent(row.birthday.childId)}/lista-desideri`}
-                aria-describedby={textId}
-              >
-                {it.notifiche.prepareList}
-              </Button>
-            ) : null}
-            {showSnooze ? (
+        <p className="notifica__sotto" id={subId}>
+          {row.sub}
+        </p>
+      </div>
+      {row.expired ? (
+        <Tag variant="allerta" className="notifica__etichetta">
+          {it.notifiche.expired}
+        </Tag>
+      ) : null}
+      <div className="notifica__azioni">
+        {action.kind === "recurring" ? done(it.notifiche.doIt) : null}
+        {action.kind === "deadline" ? (
+          <>
+            {action.repeats ? done(it.notifiche.deadlineDone) : null}
+            <Button
+              variant="link"
+              href={editHref("scadenza", action.deadlineId)}
+              aria-describedby={describedBy}
+            >
+              {it.notifiche.moveDate}
+            </Button>
+          </>
+        ) : null}
+        {action.kind === "todo" ? (
+          <>
+            {done(it.notifiche.todoDone)}
+            <Button
+              variant="link"
+              href="/casa/da-fare"
+              aria-describedby={describedBy}
+            >
+              {it.notifiche.open}
+            </Button>
+          </>
+        ) : null}
+        {action.kind === "event" ? (
+          <Button
+            variant="quieto"
+            small
+            href={action.href}
+            aria-describedby={describedBy}
+          >
+            {it.notifiche.openEvent}
+          </Button>
+        ) : null}
+        {action.kind === "birthday" ? (
+          <>
+            <Button
+              variant="quieto"
+              small
+              href={`/figli/${encodeURIComponent(action.childId)}/lista-desideri`}
+              aria-describedby={describedBy}
+            >
+              {it.notifiche.prepareList}
+            </Button>
+            {action.canSnooze && !snoozeHidden ? (
               <Button
                 variant="link"
-                loading={isSnoozeBusy}
+                loading={busy}
                 inactive={inactive}
                 onClick={onSnooze}
-                aria-describedby={textId}
+                aria-describedby={describedBy}
               >
                 {it.notifiche.later}
               </Button>
             ) : null}
-          </div>
+          </>
         ) : null}
       </div>
-      <span className="riga-notifica__ora">{row.time}</span>
+    </li>
+  );
+}
+
+/** A row of «In casa»: one link when it leads somewhere, else still. */
+export function HomeRowItem({
+  row,
+  unread,
+}: {
+  row: HomeRow;
+  unread: boolean;
+}) {
+  const className = cx("notifica", unread && "notifica--da-leggere");
+  const content = (
+    <>
+      <Lead lead={row.lead} />
+      <div className="notifica__corpo">
+        <p className="notifica__titolo">
+          {unread ? (
+            <VisuallyHidden>{it.notifiche.unreadPrefix}</VisuallyHidden>
+          ) : null}
+          {row.parts.map((part, index) =>
+            part.kind === "bold" ? <b key={index}>{part.text}</b> : part.text,
+          )}
+        </p>
+        <p className="notifica__sotto">{row.when}</p>
+      </div>
+      {unread ? <span className="notifica__punto" aria-hidden="true" /> : null}
+    </>
+  );
+  return row.href ? (
+    <li data-testid="notifica">
+      <Link href={row.href} className={className}>
+        {content}
+      </Link>
+    </li>
+  ) : (
+    <li className={className} data-testid="notifica">
+      {content}
     </li>
   );
 }

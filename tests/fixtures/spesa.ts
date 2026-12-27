@@ -159,6 +159,14 @@ export async function readShopping(key: TestUserKey): Promise<{
   };
 }
 
+/** The ids of the things of the Nest of the user (for privacy checks). */
+export async function idsOfShopping(key: TestUserKey): Promise<string[]> {
+  const api = await apiAs(key);
+  const { data, error } = await api.from("shopping_items").select("id");
+  if (error) throw new Error("Lettura della spesa fallita");
+  return (data ?? []).map((row) => row.id);
+}
+
 // ---------------------------------------------------------------------- lock
 
 // Desktop and mobile run in parallel and share the same two Nests: the tests
@@ -286,41 +294,64 @@ export function watchRealtime(page: Page): () => boolean {
   return () => listening;
 }
 
-/** Value of a size token in pixels (for example `--size-tocco`). */
-export async function tokenPx(page: Page, token: string): Promise<number> {
-  return page.evaluate((name) => {
-    const probe = document.createElement("div");
-    probe.style.position = "absolute";
-    probe.style.visibility = "hidden";
-    probe.style.width = `var(${name})`;
-    document.body.appendChild(probe);
-    const width = probe.getBoundingClientRect().width;
-    probe.remove();
-    return width;
-  }, token);
+// ------------------------------------------------------- the page (A7, #540)
+
+/** The title of the column: «Spesa», with the count on the phone. */
+export const spesaTitle = (page: Page) =>
+  page.getByRole("heading", { level: 2, name: /^Spesa/ });
+
+/** The quick field: always there on the computer, after the + on the phone. */
+export const spesaField = (page: Page) =>
+  page.getByRole("textbox", { name: "Aggiungi alla spesa" });
+
+/** The phone shape: the field is closed until the + opens it. */
+export function isPhone(page: Page): boolean {
+  return (page.viewportSize()?.width ?? 0) < 900;
 }
 
-/**
- * Drags the scissors of the "strappo" to a part of the run and releases them.
- * Run = width of the strip - `--size-tocco` - 2 x `--space-1` (spec section 4).
- * Returns the run in pixels.
- */
-export async function dragBlade(page: Page, fraction: number): Promise<number> {
-  const blade = page.getByRole("button", { name: /^Togli dalla lista/ });
-  await blade.hover();
-  const strip = page.getByTestId("spesa-strappo");
-  const stripWidth = (await strip.boundingBox())?.width ?? 0;
-  const run =
-    stripWidth -
-    (await tokenPx(page, "--size-tocco")) -
-    2 * (await tokenPx(page, "--space-1"));
-  const box = await blade.boundingBox();
-  if (!box) throw new Error("Forbici non trovate");
-  const x = box.x + box.width / 2;
-  const y = box.y + box.height / 2;
-  await page.mouse.move(x, y);
-  await page.mouse.down();
-  await page.mouse.move(x + run * fraction, y, { steps: 12 });
-  await page.mouse.up();
-  return run;
+/** Waits for the list to be read (the title is drawn while it loads). */
+export async function waitSpesaReady(page: Page): Promise<void> {
+  await expect(spesaTitle(page)).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId("spesa-caricamento")).toHaveCount(0, {
+    timeout: 20_000,
+  });
+}
+
+/** Opens the field on the phone (nothing to do on the computer). */
+export async function showSpesaField(page: Page): Promise<void> {
+  if (isPhone(page) && (await spesaField(page).count()) === 0) {
+    await page.getByTestId("spesa-piu").click();
+  }
+  await expect(spesaField(page)).toBeVisible();
+}
+
+/** «Svuota» (not the one of the sheet «Svuota la lista»). */
+export const svuotaButton = (page: Page) =>
+  page.getByRole("button", { name: "Svuota", exact: true });
+
+/** The sheet «Svuota la lista» (its title is its name). */
+export const svuotaSheet = (page: Page) =>
+  page.getByRole("dialog", { name: "Svuota la lista" });
+
+/** Opens «Svuota» and takes out the taken things. */
+export async function clearTakenByUi(page: Page): Promise<void> {
+  await svuotaButton(page).click();
+  const sheet = svuotaSheet(page);
+  await expect(sheet).toBeVisible();
+  await sheet.getByTestId("sheet-azione-piede").click();
+  // The sheet leaves with its exit animation: wait, or the next one is mixed up.
+  await expect(sheet).toHaveCount(0);
+}
+
+/** Opens «Svuota» and empties the whole list, confirmed. */
+export async function clearAllByUi(page: Page): Promise<void> {
+  await svuotaButton(page).click();
+  const sheet = svuotaSheet(page);
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole("radio", { name: /^Svuota tutta la lista/ }).click();
+  await sheet.getByTestId("sheet-azione-piede").click();
+  await page
+    .getByRole("alertdialog", { name: "Svuotare tutta la lista?" })
+    .getByRole("button", { name: "Svuota tutto" })
+    .click();
 }

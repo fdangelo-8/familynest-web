@@ -331,32 +331,34 @@ export function EventFormFields({
         </span>
         {/* The same group as `SegmentedControl`, with the icons of the mockup,
             which the shared component cannot show yet. */}
-        <div
-          id={fieldId(idPrefix, "visibility")}
-          role="group"
-          aria-label="Chi lo vede"
-          aria-describedby={visibilityTextId}
-          className="selettore selettore--carta"
-        >
-          {VISIBILITY_CHOICES.map((choice) => (
-            <button
-              key={choice.value}
-              type="button"
-              className="selettore__voce"
-              aria-pressed={values.visibility === choice.value}
-              disabled={locks.visibility}
-              aria-disabled={locks.visibility ? true : undefined}
-              onClick={() =>
-                onChange({
-                  visibility: choice.value,
-                  visibilityChosen: true,
-                })
-              }
-            >
-              <Icon name={choice.icon} size="s" />
-              {choice.label}
-            </button>
-          ))}
+        <div className="contenitore-selettore">
+          <div
+            id={fieldId(idPrefix, "visibility")}
+            role="group"
+            aria-label="Chi lo vede"
+            aria-describedby={visibilityTextId}
+            className="selettore selettore--carta"
+          >
+            {VISIBILITY_CHOICES.map((choice) => (
+              <button
+                key={choice.value}
+                type="button"
+                className="selettore__voce"
+                aria-pressed={values.visibility === choice.value}
+                disabled={locks.visibility}
+                aria-disabled={locks.visibility ? true : undefined}
+                onClick={() =>
+                  onChange({
+                    visibility: choice.value,
+                    visibilityChosen: true,
+                  })
+                }
+              >
+                <Icon name={choice.icon} size="s" />
+                {choice.label}
+              </button>
+            ))}
+          </div>
         </div>
         <p
           className="campo__aiuto"

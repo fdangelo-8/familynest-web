@@ -75,7 +75,9 @@ async function Welcome({ searchParams }: { searchParams: SearchParams }) {
   }
 
   // Scaduto, revocato, già usato, sconosciuto: nothing of the Nest.
-  if (preview.status === "invalid") redirect("/invito/chiudi?vai=errore");
+  if (preview.status === "invalid" || preview.status === "expired") {
+    redirect("/invito/chiudi?vai=errore");
+  }
 
   return (
     <InviteWelcome

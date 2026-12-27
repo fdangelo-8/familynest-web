@@ -11,7 +11,6 @@ import {
   LINK_EXPIRES_AT,
   answerListReads,
   answerPublicReads,
-  ideaButton,
   openPublic,
   openWishlist,
   pinLinkExpiry,
@@ -122,7 +121,9 @@ test.describe("con un utente usa e getta", () => {
   }
 
   const addButton = (page: Page) =>
-    page.getByRole("button", { name: "Aggiungi un'idea" });
+    page.getByRole("button", { name: /^Aggiungi un'idea per / });
+  const shareButton = (page: Page) =>
+    page.getByRole("button", { name: "Condividi la lista", exact: true });
 
   // ---- axe: parents' page ----------------------------------------------
 
@@ -156,45 +157,155 @@ test.describe("con un utente usa e getta", () => {
     await axe(page);
   });
 
-  test("axe: foglio «Aggiungi un'idea»", async ({ page }) => {
+  test("axe: foglio «Nuova idea»", async ({ page }) => {
     await parents(page, { share: "attivo" });
     await addButton(page).click();
-    const dialog = page.getByRole("dialog", { name: "Aggiungi un'idea" });
+    const dialog = page.getByRole("dialog", { name: "Nuova idea per Sofia" });
     await expect(dialog).toBeVisible();
     await waitForAnimationsToEnd(page);
     await axe(page);
   });
 
-  test("axe: foglio «Aggiungi un'idea» con errore", async ({ page }) => {
+  test("axe: foglio «Nuova idea» con errore", async ({ page }) => {
     await parents(page, { share: "attivo" });
     await addButton(page).click();
-    const dialog = page.getByRole("dialog", { name: "Aggiungi un'idea" });
-    await dialog.getByRole("button", { name: "Aggiungi alla lista" }).click();
+    const dialog = page.getByRole("dialog", { name: "Nuova idea per Sofia" });
+    await dialog.getByRole("button", { name: "Aggiungi", exact: true }).click();
     await expect(
-      dialog.getByText(
-        "Incolla il link di un negozio o scrivi l'idea qui sotto.",
-      ),
+      dialog.getByText("Scrivi che cosa vorrebbe Sofia."),
     ).toBeVisible();
     await waitForAnimationsToEnd(page);
     await axe(page);
   });
 
-  test("axe: foglio «Modifica l'idea» (libera e presa)", async ({ page }) => {
-    await parents(page, { share: "attivo" });
-    await ideaButton(page, "Diario segreto con lucchetto").click();
+  // ---- A15 part 3 (#1012): the page of an idea, the panel, the sheet and the
+  // confirmations ----------------------------------------------------------
+
+  const isMobile = () => test.info().project.name === "mobile";
+
+  /** Opens the page of an idea (390 px) or its panel over the list (1280 px). */
+  async function openIdea(page: Page, title: string): Promise<WishNest> {
+    const nest = await wishNest(page, { login: true, share: "attivo" });
+    user = nest.user;
+    const { data, error } = await nest.user.admin
+      .from("wishlist_items")
+      .select("id")
+      .eq("household_id", nest.householdId)
+      .eq("title", title)
+      .single();
+    if (error || !data) throw new Error("Idea di prova non trovata");
+    await expect(async () => {
+      await page.goto(`/figli/${nest.childId}/lista-desideri/${data.id}`);
+      await expect(
+        page.getByRole("heading", { name: title, exact: true }),
+      ).toBeVisible({ timeout: 10_000 });
+    }).toPass({ timeout: 60_000 });
+    await waitForAnimationsToEnd(page);
+    return nest;
+  }
+
+  const modifyButton = (page: Page) =>
+    page.getByRole("button", { name: "Modifica", exact: true });
+
+  test("axe: idea libera (390) e pannello (1280)", async ({ page }) => {
+    await openIdea(page, "Diario segreto con lucchetto");
+    await axe(page);
+  });
+
+  test("axe: idea prenotata", async ({ page }) => {
+    await openIdea(page, "Casco per la bici");
+    await axe(page);
+  });
+
+  test("axe: foglio «Modifica l'idea», normale e con errore", async ({
+    page,
+  }) => {
+    await openIdea(page, "Diario segreto con lucchetto");
+    await modifyButton(page).click();
     const dialog = page.getByRole("dialog", { name: "Modifica l'idea" });
     await expect(dialog).toBeVisible();
     await waitForAnimationsToEnd(page);
     await axe(page);
+    await dialog.getByLabel("Che cosa", { exact: true }).fill("");
+    await dialog.getByRole("button", { name: "Salva", exact: true }).click();
+    const error = dialog.getByText("Scrivi che cosa vorrebbe Sofia.");
+    await expect(error).toBeVisible();
+    await expect(
+      dialog.getByLabel("Che cosa", { exact: true }),
+    ).toHaveAttribute("aria-describedby", /.+/);
+    await axe(page);
+  });
+
+  test("axe: conferme «Elimina» e «Segna come ricevuto»", async ({ page }) => {
+    await openIdea(page, "Casco per la bici");
+    const remove = isMobile()
+      ? page.getByRole("button", { name: "Elimina l'idea", exact: true })
+      : page.getByRole("button", { name: "Elimina", exact: true });
+    await remove.click();
+    await expect(page.getByRole("alertdialog")).toBeVisible();
+    await waitForAnimationsToEnd(page);
+    await axe(page);
     await page.keyboard.press("Escape");
-    await expect(dialog).toBeHidden();
-    await ideaButton(page, "Casco per la bici").click();
-    await expect(dialog.getByText("La regala Nonna Anna.")).toBeVisible();
+    await expect(page.getByRole("alertdialog")).toBeHidden();
+
+    await page
+      .getByRole("button", { name: "Segna come ricevuto", exact: true })
+      .click();
+    await expect(page.getByRole("alertdialog")).toBeVisible();
     await waitForAnimationsToEnd(page);
     await axe(page);
   });
 
-  test("axe: conferme (elimina e disattiva)", async ({ page }) => {
+  test("tastiera a 390 px: ordine del fuoco della pagina dell'idea e Esc dal foglio", async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== "mobile", "ordine della pagina telefono");
+    // An idea with a link of the shop: «Apri» is in the order (CA-24).
+    await openIdea(page, "Diario segreto con lucchetto");
+    await tabTo(page, page.getByRole("link", { name: "Indietro" }));
+    const order: string[] = [];
+    for (let i = 0; i < 8; i++) {
+      const name = await focusedName(page);
+      order.push(name);
+      expect(await focusRingVisible(page), name).toBe(true);
+      if (name === "Elimina l'idea") break;
+      await page.keyboard.press("Tab");
+    }
+    expect(order).toEqual([
+      "Indietro",
+      "Modifica",
+      "Apri Feltrinelli, si apre in una nuova scheda",
+      "Segna come ricevuto",
+      "Elimina l'idea",
+    ]);
+
+    await modifyButton(page).focus();
+    await page.keyboard.press("Enter");
+    await expect(
+      page.getByRole("dialog", { name: "Modifica l'idea" }),
+    ).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(
+      page.getByRole("dialog", { name: "Modifica l'idea" }),
+    ).toBeHidden();
+    await expect(modifyButton(page)).toBeFocused();
+  });
+
+  test("aree di tocco a 390 px: pagina dell'idea", async ({ page }, info) => {
+    test.skip(info.project.name !== "mobile", "solo telefono");
+    await openIdea(page, "Casco per la bici");
+    await touchArea(modifyButton(page), "Modifica");
+    await touchArea(
+      page.getByRole("button", { name: "Segna come ricevuto", exact: true }),
+      "Segna come ricevuto",
+    );
+    await touchArea(
+      page.getByRole("button", { name: "Elimina l'idea", exact: true }),
+      "Elimina l'idea",
+    );
+  });
+
+  test("axe: conferma «Disattiva il link»", async ({ page }) => {
     await parents(page, { share: "attivo" });
     await page.getByRole("button", { name: "Disattiva il link" }).click();
     await expect(page.getByRole("alertdialog")).toBeVisible();
@@ -202,11 +313,6 @@ test.describe("con un utente usa e getta", () => {
     await axe(page);
     await page.keyboard.press("Escape");
     await expect(page.getByRole("alertdialog")).toBeHidden();
-    await ideaButton(page, "Casco per la bici").click();
-    await page.getByRole("button", { name: "Elimina l'idea" }).click();
-    await expect(page.getByRole("alertdialog")).toBeVisible();
-    await waitForAnimationsToEnd(page);
-    await axe(page);
   });
 
   test("axe: «Condividi» con copia a mano", async ({ page }) => {
@@ -217,7 +323,7 @@ test.describe("con un utente usa e getta", () => {
       });
     });
     await parents(page, { share: "mai" });
-    await page.getByRole("button", { name: "Condividi", exact: true }).click();
+    await shareButton(page).click();
     await expect(
       page.getByRole("dialog", { name: "Copia il link" }),
     ).toBeVisible();
@@ -237,7 +343,10 @@ test.describe("con un utente usa e getta", () => {
       );
       await page.goto(`/figli/${nest.childId}/lista-desideri`);
       await asked;
-      await expect(page.getByText("Caricamento in corso")).toBeAttached();
+      // The columns of a computer carry the label more than once.
+      await expect(
+        page.getByText("Caricamento in corso").first(),
+      ).toBeAttached();
       await axe(page);
     } finally {
       release();
@@ -251,7 +360,7 @@ test.describe("con un utente usa e getta", () => {
     await expect(async () => {
       await page.goto(`/figli/${nest.childId}/lista-desideri`);
       await expect(
-        page.getByRole("heading", { name: "Questa pagina non si è caricata" }),
+        page.getByRole("heading", { name: "Le liste non si sono caricate" }),
       ).toBeVisible({ timeout: 15_000 });
     }).toPass({ timeout: 60_000 });
     await axe(page);
@@ -270,31 +379,56 @@ test.describe("con un utente usa e getta", () => {
     page,
   }, info) => {
     await parents(page, { share: "attivo" });
+    // The rows are links from part 3 of A15 (#1012): the order is «Condividi»,
+    // the occasions, the «+» of «Idee regalo», the six rows, «Disattiva il link».
+    await tabTo(page, shareButton(page));
     const order: string[] = [];
-    const wanted = [
-      "Condividi",
-      "Disattiva il link",
+    for (let i = 0; i < 24; i++) {
+      const name = await focusedName(page);
+      order.push(name);
+      expect(await focusRingVisible(page), name).toBe(true);
+      if (/^Disattiva il link/.test(name)) break;
+      await page.keyboard.press("Tab");
+    }
+    // The whole order, so that a stop more or less is seen. The date of the
+    // birthday pill is left out of its name.
+    // On the computer «Condividi la lista» is in the top bar, and the stops
+    // between it and the page are the bar's own and the row of the child.
+    const wide = (page.viewportSize()?.width ?? 0) >= 900;
+    expect(
+      order.map((name) =>
+        name
+          .replace(/^Compleanno.*/, "Compleanno")
+          .replace(/^Notifiche.*/, "Notifiche")
+          .replace(/^Nuova idea.*/, "Nuova idea")
+          .replace(/^SSofia.*/, "Sofia")
+          // `focusedName` reads the text of the row: only the title is kept
+          .replace(
+            /^(Diario segreto con lucchetto|Set di acquerelli con pennelli|Cuffie senza fili per bambini|Biglietti per il musical|Casco per la bici|Puzzle da 1000 pezzi).*/,
+            "$1",
+          ),
+      ),
+    ).toEqual([
+      "Condividi la lista",
+      ...(wide ? ["Cerca/", "Notifiche", "Nuova idea", "Sofia"] : []),
+      "Compleanno",
+      "Natale",
+      "Senza occasione",
+      "Aggiungi un'idea per Sofia",
       "Diario segreto con lucchetto",
       "Set di acquerelli con pennelli",
       "Cuffie senza fili per bambini",
       "Biglietti per il musical",
       "Casco per la bici",
       "Puzzle da 1000 pezzi",
-    ];
-    const first = page.getByRole("button", { name: "Condividi", exact: true });
-    await tabTo(page, first);
-    for (let i = 0; i < wanted.length; i++) {
-      order.push(await focusedName(page));
-      expect(await focusRingVisible(page), wanted[i]).toBe(true);
-      if (i < wanted.length - 1) await page.keyboard.press("Tab");
-    }
-    expect(order).toEqual(wanted);
+      "Disattiva il link",
+    ]);
 
     // The sheet: the focus goes in, stays in, Esc gives it back.
-    const opener = ideaButton(page, "Biglietti per il musical");
+    const opener = addButton(page);
     await opener.focus();
     await page.keyboard.press("Enter");
-    const dialog = page.getByRole("dialog", { name: "Modifica l'idea" });
+    const dialog = page.getByRole("dialog", { name: "Nuova idea per Sofia" });
     await expect(dialog).toBeVisible();
     await waitForAnimationsToEnd(page);
     for (let i = 0; i < 14; i++) {
@@ -316,25 +450,24 @@ test.describe("con un utente usa e getta", () => {
   test("aree di tocco a 390 px: lista", async ({ page }, info) => {
     test.skip(info.project.name !== "mobile", "solo su mobile");
     await parents(page, { share: "attivo" });
-    await touchArea(
-      page.getByRole("button", { name: "Condividi", exact: true }),
-      "Condividi",
-    );
+    await touchArea(shareButton(page), "Condividi");
     await touchArea(
       page.getByRole("button", { name: "Disattiva il link" }),
       "Disattiva il link",
     );
-    await touchArea(addButton(page), "+ della barra");
+    await touchArea(addButton(page), "+ di «Idee regalo»");
     await touchArea(
       page.getByRole("link", { name: "Indietro" }),
       "Indietro della barra",
     );
-    for (const title of [
-      "Diario segreto con lucchetto",
-      "Biglietti per il musical",
-      "Casco per la bici",
-    ]) {
-      await touchArea(ideaButton(page, title), `riga ${title}`);
+    const pills = page
+      .getByRole("main")
+      .getByRole("group", { name: "Occasione" })
+      .getByRole("button");
+    const count = await pills.count();
+    expect(count).toBeGreaterThan(0);
+    for (let i = 0; i < count; i++) {
+      await touchArea(pills.nth(i), `pillola ${i + 1}`);
     }
   });
 
@@ -343,10 +476,8 @@ test.describe("con un utente usa e getta", () => {
   }, info) => {
     test.skip(info.project.name !== "mobile", "solo su mobile");
     await parents(page, { birth: null });
-    await touchArea(
-      page.getByRole("link", { name: /^Aggiungila/ }),
-      "Aggiungila",
-    );
+    // Without a birth date the page has no «Aggiungila»: only the «+».
+    await touchArea(addButton(page), "+ di «Idee regalo»");
   });
 
   // ---- public page --------------------------------------------------------

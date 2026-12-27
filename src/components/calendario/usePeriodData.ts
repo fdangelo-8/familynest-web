@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { addDaysToDayKey, startOfDay } from "@/lib/datetime";
 import { subscribeEventsChanged } from "@/lib/events-changed";
-import { listHouseholdEvents } from "@/lib/household-events";
+import { listCalendarEvents } from "@/lib/household-events";
 import { createClient } from "@/lib/supabase/client";
 import type { Database } from "@/types/database";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -94,10 +94,13 @@ export function usePeriodData(periodKey: string, days: number): PeriodData {
         clientRef.current ??= createClient();
         const client = clientRef.current;
         const [result, members] = await Promise.all([
-          listHouseholdEvents(
+          // `list_calendar_events`: it also says who picks up, which the lens
+          // «Io» (`isInvolved`) needs; the location stays, Mese shows it.
+          listCalendarEvents(
             startOfDay(key),
             startOfDay(addDaysToDayKey(key, length)),
             client,
+            { keepLocation: true },
           ),
           rosterRef.current
             ? Promise.resolve(rosterRef.current)

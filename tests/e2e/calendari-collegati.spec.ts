@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { signInAs, skipReason, usersConfigured } from "../fixtures/auth";
 import {
   EMPTY_TITLE,
@@ -34,6 +35,18 @@ import {
 
 test.use({ locale: "it-IT", timezoneId: "Europe/Rome" });
 test.describe.configure({ timeout: 90_000 });
+
+/**
+ * The title of the empty state, once and visible. While the page is being put
+ * on screen a second, hidden copy of its content can be in the document for a
+ * moment: `toBeVisible` fails at once on two matches (strict mode), while
+ * `toHaveCount` waits for the final state. A copy that stays still fails.
+ */
+async function expectEmptyState(page: Page) {
+  const title = page.getByText(EMPTY_TITLE, { exact: true });
+  await expect(title).toHaveCount(1);
+  await expect(title).toBeVisible();
+}
 
 test.describe("accesso e testa", () => {
   test("CA-1: Chiara senza Nest finisce su /onboarding, un visitatore su /accesso", async ({
@@ -104,7 +117,7 @@ test.describe("stato vuoto", () => {
     await withLinker(baseURL, async (u) => {
       await u.signIn(page);
       await openCalendars(page);
-      await expect(page.getByText(EMPTY_TITLE, { exact: true })).toBeVisible();
+      await expectEmptyState(page);
       await expect(
         page.getByText(
           "Collega Google, Outlook o iCloud: i tuoi impegni arrivano qui da soli e gli altri vedono solo che sei occupato.",
@@ -216,7 +229,7 @@ test.describe("collegamento", () => {
             "Collegamento con Google annullato: senza il tuo permesso non possiamo leggere il calendario.",
         }),
       ).toBeVisible();
-      await expect(page.getByText(EMPTY_TITLE, { exact: true })).toBeVisible();
+      await expectEmptyState(page);
       await expect(anySection(page)).toHaveCount(0);
       expect(await u.accounts()).toHaveLength(0);
     });
@@ -238,7 +251,7 @@ test.describe("collegamento", () => {
             "Google ci ha dato l'accesso all'account ma non al calendario. Riprova e lascia la spunta su «Calendario».",
         }),
       ).toBeVisible();
-      await expect(page.getByText(EMPTY_TITLE, { exact: true })).toBeVisible();
+      await expectEmptyState(page);
       await expect(anySection(page)).toHaveCount(0);
       expect(await u.accounts()).toHaveLength(0);
     });

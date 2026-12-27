@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
+import { LINK_ADDRESS_COOKIE_NAME } from "../../src/lib/auth/link-address-cookie";
 import {
   clearSessionCookies,
   DELETE_COOKIE_OPTIONS,
@@ -226,6 +227,11 @@ test.describe("cookie di sessione condivisi tra «Esci» e «Elimina l'account»
       },
     };
     clearSessionCookies(request as never, response as never);
-    expect(set).toEqual([["sb-abc-auth-token.0", "", DELETE_COOKIE_OPTIONS]]);
+    // The session cookie, and the address remembered for «Mandami un link
+    // nuovo» (#556), which leaves with every sign-out.
+    expect(set).toEqual([
+      ["sb-abc-auth-token.0", "", DELETE_COOKIE_OPTIONS],
+      [LINK_ADDRESS_COOKIE_NAME, "", DELETE_COOKIE_OPTIONS],
+    ]);
   });
 });

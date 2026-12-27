@@ -42,7 +42,6 @@ import {
   birthIn,
   createList,
   disableButton,
-  editDialog as ideaDialog,
   field as ideaField,
   fillIdea,
   IDEAS,
@@ -51,9 +50,7 @@ import {
   listPath,
   nextDecember14,
   openAdd,
-  openIdea,
   shareBlock,
-  wishH1,
 } from "../fixtures/desideri";
 import {
   field as childField,
@@ -74,6 +71,7 @@ import {
   dataValue,
   waitHydrated,
 } from "../fixtures/profilo";
+import { showByDeadline } from "../fixtures/aggiungi-casa";
 import { allRows, field, isMobile } from "../fixtures/ricerca";
 
 // Stato che torna tornando su una pagina (#322, da #319). With
@@ -204,7 +202,7 @@ test("CA-1 (esci dal Nest): il dialogo di conferma non si ripresenta aperto", as
   await casa.signIn(page, baseURL, "Marco");
   await startAtCalendar(page);
   const settingsLink = () =>
-    page.getByRole("link", { name: /^Impostazioni della casa/ });
+    page.getByRole("link", { name: /^Impostazioni del Nest/ });
   const leaveButton = () =>
     page.getByRole("button", { name: `Esci da ${casa.name}` });
 
@@ -242,8 +240,11 @@ test("CA-1 (invita qualcuno): il foglio non si ripresenta aperto e, riaperto, è
 }) => {
   await casa.signIn(page, baseURL, "Marco");
   await startAtCalendar(page);
-  const invite = () => page.getByRole("button", { name: "Invita qualcuno" });
-  const sheet = () => page.getByRole("dialog", { name: "Invita qualcuno" });
+  // A13 (#546): «Invita una persona» is the + of «Persone» on the phone and
+  // the button of the top bar on the computer.
+  const invite = () => page.getByRole("button", { name: "Invita una persona" });
+  const sheet = () =>
+    page.getByRole("dialog").filter({ hasText: "Chi vuoi invitare?" });
 
   // 1. Nest, open «Invita qualcuno» and write a name.
   await openNest(page);
@@ -253,8 +254,10 @@ test("CA-1 (invita qualcuno): il foglio non si ripresenta aperto e, riaperto, è
     if (!(await sheet().isVisible())) await invite().click();
     await expect(sheet()).toBeVisible({ timeout: 3000 });
   }).toPass({ timeout: 30_000 });
-  await sheet().getByLabel("Nome").fill("Carla");
-  await expect(sheet().getByLabel("Nome")).toHaveValue("Carla");
+  const nameField = () =>
+    sheet().getByRole("textbox", { name: "Come si chiama" });
+  await nameField().fill("Carla");
+  await expect(nameField()).toHaveValue("Carla");
 
   // 2. Leave.
   await goBackTo(page, /\/calendario/);
@@ -269,7 +272,7 @@ test("CA-1 (invita qualcuno): il foglio non si ripresenta aperto e, riaperto, è
   await expect(sheet()).toHaveCount(0);
   await invite().click();
   await expect(sheet()).toBeVisible();
-  await expect(sheet().getByLabel("Nome")).toHaveValue("");
+  await expect(nameField()).toHaveValue("");
   await expectNotReloaded(page);
 });
 
@@ -283,17 +286,18 @@ test("CA-1 (un membro): la modifica di nome e colore non si ripresenta aperta n�
   await casa.signIn(page, baseURL, "Marco");
   await startAtCalendar(page);
   const memberLink = () =>
-    page.locator(`a[href="/membri/${casa.members["Laura"]}"]`);
+    page.locator(`a[href="/membri/${casa.members["Biscotto"]}"]`);
   const editRow = () =>
     page.getByRole("button", { name: "Modifica nome e colore", exact: true });
   const sheet = () =>
-    page.getByRole("dialog", { name: "Modifica Laura", exact: true });
+    page.getByRole("dialog", { name: "Modifica Biscotto", exact: true });
 
-  // 1. Nest -> Laura, open the edit and write another name.
+  // 1. Nest -> Biscotto (A13: the adults have no edit sheet any more, the
+  // page of an animal keeps it), open the edit and write another name.
   await openNest(page);
   await expect(page).toHaveURL(/\/nest$/);
   await tap(memberLink());
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Laura");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Biscotto");
   await waitHydrated(editRow());
   await expect(async () => {
     if (!(await sheet().isVisible())) await editRow().click();
@@ -301,27 +305,29 @@ test("CA-1 (un membro): la modifica di nome e colore non si ripresenta aperta n�
   }).toPass({ timeout: 30_000 });
   await sheet()
     .getByRole("textbox", { name: "Nome", exact: true })
-    .fill("Lauretta");
+    .fill("Briciola");
   await expect(
     sheet().getByRole("textbox", { name: "Nome", exact: true }),
-  ).toHaveValue("Lauretta");
+  ).toHaveValue("Briciola");
 
   // 2. Leave.
   await goBackTo(page, /\/nest$/);
 
   // 3. Come back through the row of Laura.
   await tap(memberLink());
-  await expect(page).toHaveURL(new RegExp(`/membri/${casa.members["Laura"]}`));
+  await expect(page).toHaveURL(
+    new RegExp(`/membri/${casa.members["Biscotto"]}`),
+  );
 
   // 4. Specification (#18, #144): the member, the sheet closed; reopened it
   // shows the saved name.
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Laura");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Biscotto");
   await expect(sheet()).toHaveCount(0);
   await editRow().click();
   await expect(sheet()).toBeVisible();
   await expect(
     sheet().getByRole("textbox", { name: "Nome", exact: true }),
-  ).toHaveValue("Laura");
+  ).toHaveValue("Biscotto");
   await expectNotReloaded(page);
 });
 
@@ -344,9 +350,11 @@ test("CA-1 (Da fare): tornando dopo mezzanotte la lista usa il giorno di adesso"
   const list = column(page, "Da fare");
   const group = (name: string) =>
     list
-      .locator("section.sezione")
+      .locator("section.gruppo-righe")
       .filter({ has: page.getByRole("heading", { level: 3, name }) });
   const titlesOf = (scope: Locator) => scope.locator(".riga-lista__titolo");
+  // The groups by week exist only «Per scadenza» (#541).
+  await showByDeadline(page);
 
   // 1. The page before midnight.
   await page.goto("/casa/da-fare");
@@ -534,8 +542,9 @@ test("CA-1 (profilo di un figlio): il foglio di modifica non si ripresenta apert
   // 1. Open the profile, the edit sheet, write another name.
   await open();
   const sheet = await openChildSheet(page, "Sofia");
-  await childField(sheet, "Nome").fill("Sofietta");
-  await expect(childField(sheet, "Nome")).toHaveValue("Sofietta");
+  // The teachers' «Nome» fields share the label: the child's is the first.
+  await childField(sheet, "Nome").first().fill("Sofietta");
+  await expect(childField(sheet, "Nome").first()).toHaveValue("Sofietta");
 
   // 2-3. Leave and come back.
   await leaveAndComeBack(page, new RegExp(`/figli/${sofia}$`));
@@ -544,17 +553,22 @@ test("CA-1 (profilo di un figlio): il foglio di modifica non si ripresenta apert
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sofia");
   await expect(childSheet(page, "Sofia")).toHaveCount(0);
   const again = await openChildSheet(page, "Sofia");
-  await expect(childField(again, "Nome")).toHaveValue("Sofia");
+  await expect(childField(again, "Nome").first()).toHaveValue("Sofia");
   await expectNotReloaded(page);
 });
 
 // ------------------------------------------------------------ lista desideri
 
 test.describe("lista desideri", () => {
+  // The list is there when its «+» is named after the child: at 1280 px the
+  // right column has no heading with the name (A15 part 2).
+  const wishHeading = (page: Page) =>
+    page.getByRole("button", { name: "Aggiungi un'idea per Sofia" });
+
   async function openWishlist(page: Page, childId: string): Promise<void> {
     await waitHydrated(frameNav(page));
     await navigateInApp(page, listPath(childId));
-    await expect(h1(page, wishH1("Sofia"))).toBeVisible({ timeout: 20_000 });
+    await expect(wishHeading(page)).toBeVisible({ timeout: 20_000 });
   }
 
   test("CA-1 (lista desideri, aggiungi): il foglio non si ripresenta aperto e, riaperto, ha i campi vuoti", async ({
@@ -576,18 +590,18 @@ test.describe("lista desideri", () => {
     await waitHydrated(addTrigger(page));
     const dialog = await openAdd(page);
     await fillIdea(dialog, { idea: "Corso di pattinaggio" });
-    await expect(ideaField(dialog, "Oppure scrivi l'idea")).toHaveValue(
+    await expect(ideaField(dialog, "Che cosa")).toHaveValue(
       "Corso di pattinaggio",
     );
 
     await leaveAndComeBack(page, new RegExp(`/figli/${sofia}/lista-desideri`));
 
     // Specification (#32): «Ogni apertura riparte da campi vuoti».
-    await expect(h1(page, wishH1("Sofia"))).toBeVisible();
+    await expect(wishHeading(page)).toBeVisible();
     await expect(addDialog(page)).toHaveCount(0);
     const again = await openAdd(page);
-    await expect(ideaField(again, "Oppure scrivi l'idea")).toHaveValue("");
-    await expect(ideaField(again, "Link del negozio")).toHaveValue("");
+    await expect(ideaField(again, "Che cosa")).toHaveValue("");
+    await expect(ideaField(again, "Dove si compra")).toHaveValue("");
     await expectNotReloaded(page);
   });
 
@@ -602,23 +616,34 @@ test.describe("lista desideri", () => {
       householdId: casa.householdId,
     };
     const listId = await createList(scope, sofia);
-    await insertIdea(scope, listId, IDEAS.I1);
+    const ideaId = await insertIdea(scope, listId, IDEAS.I1);
     await casa.signIn(page, baseURL, "Marco");
     await startAtCalendar(page);
 
     await openWishlist(page, sofia);
-    const dialog = await openIdea(page, IDEAS.I1.title);
-    await ideaField(dialog, "Nota per chi regala").fill("Quello blu");
+    await navigateInApp(page, `${listPath(sofia)}/${ideaId}`);
+    const modify = page.getByRole("button", { name: "Modifica", exact: true });
+    await expect(modify).toBeVisible({ timeout: 20_000 });
+    await modify.click();
+    const dialog = page.getByRole("dialog", { name: "Modifica l'idea" });
+    await expect(dialog).toBeVisible();
+    await ideaField(dialog, "Nota").fill("Quello blu");
 
-    await leaveAndComeBack(page, new RegExp(`/figli/${sofia}/lista-desideri`));
+    await leaveAndComeBack(
+      page,
+      new RegExp(`/figli/${sofia}/lista-desideri/${ideaId}`),
+    );
 
     // Specification (#32 §5.3): closing without saving loses what was written.
-    await expect(h1(page, wishH1("Sofia"))).toBeVisible();
-    await expect(ideaDialog(page)).toHaveCount(0);
-    const again = await openIdea(page, IDEAS.I1.title);
-    await expect(ideaField(again, "Nota per chi regala")).toHaveValue(
-      IDEAS.I1.note!,
-    );
+    await expect(
+      page.getByRole("heading", { name: IDEAS.I1.title }).first(),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("dialog", { name: "Modifica l'idea" }),
+    ).toHaveCount(0);
+    await page.getByRole("button", { name: "Modifica", exact: true }).click();
+    const again = page.getByRole("dialog", { name: "Modifica l'idea" });
+    await expect(ideaField(again, "Nota")).toHaveValue(IDEAS.I1.note!);
     await expectNotReloaded(page);
   });
 
@@ -647,7 +672,7 @@ test.describe("lista desideri", () => {
 
     await leaveAndComeBack(page, new RegExp(`/figli/${sofia}/lista-desideri`));
 
-    await expect(h1(page, wishH1("Sofia"))).toBeVisible();
+    await expect(wishHeading(page)).toBeVisible();
     await expect(page.getByRole("alertdialog")).toHaveCount(0);
     await expect(shareBlock(page)).toContainText("Condivisa con un link");
     await expectNotReloaded(page);

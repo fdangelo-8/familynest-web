@@ -11,11 +11,29 @@ export const it = {
   back: "Indietro",
   cancel: "Annulla",
   retry: "Riprova",
+  // Greeting of Oggi by moment of the day (`dayMoment` in `src/lib/datetime.ts`)
+  greeting: {
+    mattina: "Buongiorno",
+    pomeriggio: "Buon pomeriggio",
+    sera: "Buona sera",
+    notte: "Buona notte",
+  },
   // Basic components (#503)
   edit: "Modifica",
   change: "Cambia",
+  open: "Apri",
   showPassword: "Mostra la password",
   offlineLead: "Sei offline.",
+  // The phrase of the brand, in one place (#507): the access pages and the
+  // long splash show it on two lines
+  claim: {
+    first: "La casa,",
+    second: "in un posto solo.",
+  },
+  // Splash of the installed app (#507): the line after an update
+  splash: {
+    version: "Aggiornata alla versione {version}",
+  },
   // Product name (#502): `{app}` is the name, `{nest}` is the home. The two
   // articles of «Il tuo {nest}» change here when the final name arrives.
   brand: {
@@ -78,51 +96,173 @@ export const it = {
       "Qui leggerai le regole per usare {app}. Stiamo preparando questa pagina.",
     privacySoon:
       "Qui leggerai quali dati raccoglie {app}, perché e come li proteggiamo. Stiamo preparando questa pagina.",
+    // Pieces of the access pages shared by A20-A23 (#888, specification 553 §9).
+    legalRules: "Le regole del servizio sono nei ",
+    legalTerms: "Termini d'uso",
+    legalData: "Come trattiamo i tuoi dati è scritto nell'",
+    legalPrivacy: "Informativa sulla privacy",
+    consentsLegend: "Consensi",
+    consentTerms:
+      "Ho letto l'informativa sulla privacy e accetto i termini d'uso",
+    consentPrivacyLink: "Informativa",
+    consentTermsLink: "Termini",
+    consentAdult: "Ho almeno 18 anni",
+    consentAdultNote:
+      "Gli account sono per gli adulti. I figli li aggiungi tu, senza account.",
+    consentNews: "Mandatemi le novità dell'app per mail",
+    consentNewsNote:
+      "Facoltativo. Al massimo una al mese. Puoi smettere quando vuoi.",
+    sharedDevice: "Questo telefono non è solo mio",
+    sharedDeviceNote:
+      "Non resti dentro a lungo: ti chiediamo di nuovo la password più spesso.",
+    resendReady: "Puoi chiederla di nuovo.",
+    resendTitle: "Manda di nuovo la mail",
+    resendWait: "Puoi chiederla tra {seconds} secondi",
+    resendWaitOne: "Puoi chiederla tra 1 secondo",
+  },
+  // System pages (A23 #556, shared part #868): 404, error, maintenance and the
+  // expired link. `{app}` is the product name, `{ora}` an hour, `{nome}` the
+  // person who invited, `{durata}` how long a link lasts.
+  systemPages: {
+    notFound: {
+      eyebrow: "Pagina non trovata",
+      title: "Qui non c'è niente",
+      text: "L'indirizzo è sbagliato, oppure la pagina è stata spostata. Le tue cose sono al loro posto.",
+      action: "Torna a Oggi",
+      browserTitle: "Pagina non trovata",
+    },
+    error: {
+      eyebrow: "Errore",
+      title: "Qualcosa non ha funzionato",
+      text: "È un problema nostro, non tuo. Riprova tra un momento.",
+      action: "Riprova",
+      browserTitle: "Errore",
+    },
+    maintenance: {
+      eyebrow: "Lavori in corso",
+      title: "Torniamo tra poco",
+      text: "Stiamo aggiornando {app}.",
+      untilToday: "Dovrebbe bastare fino alle {ora}.",
+      untilTomorrow: "Dovrebbe bastare fino a domani alle {ora}.",
+      browserTitle: "Lavori in corso",
+    },
+    expired: {
+      invite: {
+        eyebrow: "Invito scaduto",
+        title: "Questo invito non vale più",
+        text: "Gli inviti valgono 7 giorni e per una persona sola. Chiedine uno nuovo: avvisiamo {nome}, che te lo manda con un tocco.",
+        textNoName: "Gli inviti valgono 7 giorni e per una persona sola.",
+        action: "Chiedi un link nuovo",
+        secondary: "Ho già un account: entra",
+        browserTitle: "Invito scaduto",
+        sentStatus: "Richiesta mandata: abbiamo avvisato {nome}.",
+      },
+      password: {
+        eyebrow: "Link scaduto",
+        title: "Questo link non vale più",
+        text: "Il link per la password vale {durata} e si usa una volta sola. Te ne mandiamo subito uno nuovo, allo stesso indirizzo.",
+        action: "Mandami un link nuovo",
+        secondary: "Torna all'accesso",
+        browserTitle: "Link scaduto",
+      },
+      confirm: {
+        eyebrow: "Link scaduto",
+        title: "Questo link non vale più",
+        text: "Il link per confermare l'indirizzo vale {durata} e si usa una volta sola. Te ne mandiamo subito uno nuovo, allo stesso indirizzo.",
+        action: "Mandami un link nuovo",
+        secondary: "Torna all'accesso",
+        browserTitle: "Link scaduto",
+      },
+      sent: "Richiesta mandata",
+      sentStatus:
+        "Richiesta mandata. Se l'indirizzo è giusto, il link nuovo arriva tra poco.",
+      failed:
+        "Non siamo riusciti a mandare la richiesta. Controlla la connessione e riprova.",
+      tooMany: "Hai già chiesto un link nuovo da poco. Riprova tra un minuto.",
+    },
+    // How long a link lasts, for `{durata}` (see `src/lib/auth/link-lifetime.ts`)
+    lifetime: {
+      minutes: {
+        one: "un minuto",
+        other: "{count} minuti",
+      },
+      hours: {
+        one: "un'ora",
+        other: "{count} ore",
+      },
+    },
   },
   fornitoreFinto: {
     request:
       "{app} chiede di leggere i tuoi calendari e di scrivere i loro impegni.",
   },
-  // Rows of the Notifiche page for the avvisi of #511 (`<b>` = bold).
+  // The Notifiche page (A10, #543; `<b>` = bold).
   notifiche: {
-    memberJoined:
-      "<b>{name}</b> ha accettato l'invito: ora avete lo stesso calendario e le stesse liste.",
+    // Summary «Da stamattina, in casa»
+    summaryTitle: "Da stamattina, in casa",
+    summaryUpdated: "{day}, aggiornato alle {time}",
+    eventMoved: "Un impegno spostato: {title} alle {time}",
+    eventsMoved: {
+      one: "{count} impegno spostato",
+      other: "{count} impegni spostati",
+    },
+    shoppingMore: {
+      one: "{count} cosa in più nella spesa",
+      other: "{count} cose in più nella spesa",
+    },
+    doneByMember: {
+      one: "{count} cosa fatta da {name}",
+      other: "{count} cose fatte da {name}",
+    },
+    occasionInDays: "Tra {days} giorni: {what}",
+    occasionTomorrow: "Domani: {what}",
+    occasionTodayLine: "Oggi: {what}",
+    occasionBirthday: "compleanno di {who}",
+    occasionAnniversary: "anniversario di {who}",
+    occasionNameDay: "onomastico di {who}",
+    summaryError:
+      "Non riusciamo a caricare il riepilogo di oggi. Controlla la connessione e riprova.",
+    // «Tocca a te»
+    yourTurnTitle: "Tocca a te",
+    yourTurnCount: {
+      one: "Tocca a te, {count} cosa",
+      other: "Tocca a te, {count} cose",
+    },
+    turnAnyoneAt: "Alle {time}, chi è libero",
+    turnYoursAt: "Alle {time}, tocca a te",
+    turnAnyoneToday: "Oggi, chi è libero",
+    turnYoursToday: "Oggi, tocca a te",
+    dueToday: "Scade oggi",
+    dueTomorrow: "Scade domani",
+    dueInDays: "Scade tra {days} giorni",
+    dueYesterday: "Scaduto ieri",
+    dueDaysAgo: "Scaduto da {days} giorni",
+    expired: "Scaduta",
+    assignedBy: "Da {name}",
+    assignedByDue: "Da {name}, {when}",
+    dueWithin: "entro {day}",
+    // Days inside a sentence
+    dayToday: "oggi",
+    dayTomorrow: "domani",
+    dayYesterday: "ieri",
+    eventAt: "{day} alle {time}",
+    eventAtPlace: "{day} alle {time}, {place}",
+    rideEscortTitle: "Portare: {title}",
+    ridePickupTitle: "Riprendere: {title}",
+    rideRequestEscortTitle: "{name} ti chiede di portare: {title}",
+    rideRequestPickupTitle: "{name} ti chiede di riprendere: {title}",
+    birthdayTitle: "Compleanno di {name}",
+    birthdayIn: "Compie {age} tra {days} giorni, {day}",
+    birthdayTomorrowLine: "Compie {age} domani",
+    birthdayTodayLine: "Compie {age} oggi",
+    today: "Oggi",
+    tomorrow: "Domani",
+    doIt: "La faccio io",
+    deadlineDone: "Fatta",
+    moveDate: "Sposta la data",
+    todoDone: "Fatto",
     open: "Apri",
     openEvent: "Vedi l'impegno",
-    eventReminder: "Promemoria: <b>{title}</b>, {day} alle {time}.",
-    rideEscort: "Tocca a te portare, {day} alle {time}: <b>{title}</b>.",
-    ridePickup: "Tocca a te riprendere, {day} alle {time}: <b>{title}</b>.",
-    overlapMine:
-      "{day}, alla stessa ora: <b>{first}</b> e <b>{second}</b>. Sei in due posti insieme.",
-    overlapOther:
-      "{day}, alla stessa ora: <b>{first}</b> e <b>{second}</b>. Riguarda {name}.",
-    rideRequestEscort:
-      "<b>{name}</b> ti chiede di portare, {day} alle {time}: <b>{title}</b>.",
-    rideRequestPickup:
-      "<b>{name}</b> ti chiede di riprendere, {day} alle {time}: <b>{title}</b>.",
-    // Birthdays and occasions (#715). `{age}` is «7 anni» (see `ageLabel`).
-    birthdaySoon: "Tra {days} giorni <b>{name}</b> compie {age}. {day}.",
-    birthdayTomorrow: "Domani <b>{name}</b> compie {age}.",
-    birthdayToday: "Oggi <b>{name}</b> compie {age}.",
-    childBirthdayFuture: "<b>{name}</b> compie {age} {when}.",
-    childBirthdayPast: "<b>{name}</b> ha compiuto {age} {when}.",
-    occasionFuture: "{what} <b>{who}</b> è {when}.",
-    occasionToday: "Oggi è {what} <b>{who}</b>.",
-    occasionPast: "{what} <b>{who}</b> era {when}.",
-    occasionOtherFuture: "<b>{who}</b> è {when}.",
-    occasionOtherToday: "Oggi è <b>{who}</b>.",
-    occasionOtherPast: "<b>{who}</b> era {when}.",
-    // The word before «di» of each kind: «Il compleanno di», «L'anniversario di».
-    occasionBirthday: "Il compleanno di",
-    occasionAnniversary: "L'anniversario di",
-    occasionNameDay: "L'onomastico di",
-    occasionTodayBirthday: "il compleanno di",
-    occasionTodayAnniversary: "l'anniversario di",
-    occasionTodayNameDay: "l'onomastico di",
-    yearsTogether: {
-      one: "{count} anno insieme.",
-      other: "{count} anni insieme.",
-    },
     prepareList: "Prepara la lista",
     later: "Dopo",
     snoozed: "Te lo ricordiamo tra una settimana.",
@@ -131,6 +271,91 @@ export const it = {
       "Non siamo riusciti a rimandare l'avviso. Controlla la connessione e riprova.",
     snoozeServer:
       "Non siamo riusciti a rimandare l'avviso per un problema nostro. Riprova tra qualche minuto.",
+    // Confirmations and errors of the actions
+    toastRecurring: "Fatta per oggi:",
+    toastDeadline: "Fatta:",
+    toastTodo: "Fatto:",
+    alreadyRecurring: "era già fatta per oggi.",
+    alreadyDeadline: "era già fatta.",
+    alreadyTodo: "era già fatto.",
+    failFeminineNetwork:
+      "Non siamo riusciti a segnare come fatta «{title}». Controlla la connessione e riprova.",
+    failFeminineServer:
+      "Non siamo riusciti a segnare come fatta «{title}» per un problema nostro. Riprova tra qualche minuto.",
+    failMasculineNetwork:
+      "Non siamo riusciti a segnare come fatto «{title}». Controlla la connessione e riprova.",
+    failMasculineServer:
+      "Non siamo riusciti a segnare come fatto «{title}» per un problema nostro. Riprova tra qualche minuto.",
+    goneDeadline:
+      "Questa scadenza non c'è più. Forse l'ha eliminata chi l'aveva creata.",
+    goneRecurring:
+      "Questa cosa di ogni giorno non c'è più. Forse l'ha eliminata chi l'aveva creata.",
+    goneTodo:
+      "Questa cosa da fare non c'è più. Forse l'ha eliminata chi l'aveva creata.",
+    undoNetwork:
+      "Non siamo riusciti a salvare. Controlla la connessione e riprova.",
+    undoServer:
+      "Non siamo riusciti a salvare per un problema nostro. Riprova tra qualche minuto.",
+    // «In casa»
+    homeTitle: "In casa",
+    homeUnread: {
+      one: "{count} da leggere",
+      other: "{count} da leggere",
+    },
+    homeUnreadName: "In casa, {unread}",
+    unreadPrefix: "Da leggere. ",
+    yesterdayAt: "Ieri, {time}",
+    dayAt: "{day}, {time}",
+    memberJoined:
+      "<b>{name}</b> ha accettato l'invito: ora avete lo stesso calendario e le stesse liste.",
+    invitationLinkRequested:
+      "<b>{name}</b> chiede un link nuovo: il suo invito è scaduto.",
+    eventMovedRow:
+      "<b>{name}</b> ha spostato <b>{title}</b>: ora è {day} alle {time}.",
+    shoppingAdded: {
+      one: "<b>{name}</b> ha aggiunto {count} cosa alla spesa.",
+      other: "<b>{name}</b> ha aggiunto {count} cose alla spesa.",
+    },
+    giftTaken: "<b>{giver}</b> regala <b>{item}</b> a {child}.",
+    freeTogether: "{day} {names} siete <b>liberi insieme</b> dalle {time}.",
+    you: "tu",
+    overlapMine:
+      "{day}, alla stessa ora: <b>{first}</b> e <b>{second}</b>. Sei in due posti insieme.",
+    overlapOther:
+      "{day}, alla stessa ora: <b>{first}</b> e <b>{second}</b>. Riguarda {name}.",
+    childBirthdayFuture: "<b>{name}</b> compie {age} {when}.",
+    childBirthdayPast: "<b>{name}</b> ha compiuto {age} {when}.",
+    birthdayTodayRow: "Oggi <b>{name}</b> compie {age}.",
+    occasionFuture: "{what} <b>{who}</b> è {when}.",
+    occasionPast: "{what} <b>{who}</b> era {when}.",
+    occasionTodayRow: "Oggi è {what} <b>{who}</b>.",
+    occasionOtherFuture: "<b>{who}</b> è {when}.",
+    occasionOtherPast: "<b>{who}</b> era {when}.",
+    occasionOtherTodayRow: "Oggi è <b>{who}</b>.",
+    // The word before «di» of each kind: «Il compleanno di», «L'anniversario di».
+    rowBirthday: "Il compleanno di",
+    rowAnniversary: "L'anniversario di",
+    rowNameDay: "L'onomastico di",
+    rowTodayBirthday: "il compleanno di",
+    rowTodayAnniversary: "l'anniversario di",
+    rowTodayNameDay: "l'onomastico di",
+    yearsTogether: {
+      one: "{count} anno insieme.",
+      other: "{count} anni insieme.",
+    },
+    age: { one: "{count} anno", other: "{count} anni" },
+    // Empty page, offline, foot of the computer
+    emptyTitle: "Niente di nuovo",
+    emptyText:
+      "Qui arrivano gli avvisi degli impegni, le scadenze e quello che gli altri cambiano in casa.",
+    offline: "Vedi le notifiche arrivate fino alle {time}.",
+    markAll: "Segna tutte come lette",
+    markAllDone: "Tutte le notifiche sono segnate come lette.",
+    markAllNetwork:
+      "Non siamo riusciti a segnare le notifiche come lette. Controlla la connessione e riprova.",
+    markAllServer:
+      "Non siamo riusciti a segnare le notifiche come lette per un problema nostro. Riprova tra qualche minuto.",
+    errorExit: "Torna a Oggi",
   },
   memberColors: {
     pomodoro: "Corallo",
@@ -238,6 +463,7 @@ export const it = {
     settingsTitle: "Impostazioni",
     linkedCalendarsTitle: "Calendari collegati",
     membersTitle: "Chi c’è",
+    wishlistsTitle: "Liste dei desideri",
     close: "Chiudi",
     // Keyboard shortcuts (§8)
     shortcutsTitle: "Scorciatoie da tastiera",
@@ -284,6 +510,27 @@ export const it = {
     // Thanks of a release on the page (B5 #564, #801)
     creditNamed: "Proposta da {name}. Grazie.",
     creditFamily: "Proposta da una famiglia. Grazie.",
+  },
+  // Proposte (B6 #565, #795): the vote, the steps of «A che punto è» and the
+  // answers to a feature in preview. Only the shared pieces; the texts of the
+  // page come with the page.
+  proposals: {
+    // «214 voti. Vota «{title}»»: starts with the number that is seen
+    voteOne: "{count} voto. Vota «{title}»",
+    voteOther: "{count} voti. Vota «{title}»",
+    // Read after the label of a step not reached yet, not shown
+    stepNotYet: ", non ancora",
+    // Under the label of a step: the day and, if there is, the note
+    stepDateNote: "{date} · «{note}»",
+    previewNotice:
+      "Anteprima. «{name}» è in prova da voi fino al {date}. Può cambiare.",
+    previewGroup: "Com'è andata la prova",
+    previewOk: "Va bene così",
+    previewProblem: "C'è un problema",
+    previewFailedNetwork:
+      "Non siamo riusciti a salvare la risposta. Controlla la connessione e riprova.",
+    previewFailedServer:
+      "Non siamo riusciti a salvare la risposta per un problema nostro. Riprova tra qualche minuto.",
   },
   // The sentence of who takes someone to an event and who picks them up
   // (#537, §2.4): one place, used by the lists of the calendar. `One` is for
@@ -467,5 +714,31 @@ export const it = {
     goneTitle: "Questo impegno non c'è più",
     goneText: "Forse l'ha eliminato chi l'aveva creato.",
     goneAction: "Vai al calendario",
+    // Detail: error page exit, and the texts that were written in the code
+    backToday: "Torna a Oggi",
+    repeatsPlain: "Si ripete.",
+    repeatModified: "{rule}, questa volta con modifiche",
+    // Labels of the reminder list of A2 (`reminderChoice`)
+    reminder10: "10 minuti",
+    reminder30: "30 minuti",
+    reminder60: "Un'ora",
+    reminder120: "Due ore",
+    reminder1440: "Il giorno",
+    reminderMinutes: "{minutes} minuti",
+    // «Anche su» (copy on the external calendar)
+    alsoOnUpdated: "Anche su aggiornato",
+    alsoOnRetryFailed:
+      "Le modifiche sono salvate, ma non siamo riusciti a mandarle a {provider}. Controlla la connessione e riprova.",
+    alsoOnSendFailed:
+      "Non siamo riusciti a mandare l'impegno al calendario esterno. Controlla la connessione e riprova.",
+    alsoOnTitle: "Anche su {provider}",
+    alsoOnBroken:
+      "{provider} non si sincronizza: ricollegalo da Calendari collegati.",
+    alsoOnCalendar: "Nel calendario {calendar}",
+    externalCalendar: "il calendario esterno",
+    originCalendar: "il calendario di origine",
+    thisCalendar: "il calendario",
+    privateAtSource:
+      "Su {provider} questo impegno è privato: non si può mostrare a tutto {nest}.",
   },
 } satisfies MessageTree;

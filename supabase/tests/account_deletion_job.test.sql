@@ -21,6 +21,12 @@ select plan(67);
 -- ---------------------------------------------------------------------------
 select vault.create_secret('pgtap-only-not-a-real-key-513', 'consent_evidence_hmac_key', 'pgTAP only');
 
+-- The seed gives the required consents to its accounts (#882): this test starts from
+-- accounts without consents, as before, and writes its own below.
+delete from public.consent_records c
+where c.user_id in ('aaaaaaaa-0000-4000-8000-000000000001', 'bbbbbbbb-0000-4000-8000-000000000001',
+                    'bbbbbbbb-0000-4000-8000-000000000002', 'cccccccc-0000-4000-8000-000000000001');
+
 insert into auth.users (instance_id, id, aud, role, email, raw_user_meta_data, created_at, updated_at)
 values
   ('00000000-0000-0000-0000-000000000000', 'aaaaaaaa-0000-4000-8000-000000000002', 'authenticated',
@@ -115,7 +121,8 @@ select ok(
   'rule 11: take_account_deletion_mails() only for service_role'
 );
 select enum_has_labels(
-  'public', 'account_job', array['deletions', 'exports', 'mail_purge', 'evidence_purge'], 'account_job labels'
+  'public', 'account_job', array['deletions', 'exports', 'mail_purge', 'evidence_purge', 'consentless_accounts'],
+  'account_job labels (consentless_accounts: #884)'
 );
 select isnt_empty(
   $$ select 1 from cron.job j where j.jobname = 'account-jobs' and j.schedule = '7 * * * *'

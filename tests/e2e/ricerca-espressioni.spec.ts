@@ -1,3 +1,4 @@
+import { dayNumber, monthName } from "../fixtures/casa";
 import { createEvent, instant } from "../fixtures/impegni";
 import {
   ISCRIZIONE,
@@ -36,6 +37,18 @@ test.use({ locale: "it-IT", timezoneId: "Europe/Rome" });
 const SAT = d(4);
 const SUN = d(5);
 const MON_AFTER = d(6);
+
+/**
+ * The row shows the day first («2 gennaio 2027, ») when it is not in the month
+ * of «today» (T), and the year when it is not the year of T. Near the end of a
+ * month the weekend falls in the next one, so the text depends on the date the
+ * suite runs.
+ */
+function dayPrefix(day: string): string {
+  if (day.slice(0, 7) === T.slice(0, 7)) return "";
+  const year = day.slice(0, 4) === T.slice(0, 4) ? "" : ` ${day.slice(0, 4)}`;
+  return `${dayNumber(day)} ${monthName(day)}${year}, `;
+}
 
 async function seedWeekend(nest: CasaNest) {
   await createEvent(nest, "Marco", {
@@ -318,7 +331,7 @@ test.describe("privacy e isolamento", () => {
         "Laura ha un impegno",
       );
       await expect(row.locator(".riga-lista__info")).toHaveText(
-        "10:00 – 11:00",
+        `${dayPrefix(SAT)}10:00 – 11:00`,
       );
       await expect(row.locator(".avatar.membro-glicine")).toHaveCount(1);
       await expect(row.locator("a, button, [tabindex]")).toHaveCount(0);

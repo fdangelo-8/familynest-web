@@ -6,6 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { INVITE_COLOR_PATH, readInviteToken } from "@/lib/invitations";
 import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/types/database";
+import { consentsPath, requiredConsentsMissing } from "./consents-path";
 import { safeNextPath } from "./safe-next";
 
 /**
@@ -18,8 +19,21 @@ import { safeNextPath } from "./safe-next";
 export async function resolveDestination(
   supabase: SupabaseClient<Database>,
   next?: string | null,
+  options: { checkConsents?: boolean } = {},
 ): Promise<string> {
   const safeNext = safeNextPath(next);
+  // #553 C3: someone without the two required consents goes to
+  // `/accesso/consensi`, keeping the safe `next`. Only at sign-in, not at every
+  // page. If reading them fails the check is made again at the next sign-in.
+  // Off by default until the page and the consents of the test users exist:
+  // the pages of A20 turn it on.
+  if (options.checkConsents) {
+    const { data: consents, error: consentsError } =
+      await supabase.rpc("get_my_consents");
+    if (!consentsError && requiredConsentsMissing(consents)) {
+      return consentsPath(safeNext);
+    }
+  }
   if (safeNext) return safeNext;
   const { data: householdId, error } = await supabase.rpc(
     "current_household_id",

@@ -68,7 +68,7 @@ test.describe("etichetta della fonte", () => {
     test.skip(!signedIn, "utente di test A non ancora creato (#55)");
   });
 
-  test("Oggi: la scheda «Prossimo» ha l'etichetta «Outlook»", async ({
+  test("Oggi: la riga di «La giornata» ha l'etichetta «Outlook»", async ({
     page,
   }) => {
     await page.clock.setFixedTime(oggiNow("normale"));
@@ -372,25 +372,5 @@ test.describe("righe «Calendari collegati» di Profilo e Nest", () => {
       });
     });
   });
-
-  test("Il tuo Nest: «Outlook, Google · 3 attivi»", async ({ page }) => {
-    await linked(page, async () => {
-      await page.goto("/nest");
-      const row = page.locator("a.riga-lista", {
-        hasText: "Calendari collegati",
-      });
-      await expect(row.locator(".riga-lista__info")).toHaveText(
-        "Outlook, Google · 3 attivi",
-      );
-      await expect(
-        page.getByRole("heading", { level: 1 }).locator("visible=true").first(),
-      ).toBeVisible();
-      await page.evaluate(() => document.fonts.ready);
-      await waitForAnimationsToEnd(page);
-      await page.mouse.move(0, 0);
-      await expect(page).toHaveScreenshot("nest-calendari.png", {
-        fullPage: true,
-      });
-    });
-  });
+  // «Il tuo Nest» (A13, #546) no longer has the «Calendari collegati» row.
 });

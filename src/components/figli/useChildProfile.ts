@@ -6,93 +6,71 @@ import type {
   ChoosableColor,
   TakenColor,
 } from "@/components/ui/ColorChoice/ColorChoice";
-import { listHouseholdEvents } from "@/lib/household-events";
 import { createClient } from "@/lib/supabase/client";
-import {
-  pickWeekEvents,
-  toTimeValue,
-  weekBounds,
-  type ChildData,
-} from "./model";
+import { toTimeValue, type ChildData } from "./model";
 
 export type ChildStatus = "loading" | "ready" | "error" | "missing";
 
 type ReadResult =
   { kind: "ok"; data: ChildData } | { kind: "missing" } | { kind: "error" };
 
-/** PostgREST gives an object for a one-to-one link and an array otherwise. */
-function asList<T>(value: T | T[] | null | undefined): T[] {
-  if (Array.isArray(value)) return value;
-  return value ? [value] : [];
-}
-
 const isMemberColor = (value: string): value is MemberColor =>
   (MEMBER_COLORS as ReadonlyArray<string>).includes(value);
 
 /**
- * Reads everything the page needs with the session of the signed-in user (RLS
- * decides what is visible: «Solo io» events and deadlines of the others never
- * arrive). «Now» is taken here, in the browser. On a failure only the fact is
+ * Reads what the page shows with the session of the signed-in user (RLS decides
+ * what is visible: another Nest and a member that does not exist give the same
+ * answer). «Now» is taken here, in the browser. On a failure only the fact is
  * kept: the error objects can carry the rows in `details`, so they are never
- * read, shown or logged.
+ * read, shown or logged. Every select names only the columns the page shows or
+ * must send back unchanged when saving.
  */
 async function readChild(childId: string): Promise<ReadResult> {
   try {
     const supabase = createClient();
     const now = new Date();
-    const { from, to } = weekBounds(now);
+    const { data: session, error: sessionError } =
+      await supabase.auth.getSession();
+    const userId = session.session?.user.id;
+    if (sessionError || !userId) return { kind: "error" };
 
-    const [members, birth, profile, teachers, deadlines, events, wishlist] =
-      await Promise.all([
-        supabase
-          .from("household_members")
-          .select("id, kind, name, color")
-          .order("created_at", { ascending: true })
-          .order("id", { ascending: true }),
-        // The birth date is read for the open child only.
-        supabase
-          .from("household_members")
-          .select("birth_date")
-          .eq("id", childId)
-          .maybeSingle(),
-        supabase
-          .from("child_profiles")
-          .select(
-            "school_name, school_class, school_starts_at, school_ends_at, school_days, school_note, shoe_size, clothing_size, pajama_size, sizes_updated_at",
-          )
-          .eq("member_id", childId)
-          .maybeSingle(),
-        supabase
-          .from("child_teachers")
-          .select("id, name, subject, phone")
-          .eq("member_id", childId)
-          .order("sort_order", { ascending: true }),
-        supabase
-          .from("deadlines")
-          .select("title, due_date")
-          .or(`for_member_id.eq.${childId},assignee_member_id.eq.${childId}`)
-          .order("due_date", { ascending: true })
-          .order("created_at", { ascending: true })
-          .order("id", { ascending: true })
-          .limit(1),
-        listHouseholdEvents(from, to, supabase),
-        // Counts only: no title, no name of who gives, no code of the link.
-        supabase
-          .from("wishlists")
-          .select(
-            "wishlist_items(id, wishlist_reservations(created_at)), wishlist_share_links(expires_at, disabled_at)",
-          )
-          .eq("member_id", childId)
-          .maybeSingle(),
-      ]);
+    const [members, mine, birth, profile, teachers] = await Promise.all([
+      supabase
+        .from("household_members")
+        .select("id, kind, name, color")
+        .order("created_at", { ascending: true })
+        .order("id", { ascending: true }),
+      // Who reads: the id (for «da te») and whether they organise the Nest.
+      supabase
+        .from("household_members")
+        .select("id, is_admin")
+        .eq("user_id", userId)
+        .maybeSingle(),
+      // The birth date is read for the open child only.
+      supabase
+        .from("household_members")
+        .select("birth_date")
+        .eq("id", childId)
+        .maybeSingle(),
+      supabase
+        .from("child_profiles")
+        .select(
+          "school_name, school_class, school_starts_at, school_ends_at, school_days, school_note, shoe_size, clothing_size, pajama_size, notes, sizes_updated_at, sizes_updated_by_member_id",
+        )
+        .eq("member_id", childId)
+        .maybeSingle(),
+      supabase
+        .from("child_teachers")
+        .select("id, name, subject, phone")
+        .eq("member_id", childId)
+        .order("sort_order", { ascending: true }),
+    ]);
     if (
       members.error ||
+      mine.error ||
       birth.error ||
       profile.error ||
-      teachers.error ||
-      deadlines.error ||
-      wishlist.error ||
-      !events.ok
+      teachers.error
     ) {
       return { kind: "error" };
     }
@@ -109,11 +87,10 @@ async function readChild(childId: string): Promise<ReadResult> {
       }));
 
     const row = profile.data;
-    const next = deadlines.data[0];
-    const full = events.events.flatMap((event) =>
-      event.masked ? [] : [event],
-    );
-    const wishItems = asList(wishlist.data?.wishlist_items);
+    const authorId = row?.sizes_updated_by_member_id ?? null;
+    const author = authorId
+      ? members.data.find((member) => member.id === authorId)
+      : undefined;
 
     return {
       kind: "ok",
@@ -131,11 +108,15 @@ async function readChild(childId: string): Promise<ReadResult> {
           startsAt: toTimeValue(row?.school_starts_at ?? null),
           endsAt: toTimeValue(row?.school_ends_at ?? null),
           days: row?.school_days ?? [],
-          note: row?.school_note ?? null,
+          schoolNote: row?.school_note ?? null,
           shoeSize: row?.shoe_size ?? null,
           clothingSize: row?.clothing_size ?? null,
           pajamaSize: row?.pajama_size ?? null,
+          notes: row?.notes ?? null,
           sizesUpdatedAt: row?.sizes_updated_at ?? null,
+          sizesUpdatedBy: author
+            ? { name: author.name, isReader: author.id === mine.data?.id }
+            : null,
         },
         teachers: teachers.data.flatMap((teacher) =>
           teacher.id !== null && teacher.name !== null
@@ -149,18 +130,7 @@ async function readChild(childId: string): Promise<ReadResult> {
               ]
             : [],
         ),
-        weekEvents: pickWeekEvents(full, childId, now),
-        deadline: next ? { title: next.title, dueDate: next.due_date } : null,
-        wishlist: {
-          ideas: wishItems.length,
-          taken: wishItems.filter(
-            (item) => asList(item.wishlist_reservations).length > 0,
-          ).length,
-          shared: asList(wishlist.data?.wishlist_share_links).some(
-            (link) =>
-              link.disabled_at === null && new Date(link.expires_at) > now,
-          ),
-        },
+        canRemove: mine.data?.is_admin === true,
         readAt: now,
       },
     };

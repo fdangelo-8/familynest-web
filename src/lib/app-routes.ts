@@ -84,7 +84,16 @@ export type BarConfig =
       /** The title is the page's h1 on the phone (Notifiche) */
       titleIsHeading?: boolean;
       /** Icon link on the right, instead of the page's own action */
-      link?: { href: string; icon: IconName; label: string };
+      link?: {
+        href: string;
+        icon: IconName;
+        label: string;
+        /**
+         * Written link («Impostazioni», `a.btn-link`) instead of the icon: the
+         * name is this text followed by the hidden rest of `label` (N6, #972)
+         */
+        text?: string;
+      };
     }
   /** No header: the page has its own (the search on the phone) */
   | { kind: "none" };
@@ -96,6 +105,11 @@ type Desktop = {
   titleHidden?: boolean;
   /** «Nuovo impegno» on the right */
   newEvent?: boolean;
+  /**
+   * From 1024 px the bar shows the action of the page (`BarAction`) as a small
+   * secondary button before «Cerca» (R2, #862)
+   */
+  desktopAction?: boolean;
 };
 
 type RouteDef = {
@@ -147,6 +161,16 @@ const ROUTES: readonly RouteDef[] = [
     phone: section(true),
     bottomNav: true,
     desktop: { title: it.shell.today, newEvent: true },
+  },
+  // «Personalizza Oggi» (A1b, #1001): the arrow leads back to Oggi, on the
+  // phone and on a computer; no «Nuovo impegno» in the bar of the computer.
+  {
+    path: "/oggi/personalizza",
+    nav: "oggi",
+    phone: { kind: "detail", fallback: "/oggi" },
+    bottomNav: true,
+    desktop: { title: it.shell.today },
+    back: "/oggi",
   },
   {
     path: "/aggiungi",
@@ -213,38 +237,74 @@ const ROUTES: readonly RouteDef[] = [
   },
   {
     path: "/figli/[id]",
+    // «Spazi» stays lit on the phone and on a computer, as before the new
+    // profile (#905); no `navDesktop`.
     nav: "spazi",
     phone: { kind: "detail", fallback: "/nest" },
+    // The phone keeps its bottom navigation (#905, CA-2).
     bottomNav: true,
-    desktop: { title: it.shell.spaces },
-    back: "/nest",
+    // On a computer the profile of a child belongs to «Il tuo Nest»: no arrow
+    // (the sidebar leads there) and the action of the page in the bar (R3).
+    desktop: { title: yourNest(), desktopAction: true },
+  },
+  // Wish lists (A15 #548, #948): the list of the children and the list of one
+  // child are the same page on a computer (two columns): no arrow, the h1 is
+  // unseen, the bar shows the actions of the page (R2, R3). On the phone the
+  // arrow leads back in the history, without history to the list.
+  {
+    path: "/liste-desideri",
+    nav: "spazi",
+    phone: { kind: "detail", fallback: "/spazi" },
+    bottomNav: false,
+    desktop: {
+      title: it.shell.wishlistsTitle,
+      titleHidden: true,
+      desktopAction: true,
+    },
   },
   {
     path: "/figli/[id]/lista-desideri",
     nav: "spazi",
-    // Only a well-formed id goes in the address of the fallback.
+    phone: { kind: "detail", fallback: "/liste-desideri" },
+    bottomNav: false,
+    desktop: {
+      title: it.shell.wishlistsTitle,
+      titleHidden: true,
+      desktopAction: true,
+    },
+  },
+  // One idea of a child's wish list (A15 #548, #865): the arrow leads back to
+  // the list.
+  {
+    path: "/figli/[id]/lista-desideri/[idea]",
+    nav: "spazi",
     phone: ([id]) => ({
       kind: "detail",
-      fallback: id && UUID.test(id) ? `/figli/${id}` : "/nest",
+      fallback: id && UUID.test(id) ? `/figli/${id}/lista-desideri` : "/nest",
     }),
-    bottomNav: true,
-    desktop: { title: it.shell.spaces },
-    back: ([id]) => (id && UUID.test(id) ? `/figli/${id}` : "/nest"),
+    bottomNav: false,
+    // On a computer the idea is a panel over the list: the bar is the one of
+    // the list («Condividi la lista», «Nuova idea»), without the arrow.
+    desktop: {
+      title: it.shell.wishlistsTitle,
+      titleHidden: true,
+      desktopAction: true,
+    },
+    accepts: ([id, idea]) =>
+      Boolean(id && UUID.test(id) && idea && UUID.test(idea)),
   },
   {
     path: "/notifiche",
     nav: null,
-    // «Notifiche» is the h1 of the page on the phone, and the gear leads to
-    // the settings of the notifications.
+    // The page writes its own h1; on the phone the header has the written
+    // link «Impostazioni», on a computer the title is the one of the bar (A10).
     phone: {
       kind: "detail",
       fallback: "/oggi",
-      title: it.shell.notifications,
-      titleIsHeading: true,
-      link: SETTINGS_LINK,
+      link: { ...SETTINGS_LINK, text: it.shell.settingsTitle },
     },
     bottomNav: true,
-    desktop: { title: it.shell.notifications },
+    desktop: { title: it.shell.notifications, titleHidden: true },
     back: "/oggi",
   },
   // Search (#40): the field with «Annulla» is the bar.
@@ -261,7 +321,8 @@ const ROUTES: readonly RouteDef[] = [
     phone: { kind: "detail", fallback: "/spazi" },
     // On a computer there is no arrow: the sidebar leads here (decision of
     // 30/11 on #506; the criteria of `membro-nest` and `impostazioni`).
-    desktop: { title: yourNest() },
+    // The h1 of the page says the same, unseen (A13 §3, #876): no double reading.
+    desktop: { title: yourNest(), titleHidden: true },
   },
   {
     path: "/profilo",
@@ -532,6 +593,8 @@ export type DesktopBarConfig = {
   /** The title is not read by a screen reader (the page has an unseen h1) */
   titleHidden?: true;
   newEvent: boolean;
+  /** The bar shows the action of the page from 1024 px (R2, #862) */
+  desktopAction?: true;
   /** Fallback of the arrow «Indietro»; `null`: no arrow */
   back: string | null;
 };
@@ -545,6 +608,7 @@ export function getDesktopBarConfig(pathname: string): DesktopBarConfig {
     title: route.desktop.title,
     ...(route.desktop.titleHidden ? { titleHidden: true as const } : {}),
     newEvent: route.desktop.newEvent === true,
+    ...(route.desktop.desktopAction ? { desktopAction: true as const } : {}),
     back: back ?? null,
   };
 }

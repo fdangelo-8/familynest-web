@@ -52,7 +52,9 @@ select columns_are(
 );
 select columns_are(
   'public', 'invitations',
-  array['id', 'household_id', 'member_id', 'invited_by_member_id', 'token', 'message', 'status', 'expires_at', 'accepted_at', 'created_at', 'updated_at'],
+  array['id', 'household_id', 'member_id', 'invited_by_member_id', 'token', 'message', 'status', 'expires_at', 'accepted_at', 'created_at', 'updated_at',
+        -- #942: when it was revoked (clock of R2) and whether the job replaced the token (R3, R4).
+        'revoked_at', 'token_replaced'],
   'invitations has exactly the planned columns'
 );
 select columns_are(

@@ -7,6 +7,7 @@ import { cx } from "../cx";
 import { Icon, type IconName } from "../Icon/Icon";
 import { Spinner } from "../Spinner/Spinner";
 import { Tag } from "../Tag/Tag";
+import { WaitingAnnouncement } from "./WaitingAnnouncement";
 
 export type ListProps = {
   children: ReactNode;
@@ -60,6 +61,20 @@ type ListRowBase = {
   text?: string;
   /** `id` of the line under the title, for an `aria-describedby` that points at it */
   textId?: string;
+  /**
+   * The name of the link is only the title (A15 #548 §10): the line under the
+   * title and the `tag` stay on screen but are hidden from the name
+   * (`aria-hidden`); the line is the description of the link (`textId`).
+   * Only with `href`. No `aria-label`: the name still comes from the content.
+   */
+  nameFromTitle?: boolean;
+  /** The link replaces the current history entry instead of adding one. Only with `href`. */
+  replace?: boolean;
+  /**
+   * Text only for screen readers, written straight after the title, with its
+   * own comma (», prenotata»). Used with `nameFromTitle`.
+   */
+  titleSuffix?: string;
   /** `danger`: title and icon in the alert colour («Togli Laura dal Nest») */
   tone?: "danger";
   /** Current value on the right, before the arrow (quick choice) */
@@ -70,10 +85,24 @@ type ListRowBase = {
    */
   tag?: string;
   /**
+   * Look of the label of `tag`: `allerta` (default, red on tint) or `quieta`
+   * (grey, for a state that is not an alert: «Prenotato», R6 #865)
+   */
+  tagVariant?: "allerta" | "quieta";
+  /**
    * The action of the row is running (button rows): `aria-busy` and a spinner
    * in place of the arrow. The caller ignores a second tap.
    */
   busy?: boolean;
+  /**
+   * The row is the chosen one of a list of choices that are pages («Sofia»
+   * in the two columns of the wish lists, A15 #548, #1016): a quiet
+   * background (`.riga-lista--corrente`). `true` and `"page"` give
+   * `aria-current="page"` (the row leads to the open address); `"true"` gives
+   * `aria-current="true"` (chosen, but not the open page, or the idea open in
+   * the panel). Without `href`, or with `false`, nothing.
+   */
+  current?: boolean | "page" | "true";
 };
 
 /** The circle of a person on the left of a row (#618): 40 px, the initial in 700. */
@@ -86,10 +115,22 @@ export type ListRowAvatar = {
   photoSrc?: string;
 };
 
-/** What stands on the left: a bare icon of 24 px, or the circle of a person, never both. */
+/** The date column on the left of a row (R4, #865): short weekday over the day number. */
+export type ListRowDate = {
+  /** Short weekday in lower case («ven», `formatWeekdayShortLower`) */
+  weekday: string;
+  /** Day of the month («24») */
+  day: string;
+};
+
+/**
+ * What stands on the left: a bare icon of 24 px, the circle of a person or the
+ * date column, never together.
+ */
 type ListRowLead =
-  | { icon?: IconName; avatar?: undefined }
-  | { avatar: ListRowAvatar; icon?: undefined };
+  | { icon?: IconName; avatar?: undefined; date?: undefined }
+  | { avatar: ListRowAvatar; icon?: undefined; date?: undefined }
+  | { date: ListRowDate; icon?: undefined; avatar?: undefined };
 
 export type ListRowProps = ListRowBase &
   ListRowLead &
@@ -103,6 +144,8 @@ export type ListRowProps = ListRowBase &
         /** Circle with a plus in place of the icon */
         add?: boolean;
         trailing?: undefined;
+        waiting?: undefined;
+        readyText?: undefined;
       }
     | {
         href?: undefined;
@@ -111,12 +154,29 @@ export type ListRowProps = ListRowBase &
         arrow?: boolean;
         add?: boolean;
         trailing?: undefined;
+        /**
+         * «Manda di nuovo la mail» (A20, #888): the action cannot be asked yet.
+         * `true` = waiting (`aria-disabled`, not `disabled`, so the focus
+         * reaches it and the note is read; the title is 400 and the note,
+         * `text`, is linked with `aria-describedby`; no hover, no arrow);
+         * `false` = ready again (600, no note). Leave it out for any other
+         * row. `textId` is required while waiting.
+         */
+        waiting?: boolean;
+        /**
+         * Said once, in a hidden `role="status"`, when the row goes from
+         * waiting to ready («Puoi chiederla di nuovo.»). The countdown is
+         * never read.
+         */
+        readyText?: string;
       }
     | {
         href?: undefined;
         onClick?: undefined;
         arrow?: undefined;
         add?: undefined;
+        waiting?: undefined;
+        readyText?: undefined;
         /**
          * A control on the right, for example a `Toggle`. Only on a row that
          * stays still: never an interactive element inside another.
@@ -142,21 +202,33 @@ export function ListRow({
   textId,
   icon,
   avatar,
+  date,
   tone,
   value,
   tag,
+  tagVariant = "allerta",
   arrow,
   add,
   trailing,
   busy,
+  current,
+  nameFromTitle,
+  replace,
+  titleSuffix,
+  waiting,
+  readyText,
   "data-testid": testId,
 }: ListRowProps) {
   const interactive = href !== undefined || onClick !== undefined;
+  const nameOnlyTitle = nameFromTitle === true && href !== undefined;
+  const resend = waiting !== undefined;
   const rowClasses = cx(
     "riga-lista",
     night && "riga-lista--notte",
+    waiting && "riga-lista--attesa",
     title !== undefined && "riga-lista--2",
     title !== undefined && avatar && "riga-lista--avatar",
+    title !== undefined && date && "riga-lista--data",
     tone === "danger" && "riga-lista--pericolo",
     modifier,
     className,
@@ -169,6 +241,11 @@ export function ListRow({
           <span className="riga-lista__piu" aria-hidden="true">
             <Icon name="plus" size="s" />
           </span>
+        ) : date ? (
+          <span className="riga-lista__data">
+            <span className="riga-lista__data-giorno">{date.weekday}</span>
+            <span className="riga-lista__data-numero">{date.day}</span>
+          </span>
         ) : avatar ? (
           <Avatar
             name={avatar.name}
@@ -179,26 +256,40 @@ export function ListRow({
             ring
             nameShown
           />
+        ) : resend && busy ? (
+          <Spinner />
         ) : icon ? (
           <Icon name={icon} size="l" className="riga-lista__icona" />
         ) : null}
         <span className="riga-lista__testo">
-          <span className="riga-lista__titolo">{title}</span>
+          <span className="riga-lista__titolo">
+            {title}
+            {titleSuffix ? (
+              <span className="riga-lista__titolo-nascosto">{titleSuffix}</span>
+            ) : null}
+          </span>
           {text ? (
-            <span className="riga-lista__info" id={textId}>
+            <span
+              className="riga-lista__info"
+              id={textId}
+              aria-hidden={nameOnlyTitle ? true : undefined}
+            >
               {text}
             </span>
           ) : null}
         </span>
         {value ? <span className="riga-lista__valore">{value}</span> : null}
         {tag ? (
-          <span className="riga-lista__etichetta">
-            <Tag variant="allerta">{tag}</Tag>
+          <span
+            className="riga-lista__etichetta"
+            aria-hidden={nameOnlyTitle ? true : undefined}
+          >
+            <Tag variant={tagVariant}>{tag}</Tag>
           </span>
         ) : null}
-        {busy ? (
+        {busy && !resend ? (
           <Spinner />
-        ) : interactive && arrow ? (
+        ) : interactive && arrow && !waiting ? (
           <Icon name="chevron-right" className="riga-lista__freccia" />
         ) : null}
         {!interactive ? trailing : null}
@@ -212,7 +303,16 @@ export function ListRow({
       <li>
         <Link
           href={href}
-          className={cx(rowClasses, "riga-lista--cliccabile")}
+          replace={replace}
+          className={cx(
+            rowClasses,
+            "riga-lista--cliccabile",
+            current && "riga-lista--corrente",
+          )}
+          aria-current={
+            current === "true" ? "true" : current ? "page" : undefined
+          }
+          aria-describedby={nameOnlyTitle && text ? textId : undefined}
           data-testid={testId}
         >
           {content}
@@ -228,11 +328,18 @@ export function ListRow({
           type="button"
           className={cx(rowClasses, "riga-lista--cliccabile")}
           aria-busy={busy || undefined}
-          onClick={busy ? (event) => event.preventDefault() : onClick}
+          aria-disabled={waiting || undefined}
+          aria-describedby={waiting ? textId : undefined}
+          onClick={
+            busy || waiting ? (event) => event.preventDefault() : onClick
+          }
           data-testid={testId}
         >
           {content}
         </button>
+        {resend && readyText ? (
+          <WaitingAnnouncement waiting={waiting} text={readyText} />
+        ) : null}
       </li>
     );
   }
@@ -251,22 +358,33 @@ export function ListRow({
  * string: it starts with the visible text. Without `onEdit` or `editHref` the
  * row only shows the value; without `value` it shows only the label. The
  * single version used by A17 (#550) and A18 (#551): row 2.0, `.riga-dato--2`.
+ *
+ * R8 (#865): `help` is a line under the value (`.riga-dato__aiuto`), and
+ * `action="open"` shows «Apri» on the right as a link to an address outside
+ * the app (`openHref`, only `http` and `https`): `target="_blank"`, `rel`
+ * without referrer and `openLabel` as the accessible name, which starts with
+ * the visible word («Apri Esselunga, si apre in una nuova scheda»).
  */
 export function ValueRow({
   label,
   value,
+  help,
   action = "edit",
   leading,
   popup,
   onEdit,
   editHref,
+  openHref,
+  openLabel,
   className,
   "data-testid": testId,
 }: {
   label: string;
   value?: string;
-  /** Written action: «Modifica» (default) or «Cambia» */
-  action?: "edit" | "change";
+  /** Line under the value, in the secondary colour («Non si vede dal link.») */
+  help?: string;
+  /** Written action: «Modifica» (default), «Cambia» or «Apri» (outside link) */
+  action?: "edit" | "change" | "open";
   /** Small element before the value (an `Avatar` size `s`) */
   leading?: ReactNode;
   /** The action opens a sheet (`aria-haspopup="dialog"`) */
@@ -274,12 +392,39 @@ export function ValueRow({
   className?: string;
   "data-testid"?: string;
 } & (
-  | { onEdit: () => void; editHref?: undefined }
-  | { editHref: string; onEdit?: undefined }
-  | { onEdit?: undefined; editHref?: undefined }
+  | {
+      onEdit: () => void;
+      editHref?: undefined;
+      openHref?: undefined;
+      openLabel?: undefined;
+    }
+  | {
+      editHref: string;
+      onEdit?: undefined;
+      openHref?: undefined;
+      openLabel?: undefined;
+    }
+  | {
+      /** With `action="open"` */
+      openHref: string;
+      openLabel: string;
+      onEdit?: undefined;
+      editHref?: undefined;
+    }
+  | {
+      onEdit?: undefined;
+      editHref?: undefined;
+      openHref?: undefined;
+      openLabel?: undefined;
+    }
 )) {
-  const word = action === "change" ? it.change : it.edit;
+  const word =
+    action === "change" ? it.change : action === "open" ? it.open : it.edit;
   const name = `${word} ${label}`;
+  const canOpen =
+    action === "open" &&
+    openHref !== undefined &&
+    /^https?:\/\//i.test(openHref);
   return (
     <li
       className={cx("riga-dato riga-dato--2", className)}
@@ -298,8 +443,19 @@ export function ValueRow({
             <span className="riga-dato__valore-testo">{value}</span>
           </span>
         ) : null}
+        {help ? <span className="riga-dato__aiuto">{help}</span> : null}
       </span>
-      {editHref !== undefined ? (
+      {canOpen ? (
+        <a
+          className="btn-link"
+          href={openHref}
+          target="_blank"
+          rel="noopener noreferrer nofollow"
+          aria-label={openLabel}
+        >
+          <span className="btn__testo">{word}</span>
+        </a>
+      ) : action === "open" ? null : editHref !== undefined ? (
         <Button variant="link" href={editHref} aria-label={name}>
           {word}
         </Button>

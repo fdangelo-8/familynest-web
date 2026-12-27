@@ -1,11 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import {
   removeMember,
-  sendInvitation,
-  setAdmin,
   updateMember,
   type Failure,
 } from "@/app/(app)/membri/[id]/actions";
@@ -17,7 +15,6 @@ import type {
 } from "@/components/ui/ColorChoice/ColorChoice";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog/ConfirmDialog";
 import { Button } from "@/components/ui/Button/Button";
-import { cx } from "@/components/ui/cx";
 import { Icon } from "@/components/ui/Icon/Icon";
 import {
   MemberSheet,
@@ -25,36 +22,21 @@ import {
   type MemberToEdit,
   type MemberValues,
 } from "@/components/ui/MemberSheet/MemberSheet";
-import { Spinner } from "@/components/ui/Spinner/Spinner";
 import { useToast } from "@/components/ui/Toast/ToastProvider";
-import { Toggle } from "@/components/ui/Toggle/Toggle";
 import { formatAge } from "@/lib/datetime";
-import { buildInviteLink } from "@/lib/invitations";
-import { shareOrCopy } from "./share-link";
-import { FOCUS_INVITE_KEY } from "./texts";
-
-export type ValidInvite = { token: string; expiresText: string };
+import { brandText } from "@/lib/brand";
+import { t } from "@/lib/i18n";
+import { it } from "./messages/it";
 
 export type MemberViewProps = {
   id: string;
   name: string;
   color: MemberColor;
-  kind: "adult" | "pet";
-  /** Line under the name, already written by the server */
-  subtitle: string;
-  /** The viewer is an administrator: invitation, role and «Togli» are shown */
+  /** The viewer organizes: «Modifica nome e colore» and «Togli» are shown */
   canManage: boolean;
-  /** The member has an account (an adult who accepted an invitation) */
-  hasAccount: boolean;
-  /** The member is an administrator */
-  isAdmin: boolean;
-  /** Valid invitation, only for an administrator looking at an adult without account */
-  invite: ValidInvite | null;
-  /** Administrator looking at an adult without account or a pet: «Modifica nome e colore» */
-  canEdit: boolean;
-  /** Birth date of the pet (only when `canEdit`) */
+  /** Birth date of the pet (only when `canManage`) */
   birthDate: string | null;
-  /** Colours of the OTHER members (only when `canEdit`) */
+  /** Colours of the OTHER members (only when `canManage`) */
   taken: ReadonlyArray<TakenColor>;
 };
 
@@ -64,49 +46,18 @@ type Editable = {
   birthDate: string | null;
 };
 
-const UNDO_ERROR =
-  "Non siamo riusciti ad annullare. Le modifiche sono rimaste.";
-
-const ROLE_HELP_ID = "ruolo-aiuto";
-
-const PREPARE_ERROR: Record<Failure, string> = {
-  network:
-    "Non siamo riusciti a preparare l'invito. Controlla la connessione e riprova.",
-  server:
-    "Non siamo riusciti a preparare l'invito per un problema nostro. Riprova tra qualche minuto.",
-};
-
-const ROLE_ERROR: Record<Failure, string> = {
-  network:
-    "Non siamo riusciti a cambiare il ruolo. Controlla la connessione e riprova.",
-  server:
-    "Non siamo riusciti a cambiare il ruolo per un problema nostro. Riprova tra qualche minuto.",
-};
-
-const removeError = (name: string): Record<Failure, string> => ({
-  network: `Non siamo riusciti a togliere ${name}. Controlla la connessione e riprova.`,
-  server: `Non siamo riusciti a togliere ${name} per un problema nostro. Riprova tra qualche minuto.`,
-});
-
 const failureIcon = (failure: Failure) =>
   failure === "network" ? ("wifi-off" as const) : ("circle-alert" as const);
 
 /**
- * Content of the page of a member (mockup 29): head, invitation, role and
- * «Togli». Renders a fragment: every block is a direct child of `.colonna`.
- * Everything the browser gets here is already limited by the server.
+ * Page of an animal, as it was before its own page (A25a) arrives: head,
+ * «Modifica nome e colore» and «Togli». Adults have `AdultView`.
  */
 export function MemberView({
   id,
   name: initialName,
   color: initialColor,
-  kind,
-  subtitle: initialSubtitle,
   canManage,
-  hasAccount,
-  isAdmin,
-  invite: initialInvite,
-  canEdit,
   birthDate: initialBirthDate,
   taken,
 }: MemberViewProps) {
@@ -124,47 +75,19 @@ export function MemberView({
   const unchangedRef = useRef(false);
   const goneRef = useRef(false);
 
-  const [subtitle, setSubtitle] = useState(initialSubtitle);
-  const [invite, setInvite] = useState(initialInvite);
-  const [sending, setSending] = useState(false);
-  const sendingRef = useRef(false);
-  const [inviteError, setInviteError] = useState<Failure | null>(null);
-  const inviteRef = useRef<HTMLButtonElement>(null);
-
-  const [admin, setAdminState] = useState(isAdmin);
-  const [roleBusy, setRoleBusy] = useState(false);
-  const roleBusyRef = useRef(false);
-  const [roleError, setRoleError] = useState<Failure | null>(null);
-
   const [confirming, setConfirming] = useState(false);
   const [removing, setRemoving] = useState(false);
   const removingRef = useRef(false);
   const [removalError, setRemovalError] = useState<Failure | null>(null);
 
-  // Arriving from «Invita qualcuno» -> «Continua»: the focus goes once to the invitation row.
-  useEffect(() => {
-    try {
-      if (sessionStorage.getItem(FOCUS_INVITE_KEY) === id) {
-        sessionStorage.removeItem(FOCUS_INVITE_KEY);
-        inviteRef.current?.focus();
-      }
-    } catch {
-      // No storage: the focus stays where the browser puts it.
-    }
-  }, [id]);
-
-  const subtitleFor = (birthDate: string | null) =>
-    birthDate ? `Animale · ${formatAge(birthDate)}` : "Animale";
-
-  function apply(next: Editable) {
-    setCurrent(next);
-    if (kind === "pet") setSubtitle(subtitleFor(next.birthDate));
-  }
+  const subtitle = current.birthDate
+    ? t(it.petAge, { age: formatAge(current.birthDate) })
+    : it.petLabel;
 
   function openEdit() {
     setEditing({
       name,
-      kind,
+      kind: "pet",
       color,
       birthDate: current.birthDate,
       hasAccount: false,
@@ -175,7 +98,7 @@ export function MemberView({
     const next: Editable = {
       name: values.name,
       color: values.color,
-      birthDate: kind === "pet" ? values.birthDate : null,
+      birthDate: values.birthDate,
     };
     unchangedRef.current = false;
     goneRef.current = false;
@@ -210,14 +133,14 @@ export function MemberView({
       return;
     }
     const before = current;
-    apply({
+    setCurrent({
       name: values.name,
       color: values.color,
-      birthDate: kind === "pet" ? values.birthDate : null,
+      birthDate: values.birthDate,
     });
     router.refresh();
     showToast({
-      text: "Modifiche salvate.",
+      text: it.saved,
       withoutNav: true,
       onUndo: () => void undoEdit(before),
     });
@@ -232,111 +155,15 @@ export function MemberView({
       result = { ok: false, reason: "network" };
     }
     if (result.ok) {
-      apply(before);
+      setCurrent(before);
       router.refresh();
     } else if (result.reason === "gone") {
       router.refresh();
       return;
     } else {
-      showToast({ text: UNDO_ERROR, icon: null, withoutNav: true });
+      showToast({ text: it.undoFailed, icon: null, withoutNav: true });
     }
     if (hadFocus) editRef.current?.focus();
-  }
-
-  const showInvite = canManage && kind === "adult" && !hasAccount;
-  const showRole = canManage && kind === "adult";
-
-  async function share(token: string, fresh: boolean) {
-    const outcome = await shareOrCopy(
-      buildInviteLink(window.location.origin, token),
-    );
-    if (outcome === "aborted") return;
-    if (outcome === "shared") {
-      showToast(
-        fresh
-          ? {
-              text: "Invito mandato a",
-              emphasis: name,
-              after: ".",
-              icon: "send",
-              withoutNav: true,
-            }
-          : {
-              text: "Invito mandato di nuovo a",
-              emphasis: name,
-              after: ".",
-              icon: "send",
-              withoutNav: true,
-            },
-      );
-    } else if (outcome === "copied") {
-      showToast({
-        text: `Link copiato. Mandalo a ${name} dove preferisci.`,
-        withoutNav: true,
-      });
-    } else if (fresh) {
-      showToast({
-        text: `L'invito per ${name} è pronto: tocca «Manda di nuovo l'invito» per mandarlo.`,
-        withoutNav: true,
-      });
-    } else {
-      showToast({
-        text: "Non siamo riusciti a copiare il link. Riprova.",
-        icon: null,
-        withoutNav: true,
-      });
-    }
-  }
-
-  async function onInviteClick() {
-    if (invite) {
-      await share(invite.token, false);
-      return;
-    }
-    if (sendingRef.current) return;
-    sendingRef.current = true;
-    setSending(true);
-    setInviteError(null);
-
-    let result: Awaited<ReturnType<typeof sendInvitation>>;
-    try {
-      result = await sendInvitation(id);
-    } catch {
-      result = { ok: false, reason: "network" };
-    }
-    sendingRef.current = false;
-    setSending(false);
-
-    if (!result.ok) {
-      setInviteError(result.reason);
-      return;
-    }
-    setInvite({ token: result.token, expiresText: result.expiresText });
-    setSubtitle(result.subtitle);
-    inviteRef.current?.focus();
-    await share(result.token, true);
-    inviteRef.current?.focus();
-  }
-
-  async function onRoleChange(next: boolean) {
-    if (roleBusyRef.current) return;
-    roleBusyRef.current = true;
-    setRoleBusy(true);
-    setRoleError(null);
-    setAdminState(next);
-
-    let result: Awaited<ReturnType<typeof setAdmin>>;
-    try {
-      result = await setAdmin(id, next);
-    } catch {
-      result = { ok: false, reason: "network" };
-    }
-    if (!result.ok) {
-      setAdminState(!next);
-      setRoleError(result.reason);
-    }
-    roleBusyRef.current = false;
-    setRoleBusy(false);
   }
 
   async function onRemove() {
@@ -358,44 +185,10 @@ export function MemberView({
       return;
     }
     // The toast lives in the layout: it stays after the page changes.
-    showToast({
-      lead: name,
-      text: "non è più nel Nest.",
-      withoutNav: true,
-    });
+    showToast({ lead: name, text: brandText(it.removed), withoutNav: true });
     // `replace`: going back never returns to the page of someone who is gone.
     router.replace("/nest");
   }
-
-  const editRow = canEdit ? (
-    <div className="sezione">
-      <ul className="scheda lista">
-        <li>
-          <button
-            ref={editRef}
-            type="button"
-            className="riga-lista riga-lista--cliccabile"
-            aria-haspopup="dialog"
-            onClick={openEdit}
-          >
-            <span className="icona-riquadro">
-              <Icon name="pencil" />
-            </span>
-            <span className="riga-lista__testo">
-              <span className="riga-lista__titolo">Modifica nome e colore</span>
-            </span>
-            <span className="riga-lista__valore riga-lista__valore--icona">
-              <Icon name="chevron-right" />
-            </span>
-          </button>
-        </li>
-      </ul>
-    </div>
-  ) : null;
-
-  const roleHelp = !hasAccount
-    ? "Potrà diventarlo dopo aver accettato l'invito."
-    : null;
 
   return (
     <>
@@ -407,108 +200,51 @@ export function MemberView({
         </div>
       </div>
 
-      {showInvite ? (
+      {canManage ? (
         <div className="sezione">
           <ul className="scheda lista">
             <li>
               <button
-                ref={inviteRef}
+                ref={editRef}
                 type="button"
-                className={cx(
-                  "riga-lista riga-lista--cliccabile",
-                  sending && "is-caricamento",
-                )}
-                aria-busy={sending || undefined}
-                aria-disabled={sending || undefined}
-                onClick={() => void onInviteClick()}
+                className="riga-lista riga-lista--cliccabile"
+                aria-haspopup="dialog"
+                onClick={openEdit}
               >
                 <span className="icona-riquadro">
-                  <Icon name="send" />
+                  <Icon name="pencil" />
                 </span>
                 <span className="riga-lista__testo">
-                  <span className="riga-lista__titolo">
-                    {invite ? "Manda di nuovo l'invito" : "Manda l'invito"}
-                  </span>
-                  <span className="riga-lista__info">
-                    {invite ? invite.expiresText : "Il link vale 7 giorni"}
-                  </span>
+                  <span className="riga-lista__titolo">{it.editNameColor}</span>
                 </span>
                 <span className="riga-lista__valore riga-lista__valore--icona">
-                  {sending ? <Spinner /> : <Icon name="chevron-right" />}
+                  <Icon name="chevron-right" />
                 </span>
               </button>
             </li>
           </ul>
-          {inviteError ? (
-            <Alert variant="errore" icon={failureIcon(inviteError)}>
-              {PREPARE_ERROR[inviteError]}
-            </Alert>
-          ) : null}
-          <p className="t-nota t-secondario">
-            {`Entrando, ${name} vedrà quello che è condiviso con tutto il Nest. Le cose «Solo io» degli altri restano private.`}
-          </p>
         </div>
-      ) : null}
-
-      {editRow}
-
-      {showRole ? (
-        <section className="sezione" aria-labelledby="ruolo-titolo">
-          <div className="sezione__testa">
-            <h2 className="sezione__titolo" id="ruolo-titolo">
-              Ruolo
-            </h2>
-          </div>
-          <ul className="scheda lista">
-            <li className="riga-lista" aria-busy={roleBusy || undefined}>
-              <span className="icona-riquadro">
-                <Icon name="shield" />
-              </span>
-              <span className="riga-lista__testo">
-                <span className="riga-lista__titolo">Amministratore</span>
-                <span className="riga-lista__info">
-                  Può invitare e togliere persone
-                </span>
-              </span>
-              <Toggle
-                checked={admin}
-                disabled={!hasAccount}
-                aria-label="Amministratore"
-                aria-describedby={roleHelp ? ROLE_HELP_ID : undefined}
-                onChange={(next) => void onRoleChange(next)}
-              />
-            </li>
-          </ul>
-          {roleHelp ? (
-            <p className="t-nota t-secondario" id={ROLE_HELP_ID}>
-              {roleHelp}
-            </p>
-          ) : null}
-          {roleError ? (
-            <Alert variant="errore" icon={failureIcon(roleError)}>
-              {ROLE_ERROR[roleError]}
-            </Alert>
-          ) : null}
-        </section>
-      ) : null}
-
-      {canEdit ? (
-        <MemberSheet
-          open={editing !== null}
-          onClose={() => setEditing(null)}
-          mode="edit"
-          member={editing ?? undefined}
-          taken={taken}
-          onSave={onEditSave}
-          onSaved={onEditSaved}
-        />
       ) : null}
 
       {canManage ? (
         <>
+          <MemberSheet
+            open={editing !== null}
+            onClose={() => setEditing(null)}
+            mode="edit"
+            member={editing ?? undefined}
+            taken={taken}
+            onSave={onEditSave}
+            onSaved={onEditSaved}
+          />
           {removalError ? (
             <Alert variant="errore" icon={failureIcon(removalError)}>
-              {removeError(name)[removalError]}
+              {t(
+                removalError === "network"
+                  ? it.removeFailedNetwork
+                  : it.removeFailedServer,
+                { name },
+              )}
             </Alert>
           ) : null}
           <Button
@@ -517,20 +253,16 @@ export function MemberView({
             loading={removing}
             onClick={() => setConfirming(true)}
           >
-            {`Togli ${name} dal Nest`}
+            {brandText(it.removeButtonPet, { name })}
           </Button>
           <ConfirmDialog
             open={confirming}
             onClose={() => setConfirming(false)}
-            title={`Togliere ${name} dal Nest?`}
-            text={
-              kind === "adult"
-                ? `${name} non vedrà più la casa. Le cose che ha aggiunto restano; quelle «Solo io» vengono cancellate.`
-                : `${name} non comparirà più negli impegni e nelle cose da fare. Gli impegni e le cose da fare restano.`
-            }
+            title={brandText(it.removeTitle, { name })}
+            text={t(it.removePetText, { name })}
             actions={[
               {
-                label: `Togli ${name}`,
+                label: t(it.removeAction, { name }),
                 variant: "pericolo-pieno",
                 onClick: () => void onRemove(),
               },

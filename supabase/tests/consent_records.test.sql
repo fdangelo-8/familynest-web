@@ -16,6 +16,12 @@ create extension if not exists pgtap with schema extensions;
 
 select plan(90);
 
+-- The seed gives the required consents to its accounts (#882): this test starts from
+-- accounts without consents, as before (rolled back at the end).
+delete from public.consent_records c
+where c.user_id in ('aaaaaaaa-0000-4000-8000-000000000001', 'bbbbbbbb-0000-4000-8000-000000000001',
+                    'bbbbbbbb-0000-4000-8000-000000000002', 'cccccccc-0000-4000-8000-000000000001');
+
 insert into auth.users (instance_id, id, aud, role, email, raw_user_meta_data, created_at, updated_at)
 values ('00000000-0000-0000-0000-000000000000', 'aaaaaaaa-0000-4000-8000-000000000002', 'authenticated',
         'authenticated', 'utente-laura@example.com', '{"full_name":"Laura Test"}', now(), now());

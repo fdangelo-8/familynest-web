@@ -181,6 +181,16 @@ test("scelta dei giorni: tondi da 44 px", async ({ page }) => {
   }
 });
 
+test("pastiglie dei sottofogli: 13 px ai lati (12 più il filo)", async ({
+  page,
+}) => {
+  const chip = page
+    .getByTestId("ds-sottofoglio")
+    .getByRole("radio", { name: "Mai" });
+  expect(px(await css(chip, "padding-left"))).toBe(13);
+  expect(px(await css(chip, "padding-right"))).toBe(13);
+});
+
 test.describe("disposizione dei sottofogli", () => {
   test("gruppi a 24 px, etichetta a 8 px dal controllo", async ({ page }) => {
     const sub = page.getByTestId("ds-sottofoglio");
@@ -251,14 +261,18 @@ test.describe("disposizione dei sottofogli", () => {
   });
 });
 
-test("riga-dato e riga-dedotta hanno il filo in mezzo", async ({ page }) => {
+test("il filo c'è solo tra due righe dedotte, non tra riga-dato e riga-dedotta", async ({
+  page,
+}) => {
   const list = page.getByTestId("ds-dato-dedotta");
   const deduced = list.locator(".riga-dedotta");
-  expect(px(await css(deduced, "border-top-width"))).toBe(1);
-  expect(await css(deduced, "border-top-color")).toBe(
-    await resolve(deduced, "var(--color-filo)", "border-top-color"),
+  // First deduced row follows the given row: no line (#841).
+  expect(px(await css(deduced.nth(0), "border-top-width"))).toBe(0);
+  // The second follows a deduced row: the line is there.
+  expect(px(await css(deduced.nth(1), "border-top-width"))).toBe(1);
+  expect(await css(deduced.nth(1), "border-top-color")).toBe(
+    await resolve(deduced.nth(1), "var(--color-filo)", "border-top-color"),
   );
-  // Two deduced rows still have it, one given row alone has none.
   expect(px(await css(list.locator(".riga-dato"), "border-top-width"))).toBe(0);
 });
 

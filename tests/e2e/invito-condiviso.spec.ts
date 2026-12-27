@@ -151,6 +151,7 @@ test.describe("invito: funzioni condivise", () => {
       status: "valid",
       household_name: "Rossi",
       inviter_name: "Laura",
+      inviter_color: "salvia",
       message: null,
       invitee_name: "Marco",
       invitee_color: "glicine",
@@ -176,9 +177,69 @@ test.describe("invito: funzioni condivise", () => {
       { initial: "S", color: "salvia" },
     ]);
     expect(shapePreview(undefined, false)).toEqual({ status: "error" });
-    expect(shapePreview({ ...row, status: "expired" }, true)).toEqual({
+    expect(shapePreview({ ...row, status: "invalid" }, true)).toEqual({
       status: "invalid",
     });
+    expect(plain.inviterColor).toBe("salvia");
+  });
+
+  test("«expired» porta solo il nome di chi ha invitato, nulla del Nest", () => {
+    const expired: PreviewRow = {
+      status: "expired",
+      household_name: "Rossi",
+      inviter_name: "Laura",
+      inviter_color: "salvia",
+      message: "Ciao",
+      invitee_name: "Marco",
+      invitee_color: "glicine",
+      expires_at: "2026-10-27T10:00:00Z",
+      caller_is_member: false,
+      members: [{ initial: "L", color: "pomodoro", name: "Laura" }],
+    };
+    for (const withNames of [false, true]) {
+      expect(shapePreview(expired, withNames)).toEqual({
+        status: "expired",
+        inviterName: "Laura",
+      });
+    }
+  });
+
+  test("«expired» senza nome di chi ha invitato diventa «invalid»", () => {
+    const expired: PreviewRow = {
+      status: "expired",
+      household_name: null,
+      inviter_name: null,
+      inviter_color: null,
+      message: null,
+      invitee_name: null,
+      invitee_color: null,
+      expires_at: null,
+      caller_is_member: null,
+      members: null,
+    };
+    expect(shapePreview(expired, false)).toEqual({ status: "invalid" });
+    expect(shapePreview({ ...expired, inviter_name: "" }, true)).toEqual({
+      status: "invalid",
+    });
+  });
+
+  test("inviterColor: nullo senza nome di chi ha invitato", () => {
+    const row: PreviewRow = {
+      status: "valid",
+      household_name: "Rossi",
+      inviter_name: null,
+      inviter_color: "salvia",
+      message: null,
+      invitee_name: "Marco",
+      invitee_color: "glicine",
+      expires_at: "2026-10-27T10:00:00Z",
+      caller_is_member: false,
+      members: [],
+    };
+    const shaped = shapePreview(row, false);
+    if (shaped.status !== "valid") throw new Error("expected valid");
+    expect(shaped.inviterName).toBeNull();
+    expect(shaped.inviterColor).toBeNull();
   });
 
   test("caller_is_member: vero, falso, e null come errore per un invito valido", () => {
@@ -186,6 +247,7 @@ test.describe("invito: funzioni condivise", () => {
       status: "valid",
       household_name: "Rossi",
       inviter_name: null,
+      inviter_color: null,
       message: null,
       invitee_name: "Marco",
       invitee_color: "glicine",
@@ -204,7 +266,7 @@ test.describe("invito: funzioni condivise", () => {
     });
     expect(
       shapePreview(
-        { ...row, status: "expired", caller_is_member: null },
+        { ...row, status: "invalid", caller_is_member: null },
         false,
       ),
     ).toEqual({ status: "invalid" });

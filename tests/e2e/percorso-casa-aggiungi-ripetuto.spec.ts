@@ -37,8 +37,11 @@ async function openAddFromBar(page: Page): Promise<void> {
 /** Opens «Nuovo impegno» from the entry of Oggi, writes a title and saves. */
 async function saveEventFromBar(page: Page): Promise<void> {
   await expect(async () => {
+    // On the computer Oggi also has the «+» of La giornata (#534): the bar
+    // comes first in the page.
     await page
       .getByRole("link", { name: "Nuovo impegno", exact: true })
+      .first()
       .click();
     await expect(eventDialogOf(page)).toBeVisible({ timeout: 2000 });
   }).toPass();
@@ -73,6 +76,9 @@ test.describe("Aggiungi più volte di seguito", () => {
     baseURL,
     casa,
   }) => {
+    // The timers stay the real ones; only the date is fixed on an afternoon:
+    // after 22:00 (Rome) Oggi has no «+» of La giornata (it shows «Domani»).
+    await page.clock.setFixedTime(NOW);
     await casa.signIn(page, baseURL, "Marco");
     await page.goto("/oggi");
     await expect(
@@ -118,10 +124,9 @@ test.describe("Aggiungi più volte di seguito", () => {
     await casa.signIn(page, baseURL, "Marco");
     await page.goto("/casa/da-fare");
     await showColumn(page, "Da fare");
-    await column(page, "Da fare")
-      .getByRole("link", { name: "Aggiungi una cosa da fare", exact: true })
-      .click();
-    await waitForSheet(page, "add");
+    // The empty box of Da fare has no link of its own (#541): the sheet is
+    // asked as the app router does.
+    await openAddFromBar(page);
     await sheet(page).field.fill("Laura deve chiamare la nonna entro venerdì");
     await sheet(page).button("Dai a Laura").click();
     await expect(sheet(page).dialog).toHaveCount(0);

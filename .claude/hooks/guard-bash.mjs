@@ -417,7 +417,9 @@ function substitutions(text) {
 function innerCommands({ strings, heredocs }) {
   const inner = [];
   for (const s of strings) {
-    if (SHELL_BEFORE.test(s.before)) inner.push(s.text);
+    // The shell removes the backslash before \" \\ \$ \` in double quotes.
+    if (SHELL_BEFORE.test(s.before))
+      inner.push(s.double ? s.text.replace(/\\([\\"$`])/g, "$1") : s.text);
     else if (s.double) inner.push(...substitutions(s.text));
   }
   for (const h of heredocs) {
@@ -596,10 +598,155 @@ function redirectTarget(masked, plain, cwd, tempTouched) {
   return null;
 }
 
+// Inline code given to an interpreter (python -c, node -e, ruby -e, perl -e,
+// deno eval, bun -e) or fed to it on stdin (python3 - <<EOF, node <<EOF).
+const INTERPRETER = String.raw`(?:python[\d.]*|node(?:js)?|tsx|ts-node|bun|deno|ruby|perl)`;
+const INLINE_CODE_BEFORE = new RegExp(
+  String.raw`(?:^|[\s;&|(])(?:\S*\/)?(?:${INTERPRETER}\b[^;&|\n]*\s-[a-zA-Z]*[ceEp]|deno\s+eval|${INTERPRETER}\b[^;&|\n]*\s--(?:eval|print))\s*$`,
+);
+// Stdin only: the interpreter has options at most, no script file (so
+// `node scripts/agenti/gh.mjs ... --body-file - <<EOF` is not matched).
+const INTERPRETER_STDIN_BEFORE = new RegExp(
+  String.raw`(?:^|[\s;&|(])(?:\S*\/)?${INTERPRETER}(?:\s+-\S*)*\s*$`,
+);
+// Calls that write, copy, move or truncate files in each language. Reading
+// (open("f"), readFileSync, File.read) is not matched.
+const FILE_WRITE_CODE = [
+  // Python: open() in a write, append or exclusive mode; pathlib; shutil; os.
+  // Quotes may be escaped (\"w\") when the code sits in a double-quoted string.
+  /\bopen\s*\([^,()]*,\s*(?:mode\s*=\s*)?\\*['"][rbtU]*[wax][rbtU+]*\\*['"]/,
+  /\bopen\s*\([^,()]*,\s*(?:mode\s*=\s*)?\\*['"][rbtU]*\+[rbtU]*\\*['"]/,
+  /\bopen\s*\([^)]*\bmode\s*=\s*\\*['"][rbtU]*[wax+]/,
+  // Path("f").open("w"), and Node openSync with a write flag.
+  /\.open\s*\(\s*\\*['"][rbtU]*[wax+][rbtU+]*\\*['"]/,
+  /\bopenSync\s*\([^,()]*,\s*\\*['"][wa]/,
+  /\.write_(?:text|bytes)\s*\(/,
+  /\bshutil\.(?:copy\w*|move|copytree)\s*\(/,
+  /\bos\.(?:rename|replace|truncate)\s*\(/,
+  // Node, Bun, Deno.
+  /\b(?:writeFile(?:Sync)?|appendFile(?:Sync)?|createWriteStream|copyFile(?:Sync)?|cpSync|rename(?:Sync)?|truncate(?:Sync)?|writeTextFile(?:Sync)?|writeFileSync)\s*\(/,
+  /\bBun\.write\s*\(/,
+  /\bDeno\.write\w*\s*\(/,
+  // Ruby and Perl.
+  /\b(?:File|IO)\.(?:write|binwrite|rename)\b/,
+  /\bFile\.open\s*\([^)]*['"][wa]/,
+  /\bFileUtils\.(?:cp|mv|touch)\w*/,
+  /\bopen\s*\(?\s*(?:my\s+)?\$?\w+\s*,\s*['"]\s*\+?>/,
+];
+const SCRIPT_WRITE =
+  "i file si modificano solo con gli strumenti Edit e Write: niente script Python o Node (né Ruby, Perl, Deno, Bun) che scrivono file (regola di Francesco del 05/11, controllo aggiunto il 20/12). Usa Edit o Write; se non sono disponibili, fermati con BLOCCATO.";
+
+// A pipe into an interpreter that reads its code from stdin (| python3 -).
+const PIPE_INTO_INTERPRETER = new RegExp(
+  String.raw`\|&?\s*(?:\S*\/)?${INTERPRETER}(?:\s+-\S*)*\s*(?=$|[;&|\n)])`,
+  "g",
+);
+
+/** True when inline code, a heredoc or piped text for an interpreter writes files. */
+function scriptWrites({ masked, plain, strings, heredocs }) {
+  const writes = (code) => FILE_WRITE_CODE.some((re) => re.test(code));
+  if (
+    strings.some((s) => INLINE_CODE_BEFORE.test(s.before) && writes(s.text)) ||
+    heredocs.some(
+      (h) => INTERPRETER_STDIN_BEFORE.test(h.before) && writes(h.text),
+    )
+  )
+    return true;
+  // echo '...' | python3, printf ... | node -: the code is what comes before.
+  for (const m of masked.matchAll(PIPE_INTO_INTERPRETER))
+    if (writes(plain.slice(0, m.index))) return true;
+  return false;
+}
+
+// Copies and moves into the repository: cp, mv, install, rsync (git mv starts
+// with git, so it is not matched). The destination is -t DIR or the last
+// word; install -d only makes folders and is left alone.
+const COPY_CMD = new RegExp(
+  String.raw`${AT_CMD}(?:cp|mv|install|rsync|ln|dd)(?=\s)`,
+  "g",
+);
+const COPY_TARGET_OPTION = /^(?:-[a-zA-Z]*t|--target-directory)$/;
+
+/** Words of the command starting at `at`, redirections skipped. */
+function commandWords(masked, plain, at) {
+  const words = [];
+  for (;;) {
+    while (plain[at] === " " || plain[at] === "\t") at++;
+    const op = REDIRECT_OP.exec(masked.slice(at));
+    if (op && /[<>]/.test(op[0])) {
+      at = readWord(plain, at + op[0].length).end;
+      continue;
+    }
+    if (at >= plain.length || /[;&|()\n]/.test(plain[at])) break;
+    const { word, end } = readWord(plain, at);
+    if (end === at) break;
+    words.push(word);
+    at = end;
+  }
+  return words;
+}
+
+/** First repository destination of a cp, mv, install or rsync, if any. */
+function copyTarget(masked, plain, cwd) {
+  for (const m of masked.matchAll(COPY_CMD)) {
+    const at = m.index + m[0].length;
+    // Folder after the cd steps that come before this command.
+    let dir = cwd;
+    for (const c of masked.matchAll(CD)) {
+      if (c.index + c[0].length > at) break;
+      const { word } = readWord(plain, c.index + c[0].length);
+      dir = word ? resolveTarget(word, dir) : os.homedir();
+      if (!dir) dir = cwd;
+    }
+    const words = commandWords(masked, plain, at);
+    // The end of find -exec (\; or +) is not a destination.
+    if (words.includes("{}") && /^[;+]$/.test(words.at(-1) ?? "")) words.pop();
+    // dd writes to of=FILE.
+    if (/dd$/.test(m[0])) {
+      const of = words.find((w) => w.startsWith("of="));
+      if (of && isRepoFile(of.slice(3), dir)) return of.slice(3);
+      continue;
+    }
+    // In rsync -t means --times, not a target folder.
+    const rsync = /rsync$/.test(m[0]);
+    const install = /install$/.test(m[0]);
+    let targetDir = null;
+    let dashD = false;
+    const positional = [];
+    let optionsDone = false;
+    for (let k = 0; k < words.length; k++) {
+      const w = words[k];
+      const isOption = !optionsDone && w.startsWith("-") && w !== "-";
+      if (!optionsDone && w === "--") optionsDone = true;
+      else if (!isOption) positional.push(w);
+      else if (w.startsWith("--target-directory="))
+        targetDir = w.slice("--target-directory=".length);
+      else if (!rsync && COPY_TARGET_OPTION.test(w))
+        targetDir = words[++k] ?? null;
+      else if (!rsync && /^-[a-zA-Z]*t.+/.test(w) && !w.startsWith("--"))
+        targetDir = w.slice(w.indexOf("t") + 1);
+      else if (install && /^-[a-zA-Z]*d[a-zA-Z]*$/.test(w)) dashD = true;
+    }
+    if (dashD) continue;
+    const dest =
+      targetDir ?? (positional.length >= 2 ? positional.at(-1) : null);
+    // rsync host:path and user@host:path are remote, not the repository.
+    if (!dest || /^[^/.~$][^/]*:/.test(dest)) continue;
+    if (isRepoFile(dest, dir)) return dest;
+  }
+  return null;
+}
+
 /** Reason to block when the command edits files from the shell, else null. */
 function shellEdit(command, cwd, tempTouched, depth = 0) {
   const parsed = scan(command);
   if (IN_PLACE.some((re) => re.test(parsed.masked))) return EDIT_ONLY;
+  if (scriptWrites(parsed)) return SCRIPT_WRITE;
+  // Maintenance sessions on admin/* keep copying configuration files (see the
+  // admin rule above); every other session may not copy into the repository.
+  const copied = admin ? null : copyTarget(parsed.masked, parsed.plain, cwd);
+  if (copied)
+    return `${EDIT_ONLY} Copie e spostamenti (cp, mv, install, rsync) verso file del repository sono vietati (qui: ${copied}); restano permessi verso la cartella temporanea, lo scratchpad e /dev/null, e git mv.`;
   const hit = redirectTarget(parsed.masked, parsed.plain, cwd, tempTouched);
   const target = hit?.word;
   if (hit?.viaVar)

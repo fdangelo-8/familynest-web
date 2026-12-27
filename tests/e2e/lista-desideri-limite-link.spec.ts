@@ -25,8 +25,8 @@ import {
 
 test.use({ locale: "it-IT", timezoneId: "Europe/Rome" });
 
-const UNREADABLE_ERROR =
-  "Non riusciamo a leggere la pagina del negozio. Scrivi qui il nome dell'idea: la aggiungiamo con il link.";
+// A15 (#548, #1004): un link che non si legge, senza nome, dà l'errore sul nome.
+const UNREADABLE_ERROR = "Scrivi che cosa vorrebbe Mia.";
 // Il limite (20 letture in 10 minuti, più 24 ore) è in
 // supabase/migrations/20261117215127_shop_link_reads_functions.sql, costanti
 // c_short_max e c_short_window. Se cambia lì, cambia anche questo valore.
@@ -133,9 +133,7 @@ test.describe("limite di lettura dei link dei negozi", () => {
         await fillIdea(dialog, { idea: "Diario" });
         await submitIdea(dialog).click();
         await expect(dialog).toBeHidden({ timeout: 30_000 });
-        await expect(
-          ideaRow(page, "Diario").locator(".riga-regalo__prezzo"),
-        ).toHaveCount(0);
+        await expect(ideaRow(page, "Diario")).not.toContainText("circa");
         const rows = await ideasOfNest(ctx);
         expect(rows).toHaveLength(1);
         expect(rows[0]!.title).toBe("Diario");
@@ -163,7 +161,7 @@ test.describe("limite di lettura dei link dei negozi", () => {
         await submitIdea(dialog).click();
         await expect(dialog).toBeHidden({ timeout: 30_000 });
         const row = ideaRow(page, T_I1);
-        await expect(row.locator(".riga-regalo__prezzo")).toHaveText("18 €");
+        await expect(row).toContainText("circa 18 €");
         const rows = await ideasOfNest(ctx);
         expect(rows).toHaveLength(1);
         expect(rows[0]!.price_cents).toBe(1800);

@@ -28,6 +28,9 @@ export const AFTER_INVITE_PATH = "/onboarding/calendario";
 export const INVITE_WELCOME_PATH = "/invito";
 export const INVITE_COLOR_PATH = "/invito/colore";
 
+/** Where an invitation that cannot be used leads: the page «Link scaduto» of A23 (#555, C1 · #879). */
+export const INVITE_ENDED_PATH = "/accesso/link-scaduto?tipo=invito";
+
 const TOKEN_FORMAT = /^[0-9a-f]{64}$/;
 
 /** A token is 64 lowercase hexadecimal characters, the format the database accepts (#417). Anything else is never sent to the database. */
@@ -84,6 +87,24 @@ export function inviteCookieOptions(
     path: "/",
     secure: origin.startsWith("https:"),
     maxAge,
+  };
+}
+
+/**
+ * Options of the cookie for an invitation that has expired: it stays 24 hours
+ * from now, whatever the date of the invitation (not tied to its expiry), so
+ * the page «Link scaduto» can name whoever invited and offer «Chiedi un link
+ * nuovo» (#555, C1 · #879).
+ */
+export function expiredInviteCookieOptions(
+  origin: string,
+): InviteCookieOptions {
+  return {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    secure: origin.startsWith("https:"),
+    maxAge: INVITE_COOKIE_MAX_AGE_SECONDS,
   };
 }
 

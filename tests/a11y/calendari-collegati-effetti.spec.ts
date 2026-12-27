@@ -306,7 +306,8 @@ test.describe("righe «Calendari collegati» di Profilo e Nest", () => {
     });
   }
 
-  for (const path of ["/profilo", "/nest"]) {
+  // «Il tuo Nest» (A13, #546) no longer has this row: only the profile does.
+  for (const path of ["/profilo"]) {
     test(`${path}: axe e riga «Calendari collegati» (link, nome, area di tocco)`, async ({
       page,
     }, testInfo) => {

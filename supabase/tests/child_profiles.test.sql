@@ -43,7 +43,9 @@ select columns_are(
     'school_ends_at', 'school_days', 'school_note', 'shoe_size', 'clothing_size', 'pajama_size',
     'sizes_updated_at', 'created_at', 'updated_at',
     -- #520 (DB-10): the region (one of 21), never the address or the name of the institute.
-    'school_region'
+    'school_region',
+    -- #859 (A14): short free notes and the adult who last changed the sizes.
+    'notes', 'sizes_updated_by_member_id'
   ],
   'child_profiles has exactly the planned columns (no address of the school, no health data)'
 );
@@ -85,7 +87,9 @@ select is(
    from pg_constraint k
    where k.conrelid in ('public.child_profiles'::regclass, 'public.contacts'::regclass)
      and k.contype = 'f'),
-  array['child_profiles_household_id_fkey:c', 'child_profiles_member_fkey:c', 'contacts_created_by_fkey:n',
+  array['child_profiles_household_id_fkey:c', 'child_profiles_member_fkey:c',
+        -- #859: the adult who changed the sizes, set null when removed.
+        'child_profiles_sizes_updated_by_fkey:n', 'contacts_created_by_fkey:n',
         'contacts_for_member_fkey:n', 'contacts_household_id_fkey:c'],
   'profiles and teachers are deleted with the household (cascade), the profile with the child'
 );
@@ -103,8 +107,8 @@ select ok(
 select has_function(
   'public', 'save_child_profile',
   array['uuid', 'text', 'member_color', 'jsonb', 'date', 'text', 'text', 'time without time zone',
-        'time without time zone', 'smallint[]', 'text', 'text', 'text', 'text'],
-  'save_child_profile exists'
+        'time without time zone', 'smallint[]', 'text', 'text', 'text', 'text', 'text'],
+  'save_child_profile exists (with p_notes since #859)'
 );
 select ok(
   not exists (
@@ -121,7 +125,7 @@ select ok(
 );
 select ok(
   (select p.prosrc ~ 'pg_advisory_xact_lock' from pg_proc p where p.oid = 'private.contacts_before_write()'::regprocedure)
-  and (select p.prosrc ~ 'pg_advisory_xact_lock' from pg_proc p where p.oid = 'public.save_child_profile(uuid, text, public.member_color, jsonb, date, text, text, time, time, smallint[], text, text, text, text)'::regprocedure),
+  and (select p.prosrc ~ 'pg_advisory_xact_lock' from pg_proc p where p.oid = 'public.save_child_profile(uuid, text, public.member_color, jsonb, date, text, text, time, time, smallint[], text, text, text, text, text)'::regprocedure),
   'the limit of five teachers is serialised with an advisory lock per child (LEZIONI #192)'
 );
 -- Issue #219 point 4: invitation_preview and every other function never read these data.
@@ -186,8 +190,8 @@ select ok(
   'the app never writes the id, the household or the kind of a teacher (LEZIONI: no insert on id)'
 );
 select ok(
-  not has_function_privilege('anon', 'public.save_child_profile(uuid, text, public.member_color, jsonb, date, text, text, time, time, smallint[], text, text, text, text)', 'execute')
-  and has_function_privilege('authenticated', 'public.save_child_profile(uuid, text, public.member_color, jsonb, date, text, text, time, time, smallint[], text, text, text, text)', 'execute'),
+  not has_function_privilege('anon', 'public.save_child_profile(uuid, text, public.member_color, jsonb, date, text, text, time, time, smallint[], text, text, text, text, text)', 'execute')
+  and has_function_privilege('authenticated', 'public.save_child_profile(uuid, text, public.member_color, jsonb, date, text, text, time, time, smallint[], text, text, text, text, text)', 'execute'),
   'only signed-in users save a child profile'
 );
 select ok(

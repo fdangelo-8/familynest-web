@@ -288,13 +288,13 @@ export async function openAt(
 const escapeRegExp = (text: string): string =>
   text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/** The text of the row is exactly `sentence` (the hidden «Nuova. » of a new row aside). */
+/** The text of the row is exactly `sentence` (the hidden «Da leggere. » aside). */
 export async function expectSentence(
   row: Locator,
   sentence: string,
 ): Promise<void> {
   await expect(textOf(row)).toHaveText(
-    new RegExp(`^(Nuova\\. )?${escapeRegExp(sentence)}$`),
+    new RegExp(`^(Da leggere\\. )?${escapeRegExp(sentence)}$`),
   );
 }
 

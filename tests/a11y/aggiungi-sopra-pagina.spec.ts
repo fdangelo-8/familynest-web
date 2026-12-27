@@ -46,6 +46,9 @@ async function openFromLink(page: Page) {
 test.describe("Aggiungi sopra la pagina", () => {
   test.beforeEach(async ({ page, baseURL }) => {
     test.skip(!usersConfigured("A"), skipReason("A"));
+    // After 22:00 (Rome) Oggi shows «Domani» and has no «+» on a phone: the
+    // clock is fixed on an afternoon (Tuesday 20 October 2026, 15:52).
+    await page.clock.setFixedTime(new Date("2026-10-20T13:52:00Z"));
     await signInAs(page.context(), baseURL as string, "A");
   });
 
@@ -123,7 +126,7 @@ test.describe("Aggiungi sopra la pagina", () => {
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: /^(Buongiorno|Buon pomeriggio|Buonasera|Eccoti)/,
+        name: /^(Buongiorno|Buon pomeriggio|Buona sera|Buona notte|Eccoti)/,
       }),
     ).toBeVisible();
     await expect(page.locator("main")).toHaveCount(1);
@@ -146,7 +149,7 @@ test.describe("Aggiungi sopra la pagina", () => {
       await expect(
         page.getByRole("heading", {
           level: 1,
-          name: /^(Buongiorno|Buon pomeriggio|Buonasera|Eccoti)/,
+          name: /^(Buongiorno|Buon pomeriggio|Buona sera|Buona notte|Eccoti)/,
         }),
       ).toBeVisible();
       await expect(page.locator("main")).toHaveCount(1);

@@ -1,0 +1,122 @@
+/* Casa · Spesa (#540, specification 540-spesa-grafica.md): the distances that
+   only this page needs, inside the column of Casa (`.casa-colonna`, S8).
+   Only variables. Phone first; the computer shape starts at 900 px wide and
+   600 px tall, as the rest of Casa. */
+
+/* The row of «Svuota» on the phone: alone, on the right, 8 under the tabs */
+.clearRow {
+  display: flex;
+  justify-content: flex-end;
+  margin-block-start: var(--space-2);
+}
+
+/* The title when nothing sits between it and the tabs */
+.titleFirst {
+  margin-block-start: var(--space-4);
+}
+
+/* Things to buy: a plain list under the title, the field or the chips */
+.toTake {
+  margin-block-start: var(--space-3);
+}
+
+/* The most common things, under the field */
+.chips {
+  margin-block-start: var(--space-3);
+}
+
+/* What follows the chips sits 8 under them */
+.afterChips {
+  margin-block-start: var(--space-2);
+}
+
+/* The note of the 12 hours, under the last thing taken. Spec 540 (row «Nota
+   delle 12 ore»): 400, `--text-piccolo-*`, `--color-inchiostro-2`. No global
+   text class has these values (`.t-nota` is 13 px), so the text style stays
+   here until the designer defines one. */
+.note {
+  margin: var(--space-3) var(--space-0) var(--space-0);
+  font-size: var(--text-piccolo-size);
+  line-height: var(--text-piccolo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+
+/* The empty list: 24 under the title or the field */
+.empty {
+  margin-block-start: var(--space-6);
+}
+
+.emptyAfterChips {
+  margin-block-start: var(--space-8);
+}
+
+/* Loading (spec 540 §5, board computer/casa/06): rows as skeletons. Phone:
+   a bar, then rows of 72 with a circle of 24, two bars and a circle of 28 at
+   the end. Computer: rows with a circle of 40 and two bars. */
+.skBar {
+  width: calc(2 * var(--space-10));
+  height: var(--text-sezione-line);
+  margin-block-start: var(--space-3);
+}
+
+.skRows {
+  margin-block-start: var(--space-2);
+}
+
+.skRow {
+  display: grid;
+  grid-template-columns: var(--size-avatar-s) minmax(0, 1fr) var(
+      --size-avatar-pila
+    );
+  gap: var(--space-3);
+  align-items: center;
+  min-height: var(--size-scelta);
+  padding: var(--space-2) var(--space-4);
+}
+
+.skRow + .skRow {
+  box-shadow: inset 0 var(--border-sottile) 0 var(--color-filo);
+}
+
+.skCircle {
+  width: var(--size-avatar-s);
+  height: var(--size-avatar-s);
+  border-radius: var(--radius-tondo);
+}
+
+.skAvatar {
+  width: var(--size-avatar-pila);
+  height: var(--size-avatar-pila);
+  border-radius: var(--radius-tondo);
+}
+
+.skText {
+  display: grid;
+  gap: var(--space-2);
+}
+
+@media (min-width: 900px) and (min-height: 600px) {
+  .skRows {
+    margin-block-start: var(--space-6);
+  }
+  .skRow {
+    grid-template-columns: var(--size-avatar-riga) minmax(0, 1fr);
+    padding-inline: var(--space-0);
+    min-height: var(--size-scelta);
+  }
+  .skCircle {
+    width: var(--size-avatar-riga);
+    height: var(--size-avatar-riga);
+  }
+
+  .titleFirst {
+    margin-block-start: var(--space-0);
+  }
+  .empty {
+    margin-block-start: var(--space-16);
+  }
+  .emptyAfterChips {
+    margin-block-start: var(--space-8);
+  }
+}
