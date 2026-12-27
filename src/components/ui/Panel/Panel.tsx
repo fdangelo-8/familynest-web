@@ -25,6 +25,12 @@ export type PanelProps = {
    * to «back». The page opens it from the address and closes it in `onClose`.
    */
   address?: boolean;
+  /**
+   * Where the focus goes when the panel closes, when it is not who opened it:
+   * the panel passed to another row in the meantime (#1024). Null or an element
+   * gone from the page: the opener, as without it.
+   */
+  returnFocus?: () => HTMLElement | null;
   "data-testid"?: string;
 };
 
@@ -44,6 +50,7 @@ export function Panel({
   footerStart,
   footerEnd,
   address = false,
+  returnFocus,
   "data-testid": testId,
 }: PanelProps) {
   const shell = useShell();
@@ -52,8 +59,10 @@ export function Panel({
   const historyEntry = useRef(false);
   const closing = useRef(false);
   const onCloseRef = useRef(onClose);
+  const returnFocusRef = useRef(returnFocus);
   useEffect(() => {
     onCloseRef.current = onClose;
+    returnFocusRef.current = returnFocus;
   });
   const setPanelOpen = shell?.setPanelOpen;
 
@@ -66,7 +75,8 @@ export function Panel({
     if (address) {
       return () => {
         setPanelOpen?.(false);
-        const back = opener.current;
+        const wanted = returnFocusRef.current?.();
+        const back = wanted?.isConnected ? wanted : opener.current;
         opener.current = null;
         if (back?.isConnected) back.focus();
       };
@@ -116,7 +126,8 @@ export function Panel({
         );
         window.history.back();
       }
-      const back = opener.current;
+      const wanted = returnFocusRef.current?.();
+      const back = wanted?.isConnected ? wanted : opener.current;
       opener.current = null;
       if (back?.isConnected) back.focus();
     };

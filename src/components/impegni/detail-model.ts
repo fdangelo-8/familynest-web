@@ -31,7 +31,7 @@ type Member = Pick<EventMember, "id" | "name" | "color" | "kind">;
 /* ---------- Day and hours ---------- */
 
 /** Last day an all-day event covers (it ends at midnight of the next one). */
-function lastDayKey(startsAt: Instant, endsAt: Instant): string {
+export function lastDayKey(startsAt: Instant, endsAt: Instant): string {
   const startKey = toDayKey(startsAt);
   const endKey = toDayKey(endsAt);
   if (endKey > startKey && toTimeFieldValue(endsAt) === "00:00") {

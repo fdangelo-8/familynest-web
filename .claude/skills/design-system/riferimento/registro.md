@@ -185,3 +185,7 @@ Costruiti il 20/12/2026 su `shared/liste-desideri-865` (`docs/specifiche/548-lis
 ## A9 · Scadenze ed elenco di una scadenza (#542)
 
 27/12/2026, `shared/scadenze-a9`. Costruisce la sezione «Scadenze 2.0» di `componenti.md` (blocco «SCADENZE · A9» in coda a `components.css`): `RepeatField variant="aperta"`, `NextDueBox`, `PageFooter`, `PersonPicker single` con `leading`, coda di `ListRow` nelle righe-collegamento, `.riga-lista__allerta`, `.foglio--scadenza`. Prop in più per gli stessi usi: `trailing` e `note` di `ValueRow`, `disabled` dell'azione di `SheetFooter`, `newKeyLabel` di `Button` (tasto N su un pulsante della pagina), `initialFocus` di `Chip` e `PersonPicker`, `text` di `ListRow`. Rotta `/casa/scadenze/[id]`. Galleria `?scadenze=1`. Nessun token nuovo.
+
+## Dettaglio di un impegno nel pannello (#1024)
+
+27/12/2026, `shared/dettaglio-impegno-pannello`. `Panel returnFocus`, `EventRowView panel`, `EventDetailBody`, `EventDetailPanel`, `useEventPanelAddress` (pezzi comuni con A4c #671). In `components.css`, sezione «OGGI · PANNELLO DEL DETTAGLIO»: la scena di Oggi si nasconde col pannello aperto sotto i 1440 px; col pannello aperto il titolo della barra in alto resta intero, «Cerca» si stringe, la barra e il piede del pannello vanno a capo se serve (testo grande), e sotto i 1180 px la barra ha rientro 20 e niente tasti scritti. `componenti.md` aggiornato. Nessun token nuovo.

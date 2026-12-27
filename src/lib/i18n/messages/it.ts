@@ -620,6 +620,15 @@ export const it = {
     whenAt: "{day}, alle {time}",
     whenAllDay: "{day}, tutto il giorno",
     whenAllDayMany: "Da {from} a {to}, tutto il giorno",
+    // The same detail in the panel on the right (#1024, A4c #671): the day
+    // under the head, the hours in the row «Quando», the foot of the panel.
+    panelTitle: "Impegno",
+    panelToday: "Oggi, {day}",
+    panelTomorrow: "Domani, {day}",
+    rowWhen: "Quando",
+    whenAllDayShort: "Tutto il giorno",
+    panelRemove: "Elimina",
+    panelDone: "Fatto",
     // «Chi lo vede»
     visibilityHousehold: "Tutti in casa",
     visibilityMe: "Solo io",

@@ -20,7 +20,7 @@ import {
   type EventMember,
 } from "@/components/evento-modulo/model";
 import { narrowVisibility } from "@/lib/visibility";
-import { initialRepeat, shiftOf } from "./model";
+import { initialRepeat, initialValues, shiftOf } from "./model";
 
 type Client = SupabaseClient<Database>;
 type Functions = Database["public"]["Functions"];
@@ -322,9 +322,11 @@ export type RidesValue = {
 };
 
 /**
- * «Fatto» of the sheet «Chi porta e chi riprende»: changes only this
- * occurrence (`update_event_occurrence`), the other values go back as read.
- * Never throws.
+ * «Fatto» of the sheet «Chi porta e chi riprende», the other values go back as
+ * read. An event that repeats changes only this occurrence
+ * (`update_event_occurrence`); the database refuses that call for an event that
+ * does not repeat (22023), which is saved as a whole (`update_event`, as
+ * «Modifica» does). Never throws.
  */
 export async function saveRides(
   supabase: Client,
@@ -332,6 +334,22 @@ export async function saveRides(
   rides: RidesValue,
 ): Promise<SaveOutcome> {
   try {
+    if (occ.recurrence === "none") {
+      const changed = {
+        ...occ,
+        escortMemberId: rides.escortUndecided ? null : rides.escortId,
+        escortUndecided: rides.escortUndecided,
+        pickupMemberId: rides.pickupUndecided ? null : rides.pickupId,
+        pickupUndecided: rides.pickupUndecided,
+      };
+      return await saveEvent(
+        supabase,
+        changed,
+        initialValues(changed),
+        { start: new Date(occ.startsAt), end: new Date(occ.endsAt) },
+        "following",
+      );
+    }
     const args = {
       p_event_id: occ.id,
       p_day: occ.occurrenceDate,

@@ -45,6 +45,9 @@ export const it = {
   untilDayWho: "{who}, fino a {day} alle {time}",
   together: "Liberi insieme",
   nowLabel: "Adesso, {time}",
+  // ↑ ↓ with the focus in the panel of an event (#1024): their rows in «?»
+  shortcutPrevious: "Oggi: impegno precedente",
+  shortcutNext: "Oggi: impegno successivo",
   emptyTitle: "Oggi è una giornata libera",
   emptyText: "In calendario non c'è niente. Puoi guardare com'è domani.",
   emptyAction: "Guarda domani",

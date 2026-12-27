@@ -49,7 +49,8 @@ export function usePageShortcuts(shortcuts: readonly PageShortcut[]) {
   }, [register, signature]);
 }
 
-function isTypingTarget(target: EventTarget | null): boolean {
+/** A key pressed here is text being written, not a shortcut. */
+export function isTypingTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   if (target.isContentEditable) return true;
   return ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName);
