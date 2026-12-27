@@ -192,6 +192,8 @@ test.describe("computer", () => {
     await sheet.getByLabel("Titolo").focus();
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("Escape");
+    // The clock is stopped: the sheet leaves with a timer.
+    await page.clock.runFor(1000);
     await expect(sheet).toHaveCount(0);
     await expect(title(page)).toHaveText("Scuola");
 
