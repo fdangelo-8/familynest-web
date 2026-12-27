@@ -697,6 +697,106 @@ test.describe("lista vuota e 12 ore", () => {
   });
 });
 
+// ----------------------------------------------- righe in dissolvenza (#1078)
+
+/** Holds the fade of the rows, to look at the page while they leave. */
+async function slowFade(page: Page): Promise<void> {
+  await page.addStyleTag({
+    content:
+      ".riga-lista.riga-lista--esce { animation-duration: 60s !important; }",
+  });
+}
+
+const leavingRows = (page: Page) => page.locator(".riga-lista--esce");
+
+/** `finish()` fires `animationend` as a real end does. */
+async function endFade(page: Page): Promise<void> {
+  await leavingRows(page).evaluateAll((nodes) =>
+    nodes.forEach((node) => node.getAnimations().forEach((a) => a.finish())),
+  );
+  await expect(leavingRows(page)).toHaveCount(0);
+}
+
+test.describe("dissolvenza e fuoco (#1078)", () => {
+  test("«Togli le cose prese»: le prese escono in dissolvenza, «Annulla» le tiene", async ({
+    page,
+    baseURL,
+  }) => {
+    await seedL1();
+    await openSpesa(page, baseURL);
+    await slowFade(page);
+    await clearTakenByUi(page);
+    await expect(leavingRows(page)).toHaveCount(2);
+    await expect(page.locator("li[inert]")).toHaveCount(2);
+    // «Svuota» is still there and keeps the focus: the list is not empty.
+    await expect(svuotaButton(page)).toBeFocused();
+    await undoButton(page).click();
+    await expect(leavingRows(page)).toHaveCount(0);
+    await expect(titles(takenSection(page))).toHaveText(["Yogurt", "Mele"]);
+  });
+
+  test("«Svuota tutto»: lo stato vuoto compare dopo l'uscita delle righe, il fuoco non si perde", async ({
+    page,
+    baseURL,
+  }) => {
+    await seedL1();
+    await openSpesa(page, baseURL);
+    await slowFade(page);
+    await clearAllByUi(page);
+    await expect(leavingRows(page)).toHaveCount(5);
+    await expect(emptyState(page)).toHaveCount(0);
+    const target = isPhone(page)
+      ? page.getByRole("heading", { level: 2, name: "Spesa", exact: true })
+      : spesaField(page);
+    await expect(target).toBeFocused();
+    await endFade(page);
+    await expect(emptyState(page)).toBeVisible();
+    await expect(svuotaButton(page)).toHaveCount(0);
+    await expect(target).toBeFocused();
+  });
+
+  test("tolta da altri la riga con il fuoco, il fuoco va sul titolo", async ({
+    page,
+    baseURL,
+  }) => {
+    await seedL1();
+    const realtimeListens = watchRealtime(page);
+    await openSpesa(page, baseURL);
+    await expect.poll(realtimeListens, { timeout: 20_000 }).toBe(true);
+    await slowFade(page);
+    await page
+      .getByRole("checkbox", { name: "Rimetti in lista: Mele" })
+      .focus();
+    await tearShopping("A");
+    await expect(leavingRows(page)).toHaveCount(2, { timeout: 10_000 });
+    await expect(spesaTitle(page)).toBeFocused();
+  });
+
+  test("il foglio si apre con il fuoco sulla scheda scelta", async ({
+    page,
+    baseURL,
+  }) => {
+    await seedL1();
+    await openSpesa(page, baseURL);
+    await svuotaButton(page).click();
+    await expect(
+      svuotaSheet(page).getByRole("radio", { name: /^Togli le cose prese/ }),
+    ).toBeFocused();
+  });
+
+  test("senza cose prese il fuoco va sulla scheda «Svuota tutta la lista»", async ({
+    page,
+    baseURL,
+  }) => {
+    await addShopping("A", ["Latte"]);
+    await openSpesa(page, baseURL);
+    await svuotaButton(page).click();
+    await expect(
+      svuotaSheet(page).getByRole("radio", { name: /^Svuota tutta la lista/ }),
+    ).toBeFocused();
+  });
+});
+
 // ------------------------------------------------------------------ senza rete
 
 test.describe("senza rete", () => {

@@ -12,6 +12,7 @@ import { Icon } from "@/components/ui/Icon/Icon";
 import { IconButton } from "@/components/ui/IconButton/IconButton";
 import { CheckRow, type CheckRowPerson } from "@/components/ui/List/CheckRow";
 import { List } from "@/components/ui/List/List";
+import { useRowPresence } from "@/components/ui/List/useRowPresence";
 import { QuickAddField } from "@/components/ui/QuickAddField/QuickAddField";
 import { Skeleton } from "@/components/ui/Skeleton/Skeleton";
 import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
@@ -52,6 +53,8 @@ export function splitShopping(
 }
 
 const SKIP_LINK = "a.vai-al-contenuto";
+
+const itemKey = (item: ShoppingItem) => item.key;
 
 /**
  * Focus placed by the page, not by the person: until the field is used, the
@@ -129,10 +132,12 @@ export function SpesaColumn({
     () => new Map(members.map((member) => [member.id, member])),
     [members],
   );
-  const { toTake, taken } = useMemo(
-    () => splitShopping(items, settling),
-    [items, settling],
-  );
+  // What the list holds now: numbers and actions follow it at once.
+  const live = useMemo(() => splitShopping(items, settling), [items, settling]);
+  // What is drawn: a removed row stays while it fades out (540 §2), and the
+  // empty states wait for it.
+  const { rows, presenceOf, endPresence } = useRowPresence(items, itemKey);
+  const { toTake, taken } = splitShopping(rows, settling);
   const isEmpty = toTake.length === 0 && taken.length === 0;
   const ready = status === "ready";
 
@@ -142,15 +147,18 @@ export function SpesaColumn({
   }, [open]);
 
   // The computer: with an empty list the field has the focus from the start.
+  // Decided on the data, not on the drawn rows: after the fade it would take
+  // the focus away from who has just placed it (the title, after «Elimina»).
+  const noItems = items.length === 0;
   const focusedEmpty = useRef(false);
   useEffect(() => {
-    if (desktop && ready && isEmpty && !focusedEmpty.current) {
+    if (desktop && ready && noItems && !focusedEmpty.current) {
       focusedEmpty.current = true;
       // Never take the focus back from someone already on «Vai al contenuto».
       if (document.activeElement?.matches(SKIP_LINK)) return;
       if (inputRef.current) focusKeepingSkipLink(inputRef.current);
     }
-  }, [desktop, ready, isEmpty]);
+  }, [desktop, ready, noItems]);
 
   // «Riprova» worked: the button is gone and the focus goes to the title.
   const lastStatus = useRef(status);
@@ -166,16 +174,22 @@ export function SpesaColumn({
     plusRef.current?.focus();
   };
 
-  // After «Svuota» the button can be gone (empty list): the focus is not lost,
-  // it goes to the title (phone) or to the field (computer).
+  // After «Svuota» the button can be gone or going (empty list): the focus is
+  // not lost, it goes to the title (phone) or to the field (computer). Done in
+  // an effect, after the sheet or the dialog has given the focus back.
+  const focusAfterClear = useRef(false);
   const keepFocus = () => {
-    window.requestAnimationFrame(() => {
-      const active = document.activeElement;
-      if (active && active !== document.body) return;
-      if (desktop) inputRef.current?.focus();
-      else titleRef.current?.focus();
-    });
+    focusAfterClear.current = true;
   };
+  useEffect(() => {
+    if (!focusAfterClear.current || clearing || confirming) return;
+    focusAfterClear.current = false;
+    const active = document.activeElement;
+    // With an empty list «Svuota» leaves with the last row: move now.
+    if (items.length > 0 && active && active !== document.body) return;
+    if (desktop) inputRef.current?.focus();
+    else titleRef.current?.focus();
+  });
 
   const pets = members.filter((member) => member.kind === "pet");
   const inList = new Set(toTake.map((item) => nameKey(item.name)));
@@ -211,10 +225,15 @@ export function SpesaColumn({
   };
 
   const openClear = () => {
+    // The last rows are still fading out: there is nothing to empty.
+    if (items.length === 0) return;
+    // Emptied by hand: the focus is placed by `keepFocus`, not by the rule of
+    // the list that is empty from the start.
+    focusedEmpty.current = true;
     setClearing({
-      toTake: toTake.length,
-      taken: taken.length,
-      takenKeys: taken.map((item) => item.key),
+      toTake: live.toTake.length,
+      taken: live.taken.length,
+      takenKeys: live.taken.map((item) => item.key),
     });
   };
 
@@ -262,12 +281,14 @@ export function SpesaColumn({
         people={people}
         itemKey={item.key}
         editId={item.id}
+        presence={presenceOf(item.key)}
+        onPresenceEnd={() => endPresence(item.key)}
         data-testid="spesa-riga"
       />
     );
   };
 
-  const count = ready ? toTake.length : 0;
+  const count = ready ? live.toTake.length : 0;
   const clearButton =
     ready && !isEmpty ? (
       <Button

@@ -82,6 +82,7 @@ export function ClearSheet({
         label={it.clear.groupLabel}
         value={value}
         onChange={(next) => setPicked(next as ClearChoice)}
+        initialFocus
         options={[
           {
             value: "taken",

@@ -204,6 +204,10 @@ test.describe("axe", () => {
     await expect(page.getByTestId("toast")).toContainText(
       "3 cose tolte dalla lista.",
     );
+    // The sheet and the taken rows fade out: axe reads them once gone.
+    await expect(sheet(page)).toHaveCount(0);
+    await expect(page.getByTestId("spesa-riga")).toHaveCount(4);
+    await waitForAnimationsToEnd(page);
     expect(await seriousViolations(page)).toEqual([]);
   });
 
@@ -526,6 +530,38 @@ test("anello di focus visibile su tondo, chip, «Svuota» e campo", async ({
   expect(shadow).toContain("16, 38, 42"); // --color-inchiostro (#196)
 });
 
+// --- text at 200% ----------------------------------------------------------
+
+test("testo al 200%: foglio, righe tolte e lista vuota senza scorrere di lato", async ({
+  page,
+  context,
+}) => {
+  const cdp = await context.newCDPSession(page);
+  await cdp.send("Page.setFontSizes", { fontSizes: { standard: 32 } });
+  await open(page, { items: NORMAL_LIST });
+  const noSideScroll = async (state: string) =>
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      ),
+      state,
+    ).toBeLessThanOrEqual(0);
+
+  await noSideScroll("lista");
+  await svuota(page).click();
+  await expect(sheet(page)).toBeVisible();
+  await waitForAnimationsToEnd(page);
+  await noSideScroll("foglio");
+  await sheet(page).getByTestId("sheet-azione-piede").click();
+  await expect(page.getByTestId("spesa-riga")).toHaveCount(4);
+  await noSideScroll("prese tolte");
+  await svuota(page).click();
+  await chooseAll(page);
+  await confirm(page).getByRole("button", { name: "Svuota tutto" }).click();
+  await expect(page.getByTestId("spesa-vuoto")).toBeVisible();
+  await noSideScroll("vuoto");
+});
+
 // --- reduced motion ---------------------------------------------------------
 
 test.describe("movimento ridotto", () => {
@@ -547,6 +583,36 @@ test.describe("movimento ridotto", () => {
     );
     expect(names.length).toBeGreaterThan(0);
     expect(names.filter((name) => name !== "none")).toEqual([]);
+  });
+
+  test("le righe tolte escono con una dissolvenza breve", async ({ page }) => {
+    await open(page, { items: NORMAL_LIST });
+    // Every start of an animation on a row, with what was asked for it.
+    await page.evaluate(() => {
+      const seen: string[] = [];
+      (window as unknown as { fades: string[] }).fades = seen;
+      document.addEventListener("animationstart", (event) => {
+        const row = event.target as HTMLElement;
+        if (!row.matches(".riga-lista")) return;
+        const style = getComputedStyle(row);
+        seen.push(`${style.animationName} ${style.animationDuration}`);
+      });
+    });
+    await svuota(page).click();
+    await sheet(page).getByTestId("sheet-azione-piede").click();
+    await expect(page.getByTestId("spesa-riga")).toHaveCount(4);
+    const fades = () =>
+      page.evaluate(() => (window as unknown as { fades: string[] }).fades);
+    // --durata-salto, opacity only (decision of 13/11).
+    expect(await fades()).toEqual(Array(3).fill("sparisce 0.15s"));
+    await page
+      .getByTestId("toast")
+      .getByRole("button", { name: "Annulla" })
+      .click();
+    await expect(page.getByTestId("spesa-riga")).toHaveCount(7);
+    await expect
+      .poll(async () => (await fades()).slice(3))
+      .toEqual(Array(3).fill("appare 0.15s"));
   });
 
   test("i tondi non si animano", async ({ page }) => {
