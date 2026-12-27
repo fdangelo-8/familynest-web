@@ -34,6 +34,8 @@ export type DetailState =
       alsoOnTarget: AlsoOnTarget | null;
     };
 
+const LOADING: DetailState = { status: "loading" };
+
 type Read =
   | {
       kind: "ok";
@@ -117,9 +119,24 @@ export type EventDetail = {
 export function useEventDetail(
   eventId: string,
   day: string | null,
+  /**
+   * A new value goes back to the skeleton: what was read belongs to another
+   * event (the panel passes from one to the next, #1024).
+   */
+  instance = "",
 ): EventDetail {
-  const [state, setState] = useState<DetailState>({ status: "loading" });
+  const [stored, setStored] = useState<{
+    instance: string;
+    value: DetailState;
+  }>({ instance, value: LOADING });
   const [retrying, setRetrying] = useState(false);
+  const instanceRef = useRef(instance);
+  const setState = useCallback(
+    (value: DetailState) => setStored({ instance: instanceRef.current, value }),
+    [],
+  );
+  const state: DetailState =
+    stored.instance === instance ? stored.value : LOADING;
   const client = useRef<Client | null>(null);
   // What the page shows now: «Riprova» reads this, not the first address.
   const current = useRef<{ id: string; day: string | null }>({
@@ -154,8 +171,12 @@ export function useEventDetail(
         setState({ status: result.kind });
       }
     },
-    [getClient],
+    [getClient, setState],
   );
+
+  useEffect(() => {
+    instanceRef.current = instance;
+  }, [instance]);
 
   useEffect(() => {
     alive.current = true;
@@ -180,7 +201,7 @@ export function useEventDetail(
   const markMissing = useCallback(() => {
     sequence.current += 1;
     setState({ status: "missing" });
-  }, []);
+  }, [setState]);
 
   return { state, retrying, retry, reload, markMissing };
 }

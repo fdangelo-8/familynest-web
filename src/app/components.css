@@ -16182,3 +16182,14 @@ html[data-splash="lunga"] .splash,
     opacity: 0;
   }
 }
+
+/* =========================================================
+   OGGI · PANNELLO DEL DETTAGLIO (#1024)
+   Con il pannello aperto, sotto i 1440 px al contenuto restano meno di
+   900 px: la scena si nasconde (534 grafica §2, tavola computer/oggi/03).
+   ========================================================= */
+@media (min-width: 900px) and (max-width: 1439px) and (min-height: 600px) {
+  .guscio--pannello .fascia-oggi__scena {
+    display: none;
+  }
+}
