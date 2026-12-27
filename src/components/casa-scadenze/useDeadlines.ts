@@ -5,18 +5,14 @@ import {
   notifyListsRefreshed,
   subscribeListsChanged,
 } from "@/components/aggiungi/coordination";
+import { memberInitials } from "@/lib/member-initials";
 import { createClient } from "@/lib/supabase/client";
 import { byDueDate, type Deadline, type DeadlineMember } from "./model";
 
 export type DeadlinesStatus = "loading" | "ready" | "error";
 
 type ReadResult =
-  | {
-      ok: true;
-      deadlines: Deadline[];
-      members: DeadlineMember[];
-      meId: string | null;
-    }
+  | { ok: true; deadlines: Deadline[]; members: DeadlineMember[] }
   | { ok: false };
 
 /**
@@ -28,31 +24,31 @@ type ReadResult =
 async function readEverything(): Promise<ReadResult> {
   try {
     const supabase = createClient();
-    const { data: sessionData } = await supabase.auth.getSession();
-    const userId = sessionData.session?.user.id;
-    if (!userId) return { ok: false };
-
-    const [deadlines, members, me] = await Promise.all([
+    const [deadlines, members] = await Promise.all([
       supabase
         .from("deadlines")
         .select(
-          "id, title, due_date, note, assignee_member_id, for_member_id, is_private, created_at",
+          "id, title, due_date, for_member_id, is_private, recurrence, recurrence_interval_days, created_at",
         )
         .order("due_date", { ascending: true })
         .order("created_at", { ascending: true })
         .order("id", { ascending: true }),
       supabase
         .from("household_members")
-        .select("id, name, color")
+        .select("id, name, color, created_at")
         .order("created_at", { ascending: true })
         .order("id", { ascending: true }),
-      supabase
-        .from("household_members")
-        .select("id")
-        .eq("user_id", userId)
-        .maybeSingle(),
     ]);
-    if (deadlines.error || members.error || me.error) return { ok: false };
+    if (deadlines.error || members.error) return { ok: false };
+
+    const initials = memberInitials(
+      members.data.map((row) => ({
+        id: row.id,
+        householdId: "nest",
+        name: row.name,
+        createdAt: row.created_at,
+      })),
+    );
 
     return {
       ok: true,
@@ -61,15 +57,19 @@ async function readEverything(): Promise<ReadResult> {
           id: row.id,
           title: row.title,
           dueDate: row.due_date,
-          note: row.note,
-          assigneeId: row.assignee_member_id,
           forMemberId: row.for_member_id,
           isPrivate: row.is_private,
+          recurrence: row.recurrence,
+          intervalDays: row.recurrence_interval_days,
           createdAt: row.created_at,
         }))
         .sort(byDueDate),
-      members: members.data ?? [],
-      meId: me.data?.id ?? null,
+      members: members.data.map((row) => ({
+        id: row.id,
+        name: row.name,
+        color: row.color,
+        initials: initials.get(row.id) ?? "",
+      })),
     };
   } catch {
     return { ok: false };
@@ -80,8 +80,6 @@ export type DeadlinesList = {
   status: DeadlinesStatus;
   deadlines: Deadline[];
   members: DeadlineMember[];
-  /** The member of the signed-in user */
-  meId: string | null;
   /** "Riprova" is running */
   retrying: boolean;
   retry: () => void;
@@ -92,7 +90,6 @@ export function useDeadlines(): DeadlinesList {
   const [status, setStatus] = useState<DeadlinesStatus>("loading");
   const [deadlines, setDeadlines] = useState<Deadline[]>([]);
   const [members, setMembers] = useState<DeadlineMember[]>([]);
-  const [meId, setMeId] = useState<string | null>(null);
   const [retrying, setRetrying] = useState(false);
   const running = useRef(false);
   const again = useRef(false);
@@ -116,7 +113,6 @@ export function useDeadlines(): DeadlinesList {
     } else {
       setDeadlines(result.deadlines);
       setMembers(result.members);
-      setMeId(result.meId);
       setStatus("ready");
       notifyListsRefreshed("deadlines");
     }
@@ -139,5 +135,5 @@ export function useDeadlines(): DeadlinesList {
     void load();
   }, [load]);
 
-  return { status, deadlines, members, meId, retrying, retry };
+  return { status, deadlines, members, retrying, retry };
 }

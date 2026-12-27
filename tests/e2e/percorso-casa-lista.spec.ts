@@ -16,6 +16,7 @@ import {
   toastWith,
   waitForSheet,
 } from "../fixtures/aggiungi-casa";
+import { pickDay } from "../fixtures/campi-data-ora";
 import { chooseLens, expect, greeting, test } from "../fixtures/oggi";
 import { showSpesaField, spesaTitle } from "../fixtures/spesa";
 import {
@@ -23,7 +24,6 @@ import {
   contextLike,
   goTo,
   showColumn,
-  type Column,
 } from "../fixtures/percorso-casa";
 import {
   allRows,
@@ -106,11 +106,17 @@ async function openAddFromHere(
   await waitForSheet(page, "add");
 }
 
-/** The empty-state button of a column of Casa (a link to Aggiungi). */
-const emptyAction = (page: Page, label: Column, name: string) =>
-  column(page, label)
-    .getByRole("link", { name, exact: true })
-    .or(column(page, label).getByRole("button", { name, exact: true }));
+const deadlineDialog = (page: Page, name: string) =>
+  page.getByRole("dialog", { name, exact: true });
+
+/** Fills the sheet «Nuova scadenza» and saves it. */
+async function saveDeadline(page: Page, title: string, date: string) {
+  const dialog = deadlineDialog(page, "Nuova scadenza");
+  await dialog.getByLabel("Che cosa scade", { exact: true }).fill(title);
+  await pickDay(dialog.getByLabel(/^Quando(,|$)/), date);
+  await dialog.getByRole("button", { name: "Aggiungi", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+}
 
 test.describe("percorso della casa", () => {
   test("percorso: creo da Casa e da Aggiungi, spunto, modifico, ritrovo in Oggi e in Ricerca; un altro Nest non vede niente", async ({
@@ -184,28 +190,23 @@ test.describe("percorso della casa", () => {
     await expect(todoRow(page, NONNA)).toBeVisible({ timeout: 20_000 });
     await expect(todoGroup(page, "Laura")).toContainText(NONNA);
 
-    // ---- Da Casa: «Scadenze» vuoto porta ad Aggiungi con «Scadenza» scelta
+    // ---- Da Casa: in «Scadenze» vuoto, «Nuova scadenza» apre il suo foglio
     await reloadCasa(page);
     await showColumn(page, "Scadenze");
     await expect(
       column(page, "Scadenze").getByText("Nessuna scadenza"),
     ).toBeVisible();
-    await emptyAction(page, "Scadenze", "Aggiungi una scadenza").click();
-    await waitForSheet(page, "add");
-    await expect(sheet(page).type("Scadenza")).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    await sheet(page).field.fill("bollo auto scade il 7 dicembre");
-    await sheet(page).button("Aggiungi alle scadenze").click();
-    await expect(sheet(page).dialog).toHaveCount(0);
+    await column(page, "Scadenze")
+      .getByRole("button", { name: "Nuova scadenza", exact: true })
+      .click();
+    await saveDeadline(page, BOLLO, "2026-12-07");
     await expect(
-      toastWith(page, "Aggiunta alle scadenze: Bollo auto."),
+      toastWith(page, "Aggiunta. Bollo auto, 7 dicembre."),
     ).toBeVisible();
     await expect(deadlineRow(page, BOLLO)).toBeVisible({ timeout: 20_000 });
     await expect(
-      deadlineRow(page, BOLLO).locator(".riga-scadenza__numero"),
-    ).toHaveText(/^48/);
+      deadlineRow(page, BOLLO).locator(".riga-lista__info"),
+    ).toHaveText("7 dicembre");
 
     // ---- Da Aggiungi (dalla barra): una spesa, un da fare, una scadenza
     await openAddFromHere(page, "spesa");
@@ -234,16 +235,18 @@ test.describe("percorso della casa", () => {
       toastWith(page, "Aggiunto ai da fare: Comprare la cuffia."),
     ).toBeVisible();
 
-    await openAddFromHere(page, "scadenza");
-    await sheet(page).field.fill("assicurazione casa scade il 24 ottobre");
-    await expect(sheet(page).type("Scadenza")).toHaveAttribute(
-      "aria-pressed",
-      "true",
+    // «/aggiungi?tipo=scadenza» opens the same sheet (A9).
+    await reloadCasa(page);
+    await page.evaluate(() =>
+      (
+        window as unknown as {
+          next: { router: { push: (href: string) => void } };
+        }
+      ).next.router.push("/aggiungi?tipo=scadenza"),
     );
-    await sheet(page).button("Aggiungi alle scadenze").click();
-    await expect(sheet(page).dialog).toHaveCount(0);
+    await saveDeadline(page, ASSICURAZIONE, "2026-10-24");
     await expect(
-      toastWith(page, "Aggiunta alle scadenze: Assicurazione casa."),
+      toastWith(page, "Aggiunta. Assicurazione casa, 24 ottobre."),
     ).toBeVisible();
 
     // Quello che Aggiungi ha creato è anche in Casa e nel database.
@@ -324,15 +327,27 @@ test.describe("percorso della casa", () => {
 
     await reloadCasa(page);
     await showColumn(page, "Scadenze");
-    await deadlineRow(page, BOLLO).getByRole("link").click();
-    await waitForSheet(page, "edit");
-    await sheet(page, "edit").field.fill("Bollo auto scade il 9 dicembre");
-    await sheet(page, "edit").button("Salva").click();
-    await expect(sheet(page, "edit").dialog).toHaveCount(0);
-    await expect(toastWith(page, "Modifiche salvate.")).toBeVisible();
+    // The row is the link to the page of the deadline
+    await deadlineRow(page, BOLLO).click();
     await expect(
-      deadlineRow(page, BOLLO).locator(".riga-scadenza__numero"),
-    ).toHaveText(/^50/);
+      page.getByRole("heading", { level: 1, name: BOLLO }),
+    ).toBeVisible({ timeout: 20_000 });
+    const modify = { name: "Modifica", exact: true } as const;
+    await page
+      .getByRole("button", modify)
+      .or(page.getByRole("link", modify))
+      .filter({ visible: true })
+      .first()
+      .click();
+    const change = deadlineDialog(page, "Modifica scadenza");
+    await pickDay(change.getByLabel(/^Quando(,|$)/), "2026-12-09");
+    await change.getByRole("button", { name: "Salva", exact: true }).click();
+    await expect(change).toHaveCount(0);
+    await expect(toastWith(page, "Modifiche salvate.")).toBeVisible();
+    await page.goto("/casa/scadenze");
+    await expect(
+      deadlineRow(page, BOLLO).locator(".riga-lista__info"),
+    ).toHaveText("9 dicembre");
     await expect
       .poll(async () => {
         const rows = await deadlinesOf(casa, "Marco");
@@ -455,9 +470,10 @@ test.describe("percorso della casa", () => {
       await expect(goneMessage(other)).toBeVisible({ timeout: 20_000 });
       await expectGone(other);
       await expect(other.getByText(CUFFIA)).toHaveCount(0);
-      await other.goto(editUrl(ids.deadline));
-      await expect(goneMessage(other)).toBeVisible({ timeout: 20_000 });
-      await expectGone(other);
+      await other.goto(`/casa/scadenze/${ids.deadline}`);
+      await expect(
+        other.getByText("Questa cosa non c'è più", { exact: true }),
+      ).toBeVisible({ timeout: 20_000 });
       await expect(other.getByText(BOLLO)).toHaveCount(0);
     } finally {
       await context.close();

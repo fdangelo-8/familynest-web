@@ -1,25 +1,21 @@
 import type { MemberColor } from "@/components/ui/Avatar/Avatar";
+import { daysUntilDay, type Instant } from "@/lib/datetime";
 import {
-  dayAndMonth,
-  daysUntilDay,
-  formatDeadline,
-  howMuch,
-  isUrgent,
-  startOfDay,
-  type HowMuch,
-  type Instant,
-} from "@/lib/datetime";
+  rowRepeatText,
+  rowWhenText,
+  type DeadlineRecurrence,
+} from "@/lib/deadline-recurrence";
 
-/** A deadline of the Nest, as the page shows it. */
+/** A deadline as the list shows it: nothing the list does not draw. */
 export type Deadline = {
   id: string;
   title: string;
   /** `YYYY-MM-DD` calendar day, no time */
   dueDate: string;
-  note: string | null;
-  assigneeId: string | null;
   forMemberId: string | null;
   isPrivate: boolean;
+  recurrence: DeadlineRecurrence;
+  intervalDays: number | null;
   createdAt: string;
 };
 
@@ -27,7 +23,18 @@ export type DeadlineMember = {
   id: string;
   name: string;
   color: MemberColor;
+  /** Two letters when someone shares the first one (`memberInitials`) */
+  initials: string;
 };
+
+/** «Scadute», «Entro un mese» (0 to 30 days), «Più avanti». */
+export type DeadlineGroupKey = "overdue" | "soon" | "later";
+
+export const DEADLINE_GROUPS: ReadonlyArray<DeadlineGroupKey> = [
+  "overdue",
+  "soon",
+  "later",
+];
 
 function compareStrings(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
@@ -42,79 +49,30 @@ export function byDueDate(a: Deadline, b: Deadline): number {
   );
 }
 
-/** `3 novembre`, or `20 gennaio 2027` when the year is not the current one. */
-export function writtenDate(dueDate: string, now: Instant): string {
-  return dayAndMonth(startOfDay(dueDate), now);
-}
-
-function capitalizeFirst(text: string): string {
-  return text.charAt(0).toLocaleUpperCase("it-IT") + text.slice(1);
-}
-
 export type DeadlineView = {
   deadline: Deadline;
-  howMuch: HowMuch;
-  /** The due day is before today (Rome): the row goes in «Scadute» */
-  overdue: boolean;
-  urgent: boolean;
-  /** Visible line under the title */
-  info: string;
-  /** Member of the avatar: who takes care of it, else who it is about */
-  avatar: DeadlineMember | null;
-  /** Hidden text that tells what the avatar means, or null */
-  hiddenNote: string | null;
+  group: DeadlineGroupKey;
+  /** «Domani», «Tra 6 giorni», «10 dicembre» */
+  whenText: string;
+  /** «ogni anno», or null when it does not repeat */
+  repeatText: string | null;
+  /** Who or what it is about, when said and still there */
+  about: DeadlineMember | null;
 };
 
-/** Everything a row shows, from the data and the member who is looking. */
 export function toView(
   deadline: Deadline,
   membersById: ReadonlyMap<string, DeadlineMember>,
-  meId: string | null,
   now: Instant,
 ): DeadlineView {
   const days = daysUntilDay(deadline.dueDate, now);
-  const assignee = deadline.assigneeId
-    ? (membersById.get(deadline.assigneeId) ?? null)
-    : null;
-  const about = deadline.forMemberId
-    ? (membersById.get(deadline.forMemberId) ?? null)
-    : null;
-  const avatar = assignee ?? about;
-
-  const date =
-    days < 0
-      ? formatDeadline(startOfDay(deadline.dueDate), now, {
-          capitalized: false,
-        })
-      : writtenDate(deadline.dueDate, now);
-  const takenByOther =
-    assignee !== null && assignee.id !== meId && !deadline.isPrivate;
-  const parts = [
-    deadline.note,
-    date,
-    deadline.isPrivate ? "solo tu" : null,
-    takenByOther ? `se ne occupa ${assignee.name}` : null,
-  ].filter((part): part is string => part !== null);
-
-  let hiddenNote: string | null = null;
-  if (assignee) {
-    if (assignee.id === meId) hiddenNote = ", te ne occupi tu";
-  } else if (about) {
-    hiddenNote = `, riguarda ${about.name}`;
-  }
-
   return {
     deadline,
-    howMuch: howMuch(days),
-    overdue: days < 0,
-    urgent: isUrgent(days),
-    info: capitalizeFirst(parts.join(", ")),
-    avatar,
-    hiddenNote,
+    group: days < 0 ? "overdue" : days <= 30 ? "soon" : "later",
+    whenText: rowWhenText(deadline.dueDate, now),
+    repeatText: rowRepeatText(deadline.recurrence, deadline.intervalDays),
+    about: deadline.forMemberId
+      ? (membersById.get(deadline.forMemberId) ?? null)
+      : null,
   };
-}
-
-export function urgentLabel(count: number): string | undefined {
-  if (count <= 0) return undefined;
-  return count === 1 ? "1 urgente" : `${count} urgenti`;
 }

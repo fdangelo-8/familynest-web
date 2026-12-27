@@ -22,5 +22,4 @@ export const it = {
   // «La prossima tra 6 giorni»
   nextInDays: "La prossima tra {count} giorni",
   noDeadlines: "Nessuna scadenza",
-  backToday: "Torna a Oggi",
 };

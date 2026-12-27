@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useId, type KeyboardEvent } from "react";
 import { it } from "@/lib/i18n/messages/it";
 import { firstInitial } from "@/lib/member-initials";
 import { memberColorClass } from "@/lib/member-colors";
@@ -39,6 +39,18 @@ export type PersonPickerProps = {
   "aria-describedby"?: string;
   className?: string;
   "data-testid"?: string;
+  /** In a sheet: the focus starts on the chosen (or first) voice */
+  initialFocus?: boolean;
+  /**
+   * Only one choice (`role="radiogroup"`, `aria-checked`, arrows): `value`
+   * has at most one id (A9 #542)
+   */
+  single?: boolean;
+  /**
+   * With `single`: a first pill without a circle («Tutta la casa»), chosen
+   * when `value` is empty
+   */
+  leading?: string;
 };
 
 const SKELETON_COUNT = 6;
@@ -60,11 +72,52 @@ export function PersonPicker({
   "aria-describedby": describedBy,
   className,
   "data-testid": testId,
+  initialFocus,
+  single = false,
+  leading,
 }: PersonPickerProps) {
   const id = useId();
   const errorId = error ? `${id}-errore` : undefined;
   const description =
     [describedBy, errorId].filter(Boolean).join(" ") || undefined;
+
+  // The voices of a single choice, in the order shown: "" is the pill.
+  const voices = [
+    ...(single && leading !== undefined ? [""] : []),
+    ...people.map((person) => person.id),
+  ];
+  const chosen = value[0] ?? "";
+  const focusIndex = Math.max(0, voices.indexOf(chosen));
+
+  function onArrow(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    const step =
+      event.key === "ArrowRight" || event.key === "ArrowDown"
+        ? 1
+        : event.key === "ArrowLeft" || event.key === "ArrowUp"
+          ? -1
+          : 0;
+    if (step === 0) return;
+    event.preventDefault();
+    const next = (index + step + voices.length) % voices.length;
+    const voice = voices[next]!;
+    onChange(voice === "" ? [] : [voice]);
+    event.currentTarget.parentElement
+      ?.querySelectorAll<HTMLElement>('[role="radio"]')
+      [next]?.focus();
+  }
+
+  const singleProps = (voice: string) => {
+    const index = voices.indexOf(voice);
+    return {
+      role: "radio",
+      "aria-checked": voice === chosen,
+      tabIndex: index === focusIndex ? 0 : -1,
+      "data-autofocus": initialFocus && index === focusIndex ? "" : undefined,
+      onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) =>
+        onArrow(event, index),
+      onClick: () => onChange(voice === "" ? [] : [voice]),
+    } as const;
+  };
 
   function toggle(personId: string) {
     const next = new Set(value);
@@ -76,7 +129,7 @@ export function PersonPicker({
   return (
     <div className="scelta-campo">
       <div
-        role="group"
+        role={single ? "radiogroup" : "group"}
         aria-label={label}
         aria-busy={loading ? true : undefined}
         aria-describedby={description}
@@ -97,26 +150,41 @@ export function PersonPicker({
             <VisuallyHidden>{it.loading}</VisuallyHidden>
           </>
         ) : (
-          people.map((person) => (
-            <button
-              key={person.id}
-              type="button"
-              className={cx(
-                "scelta-persone__pallino",
-                memberColorClass(person.color),
-              )}
-              aria-pressed={value.includes(person.id)}
-              aria-label={person.name}
-              // The letters are drawn by CSS (`::after`, from this attribute),
-              // not written in the button: the name is the person's name and
-              // two letters («Mi») are not a piece of it (axe
-              // label-content-name-mismatch).
-              data-initials={
-                person.initials?.trim() || firstInitial(person.name)
-              }
-              onClick={() => toggle(person.id)}
-            />
-          ))
+          <>
+            {single && leading !== undefined ? (
+              <button
+                type="button"
+                className="scelta-persone__testo"
+                {...singleProps("")}
+              >
+                {leading}
+              </button>
+            ) : null}
+            {people.map((person, index) => (
+              <button
+                key={person.id}
+                type="button"
+                className={cx(
+                  "scelta-persone__pallino",
+                  memberColorClass(person.color),
+                )}
+                aria-pressed={single ? undefined : value.includes(person.id)}
+                aria-label={person.name}
+                // The letters are drawn by CSS (`::after`, from this
+                // attribute), not written in the button: the name is the
+                // person's name and two letters («Mi») are not a piece of it
+                // (axe label-content-name-mismatch).
+                data-initials={
+                  person.initials?.trim() || firstInitial(person.name)
+                }
+                data-autofocus={
+                  !single && initialFocus && index === 0 ? "" : undefined
+                }
+                onClick={() => toggle(person.id)}
+                {...(single ? singleProps(person.id) : undefined)}
+              />
+            ))}
+          </>
         )}
       </div>
       {error ? (

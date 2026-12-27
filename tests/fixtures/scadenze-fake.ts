@@ -21,6 +21,14 @@ export type FakeDeadline = {
   assignee?: FakeMemberName | null;
   forMember?: FakeMemberName | "Biscotto" | null;
   isPrivate?: boolean;
+  recurrence?:
+    | "none"
+    | "monthly"
+    | "every_3_months"
+    | "every_6_months"
+    | "yearly"
+    | "every_n_days";
+  intervalDays?: number | null;
 };
 
 type Member = { id: string; name: string };
@@ -124,6 +132,8 @@ export async function installScadenzeFake(
       assignee_member_id: idOf(d.assignee),
       for_member_id: idOf(d.forMember),
       is_private: d.isPrivate ?? false,
+      recurrence: d.recurrence ?? "none",
+      recurrence_interval_days: d.intervalDays ?? null,
       created_at: new Date(BASE + index * 60_000).toISOString(),
       household_id: HOUSEHOLD,
     }));

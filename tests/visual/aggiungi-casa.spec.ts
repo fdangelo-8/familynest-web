@@ -2,8 +2,6 @@ import { expect, test, type Page } from "@playwright/test";
 import { dateField, expectDay } from "../fixtures/campi-data-ora";
 import { saveWithStoppedClock } from "../fixtures/aggiungi-fake";
 import {
-  DEADLINE_ID,
-  DEADLINE_THING,
   TODO_ID,
   TODO_THING,
   installCasaFakes,
@@ -32,9 +30,7 @@ test.use({
 // Tuesday 20 October 2026, 15:52 in Rome (CEST)
 const NOW = new Date("2026-10-20T15:52:00+02:00");
 const TODO_PHRASE = "Laura deve chiamare la nonna entro venerdì";
-const DEADLINE_PHRASE = "bollo auto scade il 7 dicembre";
 const EDIT_TODO = `/aggiungi?modifica=${TODO_ID}&tipo=da-fare`;
-const EDIT_DEADLINE = `/aggiungi?modifica=${DEADLINE_ID}&tipo=scadenza`;
 
 test.beforeEach(async ({ page, context, baseURL }) => {
   test.skip(!hasTestUser("A"), "TEST_USER_A_* non impostati");
@@ -202,62 +198,7 @@ test.describe("Da fare", () => {
   });
 });
 
-test.describe("Scadenza", () => {
-  test("scheda, avvisi e chi se ne occupa", async ({ page }) => {
-    const { dialog } = await write(page, "Scadenza", DEADLINE_PHRASE);
-    await expect(
-      dialog.getByTestId("aggiungi-scadenza-anteprima"),
-    ).toContainText("Lunedì 7 dicembre");
-    await expect(
-      dialog.getByRole("button", { name: "Aggiungi alle scadenze" }),
-    ).toBeVisible();
-    await shoot(page, "scadenza.png");
-  });
-
-  test("scheda urgente", async ({ page }) => {
-    const { dialog } = await write(
-      page,
-      "Scadenza",
-      "bollo auto scade il 30 ottobre",
-    );
-    await expect(
-      dialog.getByTestId("aggiungi-scadenza-anteprima"),
-    ).toContainText("urgente");
-    await shoot(page, "scadenza-urgente.png");
-  });
-
-  test("senza la data", async ({ page }) => {
-    const { dialog } = await write(page, "Scadenza", "bollo auto");
-    await expect(
-      dialog.getByTestId("aggiungi-scadenza-anteprima"),
-    ).toContainText("Manca la data");
-    await shoot(page, "scadenza-senza-data.png");
-  });
-
-  test("campo vuoto aperto dall'indirizzo con il tipo", async ({ page }) => {
-    await installCasaFakes(page);
-    const dialog = await open(page, "/aggiungi?tipo=scadenza");
-    await expect(
-      dialog.getByRole("textbox", { name: "Cosa vuoi aggiungere?" }),
-    ).toHaveAttribute("placeholder", "Cosa scade, e quando?");
-    await shoot(page, "scadenza-vuoto.png");
-  });
-
-  test("toast dopo il salvataggio", async ({ page }) => {
-    const { dialog } = await write(page, "Scadenza", DEADLINE_PHRASE);
-    const submit = dialog.getByRole("button", {
-      name: "Aggiungi alle scadenze",
-    });
-    await saveWithStoppedClock(
-      page,
-      dialog,
-      submit,
-      NOW,
-      "Aggiunta alle scadenze",
-    );
-    await shoot(page, "scadenza-toast.png", true);
-  });
-});
+// The sheet of a deadline is its own since A9 (casa-scadenze.spec.ts).
 
 test.describe("Modifica", () => {
   test("cosa da fare", async ({ page }) => {
@@ -267,14 +208,6 @@ test.describe("Modifica", () => {
     ).toBeVisible();
     await expectDay(dateField(page, "Entro"), "2026-10-23");
     await shoot(page, "modifica-da-fare.png");
-  });
-
-  test("scadenza", async ({ page }) => {
-    await edit(page, EDIT_DEADLINE, { thing: DEADLINE_THING });
-    await expect(
-      page.getByRole("button", { name: "Elimina scadenza" }),
-    ).toBeVisible();
-    await shoot(page, "modifica-scadenza.png");
   });
 
   test("lettura in corso", async ({ page }) => {
@@ -338,16 +271,6 @@ test.describe("Eliminazione", () => {
       "Sparisce dalla lista di tutto il Nest.",
     );
     await shoot(page, "elimina-conferma.png");
-  });
-
-  test("scadenza", async ({ page }) => {
-    const { dialog } = await edit(page, EDIT_DEADLINE, {
-      thing: DEADLINE_THING,
-    });
-    await dialog.getByRole("button", { name: "Elimina scadenza" }).click();
-    const confirm = page.getByRole("alertdialog");
-    await expect(confirm).toContainText("Eliminare «Bollo auto»?");
-    await shoot(page, "elimina-scadenza.png");
   });
 
   test("non riuscita", async ({ page }) => {

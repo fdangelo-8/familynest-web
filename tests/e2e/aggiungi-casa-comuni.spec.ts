@@ -1,5 +1,5 @@
 import { expect, isMobileProject, test } from "../fixtures/casa";
-import { expectNoDay } from "../fixtures/campi-data-ora";
+import { expectDay, expectNoDay, pickDay } from "../fixtures/campi-data-ora";
 import {
   SAVE_FAILED_ALERT,
   SHARED,
@@ -12,7 +12,6 @@ import {
   openCasaPage,
   openDirect,
   refuseRpc,
-  seedDeadline,
   shoppingOf,
   sheet,
   sideOf,
@@ -81,7 +80,8 @@ test.describe("Aggiungi · parti comuni", () => {
   }) => {
     await openAddFromToday(page, baseURL, casa, "Marco");
     const s = sheet(page);
-    for (const type of ["Da fare", "Spesa", "Scadenza"] as const) {
+    // «Scadenza» opens its own sheet (A9), which has no free phrase.
+    for (const type of ["Da fare", "Spesa"] as const) {
       await s.type(type).click();
       await expect(s.field).toHaveValue("");
       await expect(s.dialog.getByText("Esempi", { exact: true })).toHaveCount(
@@ -169,32 +169,32 @@ test.describe("Aggiungi · parti comuni", () => {
     expect(await todosOf(casa, "Marco")).toHaveLength(0);
   });
 
-  test("CA-52: Scadenza, salvataggio rifiutato: il foglio resta con il testo e gli avvisi scelti e non c'è il toast", async ({
+  test("CA-52: Scadenza, salvataggio rifiutato: il foglio resta pieno, con l'avviso, e non c'è il toast", async ({
     page,
     baseURL,
     casa,
   }) => {
-    await openAddFromToday(page, baseURL, casa, "Marco", {
-      type: "scadenza",
-    });
-    const s = sheet(page);
-    await s.field.fill("bollo auto scade il 7 dicembre");
-    await s.reminder("7 giorni").click();
+    await page.clock.install({ time: new Date("2026-10-20T13:52:00Z") });
+    await casa.signIn(page, baseURL, "Marco");
+    await page.goto("/casa/scadenze");
+    await page
+      .getByRole("button", { name: "Nuova scadenza", exact: true })
+      .click();
+    const dialog = page.getByRole("dialog", { name: "Nuova scadenza" });
+    const title = dialog.getByLabel("Che cosa scade", { exact: true });
+    const date = dialog.getByLabel(/^Quando(,|$)/);
+    await title.fill("Bollo auto");
+    await pickDay(date, "2026-12-07");
     await refuseRpc(page, "create_deadline");
-    await s.button("Aggiungi alle scadenze").click();
+    await dialog.getByRole("button", { name: "Aggiungi", exact: true }).click();
 
     await expect(
-      s.dialog.getByRole("alert").filter({ hasText: SAVE_FAILED_ALERT }),
-    ).toBeVisible();
-    await expect(s.field).toHaveValue("bollo auto scade il 7 dicembre");
-    await expect(s.reminder("7 giorni")).toHaveAttribute(
-      "aria-pressed",
-      "false",
-    );
-    await expect(s.reminder("30 giorni prima")).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+      dialog
+        .getByRole("alert")
+        .filter({ hasText: "Non siamo riusciti a salvare." }),
+    ).toBeFocused();
+    await expect(title).toHaveValue("Bollo auto");
+    await expectDay(date, "2026-12-07");
     await expect(toastOf(page)).toHaveCount(0);
     expect(await deadlinesOf(casa, "Marco")).toHaveLength(0);
   });
@@ -273,10 +273,11 @@ test.describe("Aggiungi · testo d'esempio del campo", () => {
     baseURL,
     casa,
   }) => {
+    // «?tipo=scadenza» opens the sheet of the deadline (A9):
+    // aggiungi-casa-scadenza.spec.ts.
     const cases: [string, string, string][] = [
       ["spesa", "Spesa", "Cosa manca in casa?"],
       ["da-fare", "Da fare", "Cosa c'è da fare?"],
-      ["scadenza", "Scadenza", "Cosa scade, e quando?"],
     ];
     await openDirect(
       page,
@@ -291,9 +292,10 @@ test.describe("Aggiungi · testo d'esempio del campo", () => {
         await waitForSheet(page);
       }
       const s = sheet(page);
-      await expect(
-        s.type(type as "Spesa" | "Da fare" | "Scadenza"),
-      ).toHaveAttribute("aria-pressed", "true");
+      await expect(s.type(type as "Spesa" | "Da fare")).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
       // `s.field` is found by its accessible name: the label stays.
       await expect(s.field).toHaveAttribute("placeholder", placeholder);
       await expect(s.field).toHaveValue("");
@@ -307,11 +309,6 @@ test.describe("Aggiungi · testo d'esempio del campo", () => {
   }) => {
     await openAddFromToday(page, baseURL, casa, "Marco");
     const s = sheet(page);
-    await s.type("Scadenza").click();
-    await expect(s.field).toHaveAttribute(
-      "placeholder",
-      "Cosa scade, e quando?",
-    );
     await s.type("Spesa").click();
     await expect(s.field).toHaveAttribute("placeholder", "Cosa manca in casa?");
 
@@ -325,25 +322,12 @@ test.describe("Aggiungi · testo d'esempio del campo", () => {
     baseURL,
     casa,
   }) => {
-    const deadline = await seedDeadline(casa, "Marco", {
-      title: "Bollo auto",
-      due: "2026-12-07",
-      assignee: "Marco",
-    });
     const todo = await casa.todo("Marco", { title: "Chiamare la nonna" });
 
-    await openDirect(page, baseURL, casa, "Marco", editUrl(deadline), {
+    await openDirect(page, baseURL, casa, "Marco", editUrl(todo), {
       mode: "edit",
     });
     const s = sheet(page, "edit");
-    await s.field.fill("");
-    await expect(s.field).toHaveAttribute(
-      "placeholder",
-      "Cosa scade, e quando?",
-    );
-
-    await page.goto(editUrl(todo));
-    await waitForSheet(page, "edit");
     await s.field.fill("");
     await expect(s.field).toHaveAttribute("placeholder", "Cosa c'è da fare?");
   });
@@ -371,13 +355,6 @@ test.describe("Aggiungi · testo d'esempio del campo", () => {
     await expect(s.person("Biscotto")).toHaveCount(0);
     await expect(s.visibility).toHaveCount(0);
     await expect(s.list).toHaveCount(0);
-
-    await s.type("Scadenza").click();
-    await expect(s.button("Aggiungi")).toBeDisabled();
-    await expectNoDay(s.date);
-    await expect(s.person("Tu")).toHaveAttribute("aria-pressed", "true");
-    await s.expectVoice(SHARED);
-    await expect(s.remind).toBeVisible();
   });
 
   test("Dai a …: con il Da fare vuoto i nomi sono nell'ordine del gruppo, senza animali", async ({
