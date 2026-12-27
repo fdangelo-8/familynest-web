@@ -71,10 +71,13 @@ test.describe("Nuova scadenza", () => {
       "30 giorni, 7 giorni e 1 giorno prima",
       "Tutti gli adulti",
       "Tutti in casa",
-      "Mai",
     ]) {
       await expect(s.getByText(value, { exact: true })).toBeVisible();
     }
+    // «Si ripete» starts closed, on «Mai»
+    await expect(
+      s.getByRole("button", { name: /^Si ripete Mai/ }),
+    ).toHaveAttribute("aria-expanded", "false");
   });
 
   test("salvare crea la scadenza con gli avvisi 30, 7 e 1 e dice quale", async ({

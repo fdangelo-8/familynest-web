@@ -327,7 +327,8 @@ test.describe("percorso della casa", () => {
 
     await reloadCasa(page);
     await showColumn(page, "Scadenze");
-    await deadlineRow(page, BOLLO).getByRole("link").click();
+    // The row is the link to the page of the deadline
+    await deadlineRow(page, BOLLO).click();
     await expect(
       page.getByRole("heading", { level: 1, name: BOLLO }),
     ).toBeVisible({ timeout: 20_000 });

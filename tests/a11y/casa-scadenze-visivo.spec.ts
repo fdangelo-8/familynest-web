@@ -165,10 +165,9 @@ test("le righe sono un collegamento alla pagina della scadenza: un link per riga
   const count = await rows.count();
   expect(count).toBeGreaterThan(0);
   // Each row is one link, and nothing else in it takes the focus.
-  await expect(rows.locator("a")).toHaveCount(count);
-  await expect(rows.locator("button, [tabindex]")).toHaveCount(0);
+  await expect(rows.locator("a, button, [tabindex]")).toHaveCount(0);
   for (let i = 0; i < count; i++) {
-    await expect(rows.nth(i).locator("a")).toHaveAttribute(
+    await expect(rows.nth(i)).toHaveAttribute(
       "href",
       /^\/casa\/scadenze\/[0-9a-f-]{36}$/,
     );
