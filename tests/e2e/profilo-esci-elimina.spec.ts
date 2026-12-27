@@ -124,8 +124,8 @@ test.describe("dialogo «Elimina l'account»", () => {
     const dialog = await openDeleteDialog(page);
     await expect(dialog).toHaveAccessibleDescription(ONLY_LOSS);
     await expect(dialog.getByRole("button")).toHaveText([
-      "Esci e cancella la casa",
       "Annulla",
+      "Esci e cancella la casa",
     ]);
     await expect(inDialog(dialog, "Elimina l'account")).toHaveCount(0);
     await expect(inDialog(dialog, "Annulla")).toBeFocused();
@@ -159,8 +159,8 @@ test.describe("dialogo «Elimina l'account»", () => {
         "Perderai impegni, liste e impostazioni. Casa di Ilaria resterà a Ilaria e Pietro. Non si può annullare.",
       );
       await expect(dialog.getByRole("button")).toHaveText([
-        "Elimina l'account",
         "Annulla",
+        "Elimina l'account",
       ]);
       await inDialog(dialog, "Annulla").click();
       await expect(dialog).toBeHidden();
@@ -279,8 +279,8 @@ test.describe("eliminazione", () => {
       await openProfile(page);
       const dialog = await openDeleteDialog(page);
       await expect(dialog.getByRole("button")).toHaveText([
-        "Esci e cancella la casa",
         "Annulla",
+        "Esci e cancella la casa",
       ]);
       await inDialog(dialog, "Esci e cancella la casa").click();
       await expect(page).toHaveURL(DELETED_URL);
@@ -378,8 +378,8 @@ test.describe("eliminazione", () => {
       const reopened = deleteDialog(page);
       await expect(reopened).toHaveAccessibleDescription(ONLY_LOSS);
       await expect(reopened.getByRole("button")).toHaveText([
-        "Esci e cancella la casa",
         "Annulla",
+        "Esci e cancella la casa",
       ]);
       await expect(inDialog(reopened, "Annulla")).toBeFocused();
       expect(await authUserExists(user.id)).toBe(true);

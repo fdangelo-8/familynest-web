@@ -16207,3 +16207,14 @@ html[data-splash="lunga"] .splash,
     animation: appare var(--durata-salto) var(--curva) !important;
   }
 }
+
+/* ConfirmDialog con una sola azione (#1076): «Annulla» a sinistra, l'azione a
+   destra, come `.foglio__piede-riga`. Niente a capo della riga: con il testo
+   grande va a capo il testo dentro il pulsante. */
+.dialogo__azioni--riga {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-width: var(--space-0);
+}

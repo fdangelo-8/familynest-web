@@ -458,7 +458,7 @@ test.describe("Dialogo di conferma", () => {
     await open(page);
   });
 
-  test("CA-12, CA-13: nome, descrizione, pulsanti uno sopra l'altro, fuoco su «Annulla»", async ({
+  test("CA-12, CA-13: nome, descrizione, una sola azione in riga con «Annulla» sottolineato, fuoco su «Annulla»", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -476,9 +476,36 @@ test.describe("Dialogo di conferma", () => {
     );
     const remove = dialog.getByRole("button", { name: "Togli dal Nest" });
     const cancel = dialog.getByRole("button", { name: "Annulla" });
-    expect((await box(remove)).y).toBeLessThan((await box(cancel)).y);
+    // #1076, one action: same row, «Annulla» on the left and first in the DOM,
+    // the action on the right and not full width.
+    await expect(dialog.getByRole("button")).toHaveText([
+      "Annulla",
+      "Togli dal Nest",
+    ]);
+    await waitForAnimationsToEnd(page);
+    const removeBox = await box(remove);
+    const cancelBox = await box(cancel);
     expect(
-      Math.abs((await box(remove)).width - (await box(cancel)).width),
+      Math.abs(
+        removeBox.y +
+          removeBox.height / 2 -
+          (cancelBox.y + cancelBox.height / 2),
+      ),
+    ).toBeLessThanOrEqual(1);
+    expect(cancelBox.x + cancelBox.width).toBeLessThan(removeBox.x);
+    // At the two ends of the row, inside the padding of the dialog.
+    const dialogBox = await box(dialog);
+    const padding = parseFloat(await css(dialog, "padding-left"));
+    expect(Math.abs(cancelBox.x - dialogBox.x - padding)).toBeLessThanOrEqual(
+      1,
+    );
+    expect(
+      Math.abs(
+        dialogBox.x +
+          dialogBox.width -
+          padding -
+          (removeBox.x + removeBox.width),
+      ),
     ).toBeLessThanOrEqual(1);
     expect(await css(remove, "background-color")).toBe(
       await resolve(remove, "var(--color-allerta-pieno)", "background-color"),
@@ -486,17 +513,9 @@ test.describe("Dialogo di conferma", () => {
     expect(await css(remove, "color")).toBe(
       await resolve(remove, "var(--color-latte)", "color"),
     );
-    expect(await css(cancel, "background-color")).toBe(
-      await resolve(cancel, "var(--color-superficie)", "background-color"),
-    );
-    // Level 2: the ring is an inner line of ink.
-    expect(await css(cancel, "box-shadow")).toBe(
-      await resolve(
-        cancel,
-        "inset 0 0 0 var(--border-sottile) var(--color-inchiostro)",
-        "box-shadow",
-      ),
-    );
+    // #1076: «Annulla» is an underlined link, never the outlined button.
+    await expect(cancel).toHaveCSS("text-decoration-line", "underline");
+    expect(await css(cancel, "box-shadow")).toBe("none");
     await expect(cancel).toBeFocused();
     expect(
       await page.evaluate(

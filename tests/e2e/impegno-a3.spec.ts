@@ -763,7 +763,7 @@ test.describe("elimina", () => {
     );
     // A single event stays the centered dialog (k3-03), also on the phone.
     await expect(dialog).toHaveClass(/\bdialogo\b/);
-    await expect(dialog.getByRole("button")).toHaveText(["Elimina", "Annulla"]);
+    await expect(dialog.getByRole("button")).toHaveText(["Annulla", "Elimina"]);
   });
 
   test("#830: sul telefono la conferma è un foglio dal basso con la X e «Annulla» sottolineato; dal computer resta il dialogo", async ({

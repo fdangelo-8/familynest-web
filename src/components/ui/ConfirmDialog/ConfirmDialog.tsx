@@ -212,6 +212,18 @@ function ConfirmContent({
     if (failed) alertRef.current?.focus();
   }, [failed]);
 
+  const single = actions.length === 1;
+  const cancel = (
+    <Button
+      variant="link"
+      initialFocus
+      inactive={busy !== null}
+      onClick={closeIfIdle}
+    >
+      {it.cancel}
+    </Button>
+  );
+
   return (
     <>
       <div
@@ -250,14 +262,17 @@ function ConfirmContent({
           </Alert>
         ) : null}
         <div
-          className="dialogo__azioni"
+          className={cx("dialogo__azioni", single && "dialogo__azioni--riga")}
           data-in-corso={busy !== null ? "" : undefined}
         >
+          {/* One action: «Annulla» on the left and first in the DOM. With more
+              actions it is centered below them (#1076). */}
+          {single ? cancel : null}
           {actions.map((action) => (
             <Button
               key={action.label}
               variant={action.variant ?? "secondary"}
-              full
+              full={!single}
               loading={busy === action.label}
               onClick={() => run(action)}
               inactive={busy !== null && busy !== action.label}
@@ -265,29 +280,13 @@ function ConfirmContent({
               {action.label}
             </Button>
           ))}
-          <CancelButton onClick={closeIfIdle} inactive={busy !== null} />
+          {single ? null : (
+            <div className="foglio__piede-riga foglio__piede-riga--centro">
+              {cancel}
+            </div>
+          )}
         </div>
       </div>
     </>
-  );
-}
-
-function CancelButton({
-  onClick,
-  inactive,
-}: {
-  onClick: () => void;
-  inactive: boolean;
-}) {
-  return (
-    <button
-      type="button"
-      className="btn-secondary btn--pieno"
-      aria-disabled={inactive || undefined}
-      onClick={inactive ? undefined : onClick}
-      data-autofocus=""
-    >
-      <span className="btn__testo">{it.cancel}</span>
-    </button>
   );
 }
