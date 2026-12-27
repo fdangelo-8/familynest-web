@@ -167,7 +167,8 @@ test("CA-6 e CA-7: una volta di una serie, e i giorni che non sono una volta", a
 
     const third = addDays(TUESDAY, 14);
     await openAs(page, baseURL, nest, "Laura", path(run, third));
-    await expectOccupied(page, timedText(third, "07:00", "08:00"));
+    // Hours as everywhere in the app (`formatTime`): «7:00», not «07:00».
+    await expectOccupied(page, timedText(third, "7:00", "8:00"));
     await expect(page.getByRole("main")).not.toContainText("Ogni");
     await expect(page.getByRole("main")).not.toContainText("Si ripete");
 
