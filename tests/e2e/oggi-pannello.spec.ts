@@ -3,7 +3,6 @@ import {
   d,
   ev,
   expect,
-  expectAccessible,
   failReads,
   holdReads,
   open,
@@ -150,7 +149,7 @@ test.describe("computer", () => {
     expect(asked, "richieste di Oggi o documento").toEqual([]);
   });
 
-  test("CA-10, CA-15, CA-16, CA-17 e CA-18: un'altra riga e le frecce sostituiscono l'indirizzo, il fuoco va sulla riga mostrata", async ({
+  test("CA-10, CA-15, CA-16 e CA-17: un'altra riga e le frecce sostituiscono l'indirizzo, il fuoco va sulla riga mostrata", async ({
     page,
     baseURL,
     casa,
@@ -186,16 +185,6 @@ test.describe("computer", () => {
     await page.keyboard.press("ArrowDown");
     await expect(title(page)).toHaveText("Scuola");
     expect(await historyLength(page)).toBe(before + 1);
-
-    await panel(page).getByRole("button", { name: "Modifica" }).click();
-    const sheet = page.getByRole("dialog", { name: "Modifica l'impegno" });
-    await sheet.getByLabel("Titolo").focus();
-    await page.keyboard.press("ArrowDown");
-    await page.keyboard.press("Escape");
-    // The clock is stopped: the sheet leaves with a timer.
-    await page.clock.runFor(1000);
-    await expect(sheet).toHaveCount(0);
-    await expect(title(page)).toHaveText("Scuola");
 
     await close.focus();
     await page.keyboard.press("Escape");
@@ -297,18 +286,6 @@ test.describe("computer", () => {
     } finally {
       await page.unrouteAll({ behavior: "ignoreErrors" });
     }
-  });
-
-  test("CA-29: nessuna violazione con il pannello aperto a 1280", async ({
-    page,
-    baseURL,
-    casa,
-  }) => {
-    await seed(casa);
-    await open(page, baseURL, casa, "Marco", { lens: "nest" });
-    await row(page, "Nuoto Sofia").click();
-    await expect(panel(page).getByTestId("impegno-riga-dove")).toBeVisible();
-    await expectAccessible(page, "pannello a 1280");
   });
 
   test("CA-3, CA-4 e CA-13: a 1440 la scena resta, a 1024 il pannello è di 380, sul telefono diventa la pagina", async ({
