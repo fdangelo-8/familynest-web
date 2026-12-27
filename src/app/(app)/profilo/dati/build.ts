@@ -6,9 +6,14 @@ import {
   toDigestTime,
   visibilityLabel,
 } from "@/components/profilo/model";
-import { toDateFieldValue, toTimeFieldValue } from "@/lib/datetime";
 import { providerName } from "@/lib/linked-calendars";
 import type { createClient } from "@/lib/supabase/server";
+import {
+  dayOf,
+  documentsSection,
+  expensesSection,
+  romeDateTime,
+} from "./sections";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
@@ -39,29 +44,8 @@ const RECURRENCE_NAMES = {
   yearly: "si ripete",
 } as const;
 
-/** Rome date and time with the offset: `2026-11-04T15:52:00+01:00`. */
-export function romeDateTime(value: string): string {
-  const instant = new Date(value);
-  const date = toDateFieldValue(instant);
-  const time = toTimeFieldValue(instant);
-  const [year = 0, month = 1, day = 1] = date.split("-").map(Number);
-  const [hour = 0, minute = 0] = time.split(":").map(Number);
-  const wall = Date.UTC(year, month - 1, day, hour, minute);
-  const real = Math.floor(instant.getTime() / 60000) * 60000;
-  const offset = Math.round((wall - real) / 60000);
-  const sign = offset < 0 ? "-" : "+";
-  const abs = Math.abs(offset);
-  const hh = String(Math.floor(abs / 60)).padStart(2, "0");
-  const mm = String(abs % 60).padStart(2, "0");
-  return `${date}T${time}:00${sign}${hh}:${mm}`;
-}
-
 const dateTimeOrNull = (value: string | null): string | null =>
   value ? romeDateTime(value) : null;
-
-/** A day written by the database (`2026-11-04`), or a timestamp read as a Rome day. */
-const dayOf = (value: string): string =>
-  /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : toDateFieldValue(value);
 
 const dayOrNull = (value: string | null): string | null =>
   value ? dayOf(value) : null;
@@ -127,6 +111,8 @@ export async function buildExport(
     ideas,
     accounts,
     calendars,
+    documents,
+    expenses,
   ] = await Promise.all([
     supabase
       .from("events")
@@ -190,6 +176,21 @@ export async function buildExport(
         "account_id, name, is_primary, is_read_only, is_enabled, direction, visibility, counts_for_free_time, weekdays_only, is_new_events_target, last_synced_at",
       )
       .order("name", { ascending: true }),
+    // Documents (#764) and expenses (#771): only the rows this person wrote
+    // are read; `sections.ts` filters again, orders and names the fields.
+    supabase
+      .from("documents")
+      .select(
+        "title, topic, is_private, mime_type, size_bytes, page_count, created_at, status, created_by_member_id",
+      )
+      .eq("created_by_member_id", me.id)
+      .eq("status", "ready"),
+    supabase
+      .from("expenses")
+      .select(
+        "spent_on, amount_cents, description, category, paid_by_member_id, is_private, settlement_id, created_at, created_by_member_id",
+      )
+      .eq("created_by_member_id", me.id),
   ]);
   if (
     events.error ||
@@ -205,6 +206,9 @@ export async function buildExport(
   ) {
     return null;
   }
+  const documentsList = documentsSection(documents, me.id);
+  const expensesList = expensesSection(expenses, me.id, nameOf);
+  if (!documentsList || !expensesList) return null;
 
   // People and exceptions of my events.
   const eventIds = events.data.map((e) => e.id);
@@ -320,6 +324,8 @@ export async function buildExport(
       aggiunta_il: romeDateTime(s.created_at),
       presa_il: dateTimeOrNull(s.checked_at),
     })),
+    spese: expensesList,
+    documenti: documentsList,
     idee_regalo: ideas.data.map((i) => ({
       titolo: i.title,
       link: i.url,
