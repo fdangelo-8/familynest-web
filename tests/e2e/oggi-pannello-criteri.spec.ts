@@ -565,7 +565,9 @@ test.describe("computer", () => {
     await panel(page)
       .getByRole("button", { name: "Cambia chi lo porta" })
       .click();
-    const sheet = page.getByRole("dialog", { name: "Accompagnamenti" });
+    const sheet = page.getByRole("dialog", {
+      name: "Chi porta e chi riprende",
+    });
     await sheet
       .getByRole("group", { name: "Lo porta" })
       .getByRole("button", { name: /Marco/ })
