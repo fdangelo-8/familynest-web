@@ -103,7 +103,8 @@ export function useChecks({
           if (outcome === "ok") return;
           if (outcome === "network") {
             // The network came back while this request was on its way: its
-            // `online` will not come again, so it goes now (once for each).
+            // `online` will not come again, so the choice is sent again now,
+            // once for each time the network comes back.
             if (reconnections.current !== seen) attempt();
             // No answer: the choice waits in memory for the network.
             else retries.current.set(key, { tile, id, checked });
