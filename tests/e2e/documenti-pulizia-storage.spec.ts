@@ -15,11 +15,9 @@ import { withMemberNest, withRita } from "../fixtures/membro";
 
 // The cleanup of the files of the documents (#764, CA-1…CA-7) with the real
 // Storage of the local Supabase. The route `POST /api/storage-cleanup` answers
-// only with the secret `STORAGE_CLEANUP_SECRET`, which the workflows do not
-// have yet (issue #845): the work of the route (the list of the files without a
-// row, then `storage.remove`, until the list is empty) is run by `runCleanup`
-// in `tests/fixtures/documenti.ts`, step by step as in the route. The 401 and
-// 202 of the route itself stay in `documenti-pulizia.spec.ts`.
+// before the work is done: `runCleanup` in `tests/fixtures/documenti.ts` runs
+// the same function as the route and waits for it. The 401 and 202 of the
+// route itself stay in `documenti-pulizia.spec.ts`.
 //
 // These tests run on the desktop project only, one after the other: the bucket
 // is shared and the cleanup removes every file without a row, so two runs at the
