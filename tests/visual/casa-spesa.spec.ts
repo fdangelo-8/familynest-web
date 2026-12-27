@@ -305,6 +305,8 @@ test("toast di «Togli le cose prese»", async ({ page }) => {
   const toast = page.getByTestId("toast");
   await expect(toast).toContainText("3 cose tolte dalla lista.");
   await expect(toast.getByRole("button", { name: "Annulla" })).toBeVisible();
+  // The taken rows fade out (#1078): measure the page once they have left.
+  await expect(page.getByTestId("spesa-riga")).toHaveCount(4);
   await shoot(page, "toast-prese-tolte.png");
 });
 

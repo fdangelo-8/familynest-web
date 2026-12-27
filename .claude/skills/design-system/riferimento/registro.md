@@ -189,3 +189,7 @@ Costruiti il 20/12/2026 su `shared/liste-desideri-865` (`docs/specifiche/548-lis
 ## A9 · Scadenze ed elenco di una scadenza (#542)
 
 27/12/2026, `shared/scadenze-a9`. Costruisce la sezione «Scadenze 2.0» di `componenti.md` (blocco «SCADENZE · A9» in coda a `components.css`): `RepeatField variant="aperta"`, `NextDueBox`, `PageFooter`, `PersonPicker single` con `leading`, coda di `ListRow` nelle righe-collegamento, `.riga-lista__allerta`, `.foglio--scadenza`. Prop in più per gli stessi usi: `trailing` e `note` di `ValueRow`, `disabled` dell'azione di `SheetFooter`, `newKeyLabel` di `Button` (tasto N su un pulsante della pagina), `initialFocus` di `Chip` e `PersonPicker`, `text` di `ListRow`, `errorAttempt` di `RepeatField`, `emptyAsPlaceholder` di `DateField`. Rotta `/casa/scadenze/[id]`. Galleria `?scadenze=1`. Nessun token nuovo.
+
+## `ConfirmDialog` in riga o impilato (#1076)
+
+27/12/2026, `shared/confirmdialog-riga-1076`. Regola del designer (sostituisce la sola `k3-03` seguita dalla #505): con una sola azione i pulsanti stanno in riga a ogni larghezza (`.dialogo__azioni--riga`, nuova), «Annulla» primo a sinistra con il fuoco; con più azioni restano impilati. «Annulla» è sempre un link sottolineato, mai il pulsante a filo. `ConfirmSheet` non cambia. Nessun token nuovo.

@@ -161,7 +161,7 @@ test.describe("conferma di eliminazione (#830)", () => {
     const dialog = confirmDialog(page);
     await expect(dialog).toHaveClass(/\bdialogo\b/);
     await expect(dialog).not.toHaveClass(/\bfoglio\b/);
-    await expect(dialog.getByRole("button")).toHaveText(["Elimina", "Annulla"]);
+    await expect(dialog.getByRole("button")).toHaveText(["Annulla", "Elimina"]);
     await expect(
       dialog.getByRole("button", { name: "Chiudi", exact: true }),
     ).toHaveCount(0);

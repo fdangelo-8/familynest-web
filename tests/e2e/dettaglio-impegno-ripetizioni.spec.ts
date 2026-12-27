@@ -220,7 +220,7 @@ test.describe("salvare tutti i prossimi", () => {
         `${NUOTO_RULE} Con «Mai» resta solo giovedì 22 ottobre: le volte dopo spariscono dal calendario. ${BEFORE_TEXT}`,
       ),
     );
-    await expect(confirm.getByRole("button")).toHaveText([ALL, "Annulla"]);
+    await expect(confirm.getByRole("button")).toHaveText(["Annulla", ALL]);
     const saved = await savedAs(page, () => buttonOf(confirm, ALL).click());
     expect(saved.day).toBe("2026-10-22");
 
@@ -371,7 +371,7 @@ test.describe("il dialogo del salvataggio", () => {
         `${NUOTO_RULE} Hai cambiato chi partecipa: vale per tutte le volte da giovedì 22 ottobre in poi. ${BEFORE_TEXT}`,
       ),
     );
-    await expect(confirm.getByRole("button")).toHaveText([ALL, "Annulla"]);
+    await expect(confirm.getByRole("button")).toHaveText(["Annulla", ALL]);
     await expect(buttonOf(confirm, ALL)).toHaveClass(/btn-primary/);
     const saved = await savedAs(page, () => buttonOf(confirm, ALL).click());
 
@@ -405,7 +405,7 @@ test.describe("il dialogo del salvataggio", () => {
         `${NUOTO_RULE} Hai cambiato chi partecipa e chi lo vede: vale per tutte le volte da martedì 6 ottobre in poi.`,
       ),
     );
-    await expect(confirm.getByRole("button")).toHaveText([ALL, "Annulla"]);
+    await expect(confirm.getByRole("button")).toHaveText(["Annulla", ALL]);
   });
 
   test("CA-52: «La porta» a chi non vede l'impegno lo dice e, salvando, gli dà accesso", async ({
@@ -433,7 +433,7 @@ test.describe("il dialogo del salvataggio", () => {
         "Si ripete ogni lunedì. Giulia ora non vede questo impegno: se scegli Giulia in «La porta», lo vedrà da lunedì 26 ottobre in poi. Le volte prima restano come sono.",
       ),
     );
-    await expect(confirm.getByRole("button")).toHaveText([ALL, "Annulla"]);
+    await expect(confirm.getByRole("button")).toHaveText(["Annulla", ALL]);
     const saved = await savedAs(page, () => buttonOf(confirm, ALL).click());
     await expect(editDialog(page)).toBeHidden();
 
