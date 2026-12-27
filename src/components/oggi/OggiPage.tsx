@@ -442,11 +442,10 @@ function OggiContent({ nowMs }: { nowMs: number }) {
           {sceneWindow}
         </div>
         <div className="entra-dissolvenza">
-          {updateFailed}
           {slowNotice}
           <div className="colonne colonne--oggi oggi-pagina__colonne">
             <div className="oggi-pagina__colonna-giornata">
-              {offlineNotice}
+              {offlineNotice ?? updateFailed}
               {summaryBlock}
               {dayBlock}
             </div>
