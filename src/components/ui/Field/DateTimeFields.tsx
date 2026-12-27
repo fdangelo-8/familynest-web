@@ -21,6 +21,7 @@ import {
 import { it } from "@/lib/i18n/messages/it";
 import { MonthCalendar } from "../MonthCalendar/MonthCalendar";
 import { Button } from "../Button/Button";
+import { cx } from "../cx";
 import { useEscapeLayer, useIsDesktop } from "../overlay";
 import { Sheet } from "../Sheet/Sheet";
 import type { TextFieldProps } from "./Field";
@@ -40,6 +41,11 @@ export type DateFieldProps = Omit<TextFieldProps, "type" | "multiline"> & {
    * (a birth date). Without it, «Domenica 14 maggio».
    */
   plain?: boolean;
+  /**
+   * Date only. While empty, the label stands in the middle of the field as a
+   * placeholder (A9, #542); with a day it goes up as usual.
+   */
+  emptyAsPlaceholder?: boolean;
 };
 
 /** Space kept between the calendar box and the edge of the window, in px. */
@@ -91,6 +97,7 @@ export function DateField({
   readOnly,
   clearable = false,
   plain = false,
+  emptyAsPlaceholder = false,
   "data-testid": testId,
 }: DateFieldProps) {
   const controlled = value !== undefined;
@@ -256,13 +263,16 @@ export function DateField({
         label,
         help,
         error,
-        className,
         inputId,
         helpId,
         errorId,
         grouped,
         groupErrorId,
       }}
+      className={cx(
+        className,
+        emptyAsPlaceholder && !shownDay && "campo--data-vuota",
+      )}
       always
     >
       {name ? <input type="hidden" name={name} value={shownDay} /> : null}

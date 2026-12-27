@@ -178,6 +178,52 @@ test("le righe sono un collegamento alla pagina della scadenza: un link per riga
   );
 });
 
+// --- measures ---------------------------------------------------------------
+
+test("testo al 200%: la coda della riga non copre il titolo", async ({
+  page,
+}, testInfo) => {
+  test.skip(!isMobile(testInfo.project.name), "misura del telefono");
+  await open(page, {
+    deadlines: [
+      {
+        title: "Assicurazione straordinaria dell'automobile aziendale",
+        dueDate: "2026-11-30",
+        isPrivate: true,
+        forMember: "Marco",
+      },
+    ],
+  });
+  const row = page.getByTestId("scadenza-riga");
+  await expect(row).toBeVisible();
+  await page.addStyleTag({ content: "html { font-size: 200%; }" });
+  const overlap = await row.evaluate((element) => {
+    const tail = element
+      .querySelector(".riga-lista__coda")!
+      .getBoundingClientRect();
+    // The ink of the title, not its box: the words are what must not overlap.
+    const range = document.createRange();
+    range.selectNodeContents(element.querySelector(".riga-lista__titolo")!);
+    return Math.max(
+      ...Array.from(range.getClientRects(), (rect) => rect.right - tail.left),
+    );
+  });
+  expect(overlap).toBeLessThanOrEqual(0);
+});
+
+test("Da fare: il primo gruppo resta staccato dal titolo di Casa", async ({
+  page,
+}, testInfo) => {
+  test.skip(!isMobile(testInfo.project.name), "misura del telefono");
+  await open(page, { deadlines: NORMAL_DEADLINES });
+  await page.goto("/casa/da-fare");
+  const first = page
+    .locator('[data-casa-column="da-fare"] > .titolo-gruppo + .gruppo-righe')
+    .first();
+  await expect(first).toBeVisible();
+  await expect(first).not.toHaveCSS("margin-top", "0px");
+});
+
 // --- touch areas ------------------------------------------------------------
 
 /**

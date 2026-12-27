@@ -16219,11 +16219,23 @@ html[data-splash="lunga"] .splash,
   color: var(--color-allerta);
 }
 /* Il + pieno del titolo, «Nuova scadenza» del computer, i gruppi */
-.casa-colonna > .titolo-gruppo + .gruppo-righe {
+.casa-colonna[data-casa-column="scadenze"] > .titolo-gruppo + .gruppo-righe {
   margin-block-start: var(--space-0);
 }
-.casa-colonna > .avviso {
+.casa-colonna[data-casa-column="scadenze"] > .avviso {
   margin-block-start: var(--space-3);
+}
+/* Testo grande (#313): il titolo va a capo nella sua colonna, la coda resta
+   al lato */
+.riga-lista--2.riga-lista--data .riga-lista__testo {
+  grid-template-columns: minmax(0, 1fr);
+}
+/* `DateField emptyAsPlaceholder`: senza un giorno l'etichetta fa da segnaposto,
+   come in `.campo--segnaposto` */
+.campo--data-vuota .campo__scatola > .campo__etichetta {
+  top: calc((var(--size-campo) - var(--text-controllo-line)) / 2);
+  font-size: var(--text-controllo-size);
+  line-height: var(--text-controllo-line);
 }
 .scadenze-nuova {
   justify-self: start;
@@ -16411,7 +16423,8 @@ html[data-splash="lunga"] .splash,
   visibility: visible;
 }
 .scelta-aperta__numero {
-  width: var(--size-campo);
+  /* tre cifre anche col testo al 200% */
+  width: max(var(--size-campo), calc(3 * var(--text-controllo-size)));
   min-height: var(--size-chip);
   padding: var(--space-0);
   border: var(--border-sottile) solid var(--color-filo-campo);
@@ -16514,7 +16527,8 @@ html[data-splash="lunga"] .splash,
   min-height: var(--size-azione);
 }
 .piede-pagina--due {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  /* «Annulla» non va sotto la sua parola (testo al 200%) */
+  grid-template-columns: minmax(min-content, 1fr) minmax(0, 2fr);
 }
 @media (min-width: 900px) and (min-height: 600px) {
   .piede-pagina {
@@ -16524,7 +16538,8 @@ html[data-splash="lunga"] .splash,
     margin-inline: var(--space-0);
     padding-inline: var(--space-0);
   }
-  .piede-pagina > * {
+  .piede-pagina > .btn {
+    width: auto;
     min-width: var(--size-cta-aggiungi);
   }
 }
