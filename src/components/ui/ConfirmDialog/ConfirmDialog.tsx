@@ -30,7 +30,10 @@ export type ConfirmDialogProps = {
   title: string;
   /** The consequence: becomes the accessible description */
   text: string;
-  /** One or more actions, in the order given. "Annulla" is always added last. */
+  /**
+   * One or more actions, in the order given. "Annulla" is always added: with
+   * one action on its left, in the same row; with more, below them.
+   */
   actions: ReadonlyArray<ConfirmAction>;
   /** Shown between the text and the buttons when an async action fails */
   errorText?: string;

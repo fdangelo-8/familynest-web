@@ -546,6 +546,50 @@ test.describe("Dialogo di conferma", () => {
       dialog.getByRole("button", { name: "Annulla" }),
     ).not.toHaveAttribute("aria-disabled", "true");
   });
+
+  // #1076: in a row the button is as wide as its text, so the spinner must not
+  // take room in the flow.
+  for (const width of [390, 1280]) {
+    test(`#1076: a ${width} px il pulsante in riga non cambia misura durante l'azione`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await tid(page, "ds-conferma-errore")
+        .getByRole("button", { name: "Togli Biscotto" })
+        .click();
+      const dialog = page.getByRole("alertdialog");
+      await expect(dialog).toBeVisible();
+      await waitForAnimationsToEnd(page);
+      const action = dialog.getByRole("button", { name: "Togli dal Nest" });
+      const idle = await box(action);
+      // The action of the gallery lasts 300 ms: with the clock stopped the
+      // button stays busy while it is measured.
+      await page.clock.pauseAt(new Date(NOW.getTime() + 60_000));
+      await action.click();
+      await expect(action).toHaveAttribute("aria-busy", "true");
+      await page.mouse.move(0, 0);
+      const busy = await box(action);
+      expect(Math.abs(busy.width - idle.width)).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(busy.height - idle.height)).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(busy.x - idle.x)).toBeLessThanOrEqual(0.5);
+      // The spinner turns inside the button, before the text. Its layout box
+      // is read, not the rotated one.
+      const spinner = await action.locator(".spinner").evaluate((el) => {
+        const ring = el as HTMLElement;
+        const label =
+          ring.parentElement!.querySelector<HTMLElement>(".btn__testo")!;
+        return {
+          left: ring.offsetLeft,
+          right: ring.offsetLeft + ring.offsetWidth,
+          text: label.offsetLeft,
+        };
+      });
+      expect(spinner.left).toBeGreaterThanOrEqual(0);
+      expect(spinner.right).toBeLessThanOrEqual(spinner.text);
+      await page.clock.runFor(300);
+      await expect(dialog.getByRole("alert")).toBeVisible();
+    });
+  }
 });
 
 // ------------------------------------------------------------- Collega

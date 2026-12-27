@@ -16279,3 +16279,17 @@ html[data-splash="lunga"] .splash,
   gap: var(--space-3);
   min-width: var(--space-0);
 }
+/* L'azione si stringe fino al bordo del dialogo: con il testo grande anche una
+   parola lunga va a capo, senza trattino (#313, #327). */
+.dialogo__azioni--riga > :last-child {
+  position: relative;
+  min-width: var(--space-0);
+  overflow-wrap: anywhere;
+}
+/* In caricamento la rotella sta nel margine del pulsante, fuori dal flusso:
+   la larghezza non cambia. */
+.dialogo__azioni--riga .is-caricamento .spinner {
+  position: absolute;
+  top: calc(50% - var(--size-icona-s) / 2);
+  left: calc((var(--space-5) - var(--size-icona-s)) / 2);
+}
