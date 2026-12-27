@@ -81,7 +81,7 @@ export function SystemPage({
     >
       {brand ? (
         <div className="pagina-sistema__marchio">
-          <Brand mark />
+          <Brand mark="barra" />
         </div>
       ) : null}
       <div className="pagina-sistema__gruppo">

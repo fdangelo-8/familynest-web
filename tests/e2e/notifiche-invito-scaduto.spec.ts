@@ -5,27 +5,29 @@ import {
   memberId,
   newRows,
   open,
-  openLink,
   removeMember,
   rowOf,
   rows,
+  summaryRows,
   test,
   textOf,
   unreadCount,
 } from "../fixtures/notifiche";
 
-// Notifiche (#891, A23): the notice «chiede un link nuovo» of an expired
-// invitation. The database writes it when the invited adult asks for a new link
-// from the page «Questo invito non vale più» (#869); here the row is inserted
-// the way the database does, and the page and the bell are checked.
+// Notifiche (#891, A23; redrawn by #543): the notice «chiede un link nuovo» of
+// an expired invitation. The database writes it when the invited adult asks for
+// a new link from the page «Questo invito non vale più» (#869); here the row is
+// inserted the way the database does, and the page and the bell are checked.
+// The day it arrives it is a line of the summary, then a row of «In casa»: both
+// lead to the page of the invited adult, where the invitation is sent again.
 
 test.use({ locale: "it-IT", timezoneId: "Europe/Rome" });
 
-const WHEN = at(0, "09:00");
+const YESTERDAY = at(-1, "09:00");
 const SENTENCE = "Laura chiede un link nuovo: il suo invito è scaduto.";
 
 test.describe("invito scaduto", () => {
-  test("CA-1: la notifica ha il nome della persona invitata e «Manda di nuovo» porta alla sua scheda", async ({
+  test("CA-1: la riga ha il nome della persona invitata e porta alla sua scheda", async ({
     page,
     baseURL,
     invited,
@@ -37,7 +39,7 @@ test.describe("invito scaduto", () => {
         recipient: "Giulia",
         actor: "Laura",
       },
-      WHEN,
+      YESTERDAY,
     );
 
     // The bell counts it before the page is opened.
@@ -53,21 +55,16 @@ test.describe("invito scaduto", () => {
     await expect(rows(page)).toHaveCount(1);
     await expect(newRows(page)).toHaveCount(1);
     const row = rowOf(page, "chiede un link nuovo");
-    await expect(textOf(row)).toHaveText(`Nuova. ${SENTENCE}`);
+    await expect(textOf(row)).toHaveText(`Da leggere. ${SENTENCE}`);
     await expect(textOf(row).locator("b")).toHaveText("Laura");
+    await expect(row.getByRole("button")).toHaveCount(0);
 
-    const resend = row.getByRole("link", {
-      name: "Manda di nuovo",
-      exact: true,
-    });
-    await expect(resend).toHaveAttribute(
+    const link = row.getByRole("link");
+    await expect(link).toHaveAttribute(
       "href",
       `/membri/${memberId(invited, "Laura")}`,
     );
-    await expect(openLink(row)).toHaveCount(0);
-    await expect(row.getByRole("button")).toHaveCount(0);
-
-    await resend.click();
+    await link.click();
     await expect(page).toHaveURL(
       new RegExp(`/membri/${memberId(invited, "Laura")}$`),
     );
@@ -79,7 +76,7 @@ test.describe("invito scaduto", () => {
     await expect.poll(() => unreadCount(invited, "Giulia")).toBe(0);
   });
 
-  test("CA-1: una sola notifica per persona invitata, con il suo nome", async ({
+  test("CA-1: il giorno stesso è una riga del riepilogo, con lo stesso link", async ({
     page,
     baseURL,
     invited,
@@ -91,7 +88,7 @@ test.describe("invito scaduto", () => {
         recipient: "Giulia",
         actor: "Laura",
       },
-      WHEN,
+      at(0, "09:00"),
     );
     await insertAvviso(
       invited,
@@ -100,9 +97,14 @@ test.describe("invito scaduto", () => {
     );
     await open(page, baseURL, invited, "Giulia", { pause: false });
 
-    await expect(rows(page)).toHaveCount(2);
-    await expect(rowOf(page, "chiede un link nuovo")).toHaveCount(1);
-    await expect(rowOf(page, "Paolo ha accettato")).toHaveCount(1);
+    await expect(rows(page)).toHaveCount(0);
+    await expect(summaryRows(page)).toHaveCount(2);
+    await expect(
+      page.getByRole("link", { name: SENTENCE, exact: true }),
+    ).toHaveAttribute("href", `/membri/${memberId(invited, "Laura")}`);
+    await expect(
+      summaryRows(page).filter({ hasText: "Paolo ha accettato" }),
+    ).toHaveCount(1);
   });
 
   test("CA-1: se la persona invitata non è più nel Nest la notifica non c'è", async ({
@@ -117,7 +119,7 @@ test.describe("invito scaduto", () => {
         recipient: "Giulia",
         actor: "Laura",
       },
-      WHEN,
+      YESTERDAY,
     );
     await removeMember(invited, "Laura");
     await open(page, baseURL, invited, "Giulia", { pause: false });
@@ -138,7 +140,7 @@ test.describe("invito scaduto", () => {
         recipient: "Giulia",
         actor: "Laura",
       },
-      WHEN,
+      YESTERDAY,
     );
     await open(page, baseURL, invited, "Paolo", { pause: false });
 

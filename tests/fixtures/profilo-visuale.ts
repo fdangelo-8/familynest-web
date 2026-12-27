@@ -42,10 +42,44 @@ export async function freezeMail(page: Page) {
   }, FROZEN_MAIL);
 }
 
+/**
+ * Waits for React to take over the values of the rows: a text written by a
+ * test before that is put back by the hydration (#1055). A page without rows
+ * passes at once.
+ */
+export async function waitForHydratedRows(page: Page) {
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll(".riga-dato__valore-testo")].every((node) =>
+      Object.keys(node).some((key) => key.startsWith("__reactFiber")),
+    ),
+  );
+}
+
+/** The day the references of /profilo show in the «Password» row. */
+export const FROZEN_PASSWORD_DATE = "Cambiata il 12 dicembre";
+
+/**
+ * «Cambiata il …» is the real day the password of the test user was set: it
+ * comes from the database, so the page clock does not reach it (#1055).
+ * Replaced by a fixed day. A page without the row is left as it is.
+ */
+export async function freezePasswordDate(page: Page) {
+  await waitForHydratedRows(page);
+  await page.evaluate((text) => {
+    for (const node of document.querySelectorAll(".riga-dato__valore-testo")) {
+      if (node.textContent?.startsWith("Cambiata il ")) {
+        node.textContent = text;
+      }
+    }
+  }, FROZEN_PASSWORD_DATE);
+}
+
 /** Pins the pointer away and shoots: no hover state in the reference. */
 export async function shoot(page: Page, name: string, fullPage = true) {
   await page.mouse.move(0, 0);
+  await waitForHydratedRows(page);
   await freezeMail(page);
+  await freezePasswordDate(page);
   await expect(page).toHaveScreenshot(name, { fullPage });
 }
 

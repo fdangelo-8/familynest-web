@@ -58,7 +58,7 @@ Una sola riga per «Tocca a te» e «In casa». Ordine nel DOM: pallino (o icona
 - **`__sotto` (`p`):** 400 `--text-corpo-*` (15/22), `--color-inchiostro-2`.
 - **`.notifica--da-leggere`:** `__titolo` 600 (`--weight-forte`).
 - **`__etichetta`:** il `Tag variant="allerta"` «Scaduta», area `coda`, `justify-self: end`; al 200% va a capo dentro la sua colonna.
-- **`__punto`:** `span` 8 × 8 (`--size-pallino-urgente`), `--radius-tondo`, fondo `--color-inchiostro`, area `coda`, `align-self: start` (in tavola sta in alto, all'altezza del pallino), `aria-hidden`.
+- **`__punto`:** `span` 8 × 8 (`--size-pallino-urgente`), `--radius-tondo`, fondo `--color-pieno` (non `--color-inchiostro`: per la regola del tema scuro di #634, controllata dal CA-13 di `tema-scuro.spec.ts`, ogni fondo pieno usa `--color-pieno`, mai l'inchiostro, che al buio diventa chiaro), area `coda`, `align-self: start` (in tavola sta in alto, all'altezza del pallino), `aria-hidden`.
 - **`__azioni`:** area `azioni`, `display: flex`, `flex-wrap: wrap`, `align-items: center`, `column-gap: var(--space-6)`, `row-gap: var(--space-2)`, `margin-block-start: var(--space-2)`.
 - **`a.notifica`** (righe di «In casa» con destinazione): il `li` contiene un solo `a.notifica` con la stessa griglia; mouse `--color-carta-2`, premuto `--color-premuto`, transizione in `--durata-rapida`; fuoco con l'anello globale.
 - **Uscita:** `.notifica--esce` porta `opacity` a 0 in `--durata-rapida` con `--curva`, poi la riga si toglie (niente animazione d'altezza). Ritorno con «Annulla»: `@starting-style` da `opacity: 0` in `--durata-rapida`. Con il movimento ridotto è già una dissolvenza breve: resta uguale.
@@ -173,7 +173,7 @@ Per ogni tipo: titolo · riga sotto · azioni · icona quando manca la persona.
 
 **Aree di tocco:** `.btn--piccolo` da 40 a 44 con il `::before` già nel codice; `.btn-link` 44; righe del riepilogo 48; righe di «In casa» almeno 66; link della testata 44. Tra «Fatta» e «Sposta la data» ci sono 24: le aree non si toccano.
 
-**Contrasti, chiaro:** testo su `--color-carta-2` 14,51:1; secondario su `--color-carta-2` 5,40:1; secondario sul bianco 5,86:1; «Scaduta» 5,78:1; testo del pulsante quieto 14,51:1; punto `--color-inchiostro` sul bianco 15,76:1 (segno, oltre 3:1, e non è l'unico segno: ci sono il grassetto e il testo nascosto). La freccia `--color-inchiostro-3` (2,98:1) è decorativa: la riga è un link con un nome. Il pulsante quieto si riconosce dal testo, non dal fondo: per WCAG 1.4.11 basta. **Scuro:** solo ruoli della tavolozza, coppie già controllate dal test di #634.
+**Contrasti, chiaro:** testo su `--color-carta-2` 14,51:1; secondario su `--color-carta-2` 5,40:1; secondario sul bianco 5,86:1; «Scaduta» 5,78:1; testo del pulsante quieto 14,51:1; punto `--color-pieno` sul bianco 15,76:1 (al buio 3,74:1 su `--color-carta` e 3,19:1 su `--color-superficie`) (segno, oltre 3:1, e non è l'unico segno: ci sono il grassetto e il testo nascosto). La freccia `--color-inchiostro-3` (2,98:1) è decorativa: la riga è un link con un nome. Il pulsante quieto si riconosce dal testo, non dal fondo: per WCAG 1.4.11 basta. **Scuro:** solo ruoli della tavolozza, coppie già controllate dal test di #634.
 
 **Movimento ridotto:** uscita e ritorno delle righe sono già dissolvenze brevi (`--durata-rapida`); nessuna regola in più.
 

@@ -3,15 +3,18 @@ import {
   at,
   bell,
   day,
+  EMPTY,
   expect,
   insertAvviso,
   loaded,
   newRows,
   open,
-  openLink,
   PATH,
   rowOf,
   rows,
+  section,
+  subOf,
+  summaryRows,
   test,
   textOf,
   unreadCount,
@@ -20,18 +23,16 @@ import {
 } from "../fixtures/notifiche";
 import type { CasaNest } from "../fixtures/notifiche";
 
-// Notifiche (#613, PR #629): the five kinds of avviso of #511 on the page and
-// in the bell: CA-2 and CA-3.
-//
-// These tests insert rows of the kinds and with the columns of the database of
-// #612 (already merged).
-//
-// The clock of the browser is on T, the most recent Tuesday, at 12:00: the
-// events are on day(1), so the texts say «domani».
+// Notifiche (#613, redrawn by #543): the five kinds of avviso of #511 on the
+// page and in the bell. Reminders and requests of an event still to come are
+// rows of «Tocca a te»; the others are only to know (summary the day they
+// arrive, «In casa» after). The clock of the browser is on T, the most recent
+// Tuesday, at 12:00: the events are on day(1), so the texts say «domani».
 
 test.use({ locale: "it-IT", timezoneId: "Europe/Rome" });
 
-const WHEN = at(0, "09:00");
+const TODAY = at(0, "09:00");
+const YESTERDAY = at(-1, "09:00");
 
 async function swimming(nest: CasaNest, title: string, members: string[]) {
   return createEvent(nest, "Paolo", {
@@ -73,7 +74,7 @@ test.describe("avvisi nuovi", () => {
     await insertAvviso(
       nest,
       { kind: "member_joined", recipient: "Giulia", actor: "Paolo" },
-      at(0, "08:00"),
+      at(-1, "08:00"),
     );
     await insertAvviso(
       nest,
@@ -118,7 +119,7 @@ test.describe("avvisi nuovi", () => {
         otherOccurrence: day(1),
         subject: "Giulia",
       },
-      at(0, "08:40"),
+      at(-1, "08:40"),
     );
     await insertAvviso(
       nest,
@@ -131,7 +132,7 @@ test.describe("avvisi nuovi", () => {
         otherOccurrence: day(1),
         subject: "Leo",
       },
-      at(0, "08:50"),
+      at(-1, "08:50"),
     );
     await insertAvviso(
       nest,
@@ -165,52 +166,38 @@ test.describe("avvisi nuovi", () => {
     await counted.click();
     await expect(page).toHaveURL(/\/notifiche$/);
     await expect(rows(page)).toHaveCount(8);
-    await expect(newRows(page)).toHaveCount(8);
+    await expect(section(page, "tocca").getByTestId("notifica")).toHaveCount(5);
+    await expect(newRows(page)).toHaveCount(3);
 
     await expect(textOf(rowOf(page, "ha accettato l'invito"))).toHaveText(
-      "Nuova. Paolo ha accettato l'invito: ora avete lo stesso calendario e le stesse liste.",
-    );
-    await expect(textOf(rowOf(page, "Promemoria"))).toHaveText(
-      "Nuova. Promemoria: Nuoto, domani alle 17:00.",
-    );
-    await expect(textOf(rowOf(page, "Calcio"))).toHaveText(
-      "Nuova. Tocca a te portare, domani alle 17:00: Calcio.",
-    );
-    await expect(textOf(rowOf(page, "Tocca a te riprendere"))).toHaveText(
-      "Nuova. Tocca a te riprendere, domani alle 18:00: Danza.",
+      "Da leggere. Paolo ha accettato l'invito: ora avete lo stesso calendario e le stesse liste.",
     );
     await expect(textOf(rowOf(page, "Sei in due posti insieme"))).toHaveText(
-      "Nuova. Domani, alla stessa ora: Pediatra e Dentista. Sei in due posti insieme.",
+      "Da leggere. Domani, alla stessa ora: Pediatra e Dentista. Sei in due posti insieme.",
     );
     await expect(textOf(rowOf(page, "Riguarda Leo"))).toHaveText(
-      "Nuova. Domani, alla stessa ora: Basket e Inglese. Riguarda Leo.",
+      "Da leggere. Domani, alla stessa ora: Basket e Inglese. Riguarda Leo.",
     );
-    await expect(textOf(rowOf(page, "ti chiede di portare"))).toHaveText(
-      "Nuova. Paolo ti chiede di portare, domani alle 17:00: Judo.",
-    );
-    await expect(textOf(rowOf(page, "ti chiede di riprendere"))).toHaveText(
-      "Nuova. Paolo ti chiede di riprendere, domani alle 18:00: Danza.",
-    );
-
-    // The three kinds on an event have «Apri»; the overlap goes to the event
-    // that starts first (Pediatra at 17:00, before Dentista at 17:30).
-    await expect(openLink(rowOf(page, "Calcio"))).toHaveAttribute(
-      "href",
-      `/impegni/${escort}?giorno=${day(1)}`,
-    );
+    // The overlap goes to the event that starts first (Pediatra, 17:00).
     await expect(
-      openLink(rowOf(page, "Tocca a te riprendere")),
-    ).toHaveAttribute("href", `/impegni/${pickup}?giorno=${day(1)}`);
-    await expect(
-      openLink(rowOf(page, "Sei in due posti insieme")),
+      rowOf(page, "Sei in due posti insieme").getByRole("link"),
     ).toHaveAttribute("href", `/impegni/${mineA}?giorno=${day(1)}`);
 
-    // The request to pick up has «Vedi l'impegno», not «Apri».
-    const pickupRequest = rowOf(page, "ti chiede di riprendere");
-    await expect(openLink(pickupRequest)).toHaveCount(0);
-    await expect(
-      pickupRequest.getByRole("link", { name: "Vedi l'impegno" }),
-    ).toHaveAttribute("href", `/impegni/${pickup}?giorno=${day(1)}`);
+    for (const [title, sub, id] of [
+      ["Nuoto", "Domani alle 17:00", reminder],
+      ["Portare: Calcio", "Domani alle 17:00", escort],
+      ["Riprendere: Danza", "Domani alle 18:00", pickup],
+      ["Paolo ti chiede di portare: Judo", "Domani alle 17:00", request],
+      ["Paolo ti chiede di riprendere: Danza", "Domani alle 18:00", pickup],
+    ] as const) {
+      const row = rows(page).filter({
+        has: page.getByText(title, { exact: true }),
+      });
+      await expect(subOf(row)).toHaveText(sub);
+      await expect(
+        row.getByRole("link", { name: "Vedi l'impegno", exact: true }),
+      ).toHaveAttribute("href", `/impegni/${id}?giorno=${day(1)}`);
+    }
 
     // Opening the page reads them all, like the other kinds.
     await expect.poll(() => unreadCount(nest, "Giulia")).toBe(0);
@@ -233,7 +220,7 @@ test.describe("avvisi nuovi", () => {
     await insertAvviso(
       nest,
       { kind: "member_joined", recipient: "Giulia", actor: "Paolo" },
-      WHEN,
+      YESTERDAY,
     );
     await open(page, baseURL, nest, "Giulia", { pause: false });
 
@@ -242,31 +229,6 @@ test.describe("avvisi nuovi", () => {
     await expect(row.getByRole("link")).toHaveCount(0);
     await expect(row.getByRole("button")).toHaveCount(0);
     await expect.poll(() => unreadCount(nest, "Giulia")).toBe(0);
-  });
-
-  test("CA-2: gli avvisi sull'impegno hanno «Apri», che porta all'impegno", async ({
-    page,
-    baseURL,
-    nest,
-  }) => {
-    const id = await swimming(nest, "Nuoto", ["Giulia"]);
-    await insertAvviso(
-      nest,
-      {
-        kind: "event_reminder",
-        recipient: "Giulia",
-        eventId: id,
-        occurrence: day(1),
-      },
-      WHEN,
-    );
-    await open(page, baseURL, nest, "Giulia", { pause: false });
-
-    const link = openLink(rowOf(page, "Promemoria: Nuoto"));
-    await expect(link).toHaveAttribute(
-      "href",
-      `/impegni/${id}?giorno=${day(1)}`,
-    );
   });
 
   test("CA-3: ride_request ha «Vedi l'impegno», che porta all'impegno, e non «Apri»", async ({
@@ -285,15 +247,15 @@ test.describe("avvisi nuovi", () => {
         occurrence: day(1),
         leg: "escort",
       },
-      WHEN,
+      TODAY,
     );
     await open(page, baseURL, nest, "Giulia", { pause: false });
 
     const row = rowOf(page, "ti chiede di portare");
-    await expect(textOf(row)).toHaveText(
-      "Nuova. Paolo ti chiede di portare, domani alle 17:00: Nuoto.",
-    );
-    await expect(openLink(row)).toHaveCount(0);
+    await expect(textOf(row)).toHaveText("Paolo ti chiede di portare: Nuoto");
+    await expect(
+      row.getByRole("link", { name: "Apri", exact: true }),
+    ).toHaveCount(0);
     const link = row.getByRole("link", { name: "Vedi l'impegno", exact: true });
     await expect(link).toHaveAttribute(
       "href",
@@ -314,7 +276,7 @@ test.describe("avvisi nuovi", () => {
     await insertAvviso(
       nest,
       { kind: "member_joined", recipient: "Giulia", actor: "Paolo" },
-      WHEN,
+      YESTERDAY,
     );
     await insertAvviso(
       nest,
@@ -324,15 +286,15 @@ test.describe("avvisi nuovi", () => {
         eventId: id,
         occurrence: day(1),
       },
-      WHEN,
+      TODAY,
     );
 
     // Same Nest, another recipient: nothing, and the bell stays quiet.
     await open(page, baseURL, nest, "Paolo", { pause: false });
-    await expect(page.getByText("Tutto tranquillo")).toBeVisible();
+    await expect(page.getByText(EMPTY)).toBeVisible();
     await expect(rows(page)).toHaveCount(0);
+    await expect(summaryRows(page)).toHaveCount(0);
     await expect(page.getByText("ha accettato l'invito")).toHaveCount(0);
-    await expect(page.getByText("Promemoria")).toHaveCount(0);
     expect(await unreadCount(nest, "Paolo")).toBe(0);
     expect(await unreadCount(nest, "Giulia")).toBe(2);
 
@@ -346,13 +308,13 @@ test.describe("avvisi nuovi", () => {
       at(0, "12:00"),
       async (other) => {
         await expect(other).toHaveURL(new RegExp(`${PATH}$`));
-        await expect(other.getByText("Tutto tranquillo")).toBeVisible();
+        await expect(other.getByText(EMPTY)).toBeVisible();
         await expect(other.getByText("Nuoto")).toHaveCount(0);
       },
     );
   });
 
-  test("CA-2: stato vuoto, senza avvisi la pagina dice «Tutto tranquillo» e la campanella è a zero", async ({
+  test("CA-2: stato vuoto, senza avvisi la pagina dice «Niente di nuovo» e la campanella è a zero", async ({
     page,
     baseURL,
     solo,
@@ -363,7 +325,7 @@ test.describe("avvisi nuovi", () => {
 
     await page.goto(PATH);
     await loaded(page);
-    await expect(page.getByText("Tutto tranquillo")).toBeVisible();
+    await expect(page.getByText(EMPTY)).toBeVisible();
     await expect(rows(page)).toHaveCount(0);
   });
 });

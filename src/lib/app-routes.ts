@@ -296,17 +296,15 @@ const ROUTES: readonly RouteDef[] = [
   {
     path: "/notifiche",
     nav: null,
-    // «Notifiche» is the h1 of the page on the phone, and the gear leads to
-    // the settings of the notifications.
+    // The page writes its own h1; on the phone the header has the written
+    // link «Impostazioni», on a computer the title is the one of the bar (A10).
     phone: {
       kind: "detail",
       fallback: "/oggi",
-      title: it.shell.notifications,
-      titleIsHeading: true,
-      link: SETTINGS_LINK,
+      link: { ...SETTINGS_LINK, text: it.shell.settingsTitle },
     },
     bottomNav: true,
-    desktop: { title: it.shell.notifications },
+    desktop: { title: it.shell.notifications, titleHidden: true },
     back: "/oggi",
   },
   // Search (#40): the field with «Annulla» is the bar.

@@ -72,6 +72,8 @@ async function insertLinkRequest(
       recipient_member_id: recipientId,
       kind: "invitation_link_requested",
       actor_member_id: lauraId,
+      // Yesterday: a row of «In casa» on the page (#543).
+      created_at: new Date(Date.now() - DAY).toISOString(),
     });
   if (error) throw new Error("Avviso di prova non inserito");
 }
@@ -85,6 +87,7 @@ async function insertOtherNotice(nest: NestA, actorId: string) {
       recipient_member_id: nest.ids["Marco"]!,
       kind: "member_joined",
       actor_member_id: actorId,
+      created_at: new Date(Date.now() - DAY).toISOString(),
     });
   if (error) throw new Error("Avviso di prova non inserito");
 }
@@ -192,13 +195,14 @@ test.describe("invito scaduto da oltre 30 giorni", () => {
       ).toBeVisible();
 
       await page.goto("/notifiche");
-      const rows = page.locator("li.riga-notifica");
-      const row = rows.filter({ hasText: "chiede un link nuovo" });
+      const row = page
+        .getByTestId("notifica")
+        .filter({ hasText: "chiede un link nuovo" });
       await expect(row).toHaveCount(1);
-      await expect(row.locator("p.riga-notifica__testo")).toHaveText(SENTENCE);
-      await expect(row).not.toHaveClass(/is-nuova/);
+      await expect(row.locator(".notifica__titolo")).toHaveText(SENTENCE);
+      await expect(row.locator(".notifica__punto")).toHaveCount(0);
       // The other notice is still new: only Laura's was read.
-      await expect(page.locator("li.riga-notifica.is-nuova")).toHaveCount(1);
+      await expect(page.locator(".notifica--da-leggere")).toHaveCount(1);
     });
   });
 

@@ -4,11 +4,13 @@ import { hasTestUser, signInAs } from "../fixtures/visual-login";
 // A16 · Spazi (#549): references of /spazi at 390 and 1280 px (the two
 // Playwright projects).
 //
-// Today no space has its page (hasAppRoute is false for all of them), so the
-// only state the browser can reach is «nessuno spazio visibile»: the single
-// row «Il tuo Nest» (phone) or the row in the left column (computer). Tiles,
-// rows, the notes, the loading skeleton and the update error need a space
-// with its route (A15, A25c): they get their references with those pages.
+// Since A15 (#548) «Liste dei desideri» has its page, so Nest A sees its tile.
+// «Il tuo Nest» is in the page on the phone and only in the sidebar on a
+// computer. The screenshot names are the original ones of A16.
+//
+// The test must wait for the tile, which exists only after the read (#1051):
+// the server always draws the phone shape, so before hydration a computer also
+// has the row «Il tuo Nest» in the page, for a moment.
 
 test.use({
   locale: "it-IT",
@@ -26,23 +28,27 @@ test.beforeEach(async ({ page, context, baseURL }) => {
 });
 
 async function openSpazi(page: Page) {
+  const main = page.getByRole("main");
   await expect(async () => {
     await page.goto("/spazi");
     await expect(
-      page.getByRole("main").getByRole("link", { name: /^Il tuo Nest/ }),
+      main.getByRole("link", { name: /^Liste dei desideri/ }),
     ).toBeVisible({ timeout: 10_000 });
   }).toPass({ timeout: 60_000 });
+  await expect(main.getByRole("link", { name: /^Il tuo Nest/ })).toHaveCount(
+    test.info().project.name === "mobile" ? 1 : 0,
+  );
   await page.evaluate(() => document.fonts.ready);
   await page.waitForLoadState("load");
   await page.mouse.move(0, 0);
 }
 
-test("A16: nessuno spazio visibile, solo «Il tuo Nest»", async ({ page }) => {
+test("A16: /spazi con «Liste dei desideri»", async ({ page }) => {
   await openSpazi(page);
   await expect(page).toHaveScreenshot("nessuno-spazio.png", { fullPage: true });
 });
 
-test("A16: nessuno spazio visibile, tema scuro", async ({ page }) => {
+test("A16: /spazi con «Liste dei desideri», tema scuro", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await openSpazi(page);
   await expect(page).toHaveScreenshot("nessuno-spazio-scuro.png", {

@@ -11,29 +11,31 @@ import {
   at,
   bell,
   day,
+  EMPTY,
   expect,
   freeFridayScene,
   memberId,
   notificationRows,
   open,
-  openLink,
   pageText,
   removeMember,
   retime,
   rowOf,
   rows,
   runJob,
+  section,
   setPreference,
   stamp,
+  subOf,
+  summaryRows,
   T,
   test,
   textOf,
-  timeOf,
   userOf,
   withPageAt,
 } from "../fixtures/notifiche";
 
-// Notifiche (#39), notifications: birth, text and recipients.
+// Notifiche (#39, redrawn by #543), notifications: birth, text and recipients.
 // CA-9 ... CA-21 and CA-44 ... CA-49, plus the change of a single occurrence.
 //
 // The notifications are born the way the app makes them: a thing to do
@@ -41,8 +43,10 @@ import {
 // jobs of 8:00, 9:00 and 19:00 (the test function of the database, with the
 // administrative key, for the instant of the criterion). `created_at` of the
 // ones born "now" is moved to the day and hour of the criterion. The clock of
-// the browser is on T, the most recent Tuesday (the «martedì 20 ottobre» of the
-// criteria): the dates of the criteria are T plus a number of days.
+// the browser is on T, the most recent Tuesday: the dates of the criteria are
+// T plus a number of days. What asks for something is a row of «Tocca a te»;
+// what is only to know is in the summary the day it arrives and in «In casa»
+// from the day after.
 
 test.use({ locale: "it-IT", timezoneId: "Europe/Rome" });
 
@@ -50,7 +54,7 @@ const FIRMARE = "Firmare autorizzazione gita";
 const CARTA = "Rinnovo carta d'identità di Leo";
 
 test.describe("da fare assegnato", () => {
-  test("CA-9: la riga dice chi ha assegnato, la scadenza, l'ora, e ha «Fatto» e «Apri» collegati al testo", async ({
+  test("CA-9: la riga di «Tocca a te» dice chi ha assegnato e la scadenza, e ha «Fatto» e «Apri» collegati al testo", async ({
     page,
     baseURL,
     nest,
@@ -58,23 +62,26 @@ test.describe("da fare assegnato", () => {
     await assign(nest, FIRMARE, { due: day(3), when: at(0, "09:15") });
     await open(page, baseURL, nest, "Giulia");
 
-    await expect(page.locator("h2.sezione__titolo")).toHaveText(["Oggi"]);
-    const row = rowOf(page, FIRMARE);
+    const row = section(page, "tocca").getByTestId("notifica");
     await expect(row).toHaveCount(1);
-    await expect(textOf(row)).toContainText(
-      `Paolo ti ha assegnato ${FIRMARE}, entro ${weekdayName(day(3))}.`,
+    await expect(textOf(row)).toHaveText(FIRMARE);
+    await expect(subOf(row)).toHaveText(
+      `Da Paolo, entro ${weekdayName(day(3))}`,
     );
-    await expect(textOf(row).locator("b")).toHaveText(["Paolo", FIRMARE]);
-    await expect(timeOf(row)).toHaveText("9:15");
     await expect(row.locator(".avatar")).toHaveText("P");
     await expect(row.locator(".avatar")).toHaveAttribute("aria-hidden", "true");
 
-    const textId = await textOf(row).getAttribute("id");
-    expect(textId).toBeTruthy();
+    const titleId = await textOf(row).getAttribute("id");
+    const subId = await subOf(row).getAttribute("id");
+    expect(titleId).toBeTruthy();
     const done = row.getByRole("button", { name: "Fatto", exact: true });
-    const openButton = openLink(row);
-    await expect(done).toHaveAttribute("aria-describedby", textId!);
-    await expect(openButton).toHaveAttribute("aria-describedby", textId!);
+    const openButton = row.getByRole("link", { name: "Apri", exact: true });
+    for (const control of [done, openButton]) {
+      await expect(control).toHaveAttribute(
+        "aria-describedby",
+        `${titleId} ${subId}`,
+      );
+    }
     await expect(openButton).toHaveAttribute("href", "/casa/da-fare");
   });
 
@@ -105,7 +112,7 @@ test.describe("da fare assegnato", () => {
     await setPreference(nest, "Giulia", "assigned_todos", true);
     expect(await notificationRows(nest, "Giulia")).toHaveLength(0);
     await open(page, baseURL, nest, "Giulia");
-    await expect(page.getByText("Tutto tranquillo")).toBeVisible();
+    await expect(page.getByText(EMPTY)).toBeVisible();
     await expect(rows(page)).toHaveCount(0);
   });
 
@@ -127,7 +134,7 @@ test.describe("da fare assegnato", () => {
     await open(page, baseURL, nest, "Giulia", { path: "/oggi", pause: false });
     await expect(bell(page)).toHaveAttribute("aria-label", "Notifiche");
     await page.goto("/notifiche");
-    await expect(page.getByText("Tutto tranquillo")).toBeVisible();
+    await expect(page.getByText(EMPTY)).toBeVisible();
     await expect(rowOf(page, FIRMARE)).toHaveCount(0);
   });
 
@@ -153,7 +160,7 @@ test.describe("da fare assegnato", () => {
     await open(page, baseURL, nest, "Giulia", { path: "/oggi", pause: false });
     await expect(bell(page)).toHaveAttribute("aria-label", "Notifiche");
     await page.goto("/notifiche");
-    await expect(page.getByText("Tutto tranquillo")).toBeVisible();
+    await expect(page.getByText(EMPTY)).toBeVisible();
     await expect(rowOf(page, FIRMARE)).toHaveCount(0);
   });
 
@@ -169,12 +176,10 @@ test.describe("da fare assegnato", () => {
     });
     await open(page, baseURL, nest, "Giulia");
 
-    await expect(textOf(rowOf(page, "Ritirare le foto"))).toContainText(
-      "Paolo ti ha assegnato Ritirare le foto.",
-    );
+    await expect(subOf(rowOf(page, "Ritirare le foto"))).toHaveText("Da Paolo");
     const far = `${weekdayName(day(9))} ${dateText(T, day(9))}`;
-    await expect(textOf(rowOf(page, "Comprare il regalo"))).toContainText(
-      `Paolo ti ha assegnato Comprare il regalo, entro ${far}.`,
+    await expect(subOf(rowOf(page, "Comprare il regalo"))).toHaveText(
+      `Da Paolo, entro ${far}`,
     );
   });
 
@@ -189,13 +194,13 @@ test.describe("da fare assegnato", () => {
     await open(page, baseURL, nest, "Giulia", { path: "/oggi", pause: false });
     await expect(bell(page)).toHaveAttribute("aria-label", "Notifiche");
     await page.goto("/notifiche");
-    await expect(page.getByText("Tutto tranquillo")).toBeVisible();
-    await expect(rowOf(page, "ti ha assegnato")).toHaveCount(0);
+    await expect(page.getByText(EMPTY)).toBeVisible();
+    await expect(rowOf(page, FIRMARE)).toHaveCount(0);
   });
 });
 
 test.describe("scadenza vicina", () => {
-  test("CA-12: il lavoro delle 9:00 scrive una notifica per persona, con la nota e il rosso se urgente, senza doppioni", async ({
+  test("CA-12: il lavoro delle 9:00 scrive una notifica per persona, senza doppioni, e la riga dice quando scade", async ({
     page,
     baseURL,
     nest,
@@ -211,16 +216,12 @@ test.describe("scadenza vicina", () => {
     expect(await notificationRows(nest, "Paolo")).toHaveLength(1);
 
     await open(page, baseURL, nest, "Giulia");
-    const row = rowOf(page, CARTA);
+    const row = section(page, "tocca").getByTestId("notifica");
     await expect(row).toHaveCount(1);
-    await expect(textOf(row)).toContainText(
-      `${CARTA} scade tra 7 giorni. Serve per il viaggio.`,
-    );
-    await expect(timeOf(row)).toHaveText("9:00");
-    await expect(
-      row.locator('.icona-riquadro use[href="#i-file-clock"]'),
-    ).toHaveCount(1);
-    await expect(row.locator(".t-allerta")).toHaveText("tra 7 giorni");
+    await expect(textOf(row)).toHaveText(CARTA);
+    await expect(subOf(row)).toHaveText("Scade tra 7 giorni");
+    await expect(row.locator(".avatar")).toHaveText("L");
+    await expect(row.getByText("Scaduta")).toHaveCount(0);
 
     expect(await runJob(nest, "deadline_reminders", at(0, "09:00"))).toBe(0);
     expect(await notificationRows(nest)).toHaveLength(2);
@@ -259,11 +260,11 @@ test.describe("scadenza vicina", () => {
     expect(await notificationRows(nest, "Giulia")).toHaveLength(0);
 
     await open(page, baseURL, nest, "Giulia");
-    await expect(page.getByText("Tutto tranquillo")).toBeVisible();
+    await expect(page.getByText(EMPTY)).toBeVisible();
     expect(await pageText(page)).not.toContain("carta d'identità");
   });
 
-  test("CA-45: a 30 giorni la scadenza non è rossa", async ({
+  test("CA-45: una scadenza a 30 giorni non ha l'etichetta «Scaduta»", async ({
     page,
     baseURL,
     nest,
@@ -277,10 +278,8 @@ test.describe("scadenza vicina", () => {
 
     await open(page, baseURL, nest, "Giulia");
     const row = rowOf(page, "Passaporto di Leo");
-    await expect(textOf(row)).toContainText(
-      "Passaporto di Leo scade tra 30 giorni.",
-    );
-    await expect(row.locator(".t-allerta")).toHaveCount(0);
+    await expect(subOf(row)).toHaveText("Scade tra 30 giorni");
+    await expect(row.getByText("Scaduta")).toHaveCount(0);
   });
 });
 
@@ -293,7 +292,7 @@ test.describe("cambio d'orario", () => {
     members: ["Giulia", "Paolo"],
   };
 
-  test("CA-15: Giulia vede chi ha spostato l'impegno e «Apri» porta al giorno nuovo; Paolo non ha notifiche", async ({
+  test("CA-15: Giulia vede chi ha spostato l'impegno e la riga porta al giorno nuovo; Paolo non ha notifiche", async ({
     page,
     baseURL,
     nest,
@@ -309,16 +308,17 @@ test.describe("cambio d'orario", () => {
     const mine = await notificationRows(nest, "Giulia");
     expect(mine).toHaveLength(1);
     expect(mine[0]?.kind).toBe("event_time_changed");
-    await stamp(nest, { event_id: id }, { createdAt: at(0, "10:00") });
+    await stamp(nest, { event_id: id }, { createdAt: at(-1, "10:00") });
 
     await open(page, baseURL, nest, "Giulia");
-    const row = rowOf(page, "ha spostato");
+    const row = section(page, "casa").getByTestId("notifica");
     await expect(row).toHaveCount(1);
     await expect(textOf(row)).toContainText(
       `Paolo ha spostato Nuoto: ora è ${weekdayName(day(2))} alle 17:30.`,
     );
+    await expect(subOf(row)).toHaveText("Ieri, 10:00");
     await expect(row.locator(".avatar")).toHaveText("P");
-    await expect(openLink(row)).toHaveAttribute(
+    await expect(row.getByRole("link")).toHaveAttribute(
       "href",
       `/impegni/${id}?giorno=${day(2)}`,
     );
@@ -377,7 +377,7 @@ test.describe("cambio d'orario", () => {
     const mine = await notificationRows(nest, "Giulia");
     expect(mine).toHaveLength(1);
     expect(mine[0]?.event_id).toBe(sharedId);
-    await stamp(nest, { event_id: sharedId }, { createdAt: at(0, "10:00") });
+    await stamp(nest, { event_id: sharedId }, { createdAt: at(-1, "10:00") });
 
     await open(page, baseURL, nest, "Giulia");
     await expect(textOf(rowOf(page, "Colloquio"))).toContainText(
@@ -419,14 +419,14 @@ test.describe("cambio d'orario", () => {
     };
     const id = await createEvent(nest, "Paolo", spec);
     await retime(nest, "Paolo", id, spec, { from: "18:00", to: "19:00" });
-    await stamp(nest, { event_id: id }, { createdAt: at(0, "10:00") });
+    await stamp(nest, { event_id: id }, { createdAt: at(-1, "10:00") });
 
     await open(page, baseURL, nest, "Giulia");
     const row = rowOf(page, "ha spostato");
     await expect(textOf(row)).toContainText(
       "Paolo ha spostato Inglese: ora è lunedì alle 18:00.",
     );
-    await expect(openLink(row)).toHaveAttribute(
+    await expect(row.getByRole("link")).toHaveAttribute(
       "href",
       `/impegni/${id}?giorno=${day(6)}`,
     );
@@ -455,14 +455,14 @@ test.describe("cambio d'orario", () => {
       notes: null,
       escort: null,
     });
-    await stamp(nest, { event_id: id }, { createdAt: at(0, "10:00") });
+    await stamp(nest, { event_id: id }, { createdAt: at(-1, "10:00") });
 
     await open(page, baseURL, nest, "Giulia");
     const row = rowOf(page, "ha spostato");
     await expect(textOf(row)).toContainText(
       "Paolo ha spostato Inglese: ora è lunedì alle 19:00.",
     );
-    await expect(openLink(row)).toHaveAttribute(
+    await expect(row.getByRole("link")).toHaveAttribute(
       "href",
       `/impegni/${id}?giorno=${day(6)}`,
     );
@@ -491,13 +491,13 @@ test.describe("cambio d'orario", () => {
     expect(await notificationRows(nest, "Giulia")).toHaveLength(0);
 
     await open(page, baseURL, nest, "Giulia");
-    await expect(page.getByText("Tutto tranquillo")).toBeVisible();
+    await expect(page.getByText(EMPTY)).toBeVisible();
     const text = await pageText(page);
     expect(text).not.toContain("ha aggiunto");
     expect(text).not.toContain("ha eliminato");
   });
 
-  test("CA-49: «Apri» di un cambio d'orario porta all'impegno nel giorno nuovo", async ({
+  test("CA-49: la riga di un cambio d'orario porta all'impegno nel giorno nuovo", async ({
     page,
     baseURL,
     nest,
@@ -509,10 +509,10 @@ test.describe("cambio d'orario", () => {
       from: "17:30",
       to: "18:30",
     });
-    await stamp(nest, { event_id: id }, { createdAt: at(0, "10:00") });
+    await stamp(nest, { event_id: id }, { createdAt: at(-1, "10:00") });
 
     await open(page, baseURL, nest, "Giulia", { pause: false });
-    await openLink(rowOf(page, "ha spostato")).click();
+    await rowOf(page, "ha spostato").getByRole("link").click();
     await expect(page).toHaveURL(
       new RegExp(`/impegni/${id}\\?giorno=${day(2)}$`),
     );
@@ -531,12 +531,28 @@ test.describe("liberi insieme", () => {
     expect(mine).toHaveLength(1);
     expect(mine[0]?.kind).toBe("free_together");
     expect(mine[0]?.evening_date).toBe(day(3));
+    await stamp(nest, { kind: "free_together" }, { createdAt: at(0, "08:00") });
 
     const viewport = page.viewportSize();
     const phrase = (when: string) =>
       `${when} tu e Paolo siete liberi insieme dalle 18:00.`;
+
+    // The day it arrives it is a line of the summary.
+    await withPageAt(
+      browser,
+      viewport,
+      baseURL,
+      nest,
+      "Giulia",
+      at(0, "12:00"),
+      async (p) => {
+        await expect(
+          summaryRows(p).filter({ hasText: phrase("Venerdì sera") }),
+        ).toHaveCount(1);
+        await expect(rowOf(p, "liberi insieme")).toHaveCount(0);
+      },
+    );
     for (const [opened, expected] of [
-      [at(0, "12:00"), phrase("Venerdì sera")],
       [at(2, "12:00"), phrase("Domani sera")],
       [at(3, "12:00"), phrase("Stasera")],
     ] as const) {
@@ -553,7 +569,7 @@ test.describe("liberi insieme", () => {
           await expect(textOf(row)).toContainText(expected);
           await expect(row.locator("b")).toHaveText("liberi insieme");
           await expect(
-            row.locator(".icona-riquadro--insieme use[href='#i-heart']"),
+            row.locator(".notifica__icona use[href='#i-heart']"),
           ).toHaveCount(1);
           await expect(row.locator("button, a")).toHaveCount(0);
           await expect(p.getByText("Proponi qualcosa")).toHaveCount(0);
@@ -600,6 +616,11 @@ test.describe("liberi insieme", () => {
     const mine = await notificationRows(nest, "Giulia");
     expect(mine).toHaveLength(1);
     expect(mine[0]?.evening_date).toBe(day(3));
+    await stamp(
+      nest,
+      { kind: "free_together" },
+      { createdAt: at(-1, "08:00") },
+    );
 
     await open(page, baseURL, nest, "Giulia");
     await expect(textOf(rowOf(page, "liberi insieme"))).toContainText(
@@ -643,13 +664,13 @@ test.describe("spesa raggruppata", () => {
     await stamp(
       nest,
       { kind: "shopping_added" },
-      { createdAt: at(0, "19:00") },
+      { createdAt: at(-1, "19:00") },
     );
-    await open(page, baseURL, nest, "Giulia", { time: at(0, "20:00") });
+    await open(page, baseURL, nest, "Giulia");
     const row = rowOf(page, "alla spesa");
     await expect(textOf(row)).toContainText(
       "Paolo ha aggiunto 3 cose alla spesa.",
     );
-    await expect(timeOf(row)).toHaveText("19:00");
+    await expect(subOf(row)).toHaveText("Ieri, 19:00");
   });
 });

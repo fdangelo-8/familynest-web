@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { signInAs, skipReason, usersConfigured } from "../fixtures/auth";
+import { test as spesaTest } from "../fixtures/spesa";
 import {
   notifyEventsChanged,
   subscribeEventsChanged,
@@ -218,15 +219,16 @@ async function shortcutTakesN(
   );
 }
 
+const CA7_DESKTOP =
+  "CA-7: su desktop «n» apre Aggiungi; con Alt, in un campo o con un dialogo aperto no";
+
 test.describe("Tasto N", () => {
   test.beforeEach(() => {
     test.skip(!usersConfigured("A"), skipReason("A"));
   });
 
-  test("CA-7: su desktop «n» apre Aggiungi; con Alt, in un campo o con un dialogo aperto no", async ({
-    page,
-    baseURL,
-  }, testInfo) => {
+  // `spesaTest`: the shopping list is empty and no other test touches it meanwhile.
+  spesaTest(CA7_DESKTOP, async ({ page, baseURL }, testInfo) => {
     test.skip(testInfo.project.name !== "desktop", "Solo da 1024 px");
     await openPage(page, baseURL, "/calendario");
 
@@ -253,6 +255,14 @@ test.describe("Tasto N", () => {
     await page.goto("/casa/spesa");
     const field = page.getByRole("textbox", { name: "Aggiungi alla spesa" });
     await expect(field).toBeVisible();
+    // With an empty list (emptied by `spesaTest`) the field takes the focus by
+    // itself after loading (#1032, #1035). Wait for the skeleton to go and then
+    // for that focus, which comes just after, before leaving the field to try
+    // «n» outside of it.
+    await expect(page.getByTestId("spesa-caricamento")).toHaveCount(0);
+    await expect(field).toBeFocused();
+    await field.blur();
+    await expect(field).not.toBeFocused();
     // F5 (#506, §8): «n» presses «Nuovo impegno» where the top bar has it;
     // Casa has none, so «n» does nothing there.
     await page.keyboard.press("n");

@@ -1,7 +1,9 @@
 import { useId } from "react";
-import { ACCESS_SCENE as S } from "./palette";
+import { DayScene } from "./DayScene";
+import { ACCESS_SCENE as S, type SceneMoment } from "./palette";
 
-export type TodaySceneShape = "accesso";
+export type TodaySceneShape = "accesso" | "telefono" | "largo";
+export type { SceneMoment };
 
 /*
  * The colours live only inside the SVG (specification 553 §2.3, as in F6
@@ -33,10 +35,28 @@ const STAR_OPACITY = [0.42, 0.65, 0.89] as const;
 
 const round = (value: number) => Math.round(value * 10) / 10;
 
-export type TodaySceneProps = {
-  /** Only `"accesso"` for now (720 × 800); F6 (#507) adds the others */
-  shape: TodaySceneShape;
-};
+export type TodaySceneProps =
+  | {
+      /** The access pages: 720 × 800, fixed (evening in light, night in dark) */
+      shape: "accesso";
+    }
+  | {
+      /**
+       * Oggi (#507 F6): `"telefono"` 390 × 300, `"largo"` 768 × 300 for the
+       * tablet. The light theme shows `moment`, the dark one always the night.
+       */
+      shape: "telefono" | "largo";
+      moment: SceneMoment;
+    };
+
+/**
+ * The scene of the app: the access pages (`shape="accesso"`) and Oggi (F6
+ * #507, `DayScene`). See the two pictures for what each one draws.
+ */
+export function TodayScene(props: TodaySceneProps) {
+  if (props.shape === "accesso") return <AccessScene />;
+  return <DayScene shape={props.shape} moment={props.moment} />;
+}
 
 /**
  * The picture of the left half of the access pages (`.scena--accesso`): sky,
@@ -46,7 +66,8 @@ export type TodaySceneProps = {
  * the focus. It fills its container and is cut at the sides (`slice`) with
  * the house at the bottom centre.
  */
-export function TodayScene({ shape }: TodaySceneProps) {
+function AccessScene() {
+  const shape: TodaySceneShape = "accesso";
   const id = useId();
   const skyLight = `${id}-cielo-chiaro`;
   const skyDark = `${id}-cielo-scuro`;

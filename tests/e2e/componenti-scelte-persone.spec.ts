@@ -453,8 +453,9 @@ test.describe("Spunta, volti e pile", () => {
     });
     await page.mouse.move(0, 0);
     const box = (await open.boundingBox())!;
-    expect(Math.round(box.width)).toBe(24);
-    expect(Math.round(box.height)).toBe(24);
+    // #1028: the neutral tick is 26 px (it was 24).
+    expect(Math.round(box.width)).toBe(26);
+    expect(Math.round(box.height)).toBe(26);
     // 1.5 px, snapped by the browser to whole device pixels (1 px at 1x).
     expect(["1px", "1.5px"]).toContain(await css(open, "border-top-width"));
     expect(await css(open, "border-top-color")).toBe(

@@ -1,30 +1,21 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { toDayKey, toTimeFieldValue } from "@/lib/datetime";
-import { listCalendarEvents } from "@/lib/household-events";
+import { startOfDay, toDayKey } from "@/lib/datetime";
+import { failureOf, type NotificationFailure } from "@/lib/notifications";
 import type { Database } from "@/types/database";
-import {
-  buildDigest,
-  digestPeriod,
-  toDigestTime,
-  type DigestView,
-} from "@/lib/digest";
-import { failureOf } from "@/lib/notifications";
-import type { Member } from "./model";
-import type { Failure } from "./texts";
+import type { Member, SummaryData } from "./model";
 
 type Client = SupabaseClient<Database>;
 
 /** Who is reading and who is in the Nest. */
 export type PageContext = {
-  userId: string;
   /** null if the signed-in user has no member row (should not happen) */
   meId: string | null;
   members: Member[];
 };
 
-/** Morning summary: not there, there, or its own reading failed. */
-export type DigestState =
-  { kind: "none" } | { kind: "ready"; view: DigestView } | { kind: "error" };
+/** The reads of today for the summary, or their failure. */
+export type SummaryState =
+  { kind: "ready"; data: SummaryData } | { kind: "error" };
 
 /** The Nest members and the one of the reader. Null when it cannot be read. */
 export async function readContext(client: Client): Promise<PageContext | null> {
@@ -39,7 +30,6 @@ export async function readContext(client: Client): Promise<PageContext | null> {
       .order("id", { ascending: true });
     if (error || !data) return null;
     return {
-      userId,
       meId: data.find((member) => member.user_id === userId)?.id ?? null,
       members: data.map((member) => ({
         id: member.id,
@@ -54,76 +44,76 @@ export async function readContext(client: Client): Promise<PageContext | null> {
 }
 
 /**
- * The morning summary of today (#39 §3): there from the time chosen in the
- * profile until midnight, only when the switch «Sintesi del mattino» is on.
- * Reads the events and the things to do only when the summary is due.
+ * «Da stamattina»: from 00:00 of today in Rome, the things somebody else added
+ * to the shopping list (only how many) and did among the things to do the
+ * reader can see. A failed read fails the whole summary, never a part of it.
  */
-export async function readDigest(
+export async function readSummary(
   client: Client,
   context: PageContext,
   now: Date,
-): Promise<DigestState> {
+): Promise<SummaryState> {
+  if (context.meId === null) return { kind: "error" };
+  const since = startOfDay(toDayKey(now)).toISOString();
   try {
-    const [profile, preferences] = await Promise.all([
+    const [shopping, todos] = await Promise.all([
       client
-        .from("profiles")
-        .select("morning_digest_time, start_lens")
-        .eq("id", context.userId)
-        .maybeSingle(),
-      client.rpc("get_notification_preferences"),
-    ]);
-    if (profile.error || preferences.error) return { kind: "error" };
-
-    const morningTime = toDigestTime(profile.data?.morning_digest_time);
-    const lens = profile.data?.start_lens ?? "io";
-    const switchedOn = preferences.data?.[0]?.morning_digest ?? true;
-    if (
-      !switchedOn ||
-      context.meId === null ||
-      toTimeFieldValue(now) < morningTime
-    ) {
-      return { kind: "none" };
-    }
-
-    const period = digestPeriod(toDayKey(now));
-    const [events, todos] = await Promise.all([
-      // `list_calendar_events`: the digest counts who picks up (`isInvolved`)
-      listCalendarEvents(period.from, period.to, client),
+        .from("shopping_items")
+        .select("id", { count: "exact", head: true })
+        .gte("created_at", since)
+        .neq("added_by_member_id", context.meId),
       client
         .from("todos")
-        .select("title")
-        .eq("assignee_member_id", context.meId)
-        .is("done_at", null)
-        .order("due_date", { ascending: true, nullsFirst: false })
-        .order("created_at", { ascending: true })
-        .order("id", { ascending: true }),
+        .select("done_by_member_id")
+        .gte("done_at", since)
+        .neq("done_by_member_id", context.meId),
     ]);
-    if (!events.ok || todos.error || !todos.data) return { kind: "error" };
-
+    if (shopping.error || todos.error || !todos.data) return { kind: "error" };
+    const done = new Map<string, number>();
+    for (const row of todos.data) {
+      if (row.done_by_member_id) {
+        done.set(
+          row.done_by_member_id,
+          (done.get(row.done_by_member_id) ?? 0) + 1,
+        );
+      }
+    }
     return {
       kind: "ready",
-      view: buildDigest({
-        now,
-        morningTime,
-        lens,
-        meId: context.meId,
-        members: context.members,
-        events: events.events,
-        todos: todos.data,
-      }),
+      data: {
+        shopping: shopping.count ?? 0,
+        done: [...done].map(([memberId, count]) => ({ memberId, count })),
+      },
     };
   } catch {
     return { kind: "error" };
   }
 }
 
-export type CompleteResult =
-  | "done"
+export type ActionResult =
+  | { kind: "done"; undo: () => Promise<NotificationFailure | null> }
   /** Somebody else did it after the page opened: nothing was written */
-  | "already"
+  | { kind: "already" }
   /** Deleted after the page opened */
-  | "gone"
-  | Failure;
+  | { kind: "gone" }
+  | { kind: "failed"; failure: NotificationFailure };
+
+const failed = (status: number): ActionResult => ({
+  kind: "failed",
+  failure: failureOf(status),
+});
+
+/** A write of «Annulla»: null = done, else why it failed. */
+async function undoWith(
+  write: () => PromiseLike<{ error: unknown; status: number }>,
+): Promise<NotificationFailure | null> {
+  try {
+    const { error, status } = await write();
+    return error ? failureOf(status) : null;
+  } catch {
+    return "network";
+  }
+}
 
 /**
  * «Fatto»: marks a thing to do as done with the time of the tap, only if it
@@ -134,44 +124,100 @@ export type CompleteResult =
 export async function completeTodo(
   client: Client,
   todoId: string,
-): Promise<CompleteResult> {
+): Promise<ActionResult> {
+  const undo = () =>
+    undoWith(() =>
+      client.from("todos").update({ done_at: null }).eq("id", todoId),
+    );
   try {
     const { error, count, status } = await client
       .from("todos")
       .update({ done_at: new Date().toISOString() }, { count: "exact" })
       .eq("id", todoId)
       .is("done_at", null);
-    if (error) return failureOf(status);
-    if ((count ?? 0) > 0) return "done";
-    const {
-      data,
-      error: readError,
-      status: readStatus,
-    } = await client
+    if (error) return failed(status);
+    if ((count ?? 0) > 0) return { kind: "done", undo };
+    const read = await client
       .from("todos")
       .select("done_at")
       .eq("id", todoId)
       .maybeSingle();
-    if (readError) return failureOf(readStatus);
-    if (!data) return "gone";
-    return data.done_at ? "already" : "server";
+    if (read.error) return failed(read.status);
+    if (!read.data) return { kind: "gone" };
+    return read.data.done_at
+      ? { kind: "already" }
+      : { kind: "failed", failure: "server" };
   } catch {
-    return "network";
+    return { kind: "failed", failure: "network" };
   }
 }
 
-/** «Annulla»: puts the thing back to do. Null = done, else why it failed. */
-export async function reopenTodo(
+/**
+ * «Fatta» of a deadline that repeats: `complete_deadline` moves it to its next
+ * date and gives back the one it had, which «Annulla» puts back.
+ */
+export async function completeDeadline(
+  client: Client,
+  deadlineId: string,
+  dueDate: string,
+): Promise<ActionResult> {
+  try {
+    const read = await client
+      .from("deadlines")
+      .select("due_date")
+      .eq("id", deadlineId)
+      .maybeSingle();
+    if (read.error) return failed(read.status);
+    if (!read.data) return { kind: "gone" };
+    if (read.data.due_date !== dueDate) return { kind: "already" };
+    const { data, error, status } = await client.rpc("complete_deadline", {
+      p_deadline_id: deadlineId,
+    });
+    if (error) {
+      return error.code === "42501" ? { kind: "gone" } : failed(status);
+    }
+    const previous = data;
+    return {
+      kind: "done",
+      undo: () =>
+        undoWith(() =>
+          client.rpc("undo_complete_deadline", {
+            p_deadline_id: deadlineId,
+            p_due_date: previous,
+          }),
+        ),
+    };
+  } catch {
+    return { kind: "failed", failure: "network" };
+  }
+}
+
+/** «La faccio io»: the thing of every day is done today by the reader. */
+export async function completeRecurring(
   client: Client,
   todoId: string,
-): Promise<Failure | null> {
+  day: string,
+): Promise<ActionResult> {
+  const set = (done: boolean) =>
+    client.rpc("set_recurring_todo_done", {
+      p_todo_id: todoId,
+      p_done: done,
+    });
   try {
-    const { error, status } = await client
-      .from("todos")
-      .update({ done_at: null })
-      .eq("id", todoId);
-    return error ? failureOf(status) : null;
+    const read = await client
+      .from("recurring_todo_checks")
+      .select("todo_id")
+      .eq("todo_id", todoId)
+      .eq("done_on", day);
+    if (read.error) return failed(read.status);
+    if (read.data.length > 0) return { kind: "already" };
+    const { error, status } = await set(true);
+    if (error) {
+      // The database answers `42501` for a thing that is not there any more.
+      return error.code === "42501" ? { kind: "gone" } : failed(status);
+    }
+    return { kind: "done", undo: () => undoWith(() => set(false)) };
   } catch {
-    return "network";
+    return { kind: "failed", failure: "network" };
   }
 }

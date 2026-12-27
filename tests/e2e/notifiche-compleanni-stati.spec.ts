@@ -2,12 +2,10 @@ import {
   AGE,
   alertRows,
   birthFor,
-  capitalDay,
   d,
   dAt,
   deleteOccasion,
   expect,
-  expectSentence,
   memberId,
   nonnaAnnaAlert,
   openAt,
@@ -15,6 +13,7 @@ import {
   RPC_LIST_OCCASIONS,
   runBirthdays,
   saveOccasion,
+  sentenceDay,
   setBirth,
   sofiaAlert,
   switchPreference,
@@ -22,6 +21,8 @@ import {
   userOf,
 } from "../fixtures/notifiche-compleanni";
 import {
+  EMPTY,
+  subOf,
   failRequests,
   isMobileProject,
   markAllButton,
@@ -49,13 +50,14 @@ async function twoAlerts(casa: Parameters<typeof sofiaAlert>[0]) {
 }
 
 test.describe("letto e campanella", () => {
-  test("CA-15: la campanella conta 2, la pagina le mostra «Nuova» e dopo la visita la campanella è senza numeri", async ({
+  test("CA-15: la campanella conta 2, la pagina segna da leggere la riga di «In casa» e dopo la visita la campanella è senza numeri", async ({
     page,
     baseURL,
     casa,
   }) => {
     await twoAlerts(casa);
-    await openAt(page, baseURL, casa, "Marco", 0, {
+    // The day after: the reminder of Nonna Anna is in «In casa».
+    await openAt(page, baseURL, casa, "Marco", 1, {
       path: "/oggi",
       pause: false,
     });
@@ -66,10 +68,8 @@ test.describe("letto e campanella", () => {
     await page.getByRole("link", { name: "Notifiche, 2 nuove" }).click();
     await expect(page).toHaveURL(/\/notifiche$/);
     await expect(rows(page)).toHaveCount(2);
-    await expect(newRows(page)).toHaveCount(2);
-    for (const row of await rows(page).all()) {
-      await expect(row.getByText("Nuova.")).toHaveCount(1);
-    }
+    await expect(newRows(page)).toHaveCount(1);
+    await expect(newRows(page).getByText("Da leggere.")).toHaveCount(1);
 
     await expect
       .poll(
@@ -90,8 +90,8 @@ test.describe("letto e campanella", () => {
   }) => {
     test.skip(isMobileProject(), "Il bottone c'è solo a 1280 px");
     await twoAlerts(casa);
-    await openAt(page, baseURL, casa, "Marco", 0);
-    await expect(newRows(page)).toHaveCount(2);
+    await openAt(page, baseURL, casa, "Marco", 1);
+    await expect(newRows(page)).toHaveCount(1);
 
     await markAllButton(page).click();
     await expect(newRows(page)).toHaveCount(0);
@@ -124,7 +124,7 @@ test.describe("date cambiate o ricorrenza eliminata", () => {
     });
     await expect(quietBell(page)).toBeVisible();
     await page.goto("/notifiche");
-    await expect(page.getByText("Tutto tranquillo")).toBeVisible();
+    await expect(page.getByText(EMPTY)).toBeVisible();
     await expect(rows(page)).toHaveCount(0);
     await expect(page.getByText("Nonna Anna")).toHaveCount(0);
   });
@@ -143,7 +143,7 @@ test.describe("date cambiate o ricorrenza eliminata", () => {
     });
     await expect(quietBell(page)).toBeVisible();
     await page.goto("/notifiche");
-    await expect(page.getByText("Tutto tranquillo")).toBeVisible();
+    await expect(page.getByText(EMPTY)).toBeVisible();
     await expect(rows(page)).toHaveCount(0);
   });
 
@@ -161,7 +161,7 @@ test.describe("date cambiate o ricorrenza eliminata", () => {
     });
     await expect(quietBell(page)).toBeVisible();
     await page.goto("/notifiche");
-    await expect(page.getByText("Tutto tranquillo")).toBeVisible();
+    await expect(page.getByText(EMPTY)).toBeVisible();
     await expect(rows(page)).toHaveCount(0);
   });
 });
@@ -177,13 +177,12 @@ test.describe("preferenze e contenuto nascosto", () => {
     await openAt(page, baseURL, casa, "Laura", 0);
 
     await expect(rows(page)).toHaveCount(1);
-    await expectSentence(
-      rows(page).first(),
-      `Tra 30 giorni Sofia compie ${AGE} anni. ${capitalDay(d(0), d(30))}.`,
+    await expect(subOf(rows(page).first())).toHaveText(
+      `Compie ${AGE} anni tra 30 giorni, ${sentenceDay(d(0), d(30))}`,
     );
   });
 
-  test("CA-21 (vuoto): con «Compleanni» spento Marco non riceve l'avviso e vede «Tutto tranquillo»; Laura sì", async ({
+  test("CA-21 (vuoto): con «Compleanni» spento Marco non riceve l'avviso e vede la pagina vuota; Laura sì", async ({
     page,
     browser,
     viewport,
@@ -195,7 +194,7 @@ test.describe("preferenze e contenuto nascosto", () => {
     await runBirthdays(casa, dAt(0, "09:00"));
 
     await openAt(page, baseURL, casa, "Marco", 0, { pause: false });
-    await expect(page.getByText("Tutto tranquillo")).toBeVisible();
+    await expect(page.getByText(EMPTY)).toBeVisible();
     await expect(rows(page)).toHaveCount(0);
     await page.goto("/oggi");
     await reload(page);
@@ -210,7 +209,7 @@ test.describe("preferenze e contenuto nascosto", () => {
     try {
       const other = await context.newPage();
       await openAt(other, baseURL, casa, "Laura", 0, { pause: false });
-      await expect(rowOf(other, "Sofia compie")).toBeVisible();
+      await expect(rowOf(other, "Compleanno di Sofia")).toBeVisible();
     } finally {
       await context.close();
     }
@@ -239,9 +238,8 @@ test.describe("errore, isolamento e privacy", () => {
     await restore();
     await page.getByRole("button", { name: "Riprova" }).click();
     await expect(rows(page)).toHaveCount(1);
-    await expectSentence(
-      rows(page).first(),
-      `Tra 30 giorni Sofia compie ${AGE} anni. ${capitalDay(d(0), d(30))}.`,
+    await expect(subOf(rows(page).first())).toHaveText(
+      `Compie ${AGE} anni tra 30 giorni, ${sentenceDay(d(0), d(30))}`,
     );
   });
 
@@ -268,7 +266,7 @@ test.describe("errore, isolamento e privacy", () => {
     });
     await expect(quietBell(page)).toBeVisible();
     await page.goto("/notifiche");
-    await expect(page.getByText("Tutto tranquillo")).toBeVisible();
+    await expect(page.getByText(EMPTY)).toBeVisible();
     await expect(rows(page)).toHaveCount(0);
 
     const text = await pageText(page);

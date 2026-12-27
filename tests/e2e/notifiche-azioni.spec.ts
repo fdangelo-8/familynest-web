@@ -9,6 +9,7 @@ import {
   countRequests,
   day,
   doneButton,
+  EMPTY,
   expect,
   failRequests,
   freeFridayScene,
@@ -29,22 +30,26 @@ import {
   RPC_MARK_READ,
   rowOf,
   rows,
+  section,
   settle,
+  stamp,
+  summaryRows,
   test,
   toast,
   userOf,
   type CasaNest,
 } from "../fixtures/notifiche";
 
-// Notifiche (#39), actions, isolation, accessibility:
-// CA-33 ... CA-39, CA-50 ... CA-55, CA-57 and CA-58.
-// The notification of CA-9 is «Paolo ti ha assegnato Firmare autorizzazione
-// gita, entro venerdì» (made by the trigger of the database, then moved to
-// 9:15 of T). The clock of the browser is on T, the most recent Tuesday.
+// Notifiche (#39, redrawn by #543), actions, isolation, accessibility:
+// CA-33 ... CA-39, CA-50 ... CA-55, CA-57 and CA-58. The row is «Paolo ti ha
+// assegnato Firmare autorizzazione gita, entro venerdì» (made by the trigger of
+// the database, then moved to 9:15 of T). The clock of the browser is on T, the
+// most recent Tuesday.
 
 test.use({ locale: "it-IT", timezoneId: "Europe/Rome" });
 
 const FIRMARE = "Firmare autorizzazione gita";
+const SECOND = "Ritirare le foto";
 
 /** The notification of CA-9 for Giulia. Returns the id of the thing to do. */
 function ca9(nest: CasaNest): Promise<string> {
@@ -57,23 +62,29 @@ async function todoOf(nest: CasaNest, id: string) {
   return found;
 }
 
-const sectionOfToday = (page: Page) =>
-  page.locator(`section[data-sezione="${day(0)}"]`);
+async function doneByPaolo(nest: CasaNest, id: string): Promise<void> {
+  const { error } = await userOf(nest, "Paolo")
+    .client.from("todos")
+    .update({ done_at: new Date().toISOString() })
+    .eq("id", id);
+  expect(error).toBeNull();
+}
 
 test.describe("«Fatto» e «Apri»", () => {
-  test("CA-33: «Fatto» segna il da fare, «Apri» prende il fuoco e compare il toast con «Annulla»", async ({
+  test("CA-33: «Fatto» segna il da fare, la riga va via, il fuoco passa alla riga dopo e compare il toast con «Annulla»", async ({
     page,
     baseURL,
     nest,
   }) => {
     const todo = await ca9(nest);
+    await assign(nest, SECOND, { when: at(0, "08:00") });
     await open(page, baseURL, nest, "Giulia");
 
     const row = rowOf(page, FIRMARE);
     await doneButton(row).click();
 
-    await expect(doneButton(row)).toHaveCount(0);
-    await expect(openLink(row)).toBeFocused();
+    await expect(row).toHaveCount(0);
+    await expect(doneButton(rowOf(page, SECOND))).toBeFocused();
     await expect(toast(page)).toContainText(`Fatto: ${FIRMARE}`);
     await expect(
       toast(page).getByRole("button", { name: "Annulla" }),
@@ -83,8 +94,8 @@ test.describe("«Fatto» e «Apri»", () => {
     expect(saved.done_by_member_id).toBe(memberId(nest, "Giulia"));
 
     await reload(page, { paused: true });
-    await expect(openLink(rowOf(page, FIRMARE))).toBeVisible();
-    await expect(doneButton(rowOf(page, FIRMARE))).toHaveCount(0);
+    await expect(rowOf(page, FIRMARE)).toHaveCount(0);
+    await expect(rowOf(page, SECOND)).toHaveCount(1);
   });
 
   test("CA-34 (errore): se l'aggiornamento non riesce «Fatto» resta col fuoco e sotto la sezione c'è l'avviso", async ({
@@ -96,12 +107,12 @@ test.describe("«Fatto» e «Apri»", () => {
     await open(page, baseURL, nest, "Giulia");
 
     const row = rowOf(page, FIRMARE);
-    const section = sectionOfToday(page);
+    const turns = section(page, "tocca");
     const restore = await failRequests(page, REST_TODOS, "PATCH", "server");
     await doneButton(row).click();
 
     const server = `Non siamo riusciti a segnare come fatto «${FIRMARE}» per un problema nostro. Riprova tra qualche minuto.`;
-    await expect(section.getByRole("alert")).toHaveText(server);
+    await expect(turns.getByRole("alert")).toHaveText(server);
     await expect(doneButton(row)).toBeVisible();
     await expect(doneButton(row)).toBeFocused();
     expect((await todoOf(nest, todo)).done_at).toBeNull();
@@ -111,28 +122,22 @@ test.describe("«Fatto» e «Apri»", () => {
     await doneButton(row).click();
     const network = `Non siamo riusciti a segnare come fatto «${FIRMARE}». Controlla la connessione e riprova.`;
     // Never two notices in the same section: the new one takes the place of the old.
-    await expect(section.getByRole("alert")).toHaveText(network);
+    await expect(turns.getByRole("alert")).toHaveText(network);
     await expect(doneButton(row)).toBeFocused();
     expect((await todoOf(nest, todo)).done_at).toBeNull();
   });
 
-  test("CA-35: se il da fare è già fatto la riga ha «Apri» e non «Fatto»", async ({
+  test("CA-35: se il da fare è già fatto non c'è nessuna riga di «Tocca a te»", async ({
     page,
     baseURL,
     nest,
   }) => {
     const todo = await ca9(nest);
-    const { error } = await userOf(nest, "Paolo")
-      .client.from("todos")
-      .update({ done_at: new Date().toISOString() })
-      .eq("id", todo);
-    expect(error).toBeNull();
+    await doneByPaolo(nest, todo);
     await open(page, baseURL, nest, "Giulia");
 
-    const row = rowOf(page, FIRMARE);
-    await expect(row).toHaveCount(1);
-    await expect(openLink(row)).toBeVisible();
-    await expect(doneButton(row)).toHaveCount(0);
+    await expect(rowOf(page, FIRMARE)).toHaveCount(0);
+    await expect(section(page, "tocca")).toHaveCount(0);
   });
 
   test("CA-36: «Apri» di un da fare porta a /casa/da-fare", async ({
@@ -147,7 +152,7 @@ test.describe("«Fatto» e «Apri»", () => {
     await expect(page).toHaveURL(/\/casa\/da-fare$/);
   });
 
-  test("CA-50: «Annulla» rimette il da fare da fare, «Fatto» torna col fuoco e non c'è un secondo toast", async ({
+  test("CA-50: «Annulla» rimette il da fare da fare, la riga torna col fuoco su «Fatto» e non c'è un secondo toast", async ({
     page,
     baseURL,
     nest,
@@ -189,7 +194,7 @@ test.describe("«Fatto» e «Apri»", () => {
     await expect(button).toHaveAttribute("aria-busy", "true");
 
     release();
-    await expect(doneButton(row)).toHaveCount(0);
+    await expect(row).toHaveCount(0);
     expect(requests()).toBe(1);
   });
 
@@ -201,15 +206,11 @@ test.describe("«Fatto» e «Apri»", () => {
     const todo = await ca9(nest);
     await open(page, baseURL, nest, "Giulia");
 
-    const done = await userOf(nest, "Paolo")
-      .client.from("todos")
-      .update({ done_at: new Date().toISOString() })
-      .eq("id", todo);
-    expect(done.error).toBeNull();
+    await doneByPaolo(nest, todo);
     const row = rowOf(page, FIRMARE);
     await doneButton(row).click();
 
-    await expect(doneButton(row)).toHaveCount(0);
+    await expect(row).toHaveCount(0);
     await expect(toast(page)).toContainText(`${FIRMARE} era già fatto.`);
     await expect(
       toast(page).getByRole("button", { name: "Annulla" }),
@@ -219,7 +220,7 @@ test.describe("«Fatto» e «Apri»", () => {
     );
   });
 
-  test("CA-53 (non c'è più): se Paolo l'ha cancellato la riga resta senza bottoni e l'avviso prende il fuoco", async ({
+  test("CA-53 (non c'è più): se Paolo l'ha cancellato la riga va via e l'avviso prende il fuoco", async ({
     page,
     baseURL,
     nest,
@@ -241,9 +242,7 @@ test.describe("«Fatto» e «Apri»", () => {
     );
     await expect(gone).toBeVisible();
     await expect(gone).toBeFocused();
-    await expect(row).toHaveCount(1);
-    await expect(doneButton(row)).toHaveCount(0);
-    await expect(openLink(row)).toHaveCount(0);
+    await expect(row).toHaveCount(0);
   });
 });
 
@@ -285,11 +284,11 @@ test.describe("«Segna tutte come lette» e rete", () => {
     const row = rowOf(page, FIRMARE);
 
     await page.context().setOffline(true);
-    const notice = page.getByRole("status").filter({ hasText: "Sei offline" });
+    const notice = page.getByTestId("avviso-offline");
     await expect(notice).toContainText(
-      "Sei offline: vedi le notifiche arrivate fino alle 15:40.",
+      "Vedi le notifiche arrivate fino alle 15:40.",
     );
-    await expect(notice.getByRole("button", { name: "Riprova" })).toBeVisible();
+    await expect(notice).toContainText("Sei offline");
     await expect(rows(page)).toHaveCount(1);
     await expect(doneButton(row)).toHaveAttribute("aria-disabled", "true");
     await doneButton(row).click({ force: true });
@@ -345,7 +344,7 @@ test.describe("isolamento", () => {
     expect(theirs?.read_at).toBeNull();
 
     await open(page, baseURL, nest, "Paolo");
-    await expect(page.getByText("Tutto tranquillo")).toBeVisible();
+    await expect(page.getByText(EMPTY)).toBeVisible();
     await expect(rows(page)).toHaveCount(0);
     expect(await pageText(page)).not.toContain(FIRMARE);
 
@@ -446,12 +445,13 @@ test.describe("accessibilità", () => {
     expect(await blockingViolations(page)).toEqual([]);
   };
 
-  test("CA-58: stato normale (con sintesi, «Da fare assegnato» e «Liberi insieme») senza violazioni serious o critical", async ({
+  test("CA-58: stato normale (riepilogo con «Liberi insieme» e «Tocca a te») senza violazioni serious o critical", async ({
     page,
     baseURL,
     nest,
   }) => {
     await freeFridayScene(nest);
+    await stamp(nest, { kind: "free_together" }, { createdAt: at(0, "08:00") });
     await ca9(nest);
     await createEvent(nest, "Paolo", {
       title: "Call con Acme",
@@ -462,8 +462,8 @@ test.describe("accessibilità", () => {
     });
     await open(page, baseURL, nest, "Giulia", { pause: false });
 
-    await expect(page.getByTestId("sintesi")).toBeVisible();
-    await expect(rows(page)).toHaveCount(2);
+    await expect(summaryRows(page)).not.toHaveCount(0);
+    await expect(rows(page)).toHaveCount(1);
     await noBlocking(page);
   });
 
@@ -474,7 +474,7 @@ test.describe("accessibilità", () => {
   }) => {
     await open(page, baseURL, solo, "Rita", { pause: false });
 
-    await expect(page.getByText("Tutto tranquillo")).toBeVisible();
+    await expect(page.getByText(EMPTY)).toBeVisible();
     await noBlocking(page);
   });
 
@@ -527,9 +527,7 @@ test.describe("accessibilità", () => {
     });
 
     await page.context().setOffline(true);
-    await expect(
-      page.getByRole("status").filter({ hasText: "Sei offline" }),
-    ).toBeVisible();
+    await expect(page.getByTestId("avviso-offline")).toBeVisible();
     await noBlocking(page);
     await page.context().setOffline(false);
   });

@@ -315,7 +315,7 @@ export function eventRowsOf(model: DayModel): EventRow[] {
 
 /** Things to do that count for the lens: mine, or all the shared ones. */
 export function countTodos(
-  todos: readonly OpenTodo[],
+  todos: readonly Pick<OpenTodo, "isPrivate" | "createdById" | "assigneeIds">[],
   lens: Lens,
   meId: string,
 ): number {
@@ -330,18 +330,18 @@ export function countTodos(
 
 /* ---------- Domani ---------- */
 
-export type TomorrowPlace = "after-day" | "instead";
+export type TomorrowPlace = "after-tiles" | "after-day" | "instead";
 
 /**
  * Where «Domani» sits on the phone (§4). Morning and afternoon: after the
  * last box of the house; evening, and night with rows left: right after «La
- * giornata»; night with nothing left: in place of it. Until A1b there are no
- * boxes, so the first two places are the same spot.
+ * giornata»; night with nothing left: in place of it.
  */
 export function tomorrowPlace(
   moment: DayMoment,
   remainingToday: number,
 ): TomorrowPlace {
+  if (moment === "mattina" || moment === "pomeriggio") return "after-tiles";
   return moment === "notte" && remainingToday === 0 ? "instead" : "after-day";
 }
 

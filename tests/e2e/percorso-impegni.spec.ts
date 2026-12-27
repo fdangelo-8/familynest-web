@@ -15,7 +15,7 @@ import {
   pressSave,
   toastOf,
 } from "../fixtures/impegni";
-import { loaded, openLink, rowOf, textOf } from "../fixtures/notifiche";
+import { loaded, summary } from "../fixtures/notifiche";
 import {
   addByForm,
   addByPhrase,
@@ -182,17 +182,17 @@ test.describe("percorso: aggiungo, ritrovo, modifico, elimino", () => {
       await expect(searchEmpty(page)).toBeVisible();
       await expect(searchRows(page, CUCINA)).toHaveCount(0);
 
-      // 7. Notifiche (di Rita): «Ilaria ha spostato Yoga Rita», con «Apri».
+      // 7. Notifiche (di Rita): il riepilogo di oggi dice che Yoga è spostato
+      // e porta all'impegno.
       // 8. Oggi di Rita: «Domani c'è Yoga Rita alle 19:00».
       await asOther(browser, page, u.asRita, async (rita) => {
         await rita.goto("/notifiche");
         await loaded(rita);
-        const row = rowOf(rita, "ha spostato");
-        await expect(row).toHaveCount(1);
-        await expect(textOf(row)).toContainText(
-          new RegExp(`Ilaria ha spostato ${YOGA}: ora è .+ alle 19:00\\.`),
-        );
-        await openLink(row).click();
+        await summary(rita)
+          .getByRole("link", {
+            name: `Un impegno spostato: ${YOGA} alle 19:00`,
+          })
+          .click();
         await expect(rita).toHaveURL(new RegExp(`/impegni/${yoga.id}`));
         await expect(h1(rita, YOGA)).toBeVisible();
 
@@ -234,7 +234,7 @@ test.describe("percorso: aggiungo, ritrovo, modifico, elimino", () => {
       await asOther(browser, page, u.asRita, async (rita) => {
         await rita.goto("/notifiche");
         await loaded(rita);
-        await expect(rowOf(rita, "ha spostato")).toHaveCount(0);
+        await expect(summary(rita)).toHaveCount(0);
         await expect(rita.getByText(YOGA)).toHaveCount(0);
       });
     });
