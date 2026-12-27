@@ -474,7 +474,7 @@ test.describe("elenco", () => {
     await seedD(casa);
     await openList(page, baseURL, casa);
     await expect(rows(page)).toHaveCount(5);
-    const main = page.locator("main");
+    const main = page.getByRole("main");
     await expect(main).not.toContainText("Sistemate quest'anno");
     await expect(main).not.toContainText(/urgent[ei]/i);
     await expect(main).not.toContainText("Gli anni scorsi");
@@ -825,7 +825,8 @@ test.describe("pagina", () => {
     await expect(removeButton(page)).toBeVisible();
     await expect(markDone(page)).toBeVisible();
     await expect(detailRow(page, "Riguarda")).toHaveCount(0);
-    await expect(page.locator("main")).not.toContainText("Gli anni scorsi");
+    // After a client navigation the list stays in the DOM, hidden: by role
+    await expect(page.getByRole("main")).not.toContainText("Gli anni scorsi");
   });
 
   test("CA-20: S5 senza «Torna», «Nota», «Riguarda», né «Segna come sistemata»; S1 riguarda Biscotto", async ({
@@ -1225,8 +1226,8 @@ test.describe("pagina", () => {
     await page.goto(`${PATH}/${ids.s2}`);
     const retry = page.getByRole("button", { name: "Riprova" });
     await expect(retry).toBeVisible({ timeout: 20_000 });
-    await expect(page.locator("main")).not.toContainText(S2);
-    await expect(page.locator("main")).not.toContainText(NOTE);
+    await expect(page.getByRole("main")).not.toContainText(S2);
+    await expect(page.getByRole("main")).not.toContainText(NOTE);
     await page.unrouteAll({ behavior: "ignoreErrors" });
     await retry.click();
     await expect(h1(page)).toHaveText(S2, { timeout: 20_000 });
@@ -1247,7 +1248,7 @@ test.describe("pagina", () => {
         .getByRole("navigation", { name: "Navigazione principale" })
         .locator("[aria-current]"),
     ).toHaveText(/Casa/);
-    const main = (await page.locator("main").boundingBox())!;
+    const main = (await page.getByRole("main").boundingBox())!;
     const content = (await detail(page).boundingBox())!;
     expect(content.width).toBeLessThanOrEqual(722);
     const left = content.x - main.x;
@@ -1287,16 +1288,14 @@ test.describe("isolamento, privacy, accessibilità", () => {
   }) => {
     const ids = await seedD(casa);
     const bodies: string[] = [];
-    const pending: Promise<void>[] = [];
-    page.on("response", (response) => {
-      const type = response.request().resourceType();
-      if (!["document", "fetch", "xhr"].includes(type)) return;
-      pending.push(
-        response.text().then(
-          (text) => void bodies.push(text),
-          () => undefined,
-        ),
-      );
+    // Read before the page gets them: waiting on `response.text()` afterwards
+    // hangs when a navigation drops a request.
+    await page.route("**/*", async (route) => {
+      const type = route.request().resourceType();
+      if (!["document", "fetch", "xhr"].includes(type)) return route.fallback();
+      const response = await route.fetch();
+      bodies.push(await response.text());
+      await route.fulfill({ response });
     });
     await setClock(page, NOW);
     await bianchi.signIn(page, baseURL, "Giulia");
@@ -1310,7 +1309,7 @@ test.describe("isolamento, privacy, accessibilità", () => {
       timeout: 20_000,
     });
     seen.push(await page.content());
-    await Promise.all(pending);
+    await page.unrouteAll({ behavior: "ignoreErrors" });
     expect(bodies.length).toBeGreaterThan(0);
     // The id of S2 is the address Giulia typed: it comes back with the page.
     const secrets = [
