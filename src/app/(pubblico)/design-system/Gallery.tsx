@@ -73,6 +73,7 @@ import { BarActionsSection } from "./BarActionsParts";
 import { CalendarioComputerSection } from "./CalendarioComputerParts";
 import { WishlistPartsSection } from "./DesideriParts";
 import { CasaSection } from "./CasaParts";
+import { PresenceSection } from "./PresenceParts";
 import { AccessFrameSection } from "./AccessFrameParts";
 import { IlTuoNestSection } from "./IlTuoNestParts";
 import { ImpegnoSection } from "./ImpegnoParts";
@@ -2046,6 +2047,7 @@ export function Gallery() {
   const oggiA1bParts = useQueryFlag("oggi-a1b");
   const a3Parts = useQueryFlag("impegno-a3");
   const casaParts = useQueryFlag("casa-2-0");
+  const presenceParts = useQueryFlag("righe-presenza");
   const barActions = useQueryFlag("barra-azioni");
   const calendarComputer = useQueryFlag("calendario-computer");
   if (offlineView) return <OfflineNoticeView />;
@@ -2100,6 +2102,7 @@ export function Gallery() {
       {oggiA1bParts ? <OggiA1bSection /> : null}
       {a3Parts ? <ImpegnoSection /> : null}
       {casaParts ? <CasaSection /> : null}
+      {presenceParts ? <PresenceSection /> : null}
       {calendarComputer ? <CalendarioComputerSection /> : null}
     </main>
   );

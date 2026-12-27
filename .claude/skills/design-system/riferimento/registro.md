@@ -178,6 +178,10 @@ Costruiti il 20/12/2026 su `shared/liste-desideri-865` (`docs/specifiche/548-lis
 
 23/12/2026, `shared/oggi-a1c-1007`. Token nuovi `--size-scena-oggi` (236), `--size-scena-oggi-l` (300) e `--size-finestra-scena-l`, `-a`, `-s-l`, `-s-a` (400 × 172 e 300 × 156). `components.css`, sezione «A1c · OGGI»: testata sulla scena, `.pagina--scena`, `.cima-scena`, `.foglio-oggi`, finestra di `.fascia-oggi__scena` (la fascia non è più 3fr/2fr), avvisi di rete di Oggi. Componente `SceneTop`, che annuncia la scena a `PhoneHeader` (`scene-presence.ts`); lo scheletro del telefono è `TodaySkeleton`, e le regole di A1a sugli stessi nomi di classe valgono solo nello scheletro a colonne del computer. Galleria: la scena nella finestra di `?oggi-a1a=1`.
 
+## `CheckRow` in dissolvenza, fuoco iniziale di `ChoiceGroup`, avviso (#1033)
+
+27/12/2026, `shared/checkrow-choicegroup-avviso-1033`. Nuovo `useRowPresence` e prop `presence` / `onPresenceEnd` di `CheckRow` (`.riga-lista--esce`, `--torna`; `--durata-rapida`, con movimento ridotto `--durata-salto`). Prop `initialFocus` di `ChoiceGroup`. `.avviso--bordato` passa a `--radius-m`; il testo di `.avviso` e della sua azione passa da 16/22 a `--text-piccolo-*` (14/20), misurato su `cb1-07`, `cb1-09`, `cc1-46`, `ap1-26`, `cb1-42` e `computer/casa/07`, per tutti gli avvisi. Galleria `?righe-presenza=1`. Nessun token nuovo.
+
 ## Dettaglio di un impegno nel pannello (#1024)
 
 27/12/2026, `shared/dettaglio-impegno-pannello`. `Panel returnFocus`, `EventRowView panel`, `EventDetailBody`, `EventDetailPanel`, `useEventPanelAddress` (pezzi comuni con A4c #671). In `components.css`, sezione «OGGI · PANNELLO DEL DETTAGLIO»: la scena di Oggi si nasconde col pannello aperto sotto i 1440 px; col pannello aperto il titolo della barra in alto resta intero, «Cerca» si stringe, la barra e il piede del pannello vanno a capo se serve (testo grande), e sotto i 1180 px la barra ha rientro 20 e niente tasti scritti. `componenti.md` aggiornato. Nessun token nuovo.

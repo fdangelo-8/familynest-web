@@ -798,7 +798,11 @@ test.describe("CA-11: stessi stili del mockup", () => {
     // padding-block var(--space-2) instead of 0. At 100% the size is the same
     // (min-height), so only the left and right padding are compared.
     inlinePaddingOnly?: boolean;
+    // Approved values that replace the ones of the mockup: still compared.
+    approved?: Record<string, string>;
   };
+  // #1033: the notices have the text of the boards of Fable, 14/20.
+  const NOTICE_TEXT = { "font-size": "14px", "line-height": "20px" };
   const STATIC_SECTIONS: Spec[] = [
     // Height follows the wrapping of the sample text (line-height is checked).
     { id: "t-display", selector: ".t-display", skip: ["height"] },
@@ -925,10 +929,12 @@ test.describe("CA-11: stessi stili del mockup", () => {
         "border-top-left-radius",
         "box-shadow",
       ],
+      approved: NOTICE_TEXT,
     },
     ...[".avviso--avviso", ".avviso--info", ".avviso--ok"].map((selector) => ({
       id: "avviso",
       selector,
+      approved: NOTICE_TEXT,
       skip: [
         "height",
         "background-color",
@@ -1034,7 +1040,7 @@ test.describe("CA-11: stessi stili del mockup", () => {
       };
       const mine = split(ours[index]!);
       const other = split(theirs[index]!);
-      expect(mine.rest, label).toEqual(other.rest);
+      expect(mine.rest, label).toEqual({ ...other.rest, ...spec.approved });
       if (spec.shadowColor) {
         expect(mine.color, `${label}: colore del bordo nell'app`).toBe(
           normalize(spec.shadowColor.ours),

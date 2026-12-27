@@ -37,6 +37,11 @@ export type ChoiceGroupProps = {
   disabled?: boolean;
   /** Saving the choice (`aria-busy` on the group, no style of its own) */
   busy?: boolean;
+  /**
+   * In a sheet or a dialog: the focus starts on the chosen answer (or the
+   * first that can be chosen) in place of the X (`data-autofocus`).
+   */
+  initialFocus?: boolean;
   className?: string;
   "data-testid"?: string;
 };
@@ -59,6 +64,7 @@ export function ChoiceGroup({
   error,
   disabled,
   busy,
+  initialFocus,
   className,
   "data-testid": testId,
 }: ChoiceGroupProps) {
@@ -125,6 +131,11 @@ export function ChoiceGroup({
             tabIndex={index === tabStop ? 0 : -1}
             disabled={disabled}
             aria-disabled={option.disabled || undefined}
+            // A disabled button cannot take the focus: the sheet then falls
+            // back to its first control.
+            data-autofocus={
+              initialFocus && !disabled && index === tabStop ? "" : undefined
+            }
             onClick={() => {
               if (option.disabled) return;
               onChange(option.value);
