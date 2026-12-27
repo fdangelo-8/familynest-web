@@ -18,6 +18,8 @@ Le lezioni unite in una regola di `LEZIONI.md` durante la compattazione sono nel
   > Imposta da: test di catalogo pgTAP (controllo dei blocchi di eccezione nelle funzioni che scrivono).
 - Due funzioni con lucchetti in ordine diverso → stallo: un solo ordine nella migrazione, anche se la funzione aggiorna un altro membro.
   > Imposta da: `supabase/tests/household_lock_order.test.sql` in modo parziale: controlla nel sorgente la posizione dei lucchetti solo di `accept_invitation_with_color`, `delete_own_account`, `invite_adult` e `request_account_deletion`; le funzioni nuove vanno aggiunte (riga in `LEZIONI.md`).
+- Scadenza dei dati in un trigger di scrittura → job `pg_cron`.
+  > Imposta da: archiviata dal coordinatore il 27/12 per spazio, argomento raro.
 
 ## Sviluppo
 
@@ -100,6 +102,8 @@ Le lezioni unite in una regola di `LEZIONI.md` durante la compattazione sono nel
   > Imposta da: `.github/workflows/guard.yml` (la descrizione di fix/, feat/, shared/, db/ deve contenere «Closes #N»).
 - Comando bloccato da hook o modalità automatica (21–22/12: `cat >>` sul progetto, script Python vuoto) → non si riprova per altra via: solo Edit e Write, niente script che scrivono file né redirezioni. Permessi: script che leggono o stampano, scritture in /tmp, scratchpad o /dev/null.
   > Imposta da: `.claude/hooks/guard-bash.mjs` (redirezioni, `tee`, `cp`/`mv`, script che scrivono file).
+- PR `shared/*` nata da una pagina → apri prima la sua issue, poi lancia lo sviluppatore (il «Closes #N» lo chiede `guard`).
+  > Imposta da: `.github/workflows/guard.yml` (il «Closes #N» nel corpo); il passo «apri prima la issue» è procedura, non controllo.
 
 ## Test
 
@@ -115,6 +119,8 @@ Le lezioni unite in una regola di `LEZIONI.md` durante la compattazione sono nel
   > Imposta da: test axe in CI (`tests/a11y/`).
 - Saluto di Oggi cambiato → aggiorna `GREETING` in `tests/fixtures/oggi.ts` e i casi d'ora in `oggi-struttura.spec.ts`.
   > Imposta da: `tests/fixtures/oggi.ts` (il saluto è una regex) e `tests/e2e/oggi-struttura.spec.ts`: il test fallisce se non cambia.
+- Test con utente autenticato saltati in CI → verifica in locale e dillo nell'esito.
+  > Imposta da: archiviata dal coordinatore il 27/12 per spazio, argomento raro.
 
 ## Design
 

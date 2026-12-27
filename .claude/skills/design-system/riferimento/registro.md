@@ -182,6 +182,10 @@ Costruiti il 20/12/2026 su `shared/liste-desideri-865` (`docs/specifiche/548-lis
 
 27/12/2026, `shared/checkrow-choicegroup-avviso-1033`. Nuovo `useRowPresence` e prop `presence` / `onPresenceEnd` di `CheckRow` (`.riga-lista--esce`, `--torna`; `--durata-rapida`, con movimento ridotto `--durata-salto`). Prop `initialFocus` di `ChoiceGroup`. `.avviso--bordato` passa a `--radius-m`; il testo di `.avviso` e della sua azione passa da 16/22 a `--text-piccolo-*` (14/20), misurato su `cb1-07`, `cb1-09`, `cc1-46`, `ap1-26`, `cb1-42` e `computer/casa/07`, per tutti gli avvisi. Galleria `?righe-presenza=1`. Nessun token nuovo.
 
+## Dettaglio di un impegno nel pannello (#1024)
+
+27/12/2026, `shared/dettaglio-impegno-pannello`. `Panel returnFocus`, `EventRowView panel`, `EventDetailBody`, `EventDetailPanel`, `useEventPanelAddress` (pezzi comuni con A4c #671). In `components.css`, sezione «OGGI · PANNELLO DEL DETTAGLIO»: la scena di Oggi si nasconde col pannello aperto sotto i 1440 px; col pannello aperto il titolo della barra in alto resta intero, «Cerca» si stringe, la barra e il piede del pannello vanno a capo se serve (testo grande), e sotto i 1180 px la barra ha rientro 20 e niente tasti scritti. `componenti.md` aggiornato. Nessun token nuovo.
+
 ## `ConfirmDialog` in riga o impilato (#1076)
 
 27/12/2026, `shared/confirmdialog-riga-1076`. Regola del designer (sostituisce la sola `k3-03` seguita dalla #505): con una sola azione i pulsanti stanno in riga a ogni larghezza (`.dialogo__azioni--riga`, nuova), «Annulla» primo a sinistra con il fuoco; con più azioni restano impilati. «Annulla» è sempre un link sottolineato, mai il pulsante a filo. `ConfirmSheet` non cambia. Nessun token nuovo.

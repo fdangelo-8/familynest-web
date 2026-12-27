@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { useId, type ReactNode } from "react";
-import { EventRowView } from "@/components/settimana/WeekRows";
+import {
+  EventRowView,
+  type EventRowPanel,
+} from "@/components/settimana/WeekRows";
 import type { EventRow } from "@/components/settimana/model";
 import { Alert } from "@/components/ui/Alert/Alert";
 import { AvatarStack } from "@/components/ui/AvatarStack/AvatarStack";
@@ -133,8 +136,13 @@ function NowRowView({ row }: { row: NowRow }) {
   );
 }
 
-function ItemView({ item }: { item: DayItem }) {
-  if (item.kind === "event") return <EventRowView row={item} />;
+/** With the computer shape the rows open the panel (#1024). */
+export type PanelOfRow = (row: EventRow) => EventRowPanel | undefined;
+
+function ItemView({ item, panelOf }: { item: DayItem; panelOf?: PanelOfRow }) {
+  if (item.kind === "event") {
+    return <EventRowView row={item} panel={panelOf?.(item)} />;
+  }
   if (item.kind === "insieme") return <TogetherRowView row={item} />;
   return <NowRowView row={item} />;
 }
@@ -173,11 +181,13 @@ export function DayBlock({
   model,
   tomorrowKey,
   firstDay,
+  panelOf,
 }: {
   model: DayModel;
   tomorrowKey: string;
   /** The starter list is on screen: the empty day says so (§7.3) */
   firstDay: boolean;
+  panelOf?: PanelOfRow;
 }) {
   const titleId = useId();
   return (
@@ -206,7 +216,7 @@ export function DayBlock({
       ) : (
         <div>
           {model.items.map((item) => (
-            <ItemView key={item.key} item={item} />
+            <ItemView key={item.key} item={item} panelOf={panelOf} />
           ))}
         </div>
       )}
@@ -258,7 +268,13 @@ export function TomorrowBlock({
 
 /* ---------- I prossimi giorni (computer) ---------- */
 
-export function UpcomingBlock({ days }: { days: UpcomingDay[] }) {
+export function UpcomingBlock({
+  days,
+  panelOf,
+}: {
+  days: UpcomingDay[];
+  panelOf?: PanelOfRow;
+}) {
   const titleId = useId();
   return (
     <section className="prossimi-giorni" aria-labelledby={titleId}>
@@ -277,7 +293,7 @@ export function UpcomingBlock({ days }: { days: UpcomingDay[] }) {
               {day.isTomorrow ? <span>{it.upcomingTomorrow}</span> : null}
             </h3>
             {day.rows.map((row) => (
-              <EventRowView key={row.key} row={row} />
+              <EventRowView key={row.key} row={row} panel={panelOf?.(row)} />
             ))}
           </div>
         ))
