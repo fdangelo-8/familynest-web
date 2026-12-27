@@ -3831,6 +3831,11 @@ button.griglia-mese__cella--selezionata {
 .mese > .legenda-mese {
   margin-top: calc(var(--space-2) - var(--space-4));
 }
+/* La testa del giorno scelto sta 32 px sotto la legenda (§2.7): 16 di `gap`
+   del mese più 16 qui, invece dei 40 di «La giornata» */
+.mese .testa-giornata {
+  padding-top: var(--space-4);
+}
 @media (min-width: 900px) and (min-height: 600px) {
   .mese {
     max-width: var(--grid-colonna-stretta);
