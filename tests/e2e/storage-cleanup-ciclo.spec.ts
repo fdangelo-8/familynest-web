@@ -1,9 +1,20 @@
+import { inspect } from "node:util";
 import { expect, test } from "@playwright/test";
 import { removeOrphanDocumentFiles } from "../../src/lib/storage-cleanup";
 
 // The loop of the cleanup of the files of the documents (#846, CA-10…CA-17),
 // with a fake client that records the calls. No database is needed. A «blocked»
 // file makes every `remove` call that contains it answer with an error.
+//
+// These tests run on the desktop project only: they have no page and no
+// viewport, so a second run on mobile would prove nothing more.
+
+test.beforeEach(({}, testInfo) => {
+  test.skip(
+    testInfo.project.name !== "desktop",
+    "Prove del ciclo senza pagina: una sola volta, sul progetto desktop",
+  );
+});
 
 type Client = Parameters<typeof removeOrphanDocumentFiles>[0];
 
@@ -83,9 +94,8 @@ test("CA-10: con i primi 100 file bloccati gli altri 150 sono tolti, con il curs
   await removeOrphanDocumentFiles(fake.client, later());
 
   expect(fake.stored).toEqual(paths(100));
-  expect(fake.lists[0]).toBeNull();
-  expect(fake.lists[1]).toBe(pathAt(99));
-  expect(fake.lists[2]).toBe(pathAt(199));
+  // The fourth read is the empty one that ends the loop.
+  expect(fake.lists).toEqual([null, pathAt(99), pathAt(199), pathAt(249)]);
 });
 
 test("CA-11 (errore): con un file bloccato in posizione 50 gli altri 99 sono tolti uno per uno e si passa alla pagina dopo", async () => {
@@ -163,6 +173,20 @@ test("CA-15: la scadenza ferma anche il ripasso uno per uno", async () => {
   ]);
 });
 
+test("CA-15: dopo una pagina tolta oltre la scadenza la lista non è richiesta", async () => {
+  // Time runs out during the `remove` of the first page, which succeeds.
+  let clock = 0;
+  const fake = fakeClient({
+    files: paths(150),
+    onRemove: () => (clock = 2_000),
+  });
+
+  await removeOrphanDocumentFiles(fake.client, 1_000, () => clock);
+
+  expect(fake.lists).toEqual([null]);
+  expect(fake.removes).toEqual([paths(100)]);
+});
+
 test("CA-16 (stato vuoto): con la lista vuota si legge una volta sola e remove non parte", async () => {
   const fake = fakeClient({ files: [] });
 
@@ -176,7 +200,14 @@ test("CA-17: nessun messaggio di console contiene un percorso dei file", async (
   const messages: string[] = [];
   const { log, warn, error } = console;
   const record = (...args: unknown[]) => {
-    messages.push(args.map((arg) => String(JSON.stringify(arg))).join(" "));
+    // `inspect`, not JSON: the message of an `Error` must be seen too, and
+    // long arrays must not be cut.
+    const whole = {
+      depth: Infinity,
+      maxArrayLength: Infinity,
+      maxStringLength: Infinity,
+    };
+    messages.push(args.map((arg) => inspect(arg, whole)).join(" "));
   };
   Object.assign(console, { log: record, warn: record, error: record });
   try {
