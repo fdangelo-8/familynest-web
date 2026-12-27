@@ -18,7 +18,6 @@ export const TODO_TITLE_MAX_LENGTH = 80;
 /** Text of the field when it is empty, by type (proposal P1 of the #113). */
 export function placeholderOf(type: AddType): string {
   if (type === "spesa") return text.placeholderShopping;
-  if (type === "scadenza") return text.placeholderDeadline;
   return text.placeholderTodo;
 }
 
@@ -33,7 +32,6 @@ export const UNDO_EDIT_FAILED_TEXT = text.undoEditFailed;
 export const UNDO_EDIT_GONE_TEXT = text.undoEditGone;
 export const UNDO_SHOPPING_FAILED_TEXT = text.undoShoppingFailed;
 export const UNDO_TODO_FAILED_TEXT = text.undoTodoFailed;
-export const UNDO_DEADLINE_FAILED_TEXT = text.undoDeadlineFailed;
 
 function length(value: string): number {
   return [...value].length;
@@ -88,16 +86,6 @@ export function shoppingDuplicateText(name: string): string {
 export function validateTodo(title: string): string | null {
   if (title === "") {
     return t(text.todoMissing, { example: text.todoExample });
-  }
-  return length(title) > TODO_TITLE_MAX_LENGTH
-    ? t(text.titleTooLong, { max: TODO_TITLE_MAX_LENGTH })
-    : null;
-}
-
-/** Message under the field for Scadenza, or null when it can be saved. */
-export function validateDeadline(title: string): string | null {
-  if (title === "") {
-    return t(text.deadlineMissing, { example: text.deadlineExample });
   }
   return length(title) > TODO_TITLE_MAX_LENGTH
     ? t(text.titleTooLong, { max: TODO_TITLE_MAX_LENGTH })
@@ -162,13 +150,6 @@ export function todoSubmitLabel(args: {
     ? t(text.giveTo, { names: formatList(args.otherNames) })
     : text.addTodo;
 }
-
-export const REMINDERS = [
-  { days: 30, label: text.remind30 },
-  { days: 7, label: text.remind7 },
-  { days: 1, label: text.remind1 },
-  { days: 0, label: text.remind0 },
-] as const;
 
 export const DEFAULT_REMINDERS: readonly number[] = [30, 7, 1];
 

@@ -83,6 +83,11 @@ export type ButtonProps = {
   buttonRef?: Ref<HTMLButtonElement>;
   /** In a sheet or a dialog: the focus starts here (`data-autofocus`) */
   initialFocus?: boolean;
+  /**
+   * On a computer the key «N» presses this button (`data-tasto-nuovo`); the
+   * value is its name in the list of «?» (A9 #542, as S7 of Casa)
+   */
+  newKeyLabel?: string;
   children: ReactNode;
   "data-testid"?: string;
 };
@@ -110,6 +115,7 @@ export function Button({
   pressed,
   buttonRef,
   initialFocus,
+  newKeyLabel,
   children,
   "data-testid": testId,
 }: ButtonProps) {
@@ -189,6 +195,7 @@ export function Button({
       aria-pressed={pressed}
       onClick={handleClick}
       data-autofocus={initialFocus ? "" : undefined}
+      data-tasto-nuovo={newKeyLabel}
       data-testid={testId}
     >
       {content}

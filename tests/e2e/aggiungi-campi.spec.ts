@@ -2,7 +2,6 @@ import { expect, test } from "../fixtures/casa";
 import { expectDay, expectNoDay, pickDay } from "../fixtures/campi-data-ora";
 import {
   assigneesOf,
-  deadlinesOf,
   holdRpc,
   idsOf,
   openAddFromToday,
@@ -37,9 +36,8 @@ test.describe("Aggiungi · campi", () => {
   }) => {
     await openAddFromToday(page, baseURL, casa, "Marco");
     const s = sheet(page);
-    await s.type("Scadenza").click();
+    await s.type("Da fare").click();
     await s.field.fill("bollo auto");
-    // The «Tu» of a new Scadenza is not from the phrase
     await expect(s.dialog.getByText("Preso dalla frase")).toHaveCount(0);
     await s.field.fill("Laura deve pagare il bollo il 7 dicembre");
     await expect(s.date).toHaveAccessibleDescription("Preso dalla frase");
@@ -120,40 +118,6 @@ test.describe("Aggiungi · Da fare e Scadenza · «Data»", () => {
     await expectNoDay(s.date);
   });
 
-  test("CA-13: Scadenza senza data: «Manca la data» nell'anteprima e sotto «Data», fuoco sul campo, niente salvato; scegliendo la data si salva", async ({
-    page,
-    baseURL,
-    casa,
-  }) => {
-    await openAddFromToday(page, baseURL, casa, "Marco");
-    const s = sheet(page);
-    await s.type("Scadenza").click();
-    await s.field.fill("Compleanno Filippo – sld");
-    await expectNoDay(s.date);
-    await expect(
-      s.card.getByText("Manca la data", { exact: true }),
-    ).toBeVisible();
-
-    await s.button("Aggiungi alle scadenze").click();
-    await s.expectDateError("Manca la data: sceglila o scrivila nella frase.");
-    expect(await deadlinesOf(casa, "Marco")).toHaveLength(0);
-
-    await pickDay(s.date, "2026-12-07");
-    await expect(s.card.locator(".riga-scadenza__numero")).toHaveText(/^48$/);
-    await expect(s.card.locator(".riga-scadenza__unita")).toHaveText("giorni");
-    await expect(s.card.locator(".riga-lista__titolo")).toHaveText(
-      "Lunedì 7 dicembre",
-    );
-    await s.button("Aggiungi alle scadenze").click();
-    await expect(toastWith(page, "Aggiunta alle scadenze:")).toBeVisible();
-    const rows = await deadlinesOf(casa, "Marco");
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({
-      title: "Compleanno Filippo – sld",
-      due_date: "2026-12-07",
-    });
-  });
-
   test("CA-14: una data passata o oltre il 2100 dà l'errore sotto «Data» e non salva nulla", async ({
     page,
     baseURL,
@@ -161,26 +125,24 @@ test.describe("Aggiungi · Da fare e Scadenza · «Data»", () => {
   }) => {
     await openAddFromToday(page, baseURL, casa, "Marco");
     const s = sheet(page);
-    for (const type of ["Da fare", "Scadenza"] as const) {
-      await s.type(type).click();
-      await s.field.fill("pagare il condominio");
-      const submit = s.button(/^(Aggiungi ai da fare|Aggiungi alle scadenze)$/);
+    // The dates of a deadline: aggiungi-casa-scadenza.spec.ts (A9).
+    await s.type("Da fare").click();
+    await s.field.fill("pagare il condominio");
+    const submit = s.button("Aggiungi ai da fare");
 
-      await pickDay(s.date, "2026-10-19");
-      await submit.click();
-      await s.expectDateError(
-        "Questa data è già passata: scegli una data da oggi in poi.",
-      );
+    await pickDay(s.date, "2026-10-19");
+    await submit.click();
+    await s.expectDateError(
+      "Questa data è già passata: scegli una data da oggi in poi.",
+    );
 
-      await pickDay(s.date, "2101-01-01");
-      await submit.click();
-      await s.expectDateError("Scegli una data entro il 2100.");
-    }
+    await pickDay(s.date, "2101-01-01");
+    await submit.click();
+    await s.expectDateError("Scegli una data entro il 2100.");
     expect(await todosOf(casa, "Marco")).toHaveLength(0);
-    expect(await deadlinesOf(casa, "Marco")).toHaveLength(0);
   });
 
-  test("CA-22: la «Data» scelta a mano resta tra Da fare e Scadenza, e si azzera passando da un altro tipo", async ({
+  test("CA-22: la «Data» scelta a mano si azzera passando da un altro tipo", async ({
     page,
     baseURL,
     casa,
@@ -191,8 +153,6 @@ test.describe("Aggiungi · Da fare e Scadenza · «Data»", () => {
     await s.field.fill("comprare il regalo");
     await pickDay(s.date, "2026-10-27");
 
-    await s.type("Scadenza").click();
-    await expectDay(s.date, "2026-10-27");
     await s.type("Spesa").click();
     await s.type("Da fare").click();
     await expectNoDay(s.date);
@@ -200,7 +160,7 @@ test.describe("Aggiungi · Da fare e Scadenza · «Data»", () => {
 });
 
 test.describe("Aggiungi · isolamento tra Nest e campi data (F4c)", () => {
-  test("CA-42: «Togli la data» c'è in «Entro» di Da fare e non in «Scade il» né in «Giorno»", async ({
+  test("CA-42: «Togli la data» c'è in «Entro» di Da fare e sparisce senza data", async ({
     page,
     baseURL,
     casa,
@@ -217,13 +177,6 @@ test.describe("Aggiungi · isolamento tra Nest e campi data (F4c)", () => {
     await clear.click();
     await expectNoDay(s.date);
     await s.date.click();
-    await expect(clear).toHaveCount(0);
-    await page.keyboard.press("Escape");
-
-    await s.type("Scadenza").click();
-    await pickDay(s.date, "2026-10-27");
-    await s.date.click();
-    await expect(page.getByTestId("calendario")).toBeVisible();
     await expect(clear).toHaveCount(0);
     await page.keyboard.press("Escape");
   });
@@ -303,28 +256,6 @@ test.describe("Aggiungi · Da fare e Scadenza · «Chi se ne occupa» e visibili
     expect(await assigneesOf(casa, "Marco", "todo", rows[0]!.id)).toEqual([]);
   });
 
-  test("CA-20: «bollo auto scade il 7 dicembre» sceglie «Tu»; aggiungendo «Laura» la scadenza ha Marco e Laura", async ({
-    page,
-    baseURL,
-    casa,
-  }) => {
-    await openAddFromToday(page, baseURL, casa, "Marco", {
-      type: "scadenza",
-    });
-    const s = sheet(page);
-    await s.field.fill("bollo auto scade il 7 dicembre");
-    await expect(s.person("Tu")).toHaveAttribute("aria-pressed", "true");
-    await s.person("Laura").click();
-    await s.button("Aggiungi alle scadenze").click();
-
-    await expect(toastWith(page, "Aggiunta alle scadenze:")).toBeVisible();
-    const rows = await deadlinesOf(casa, "Marco");
-    expect(rows).toHaveLength(1);
-    expect(await assigneesOf(casa, "Marco", "deadline", rows[0]!.id)).toEqual(
-      idsOf(casa, ["Marco", "Laura"]),
-    );
-  });
-
   test("CA-27: salvataggio rifiutato: il foglio resta con frase, data e persone e c'è l'avviso", async ({
     page,
     baseURL,
@@ -358,17 +289,17 @@ test.describe("Aggiungi · Da fare e Scadenza · «Chi se ne occupa» e visibili
   }) => {
     await openAddFromToday(page, baseURL, casa, "Marco");
     const s = sheet(page);
-    await s.type("Scadenza").click();
-    await s.field.fill("bollo auto scade il 7 dicembre");
-    const hold = await holdRpc(page, "create_deadline");
-    const submit = s.button("Aggiungi alle scadenze");
+    await s.type("Da fare").click();
+    await s.field.fill("comprare il regalo");
+    const hold = await holdRpc(page, "create_todo");
+    const submit = s.button("Aggiungi ai da fare");
     await submit.click();
     await expect(submit).toHaveAttribute("aria-busy", "true");
     await submit.click({ force: true });
     hold.release();
     await expect(s.dialog).toHaveCount(0);
     expect(hold.calls()).toBe(1);
-    expect(await deadlinesOf(casa, "Marco")).toHaveLength(1);
+    expect(await todosOf(casa, "Marco")).toHaveLength(1);
   });
 });
 
@@ -411,7 +342,7 @@ test.describe("Aggiungi · Spesa · «Chi se ne occupa» e cambio di tipo", () =
     }
   });
 
-  test("CA-29: una Scadenza senza data non si salva in nessuna lista; passando a Spesa l'anteprima mostra la riga e non si salva finché non si tocca il bottone", async ({
+  test("CA-29: passando da Da fare a Spesa l'anteprima mostra la riga e non si salva finché non si tocca il bottone", async ({
     page,
     baseURL,
     casa,
@@ -419,13 +350,8 @@ test.describe("Aggiungi · Spesa · «Chi se ne occupa» e cambio di tipo", () =
     await openAddFromToday(page, baseURL, casa, "Marco");
     const s = sheet(page);
     const net = recordNetwork(page);
-    await s.type("Scadenza").click();
+    await s.type("Da fare").click();
     await s.field.fill("Compleanno Filippo – sld");
-    await s.button("Aggiungi alle scadenze").click();
-    await s.expectDateError("Manca la data: sceglila o scrivila nella frase.");
-    expect(await deadlinesOf(casa, "Marco")).toHaveLength(0);
-    expect(await todosOf(casa, "Marco")).toHaveLength(0);
-    expect(await shoppingOf(casa, "Marco")).toHaveLength(0);
 
     await s.type("Spesa").click();
     await expect(s.list.getByRole("listitem")).toHaveCount(1);
@@ -465,19 +391,5 @@ test.describe("Aggiungi · privacy", () => {
       const text = decodeURIComponent(url);
       expect(text).not.toMatch(/nonna|laura|sofia|chiamare|2026|venerd/i);
     }
-  });
-});
-
-test.describe("Aggiungi · valori iniziali", () => {
-  test("CA-26: con «Scadenza» «Data» è vuota e il bottone è spento", async ({
-    page,
-    baseURL,
-    casa,
-  }) => {
-    await openAddFromToday(page, baseURL, casa, "Marco");
-    const s = sheet(page);
-    await s.type("Scadenza").click();
-    await expectNoDay(s.date);
-    await expect(s.button("Aggiungi")).toBeDisabled();
   });
 });

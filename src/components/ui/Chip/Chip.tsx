@@ -41,6 +41,8 @@ export type ChipProps = {
   tabIndex?: 0 | -1;
   /** Ref of the `<button>` (not used with `static`), to move the focus to it */
   buttonRef?: Ref<HTMLButtonElement>;
+  /** In a sheet: the focus starts on this chip (`data-autofocus`) */
+  initialFocus?: boolean;
   className?: string;
   "data-testid"?: string;
 };
@@ -60,6 +62,7 @@ export function Chip({
   "aria-label": ariaLabel,
   tabIndex,
   buttonRef,
+  initialFocus,
   className,
   "data-testid": testId,
 }: ChipProps) {
@@ -100,6 +103,7 @@ export function Chip({
       disabled={disabled}
       tabIndex={tabIndex}
       onClick={onClick}
+      data-autofocus={initialFocus ? "" : undefined}
       data-testid={testId}
     >
       {content}

@@ -79,16 +79,25 @@ test.describe("Aggiungi · tipo scelto", () => {
     await expect(s.button("Aggiungi ai da fare")).toBeVisible();
   });
 
+  // Since A9 (#542, CA-13) «Scadenza» leaves «Aggiungi» for its own sheet
   test("CA-4: con il campo vuoto e «Scadenza» scelta il bottone principale è disabilitato", async ({
     page,
     baseURL,
     casa,
   }) => {
     await openAddFromToday(page, baseURL, casa, "Marco");
-    const s = sheet(page);
-    await s.type("Scadenza").click();
-    await expectType(page, "Scadenza");
-    await expect(s.button("Aggiungi")).toBeDisabled();
+    await sheet(page).type("Scadenza").click();
+    const dialog = page.getByRole("dialog", {
+      name: "Nuova scadenza",
+      exact: true,
+    });
+    await expect(
+      dialog.getByLabel("Che cosa scade", { exact: true }),
+    ).toHaveValue("");
+    await expect(
+      dialog.getByRole("button", { name: "Aggiungi", exact: true }),
+    ).toBeDisabled();
+    await expect(page.getByRole("dialog")).toHaveCount(1);
   });
 });
 

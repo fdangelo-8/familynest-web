@@ -13,17 +13,11 @@ import {
   type ReactNode,
 } from "react";
 import { brandText } from "../../lib/brand";
-import {
-  daysUntilDay,
-  formatFieldDay,
-  howMuch,
-  isUrgent,
-  isValidDayKey,
-  toDayKey,
-} from "../../lib/datetime";
+import { toDayKey } from "../../lib/datetime";
 import { formatList, plural, t } from "../../lib/i18n";
 import { createClient } from "../../lib/supabase/client";
 import { nameKey } from "../casa-spesa/model";
+import { readDeadline } from "../casa-scadenze/data";
 import { useIsDesktop } from "../ui/overlay";
 import { Alert } from "../ui/Alert/Alert";
 import { Avatar } from "../ui/Avatar/Avatar";
@@ -53,25 +47,20 @@ import {
   type PeopleState,
 } from "./people";
 import { parseShopping } from "./parse-list";
-import { parseDeadline, parseTodo } from "./parse-todo";
+import { parseTodo } from "./parse-todo";
 import {
-  createDeadline,
   createTodo,
-  deleteDeadline,
   deleteShoppingItem,
   deleteTodo,
   findShoppingDuplicate,
   looksLikeId,
-  readDeadline,
   readShoppingItem,
   readTodo,
   readToTake,
   saveShopping,
   undoShopping,
-  updateDeadline,
   updateShoppingItem,
   updateTodo,
-  type DeadlineRecord,
   type ShoppingRecord,
   type ShoppingValues,
   type ShoppingWriteResult,
@@ -80,14 +69,12 @@ import {
   type WriteResult,
 } from "./save";
 import {
-  DEFAULT_REMINDERS,
   DELETE_FAILED_TEXT,
   GONE_ALERT_TEXT,
   GONE_TEXT,
   GONE_TITLE,
   LOAD_FAILED_TEXT,
   SAVE_FAILED_THING_TEXT,
-  UNDO_DEADLINE_FAILED_TEXT,
   UNDO_EDIT_FAILED_TEXT,
   UNDO_EDIT_GONE_TEXT,
   UNDO_SHOPPING_FAILED_TEXT,
@@ -98,15 +85,12 @@ import {
   shoppingSubmitLabel,
   thingsCount,
   todoSubmitLabel,
-  validateDeadline,
   validateShopping,
   validateShoppingEdit,
   validateThingDate,
   validateTodo,
 } from "./texts";
 import {
-  DeadlinePreview,
-  ReminderGroup,
   RemovableLabel,
   ShoppingPreview,
   VisibilityGroup,
@@ -115,8 +99,8 @@ import {
 
 const text = it.things;
 
-type EditKind = "da-fare" | "scadenza" | "spesa";
-/** What this sheet adds: the events have their own sheet (A2, #535) */
+type EditKind = "da-fare" | "spesa";
+/** What this sheet adds: events (A2, #535) and deadlines (A9, #542) have theirs */
 type ThingType = EditKind;
 
 type EditState =
@@ -124,27 +108,14 @@ type EditState =
   | { status: "failed" }
   | { status: "gone" }
   | { status: "ready"; kind: "da-fare"; record: TodoRecord }
-  | { status: "ready"; kind: "scadenza"; record: DeadlineRecord }
   | { status: "ready"; kind: "spesa"; record: ShoppingRecord };
-
-/** The values of a Da fare or a Scadenza, as the sheet holds them. */
-type ThingValues = TodoValues & { reminders: number[]; note: string | null };
 
 type ToTakeState =
   | { status: "idle" | "loading" | "failed" }
   | { status: "ready"; keys: Set<string> };
 
-function sameSet(a: readonly number[], b: readonly number[]): boolean {
-  return a.length === b.length && a.every((value) => b.includes(value));
-}
-
 function sameIds(a: readonly string[], b: readonly string[]): boolean {
   return a.length === b.length && a.every((value) => b.includes(value));
-}
-
-/** The note a Scadenza already has (a Da fare has none), to send it back unchanged. */
-function noteOf(record: TodoRecord | DeadlineRecord): string | null {
-  return "note" in record ? (record as DeadlineRecord).note : null;
 }
 
 /**
@@ -171,8 +142,9 @@ function focusById(id: string): void {
 }
 
 /**
- * The Add sheet for Spesa, Da fare and Scadenza, and the edit of one of them
- * (issues #22 and #333). The events are in `EventSheet` since A2 (#535).
+ * The Add sheet for Spesa and Da fare, and the edit of one of them
+ * (issues #22 and #333). The events are in `EventSheet` since A2 (#535), the
+ * deadlines in `DeadlineSheet` since A9 (#542): «Scadenza» hands over to it.
  * - Opened from inside the app (intercepted route): closing goes back to the
  *   page below.
  * - Opened directly (typed address, reload, link): nothing to go back to, so
@@ -185,7 +157,10 @@ export function ThingsSheet({
   startText = null,
   editId = null,
   editKind = null,
+  onDeadline,
 }: {
+  /** «Scadenza» chosen, or an id that may be a deadline: its sheet takes over */
+  onDeadline: (next: { editId: string | null; text: string | null }) => void;
   direct?: boolean;
   /** Type chosen by the address (`?tipo=`), as if the user had tapped it */
   initialType?: ThingType | null;
@@ -219,7 +194,6 @@ export function ThingsSheet({
   const [saveFailed, setSaveFailed] = useState(false);
   const [goneAlert, setGoneAlert] = useState(false);
   const [todayKey] = useState(() => toDayKey(new Date()));
-  const [now] = useState(() => new Date());
   const [peopleState, setPeopleState] = useState<PeopleState>({
     status: "loading",
   });
@@ -237,7 +211,6 @@ export function ThingsSheet({
   const [dateManual, setDateManual] = useState<string | undefined>(undefined);
   const [dateError, setDateError] = useState<string | undefined>(undefined);
   const [isPrivate, setIsPrivate] = useState(false);
-  const [reminders, setReminders] = useState<number[]>([...DEFAULT_REMINDERS]);
   const [forRemoved, setForRemoved] = useState(false);
   const [edit, setEdit] = useState<EditState | null>(
     isEdit ? { status: "loading" } : null,
@@ -293,42 +266,29 @@ export function ThingsSheet({
       let next: EditState = { status: "gone" };
       if (looksLikeId(editId)) {
         const supabase = createClient();
-        const kinds: EditKind[] = editKind
-          ? [editKind]
-          : ["da-fare", "scadenza"];
-        for (const kind of kinds) {
-          if (kind === "spesa") {
-            const read = await readShoppingItem(supabase, editId);
-            if (read.status === "found") {
-              next = { status: "ready", kind, record: read.record };
-              break;
-            }
-            if (read.status === "failed") {
-              next = { status: "failed" };
-              break;
-            }
-          } else if (kind === "da-fare") {
-            const read = await readTodo(supabase, editId);
-            if (read.status === "found") {
-              next = { status: "ready", kind, record: read.record };
-              break;
-            }
-            if (read.status === "failed") {
-              next = { status: "failed" };
-              break;
-            }
-          } else {
-            const read = await readDeadline(supabase, editId);
-            if (read.status === "found") {
-              next = { status: "ready", kind, record: read.record };
-              break;
-            }
-            if (read.status === "failed") {
-              next = { status: "failed" };
-              break;
-            }
-          }
+        const kind: EditKind = editKind ?? "da-fare";
+        if (kind === "spesa") {
+          const read = await readShoppingItem(supabase, editId);
+          if (read.status === "found") {
+            next = { status: "ready", kind, record: read.record };
+          } else if (read.status === "failed") next = { status: "failed" };
+        } else {
+          const read = await readTodo(supabase, editId);
+          if (read.status === "found") {
+            next = { status: "ready", kind, record: read.record };
+          } else if (read.status === "failed") next = { status: "failed" };
         }
+      }
+      // Without a kind in the address it can be a deadline: its sheet takes
+      // over. Neither one: «non c'è più» here.
+      if (next.status === "gone" && !editKind && looksLikeId(editId)) {
+        const read = await readDeadline(editId);
+        if (!alive) return;
+        if (read.status === "found") {
+          onDeadline({ editId, text: null });
+          return;
+        }
+        if (read.status === "failed") next = { status: "failed" };
       }
       if (!alive) return;
       if (next.status === "ready" && next.kind === "spesa") {
@@ -341,14 +301,13 @@ export function ThingsSheet({
         setPhrase(next.record.title);
         updateType(next.kind);
         setIsPrivate(next.record.isPrivate);
-        if (next.kind === "scadenza") setReminders(next.record.reminders);
       }
       setEdit(next);
     })();
     return () => {
       alive = false;
     };
-  }, [editId, editKind, editAttempt]);
+  }, [editId, editKind, editAttempt, onDeadline]);
 
   // The things still to take, read when the type Spesa is first shown.
   function loadToTake() {
@@ -384,20 +343,12 @@ export function ThingsSheet({
   }));
   const freshEntries = shoppingRows.filter((row) => !row.inList);
 
-  // ----- Da fare and Scadenza
-  const todoParsed = useMemo(
+  // ----- Da fare
+  const common = useMemo(
     () =>
       type === "da-fare" ? parseTodo(phrase, todayKey, people, meId) : null,
     [type, phrase, todayKey, people, meId],
   );
-  const deadlineParsed = useMemo(
-    () =>
-      type === "scadenza"
-        ? parseDeadline(phrase, todayKey, people, meId)
-        : null,
-    [type, phrase, todayKey, people, meId],
-  );
-  const common = todoParsed ?? deadlineParsed;
   // In edit the text counts only once it has been changed
   const useParsed = !record || phrase !== record.title;
   const thingTitle = !common ? "" : useParsed ? common.title : record.title;
@@ -405,14 +356,9 @@ export function ThingsSheet({
   const phraseDate = useParsed && common ? common.dueDate : null;
   const dueDate = dateManual ?? phraseDate ?? record?.dueDate ?? "";
   const baseFor = record && !forRemoved ? record.forId : null;
-  const aboutRaw = todoParsed
-    ? todoParsed.forId
-    : deadlineParsed
-      ? deadlineParsed.aboutId
-      : null;
-  const forId = (useParsed ? aboutRaw : null) ?? baseFor;
+  const forId = (useParsed && common ? common.forId : null) ?? baseFor;
   // «Chi se ne occupa»: chosen by hand, otherwise «<Nome> deve», otherwise the
-  // saved ones; a new Scadenza starts with «Tu»
+  // saved ones
   const assigneeAuto: string[] =
     useParsed && common?.assigneeWritten
       ? common.assigneeId
@@ -420,9 +366,7 @@ export function ThingsSheet({
         : []
       : record
         ? record.assigneeIds
-        : type === "scadenza" && meId
-          ? [meId]
-          : [];
+        : [];
   const assigneeIds = assigneeManual ?? assigneeAuto;
   const isAuthor = !record || (meId !== null && record.createdById === meId);
 
@@ -463,33 +407,24 @@ export function ThingsSheet({
   /** What a phrase says for «Chi» and «Data» of the type shown now (#333, R3). */
   function recognize(value: string): { assignee: string; date: string } {
     const lead = parseTodo(value, todayKey, people, meId);
-    const date =
-      typeRef.current === "scadenza"
-        ? parseDeadline(value, todayKey, people, meId).dueDate
-        : lead.dueDate;
     return {
       assignee: lead.assigneeWritten ? (lead.assigneeId ?? "me") : "none",
-      date: date ?? "",
+      date: lead.dueDate ?? "",
     };
   }
 
   /**
-   * A new type: every choice made by hand is forgotten, except «Data» between
-   * Da fare and Scadenza (#333, R5). Changing the type never saves.
+   * A new type: every choice made by hand is forgotten (#333, R5). Changing
+   * the type never saves.
    */
   function changeTypeTo(next: ThingType) {
-    const previous = typeRef.current;
-    if (next === previous) return;
+    if (next === typeRef.current) return;
     updateType(next);
     setAssigneeManual(undefined);
     setShoppingWho(null);
     setIsPrivate(false);
-    setReminders([...DEFAULT_REMINDERS]);
     setDateError(undefined);
-    const both = [previous, next].every(
-      (kind) => kind === "da-fare" || kind === "scadenza",
-    );
-    if (!both) setDateManual(undefined);
+    setDateManual(undefined);
   }
 
   function changePhrase(value: string) {
@@ -522,8 +457,12 @@ export function ThingsSheet({
     if (was.date !== now.date) setDateManual(undefined);
   }
 
-  function pickType(next: ThingType) {
+  function pickType(next: ThingType | "scadenza") {
     if (savingRef.current) return;
+    if (next === "scadenza") {
+      onDeadline({ editId: null, text: phrase.trim() || null });
+      return;
+    }
     changeTypeTo(next);
     setError(null);
   }
@@ -551,15 +490,6 @@ export function ThingsSheet({
     setDateManual(value);
     setDateError(undefined);
     setSaveFailed(false);
-  }
-
-  function toggleReminder(days: number) {
-    if (savingRef.current) return;
-    setReminders((current) =>
-      current.includes(days)
-        ? current.filter((value) => value !== days)
-        : [...current, days].sort((a, b) => b - a),
-    );
   }
 
   function removeFor() {
@@ -685,8 +615,8 @@ export function ThingsSheet({
     finishSaved();
   }
 
-  /** The values the form holds now, for a Da fare or a Scadenza. */
-  function currentValues(): ThingValues {
+  /** The values the form holds now, for a Da fare. */
+  function currentValues(): TodoValues {
     // «Lo vedo solo io» has nobody but the author
     const privateNow =
       isPrivate && assigneeIds.every((value) => value === meId);
@@ -696,44 +626,29 @@ export function ThingsSheet({
       assigneeIds,
       forId,
       isPrivate: privateNow,
-      reminders,
-      note: record ? noteOf(record) : null,
     };
   }
 
-  /** The values of a new Da fare or Scadenza, read from the phrase with these people. */
+  /** The values of a new Da fare, read from the phrase with these people. */
   function newValues(
     list: readonly NestPerson[],
     me: string | null,
-  ): ThingValues {
-    const read =
-      type === "da-fare"
-        ? parseTodo(phrase, todayKey, list, me)
-        : parseDeadline(phrase, todayKey, list, me);
-    const about =
-      "forId" in read ? read.forId : "aboutId" in read ? read.aboutId : null;
-    const auto: string[] = read.assigneeWritten
-      ? read.assigneeId
-        ? [read.assigneeId]
-        : []
-      : type === "scadenza" && me
-        ? [me]
-        : [];
+  ): TodoValues {
+    const read = parseTodo(phrase, todayKey, list, me);
+    const auto: string[] =
+      read.assigneeWritten && read.assigneeId ? [read.assigneeId] : [];
     const chosen = assigneeManual ?? auto;
     return {
       title: read.title,
       dueDate: (dateManual ?? read.dueDate ?? "") || null,
       assigneeIds: chosen,
-      forId: about,
+      forId: read.forId,
       isPrivate: isPrivate && chosen.every((value) => value === me),
-      reminders,
-      note: null,
     };
   }
 
-  // ----- Save: Da fare and Scadenza, new
+  // ----- Save: Da fare, new
   async function submitThing() {
-    const kind: ListKind = type === "da-fare" ? "todos" : "deadlines";
     const supabase = createClient();
     let authorId = meId;
     let list: readonly NestPerson[] = people;
@@ -746,14 +661,11 @@ export function ThingsSheet({
       if (loaded.status === "ready") list = loaded.people;
     }
     const values = newValues(list, authorId);
-    const problem =
-      type === "da-fare"
-        ? validateTodo(values.title)
-        : validateDeadline(values.title);
+    const problem = validateTodo(values.title);
     const dateProblem = validateThingDate({
       dueDate: values.dueDate,
       todayKey,
-      required: type === "scadenza",
+      required: false,
       checkRange: true,
     });
     if (problem || dateProblem) {
@@ -772,73 +684,44 @@ export function ThingsSheet({
       .filter((person) => values.assigneeIds.includes(person.id))
       .map((person) => person.name);
 
-    const created =
-      type === "da-fare"
-        ? await createTodo(supabase, values)
-        : await createDeadline(supabase, {
-            ...values,
-            dueDate: values.dueDate!,
-          });
+    const created = await createTodo(supabase, values);
     if (created.status === "failed") {
       saveStopped();
       return;
     }
-    notifyListsChanged(kind);
+    notifyListsChanged("todos");
     const createdId = created.id;
     const onUndo = () => {
       void (async () => {
-        const result =
-          type === "da-fare"
-            ? await deleteTodo(supabase, createdId)
-            : await deleteDeadline(supabase, createdId);
-        if (result === "ok") notifyListsChanged(kind);
-        else
-          undoFailed(
-            type === "da-fare"
-              ? UNDO_TODO_FAILED_TEXT
-              : UNDO_DEADLINE_FAILED_TEXT,
-          );
+        const result = await deleteTodo(supabase, createdId);
+        if (result === "ok") notifyListsChanged("todos");
+        else undoFailed(UNDO_TODO_FAILED_TEXT);
       })();
     };
-    if (type === "da-fare") {
-      showToast(
-        others.length > 0
-          ? {
-              text: text.toastGiven,
-              emphasis: formatList(others),
-              after: `: ${values.title}.`,
-              onUndo,
-            }
-          : {
-              text: text.toastTodo,
-              emphasis: values.title,
-              after: ".",
-              onUndo,
-            },
-      );
-    } else {
-      showToast({
-        text: text.toastDeadline,
-        emphasis: values.title,
-        after: ".",
-        onUndo,
-      });
-    }
+    showToast(
+      others.length > 0
+        ? {
+            text: text.toastGiven,
+            emphasis: formatList(others),
+            after: `: ${values.title}.`,
+            onUndo,
+          }
+        : {
+            text: text.toastTodo,
+            emphasis: values.title,
+            after: ".",
+            onUndo,
+          },
+    );
     finishSaved();
   }
 
   // ----- Save: edit
   async function writeThing(
     id: string,
-    kind: EditKind,
-    values: ThingValues,
+    values: TodoValues,
   ): Promise<WriteResult> {
-    const supabase = createClient();
-    return kind === "da-fare"
-      ? updateTodo(supabase, id, values)
-      : values.dueDate === null
-        ? "failed"
-        : updateDeadline(supabase, id, { ...values, dueDate: values.dueDate });
+    return updateTodo(createClient(), id, values);
   }
 
   // ----- Save: edit of a thing of Spesa
@@ -949,16 +832,12 @@ export function ThingsSheet({
     }
     if (!thingEdit) return;
     const original = thingEdit.record;
-    const kind = thingEdit.kind;
     const values = currentValues();
-    const problem =
-      kind === "da-fare"
-        ? validateTodo(values.title)
-        : validateDeadline(values.title);
+    const problem = validateTodo(values.title);
     const dateProblem = validateThingDate({
       dueDate: values.dueDate,
       todayKey,
-      required: kind === "scadenza",
+      required: false,
       checkRange: values.dueDate !== original.dueDate,
     });
     if (problem || dateProblem) {
@@ -966,22 +845,19 @@ export function ThingsSheet({
       return;
     }
 
-    const before: ThingValues = {
+    const before: TodoValues = {
       title: original.title,
       dueDate: original.dueDate,
       assigneeIds: original.assigneeIds,
       forId: original.forId,
       isPrivate: original.isPrivate,
-      reminders: "reminders" in original ? original.reminders : reminders,
-      note: noteOf(original),
     };
     const unchanged =
       values.title === before.title &&
       values.dueDate === before.dueDate &&
       sameIds(values.assigneeIds, before.assigneeIds) &&
       values.forId === before.forId &&
-      values.isPrivate === before.isPrivate &&
-      (kind === "da-fare" || sameSet(values.reminders, before.reminders));
+      values.isPrivate === before.isPrivate;
     if (unchanged) {
       finishSaved();
       return;
@@ -991,7 +867,7 @@ export function ThingsSheet({
     setSaving(true);
     setSaveFailed(false);
     setGoneAlert(false);
-    const result = await writeThing(original.id, kind, values);
+    const result = await writeThing(original.id, values);
     if (result === "gone") {
       savingRef.current = false;
       setSaving(false);
@@ -1003,7 +879,7 @@ export function ThingsSheet({
       return;
     }
 
-    const list: ListKind = kind === "da-fare" ? "todos" : "deadlines";
+    const list: ListKind = "todos";
     notifyListsChanged(list);
     const focusTargets = opener ? [opener.primary, ...opener.fallbacks] : [];
     if (focusTargets.length > 0) {
@@ -1016,7 +892,7 @@ export function ThingsSheet({
           document.activeElement?.classList.contains("toast__azione");
         void (async () => {
           const refreshed = waitListsRefreshed(list);
-          const undone = await writeThing(original.id, kind, before);
+          const undone = await writeThing(original.id, before);
           if (undone === "ok") {
             notifyListsChanged(list);
             if (hadFocus && focusTargets.length > 0) {
@@ -1051,18 +927,13 @@ export function ThingsSheet({
       return undefined;
     }
     if (!thingEdit) return undefined;
-    const { kind, record: original } = thingEdit;
-    const result =
-      kind === "da-fare"
-        ? await deleteTodo(supabase, original.id)
-        : await deleteDeadline(supabase, original.id);
-    if (result === "failed") {
+    const { record: original } = thingEdit;
+    if ((await deleteTodo(supabase, original.id)) === "failed") {
       showToast({ text: DELETE_FAILED_TEXT, icon: null });
       return false;
     }
-    const list: ListKind = kind === "da-fare" ? "todos" : "deadlines";
-    const refreshed = waitListsRefreshed(list);
-    notifyListsChanged(list);
+    const refreshed = waitListsRefreshed("todos");
+    notifyListsChanged("todos");
     if (opener && opener.fallbacks.length > 0) {
       focusAfterSheet(refreshed, opener.fallbacks);
     }
@@ -1123,18 +994,14 @@ export function ThingsSheet({
     }
   }
 
-  let buttonLabel: string;
-  if (type === "spesa") {
-    buttonLabel = shoppingSubmitLabel({
-      empty,
-      total: shoppingRows.length,
-      fresh: freshEntries.length,
-    });
-  } else if (type === "da-fare") {
-    buttonLabel = todoSubmitLabel({ empty, otherNames });
-  } else {
-    buttonLabel = empty ? text.add : text.addDeadline;
-  }
+  const buttonLabel =
+    type === "spesa"
+      ? shoppingSubmitLabel({
+          empty,
+          total: shoppingRows.length,
+          fresh: freshEntries.length,
+        })
+      : todoSubmitLabel({ empty, otherNames });
   const allInList =
     type === "spesa" && shoppingRows.length > 0 && freshEntries.length === 0;
 
@@ -1163,11 +1030,7 @@ export function ThingsSheet({
     </Button>
   );
   const removeLabel =
-    editReady?.kind === "scadenza"
-      ? text.removeDeadline
-      : editReady?.kind === "spesa"
-        ? text.removeShopping
-        : text.removeTodo;
+    editReady?.kind === "spesa" ? text.removeShopping : text.removeTodo;
   const removeButton = (
     <Button
       variant="pericolo"
@@ -1205,9 +1068,9 @@ export function ThingsSheet({
   const dateField = (
     <DateField
       id={dateId}
-      label={type === "scadenza" ? text.dateDeadline : text.dateTodo}
+      label={text.dateTodo}
       value={dueDate}
-      clearable={type === "da-fare"}
+      clearable
       readOnly={saving}
       help={
         dateManual === undefined && phraseDate !== null
@@ -1315,42 +1178,9 @@ export function ThingsSheet({
         {visibilityGroup}
       </>
     );
-  } else if (showBlock && type === "scadenza") {
-    const days =
-      isValidDayKey(dueDate) && dueDate.slice(0, 4) <= "2100"
-        ? daysUntilDay(dueDate, now)
-        : null;
-    typeBlock = (
-      <>
-        <DeadlinePreview
-          howMuch={days === null ? null : howMuch(days)}
-          urgent={days !== null && isUrgent(days)}
-          dayText={
-            days === null ? text.noDate : formatFieldDay(dueDate, todayKey)
-          }
-          title={thingTitle}
-        />
-        {forPerson ? (
-          <div className="gruppo-chip" aria-live="polite">
-            <Chip static leading={forAvatar}>
-              {forPerson.name}
-            </Chip>
-          </div>
-        ) : null}
-        {dateField}
-        <ReminderGroup chosen={reminders} onToggle={toggleReminder} />
-        {whoGroup}
-        {visibilityGroup}
-      </>
-    );
   }
 
-  const kindIcon =
-    editKind === "scadenza"
-      ? "file-clock"
-      : editKind === "spesa"
-        ? "shopping-basket"
-        : "square-check";
+  const kindIcon = editKind === "spesa" ? "shopping-basket" : "square-check";
 
   let body: ReactNode;
   if (isEdit && !formShown) {
@@ -1428,7 +1258,7 @@ export function ThingsSheet({
 
         {isEdit ? null : (
           <div className="contenitore-selettore">
-            <SegmentedControl<ThingType>
+            <SegmentedControl<ThingType | "scadenza">
               aria-label={text.typeLabel}
               paper
               value={type}

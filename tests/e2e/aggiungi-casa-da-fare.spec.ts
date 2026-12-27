@@ -197,16 +197,35 @@ test.describe("Aggiungi · Da fare · creazione", () => {
   }) => {
     await openAddFromToday(page, baseURL, casa, "Marco", { lens: "io" });
     const s = sheet(page);
-    for (const type of ["Da fare", "Scadenza"] as const) {
-      await s.type(type).click();
-      await expect(s.voice(SHARED)).toBeVisible();
-      await expect(s.voice(PRIVATE)).toBeVisible();
-      await s.expectVoice(SHARED);
-    }
+    await s.type("Da fare").click();
+    await expect(s.voice(SHARED)).toBeVisible();
+    await expect(s.voice(PRIVATE)).toBeVisible();
+    await s.expectVoice(SHARED);
     await s.type("Spesa").click();
     await expect(s.visibility).toHaveCount(0);
     await expect(s.voice(SHARED)).toHaveCount(0);
     await expect(s.voice(PRIVATE)).toHaveCount(0);
+
+    // Since A9 (#542, CA-13) «Scadenza» is its own sheet, where the two voices
+    // are behind «Cambia» of «Chi lo vede»: last, because it leaves this one
+    await s.type("Scadenza").click();
+    const dialog = page.getByRole("dialog", {
+      name: "Nuova scadenza",
+      exact: true,
+    });
+    await expect(
+      dialog.getByText("Tutti in casa", { exact: true }),
+    ).toBeVisible();
+    await dialog
+      .getByRole("button", { name: "Cambia Chi lo vede", exact: true })
+      .click();
+    const voices = page
+      .getByRole("dialog", { name: "Chi lo vede", exact: true })
+      .getByRole("radio");
+    await expect(voices).toHaveCount(2);
+    await expect(voices.nth(0)).toHaveAccessibleName(/^Tutti in casa/);
+    await expect(voices.nth(1)).toHaveAccessibleName(/^Solo io/);
+    await expect(voices.nth(0)).toBeChecked();
   });
 
   test("CA-22: «Laura deve entro venerdì» dà l'errore del titolo mancante e non salva nulla", async ({

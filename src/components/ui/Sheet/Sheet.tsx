@@ -363,6 +363,8 @@ export function SheetFooter({
     form?: string;
     loading?: boolean;
     inactive?: boolean;
+    /** Not ready yet (a required field is empty): `disabled` in the page */
+    disabled?: boolean;
   };
 }) {
   return (
@@ -375,6 +377,7 @@ export function SheetFooter({
         form={action.form}
         loading={action.loading}
         inactive={action.inactive}
+        disabled={action.disabled}
         onClick={action.onClick}
         data-testid="sheet-azione-piede"
       >
