@@ -380,6 +380,7 @@ export function ValueRow({
   help,
   action = "edit",
   leading,
+  trailing,
   popup,
   note = false,
   onEdit,
@@ -397,6 +398,8 @@ export function ValueRow({
   action?: "edit" | "change" | "open";
   /** Small element before the value (an `Avatar` size `s`) */
   leading?: ReactNode;
+  /** Small element after the value (a lock of 16 px, `aria-hidden`) */
+  trailing?: ReactNode;
   /** The action opens a sheet (`aria-haspopup="dialog"`) */
   popup?: boolean;
   /** A written note: line breaks kept (`.riga-dato__valore--nota`) */
@@ -448,12 +451,14 @@ export function ValueRow({
           <span
             className={cx(
               "riga-dato__valore",
-              leading !== undefined && "riga-dato__valore--con-testa",
+              (leading !== undefined || trailing !== undefined) &&
+                "riga-dato__valore--con-testa",
               note && "riga-dato__valore--nota",
             )}
           >
             {leading}
             <span className="riga-dato__valore-testo">{value}</span>
+            {trailing}
           </span>
         ) : null}
         {help ? <span className="riga-dato__aiuto">{help}</span> : null}

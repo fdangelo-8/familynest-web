@@ -110,7 +110,6 @@ export const LOCALE_LITERAL_LEGACY_FILES: readonly string[] = [
   "src/components/calendari-collegati/model.ts",
   "src/components/calendario-settimana/model.ts",
   "src/components/casa-da-fare/model.ts",
-  "src/components/casa-scadenze/model.ts",
   "src/components/casa-spesa/model.ts",
   "src/components/figli/model.ts",
   "src/components/impegni/model.ts",

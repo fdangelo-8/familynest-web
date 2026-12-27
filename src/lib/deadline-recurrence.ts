@@ -16,6 +16,7 @@ import {
   type Instant,
 } from "./datetime";
 import { formatList, t } from "./i18n";
+import { DEFAULT_LOCALE, LOCALE_TAGS } from "./i18n/config";
 import { it } from "./i18n/messages/it";
 import { REPEAT_EVERY_N_DAYS, REPEAT_NEVER } from "./repeat-options";
 import type { Database } from "@/types/database";
@@ -174,7 +175,8 @@ export function nextDueWhy(
 /** «venerdì 18 dicembre», with the year when it is not the one of `todayKey`. */
 export function lowerFieldDay(dayKey: string, todayKey: string): string {
   const full = formatFieldDay(dayKey, todayKey);
-  return full.charAt(0).toLocaleLowerCase("it-IT") + full.slice(1);
+  const first = full.charAt(0).toLocaleLowerCase(LOCALE_TAGS[DEFAULT_LOCALE]);
+  return first + full.slice(1);
 }
 
 /** «18 dicembre», with the year when it is not the one of `now`. */

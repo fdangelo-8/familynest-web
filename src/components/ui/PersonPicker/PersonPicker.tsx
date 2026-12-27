@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, type KeyboardEvent } from "react";
+import { useId, type KeyboardEvent } from "react";
 import { it } from "@/lib/i18n/messages/it";
 import { firstInitial } from "@/lib/member-initials";
 import { memberColorClass } from "@/lib/member-colors";
@@ -77,7 +77,6 @@ export function PersonPicker({
   leading,
 }: PersonPickerProps) {
   const id = useId();
-  const refs = useRef<Array<HTMLButtonElement | null>>([]);
   const errorId = error ? `${id}-errore` : undefined;
   const description =
     [describedBy, errorId].filter(Boolean).join(" ") || undefined;
@@ -102,15 +101,14 @@ export function PersonPicker({
     const next = (index + step + voices.length) % voices.length;
     const voice = voices[next]!;
     onChange(voice === "" ? [] : [voice]);
-    refs.current[next]?.focus();
+    event.currentTarget.parentElement
+      ?.querySelectorAll<HTMLElement>('[role="radio"]')
+      [next]?.focus();
   }
 
   const singleProps = (voice: string) => {
     const index = voices.indexOf(voice);
     return {
-      ref: (node: HTMLButtonElement | null) => {
-        refs.current[index] = node;
-      },
       role: "radio",
       "aria-checked": voice === chosen,
       tabIndex: index === focusIndex ? 0 : -1,
@@ -170,9 +168,7 @@ export function PersonPicker({
                   "scelta-persone__pallino",
                   memberColorClass(person.color),
                 )}
-                aria-pressed={
-                  single ? undefined : value.includes(person.id)
-                }
+                aria-pressed={single ? undefined : value.includes(person.id)}
                 aria-label={person.name}
                 // The letters are drawn by CSS (`::after`, from this
                 // attribute), not written in the button: the name is the

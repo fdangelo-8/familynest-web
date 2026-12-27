@@ -821,12 +821,8 @@ export const it = {
     add: "Aggiungi",
     save: "Salva",
     done: "Fatto",
-    peopleFailed:
-      "Non riusciamo a leggere chi è nel {nest}. Puoi salvare comunque.",
     saveFailed:
       "Non siamo riusciti a salvare. Controlla la connessione e riprova.",
-    goneAlert:
-      "Questa scadenza non c'è più. Forse l'ha eliminata chi l'aveva creata.",
     toastAdded: "Aggiunta. {title}, {day}.",
     toastSaved: "Modifiche salvate.",
     markDone: "Segna come sistemata",
@@ -856,7 +852,8 @@ export const it = {
     toastUndoFailed:
       "Non siamo riusciti ad annullare. La scadenza è rimasta al {day}.",
     remove: "Elimina la scadenza",
-    removeFailed: "Non siamo riusciti a eliminare. Riprova tra qualche secondo.",
+    removeFailed:
+      "Non siamo riusciti a eliminare. Riprova tra qualche secondo.",
     toastRemoved: "Eliminato: {title}",
     goneTitle: "Questa cosa non c'è più",
     goneText: "Forse l'ha tolta qualcun altro.",

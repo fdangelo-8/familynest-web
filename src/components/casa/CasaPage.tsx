@@ -16,7 +16,6 @@ import {
   DeadlinesColumn,
   useDeadlineViews,
 } from "@/components/casa-scadenze/DeadlinesColumn";
-import { urgentLabel } from "@/components/casa-scadenze/model";
 import { useDeadlines } from "@/components/casa-scadenze/useDeadlines";
 import { SpesaColumn, splitShopping } from "@/components/casa-spesa/SpesaPage";
 import { useShoppingList } from "@/components/casa-spesa/useShoppingList";
@@ -27,8 +26,6 @@ import {
 import { useIsDesktop } from "@/components/ui/overlay";
 import { PageError } from "@/components/ui/PageError/PageError";
 import { SectionSwitcher } from "@/components/ui/SegmentedControl/SectionSwitcher";
-import { Skeleton } from "@/components/ui/Skeleton/Skeleton";
-import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
 import { calendarDaysUntil, startOfDay } from "@/lib/datetime";
 import { t } from "@/lib/i18n";
 import { it } from "./messages/it";
@@ -47,46 +44,6 @@ const SECTIONS: ReadonlyArray<{
 
 function reloadPage() {
   window.location.reload();
-}
-
-function ColumnLoading({ children }: { children?: ReactNode }) {
-  return (
-    <div aria-busy="true" aria-live="polite">
-      <VisuallyHidden>{todoIt.loading}</VisuallyHidden>
-      {children}
-      <div className="gruppo-skeleton" aria-hidden="true">
-        <Skeleton shape="riga" />
-        <Skeleton shape="grande" />
-      </div>
-    </div>
-  );
-}
-
-/** The column of Spesa or Scadenze: its title (read, and seen on a wide screen) and the list. */
-function Column({
-  section,
-  info,
-  children,
-}: {
-  section: (typeof SECTIONS)[number];
-  info?: string;
-  children: ReactNode;
-}) {
-  return (
-    <section
-      data-casa-column={section.key}
-      className="colonna"
-      aria-label={section.title}
-    >
-      <div className="sezione__testa casa-testa-colonna">
-        <h2 className="sezione__titolo" tabIndex={-1}>
-          {section.title}
-        </h2>
-        {info ? <span className="sezione__info">{info}</span> : null}
-      </div>
-      {children}
-    </section>
-  );
 }
 
 /**
@@ -143,10 +100,10 @@ export function CasaPage({
     () => todos.todos.filter((todo) => isShownOpen(todo, settling)).length,
     [todos.todos, settling],
   );
-  const urgentCount = deadlineViews.filter((view) => view.urgent).length;
-
   const nextDeadline = useMemo(() => {
-    const overdue = deadlineViews.filter((view) => view.overdue).length;
+    const overdue = deadlineViews.filter(
+      (view) => view.group === "overdue",
+    ).length;
     if (overdue > 0) {
       return overdue === 1
         ? it.overdueOne
@@ -231,11 +188,9 @@ export function CasaPage({
     }
   });
 
-  // Spesa and Scadenze on the phone: the page error replaces the page. Da fare
-  // keeps the head, the switcher and the selector of the view (its column
-  // draws the error).
-  if (failed[current] && !desktop && current !== "da-fare") {
-    const ownRetry = current === "scadenze";
+  // Spesa on the phone: the page error replaces the page. Da fare and Scadenze
+  // keep the head and the switcher (their column draws the error).
+  if (failed[current] && !desktop && current === "spesa") {
     return (
       <main
         id="contenuto"
@@ -244,15 +199,7 @@ export function CasaPage({
         onFocus={trackFocus}
         className="pagina pagina-desktop"
       >
-        <PageError
-          onRetry={ownRetry ? deadlines.retry : reloadPage}
-          retrying={ownRetry ? deadlines.retrying : false}
-          exit={
-            current === "scadenze"
-              ? { label: it.backToday, href: "/oggi" }
-              : undefined
-          }
-        />
+        <PageError onRetry={reloadPage} />
       </main>
     );
   }
@@ -289,20 +236,18 @@ export function CasaPage({
       </section>
     );
   } else {
-    const section = SECTIONS[2]!;
     column = (
-      <Column
-        section={section}
-        info={
-          deadlines.status === "ready" ? urgentLabel(urgentCount) : undefined
-        }
+      <section
+        className="casa-colonna"
+        data-casa-column="scadenze"
+        aria-label={SECTIONS[2]!.title}
       >
-        {deadlines.status === "loading" ? (
-          <ColumnLoading />
-        ) : (
-          <DeadlinesColumn list={deadlines} views={deadlineViews} />
-        )}
-      </Column>
+        <DeadlinesColumn
+          list={deadlines}
+          views={deadlineViews}
+          desktop={desktop}
+        />
+      </section>
     );
   }
 

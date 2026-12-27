@@ -1,208 +1,252 @@
 "use client";
 
-import Link from "next/link";
-import { useMemo } from "react";
-import { editHref, rememberOpener } from "@/components/aggiungi/coordination";
+import { useEffect, useMemo, useState } from "react";
 import { Alert } from "@/components/ui/Alert/Alert";
 import { Avatar } from "@/components/ui/Avatar/Avatar";
 import { Button } from "@/components/ui/Button/Button";
-import { cx } from "@/components/ui/cx";
-import { EmptyState } from "@/components/ui/EmptyState/EmptyState";
 import { Icon } from "@/components/ui/Icon/Icon";
+import { IconButton } from "@/components/ui/IconButton/IconButton";
+import { List, ListRow } from "@/components/ui/List/List";
+import { Skeleton } from "@/components/ui/Skeleton/Skeleton";
 import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
-import { toView, type DeadlineView } from "./model";
+import { formatWeekdayShortLower } from "@/lib/datetime";
+import { t } from "@/lib/i18n";
+import { it } from "@/lib/i18n/messages/it";
+import { DeadlineSheet } from "./DeadlineSheet";
+import { takeOpenedDeadline } from "./last-opened";
+import {
+  DEADLINE_GROUPS,
+  toView,
+  type DeadlineGroupKey,
+  type DeadlineView,
+} from "./model";
 import type { DeadlinesList } from "./useDeadlines";
 
-/** Marks the group headings the focus can land on. */
-export const DEADLINE_HEADING = '[data-focus="scadenze-heading"]';
+const text = it.deadlines;
 
-function openEditor(id: string, group: string) {
-  const desktop = window.matchMedia("(min-width: 1024px)").matches;
-  const other = group === "overdue" ? "upcoming" : "overdue";
-  rememberOpener({
-    kind: "deadlines",
-    id,
-    primary: `[data-edit-id="${CSS.escape(id)}"]`,
-    fallbacks: [
-      `[data-group="${group}"] ${DEADLINE_HEADING}`,
-      `[data-group="${other}"] ${DEADLINE_HEADING}`,
-      desktop ? '[data-casa-column="scadenze"] h2' : "h1",
-    ],
-  });
+const GROUP_TITLES: Record<DeadlineGroupKey, string> = {
+  overdue: text.groupOverdue,
+  soon: text.groupSoon,
+  later: text.groupLater,
+};
+
+/** The line under the title: when, how often, «solo tu». */
+function RowLine({ view }: { view: DeadlineView }) {
+  const separator = <span aria-hidden="true"> · </span>;
+  return (
+    <>
+      <span
+        className={view.group === "overdue" ? "riga-lista__allerta" : undefined}
+      >
+        {view.whenText}
+      </span>
+      {view.repeatText ? (
+        <>
+          {separator}
+          <span>{view.repeatText}</span>
+        </>
+      ) : null}
+      {view.deadline.isPrivate ? (
+        <>
+          {separator}
+          <span>{text.private}</span>
+        </>
+      ) : null}
+    </>
+  );
 }
 
-function Row({ view, group }: { view: DeadlineView; group: string }) {
-  const { deadline, howMuch, urgent, avatar, hiddenNote } = view;
-  const avatarNode = avatar ? (
-    <Avatar name={avatar.name} color={avatar.color} nameShown />
-  ) : null;
+function Row({ view }: { view: DeadlineView }) {
+  const { deadline, about } = view;
   return (
-    <li data-testid="scadenza-riga">
-      <Link
-        className="riga-scadenza"
-        href={editHref("scadenza", deadline.id)}
-        data-edit-id={deadline.id}
-        onClick={() => openEditor(deadline.id, group)}
-      >
-        <span className="riga-scadenza__giorni">
-          <span
-            className={cx(
-              "riga-scadenza__numero",
-              howMuch.word && "riga-scadenza__numero--parola",
-            )}
-          >
-            {howMuch.number}
-            {urgent ? (
-              <span
-                className="pallino-urgente"
-                aria-hidden="true"
-                data-testid="pallino-urgente"
+    <ListRow
+      data-testid="scadenza-riga"
+      href={`/casa/scadenze/${deadline.id}`}
+      date={{
+        weekday: formatWeekdayShortLower(deadline.dueDate),
+        day: String(Number(deadline.dueDate.slice(8))),
+      }}
+      title={deadline.title}
+      titleSuffix={
+        about ? t(text.aboutHidden, { name: about.name }) : undefined
+      }
+      text={<RowLine view={view} />}
+      trailing={
+        deadline.isPrivate || about ? (
+          <>
+            {deadline.isPrivate ? (
+              <span className="riga-lista__lucchetto" data-testid="lucchetto">
+                <Icon name="lock" size="s" />
+              </span>
+            ) : null}
+            {about ? (
+              <Avatar
+                name={about.name}
+                color={about.color}
+                initials={about.initials}
+                size="pila"
+                nameShown
               />
             ) : null}
-          </span>
-          {howMuch.unit ? (
-            <span className="riga-scadenza__unita">{howMuch.unit}</span>
-          ) : null}
-          {urgent ? <VisuallyHidden>, urgente</VisuallyHidden> : null}
-        </span>
-        <span className="riga-lista__testo">
-          <span className="riga-lista__titolo">{deadline.title}</span>
-          <span
-            className={cx(
-              "riga-lista__info",
-              urgent && "riga-lista__info--allerta",
-            )}
-          >
-            {view.info}
-          </span>
-          {hiddenNote ? <VisuallyHidden>{hiddenNote}</VisuallyHidden> : null}
-        </span>
-        {deadline.isPrivate ? (
-          <span className="riga-lista__valore riga-lista__valore--icona">
-            <span className="riga-lista__lucchetto" data-testid="lucchetto">
-              <Icon name="lock" size="s" />
-            </span>
-            {avatarNode}
-          </span>
-        ) : (
-          avatarNode
-        )}
-      </Link>
-    </li>
+          </>
+        ) : undefined
+      }
+      arrow
+    />
   );
 }
 
-function Group({
-  testId,
-  group,
-  title,
-  info,
-  views,
-}: {
-  testId: string;
-  group: string;
-  title: string;
-  info: string;
-  views: ReadonlyArray<DeadlineView>;
-}) {
-  return (
-    <section className="sezione" data-group={group} data-testid={testId}>
-      <div className="sezione__testa">
-        <h3
-          className="sezione__titolo"
-          tabIndex={-1}
-          data-focus="scadenze-heading"
-        >
-          {title}
-        </h3>
-        <span className="sezione__info">{info}</span>
-      </div>
-      <ul className="scheda lista">
-        {views.map((view) => (
-          <Row key={view.deadline.id} view={view} group={group} />
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-/** What every row shows, from the data and the member who is looking. */
+/** What every row shows, from the data. */
 export function useDeadlineViews(list: DeadlinesList): DeadlineView[] {
-  const { status, deadlines, members, meId } = list;
+  const { status, deadlines, members } = list;
   return useMemo(() => {
     if (status !== "ready") return [];
     const now = new Date();
     const membersById = new Map(members.map((member) => [member.id, member]));
-    return deadlines.map((deadline) =>
-      toView(deadline, membersById, meId, now),
-    );
-  }, [status, deadlines, members, meId]);
+    return deadlines.map((deadline) => toView(deadline, membersById, now));
+  }, [status, deadlines, members]);
+}
+
+function ListSkeleton() {
+  return (
+    <div
+      className="scadenze-scheletro"
+      aria-busy="true"
+      data-testid="scadenze-caricamento"
+    >
+      <VisuallyHidden>{it.loading}</VisuallyHidden>
+      <Skeleton className="scadenze-scheletro__titolo" />
+      {[0, 1, 2].map((index) => (
+        <div
+          key={index}
+          className="scadenze-scheletro__riga"
+          aria-hidden="true"
+        >
+          <Skeleton className="scadenze-scheletro__data" />
+          <span className="scadenze-scheletro__testo">
+            <Skeleton />
+            <Skeleton />
+          </span>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 /**
- * The «Scadenze» column of Casa. The page error and the focus after
- * «Riprova» belong to the page (`CasaPage`).
+ * The «Scadenze» column of Casa: the title with its count and the «+», the
+ * groups, the sheet «Nuova scadenza». The page draws the frame and gives the
+ * focus back after «Riprova» (`CasaPage`).
  */
 export function DeadlinesColumn({
   list,
   views,
+  desktop,
 }: {
   list: DeadlinesList;
   views: ReadonlyArray<DeadlineView>;
+  desktop: boolean;
 }) {
-  if (list.status === "error") {
-    return (
-      <div data-testid="scadenze-errore">
-        <Alert
-          variant="errore"
-          action={
-            <Button variant="link" loading={list.retrying} onClick={list.retry}>
-              Riprova
-            </Button>
-          }
-        >
-          Non riusciamo a caricare le scadenze. Controlla la connessione e
-          riprova.
-        </Alert>
-      </div>
-    );
-  }
-  if (views.length === 0) {
-    return (
-      <EmptyState
-        large
-        title="Nessuna scadenza"
-        text="Documenti, bollo, assicurazioni, abbonamenti: aggiungili e vedi sempre quanto manca."
-        actions={
-          <Button full href="/aggiungi?tipo=scadenza">
-            Aggiungi una scadenza
+  const [adding, setAdding] = useState(false);
+  const count = list.status === "ready" ? views.length : 0;
+
+  // Back from the page of a deadline: the focus on the row that was opened.
+  useEffect(() => {
+    if (list.status !== "ready") return;
+    const id = takeOpenedDeadline();
+    if (!id) return;
+    document
+      .querySelector<HTMLElement>(
+        `[data-casa-column="scadenze"] a[href="/casa/scadenze/${id}"]`,
+      )
+      ?.focus();
+  }, [list.status]);
+
+  const newButton = desktop ? (
+    <Button
+      variant="secondary"
+      small
+      icon="plus"
+      className="scadenze-nuova"
+      aria-haspopup="dialog"
+      newKeyLabel={text.new}
+      onClick={() => setAdding(true)}
+    >
+      {text.new}
+    </Button>
+  ) : null;
+
+  let body;
+  if (list.status === "loading") {
+    body = <ListSkeleton />;
+  } else if (list.status === "error") {
+    body = (
+      <Alert
+        variant="errore"
+        action={
+          <Button variant="link" loading={list.retrying} onClick={list.retry}>
+            {it.retry}
           </Button>
         }
-      />
+      >
+        {text.loadFailed}
+      </Alert>
     );
+  } else if (views.length === 0) {
+    body = (
+      <div className="riquadro-nest" data-testid="scadenze-vuoto">
+        <Icon name="alarm-clock" size="l" />
+        <p className="riquadro-nest__titolo">{text.empty}</p>
+        <p className="riquadro-nest__testo">{text.emptyText}</p>
+      </div>
+    );
+  } else {
+    body = DEADLINE_GROUPS.map((group) => {
+      const rows = views.filter((view) => view.group === group);
+      if (rows.length === 0) return null;
+      return (
+        <section
+          key={group}
+          className="gruppo-righe"
+          data-group={group}
+          data-testid="scadenze-gruppo"
+        >
+          <h3 className="titoletto-gruppo">{GROUP_TITLES[group]}</h3>
+          <List flush>
+            {rows.map((view) => (
+              <Row key={view.deadline.id} view={view} />
+            ))}
+          </List>
+        </section>
+      );
+    });
   }
-  const overdue = views.filter((view) => view.overdue);
-  const upcoming = views.filter((view) => !view.overdue);
+
   return (
     <>
-      {overdue.length > 0 ? (
-        <Group
-          testId="scadenze-scadute"
-          group="overdue"
-          title="Scadute"
-          info={String(overdue.length)}
-          views={overdue}
-        />
-      ) : null}
-      {upcoming.length > 0 ? (
-        <Group
-          testId="scadenze-prossime"
-          group="upcoming"
-          title="Prossime"
-          info="in ordine di data"
-          views={upcoming}
-        />
-      ) : null}
+      <div className="titolo-gruppo">
+        <h2 className="titolo-gruppo__titolo" tabIndex={-1}>
+          {text.title}
+          {count > 0 ? (
+            <>
+              {" "}
+              <span className="titolo-gruppo__conto">{count}</span>
+            </>
+          ) : null}
+        </h2>
+        {desktop ? null : (
+          <IconButton
+            icon="plus"
+            className="btn-icona--pieno"
+            aria-label={text.new}
+            aria-haspopup="dialog"
+            onClick={() => setAdding(true)}
+          />
+        )}
+      </div>
+      {body}
+      {newButton}
+      {adding ? <DeadlineSheet onClose={() => setAdding(false)} /> : null}
     </>
   );
 }

@@ -16243,9 +16243,7 @@ html[data-splash="lunga"] .splash,
   grid-template-columns: var(--size-avatar-riga) minmax(0, 1fr);
   align-items: center;
   column-gap: var(--space-4);
-  min-height: calc(
-    var(--space-16) + var(--space-2) - var(--border-sottile)
-  );
+  min-height: calc(var(--space-16) + var(--space-2) - var(--border-sottile));
 }
 .scadenze-scheletro__data {
   height: calc(var(--space-10) + var(--space-1) + var(--border-sottile));
