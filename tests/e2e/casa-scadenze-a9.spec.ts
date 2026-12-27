@@ -737,8 +737,8 @@ test.describe("foglio", () => {
         name: "Numero di giorni",
       });
       await number.fill(value);
-      // Empty: the choice is made by entering the number field
-      await number.focus();
+      // Empty: nothing is typed, the tap on the field makes the choice
+      await number.click();
       const calls = rpcCalls(page);
       await addButton(page).click();
       await expect(
