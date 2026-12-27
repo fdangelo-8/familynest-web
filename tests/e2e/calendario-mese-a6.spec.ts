@@ -671,6 +671,22 @@ const newEvent = (page: Page) =>
   daySection(page).getByRole("link", { name: "Nuovo impegno", exact: true });
 const schoolNotice = (page: Page) => daySection(page).locator(".avviso");
 
+/** Presses Tab (or Shift+Tab) until `target` has the focus, never a click. */
+async function tabUntil(
+  page: Page,
+  target: Locator,
+  key: "Tab" | "Shift+Tab" = "Tab",
+) {
+  await expect(target).toBeVisible();
+  for (let i = 0; i < 80; i++) {
+    if (await target.evaluate((el) => el === document.activeElement)) return;
+    await page.keyboard.press(key);
+  }
+  await expect(target).toBeFocused();
+}
+
+const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
+
 test.describe("giorno scelto", () => {
   test("CA-1, CA-4: il «+» del giorno scelto", async ({
     page,
@@ -751,10 +767,16 @@ test.describe("giorno scelto", () => {
 
     await dayCell(page, 20).click();
     await expect(daySection(page)).toContainText("Compleanno di Sofia");
-    const text = (await page.locator("main").textContent()) ?? "";
-    expect(text).not.toMatch(/\d+ anni/);
-    expect(text).not.toContain("2019");
-    expect(await net.bodies()).not.toContain("2019-06-20");
+    // The year shown on the page is 2021: neither the year of birth nor an age.
+    // The ids are random hex and may hold «2019» by chance: they are removed.
+    const html = (await page.locator("main").innerHTML()).replace(UUID, "");
+    expect(html).not.toMatch(/\b\d+ anni\b/);
+    expect(html).not.toMatch(/\b2019\b/);
+    const bodies = (await net.bodies()).replace(UUID, "");
+    // Positive control: the answers that carry the occasions were recorded.
+    expect(bodies).toContain("nonna Anna");
+    expect(bodies, "rete: età").not.toMatch(/\b\d+ anni\b/);
+    expect(bodies, "rete: anno di nascita").not.toMatch(/\b2019\b/);
   });
 
   test("CA-16, CA-17: l'avviso del giorno senza scuola", async ({
@@ -785,18 +807,49 @@ test.describe("giorno scelto", () => {
     await expect(schoolNotice(page)).toHaveCount(0);
   });
 
-  test("CA-28: con la tastiera si sceglie il 10 e si apre «Commercialista»", async ({
+  test("CA-28: solo con la tastiera si cambia mese, si scelgono persone, il 10 e «Commercialista»", async ({
     page,
     baseURL,
     june,
   }) => {
     await openMonth(page, baseURL, june, { pause: false });
-    await dayCell(page, 9).focus();
-    await page.keyboard.press("ArrowRight");
+    const legend = page.getByRole("list", { name: "Segni del mese" });
+
+    // Change of month: forward and back.
+    await tabUntil(page, page.getByRole("button", { name: "Mese successivo" }));
     await page.keyboard.press("Enter");
-    const row = daySection(page).getByRole("link", { name: /Commercialista/ });
-    await expect(row).toBeVisible();
-    await row.focus();
+    await expect(h1(page)).toHaveText("Luglio 2021");
+    await expect(page).toHaveURL(/mese=2021-07$/);
+    await expect(legend).toBeVisible();
+    await tabUntil(
+      page,
+      page.getByRole("button", { name: "Mese precedente" }),
+      "Shift+Tab",
+    );
+    await page.keyboard.press("Enter");
+    await expect(h1(page)).toHaveText("Giugno 2021");
+    await expect(legend).toBeVisible();
+
+    // Choice of the people.
+    for (const who of ["Marco", "Laura"]) {
+      await tabUntil(page, person(page, who));
+      await page.keyboard.press("Space");
+      await expect(person(page, who)).toHaveAttribute("aria-pressed", "true");
+    }
+    await expect(dayCell(page, 9).locator(".griglia-mese__punto")).toHaveCount(
+      2,
+    );
+
+    // The 10 and «Commercialista».
+    await tabUntil(page, dayCell(page, 9));
+    await page.keyboard.press("ArrowRight");
+    await expect(dayCell(page, 10)).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(dayHeading(page)).toHaveText("Giovedì 10");
+    await tabUntil(
+      page,
+      daySection(page).getByRole("link", { name: /Commercialista/ }),
+    );
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(
       new RegExp(`/impegni/[^?]+\\?giorno=${day(10)}$`),
@@ -834,6 +887,20 @@ test.describe("giorno scelto", () => {
     await expect(dayInfo(page)).toHaveText("niente in programma");
     await expect(daySection(page).locator(".riga-impegno")).toHaveCount(0);
     await expect(schoolNotice(page)).toHaveCount(0);
+    // «Nuovo impegno» stays: in the page on a phone, in the top bar otherwise.
+    if ((page.viewportSize()?.width ?? 0) < 900) {
+      await expect(newEvent(page)).toBeVisible();
+      await expect(newEvent(page)).toHaveAttribute(
+        "href",
+        "/aggiungi?giorno=2021-08-01",
+      );
+    } else {
+      await expect(
+        page
+          .getByTestId("barra-alto")
+          .getByRole("link", { name: "Nuovo impegno", exact: true }),
+      ).toBeVisible();
+    }
   });
 });
 
