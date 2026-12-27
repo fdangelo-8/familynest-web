@@ -81,7 +81,8 @@ Una riga per lezione: `errore → regola`. Imposte da controlli: `LEZIONI-archiv
 - Design approvato in ritardo o «da decidere» → un'issue per ogni punto, subito; prima rileggi i commenti di Francesco.
 - File di corpo PR o issue chiamato `body.md` nello scratchpad → nome unico per agente e PR (`pr-<n>-<agente>.md`).
 - `test` verde con parti `skipped` (senza `suite-completa`) → esito non valido: contano solo le sei parti in `success`; la CI non lo impedisce.
-- PR `shared/*` nata da una pagina → apri prima la sua issue e scrivi «Closes #N» nella PR, altrimenti `guard` fallisce; poi lancia lo sviluppatore.
+- Formattazione → `npx prettier --check`, non `prettier --write` sul progetto (salvo `db:types:local`); bozze con Write nello scratchpad.
+- PR `shared/*` nata da una pagina → apri prima la sua issue, poi lancia lo sviluppatore (il «Closes #N» lo chiede `guard`).
 
 ## Test
 
