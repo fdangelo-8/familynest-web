@@ -58,7 +58,7 @@ const sidebarWidth = (page: Page) =>
   widthOf(page, '[data-testid="barra-laterale"]');
 
 /** The events of #534 §11 used by the criteria. «Nuoto» has both rides. */
-async function seed(casa: CasaNest) {
+async function seed(casa: CasaNest, recurrence: "none" | "weekly" = "none") {
   const gym = await ev(casa, "Marco", {
     title: "Palestra",
     from: "13:00",
@@ -74,8 +74,9 @@ async function seed(casa: CasaNest) {
     p_location: "Piscina comunale",
     p_escort_member_id: casa.members["Laura"]!,
     p_pickup_member_id: casa.members["Marco"]!,
-    p_recurrence: "none",
-    p_recurrence_weekdays: null,
+    p_recurrence: recurrence,
+    // T is a Tuesday (ISO day 2).
+    p_recurrence_weekdays: recurrence === "weekly" ? [2] : null,
     p_recurrence_until: null,
     p_notes: null,
   });
@@ -551,45 +552,53 @@ test.describe("computer", () => {
     await expect.poll(() => deletions.length).toBe(1);
   });
 
-  test("CA-21: «Cambia chi lo porta» salva e il pannello resta su Nuoto", async ({
-    page,
-    baseURL,
-    casa,
-  }) => {
-    const { swim } = await seed(casa);
-    await open(page, baseURL, casa, "Marco", { lens: "nest" });
-    await row(page, "Nuoto Sofia").click();
-    const carry = panel(page).getByTestId("impegno-riga-porta");
-    await expect(carry).toContainText("Laura");
-    const length = await historyLength(page);
-    await panel(page)
-      .getByRole("button", { name: "Cambia chi lo porta" })
-      .click();
-    const sheet = page.getByRole("dialog", {
-      name: "Chi porta e chi riprende",
+  // The «Nuoto» of the criteria does not repeat; the weekly one tells a fault
+  // of the panel from a fault of the saving.
+  for (const kind of [
+    { recurrence: "none", label: "non si ripete" },
+    { recurrence: "weekly", label: "si ripete ogni settimana" },
+  ] as const) {
+    test(`CA-21 (${kind.label}): «Cambia chi lo porta» salva e il pannello resta su Nuoto`, async ({
+      page,
+      baseURL,
+      casa,
+    }) => {
+      const { swim } = await seed(casa, kind.recurrence);
+      await open(page, baseURL, casa, "Marco", { lens: "nest" });
+      // A weekly «Nuoto» is in the page again next week: today's comes first.
+      await row(page, "Nuoto Sofia").first().click();
+      const carry = panel(page).getByTestId("impegno-riga-porta");
+      await expect(carry).toContainText("Laura");
+      const length = await historyLength(page);
+      await panel(page)
+        .getByRole("button", { name: "Cambia chi lo porta" })
+        .click();
+      const sheet = page.getByRole("dialog", {
+        name: "Chi porta e chi riprende",
+      });
+      await sheet
+        .getByRole("group", { name: "Lo porta" })
+        .getByRole("button", { name: /Marco/ })
+        .click();
+      await sheet.getByRole("button", { name: "Fatto" }).click();
+      await expect(
+        page.getByRole("status").filter({ hasText: "Modifiche salvate" }),
+      ).toBeVisible();
+      await page.clock.runFor(1000);
+      await expect(sheet).toHaveCount(0);
+      await expect(title(page)).toHaveText("Nuoto Sofia");
+      await expect(carry).toContainText("Marco");
+      await expect(carry).not.toContainText("Laura");
+      expect(path(page)).toBe(address(swim));
+      expect(await historyLength(page)).toBe(length);
+      // Saved, not only drawn.
+      const { data } = await casa.users["Marco"]!.client.rpc(
+        "get_event_occurrence",
+        { p_event_id: swim, p_day: T },
+      );
+      expect(data?.[0]?.escort_member_id).toBe(casa.members["Marco"]);
     });
-    await sheet
-      .getByRole("group", { name: "Lo porta" })
-      .getByRole("button", { name: /Marco/ })
-      .click();
-    await sheet.getByRole("button", { name: "Fatto" }).click();
-    await expect(
-      page.getByRole("status").filter({ hasText: "Modifiche salvate" }),
-    ).toBeVisible();
-    await page.clock.runFor(1000);
-    await expect(sheet).toHaveCount(0);
-    await expect(title(page)).toHaveText("Nuoto Sofia");
-    await expect(carry).toContainText("Marco");
-    await expect(carry).not.toContainText("Laura");
-    expect(path(page)).toBe(address(swim));
-    expect(await historyLength(page)).toBe(length);
-    // Saved, not only drawn.
-    const { data } = await casa.users["Marco"]!.client.rpc(
-      "get_event_occurrence",
-      { p_event_id: swim, p_day: T },
-    );
-    expect(data?.[0]?.escort_member_id).toBe(casa.members["Marco"]);
-  });
+  }
 
   test("CA-24: senza rete il clic apre il pannello con «Riprova» e «La giornata» resta", async ({
     page,
