@@ -447,7 +447,7 @@ test.describe("messaggi neutri", () => {
     });
   }
 
-  test("CA-35: mail e password vanno solo a <Supabase>/auth/v1/, mai all'origine dell'app (corpi compresi)", async ({
+  test("CA-35: la password va solo a <Supabase>/auth/v1/; all'origine dell'app arriva solo la mail, nel corpo di POST /accesso/indirizzo", async ({
     page,
     baseURL,
   }) => {
@@ -488,11 +488,12 @@ test.describe("messaggi neutri", () => {
     // #556 §4.3: once a mail has left, the address (never the password) goes to
     // our server to be kept in an HttpOnly cookie.
     const remembered = takeRememberedAddresses(seen);
-    expect(remembered.length).toBeGreaterThan(0);
-    for (const body of remembered) {
-      expect(Object.keys(body as object).sort()).toEqual(["email", "kind"]);
-      expect(JSON.stringify(body)).not.toContain(secret);
-    }
+    // «Rimanda la mail», «Registrati», «password dimenticata».
+    expect(remembered).toEqual([
+      { kind: "conferma", email: address },
+      { kind: "conferma", email: address },
+      { kind: "password", email: address },
+    ]);
     const carrying = seen.filter((r) => mentions(r.url) || mentions(r.body));
     expect(carrying.length).toBeGreaterThan(0);
     for (const request of carrying) {

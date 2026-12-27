@@ -76,7 +76,7 @@ export async function POST(request: NextRequest) {
     if (!sent) return empty(500);
     const response = empty(200);
     // The new link has left: the address is no longer needed.
-    clearLinkAddressCookie(response);
+    clearLinkAddressCookie(response, request.nextUrl.origin);
     return response;
   } catch {
     return empty(500);

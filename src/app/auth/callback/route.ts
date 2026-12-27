@@ -70,7 +70,7 @@ export async function GET(request: NextRequest) {
   // The person is in: the address remembered for a new link goes (#556).
   const signedIn = (response: NextResponse) => {
     if (request.cookies.has(LINK_ADDRESS_COOKIE_NAME)) {
-      clearLinkAddressCookie(response);
+      clearLinkAddressCookie(response, request.nextUrl.origin);
     }
     return response;
   };

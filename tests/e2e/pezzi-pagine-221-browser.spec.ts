@@ -1,6 +1,9 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { LINK_ADDRESS_COOKIE_NAME } from "../../src/lib/auth/link-address-cookie";
+import {
+  clearLinkAddressCookieOptions,
+  LINK_ADDRESS_COOKIE_NAME,
+} from "../../src/lib/auth/link-address-cookie";
 import {
   clearSessionCookies,
   DELETE_COOKIE_OPTIONS,
@@ -213,6 +216,7 @@ test.describe("cookie di sessione condivisi tra «Esci» e «Elimina l'account»
     expect(DELETE_COOKIE_OPTIONS.expires.getTime()).toBe(0);
     const set: Array<[string, string, unknown]> = [];
     const request = {
+      nextUrl: { origin: "https://example.test" },
       cookies: {
         getAll: () => [
           { name: "sb-abc-auth-token.0", value: "x" },
@@ -231,7 +235,11 @@ test.describe("cookie di sessione condivisi tra «Esci» e «Elimina l'account»
     // nuovo» (#556), which leaves with every sign-out.
     expect(set).toEqual([
       ["sb-abc-auth-token.0", "", DELETE_COOKIE_OPTIONS],
-      [LINK_ADDRESS_COOKIE_NAME, "", DELETE_COOKIE_OPTIONS],
+      [
+        LINK_ADDRESS_COOKIE_NAME,
+        "",
+        clearLinkAddressCookieOptions("https://example.test"),
+      ],
     ]);
   });
 });

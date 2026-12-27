@@ -28,7 +28,7 @@ export async function POST(request: NextRequest) {
   const body = await request.text();
   if (!body) {
     const response = empty(204);
-    clearLinkAddressCookie(response);
+    clearLinkAddressCookie(response, request.nextUrl.origin);
     return response;
   }
   let kind: unknown;

@@ -360,9 +360,27 @@ test.describe("link scaduto: invito", () => {
           { exact: true },
         ),
       ).toBeVisible();
-      await expect(
-        page.getByRole("link", { name: "Ho già un account: entra" }),
-      ).toHaveAttribute("href", "/accesso");
+      const other = page.getByRole("link", {
+        name: "Ho già un account: entra",
+      });
+      await expect(other).toHaveAttribute("href", "/accesso");
+      const eyebrow = main(page).getByText("Invito scaduto", { exact: true });
+      if (info.project.name === "mobile") {
+        await expect(eyebrow).toBeVisible();
+      } else {
+        await expect(eyebrow).toBeHidden();
+        const icon = main(page).locator(".pagina-sistema__icona");
+        await expect(icon).toBeVisible();
+        await expect(icon).toHaveAttribute("aria-hidden", "true");
+        const centre = async (locator: typeof other) => {
+          const box = (await locator.boundingBox())!;
+          return box.x + box.width / 2;
+        };
+        const group = main(page).locator(".pagina-sistema__gruppo");
+        expect(
+          Math.abs((await centre(other)) - (await centre(group))),
+        ).toBeLessThanOrEqual(1);
+      }
       await untilHydrated(
         () => askInvite(page).click({ timeout: 1000 }),
         () => expect(sent(page)).toBeVisible({ timeout: 5000 }),
@@ -394,15 +412,16 @@ test.describe("link scaduto: invito", () => {
     });
   });
 
-  test("CA-28: invito revocato o senza cookie, nessun nome e nessuna richiesta", async ({
+  test("CA-28: invito revocato, già usato o senza cookie, nessun nome e nessuna richiesta", async ({
     page,
     baseURL,
   }) => {
     await needStack();
     await withInviteNest(async (nest) => {
       const guest = await nest.addAdult("Giulia");
-      const invite = await nest.invite(guest, "revoked");
-      for (const cookie of [null, invite.token]) {
+      const revoked = await nest.invite(guest, "revoked");
+      const used = await nest.invite(await nest.addAdult("Bruno"), "accepted");
+      for (const cookie of [null, revoked.token, used.token]) {
         if (cookie) await setInviteCookie(page, baseURL!, cookie);
         await page.goto(INVITE_URL);
         await expect(main(page).locator(".pagina-sistema__testo")).toHaveText(

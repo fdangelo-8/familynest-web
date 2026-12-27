@@ -50,7 +50,7 @@ export function clearSessionCookies(
     }
   }
   // The address remembered for «Mandami un link nuovo» (#556) leaves with the person.
-  clearLinkAddressCookie(response);
+  clearLinkAddressCookie(response, request.nextUrl.origin);
 }
 
 /**

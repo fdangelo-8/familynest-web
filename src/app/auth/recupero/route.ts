@@ -72,7 +72,7 @@ export async function POST(request: NextRequest) {
     );
     // The person is in: the address remembered for a new link goes (#556).
     if (request.cookies.has(LINK_ADDRESS_COOKIE_NAME)) {
-      clearLinkAddressCookie(response);
+      clearLinkAddressCookie(response, origin);
     }
     return response;
   } catch {

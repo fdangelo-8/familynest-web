@@ -89,7 +89,7 @@ export async function POST(request: NextRequest) {
     response.headers.set("Cache-Control", "no-store");
     // The person is in: the address remembered for a new link goes (#556).
     if (request.cookies.has(LINK_ADDRESS_COOKIE_NAME)) {
-      clearLinkAddressCookie(response);
+      clearLinkAddressCookie(response, request.nextUrl.origin);
     }
     // A confirmation must not leave an open recovery behind.
     if (request.cookies.has(RECOVERY_COOKIE_NAME)) {

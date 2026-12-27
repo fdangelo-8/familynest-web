@@ -996,7 +996,7 @@ test.describe("nessun link magico", () => {
     expectNoMagicLink(calls);
   });
 
-  test("CA-37: nulla va al nostro sito né alla console", async ({
+  test("CA-37: al nostro sito arriva solo la mail, nel corpo di POST /accesso/indirizzo; nulla alla console", async ({
     page,
     baseURL,
   }) => {

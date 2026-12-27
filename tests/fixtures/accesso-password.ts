@@ -473,7 +473,6 @@ export function callsText(calls: AuthCall[]): string {
     .join("\n");
 }
 
-/** Every request of the browser that goes to our own site (not to Supabase). */
 /**
  * The body of `POST /accesso/indirizzo` (#556 §4.3) is the one place where the
  * address reaches our own server, to be kept in an HttpOnly cookie. Takes those
@@ -492,6 +491,7 @@ export function takeRememberedAddresses(
   return bodies;
 }
 
+/** Every request of the browser that goes to our own site (not to Supabase). */
 export function recordOwnRequests(page: Page) {
   const seen: Array<{ url: string; body: string; type: string }> = [];
   page.on("request", (request) => {
