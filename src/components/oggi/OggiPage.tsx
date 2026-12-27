@@ -10,10 +10,22 @@ import {
   type ReactNode,
 } from "react";
 import { useNowMinute } from "@/components/calendario/useNowMinute";
+import {
+  EventDetailPanel,
+  type EventPanelEntry,
+} from "@/components/impegni/EventDetailPanel";
+import {
+  panelTargetOfHref,
+  useEventPanelAddress,
+} from "@/components/impegni/useEventPanelAddress";
 import { withInitials } from "@/components/settimana/model";
 import { Alert } from "@/components/ui/Alert/Alert";
 import { useNest } from "@/components/ui/AppFrame/NestProvider";
 import { SceneTop } from "@/components/ui/AppFrame/SceneTop";
+import {
+  usePageShortcuts,
+  type PageShortcut,
+} from "@/components/ui/AppFrame/Shortcuts";
 import { Button } from "@/components/ui/Button/Button";
 import { useLens } from "@/components/ui/Lens/Lens";
 import { TodaySkeleton } from "@/components/ui/Skeleton/TodaySkeleton";
@@ -39,7 +51,10 @@ import {
   buildStarter,
   buildSummary,
   buildUpcoming,
+  eventRowsOf,
   tomorrowPlace,
+  type DayModel,
+  type UpcomingDay,
 } from "./model";
 import { buildTiles, enabledTiles, viewOfTile, type TileView } from "./tiles";
 import { useChecks } from "./useChecks";
@@ -55,8 +70,35 @@ import {
   Top,
   UpcomingBlock,
   UpdateFailed,
+  type PanelOfRow,
 } from "./Sections";
 import { useOggi } from "./useOggi";
+
+const SHORTCUTS: PageShortcut[] = [
+  { key: "↑", label: it.shortcutPrevious },
+  { key: "↓", label: it.shortcutNext },
+];
+const NO_SHORTCUTS: PageShortcut[] = [];
+
+/** The events the panel passes through with ↑ ↓, in the order of the page. */
+function panelEntries(
+  today: DayModel | null,
+  upcoming: readonly UpcomingDay[],
+): EventPanelEntry[] {
+  const rows = [
+    ...(today ? eventRowsOf(today) : []),
+    ...upcoming.flatMap((day) => day.rows),
+  ];
+  const entries = new Map<string, EventPanelEntry>();
+  for (const row of rows) {
+    const target = row.href === null ? null : panelTargetOfHref(row.href);
+    // An event of more days is in two places and counts once.
+    if (target && row.href !== null && !entries.has(row.href)) {
+      entries.set(row.href, { ...target, title: row.title });
+    }
+  }
+  return [...entries.values()];
+}
 
 /**
  * The `main` of the page. In the installed app on the phone the scene is at
@@ -112,6 +154,25 @@ function OggiContent({ nowMs }: { nowMs: number }) {
   const installed = useInstalledApp();
   const tablet = useTabletPortrait();
   const online = useOnline();
+  // The panel of an event and its address (#1024).
+  const address = useEventPanelAddress("/oggi");
+  const opener = useRef<HTMLElement | null>(null);
+  usePageShortcuts(desktop ? SHORTCUTS : NO_SHORTCUTS);
+  // Where the focus goes when the panel closes: the row of the event it shows
+  // (the one clicked, when the event is in two places), else the page.
+  const returnFocus = () => {
+    const { target } = address;
+    const page = document.getElementById("contenuto");
+    if (!target?.day) return page;
+    const href = address.href(target.id, target.day);
+    const clicked = opener.current;
+    if (clicked?.isConnected && clicked.getAttribute("href") === href) {
+      return clicked;
+    }
+    return (
+      page?.querySelector<HTMLElement>(`a[href="${CSS.escape(href)}"]`) ?? page
+    );
+  };
   // With «Aggiornamento non riuscito» on screen the wait is the «Riprova»
   // spinner: never two notices together.
   const slow = useSlowAfter(oggi.reading && online && !oggi.stale);
@@ -304,6 +365,21 @@ function OggiContent({ nowMs }: { nowMs: number }) {
     </div>
   );
 
+  // With the computer shape an event opens in the panel on the right (#1024).
+  // It is drawn beside the page (a portal of the frame); the key keeps it the
+  // same while the page goes from the skeleton to the content.
+  const panel = (entries: EventPanelEntry[]) =>
+    desktop && address.target ? (
+      <EventDetailPanel
+        key="pannello"
+        target={address.target}
+        entries={entries}
+        onStep={address.open}
+        onClose={address.close}
+        returnFocus={returnFocus}
+      />
+    ) : null;
+
   // Nothing read yet: the date and the greeting are there, the rest is a sketch.
   if (!data || !today || !tomorrow || !views) {
     const failed = oggi.settled && oggi.failure ? oggi.failure : null;
@@ -331,6 +407,7 @@ function OggiContent({ nowMs }: { nowMs: number }) {
         ) : (
           <TodaySkeleton />
         )}
+        {panel([])}
       </OggiMain>
     );
   }
@@ -422,11 +499,28 @@ function OggiContent({ nowMs }: { nowMs: number }) {
   ) : null;
   const starterBlock =
     showStarter && starter && !summary ? <StarterList view={starter} /> : null;
+  const panelOf: PanelOfRow | undefined = desktop
+    ? (row) => {
+        const target = row.href === null ? null : panelTargetOfHref(row.href);
+        if (!target) return undefined;
+        return {
+          href: address.href(target.id, target.day),
+          current:
+            address.target?.id === target.id &&
+            address.target.day === target.day,
+          onOpen: (element) => {
+            opener.current = element;
+            address.open(target.id, target.day);
+          },
+        };
+      }
+    : undefined;
   const dayBlock = (
     <DayBlock
       model={today}
       tomorrowKey={tomorrowKey}
       firstDay={starterBlock !== null}
+      panelOf={panelOf}
     />
   );
 
@@ -451,10 +545,13 @@ function OggiContent({ nowMs }: { nowMs: number }) {
             </div>
             {/* The boxes of the house; the place stays when there are none */}
             {tilesBlock ?? <div />}
-            {starterBlock ?? <UpcomingBlock days={upcoming} />}
+            {starterBlock ?? (
+              <UpcomingBlock days={upcoming} panelOf={panelOf} />
+            )}
           </div>
           {customizeLink}
         </div>
+        {panel(panelEntries(today, starterBlock ? [] : upcoming))}
       </OggiMain>
     );
   }

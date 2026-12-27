@@ -52,7 +52,25 @@ function RowBody({ row }: { row: EventRow }) {
   );
 }
 
-export function EventRowView({ row }: { row: EventRow }) {
+/**
+ * A row that opens the panel in place of the page (#1024, A4c): `href` is the
+ * address of the panel, so «open in a new tab» works; a plain click calls
+ * `onOpen` and nothing is asked to the server.
+ */
+export type EventRowPanel = {
+  href: string;
+  /** The panel shows this row (`aria-current="true"`) */
+  current: boolean;
+  onOpen: (row: HTMLElement) => void;
+};
+
+export function EventRowView({
+  row,
+  panel,
+}: {
+  row: EventRow;
+  panel?: EventRowPanel;
+}) {
   const classes = cx(
     "riga-impegno",
     row.past && "riga-impegno--passata",
@@ -60,7 +78,30 @@ export function EventRowView({ row }: { row: EventRow }) {
   );
   if (row.href !== null) {
     return (
-      <Link href={row.href} className={classes}>
+      <Link
+        href={panel?.href ?? row.href}
+        className={classes}
+        prefetch={panel ? false : undefined}
+        aria-current={panel?.current ? "true" : undefined}
+        onClick={
+          panel
+            ? (event) => {
+                // A modified click keeps the meaning of the browser.
+                if (
+                  event.button !== 0 ||
+                  event.metaKey ||
+                  event.ctrlKey ||
+                  event.shiftKey ||
+                  event.altKey
+                ) {
+                  return;
+                }
+                event.preventDefault();
+                panel.onOpen(event.currentTarget);
+              }
+            : undefined
+        }
+      >
         <RowBody row={row} />
       </Link>
     );
