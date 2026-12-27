@@ -131,7 +131,11 @@ export function ChoiceGroup({
             tabIndex={index === tabStop ? 0 : -1}
             disabled={disabled}
             aria-disabled={option.disabled || undefined}
-            data-autofocus={initialFocus && index === tabStop ? "" : undefined}
+            // A disabled button cannot take the focus: the sheet then falls
+            // back to its first control.
+            data-autofocus={
+              initialFocus && !disabled && index === tabStop ? "" : undefined
+            }
             onClick={() => {
               if (option.disabled) return;
               onChange(option.value);

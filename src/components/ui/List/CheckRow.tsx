@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { Avatar, type AvatarColor } from "../Avatar/Avatar";
 import { Checkbox } from "../Checkbox/Checkbox";
 import { cx } from "../cx";
@@ -84,8 +85,28 @@ export function CheckRow({
   className,
   "data-testid": testId,
 }: CheckRowProps) {
+  const rowRef = useRef<HTMLLIElement>(null);
+
+  // A cancelled fade (an ancestor gets `display: none` half way) ends the
+  // presence too, or the row would stay, inert. React has no
+  // `onAnimationCancel`. The name is checked because going from one fade to
+  // the other cancels the first one, which must not end the second.
+  useEffect(() => {
+    const row = rowRef.current;
+    if (!row || !presence) return;
+    const fade = presence === "leaving" ? "sparisce" : "appare";
+    const onCancel = (event: AnimationEvent) => {
+      if (event.target === row && event.animationName === fade) {
+        onPresenceEnd?.();
+      }
+    };
+    row.addEventListener("animationcancel", onCancel);
+    return () => row.removeEventListener("animationcancel", onCancel);
+  }, [presence, onPresenceEnd]);
+
   return (
     <li
+      ref={rowRef}
       className={cx(
         "riga-lista",
         "riga-lista--2",

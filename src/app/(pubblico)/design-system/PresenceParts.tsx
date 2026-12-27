@@ -21,7 +21,10 @@ const THINGS: Thing[] = [
   { id: "latte", name: "Latte", taken: false },
   { id: "pane", name: "Pane", taken: true },
   { id: "mele", name: "Mele", taken: false },
+  { id: "uova", name: "Uova", taken: false },
 ];
+
+const NEW_THING: Thing = { id: "burro", name: "Burro", taken: false };
 
 const thingKey = (thing: Thing) => thing.id;
 
@@ -30,6 +33,8 @@ export function PresenceSection() {
   const [open, setOpen] = useState(false);
   const [choice, setChoice] = useState("all");
   const { rows, presenceOf, endPresence } = useRowPresence(things, thingKey);
+  const remove = (id: string) =>
+    setThings((current) => current.filter((thing) => thing.id !== id));
 
   return (
     <section id="righe-presenza" className={styles.sezione}>
@@ -47,6 +52,20 @@ export function PresenceSection() {
               }
             >
               Togli le cose prese
+            </Button>
+            <Button variant="link" onClick={() => remove("pane")}>
+              Togli Pane
+            </Button>
+            <Button variant="link" onClick={() => remove("uova")}>
+              Togli Uova
+            </Button>
+            <Button
+              variant="link"
+              onClick={() =>
+                setThings((current) => [NEW_THING, ...current.slice(0, -1)])
+              }
+            >
+              Nuova in cima, via l’ultima
             </Button>
             <Button variant="link" onClick={() => setThings(THINGS)}>
               Annulla
