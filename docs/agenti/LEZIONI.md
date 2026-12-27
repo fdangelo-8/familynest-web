@@ -11,7 +11,6 @@ Una riga per lezione: `errore → regola`. Imposte da controlli: `LEZIONI-archiv
 - Deploy migrazioni fallito per credenziali → il coordinatore controlla il run `db` su `main` dopo ogni merge `db/*`; issue a Francesco.
 - `security definer` che si fida del jsonb del client → fonte in tabella lato server; il client manda solo id; la funzione verifica appartenenza, finestra e stato.
 - Realtime `DELETE` senza filtro né RLS → arriva a tutti con il solo `id`: la pagina ignora gli id sconosciuti.
-- Scadenza dei dati in un trigger di scrittura → job `pg_cron`.
 - `grant insert` su `id` → mai: lo genera il database; la coda offline usa un id temporaneo e riconcilia con una lettura.
 - «Solo io» o «Occupato» modificabili da chi li vede → solo l'autore cambia persone e accompagnatore (`security definer` in `private`, trigger, test).
 - Righe mascherate con tipi generati `string` → funzione unica in `src/lib/` con tipo a varianti (`isMasked`).
@@ -81,8 +80,8 @@ Una riga per lezione: `errore → regola`. Imposte da controlli: `LEZIONI-archiv
 - Design approvato in ritardo o «da decidere» → un'issue per ogni punto, subito; prima rileggi i commenti di Francesco.
 - File di corpo PR o issue chiamato `body.md` nello scratchpad → nome unico per agente e PR (`pr-<n>-<agente>.md`).
 - `test` verde con parti `skipped` (senza `suite-completa`) → esito non valido: contano solo le sei parti in `success`; la CI non lo impedisce.
-- Formattazione → `npx prettier --check`, non `prettier --write` sul progetto (salvo `db:types:local`); bozze con Write nello scratchpad.
-- PR `shared/*` nata da una pagina → apri prima la sua issue, poi lancia lo sviluppatore (il «Closes #N» lo chiede `guard`).
+- Formattazione: mai `prettier --write`, vale `npm run check`.
+- `npm run check` con pipe (`| tail`, `| head`) → nasconde il codice d'uscita e gli errori di formattazione: lancialo da solo.
 
 ## Test
 
@@ -95,7 +94,6 @@ Una riga per lezione: `errore → regola`. Imposte da controlli: `LEZIONI-archiv
 - Box interno misurato (altezza, posizione) → verifica ciò che l'utente vede: testo intero e leggibile.
 - Numero di CA nel nome del test → deve esistere nella issue e il test lo copre; un CA non coperto non si cita.
 - Correzione approvata che cambia lo stile del mockup → il test elenca le differenze approvate, con la decisione; mai disattivarlo.
-- Test con utente autenticato saltati in CI → verifica in locale e dillo nell'esito.
 - Due tester con seed diversi sullo stesso Supabase locale → un seed per sessione.
 - Test di UI: puntatore sopra un toast, `onMouseEnter` ferma il conto → `page.mouse.move(0, 0)` prima di screenshot o `clock.runFor`; `outline: none` → `:focus-within` se documentato; due `<main>` in streaming → aspetta l'h1, poi `getByRole("main")`.
 - `boundingBox` letto una volta su un elemento che React sostituisce → `expect.poll` finché stabile; area di tocco → `elementFromPoint`.
@@ -119,7 +117,8 @@ Una riga per lezione: `errore → regola`. Imposte da controlli: `LEZIONI-archiv
 - Test unitario con oggetto a mano → non prova il lettore reale: una spec E2E per ogni lettore.
 - Test che legge il CSS da un'intestazione a fine file → prende le sezioni aggiunte dopo. Sezioni nuove prima dei blocchi testati, o il test si ferma alla successiva.
 - Test instabile → prima la causa nel codice: può essere un difetto vero (in Oggi una spunta annullata tornava «fatta» al ritorno della rete). Poi: (a) aspetta la scrittura prima del controllo (es. `done_at` prima di «Fatto»); (b) sincronizzazione che riscrive il dato: aspetta la fine; (c) copia nascosta: `toHaveCount(1)`, poi `toBeVisible`.
-- Misura su elemento che compare dopo il flag client → prima `toBeVisible()`, poi `scrollWidth`, `boundingBox` o `evaluateAll`.
+- Misura su elemento che compare o si anima (`scrollWidth`, `boundingBox`) → prima `toBeVisible()`, poi `scrollWidth`, `boundingBox` o `evaluateAll`; se la pagina si allarga mentre l'elemento entra, il difetto è nell'app (`overflow-x: clip` sul contenitore), non nel test.
+- Test che passa sempre → scegli un caso in cui la regola cambia l'esito (né l'ultimo elemento né quello attivo) e verifica che senza la correzione fallisca.
 
 ## Design
 
