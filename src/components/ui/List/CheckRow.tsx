@@ -5,6 +5,7 @@ import { Checkbox } from "../Checkbox/Checkbox";
 import { cx } from "../cx";
 import { Icon } from "../Icon/Icon";
 import { VisuallyHidden } from "../VisuallyHidden/VisuallyHidden";
+import type { RowPresence } from "./useRowPresence";
 
 export type CheckRowPerson = {
   name: string;
@@ -44,6 +45,12 @@ export type CheckRowProps = {
   people?: ReadonlyArray<CheckRowPerson>;
   /** Done: the title goes to 400 in the secondary colour */
   done?: boolean;
+  /**
+   * Fade out (`leaving`: the row is also inert) or fade in (`entering`), from
+   * `useRowPresence`. `onPresenceEnd` is called when the fade has finished.
+   */
+  presence?: RowPresence;
+  onPresenceEnd?: () => void;
   /** Placed on the `li` and on the title button, for pages and tests */
   itemKey?: string;
   editId?: string;
@@ -70,6 +77,8 @@ export function CheckRow({
   locked,
   people,
   done,
+  presence,
+  onPresenceEnd,
   itemKey,
   editId,
   className,
@@ -83,8 +92,17 @@ export function CheckRow({
         "riga-lista--spunta",
         onOpen && "riga-lista--modificabile",
         done && "riga-lista--fatto",
+        presence === "leaving" && "riga-lista--esce",
+        presence === "entering" && "riga-lista--torna",
         className,
       )}
+      inert={presence === "leaving"}
+      onAnimationEnd={(event) => {
+        // The tick has its own animation inside the row: only the row counts.
+        if (presence && event.target === event.currentTarget) {
+          onPresenceEnd?.();
+        }
+      }}
       data-item-key={itemKey}
       data-testid={testId}
     >
