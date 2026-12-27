@@ -18,6 +18,14 @@ Le lezioni unite in una regola di `LEZIONI.md` durante la compattazione sono nel
   > Imposta da: test di catalogo pgTAP (controllo dei blocchi di eccezione nelle funzioni che scrivono).
 - Due funzioni con lucchetti in ordine diverso → stallo: un solo ordine nella migrazione, anche se la funzione aggiorna un altro membro.
   > Imposta da: `supabase/tests/household_lock_order.test.sql` in modo parziale: controlla nel sorgente la posizione dei lucchetti solo di `accept_invitation_with_color`, `delete_own_account`, `invite_adult` e `request_account_deletion`; le funzioni nuove vanno aggiunte (riga in `LEZIONI.md`).
+- Test RLS in un solo verso → provali entrambi, anche da amministratore: `update`/`delete` danno 0 righe, `insert` con id altrui `42501`.
+  > Imposta da: test pgTAP e di integrazione in `supabase/tests/` e `tests/` (`42501`, 0 righe).
+- Lavoro su tutti i Nest esposto a chi chiama → `p_household_id` obbligatorio (`22023`); lavoro globale solo da `pg_cron`, via `private`.
+  > Imposta da: test pgTAP in `supabase/tests/` (`22023`, `pg_cron`).
+- «Chi ha creato il Nest» → `joined_at = created_at`, mai `is_admin`: solo `create_household` crea un adulto con account.
+  > Imposta da: `tests/fixtures/casa.ts` e i test su `joined_at` in `supabase/tests/`.
+- Retry con `p_client_request_id` già registrato → risultato salvato prima di ogni controllo di stato.
+  > Imposta da: test pgTAP in `supabase/tests/` su `p_client_request_id`.
 
 ## Sviluppo
 
@@ -41,6 +49,8 @@ Le lezioni unite in una regola di `LEZIONI.md` durante la compattazione sono nel
   > Imposta da: test a11y e e2e che normalizzano gli spazi.
 - Costante di un modulo `"use client"` importata dal server → dal server solo `import type`.
   > Imposta da: `npm run build` e test E2E sul rendering delle pagine.
+- Navigazione di sezione fuori dalla barra (`ListRow current`) → `aria-current="true"` per la sezione, `"page"` solo sull'indirizzo esatto.
+  > Imposta da: test a11y e di navigazione in `tests/` (`aria-current`, 36 file).
 
 ## Processo
 
