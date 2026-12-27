@@ -157,7 +157,10 @@ for (const viewport of [
       const opener = tid(page, "ds-conferma").getByRole("button", {
         name: "Togli Biscotto",
       });
-      await opener.click();
+      // Opened from the keyboard: «Annulla» is a link (#1076), so its ring is
+      // the :focus-visible one, which a mouse click does not show.
+      await opener.focus();
+      await page.keyboard.press("Enter");
       const dialog = page.getByRole("alertdialog", {
         name: "Togliere Biscotto dal Nest?",
       });
@@ -166,9 +169,18 @@ for (const viewport of [
       await expect(dialog).toHaveAttribute("aria-modal", "true");
       const cancel = dialog.getByRole("button", { name: "Annulla" });
       const remove = dialog.getByRole("button", { name: "Togli dal Nest" });
+      // One action: «Annulla» is first in the DOM, so Tab goes left to right.
+      await expect(dialog.getByRole("button")).toHaveText([
+        "Annulla",
+        "Togli dal Nest",
+      ]);
       await expectTouchTarget(cancel, "«Annulla»");
       await expectTouchTarget(remove, "«Togli dal Nest»");
       await expectVisibleFocus(cancel, "«Annulla» (fuoco iniziale)");
+      await page.keyboard.press("Tab");
+      await expectVisibleFocus(remove, "«Togli dal Nest»");
+      await page.keyboard.press("Shift+Tab");
+      await expectVisibleFocus(cancel, "«Annulla» (di ritorno)");
 
       for (let i = 0; i < 6; i += 1) {
         await page.keyboard.press("Tab");
