@@ -406,6 +406,25 @@ export type DataFile = {
   da_fare: Array<{ titolo: string }>;
   scadenze: Array<{ titolo: string }>;
   spesa: Array<{ nome: string }>;
+  spese: Array<{
+    giorno: string;
+    importo_euro: number;
+    per_che_cosa: string | null;
+    categoria: string;
+    chi_ha_pagato: string | null;
+    solo_io: boolean;
+    saldata: boolean;
+    scritta_il: string;
+  }>;
+  documenti: Array<{
+    nome: string;
+    argomento: string;
+    solo_io: boolean;
+    tipo: string;
+    dimensione_byte: number;
+    pagine: number | null;
+    caricato_il: string;
+  }>;
   idee_regalo: Array<{
     titolo: string;
     link: string | null;
