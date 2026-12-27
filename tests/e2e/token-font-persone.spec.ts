@@ -103,9 +103,11 @@ test.describe("colori delle persone su /nest", () => {
     await expect(
       page.getByRole("heading", { level: 2, name: "Persone 3" }),
     ).toBeVisible();
-    await expect(
-      page.getByRole("heading", { level: 1, includeHidden: true }),
-    ).toHaveText("Il tuo Nest");
+    // While the page streams, a second title stays for a moment in a hidden
+    // part of the document: wait until there is only one, then read it.
+    const title = page.getByRole("heading", { level: 1, includeHidden: true });
+    await expect(title).toHaveCount(1);
+    await expect(title).toHaveText("Il tuo Nest");
     // Paolo, Giulia and Leo; Anna is waiting and her row has no link.
     await expect(rows(page)).toHaveCount(3);
     const avatars = await rows(page).locator(".avatar").count();

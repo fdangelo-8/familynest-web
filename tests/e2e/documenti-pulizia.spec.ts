@@ -1,9 +1,13 @@
 import { expect, test } from "@playwright/test";
 
 // The cleanup route of the document files (#764): the contract of the route.
-// The cases that remove files need the secret of the server in the environment
+// The 401 case needs the secret of the server in the environment
 // (`STORAGE_CLEANUP_SECRET`, at least 32 characters, the same one the test
-// server uses) and the Supabase keys; without them they are skipped.
+// server uses); without it, it is skipped.
+//
+// No test here sends the right secret: that call starts a real cleanup of the
+// whole bucket, which would remove the orphans of the tests running at the same
+// time. The 202 case is at the end of `documenti-pulizia-storage.spec.ts`.
 
 const PATH = "/api/storage-cleanup";
 const secret = process.env.STORAGE_CLEANUP_SECRET ?? "";
@@ -58,16 +62,5 @@ test.describe("con il segreto di prova", () => {
       expect(await response.text()).toBe("");
       expect(response.headers()["cache-control"]).toContain("no-store");
     }
-  });
-
-  test("CA-7, CA-10: con il segreto giusto risponde 202 e non dice altro", async ({
-    request,
-  }) => {
-    const response = await request.post(PATH, {
-      headers: { authorization: `Bearer ${secret}` },
-    });
-    expect(response.status()).toBe(202);
-    expect(await response.text()).toBe('{"ok":true,"accepted":true}');
-    expect(response.headers()["cache-control"]).toContain("no-store");
   });
 });
