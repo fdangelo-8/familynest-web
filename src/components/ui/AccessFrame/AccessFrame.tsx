@@ -46,6 +46,33 @@ function lines(title: AccessPhrase["title"]): ReadonlyArray<string> {
 }
 
 /**
+ * The left half of the frame: the scene with the mark and the phrase,
+ * `aria-hidden`, drawn only from 900 px wide and 600 px high. Used by
+ * `AccessFrame` and by the split form of `SystemPage` (A23 #556): it goes as
+ * first child of `.accesso-cornice`.
+ */
+export function AccessScene({ phrase }: { phrase: AccessPhrase }) {
+  return (
+    <div className="accesso-cornice__scena" aria-hidden="true">
+      <TodayScene shape="accesso" />
+      <div className="accesso-cornice__testo">
+        <span className="accesso-cornice__marchio">
+          <Brand mark="barra" />
+        </span>
+        <p className="accesso-cornice__frase">
+          {lines(phrase.title).map((part) => (
+            <span key={part}>{part}</span>
+          ))}
+        </p>
+        {phrase.lead ? (
+          <p className="accesso-cornice__riga">{phrase.lead}</p>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+/**
  * Frame of the access pages (A20 #888, `.accesso-cornice`; used by A20, A21,
  * A22 and A23). From 900 px wide and 600 px high: two halves, the scene with
  * the phrase on the left (`aria-hidden`, fixed while the right half scrolls)
@@ -73,22 +100,7 @@ export function AccessFrame({
       )}
       data-testid={testId}
     >
-      <div className="accesso-cornice__scena" aria-hidden="true">
-        <TodayScene shape="accesso" />
-        <div className="accesso-cornice__testo">
-          <span className="accesso-cornice__marchio">
-            <Brand mark="barra" />
-          </span>
-          <p className="accesso-cornice__frase">
-            {parts.map((part) => (
-              <span key={part}>{part}</span>
-            ))}
-          </p>
-          {phrase.lead ? (
-            <p className="accesso-cornice__riga">{phrase.lead}</p>
-          ) : null}
-        </div>
-      </div>
+      <AccessScene phrase={phrase} />
       <div className="accesso-cornice__modulo">
         {entrance ? (
           <div className="entrata__testa tema-notte">

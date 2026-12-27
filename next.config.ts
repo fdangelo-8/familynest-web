@@ -85,6 +85,16 @@ const nextConfig: NextConfig = {
           { key: "Cache-Control", value: "no-store" },
         ],
       },
+      // «Link scaduto» (A23 #556): may show who invited and belongs to one
+      // browser, so it is never indexed, sent as a referrer or cached.
+      {
+        source: "/accesso/link-scaduto",
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "Cache-Control", value: "no-store" },
+        ],
+      },
       // The confirmation link (#419): the address carries the token. `same-origin`
       // (not `no-referrer`) so the browser still sends a correct `Origin` with
       // the POST of the form.

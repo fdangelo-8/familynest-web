@@ -1,10 +1,12 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { AccessScene, type AccessPhrase } from "../AccessFrame/AccessFrame";
 import { Alert } from "../Alert/Alert";
 import { Brand } from "../Brand/Brand";
 import { Button } from "../Button/Button";
 import { cx } from "../cx";
+import { Icon } from "../Icon/Icon";
 
 /** The main action of a system page: a link (`href`) or a button (`onClick`). */
 export type SystemPageAction = {
@@ -41,6 +43,17 @@ export type SystemPageProps = {
    * the app, where the bars already say where you are (decision D-A23-2).
    */
   brand?: boolean;
+  /**
+   * Two halves from 900 px wide and 600 px high (boards 06 and 12, expired
+   * link): the scene of the access pages with this phrase on the left, the
+   * group centred on the right, a clock in place of the eyebrow. Below that
+   * size the page is the same as without it.
+   */
+  halves?: {
+    phrase: AccessPhrase;
+    /** Second action on the left of the group (default centred) */
+    secondaryStart?: boolean;
+  };
   className?: string;
   "data-testid"?: string;
 };
@@ -65,16 +78,19 @@ export function SystemPage({
   alert,
   status,
   brand = true,
+  halves,
   className,
   "data-testid": testId,
 }: SystemPageProps) {
-  return (
+  const page = (
     <main
       id="contenuto"
       tabIndex={-1}
       className={cx(
         "pagina-sistema",
         !brand && "pagina-sistema--cornice",
+        halves && "pagina-sistema--meta",
+        halves?.secondaryStart && "pagina-sistema--inizio",
         className,
       )}
       data-testid={testId}
@@ -85,6 +101,9 @@ export function SystemPage({
         </div>
       ) : null}
       <div className="pagina-sistema__gruppo">
+        {halves ? (
+          <Icon name="clock" className="pagina-sistema__icona" />
+        ) : null}
         {eyebrow ? <p className="pagina-sistema__sopra">{eyebrow}</p> : null}
         <h1 className="pagina-sistema__titolo">{title}</h1>
         <p className="pagina-sistema__testo">{text}</p>
@@ -126,5 +145,13 @@ export function SystemPage({
         </p>
       </div>
     </main>
+  );
+
+  if (!halves) return page;
+  return (
+    <div className="accesso-cornice">
+      <AccessScene phrase={halves.phrase} />
+      {page}
+    </div>
   );
 }

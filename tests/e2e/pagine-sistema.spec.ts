@@ -222,9 +222,16 @@ async function top(page: Page, selector: string) {
 
 test.describe("SystemPage: testi, struttura e misure delle tavole", () => {
   for (const page_ of PAGES) {
+    // The expired link has two halves on a computer (#556, boards 06 and 12)
+    const halves = page_.example.startsWith("link-scaduto");
+
     test(`${page_.example}: testi, un solo h1, un solo main`, async ({
       page,
-    }) => {
+    }, testInfo) => {
+      const split = halves && testInfo.project.name === "desktop";
+      const text = split
+        ? page_.text.replace("con un tocco", "con un clic")
+        : page_.text;
       await page.goto(`${GALLERY}/${page_.example}`);
       const main = page.getByRole("main");
       await expect(main).toHaveCount(1);
@@ -232,10 +239,18 @@ test.describe("SystemPage: testi, struttura e misure delle tavole", () => {
       await expect(
         page.getByRole("heading", { level: 1, name: page_.title, exact: true }),
       ).toBeVisible();
-      await expect(
-        main.getByText(page_.eyebrow, { exact: true }),
-      ).toBeVisible();
-      await expect(main.getByText(page_.text, { exact: true })).toBeVisible();
+      if (split) {
+        // A clock takes the place of the eyebrow
+        await expect(
+          main.getByText(page_.eyebrow, { exact: true }),
+        ).toBeHidden();
+        await expect(main.locator(".pagina-sistema__icona")).toBeVisible();
+      } else {
+        await expect(
+          main.getByText(page_.eyebrow, { exact: true }),
+        ).toBeVisible();
+      }
+      await expect(main.getByText(text, { exact: true })).toBeVisible();
       if (page_.primary) {
         await expect(
           main.getByRole(page_.example === "404" ? "link" : "button", {
@@ -258,6 +273,12 @@ test.describe("SystemPage: testi, struttura e misure delle tavole", () => {
         await expect(mark).toHaveCount(0);
         await expect(page.locator(".pagina-sistema__marchio")).toHaveCount(0);
         await expect(main).toHaveClass(/pagina-sistema--cornice/);
+      } else if (split) {
+        // The mark is in the scene of the left half, out of the main
+        await expect(mark).toHaveCount(0);
+        await expect(
+          page.locator(".accesso-cornice__scena .marchio"),
+        ).toBeVisible();
       } else {
         // The mark is the name of the product, not a link, not focusable
         await expect(mark).toBeVisible();
@@ -268,7 +289,11 @@ test.describe("SystemPage: testi, struttura e misure delle tavole", () => {
 
     test(`${page_.example}: il gruppo parte a 242 dall'alto e il marchio è alto 30`, async ({
       page,
-    }) => {
+    }, testInfo) => {
+      test.skip(
+        halves && testInfo.project.name === "desktop",
+        "al computer il link scaduto è a due metà",
+      );
       await page.goto(`${GALLERY}/${page_.example}`);
       await expect(page.locator(".pagina-sistema__sopra")).toBeVisible();
       const eyebrow = await top(page, ".pagina-sistema__sopra");

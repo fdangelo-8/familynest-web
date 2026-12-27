@@ -17,6 +17,7 @@ import {
   signInContext,
   statusWith,
   submitButton,
+  takeRememberedAddresses,
   untilHydrated,
 } from "../fixtures/accesso-password";
 import {
@@ -484,6 +485,14 @@ test.describe("messaggi neutri", () => {
       [address, encodeURIComponent(address), secret].some((value) =>
         text.includes(value),
       );
+    // #556 §4.3: once a mail has left, the address (never the password) goes to
+    // our server to be kept in an HttpOnly cookie.
+    const remembered = takeRememberedAddresses(seen);
+    expect(remembered.length).toBeGreaterThan(0);
+    for (const body of remembered) {
+      expect(Object.keys(body as object).sort()).toEqual(["email", "kind"]);
+      expect(JSON.stringify(body)).not.toContain(secret);
+    }
     const carrying = seen.filter((r) => mentions(r.url) || mentions(r.body));
     expect(carrying.length).toBeGreaterThan(0);
     for (const request of carrying) {

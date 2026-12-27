@@ -16293,3 +16293,60 @@ html[data-splash="lunga"] .splash,
   top: calc(50% - var(--size-icona-s) / 2);
   left: calc((var(--space-5) - var(--size-icona-s)) / 2);
 }
+
+/* =========================================================
+   PAGINE DI SISTEMA · LINK SCADUTO (A23 #556)
+   Specifica grafica 556 §3.4, tavole computer 06 e 12. La metà sinistra è
+   quella di `.accesso-cornice`. Solo token.
+   ========================================================= */
+/* L'icona c'è solo al computer, al posto del sopratitolo */
+.pagina-sistema__icona {
+  display: none;
+}
+/* Invito senza nome: il link è l'unica azione, a 28 sotto il testo */
+.pagina-sistema__azioni > .pagina-sistema__seconda:first-child {
+  margin-block-start: var(--space-0);
+}
+.pagina-sistema__solo-computer {
+  display: none;
+}
+@media (min-width: 900px) and (min-height: 600px) {
+  .pagina-sistema__solo-telefono {
+    display: none;
+  }
+  .pagina-sistema__solo-computer {
+    display: inline;
+  }
+  .pagina-sistema--meta {
+    justify-content: center;
+    align-items: center;
+    padding-block: var(--space-8);
+    padding-inline: var(--space-8);
+  }
+  .pagina-sistema--meta .pagina-sistema__marchio,
+  .pagina-sistema--meta .pagina-sistema__sopra {
+    display: none;
+  }
+  .pagina-sistema--meta .pagina-sistema__gruppo {
+    max-inline-size: calc(var(--size-dialogo) - var(--space-4));
+    margin: var(--space-0);
+  }
+  .pagina-sistema--meta .pagina-sistema__icona {
+    display: block;
+    width: calc(var(--size-icona-xl) + var(--space-1));
+    height: calc(var(--size-icona-xl) + var(--space-1));
+    color: var(--color-inchiostro);
+  }
+  .pagina-sistema--meta .pagina-sistema__titolo {
+    margin-block-start: var(--space-4);
+  }
+  .pagina-sistema--meta .pagina-sistema__testo {
+    margin-block-start: var(--space-2);
+  }
+  .pagina-sistema--meta .pagina-sistema__azioni {
+    margin-block-start: var(--space-4);
+  }
+  .pagina-sistema--inizio .pagina-sistema__seconda {
+    align-self: flex-start;
+  }
+}

@@ -27,6 +27,7 @@ import {
   validateEmail,
   validateNewPassword,
 } from "./fields";
+import { forgetLinkAddress, rememberLinkAddress } from "./link-address";
 import { MailField } from "./MailField";
 import { HintList, LimitNotice, NetworkNotice, type HintRow } from "./notices";
 import styles from "./accesso.module.css";
@@ -192,8 +193,10 @@ function ProviderNotice({
  * Sign-in page (#461): mail and password first («Entra» and «Registrati» in
  * one form), then «Controlla la posta»; under the form, Apple and Google.
  * Mail and password live only in this component's memory: never in the URL,
- * never stored, so a reload starts again from an empty form (#327). They go
- * from the browser to Supabase, never through our server.
+ * never stored in the page, so a reload starts again from an empty form
+ * (#327). The password goes from the browser to Supabase, never through our
+ * server. The address goes to our server only once a confirmation mail has
+ * left, to be remembered in an HttpOnly cookie (#556 §4.3).
  */
 export function AccessScreen({
   initialError,
@@ -300,6 +303,9 @@ export function AccessScreen({
       clearNotices();
     }
     const outcome = await request(action, address, secret);
+    // #556 §4.3: a confirmation mail has left, or the person is in.
+    if (outcome === "ok") await rememberLinkAddress("conferma", address);
+    if (outcome === "entered") await forgetLinkAddress();
     busy.current = false;
     // The password is only needed again for «Riprova» after a network error.
     if (outcome !== "network") {

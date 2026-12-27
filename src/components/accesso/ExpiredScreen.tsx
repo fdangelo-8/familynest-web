@@ -1,98 +1,193 @@
-import Link from "next/link";
-import styles from "./accesso.module.css";
-import { Brand } from "./parts";
+"use client";
 
-export type ExpiredKind = "conferma" | "password";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { SystemPage } from "@/components/ui/SystemPage/SystemPage";
+import { linkLifetimeText } from "@/lib/auth/link-lifetime";
+import { t } from "@/lib/i18n";
+import { it } from "@/lib/i18n/messages/it";
 
-const COPY: Record<
-  ExpiredKind,
-  { citation: string; action: string; href: string; toAccess: boolean }
-> = {
-  conferma: {
-    citation:
-      "I link nelle nostre mail valgono un'ora, si usano una volta sola e funzionano solo nel browser in cui li hai chiesti. Entra con mail e password: se l'indirizzo non è ancora confermato, potrai farti mandare una nuova mail da aprire qui.",
-    // The main action already goes to /accesso: no second link there (#461).
-    action: "Entra con la password",
-    href: "/accesso",
-    toAccess: false,
-  },
-  password: {
-    citation:
-      "Il link per scegliere una nuova password vale un'ora, si usa una volta sola e funziona solo nel browser in cui l'hai chiesto. Chiedine uno nuovo e aprilo qui.",
-    action: "Mandami un nuovo link",
-    href: "/accesso/password-dimenticata",
-    toAccess: true,
-  },
-};
+export type ExpiredScreenProps =
+  | {
+      kind: "invito";
+      /** `null`: the invitation is not an expired one, nothing to ask */
+      inviterName: string | null;
+    }
+  | {
+      kind: "password" | "conferma";
+      /** This browser remembers the address the link was asked for */
+      remembered: boolean;
+    };
 
-function ExpiredClaim({ as: Tag }: { as: "h1" | "p" }) {
+const texts = it.systemPages.expired;
+const ROUTE = "/accesso/link-scaduto/richiesta";
+const SENT_MS = 60_000;
+
+/** Where the person goes without a remembered address: the form, as before. */
+const FORM = {
+  password: "/accesso/password-dimenticata",
+  conferma: "/accesso",
+} as const;
+
+const ACCESS_PHRASE = {
+  title: [it.claim.first, it.claim.second],
+  lead: texts.scene.accessLead,
+} as const;
+const LOST_PHRASE = {
+  title: texts.scene.lostTitle,
+  lead: texts.scene.lostLead,
+} as const;
+
+/**
+ * The request of the main button: spinner, then «Richiesta mandata» for 60
+ * seconds, or the error. `onMissing` runs when the server has nothing to ask
+ * with any more (the cookie is gone).
+ */
+function useRequest(kind: ExpiredScreenProps["kind"], onMissing: () => void) {
+  const [phase, setPhase] = useState<"idle" | "loading" | "sent" | "error">(
+    "idle",
+  );
+  const busy = useRef(false);
+
+  useEffect(() => {
+    if (phase !== "sent") return;
+    const timer = window.setTimeout(() => setPhase("idle"), SENT_MS);
+    return () => window.clearTimeout(timer);
+  }, [phase]);
+
+  async function ask() {
+    if (busy.current) return;
+    busy.current = true;
+    setPhase("loading");
+    let status = 0;
+    try {
+      const response = await fetch(ROUTE, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tipo: kind }),
+      });
+      status = response.status;
+    } catch {
+      status = 0;
+    }
+    busy.current = false;
+    if (status === 200) {
+      setPhase("sent");
+      return;
+    }
+    if (status === 409) {
+      setPhase("idle");
+      onMissing();
+      return;
+    }
+    setPhase("error");
+  }
+
+  return {
+    phase,
+    action: (label: string) => ({
+      label: phase === "sent" ? texts.sent : label,
+      onClick: () => void ask(),
+      loading: phase === "loading",
+      inactive: phase === "sent",
+    }),
+    alert: phase === "error" ? texts.failed : undefined,
+  };
+}
+
+function InviteExpired({ inviterName }: { inviterName: string | null }) {
+  const router = useRouter();
+  const request = useRequest("invito", () => router.refresh());
+  const copy = texts.invite;
+  const secondary = { label: copy.secondary, href: "/accesso" };
+  const halves = { phrase: ACCESS_PHRASE };
+
+  if (!inviterName) {
+    return (
+      <SystemPage
+        eyebrow={copy.eyebrow}
+        title={copy.title}
+        text={copy.textNoName}
+        secondary={secondary}
+        halves={halves}
+      />
+    );
+  }
+
+  const values = { nome: inviterName };
   return (
-    <Tag className="t-display claim">
-      Questo link
-      <br />
-      <b>non vale più.</b>
-    </Tag>
+    <SystemPage
+      eyebrow={copy.eyebrow}
+      title={copy.title}
+      text={
+        <>
+          <span className="pagina-sistema__solo-telefono">
+            {t(copy.text, values)}
+          </span>
+          <span className="pagina-sistema__solo-computer">
+            {t(copy.textDesktop, values)}
+          </span>
+        </>
+      }
+      primary={request.action(copy.action)}
+      secondary={secondary}
+      alert={request.alert}
+      status={request.phase === "sent" ? t(copy.sentStatus, values) : undefined}
+      halves={halves}
+    />
+  );
+}
+
+function LinkExpired({
+  kind,
+  remembered,
+}: {
+  kind: "password" | "conferma";
+  remembered: boolean;
+}) {
+  const router = useRouter();
+  const request = useRequest(kind, () => router.push(FORM[kind]));
+  const password = kind === "password";
+  const copy = password ? texts.password : texts.confirm;
+  const without = password ? texts.noAddress.password : texts.noAddress.confirm;
+  const values = { durata: linkLifetimeText() };
+  // Without the address the confirmation link already leads to /accesso: no
+  // second link there (#461).
+  const secondary =
+    remembered || password
+      ? { label: copy.secondary, href: "/accesso" }
+      : undefined;
+
+  return (
+    <SystemPage
+      eyebrow={copy.eyebrow}
+      title={copy.title}
+      text={t(remembered ? copy.text : without.text, values)}
+      primary={
+        remembered
+          ? request.action(copy.action)
+          : { label: without.action, href: FORM[kind] }
+      }
+      secondary={secondary}
+      alert={request.alert}
+      status={request.phase === "sent" ? texts.sentStatus : undefined}
+      halves={{
+        phrase: password ? LOST_PHRASE : ACCESS_PHRASE,
+        secondaryStart: true,
+      }}
+    />
   );
 }
 
 /**
- * `/accesso/link-scaduto`: one screen for a link that is expired, already used
- * or not valid (Supabase does not tell them apart reliably). The text depends
- * on which link it was: the confirmation of the address or the new password.
+ * `/accesso/link-scaduto` (A23 #556): one page for a link that is expired,
+ * already used or not valid (Supabase does not tell them apart reliably), in
+ * three variants: invitation, new password, address confirmation.
  */
-export function ExpiredScreen({ kind }: { kind: ExpiredKind }) {
-  const { citation, action, href, toAccess } = COPY[kind];
-  const toAccessRow = toAccess ? (
-    <div className="gruppo-chip">
-      <Link href="/accesso" className="btn-link">
-        <span className="btn__testo">Torna all&apos;accesso</span>
-      </Link>
-    </div>
-  ) : null;
-  return (
-    <main className={styles.root}>
-      <div className={`${styles.mobile} schermo-notte tema-notte`}>
-        <Brand />
-        <div className="sezione">
-          <ExpiredClaim as="h1" />
-          <p className="citazione">{citation}</p>
-        </div>
-        <div className="dialogo__azioni">
-          <Link href={href} className="btn-chiaro btn--pieno">
-            <span className="btn__testo">{action}</span>
-          </Link>
-          {toAccessRow}
-        </div>
-      </div>
-
-      <div className={`${styles.desktop} split-onboarding`}>
-        <div className="split-onboarding__notte">
-          <Brand />
-          <div className="sezione">
-            <ExpiredClaim as="p" />
-            <p className="citazione">{citation}</p>
-          </div>
-          <span />
-        </div>
-        <div className="split-onboarding__passo">
-          <span />
-          <div className="sezione">
-            <div className="intestazione">
-              <p className="intestazione__sopra">Accesso con la mail</p>
-              <h1 className="intestazione__titolo t-titolo-pagina">
-                Link non più valido
-              </h1>
-            </div>
-            <div className="dialogo__azioni">
-              <Link href={href} className="btn-secondary">
-                <span className="btn__testo">{action}</span>
-              </Link>
-              {toAccessRow}
-            </div>
-          </div>
-          <span />
-        </div>
-      </div>
-    </main>
+export function ExpiredScreen(props: ExpiredScreenProps) {
+  return props.kind === "invito" ? (
+    <InviteExpired inviterName={props.inviterName} />
+  ) : (
+    <LinkExpired kind={props.kind} remembered={props.remembered} />
   );
 }

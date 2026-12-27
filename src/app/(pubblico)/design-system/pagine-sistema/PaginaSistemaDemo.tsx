@@ -66,9 +66,33 @@ function ExpiredDemo({ example }: { example: SystemPageExample }) {
   }, []);
 
   const copy = isInvite ? texts.expired.invite : texts.expired.password;
-  const text = isInvite
-    ? t(texts.expired.invite.text, { nome: INVITER })
-    : t(texts.expired.password.text, { durata: linkLifetimeText() });
+  const text = isInvite ? (
+    <>
+      <span className="pagina-sistema__solo-telefono">
+        {t(texts.expired.invite.text, { nome: INVITER })}
+      </span>
+      <span className="pagina-sistema__solo-computer">
+        {t(texts.expired.invite.textDesktop, { nome: INVITER })}
+      </span>
+    </>
+  ) : (
+    t(texts.expired.password.text, { durata: linkLifetimeText() })
+  );
+  // The two halves from 900 px, with the phrases of the app (#556)
+  const halves = isInvite
+    ? {
+        phrase: {
+          title: [messages.claim.first, messages.claim.second],
+          lead: texts.expired.scene.accessLead,
+        },
+      }
+    : {
+        phrase: {
+          title: texts.expired.scene.lostTitle,
+          lead: texts.expired.scene.lostLead,
+        },
+        secondaryStart: true,
+      };
 
   function ask() {
     setPhase("loading");
@@ -98,6 +122,7 @@ function ExpiredDemo({ example }: { example: SystemPageExample }) {
         inactive: phase === "sent",
       }}
       secondary={{ label: copy.secondary, href: "/accesso" }}
+      halves={halves}
       alert={phase === "error" ? texts.expired.failed : undefined}
       status={
         phase === "sent"

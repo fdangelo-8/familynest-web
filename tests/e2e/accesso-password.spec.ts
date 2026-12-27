@@ -951,9 +951,7 @@ test.describe("/accesso/link-scaduto", () => {
       "?tipo=magiclink",
     ]) {
       await page.goto(`/accesso/link-scaduto${query}`);
-      await expect(
-        page.locator("p.citazione").filter({ visible: true }),
-      ).toHaveText(
+      await expect(page.locator(".pagina-sistema__testo")).toHaveText(
         "I link nelle nostre mail valgono un'ora, si usano una volta sola e funzionano solo nel browser in cui li hai chiesti. Entra con mail e password: se l'indirizzo non è ancora confermato, potrai farti mandare una nuova mail da aprire qui.",
       );
       await expect(
@@ -970,9 +968,7 @@ test.describe("/accesso/link-scaduto", () => {
     page,
   }) => {
     await page.goto("/accesso/link-scaduto?tipo=password");
-    await expect(
-      page.locator("p.citazione").filter({ visible: true }),
-    ).toHaveText(
+    await expect(page.locator(".pagina-sistema__testo")).toHaveText(
       "Il link per scegliere una nuova password vale un'ora, si usa una volta sola e funziona solo nel browser in cui l'hai chiesto. Chiedine uno nuovo e aprilo qui.",
     );
     await expect(
@@ -1009,14 +1005,24 @@ test.describe("nessun link magico", () => {
     const origin = new URL(baseURL!).origin;
     const own: string[] = [];
     const logs: string[] = [];
+    const remembered: unknown[] = [];
     page.on("request", (request) => {
       if (request.url().startsWith(origin)) {
+        // #556 §4.3: the one request that carries the address to our server,
+        // in its body, to remember it in an HttpOnly cookie.
+        if (request.url() === `${origin}/accesso/indirizzo`) {
+          own.push(request.url());
+          remembered.push(request.postDataJSON());
+          return;
+        }
         own.push(request.url(), request.postData() ?? "");
       }
     });
     page.on("framenavigated", (frame) => own.push(frame.url()));
     page.on("console", (message) => logs.push(message.text()));
     await reachCheckMail(page);
+    // The address and which mail it was: never the password.
+    expect(remembered).toEqual([{ kind: "conferma", email: MAIL }]);
     const joined = [...own, ...logs].join("\n");
     for (const secret of [MAIL, encodeURIComponent(MAIL), PASSWORD_OK]) {
       expect(joined).not.toContain(secret);

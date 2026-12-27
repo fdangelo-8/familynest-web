@@ -1,5 +1,9 @@
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
+import {
+  LINK_ADDRESS_COOKIE_NAME,
+  clearLinkAddressCookie,
+} from "@/lib/auth/link-address-cookie";
 import { safeNextPath } from "@/lib/auth/safe-next";
 import {
   RECOVERY_COOKIE_NAME,
@@ -83,6 +87,10 @@ export async function POST(request: NextRequest) {
     // The final address no longer contains `token_hash`.
     const response = NextResponse.redirect(target, 303);
     response.headers.set("Cache-Control", "no-store");
+    // The person is in: the address remembered for a new link goes (#556).
+    if (request.cookies.has(LINK_ADDRESS_COOKIE_NAME)) {
+      clearLinkAddressCookie(response);
+    }
     // A confirmation must not leave an open recovery behind.
     if (request.cookies.has(RECOVERY_COOKIE_NAME)) {
       response.cookies.set(
