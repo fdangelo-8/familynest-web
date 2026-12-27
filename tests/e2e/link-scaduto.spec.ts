@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { LINK_ADDRESS_COOKIE_NAME } from "../../src/lib/auth/link-address-cookie";
+import { pageTitle } from "../../src/lib/brand";
 import {
   createPasswordUser,
   h1,
@@ -253,11 +254,11 @@ test.describe("link scaduto: password e conferma", () => {
     await expect(main(page).locator(".pagina-sistema__testo")).toContainText(
       "I link nelle nostre mail valgono un'ora",
     );
-    await expect(page).toHaveTitle("Link scaduto · FamilyNest");
+    await expect(page).toHaveTitle(pageTitle("Link scaduto"));
     await page.goto(PASSWORD_URL);
-    await expect(page).toHaveTitle("Link scaduto · FamilyNest");
+    await expect(page).toHaveTitle(pageTitle("Link scaduto"));
     await page.goto(INVITE_URL);
-    await expect(page).toHaveTitle("Invito scaduto · FamilyNest");
+    await expect(page).toHaveTitle(pageTitle("Invito scaduto"));
   });
 
   test("CA-22, CA-34: se la richiesta non riesce compare un solo avviso e il pulsante resta attivo", async ({
