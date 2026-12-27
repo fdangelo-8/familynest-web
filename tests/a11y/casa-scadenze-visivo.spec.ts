@@ -96,71 +96,57 @@ test.describe("axe", () => {
 
   test("errore di lettura", async ({ page }) => {
     await open(page, { reads: "error" }, false);
-    if (page.viewportSize()!.width < 1024) {
-      await expect(
-        page.getByRole("heading", { name: "Questa pagina non si è caricata" }),
-      ).toBeVisible();
-    } else {
-      await expect(
-        page.getByText("Non riusciamo a caricare le scadenze."),
-      ).toBeVisible();
-    }
+    await expect(
+      page.getByText("Non riusciamo a caricare le scadenze."),
+    ).toBeVisible();
     expect(await seriousViolations(page)).toEqual([]);
   });
 });
 
 // --- structure ----------------------------------------------------------------
 
-test("struttura: un solo h1, h2 «Scadenze», h3 «Prossime», righe in un elenco", async ({
+test("struttura: un solo h1, h2 «Scadenze», h3 dei gruppi, righe in un elenco", async ({
   page,
 }) => {
   await open(page, { deadlines: NORMAL_DEADLINES });
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Casa");
-  // On mobile the h2 of the column is there for the readers but hidden to the eye.
   await expect(
-    page.getByRole("heading", { level: 2, name: "Scadenze" }),
-  ).toBeAttached();
-  await expect(
-    page.getByRole("heading", { level: 3, name: "Prossime" }),
+    page.getByRole("heading", { level: 2, name: "Scadenze 4" }),
   ).toBeVisible();
+  await expect(page.getByRole("heading", { level: 3 })).toHaveText([
+    "Entro un mese",
+    "Più avanti",
+  ]);
   await expect(page.getByRole("list").filter({ hasText: "Bollo" })).toHaveCount(
     1,
   );
   expect(await page.getByRole("main").count()).toBe(1);
 });
 
-test("righe: testi nascosti per i lettori di schermo, pallino decorativo", async ({
+test("righe: testi per i lettori di schermo, lucchetto e cerchio decorativi", async ({
   page,
 }) => {
   await open(page, { deadlines: OVERDUE_TODAY_PRIVATE_DEADLINES });
   const rows = page.getByTestId("scadenza-riga");
-  // Urgent rows: ", urgente" read after the unit, the dot hidden.
-  const first = rows.nth(0);
-  await expect(first).toContainText("giorni fa");
-  await expect(first.locator(".visivamente-nascosto").first()).toHaveText(
-    ", urgente",
+  // Overdue: the words say it, not only the colour.
+  await expect(rows.nth(0).locator(".riga-lista__allerta")).toHaveText(
+    "Scaduta da 5 giorni",
   );
-  await expect(first.getByTestId("pallino-urgente")).toHaveAttribute(
-    "aria-hidden",
-    "true",
+  await expect(rows.nth(1).locator(".riga-lista__allerta")).toHaveText(
+    "Scaduta ieri",
   );
-  // «Oggi»: no unit, still urgent.
   const today = rows.filter({ hasText: "Tagliando dell'auto" });
-  await expect(today.locator(".riga-scadenza__unita")).toHaveCount(0);
-  await expect(today.locator(".visivamente-nascosto").first()).toHaveText(
-    ", urgente",
-  );
-  // The avatar of the one who looks after it, spoken as «te ne occupi tu»;
-  // the avatar of who it concerns, spoken as «riguarda <nome>».
-  const bollo = rows.filter({ hasText: "Bollo dell'auto" });
-  await expect(bollo).toContainText(", te ne occupi tu");
+  await expect(today.locator(".riga-lista__info")).toHaveText("Oggi");
+  await expect(today.locator(".riga-lista__allerta")).toHaveCount(0);
+  // Who it is about is written for the readers, the circle is decorative.
   const id = rows.filter({ hasText: "Rinnovo carta d'identità di Sofia" });
   await expect(id).toContainText(", riguarda Sofia");
-  // Already said in the visible text: not repeated.
-  const biscotto = rows.filter({ hasText: "Assicurazione di Biscotto" });
-  await expect(biscotto).not.toContainText("te ne occupi tu");
-  await expect(biscotto).not.toContainText("riguarda");
+  await expect(id.locator(".avatar")).toHaveAttribute("aria-hidden", "true");
+  // Who takes care of it is not said in the row.
+  const bollo = rows.filter({ hasText: "Bollo dell'auto" });
+  await expect(bollo).not.toContainText("riguarda");
+  await expect(bollo.locator(".avatar")).toHaveCount(0);
   // «Solo io»: padlock hidden, «solo tu» written.
   const passport = rows.filter({ hasText: "Rinnovo del passaporto" });
   await expect(passport.locator(".riga-lista__info")).toContainText("solo tu");
@@ -170,7 +156,7 @@ test("righe: testi nascosti per i lettori di schermo, pallino decorativo", async
   );
 });
 
-test("le righe sono un collegamento alla modifica (#22): un link per riga, nessun bottone", async ({
+test("le righe sono un collegamento alla pagina della scadenza: un link per riga, nessun bottone", async ({
   page,
 }) => {
   await open(page, { deadlines: NORMAL_DEADLINES });
@@ -179,18 +165,63 @@ test("le righe sono un collegamento alla modifica (#22): un link per riga, nessu
   const count = await rows.count();
   expect(count).toBeGreaterThan(0);
   // Each row is one link, and nothing else in it takes the focus.
-  await expect(rows.locator("a")).toHaveCount(count);
-  await expect(rows.locator("button, [tabindex]")).toHaveCount(0);
+  await expect(rows.locator("a, button, [tabindex]")).toHaveCount(0);
   for (let i = 0; i < count; i++) {
-    await expect(rows.nth(i).locator("a")).toHaveAttribute(
+    await expect(rows.nth(i)).toHaveAttribute(
       "href",
-      /^\/aggiungi\?tipo=scadenza&modifica=.+/,
+      /^\/casa\/scadenze\/[0-9a-f-]{36}$/,
     );
   }
   // axe and screen readers see the deadline as a link named with its content.
   await expect(page.getByRole("link", { name: /Bollo dell'auto/ })).toHaveCount(
     1,
   );
+});
+
+// --- measures ---------------------------------------------------------------
+
+test("testo al 200%: la coda della riga non copre il titolo", async ({
+  page,
+}, testInfo) => {
+  test.skip(!isMobile(testInfo.project.name), "misura del telefono");
+  await open(page, {
+    deadlines: [
+      {
+        title: "Assicurazione straordinaria dell'automobile aziendale",
+        dueDate: "2026-11-30",
+        isPrivate: true,
+        forMember: "Marco",
+      },
+    ],
+  });
+  const row = page.getByTestId("scadenza-riga");
+  await expect(row).toBeVisible();
+  await page.addStyleTag({ content: "html { font-size: 200%; }" });
+  const overlap = await row.evaluate((element) => {
+    const tail = element
+      .querySelector(".riga-lista__coda")!
+      .getBoundingClientRect();
+    // The ink of the title, not its box: the words are what must not overlap.
+    const range = document.createRange();
+    range.selectNodeContents(element.querySelector(".riga-lista__titolo")!);
+    return Math.max(
+      ...Array.from(range.getClientRects(), (rect) => rect.right - tail.left),
+    );
+  });
+  expect(overlap).toBeLessThanOrEqual(0);
+});
+
+test("Da fare: il primo gruppo resta staccato dal titolo di Casa", async ({
+  page,
+}, testInfo) => {
+  test.skip(!isMobile(testInfo.project.name), "misura del telefono");
+  await open(page, { deadlines: NORMAL_DEADLINES });
+  await page.goto("/casa/da-fare");
+  const first = page
+    .locator('[data-casa-column="da-fare"] > .titolo-gruppo + .gruppo-righe')
+    .first();
+  await expect(first).toBeVisible();
+  await expect(first).not.toHaveCSS("margin-top", "0px");
 });
 
 // --- touch areas ------------------------------------------------------------
@@ -251,23 +282,19 @@ test("aree di tocco: stato vuoto e errore (mobile)", async ({
 }, testInfo) => {
   test.skip(!isMobile(testInfo.project.name), "area di tocco: solo mobile");
   await open(page, { deadlines: [] });
-  const add = page.getByRole("link", { name: "Aggiungi una scadenza" });
-  expect((await add.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  expect((await add.boundingBox())!.width).toBeGreaterThanOrEqual(44);
+  const add = page.getByRole("button", { name: "Nuova scadenza" });
+  await expect(add).toBeVisible();
+  expect(await hasTouchArea(add)).toBe(true);
 });
 
-test("aree di tocco: errore di pagina (mobile)", async ({ page }, testInfo) => {
+test("aree di tocco: errore di lettura (mobile)", async ({
+  page,
+}, testInfo) => {
   test.skip(!isMobile(testInfo.project.name), "area di tocco: solo mobile");
   await open(page, { reads: "error" }, false);
-  await expect(
-    page.getByRole("heading", { name: "Questa pagina non si è caricata" }),
-  ).toBeVisible();
-  for (const target of [
-    page.getByRole("button", { name: "Riprova" }),
-    page.getByRole("link", { name: "Torna a Oggi" }),
-  ]) {
-    expect(await hasTouchArea(target)).toBe(true);
-  }
+  const retry = page.getByRole("button", { name: "Riprova" });
+  await expect(retry).toBeVisible();
+  expect(await hasTouchArea(retry)).toBe(true);
 });
 
 // --- keyboard -----------------------------------------------------------------
@@ -319,7 +346,8 @@ test("ordine del focus con le righe: ogni riga è un collegamento nell'ordine de
     expect(idx(/^Spesa/)).toBeGreaterThan(idx(/^Cerca$/));
     expect(idx(/^Da fare/)).toBe(idx(/^Spesa/) + 1);
     expect(idx(/^Scadenze/)).toBe(idx(/^Da fare/) + 1);
-    expect(rows[0]!.index).toBeGreaterThan(idx(/^Scadenze/));
+    expect(idx(/^Nuova scadenza$/)).toBeGreaterThan(idx(/^Scadenze/));
+    expect(rows[0]!.index).toBeGreaterThan(idx(/^Nuova scadenza$/));
     expect(idx(/^Oggi/)).toBeGreaterThan(rows[rows.length - 1]!.index);
   } else {
     expect(seen.length).toBeGreaterThan(5);
@@ -328,13 +356,13 @@ test("ordine del focus con le righe: ogni riga è un collegamento nell'ordine de
   expect(seen.length).toBeLessThan(90);
 });
 
-test("ordine del focus nello stato vuoto: «Aggiungi una scadenza» prima della navigazione", async ({
+test("ordine del focus nello stato vuoto: «Nuova scadenza» prima della navigazione", async ({
   page,
 }, testInfo) => {
   await open(page, { deadlines: [] });
   const seen = await tabThrough(page);
   console.log(`[focus vuoto ${testInfo.project.name}]`, JSON.stringify(seen));
-  const add = seen.findIndex((l) => l === "Aggiungi una scadenza");
+  const add = seen.findIndex((l) => l === "Nuova scadenza");
   expect(add).toBeGreaterThan(-1);
   if (isMobile(testInfo.project.name)) {
     expect(seen.findIndex((l) => /^Scadenze/.test(l))).toBeLessThan(add);
@@ -342,7 +370,7 @@ test("ordine del focus nello stato vuoto: «Aggiungi una scadenza» prima della 
   }
 });
 
-test("anello di focus visibile: selettore, «Aggiungi una scadenza», «Riprova»", async ({
+test("anello di focus visibile: selettore, «Nuova scadenza»", async ({
   page,
 }, testInfo) => {
   const ring = (el: Element) => {
@@ -354,7 +382,7 @@ test("anello di focus visibile: selettore, «Aggiungi una scadenza», «Riprova�
   };
   await open(page, { deadlines: [] });
   await page.keyboard.press("Tab"); // make :focus-visible apply
-  const targets = [page.getByRole("link", { name: "Aggiungi una scadenza" })];
+  const targets = [page.getByRole("button", { name: "Nuova scadenza" })];
   if (isMobile(testInfo.project.name)) {
     targets.push(
       page
@@ -388,10 +416,9 @@ test("anello di focus visibile su «Riprova» (errore)", async ({ page }) => {
   expect(outline).toBe(true);
 });
 
-test("«Riprova» riuscito su desktop: il focus va sul titolo «Scadenze»", async ({
+test("«Riprova» riuscito: il focus va sul titolo «Scadenze»", async ({
   page,
-}, testInfo) => {
-  test.skip(isMobile(testInfo.project.name), "colonna: solo desktop");
+}) => {
   const fake = await open(
     page,
     { deadlines: NORMAL_DEADLINES, reads: "error" },
@@ -404,7 +431,7 @@ test("«Riprova» riuscito su desktop: il focus va sul titolo «Scadenze»", asy
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("scadenza-riga")).toHaveCount(4);
   await expect(
-    page.getByRole("heading", { level: 2, name: "Scadenze" }),
+    page.getByRole("heading", { level: 2, name: /^Scadenze/ }),
   ).toBeFocused();
 });
 

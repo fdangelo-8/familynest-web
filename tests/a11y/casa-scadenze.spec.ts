@@ -12,6 +12,7 @@ import {
   test,
   type CasaNest,
 } from "../fixtures/casa";
+import { waitForAnimationsToEnd } from "../fixtures/animations";
 
 // Casa · Scadenze (#24): axe in every state, one h1 and the order of the
 // headings, what screen readers read in a row, touch areas (mobile) and
@@ -181,25 +182,15 @@ test.describe("axe", () => {
     await expect(col(page)).toBeVisible({ timeout: 20_000 });
   });
 
-  test("errore (di pagina su mobile, di colonna su desktop)", async ({
-    page,
-    baseURL,
-    casa,
-  }) => {
+  test("errore di lettura nella colonna", async ({ page, baseURL, casa }) => {
     await seed(casa);
     await failRead(page);
     await setClock(page, TODAY);
     await casa.signIn(page, baseURL, "Marco");
     await page.goto(PATH);
-    if (isMobileProject()) {
-      await expect(alerts(page)).toContainText(
-        "Questa pagina non si è caricata",
-      );
-    } else {
-      await expect(
-        col(page).getByRole("alert").filter({ hasText: /\S/ }),
-      ).toContainText("Non riusciamo a caricare le scadenze");
-    }
+    await expect(
+      col(page).getByRole("alert").filter({ hasText: /\S/ }),
+    ).toContainText("Non riusciamo a caricare le scadenze");
     expect(await seriousViolations(page)).toEqual([]);
   });
 });
@@ -207,7 +198,7 @@ test.describe("axe", () => {
 // --- structure and what the screen reader reads -------------------------------
 
 test.describe("struttura e lettura delle righe", () => {
-  test("un solo h1; h3 «Prossime»; su desktop l'h2 «Scadenze» sta tra i due", async ({
+  test("un solo h1; l'h2 «Scadenze» col numero e un h3 per gruppo", async ({
     page,
     baseURL,
     casa,
@@ -215,17 +206,16 @@ test.describe("struttura e lettura delle righe", () => {
     await seed(casa);
     await open(page, baseURL, casa);
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+    await expect(col(page).getByRole("heading", { level: 3 })).toHaveText([
+      "Entro un mese",
+      "Più avanti",
+    ]);
     await expect(
-      col(page).getByRole("heading", { level: 3, name: "Prossime" }),
+      col(page).getByRole("heading", { level: 2, name: "Scadenze 4" }),
     ).toBeVisible();
-    if (!isMobileProject()) {
-      await expect(
-        col(page).getByRole("heading", { level: 2, name: "Scadenze" }),
-      ).toBeVisible();
-    }
   });
 
-  test("con scadute: h3 «Scadute» poi h3 «Prossime», due liste", async ({
+  test("con scadute: h3 «Scadute» per primo, un elenco per gruppo", async ({
     page,
     baseURL,
     casa,
@@ -238,9 +228,10 @@ test.describe("struttura e lettura delle righe", () => {
     await open(page, baseURL, casa);
     await expect(col(page).getByRole("heading", { level: 3 })).toHaveText([
       "Scadute",
-      "Prossime",
+      "Entro un mese",
+      "Più avanti",
     ]);
-    await expect(col(page).getByRole("list")).toHaveCount(2);
+    await expect(col(page).getByRole("list")).toHaveCount(3);
   });
 
   test("le righe sono elementi di una lista", async ({
@@ -250,29 +241,24 @@ test.describe("struttura e lettura delle righe", () => {
   }) => {
     await seed(casa);
     await open(page, baseURL, casa);
-    await expect(col(page).getByRole("list")).toHaveCount(1);
+    await expect(col(page).getByRole("list")).toHaveCount(2);
     await expect(col(page).getByRole("listitem")).toHaveCount(4);
   });
 
-  test("urgente, «te ne occupi tu» e «riguarda <nome>» sono scritti per i lettori di schermo", async ({
+  test("«riguarda <nome>» è scritto per i lettori di schermo e il cerchio è decorativo", async ({
     page,
     baseURL,
     casa,
   }) => {
     await seed(casa);
     await open(page, baseURL, casa);
-    // Specification section 6: hidden texts after the unit and at the end of
-    // the text of the row.
-    await expect(rowOf(page, CARTA)).toContainText("urgente");
     await expect(rowOf(page, CARTA)).toContainText("riguarda Sofia");
-    await expect(rowOf(page, BOLLO)).toContainText("te ne occupi tu");
-    await expect(rowOf(page, BOLLO)).not.toContainText("urgente");
-    await expect(rowOf(page, BISCOTTO)).not.toContainText("riguarda");
-    await expect(rowOf(page, BISCOTTO)).not.toContainText("te ne occupi tu");
-    // The red dot is decorative: the word comes from the hidden text.
-    await expect(
-      rowOf(page, CARTA).getByTestId("pallino-urgente"),
-    ).toHaveAttribute("aria-hidden", "true");
+    await expect(rowOf(page, BISCOTTO)).toContainText("riguarda Biscotto");
+    await expect(rowOf(page, BOLLO)).not.toContainText("riguarda");
+    await expect(rowOf(page, CARTA).locator(".avatar")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
   });
 
   test("il lucchetto di una «Solo io» è decorativo e «solo tu» è scritto", async ({
@@ -302,10 +288,71 @@ test.describe("struttura e lettura delle righe", () => {
   });
 });
 
+// --- the sheet and the page of a deadline (A9) --------------------------------
+
+test.describe("foglio e pagina di una scadenza", () => {
+  test("foglio «Nuova scadenza» e foglio di una scelta: axe e fuoco dentro", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    await seed(casa);
+    await open(page, baseURL, casa);
+    await col(page).getByRole("button", { name: "Nuova scadenza" }).click();
+    const dialog = page.getByRole("dialog", { name: "Nuova scadenza" });
+    await expect(
+      dialog.getByLabel("Che cosa scade", { exact: true }),
+    ).toBeFocused();
+    await waitForAnimationsToEnd(page);
+    expect(await seriousViolations(page)).toEqual([]);
+    for (let i = 0; i < 16; i += 1) {
+      await page.keyboard.press("Tab");
+      expect(
+        await dialog.evaluate((el) => el.contains(document.activeElement)),
+      ).toBe(true);
+    }
+
+    await dialog.getByRole("button", { name: "Cambia Avviso" }).click();
+    const sub = page.getByRole("dialog", { name: "Avviso", exact: true });
+    await expect(sub).toBeVisible();
+    await waitForAnimationsToEnd(page);
+    expect(await seriousViolations(page)).toEqual([]);
+    for (const name of ["Annulla", "Fatto", "7 giorni prima"]) {
+      expect(
+        await hasTouchArea(sub.getByRole("button", { name, exact: true })),
+        name,
+      ).toBe(true);
+    }
+    await page.keyboard.press("Escape");
+    await expect(sub).toHaveCount(0);
+    await expect(
+      dialog.getByRole("button", { name: "Cambia Avviso" }),
+    ).toBeFocused();
+  });
+
+  test("pagina di una scadenza: axe, un solo h1 col titolo e area di tocco di «Elimina»", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    await seed(casa);
+    await open(page, baseURL, casa);
+    await rowOf(page, BOLLO).getByRole("link").click();
+    await expect(
+      page.getByRole("heading", { level: 1, name: BOLLO }),
+    ).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+    expect(await seriousViolations(page)).toEqual([]);
+    const remove = page.getByRole("button", { name: "Elimina la scadenza" });
+    await remove.scrollIntoViewIfNeeded();
+    expect(await hasTouchArea(remove)).toBe(true);
+  });
+});
+
 // --- touch areas ------------------------------------------------------------
 
 test.describe("aree di tocco e tastiera", () => {
-  test("aree di tocco di almeno 44 px (mobile): voci del selettore, «Aggiungi una scadenza», «Riprova»", async ({
+  test("aree di tocco di almeno 44 px (mobile): voci del selettore e «Nuova scadenza»", async ({
     page,
     baseURL,
     casa,
@@ -324,9 +371,9 @@ test.describe("aree di tocco e tastiera", () => {
     for (let i = 0; i < (await voices.count()); i++) {
       expect(await hasTouchArea(voices.nth(i), 44), `voce ${i}`).toBe(true);
     }
-    const add = page.getByRole("link", { name: "Aggiungi una scadenza" });
+    const add = col(page).getByRole("button", { name: "Nuova scadenza" });
+    await expect(add).toBeVisible();
     expect(await hasTouchArea(add, 44)).toBe(true);
-    expect((await add.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   });
 
   test("«Riprova» dell'errore ha un'area di tocco di almeno 44 px (mobile)", async ({
@@ -345,7 +392,7 @@ test.describe("aree di tocco e tastiera", () => {
     expect(await hasTouchArea(retry, 44)).toBe(true);
   });
 
-  test("le righe sono un collegamento alla modifica: uno per riga, con il fuoco da tastiera (#22)", async ({
+  test("le righe sono un collegamento alla loro pagina: uno per riga, con il fuoco da tastiera", async ({
     page,
     baseURL,
     casa,
@@ -353,7 +400,7 @@ test.describe("aree di tocco e tastiera", () => {
     await seed(casa);
     await open(page, baseURL, casa);
     const rows = col(page).getByTestId("scadenza-riga");
-    const links = col(page).locator("ul a.riga-scadenza");
+    const links = col(page).locator("ul a");
     // One link per row, and nothing else focusable in the list
     expect(await links.count()).toBe(await rows.count());
     await expect(
@@ -361,9 +408,7 @@ test.describe("aree di tocco e tastiera", () => {
     ).toHaveCount(0);
     for (let i = 0; i < (await links.count()); i++) {
       const href = (await links.nth(i).getAttribute("href")) ?? "";
-      expect(href).toMatch(
-        /^\/aggiungi\?tipo=scadenza&modifica=[0-9a-f-]{36}$/,
-      );
+      expect(href).toMatch(/^\/casa\/scadenze\/[0-9a-f-]{36}$/);
     }
     // The first link takes the focus with Tab, in the order of the page
     await links.first().focus();
@@ -389,7 +434,11 @@ test.describe("aree di tocco e tastiera", () => {
       switcher(page).getByRole("button", { name: /^Scadenze/ }),
     ).toBeFocused();
     await page.keyboard.press("Tab");
-    // Since #22 the rows are links: the next stop is the first of them
-    await expect(col(page).locator("ul a.riga-scadenza").first()).toBeFocused();
+    await expect(
+      col(page).getByRole("button", { name: "Nuova scadenza" }),
+    ).toBeFocused();
+    await page.keyboard.press("Tab");
+    // The rows are links: the next stop is the first of them
+    await expect(col(page).locator("ul a").first()).toBeFocused();
   });
 });

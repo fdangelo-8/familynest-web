@@ -1,17 +1,13 @@
 import type { ReactNode } from "react";
 import { brandText } from "../../lib/brand";
-import type { HowMuch } from "../../lib/datetime";
 import { Avatar, type MemberColor } from "../ui/Avatar/Avatar";
-import { Chip, ChipGroup } from "../ui/Chip/Chip";
-import { cx } from "../ui/cx";
+import { Chip } from "../ui/Chip/Chip";
 import { Icon } from "../ui/Icon/Icon";
 import { SegmentedControl } from "../ui/SegmentedControl/SegmentedControl";
 import { Tag } from "../ui/Tag/Tag";
-import { VisuallyHidden } from "../ui/VisuallyHidden/VisuallyHidden";
 import { it } from "./messages/it";
-import { REMINDERS } from "./texts";
 
-/** The parts under the type selector for Spesa, Da fare and Scadenza (issue #22). */
+/** The parts under the type selector for Spesa and Da fare (issue #22). */
 
 const text = it.things;
 
@@ -48,52 +44,6 @@ export function ShoppingPreview({ rows }: { rows: readonly ShoppingRow[] }) {
         </li>
       ))}
     </ul>
-  );
-}
-
-/** How much is left, the day and the title: the row of Casa · Scadenze, not a link. */
-export function DeadlinePreview({
-  howMuch,
-  urgent,
-  dayText,
-  title,
-}: {
-  /** Null while the phrase has no date */
-  howMuch: HowMuch | null;
-  urgent: boolean;
-  dayText: string;
-  title: string;
-}) {
-  return (
-    <div
-      className="scheda scheda--carta riga-scadenza"
-      data-testid="aggiungi-scadenza-anteprima"
-    >
-      <span className="riga-scadenza__giorni">
-        <span
-          className={cx(
-            "riga-scadenza__numero",
-            howMuch?.word && "riga-scadenza__numero--parola",
-          )}
-        >
-          {howMuch ? howMuch.number : "—"}
-          {urgent ? (
-            <>
-              <span className="pallino-urgente" aria-hidden="true" />
-              <VisuallyHidden>{text.urgent}</VisuallyHidden>
-            </>
-          ) : null}
-        </span>
-        {howMuch?.unit ? (
-          <span className="riga-scadenza__unita">{howMuch.unit}</span>
-        ) : null}
-      </span>
-      <span className="riga-lista__testo">
-        <span className="riga-lista__titolo">{dayText}</span>
-        {title ? <span className="riga-lista__info">{title}</span> : null}
-      </span>
-      <span />
-    </div>
   );
 }
 
@@ -252,31 +202,5 @@ export function RemovableLabel({
         <Icon name="x" size="s" />
       </button>
     </Chip>
-  );
-}
-
-/** «Avvisami»: several can be chosen, or none. */
-export function ReminderGroup({
-  chosen,
-  onToggle,
-}: {
-  chosen: readonly number[];
-  onToggle: (days: number) => void;
-}) {
-  return (
-    <div className="campo">
-      <span className="campo__etichetta">{text.remindMe}</span>
-      <ChipGroup aria-label={text.remindMe}>
-        {REMINDERS.map((reminder) => (
-          <Chip
-            key={reminder.days}
-            pressed={chosen.includes(reminder.days)}
-            onClick={() => onToggle(reminder.days)}
-          >
-            {reminder.label}
-          </Chip>
-        ))}
-      </ChipGroup>
-    </div>
   );
 }

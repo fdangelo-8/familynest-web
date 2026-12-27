@@ -6,7 +6,7 @@ import type { NewEventRepetition } from "../evento-modulo/model";
 import type { ShoppingEntry } from "./parse-list";
 
 /**
- * What the Add sheet writes and reads for Spesa, Da fare and Scadenza (issue
+ * What the Add sheet writes and reads for Spesa and Da fare (issue
  * #22), with the session of the signed-in user: the database decides who may do
  * what. Only the fact of a failure is kept: the error object can carry the
  * whole row (the free title), so it is never read, shown or logged.
@@ -23,27 +23,7 @@ export type TodoValues = {
   isPrivate: boolean;
 };
 
-export type DeadlineValues = {
-  title: string;
-  dueDate: string;
-  assigneeIds: string[];
-  forId: string | null;
-  isPrivate: boolean;
-  /** Days before: 30, 7, 1 and 0 (the day itself) */
-  reminders: number[];
-  /**
-   * The note of the row. The sheet neither shows nor changes it: it is read
-   * and sent back so that a save does not erase it (`update_deadline` writes
-   * every column).
-   */
-  note: string | null;
-};
-
 export type TodoRecord = TodoValues & {
-  id: string;
-  createdById: string | null;
-};
-export type DeadlineRecord = DeadlineValues & {
   id: string;
   createdById: string | null;
 };
@@ -308,7 +288,6 @@ export async function deleteShoppingItem(
 
 const TODO_COLUMNS =
   "id, title, for_member_id, due_date, is_private, created_by_member_id";
-const DEADLINE_COLUMNS = `${TODO_COLUMNS}, reminder_days, note`;
 
 export type Created = { status: "ok"; id: string } | { status: "failed" };
 
@@ -335,44 +314,16 @@ export async function createTodo(
   }
 }
 
-export async function createDeadline(
-  supabase: Client,
-  values: DeadlineValues,
-): Promise<Created> {
-  try {
-    const { data, error } = await supabase.rpc("create_deadline", {
-      p_title: values.title,
-      p_due_date: values.dueDate,
-      p_assignee_member_ids: values.assigneeIds,
-      ...(values.forId ? { p_for_member_id: values.forId } : {}),
-      p_is_private: values.isPrivate,
-      p_reminder_days: values.reminders,
-    });
-    if (error || typeof data !== "string") return { status: "failed" };
-    return { status: "ok", id: data };
-  } catch {
-    return { status: "failed" };
-  }
-}
-
-/** The people of a thing, in the order they were added. */
+/** The people of a thing to do, in the order they were added. */
 async function readAssignees(
   supabase: Client,
-  table: "todo_assignees" | "deadline_assignees",
   id: string,
 ): Promise<string[] | null> {
-  const { data, error } =
-    table === "todo_assignees"
-      ? await supabase
-          .from("todo_assignees")
-          .select("member_id, created_at")
-          .eq("todo_id", id)
-          .order("created_at", { ascending: true })
-      : await supabase
-          .from("deadline_assignees")
-          .select("member_id, created_at")
-          .eq("deadline_id", id)
-          .order("created_at", { ascending: true });
+  const { data, error } = await supabase
+    .from("todo_assignees")
+    .select("member_id, created_at")
+    .eq("todo_id", id)
+    .order("created_at", { ascending: true });
   if (error || !data) return null;
   return data.map((row) => row.member_id);
 }
@@ -384,7 +335,7 @@ export async function readTodo(
   try {
     const [thing, assignees] = await Promise.all([
       supabase.from("todos").select(TODO_COLUMNS).eq("id", id).maybeSingle(),
-      readAssignees(supabase, "todo_assignees", id),
+      readAssignees(supabase, id),
     ]);
     if (thing.error || assignees === null) return { status: "failed" };
     const data = thing.data;
@@ -399,41 +350,6 @@ export async function readTodo(
         forId: data.for_member_id,
         isPrivate: data.is_private,
         createdById: data.created_by_member_id,
-      },
-    };
-  } catch {
-    return { status: "failed" };
-  }
-}
-
-export async function readDeadline(
-  supabase: Client,
-  id: string,
-): Promise<ReadResult<DeadlineRecord>> {
-  try {
-    const [thing, assignees] = await Promise.all([
-      supabase
-        .from("deadlines")
-        .select(DEADLINE_COLUMNS)
-        .eq("id", id)
-        .maybeSingle(),
-      readAssignees(supabase, "deadline_assignees", id),
-    ]);
-    if (thing.error || assignees === null) return { status: "failed" };
-    const data = thing.data;
-    if (!data) return { status: "gone" };
-    return {
-      status: "found",
-      record: {
-        id: data.id,
-        title: data.title,
-        dueDate: data.due_date,
-        assigneeIds: assignees,
-        forId: data.for_member_id,
-        isPrivate: data.is_private,
-        createdById: data.created_by_member_id,
-        reminders: data.reminder_days,
-        note: data.note,
       },
     };
   } catch {
@@ -442,8 +358,8 @@ export async function readDeadline(
 }
 
 /**
- * The write goes through `update_todo` / `update_deadline` (thing and people in
- * one transaction). `P0002` is a thing that is not there (any more) for this user.
+ * The write goes through `update_todo` (thing and people in one transaction).
+ * `P0002` is a thing that is not there (any more) for this user.
  */
 export async function updateTodo(
   supabase: Client,
@@ -467,29 +383,6 @@ export async function updateTodo(
   }
 }
 
-export async function updateDeadline(
-  supabase: Client,
-  id: string,
-  values: DeadlineValues,
-): Promise<WriteResult> {
-  try {
-    const { error } = await supabase.rpc("update_deadline", {
-      p_deadline_id: id,
-      p_title: values.title,
-      p_due_date: values.dueDate,
-      p_assignee_member_ids: values.assigneeIds,
-      p_note: values.note as string,
-      p_for_member_id: values.forId as string,
-      p_is_private: values.isPrivate,
-      p_reminder_days: values.reminders,
-    });
-    if (!error) return "ok";
-    return error.code === "P0002" ? "gone" : "failed";
-  } catch {
-    return "failed";
-  }
-}
-
 /** A thing already gone counts as removed. */
 export async function deleteTodo(
   supabase: Client,
@@ -497,18 +390,6 @@ export async function deleteTodo(
 ): Promise<"ok" | "failed"> {
   try {
     const { error } = await supabase.from("todos").delete().eq("id", id);
-    return error ? "failed" : "ok";
-  } catch {
-    return "failed";
-  }
-}
-
-export async function deleteDeadline(
-  supabase: Client,
-  id: string,
-): Promise<"ok" | "failed"> {
-  try {
-    const { error } = await supabase.from("deadlines").delete().eq("id", id);
     return error ? "failed" : "ok";
   } catch {
     return "failed";

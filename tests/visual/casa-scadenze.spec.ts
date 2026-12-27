@@ -6,6 +6,7 @@ import {
   installScadenzeFake,
   type FakeOptions,
 } from "../fixtures/scadenze-fake";
+import { dateField, pickDay } from "../fixtures/campi-data-ora";
 import { NORMAL_LIST, installSpesaFake } from "../fixtures/spesa-fake";
 import { NORMAL_TODOS, installTodosFake } from "../fixtures/todos-fake";
 import { hasTestUser, signInAs } from "../fixtures/visual-login";
@@ -127,17 +128,114 @@ test("caricamento", async ({ page }) => {
   await shoot(page, "caricamento.png");
 });
 
+/** A sheet covers the window: shot of the window as it is, not of the page. */
+async function shootWindow(page: Page, name: string) {
+  await page.mouse.move(0, 0);
+  await expect(page).toHaveScreenshot(name);
+}
+
+async function openSheet(page: Page) {
+  await open(page, { deadlines: NORMAL_DEADLINES });
+  await expect(page.getByTestId("scadenza-riga")).toHaveCount(4);
+  await page
+    .getByRole("button", { name: "Nuova scadenza" })
+    .filter({ visible: true })
+    .click();
+  const sheet = page.getByRole("dialog", { name: "Nuova scadenza" });
+  await expect(sheet).toBeVisible();
+  return sheet;
+}
+
+test("foglio vuoto", async ({ page }) => {
+  const sheet = await openSheet(page);
+  await expect(
+    sheet.getByLabel("Che cosa scade", { exact: true }),
+  ).toBeFocused();
+  await shootWindow(page, "foglio-vuoto.png");
+});
+
+test("foglio, «Si ripete» aperto con il numero sbagliato", async ({ page }) => {
+  const sheet = await openSheet(page);
+  await sheet
+    .getByLabel("Che cosa scade", { exact: true })
+    .fill("Bollo dell'auto");
+  await pickDay(dateField(sheet, "Quando"), "2026-11-30");
+  await sheet.getByRole("button", { name: /^Si ripete/ }).click();
+  await sheet.getByLabel("Numero di giorni").fill("400");
+  await sheet.getByRole("button", { name: "Aggiungi", exact: true }).click();
+  await expect(
+    sheet.getByText("Scrivi un numero di giorni da 1 a 365."),
+  ).toBeVisible();
+  await expect(sheet.getByLabel("Numero di giorni")).toBeFocused();
+  await shootWindow(page, "foglio-numero-sbagliato.png");
+});
+
+const PAGE_ID = "00000000-0000-4000-8000-000000000001";
+
+/** The page of one deadline: the row is served by a route of its own. */
+async function openDeadline(page: Page, found = true) {
+  await page.clock.install({ time: NOW });
+  await installScadenzeFake(page, { deadlines: [] });
+  await page.route("**/rest/v1/deadlines*", (route) => {
+    if (route.request().method() !== "GET") return route.continue();
+    const row = {
+      id: PAGE_ID,
+      title: "Bollo dell'auto",
+      due_date: "2026-11-01",
+      note: "Si paga dall'app della banca",
+      for_member_id: null,
+      is_private: false,
+      created_by_member_id: null,
+      reminder_days: [7, 1],
+      recurrence: "yearly",
+      recurrence_interval_days: null,
+    };
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      headers: { "access-control-allow-origin": "*" },
+      body: JSON.stringify(found ? [row] : []),
+    });
+  });
+  await page.goto(`/casa/scadenze/${PAGE_ID}`);
+  await expect(
+    found
+      ? page.getByTestId("scadenza-dettaglio")
+      : page.getByText("Questa cosa non c'è più"),
+  ).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
+  await page.evaluate(() => document.fonts.ready);
+}
+
+test("pagina di una scadenza", async ({ page }) => {
+  await openDeadline(page);
+  await shoot(page, "pagina.png");
+});
+
+test("pagina, conferma di eliminazione", async ({ page }) => {
+  await openDeadline(page);
+  await page.getByRole("button", { name: "Elimina la scadenza" }).click();
+  await expect(page.getByTestId("scadenza-elimina-dialogo")).toBeVisible();
+  await shootWindow(page, "pagina-elimina.png");
+});
+
+test("pagina, «La prossima»", async ({ page }) => {
+  await openDeadline(page);
+  await page.getByRole("button", { name: "Segna come sistemata" }).click();
+  await expect(page.getByTestId("riquadro-prossima")).toBeVisible();
+  await shoot(page, "pagina-la-prossima.png");
+});
+
+test("pagina, non c'è più", async ({ page }) => {
+  await openDeadline(page, false);
+  await shoot(page, "pagina-non-c-e.png");
+});
+
 test("errore di lettura", async ({ page }) => {
   await open(page, { reads: "error" }, false);
-  // Phone: the error of the page. Desktop: the error inside the column.
-  if ((page.viewportSize()?.width ?? 0) < 1024) {
-    await expect(
-      page.getByRole("heading", { name: "Questa pagina non si è caricata" }),
-    ).toBeVisible();
-  } else {
-    await expect(
-      page.getByText("Non riusciamo a caricare le scadenze."),
-    ).toBeVisible();
-  }
+  // The error is inside the column, on the phone too (A9).
+  await expect(
+    page.getByText("Non riusciamo a caricare le scadenze."),
+  ).toBeVisible();
   await shoot(page, "errore.png");
 });
