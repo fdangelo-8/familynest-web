@@ -660,6 +660,15 @@ export const it = {
       "{day}, dalle {from} alle {to}. {name} ha scelto di non mostrare che cos'è: tu vedi solo che in quell'ora non c'è.",
     maskedSmall:
       "Se ti serve proprio quell'ora, chiediglielo: da qui non si può spostare né aprire.",
+    // The same for whole days (#1072): one day, or from `{from}` to `{to}`
+    maskedTextAllDay:
+      "{day}, tutto il giorno. {name} ha scelto di non mostrare che cos'è: tu vedi solo che quel giorno non c'è.",
+    maskedTextAllDayMany:
+      "Da {from} a {to}, tutto il giorno. {name} ha scelto di non mostrare che cos'è: tu vedi solo che in quei giorni non c'è.",
+    maskedSmallAllDay:
+      "Se ti serve proprio quel giorno, chiediglielo: da qui non si può spostare né aprire.",
+    maskedSmallAllDayMany:
+      "Se ti serve proprio uno di quei giorni, chiediglielo: da qui non si può spostare né aprire.",
     // «Da verificare» (mn1-26). `{field}` is a name of `verifyField`;
     // `verifyOneFeminine` is for «L'ora». `{fields}` is «L'ora e «per chi»»:
     // the first name from `verifyField`, the next ones from `verifyFieldNext`.

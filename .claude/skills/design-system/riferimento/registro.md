@@ -193,3 +193,7 @@ Costruiti il 20/12/2026 su `shared/liste-desideri-865` (`docs/specifiche/548-lis
 ## `ConfirmDialog` in riga o impilato (#1076)
 
 27/12/2026, `shared/confirmdialog-riga-1076`. Regola del designer (sostituisce la sola `k3-03` seguita dalla #505): con una sola azione i pulsanti stanno in riga a ogni larghezza (`.dialogo__azioni--riga`, nuova), «Annulla» primo a sinistra con il fuoco; con più azioni restano impilati. «Annulla» è sempre un link sottolineato, mai il pulsante a filo. `ConfirmSheet` non cambia. Nessun token nuovo.
+
+## «Occupato» in A3 e nel pannello di Oggi (#1072)
+
+27/12/2026, `shared/impegno-occupato`. Lettura unica a varianti `readOccurrenceView`; `OccupiedView` collegata a `EventDetailBody` (pagina e pannello); testi per l'impegno di tutto il giorno. Due regole in `components.css` (`--space-2` sotto l'`h1`, `--space-6` nel pannello). Nessun token nuovo.
