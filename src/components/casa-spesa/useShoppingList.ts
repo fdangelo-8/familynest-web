@@ -375,7 +375,8 @@ export function useShoppingList({
     if (!selectors || !root) return;
     for (const selector of selectors) {
       const target = root.querySelector<HTMLElement>(selector);
-      if (target) {
+      // A row that is fading out is inert: it cannot take the focus.
+      if (target && !target.closest("[inert]")) {
         target.focus();
         break;
       }
@@ -1162,8 +1163,11 @@ export function useShoppingList({
       return;
     }
     // The server says what it took away, also what others added meanwhile.
+    // The rows on screen keep their React key, so «Annulla» brings back the
+    // same rows.
+    const keys = new Map(itemsRef.current.map((item) => [item.id, item.key]));
     const removed: ShoppingItem[] = (data ?? []).map((row) =>
-      toItem(row, new Map(), new Map()),
+      toItem(row, keys, new Map()),
     );
     mutationRef.current += 1;
     for (const timer of settleTimers.current.values()) {
