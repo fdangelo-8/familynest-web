@@ -1,6 +1,7 @@
 import { after, NextResponse, type NextRequest } from "next/server";
 import { secretsMatch } from "@/lib/calendar-sync/crypto";
 import { getStorageCleanupSecret } from "@/lib/env";
+import { removeOrphanDocumentFiles } from "@/lib/storage-cleanup";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /*
@@ -18,32 +19,16 @@ import { createAdminClient } from "@/lib/supabase/admin";
  *   answer never says anything of the work: no path, id, name or message of
  *   Storage is written in the answer or in the logs.
  *
- * The work: ask the database which files of the bucket `documents` have no row
- * any more (`list_document_files_to_remove`) and remove them, until the list is
- * empty or the time is over. The names of the documents are never read.
+ * The work (`removeOrphanDocumentFiles`): ask the database which files of the
+ * bucket `documents` have no row any more (`list_document_files_to_remove`) and
+ * remove them, page after page, until the list is over or the time is over. The
+ * names of the documents are never read.
  */
 export const maxDuration = 60;
 
 const NO_STORE = { "Cache-Control": "no-store" };
 // Leaves room to answer before the function is stopped.
 const BUDGET_MS = 50_000;
-const BATCH = 100;
-
-async function removeOrphanFiles(deadline: number): Promise<void> {
-  const admin = createAdminClient();
-  while (Date.now() < deadline) {
-    const { data, error } = await admin.rpc("list_document_files_to_remove", {
-      p_limit: BATCH,
-    });
-    if (error || !data || data.length === 0) return;
-    const { data: removed, error: removeError } = await admin.storage
-      .from("documents")
-      .remove(data.map((row) => row.object_path));
-    // Stops at the first error, and when nothing was removed (it would ask for
-    // the same files again): the next run tries again.
-    if (removeError || !removed || removed.length === 0) return;
-  }
-}
 
 // Next answers 405 without headers when a method is missing: these give the
 // same answer with `no-store` (any answer of the route is never cached).
@@ -72,7 +57,7 @@ export async function POST(request: NextRequest) {
   const deadline = Date.now() + BUDGET_MS;
   after(async () => {
     try {
-      await removeOrphanFiles(deadline);
+      await removeOrphanDocumentFiles(createAdminClient(), deadline);
     } catch {
       // The next run (15 minutes later) tries again; nothing is described.
     }
