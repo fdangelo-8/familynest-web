@@ -58,8 +58,7 @@ test("CA-24: la rete torna mentre «Annulla» è ancora in viaggio: la spunta ve
     const failed = page.waitForEvent(
       "requestfailed",
       (request) =>
-        request.method() === "PATCH" &&
-        /\/rest\/v1\/todos/.test(request.url()),
+        request.method() === "PATCH" && /\/rest\/v1\/todos/.test(request.url()),
     );
     await tickTodo(page).click();
     await failed;
