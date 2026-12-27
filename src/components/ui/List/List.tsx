@@ -58,7 +58,8 @@ type ListRowBase = {
    * still) and, under it, `text` in the secondary colour.
    */
   title?: string;
-  text?: string;
+  /** A node when a part of the line has its own colour (`.riga-lista__allerta`) */
+  text?: ReactNode;
   /** `id` of the line under the title, for an `aria-describedby` that points at it */
   textId?: string;
   /**
@@ -143,7 +144,11 @@ export type ListRowProps = ListRowBase &
         arrow?: boolean;
         /** Circle with a plus in place of the icon */
         add?: boolean;
-        trailing?: undefined;
+        /**
+         * Still things before the arrow (`.riga-lista__coda`, A9 #542): a
+         * lock, a circle, all `aria-hidden`. Never a control inside a link.
+         */
+        trailing?: ReactNode;
         waiting?: undefined;
         readyText?: undefined;
       }
@@ -153,7 +158,8 @@ export type ListRowProps = ListRowBase &
         onClick: (event: MouseEvent<HTMLElement>) => void;
         arrow?: boolean;
         add?: boolean;
-        trailing?: undefined;
+        /** Same as for a link row: still things only, never a control */
+        trailing?: ReactNode;
         /**
          * «Manda di nuovo la mail» (A20, #888): the action cannot be asked yet.
          * `true` = waiting (`aria-disabled`, not `disabled`, so the focus
@@ -287,6 +293,9 @@ export function ListRow({
             <Tag variant={tagVariant}>{tag}</Tag>
           </span>
         ) : null}
+        {interactive && trailing ? (
+          <span className="riga-lista__coda">{trailing}</span>
+        ) : null}
         {busy && !resend ? (
           <Spinner />
         ) : interactive && arrow && !waiting ? (
@@ -372,6 +381,7 @@ export function ValueRow({
   action = "edit",
   leading,
   popup,
+  note = false,
   onEdit,
   editHref,
   openHref,
@@ -389,6 +399,8 @@ export function ValueRow({
   leading?: ReactNode;
   /** The action opens a sheet (`aria-haspopup="dialog"`) */
   popup?: boolean;
+  /** A written note: line breaks kept (`.riga-dato__valore--nota`) */
+  note?: boolean;
   className?: string;
   "data-testid"?: string;
 } & (
@@ -437,6 +449,7 @@ export function ValueRow({
             className={cx(
               "riga-dato__valore",
               leading !== undefined && "riga-dato__valore--con-testa",
+              note && "riga-dato__valore--nota",
             )}
           >
             {leading}

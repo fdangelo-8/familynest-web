@@ -7,8 +7,14 @@ import {
   type RepeatKind,
 } from "@/lib/repeat-options";
 import { SelectField, TextField } from "../Field/Field";
+import { RepeatFieldOpen } from "./RepeatFieldOpen";
 
 export type RepeatFieldProps = {
+  /**
+   * `aperta`: the box that opens in place (`.scelta-aperta`, A9 #542), only
+   * for `kind="deadline"`; without it, the `SelectField`
+   */
+  variant?: "aperta";
   /** `deadline`: Mai … Ogni … giorni; `todo`: Mai, Ogni giorno, Giorni scelti */
   kind: RepeatKind;
   /** The chosen option (a `value` of `REPEAT_OPTIONS[kind]`) */
@@ -36,6 +42,7 @@ export type RepeatFieldProps = {
  * choice is made: the page clears `days` in `onChange`.
  */
 export function RepeatField({
+  variant,
   kind,
   value,
   onChange,
@@ -50,6 +57,19 @@ export function RepeatField({
   className,
 }: RepeatFieldProps) {
   const showDays = kind === "deadline" && value === REPEAT_EVERY_N_DAYS;
+  if (variant === "aperta") {
+    return (
+      <RepeatFieldOpen
+        value={value}
+        onChange={onChange}
+        days={days}
+        onDaysChange={(next) => onDaysChange?.(next)}
+        daysError={daysError}
+        disabled={disabled}
+        daysId={daysId}
+      />
+    );
+  }
   return (
     <>
       <SelectField

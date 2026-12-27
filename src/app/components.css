@@ -16207,3 +16207,326 @@ html[data-splash="lunga"] .splash,
     animation: appare var(--durata-salto) var(--curva) !important;
   }
 }
+
+/* =========================================================
+   SCADENZE · A9 (#542)
+   Specifica: docs/specifiche/542-scadenze-grafica.md. Solo variabili.
+   ========================================================= */
+
+/* Elenco: la parte «Scaduta…» della riga sotto */
+.riga-lista__allerta {
+  font-weight: var(--weight-semi);
+  color: var(--color-allerta);
+}
+/* Il + pieno del titolo, «Nuova scadenza» del computer, i gruppi */
+.casa-colonna > .titolo-gruppo + .gruppo-righe {
+  margin-block-start: var(--space-0);
+}
+.casa-colonna > .avviso {
+  margin-block-start: var(--space-3);
+}
+.scadenze-nuova {
+  justify-self: start;
+  margin-block-start: var(--space-3);
+}
+/* Scheletro dell'elenco: titoletto e tre righe alte 71 */
+.scadenze-scheletro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.scadenze-scheletro__titolo {
+  width: calc(2 * var(--space-12));
+  height: var(--text-sezione-line);
+}
+.scadenze-scheletro__riga {
+  display: grid;
+  grid-template-columns: var(--size-avatar-riga) minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--space-4);
+  min-height: calc(
+    var(--space-16) + var(--space-2) - var(--border-sottile)
+  );
+}
+.scadenze-scheletro__data {
+  height: calc(var(--space-10) + var(--space-1) + var(--border-sottile));
+  border-radius: var(--radius-s);
+}
+.scadenze-scheletro__testo {
+  display: grid;
+  gap: var(--space-2);
+}
+.scadenze-scheletro__testo > :first-child {
+  width: 60%;
+}
+.scadenze-scheletro__testo > :last-child {
+  width: 35%;
+}
+
+/* Foglio «Nuova scadenza» */
+.modulo-scadenza {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+.modulo-scadenza__righe {
+  margin: var(--space-0);
+  padding: var(--space-0);
+  list-style: none;
+}
+.modulo-scadenza__righe .riga-dato__valore--con-testa {
+  flex-wrap: wrap;
+}
+/* «Aggiungi» disattivato: grigio pieno, non sbiadito (solo qui) */
+.foglio--scadenza
+  :is(.foglio__piede, .modale__piede)
+  .btn-primary:is(:disabled, :disabled:hover, :disabled:active) {
+  background: var(--color-premuto);
+  color: var(--color-inchiostro-2);
+  opacity: 1;
+  cursor: not-allowed;
+}
+.sottofoglio-scadenza {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+.sottofoglio-scadenza__aiuto {
+  margin: var(--space-0);
+  font-size: var(--text-nota-size);
+  line-height: var(--text-nota-line);
+  color: var(--color-inchiostro-2);
+}
+
+/* `PersonPicker single`: pastiglia senza pallino e pallino scelto */
+.scelta-persone__testo {
+  min-height: var(--size-chip);
+  padding-inline: var(--space-4);
+  border: var(--border-sottile) solid var(--color-filo-campo);
+  border-radius: var(--radius-tondo);
+  background: transparent;
+  color: var(--color-inchiostro);
+  font-family: inherit;
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-line);
+  cursor: pointer;
+  position: relative;
+}
+.scelta-persone__testo::before {
+  content: "";
+  position: absolute;
+  inset-inline: var(--space-0);
+  top: 50%;
+  height: max(100%, var(--size-tocco));
+  transform: translateY(-50%);
+}
+.scelta-persone__testo[aria-checked="true"] {
+  border-color: transparent;
+  background: var(--color-pieno);
+  color: var(--color-latte);
+}
+.scelta-persone__pallino[aria-checked="true"] {
+  background: var(--c);
+  color: var(--c-iniziale);
+  outline: var(--border-medio) solid var(--color-inchiostro);
+  outline-offset: var(--space-half);
+}
+.scelta-persone__pallino[aria-checked="true"]:focus-visible {
+  outline-color: var(--color-fuoco);
+  outline-offset: var(--space-1);
+}
+
+/* `.scelta-aperta`: «Si ripete» che si apre sul posto */
+.scelta-aperta {
+  border: var(--border-sottile) solid var(--color-filo-campo);
+  border-radius: var(--radius-m);
+  background: var(--color-superficie);
+}
+.scelta-aperta__testa {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--size-campo);
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  border-radius: var(--radius-m);
+  background: transparent;
+  color: var(--color-inchiostro);
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.scelta-aperta__testa:disabled {
+  opacity: var(--opacity-disabilitato);
+  cursor: not-allowed;
+}
+.scelta-aperta__testo {
+  display: grid;
+  min-width: var(--space-0);
+}
+.scelta-aperta__etichetta {
+  font-size: var(--text-etichetta-size);
+  line-height: var(--text-etichetta-line);
+  color: var(--color-inchiostro-2);
+}
+.scelta-aperta__valore {
+  font-size: var(--text-controllo-size);
+  line-height: var(--text-controllo-line);
+}
+.scelta-aperta__scelte {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: var(--space-0);
+  margin: var(--space-0);
+  padding: var(--space-0);
+  border: 0;
+  animation: appare var(--durata-normale) var(--curva);
+}
+.scelta-aperta__scelte[hidden] {
+  display: none;
+}
+.scelta-aperta__voce {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: calc(var(--space-12));
+  padding: var(--space-riga) var(--space-4);
+  border-top: var(--border-sottile) solid var(--color-filo);
+  font-size: var(--text-controllo-size);
+  line-height: var(--text-controllo-line);
+  cursor: pointer;
+}
+.scelta-aperta__voce:has(input[type="radio"]:focus-visible) {
+  outline: var(--border-medio) solid var(--color-fuoco);
+  outline-offset: calc(-1 * var(--border-medio));
+}
+.scelta-aperta__voce--scelta {
+  font-weight: var(--weight-semi);
+}
+.scelta-aperta__voce > .scelta__radio {
+  width: var(--size-casella);
+  height: var(--size-casella);
+  margin-inline-start: auto;
+  visibility: visible;
+}
+.scelta-aperta__numero {
+  width: var(--size-campo);
+  height: var(--size-chip);
+  padding: var(--space-0);
+  border: var(--border-sottile) solid var(--color-filo-campo);
+  border-radius: var(--radius-s);
+  background: var(--color-superficie);
+  color: var(--color-inchiostro);
+  font-family: inherit;
+  font-size: var(--text-controllo-size);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.scelta-aperta__numero--errore {
+  border: var(--border-medio) solid var(--color-allerta);
+  color: var(--color-allerta);
+}
+
+/* Pagina di una scadenza */
+.impegno__quando-allerta {
+  font-weight: var(--weight-semi);
+  color: var(--color-allerta);
+}
+.pagina--impegno.pagina--scadenza {
+  display: flex;
+  flex-direction: column;
+}
+.pagina--impegno.pagina--con-piede {
+  padding-bottom: var(--space-0);
+}
+.pagina--con-piede > .impegno {
+  padding-bottom: var(--space-6);
+}
+
+/* `NextDueBox` */
+.riquadro-prossima {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: var(--space-6);
+  padding: var(--space-5) var(--space-4) var(--space-4);
+  border-radius: var(--radius-l);
+  background: var(--color-carta-2);
+  animation: appare var(--durata-rapida) var(--curva);
+}
+.riquadro-prossima__titolo {
+  margin: var(--space-0);
+  font-size: var(--text-sottotitolo-size);
+  line-height: var(--text-sottotitolo-line);
+  font-weight: var(--weight-pieno);
+  color: var(--color-inchiostro);
+}
+.riquadro-prossima__perche {
+  margin: var(--space-1) var(--space-0) var(--space-0);
+  font-size: var(--text-piccolo-size);
+  line-height: var(--text-piccolo-line);
+  color: var(--color-inchiostro-2);
+}
+.riquadro-prossima .btn-link.riquadro-prossima__cambia {
+  justify-self: start;
+  margin-top: var(--space-3);
+  padding-inline: var(--space-0);
+}
+.riquadro-prossima__modifica {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: var(--space-3);
+}
+.riquadro-prossima__modifica .campo__scatola {
+  background: var(--color-superficie);
+}
+.riquadro-prossima__azioni {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  align-items: center;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+@media (prefers-reduced-motion: reduce) {
+  .riquadro-prossima,
+  .scelta-aperta__scelte {
+    animation: appare var(--durata-salto) var(--curva) !important;
+  }
+}
+
+/* `PageFooter` */
+.piede-pagina {
+  position: sticky;
+  bottom: var(--space-0);
+  z-index: var(--z-nav);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-8);
+  margin-top: auto;
+  margin-inline: calc(-1 * var(--grid-margine-mobile));
+  padding: var(--space-4) var(--grid-margine-mobile)
+    max(var(--space-6), var(--area-sicura-basso));
+  background: var(--color-superficie);
+  box-shadow: 0 calc(-1 * var(--border-sottile)) 0 var(--color-filo-barra);
+}
+.piede-pagina > * {
+  min-height: var(--size-azione);
+}
+.piede-pagina--due {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+}
+@media (min-width: 900px) and (min-height: 600px) {
+  .piede-pagina {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-4);
+    margin-inline: var(--space-0);
+    padding-inline: var(--space-0);
+  }
+  .piede-pagina > * {
+    min-width: var(--size-cta-aggiungi);
+  }
+}

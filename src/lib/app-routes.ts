@@ -219,6 +219,16 @@ const ROUTES: readonly RouteDef[] = [
       desktop: { title: it.shell.home },
     }),
   ),
+  // One deadline (A9, #542): a detail, without the bar at the bottom (its
+  // foot is fixed there); no «Nuovo impegno» in the bar of the computer
+  {
+    path: "/casa/scadenze/[id]",
+    nav: "casa",
+    phone: { kind: "detail", fallback: "/casa/scadenze" },
+    bottomNav: false,
+    desktop: { title: it.shell.home },
+    back: "/casa/scadenze",
+  },
   {
     path: "/spazi",
     nav: "spazi",

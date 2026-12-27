@@ -182,7 +182,10 @@ export function ShortcutsProvider({ children }: { children: ReactNode }) {
         } else {
           const field = findNewField();
           if (!field) return;
-          field.focus();
+          // A button that opens a sheet is pressed (A9 #542); a field takes
+          // the focus
+          if (field instanceof HTMLButtonElement) field.click();
+          else field.focus();
         }
       } else if (is(it.shell.keyAsk)) {
         // Off until B15 (#386): `ASSISTANT_AVAILABLE`.
