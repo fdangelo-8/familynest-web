@@ -16,8 +16,9 @@ import { withMemberNest, withRita } from "../fixtures/membro";
 // The cleanup of the files of the documents (#764, CA-1…CA-7) with the real
 // Storage of the local Supabase. The route `POST /api/storage-cleanup` answers
 // before the work is done: `runCleanup` in `tests/fixtures/documenti.ts` runs
-// the same function as the route and waits for it. The 401 and 202 of the
-// route itself stay in `documenti-pulizia.spec.ts`.
+// the same function as the route and waits for it. The 401 of the route itself
+// stays in `documenti-pulizia.spec.ts`; the 202 is the last test of this file,
+// because it starts a real cleanup of the whole bucket.
 //
 // These tests run on the desktop project only, one after the other: the bucket
 // is shared and the cleanup removes every file without a row, so two runs at the
@@ -230,5 +231,28 @@ test("CA-7 (stato vuoto, solo la logica: il 202 della rotta attende #845): senza
         path.startsWith(`${householdId}/`),
       ),
     ).toEqual([]);
+  });
+});
+
+// Keep it last: the route answers first and cleans the whole bucket afterwards,
+// so it waits for its own orphan to be gone before the test ends.
+test("CA-7, CA-10: con il segreto giusto risponde 202, non dice altro e poi fa la pulizia", async ({
+  request,
+}) => {
+  const secret = process.env.STORAGE_CLEANUP_SECRET ?? "";
+  test.skip(secret.length < 32, "STORAGE_CLEANUP_SECRET non impostato");
+  await withMemberNest(async ({ user, householdId }) => {
+    const orphan = await addOrphan(user.admin, householdId);
+
+    const response = await request.post("/api/storage-cleanup", {
+      headers: { authorization: `Bearer ${secret}` },
+    });
+    expect(response.status()).toBe(202);
+    expect(await response.text()).toBe('{"ok":true,"accepted":true}');
+    expect(response.headers()["cache-control"]).toContain("no-store");
+
+    await expect
+      .poll(() => fileExists(user.admin, orphan), { timeout: 60_000 })
+      .toBe(false);
   });
 });

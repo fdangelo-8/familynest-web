@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { hasTestUser, signInAs } from "../fixtures/visual-login";
+import { waitForAnimationsToEnd } from "../fixtures/animations";
 
 // Accessibility of the corrections 6-13 of #43 (#67, PR #78), at 390 and
 // 1280 px (the two projects): axe on every changed state, touch areas of 44 px
@@ -16,6 +17,16 @@ async function expectNoBlocking(page: Page) {
       ["serious", "critical"].includes(v.impact ?? ""),
     ),
   ).toEqual([]);
+}
+
+// The content comes in over the skeleton with a fade: axe run in the middle of
+// it reads half-transparent colors. Wait for the loaded page, then for the end
+// of the fade.
+async function waitForLoadedPage(page: Page) {
+  const main = page.getByRole("main");
+  await expect(main).toBeVisible();
+  await expect(main.locator('[aria-busy="true"]')).toHaveCount(0);
+  await waitForAnimationsToEnd(page);
 }
 
 type Hit = { label: string; ok: boolean; w: number; h: number };
@@ -226,7 +237,7 @@ test.describe("con l'utente A", () => {
   }, testInfo) => {
     // /calendario: its <main> has a link inside, so "the next Tab" has a target on both widths.
     await page.goto("/calendario");
-    await expect(page.getByRole("main")).toBeVisible();
+    await waitForLoadedPage(page);
     const link = page.getByRole("link", { name: "Vai al contenuto" });
     await expect(link).toHaveCount(1);
     // Hidden before the focus: at most 1 x 1 px.
@@ -307,12 +318,13 @@ test.describe("con l'utente A", () => {
       page,
     }) => {
       await page.goto(route);
-      await expect(page.getByRole("main")).toBeVisible();
+      await waitForLoadedPage(page);
       await expectNoBlocking(page);
       await page.keyboard.press("Tab");
       await expect(
         page.getByRole("link", { name: "Vai al contenuto" }),
       ).toBeFocused();
+      await waitForAnimationsToEnd(page);
       await expectNoBlocking(page);
     });
   }
