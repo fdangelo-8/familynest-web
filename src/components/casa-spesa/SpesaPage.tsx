@@ -147,15 +147,18 @@ export function SpesaColumn({
   }, [open]);
 
   // The computer: with an empty list the field has the focus from the start.
+  // Decided on the data, not on the drawn rows: after the fade it would take
+  // the focus away from who has just placed it (the title, after «Elimina»).
+  const noItems = items.length === 0;
   const focusedEmpty = useRef(false);
   useEffect(() => {
-    if (desktop && ready && isEmpty && !focusedEmpty.current) {
+    if (desktop && ready && noItems && !focusedEmpty.current) {
       focusedEmpty.current = true;
       // Never take the focus back from someone already on «Vai al contenuto».
       if (document.activeElement?.matches(SKIP_LINK)) return;
       if (inputRef.current) focusKeepingSkipLink(inputRef.current);
     }
-  }, [desktop, ready, isEmpty]);
+  }, [desktop, ready, noItems]);
 
   // «Riprova» worked: the button is gone and the focus goes to the title.
   const lastStatus = useRef(status);
