@@ -8,7 +8,7 @@ import {
 import { effectiveChosen } from "@/components/calendario-filtro/model";
 import { useNowMinute } from "@/components/calendario/useNowMinute";
 import type { Member } from "@/components/calendario/model";
-import { buildWeek, withInitials } from "@/components/settimana/model";
+import { withInitials } from "@/components/settimana/model";
 import { it as weekIt } from "@/components/settimana/messages/it";
 import { Alert } from "@/components/ui/Alert/Alert";
 import { ErrorMain } from "@/components/ui/AppFrame/ErrorMain";
@@ -34,6 +34,7 @@ import { ChosenDay } from "./ChosenDay";
 import { MonthGrid, MonthLegend } from "./MonthGrid";
 import { it } from "./messages/it";
 import {
+  buildChosenDay,
   buildMonthCells,
   defaultChoice,
   monthTitle,
@@ -135,20 +136,24 @@ function MonthContent({ nowMs }: { nowMs: number }) {
     [monthKey, entry, people, meId, chosen, todayKey, nowMs],
   );
   const chosenCell = cells.find((cell) => cell.day.key === chosenKey);
-  const chosenModel = useMemo(() => {
-    if (!entry) return null;
-    const week = buildWeek({
-      weekKey: getWeekStartKey(chosenKey),
-      events: entry.events,
-      overlaps: entry.overlaps,
-      members: people,
-      meId,
-      chosen,
-      todayKey,
-      nowMs,
-    });
-    return week.days.find((day) => day.key === chosenKey) ?? null;
-  }, [entry, chosenKey, people, meId, chosen, todayKey, nowMs]);
+  const chosenModel = useMemo(
+    () =>
+      entry
+        ? buildChosenDay({
+            dayKey: chosenKey,
+            events: entry.events,
+            overlaps: entry.overlaps,
+            occasions: entry.occasions,
+            schoolDaysOff: entry.schoolDaysOff,
+            members: people,
+            meId,
+            chosen,
+            todayKey,
+            nowMs,
+          })
+        : null,
+    [entry, chosenKey, people, meId, chosen, todayKey, nowMs],
+  );
 
   const showPageError = failed && entry === undefined && roster === null;
   const showMonthError = failed && entry === undefined && roster !== null;
