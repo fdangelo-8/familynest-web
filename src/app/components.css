@@ -16538,7 +16538,7 @@ html[data-splash="lunga"] .splash,
     margin-inline: var(--space-0);
     padding-inline: var(--space-0);
   }
-  .piede-pagina > .btn {
+  .piede-pagina > .btn--pieno {
     width: auto;
     min-width: var(--size-cta-aggiungi);
   }
