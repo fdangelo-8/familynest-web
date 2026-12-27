@@ -131,6 +131,16 @@ test.describe("link scaduto: password e conferma", () => {
         await expect(page.locator(".accesso-cornice__frase")).toHaveText(
           "Succede.",
         );
+        // The second link starts flush with the group (board 06): same left
+        // edge and no padding before its text.
+        const other = page.getByRole("link", { name: "Torna all'accesso" });
+        await expect(other).toHaveCSS("padding-left", "0px");
+        const group = main(page).locator(".pagina-sistema__gruppo");
+        expect(
+          Math.abs(
+            (await other.boundingBox())!.x - (await group.boundingBox())!.x,
+          ),
+        ).toBeLessThanOrEqual(1);
       }
       const received = await seen.text();
       // The record is not empty, so the absence of the address means something

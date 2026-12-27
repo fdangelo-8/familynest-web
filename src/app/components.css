@@ -16703,7 +16703,10 @@ html[data-splash="lunga"] .splash,
   .pagina-sistema--meta .pagina-sistema__azioni {
     margin-block-start: var(--space-4);
   }
+  /* Il testo del link parte a filo con titolo e pulsante (tavola 06): via i
+     4 px di `.btn-link` */
   .pagina-sistema--inizio .pagina-sistema__seconda {
     align-self: flex-start;
+    padding-inline-start: var(--space-0);
   }
 }
