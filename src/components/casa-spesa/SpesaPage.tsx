@@ -1,14 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import {
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { editHref, rememberOpener } from "@/components/aggiungi/coordination";
 import { Alert } from "@/components/ui/Alert/Alert";
 import { Button } from "@/components/ui/Button/Button";
@@ -178,22 +171,22 @@ export function SpesaColumn({
     plusRef.current?.focus();
   };
 
-  const itemCount = useRef(items.length);
-  useLayoutEffect(() => {
-    itemCount.current = items.length;
-  });
-
   // After «Svuota» the button can be gone or going (empty list): the focus is
-  // not lost, it goes to the title (phone) or to the field (computer).
+  // not lost, it goes to the title (phone) or to the field (computer). Done in
+  // an effect, after the sheet or the dialog has given the focus back.
+  const focusAfterClear = useRef(false);
   const keepFocus = () => {
-    window.requestAnimationFrame(() => {
-      const active = document.activeElement;
-      // With an empty list «Svuota» leaves with the last row: move now.
-      if (itemCount.current > 0 && active && active !== document.body) return;
-      if (desktop) inputRef.current?.focus();
-      else titleRef.current?.focus();
-    });
+    focusAfterClear.current = true;
   };
+  useEffect(() => {
+    if (!focusAfterClear.current || clearing || confirming) return;
+    focusAfterClear.current = false;
+    const active = document.activeElement;
+    // With an empty list «Svuota» leaves with the last row: move now.
+    if (items.length > 0 && active && active !== document.body) return;
+    if (desktop) inputRef.current?.focus();
+    else titleRef.current?.focus();
+  });
 
   const pets = members.filter((member) => member.kind === "pet");
   const inList = new Set(toTake.map((item) => nameKey(item.name)));
