@@ -157,7 +157,10 @@ for (const viewport of [
       const opener = tid(page, "ds-conferma").getByRole("button", {
         name: "Togli Biscotto",
       });
-      await opener.click();
+      // Opened from the keyboard: «Annulla» is a link (#1076), so its ring is
+      // the :focus-visible one, which a mouse click does not show.
+      await opener.focus();
+      await page.keyboard.press("Enter");
       const dialog = page.getByRole("alertdialog", {
         name: "Togliere Biscotto dal Nest?",
       });
@@ -166,9 +169,18 @@ for (const viewport of [
       await expect(dialog).toHaveAttribute("aria-modal", "true");
       const cancel = dialog.getByRole("button", { name: "Annulla" });
       const remove = dialog.getByRole("button", { name: "Togli dal Nest" });
+      // One action: «Annulla» is first in the DOM, so Tab goes left to right.
+      await expect(dialog.getByRole("button")).toHaveText([
+        "Annulla",
+        "Togli dal Nest",
+      ]);
       await expectTouchTarget(cancel, "«Annulla»");
       await expectTouchTarget(remove, "«Togli dal Nest»");
       await expectVisibleFocus(cancel, "«Annulla» (fuoco iniziale)");
+      await page.keyboard.press("Tab");
+      await expectVisibleFocus(remove, "«Togli dal Nest»");
+      await page.keyboard.press("Shift+Tab");
+      await expectVisibleFocus(cancel, "«Annulla» (di ritorno)");
 
       for (let i = 0; i < 6; i += 1) {
         await page.keyboard.press("Tab");
@@ -244,6 +256,52 @@ for (const viewport of [
     });
   });
 }
+
+// #1076, #313: with one action the buttons are in a row, so a long word in the
+// label (a member's name, «l'account») must not push the button out of the
+// dialog. The gallery has a short label: the test writes the long ones in it.
+test.describe("conferma in riga con il testo al 200%", () => {
+  test("l'azione resta dentro il dialogo, senza scorrimento di lato", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page, "reduce");
+    await page.addStyleTag({ content: "html { font-size: 200% }" });
+    await tid(page, "ds-conferma")
+      .getByRole("button", { name: "Togli Biscotto" })
+      .click();
+    const dialog = page.getByRole("alertdialog");
+    await expect(dialog).toBeVisible();
+    await waitForAnimationsToEnd(page);
+    const action = dialog.getByRole("button").nth(1);
+
+    for (const label of [
+      "Togli dal Nest",
+      "Elimina l'account",
+      "Togli Massimiliano",
+    ]) {
+      await action.locator(".btn__testo").evaluate((el, text) => {
+        el.textContent = text;
+      }, label);
+      const overflow = await dialog.evaluate((el) => {
+        const button = el.querySelectorAll("button")[1]!;
+        const box = el.getBoundingClientRect();
+        const content =
+          box.right - parseFloat(getComputedStyle(el).paddingRight);
+        return {
+          button: button.getBoundingClientRect().right - content,
+          dialog: el.scrollWidth - el.clientWidth,
+        };
+      });
+      expect
+        .soft(overflow.button, `«${label}»: oltre il margine del dialogo (px)`)
+        .toBeLessThanOrEqual(0.5);
+      expect
+        .soft(overflow.dialog, `«${label}»: scorrimento di lato (px)`)
+        .toBeLessThanOrEqual(0);
+    }
+  });
+});
 
 test.describe("movimento ridotto", () => {
   test.beforeEach(async ({ page }) => {
