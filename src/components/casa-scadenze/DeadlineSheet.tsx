@@ -165,6 +165,9 @@ export function DeadlineSheet({
   const [picking, setPicking] = useState<Pick | null>(null);
   const [dateError, setDateError] = useState<string | undefined>(undefined);
   const [daysError, setDaysError] = useState<string | undefined>(undefined);
+  // A refused number: «Si ripete» opens, then the focus can go in it.
+  const [daysAttempt, setDaysAttempt] = useState(0);
+  const focusDaysRef = useRef(false);
   const [saving, setSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
   const [closeRequested, setCloseRequested] = useState(false);
@@ -225,6 +228,12 @@ export function DeadlineSheet({
     if (saveFailed && !saving) alertRef.current?.focus();
   }, [saveFailed, saving]);
 
+  useEffect(() => {
+    if (!focusDaysRef.current) return;
+    focusDaysRef.current = false;
+    document.getElementById(daysId)?.focus();
+  }, [daysAttempt, daysId]);
+
   const record = edit.status === "ready" ? edit.record : null;
   const people = peopleState.status === "ready" ? peopleState.people : [];
   const meId = peopleState.status === "loading" ? null : peopleState.meId;
@@ -268,10 +277,10 @@ export function DeadlineSheet({
         : undefined;
     setDateError(dateProblem ?? undefined);
     setDaysError(daysProblem);
-    if (dateProblem || daysProblem) {
-      document.getElementById(dateProblem ? dateId : daysId)?.focus();
-      return;
-    }
+    if (daysProblem) setDaysAttempt((value) => value + 1);
+    if (dateProblem) document.getElementById(dateId)?.focus();
+    else if (daysProblem) focusDaysRef.current = true;
+    if (dateProblem || daysProblem) return;
 
     const recurrence = toRecurrence(draft.repeat);
     const values: DeadlineValues = {
@@ -461,6 +470,7 @@ export function DeadlineSheet({
             setDaysError(undefined);
           }}
           daysError={daysError}
+          errorAttempt={daysAttempt}
           daysId={daysId}
           disabled={saving}
         />

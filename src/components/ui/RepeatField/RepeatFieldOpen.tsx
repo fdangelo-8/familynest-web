@@ -27,8 +27,13 @@ export type RepeatFieldOpenProps = {
   /** With «Ogni … giorni»: the number written (as text) */
   days: string;
   onDaysChange: (days: string) => void;
-  /** Error of the number, under the box; while set the choices stay open */
+  /** Error of the number, under the box */
   daysError?: string;
+  /**
+   * Count of the refused submits: each new one with `daysError` opens the
+   * choices, which can then be closed as usual
+   */
+  errorAttempt?: number;
   disabled?: boolean;
   /** `id` of the number field (the page moves the focus to it) */
   daysId?: string;
@@ -46,6 +51,7 @@ export function RepeatFieldOpen({
   days,
   onDaysChange,
   daysError,
+  errorAttempt = 0,
   disabled,
   daysId,
 }: RepeatFieldOpenProps) {
@@ -55,7 +61,18 @@ export function RepeatFieldOpen({
   const headRef = useRef<HTMLButtonElement>(null);
   const numberRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
-  const shown = !disabled && (open || Boolean(daysError));
+  const [seenAttempt, setSeenAttempt] = useState(errorAttempt);
+  if (errorAttempt !== seenAttempt) {
+    setSeenAttempt(errorAttempt);
+    if (daysError) setOpen(true);
+  }
+  const shown = !disabled && open;
+
+  // Typing or tapping in the number chooses «Ogni … giorni»; the focus alone
+  // (Tab) changes nothing (WCAG 3.2.1).
+  const chooseDays = () => {
+    if (value !== REPEAT_EVERY_N_DAYS) onChange(REPEAT_EVERY_N_DAYS);
+  };
 
   const close = () => {
     setOpen(false);
@@ -152,12 +169,11 @@ export function RepeatFieldOpen({
                   aria-invalid={daysError ? true : undefined}
                   aria-describedby={daysError ? errorId : undefined}
                   value={days}
-                  onFocus={() => {
-                    if (value !== REPEAT_EVERY_N_DAYS) {
-                      onChange(REPEAT_EVERY_N_DAYS);
-                    }
+                  onClick={chooseDays}
+                  onChange={(event) => {
+                    chooseDays();
+                    onDaysChange(event.target.value);
                   }}
-                  onChange={(event) => onDaysChange(event.target.value)}
                 />
                 <label
                   htmlFor={`${id}-${option.value}`}

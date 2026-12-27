@@ -25,6 +25,8 @@ export type RepeatFieldProps = {
   onDaysChange?: (days: string) => void;
   /** Error of the number, under «Quanti giorni» */
   daysError?: string;
+  /** With `variant="aperta"`: see `RepeatFieldOpen` */
+  errorAttempt?: number;
   /** Hint under «Si ripete», for example «L'intervallo lo decide il vostro veterinario.» */
   help?: string;
   label?: string;
@@ -49,6 +51,7 @@ export function RepeatField({
   days = "",
   onDaysChange,
   daysError,
+  errorAttempt,
   help,
   label = REPEAT_LABEL,
   disabled,
@@ -65,6 +68,7 @@ export function RepeatField({
         days={days}
         onDaysChange={(next) => onDaysChange?.(next)}
         daysError={daysError}
+        errorAttempt={errorAttempt}
         disabled={disabled}
         daysId={daysId}
       />

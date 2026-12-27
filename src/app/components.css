@@ -16412,7 +16412,7 @@ html[data-splash="lunga"] .splash,
 }
 .scelta-aperta__numero {
   width: var(--size-campo);
-  height: var(--size-chip);
+  min-height: var(--size-chip);
   padding: var(--space-0);
   border: var(--border-sottile) solid var(--color-filo-campo);
   border-radius: var(--radius-s);

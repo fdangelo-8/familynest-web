@@ -178,6 +178,61 @@ test.describe("Nuova scadenza", () => {
     expect(await deadlinesOf(casa, "Marco")).toHaveLength(0);
   });
 
+  test("numero sbagliato: il fuoco va lì anche col riquadro chiuso, poi Esc chiude riquadro e foglio", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    await openNew(page, baseURL, casa, "Marco");
+    await what(page).fill("Bollo auto");
+    await pickDay(when(page), "2026-12-07");
+    const head = newSheet(page).getByRole("button", { name: /^Si ripete/ });
+    const number = newSheet(page).getByRole("textbox", {
+      name: "Numero di giorni",
+    });
+    await head.click();
+    await number.fill("0");
+    await head.click();
+    await expect(head).toHaveAttribute("aria-expanded", "false");
+
+    await add(page).click();
+    await expect(head).toHaveAttribute("aria-expanded", "true");
+    await expect(number).toBeFocused();
+    await expect(number).toHaveAccessibleDescription(
+      "Scrivi un numero di giorni da 1 a 365.",
+    );
+
+    await page.keyboard.press("Escape");
+    await expect(head).toHaveAttribute("aria-expanded", "false");
+    await expect(newSheet(page)).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(newSheet(page)).toHaveCount(0);
+    expect(await deadlinesOf(casa, "Marco")).toHaveLength(0);
+  });
+
+  test("passare dal numero con Tab non cambia «Si ripete»; il clic sì", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    await openNew(page, baseURL, casa, "Marco");
+    const head = newSheet(page).getByRole("button", { name: /^Si ripete/ });
+    const number = newSheet(page).getByRole("textbox", {
+      name: "Numero di giorni",
+    });
+    await head.click();
+    await page.keyboard.press("Tab");
+    await expect(
+      newSheet(page).getByRole("radio", { name: "Mai", exact: true }),
+    ).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(number).toBeFocused();
+    await expect(head).toHaveAccessibleName(/^Si ripete Mai/);
+
+    await number.click();
+    await expect(head).toHaveAccessibleName(/^Si ripete Ogni … giorni/);
+  });
+
   test("«A chi»: scegliendo Marco e Laura l'avviso è di tutti e due", async ({
     page,
     baseURL,
