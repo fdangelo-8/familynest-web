@@ -7,11 +7,7 @@ import {
   type KeyboardEvent,
   type MouseEvent,
 } from "react";
-import {
-  parseIntervalDays,
-  repeatText,
-  toRecurrence,
-} from "@/lib/deadline-recurrence";
+import { repeatText, toRecurrence } from "@/lib/deadline-recurrence";
 import { it } from "@/lib/i18n/messages/it";
 import { REPEAT_EVERY_N_DAYS, REPEAT_OPTIONS } from "@/lib/repeat-options";
 import { cx } from "../cx";
@@ -117,7 +113,9 @@ export function RepeatFieldOpen({
       <span className="scelta__radio" aria-hidden="true" />
     ) : null;
 
-  const current = repeatText(toRecurrence(value), parseIntervalDays(days));
+  // The head says the number as written, also a wrong one («Ogni 400 giorni»).
+  const written = /^\d+$/.test(days.trim()) ? Number(days.trim()) : null;
+  const current = repeatText(toRecurrence(value), written);
 
   return (
     <div className="scelta-campo">

@@ -436,6 +436,7 @@ export function DeadlineSheet({
         <DateField
           id={dateId}
           label={text.fieldWhen}
+          emptyAsPlaceholder
           value={draft.dueDate}
           readOnly={saving}
           error={dateError}

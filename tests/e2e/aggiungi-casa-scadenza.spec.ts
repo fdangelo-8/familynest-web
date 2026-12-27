@@ -233,6 +233,79 @@ test.describe("Nuova scadenza", () => {
     await expect(head).toHaveAccessibleName(/^Si ripete Ogni … giorni/);
   });
 
+  test("«Quando» vuoto fa da segnaposto; il numero a tre cifre ci sta anche al 200%", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    await openNew(page, baseURL, casa, "Marco");
+    const labelSize = (name: string) =>
+      newSheet(page)
+        .locator("label.campo__etichetta", { hasText: name })
+        .evaluate((element) => getComputedStyle(element).fontSize);
+    expect(await labelSize("Quando")).toBe(await labelSize("Che cosa scade"));
+    await pickDay(when(page), "2026-12-07");
+    await expect
+      .poll(() => labelSize("Quando"))
+      .not.toBe(await labelSize("Che cosa scade"));
+
+    await newSheet(page)
+      .getByRole("button", { name: /^Si ripete/ })
+      .click();
+    const number = newSheet(page).getByRole("textbox", {
+      name: "Numero di giorni",
+    });
+    await number.fill("400");
+    // The head says the number as written, also a wrong one
+    await expect(
+      newSheet(page).getByRole("button", { name: /^Si ripete/ }),
+    ).toHaveAccessibleName(/^Si ripete Ogni 400 giorni/);
+    await page.addStyleTag({ content: "html { font-size: 200%; }" });
+    expect(
+      await number.evaluate((el) => el.scrollWidth - el.clientWidth),
+    ).toBeLessThanOrEqual(0);
+  });
+
+  test("piede della pagina: a destra sul computer; al 200% «Annulla» sta nel pulsante", async ({
+    page,
+    baseURL,
+    casa,
+  }, testInfo) => {
+    await openNew(page, baseURL, casa, "Marco");
+    await what(page).fill("Bollo auto");
+    await pickDay(when(page), "2026-12-07");
+    await newSheet(page)
+      .getByRole("button", { name: /^Si ripete/ })
+      .click();
+    await newSheet(page).getByText("Ogni anno", { exact: true }).click();
+    await add(page).click();
+    await expect(newSheet(page)).toHaveCount(0);
+    await page.getByRole("link", { name: /Bollo auto/ }).click();
+
+    const foot = page.getByTestId("piede-pagina");
+    const mark = foot.getByRole("button", { name: "Segna come sistemata" });
+    await expect(mark).toBeVisible({ timeout: 20_000 });
+    const mobile = testInfo.project.name === "mobile";
+    if (!mobile) {
+      const [outer, inner] = [
+        await foot.boundingBox(),
+        await mark.boundingBox(),
+      ];
+      expect(inner!.width).toBeLessThan(outer!.width / 2);
+      expect(
+        Math.abs(outer!.x + outer!.width - (inner!.x + inner!.width)),
+      ).toBeLessThanOrEqual(1);
+      return;
+    }
+    await mark.click();
+    const cancel = foot.getByRole("button", { name: "Annulla", exact: true });
+    await expect(cancel).toBeVisible();
+    await page.addStyleTag({ content: "html { font-size: 200%; }" });
+    expect(
+      await cancel.evaluate((el) => el.scrollWidth - el.clientWidth),
+    ).toBeLessThanOrEqual(0);
+  });
+
   test("«A chi»: scegliendo Marco e Laura l'avviso è di tutti e due", async ({
     page,
     baseURL,
