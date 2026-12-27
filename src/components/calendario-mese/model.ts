@@ -6,7 +6,13 @@ import {
   type Member,
 } from "@/components/calendario/model";
 import { formatImpegni } from "@/components/calendario-settimana/model";
-import { togetherShown, type WeekPerson } from "@/components/settimana/model";
+import {
+  buildWeek,
+  groupOverlaps,
+  togetherShown,
+  type DayItem,
+  type WeekPerson,
+} from "@/components/settimana/model";
 import {
   childrenOffByDay,
   type Occasion,
@@ -18,10 +24,13 @@ import {
   type FreeEvening,
 } from "@/lib/calendar";
 import {
+  addDaysToDayKey,
+  formatDayNumber,
   formatLongDay,
   formatMonthYear,
   getMonthGridDays,
   getMonthStartKey,
+  getWeekStartKey,
   startOfDay,
   type CalendarDay,
 } from "@/lib/datetime";
@@ -214,6 +223,189 @@ export function cellLabel(cell: MonthCell, meId: string | null): string {
 export function defaultChoice(monthKey: string, todayKey: string): string {
   const first = getMonthStartKey(monthKey);
   return todayKey.slice(0, 7) === first.slice(0, 7) ? todayKey : first;
+}
+
+/* ---------- The chosen day (rules 7 and 8) ---------- */
+
+export type OccasionRow = { key: string; title: string };
+
+export type ChosenDayModel = {
+  /** The line after the title: `domani, 3 impegni` */
+  info: string;
+  /** `Niente scuola per Sofia e Tommaso.`, or null */
+  notice: string | null;
+  occasions: OccasionRow[];
+  /** «Tutto il giorno», the «Alla stessa ora» groups, then the rest by start */
+  items: DayItem[];
+};
+
+/** A day after the last day of the grid is still read from the periods; a year is enough. */
+const MAX_DAYS_AHEAD = 366;
+
+/** Monday to Friday; noon UTC never crosses a day boundary. */
+function isSchoolWeekday(dayKey: string): boolean {
+  const weekday = new Date(`${dayKey}T12:00:00Z`).getUTCDay();
+  return weekday !== 0 && weekday !== 6;
+}
+
+/**
+ * The last school weekday on which all these children are still without
+ * school, going on from `dayKey`; null if the next one already is a school day.
+ */
+function lastDayOff(
+  periods: readonly SchoolDaysOff[],
+  dayKey: string,
+  childIds: readonly string[],
+): { key: string; schoolDays: number } | null {
+  let last: string | null = null;
+  let schoolDays = 0;
+  for (let step = 1; step <= MAX_DAYS_AHEAD; step += 1) {
+    const key = addDaysToDayKey(dayKey, step);
+    if (!isSchoolWeekday(key)) continue;
+    const off = childrenOffByDay(periods, [{ key }]).get(key) ?? [];
+    if (!childIds.every((id) => off.includes(id))) break;
+    last = key;
+    schoolDays += 1;
+  }
+  return last === null ? null : { key: last, schoolDays };
+}
+
+function schoolNotice(
+  periods: readonly SchoolDaysOff[],
+  dayKey: string,
+  children: readonly Member[],
+): string | null {
+  if (children.length === 0) return null;
+  const names = joinNames(children.map((child) => child.name));
+  const last = lastDayOff(
+    periods,
+    dayKey,
+    children.map((child) => child.id),
+  );
+  if (!last) return t(it.schoolOff, { children: names });
+  const day = formatDayNumber(startOfDay(last.key), {
+    capitalized: false,
+    withMonth: last.key.slice(0, 7) !== dayKey.slice(0, 7),
+  });
+  return t(last.schoolDays === 1 ? it.schoolOffAlso : it.schoolOffUntil, {
+    children: names,
+    day,
+  });
+}
+
+/** The title of an occasion: never the age nor the years. */
+function occasionTitle(occasion: Occasion, members: readonly Member[]): string {
+  const who =
+    occasion.title ||
+    joinNames(
+      occasion.memberIds.flatMap((id) => {
+        const member = members.find((person) => person.id === id);
+        return member ? [member.name] : [];
+      }),
+    );
+  switch (occasion.kind) {
+    case "birthday":
+      return t(it.birthdayOf, { who });
+    case "anniversary":
+      return t(it.anniversaryOf, { who });
+    case "name_day":
+      return t(it.nameDayOf, { who });
+    case "other":
+      return who;
+  }
+}
+
+/**
+ * The rows of the day of the week in the order of the month: no line of
+ * «adesso» (not drawn), «Tutto il giorno» first, then the «Alla stessa ora»
+ * groups, then the rest in order of start.
+ */
+export function monthItems(items: readonly DayItem[]): DayItem[] {
+  const flat = items.flatMap((item): DayItem[] => {
+    if (item.kind === "adesso") return [];
+    return item.kind === "sovrapposti" ? item.rows : [item];
+  });
+  const grouped = groupOverlaps(flat);
+  const rank = (item: DayItem) =>
+    item.kind === "event" && item.allDay
+      ? 0
+      : item.kind === "sovrapposti"
+        ? 1
+        : 2;
+  return grouped.sort((a, b) => rank(a) - rank(b));
+}
+
+export type ChosenDayInput = Omit<
+  MonthInput,
+  "monthKey" | "events" | "overlaps"
+> & {
+  dayKey: string;
+  events: readonly KeyedEvent[];
+  overlaps: readonly EventOverlap[];
+};
+
+/**
+ * What the section under the grid says about a day. Also a day out of the
+ * month has it: the grid shows no sign there, the section does.
+ */
+export function buildChosenDay(input: ChosenDayInput): ChosenDayModel {
+  const {
+    dayKey,
+    events,
+    overlaps,
+    occasions,
+    schoolDaysOff,
+    members,
+    meId,
+    chosen,
+    todayKey,
+    nowMs,
+  } = input;
+  const week = buildWeek({
+    weekKey: getWeekStartKey(dayKey),
+    events,
+    overlaps,
+    members,
+    meId,
+    chosen,
+    todayKey,
+    nowMs,
+  });
+  const day = week.days.find((entry) => entry.key === dayKey);
+  const count = day?.count ?? 0;
+  const off =
+    childrenOffByDay(schoolDaysOff, [{ key: dayKey }]).get(dayKey) ?? [];
+  const dayOccasions = occasions.filter((occasion) => occasion.day === dayKey);
+
+  const parts: string[] = [];
+  if (dayKey === todayKey) parts.push(it.today);
+  else if (dayKey === addDaysToDayKey(todayKey, 1)) parts.push(it.tomorrow);
+  else if (dayKey === addDaysToDayKey(todayKey, -1)) parts.push(it.yesterday);
+  if (off.length > 0) {
+    parts.push(it.noSchool);
+  } else if (count === 0 && dayOccasions.length === 0) {
+    parts.push(it.nothingPlanned);
+  } else {
+    if (dayOccasions.length > 0) {
+      parts.push(occasionsText(dayOccasions.length));
+    }
+    if (count > 0) parts.push(formatImpegni(count));
+  }
+
+  return {
+    info: parts.join(", "),
+    notice: schoolNotice(
+      schoolDaysOff,
+      dayKey,
+      // The order of the Nest.
+      members.filter((member) => off.includes(member.id)),
+    ),
+    occasions: dayOccasions.map((occasion, index) => ({
+      key: `ricorrenza-${index}`,
+      title: occasionTitle(occasion, members),
+    })),
+    items: monthItems(day?.items ?? []),
+  };
 }
 
 /** `Novembre 2026`: the month of the address, as announced. */
