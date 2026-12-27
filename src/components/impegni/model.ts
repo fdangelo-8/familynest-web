@@ -20,6 +20,7 @@ import {
   type SaveChange,
 } from "@/lib/event-texts";
 import type { EventOccurrence } from "@/lib/household-events";
+import { DEFAULT_LOCALE, LOCALE_TAGS } from "@/lib/i18n";
 import { narrowVisibility } from "@/lib/visibility";
 import {
   BASE_REPEAT_OPTIONS,
@@ -39,8 +40,11 @@ import {
 
 /* ---------- Words ---------- */
 
-function capitalizeFirst(text: string): string {
-  return text.charAt(0).toLocaleUpperCase("it-IT") + text.slice(1);
+export function capitalizeFirst(text: string): string {
+  return (
+    text.charAt(0).toLocaleUpperCase(LOCALE_TAGS[DEFAULT_LOCALE]) +
+    text.slice(1)
+  );
 }
 
 /** `Martedì 20 ottobre`, with the year when it is not the year of `now`. */

@@ -26,8 +26,8 @@ test.beforeEach(({}, info) => {
 const READ_ONE = "**/rest/v1/rpc/get_event_occurrence*";
 
 const panel = (page: Page) => page.getByTestId("impegno-pannello");
-// The sections of the body are h2 too: the title is the one of the panel.
-const title = (page: Page) => panel(page).locator("h2.pannello__titolo");
+// The only h2 of the panel is its title: the sections of the body are h3.
+const title = (page: Page) => panel(page).getByRole("heading", { level: 2 });
 const row = (page: Page, name: string) =>
   page.locator("#contenuto a.riga-impegno").filter({ hasText: name });
 const path = (page: Page) => {

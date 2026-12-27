@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { isTypingTarget } from "@/components/ui/AppFrame/Shortcuts";
 import { Button } from "@/components/ui/Button/Button";
 import { Panel } from "@/components/ui/Panel/Panel";
 import { notifyEventsChanged } from "@/lib/events-changed";
@@ -23,14 +24,6 @@ export type EventDetailPanelProps = {
   /** Where the focus goes when the panel closes: the row of the event shown */
   returnFocus: () => HTMLElement | null;
 };
-
-function isTyping(element: Element): boolean {
-  return (
-    element instanceof HTMLElement &&
-    (element.isContentEditable ||
-      ["INPUT", "TEXTAREA", "SELECT"].includes(element.tagName))
-  );
-}
 
 /**
  * The detail of an event in the panel on the right (#1024; A4c #671 uses it
@@ -79,7 +72,7 @@ export function EventDetailPanel({
         return;
       }
       const from = event.target;
-      if (!(from instanceof Element) || isTyping(from)) return;
+      if (!(from instanceof Element) || isTypingTarget(from)) return;
       const panel = from.closest(".pannello");
       if (!panel) return;
       if (document.querySelector('[role="dialog"],[role="alertdialog"]')) {

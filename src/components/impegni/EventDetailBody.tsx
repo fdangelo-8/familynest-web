@@ -48,6 +48,7 @@ import {
 } from "./detail-model";
 import { EditEventSheet, type EditFocus } from "./EditEventSheet";
 import {
+  capitalizeFirst,
   formatDayHeading,
   isFirstOccurrence,
   mapsUrl,
@@ -196,7 +197,7 @@ function panelWhen(occurrence: DetailOccurrence, now: Date): string {
       : whenText(occurrence, now);
   }
   const { spoken } = timeTexts(occurrence.startsAt, occurrence.endsAt);
-  return spoken.charAt(0).toLocaleUpperCase("it-IT") + spoken.slice(1);
+  return capitalizeFirst(spoken);
 }
 
 /**
@@ -409,7 +410,7 @@ export function EventDetailBody({
 
       {state.status === "error" ? (
         <PageError
-          headingLevel={page ? 1 : 2}
+          headingLevel={page ? 1 : 3}
           retrying={detail.retrying}
           onRetry={() => {
             retried.current = true;
@@ -421,7 +422,7 @@ export function EventDetailBody({
 
       {state.status === "missing" ? (
         <PageError
-          headingLevel={page ? 1 : 2}
+          headingLevel={page ? 1 : 3}
           icon="calendar"
           quietIcon
           title={m.goneTitle}
@@ -580,6 +581,8 @@ function DetailBody({
   onRemove: () => void;
 }) {
   const panel = variant === "panel";
+  // In the panel the title of the event is an h2: its sections are under it.
+  const SectionHeading = panel ? "h3" : "h2";
   const startKey = toDayKey(occurrence.startsAt);
   const isAuthor = occurrence.authorMemberId === meId;
   const unverified = occurrence.unverifiedFields;
@@ -680,7 +683,9 @@ function DetailBody({
 
       {rides ? (
         <>
-          <h2 className="impegno__sezione">{m.sectionRides}</h2>
+          <SectionHeading className="impegno__sezione">
+            {m.sectionRides}
+          </SectionHeading>
           <ul className="impegno__righe">
             {rideRow(
               m.rowCarry,
@@ -700,7 +705,9 @@ function DetailBody({
         </>
       ) : null}
 
-      <h2 className="impegno__sezione">{m.sectionDetails}</h2>
+      <SectionHeading className="impegno__sezione">
+        {m.sectionDetails}
+      </SectionHeading>
       <ul className="impegno__righe">
         {panel ? (
           <Row
@@ -838,7 +845,9 @@ function DetailBody({
 
       {seen !== null && author ? (
         <>
-          <h2 className="impegno__sezione">{m.othersSee}</h2>
+          <SectionHeading className="impegno__sezione">
+            {m.othersSee}
+          </SectionHeading>
           <div className="impegno__anteprima" data-testid="impegno-anteprima">
             <div className="riga-impegno riga-impegno--occupato">
               <span className="riga-impegno__ora">

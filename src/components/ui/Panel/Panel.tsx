@@ -75,7 +75,8 @@ export function Panel({
     if (address) {
       return () => {
         setPanelOpen?.(false);
-        const back = returnFocusRef.current?.() ?? opener.current;
+        const wanted = returnFocusRef.current?.();
+        const back = wanted?.isConnected ? wanted : opener.current;
         opener.current = null;
         if (back?.isConnected) back.focus();
       };
@@ -125,7 +126,8 @@ export function Panel({
         );
         window.history.back();
       }
-      const back = returnFocusRef.current?.() ?? opener.current;
+      const wanted = returnFocusRef.current?.();
+      const back = wanted?.isConnected ? wanted : opener.current;
       opener.current = null;
       if (back?.isConnected) back.focus();
     };

@@ -12,8 +12,8 @@ type PageErrorBase = {
   icon?: IconName;
   /** The icon in `--color-inchiostro-2` instead of red: for «non c'è più», which is not a failure (`.errore-pagina__icona--quieta`) */
   quietIcon?: boolean;
-  /** Heading level of the title: 1 when the error replaces the whole page, 2 (default) when the page already has an h1 */
-  headingLevel?: 1 | 2;
+  /** Heading level of the title: 1 when the error replaces the whole page, 2 (default) when the page already has an h1, 3 under an h2 (the body of a panel) */
+  headingLevel?: 1 | 2 | 3;
   /** The retry is running: spinner in the button */
   retrying?: boolean;
   /** Optional way out shown under "Riprova" (link with text and address) */
@@ -46,7 +46,7 @@ export function PageError({
   className,
   "data-testid": testId,
 }: PageErrorProps) {
-  const Heading = headingLevel === 1 ? "h1" : "h2";
+  const Heading = `h${headingLevel}` as const;
   return (
     <div
       className={cx("errore-pagina", className)}
