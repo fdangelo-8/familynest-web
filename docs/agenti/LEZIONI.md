@@ -5,11 +5,11 @@ Una riga per lezione: `errore → regola`. Imposte da controlli: `LEZIONI-archiv
 ## Database e Supabase
 
 - `.select()` dopo una scrittura resta appeso → niente `.select()` dopo le scritture; rileggi con un'altra query.
-- `ALTER TYPE ... ADD VALUE` e il suo insert, o DDL, estensioni e dati insieme → una migrazione per passo.
+- `ALTER TYPE ... ADD VALUE` con il suo insert, o DDL, estensioni e dati insieme → una migrazione per passo.
 - Nomi di colonne supposti → verifica lo schema nelle migrazioni.
-- Migrazione già unita → mai modificarla: correzioni in nuove migrazioni `db/*`; prima del push, PR aperta.
+- Migrazione già unita → mai modificarla: correzioni in nuove migrazioni `db/*`; PR aperta prima del push.
 - Deploy migrazioni fallito per credenziali → il coordinatore controlla il run `db` su `main` dopo ogni merge `db/*`; issue a Francesco.
-- `security definer` che si fida del jsonb del client → fonte in tabella lato server; il client manda solo id, la funzione verifica appartenenza, finestra e stato.
+- `security definer` che si fida del jsonb del client → fonte in tabella lato server; il client manda solo id; la funzione verifica appartenenza, finestra e stato.
 - Realtime `DELETE` senza filtro né RLS → arriva a tutti con il solo `id`: la pagina ignora gli id sconosciuti.
 - Scadenza dei dati in un trigger di scrittura → job `pg_cron`.
 - `grant insert` su `id` → mai: lo genera il database; la coda offline usa un id temporaneo e riconcilia con una lettura.
@@ -18,7 +18,7 @@ Una riga per lezione: `errore → regola`. Imposte da controlli: `LEZIONI-archiv
 - RPC anonima «solo POST» che rifiuta solo `GET` → rifiuta ogni metodo diverso da `POST` prima di leggere; test per ciascuno.
 - Serie divisa in più scritture → copie fantasma su errore a metà: una `security definer` in transazione, test con errore forzato.
 - Limite per adulto controllato con un conteggio prima dell'insert → `pg_advisory_xact_lock` per membro prima di contare.
-- Serie settimanale con solo il giorno cambiato nel modulo → se la regola resta, sposta i giorni della serie di pari distanza.
+- Serie settimanale con solo il giorno cambiato → se la regola resta, sposta i giorni della serie di pari distanza.
 - Test RLS in un solo verso → provali entrambi, anche da amministratore: `update`/`delete` danno 0 righe, `insert` con id altrui `42501`.
 - Cancellazione account che lascia il registro Auth (mail, IP) → cancella le righe `auth` nella stessa transazione, o chiedi a Francesco.
 - Lavoro su tutti i Nest esposto a chi chiama → `p_household_id` obbligatorio (`22023`); lavoro globale solo da `pg_cron`, via `private`.
@@ -37,19 +37,19 @@ Una riga per lezione: `errore → regola`. Imposte da controlli: `LEZIONI-archiv
 - Date nel giorno sbagliato → UTC nel salvataggio, `Europe/Rome` nella visualizzazione, con funzioni centralizzate.
 - Azione su una serie che riapre la pagina su una sua volta → il giorno di inizio della volta (`toDayKey(startsAt)`), non della serie.
 - Selettori di data nativi del browser → componente del design system.
-- Sezione attiva per prefisso (`/casa/...`) → rotte attive per elenco esplicito delle pagine esistenti.
+- Sezione attiva per prefisso (`/casa/...`) → rotte attive per elenco esplicito delle pagine.
 - Form con dati personali senza `method="post"` e `action`, o `name` sul campo → POST verso rotta con 303; campo senza `name`.
 - `next` controllato come stringa grezza → normalizza con `new URL(raw, base)`, verifica l'origine sul `pathname` e restituisci quello.
 - Cookie cancellati con `maxAge: 0` restano → `expires: new Date(0)` con lo stesso `path`; con scadenza, `maxAge` in secondi, almeno 1.
 - `redirect()` in server action rifiutato dal client o preso da un `try` → la action restituisce la destinazione; nei `catch` prima `unstable_rethrow`.
-- Guardia di sessione che mostra il contenuto su errore tecnico, o lettura parziale con `ok: true` → chiude con `{ ok: false, reason }` e «Riprova».
-- Stessa parte di interfaccia in due disposizioni con lo stesso `id` → un `id` per disposizione (`m-` o `d-`).
+- Guardia di sessione che mostra il contenuto su errore tecnico, o lettura parziale con `ok: true` → `{ ok: false, reason }` e «Riprova».
+- Stessa parte d'interfaccia in due disposizioni con lo stesso `id` → un `id` per disposizione (`m-` o `d-`).
 - «Vai al contenuto» con `next/link` che non sposta il focus → `<a href="#contenuto">` con `focus()` sul `main` (`tabIndex={-1}`).
 - Classe, costante, percorso o testo condiviso cambiati → cerca in `src/`, `tests/` e PR aperte, anche le costanti locali dei test; aggiorna gli `switch`.
 - Dati personali letti o restituiti oltre il necessario → si legge e restituisce solo ciò che la pagina mostra.
 - Componente condiviso con elemento pronto → possiede avviso, azioni e caricamento; la pagina passa dati e callback.
 - Contesto condiviso con un solo posto → due azioni insieme si sovrascrivono: un posto per variante; test di montaggio e smontaggio.
-- Navigazione di sezione fuori dalla barra (es. `ListRow current`) → `aria-current="true"` per la sezione, `"page"` solo sull'indirizzo esatto.
+- Navigazione di sezione fuori dalla barra (`ListRow current`) → `aria-current="true"` per la sezione, `"page"` solo sull'indirizzo esatto.
 - Azione inattiva come `Link` → `aria-disabled` e `preventDefault`; test: `click({ force: true })` con controllo positivo.
 - Scorciatoia globale ignorata con il fuoco in un campo → la specifica dice dove vale; test da un elemento non campo.
 - Errore di rete distinto dal `code` → decide lo `status`: `0` rete, il resto server; `23505` a parte.
@@ -81,7 +81,7 @@ Una riga per lezione: `errore → regola`. Imposte da controlli: `LEZIONI-archiv
 - Design approvato in ritardo o «da decidere» → un'issue per ogni punto, subito; prima rileggi i commenti di Francesco.
 - File di corpo PR o issue chiamato `body.md` nello scratchpad → nome unico per agente e PR (`pr-<n>-<agente>.md`).
 - `test` verde con parti `skipped` (senza `suite-completa`) → esito non valido: contano solo le sei parti in `success`; la CI non lo impedisce.
-- Formattazione → `npx prettier --check`, non `prettier --write` sul progetto (salvo `db:types:local`); bozze con Write nello scratchpad.
+- PR `shared/*` nata da una pagina → apri prima la sua issue e scrivi «Closes #N» nella PR, altrimenti `guard` fallisce; poi lancia lo sviluppatore.
 
 ## Test
 
@@ -90,7 +90,7 @@ Una riga per lezione: `errore → regola`. Imposte da controlli: `LEZIONI-archiv
 - Stili come stringhe (build minificata, commenti `/* */` con `#numero`) → normalizza e togli i commenti prima.
 - Orologio fermo senza `pauseAt` → blocca il `goto`: usa `page.clock.pauseAt` e `runFor`, e riavvia dopo ogni navigazione.
 - `height` che dipende da font o andata a capo in CI → escludila solo dove dipende dal testo.
-- Riferimento oltre tolleranza o pagina nuova → la PR lo elenca; `visual-baseline` rigenera la sola spec; `update=changed` sotto il 2% nasconde la deriva: pagina ridisegnata → `update=all`.
+- Riferimento oltre tolleranza o pagina nuova → la PR lo elenca; `visual-baseline` rigenera la sola spec; `update=changed` sotto il 2% nasconde la deriva: pagina ridisegnata o colori e sfondi condivisi → `update=all`.
 - Box interno misurato (altezza, posizione) → verifica ciò che l'utente vede: testo intero e leggibile.
 - Numero di CA nel nome del test → deve esistere nella issue e il test lo copre; un CA non coperto non si cita.
 - Correzione approvata che cambia lo stile del mockup → il test elenca le differenze approvate, con la decisione; mai disattivarlo.
@@ -117,7 +117,7 @@ Una riga per lezione: `errore → regola`. Imposte da controlli: `LEZIONI-archiv
 - Pagina ridisegnata → aggiorna spec a11y e visive delle altre aree che la aprono, prima della suite.
 - Test unitario con oggetto a mano → non prova il lettore reale: una spec E2E per ogni lettore.
 - Test che legge il CSS da un'intestazione a fine file → prende le sezioni aggiunte dopo. Sezioni nuove prima dei blocchi testati, o il test si ferma alla successiva.
-- Test instabile → (a) controllo che passa prima della risposta (es. `done_at` prima di «Fatto»): aspetta la scrittura; (b) sincronizzazione che riscrive il dato: aspetta la fine; (c) copia nascosta: `toHaveCount(1)`, poi `toBeVisible`.
+- Test instabile → prima la causa nel codice: può essere un difetto vero (in Oggi una spunta annullata tornava «fatta» al ritorno della rete). Poi: (a) aspetta la scrittura prima del controllo (es. `done_at` prima di «Fatto»); (b) sincronizzazione che riscrive il dato: aspetta la fine; (c) copia nascosta: `toHaveCount(1)`, poi `toBeVisible`.
 - Misura su elemento che compare dopo il flag client → prima `toBeVisible()`, poi `scrollWidth`, `boundingBox` o `evaluateAll`.
 
 ## Design
