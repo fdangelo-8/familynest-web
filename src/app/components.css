@@ -16198,6 +16198,10 @@ html[data-splash="lunga"] .splash,
    si stringe e ciò che non sta va a capo (testo grande, #313). Dove c'è spazio
    niente cambia. La lista desideri (A15) ha le sue regole. */
 @media (min-width: 900px) and (min-height: 600px) {
+  /* Il pannello entra da destra: mentre scorre la pagina non si allarga. */
+  .guscio--pannello .guscio__pannello {
+    overflow-x: clip;
+  }
   .guscio--pannello:not(:has(.colonne-desideri--pannello)) .barra-alto {
     flex-wrap: wrap;
   }
