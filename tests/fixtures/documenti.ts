@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { removeOrphanDocumentFiles } from "../../src/lib/storage-cleanup";
 
 // Shared by the specs of the document files (#764): real files in the bucket
 // `documents` of the local Supabase, uploaded the way the app does it (the
@@ -104,24 +105,15 @@ export async function filesToRemove(admin: SupabaseClient): Promise<string[]> {
 }
 
 /**
- * The work of `POST /api/storage-cleanup`, step by step as in
- * `src/app/api/storage-cleanup/route.ts`: ask for at most 100 files without a
- * row, remove them through the Storage API, until the list is empty, nothing
- * was removed or the time is over. The route itself needs
- * `STORAGE_CLEANUP_SECRET` (issue #845), which the test environment does not
- * have yet: until then the work is run here with the administrative key.
+ * The work of `POST /api/storage-cleanup`, with the same function as the route,
+ * run here with the administrative key and waited for (the route answers before
+ * the work is done).
  */
 export async function runCleanup(
   admin: SupabaseClient,
   budgetMs = 50_000,
 ): Promise<void> {
-  const deadline = Date.now() + budgetMs;
-  while (Date.now() < deadline) {
-    const paths = await filesToRemove(admin);
-    if (paths.length === 0) return;
-    const removed = await admin.storage.from("documents").remove(paths);
-    if (removed.error || !removed.data || removed.data.length === 0) return;
-  }
+  await removeOrphanDocumentFiles(admin, Date.now() + budgetMs);
 }
 
 /** A file in the bucket without a row, as left by a deleted document. */
