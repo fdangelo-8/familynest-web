@@ -46,6 +46,11 @@ async function openNew(
   await nest.signIn(page, baseURL, who);
   await page.goto(path);
   if (path === "/casa/scadenze") {
+    // The list has been read, so the page is hydrated: a click before that is
+    // lost (run 52160990963, part 1)
+    await expect(page.locator('[aria-busy="true"]')).toHaveCount(0, {
+      timeout: 20_000,
+    });
     await page
       .getByRole("button", { name: "Nuova scadenza", exact: true })
       .click();

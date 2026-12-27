@@ -1317,14 +1317,21 @@ const scenes: Scene[] = [
       await signInAsCached(page.context(), baseURL!, "A");
       await page.clock.setFixedTime(DETAIL_NOW);
       await installCasaFakes(page, {});
-      const dialog = () => page.getByRole("dialog", { name: "Aggiungi" });
+      // Since A9 (#542) «Scadenza» is its own sheet, «Nuova scadenza»
+      const dialog = () =>
+        page.getByRole("dialog", {
+          name: type === "Da fare" ? "Aggiungi" : "Nuova scadenza",
+          exact: true,
+        });
       const open = async () => {
         await page.goto(
           `/aggiungi?tipo=${type === "Da fare" ? "da-fare" : "scadenza"}`,
         );
         await expect(dialog()).toBeVisible({ timeout: 20_000 });
         await expect(
-          dialog().getByRole("group", { name: "Chi lo vede" }),
+          type === "Da fare"
+            ? dialog().getByRole("group", { name: "Chi lo vede" })
+            : dialog().getByRole("button", { name: "Cambia Chi lo vede" }),
         ).toBeVisible();
         await ready(page);
       };
