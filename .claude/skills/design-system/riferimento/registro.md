@@ -186,10 +186,10 @@ Costruiti il 20/12/2026 su `shared/liste-desideri-865` (`docs/specifiche/548-lis
 
 27/12/2026, `shared/dettaglio-impegno-pannello`. `Panel returnFocus`, `EventRowView panel`, `EventDetailBody`, `EventDetailPanel`, `useEventPanelAddress` (pezzi comuni con A4c #671). In `components.css`, sezione «OGGI · PANNELLO DEL DETTAGLIO»: la scena di Oggi si nasconde col pannello aperto sotto i 1440 px; col pannello aperto il titolo della barra in alto resta intero, «Cerca» si stringe, la barra e il piede del pannello vanno a capo se serve (testo grande), e sotto i 1180 px la barra ha rientro 20 e niente tasti scritti. `componenti.md` aggiornato. Nessun token nuovo.
 
-## `SystemPage` a due metà, link scaduto (#556)
-
-27/12/2026, `shared/pagine-sistema-a23`. `SystemPage halves`, `AccessScene` esportata da `AccessFrame.tsx`, sezione «PAGINE DI SISTEMA · LINK SCADUTO» in `components.css`, galleria `link-scaduto*` con le due metà. Nessun token nuovo.
-
 ## `ConfirmDialog` in riga o impilato (#1076)
 
 27/12/2026, `shared/confirmdialog-riga-1076`. Regola del designer (sostituisce la sola `k3-03` seguita dalla #505): con una sola azione i pulsanti stanno in riga a ogni larghezza (`.dialogo__azioni--riga`, nuova), «Annulla» primo a sinistra con il fuoco; con più azioni restano impilati. «Annulla» è sempre un link sottolineato, mai il pulsante a filo. `ConfirmSheet` non cambia. Nessun token nuovo.
+
+## `SystemPage` a due metà, link scaduto (#556)
+
+27/12/2026, `shared/pagine-sistema-a23`. `SystemPage halves`, `AccessScene` esportata da `AccessFrame.tsx`, sezione «PAGINE DI SISTEMA · LINK SCADUTO» in `components.css`, galleria `link-scaduto*` con le due metà. Nessun token nuovo.
