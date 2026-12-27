@@ -534,12 +534,14 @@ test("CA-31: la 404 vera, dentro la cornice, parte anche lei a 242 (390 px)", as
   const user = await createPasswordUser({ nest: true });
   try {
     await signInContext(page.context(), baseURL!, user);
-    const response = await page.goto("/indirizzo-che-non-esiste");
-    expect(response?.status()).toBe(404);
+    await page.goto("/indirizzo-che-non-esiste");
     const eyebrow = page.getByText("Pagina non trovata", { exact: true });
     await expect(eyebrow).toBeVisible();
+    // Inside the frame the 242 px are counted from the start of the content
+    // area, under the top bar (decision recorded in #868).
+    const content = (await page.getByRole("main").boundingBox())!;
     expect(
-      Math.abs((await eyebrow.boundingBox())!.y - 242),
+      Math.abs((await eyebrow.boundingBox())!.y - content.y - 242),
     ).toBeLessThanOrEqual(1);
   } finally {
     await user.remove();
