@@ -41,6 +41,8 @@ const START: State = {
 };
 
 export type Oggi = State & {
+  /** A new reading is going on while the page already shows data */
+  reading: boolean;
   retrying: boolean;
   retry: () => void;
 };
@@ -55,6 +57,7 @@ export type Oggi = State & {
 export function useOggi(todayKey: string): Oggi {
   const [state, setState] = useState<State>(START);
   const [retrying, setRetrying] = useState(false);
+  const [reading, setReading] = useState(false);
   const clientRef = useRef<Client | null>(null);
   const dataRef = useRef<OggiData | null>(null);
   const todayKeyRef = useRef(todayKey);
@@ -64,6 +67,7 @@ export function useOggi(todayKey: string): Oggi {
   const refresh = useCallback(async (): Promise<void> => {
     clientRef.current ??= createClient();
     const mine = ++sequence.current;
+    if (dataRef.current) setReading(true);
     const result = await readOggi(
       clientRef.current,
       todayKeyRef.current,
@@ -71,6 +75,7 @@ export function useOggi(todayKey: string): Oggi {
     );
     // A newer reading wins.
     if (mine !== sequence.current) return;
+    setReading(false);
     if (result.ok) {
       dataRef.current = result.data;
       setState({
@@ -139,8 +144,14 @@ export function useOggi(todayKey: string): Oggi {
     const onVisible = () => {
       if (document.visibilityState === "visible") reload();
     };
+    // Back online: the old failure says nothing any more, the page reads again
+    // and the notice of the failed update comes back only if this one fails.
+    const onOnline = () => {
+      setState((previous) => ({ ...previous, stale: false }));
+      reload();
+    };
     document.addEventListener("visibilitychange", onVisible);
-    window.addEventListener("online", reload);
+    window.addEventListener("online", onOnline);
     const kinds: ListKind[] = ["todos", "deadlines", "shopping"];
     const stops = kinds.map((kind) => subscribeListsChanged(kind, reload));
     stops.push(subscribeEventsChanged(reload));
@@ -149,7 +160,7 @@ export function useOggi(todayKey: string): Oggi {
     stops.push(subscribePendingChecks(reload));
     return () => {
       document.removeEventListener("visibilitychange", onVisible);
-      window.removeEventListener("online", reload);
+      window.removeEventListener("online", onOnline);
       stops.forEach((stop) => stop());
     };
   }, []);
@@ -247,5 +258,5 @@ export function useOggi(todayKey: string): Oggi {
     })();
   }, []);
 
-  return { ...state, retrying, retry };
+  return { ...state, reading, retrying, retry };
 }

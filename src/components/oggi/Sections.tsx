@@ -526,28 +526,6 @@ function SkeletonRow() {
   );
 }
 
-/**
- * What the phone shows under the date and the greeting while the first
- * reading is going on (og1-12): three counts, the bar of the title and four
- * rows. The same measures as the real content.
- */
-export function OggiSkeleton() {
-  return (
-    <SkeletonGroup label={it.loading} className="scheletro-oggi__gruppo">
-      <div className="scheletro-oggi__conti">
-        <Skeleton className="scheletro-oggi__conto" />
-        <Skeleton className="scheletro-oggi__conto" />
-        <Skeleton className="scheletro-oggi__conto" />
-      </div>
-      <Skeleton className="scheletro-oggi__titolo" />
-      <SkeletonRow />
-      <SkeletonRow />
-      <SkeletonRow />
-      <SkeletonRow />
-    </SkeletonGroup>
-  );
-}
-
 /** The counts of the computer while loading: a dash over the label (06). */
 export function CountsPlaceholder() {
   const labels = [

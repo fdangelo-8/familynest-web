@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { waitForAnimationsToEnd } from "../fixtures/animations";
 import { signInAs, skipReason, usersConfigured } from "../fixtures/auth";
 
 // Accessibility of corrections 6-13 (#67, CA-34). The signed-in part needs
@@ -8,6 +9,9 @@ import { signInAs, skipReason, usersConfigured } from "../fixtures/auth";
 test.use({ locale: "it-IT", timezoneId: "Europe/Rome" });
 
 async function expectNoBlocking(page: Page) {
+  // The content fades in over the skeleton: read halfway, a text has less
+  // contrast than on the page (4.42 on /oggi, #1007).
+  await waitForAnimationsToEnd(page);
   const results = await new AxeBuilder({ page }).analyze();
   expect(
     results.violations.filter((v) =>
@@ -27,6 +31,8 @@ test.describe("CA-34: cornice con Vai al contenuto", () => {
       await signInAs(context, baseURL!, "A");
       await page.goto(route);
       await expect(page.getByRole("main")).toBeVisible();
+      // The skeleton is gone: the fade of the content has started, or ended.
+      await expect(page.locator('[aria-busy="true"]:visible')).toHaveCount(0);
       await expectNoBlocking(page);
       await page.keyboard.press("Tab");
       await expect(

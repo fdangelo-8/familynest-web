@@ -16,6 +16,10 @@ export const ICONS_QUERY =
 /** The computer shape with the full bar. */
 export const FULL_QUERY = "(min-width: 1280px) and (min-height: 600px)";
 
+/** A tablet held upright: the wide scene of Oggi (A1c, #1007). */
+export const TABLET_PORTRAIT_QUERY =
+  "(min-width: 768px) and (max-width: 899px) and (min-height: 600px)";
+
 export type ShellLayout = "telefono" | "icone" | "intera";
 
 /** The layout of the frame for the current window. */
@@ -33,6 +37,21 @@ function subscribe(notify: () => void): () => void {
   return () => {
     for (const list of lists) list.removeEventListener("change", notify);
   };
+}
+
+function subscribeTablet(notify: () => void): () => void {
+  const list = window.matchMedia(TABLET_PORTRAIT_QUERY);
+  list.addEventListener("change", notify);
+  return () => list.removeEventListener("change", notify);
+}
+
+/** True for a tablet held upright; false on the server. */
+export function useTabletPortrait(): boolean {
+  return useSyncExternalStore(
+    subscribeTablet,
+    () => window.matchMedia(TABLET_PORTRAIT_QUERY).matches,
+    () => false,
+  );
 }
 
 /** The server cannot know the window: the first render is the phone. */

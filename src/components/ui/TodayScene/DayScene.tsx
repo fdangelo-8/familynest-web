@@ -69,6 +69,16 @@ function Picture({ shape, moment, gradientId }: PictureProps) {
         fill={colors.window}
       />
       <path d={measures.hillFront} fill={colors.hillFront} />
+      {shape === "telefono" ? (
+        // The front hill goes on under the drawing: it is seen only where the
+        // page lets the picture overflow (A1c, #1007, under the sheet).
+        <rect
+          y="299"
+          width={measures.width}
+          height="60"
+          fill={colors.hillFront}
+        />
+      ) : null}
     </svg>
   );
 }
