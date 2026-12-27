@@ -204,13 +204,20 @@ test.describe("la giornata: dove portano le righe", () => {
     page,
     baseURL,
     casa,
-  }) => {
+  }, info) => {
     const swimId = await createSwim(casa);
     await open(page, baseURL, casa, "Marco", { lens: "io" });
     const day = dayRegion(page);
+    // With the computer shape the row opens the panel on Oggi (#1024); on the
+    // phone it still goes to the page of the event.
     await expect(
       day.getByRole("link", { name: /Nuoto Sofia/ }),
-    ).toHaveAttribute("href", `/impegni/${swimId}?giorno=${T}`);
+    ).toHaveAttribute(
+      "href",
+      info.project.name === "mobile"
+        ? `/impegni/${swimId}?giorno=${T}`
+        : `/oggi?impegno=${swimId}&giorno-impegno=${T}`,
+    );
     await expect(
       day.getByRole("link", { name: /Liberi insieme/ }),
     ).toHaveAttribute("href", `/calendario?settimana=${mondayOf(T)}`);
