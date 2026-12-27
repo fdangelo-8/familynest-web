@@ -27,7 +27,6 @@ export async function forgetLinkAddress(): Promise<void> {
   try {
     await fetch(ROUTE, {
       method: "DELETE",
-      keepalive: true,
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
   } catch {
