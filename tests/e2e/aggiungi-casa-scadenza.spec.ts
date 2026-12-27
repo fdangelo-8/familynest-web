@@ -215,6 +215,37 @@ test.describe("Nuova scadenza", () => {
     expect(await deadlinesOf(casa, "Marco")).toHaveLength(0);
   });
 
+  test("numero sbagliato: il messaggio è in vista nel corpo del foglio", async ({
+    page,
+    baseURL,
+    casa,
+  }, testInfo) => {
+    const mobile = testInfo.project.name === "mobile";
+    await page.setViewportSize(
+      mobile ? { width: 390, height: 844 } : { width: 1280, height: 800 },
+    );
+    await openNew(page, baseURL, casa, "Marco");
+    await what(page).fill("Bollo auto");
+    await pickDay(when(page), "2026-12-07");
+    await newSheet(page)
+      .getByRole("button", { name: /^Si ripete/ })
+      .click();
+    const number = newSheet(page).getByRole("textbox", {
+      name: "Numero di giorni",
+    });
+    await number.fill("400");
+    await add(page).click();
+
+    await expect(number).toBeFocused();
+    // In view means inside the part that scrolls, not under the foot.
+    await expect(
+      newSheet(page).getByText("Scrivi un numero di giorni da 1 a 365.", {
+        exact: true,
+      }),
+    ).toBeInViewport({ ratio: 1 });
+    expect(await deadlinesOf(casa, "Marco")).toHaveLength(0);
+  });
+
   test("passare dal numero con Tab non cambia «Si ripete»; il clic sì", async ({
     page,
     baseURL,
@@ -347,6 +378,15 @@ test.describe("Nuova scadenza", () => {
     await mark.click();
     const cancel = foot.getByRole("button", { name: "Annulla", exact: true });
     await expect(cancel).toBeVisible();
+    // «Conferma la prossima» stays on one line, as tall as the other (#1088)
+    await page.setViewportSize({ width: 390, height: 844 });
+    const confirm = foot.getByRole("button", {
+      name: "Conferma la prossima",
+      exact: true,
+    });
+    await expect
+      .poll(async () => Math.round((await confirm.boundingBox())!.height))
+      .toBe(52);
     await page.addStyleTag({ content: "html { font-size: 200%; }" });
     expect(
       await cancel.evaluate((el) => el.scrollWidth - el.clientWidth),

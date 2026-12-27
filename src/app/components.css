@@ -16225,6 +16225,18 @@ html[data-splash="lunga"] .splash,
 .casa-colonna[data-casa-column="scadenze"] > .avviso {
   margin-block-start: var(--space-3);
 }
+/* Elenco: la riga sotto è testo di corpo (#1088) */
+.casa-colonna[data-casa-column="scadenze"] .riga-lista__info {
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-line);
+}
+/* Pagina, piede a due pulsanti su telefono: meno spazio ai lati, così
+   «Conferma la prossima» sta su una riga a 390 (#1088) */
+@media (max-width: 899px), (max-height: 599px) {
+  .pagina--scadenza .piede-pagina--due > * {
+    padding-inline: var(--space-2);
+  }
+}
 /* Testo grande (#313): il titolo va a capo nella sua colonna, la coda resta
    al lato */
 .riga-lista--2.riga-lista--data .riga-lista__testo {

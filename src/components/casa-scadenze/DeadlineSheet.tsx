@@ -231,7 +231,14 @@ export function DeadlineSheet({
   useEffect(() => {
     if (!focusDaysRef.current) return;
     focusDaysRef.current = false;
-    document.getElementById(daysId)?.focus();
+    const field = document.getElementById(daysId);
+    field?.focus();
+    // The message is under the box: in a short window the focus alone leaves it
+    // below the foot of the sheet.
+    const errorId = field?.getAttribute("aria-describedby");
+    if (errorId) {
+      document.getElementById(errorId)?.scrollIntoView({ block: "nearest" });
+    }
   }, [daysAttempt, daysId]);
 
   const record = edit.status === "ready" ? edit.record : null;
