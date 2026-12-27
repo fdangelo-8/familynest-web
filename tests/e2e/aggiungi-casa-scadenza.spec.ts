@@ -1,282 +1,243 @@
-import { expect, test } from "../fixtures/casa";
-import { expectDay } from "../fixtures/campi-data-ora";
+import type { Page } from "@playwright/test";
+import { expect, test, type CasaNest } from "../fixtures/casa";
 import {
-  GONE_TITLE,
-  PRIVATE,
-  SHARED,
+  assigneesOf,
   deadlinesOf,
-  editUrl,
-  expectCard,
-  expectNames,
-  goneMessage,
-  labelText,
-  openAddFromToday as openAddOnType,
-  openDirect,
-  pauseClock,
+  holdRpc,
+  idsOf,
   secondBrowser,
-  sheet,
-  toastOf,
   toastWith,
 } from "../fixtures/aggiungi-casa";
 
-// Aggiungi · Scadenza (#22): creation (CA-27 ... CA-34), «Solo io» (CA-65,
-// CA-66) and the preview card (CA-73). The browser clock is fixed at Tuesday 20
-// October 2026, 15:52 in Rome ([OR]). Every test builds its own throwaway Nests.
-// No test uses a health-related deadline (D1).
+// The sheet «Nuova scadenza» (A9, #542): creation, validation, «Solo io» and
+// the old address of Aggiungi. The browser clock is fixed at Tuesday 20 October
+// 2026, 15:52 in Rome. Every test builds its own throwaway Nests. No test uses
+// a health-related deadline (D1).
 
 test.use({ locale: "it-IT", timezoneId: "Europe/Rome" });
 
-// The sheet no longer works out the type from the phrase (A2, #535): it opens
-// on «Scadenza» from its address.
-const openAddFromToday: typeof openAddOnType = (page, baseURL, nest, who, o) =>
-  openAddOnType(page, baseURL, nest, who, { ...o, type: "scadenza" });
+const NOW = new Date("2026-10-20T13:52:00Z");
 
-const PHRASE = "bollo auto scade il 7 dicembre";
+const newSheet = (page: Page) =>
+  page.getByRole("dialog", { name: "Nuova scadenza" });
+const what = (page: Page) =>
+  newSheet(page).getByLabel("Che cosa scade", { exact: true });
+const when = (page: Page) =>
+  newSheet(page).getByLabel("Quando", { exact: true });
+const add = (page: Page) =>
+  newSheet(page).getByRole("button", { name: "Aggiungi", exact: true });
+const change = (page: Page, row: string) =>
+  newSheet(page).getByRole("button", { name: `Cambia ${row}`, exact: true });
+const sub = (page: Page, name: string) =>
+  page.getByRole("dialog", { name, exact: true });
+const done = (page: Page, name: string) =>
+  sub(page, name).getByRole("button", { name: "Fatto", exact: true });
 
-test.describe("Aggiungi · Scadenza · creazione", () => {
-  test("CA-27: «bollo auto scade il 7 dicembre» mostra la scheda, i tre avvisi scelti, «Tu» e «Aggiungi alle scadenze»", async ({
+async function openNew(
+  page: Page,
+  baseURL: string | undefined,
+  nest: CasaNest,
+  who: string,
+  path = "/casa/scadenze",
+) {
+  await page.clock.install({ time: NOW });
+  await nest.signIn(page, baseURL, who);
+  await page.goto(path);
+  if (path === "/casa/scadenze") {
+    await page
+      .getByRole("button", { name: "Nuova scadenza", exact: true })
+      .click();
+  }
+  await expect(what(page)).toBeVisible({ timeout: 20_000 });
+}
+
+test.describe("Nuova scadenza", () => {
+  test("valori di partenza, e «Aggiungi» spento finché mancano cosa e quando", async ({
     page,
     baseURL,
     casa,
   }) => {
-    await openAddFromToday(page, baseURL, casa, "Marco");
-    const s = sheet(page);
-    await s.field.fill(PHRASE);
-
-    await expectCard(page, {
-      number: "48",
-      unit: "giorni",
-      day: "Lunedì 7 dicembre",
-      title: "Bollo auto",
-    });
-    await expectDay(s.date, "2026-12-07");
-    for (const name of ["30 giorni prima", "7 giorni", "1 giorno"]) {
-      await expect(s.reminder(name)).toHaveAttribute("aria-pressed", "true");
+    await openNew(page, baseURL, casa, "Marco");
+    const s = newSheet(page);
+    await expect(add(page)).toBeDisabled();
+    await what(page).fill("Bollo auto");
+    await expect(add(page)).toBeDisabled();
+    await when(page).fill("2026-12-07");
+    await expect(add(page)).toBeEnabled();
+    for (const value of [
+      "Tutta la casa",
+      "30 giorni, 7 giorni e 1 giorno prima",
+      "Tutti gli adulti",
+      "Tutti in casa",
+      "Mai",
+    ]) {
+      await expect(s.getByText(value, { exact: true })).toBeVisible();
     }
-    await expect(s.reminder("Il giorno stesso")).toHaveAttribute(
-      "aria-pressed",
-      "false",
-    );
-    await expect(s.person("Tu")).toHaveAttribute("aria-pressed", "true");
-    await expect(s.button("Aggiungi alle scadenze")).toBeVisible();
   });
 
-  test("CA-28: la scheda conta i giorni fino a 60 e poi i mesi interi", async ({
+  test("salvare crea la scadenza con gli avvisi 30, 7 e 1 e dice quale", async ({
     page,
     baseURL,
     casa,
   }) => {
-    await openAddFromToday(page, baseURL, casa, "Marco");
-    const s = sheet(page);
-    await s.type("Scadenza").click();
+    await openNew(page, baseURL, casa, "Marco");
+    await what(page).fill("Bollo auto");
+    await when(page).fill("2026-12-07");
+    await add(page).click();
 
-    await s.field.fill("assicurazione della casa scade il 20 gennaio");
-    await expectCard(page, {
-      number: "3",
-      unit: "mesi",
-      day: "Mercoledì 20 gennaio 2027",
-    });
-    await s.field.fill("assicurazione della casa scade il 19 dicembre");
-    await expectCard(page, { number: "60", unit: "giorni" });
-    await s.field.fill("assicurazione della casa scade il 20 dicembre");
-    await expectCard(page, { number: "2", unit: "mesi" });
-    await s.field.fill("assicurazione della casa scade domani");
-    await expectCard(page, { number: "1", unit: "giorno" });
-  });
-
-  test("CA-29: togliere «1 giorno» e scegliere «Il giorno stesso» salva avvisi 30, 7 e 0, con il toast e «Annulla»", async ({
-    page,
-    baseURL,
-    casa,
-  }) => {
-    await openAddFromToday(page, baseURL, casa, "Marco");
-    const s = sheet(page);
-    await s.field.fill(PHRASE);
-    await s.reminder("1 giorno").click();
-    await s.reminder("Il giorno stesso").click();
-    await expect(s.reminder("1 giorno")).toHaveAttribute(
-      "aria-pressed",
-      "false",
-    );
-    await expect(s.reminder("Il giorno stesso")).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    await s.button("Aggiungi alle scadenze").click();
-
-    await expect(s.dialog).toHaveCount(0);
-    const toast = toastWith(page, "Aggiunta alle scadenze: Bollo auto.");
-    await expect(toast).toBeVisible();
-    await expect(toast.getByRole("button", { name: "Annulla" })).toBeVisible();
-
+    await expect(newSheet(page)).toHaveCount(0);
+    await expect(
+      toastWith(page, "Aggiunta. Bollo auto, 7 dicembre."),
+    ).toBeVisible();
     const rows = await deadlinesOf(casa, "Marco");
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({
       title: "Bollo auto",
       due_date: "2026-12-07",
-      assignee_member_id: casa.members["Marco"],
       for_member_id: null,
       is_private: false,
       note: null,
     });
     expect([...rows[0]!.reminder_days].sort((a, b) => b - a)).toEqual([
-      30, 7, 0,
+      30, 7, 1,
     ]);
   });
 
-  test("CA-30: «rinnovo carta d'identità di Sofia il 15 marzo» sceglie Scadenza e salva «riguarda» Sofia", async ({
+  test("«Riguarda» e «Avviso» si scelgono nei fogli piccoli e si salvano", async ({
     page,
     baseURL,
     casa,
   }) => {
-    await openAddFromToday(page, baseURL, casa, "Marco");
-    const s = sheet(page);
-    await s.field.fill("rinnovo carta d'identità di Sofia il 15 marzo");
+    await openNew(page, baseURL, casa, "Marco");
+    await what(page).fill("Rinnovo carta d'identità");
+    await when(page).fill("2027-03-15");
 
-    await expect(s.type("Scadenza")).toHaveAttribute("aria-pressed", "true");
-    await expect(labelText(page, /Sofia$/)).toBeVisible();
-    await s.button("Aggiungi alle scadenze").click();
+    await change(page, "Riguarda").click();
+    const about = sub(page, "Riguarda");
+    await about.getByRole("radio", { name: "Sofia", exact: true }).click();
+    await done(page, "Riguarda").click();
+    await expect(about).toHaveCount(0);
+    await expect(change(page, "Riguarda")).toBeFocused();
 
-    await expect(toastOf(page)).toBeVisible();
-    const rows = await deadlinesOf(casa, "Marco");
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({
-      title: "Rinnovo carta d'identità di Sofia",
-      due_date: "2027-03-15",
-      for_member_id: casa.members["Sofia"],
-    });
-  });
-
-  test("CA-31: «Laura deve pagare il bollo il 7 dicembre» sceglie Scadenza e «Laura» tra chi se ne occupa", async ({
-    page,
-    baseURL,
-    casa,
-  }) => {
-    await openAddFromToday(page, baseURL, casa, "Marco");
-    const s = sheet(page);
-    await s.field.fill("Laura deve pagare il bollo il 7 dicembre");
-
-    await expect(s.type("Scadenza")).toHaveAttribute("aria-pressed", "true");
-    await expect(s.person("Laura")).toHaveAttribute("aria-pressed", "true");
-    await expect(s.person("Tu")).toHaveAttribute("aria-pressed", "false");
-  });
-
-  test("CA-32: senza data, senza titolo o con data passata la scadenza non si salva e dà l'errore giusto", async ({
-    page,
-    baseURL,
-    casa,
-  }) => {
-    await openAddFromToday(page, baseURL, casa, "Marco");
-    const s = sheet(page);
-    await s.type("Scadenza").click();
-
-    // #333: the date error is under «Data», with the focus on the field
-    await s.field.fill("passaporto");
-    await s.button("Aggiungi alle scadenze").click();
-    await s.expectDateError("Manca la data: sceglila o scrivila nella frase.");
-
-    await s.field.fill("scade il 7 dicembre");
-    await s.button("Aggiungi alle scadenze").click();
-    await s.expectError(
-      "Manca cosa scade: scrivi per esempio «bollo auto scade il 7 dicembre».",
-    );
-
-    await s.field.fill("passaporto scade il 1/3/2026");
-    await s.button("Aggiungi alle scadenze").click();
-    await s.expectDateError(
-      "Questa data è già passata: scegli una data da oggi in poi.",
-    );
-
-    await expect(s.dialog).toBeVisible();
-    expect(await deadlinesOf(casa, "Marco")).toHaveLength(0);
-  });
-
-  test("CA-33: togliendo tutti e quattro gli avvisi la scadenza si salva senza avvisi", async ({
-    page,
-    baseURL,
-    casa,
-  }) => {
-    await openAddFromToday(page, baseURL, casa, "Marco");
-    const s = sheet(page);
-    await s.type("Scadenza").click();
-    await s.field.fill(PHRASE);
-    for (const name of ["30 giorni prima", "7 giorni", "1 giorno"]) {
-      await s.reminder(name).click();
+    await change(page, "Avviso").click();
+    const reminder = sub(page, "Avviso");
+    for (const name of [
+      "30 giorni prima",
+      "7 giorni prima",
+      "1 giorno prima",
+    ]) {
+      await reminder.getByRole("button", { name, exact: true }).click();
     }
-    await expect(s.remind.locator('[aria-pressed="true"]')).toHaveCount(0);
-    await s.button("Aggiungi alle scadenze").click();
-
+    await done(page, "Avviso").click();
     await expect(
-      toastWith(page, "Aggiunta alle scadenze: Bollo auto."),
+      newSheet(page).getByText("Nessun avviso", { exact: true }),
     ).toBeVisible();
+
+    await add(page).click();
+    await expect(newSheet(page)).toHaveCount(0);
     const rows = await deadlinesOf(casa, "Marco");
     expect(rows).toHaveLength(1);
+    expect(rows[0]!.for_member_id).toBe(casa.members["Sofia"]);
     expect(rows[0]!.reminder_days).toEqual([]);
   });
 
-  test("CA-34: «Annulla» nel toast toglie la scadenza appena creata", async ({
+  test("una data passata dà l'errore sotto «Quando», col fuoco lì", async ({
     page,
     baseURL,
     casa,
   }) => {
-    await openAddFromToday(page, baseURL, casa, "Marco");
-    const s = sheet(page);
-    await s.field.fill(PHRASE);
-    await s.button("Aggiungi alle scadenze").click();
-    const toast = toastWith(page, "Aggiunta alle scadenze: Bollo auto.");
-    await expect(toast).toBeVisible();
+    await openNew(page, baseURL, casa, "Marco");
+    await what(page).fill("Passaporto");
+    await when(page).fill("2026-03-01");
+    await add(page).click();
+    await expect(when(page)).toHaveAttribute("aria-invalid", "true");
+    await expect(when(page)).toHaveAccessibleDescription(
+      /Questa data è già passata: scegli una data da oggi in poi\.$/,
+    );
+    await expect(when(page)).toBeFocused();
+    expect(await deadlinesOf(casa, "Marco")).toHaveLength(0);
+  });
+
+  test("una data oltre il 2100 dà l'errore sotto «Quando»", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    await openNew(page, baseURL, casa, "Marco");
+    await what(page).fill("Passaporto");
+    await when(page).fill("2101-01-01");
+    await add(page).click();
+    await expect(when(page)).toHaveAccessibleDescription(
+      /Scegli una data entro il 2100\.$/,
+    );
+    expect(await deadlinesOf(casa, "Marco")).toHaveLength(0);
+  });
+
+  test("«A chi»: scegliendo Marco e Laura l'avviso è di tutti e due", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    await openNew(page, baseURL, casa, "Marco");
+    await what(page).fill("Bollo auto");
+    await when(page).fill("2026-12-07");
+    await change(page, "A chi").click();
+    const to = sub(page, "A chi");
+    for (const name of ["Marco", "Laura"]) {
+      await to.getByRole("button", { name, exact: true }).click();
+    }
+    await done(page, "A chi").click();
+    await add(page).click();
+    await expect(newSheet(page)).toHaveCount(0);
+    const rows = await deadlinesOf(casa, "Marco");
+    expect(rows).toHaveLength(1);
+    expect(await assigneesOf(casa, "Marco", "deadline", rows[0]!.id)).toEqual(
+      idsOf(casa, ["Marco", "Laura"]),
+    );
+  });
+
+  test("doppio invio: il secondo tocco non crea due scadenze", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    await openNew(page, baseURL, casa, "Marco");
+    await what(page).fill("Bollo auto");
+    await when(page).fill("2026-12-07");
+    const hold = await holdRpc(page, "create_deadline");
+    await add(page).click();
+    await expect(add(page)).toHaveAttribute("aria-busy", "true");
+    await add(page).click({ force: true });
+    hold.release();
+    await expect(newSheet(page)).toHaveCount(0);
+    expect(hold.calls()).toBe(1);
     expect(await deadlinesOf(casa, "Marco")).toHaveLength(1);
-
-    await pauseClock(page);
-    await toast.getByRole("button", { name: "Annulla" }).click();
-    await expect(toastOf(page)).toHaveCount(0);
-    await expect
-      .poll(async () => (await deadlinesOf(casa, "Marco")).length)
-      .toBe(0);
-  });
-});
-
-test.describe("Aggiungi · Scadenza · «Solo io»", () => {
-  test("CA-65: nella scadenza «Lo vedo solo io» lascia scelto solo «Tu»", async ({
-    page,
-    baseURL,
-    casa,
-  }) => {
-    await openAddFromToday(page, baseURL, casa, "Marco");
-    const s = sheet(page);
-    await s.field.fill("Laura deve pagare il bollo il 7 dicembre");
-    await s.expectVoice(SHARED);
-    await expect(s.person("Laura")).toHaveAttribute("aria-pressed", "true");
-
-    await s.voice(PRIVATE).click();
-    await s.expectVoice(PRIVATE);
-    await expect(s.person("Tu")).toHaveAttribute("aria-pressed", "true");
-    await expect(s.person("Laura")).toHaveAttribute("aria-pressed", "false");
-    await expectNames(s.who, ["Tu", "Laura", "Sofia", "Tommaso"]);
   });
 
-  test("CA-66: la scadenza «Solo io» di Paolo è privata: Giulia non la legge e il suo indirizzo di modifica dice «non c'è più»", async ({
+  test("«Solo io»: l'avviso è solo di chi scrive e l'altro adulto non la legge", async ({
     page,
     browser,
     baseURL,
     bianchi,
   }, testInfo) => {
-    await openAddFromToday(page, baseURL, bianchi, "Paolo");
-    const s = sheet(page);
-    await s.field.fill("assicurazione della casa scade il 20 gennaio");
-    await s.voice(PRIVATE).click();
-    await s.expectVoice(PRIVATE);
-    await s.button("Aggiungi alle scadenze").click();
+    await openNew(page, baseURL, bianchi, "Paolo");
+    await what(page).fill("Assicurazione della casa");
+    await when(page).fill("2027-01-20");
+    await change(page, "Chi lo vede").click();
+    await sub(page, "Chi lo vede")
+      .getByText("Solo io", { exact: true })
+      .click();
+    await done(page, "Chi lo vede").click();
     await expect(
-      toastWith(page, "Aggiunta alle scadenze: Assicurazione della casa."),
+      newSheet(page).getByText("Solo tu", { exact: true }),
     ).toBeVisible();
+    await expect(change(page, "A chi")).toHaveCount(0);
+    await add(page).click();
+    await expect(newSheet(page)).toHaveCount(0);
 
     const mine = await deadlinesOf(bianchi, "Paolo");
     expect(mine).toHaveLength(1);
-    expect(mine[0]).toMatchObject({
-      is_private: true,
-      assignee_member_id: bianchi.members["Paolo"],
-    });
+    expect(mine[0]!.is_private).toBe(true);
     expect(await deadlinesOf(bianchi, "Giulia")).toHaveLength(0);
 
     const giulia = await secondBrowser(
@@ -285,19 +246,12 @@ test.describe("Aggiungi · Scadenza · «Solo io»", () => {
       testInfo.project.use.viewport,
     );
     try {
-      await openDirect(
-        giulia.page,
-        baseURL,
-        bianchi,
-        "Giulia",
-        editUrl(mine[0]!.id),
-        { mode: "edit", ready: goneMessage },
-      );
+      await giulia.page.clock.install({ time: NOW });
+      await bianchi.signIn(giulia.page, baseURL, "Giulia");
+      await giulia.page.goto(`/casa/scadenze/${mine[0]!.id}`);
       await expect(
-        sheet(giulia.page, "edit").dialog.getByText(GONE_TITLE, {
-          exact: true,
-        }),
-      ).toBeVisible();
+        giulia.page.getByText("Questa cosa non c'è più", { exact: true }),
+      ).toBeVisible({ timeout: 20_000 });
       await expect(
         giulia.page.getByText("Assicurazione della casa"),
       ).toHaveCount(0);
@@ -305,33 +259,14 @@ test.describe("Aggiungi · Scadenza · «Solo io»", () => {
       await giulia.context.close();
     }
   });
-});
 
-test.describe("Aggiungi · Scadenza · anteprima", () => {
-  test("CA-73: la scheda mostra «Oggi» senza unità e «, urgente» solo sotto i 14 giorni", async ({
+  test("/aggiungi?tipo=scadenza apre lo stesso foglio", async ({
     page,
     baseURL,
     casa,
   }) => {
-    await openAddFromToday(page, baseURL, casa, "Marco");
-    const s = sheet(page);
-    await s.type("Scadenza").click();
-
-    await s.field.fill("bollo auto scade oggi");
-    await expect(s.card.locator(".riga-scadenza__numero")).toHaveText(
-      /^Oggi\b/,
-    );
-    await expect(s.card.locator(".riga-scadenza__giorni")).toHaveText(
-      /^Oggi\s*,\s*urgente$/,
-    );
-    await expect(s.card.getByText(/urgente/)).toHaveCount(1);
-
-    await s.field.fill("scade il 7 dicembre");
-    await expect(s.card.locator(".riga-scadenza__numero")).toHaveText(/^48$/);
-    await expect(s.card.getByText(/urgente/)).toHaveCount(0);
-
-    await s.field.fill("scade il 30 ottobre");
-    await expect(s.card.locator(".riga-scadenza__numero")).toHaveText(/^10\b/);
-    await expect(s.card.getByText(/urgente/)).toHaveCount(1);
+    await openNew(page, baseURL, casa, "Marco", "/aggiungi?tipo=scadenza");
+    await expect(add(page)).toBeDisabled();
+    await expect(page.getByRole("dialog")).toHaveCount(1);
   });
 });

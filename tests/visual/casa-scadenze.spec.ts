@@ -129,15 +129,9 @@ test("caricamento", async ({ page }) => {
 
 test("errore di lettura", async ({ page }) => {
   await open(page, { reads: "error" }, false);
-  // Phone: the error of the page. Desktop: the error inside the column.
-  if ((page.viewportSize()?.width ?? 0) < 1024) {
-    await expect(
-      page.getByRole("heading", { name: "Questa pagina non si è caricata" }),
-    ).toBeVisible();
-  } else {
-    await expect(
-      page.getByText("Non riusciamo a caricare le scadenze."),
-    ).toBeVisible();
-  }
+  // The error is inside the column, on the phone too (A9).
+  await expect(
+    page.getByText("Non riusciamo a caricare le scadenze."),
+  ).toBeVisible();
   await shoot(page, "errore.png");
 });

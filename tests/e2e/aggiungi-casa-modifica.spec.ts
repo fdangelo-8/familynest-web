@@ -10,7 +10,6 @@ import {
   deleteRow,
   editUrl,
   expectGone,
-  expectCard,
   goneMessage,
   assigneesOf,
   holdRequests,
@@ -456,49 +455,6 @@ test.describe("Aggiungi · modifica · «Annulla» dopo «Salva»", () => {
     await expect(toastOf(page)).toHaveCount(0);
   });
 
-  test("CA-60: «Annulla» dopo la modifica di una scadenza rimette data, avvisi e visibilità di prima", async ({
-    page,
-    baseURL,
-    casa,
-  }) => {
-    const id = await seedDeadline(casa, "Marco", {
-      title: BOLLO,
-      due: "2026-12-07",
-      reminders: [30, 7, 1],
-      assignee: "Marco",
-    });
-    await openDirect(page, baseURL, casa, "Marco", editUrl(id), {
-      mode: "edit",
-    });
-    const s = sheet(page, "edit");
-    await s.voice(PRIVATE).click();
-    await s.expectVoice(PRIVATE);
-    await s.reminder("7 giorni").click();
-    await s.field.fill("Bollo auto scade il 9 dicembre");
-    await s.button("Salva").click();
-
-    const toast = toastWith(page, "Modifiche salvate.");
-    await expect(toast).toBeVisible();
-    await expect
-      .poll(async () => (await deadlinesOf(casa, "Marco"))[0]?.due_date)
-      .toBe("2026-12-09");
-
-    await pauseClock(page);
-    await toast.getByRole("button", { name: "Annulla" }).click();
-    await expect
-      .poll(async () => {
-        const [row] = await deadlinesOf(casa, "Marco");
-        return row
-          ? [
-              row.due_date,
-              [...row.reminder_days].sort((a, b) => b - a),
-              row.is_private,
-            ]
-          : null;
-      })
-      .toEqual(["2026-12-07", [30, 7, 1], false]);
-  });
-
   test("CA-61: «Annulla» dopo aver reso condivisa una cosa «Solo io» la rende di nuovo privata", async ({
     page,
     baseURL,
@@ -595,6 +551,14 @@ test.describe("Aggiungi · modifica · «Annulla» dopo «Salva»", () => {
 // ---------------------------------------------------------- Scadenze in modifica
 
 test.describe("Aggiungi · modifica · Scadenza", () => {
+  const deadlineSheet = (page: Page) =>
+    page.getByRole("dialog", { name: "Modifica scadenza", exact: true });
+
+  async function openAt(page: Page, url: string) {
+    await page.clock.install({ time: new Date("2026-10-20T13:52:00Z") });
+    await page.goto(url);
+  }
+
   test("CA-41: il foglio di modifica della scadenza mostra i valori salvati e salvare cambia data e titolo", async ({
     page,
     baseURL,
@@ -606,31 +570,34 @@ test.describe("Aggiungi · modifica · Scadenza", () => {
       reminders: [30, 7, 1],
       assignee: "Marco",
     });
-    await openDirect(page, baseURL, casa, "Marco", editUrl(id), {
-      mode: "edit",
-    });
-    const s = sheet(page, "edit");
+    await casa.signIn(page, baseURL, "Marco");
+    await openAt(page, editUrl(id));
+    const dialog = deadlineSheet(page);
+    const title = dialog.getByLabel("Che cosa scade", { exact: true });
+    const date = dialog.getByLabel("Quando", { exact: true });
+    await expect(title).toHaveValue(BOLLO, { timeout: 20_000 });
+    await expect(date).toHaveValue("2026-12-07");
     await expect(
-      s.dialog.getByRole("heading", { name: "Modifica" }),
+      dialog.getByText("30 giorni, 7 giorni e 1 giorno prima", { exact: true }),
     ).toBeVisible();
-    await expectCard(page, { number: "48", unit: "giorni" });
-    await expect(s.field).toHaveValue(BOLLO);
-    for (const name of ["30 giorni prima", "7 giorni", "1 giorno"]) {
-      await expect(s.reminder(name)).toHaveAttribute("aria-pressed", "true");
-    }
 
-    await s.field.fill("Bollo auto scade il 9 dicembre");
-    await s.button("Salva").click();
+    await date.fill("2026-12-09");
+    await dialog.getByRole("button", { name: "Salva", exact: true }).click();
     await expect(toastWith(page, "Modifiche salvate.")).toBeVisible();
     await expect
       .poll(async () => {
         const [row] = await deadlinesOf(casa, "Marco");
-        return [row?.due_date, row?.title];
+        return [
+          row?.due_date,
+          row?.title,
+          [...(row?.reminder_days ?? [])].sort((a, b) => b - a),
+          row?.is_private,
+        ];
       })
-      .toEqual(["2026-12-09", BOLLO]);
+      .toEqual(["2026-12-09", BOLLO, [30, 7, 1], false]);
   });
 
-  test("CA-42: «Elimina scadenza» chiede conferma con il testo giusto, poi toglie la scadenza e mostra «Eliminato: Bollo auto.»", async ({
+  test("CA-42: «Elimina la scadenza» nella sua pagina chiede conferma, poi la toglie e mostra «Eliminato: Bollo auto»", async ({
     page,
     baseURL,
     casa,
@@ -640,11 +607,11 @@ test.describe("Aggiungi · modifica · Scadenza", () => {
       due: "2026-12-07",
       assignee: "Marco",
     });
-    await openDirect(page, baseURL, casa, "Marco", editUrl(id), {
-      mode: "edit",
-    });
-    const s = sheet(page, "edit");
-    await s.button("Elimina scadenza").click();
+    await casa.signIn(page, baseURL, "Marco");
+    await openAt(page, `/casa/scadenze/${id}`);
+    await page
+      .getByRole("button", { name: "Elimina la scadenza", exact: true })
+      .click();
 
     const confirm = confirmOf(page, BOLLO);
     await expect(confirm).toBeVisible();
@@ -652,14 +619,16 @@ test.describe("Aggiungi · modifica · Scadenza", () => {
     await expect(confirm).toHaveAccessibleDescription(
       "Sparisce dalle scadenze di tutto il Nest e non arriveranno più avvisi.",
     );
-    await confirm.getByRole("button", { name: "Elimina scadenza" }).click();
+    await confirm
+      .getByRole("button", { name: "Elimina la scadenza", exact: true })
+      .click();
 
-    await expect(s.dialog).toHaveCount(0);
-    await expect(toastWith(page, `Eliminato: ${BOLLO}.`)).toBeVisible();
+    await expect(page).toHaveURL(/\/casa\/scadenze$/);
+    await expect(toastWith(page, `Eliminato: ${BOLLO}`)).toBeVisible();
     expect(await deadlinesOf(casa, "Marco")).toHaveLength(0);
   });
 
-  test("CA-67: per una scadenza condivisa di Paolo Giulia vede le due voci ma non le cambia; Paolo con la sua «Solo io» vede il dialogo «tue scadenze»", async ({
+  test("CA-67: «Chi lo vede» di una scadenza di Paolo Giulia non lo cambia; Paolo con la sua «Solo io» vede il dialogo «tue scadenze»", async ({
     page,
     baseURL,
     bianchi,
@@ -675,19 +644,22 @@ test.describe("Aggiungi · modifica · Scadenza", () => {
       priv: true,
     });
 
-    await openDirect(page, baseURL, bianchi, "Giulia", editUrl(shared), {
-      mode: "edit",
-    });
-    const s = sheet(page, "edit");
-    await s.expectVoice(SHARED);
-    await expect(s.voice(PRIVATE)).toBeDisabled();
+    await bianchi.signIn(page, baseURL, "Giulia");
+    await openAt(page, editUrl(shared));
+    const dialog = deadlineSheet(page);
+    await expect(
+      dialog.getByText("Lo decide Paolo, che l'ha creata.", { exact: true }),
+    ).toBeVisible({ timeout: 20_000 });
+    await expect(
+      dialog.getByRole("button", { name: "Cambia Chi lo vede" }),
+    ).toHaveCount(0);
 
     // Same browser, Paolo's session now.
     await bianchi.signIn(page, baseURL, "Paolo");
-    await page.goto(editUrl(mine));
-    await waitForSheet(page, "edit");
-    await s.expectVoice(PRIVATE);
-    await s.button("Elimina scadenza").click();
+    await page.goto(`/casa/scadenze/${mine}`);
+    await page
+      .getByRole("button", { name: "Elimina la scadenza", exact: true })
+      .click();
     const confirm = confirmOf(page, "Assicurazione della casa");
     await expect(confirm).toBeVisible();
     await waitForAnimationsToEnd(page);
@@ -723,8 +695,11 @@ test.describe("Aggiungi · modifica · isolamento tra Nest", () => {
     await expect(page.getByText("Prenotare il campeggio")).toHaveCount(0);
 
     await page.goto(editUrl(deadline));
-    await expect(goneMessage(page)).toBeVisible({ timeout: 20_000 });
-    await expectGone(page);
+    await expect(
+      page
+        .getByRole("dialog", { name: "Modifica scadenza", exact: true })
+        .getByText("Questa cosa non c'è più", { exact: true }),
+    ).toBeVisible({ timeout: 20_000 });
     await expect(page.getByText("Assicurazione del camper")).toHaveCount(0);
   });
 

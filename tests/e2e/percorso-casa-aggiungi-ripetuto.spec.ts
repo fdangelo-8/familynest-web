@@ -34,6 +34,9 @@ async function openAddFromBar(page: Page): Promise<void> {
   await waitForSheet(page, "add");
 }
 
+const deadlineDialog = (page: Page) =>
+  page.getByRole("dialog", { name: "Nuova scadenza", exact: true });
+
 /** Opens «Nuovo impegno» from the entry of Oggi, writes a title and saves. */
 async function saveEventFromBar(page: Page): Promise<void> {
   await expect(async () => {
@@ -62,13 +65,9 @@ test.describe("Aggiungi più volte di seguito", () => {
     await page.goto("/casa/scadenze");
     await showColumn(page, "Scadenze");
     await column(page, "Scadenze")
-      .getByRole("link", { name: "Aggiungi una scadenza", exact: true })
+      .getByRole("button", { name: "Nuova scadenza", exact: true })
       .click();
-    await waitForSheet(page, "add");
-    await expect(sheet(page).type("Scadenza")).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    await expect(deadlineDialog(page)).toBeVisible();
   });
 
   test("percorso: con l'orologio vero, dalla barra, due cose di seguito: il foglio si apre la seconda volta", async ({
@@ -135,14 +134,18 @@ test.describe("Aggiungi più volte di seguito", () => {
     ).toBeVisible();
 
     await showColumn(page, "Scadenze");
-    await column(page, "Scadenze")
-      .getByRole("link", { name: "Aggiungi una scadenza", exact: true })
-      .click();
-    await waitForSheet(page, "add");
-    await expect(sheet(page).type("Scadenza")).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    const add = column(page, "Scadenze").getByRole("button", {
+      name: "Nuova scadenza",
+      exact: true,
+    });
+    await add.click();
+    await expect(deadlineDialog(page)).toBeVisible();
+    // Closing gives the focus back to what opened the sheet, and it opens again.
+    await page.keyboard.press("Escape");
+    await expect(deadlineDialog(page)).toHaveCount(0);
+    await expect(add).toBeFocused();
+    await add.click();
+    await expect(deadlineDialog(page)).toBeVisible();
   });
 
   test("percorso: dopo aver modificato una cosa da fare, il titolo di un'altra riga apre «Modifica» senza ricaricare", async ({

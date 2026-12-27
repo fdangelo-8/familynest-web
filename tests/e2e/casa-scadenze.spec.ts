@@ -46,22 +46,26 @@ const rowOf = (page: Page, title: string) =>
   rows(page).filter({
     has: page.locator(".riga-lista__titolo", { hasText: title }),
   });
-const numberOf = (page: Page, title: string) =>
-  rowOf(page, title).locator(".riga-scadenza__numero");
-const unitOf = (page: Page, title: string) =>
-  rowOf(page, title).locator(".riga-scadenza__unita");
+const dayOf = (page: Page, title: string) =>
+  rowOf(page, title).locator(".riga-lista__data-numero");
+const weekdayOf = (page: Page, title: string) =>
+  rowOf(page, title).locator(".riga-lista__data-giorno");
 const infoOf = (page: Page, title: string) =>
   rowOf(page, title).locator(".riga-lista__info");
+const whenOf = (page: Page, title: string) =>
+  infoOf(page, title).locator("span:not([aria-hidden])").first();
 const avatarOf = (page: Page, title: string) =>
   rowOf(page, title).locator(".avatar");
-const dotOf = (page: Page, title: string) =>
-  rowOf(page, title).getByTestId("pallino-urgente");
-const section = (page: Page) =>
-  col(page)
-    .locator("section.sezione")
-    .filter({ has: page.getByRole("heading", { level: 3, name: "Prossime" }) });
-const columnInfo = (page: Page) =>
-  col(page).locator(".sezione__testa").first().locator(".sezione__info");
+const groupOf = (page: Page, group: "overdue" | "soon" | "later") =>
+  col(page).locator(`[data-group="${group}"]`);
+const columnCount = (page: Page) => col(page).locator(".titolo-gruppo__conto");
+const newButton = (page: Page) =>
+  col(page).getByRole("button", { name: "Nuova scadenza" });
+/** Titles in order: a title may carry the hidden «, riguarda X» after it. */
+async function expectTitles(scope: Locator, expected: readonly string[]) {
+  await expect(titles(scope)).toHaveCount(expected.length);
+  await expect(titles(scope)).toContainText([...expected]);
+}
 const emptyTitle = (page: Page) =>
   col(page).getByText("Nessuna scadenza", { exact: true });
 const EMPTY_TEXT =
@@ -201,7 +205,7 @@ test.describe("struttura", () => {
     await expect(column(page, "Spesa")).toHaveCount(0);
     await expect(column(page, "Da fare")).toHaveCount(0);
     await expect(
-      col(page).getByRole("heading", { level: 2, name: "Scadenze" }),
+      col(page).getByRole("heading", { level: 2, name: /^Scadenze/ }),
     ).toBeVisible();
     await expect(switcher(page)).toHaveCount(0);
   });
@@ -298,7 +302,7 @@ test.describe("struttura", () => {
 // ------------------------------------------------------ rows, order and texts
 
 test.describe("righe, ordine e testi", () => {
-  test("CA-8: senza scadute c'è solo «Prossime», con le quattro righe in ordine di data", async ({
+  test("CA-8: senza scadute ci sono i gruppi per data, con le quattro righe in ordine", async ({
     page,
     baseURL,
     casa,
@@ -306,47 +310,39 @@ test.describe("righe, ordine e testi", () => {
     await seedBase(casa);
     await open(page, baseURL, casa);
     await expect(col(page).getByRole("heading", { level: 3 })).toHaveText([
-      "Prossime",
+      "Entro un mese",
+      "Più avanti",
     ]);
-    await expect(
-      col(page).getByRole("heading", { level: 3, name: "Scadute" }),
-    ).toHaveCount(0);
-    await expect(section(page).locator(".sezione__info").first()).toHaveText(
-      "in ordine di data",
-    );
-    await expect(titles(col(page))).toHaveText([CARTA, BISCOTTO, BOLLO, CASA]);
-    const expected: [string, string, string, string, string][] = [
-      [CARTA, "14", "giorni", "Serve per la gita, 3 novembre", "S"],
-      [BISCOTTO, "31", "giorni", "20 novembre, se ne occupa Laura", "L"],
-      [BOLLO, "48", "giorni", "7 dicembre", "M"],
-      [CASA, "3", "mesi", "20 gennaio 2027", "M"],
+    await expect(groupOf(page, "overdue")).toHaveCount(0);
+    await expectTitles(col(page), [CARTA, BISCOTTO, BOLLO, CASA]);
+    const expected: [string, string, string, string][] = [
+      [CARTA, "mar", "3", "Tra 14 giorni"],
+      [BISCOTTO, "ven", "20", "20 novembre"],
+      [BOLLO, "lun", "7", "7 dicembre"],
+      [CASA, "mer", "20", "20 gennaio 2027"],
     ];
-    for (const [title, number, unit, info, avatar] of expected) {
-      await expect(numberOf(page, title)).toHaveText(number);
-      await expect(unitOf(page, title)).toHaveText(unit);
+    for (const [title, weekday, day, info] of expected) {
+      await expect(weekdayOf(page, title)).toHaveText(weekday);
+      await expect(dayOf(page, title)).toHaveText(day);
       await expect(infoOf(page, title)).toHaveText(info);
-      await expect(avatarOf(page, title)).toHaveText(avatar);
     }
   });
 
-  test("CA-9: solo la prima riga ha il pallino urgente e l'informazione in rosso", async ({
+  test("CA-9: senza scadute nessuna riga è in rosso", async ({
     page,
     baseURL,
     casa,
   }) => {
     await seedBase(casa);
     await open(page, baseURL, casa);
-    await expect(col(page).getByTestId("pallino-urgente")).toHaveCount(1);
-    await expect(dotOf(page, CARTA)).toHaveCount(1);
+    await expect(col(page).locator(".riga-lista__allerta")).toHaveCount(0);
     const red = await alertColor(page);
-    expect(await colorOf(infoOf(page, CARTA))).toBe(red);
-    for (const title of [BISCOTTO, BOLLO, CASA]) {
-      await expect(dotOf(page, title)).toHaveCount(0);
+    for (const title of [CARTA, BISCOTTO, BOLLO, CASA]) {
       expect(await colorOf(infoOf(page, title))).not.toBe(red);
     }
   });
 
-  test("CA-10: giorni, mesi e soglia dell'urgente (14 sì, 15 no)", async ({
+  test("CA-10: parole, giorni e soglie dei gruppi", async ({
     page,
     baseURL,
     casa,
@@ -362,24 +358,34 @@ test.describe("righe, ordine e testi", () => {
     for (const [title, due] of dates)
       await casa.deadline("Marco", { title, due });
     await open(page, baseURL, casa);
-    await expect(titles(col(page))).toHaveText(dates.map(([title]) => title));
+    await expectTitles(
+      col(page),
+      dates.map(([title]) => title),
+    );
     const expected = [
-      ["1", "giorno", true],
-      ["14", "giorni", true],
-      ["15", "giorni", false],
-      ["59", "giorni", false],
-      ["60", "giorni", false],
-      ["2", "mesi", false],
-    ] as const;
-    for (const [index, [number, unit, urgent]] of expected.entries()) {
-      const title = dates[index]![0];
-      await expect(numberOf(page, title)).toHaveText(number);
-      await expect(unitOf(page, title)).toHaveText(unit);
-      await expect(dotOf(page, title)).toHaveCount(urgent ? 1 : 0);
+      "Domani",
+      "Tra 14 giorni",
+      "4 novembre",
+      "18 dicembre",
+      "19 dicembre",
+      "20 dicembre",
+    ];
+    for (const [index, info] of expected.entries()) {
+      await expect(infoOf(page, dates[index]![0])).toHaveText(info);
     }
+    await expectTitles(groupOf(page, "soon"), [
+      "Prima scadenza",
+      "Seconda scadenza",
+      "Terza scadenza",
+    ]);
+    await expectTitles(groupOf(page, "later"), [
+      "Quarta scadenza",
+      "Quinta scadenza",
+      "Sesta scadenza",
+    ]);
   });
 
-  test("CA-11: le scadute stanno in «Scadute» sopra «Prossime», tutte urgenti e in rosso", async ({
+  test("CA-11: le scadute stanno in «Scadute» sopra gli altri gruppi, in rosso", async ({
     page,
     baseURL,
     casa,
@@ -390,50 +396,37 @@ test.describe("righe, ordine e testi", () => {
       title: "Scaduta da cinque",
       due: "2026-10-15",
     });
-    await casa.deadline("Marco", { title: "Più avanti", due: "2026-12-01" });
+    await casa.deadline("Marco", { title: "Lontana", due: "2026-12-01" });
     await open(page, baseURL, casa);
-    await expect(titles(col(page))).toHaveText([
+    await expectTitles(col(page), [
       "Scaduta da cinque",
       "Scaduta ieri",
       "Oggi scade",
-      "Più avanti",
+      "Lontana",
     ]);
     await expect(col(page).getByRole("heading", { level: 3 })).toHaveText([
       "Scadute",
-      "Prossime",
+      "Entro un mese",
+      "Più avanti",
     ]);
-    const overdue = col(page).getByTestId("scadenze-scadute");
-    const upcoming = col(page).getByTestId("scadenze-prossime");
-    await expect(overdue.locator(".sezione__info").first()).toHaveText("2");
-    await expect(titles(overdue)).toHaveText([
+    await expectTitles(groupOf(page, "overdue"), [
       "Scaduta da cinque",
       "Scaduta ieri",
     ]);
-    await expect(titles(upcoming)).toHaveText(["Oggi scade", "Più avanti"]);
-    await expect(upcoming.getByText(/ fa$/)).toHaveCount(0);
-    const red = await alertColor(page);
-    await expect(numberOf(page, "Scaduta da cinque")).toHaveText("5");
-    await expect(unitOf(page, "Scaduta da cinque")).toHaveText("giorni fa");
+    await expectTitles(groupOf(page, "soon"), ["Oggi scade"]);
     await expect(infoOf(page, "Scaduta da cinque")).toHaveText(
-      "Scaduto il 15 ottobre",
+      "Scaduta da 5 giorni",
     );
-    await expect(numberOf(page, "Scaduta ieri")).toHaveText("1");
-    await expect(unitOf(page, "Scaduta ieri")).toHaveText("giorno fa");
-    await expect(infoOf(page, "Scaduta ieri")).toHaveText("Scaduto ieri");
-    await expect(numberOf(page, "Oggi scade")).toHaveText("Oggi");
-    await expect(unitOf(page, "Oggi scade")).toHaveCount(0);
-    await expect(infoOf(page, "Oggi scade")).toHaveText("20 ottobre");
-    for (const title of ["Scaduta da cinque", "Scaduta ieri", "Oggi scade"]) {
-      await expect(dotOf(page, title)).toHaveCount(1);
-      expect(await colorOf(infoOf(page, title))).toBe(red);
+    await expect(infoOf(page, "Scaduta ieri")).toHaveText("Scaduta ieri");
+    await expect(infoOf(page, "Oggi scade")).toHaveText("Oggi");
+    const red = await alertColor(page);
+    for (const title of ["Scaduta da cinque", "Scaduta ieri"]) {
+      expect(await colorOf(whenOf(page, title))).toBe(red);
     }
-    // Class of the specification (section 2) for the word «Oggi».
-    await expect(numberOf(page, "Oggi scade")).toHaveClass(
-      /riga-scadenza__numero--parola/,
-    );
+    expect(await colorOf(infoOf(page, "Oggi scade"))).not.toBe(red);
   });
 
-  test("CA-11: con sole scadute c'è «Scadute» e non c'è «Prossime»", async ({
+  test("CA-11: con sole scadute c'è solo «Scadute»", async ({
     page,
     baseURL,
     casa,
@@ -447,20 +440,15 @@ test.describe("righe, ordine e testi", () => {
     await expect(col(page).getByRole("heading", { level: 3 })).toHaveText([
       "Scadute",
     ]);
-    await expect(col(page).getByTestId("scadenze-prossime")).toHaveCount(0);
-    await expect(
-      col(page).getByRole("heading", { level: 3, name: "Prossime" }),
-    ).toHaveCount(0);
-    const overdue = col(page).getByTestId("scadenze-scadute");
-    await expect(overdue.locator(".sezione__info").first()).toHaveText("2");
-    await expect(titles(overdue)).toHaveText([
+    await expectTitles(groupOf(page, "overdue"), [
       "Scaduta da cinque",
       "Scaduta ieri",
     ]);
+    await expect(columnCount(page)).toHaveText("2");
     await expect(emptyTitle(page)).toHaveCount(0);
   });
 
-  test("CA-11: una scadenza con data di oggi resta in «Prossime», senza «Scadute»", async ({
+  test("CA-11: una scadenza con data di oggi sta in «Entro un mese», senza «Scadute»", async ({
     page,
     baseURL,
     casa,
@@ -468,13 +456,11 @@ test.describe("righe, ordine e testi", () => {
     await casa.deadline("Marco", { title: "Oggi scade", due: "2026-10-20" });
     await open(page, baseURL, casa);
     await expect(col(page).getByRole("heading", { level: 3 })).toHaveText([
-      "Prossime",
+      "Entro un mese",
     ]);
-    await expect(col(page).getByTestId("scadenze-scadute")).toHaveCount(0);
-    await expect(titles(col(page).getByTestId("scadenze-prossime"))).toHaveText(
-      ["Oggi scade"],
-    );
-    await expect(numberOf(page, "Oggi scade")).toHaveText("Oggi");
+    await expect(groupOf(page, "overdue")).toHaveCount(0);
+    await expectTitles(groupOf(page, "soon"), ["Oggi scade"]);
+    await expect(infoOf(page, "Oggi scade")).toHaveText("Oggi");
   });
 
   test("CA-12: a mezzanotte e mezza in Italia il conto dei giorni è quello di Roma", async ({
@@ -487,8 +473,7 @@ test.describe("righe, ordine e testi", () => {
     await open(page, baseURL, casa, {
       time: new Date("2026-10-20T22:30:00Z"),
     });
-    await expect(numberOf(page, CARTA)).toHaveText("13");
-    await expect(unitOf(page, CARTA)).toHaveText("giorni");
+    await expect(infoOf(page, CARTA)).toHaveText("Tra 13 giorni");
   });
 
   test("CA-13: a pari data la più vecchia per creazione sta sopra", async ({
@@ -502,13 +487,10 @@ test.describe("righe, ordine e testi", () => {
       due: "2026-12-07",
     });
     await open(page, baseURL, casa);
-    await expect(titles(col(page))).toHaveText([
-      "Prima creata",
-      "Seconda creata",
-    ]);
+    await expectTitles(col(page), ["Prima creata", "Seconda creata"]);
   });
 
-  test("CA-14: informazione e avatar di chi se ne occupa; senza nessuno la riga non ha avatar", async ({
+  test("CA-14: il cerchio è di chi riguarda la scadenza, non di chi se ne occupa; senza, niente", async ({
     page,
     baseURL,
     casa,
@@ -525,14 +507,17 @@ test.describe("righe, ordine e testi", () => {
     });
     await open(page, baseURL, casa);
     await expect(infoOf(page, "Rinnovo abbonamento del bus")).toHaveText(
-      "30 novembre, se ne occupa Sofia",
+      "30 novembre",
     );
-    await expect(avatarOf(page, "Rinnovo abbonamento del bus")).toHaveText("S");
+    await expect(avatarOf(page, "Rinnovo abbonamento del bus")).toHaveText("T");
+    await expect(rowOf(page, "Rinnovo abbonamento del bus")).toContainText(
+      ", riguarda Tommaso",
+    );
     await expect(infoOf(page, "Rinnovo del domino")).toHaveText("30 novembre");
     await expect(avatarOf(page, "Rinnovo del domino")).toHaveCount(0);
   });
 
-  test("CA-15: da #22 le righe sono collegamenti al foglio di modifica, senza bottoni", async ({
+  test("CA-15: le righe sono collegamenti alla pagina della scadenza; l'unico bottone è «Nuova scadenza»", async ({
     page,
     baseURL,
     casa,
@@ -544,35 +529,40 @@ test.describe("righe, ordine e testi", () => {
       await expect(link).toHaveCount(1);
       await expect(link).toHaveAttribute(
         "href",
-        /^\/aggiungi\?(tipo=scadenza&)?modifica=[0-9a-f-]{36}$/,
+        /^\/casa\/scadenze\/[0-9a-f-]{36}$/,
       );
     }
     await expect(col(page).getByRole("link")).toHaveCount(4);
-    await expect(col(page).getByRole("button")).toHaveCount(0);
+    await expect(col(page).getByRole("button")).toHaveCount(1);
+    await expect(newButton(page)).toBeVisible();
   });
 
-  test("Extra (decisione del coordinatore): scaduta da più di 60 giorni si conta in mesi, «3 mesi fa»", async ({
+  test("Extra: scaduta da tanto si conta in giorni, «Scaduta da 92 giorni»", async ({
     page,
     baseURL,
     casa,
   }) => {
-    // 20 luglio 2026 -> 92 giorni prima di oggi: 3 mesi.
-    // Decision of the coordinator (30/10): the unit is «mesi fa».
+    // 20 luglio 2026 (lunedì) -> 92 giorni prima di oggi.
     await casa.deadline("Marco", {
       title: "Rinnovare il passaporto",
       due: "2026-07-20",
     });
     await open(page, baseURL, casa);
-    await expect(numberOf(page, "Rinnovare il passaporto")).toHaveText("3");
-    await expect(unitOf(page, "Rinnovare il passaporto")).toHaveText("mesi fa");
-    await expect(dotOf(page, "Rinnovare il passaporto")).toHaveCount(1);
+    await expect(weekdayOf(page, "Rinnovare il passaporto")).toHaveText("lun");
+    await expect(dayOf(page, "Rinnovare il passaporto")).toHaveText("20");
+    await expect(infoOf(page, "Rinnovare il passaporto")).toHaveText(
+      "Scaduta da 92 giorni",
+    );
+    expect(await colorOf(whenOf(page, "Rinnovare il passaporto"))).toBe(
+      await alertColor(page),
+    );
   });
 });
 
 // ------------------------------------------------- «Solo io» (decisione 30/10)
 
 test.describe("«Solo io»", () => {
-  test("Extra: una scadenza «Solo io» ha «solo tu», il lucchetto e l'avatar di Marco", async ({
+  test("Extra: una scadenza «Solo io» ha «solo tu» e il lucchetto", async ({
     page,
     baseURL,
     casa,
@@ -585,18 +575,16 @@ test.describe("«Solo io»", () => {
       assignee: "Marco",
     });
     await open(page, baseURL, casa);
-    await expect(numberOf(page, "Rinnovo del passaporto")).toHaveText("2");
-    await expect(unitOf(page, "Rinnovo del passaporto")).toHaveText("mesi");
     await expect(infoOf(page, "Rinnovo del passaporto")).toHaveText(
-      "12 gennaio 2027, solo tu",
+      "12 gennaio 2027 · solo tu",
     );
     await expect(
       rowOf(page, "Rinnovo del passaporto").getByTestId("lucchetto"),
     ).toHaveCount(1);
-    await expect(avatarOf(page, "Rinnovo del passaporto")).toHaveText("M");
+    await expect(avatarOf(page, "Rinnovo del passaporto")).toHaveCount(0);
   });
 
-  test("Extra: la «Solo io» di Giulia non si vede, non si conta nel selettore né in «N urgenti» per Paolo", async ({
+  test("Extra: la «Solo io» di Giulia non si vede e non si conta per Paolo", async ({
     page,
     baseURL,
     bianchi,
@@ -616,7 +604,7 @@ test.describe("«Solo io»", () => {
         switcherVoice(page, "Scadenze").locator(".selettore__conteggio"),
       ).toHaveCount(0);
     } else {
-      await expect(columnInfo(page)).toHaveCount(0);
+      await expect(columnCount(page)).toHaveCount(0);
     }
   });
 });
@@ -624,7 +612,7 @@ test.describe("«Solo io»", () => {
 // ------------------------------------------------------ desktop column, filter
 
 test.describe("colonna desktop e filtri", () => {
-  test("CA-16: «1 urgente» e, con due scadenze in più, «3 urgenti»", async ({
+  test("CA-16: accanto al titolo c'è il numero delle scadenze, e cresce con quelle nuove", async ({
     page,
     baseURL,
     casa,
@@ -632,12 +620,12 @@ test.describe("colonna desktop e filtri", () => {
     test.skip(isMobileProject(), "Caso a 1280 px");
     await seedBase(casa);
     await open(page, baseURL, casa);
-    await expect(columnInfo(page)).toHaveText("1 urgente");
+    await expect(columnCount(page)).toHaveText("4");
     await casa.deadline("Marco", { title: "Scaduta ieri", due: "2026-10-19" });
     await casa.deadline("Marco", { title: "Scade oggi", due: "2026-10-20" });
     await page.goto(PATH);
     await expect(rows(page)).toHaveCount(6);
-    await expect(columnInfo(page)).toHaveText("3 urgenti");
+    await expect(columnCount(page)).toHaveText("6");
   });
 
   test("CA-17: il filtro per persona non c'è più (#541): la colonna «Scadenze» mostra sempre tutte le righe", async ({
@@ -649,8 +637,8 @@ test.describe("colonna desktop e filtri", () => {
     await seedBase(casa);
     await open(page, baseURL, casa);
     await expect(filterGroup(page)).toHaveCount(0);
-    await expect(titles(col(page))).toHaveText([CARTA, BISCOTTO, BOLLO, CASA]);
-    await expect(columnInfo(page)).toHaveText("1 urgente");
+    await expectTitles(col(page), [CARTA, BISCOTTO, BOLLO, CASA]);
+    await expect(columnCount(page)).toHaveText("4");
   });
 
   test("CA-18: niente campo «Aggiungi una scadenza…» e niente avviso «Ti avvisiamo…»", async ({
@@ -673,7 +661,7 @@ test.describe("colonna desktop e filtri", () => {
 // --------------------------------------------------------------- empty state
 
 test.describe("stato vuoto", () => {
-  test("CA-19: senza scadenze (mobile): messaggio, bottone, niente «Prossime» né numero", async ({
+  test("CA-19: senza scadenze (mobile): messaggio, «+», niente gruppi né numero", async ({
     page,
     baseURL,
     casa,
@@ -682,12 +670,8 @@ test.describe("stato vuoto", () => {
     await open(page, baseURL, casa, { ready: emptyTitle(page) });
     await expect(emptyTitle(page)).toBeVisible();
     await expect(page.getByText(EMPTY_TEXT)).toBeVisible();
-    await expect(
-      page.getByRole("link", { name: "Aggiungi una scadenza" }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("heading", { level: 3, name: "Prossime" }),
-    ).toHaveCount(0);
+    await expect(newButton(page)).toBeVisible();
+    await expect(col(page).getByRole("heading", { level: 3 })).toHaveCount(0);
     await expect(
       switcherVoice(page, "Scadenze").locator(".selettore__conteggio"),
     ).toHaveCount(0);
@@ -704,19 +688,20 @@ test.describe("stato vuoto", () => {
     await expect(col(page)).toContainText("Nessuna scadenza");
     await expect(col(page)).toContainText(EMPTY_TEXT);
     await expect(col(page)).not.toContainText(/urgent[ei]/);
+    await expect(newButton(page)).toBeVisible();
   });
 
-  test("CA-21: «Aggiungi una scadenza» porta dove porta «Aggiungi» della navigazione", async ({
+  test("CA-21: «Nuova scadenza» apre il foglio sopra l'elenco", async ({
     page,
     baseURL,
     casa,
   }) => {
     await open(page, baseURL, casa, { ready: emptyTitle(page) });
-    // Today /aggiungi; #22 will open Aggiungi with the type Scadenza.
-    await page
-      .getByRole("link", { name: "Aggiungi una scadenza", exact: true })
-      .click();
-    await expect(page).toHaveURL(/\/aggiungi/);
+    await newButton(page).click();
+    await expect(
+      page.getByRole("dialog", { name: "Nuova scadenza" }),
+    ).toBeVisible();
+    await expect(page).toHaveURL(/\/casa\/scadenze$/);
   });
 });
 
@@ -842,7 +827,7 @@ test.describe("caricamento ed errori", () => {
     await expect(busy(page)).toHaveCount(0);
   });
 
-  test("CA-26: se la lettura fallisce c'è l'errore di pagina; «Riprova» a lettura tornata mostra la lista (mobile)", async ({
+  test("CA-26: se la lettura fallisce l'errore sta nella colonna; «Riprova» a lettura tornata mostra la lista (mobile)", async ({
     page,
     baseURL,
     casa,
@@ -868,7 +853,11 @@ test.describe("caricamento ed errori", () => {
     await casa.signIn(page, baseURL, "Marco");
     await page.goto(PATH);
     const error = alerts(page);
-    await expect(error).toContainText("Questa pagina non si è caricata");
+    await expect(
+      col(page).getByRole("alert").filter({ hasText: /\S/ }),
+    ).toContainText(
+      "Non riusciamo a caricare le scadenze. Controlla la connessione e riprova.",
+    );
     await expect(error.getByRole("button", { name: "Riprova" })).toBeVisible();
     await expect(error).not.toContainText("boom");
     await expect(error).not.toContainText("XX000");
@@ -879,7 +868,7 @@ test.describe("caricamento ed errori", () => {
     await expect(alerts(page)).toHaveCount(0);
     // The button is gone: the focus goes to the title of the column.
     await expect(
-      page.getByRole("heading", { level: 2, name: "Scadenze", exact: true }),
+      col(page).getByRole("heading", { level: 2, name: /^Scadenze/ }),
     ).toBeFocused();
   });
 
@@ -916,7 +905,7 @@ test.describe("caricamento ed errori", () => {
     await expect(rows(page)).toHaveCount(4, { timeout: 20_000 });
     // The button is gone: the focus goes to the title of the column.
     await expect(
-      col(page).getByRole("heading", { level: 2, name: "Scadenze" }),
+      col(page).getByRole("heading", { level: 2, name: /^Scadenze/ }),
     ).toBeFocused();
   });
 

@@ -112,6 +112,7 @@ function ListSkeleton() {
     <div
       className="scadenze-scheletro"
       aria-busy="true"
+      aria-live="polite"
       data-testid="scadenze-caricamento"
     >
       <VisuallyHidden>{it.loading}</VisuallyHidden>

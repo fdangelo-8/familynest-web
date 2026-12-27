@@ -7,8 +7,6 @@ import {
   missedPoints,
 } from "../fixtures/aggiungi-a11y";
 import {
-  DEADLINE_ID,
-  DEADLINE_THING,
   SHOPPING_ID,
   SHOPPING_THING,
   TODO_ID,
@@ -42,16 +40,9 @@ test.use({
 
 const NOW = new Date("2026-10-20T15:52:00+02:00");
 const TODO_PHRASE = "Laura deve chiamare la nonna entro venerdì";
-const DEADLINE_PHRASE = "bollo auto scade il 7 dicembre";
 const EDIT_TODO = `/aggiungi?modifica=${TODO_ID}&tipo=da-fare`;
-const EDIT_DEADLINE = `/aggiungi?modifica=${DEADLINE_ID}&tipo=scadenza`;
 const PEOPLE = ["Tu", "Laura", "Sofia", "Tommaso"];
-const REMINDERS = [
-  "30 giorni prima",
-  "7 giorni",
-  "1 giorno",
-  "Il giorno stesso",
-];
+// The sheet of a deadline is its own since A9: casa-scadenze.spec.ts.
 
 test.beforeEach(async ({ page, context, baseURL }) => {
   test.skip(!hasTestUser("A"), "TEST_USER_A_* non impostati");
@@ -159,11 +150,6 @@ test.describe("Aggiungi · Spesa, Da fare, Scadenza: axe", () => {
     expect(await blocking(page, '[role="dialog"]')).toEqual([]);
   });
 
-  test("scadenza urgente con avvisi", async ({ page }) => {
-    await write(page, "Scadenza", "bollo auto scade il 30 ottobre");
-    expect(await blocking(page, '[role="dialog"]')).toEqual([]);
-  });
-
   test("errore del campo e salvataggio non riuscito", async ({ page }) => {
     const { dialog, field } = await write(page, "Da fare", "entro venerdì", {
       write: "fail",
@@ -189,11 +175,6 @@ test.describe("Aggiungi · Spesa, Da fare, Scadenza: axe", () => {
 
   test("modifica di una cosa da fare", async ({ page }) => {
     await edit(page, EDIT_TODO, { thing: TODO_THING });
-    expect(await blocking(page, '[role="dialog"]')).toEqual([]);
-  });
-
-  test("modifica di una scadenza", async ({ page }) => {
-    await edit(page, EDIT_DEADLINE, { thing: DEADLINE_THING });
     expect(await blocking(page, '[role="dialog"]')).toEqual([]);
   });
 
@@ -266,21 +247,6 @@ test.describe("Aggiungi · Spesa, Da fare, Scadenza: regione live", () => {
     await expect(live.getByLabel("Entro", { exact: true })).toHaveCount(0);
   });
 
-  test("scadenza: nessuna regione senza «riguarda»; la scheda non è live", async ({
-    page,
-  }) => {
-    const { dialog, field } = await write(page, "Scadenza", DEADLINE_PHRASE);
-    await expect(dialog.locator("[aria-live]")).toHaveCount(0);
-    await expect(
-      dialog.locator("[aria-live]").getByTestId("aggiungi-scadenza-anteprima"),
-    ).toHaveCount(0);
-    await field.pressSequentially(" per Sofia");
-    await expect(dialog.locator("[aria-live]")).toHaveCount(1);
-    await expect(
-      dialog.locator("[aria-live]").getByTestId("aggiungi-scadenza-anteprima"),
-    ).toHaveCount(0);
-  });
-
   test("spesa: nessuna regione, l'anteprima non è annunciata lettera per lettera", async ({
     page,
   }) => {
@@ -302,9 +268,7 @@ test.describe("Aggiungi · Spesa, Da fare, Scadenza: regione live", () => {
 });
 
 test.describe("Aggiungi · Spesa, Da fare, Scadenza: fuoco", () => {
-  test("intrappolato nel foglio: da fare, scadenza e modifica", async ({
-    page,
-  }) => {
+  test("intrappolato nel foglio: da fare", async ({ page }) => {
     const { dialog } = await write(page, "Da fare", TODO_PHRASE);
     const inside = () =>
       dialog.evaluate((el) => el.contains(document.activeElement));
@@ -319,9 +283,7 @@ test.describe("Aggiungi · Spesa, Da fare, Scadenza: fuoco", () => {
   });
 
   test("intrappolato nel foglio di modifica", async ({ page }) => {
-    const { dialog } = await edit(page, EDIT_DEADLINE, {
-      thing: DEADLINE_THING,
-    });
+    const { dialog } = await edit(page, EDIT_TODO, { thing: TODO_THING });
     const inside = () =>
       dialog.evaluate((el) => el.contains(document.activeElement));
     for (let i = 0; i < 18; i += 1) {
@@ -394,29 +356,6 @@ test.describe("Aggiungi · Spesa, Da fare, Scadenza: fuoco", () => {
     // side column of examples any more)
     await page.keyboard.press("Tab");
     expect(await focused(page)).toBe("Chiudi");
-  });
-
-  test("ordine in Scadenza: campo, tipi, data, persone, visibilità, avvisi, invio", async ({
-    page,
-  }) => {
-    const { field } = await write(page, "Scadenza", DEADLINE_PHRASE);
-    await field.focus();
-    await page.keyboard.press("Shift+Tab");
-    expect(await focused(page)).toBe("Chiudi");
-    const { order, rings } = await stopsUntil(page, "Aggiungi alle scadenze");
-    expect(order).toEqual([
-      "Cosa vuoi aggiungere?",
-      "Da fare",
-      "Spesa",
-      "Scadenza",
-      "Scade il",
-      ...REMINDERS,
-      ...PEOPLE,
-      "Lo vede tutto il Nest",
-      "Lo vedo solo io",
-      "Aggiungi alle scadenze",
-    ]);
-    expect(rings).toEqual(rings.map(() => true));
   });
 
   test("ordine in Spesa: l'anteprima non ha controlli; le persone sì", async ({
@@ -504,25 +443,6 @@ test.describe("Aggiungi · Spesa, Da fare, Scadenza: aree di tocco", () => {
     }
   });
 
-  test("scadenza: i quattro avvisi", async ({ page }) => {
-    const { dialog } = await write(page, "Scadenza", DEADLINE_PHRASE);
-    for (const name of REMINDERS) {
-      expect(
-        await missedPoints(
-          dialog
-            .getByRole("group", { name: "Avvisami" })
-            .getByRole("button", { name }),
-        ),
-        name,
-      ).toEqual([]);
-    }
-    expect(
-      await missedPoints(
-        dialog.getByRole("button", { name: "Aggiungi alle scadenze" }),
-      ),
-    ).toEqual([]);
-  });
-
   test("modifica: «Togli», «Salva» ed «Elimina»", async ({ page }) => {
     const { dialog } = await edit(page, EDIT_TODO, { thing: TODO_THING });
     for (const name of ["Togli Per Sofia", "Salva", "Elimina cosa da fare"]) {
@@ -534,11 +454,9 @@ test.describe("Aggiungi · Spesa, Da fare, Scadenza: aree di tocco", () => {
   });
 
   test("dialogo di eliminazione: i due bottoni", async ({ page }) => {
-    const { dialog } = await edit(page, EDIT_DEADLINE, {
-      thing: DEADLINE_THING,
-    });
-    const confirm = await confirmOpen(page, dialog, "Elimina scadenza");
-    for (const name of ["Elimina scadenza", "Annulla"]) {
+    const { dialog } = await edit(page, EDIT_TODO, { thing: TODO_THING });
+    const confirm = await confirmOpen(page, dialog, "Elimina cosa da fare");
+    for (const name of ["Elimina cosa da fare", "Annulla"]) {
       const button = confirm.getByRole("button", { name });
       expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       expect(await missedPoints(button), name).toEqual([]);
@@ -581,20 +499,6 @@ test.describe("Aggiungi · Spesa, Da fare, Scadenza: contrasto", () => {
     expect(await contrastFailures(page)).toEqual([]);
   });
 
-  test("scadenza: scheda, urgente, senza data, avvisi scelti e non", async ({
-    page,
-  }) => {
-    const { field } = await write(
-      page,
-      "Scadenza",
-      "bollo auto scade il 30 ottobre",
-    );
-    expect(await contrastFailures(page)).toEqual([]);
-    await field.fill("bollo auto");
-    await expect(page.getByText("Manca la data")).toBeVisible();
-    expect(await contrastFailures(page)).toEqual([]);
-  });
-
   test("errori: del campo e del salvataggio", async ({ page }) => {
     const { dialog, field } = await write(page, "Da fare", "entro venerdì", {
       write: "fail",
@@ -621,25 +525,15 @@ test.describe("Aggiungi · Spesa, Da fare, Scadenza: contrasto", () => {
   });
 
   test("dialogo di eliminazione", async ({ page }) => {
-    const { dialog } = await edit(page, EDIT_DEADLINE, {
-      thing: DEADLINE_THING,
-    });
-    await confirmOpen(page, dialog, "Elimina scadenza");
+    const { dialog } = await edit(page, EDIT_TODO, { thing: TODO_THING });
+    await confirmOpen(page, dialog, "Elimina cosa da fare");
     expect(await contrastFailures(page)).toEqual([]);
   });
 
   test("toast dopo il salvataggio", async ({ page }) => {
-    const { dialog } = await write(page, "Scadenza", DEADLINE_PHRASE);
-    const submit = dialog.getByRole("button", {
-      name: "Aggiungi alle scadenze",
-    });
-    await saveWithStoppedClock(
-      page,
-      dialog,
-      submit,
-      NOW,
-      "Aggiunta alle scadenze",
-    );
+    const { dialog } = await write(page, "Da fare", TODO_PHRASE);
+    const submit = dialog.getByRole("button", { name: "Dai a Laura" });
+    await saveWithStoppedClock(page, dialog, submit, NOW, "Dato a Laura");
     expect(await contrastFailures(page)).toEqual([]);
   });
 });
