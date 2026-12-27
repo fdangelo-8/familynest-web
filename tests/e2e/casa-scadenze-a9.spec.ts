@@ -5,6 +5,7 @@ import type { Page } from "@playwright/test";
 import {
   assigneesOf,
   confirmOf,
+  hydrated,
   idsOf,
   toastWith,
 } from "../fixtures/aggiungi-casa";
@@ -544,6 +545,8 @@ test.describe("elenco", () => {
     await expect(
       page.getByText("Nessuna scadenza", { exact: true }),
     ).toHaveCount(0);
+    // The skeleton is also in the server's HTML: a tap before React is lost
+    await hydrated(newButton(page));
     await newButton(page).click();
     await expect(sheet(page)).toBeVisible();
     release();
