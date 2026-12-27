@@ -180,4 +180,4 @@ Costruiti il 20/12/2026 su `shared/liste-desideri-865` (`docs/specifiche/548-lis
 
 ## Dettaglio di un impegno nel pannello (#1024)
 
-27/12/2026, `shared/dettaglio-impegno-pannello`. `Panel returnFocus`, `EventRowView panel`, `EventDetailBody`, `EventDetailPanel`, `useEventPanelAddress` (pezzi comuni con A4c #671). In `components.css`, sezione «OGGI · PANNELLO DEL DETTAGLIO»: la scena di Oggi si nasconde col pannello aperto sotto i 1440 px. `componenti.md` aggiornato. Nessun token nuovo.
+27/12/2026, `shared/dettaglio-impegno-pannello`. `Panel returnFocus`, `EventRowView panel`, `EventDetailBody`, `EventDetailPanel`, `useEventPanelAddress` (pezzi comuni con A4c #671). In `components.css`, sezione «OGGI · PANNELLO DEL DETTAGLIO»: la scena di Oggi si nasconde col pannello aperto sotto i 1440 px; col pannello aperto il titolo della barra in alto resta intero, «Cerca» si stringe, la barra e il piede del pannello vanno a capo se serve (testo grande), e sotto i 1180 px la barra ha rientro 20 e niente tasti scritti. `componenti.md` aggiornato. Nessun token nuovo.
