@@ -7161,7 +7161,7 @@ body {
   .avviso > .icona {
     align-self: start;
     margin-block-start: calc(
-      (var(--text-controllo-line) - var(--size-icona-m)) / 2
+      (var(--text-piccolo-line) - var(--size-icona-m)) / 2
     );
   }
 }
@@ -7336,6 +7336,13 @@ body {
   border-radius: var(--radius-m);
   background: var(--color-carta-2);
   box-shadow: none;
+  /* Testo 14/20 come nelle tavole (cb1-07, cb1-09, cc1-46, ap1-26) (#1033) */
+  font-size: var(--text-piccolo-size);
+  line-height: var(--text-piccolo-line);
+}
+.avviso .btn-link {
+  font-size: var(--text-piccolo-size);
+  line-height: var(--text-piccolo-line);
 }
 .avviso--errore,
 .avviso--offline {
@@ -14350,7 +14357,6 @@ a.conti__conto:active {
 .avviso.avviso--bordato {
   background: var(--color-carta);
   box-shadow: inset 0 0 0 var(--border-sottile) var(--color-filo-2);
-  border-radius: var(--radius-l);
 }
 
 /* Funzione in prova: l'avviso e le due risposte */
@@ -16180,5 +16186,24 @@ html[data-splash="lunga"] .splash,
 @keyframes riga-aggiorno-esce {
   to {
     opacity: 0;
+  }
+}
+
+/* CheckRow in dissolvenza (#1033, 540 §2): la riga tolta esce, quella rimessa
+   con «Annulla» torna. Solo opacità, nessuno scivolamento. */
+.riga-lista.riga-lista--esce {
+  animation: sparisce var(--durata-rapida) var(--curva) forwards;
+}
+.riga-lista.riga-lista--torna {
+  animation: appare var(--durata-rapida) var(--curva);
+}
+/* Movimento ridotto: resta una dissolvenza breve. Serve `!important` contro la
+   regola che spegne ogni animazione; senza, la riga tolta non finirebbe mai. */
+@media (prefers-reduced-motion: reduce) {
+  .riga-lista.riga-lista--esce {
+    animation: sparisce var(--durata-salto) var(--curva) forwards !important;
+  }
+  .riga-lista.riga-lista--torna {
+    animation: appare var(--durata-salto) var(--curva) !important;
   }
 }

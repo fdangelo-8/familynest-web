@@ -1,10 +1,12 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { Avatar, type AvatarColor } from "../Avatar/Avatar";
 import { Checkbox } from "../Checkbox/Checkbox";
 import { cx } from "../cx";
 import { Icon } from "../Icon/Icon";
 import { VisuallyHidden } from "../VisuallyHidden/VisuallyHidden";
+import type { RowPresence } from "./useRowPresence";
 
 export type CheckRowPerson = {
   name: string;
@@ -44,6 +46,12 @@ export type CheckRowProps = {
   people?: ReadonlyArray<CheckRowPerson>;
   /** Done: the title goes to 400 in the secondary colour */
   done?: boolean;
+  /**
+   * Fade out (`leaving`: the row is also inert) or fade in (`entering`), from
+   * `useRowPresence`. `onPresenceEnd` is called when the fade has finished.
+   */
+  presence?: RowPresence;
+  onPresenceEnd?: () => void;
   /** Placed on the `li` and on the title button, for pages and tests */
   itemKey?: string;
   editId?: string;
@@ -70,21 +78,52 @@ export function CheckRow({
   locked,
   people,
   done,
+  presence,
+  onPresenceEnd,
   itemKey,
   editId,
   className,
   "data-testid": testId,
 }: CheckRowProps) {
+  const rowRef = useRef<HTMLLIElement>(null);
+
+  // A cancelled fade (an ancestor gets `display: none` half way) ends the
+  // presence too, or the row would stay, inert. React has no
+  // `onAnimationCancel`. The name is checked because going from one fade to
+  // the other cancels the first one, which must not end the second.
+  useEffect(() => {
+    const row = rowRef.current;
+    if (!row || !presence) return;
+    const fade = presence === "leaving" ? "sparisce" : "appare";
+    const onCancel = (event: AnimationEvent) => {
+      if (event.target === row && event.animationName === fade) {
+        onPresenceEnd?.();
+      }
+    };
+    row.addEventListener("animationcancel", onCancel);
+    return () => row.removeEventListener("animationcancel", onCancel);
+  }, [presence, onPresenceEnd]);
+
   return (
     <li
+      ref={rowRef}
       className={cx(
         "riga-lista",
         "riga-lista--2",
         "riga-lista--spunta",
         onOpen && "riga-lista--modificabile",
         done && "riga-lista--fatto",
+        presence === "leaving" && "riga-lista--esce",
+        presence === "entering" && "riga-lista--torna",
         className,
       )}
+      inert={presence === "leaving"}
+      onAnimationEnd={(event) => {
+        // The tick has its own animation inside the row: only the row counts.
+        if (presence && event.target === event.currentTarget) {
+          onPresenceEnd?.();
+        }
+      }}
       data-item-key={itemKey}
       data-testid={testId}
     >
