@@ -126,7 +126,7 @@ Una riga per lezione: `errore → regola`. Imposte da controlli: `LEZIONI-archiv
 - Galleria diversa dalla pagina → stessa struttura e testo; il tester visivo confronta con la pagina.
 - Frase sul comportamento in guida senza controllo del CSS → verificala su `components.css` prima di approvare.
 - Scorciatoia a una lettera → la decide il designer; in galleria, scenario `shortcut` a parte.
-- Finestra grande con modulo lungo → testata fissa, altrimenti «Salva» esce dallo schermo a 1280x800.
+- Finestra grande con modulo lungo → testata fissa (`modale--impegno`), altrimenti «Salva» esce dallo schermo a 1280x800.
 - Regola CSS sul figlio diretto della colonna, ma nel JSX sta in `.contenitore-selettore` → non scatta: scrivi sul wrapper, anche in media query.
 - Controllo a fondo trasparente → `:hover` in `@media (hover: hover)`, `:active` nel CSS, test del computed style; classe «piena» riusata → variante con nome.
 - Testo su accento al buio → token con contrasto ≥ 4,5:1, non `--color-inchiostro`; il designer corregge la specifica.
