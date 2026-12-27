@@ -271,6 +271,48 @@ test.describe("Nuova scadenza", () => {
     ).toBeLessThanOrEqual(0);
   });
 
+  for (const zoom of ["100%", "200%"]) {
+    test(`foglio con «Si ripete» aperto al ${zoom}: testata e piede fermi, scorre solo il corpo`, async ({
+      page,
+      baseURL,
+      casa,
+    }, testInfo) => {
+      const mobile = testInfo.project.name === "mobile";
+      await page.setViewportSize(
+        mobile ? { width: 390, height: 844 } : { width: 1280, height: 800 },
+      );
+      await openNew(page, baseURL, casa, "Marco");
+      await page.addStyleTag({ content: `html { font-size: ${zoom}; }` });
+      await newSheet(page)
+        .getByRole("button", { name: /^Si ripete/ })
+        .click();
+
+      const head = newSheet(page).getByTestId("sheet-testa");
+      const foot = newSheet(page).locator(".foglio__piede, .modale__piede");
+      const last = change(page, "Chi lo vede");
+      const top = async (target: typeof head) =>
+        Math.round((await target.boundingBox())!.y);
+      // Wait for the entrance of the sheet to end.
+      await expect
+        .poll(async () => {
+          const before = await top(head);
+          await page.waitForTimeout(100);
+          return (await top(head)) - before;
+        })
+        .toBe(0);
+
+      const [headAt, footAt] = [await top(head), await top(foot)];
+      const lastAt = await top(last);
+      await last.scrollIntoViewIfNeeded();
+      // Something did scroll, and it was not the head nor the foot.
+      await expect.poll(() => top(last)).toBeLessThan(lastAt);
+      expect(await top(head)).toBe(headAt);
+      expect(await top(foot)).toBe(footAt);
+      await expect(head).toBeInViewport({ ratio: 1 });
+      await expect(foot).toBeInViewport({ ratio: 1 });
+    });
+  }
+
   test("piede della pagina: a destra sul computer; al 200% «Annulla» sta nel pulsante", async ({
     page,
     baseURL,
