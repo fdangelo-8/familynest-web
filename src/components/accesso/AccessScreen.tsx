@@ -305,7 +305,7 @@ export function AccessScreen({
     const outcome = await request(action, address, secret);
     // #556 §4.3: a confirmation mail has left, or the person is in.
     if (outcome === "ok") await rememberLinkAddress("conferma", address);
-    if (outcome === "entered") await forgetLinkAddress();
+    if (outcome === "entered") forgetLinkAddress();
     busy.current = false;
     // The password is only needed again for «Riprova» after a network error.
     if (outcome !== "network") {

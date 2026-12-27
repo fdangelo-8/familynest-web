@@ -22,14 +22,11 @@ export async function rememberLinkAddress(
   }
 }
 
-/** After a sign-in with the password the address is forgotten. */
-export async function forgetLinkAddress(): Promise<void> {
-  try {
-    await fetch(ROUTE, {
-      method: "DELETE",
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
-  } catch {
-    // It expires by itself after 24 hours.
-  }
+/**
+ * After a sign-in with the password the address is forgotten. A beacon (a POST
+ * with no body): the page is about to be left and nothing waits for an answer.
+ * If it gets lost, the cookie expires by itself after 24 hours.
+ */
+export function forgetLinkAddress(): void {
+  navigator.sendBeacon(ROUTE);
 }

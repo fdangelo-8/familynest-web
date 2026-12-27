@@ -173,6 +173,27 @@ test.describe("link scaduto: password e conferma", () => {
     }
   });
 
+  test("entrare con la password dimentica l'indirizzo", async ({
+    page,
+    baseURL,
+  }) => {
+    await needStack();
+    const user = await createPasswordUser({ nest: true });
+    try {
+      await remember(page, baseURL!, "password", user.email);
+      expect(await addressCookie(page)).toBeDefined();
+      await page.goto("/accesso");
+      await submitMailForm(
+        page,
+        { mode: "Entra", email: user.email, password: user.password },
+        () => expect(page).toHaveURL(/\/oggi$/, { timeout: 10_000 }),
+      );
+      await expect.poll(() => addressCookie(page)).toBeUndefined();
+    } finally {
+      await user.remove();
+    }
+  });
+
   test("CA-18: «Richiesta mandata» dura 60 secondi", async ({
     page,
     baseURL,
