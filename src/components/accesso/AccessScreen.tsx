@@ -372,6 +372,15 @@ export function AccessScreen({
           className="accesso-modulo"
           noValidate
           onSubmit={handleSubmit}
+          // A field in use keeps the focus while a control is pressed: on the
+          // phone the head would open again and move the sheet under the finger,
+          // and the tap would be lost.
+          onMouseDown={(event) => {
+            const target = event.target as Element;
+            if (target.closest("button, a, label, input[type=checkbox]")) {
+              event.preventDefault();
+            }
+          }}
         >
           <div className="accesso-solo-computer">
             <h1 className="accesso-titolo accesso-titolo--primo t-titolo-pagina">

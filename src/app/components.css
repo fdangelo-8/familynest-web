@@ -16966,6 +16966,11 @@ html[data-splash="lunga"] .splash,
 .accesso-torna--largo {
   margin-block-start: var(--space-6);
 }
+/* Il testo dei link parte dal margine della pagina, senza i 4 px di .btn-link */
+.accesso-dimenticata .btn-link,
+.accesso-torna .btn-link {
+  margin-inline: calc(var(--space-1) * -1);
+}
 
 @media (min-width: 900px) and (min-height: 600px) {
   .accesso-solo-computer {
@@ -16982,6 +16987,11 @@ html[data-splash="lunga"] .splash,
   .accesso-icona,
   .accesso-cornice .accesso-titolo {
     margin-block-start: var(--space-0);
+  }
+  /* 30/36 anche al computer (specifica 553 §3.2) */
+  .accesso-cornice .accesso-titolo {
+    font-size: var(--text-titolo-pagina-size);
+    line-height: var(--text-titolo-pagina-line);
   }
   .accesso-cornice .accesso-titolo--icona {
     margin-block-start: var(--space-5);
