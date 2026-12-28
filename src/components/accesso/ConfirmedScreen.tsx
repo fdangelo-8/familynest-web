@@ -51,7 +51,9 @@ export function ConfirmedScreen({
         >
           {t.continue}
         </Button>
-        <SignOutLink onPendingChange={setLeaving} />
+        <div className="accesso-non-tu">
+          <SignOutLink onPendingChange={setLeaving} />
+        </div>
       </AccessFrame>
     </main>
   );

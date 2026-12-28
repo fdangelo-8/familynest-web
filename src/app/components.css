@@ -12787,13 +12787,22 @@ a.conti__conto:active {
 .accesso-cornice__gruppo {
   min-width: var(--space-0);
 }
-.accesso-cornice .marchio__segno {
-  display: none;
+/* Marchio dell'accesso (specifica 553 §2.2.1): segno 25 × 26 e le sole lettere
+   alte 20, a 16 di distanza, allineati in basso e a sinistra */
+.marchio--accesso .marchio__intero {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-start;
+  gap: var(--space-4);
 }
-/* Il marchio sta a sinistra, sopra la frase (.marchio--segno lo centra) */
-.accesso-cornice__marchio .marchio,
-.entrata__marchio .marchio {
-  justify-items: start;
+.marchio--accesso .marchio__segno {
+  height: calc(var(--size-icona-l) + var(--space-half));
+}
+.marchio__parole {
+  display: block;
+  flex: none;
+  height: var(--space-5);
+  overflow: visible; /* la coda della «y» nella scritta come testo */
 }
 .accesso-cornice__marchio,
 .entrata__marchio {
@@ -16793,6 +16802,7 @@ html[data-splash="lunga"] .splash,
 /* Titolo, testo e blocchi */
 .accesso-titolo {
   margin: var(--space-3) 0 0;
+  text-wrap: balance; /* a capo come nelle tavole */
 }
 .accesso-titolo--primo {
   margin: var(--space-0);
@@ -16941,7 +16951,9 @@ html[data-splash="lunga"] .splash,
 }
 /* Il testo dei link parte dal margine della pagina, senza i 4 px di .btn-link */
 .accesso-dimenticata .btn-link,
-.accesso-torna .btn-link {
+.accesso-torna .btn-link,
+.accesso-esci .btn-link,
+.accesso-non-tu .btn-link {
   margin-inline: calc(var(--space-1) * -1);
 }
 
@@ -16951,6 +16963,10 @@ html[data-splash="lunga"] .splash,
   }
   .accesso-solo-telefono {
     display: none;
+  }
+  /* La casella qui è nascosta: la distanza torna quella dai campi (§3.2) */
+  .accesso-condiviso + .accesso-dimenticata {
+    margin-block-start: var(--space-3);
   }
   /* La testa raccolta è solo del telefono: qui il gruppo non si muove */
   .accesso-cornice.accesso-cornice--entrata:has(.entrata__foglio)
