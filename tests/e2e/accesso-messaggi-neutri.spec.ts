@@ -9,15 +9,18 @@ import {
   expectMailCount,
   mailField,
   mockAuth,
-  modeVoice,
+  nameField,
   newAddress,
+  openSignUp,
   passwordField,
   recordAuth,
   removeByEmail,
   signInContext,
   statusWith,
   submitButton,
+  submitMailForm,
   takeRememberedAddresses,
+  tickRequired,
   untilHydrated,
 } from "../fixtures/accesso-password";
 import {
@@ -61,14 +64,15 @@ function needSupabase() {
 }
 
 async function submitRegister(page: Page, email: string, password: string) {
-  await modeVoice(page, "Registrati").click();
+  await openSignUp(page);
+  await nameField(page).fill("Carla");
+  await tickRequired(page);
   await mailField(page).fill(email);
-  await passwordField(page, "Scegli una password").fill(password);
+  await passwordField(page).fill(password);
   await submitButton(page).click({ noWaitAfter: true });
 }
 
 async function submitLogin(page: Page, email: string, password: string) {
-  await modeVoice(page, "Entra").click();
   await mailField(page).fill(email);
   await passwordField(page).fill(password);
   await submitButton(page).click({ noWaitAfter: true });
@@ -178,7 +182,7 @@ test.describe("isolamento tra nuclei", () => {
 // ------------------------------------------------------- messaggi neutri
 
 test.describe("messaggi neutri", () => {
-  test("CA-31: Registrati con una mail già registrata mostra «Controlla la posta» come per una mail nuova, senza sessione né mail, e la vecchia password funziona ancora", async ({
+  test("CA-31: Registrati con una mail già registrata mostra «Conferma la tua mail» come per una mail nuova, senza sessione né mail, e la vecchia password funziona ancora", async ({
     browser,
     baseURL,
   }) => {
@@ -290,7 +294,7 @@ test.describe("messaggi neutri", () => {
     }
   });
 
-  test("CA-33: «Rimanda la mail» ha lo stesso esito visibile per un account non confermato, uno confermato e una mail mai registrata, da «Controlla la posta» e dall'avviso", async ({
+  test("CA-33: «Manda di nuovo la mail» ha lo stesso esito visibile per un account non confermato, uno confermato e una mail mai registrata, dopo la registrazione e dopo «Entra»", async ({
     browser,
     baseURL,
   }) => {
@@ -300,7 +304,7 @@ test.describe("messaggi neutri", () => {
     const never = newAddress("mai");
     const registered = newAddress("registrata");
     try {
-      // From «Controlla la posta» (after the 60 s of waiting).
+      // After «Crea account» (after the 40 s of waiting).
       const fromCheck: Array<{ name: string; outcome: Outcome }> = [];
       for (const item of [
         { name: "non confermato", address: registered, mockSignup: false },
@@ -316,20 +320,14 @@ test.describe("messaggi neutri", () => {
           // cases differ only by the mail (the 429 of resend is CA-34).
           await mockAuth(page, "/resend", { kind: "ok" });
           await page.clock.install({ time: new Date("2026-11-18T10:00:00Z") });
-          await page.goto("/accesso");
+          await page.goto("/accesso/crea-account");
           await page.clock.pauseAt(new Date("2026-11-18T10:00:05Z"));
-          await untilHydrated(
-            async () => {
-              await modeVoice(page, "Registrati").click({ timeout: 2000 });
-              await mailField(page).fill(item.address, { timeout: 2000 });
-              await passwordField(page, "Scegli una password").fill(
-                PASSWORD_OK,
-                { timeout: 2000 },
-              );
-              await submitButton(page).click({
-                timeout: 2000,
-                noWaitAfter: true,
-              });
+          await submitMailForm(
+            page,
+            {
+              mode: "Registrati",
+              email: item.address,
+              password: PASSWORD_OK,
             },
             () => expect(checkPosta(page)).toBeVisible({ timeout: 8000 }),
           );
@@ -346,7 +344,7 @@ test.describe("messaggi neutri", () => {
       }
       expectSame(fromCheck);
 
-      // From the notice «mail non confermata».
+      // After «Entra» with an address not confirmed.
       const fromNotice: Array<{ name: string; outcome: Outcome }> = [];
       for (const item of [
         { name: "non confermato", address: unconfirmed.email, real: true },
@@ -356,23 +354,24 @@ test.describe("messaggi neutri", () => {
         const context = await browser.newContext({ baseURL });
         try {
           const page = await context.newPage();
-          // Only the unconfirmed account really gets to the notice; for the
+          // Only the unconfirmed account really gets to the view; for the
           // others the answer of /token is simulated to reach the same button.
           if (!item.real) await mockAuth(page, "/token", NOT_CONFIRMED);
           await mockAuth(page, "/resend", { kind: "ok" });
+          await page.clock.install({ time: new Date("2026-11-18T10:00:00Z") });
           await openAccess(page);
+          await page.clock.pauseAt(new Date("2026-11-18T10:00:05Z"));
           await submitLogin(
             page,
             item.address,
             item.real ? unconfirmed.password : PASSWORD_OK,
           );
-          await expect(statusWith(page, TEXT.unconfirmed)).toBeVisible();
-          await resendButton(page).click();
-          // From the notice the resend opens «Controlla la posta» (no toast).
           await expect(checkPosta(page)).toBeVisible();
+          await resendButton(page).click();
+          await expect(page.getByText(TEXT.resent)).toBeVisible();
           fromNotice.push({
             name: item.name,
-            outcome: await outcomeOf(page, item.address),
+            outcome: await outcomeOf(page, item.address, TEXT.resent),
           });
         } finally {
           await context.close();
@@ -410,24 +409,23 @@ test.describe("messaggi neutri", () => {
       await mockAuth(page, "/signup", RATE_LIMIT);
       await openAccess(page);
       await submitRegister(page, "nuova@esempio.test", PASSWORD_OK);
-      await expect(
-        statusWith(page, /Ti abbiamo appena mandato una mail/),
-      ).toBeVisible();
+      // #553 CA-S3: the 429 of /signup looks like a success, with no notice.
+      await expect(checkPosta(page)).toBeVisible();
       await noTechnical();
       await page.unrouteAll({ behavior: "ignoreErrors" });
 
-      // resend, from the notice «mail non confermata»
+      // resend, after «Entra» with an address not confirmed
       await mockAuth(page, "/token", NOT_CONFIRMED);
       await mockAuth(page, "/resend", RATE_LIMIT);
       await openAccess(page);
       await submitLogin(page, "marco@esempio.test", PASSWORD_OK);
-      await expect(statusWith(page, TEXT.unconfirmed)).toBeVisible();
+      await expect(checkPosta(page)).toBeVisible();
       await resendButton(page).click();
       // CA-33 wins over CA-34 here (decision in #461): the 429 of /resend
-      // looks like a sent mail («Controlla la posta»), with no notice.
-      await expect(checkPosta(page)).toBeVisible();
+      // looks like a sent mail, with no notice.
+      await expect(page.getByText(TEXT.resent)).toBeVisible();
       await expect(
-        statusWith(page, /La mail di prima è appena partita/),
+        page.getByRole("alert").filter({ hasText: /\S/ }),
       ).toHaveCount(0);
       await noTechnical();
       await page.unrouteAll({ behavior: "ignoreErrors" });
@@ -466,7 +464,7 @@ test.describe("messaggi neutri", () => {
 
     await openAccess(page);
     await submitLogin(page, address, secret);
-    await expect(statusWith(page, TEXT.unconfirmed)).toBeVisible();
+    await expect(checkPosta(page)).toBeVisible();
     await resendButton(page).click();
     await expect.poll(() => callsTo(calls, "/resend").length).toBe(1);
     await openAccess(page);

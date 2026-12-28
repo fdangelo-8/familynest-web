@@ -4,38 +4,46 @@ import {
   RATE_LIMIT,
   alertWith,
   createPasswordUser,
-  h1,
   keysConfigured,
   keysSkipReason,
   mailField,
   mailpitReachable,
   mailpitSkipReason,
   mockAuth,
-  modeVoice,
-  passwordField,
+  nameField,
   openRecoveryLink,
+  openSignUp,
+  passwordField,
   statusWith,
   submitButton,
   submitMailForm,
+  tickRequired,
   untilHydrated,
 } from "../fixtures/accesso-password";
 import { setInviteCookie } from "../fixtures/invito-ingresso";
 
-// Accessibility of the pages of the sign-in with mail and password (#327), at
-// 390 and 1280 px (the two projects): axe on every state, one visible h1,
-// focus order and ring, announcements, touch areas of 44 px. Supabase is
-// simulated; only «Nuova password» needs the real stack.
+// Accessibility of the pages of the sign-in with mail and password (#327,
+// redrawn by #553), at 390 and 1280 px (the two projects): axe on every state,
+// one visible h1, focus order and ring, announcements, touch areas of 44 px.
+// Supabase is simulated; only «Nuova password» needs the real stack.
 
 test.use({
   locale: "it-IT",
   timezoneId: "Europe/Rome",
-  // The stickers fade in: axe must not read half-transparent colors.
+  // Entrance and waits fade in: axe must not read half-transparent colors.
   reducedMotion: "reduce",
 });
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const MAIL = "marco@esempio.test";
 const PASSWORD_OK = "pw-di-prova-7931";
+const TICKS = [
+  "Ho letto l'informativa sulla privacy e accetto i termini d'uso",
+  "Informativa",
+  "Termini",
+  "Ho almeno 18 anni",
+  "Mandatemi le novità dell'app per mail",
+];
 
 function needSupabase() {
   test.skip(!supabaseUrl, "NEXT_PUBLIC_SUPABASE_URL non impostato");
@@ -98,17 +106,19 @@ const isDesktop = (info: { project: { name: string } }) =>
 
 // Every link or button: if it is lower than 44 px the points (cx, cy +- 21)
 // belong to it; if it is narrower, the points (cx +- 21, cy). Links inside a
-// sentence are exempt (WCAG 2.5.5 «in line»).
+// sentence are exempt (WCAG 2.5.5 «in line»): notes, the legal line and the
+// links of the consents.
 async function smallTouchAreas(page: Page) {
   return page.evaluate(() => {
     const out: string[] = [];
     const sel = "main a[href], main button, main input:not([hidden])";
     for (const el of Array.from(document.querySelectorAll<HTMLElement>(sel))) {
+      el.scrollIntoView({ block: "center" });
       const r = el.getBoundingClientRect();
       const s = getComputedStyle(el);
       if (r.width < 2 || r.height < 2 || s.visibility === "hidden") continue;
       if (s.display === "none") continue;
-      if (el.closest("p.t-nota")) continue;
+      if (el.closest("p.t-nota, p.riga-legale, p.consenso__link")) continue;
       const cx = r.x + r.width / 2;
       const cy = r.y + r.height / 2;
       const hit = (x: number, y: number) => {
@@ -128,15 +138,18 @@ async function smallTouchAreas(page: Page) {
   });
 }
 
+const checkTitle = (page: Page) =>
+  page.getByRole("heading", { level: 1, name: "Conferma la tua mail" });
+const sentTitle = (page: Page) =>
+  page.getByRole("heading", { level: 1, name: "Guarda la posta" });
+const resendRow = (page: Page) =>
+  page.getByRole("button", { name: /^Manda di nuovo la mail/ });
+
 async function reachCheckMail(page: Page) {
-  await page.goto("/accesso");
   await submitMailForm(
     page,
     { mode: "Registrati", email: MAIL, password: PASSWORD_OK },
-    () =>
-      expect(
-        page.getByRole("heading", { level: 1, name: "Controlla la posta" }),
-      ).toBeVisible({ timeout: 3000 }),
+    () => expect(checkTitle(page)).toBeVisible({ timeout: 3000 }),
   );
 }
 
@@ -147,10 +160,7 @@ async function reachSent(page: Page) {
       await mailField(page).fill(MAIL, { timeout: 2000 });
       await submitButton(page).click({ timeout: 2000, noWaitAfter: true });
     },
-    () =>
-      expect(
-        page.getByRole("heading", { level: 1, name: "Ti abbiamo scritto" }),
-      ).toBeVisible({ timeout: 3000 }),
+    () => expect(sentTitle(page)).toBeVisible({ timeout: 3000 }),
   );
 }
 
@@ -163,35 +173,37 @@ test.describe("/accesso · Entra", () => {
     await page.goto("/accesso");
     await expectOneH1(page);
     await expectNoBlocking(page);
-    const group = page.getByRole("group", { name: "Hai già un account?" });
-    await expect(group.getByRole("button", { name: "Entra" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
     if (isDesktop(info)) {
-      // From 1024 px the field takes the focus on arrival.
+      // On the computer the field takes the focus on arrival.
       await expect(mailField(page)).toBeFocused();
-      expect(await tabStops(page, 6)).toEqual([
+      expect(await tabStops(page, 9)).toEqual([
         "Password",
         "Mostra la password",
         "Password dimenticata?",
         "Entra",
         "Continua con Apple",
         "Continua con Google",
+        "Termini d'uso",
+        "Informativa sulla privacy",
+        "Creane uno",
       ]);
     } else {
       await expect(mailField(page)).not.toBeFocused();
-      expect(await tabStops(page, 9)).toEqual([
-        "Entra",
-        "Registrati",
+      expect(await tabStops(page, 12)).toEqual([
         "La tua mail",
         "Password",
         "Mostra la password",
+        "Questo telefono non è solo mio",
         "Password dimenticata?",
         "Entra",
         "Continua con Apple",
         "Continua con Google",
+        "Crea un account",
+        "Apri il link che ti hanno mandato",
+        "Termini d'uso",
+        "Informativa sulla privacy",
       ]);
+      await page.reload();
       expect(await smallTouchAreas(page)).toEqual([]);
     }
   });
@@ -205,13 +217,12 @@ test.describe("/accesso · Entra", () => {
       () => toggle.click({ timeout: 2000 }),
       () => expect(toggle).toHaveAttribute("aria-pressed", "true"),
     );
-    await expect(toggle).toBeFocused();
     await expect(passwordField(page)).toHaveAttribute("type", "text");
     await expect(toggle).toHaveAttribute("aria-controls", /.+/);
     await expectNoBlocking(page);
   });
 
-  test("campi vuoti: axe, aria-invalid e aria-describedby, il focus va sulla mail", async ({
+  test("campi vuoti: axe, aria-invalid e aria-describedby, il focus va sul campo sbagliato", async ({
     page,
   }) => {
     await page.goto("/accesso");
@@ -222,21 +233,26 @@ test.describe("/accesso · Entra", () => {
           timeout: 1000,
         }),
     );
-    for (const [field, text] of [
-      [mailField(page), "Scrivi la tua mail per entrare."],
-      [passwordField(page), "Scrivi la password per entrare."],
-    ] as const) {
+    const expectError = async (
+      field: ReturnType<typeof mailField>,
+      text: string,
+    ) => {
       await expect(field).toHaveAttribute("aria-invalid", "true");
       const describedBy = await field.getAttribute("aria-describedby");
       expect(describedBy).toBeTruthy();
       await expect(
         page.locator(`[id="${describedBy!.split(" ")[0]}"]`),
       ).toContainText(text);
-    }
+      await expect(field).toBeFocused();
+      expect(await focusRingVisible(page)).toBe(true);
+    };
+    await expectError(mailField(page), "Scrivi la tua mail per entrare.");
     await expectOneH1(page);
     await expectNoBlocking(page);
-    await expect(mailField(page)).toBeFocused();
-    expect(await focusRingVisible(page)).toBe(true);
+    await mailField(page).fill(MAIL);
+    await mailField(page).press("Enter");
+    await expectError(passwordField(page), "Scrivi la password per entrare.");
+    await expectNoBlocking(page);
   });
 
   const bad = {
@@ -261,24 +277,16 @@ test.describe("/accesso · Entra", () => {
       body: { code: 400, error_code: "invalid_credentials", msg: "no" },
     });
     await submit(page, () =>
-      expect(
-        alertWith(page, "La mail e la password non corrispondono."),
-      ).toBeVisible({
-        timeout: 3000,
-      }),
+      expect(alertWith(page, "Mail o password non corrispondono.")).toBeVisible(
+        { timeout: 3000 },
+      ),
     );
     await expect(passwordField(page)).toBeFocused();
     await expectOneH1(page);
     await expectNoBlocking(page);
-    // Order: the action of the notice comes after the selector, before the fields.
-    await modeVoice(page, "Registrati").focus();
-    expect(await tabStops(page, 2)).toEqual([
-      "Scegli una password",
-      "La tua mail",
-    ]);
   });
 
-  test("mail non confermata: axe, avviso con role=status e «Rimanda la mail»", async ({
+  test("mail non confermata: axe, «Conferma la tua mail» col focus sul titolo e il rinvio attivo", async ({
     page,
   }) => {
     needSupabase();
@@ -287,20 +295,18 @@ test.describe("/accesso · Entra", () => {
       body: { code: 400, error_code: "email_not_confirmed", msg: "no" },
     });
     await submit(page, () =>
-      expect(
-        statusWith(page, "Questa mail non è ancora confermata."),
-      ).toBeVisible({
-        timeout: 3000,
-      }),
+      expect(checkTitle(page)).toBeVisible({ timeout: 3000 }),
     );
+    await expect(checkTitle(page)).toBeFocused();
+    await expect(resendRow(page)).not.toHaveAttribute("aria-disabled", "true");
     await expect(
-      page.getByRole("button", { name: "Rimanda la mail" }),
+      page.getByRole("button", { name: "Cambia indirizzo" }),
     ).toBeVisible();
     await expectOneH1(page);
     await expectNoBlocking(page);
   });
 
-  test("«Rimanda la mail» dall'avviso: durante l'invio l'avviso resta, il bottone è in caricamento e il fuoco non va al body", async ({
+  test("«Manda di nuovo la mail»: durante l'invio la riga è occupata e il fuoco resta lì", async ({
     page,
   }) => {
     needSupabase();
@@ -321,22 +327,18 @@ test.describe("/accesso · Entra", () => {
       });
     });
     await submit(page, () =>
-      expect(
-        statusWith(page, "Questa mail non è ancora confermata."),
-      ).toBeVisible({ timeout: 3000 }),
+      expect(checkTitle(page)).toBeVisible({ timeout: 3000 }),
     );
-    const resend = page.getByRole("button", { name: "Rimanda la mail" });
+    const resend = resendRow(page);
     await resend.focus();
-    await resend.click();
+    await page.keyboard.press("Enter");
     await expect(resend).toHaveAttribute("aria-busy", "true");
-    await expect(
-      statusWith(page, "Questa mail non è ancora confermata."),
-    ).toBeVisible();
     await expect(resend).toBeFocused();
     release();
     await expect(
-      page.getByRole("heading", { level: 1, name: "Controlla la posta" }),
-    ).toBeFocused();
+      page.getByText("Mail rimandata: usa quella più recente."),
+    ).toBeVisible();
+    await expect(resend).toBeFocused();
   });
 
   test("troppi tentativi: axe, avviso con role=status", async ({ page }) => {
@@ -386,55 +388,58 @@ test.describe("/accesso · Entra", () => {
 
 // ================================================================== Registrati
 
-test.describe("/accesso · Registrati", () => {
-  test("stato normale: axe, ordine del focus, aree di tocco", async ({
+test.describe("/accesso/crea-account", () => {
+  test("stato normale: axe, pulsante spento col motivo, ordine del focus, aree di tocco", async ({
     page,
   }, info) => {
-    await page.goto("/accesso");
-    await untilHydrated(
-      () => modeVoice(page, "Registrati").click({ timeout: 2000 }),
-      () =>
-        expect(h1(page)).toHaveText("Crea il tuo account", { timeout: 1000 }),
-    );
+    await openSignUp(page);
     await expectOneH1(page);
     await expectNoBlocking(page);
-    // Focus stays on the voice that was pressed; the next stop is the mail.
-    await expect(modeVoice(page, "Registrati")).toBeFocused();
-    expect(await tabStops(page, 4)).toEqual([
+    await expect(submitButton(page)).toBeDisabled();
+    const reason = await submitButton(page).getAttribute("aria-describedby");
+    await expect(page.locator(`[id="${reason}"]`)).toHaveText(
+      "Per continuare servono le prime due spunte.",
+    );
+    const fields = [
+      "Il tuo nome",
       "La tua mail",
-      "Scegli una password",
+      "Password",
       "Mostra la password",
-      "Crea l'account",
-    ]);
-    if (!isDesktop(info)) expect(await smallTouchAreas(page)).toEqual([]);
+      ...TICKS,
+    ];
+    if (isDesktop(info)) {
+      await nameField(page).focus();
+      expect(await tabStops(page, fields.length)).toEqual([
+        ...fields.slice(1),
+        "Torna all'accesso",
+      ]);
+    } else {
+      expect(await tabStops(page, fields.length + 1)).toEqual([
+        "Indietro",
+        ...fields,
+      ]);
+      await page.reload();
+      expect(await smallTouchAreas(page)).toEqual([]);
+    }
   });
 
-  test("la regola «Da 8 a 72 caratteri»: a riposo e rispettata, senza regioni live", async ({
+  test("«Almeno 8 caratteri» è collegato alla password, senza regioni live", async ({
     page,
   }) => {
-    await page.goto("/accesso");
-    await untilHydrated(
-      () => modeVoice(page, "Registrati").click({ timeout: 2000 }),
-      () =>
-        expect(h1(page)).toHaveText("Crea il tuo account", { timeout: 1000 }),
+    await openSignUp(page);
+    const field = passwordField(page);
+    const hint = await field.getAttribute("aria-describedby");
+    await expect(page.locator(`[id="${hint}"]`)).toHaveText(
+      "Almeno 8 caratteri",
     );
-    const field = passwordField(page, "Scegli una password");
-    const rule = page.locator(".regole-password__regola");
-    await expect(rule).toHaveText("Da 8 a 72 caratteri");
-    await expect(rule).not.toHaveClass(/rispettata/);
-    await expectNoBlocking(page);
-    await field.fill(PASSWORD_OK);
-    await expect(rule).toHaveClass(/rispettata/);
-    await expect(rule).toHaveText(/Da 8 a 72 caratteri\s*, fatto/);
-    await expect(page.locator(".regole-password [aria-live]")).toHaveCount(0);
-    await expect(field).toHaveAttribute(
-      "aria-describedby",
-      /accesso-mail-password-regole/,
+    await expect(page.locator(`[id="${hint}"]`)).not.toHaveAttribute(
+      "aria-live",
+      /.*/,
     );
     await expectNoBlocking(page);
   });
 
-  test("password troppo corta e troppo debole: axe, errore prima della regola", async ({
+  test("password troppo corta e troppo debole: axe, l'errore prende il posto dell'aiuto", async ({
     page,
   }) => {
     needSupabase();
@@ -443,23 +448,20 @@ test.describe("/accesso · Registrati", () => {
       status: 422,
       body: { code: 422, error_code: "weak_password", msg: "weak" },
     });
-    await page.goto("/accesso");
     await submitMailForm(
       page,
       { mode: "Registrati", email: MAIL, password: "1234567" },
       () =>
         expect(
-          page.getByText(
-            "La password è troppo corta: servono almeno 8 caratteri.",
-          ),
+          page.getByText("Troppo corta: servono almeno 8 caratteri."),
         ).toBeVisible({ timeout: 1000 }),
     );
-    const field = passwordField(page, "Scegli una password");
+    const field = passwordField(page);
     const describedBy = (await field.getAttribute("aria-describedby")) ?? "";
-    // The error comes first, the rule second.
-    expect(describedBy.split(" ")).toHaveLength(2);
-    expect(describedBy.split(" ")[0]).toMatch(/errore$/);
-    expect(describedBy.split(" ")[1]).toMatch(/regole$/);
+    expect(describedBy.split(" ")).toHaveLength(1);
+    expect(describedBy).toMatch(/errore$/);
+    await expect(page.getByText("Almeno 8 caratteri")).toHaveCount(0);
+    await expect(field).toBeFocused();
     await expectNoBlocking(page);
     await field.fill(PASSWORD_OK);
     await submitButton(page).click();
@@ -468,80 +470,97 @@ test.describe("/accesso · Registrati", () => {
     ).toBeVisible();
     await expectNoBlocking(page);
   });
+
+  test("errore di rete: axe, avviso con role=alert e il focus sull'avviso", async ({
+    page,
+  }) => {
+    needSupabase();
+    await mockAuth(page, "/signup", { kind: "abort" });
+    await submitMailForm(
+      page,
+      { mode: "Registrati", email: MAIL, password: PASSWORD_OK },
+      () =>
+        expect(
+          alertWith(page, "Non siamo riusciti a creare l'account."),
+        ).toBeVisible({ timeout: 3000 }),
+    );
+    await expect(
+      alertWith(page, "Non siamo riusciti a creare l'account."),
+    ).toBeFocused();
+    await expectNoBlocking(page);
+  });
+
+  test("con le due spunte «Crea account» si accende", async ({ page }) => {
+    await openSignUp(page);
+    await tickRequired(page);
+    await expect(submitButton(page)).toBeEnabled();
+    await expect(submitButton(page)).not.toHaveAttribute(
+      "aria-describedby",
+      /.+/,
+    );
+    await expectNoBlocking(page);
+  });
 });
 
-// ========================================================== Controlla la posta
+// ====================================================== Conferma la tua mail
 
-test.describe("/accesso · Controlla la posta", () => {
-  test("axe, h1 con il focus, ordine del focus, attesa collegata al bottone", async ({
+test.describe("/accesso/crea-account · Conferma la tua mail", () => {
+  test("axe, h1 con il focus, ordine del focus, attesa collegata alla riga", async ({
     page,
   }, info) => {
     needSupabase();
     await mockAuth(page, "/signup", { kind: "ok" });
     await reachCheckMail(page);
     await expectOneH1(page);
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Controlla la posta" }),
-    ).toBeFocused();
+    await expect(checkTitle(page)).toBeFocused();
     await expectNoBlocking(page);
-    const resend = page.getByRole("button", { name: "Rimanda la mail" });
-    await expect(resend).toBeDisabled();
+    const resend = resendRow(page);
+    // Waiting, not disabled: the focus gets there and reads why.
+    await expect(resend).toHaveAttribute("aria-disabled", "true");
     const noteId = await resend.getAttribute("aria-describedby");
     expect(noteId).toBeTruthy();
     await expect(page.locator(`[id="${noteId}"]`)).toContainText(
-      /Puoi rimandarla tra \d+ second/,
+      /Puoi chiederla tra \d+ second/,
     );
     // No live region for the countdown.
     await expect(page.locator(`[id="${noteId}"][aria-live]`)).toHaveCount(0);
-    // The disabled button is skipped.
-    // «Torna all'accesso» is gone (#461): this already is the sign-in page.
-    expect(await tabStops(page, 2)).toEqual([
-      "Usa un'altra mail",
-      "Entra con la password",
-    ]);
+    const stops = await tabStops(page, isDesktop(info) ? 3 : 2);
+    expect(stops[0]).toMatch(/^Manda di nuovo la mail/);
+    expect(stops.slice(1)).toEqual(
+      isDesktop(info)
+        ? ["Cambia indirizzo", "Torna all'accesso"]
+        : ["Cambia indirizzo"],
+    );
     if (!isDesktop(info)) expect(await smallTouchAreas(page)).toEqual([]);
   });
 
-  test("con il cookie d'invito: axe con la riga dell'invito", async ({
-    page,
-    baseURL,
-  }) => {
+  test("con il cookie d'invito: axe", async ({ page, baseURL }) => {
     needSupabase();
     await setInviteCookie(page, baseURL!, "a1".repeat(32));
     await mockAuth(page, "/signup", { kind: "ok" });
     await reachCheckMail(page);
-    await expect(
-      page.getByText("Apri il link su questo browser", { exact: true }),
-    ).toBeVisible();
     await expectNoBlocking(page);
   });
 
-  test("«Rimanda la mail» con troppe richieste: axe con il toast di «mail rimandata», senza avviso (CA-33)", async ({
+  test("«Manda di nuovo la mail» con troppe richieste: axe con il toast di «mail rimandata», senza avviso (CA-33)", async ({
     page,
   }) => {
     needSupabase();
     await mockAuth(page, "/signup", { kind: "ok" });
     await mockAuth(page, "/resend", RATE_LIMIT);
     await page.clock.install({ time: new Date("2026-11-06T10:00:00Z") });
-    await page.goto("/accesso");
+    await openSignUp(page);
     await page.clock.pauseAt(new Date("2026-11-06T10:00:05Z"));
-    await submitMailForm(
-      page,
-      { mode: "Registrati", email: MAIL, password: PASSWORD_OK },
-      () =>
-        expect(
-          page.getByRole("heading", { level: 1, name: "Controlla la posta" }),
-        ).toBeVisible({ timeout: 3000 }),
-    );
-    await page.clock.runFor(60_000);
-    await page.getByRole("button", { name: "Rimanda la mail" }).click();
+    await reachCheckMail(page);
+    await page.clock.runFor(40_000);
+    await resendRow(page).click();
     // CA-33 above CA-34 (#461): the limit looks like a success, the same toast.
     await expect(
       page.getByText("Mail rimandata: usa quella più recente."),
     ).toBeVisible();
-    await expect(
-      statusWith(page, "La mail di prima è appena partita."),
-    ).toHaveCount(0);
+    await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toHaveCount(
+      0,
+    );
     // axe uses timers: the frozen clock has to run again.
     await page.clock.resume();
     await expectNoBlocking(page);
@@ -557,18 +576,17 @@ test.describe("/accesso/password-dimenticata", () => {
     await page.goto("/accesso/password-dimenticata");
     await expectOneH1(page);
     await expectNoBlocking(page);
+    await expect(mailField(page)).toBeFocused();
     if (isDesktop(info)) {
-      await expect(mailField(page)).toBeFocused();
       expect(await tabStops(page, 2)).toEqual([
         "Mandami il link",
         "Torna all'accesso",
       ]);
     } else {
-      expect(await tabStops(page, 3)).toEqual([
-        "Indietro",
-        "La tua mail",
-        "Mandami il link",
-      ]);
+      expect(await tabStops(page, 1)).toEqual(["Mandami il link"]);
+      await page.keyboard.press("Shift+Tab");
+      await page.keyboard.press("Shift+Tab");
+      expect(await focusedName(page)).toBe("Indietro");
       expect(await smallTouchAreas(page)).toEqual([]);
     }
   });
@@ -613,25 +631,19 @@ test.describe("/accesso/password-dimenticata", () => {
     await expectNoBlocking(page);
   });
 
-  test("«Ti abbiamo scritto»: axe, h1 con il focus, ordine del focus", async ({
+  test("«Guarda la posta»: axe, h1 con il focus, ordine del focus", async ({
     page,
   }, info) => {
     needSupabase();
     await mockAuth(page, "/recover", { kind: "ok" });
     await reachSent(page);
     await expectOneH1(page);
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Ti abbiamo scritto" }),
-    ).toBeFocused();
+    await expect(sentTitle(page)).toBeFocused();
     await expectNoBlocking(page);
-    await expect(
-      page.getByRole("button", { name: "Mandami un altro link" }),
-    ).toBeDisabled();
-    expect(await tabStops(page, isDesktop(info) ? 2 : 1)).toEqual(
-      isDesktop(info)
-        ? ["Usa un'altra mail", "Torna all'accesso"]
-        : ["Usa un'altra mail"],
-    );
+    await expect(resendRow(page)).toHaveAttribute("aria-disabled", "true");
+    const stops = await tabStops(page, 2);
+    expect(stops[0]).toMatch(/^Manda di nuovo la mail/);
+    expect(stops[1]).toBe("Torna all'accesso");
     if (!isDesktop(info)) expect(await smallTouchAreas(page)).toEqual([]);
   });
 });
@@ -674,18 +686,15 @@ test.describe("[CI-stack] /accesso/nuova-password", () => {
       await expectNoBlocking(page);
       // The copy of the address for the password manager is not focusable.
       await expect(page.locator("main input[type=email]")).toBeHidden();
-      if (isDesktop(info)) {
-        await expect(passwordField(page, "Nuova password")).toBeFocused();
-        expect(await tabStops(page, 2)).toEqual([
-          "Mostra la password",
-          "Salva la password",
-        ]);
-      } else {
-        expect(await tabStops(page, 3)).toEqual([
-          "Nuova password",
-          "Mostra la password",
-          "Salva la password",
-        ]);
+      await expect(passwordField(page, "Nuova password")).toBeFocused();
+      expect(await tabStops(page, 2)).toEqual([
+        "Mostra la password",
+        "Salva la password",
+      ]);
+      if (!isDesktop(info)) {
+        await expect(
+          page.getByRole("button", { name: "Chiudi" }),
+        ).toBeVisible();
         expect(await smallTouchAreas(page)).toEqual([]);
       }
       const field = passwordField(page, "Nuova password");

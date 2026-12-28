@@ -7,12 +7,13 @@ import {
   keysSkipReason,
   mailField,
   mockAuth,
-  modeVoice,
+  openSignUp,
   passwordField,
   openRecoveryLink,
   statusWith,
   submitButton,
   submitMailForm,
+  tickRequired,
   untilHydrated,
 } from "../fixtures/accesso-password";
 import { setInviteCookie } from "../fixtures/invito-ingresso";
@@ -68,16 +69,18 @@ async function enter(
   await submitMailForm(page, { mode: "Entra", ...fields }, done);
 }
 
-/** Registers with a good password until «Controlla la posta» is on screen. */
+/** Registers with a good password until «Conferma la tua mail» is on screen. */
 async function reachCheckMail(page: Page) {
   await mockAuth(page, "/signup", { kind: "ok" });
-  await page.goto("/accesso");
   await submitMailForm(
     page,
     { mode: "Registrati", email: MAIL, password: PASSWORD },
-    () => expect(heading(page, "Controlla la posta")).toBeVisible(),
+    () => expect(heading(page, "Conferma la tua mail")).toBeVisible(),
   );
 }
+
+const resendRow = (page: Page) =>
+  page.getByRole("button", { name: /^Manda di nuovo la mail/ });
 
 async function sendForgot(page: Page, done: () => Promise<void>) {
   await page.goto("/accesso/password-dimenticata");
@@ -183,9 +186,9 @@ test.describe("accesso con mail e password", () => {
     needSupabase();
     await mockAuth(page, "/token", badRequest("invalid_credentials"));
     await enter(page, () =>
-      expect(
-        alertWith(page, "La mail e la password non corrispondono."),
-      ).toBeVisible({ timeout: 3000 }),
+      expect(alertWith(page, "Mail o password non corrispondono.")).toBeVisible(
+        { timeout: 3000 },
+      ),
     );
     await expect(passwordField(page)).toBeFocused();
     await shot(page, "entra-credenziali.png");
@@ -195,9 +198,9 @@ test.describe("accesso con mail e password", () => {
     needSupabase();
     await mockAuth(page, "/token", badRequest("email_not_confirmed"));
     await enter(page, () =>
-      expect(
-        statusWith(page, "Questa mail non è ancora confermata."),
-      ).toBeVisible({ timeout: 3000 }),
+      expect(heading(page, "Conferma la tua mail")).toBeVisible({
+        timeout: 3000,
+      }),
     );
     await shot(page, "entra-non-confermata.png");
   });
@@ -227,76 +230,37 @@ test.describe("accesso con mail e password", () => {
   // ------------------------------------------------------------- Registrati
 
   test("registrati: stato normale", async ({ page }) => {
-    await page.goto("/accesso");
-    await untilHydrated(
-      () => modeVoice(page, "Registrati").click({ timeout: 2000 }),
-      () =>
-        expect(heading(page, "Crea il tuo account")).toBeVisible({
-          timeout: 1000,
-        }),
-    );
+    await openSignUp(page);
+    await expect(heading(page, "Crea il tuo account")).toBeVisible();
     await shot(page, "registrati.png");
   });
 
-  test("registrati: regola rispettata e password mostrata", async ({
-    page,
-  }) => {
-    await page.goto("/accesso");
-    await untilHydrated(
-      async () => {
-        await modeVoice(page, "Registrati").click({ timeout: 2000 });
-        await mailField(page).fill(MAIL, { timeout: 2000 });
-        await passwordField(page, "Scegli una password").fill(PASSWORD, {
-          timeout: 2000,
-        });
-        await page
-          .getByRole("button", { name: "Mostra la password" })
-          .click({ timeout: 2000 });
-      },
-      async () => {
-        await expect(
-          page.locator(".regole-password__regola--rispettata"),
-        ).toBeVisible({ timeout: 1000 });
-        await expect(
-          passwordField(page, "Scegli una password"),
-        ).toHaveAttribute("type", "text");
-      },
-    );
-    await shot(page, "registrati-regola-rispettata.png");
+  test("registrati: compilato e password mostrata", async ({ page }) => {
+    await openSignUp(page);
+    await tickRequired(page);
+    await mailField(page).fill(MAIL);
+    await passwordField(page).fill(PASSWORD);
+    await page.getByRole("button", { name: "Mostra la password" }).click();
+    await expect(passwordField(page)).toHaveAttribute("type", "text");
+    await shot(page, "registrati-compilato.png");
   });
 
   test("registrati: campi vuoti", async ({ page }) => {
-    await page.goto("/accesso");
-    await untilHydrated(
-      async () => {
-        await modeVoice(page, "Registrati").click({ timeout: 2000 });
-        await submitButton(page).click({ timeout: 2000, noWaitAfter: true });
-      },
-      () =>
-        expect(mailField(page)).toHaveAttribute("aria-invalid", "true", {
-          timeout: 1000,
-        }),
-    );
+    await openSignUp(page);
+    await tickRequired(page);
+    await submitButton(page).click();
+    await expect(page.getByText("Scrivi il tuo nome.")).toBeVisible();
     await shot(page, "registrati-campi-vuoti.png");
   });
 
   test("registrati: password troppo corta", async ({ page }) => {
-    await page.goto("/accesso");
-    await untilHydrated(
-      async () => {
-        await modeVoice(page, "Registrati").click({ timeout: 2000 });
-        await mailField(page).fill(MAIL, { timeout: 2000 });
-        await passwordField(page, "Scegli una password").fill("1234567", {
-          timeout: 2000,
-        });
-        await submitButton(page).click({ timeout: 2000, noWaitAfter: true });
-      },
+    await submitMailForm(
+      page,
+      { mode: "Registrati", email: MAIL, password: "1234567" },
       () =>
-        expect(passwordField(page, "Scegli una password")).toHaveAttribute(
-          "aria-invalid",
-          "true",
-          { timeout: 1000 },
-        ),
+        expect(passwordField(page)).toHaveAttribute("aria-invalid", "true", {
+          timeout: 1000,
+        }),
     );
     await shot(page, "registrati-password-corta.png");
   });
@@ -308,7 +272,6 @@ test.describe("accesso con mail e password", () => {
       status: 422,
       body: { code: 422, error_code: "weak_password", msg: "weak" },
     });
-    await page.goto("/accesso");
     await submitMailForm(
       page,
       { mode: "Registrati", email: MAIL, password: "password1234" },
@@ -323,22 +286,22 @@ test.describe("accesso con mail e password", () => {
   test("registrati: troppe richieste", async ({ page }) => {
     needSupabase();
     await mockAuth(page, "/signup", RATE_LIMIT);
-    await page.goto("/accesso");
+    // The limit looks like a success (CA-S3).
     await submitMailForm(
       page,
       { mode: "Registrati", email: MAIL, password: PASSWORD },
       () =>
-        expect(
-          statusWith(page, "Ti abbiamo appena mandato una mail."),
-        ).toBeVisible({ timeout: 3000 }),
+        expect(heading(page, "Conferma la tua mail")).toBeVisible({
+          timeout: 3000,
+        }),
     );
+    await page.clock.pauseAt(new Date(START.getTime() + 5000));
     await shot(page, "registrati-limite.png");
   });
 
   test("registrati: senza connessione", async ({ page }) => {
     needSupabase();
     await mockAuth(page, "/signup", { kind: "abort" });
-    await page.goto("/accesso");
     await submitMailForm(
       page,
       { mode: "Registrati", email: MAIL, password: PASSWORD },
@@ -360,9 +323,6 @@ test.describe("accesso con mail e password", () => {
     await setInviteCookie(page, baseURL!, "a1".repeat(32));
     await reachCheckMail(page);
     await page.clock.pauseAt(new Date(START.getTime() + 2000));
-    await expect(
-      page.getByText("Apri il link su questo browser", { exact: true }),
-    ).toBeVisible();
     await shot(page, "controlla-la-posta-invito.png");
   });
 
@@ -371,8 +331,8 @@ test.describe("accesso con mail e password", () => {
     await mockAuth(page, "/resend", { kind: "abort" });
     await reachCheckMail(page);
     await page.clock.pauseAt(new Date(START.getTime() + 2000));
-    await page.clock.runFor(60_000);
-    await page.getByRole("button", { name: "Rimanda la mail" }).click();
+    await page.clock.runFor(40_000);
+    await resendRow(page).click();
     await expect(
       alertWith(page, "Non siamo riusciti a mandare la mail."),
     ).toBeVisible();
@@ -384,16 +344,13 @@ test.describe("accesso con mail e password", () => {
     await mockAuth(page, "/resend", RATE_LIMIT);
     await reachCheckMail(page);
     await page.clock.pauseAt(new Date(START.getTime() + 2000));
-    await page.clock.runFor(60_000);
-    await page.getByRole("button", { name: "Rimanda la mail" }).click();
+    await page.clock.runFor(40_000);
+    await resendRow(page).click();
     // #461, CA-33 above CA-34: the limit looks like a success (the same toast
     // as «mail rimandata»), so nobody can tell if the address has an account.
     await expect(
       page.getByText("Mail rimandata: usa quella più recente."),
     ).toBeVisible();
-    await expect(
-      statusWith(page, "La mail di prima è appena partita."),
-    ).toHaveCount(0);
     await shot(page, "controlla-la-posta-limite.png");
   });
 
@@ -402,8 +359,8 @@ test.describe("accesso con mail e password", () => {
     await mockAuth(page, "/resend", { kind: "ok" });
     await reachCheckMail(page);
     await page.clock.pauseAt(new Date(START.getTime() + 2000));
-    await page.clock.runFor(60_000);
-    await page.getByRole("button", { name: "Rimanda la mail" }).click();
+    await page.clock.runFor(40_000);
+    await resendRow(page).click();
     await expect(
       page.getByText("Mail rimandata: usa quella più recente."),
     ).toBeVisible();
@@ -445,7 +402,7 @@ test.describe("accesso con mail e password", () => {
     needSupabase();
     await mockAuth(page, "/recover", { kind: "ok" });
     await sendForgot(page, () =>
-      expect(heading(page, "Ti abbiamo scritto")).toBeVisible({
+      expect(heading(page, "Guarda la posta")).toBeVisible({
         timeout: 3000,
       }),
     );
@@ -473,12 +430,6 @@ test.describe("accesso con mail e password: nuova password", () => {
     try {
       await openRecoveryLink(page, user.email);
       await expect(heading(page, "Scegli una nuova password")).toBeVisible();
-      // The test user has a random address: show a fixed one, so the picture
-      // (and the wrapping of the line) is always the same.
-      // (the address is written in both layouts of the page: change all.)
-      await page.locator("main b").evaluateAll((elements, address) => {
-        for (const element of elements) element.textContent = address;
-      }, MAIL);
       await shot(page, "nuova-password.png");
 
       const field = passwordField(page, "Nuova password");
@@ -530,21 +481,8 @@ test.describe("accesso con mail e password: testo al 200%", () => {
   });
 
   test("registrati con il testo al 200%", async ({ page }) => {
-    await page.goto("/accesso");
-    await untilHydrated(
-      async () => {
-        await modeVoice(page, "Registrati").click({ timeout: 2000 });
-        await passwordField(page, "Scegli una password").fill(PASSWORD, {
-          timeout: 2000,
-        });
-      },
-      () =>
-        expect(
-          page.locator(".regole-password__regola--rispettata"),
-        ).toBeVisible({
-          timeout: 1000,
-        }),
-    );
+    await openSignUp(page);
+    await passwordField(page).fill(PASSWORD);
     await shot(page, "testo-200-registrati.png");
   });
 
