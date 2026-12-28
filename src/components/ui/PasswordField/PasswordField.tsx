@@ -70,7 +70,10 @@ export function PasswordField({
   const inputId = id ?? generated;
   const errorId = error ? (groupErrorId ?? `${inputId}-errore`) : undefined;
   const rulesId = rules ? `${inputId}-regole` : undefined;
-  const describedBy = [errorId, rulesId].filter(Boolean).join(" ") || undefined;
+  // A page can add its own description (the hint under a group of fields).
+  const describedBy =
+    [errorId, rulesId, rest["aria-describedby"]].filter(Boolean).join(" ") ||
+    undefined;
   const [ownShown, setOwnShown] = useState(false);
   const visible = shown ?? ownShown;
   const toggleRef = useRef<HTMLButtonElement>(null);

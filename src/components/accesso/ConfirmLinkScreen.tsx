@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { AccessFrame } from "@/components/ui/AccessFrame/AccessFrame";
 import { Alert } from "@/components/ui/Alert/Alert";
 import { Button } from "@/components/ui/Button/Button";
+import { Icon } from "@/components/ui/Icon/Icon";
 import { brandText, messages } from "@/lib/brand";
-import { AuthLayout, Intro } from "./AuthLayout";
-import styles from "./accesso.module.css";
+import { ALMOST_PHRASE, HOME_PHRASE } from "./phrases";
 
 export type ConfirmLinkProps = {
   /** Data of the link: they go back in the body of the POST, never in an address */
@@ -23,7 +24,6 @@ const COPY = {
   confirm: {
     id: "accesso-conferma-modulo",
     action: "/auth/confirm",
-    eyebrow: "Registrazione",
     title: "Conferma il tuo indirizzo",
     lead: brandText(messages.accesso.confirmLead),
     button: "Conferma l'indirizzo",
@@ -35,7 +35,6 @@ const COPY = {
   recovery: {
     id: "accesso-recupero-modulo",
     action: "/auth/recupero",
-    eyebrow: "Password dimenticata",
     title: "Hai chiesto una nuova password",
     lead: "Tocca il bottone per sceglierla.",
     button: "Scegli una nuova password",
@@ -49,7 +48,7 @@ const COPY = {
  * `/auth/confirm` for the confirmation links (#419) and for the link of the new
  * password (#461, button posts to `/auth/recupero`). Opening the link does not
  * use it: the button posts it. Works without scripts (native submit); with
- * scripts the button shows the loading state and a second click is ignored.
+ * scripts the button shows the loading state and ignores a second tap.
  */
 export function ConfirmLinkScreen({
   tokenHash,
@@ -59,7 +58,8 @@ export function ConfirmLinkScreen({
 }: ConfirmLinkProps) {
   const [pending, setPending] = useState(false);
   const busy = useRef(false);
-  const copy = type === "recovery" ? COPY.recovery : COPY.confirm;
+  const recovery = type === "recovery";
+  const copy = recovery ? COPY.recovery : COPY.confirm;
 
   // Page restored from the cache with the back button: no stuck loading state.
   useEffect(() => {
@@ -84,41 +84,45 @@ export function ConfirmLinkScreen({
   }
 
   return (
-    <AuthLayout
-      back={null}
-      intro={
-        <Intro eyebrow={copy.eyebrow} title={copy.title}>
-          {copy.lead}
-        </Intro>
-      }
-      form={{
-        id: copy.id,
-        action: copy.action,
-        onSubmit: handleSubmit,
-      }}
-      body={
-        <>
+    <main>
+      <AccessFrame phrase={recovery ? ALMOST_PHRASE : HOME_PHRASE}>
+        <Icon name="mail" size="xl" className="accesso-icona" />
+        <h1 className="accesso-titolo accesso-titolo--icona t-titolo-pagina">
+          {copy.title}
+        </h1>
+        <p className="accesso-testo accesso-testo--vista">{copy.lead}</p>
+        <form
+          method="post"
+          action={copy.action}
+          id={copy.id}
+          className="accesso-modulo__campi"
+          onSubmit={handleSubmit}
+        >
           {/* Data of the link, not written by the person: they need a name. */}
           <input type="hidden" name="token_hash" value={tokenHash} />
           <input type="hidden" name="type" value={type} />
-          {next && type !== "recovery" ? (
+          {next && !recovery ? (
             <input type="hidden" name="next" value={next} />
           ) : null}
           {current ? (
-            <Alert variant="info" icon="user-round">
-              In questo browser sei dentro con{" "}
-              <b className={styles.address}>{current.email}</b>. {copy.other}
-            </Alert>
+            <div className="accesso-blocco">
+              <Alert variant="info" icon="user-round">
+                In questo browser sei dentro con{" "}
+                <b className="accesso-mail">{current.email}</b>. {copy.other}
+              </Alert>
+            </div>
           ) : null}
-        </>
-      }
-      actions={
-        <>
-          <Button variant="primary" type="submit" full loading={pending}>
+          <Button
+            variant="primary"
+            type="submit"
+            full
+            loading={pending}
+            className="accesso-invio"
+          >
             {pending ? copy.busy : copy.button}
           </Button>
           {current ? (
-            <div className="gruppo-chip">
+            <p className="accesso-torna">
               <Button
                 variant="link"
                 href={current.destination}
@@ -126,10 +130,10 @@ export function ConfirmLinkScreen({
               >
                 Resta con questo account
               </Button>
-            </div>
+            </p>
           ) : null}
-        </>
-      }
-    />
+        </form>
+      </AccessFrame>
+    </main>
   );
 }
