@@ -35,11 +35,6 @@ const ROWS: ReadonlyArray<{ id: ProviderId; name: string; line: string }> = [
   },
 ];
 
-const NAMES: Record<ProviderId, string> = {
-  google: "Google",
-  outlook: "Outlook",
-};
-
 /** How the last link ended (the short cookie of #34 §10). */
 export type CalendarNotice = {
   provider: ProviderId;
@@ -77,7 +72,7 @@ function failsRow(notice: CalendarNotice): boolean {
 }
 
 function noticeText(notice: CalendarNotice): string {
-  const name = NAMES[notice.provider];
+  const name = text.calendar.providerNames[notice.provider];
   if (notice.result === "no_calendar_permission") {
     return t(text.calendar.noPermission, { name });
   }
@@ -254,7 +249,7 @@ export function CalendarStep({
               <ConnectRow
                 key={row.id}
                 service={row.name}
-                icon="calendar"
+                icon={row.id}
                 line={row.line}
                 status={statusOf(row.id)}
                 connectedLine={connectedLine(row.id)}
