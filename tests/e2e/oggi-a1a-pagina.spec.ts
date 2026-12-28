@@ -7,6 +7,7 @@ import {
   failReads,
   h1,
   holdReads,
+  mondayOf,
   open,
   READ_EVENTS,
   T,
@@ -42,6 +43,48 @@ test.describe("conti", () => {
     await expect(
       counts.getByRole("link", { name: "Spesa vuota" }),
     ).toHaveAttribute("href", "/casa/spesa");
+  });
+
+  // #1136: the two links no longer prefetch, the touch must still go there.
+  test("#1136 CA-7: su telefono e computer il conto degli impegni apre il giorno e «Liberi insieme» la settimana", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    await ev(casa, "Marco", {
+      title: "Call con Acme",
+      from: "16:30",
+      to: "17:30",
+    });
+    await open(page, baseURL, casa, "Marco", { lens: "io" });
+    await page.clock.resume();
+    const onScreen = page
+      .getByRole("main")
+      .getByText("Call con Acme")
+      .filter({ visible: true })
+      .first();
+
+    await page
+      .getByRole("list", { name: "Conti di oggi" })
+      .getByRole("link", { name: "2 impegni" })
+      .click();
+    await expect(page).toHaveURL(
+      new RegExp(`/calendario/giorno\\?giorno=${T}$`),
+      { timeout: 20_000 },
+    );
+    await expect(onScreen).toBeVisible({ timeout: 20_000 });
+
+    await page.goBack();
+    await expect(page).toHaveURL(/\/oggi$/);
+    await page
+      .getByRole("region", { name: "La giornata", exact: true })
+      .getByRole("link", { name: /Liberi insieme/ })
+      .click();
+    await expect(page).toHaveURL(
+      new RegExp(`/calendario\\?settimana=${mondayOf(T)}$`),
+      { timeout: 20_000 },
+    );
+    await expect(onScreen).toBeVisible({ timeout: 20_000 });
   });
 
   test("CA-5: con la spesa che ha due cose il conto dice «2 in spesa»", async ({
