@@ -47,6 +47,8 @@ import {
   throwawaySkipReason,
 } from "../fixtures/throwaway-user";
 import { isValidInviteToken } from "../../src/lib/invitations";
+import { HOUSEHOLD_FULL_MESSAGE } from "../../src/lib/household-limits";
+import { answerContinue } from "../visual/invito-ingresso-helpers";
 
 // Ingresso con invito (#16): pages /invito, /invito/colore and the technical
 // routes /invito/<token> and /invito/chiudi, one test per acceptance criterion
@@ -1859,6 +1861,27 @@ test.describe("#555: criteri di «Invito ricevuto»", () => {
         "aria-checked",
         "true",
       );
+    });
+  });
+
+  // The database lets the invited person in even with 10 members (the seat is
+  // already theirs), so the answer of the action is simulated (decision on
+  // CA-31 in #555, 28/12).
+  test("#555 CA-31: se l'azione risponde «Nest al completo», compare l'avviso e «Continua» è disattivato", async ({
+    page,
+    baseURL,
+  }) => {
+    needsThrowaway();
+    await withNestAndVisitor(async (nest, visitor) => {
+      await visitor.signInContext(page.context(), baseURL as string);
+      await answerContinue(page, { status: "full" });
+      await page.goto(linkOf(originOf(baseURL), nest.invite.token));
+      await expect(page).toHaveURL(/\/invito\/colore$/);
+      await colorPageReady(page);
+      await continueButton(page).click();
+      await expect(alertWith(page, HOUSEHOLD_FULL_MESSAGE)).toBeVisible();
+      await expect(continueButton(page)).toBeDisabled();
+      await expect(page).toHaveURL(/\/invito\/colore$/);
     });
   });
 
