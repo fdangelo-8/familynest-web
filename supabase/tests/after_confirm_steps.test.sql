@@ -9,11 +9,29 @@
 --   05 mail and password, then confirmed through Google (as Supabase Auth does it: email
 --      identity and password removed, Google identity added, then the confirmation)
 --   06 mail and password, created already confirmed
+--   07 mail and password, for the forced error of the trigger and a second confirmation
 -- Sessions: the amr claim of the token says how the session was opened.
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(61);
+select plan(78);
+
+-- A write RPC called with an HTTP method of the Data API: P0001 'use POST'. The method goes
+-- back to POST after the check. Created in pg_temp: gone with the session.
+create function pg_temp.refuses_method(p_fn text, p_method text)
+returns setof text
+language plpgsql
+as $$
+begin
+  perform set_config('request.method', p_method, true);
+  return query select throws_ok(
+    format('select %s()', p_fn), 'P0001', 'use POST',
+    format('%s refuses %s', p_fn, p_method)
+  );
+  perform set_config('request.method', 'POST', true);
+end;
+$$;
+grant execute on function pg_temp.refuses_method(text, text) to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- Schema and privileges
@@ -256,10 +274,13 @@ select is(public.finish_after_confirm_step(), 'password'::public.after_confirm_s
   'A cannot finish while the password is still to choose');
 select is(public.get_after_confirm_step(), 'password'::public.after_confirm_step, 'A is still at «password»');
 
--- POST only for the writes; the reading also answers a GET.
+-- POST only for the writes, every other method refused before reading (pg_temp.refuses_method,
+-- top of the file); the reading also answers a GET.
+select pg_temp.refuses_method(f.fn, m.method)
+from (values ('public.advance_after_confirm_step'), ('public.finish_after_confirm_step')) f (fn),
+     (values ('GET'), ('HEAD'), ('PUT'), ('PATCH'), ('DELETE')) m (method)
+order by f.fn, m.method;
 set local request.method to 'GET';
-select throws_ok($$ select public.advance_after_confirm_step() $$, 'P0001', 'use POST', 'advance refuses GET');
-select throws_ok($$ select public.finish_after_confirm_step() $$, 'P0001', 'use POST', 'finish refuses GET');
 select is(public.get_after_confirm_step(), 'password'::public.after_confirm_step, 'the reading answers a GET');
 set local request.method to 'POST';
 
@@ -283,10 +304,21 @@ select is(public.advance_after_confirm_step(), 'consents'::public.after_confirm_
   'advancing again changes nothing');
 select is(public.get_after_confirm_step(), 'consents'::public.after_confirm_step, 'A reads «consents»');
 
--- After the password, any session of the account finishes the step (the other sessions are
--- closed by the page when the password is saved).
+-- The end of the step, too, only in a session opened from a link of the mail.
 set local request.jwt.claims to '{"sub":"f1105000-0000-4000-8000-000000000001","role":"authenticated","amr":[{"method":"password","timestamp":2}]}';
-select is(public.finish_after_confirm_step(), 'none'::public.after_confirm_step, 'A finishes: «none»');
+select is(public.finish_after_confirm_step(), 'consents'::public.after_confirm_step,
+  'A in a session opened with the password: «consents» stays');
+set local request.jwt.claims to '{"sub":"f1105000-0000-4000-8000-000000000001","role":"authenticated","amr":[{"method":"oauth","timestamp":2}]}';
+select is(public.finish_after_confirm_step(), 'consents'::public.after_confirm_step,
+  'A in a session opened with a provider: «consents» stays');
+set local request.jwt.claims to '{"sub":"f1105000-0000-4000-8000-000000000001","role":"authenticated"}';
+select is(public.finish_after_confirm_step(), 'consents'::public.after_confirm_step,
+  'A in a token without amr: «consents» stays');
+select is(public.get_after_confirm_step(), 'consents'::public.after_confirm_step, 'A is still at «consents»');
+
+set local request.jwt.claims to '{"sub":"f1105000-0000-4000-8000-000000000001","role":"authenticated","amr":[{"method":"otp","timestamp":1}]}';
+select is(public.finish_after_confirm_step(), 'none'::public.after_confirm_step,
+  'A in the session of the confirmation link finishes: «none»');
 select is(public.get_after_confirm_step(), 'none'::public.after_confirm_step, 'A reads «none»');
 select is(public.finish_after_confirm_step(), 'none'::public.after_confirm_step, 'finishing again changes nothing');
 select is(public.advance_after_confirm_step(), 'none'::public.after_confirm_step, 'advancing without a step changes nothing');
@@ -316,6 +348,72 @@ set local request.jwt.claims to '{"sub":"f1105000-0000-4000-8000-000000000002","
 select is(public.advance_after_confirm_step(), 'consents'::public.after_confirm_step,
   'a session with a magic link among its methods moves on');
 reset role;
+
+-- ---------------------------------------------------------------------------
+-- The trigger on an error: the confirmation fails and is rolled back
+-- (decision of the coordinator on PR #1106: the link of the mail can be used again)
+-- ---------------------------------------------------------------------------
+insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+                        raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
+values ('00000000-0000-0000-0000-000000000000', 'f1105000-0000-4000-8000-000000000007', 'authenticated', 'authenticated',
+        'passo-errore@example.com', '$2a$10$abcdefghijklmnopqrstuvabcdefghijklmnopqrstuvwxyz01234', null,
+        '{"provider":"email","providers":["email"]}', '{}', now(), now());
+insert into auth.identities (id, provider_id, user_id, identity_data, provider, created_at, updated_at)
+values (gen_random_uuid(), 'f1105000-0000-4000-8000-000000000007', 'f1105000-0000-4000-8000-000000000007',
+        '{"sub":"f1105000-0000-4000-8000-000000000007","email":"passo-errore@example.com"}', 'email', now(), now());
+
+-- A forced error on the write of the step (gone with the rollback of the test).
+create function public.test_1105_forced_error()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  raise exception 'forced' using errcode = current_setting('test.forced_errcode');
+end;
+$$;
+create trigger test_1105_forced_error
+  before insert on private.after_confirm_steps
+  for each row execute function public.test_1105_forced_error();
+
+set local test.forced_errcode to '55P03';
+select throws_ok(
+  $$ update auth.users set confirmation_token = '', email_confirmed_at = now()
+     where id = 'f1105000-0000-4000-8000-000000000007' $$,
+  '55P03', null,
+  'an error while writing the step makes the confirmation fail'
+);
+select is(
+  (select u.email_confirmed_at from auth.users u where u.id = 'f1105000-0000-4000-8000-000000000007'),
+  null,
+  'the failed confirmation is rolled back: the address is still unconfirmed'
+);
+set local test.forced_errcode to '23514';
+select throws_ok(
+  $$ update auth.users set confirmation_token = '', email_confirmed_at = now()
+     where id = 'f1105000-0000-4000-8000-000000000007' $$,
+  '23514', null,
+  'an error of class 23 makes the confirmation fail too (raised again without detail)'
+);
+
+drop trigger test_1105_forced_error on private.after_confirm_steps;
+update auth.users set confirmation_token = '', email_confirmed_at = now()
+where id = 'f1105000-0000-4000-8000-000000000007';
+select is(
+  (select s.step from private.after_confirm_steps s where s.user_id = 'f1105000-0000-4000-8000-000000000007'),
+  'password'::public.after_confirm_step,
+  'without the error the same confirmation works again and starts the step'
+);
+
+-- An account confirmed again after losing the confirmation goes back to «password».
+update private.after_confirm_steps set step = 'consents' where user_id = 'f1105000-0000-4000-8000-000000000007';
+update auth.users set email_confirmed_at = null where id = 'f1105000-0000-4000-8000-000000000007';
+update auth.users set email_confirmed_at = now() where id = 'f1105000-0000-4000-8000-000000000007';
+select is(
+  (select s.step from private.after_confirm_steps s where s.user_id = 'f1105000-0000-4000-8000-000000000007'),
+  'password'::public.after_confirm_step,
+  'a new confirmation starts the step again at «password»'
+);
 
 -- ---------------------------------------------------------------------------
 -- The step goes with the account
