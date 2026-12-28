@@ -3,7 +3,8 @@
 --   insert or update that asks for it fails, for every role (app, administrative key,
 --   database owner); a new calendar starts «Solo in entrata» and «Occupato»;
 -- - CA-2: authenticated executes neither set_new_events_calendar() nor set_event_also_on()
---   and cannot change the direction;
+--   and cannot change the direction (it may only name it with «Solo in entrata», as the
+--   save of the page of today does: the check refuses any other value);
 -- - CA-3: calendar_outbox is empty, no event is linked as sent, and the changes of the app
 --   queue nothing;
 -- - isolation between Nest A (Casa D'Angelo) and Nest B (Casa Bianchi) in reading and in
@@ -19,7 +20,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(38);
+select plan(40);
 
 -- ---------------------------------------------------------------------------
 -- CA-1, CA-3: the state after the migrations (seed included)
@@ -117,12 +118,12 @@ where c.account_id = 'e1000000-0000-4000-8000-000000001112' and c.name = 'Privat
 -- CA-2: privileges
 -- ---------------------------------------------------------------------------
 select ok(
-  not has_column_privilege('authenticated', 'public.external_calendars', 'direction', 'update')
-  and not has_column_privilege('authenticated', 'public.external_calendars', 'is_new_events_target', 'update')
+  not has_column_privilege('authenticated', 'public.external_calendars', 'is_new_events_target', 'update')
   and has_column_privilege('authenticated', 'public.external_calendars', 'is_enabled', 'update')
   and has_column_privilege('authenticated', 'public.external_calendars', 'visibility', 'update')
-  and has_column_privilege('authenticated', 'public.external_calendars', 'direction', 'select'),
-  'CA-2: the app reads the direction but cannot change it; switched on and visibility stay'
+  and has_column_privilege('authenticated', 'public.external_calendars', 'direction', 'select')
+  and has_column_privilege('authenticated', 'public.external_calendars', 'direction', 'update'),
+  'the save of the page of today keeps working: it names direction, which the check holds at «Solo in entrata»'
 );
 select ok(
   not has_function_privilege('authenticated', 'public.set_new_events_calendar(uuid)', 'execute')
@@ -150,8 +151,14 @@ set local request.method to 'POST';
 set local request.jwt.claims to '{"sub":"bbbbbbbb-0000-4000-8000-000000000002","role":"authenticated"}';
 select throws_ok(
   $$ update public.external_calendars set direction = 'two_way' where id = 'e2000000-0000-4000-8000-000000000001' $$,
-  '42501', null,
+  '23514', null,
   'CA-2: Paolo cannot change the direction of his calendar'
+);
+select lives_ok(
+  $$ update public.external_calendars
+     set direction = 'incoming', visibility = 'busy', counts_for_free_time = true, weekdays_only = false
+     where id = 'e2000000-0000-4000-8000-000000000001' $$,
+  'the save of the four choices of today (direction named with «Solo in entrata») still works'
 );
 select throws_ok(
   $$ select public.set_new_events_calendar('e2000000-0000-4000-8000-000000000001') $$,
@@ -235,10 +242,18 @@ select is_empty(
      ) select * from u $$,
   'Marco changes no calendar of Nest B (0 rows)'
 );
+select is_empty(
+  $$ with u as (
+       update public.external_calendars set direction = 'incoming'
+       where id = 'e2000000-0000-4000-8000-000000000001' returning id
+     ) select * from u $$,
+  'Marco writes nothing on a calendar of Nest B, not even the direction (0 rows)'
+);
 select throws_ok(
-  $$ update public.external_calendars set direction = 'incoming' where id = 'e2000000-0000-4000-8000-000000000001' $$,
-  '42501', null,
-  'CA-2: Marco cannot change the direction of any calendar, his own or of Nest B'
+  $$ update public.external_calendars set direction = 'two_way'
+     where account_id = 'e1000000-0000-4000-8000-000000001112' $$,
+  '23514', null,
+  'CA-2: Marco cannot set his own calendars to «Entrata e uscita»'
 );
 select throws_ok(
   $$ select public.set_new_events_calendar('e2000000-0000-4000-8000-000000000001') $$,
