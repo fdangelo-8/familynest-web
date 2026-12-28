@@ -205,3 +205,7 @@ Costruiti il 20/12/2026 su `shared/liste-desideri-865` (`docs/specifiche/548-lis
 ## Foglio «Condividi» delle Liste desideri (#1013)
 
 28/12/2026, `shared/liste-condividi`. Prop in più: `Toggle inactive`, `ListRow saving` (righe ferme), `SheetFooter cancelLoading` e `cancelInactive`, `openMail` in `src/lib/share.ts`. `ShareSheet` in `components/lista-desideri/` al posto del blocco scuro del link e della conferma «Disattiva il link». Sezione «LISTE DESIDERI · foglio «Condividi»» in coda a `components.css`. Nessun token nuovo.
+
+## Primo avvio 2.0, specifica (#554, A21)
+
+28/12/2026, `docs/design-primo-avvio-554` (solo documentazione). Nuova sezione «Primo avvio 2.0 (#554, A21) · da costruire» in `componenti.md`: `ChoiceGroup` con il disegno (`figure`, `.scelta--disegno`, `.cerchi-casa`), `HouseArch` con le forme `attesa` e `pronto`, persone in attesa, file e movimenti, `FaceGrid addLine`, `AccessScene time="giorno"`, classi di disposizione del primo avvio. Rimando dalla riga `HouseArch` dei pezzi #879. Undici token nuovi in `token.md` («Token del primo avvio»), da portare nel codice con la PR `shared/primo-avvio`.

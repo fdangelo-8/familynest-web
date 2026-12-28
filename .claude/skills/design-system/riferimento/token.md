@@ -751,3 +751,23 @@ Definiti dal designer il 21/12/2026 in `docs/specifiche/539-calendario-mese-graf
 | `--size-segno-legenda` | `14px`              | quadrato «Niente scuola» della legenda                                                                 |
 
 Nessun colore nuovo: il quadrato «niente scuola» usa `--color-scelta-tenue` (misurato `#E4EAE7`), il punto `--color-allerta-pieno`, il giallo `--color-insieme`, i puntini `--size-pallino` (6). `--size-punto-membro` resta per `Avatar dot`.
+
+## Token del primo avvio (#554, A21)
+
+Definiti dal designer il 28/12/2026 in `docs/specifiche/554-primo-avvio-grafica.md` §13, misurati su `telefono/avvio/pronto` e `stiamo-preparando-la-casa` e presi dalle note di Fable. **Li porta nel codice la PR `shared/primo-avvio`** (`globals.css` e `docs/agenti/design/token.css`, una volta in `:root`: uguali nei due temi).
+
+| Variabile                       | Valore   | Uso                                                                   |
+| ------------------------------- | -------- | --------------------------------------------------------------------- |
+| `--size-tetto-pronto-larghezza` | `279px`  | arco di Pronto (`HouseArch size="pronto"`)                            |
+| `--size-tetto-pronto-altezza`   | `225px`  | arco di Pronto                                                        |
+| `--size-tetto-attesa-larghezza` | `126px`  | arco di «Stiamo preparando la casa» (`size="attesa"`)                 |
+| `--size-tetto-attesa-altezza`   | `100px`  | arco di «Stiamo preparando la casa»                                   |
+| `--size-avatar-tetto-s`         | `60px`   | adesivo di figli e animali sotto il tetto; tutti nella forma compatta |
+| `--text-avatar-tetto-s-size`    | `22px`   | iniziale dell'adesivo da 60 (in px come le altre iniziali, #313)      |
+| `--durata-tetto-attesa`         | `2800ms` | un giro dell'arco che si disegna e si cancella                        |
+| `--durata-tetto-disegno`        | `1400ms` | l'arco di Pronto che si disegna                                       |
+| `--durata-adesivo`              | `700ms`  | entrata di un adesivo                                                 |
+| `--passo-adesivo`               | `260ms`  | distanza tra l'entrata di due adesivi                                 |
+| `--durata-tetto-scena`          | `400ms`  | scena del computer che passa dalla sera al giorno (Pronto)            |
+
+Nessun colore nuovo.
