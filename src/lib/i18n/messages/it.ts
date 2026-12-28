@@ -186,6 +186,146 @@ export const it = {
       "Non siamo riusciti a creare il tuo {nest}. Controlla la connessione e riprova.",
     createFailedServer:
       "Non siamo riusciti a creare il tuo {nest} per un problema nostro. Riprova tra qualche minuto.",
+    // First start in four steps, waiting and «Pronto» (A21 #554)
+    back: "Indietro",
+    next: "Continua",
+    retry: "Riprova",
+    stepLabel: "Passo {current} di {total}",
+    greeting: "Ciao {name}",
+    greetingNoName: "Ciao",
+    // Names written in a new Nest from the name of the account (#12 §4)
+    names: {
+      memberFallback: "Io",
+      nestSurname: "Casa {surname}",
+      nestFirstName: "Casa di {name}",
+      nestFallback: "Casa mia",
+    },
+    loadError: "Controlla la connessione e riprova.",
+    living: {
+      title: "Chi vive con te?",
+      note: "Scegli una risposta per continuare: potrai cambiarla dalle impostazioni.",
+      solo: {
+        title: "Per conto mio",
+        line: "Per organizzare le tue giornate",
+      },
+      coppia: { title: "In coppia", line: "Voi due, sotto lo stesso tetto" },
+      famiglia: {
+        title: "In famiglia, con figli",
+        line: "Con i profili dei figli, la scuola e la lista dei desideri",
+      },
+      coinquilini: {
+        title: "Con coinquilini",
+        line: "Spesa e cose da fare in comune",
+      },
+    },
+    people: {
+      title: "Chi c'è nel tuo {nest}?",
+      familyAbove: "La tua famiglia",
+      homeAbove: "La tua casa",
+      intro:
+        "{nest} è la tua casa su {app}: le persone e gli animali che vivono con te, fino a 10.",
+      listName: "Persone del {nest}",
+      you: "Tu",
+      adultInvite: "Adulto · riceverà un invito",
+      adult: "Adulto",
+      child: "Figlio o figlia",
+      pet: "Animale",
+      dog: "Cane",
+      cat: "Gatto",
+      add: "Aggiungi",
+      addLine: "una persona o un animale",
+      addFull: "Aggiungi una persona o un animale",
+      change: "Cambia",
+      // Announced only to screen readers
+      saved: "Modifiche salvate.",
+      added: "{name} è nel {nest}.",
+    },
+    calendar: {
+      title: "Porta qui il tuo calendario",
+      above: "Le tue giornate",
+      listName: "Calendari da collegare",
+      google: "Google Calendar",
+      googleLine: "Calendario personale",
+      outlook: "Outlook",
+      outlookLine: "Lavoro e calendari condivisi",
+      busyTitle: "Gli altri vedono solo che sei occupato",
+      busyText: "Mai il titolo né il luogo degli impegni che arrivano da qui.",
+      laterTitle: "Scegli dopo cosa tenere",
+      laterText: "Da Impostazioni › Calendari collegati.",
+      events: {
+        zero: "Nessun impegno nelle prossime quattro settimane",
+        one: "{count} impegno nelle prossime quattro settimane",
+        other: "{count} impegni nelle prossime quattro settimane",
+      },
+      failed:
+        "Non siamo riusciti a collegare {name}. Riprova o salta questo passo.",
+      noPermission:
+        "{name} ci ha dato l'accesso all'account ma non al calendario. Riprova e lascia la spunta su «Calendario».",
+      notConfigured:
+        "Per ora non è possibile collegare Google o Outlook. Premi «Continua senza calendario»: potrai collegarlo più avanti da Calendari collegati.",
+      offline:
+        "Sei offline: per collegare un calendario serve la connessione. Puoi saltare questo passo e farlo dopo.",
+      without: "Continua senza calendario",
+      later: "Più tardi",
+    },
+    invite: {
+      above: "Ultimo passo",
+      title: "Invita {name}",
+      text: "Appena entra, {name} vede il calendario e la spesa di casa.",
+      validity: "Il link vale 7 giorni.",
+      send: "Manda il link a {name}",
+      sendShort: "Manda il link",
+      sendAgain: "Manda di nuovo il link",
+      later: "Lo faccio dopo",
+      copy: "Copia il link",
+      others: "Puoi invitare altre persone dopo, da «Il tuo {nest}».",
+      messageLabel: "Il tuo messaggio",
+      messageDefault:
+        "Ho messo qui il calendario e la spesa di casa. Entra anche tu:",
+      linkSign: "link dell'invito",
+      messageNote:
+        "Puoi cambiare le parole. Il link lo aggiungiamo noi, in fondo.",
+      messageFull: "Hai scritto il massimo: 280 caratteri.",
+      share: "Condividi",
+      failedNetwork:
+        "Non riusciamo a preparare l'invito per {name}. Controlla la connessione e riprova.",
+      failedServer:
+        "Non riusciamo a preparare l'invito per {name} per un problema nostro. Riprova tra qualche minuto.",
+      copyFailed: "Non siamo riusciti a copiare il link. Riprova.",
+      copied: "Link copiato. Mandalo a {name} dove preferisci.",
+    },
+    ready: {
+      waiting: "Stiamo preparando la casa",
+      pageTitle: "La casa è pronta",
+      title: "{nest_name} è pronta.",
+      titleNoSurname: "La tua casa è pronta.",
+      imported: {
+        one: "{count} impegno arrivato da {sources}",
+        other: "{count} impegni arrivati da {sources}",
+      },
+      sourcesJoin: "{first} e {last}",
+      inviteOne: "Invito mandato a {name}",
+      inviteTwo: "Inviti mandati a {first} e {second}",
+      inviteMany: "Inviti mandati a {count} persone",
+      tip: "Prova a scrivere «spesa: latte e pane»",
+      go: "Vai a Oggi",
+      open: "Apri Oggi",
+    },
+    scene: {
+      livingTitle: "Prima di tutto, la casa.",
+      livingText:
+        "Quattro passi, due minuti. Tutto si cambia dopo, dalle impostazioni.",
+      peopleTitle: "{nest_name} prende forma.",
+      peopleTitleNoSurname: "La tua casa prende forma.",
+      peopleText:
+        "Un colore e un'iniziale per ognuno: si riconoscono in ogni pagina.",
+      calendarTitle: "Gli impegni che hai già.",
+      calendarText: "Li vedi accanto a quelli di casa, senza ricopiarli.",
+      inviteTitle: "Non da soli.",
+      inviteText: "La casa funziona quando la vedono tutti gli adulti.",
+      readyTitle: "Benvenuti a casa.",
+      readyText: "Da adesso, la giornata di tutti in un colpo d'occhio.",
+    },
   },
   profilo: {
     signOutTitle: "Uscire da {app}?",

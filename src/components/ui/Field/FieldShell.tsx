@@ -15,6 +15,8 @@ export type FieldShellProps = {
   grouped?: boolean;
   /** Set by `FieldGroup`: id of the error text under the block. Do not pass it by hand. */
   groupErrorId?: string;
+  /** Still thing inside the box, under the value (A21 #554 §6.2). Text fields only. */
+  inside?: ReactNode;
 };
 
 type Described = { "aria-describedby"?: string; "aria-invalid"?: true };
@@ -59,6 +61,7 @@ export function FieldShell({
   ownError,
   suffix,
   suffixId,
+  inside,
   children,
 }: FieldShellProps & {
   /** Fixed unit at the end of the box (single line text fields only) */
@@ -96,6 +99,7 @@ export function FieldShell({
         <label className="campo__etichetta" htmlFor={inputId}>
           {label}
         </label>
+        {inside}
       </div>
       {help ? (
         <p className="campo__aiuto" id={helpId}>

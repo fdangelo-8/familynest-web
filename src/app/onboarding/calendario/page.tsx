@@ -1,14 +1,17 @@
 import type { Metadata } from "next";
-import { pageTitle } from "@/lib/brand";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import {
   CalendarStep,
+  type CalendarCounts,
   type CalendarNotice,
-  type CalendarRow,
 } from "@/components/onboarding/CalendarStep";
 import { CalendarSkeleton } from "@/components/onboarding/CalendarSkeleton";
+import {
+  importedEvents,
+  type Imported,
+} from "@/components/onboarding/imported";
 import {
   INVITE_PATH,
   PEOPLE_PATH,
@@ -17,25 +20,22 @@ import {
 import { nestSetupRole } from "@/components/onboarding/nest-setup";
 import { OnboardingError } from "@/components/onboarding/OnboardingError";
 import { requireUser } from "@/lib/auth/require-user";
+import { pageTitle } from "@/lib/brand";
 import { LINK_RESULT_COOKIE, parseLinkResult } from "@/lib/calendar-sync/oauth";
+import { it } from "@/lib/i18n/messages/it";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
-  title: pageTitle("Porta qui il tuo calendario"),
+  title: pageTitle(it.onboarding.calendar.title),
 };
 
-/**
- * Rows in the order of the mockup. iCloud has no row yet: its provider is not
- * on `main` (#36); the row comes with it.
- */
-const PROVIDERS = [
-  { id: "outlook", name: "Outlook", info: "Lavoro e calendari condivisi" },
-  { id: "google", name: "Google", info: "Per il calendario personale" },
-] as const;
-
-function calendarsText(count: number): string {
-  if (count === 0) return "nessun calendario";
-  return count === 1 ? "1 calendario" : `${count} calendari`;
+/** Count of one provider; null while it is not known. */
+function countOf(
+  imported: Imported | null,
+  provider: "google" | "outlook",
+): number | null {
+  if (!imported || imported.unsynced.has(provider)) return null;
+  return imported.counts.get(provider) ?? 0;
 }
 
 async function Calendar() {
@@ -49,7 +49,7 @@ async function Calendar() {
   // Signed in but no Nest yet: back to step 1.
   if (!household.data) redirect("/onboarding");
 
-  const [nest, members, role, accounts, calendars, jar] = await Promise.all([
+  const [nest, members, role, accounts, jar] = await Promise.all([
     supabase
       .from("households")
       .select("household_type")
@@ -61,12 +61,7 @@ async function Calendar() {
       .eq("household_id", household.data),
     nestSetupRole(supabase, userId, household.data),
     // The rules of the table show each adult only their own accounts.
-    supabase
-      .from("calendar_accounts")
-      .select("id, provider, email")
-      .order("connected_at", { ascending: true })
-      .order("id", { ascending: true }),
-    supabase.from("external_calendars").select("account_id"),
+    supabase.from("calendar_accounts").select("provider"),
     cookies(),
   ]);
   if (
@@ -74,8 +69,7 @@ async function Calendar() {
     !nest.data ||
     members.error ||
     role === "error" ||
-    accounts.error ||
-    calendars.error
+    accounts.error
   ) {
     return <OnboardingError />;
   }
@@ -96,28 +90,16 @@ async function Calendar() {
     ? { current: 3, total: single ? 3 : 4 }
     : { current: 2, total: 3 };
 
-  const perAccount = new Map<string, number>();
-  for (const calendar of calendars.data) {
-    perAccount.set(
-      calendar.account_id,
-      (perAccount.get(calendar.account_id) ?? 0) + 1,
-    );
-  }
-  // Only a provider, the adult's own mail and counts reach the browser.
-  const rows: CalendarRow[] = PROVIDERS.map((provider) => {
-    const own = accounts.data.filter((a) => a.provider === provider.id);
-    const count = own.reduce((sum, a) => sum + (perAccount.get(a.id) ?? 0), 0);
-    const linkedInfo =
-      own.length === 1
-        ? `${own[0]?.email ?? ""} · ${calendarsText(count)}`
-        : `${own.length} account · ${calendarsText(count)}`;
-    return {
-      provider: provider.id,
-      name: provider.name,
-      info: own.length > 0 ? linkedInfo : provider.info,
-      linked: own.length > 0,
-    };
-  });
+  const linked = (["google", "outlook"] as const).filter((provider) =>
+    accounts.data.some((account) => account.provider === provider),
+  );
+  // Not awaited: the page shows «Collegato» at once and the number follows.
+  const counts: Promise<CalendarCounts> | null = linked.length
+    ? importedEvents(supabase).then((imported) => ({
+        google: countOf(imported, "google"),
+        outlook: countOf(imported, "outlook"),
+      }))
+    : null;
 
   const result = parseLinkResult(jar.get(LINK_RESULT_COOKIE)?.value);
   const notice: CalendarNotice | null = result
@@ -126,7 +108,8 @@ async function Calendar() {
 
   return (
     <CalendarStep
-      rows={rows}
+      linked={linked}
+      counts={counts}
       steps={steps}
       backHref={isCreator ? PEOPLE_PATH : null}
       next={next}

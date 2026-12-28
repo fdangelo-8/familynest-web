@@ -13,6 +13,8 @@ export type FaceGridPerson = {
   photoSrc?: string;
   /** Two letters when someone shares the first one (`memberInitials`) */
   initials?: string;
+  /** Just added: the face comes in with a fade (A21 #554 §4.2) */
+  entering?: boolean;
 };
 
 export type FaceGridProps = {
@@ -25,6 +27,8 @@ export type FaceGridProps = {
   onAdd?: () => void;
   /** Text and name of the add circle; «Aggiungi» without it */
   addLabel?: string;
+  /** Line under the add circle («una persona o un animale», A21 #554) */
+  addLine?: string;
   className?: string;
   "data-testid"?: string;
 };
@@ -41,6 +45,7 @@ export function FaceGrid({
   onSelect,
   onAdd,
   addLabel = it.choicesPeople.add,
+  addLine,
   className,
   "data-testid": testId,
 }: FaceGridProps) {
@@ -54,7 +59,10 @@ export function FaceGrid({
         <li key={person.id}>
           <button
             type="button"
-            className="volti__voce"
+            className={cx(
+              "volti__voce",
+              person.entering && "volti__voce--nuovo",
+            )}
             onClick={() => onSelect(person.id)}
           >
             <Avatar
@@ -75,11 +83,19 @@ export function FaceGrid({
       ))}
       {onAdd ? (
         <li>
-          <button type="button" className="volti__voce" onClick={onAdd}>
+          <button
+            type="button"
+            className="volti__voce"
+            onClick={onAdd}
+            aria-label={addLine ? `${addLabel} ${addLine}` : undefined}
+          >
             <span className="volti__aggiungi" aria-hidden="true">
               <Icon name="plus" size="l" />
             </span>
-            <span className="volti__nome">{addLabel}</span>
+            {/* The space keeps the visible words equal to the name; the
+                column layout does not draw it. */}
+            <span className="volti__nome">{addLabel}</span>{" "}
+            {addLine ? <span className="volti__riga">{addLine}</span> : null}
           </button>
         </li>
       ) : null}

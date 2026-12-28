@@ -501,9 +501,11 @@ export async function installOggiFake(
         first_shopping_item_at: scenario.starterOpen
           ? null
           : "2026-10-19T09:00:00Z",
+        // A completed list stays for 24 hours (A21 #554): closed long before
+        // the fixed day of the tests, so it never shows up.
         starter_list_completed_at: scenario.starterOpen
           ? null
-          : "2026-10-19T10:00:00Z",
+          : "2026-10-01T10:00:00Z",
       },
     ]),
   );

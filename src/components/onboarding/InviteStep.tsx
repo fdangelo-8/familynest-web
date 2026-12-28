@@ -1,272 +1,353 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  startTransition,
-  useEffect,
-  useRef,
-  useState,
-  useTransition,
-} from "react";
-import { Brand, Claim, Stickers } from "@/components/accesso/parts";
-import { buildInviteLink } from "@/lib/invitations";
+import { useEffect, useRef, useState } from "react";
+import { prepareInvitation } from "@/app/(app)/nest/actions";
 import { Alert } from "@/components/ui/Alert/Alert";
 import { Button } from "@/components/ui/Button/Button";
-import { Icon } from "@/components/ui/Icon/Icon";
+import { TextField } from "@/components/ui/Field/Field";
+import { Sheet, SheetFooter } from "@/components/ui/Sheet/Sheet";
 import { useToast } from "@/components/ui/Toast/ToastProvider";
-import { invitePath, PEOPLE_PATH, READY_PATH } from "./invite-routes";
-import styles from "./onboarding.module.css";
-import { Steps } from "./Steps";
+import { brandText } from "@/lib/brand";
+import { t } from "@/lib/i18n";
+import { it } from "@/lib/i18n/messages/it";
+import { buildInviteLink } from "@/lib/invitations";
+import { copyWhenReady, shareOrCopy } from "@/lib/share";
+import { CALENDAR_PATH, invitePath, READY_PATH } from "./invite-routes";
+import { invitePhrase } from "./invite-texts";
+import { BackArrow, StepFooter, StepFrame, StepHeading } from "./StepFrame";
 
-/** Names longer than this make the buttons shorter, so they stay on one line. */
+const text = it.onboarding;
+
+/** Names longer than this make the button shorter, so it stays on one line. */
 const LONG_NAME = 15;
+const MESSAGE_MAX = 280;
 
-export type InviteFailure = "network" | "server";
+type Failure = "network" | "server" | "copy";
+type Action = "copy" | "share";
 
-const failureText = (name: string): Record<InviteFailure, string> => ({
-  network: `Non riusciamo a preparare l'invito per ${name}. Controlla la connessione e riprova.`,
-  server: `Non riusciamo a preparare l'invito per ${name} per un problema nostro. Riprova tra qualche minuto.`,
-});
+type Prepared = Awaited<ReturnType<typeof prepareInvitation>>;
 
 export type InviteProps = {
+  /** Id of the adult without account, to create the invitation on request */
+  memberId: string;
   /** Name of the adult shown */
   name: string;
-  /** Position of the adult (1 = first) and how many adults to invite */
+  /** Position of the adult (1 = first) */
   position: number;
-  total: number;
-  /** Name of the next adult, null for the last one */
-  nextName: string | null;
-  /** Token of the valid invitation; null when it could not be prepared */
-  token: string | null;
-  failure: InviteFailure | null;
-  /** Sentence under the title, already formatted */
-  note: string;
+  /** True when another adult comes after this one */
+  hasNext: boolean;
 };
 
+function failureText(failure: Failure, name: string): string {
+  if (failure === "copy") return text.invite.copyFailed;
+  return t(
+    failure === "network"
+      ? text.invite.failedNetwork
+      : text.invite.failedServer,
+    { name },
+  );
+}
+
 /**
- * Step 4 of the onboarding (mockup 05, without the QR code): one adult at a
- * time. Two layouts in one <main>, one visible at a time, sharing one state.
- * The link is `<origin>/invito/<token>`; it is never shown as text.
+ * Step 4 of the first start (A21 #554 §6): one adult at a time. The invitation
+ * is created only by «Condividi» or «Copia il link»; the message is never
+ * saved and the token is never shown, nor put in an address or a log.
  */
-export function InviteStep({
-  name,
-  position,
-  total,
-  nextName,
-  token,
-  failure,
-  note,
-}: InviteProps) {
+export function InviteStep({ memberId, name, position, hasNext }: InviteProps) {
   const router = useRouter();
   const { showToast } = useToast();
   const [going, setGoing] = useState(false);
-  const [retrying, startRetry] = useTransition();
-  const [copyFailed, setCopyFailed] = useState(false);
-  const mobileHeading = useRef<HTMLHeadingElement>(null);
-  const desktopHeading = useRef<HTMLHeadingElement>(null);
-  const previous = useRef({ position, failed: failure !== null });
+  const [open, setOpen] = useState(false);
+  const [closing, setClosing] = useState(false);
+  const [message, setMessage] = useState<string>(text.invite.messageDefault);
+  const [busy, setBusy] = useState<Action | null>(null);
+  const [failure, setFailure] = useState<Failure | null>(null);
+  // The invitation exists: «Continua» takes the place of «Manda il link».
+  const [sent, setSent] = useState(false);
+  const token = useRef<string | null>(null);
+  const running = useRef(false);
+  const focusContinue = useRef(false);
+  const continueRef = useRef<HTMLButtonElement>(null);
+  const alertRef = useRef<HTMLDivElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
 
   const sendLabel =
     Array.from(name).length > LONG_NAME
-      ? "Manda il link"
-      : `Manda il link a ${name}`;
-  const nextLabel =
-    nextName !== null && Array.from(nextName).length > LONG_NAME
-      ? "Invita il prossimo"
-      : `Ora invita ${nextName}`;
-  const exitMobile = nextName ? nextLabel : "Lo faccio dopo";
-  const exitDesktop = nextName ? nextLabel : "Ho finito";
-  const above =
-    total > 1
-      ? `Ultimo passo · invito ${position} di ${total}`
-      : "Ultimo passo";
-  const backHref = position <= 1 ? PEOPLE_PATH : invitePath(position - 1);
-  const noLink = token === null || going;
+      ? text.invite.sendShort
+      : t(text.invite.send, { name });
+  const nextHref = hasNext ? invitePath(position + 1) : READY_PATH;
 
-  // New adult, or the invitation just got prepared: the heading takes the
-  // focus so a screen reader reads "Invita <nome>".
+  // The next adult: the heading takes the focus so a screen reader reads it.
   useEffect(() => {
-    const before = previous.current;
-    previous.current = { position, failed: failure !== null };
-    const changed = before.position !== position;
-    const recovered = before.failed && failure === null;
-    if (changed || recovered) {
-      setGoing(false);
-      window.scrollTo(0, 0);
-      for (const heading of [mobileHeading.current, desktopHeading.current]) {
-        if (heading && heading.offsetParent !== null) {
-          heading.focus();
-          return;
-        }
-      }
-    }
-  }, [position, failure]);
+    if (position <= 1) return;
+    window.scrollTo(0, 0);
+    headingRef.current?.focus();
+  }, [position]);
 
-  function link(): string {
-    return buildInviteLink(window.location.origin, token ?? "");
-  }
+  useEffect(() => {
+    if (failure) alertRef.current?.focus();
+  }, [failure]);
 
-  async function copy(): Promise<void> {
-    if (token === null) return;
+  // After the sheet, the focus goes to «Continua» when the invitation exists.
+  useEffect(() => {
+    if (open || !sent || !focusContinue.current) return;
+    focusContinue.current = false;
+    continueRef.current?.focus();
+  }, [open, sent]);
+
+  async function prepare(): Promise<Prepared> {
+    if (token.current) return { ok: true, token: token.current };
     try {
-      await navigator.clipboard.writeText(link());
+      const result = await prepareInvitation(memberId);
+      if (result.ok) token.current = result.token;
+      return result;
     } catch {
-      setCopyFailed(true);
-      return;
-    }
-    setCopyFailed(false);
-    showToast({ text: `Link copiato. Mandalo a ${name} dove preferisci.` });
-  }
-
-  async function share(): Promise<void> {
-    if (token === null) return;
-    if (typeof navigator.share !== "function") {
-      await copy();
-      return;
-    }
-    try {
-      await navigator.share({ url: link() });
-      setCopyFailed(false);
-    } catch (error) {
-      // Closing the sheet is not an error: nothing to say.
-      if (error instanceof Error && error.name === "AbortError") return;
-      await copy();
+      return { ok: false, reason: "network" };
     }
   }
 
-  function exit() {
+  const linkOf = (value: string) =>
+    buildInviteLink(window.location.origin, value);
+
+  /** The invitation exists: the page moves on to «Continua». */
+  function invited() {
+    focusContinue.current = true;
+    setSent(true);
+  }
+
+  function finish() {
+    if (open) setClosing(true);
+    else invited();
+  }
+
+  function onClosed() {
+    setOpen(false);
+    setClosing(false);
+    setFailure(null);
+    if (token.current) invited();
+  }
+
+  function begin(action: Action): boolean {
+    if (running.current) return false;
+    running.current = true;
+    setBusy(action);
+    setFailure(null);
+    return true;
+  }
+
+  function end() {
+    running.current = false;
+    setBusy(null);
+  }
+
+  async function copy() {
+    if (!begin("copy")) return;
+    const prepared = prepare();
+    // Started during the tap: Safari allows the clipboard only there.
+    const link = prepared.then((result) => {
+      if (!result.ok) throw new Error("invitation not ready");
+      return linkOf(result.token);
+    });
+    link.catch(() => undefined);
+    const copying = copyWhenReady(link);
+    const result = await prepared;
+    const copied = result.ok && (await copying);
+    end();
+    if (!result.ok) return setFailure(result.reason);
+    if (!copied) return setFailure("copy");
+    showToast({ text: t(text.invite.copied, { name }) });
+    finish();
+  }
+
+  async function share() {
+    if (!begin("share")) return;
+    const result = await prepare();
+    if (!result.ok) {
+      end();
+      return setFailure(result.reason);
+    }
+    const outcome = await shareOrCopy(linkOf(result.token), message);
+    end();
+    if (outcome === "failed") return setFailure("copy");
+    if (outcome === "copied") {
+      showToast({ text: t(text.invite.copied, { name }) });
+    }
+    finish();
+  }
+
+  function goOn() {
     if (going) return;
     setGoing(true);
-    const href = nextName ? invitePath(position + 1) : READY_PATH;
-    startTransition(() => router.push(href));
+    router.push(nextHref);
   }
 
-  function retry() {
-    startRetry(() => router.refresh());
+  function openSheet() {
+    setFailure(null);
+    setOpen(true);
   }
 
-  const heading = (ref: typeof mobileHeading) => (
-    <div className="intestazione">
-      <p className="intestazione__sopra">{above}</p>
-      <h1
-        ref={ref}
-        tabIndex={-1}
-        className="intestazione__titolo t-titolo-pagina"
-      >
-        Invita {name}
-      </h1>
-    </div>
-  );
-
-  const body = failure ? (
+  const alert = failure ? (
     <Alert
       variant="errore"
       icon={failure === "network" ? "wifi-off" : "circle-alert"}
-      action={
-        <Button variant="link" loading={retrying} onClick={retry}>
-          Riprova
-        </Button>
-      }
+      alertRef={alertRef}
+      tabIndex={-1}
     >
-      {failureText(name)[failure]}
-    </Alert>
-  ) : (
-    <p className="t-nota t-secondario">{note}</p>
-  );
-
-  const copyAlert = copyFailed ? (
-    <Alert variant="errore">
-      Non siamo riusciti a copiare il link. Riprova.
+      {failureText(failure, name)}
     </Alert>
   ) : null;
 
-  const sendButton = (full: boolean) => (
-    <Button
-      icon="send"
-      full={full}
-      disabled={noLink}
-      onClick={() => void share()}
-    >
-      {sendLabel}
-    </Button>
-  );
-  const copyButton = (full: boolean) => (
-    <Button
-      variant="secondary"
-      icon="copy"
-      full={full}
-      disabled={noLink}
-      onClick={() => void copy()}
-    >
-      Copia il link
-    </Button>
-  );
+  const full = message.length >= MESSAGE_MAX;
 
   return (
-    <main className={styles.root}>
-      <div className={`${styles.mobile} passo-onboarding`}>
-        <div className="passo-onboarding__testa">
-          <Link
-            href={backHref}
-            prefetch={false}
-            className="btn-icona"
-            aria-label="Indietro"
-          >
-            <Icon name="arrow-left" />
-          </Link>
-          <Steps current={4} total={4} />
-          <span className="barra__vuoto" aria-hidden="true" />
-        </div>
-        {heading(mobileHeading)}
-        <div className="sezione">{body}</div>
-        <div className="dialogo__azioni">
-          {copyAlert}
-          {sendButton(true)}
-          {copyButton(true)}
-          <button
-            type="button"
-            className="btn-link btn-link--secondario"
-            aria-busy={going || undefined}
-            aria-disabled={going || undefined}
-            onClick={exit}
-          >
-            {exitMobile}
-          </button>
-        </div>
+    <StepFrame
+      phrase={invitePhrase()}
+      current={4}
+      total={4}
+      invite
+      back={<BackArrow href={CALENDAR_PATH} />}
+    >
+      <StepHeading
+        above={text.invite.above}
+        title={t(text.invite.title, { name })}
+        text={t(text.invite.text, { name })}
+        note={text.invite.validity}
+        titleRef={headingRef}
+      />
+      <div className="passo-avvio__contenuto passo-avvio__solo-computer passo-avvio__azioni-invito">
+        {open ? null : alert}
+        <Button
+          variant={sent ? "secondary" : "primary"}
+          full
+          disabled={going}
+          onClick={openSheet}
+        >
+          {sent ? text.invite.sendAgain : sendLabel}
+        </Button>
+        {sent ? null : (
+          <>
+            <Button
+              variant="secondary"
+              icon="link"
+              full
+              loading={!open && busy === "copy"}
+              inactive={busy !== null}
+              onClick={() => void copy()}
+            >
+              {text.invite.copy}
+            </Button>
+            <p className="passo-avvio__piccolo">
+              {brandText(text.invite.others)}
+            </p>
+          </>
+        )}
       </div>
 
-      <div className={`${styles.desktop} split-onboarding`}>
-        <div className="split-onboarding__notte">
-          <Brand />
-          <Stickers />
-          <Claim as="p" />
-        </div>
-        <div className="split-onboarding__passo">
-          <Steps current={4} total={4} />
-          <div className="sezione">
-            {heading(desktopHeading)}
-            {body}
-            {copyAlert}
-            <div className="campo-doppio">
-              {sendButton(false)}
-              {copyButton(false)}
-            </div>
-          </div>
-          <div className="modale__piede">
-            <Link
-              href={backHref}
-              prefetch={false}
-              className="btn-link btn-link--secondario"
+      <StepFooter>
+        <Button
+          variant="secondary"
+          small
+          href={CALENDAR_PATH}
+          className="passo-avvio__solo-computer"
+        >
+          {text.back}
+        </Button>
+        {sent ? (
+          <>
+            <Button
+              small
+              buttonRef={continueRef}
+              loading={going}
+              onClick={goOn}
+              className="passo-avvio__principale"
             >
-              Indietro
-            </Link>
-            <Button loading={going} onClick={exit}>
-              {exitDesktop}
+              {text.next}
             </Button>
-          </div>
-        </div>
-      </div>
-    </main>
+            <Button
+              variant="link"
+              className="passo-avvio__solo-telefono"
+              inactive={going}
+              onClick={openSheet}
+            >
+              {text.invite.sendAgain}
+            </Button>
+          </>
+        ) : (
+          <>
+            <Button
+              small
+              inactive={going}
+              onClick={openSheet}
+              className="passo-avvio__solo-telefono"
+            >
+              {sendLabel}
+            </Button>
+            <Button
+              variant="link"
+              className="passo-avvio__solo-telefono"
+              loading={going}
+              onClick={goOn}
+            >
+              {text.invite.later}
+            </Button>
+            <Button
+              small
+              loading={going}
+              onClick={goOn}
+              className="passo-avvio__principale passo-avvio__solo-computer"
+            >
+              {text.invite.later}
+            </Button>
+          </>
+        )}
+      </StepFooter>
+
+      <Sheet
+        open={open}
+        onClose={onClosed}
+        closeRequested={closing}
+        title={t(text.invite.send, { name })}
+        layout="finestra-media"
+        footer={
+          <SheetFooter
+            onCancel={() => void copy()}
+            cancelLabel={text.invite.copy}
+            cancelLoading={busy === "copy"}
+            cancelInactive={busy !== null}
+            action={{
+              label: text.invite.share,
+              icon: "share",
+              loading: busy === "share",
+              inactive: busy === "copy",
+              onClick: () => void share(),
+            }}
+          />
+        }
+      >
+        {alert}
+        <TextField
+          multiline
+          className="campo-messaggio"
+          label={text.invite.messageLabel}
+          value={message}
+          maxLength={MESSAGE_MAX}
+          onChange={(event) =>
+            setMessage(event.target.value.slice(0, MESSAGE_MAX))
+          }
+          // The cursor starts at the end of the words already written.
+          onFocus={(event) => {
+            const box = event.currentTarget;
+            box.setSelectionRange(box.value.length, box.value.length);
+          }}
+          help={full ? text.invite.messageFull : text.invite.messageNote}
+          inside={
+            <span className="campo-messaggio__link" aria-hidden="true">
+              {text.invite.linkSign}
+            </span>
+          }
+        />
+      </Sheet>
+    </StepFrame>
   );
 }

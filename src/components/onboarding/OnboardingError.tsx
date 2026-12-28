@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { startTransition, useState } from "react";
 import { PageError } from "@/components/ui/PageError/PageError";
+import { it } from "@/lib/i18n/messages/it";
 
 /**
  * Whole-page error of the onboarding. Whoever is here has no Nest yet, so
@@ -25,7 +26,7 @@ export function OnboardingError() {
       <PageError
         headingLevel={1}
         icon="circle-alert"
-        text="Controlla la connessione e riprova."
+        text={it.onboarding.loadError}
         retrying={retrying}
         onRetry={retry}
       />

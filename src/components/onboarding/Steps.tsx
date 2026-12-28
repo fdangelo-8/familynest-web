@@ -1,3 +1,6 @@
+import { t } from "@/lib/i18n";
+import { it } from "@/lib/i18n/messages/it";
+
 /** Step indicator of the onboarding: informative only, never focusable. */
 export function Steps({
   current,
@@ -18,7 +21,7 @@ export function Steps({
       aria-valuemin={1}
       aria-valuemax={total}
       aria-valuenow={current}
-      aria-label={`Passo ${current} di ${total}`}
+      aria-label={t(it.onboarding.stepLabel, { current, total })}
     >
       {Array.from({ length: total }, (_, i) => (
         <span

@@ -130,7 +130,11 @@ const starter = (page: Page, title: string) => sec(page, title);
  * account), as the consent page of the fake would. Prepared with the
  * administrative key on purpose: the test is about what Oggi does with it.
  */
-async function linkCalendar(ctx: Ctx, memberName = "Giulia"): Promise<void> {
+async function linkCalendar(
+  ctx: Ctx,
+  memberName = "Giulia",
+  provider: "google" | "outlook" = "google",
+): Promise<void> {
   const user = ctx.nest.users[memberName];
   const memberId = ctx.nest.members[memberName];
   if (!user || !memberId) throw new Error("Adulto di prova non trovato");
@@ -139,7 +143,7 @@ async function linkCalendar(ctx: Ctx, memberName = "Giulia"): Promise<void> {
     .insert({
       household_id: ctx.nest.householdId,
       member_id: memberId,
-      provider: "google",
+      provider,
       provider_account_id: "giulia-finto",
       email: "giulia.finto@example.test",
       credentials_ciphertext: `v1:${"A".repeat(40)}`,
@@ -234,7 +238,7 @@ test.describe("lista di partenza", () => {
     });
   });
 
-  test("CA-33: «Solo io» ha «0 di 3» e nessun passo d'invito; con calendario collegato, prima cosa nella spesa e un impegno della settimana la lista si chiude e non ricompare", async ({
+  test("CA-33, #554 CA-35: «Solo io» ha «0 di 3» e nessun passo d'invito; con tutti i passi fatti la lista si chiude, resta per 24 ore con «3 di 3» e poi non c'è più", async ({
     page,
     baseURL,
   }) => {
@@ -265,8 +269,12 @@ test.describe("lista di partenza", () => {
         to: "18:00",
       });
       await reopen(page);
-      await expect(starter(page, "Tre cose per partire bene")).toHaveCount(0);
-      await expect(page.getByText("cose per partire bene")).toHaveCount(0);
+      const done = starter(page, "Tre cose per partire bene");
+      await expect(done).toContainText("3 di 3");
+      await expect(done.getByRole("link")).toHaveCount(0);
+      await expect(done).toContainText(
+        /Tutto pronto\. Quest(a lista sparisce da sola|o riquadro sparisce da solo) domani\./,
+      );
       // The database has been asked to close it.
       await expect
         .poll(async () => {
@@ -279,9 +287,121 @@ test.describe("lista di partenza", () => {
         })
         .not.toBeNull();
 
+      // Within the 24 hours it stays, complete.
       await reopen(page);
-      await expect(starter(page, "Tre cose per partire bene")).toHaveCount(0);
+      await expect(starter(page, "Tre cose per partire bene")).toContainText(
+        "3 di 3",
+      );
+
+      // Completed more than 24 hours before the clock of the page: gone.
+      const { error: olderError } = await ctx.owner.admin
+        .from("households")
+        .update({
+          starter_list_completed_at: new Date(
+            NOW.getTime() - (24 * 60 + 1) * 60 * 1000,
+          ).toISOString(),
+        })
+        .eq("id", ctx.nest.householdId);
+      if (olderError) throw new Error("Data di chiusura di prova non scritta");
+      await reopen(page);
       await expect(page.getByText("cose per partire bene")).toHaveCount(0);
+    });
+  });
+
+  test("#554 CA-31, CA-33: con Outlook collegato e un invito in attesa «1 di 4», «Outlook collegato» e le righe da fare portano alle loro pagine", async ({
+    page,
+    baseURL,
+  }) => {
+    await withStarterNest([GIULIA, BEA], async (ctx) => {
+      await invite(ctx, "Bea");
+      await linkCalendar(ctx, "Giulia", "outlook");
+      await open(page, baseURL, ctx.nest, "Giulia");
+      const list = starter(page, "Quattro cose per partire bene");
+      await expect(list).toContainText("1 di 4");
+      const steps = list.getByRole("listitem");
+      await expect(steps).toHaveText([
+        /Porta qui il tuo calendario.*Outlook collegato/,
+        /Scrivi la prima cosa nella spesa.*Prova con «spesa: latte e pane»/,
+        /Aggiungi un impegno di questa settimana/,
+        /Bea entra nel Nest.*Si spunta da sola quando entra.*Invito inviato/,
+      ]);
+      await expect(
+        list.getByRole("group", {
+          name: /^Porta qui il tuo calendario .*, fatto$/,
+        }),
+      ).toBeVisible();
+
+      await page.clock.resume();
+      await list
+        .getByRole("link", { name: /^Scrivi la prima cosa nella spesa/ })
+        .click();
+      await expect(page).toHaveURL(/\/casa\/spesa$/);
+      await reopen(page);
+      await starter(page, "Quattro cose per partire bene")
+        .getByRole("link", { name: /^Aggiungi un impegno di questa settimana/ })
+        .click();
+      await expect(page).toHaveURL(/\/aggiungi$/);
+    });
+  });
+
+  test("#554 CA-35: con le quattro righe fatte, invito accettato compreso, «4 di 4» per 24 ore e poi la lista non c'è più", async ({
+    page,
+    baseURL,
+  }) => {
+    await withStarterNest([GIULIA], async (ctx) => {
+      await addMember(ctx, "Bea", "salvia");
+      const token = await invite(ctx, "Bea");
+      const bea = await accept(ctx, "Bea", token);
+      try {
+        await linkCalendar(ctx);
+        await addAndRemoveFirstItem(ctx);
+        await ev(ctx.nest, "Giulia", {
+          title: "Dentista",
+          from: "17:00",
+          to: "18:00",
+        });
+        const completedAt = async () => {
+          const { data, error } = await ctx.owner.admin
+            .from("households")
+            .select("starter_list_completed_at")
+            .eq("id", ctx.nest.householdId)
+            .single();
+          if (error) throw new Error("Data di chiusura non letta");
+          return data.starter_list_completed_at as string | null;
+        };
+        expect(await completedAt()).toBeNull();
+
+        await open(page, baseURL, ctx.nest, "Giulia");
+        const title = "Quattro cose per partire bene";
+        const list = starter(page, title);
+        await expect(list).toContainText("4 di 4");
+        await expect(list.getByRole("listitem")).toHaveCount(4);
+        await expect(
+          list.getByRole("group", { name: /^Bea entra nel Nest.*, fatto$/ }),
+        ).toBeVisible();
+        await expect(list).not.toContainText("Invito inviato");
+        await expect(list.getByRole("link")).toHaveCount(0);
+        await expect.poll(completedAt).not.toBeNull();
+
+        const closedAgo = async (minutes: number) => {
+          const { error } = await ctx.owner.admin
+            .from("households")
+            .update({
+              starter_list_completed_at: new Date(
+                NOW.getTime() - minutes * 60 * 1000,
+              ).toISOString(),
+            })
+            .eq("id", ctx.nest.householdId);
+          if (error) throw new Error("Data di chiusura di prova non scritta");
+          await reopen(page);
+        };
+        await closedAgo(24 * 60 - 1);
+        await expect(starter(page, title)).toContainText("4 di 4");
+        await closedAgo(24 * 60 + 1);
+        await expect(page.getByText("cose per partire bene")).toHaveCount(0);
+      } finally {
+        await bea.remove();
+      }
     });
   });
 
@@ -349,6 +469,13 @@ test.describe("primo accesso di chi è stato invitato", () => {
       const token = await invite(ctx, "Bea");
       const bea = await accept(ctx, "Bea", token);
       try {
+        // #554 CA-34: even an invited adult who is an admin has no list.
+        const { error: roleError } = await ctx.owner.admin
+          .from("household_members")
+          .update({ is_admin: true })
+          .eq("household_id", ctx.nest.householdId)
+          .eq("name", "Bea");
+        if (roleError) throw new Error("Ruolo di prova non scritto");
         await open(page, baseURL, ctx.nest, "Bea", { lens: "io" });
         await expect(h1(page)).toContainText("Eccoti,");
         await expect(h1(page)).toContainText("Bea");

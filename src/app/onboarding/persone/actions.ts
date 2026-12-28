@@ -7,10 +7,12 @@ import type {
 } from "@/components/ui/MemberSheet/MemberSheet";
 import { toDateFieldValue } from "@/lib/datetime";
 import { isHouseholdFullError } from "@/lib/household-limits";
+import { failureOf } from "@/lib/notifications";
 import { createClient } from "@/lib/supabase/server";
 
 const MAX_NAME = 40;
 const KINDS = ["adult", "child", "pet"] as const;
+const SPECIES = ["dog", "cat", "other"] as const;
 const COLOR_KEY = "household_members_household_color_key";
 
 /** Reads what the browser sent and keeps only the allowed values. */
@@ -54,14 +56,43 @@ function parse(input: unknown): MemberValues | null {
 type DbError = { code?: string | null; message?: string | null } | null;
 
 /** Maps a database error to what the sheet shows. Never passes the message on. */
-function failureOf(error: NonNullable<DbError>): MemberSaveResult {
+function refused(
+  error: NonNullable<DbError>,
+  status: number,
+): MemberSaveResult {
   if (isHouseholdFullError(error)) return { ok: false, reason: "full" };
   if (error.code === "23505" && error.message?.includes(COLOR_KEY)) {
     return { ok: false, reason: "color-taken" };
   }
-  // supabase-js reports an unreachable server as an error without a code.
-  if (!error.code) return { ok: false, reason: "network" };
-  return { ok: false, reason: "server" };
+  return { ok: false, reason: failureOf(status) };
+}
+
+/**
+ * Adds a child or a pet, with the species of the pet. The database decides the
+ * Nest from the session (`add_household_member`).
+ */
+export async function addChildOrPet(input: unknown): Promise<MemberSaveResult> {
+  const values = parse(input);
+  if (!values || values.kind === "adult") {
+    return { ok: false, reason: "server" };
+  }
+  const raw = (input as Record<string, unknown>).species;
+  const species =
+    values.kind === "pet" ? SPECIES.find((one) => one === raw) : undefined;
+  try {
+    const supabase = await createClient();
+    const { error, status } = await supabase.rpc("add_household_member", {
+      p_name: values.name,
+      p_kind: values.kind,
+      p_color: values.color,
+      ...(values.birthDate ? { p_birth_date: values.birthDate } : {}),
+      ...(species ? { p_species: species } : {}),
+    });
+    if (error) return refused(error, status);
+  } catch {
+    return { ok: false, reason: "network" };
+  }
+  return { ok: true };
 }
 
 /**
@@ -74,20 +105,18 @@ export async function addMember(input: unknown): Promise<MemberSaveResult> {
   if (!values) return { ok: false, reason: "server" };
   try {
     const supabase = await createClient();
-    const { data: householdId, error: householdError } = await supabase.rpc(
-      "current_household_id",
-    );
-    if (householdError) return failureOf(householdError);
-    if (!householdId) return { ok: false, reason: "server" };
+    const household = await supabase.rpc("current_household_id");
+    if (household.error) return refused(household.error, household.status);
+    if (!household.data) return { ok: false, reason: "server" };
 
-    const { error } = await supabase.from("household_members").insert({
-      household_id: householdId,
+    const { error, status } = await supabase.from("household_members").insert({
+      household_id: household.data,
       kind: values.kind,
       name: values.name,
       color: values.color,
       birth_date: values.birthDate,
     });
-    if (error) return failureOf(error);
+    if (error) return refused(error, status);
   } catch {
     return { ok: false, reason: "network" };
   }
@@ -106,7 +135,7 @@ export async function updateMember(
   if (!values || typeof id !== "string") return { ok: false, reason: "server" };
   try {
     const supabase = await createClient();
-    const { error, count } = await supabase
+    const { error, count, status } = await supabase
       .from("household_members")
       .update(
         {
@@ -117,7 +146,7 @@ export async function updateMember(
         { count: "exact" },
       )
       .eq("id", id);
-    if (error) return failureOf(error);
+    if (error) return refused(error, status);
     // Zero rows: not a member of this Nest, or already gone.
     if (!count) return { ok: false, reason: "server" };
   } catch {
