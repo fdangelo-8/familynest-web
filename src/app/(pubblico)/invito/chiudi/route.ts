@@ -13,6 +13,7 @@ import {
 const DESTINATIONS: Record<string, string> = {
   errore: INVITE_ENDED_PATH,
   oggi: "/oggi",
+  onboarding: "/onboarding",
   "altro-nest": `${INVITE_WELCOME_PATH}?stato=altro-nest`,
 };
 

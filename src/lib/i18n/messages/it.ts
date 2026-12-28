@@ -582,6 +582,8 @@ export const it = {
           "Gli inviti valgono 7 giorni e per una persona sola. Chiedine uno nuovo: avvisiamo {nome}, che te lo manda con un clic.",
         action: "Chiedi un link nuovo",
         secondary: "Ho già un account: entra",
+        // Already signed in and without a Nest: no sign-in to go back to.
+        secondarySignedIn: "Crea il tuo {nest}",
         browserTitle: "Invito scaduto",
         sentStatus: "Richiesta mandata: abbiamo avvisato {nome}.",
       },

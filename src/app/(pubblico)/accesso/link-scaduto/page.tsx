@@ -67,10 +67,18 @@ export default async function LinkScadutoPage({
   if (kind === "invito") {
     await connection();
     // Someone signed in without a Nest is the invited person: they stay. With
-    // a Nest there is nothing to ask for.
+    // a Nest there is nothing to ask for, and the invitation cookie goes.
     const session = await readInviteSession(await createClient());
-    if (session.kind === "user" && session.householdId) redirect("/oggi");
-    return <ExpiredScreen kind={kind} inviterName={await readInviterName()} />;
+    if (session.kind === "user" && session.householdId) {
+      redirect("/invito/chiudi?vai=oggi");
+    }
+    return (
+      <ExpiredScreen
+        kind={kind}
+        inviterName={await readInviterName()}
+        signedIn={session.kind === "user"}
+      />
+    );
   }
 
   // Someone who is already signed in never sees the sign-in pages.

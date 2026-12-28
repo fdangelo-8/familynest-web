@@ -19041,8 +19041,20 @@ a.corsie__scheda[aria-current="true"] {
     background: var(--color-pieno);
     color: var(--color-latte);
   }
-  .invito-ricevuto
-    .btn-primary.btn--su-notte:hover:not(:disabled, [aria-disabled="true"]),
+  /* As the buttons 2.0: hover only with a mouse, then the pressed state. */
+  @media (hover: hover) {
+    .invito-ricevuto
+      .btn-primary.btn--su-notte:hover:not(:disabled, [aria-disabled="true"]) {
+      background: var(--color-azione);
+    }
+    .invito-ricevuto
+      .btn-secondary.btn--su-notte:hover:not(
+        :disabled,
+        [aria-disabled="true"]
+      ) {
+      background: var(--color-carta-2);
+    }
+  }
   .invito-ricevuto
     .btn-primary.btn--su-notte:active:not(:disabled, [aria-disabled="true"]) {
     background: var(--color-azione);
@@ -19053,10 +19065,8 @@ a.corsie__scheda[aria-current="true"] {
     box-shadow: inset 0 0 0 var(--border-sottile) var(--color-inchiostro);
   }
   .invito-ricevuto
-    .btn-secondary.btn--su-notte:hover:not(:disabled, [aria-disabled="true"]),
-  .invito-ricevuto
     .btn-secondary.btn--su-notte:active:not(:disabled, [aria-disabled="true"]) {
-    background: var(--color-carta);
+    background: var(--color-premuto);
   }
   .invito-ricevuto :focus-visible {
     outline-color: var(--color-fuoco);
@@ -19157,4 +19167,9 @@ a.corsie__scheda[aria-current="true"] {
   .invito-colore__fondo {
     padding-block-start: var(--space-2);
   }
+}
+/* The back arrow while the step saves (§4.4): a link, so `aria-disabled`. */
+.btn-icona--nudo[aria-disabled="true"] {
+  opacity: var(--opacity-disabilitato);
+  cursor: not-allowed;
 }

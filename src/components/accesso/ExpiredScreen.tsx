@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { SystemPage } from "@/components/ui/SystemPage/SystemPage";
 import { linkLifetimeText } from "@/lib/auth/link-lifetime";
+import { brandText } from "@/lib/brand";
 import { t } from "@/lib/i18n";
 import { it } from "@/lib/i18n/messages/it";
 
@@ -12,6 +13,8 @@ export type ExpiredScreenProps =
       kind: "invito";
       /** `null`: the invitation is not an expired one, nothing to ask */
       inviterName: string | null;
+      /** Signed in (without a Nest): the second action does not go to sign in */
+      signedIn: boolean;
     }
   | {
       kind: "password" | "conferma";
@@ -95,11 +98,26 @@ function useRequest(kind: ExpiredScreenProps["kind"], onMissing: () => void) {
   };
 }
 
-function InviteExpired({ inviterName }: { inviterName: string | null }) {
+function InviteExpired({
+  inviterName,
+  signedIn,
+}: {
+  inviterName: string | null;
+  signedIn: boolean;
+}) {
   const router = useRouter();
   const request = useRequest("invito", () => router.refresh());
   const copy = texts.invite;
-  const secondary = { label: copy.secondary, href: "/accesso" };
+  // Signed in, /accesso would lead back here through the invitation cookie:
+  // the cookie goes first, then one's own Nest. Never prefetched: asking for
+  // the address is enough to delete the cookie.
+  const secondary = signedIn
+    ? {
+        label: brandText(copy.secondarySignedIn),
+        href: "/invito/chiudi?vai=onboarding",
+        prefetch: false as const,
+      }
+    : { label: copy.secondary, href: "/accesso" };
   const halves = { phrase: ACCESS_PHRASE };
 
   if (!inviterName) {
@@ -186,7 +204,7 @@ function LinkExpired({
  */
 export function ExpiredScreen(props: ExpiredScreenProps) {
   return props.kind === "invito" ? (
-    <InviteExpired inviterName={props.inviterName} />
+    <InviteExpired inviterName={props.inviterName} signedIn={props.signedIn} />
   ) : (
     <LinkExpired kind={props.kind} remembered={props.remembered} />
   );

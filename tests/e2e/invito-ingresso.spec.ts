@@ -90,14 +90,20 @@ const visibleText = (page: Page, text: string) =>
   page.getByText(text, { exact: true }).filter({ visible: true });
 
 /** Where an invitation that cannot be used leads (#555 §4): «Link scaduto». */
-async function expectExpired(page: Page) {
+async function expectExpired(page: Page, { signedIn = false } = {}) {
   await expect(page).toHaveURL(
     new RegExp(`${ENDED_PATH.replace("?", "\\?")}$`),
   );
   await expect(h1(page)).toHaveText("Questo invito non vale più");
+  // Signed in without a Nest there is no sign-in to go back to.
   await expect(
-    page.getByRole("link", { name: "Ho già un account: entra" }),
-  ).toHaveAttribute("href", "/accesso");
+    page.getByRole("link", {
+      name: signedIn ? "Crea il tuo Nest" : "Ho già un account: entra",
+    }),
+  ).toHaveAttribute(
+    "href",
+    signedIn ? "/invito/chiudi?vai=onboarding" : "/accesso",
+  );
   await expect(
     page.getByRole("button", { name: /^Entra con (Apple|Google)$/ }),
   ).toHaveCount(0);
@@ -606,7 +612,7 @@ test.describe("benvenuto (07)", () => {
 // ================================================= accesso e giro dei redirect
 
 test.describe("accesso e redirect", () => {
-  test("CA-13: C con il cookie va da /accesso a /invito/colore, senza va a /onboarding", async ({
+  test("CA-36: C con il cookie va da /accesso a /invito/colore, senza va a /onboarding", async ({
     page,
     baseURL,
   }) => {
@@ -624,7 +630,7 @@ test.describe("accesso e redirect", () => {
     await expect(page).toHaveURL(/\/onboarding(\/|$)/);
   });
 
-  test("CA-25: senza sessione /invito/colore porta a /invito o /accesso; C senza cookie a /onboarding", async ({
+  test("CA-36: senza sessione /invito/colore porta a /invito o /accesso; C senza cookie a /onboarding", async ({
     page,
     baseURL,
   }) => {
@@ -665,15 +671,36 @@ test.describe("accesso e redirect", () => {
       await setInviteCookie(page, baseURL as string, expired.token);
 
       await page.goto("/invito/colore");
-      await expectExpired(page);
+      await expectExpired(page, { signedIn: true });
+      // Showing the page (and its link) deletes nothing.
+      await page.waitForLoadState("networkidle");
       expect((await inviteCookie(page))?.value).toBe(expired.token);
 
-      // With the cookie still there the sign-in page ends on the same place,
-      // once: no loop.
-      await page.goto("/accesso");
-      await expectExpired(page);
-      await page.goto("/onboarding");
+      // The way out: the cookie goes, then one's own Nest.
+      await page.getByRole("link", { name: "Crea il tuo Nest" }).click();
       await expect(page).toHaveURL(`${origin}/onboarding`);
+      await expect.poll(() => inviteCookie(page)).toBeUndefined();
+      // No loop back to «Link scaduto».
+      await page.goto("/accesso");
+      await expect(page).toHaveURL(`${origin}/onboarding`);
+    });
+  });
+
+  test("CA-26: chi ha già un Nest e apre un link scaduto va a /oggi e il cookie si cancella", async ({
+    page,
+    baseURL,
+  }) => {
+    needsThrowaway();
+    needsUsers("A");
+    await withNestAndVisitor(async (nest) => {
+      const expired = await nest.inviteFor(
+        await nest.addMember("Franco", "lampone"),
+        "expired",
+      );
+      await signInAs(page.context(), baseURL as string, "A");
+      await page.goto(linkOf(originOf(baseURL), expired.token));
+      await expect(page).toHaveURL(`${originOf(baseURL)}/oggi`);
+      await expect.poll(() => inviteCookie(page)).toBeUndefined();
     });
   });
 
@@ -1112,7 +1139,7 @@ test.describe("il tuo colore (08)", () => {
       expect(revoked.error).toBeNull();
 
       await continueButton(page).click();
-      await expectExpired(page);
+      await expectExpired(page, { signedIn: true });
       expect(await inviteCookie(page)).toBeUndefined();
       expect((await nest.member(nest.davideId)).user_id).toBeNull();
     });
@@ -1218,6 +1245,7 @@ test.describe("il tuo colore (08)", () => {
       await expect(button).toHaveAttribute("aria-busy", "true");
       const back = backControl(page);
       await expect(back).toHaveAttribute("aria-disabled", "true");
+      await expect(back).toHaveCSS("cursor", "not-allowed");
       // Explicit wait: a navigation to /invito must NOT happen after the click.
       const navigation = page.waitForURL(/\/invito\?da=colore$/, {
         timeout: 1000,
