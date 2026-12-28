@@ -129,7 +129,7 @@ test.describe("testi e titoli invariati", () => {
     await expect(
       page
         .getByText(
-          "Scegli quali calendari portare in FamilyNest e cosa vedono gli altri.",
+          "Gli impegni che hai già su Google o Outlook compaiono nel calendario di casa, senza riscriverli. Li leggiamo soltanto.",
           { exact: true },
         )
         .filter({ visible: true }),
