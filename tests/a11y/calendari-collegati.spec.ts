@@ -120,7 +120,13 @@ test.describe("non collegato", () => {
       await google.focus();
       await page.keyboard.press("Tab");
       await expect(outlook).toBeFocused();
-      expect(await focusRingVisible(page)).toBe(true);
+      // The ring is drawn on the ::before that covers the whole row.
+      await expect(outlook).toHaveJSProperty("tagName", "BUTTON");
+      expect(
+        await outlook.evaluate(
+          (el) => getComputedStyle(el, "::before").outlineStyle,
+        ),
+      ).not.toBe("none");
       if (testInfo.project.name === "mobile") {
         await expectTouchAreas(page, [google, outlook]);
       }
@@ -319,6 +325,10 @@ test.describe("fogli e dialoghi", () => {
   }, testInfo) => {
     await withUser(page, async (ctx) => {
       await linkBoth(page, ctx);
+      // The notice of the last link sits over the bottom of the sheet.
+      await expect(page.getByTestId("toast")).toHaveCount(0, {
+        timeout: 15_000,
+      });
       const sheet = await openConnectSheet(page);
       const first = sheet.getByRole("button", {
         name: "Collega Google Calendar",
