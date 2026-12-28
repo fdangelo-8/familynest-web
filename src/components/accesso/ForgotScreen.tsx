@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AccessFrame } from "@/components/ui/AccessFrame/AccessFrame";
+import { Alert } from "@/components/ui/Alert/Alert";
 import { Button } from "@/components/ui/Button/Button";
 import { TextField } from "@/components/ui/Field/Field";
 import { ACCESS_MAIL_KEY } from "@/lib/device-data";
@@ -37,7 +38,12 @@ async function requestLink(email: string): Promise<"ok" | "network"> {
  * answer is the same for mails with and without an account. The address typed
  * on the sign-in page arrives through `sessionStorage`, never in the URL.
  */
-export function ForgotScreen() {
+export function ForgotScreen({
+  linkNeeded = false,
+}: {
+  /** The person was sent here because only a link of the mail lets them go on */
+  linkNeeded?: boolean;
+}) {
   const [sent, setSent] = useState(false);
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -109,6 +115,11 @@ export function ForgotScreen() {
         >
           <h1 className="accesso-titolo t-titolo-pagina">{t.forgotTitle}</h1>
           <p className="accesso-testo">{t.forgotLead}</p>
+          {linkNeeded && !failed ? (
+            <div className="accesso-blocco">
+              <Alert variant="info">{t.linkNeeded}</Alert>
+            </div>
+          ) : null}
           {failed ? (
             <div className="accesso-blocco">
               <NetworkNotice

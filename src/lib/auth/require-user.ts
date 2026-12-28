@@ -17,7 +17,7 @@ async function loadUser(): Promise<{ userId: string | null; failed: boolean }> {
     return { userId: null, failed: true };
   if (error || !data.user) redirect("/accesso");
   await enforceSharedSessionLimit(supabase);
-  await enforceAfterConfirmStep();
+  await enforceAfterConfirmStep(supabase);
   return { userId: data.user.id, failed: false };
 }
 

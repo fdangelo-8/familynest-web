@@ -1,12 +1,8 @@
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { NewPasswordScreen } from "@/components/accesso/NewPasswordScreen";
-import {
-  AFTER_CONFIRM_COOKIE_NAME,
-  afterConfirmStep,
-} from "@/lib/auth/after-confirm";
+import { readAfterConfirmStep } from "@/lib/auth/after-confirm-step";
 import { consentsPath } from "@/lib/auth/consents-path";
 import { requireRecoverySession } from "@/lib/auth/recovery";
 import { RECOVERY_EXPIRED_PATH } from "@/lib/auth/recovery-cookie";
@@ -28,24 +24,23 @@ export default async function NuovaPasswordPage({
   const { next } = await searchParams;
   // Checked on the server, here and where it is used.
   const safeNext = safeNextPath((Array.isArray(next) ? next[0] : next) ?? null);
-  // Either the step after the confirmation of the address (CA-S14b), or a
-  // recovery: session AND recovery cookie, otherwise «link scaduto».
-  const step = afterConfirmStep(
-    (await cookies()).get(AFTER_CONFIRM_COOKIE_NAME)?.value,
-  );
-  if (step === "consents") redirect(consentsPath(safeNext));
-  const choose = step === "password";
-  if (!choose) await requireRecoverySession();
-
   // The address is used by the password manager.
   let email: string | undefined;
+  const supabase = await createClient();
   try {
-    const supabase = await createClient();
     const { data, error } = await supabase.auth.getUser();
     if (!error) email = data.user?.email;
   } catch {
     email = undefined;
   }
+
+  // Either the step after the confirmation of the address (CA-S14b), or a
+  // recovery: session AND recovery cookie, otherwise «link scaduto».
+  const step = email ? await readAfterConfirmStep(supabase) : "none";
+  if (step === "error") throw new Error("After-confirm step unavailable");
+  if (step === "consents") redirect(consentsPath(safeNext));
+  const choose = step === "password";
+  if (!choose) await requireRecoverySession();
   // redirect() throws: it stays outside the try block.
   if (!email) redirect(RECOVERY_EXPIRED_PATH);
   return (

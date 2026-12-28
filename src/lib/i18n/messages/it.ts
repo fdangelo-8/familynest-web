@@ -245,6 +245,8 @@ export const it = {
       "Non riusciamo a caricare la pagina. Controlla la connessione e riprova.",
     forAccount: "Per l'account <b>{mail}</b>.",
     notYou: "Non sei tu? Esci",
+    // «Password dimenticata», reached by a session that needs a link of the mail
+    linkNeeded: "Per continuare serve un link ricevuto per mail: chiedilo qui.",
   },
   // System pages (A23 #556, shared part #868): 404, error, maintenance and the
   // expired link. `{app}` is the product name, `{ora}` an hour, `{nome}` the

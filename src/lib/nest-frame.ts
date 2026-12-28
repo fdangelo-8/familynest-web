@@ -49,7 +49,7 @@ async function loadNestFrame(): Promise<NestFrameData> {
   if (userError?.name === "AuthRetryableFetchError") return FAILED;
   if (userError || !userData.user) redirect("/accesso");
   await enforceSharedSessionLimit(supabase);
-  await enforceAfterConfirmStep();
+  await enforceAfterConfirmStep(supabase);
   const userId = userData.user.id;
 
   const { data: householdId, error: householdError } = await supabase.rpc(

@@ -82,7 +82,7 @@ async function withUsers(
 }
 
 async function withUser(
-  options: { nest?: boolean },
+  options: { nest?: boolean; confirmed?: boolean },
   body: (user: PasswordUser) => Promise<void>,
 ) {
   const user = await createPasswordUser({ ...options, name: "Carla" });
@@ -566,7 +566,8 @@ test.describe("pagina «Mail confermata»", () => {
     page,
   }) => {
     needKeys();
-    await withUser({}, async (user) => {
+    // Not yet confirmed: the link confirms the address and opens the step.
+    await withUser({ confirmed: false }, async (user) => {
       await confirmWithButton(page, (await linkFor(user.email)).path);
       // #553: no eyebrow above the title.
       await expect(
@@ -591,7 +592,7 @@ test.describe("pagina «Mail confermata»", () => {
       await withUser({ nest: true }, async (user) => {
         await confirmWithButton(page, (await linkFor(user.email, next)).path);
         expect(page.url()).not.toContain("token_hash");
-        await continueAfterConfirm(page);
+        await continueControl(page).click();
         await expect(page).toHaveURL(
           new RegExp(`${(next ?? "/oggi").replace("/", "\\/")}$`),
         );
@@ -610,7 +611,7 @@ test.describe("pagina «Mail confermata»", () => {
       const before = await inviteCookie(page);
       expect(before?.value).toBe(laura.token);
       await confirmWithButton(page, (await linkFor(user.email)).path);
-      await continueAfterConfirm(page);
+      await continueControl(page).click();
       await expect(page).toHaveURL(/\/invito\/colore$/);
       expect((await inviteCookie(page))?.value).toBe(before?.value);
     });
@@ -791,7 +792,7 @@ test.describe("privacy e isolamento", () => {
       page.on("pageerror", (error) => consoleLines.push(error.message));
 
       await confirmWithButton(page, path);
-      await continueAfterConfirm(page);
+      await continueControl(page).click();
       await expect(page).toHaveURL(/\/calendario$/);
       await page.goto("/accesso/mail-confermata");
       await exitButton(page).click();

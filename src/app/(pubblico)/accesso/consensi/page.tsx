@@ -1,13 +1,9 @@
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { legalVersions } from "@/components/accesso/consents";
 import { ConsentsScreen } from "@/components/accesso/ConsentsScreen";
-import {
-  AFTER_CONFIRM_COOKIE_NAME,
-  afterConfirmStep,
-} from "@/lib/auth/after-confirm";
+import { readAfterConfirmStep } from "@/lib/auth/after-confirm-step";
 import { requiredConsentsMissing } from "@/lib/auth/consents-path";
 import { resolveDestination } from "@/lib/auth/destination";
 import { RECOVERY_PATH } from "@/lib/auth/recovery-cookie";
@@ -36,9 +32,8 @@ export default async function ConsensiPage({
   const { data, error } = await supabase.auth.getUser();
   if (error || !data.user) redirect("/accesso");
 
-  const step = afterConfirmStep(
-    (await cookies()).get(AFTER_CONFIRM_COOKIE_NAME)?.value,
-  );
+  const step = await readAfterConfirmStep(supabase);
+  if (step === "error") throw new Error("After-confirm step unavailable");
   if (step === "password") {
     redirect(
       next
@@ -61,7 +56,7 @@ export default async function ConsensiPage({
   ]);
   // Nothing missing and no step to finish: the person goes on.
   if (
-    step === null &&
+    step === "none" &&
     !consents.error &&
     consents.data.length > 0 &&
     !requiredConsentsMissing(consents.data)

@@ -7,6 +7,7 @@ import { INVITE_COLOR_PATH, readInviteToken } from "@/lib/invitations";
 import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/types/database";
 import { AFTER_CONFIRM_COOKIE_NAME, afterConfirmStep } from "./after-confirm";
+import { readAfterConfirmStep } from "./after-confirm-step";
 import { consentsPath, requiredConsentsMissing } from "./consents-path";
 import { RECOVERY_PATH } from "./recovery-cookie";
 import { safeNextPath } from "./safe-next";
@@ -31,12 +32,18 @@ export async function resolveDestination(
   // (CA-S14b) the password comes first and then the consents, even if they are
   // already given: whoever holds the mailbox has to see them.
   if (options.checkConsents) {
-    let step = null;
-    try {
-      const store = await cookies();
-      step = afterConfirmStep(store.get(AFTER_CONFIRM_COOKIE_NAME)?.value);
-    } catch {
-      // No request context for cookies: same as no cookie.
+    let step = await readAfterConfirmStep(supabase);
+    if (step === "error") {
+      // Only a hint of where to go: the step page and the guard of the
+      // protected pages read the database again.
+      try {
+        const store = await cookies();
+        step =
+          afterConfirmStep(store.get(AFTER_CONFIRM_COOKIE_NAME)?.value) ??
+          "none";
+      } catch {
+        // No request context for cookies: same as no cookie.
+      }
     }
     if (step === "password") {
       // The safe `next` goes along: it is used again after the consents.
@@ -70,13 +77,21 @@ export async function resolveDestination(
  * destination. A technical error while reading the session shows the page as
  * for a visitor without a session.
  */
-export async function redirectIfSignedIn(): Promise<void> {
+export async function redirectIfSignedIn(
+  options: { stayWithOpenStep?: boolean } = {},
+): Promise<void> {
   await connection();
   let destination: string | null = null;
   try {
     const supabase = await createClient();
     const { data, error } = await supabase.auth.getUser();
     if (!error && data.user) {
+      // «Password dimenticata» stays open while the step is: its link is what
+      // a session opened in another way still needs.
+      if (options.stayWithOpenStep) {
+        const step = await readAfterConfirmStep(supabase);
+        if (step === "password" || step === "consents") return;
+      }
       destination = await resolveDestination(supabase, null, {
         checkConsents: true,
       });
