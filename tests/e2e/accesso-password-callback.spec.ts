@@ -11,12 +11,12 @@ import {
   mailpitSkipReason,
   newAddress,
   removeByEmail,
-  statusWith,
   submitButton,
   submitMailForm,
   untilHydrated,
   waitForMails,
 } from "../fixtures/accesso-password";
+import { continueAfterConfirm } from "../fixtures/conferma-link";
 
 // Mail links of Supabase's DEFAULT templates (#327): `{{ .ConfirmationURL }}`
 // goes through Supabase and comes back on /auth/callback with `?code=` (PKCE).
@@ -100,13 +100,12 @@ const hasSession = async (page: Page) =>
 
 /** Registers through the page and returns the default link of the mail. */
 async function registerAndGetLink(page: Page, address: string, base: string) {
-  await page.goto("/accesso");
   await submitMailForm(
     page,
     { mode: "Registrati", email: address, password: PASSWORD_OK },
     () =>
       expect(
-        page.getByRole("heading", { level: 1, name: "Controlla la posta" }),
+        page.getByRole("heading", { level: 1, name: "Conferma la tua mail" }),
       ).toBeVisible({ timeout: 10_000 }),
   );
   const [mail] = await waitForMails(address);
@@ -123,7 +122,7 @@ async function recoverAndGetLink(page: Page, address: string, base: string) {
     },
     () =>
       expect(
-        page.getByRole("heading", { level: 1, name: "Ti abbiamo scritto" }),
+        page.getByRole("heading", { level: 1, name: "Guarda la posta" }),
       ).toBeVisible({ timeout: 8000 }),
   );
   const [mail] = await waitForMails(address);
@@ -146,7 +145,8 @@ test.describe("[CI-stack] /auth/callback con il link predefinito di Supabase", (
       expect(page.url()).not.toContain("code=");
       expect(page.url()).not.toContain("tipo=");
       expect(await hasSession(page)).toBe(true);
-      await page.getByRole("link", { name: "Continua", exact: true }).click();
+      // #553: password and consents before going in.
+      await continueAfterConfirm(page);
       await expect(page).toHaveURL(/\/onboarding$/);
 
       // The token is used once: the same link again leads to «link scaduto».
@@ -220,11 +220,14 @@ test.describe("[CI-stack] /auth/callback con il link predefinito di Supabase", (
         { mode: "Entra", email: address, password: PASSWORD_OK },
         () =>
           expect(
-            statusWith(otherPage, "Questa mail non è ancora confermata."),
+            otherPage.getByRole("heading", {
+              level: 1,
+              name: "Conferma la tua mail",
+            }),
           ).toBeVisible({ timeout: 10_000 }),
       );
       await expect(
-        otherPage.getByRole("button", { name: "Rimanda la mail" }),
+        otherPage.getByRole("button", { name: /^Manda di nuovo la mail/ }),
       ).toBeVisible();
       expect(await hasSession(otherPage)).toBe(false);
     } finally {

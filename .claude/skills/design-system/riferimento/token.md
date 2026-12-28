@@ -167,7 +167,7 @@ Un solo font, Figtree, da `next/font/google` (caricamento in `../SKILL.md`, «Ca
 | `--weight-forte`   | `600`                                                       | righe e titoli di riga (era 650)                |
 | `--weight-pieno`   | `700`                                                       | titoli di pagina e di sezione                   |
 
-### Scala tipografica (mobile; *-desktop dove cambia)
+### Scala tipografica (mobile; \*-desktop dove cambia)
 
 Dalla #313 (testo ingrandito, WCAG 1.4.4) dimensioni e interlinee sono in **rem**: px diviso 16. Con la radice a 16 px (impostazione normale) il valore in px è quello del design; con il carattere di sistema o del browser più grande, il testo cresce. Le interlinee sono in rem e non senza unità: senza unità i figli erediterebbero il rapporto e al 100% la geometria cambierebbe (una riga da 22 px diventerebbe 17,6 px). Il tracking resta in `em`. Le iniziali degli avatar (`--text-avatar-*`) restano in px: il cerchio ha una misura fissa e il nome c'è sempre come testo o nome accessibile. Con F2 cambiano titolo di pagina, controllo e tracking dell'etichetta, e nascono titolo di sezione, sottotitolo, titolo della barra ed etichetta piccola; gli altri valori sono quelli del vecchio mockup, perché Fable non ha dato la scala del corpo né i testi grandi di Oggi.
 
@@ -192,6 +192,9 @@ Dalla #313 (testo ingrandito, WCAG 1.4.4) dimensioni e interlinee sono in **rem*
 | `--text-titolo-pagina-tracking`     | `-.02em`    | —       |                                              |
 | `--text-titolo-pagina-desktop-size` | `2.5rem`    | 40      |                                              |
 | `--text-titolo-pagina-desktop-line` | `2.75rem`   | 44      |                                              |
+| `--text-saluto-desktop-size`        | `2.125rem`  | 34      | saluto di Oggi da 900 px, 400 (#1081)        |
+| `--text-saluto-desktop-line`        | `2.5rem`    | 40      |                                              |
+| `--text-saluto-desktop-tracking`    | `-.0176em`  | —       | −0,6 px a 34                                 |
 | `--text-titolo-sezione-size`        | `1.3125rem` | 21      | titolo di sezione, 700                       |
 | `--text-titolo-sezione-line`        | `1.6875rem` | 27      |                                              |
 | `--text-titolo-sezione-tracking`    | `-.012em`   | —       |                                              |
@@ -751,3 +754,26 @@ Definiti dal designer il 21/12/2026 in `docs/specifiche/539-calendario-mese-graf
 | `--size-segno-legenda` | `14px`              | quadrato «Niente scuola» della legenda                                                                 |
 
 Nessun colore nuovo: il quadrato «niente scuola» usa `--color-scelta-tenue` (misurato `#E4EAE7`), il punto `--color-allerta-pieno`, il giallo `--color-insieme`, i puntini `--size-pallino` (6). `--size-punto-membro` resta per `Avatar dot`.
+
+## Token del primo avvio (#554, A21)
+
+Definiti dal designer il 28/12/2026 in `docs/specifiche/554-primo-avvio-grafica.md` §13, misurati su `telefono/avvio/pronto` e `stiamo-preparando-la-casa` e presi dalle note di Fable. **Li porta nel codice la PR `shared/primo-avvio`** (`globals.css` e `docs/agenti/design/token.css`, una volta in `:root`: uguali nei due temi).
+
+| Variabile                         | Valore   | Uso                                                                   |
+| --------------------------------- | -------- | --------------------------------------------------------------------- |
+| `--size-tetto-pronto-larghezza`   | `279px`  | arco di Pronto (`HouseArch size="pronto"`)                            |
+| `--size-tetto-pronto-altezza`     | `225px`  | arco di Pronto                                                        |
+| `--size-tetto-attesa-larghezza`   | `126px`  | arco di «Stiamo preparando la casa» (`size="attesa"`)                 |
+| `--size-tetto-attesa-altezza`     | `100px`  | arco di «Stiamo preparando la casa»                                   |
+| `--size-avatar-tetto-s`           | `60px`   | adesivo di figli e animali sotto il tetto; tutti nella forma compatta |
+| `--text-avatar-tetto-s-size`      | `22px`   | iniziale dell'adesivo da 60 (in px come le altre iniziali, #313)      |
+| `--durata-tetto-attesa`           | `2800ms` | un giro dell'arco che si disegna e si cancella                        |
+| `--durata-tetto-disegno`          | `1400ms` | l'arco di Pronto che si disegna                                       |
+| `--durata-adesivo`                | `700ms`  | entrata di un adesivo                                                 |
+| `--passo-adesivo`                 | `260ms`  | distanza tra l'entrata di due adesivi                                 |
+| `--durata-tetto-scena`            | `400ms`  | scena del computer che passa dalla sera al giorno (Pronto)            |
+| `--inclinazione-adesivo-sinistra` | `-4deg`  | adesivi del tetto in posizione 1, 4, 6, 9                             |
+| `--inclinazione-adesivo-destra`   | `4deg`   | adesivi del tetto in posizione 2, 7                                   |
+| `--inclinazione-adesivo-lieve`    | `3deg`   | adesivi del tetto in posizione 5, 10                                  |
+
+Nessun colore nuovo. Il titolo di Pronto sul telefono usa `--text-titolo-entrata-*` (36/40, il token più vicino ai 35 px della tavola).

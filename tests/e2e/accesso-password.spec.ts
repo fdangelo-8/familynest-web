@@ -7,40 +7,60 @@ import {
   h1,
   mailField,
   mockAuth,
-  modeGroup,
-  modeVoice,
+  nameField,
+  openSignUp,
   passwordField,
   recordAuth,
   statusWith,
   submitButton,
   submitMailForm,
+  tick,
+  tickRequired,
   untilHydrated,
 } from "../fixtures/accesso-password";
 import { COOKIE, setInviteCookie } from "../fixtures/invito-ingresso";
 
-// Pages of the sign-in with mail and password (#327), with Supabase simulated:
-// the requests of the browser to the Auth API are intercepted, so these tests
-// check the interface, the checks before sending and what the page sends. The
-// flows with the real stack and the mails are in accesso-password-mail.spec.ts.
+// Pages of the sign-in with mail and password (#327, redrawn by #553), with
+// Supabase simulated: the requests of the browser to the Auth API are
+// intercepted, so these tests check the interface, the checks before sending
+// and what the page sends. The flows with the real stack and the mails are in
+// accesso-password-mail.spec.ts.
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const MAIL = "marco@esempio.test";
 const PASSWORD_OK = "12345678";
 const INVITE_TOKEN = "a1".repeat(32);
+const SIGN_UP = "Crea il tuo account";
+// The one `h1` of /accesso: «Entra» on the computer, the phrase on the phone.
+const ACCESS_TITLE = /^(Entra|La casa,\s*in un posto solo\.)$/;
 
 function needSupabase() {
   test.skip(!supabaseUrl, "NEXT_PUBLIC_SUPABASE_URL non impostato");
 }
 
 const checkPosta = (page: Page) =>
-  page.getByRole("heading", { level: 1, name: "Controlla la posta" });
-const resendButton = (page: Page) =>
-  page.getByRole("button", { name: "Rimanda la mail", exact: true });
+  page.getByRole("heading", { level: 1, name: "Conferma la tua mail" });
+const sentTitle = (page: Page) =>
+  page.getByRole("heading", { level: 1, name: "Guarda la posta" });
+const resendRow = (page: Page) =>
+  page.getByRole("button", { name: /^Manda di nuovo la mail/ });
+const wait = (page: Page, seconds: number) =>
+  page.getByText(
+    seconds === 1
+      ? "Puoi chiederla tra 1 secondo"
+      : `Puoi chiederla tra ${seconds} secondi`,
+    { exact: true },
+  );
 const forgotMail = (page: Page) => page.getByLabel("La tua mail");
+/** The arrow of the phone or «Torna all'accesso» of the computer. */
+const backToAccess = (page: Page) =>
+  page
+    .getByRole("link", { name: /^(Indietro|Torna all'accesso)$/ })
+    .filter({ visible: true })
+    .first();
 
-/** Registers (with the answer of Supabase already simulated) and waits for «Controlla la posta». */
+/** Registers (with the answer of Supabase already simulated) and waits for «Conferma la tua mail». */
 async function reachCheckMail(page: Page, address = MAIL) {
-  await page.goto("/accesso");
   await submitMailForm(
     page,
     { mode: "Registrati", email: address, password: PASSWORD_OK },
@@ -48,30 +68,25 @@ async function reachCheckMail(page: Page, address = MAIL) {
   );
 }
 
-test.describe("/accesso: Entra e Registrati", () => {
-  test("il modulo è già nella pagina, «Entra» è la voce predefinita", async ({
+test.describe("/accesso e /accesso/crea-account", () => {
+  test("il modulo è già nella pagina, senza selettore «Entra · Registrati»", async ({
     page,
   }) => {
     await page.goto("/accesso");
     await expect(page.getByRole("link", { name: "Usa la mail" })).toHaveCount(
       0,
     );
-    await expect(page).toHaveURL(/\/accesso$/);
-    await expect(h1(page)).toHaveText("Entra in FamilyNest");
-    await expect(modeVoice(page, "Entra")).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    await expect(modeVoice(page, "Registrati")).toHaveAttribute(
-      "aria-pressed",
-      "false",
-    );
     await expect(
-      page.getByText(
-        "Il calendario, la spesa e le cose da fare di chi vive con te, in un posto solo.",
-      ),
-    ).toBeVisible();
+      page.getByRole("group", { name: "Hai già un account?" }),
+    ).toHaveCount(0);
+    await expect(page).toHaveURL(/\/accesso$/);
+    await expect(h1(page)).toHaveText(ACCESS_TITLE);
     await expect(submitButton(page)).toHaveText("Entra");
+    await expect(
+      page
+        .getByRole("link", { name: /^(Crea un account|Creane uno)$/ })
+        .filter({ visible: true }),
+    ).toHaveAttribute("href", "/accesso/crea-account");
   });
 
   test("CA-19: un solo modulo, un solo campo per tipo, attributi dei campi", async ({
@@ -100,56 +115,57 @@ test.describe("/accesso: Entra e Registrati", () => {
       "autocomplete",
       "current-password",
     );
-    await modeVoice(page, "Registrati").click();
-    await expect(passwordField(page, "Scegli una password")).toHaveAttribute(
+    await page.goto("/accesso/crea-account");
+    const signUp = page.locator("form").filter({ visible: true });
+    await expect(signUp).toHaveCount(1);
+    await expect(signUp).toHaveAttribute("method", "post");
+    await expect(signUp).toHaveAttribute("action", "/accesso/mail/invio");
+    expect(
+      await signUp
+        .locator("input")
+        .evaluateAll((inputs) =>
+          inputs.map((input) => input.getAttribute("name")),
+        ),
+    ).toEqual([null, null, null]);
+    await expect(passwordField(page)).toHaveAttribute(
       "autocomplete",
       "new-password",
     );
-    await expect(page.locator("form")).toHaveCount(1);
-    await expect(page.locator("input[type=password]")).toHaveCount(1);
   });
 
-  test("passare a «Registrati»: la mail resta, la password si svuota e torna nascosta", async ({
+  test("«Crea un account»: modulo vuoto e nascosto, pulsante spento senza le due spunte", async ({
     page,
   }) => {
     await page.goto("/accesso");
-    // Hydrated when the voice answers; then back to «Entra».
-    await untilHydrated(
-      () => modeVoice(page, "Registrati").click({ timeout: 2000 }),
-      () =>
-        expect(h1(page)).toHaveText("Crea il tuo account", { timeout: 1000 }),
-    );
-    await modeVoice(page, "Entra").click();
-    // A wrong submit, to have an error to see disappear.
-    await mailField(page).fill("");
-    await submitButton(page).click();
-    await expect(
-      page.getByText("Scrivi la tua mail per entrare."),
-    ).toBeVisible();
     await mailField(page).fill(MAIL);
-    await passwordField(page).fill("qualcosa");
-    await page.getByRole("button", { name: "Mostra la password" }).click();
-    await expect(passwordField(page)).toHaveAttribute("type", "text");
-
-    await modeVoice(page, "Registrati").click();
-    await expect(h1(page)).toHaveText("Crea il tuo account");
+    await page
+      .getByRole("link", { name: /^(Crea un account|Creane uno)$/ })
+      .filter({ visible: true })
+      .click();
+    await expect(page).toHaveURL(/\/accesso\/crea-account$/);
+    await openSignUp(page);
+    await expect(h1(page).filter({ visible: true })).toHaveText(SIGN_UP);
     await expect(
-      page.getByText("Poi ti mandiamo una mail per confermare l'indirizzo."),
+      page.getByText(
+        "Ti mandiamo una mail per confermare l'indirizzo. Poi prepari la casa in quattro passi.",
+      ),
     ).toBeVisible();
-    await expect(submitButton(page)).toHaveText("Crea l'account");
-    await expect(mailField(page)).toHaveValue(MAIL);
-    const secret = passwordField(page, "Scegli una password");
+    await expect(submitButton(page)).toHaveText("Crea account");
+    await expect(submitButton(page)).toBeDisabled();
+    const secret = passwordField(page).filter({ visible: true });
     await expect(secret).toHaveValue("");
     await expect(secret).toHaveAttribute("type", "password");
-    await expect(page.getByText("Scrivi la tua mail per entrare.")).toHaveCount(
-      0,
-    );
-    await expect(modeVoice(page, "Registrati")).toBeFocused();
+    await expect(page.getByText("Almeno 8 caratteri")).toBeVisible();
     await expect(
-      page.getByText("Password dimenticata?", { exact: true }),
+      page.getByText("Password dimenticata?", { exact: true }).filter({
+        visible: true,
+      }),
     ).toHaveCount(0);
-    await expect(page.getByText("Da 8 a 72 caratteri")).toBeVisible();
-    await expect(modeGroup(page)).toBeVisible();
+    await tick(page, "termini").check();
+    await expect(submitButton(page)).toBeDisabled();
+    await tick(page, "adulto").check();
+    await expect(submitButton(page)).toBeEnabled();
+    await expect(tick(page, "novita")).toHaveAttribute("aria-checked", "false");
   });
 
   test("CA-20: «Password dimenticata?» porta a /accesso/password-dimenticata", async ({
@@ -176,36 +192,36 @@ test.describe("Registrati: controlli prima dell'invio", () => {
     );
   }
 
-  test("CA-5: mail e password vuote, nessuna richiesta, il focus va sulla mail", async ({
+  test("CA-5: campi vuoti, un errore alla volta, nessuna richiesta, il fuoco va sul campo sbagliato", async ({
     page,
   }) => {
     needSupabase();
     const calls = recordAuth(page);
-    await page.goto("/accesso");
-    await untilHydrated(
-      async () => {
-        await modeVoice(page, "Registrati").click({ timeout: 2000 });
-        await submitButton(page).click({ timeout: 2000, noWaitAfter: true });
-      },
-      () =>
-        expect(
-          page.getByText("Scrivi la tua mail per registrarti."),
-        ).toBeVisible({ timeout: 1000 }),
-    );
+    await openSignUp(page);
+    await tickRequired(page);
+    await submitButton(page).click();
+    await expect(page.getByText("Scrivi il tuo nome.")).toBeVisible();
+    await expect(nameField(page)).toBeFocused();
+    await expect(nameField(page)).toHaveAttribute("aria-invalid", "true");
+    await nameField(page).fill("Carla");
+    await submitButton(page).click();
+    await expect(
+      page.getByText("Scrivi la tua mail per registrarti."),
+    ).toBeVisible();
+    await expect(mailField(page)).toBeFocused();
+    await expect(mailField(page)).toHaveAttribute("aria-invalid", "true");
+    await mailField(page).fill(MAIL);
+    await submitButton(page).click();
     await expect(
       page.getByText("Scegli una password per registrarti."),
     ).toBeVisible();
-    await expect(mailField(page)).toHaveAttribute("aria-invalid", "true");
-    await expect(passwordField(page, "Scegli una password")).toHaveAttribute(
-      "aria-invalid",
-      "true",
-    );
-    await expect(mailField(page)).toBeFocused();
+    await expect(passwordField(page)).toBeFocused();
+    await expect(passwordField(page)).toHaveAttribute("aria-invalid", "true");
     expect(calls).toEqual([]);
   });
 
   for (const [length, text] of [
-    [7, "La password è troppo corta: servono almeno 8 caratteri."],
+    [7, "Troppo corta: servono almeno 8 caratteri."],
     [73, "La password è troppo lunga: al massimo 72 caratteri."],
   ] as const) {
     test(`CA-6: password di ${length} caratteri, nessuna richiesta`, async ({
@@ -213,15 +229,11 @@ test.describe("Registrati: controlli prima dell'invio", () => {
     }) => {
       needSupabase();
       const calls = recordAuth(page);
-      await page.goto("/accesso");
       await submitRegister(page, MAIL, "a".repeat(length), () =>
         expect(page.getByText(text)).toBeVisible({ timeout: 1000 }),
       );
-      await expect(passwordField(page, "Scegli una password")).toHaveAttribute(
-        "aria-invalid",
-        "true",
-      );
-      await expect(passwordField(page, "Scegli una password")).toBeFocused();
+      await expect(passwordField(page)).toHaveAttribute("aria-invalid", "true");
+      await expect(passwordField(page)).toBeFocused();
       expect(calls).toEqual([]);
     });
   }
@@ -230,7 +242,6 @@ test.describe("Registrati: controlli prima dell'invio", () => {
     test(`CA-7: «${address}», nessuna richiesta`, async ({ page }) => {
       needSupabase();
       const calls = recordAuth(page);
-      await page.goto("/accesso");
       await submitRegister(page, address, PASSWORD_OK, () =>
         expect(
           page.getByText(
@@ -249,7 +260,6 @@ test.describe("Registrati: controlli prima dell'invio", () => {
     needSupabase();
     await mockAuth(page, "/signup", { kind: "ok" });
     const calls = recordAuth(page);
-    await page.goto("/accesso");
     await submitRegister(page, `  ${MAIL}  `, "        ", () =>
       expect(checkPosta(page)).toBeVisible({ timeout: 3000 }),
     );
@@ -259,7 +269,7 @@ test.describe("Registrati: controlli prima dell'invio", () => {
 });
 
 test.describe("Registrati: esiti di Supabase", () => {
-  test("CA-1 (parte dell'interfaccia): una richiesta con redirect_to, poi «Controlla la posta» col focus sul titolo", async ({
+  test("CA-1 (parte dell'interfaccia): una richiesta con redirect_to, nome e consensi, poi «Conferma la tua mail» col focus sul titolo", async ({
     page,
     baseURL,
   }) => {
@@ -272,51 +282,42 @@ test.describe("Registrati: esiti di Supabase", () => {
     expect(signups[0]?.query.get("redirect_to")).toBe(
       `${new URL(baseURL!).origin}/auth/callback?tipo=conferma`,
     );
-    expect(signups[0]?.body).toMatchObject({ email: MAIL });
+    expect(signups[0]?.body).toMatchObject({
+      email: MAIL,
+      data: {
+        name: "Carla",
+        consents: { adult: true, product_news: false },
+      },
+    });
     await expect(checkPosta(page)).toBeFocused();
     await expect(
       page.getByText(
-        `Se è un indirizzo nuovo, ti abbiamo mandato una mail a ${MAIL}. Apri il link che contiene: entri subito in FamilyNest.`,
+        `Ti abbiamo scritto a ${MAIL}. Apri il link che trovi nella mail: torni qui e prepari la casa.`,
       ),
     ).toBeVisible();
     expectNoMagicLink(calls);
   });
 
-  test("«Controlla la posta»: righe nell'ordine, la riga del browser sempre presente", async ({
+  test("«Conferma la tua mail»: righe e nota, senza «Apri la posta» nel browser", async ({
     page,
   }) => {
     needSupabase();
     await mockAuth(page, "/signup", { kind: "ok" });
     await reachCheckMail(page);
-    const titles = [
-      "Vale un'ora",
-      "Apri il link su questo browser",
-      "Non la trovi?",
-      "Hai già un account con questa mail?",
-    ];
-    for (const title of titles) {
-      await expect(page.getByText(title, { exact: true })).toBeVisible();
-    }
-    await expect(page.locator("li.riga-lista")).toHaveCount(titles.length);
+    await expect(resendRow(page)).toBeVisible();
     await expect(
-      page.getByText(
-        "Altrove non funziona. Se la posta lo apre in un'altra app, copialo e incollalo qui.",
-      ),
+      page.getByRole("button", { name: "Cambia indirizzo" }),
     ).toBeVisible();
     await expect(
-      page.getByText(
-        "È in inglese e potrebbe finire nella posta indesiderata o nelle promozioni.",
-      ),
+      page.getByText("Non la trovi? Guarda nella posta indesiderata."),
     ).toBeVisible();
+    await expect(page.locator("li.riga-lista, .riga-lista")).not.toHaveCount(0);
     await expect(
-      page.getByText("Apri il link su questo dispositivo"),
+      page.getByRole("button", { name: "Apri la posta" }),
     ).toHaveCount(0);
-    await expect(
-      page.getByText("Registrazione", { exact: true }),
-    ).toBeVisible();
   });
 
-  test("D7: con il cookie d'invito la riga è la stessa e il token non è nella pagina", async ({
+  test("D7: con il cookie d'invito la vista è la stessa e il token non è nella pagina", async ({
     page,
     baseURL,
   }) => {
@@ -325,11 +326,8 @@ test.describe("Registrati: esiti di Supabase", () => {
     await mockAuth(page, "/signup", { kind: "ok" });
     await reachCheckMail(page);
     await expect(
-      page.getByText("Apri il link su questo browser", { exact: true }),
+      page.getByText("Non la trovi? Guarda nella posta indesiderata."),
     ).toBeVisible();
-    await expect(
-      page.getByText("Così entri subito nel Nest che ti ha invitato."),
-    ).toHaveCount(0);
     expect(await page.content()).not.toContain(INVITE_TOKEN);
     const cookie = (await page.context().cookies()).find(
       (c) => c.name === COOKIE,
@@ -337,26 +335,17 @@ test.describe("Registrati: esiti di Supabase", () => {
     expect(cookie?.value).toBe(INVITE_TOKEN);
   });
 
-  test("CA-9: 429 su signup, avviso informativo con role=status e senza testo tecnico", async ({
+  test("CA-9: 429 su signup, la stessa vista del successo, senza testo tecnico", async ({
     page,
   }) => {
     needSupabase();
     await mockAuth(page, "/signup", RATE_LIMIT);
-    await page.goto("/accesso");
-    await submitMailForm(
-      page,
-      { mode: "Registrati", email: MAIL, password: PASSWORD_OK },
-      () =>
-        expect(
-          statusWith(
-            page,
-            "Ti abbiamo appena mandato una mail. Cercala nella posta, oppure riprova tra un minuto.",
-          ),
-        ).toBeVisible({ timeout: 3000 }),
-    );
+    await reachCheckMail(page);
     const text = await page.locator("main").innerText();
     expect(text).not.toMatch(/429|over_|rate limit|error/i);
-    await expect(mailField(page)).toHaveValue(MAIL);
+    await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toHaveCount(
+      0,
+    );
   });
 
   test("CA-10: errore di rete con role=alert, «Riprova» rifà la stessa richiesta", async ({
@@ -365,7 +354,6 @@ test.describe("Registrati: esiti di Supabase", () => {
     needSupabase();
     await mockAuth(page, "/signup", { kind: "abort-once" });
     const calls = recordAuth(page);
-    await page.goto("/accesso");
     await submitMailForm(
       page,
       { mode: "Registrati", email: MAIL, password: PASSWORD_OK },
@@ -377,6 +365,9 @@ test.describe("Registrati: esiti di Supabase", () => {
           ),
         ).toBeVisible({ timeout: 3000 }),
     );
+    await expect(nameField(page)).toHaveValue("Carla");
+    await expect(mailField(page)).toHaveValue(MAIL);
+    await expect(passwordField(page)).toHaveValue(PASSWORD_OK);
     await page.getByRole("button", { name: "Riprova" }).click();
     await expect(checkPosta(page)).toBeVisible();
     const signups = callsTo(calls, "/signup");
@@ -396,7 +387,6 @@ test.describe("Registrati: esiti di Supabase", () => {
       status: 422,
       body: { code: 422, error_code: "weak_password", msg: "weak" },
     });
-    await page.goto("/accesso");
     await submitMailForm(
       page,
       { mode: "Registrati", email: MAIL, password: PASSWORD_OK },
@@ -407,12 +397,10 @@ test.describe("Registrati: esiti di Supabase", () => {
           ),
         ).toBeVisible({ timeout: 3000 }),
     );
-    await expect(passwordField(page, "Scegli una password")).toHaveValue(
-      PASSWORD_OK,
-    );
+    await expect(passwordField(page)).toHaveValue(PASSWORD_OK);
   });
 
-  test("CA-11: «Rimanda la mail» aspetta 60 secondi, poi manda un resend e riparte", async ({
+  test("CA-11: «Manda di nuovo la mail» aspetta 40 secondi, poi manda un resend e riparte", async ({
     page,
   }) => {
     needSupabase();
@@ -420,25 +408,18 @@ test.describe("Registrati: esiti di Supabase", () => {
     await mockAuth(page, "/resend", { kind: "ok" });
     const calls = recordAuth(page);
     await page.clock.install({ time: new Date("2026-11-06T10:00:00Z") });
-    await page.goto("/accesso");
+    await openSignUp(page);
     await page.clock.pauseAt(new Date("2026-11-06T10:00:05Z"));
-    await submitMailForm(
-      page,
-      { mode: "Registrati", email: MAIL, password: PASSWORD_OK },
-      () => expect(checkPosta(page)).toBeVisible({ timeout: 3000 }),
-    );
-    await expect(resendButton(page)).toBeDisabled();
-    await expect(
-      page.getByText("Puoi rimandarla tra 60 secondi."),
-    ).toBeVisible();
-    await page.clock.runFor(59_000);
-    await expect(resendButton(page)).toBeDisabled();
-    await expect(
-      page.getByText("Puoi rimandarla tra 1 secondo."),
-    ).toBeVisible();
+    await reachCheckMail(page);
+    await expect(resendRow(page)).toHaveAttribute("aria-disabled", "true");
+    await expect(wait(page, 40)).toBeVisible();
+    await page.clock.runFor(39_000);
+    await expect(resendRow(page)).toHaveAttribute("aria-disabled", "true");
+    await expect(wait(page, 1)).toBeVisible();
     await page.clock.runFor(1_000);
-    await expect(resendButton(page)).toBeEnabled();
-    await resendButton(page).click();
+    await expect(resendRow(page)).not.toHaveAttribute("aria-disabled", "true");
+    await expect(page.getByText("Puoi chiederla di nuovo.")).toHaveCount(1);
+    await resendRow(page).click();
     await expect.poll(() => callsTo(calls, "/resend").length).toBe(1);
     const [resend] = callsTo(calls, "/resend");
     expect(resend?.body).toMatchObject({ type: "signup", email: MAIL });
@@ -448,53 +429,43 @@ test.describe("Registrati: esiti di Supabase", () => {
     await expect(
       page.getByText("Mail rimandata: usa quella più recente."),
     ).toBeVisible();
-    await expect(resendButton(page)).toBeDisabled();
-    await expect(
-      page.getByText("Puoi rimandarla tra 60 secondi."),
-    ).toBeVisible();
+    await expect(resendRow(page)).toHaveAttribute("aria-disabled", "true");
+    await expect(wait(page, 40)).toBeVisible();
   });
 
-  test("«Rimanda la mail» con 429: lo stesso toast del successo (CA-33 della #461), senza avviso, e l'attesa riparte", async ({
+  test("«Manda di nuovo la mail» con 429: lo stesso toast del successo (CA-33 della #461), senza avviso, e l'attesa riparte", async ({
     page,
   }) => {
     needSupabase();
     await mockAuth(page, "/signup", { kind: "ok" });
     await mockAuth(page, "/resend", RATE_LIMIT);
     await page.clock.install({ time: new Date("2026-11-06T10:00:00Z") });
-    await page.goto("/accesso");
+    await openSignUp(page);
     await page.clock.pauseAt(new Date("2026-11-06T10:00:05Z"));
-    await submitMailForm(
-      page,
-      { mode: "Registrati", email: MAIL, password: PASSWORD_OK },
-      () => expect(checkPosta(page)).toBeVisible({ timeout: 3000 }),
-    );
-    await page.clock.runFor(60_000);
-    await resendButton(page).click();
+    await reachCheckMail(page);
+    await page.clock.runFor(40_000);
+    await resendRow(page).click();
     await expect(
       page.getByText("Mail rimandata: usa quella più recente."),
     ).toBeVisible();
-    await expect(
-      statusWith(page, "La mail di prima è appena partita."),
-    ).toHaveCount(0);
-    await expect(resendButton(page)).toBeDisabled();
+    await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toHaveCount(
+      0,
+    );
+    await expect(resendRow(page)).toHaveAttribute("aria-disabled", "true");
   });
 
-  test("«Rimanda la mail» senza rete: avviso con «Riprova»", async ({
+  test("«Manda di nuovo la mail» senza rete: avviso con «Riprova»", async ({
     page,
   }) => {
     needSupabase();
     await mockAuth(page, "/signup", { kind: "ok" });
     await mockAuth(page, "/resend", { kind: "abort-once" });
     await page.clock.install({ time: new Date("2026-11-06T10:00:00Z") });
-    await page.goto("/accesso");
+    await openSignUp(page);
     await page.clock.pauseAt(new Date("2026-11-06T10:00:05Z"));
-    await submitMailForm(
-      page,
-      { mode: "Registrati", email: MAIL, password: PASSWORD_OK },
-      () => expect(checkPosta(page)).toBeVisible({ timeout: 3000 }),
-    );
-    await page.clock.runFor(60_000);
-    await resendButton(page).click();
+    await reachCheckMail(page);
+    await page.clock.runFor(40_000);
+    await resendRow(page).click();
     await expect(
       alertWith(
         page,
@@ -515,7 +486,8 @@ test.describe("Registrati: esiti di Supabase", () => {
     await reachCheckMail(page);
     expect(page.url()).not.toContain("marco");
     await page.reload();
-    await expect(h1(page)).toHaveText("Entra in FamilyNest");
+    await expect(h1(page)).toHaveText(SIGN_UP);
+    await expect(nameField(page)).toHaveValue("");
     await expect(mailField(page)).toHaveValue("");
     await expect(passwordField(page)).toHaveValue("");
     const stored = await page.evaluate(() =>
@@ -528,27 +500,29 @@ test.describe("Registrati: esiti di Supabase", () => {
     expect(stored).not.toContain(PASSWORD_OK);
   });
 
-  test("«Usa un'altra mail» e «Entra con la password» riportano la mail nel campo", async ({
+  test("«Cambia indirizzo» riporta il modulo con nome, mail e spunte; la freccia porta all'accesso", async ({
     page,
   }) => {
     needSupabase();
     await mockAuth(page, "/signup", { kind: "ok" });
     await reachCheckMail(page);
-    await page.getByRole("button", { name: "Usa un'altra mail" }).click();
-    await expect(h1(page)).toHaveText("Crea il tuo account");
+    await page.getByRole("button", { name: "Cambia indirizzo" }).click();
+    await expect(h1(page).filter({ visible: true })).toHaveText(SIGN_UP);
+    await expect(nameField(page)).toHaveValue("Carla");
     await expect(mailField(page)).toHaveValue(MAIL);
-    await expect(passwordField(page, "Scegli una password")).toHaveValue("");
+    await expect(mailField(page)).toBeFocused();
+    await expect(passwordField(page)).toHaveValue("");
+    await expect(tick(page, "termini")).toHaveAttribute("aria-checked", "true");
+    await expect(tick(page, "adulto")).toHaveAttribute("aria-checked", "true");
     await submitButton(page).click();
     await expect(
       page.getByText("Scegli una password per registrarti."),
     ).toBeVisible();
-    await mailField(page).fill(MAIL);
-    await passwordField(page, "Scegli una password").fill(PASSWORD_OK);
+    await passwordField(page).fill(PASSWORD_OK);
     await submitButton(page).click();
     await expect(checkPosta(page)).toBeVisible();
-    await page.getByRole("button", { name: "Entra con la password" }).click();
-    await expect(h1(page)).toHaveText("Entra in FamilyNest");
-    await expect(mailField(page)).toHaveValue(MAIL);
+    await backToAccess(page).click();
+    await expect(page).toHaveURL(/\/accesso$/);
   });
 });
 
@@ -562,7 +536,7 @@ test.describe("Entra: esiti di Supabase", () => {
     );
   }
 
-  test("mail e password vuote: errori dei campi, nessuna richiesta", async ({
+  test("mail e password vuote: un errore alla volta, nessuna richiesta", async ({
     page,
   }) => {
     needSupabase();
@@ -575,10 +549,13 @@ test.describe("Entra: esiti di Supabase", () => {
           timeout: 1000,
         }),
     );
+    await expect(mailField(page)).toBeFocused();
+    await mailField(page).fill(MAIL);
+    await submitButton(page).click();
     await expect(
       page.getByText("Scrivi la password per entrare."),
     ).toBeVisible();
-    await expect(mailField(page)).toBeFocused();
+    await expect(passwordField(page)).toBeFocused();
     expect(calls).toEqual([]);
   });
 
@@ -634,7 +611,7 @@ test.describe("Entra: esiti di Supabase", () => {
       expect(
         alertWith(
           page,
-          "La mail e la password non corrispondono. Se finora entravi con il link nella mail, la password non ce l'hai ancora: scegline una.",
+          "Mail o password non corrispondono. Riprova, oppure scegli una password nuova.",
         ),
       ).toBeVisible({ timeout: 3000 }),
     );
@@ -643,11 +620,15 @@ test.describe("Entra: esiti di Supabase", () => {
     await expect(mailField(page)).toHaveValue(MAIL);
     // No field turns red: the notice is the only message.
     await expect(mailField(page)).not.toHaveAttribute("aria-invalid", "true");
-    await page.getByRole("link", { name: "Scegli una password" }).click();
+    await expect(passwordField(page)).not.toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+    await page.getByRole("link", { name: "Password dimenticata?" }).click();
     await expect(page).toHaveURL(/\/accesso\/password-dimenticata$/);
   });
 
-  test("CA-16 (interfaccia): mail non confermata, «Rimanda la mail» manda un resend e apre «Controlla la posta»", async ({
+  test("CA-16 (interfaccia): mail non confermata apre «Conferma la tua mail» con il rinvio subito attivo", async ({
     page,
   }) => {
     needSupabase();
@@ -663,22 +644,19 @@ test.describe("Entra: esiti di Supabase", () => {
     await mockAuth(page, "/resend", { kind: "ok" });
     const calls = recordAuth(page);
     await submitLogin(page, () =>
-      expect(
-        statusWith(
-          page,
-          "Questa mail non è ancora confermata. Apri su questo browser il link della mail che ti abbiamo mandato, oppure fattene mandare un'altra.",
-        ),
-      ).toBeVisible({ timeout: 3000 }),
+      expect(checkPosta(page)).toBeVisible({ timeout: 3000 }),
     );
-    await page.getByRole("button", { name: "Rimanda la mail" }).click();
-    await expect(checkPosta(page)).toBeVisible();
+    await expect(checkPosta(page)).toBeFocused();
+    await expect(resendRow(page)).not.toHaveAttribute("aria-disabled", "true");
+    await resendRow(page).click();
+    await expect.poll(() => callsTo(calls, "/resend").length).toBe(1);
     const [resend] = callsTo(calls, "/resend");
     expect(resend?.body).toMatchObject({ type: "signup", email: MAIL });
-    // The wait has already started.
-    await expect(resendButton(page)).toBeDisabled();
     await expect(
-      page.getByText("Accesso con la mail", { exact: true }),
+      page.getByText("Mail rimandata: usa quella più recente."),
     ).toBeVisible();
+    // The wait has started.
+    await expect(resendRow(page)).toHaveAttribute("aria-disabled", "true");
   });
 });
 
@@ -694,8 +672,6 @@ test.describe("/accesso/password-dimenticata", () => {
       await submitButton(page).click({ timeout: 2000, noWaitAfter: true });
     }, done);
   }
-  const sentTitle = (page: Page) =>
-    page.getByRole("heading", { level: 1, name: "Ti abbiamo scritto" });
 
   test("CA-19: testi e campo, un solo modulo, mail con autocomplete username, nessun name", async ({
     page,
@@ -742,7 +718,7 @@ test.describe("/accesso/password-dimenticata", () => {
     expect(calls).toEqual([]);
   });
 
-  test("CA-21 (interfaccia): una richiesta a recover con redirect_to, poi «Ti abbiamo scritto»", async ({
+  test("CA-21 (interfaccia): una richiesta a recover con redirect_to, poi «Guarda la posta»", async ({
     page,
     baseURL,
   }) => {
@@ -761,16 +737,13 @@ test.describe("/accesso/password-dimenticata", () => {
     await expect(sentTitle(page)).toBeFocused();
     await expect(
       page.getByText(
-        `Se ${MAIL} è la mail di un account FamilyNest, ti è arrivato un link per scegliere una nuova password.`,
+        `Se c'è un account con ${MAIL}, ti abbiamo mandato il link per scegliere una nuova password.`,
       ),
-    ).toBeVisible();
-    await expect(
-      page.getByText("Password dimenticata", { exact: true }),
     ).toBeVisible();
     expectNoMagicLink(calls);
   });
 
-  test("CA-22: con 429 si vede lo stesso «Ti abbiamo scritto»", async ({
+  test("CA-22: con 429 si vede lo stesso «Guarda la posta»", async ({
     page,
   }) => {
     needSupabase();
@@ -780,7 +753,7 @@ test.describe("/accesso/password-dimenticata", () => {
     );
     await expect(
       page.getByText(
-        `Se ${MAIL} è la mail di un account FamilyNest, ti è arrivato un link per scegliere una nuova password.`,
+        `Se c'è un account con ${MAIL}, ti abbiamo mandato il link per scegliere una nuova password.`,
       ),
     ).toBeVisible();
     await expect(page.getByText(/troppi|limite|429/i)).toHaveCount(0);
@@ -804,7 +777,7 @@ test.describe("/accesso/password-dimenticata", () => {
     await expect(sentTitle(page)).toBeVisible();
   });
 
-  test("CA-23: il rinvio aspetta 60 secondi, poi chiama recover e mostra il toast", async ({
+  test("CA-23: il rinvio aspetta 40 secondi, poi chiama recover e mostra il toast", async ({
     page,
   }) => {
     needSupabase();
@@ -820,33 +793,31 @@ test.describe("/accesso/password-dimenticata", () => {
       },
       () => expect(sentTitle(page)).toBeVisible({ timeout: 3000 }),
     );
-    const again = page.getByRole("button", { name: "Mandami un altro link" });
-    await expect(again).toBeDisabled();
-    await expect(
-      page.getByText("Puoi chiederne un altro tra 60 secondi."),
-    ).toBeVisible();
-    await page.clock.runFor(59_000);
-    await expect(again).toBeDisabled();
+    await expect(resendRow(page)).toHaveAttribute("aria-disabled", "true");
+    await expect(wait(page, 40)).toBeVisible();
+    await page.clock.runFor(39_000);
+    await expect(resendRow(page)).toHaveAttribute("aria-disabled", "true");
     await page.clock.runFor(1_000);
-    await expect(again).toBeEnabled();
-    await again.click();
+    await expect(resendRow(page)).not.toHaveAttribute("aria-disabled", "true");
+    await resendRow(page).click();
     await expect.poll(() => callsTo(calls, "/recover").length).toBe(2);
     // The 429 is shown as a success.
     await expect(
       page.getByText("Nuovo link mandato: usa quello più recente."),
     ).toBeVisible();
-    await expect(again).toBeDisabled();
+    await expect(resendRow(page)).toHaveAttribute("aria-disabled", "true");
   });
 
-  test("«Usa un'altra mail» riporta la mail nel campo", async ({ page }) => {
+  test("«Torna all'accesso» di «Guarda la posta» porta a /accesso", async ({
+    page,
+  }) => {
     needSupabase();
     await mockAuth(page, "/recover", { kind: "ok" });
     await submitForgot(page, MAIL, () =>
       expect(sentTitle(page)).toBeVisible({ timeout: 3000 }),
     );
-    await page.getByRole("button", { name: "Usa un'altra mail" }).click();
-    await expect(h1(page)).toHaveText("Hai dimenticato la password?");
-    await expect(forgotMail(page)).toHaveValue(MAIL);
+    await page.getByRole("link", { name: "Torna all'accesso" }).click();
+    await expect(page).toHaveURL(/\/accesso$/);
   });
 });
 
@@ -987,7 +958,8 @@ test.describe("nessun link magico", () => {
     await mockAuth(page, "/token", { kind: "abort" });
     const calls = recordAuth(page);
     await reachCheckMail(page);
-    await page.getByRole("button", { name: "Entra con la password" }).click();
+    await backToAccess(page).click();
+    await expect(page).toHaveURL(/\/accesso$/);
     await submitMailForm(
       page,
       { mode: "Entra", email: MAIL, password: "una-password" },

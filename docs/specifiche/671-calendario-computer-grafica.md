@@ -319,7 +319,9 @@ Privati grigi in tutte e due le viste (non a righe della tinta come A5 sul telef
 ## 7. Pannello del dettaglio
 
 `Panel` di F5 (§7 di 506). Testata: `h2` titolo dell'impegno (va a capo, 700 · 18/24), «Chiudi»;
-sotto il giorno (`Oggi, mercoledì 9 giugno`, `--text-corpo-*` `--color-inchiostro-2`). Corpo: righe
+sotto il giorno (`Oggi, mercoledì 9 giugno`, `.pannello__sottotitolo`: 400 `--text-sottotitolo-*`,
+17/25, `--color-inchiostro-2`), che comincia `--space-2` (8) sotto la testata (#1081). La testata non
+ha filo sotto, «Chiudi» è `.btn-icona--nudo` e il rientro è `--space-6` (24). Corpo: righe
 del dettaglio di A3 (#536). Piede: «Elimina» (link pericolo) a sinistra; «Modifica» (secondario) e
 «Fatto» (primario) a destra; «Fatto» chiude. Prima di A3 (domanda 5): «Modifica» porta a `eventHref`,
 «Elimina» non c'è. Con il fuoco nel pannello ↑ ↓ passano all'impegno apribile prima o dopo (CA-17).

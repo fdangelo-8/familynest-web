@@ -9,6 +9,7 @@
  * says the launch already had its first load. No name, no id, no Nest.
  */
 
+import { ACCESS_ENTRANCE_KEY } from "./access-entrance-key";
 import { TIME_ZONE } from "./i18n/config";
 import { APP_VERSION } from "./app-version";
 import { detectInstalledApp } from "./installed-app";
@@ -118,6 +119,7 @@ export function splashBootstrapScript(): string {
     version: APP_VERSION,
     publicPaths: SPLASH_PUBLIC_PATHS,
     timeZone: TIME_ZONE,
+    entranceKey: ACCESS_ENTRANCE_KEY,
   });
   return (
     "(function(c){" +
@@ -127,6 +129,9 @@ export function splashBootstrapScript(): string {
     "if(!detectInstalledApp(window))return;" +
     "var first=false;" +
     "try{if(sessionStorage.getItem(c.launchKey)===null){first=true;sessionStorage.setItem(c.launchKey,'1')}}catch(e){}" +
+    // D-A20-1 (#553): when the entrance of the sign-in page is to be shown
+    // (phone shape, first time), no splash before it.
+    "try{if(location.pathname==='/accesso'&&!(innerWidth>=900&&innerHeight>=600)&&localStorage.getItem(c.entranceKey)===null)return}catch(e){}" +
     "var state=null;" +
     "try{var raw=localStorage.getItem(c.storageKey);var parsed=raw?JSON.parse(raw):{};state=parsed&&typeof parsed==='object'?parsed:{}}catch(e){state=null}" +
     "var now=Date.now();var p={};" +

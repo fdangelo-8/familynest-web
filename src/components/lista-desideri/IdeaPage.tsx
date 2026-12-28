@@ -309,7 +309,7 @@ export function IdeaPage({
     ) : ready ? (
       <>
         {alerts}
-        <p className="idea-pannello__sotto">
+        <p className="pannello__sottotitolo">
           {ideaForLine(listData.child.name, idea.occasion)}
         </p>
         {reservedBox}

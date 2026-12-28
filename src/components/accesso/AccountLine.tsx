@@ -2,8 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button/Button";
+import { brandRich } from "@/lib/brand";
 import { clearDeviceData } from "@/lib/device-data";
+import { it } from "@/lib/i18n/messages/it";
 import styles from "./accesso.module.css";
+
+const t = it.accessoA20;
 
 /**
  * «Per l'account <mail>.»: the address comes from the session, read on the
@@ -12,7 +16,11 @@ import styles from "./accesso.module.css";
 export function AccountSentence({ email }: { email: string }) {
   return (
     <span data-testid="account-attivo">
-      Per l&apos;account <strong className={styles.address}>{email}</strong>.
+      {brandRich(
+        t.forAccount,
+        { b: (mail) => <strong className={styles.address}>{mail}</strong> },
+        { mail: email },
+      )}
     </span>
   );
 }
@@ -65,7 +73,7 @@ export function SignOutLink({
         loading={loading}
         disabled={disabled && !loading}
       >
-        {loading ? "Uscita in corso" : "Non sei tu? Esci"}
+        {loading ? t.signingOut : t.notYou}
       </Button>
     </form>
   );

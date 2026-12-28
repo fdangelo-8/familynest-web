@@ -20,6 +20,8 @@ export { DateField, TimeField, type DateFieldProps } from "./DateTimeFields";
 export type TextFieldProps = FieldShellProps &
   Omit<InputHTMLAttributes<HTMLInputElement>, "className" | "children"> & {
     multiline?: false;
+    /** Fixed unit at the end of the box, e.g. «€» (#1014) */
+    suffix?: string;
   };
 
 export type TextAreaFieldProps = FieldShellProps &
@@ -28,6 +30,7 @@ export type TextAreaFieldProps = FieldShellProps &
     "className" | "children"
   > & {
     multiline: true;
+    suffix?: never;
   };
 
 const SHELL_KEYS = [
@@ -38,6 +41,7 @@ const SHELL_KEYS = [
   "multiline",
   "grouped",
   "groupErrorId",
+  "suffix",
 ];
 
 /** Types whose native control always shows a format or a value. */
@@ -53,11 +57,13 @@ function controlProps(props: object): Record<string, unknown> {
 /** Text input; with `multiline` it is a textarea. */
 export function TextField(props: TextFieldProps | TextAreaFieldProps) {
   const { label, help, error, className, id, grouped, groupErrorId } = props;
-  const { inputId, helpId, errorId, described } = useFieldIds(
+  const suffix = props.multiline ? undefined : props.suffix;
+  const { inputId, suffixId, helpId, errorId, described } = useFieldIds(
     id,
     help,
     error,
     groupErrorId,
+    suffix,
   );
   const rest = controlProps(props);
   const type = props.multiline ? undefined : (props.type ?? "text");
@@ -82,6 +88,8 @@ export function TextField(props: TextFieldProps | TextAreaFieldProps) {
         always,
         grouped,
         groupErrorId,
+        suffix,
+        suffixId,
       }}
     >
       {props.multiline ? (

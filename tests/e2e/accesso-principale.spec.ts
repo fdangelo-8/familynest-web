@@ -5,13 +5,14 @@ import {
   expectNoMagicLink,
   mailField,
   mockAuth,
-  modeVoice,
+  nameField,
   newAddress,
+  openSignUp,
   passwordField,
+  tickRequired,
   recordAuth,
   removeByEmail,
   signInContext,
-  statusWith,
   alertWith,
   submitButton,
 } from "../fixtures/accesso-password";
@@ -73,31 +74,29 @@ async function fillAndSubmit(
   page: Page,
   input: { mode?: "Entra" | "Registrati"; email: string; password: string },
 ) {
-  const mode = input.mode ?? "Entra";
-  await modeVoice(page, mode).click();
+  if (input.mode === "Registrati") {
+    await openSignUp(page);
+    await nameField(page).fill("Carla");
+    await tickRequired(page);
+  }
   await mailField(page).fill(input.email);
-  await passwordField(
-    page,
-    mode === "Entra" ? "Password" : "Scegli una password",
-  ).fill(input.password);
+  await passwordField(page).fill(input.password);
   await submitButton(page).click({ noWaitAfter: true });
 }
 
 // ============================================================ la pagina
 
 test.describe("/accesso: struttura e ordine", () => {
-  test("CA-1: selettore, mail, password, «Password dimenticata?», «Entra», Apple e Google in questo ordine; niente «Usa la mail»", async ({
+  test("CA-1: mail, password, «Password dimenticata?», «Entra», Apple e Google in questo ordine; niente selettore né «Usa la mail»", async ({
     page,
   }) => {
     for (const size of SIZES) {
       await page.setViewportSize({ width: size.width, height: size.height });
       await page.goto("/accesso");
-      const group = page.getByRole("group", { name: "Hai già un account?" });
       await expect(
-        group.getByRole("button", { name: "Entra", exact: true }),
-      ).toHaveAttribute("aria-pressed", "true");
+        page.getByRole("group", { name: "Hai già un account?" }),
+      ).toHaveCount(0);
       await expectOrder(page, [
-        group,
         mailField(page),
         passwordField(page),
         forgotLink(page),
@@ -120,9 +119,10 @@ test.describe("/accesso: struttura e ordine", () => {
   }) => {
     for (const size of SIZES) {
       await page.setViewportSize({ width: size.width, height: size.height });
-      await openAccess(page);
       for (const mode of ["Entra", "Registrati"] as const) {
-        await modeVoice(page, mode).click();
+        await page.goto(
+          mode === "Entra" ? "/accesso" : "/accesso/crea-account",
+        );
         const form = page.locator("form");
         await expect(form).toHaveCount(1);
         await expect(form).toHaveAttribute("method", "post");
@@ -132,7 +132,7 @@ test.describe("/accesso: struttura e ordine", () => {
         await expect(page.locator("input[type=password]")).toHaveCount(1);
         await expect(page.locator("input[type=email]")).toHaveAttribute(
           "autocomplete",
-          "username",
+          mode === "Entra" ? "username" : "email",
         );
         await expect(page.locator("input[type=password]")).toHaveAttribute(
           "autocomplete",
@@ -144,7 +144,7 @@ test.describe("/accesso: struttura e ordine", () => {
             .evaluateAll((inputs) =>
               inputs.map((input) => input.getAttribute("name")),
             ),
-        ).toEqual([null, null]);
+        ).toEqual(mode === "Entra" ? [null, null] : [null, null, null]);
       }
     }
   });
@@ -268,7 +268,7 @@ test.describe("/accesso: accesso", () => {
     }
   });
 
-  test("CA-7: Registrati con una mail nuova manda un solo signup, mostra «Controlla la posta» con il fuoco sul titolo, senza Apple e Google", async ({
+  test("CA-7: Registrati con una mail nuova manda un solo signup, mostra «Conferma la tua mail» con il fuoco sul titolo, senza Apple e Google", async ({
     page,
     baseURL,
   }) => {
@@ -288,7 +288,7 @@ test.describe("/accesso: accesso", () => {
       expect(signups[0]?.query.get("redirect_to")).toBe(
         `${new URL(baseURL as string).origin}/auth/callback?tipo=conferma`,
       );
-      await expect(page).toHaveURL(/\/accesso$/);
+      await expect(page).toHaveURL(/\/accesso\/crea-account$/);
       await expect(page.getByText(address)).toBeVisible();
       await expect(checkPosta(page)).toBeFocused();
       await expect(appleButton(page)).toBeHidden();
@@ -298,11 +298,11 @@ test.describe("/accesso: accesso", () => {
     }
   });
 
-  test("CA-8: «Indietro» da «Controlla la posta» riporta al modulo in «Entra» con Apple e Google, senza ricaricare il documento", async ({
+  test("CA-8: «Indietro» da «Conferma la tua mail» riporta all'accesso con Apple e Google, senza ricaricare il documento", async ({
     page,
   }) => {
     needSupabase();
-    // «Indietro» is the arrow of the head: only below 1024 px.
+    // «Indietro» is the arrow of the phone.
     await page.setViewportSize({ width: 390, height: 844 });
     await mockAuth(page, "/signup", { kind: "ok" });
     await openAccess(page);
@@ -316,14 +316,10 @@ test.describe("/accesso: accesso", () => {
       (window as unknown as { __senzaRicarica: boolean }).__senzaRicarica =
         true;
     });
-    await page.getByRole("button", { name: "Indietro", exact: true }).click();
+    await page.getByRole("link", { name: "Indietro", exact: true }).click();
     await expect(
-      page.getByRole("button", { name: "Entra", exact: true }).first(),
+      page.getByRole("button", { name: "Entra", exact: true }),
     ).toBeVisible();
-    await expect(modeVoice(page, "Entra")).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
     await expect(appleButton(page)).toBeVisible();
     await expect(googleButton(page)).toBeVisible();
     await expect(page).toHaveURL(/\/accesso$/);
@@ -335,7 +331,7 @@ test.describe("/accesso: accesso", () => {
     ).toBe(true);
   });
 
-  test("CA-9: account non confermato con la password giusta: avviso «mail non confermata», «Rimanda la mail» manda un resend di tipo signup", async ({
+  test("CA-9: account non confermato con la password giusta: «Conferma la tua mail», «Manda di nuovo la mail» manda un resend di tipo signup", async ({
     page,
   }) => {
     await needStack();
@@ -344,7 +340,7 @@ test.describe("/accesso: accesso", () => {
       const calls = recordAuth(page);
       await openAccess(page);
       await fillAndSubmit(page, user);
-      await expect(statusWith(page, TEXT.unconfirmed)).toBeVisible();
+      await expect(checkPosta(page)).toBeVisible();
       await resendButton(page).click();
       await expect.poll(() => callsTo(calls, "/resend").length).toBe(1);
       expect(callsTo(calls, "/resend")[0]?.body).toMatchObject({
@@ -581,11 +577,10 @@ test.describe("/accesso: accesso", () => {
       email: "marco@esempio.test",
       password: PASSWORD_OK,
     });
-    await expect(statusWith(page, TEXT.unconfirmed)).toBeVisible();
+    await expect(checkPosta(page)).toBeVisible();
     await resendButton(page).click();
     await expect.poll(() => callsTo(calls, "/resend").length).toBe(1);
 
-    await openAccess(page);
     await fillAndSubmit(page, {
       mode: "Registrati",
       email: "nuova@esempio.test",
@@ -600,7 +595,7 @@ test.describe("/accesso: accesso", () => {
     await mailField(page).filter({ visible: true }).fill("marco@esempio.test");
     await submitButton(page).filter({ visible: true }).click();
     await expect(
-      page.getByRole("heading", { level: 1, name: "Ti abbiamo scritto" }),
+      page.getByRole("heading", { level: 1, name: "Guarda la posta" }),
     ).toBeVisible();
     expect(callsTo(calls, "/signup")).toHaveLength(1);
     expect(callsTo(calls, "/recover")).toHaveLength(1);

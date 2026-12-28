@@ -163,19 +163,19 @@ test.describe("senza accesso", () => {
     await expect(page.locator(".avviso--info")).toHaveCount(0);
   });
 
-  test("accesso: quattro adesivi decorativi, nascosti al lettore di schermo", async ({
+  test("accesso: scena decorativa, nascosta al lettore di schermo", async ({
     page,
   }, info) => {
-    // Below 1024 px there is no night cover and no stickers (#461).
+    // #553 (specifica grafica §11): the scene replaces the stickers; the
+    // phone has no scene.
     test.skip(info.project.name !== "desktop", "solo desktop");
     await page.goto("/accesso");
-    const stickers = page.locator(".adesivi:visible");
-    await expect(stickers).toHaveAttribute("aria-hidden", "true");
-    await expect(stickers.locator(".adesivo")).toHaveCount(4);
-    await expect(stickers.locator(".adesivo").nth(3)).toContainText("Calcetto");
-    await expect(stickers.locator(".adesivo").nth(3)).toContainText(
-      "sab 10:00",
-    );
+    const scene = page.locator(".accesso-cornice__scena:visible");
+    await expect(scene).toHaveCount(1);
+    await expect(scene).toHaveAttribute("aria-hidden", "true");
+    await expect(
+      scene.locator("a[href], button, input, h1, h2, h3"),
+    ).toHaveCount(0);
     await expectNoBlocking(page);
   });
 

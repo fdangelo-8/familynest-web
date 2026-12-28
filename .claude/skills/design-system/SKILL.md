@@ -131,7 +131,7 @@ Solo decorativi, mai testo né unico bordo di un controllo: `--color-inchiostro-
 - Taglie: 16 px `--size-icona-s` (`.icona--s`), 20 px `--size-icona-m` (`.icona`, predefinita), 24 px `--size-icona-l` (`.icona--l`).
 - Nell'app: un unico sprite `<svg class="sprite-icone" aria-hidden="true">` nel layout radice, con i `<symbol id="i-nome" viewBox="0 0 24 24">` copiati **identici** dagli sprite dei mockup: 80 icone (elenco in `design-system.md` §6, senza `stethoscope`). Nessun pacchetto nuovo. Il componente `Icon` scrive `<svg class="icona" aria-hidden="true"><use href="#i-nome"/></svg>`.
 - Icona decorativa: sempre `aria-hidden="true"`. Bottone con sola icona: `aria-label` scritto come azione.
-- I calendari esterni non usano loghi originali: `.logo-marchio` (iniziale sul colore del marchio).
+- I calendari esterni non usano loghi originali. Nelle pagine 2.0 hanno i segni lineari `google` e `outlook` dello sprite (`currentColor`, decorativi, con il nome del servizio scritto accanto; #545). `.logo-marchio` (iniziale sul colore del marchio) resta solo dove non è ancora stato ridisegnato.
 
 ## Movimento
 

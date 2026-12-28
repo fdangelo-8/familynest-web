@@ -27,7 +27,10 @@ import { Sheet } from "../Sheet/Sheet";
 import type { TextFieldProps } from "./Field";
 import { FieldShell, useFieldIds } from "./FieldShell";
 
-export type DateFieldProps = Omit<TextFieldProps, "type" | "multiline"> & {
+export type DateFieldProps = Omit<
+  TextFieldProps,
+  "type" | "multiline" | "suffix"
+> & {
   /** Goes to the button (date) or to the input (time) */
   "data-testid"?: string;
   /**

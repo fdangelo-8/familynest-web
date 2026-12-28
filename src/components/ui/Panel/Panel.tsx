@@ -150,6 +150,7 @@ export function Panel({
         </h2>
         <IconButton
           icon="x"
+          className="btn-icona--nudo"
           aria-label={it.shell.panelClose}
           onClick={requestClose}
         />

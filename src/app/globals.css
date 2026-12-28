@@ -200,6 +200,9 @@
   --text-titolo-pagina-tracking: -0.02em;
   --text-titolo-pagina-desktop-size: 2.5rem; /* 40px */
   --text-titolo-pagina-desktop-line: 2.75rem; /* 44px */
+  --text-saluto-desktop-size: 2.125rem; /* 34px */
+  --text-saluto-desktop-line: 2.5rem; /* 40px */
+  --text-saluto-desktop-tracking: -0.0176em; /* −0,6 px a 34 */
   --text-titolo-sezione-size: 1.3125rem; /* 21px */
   --text-titolo-sezione-line: 1.6875rem; /* 27px */
   --text-titolo-sezione-tracking: -0.012em;
