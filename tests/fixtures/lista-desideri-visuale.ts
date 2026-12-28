@@ -120,6 +120,8 @@ export async function wishNest(
     share?: Share;
     birth?: string | null;
     login?: boolean;
+    /** Of the ideas and of the link (omitted: the birthday, as the database) */
+    occasion?: "christmas";
   } = {},
 ): Promise<WishNest> {
   const ideas = options.ideas ?? "mockup";
@@ -176,6 +178,7 @@ export async function wishNest(
         ...(idea.shop ? { p_shop_name: idea.shop } : {}),
         p_price_cents: idea.cents,
         ...(idea.note ? { p_note: idea.note } : {}),
+        ...(options.occasion ? { p_occasion: options.occasion } : {}),
       });
       if (added.error || !added.data) throw new Error("Idea non aggiunta");
       ids.set(idea.title, added.data as string);
@@ -194,6 +197,7 @@ export async function wishNest(
     if (share !== "mai") {
       const shared = await user.client.rpc("share_wishlist", {
         p_member_id: childId,
+        ...(options.occasion ? { p_occasion: options.occasion } : {}),
       });
       const first = Array.isArray(shared.data) ? shared.data[0] : shared.data;
       if (shared.error || !first?.code) throw new Error("Link non creato");
@@ -225,8 +229,8 @@ export async function wishNest(
 
 /**
  * The expiry of the link is decided by the database clock; the page counts
- * with the clock of the browser. Pins what the page reads, so «Attivo fino al
- * 15 dicembre» does not depend on the day of the run. `null` leaves it alone.
+ * with the clock of the browser. Pins what the page reads, so whether the link
+ * is on does not depend on the day of the run. `null` leaves it alone.
  */
 export async function pinLinkExpiry(page: Page, expiresAt: string) {
   await page.route("**/rest/v1/wishlists*", async (route) => {
@@ -283,8 +287,8 @@ export const PINNED_SHARE_CODE =
   "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 
 /**
- * «Condividi la lista» creates a link with a random code, and the sheet «Copia
- * il link» shows the end of the address: without this the picture changes at
+ * «Copia il link» creates a link with a random code, and the sheet «Il link
+ * della lista» shows the end of the address: without this the picture changes at
  * every run. Pins the code the page receives; the database is untouched.
  */
 export async function pinShareCode(page: Page) {
@@ -320,14 +324,15 @@ export async function openWishlist(page: Page, childId: string) {
 }
 
 /** Opens /desideri/<code> (no session) and waits for the page. */
-export async function openPublic(page: Page, code: string) {
+export async function openPublic(
+  page: Page,
+  code: string,
+  title = `Il compleanno di ${CHILD}`,
+) {
   await expect(async () => {
     await page.goto(`/desideri/${code}`);
     await expect(
-      page.getByRole("heading", {
-        level: 1,
-        name: `Il compleanno di ${CHILD}`,
-      }),
+      page.getByRole("heading", { level: 1, name: title }),
     ).toBeVisible({ timeout: 10_000 });
   }).toPass({ timeout: 60_000 });
   await settle(page);

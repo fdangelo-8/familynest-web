@@ -12,22 +12,24 @@ import {
   activeLink,
   activeLinksOf,
   birthIn,
-  confirmDialog,
+  chooseBirthday,
+  closeShare,
   copyDialog,
+  copyLinkButton,
   createList,
-  dayText,
-  disableButton,
+  expiryOf,
   ideasOfNest,
   insertIdea,
   insertLink,
+  linkSwitch,
   linksOf,
   openAdd,
   openList,
+  openShare,
   publicPath,
   recordRequests,
   reservePublic,
   seedList,
-  shareBlock,
   shareButton,
   fillIdea,
   submitIdea,
@@ -65,9 +67,9 @@ const needsThrowaway = () =>
   test.skip(!throwawayConfigured(), throwawaySkipReason);
 
 const CODE_RX = /^[0-9a-f]{64}$/;
-const NEVER_SHARED_INFO =
-  "Tocca «Condividi» per creare il link e mandarlo a nonni e parenti: vedono le idee e segnano cosa regalano.";
-const COPIED = "Link copiato. Mandalo a nonni e parenti.";
+const COPIED = "Link copiato.";
+const OFF = "Spento: nessuno può aprire la lista";
+const ON = "Chi lo ha può aprire la lista";
 
 /** Allows the page to write and read the clipboard. */
 async function allowClipboard(context: BrowserContext) {
@@ -122,8 +124,10 @@ async function visitorSees(
 
 // ------------------------------------------------------------- condividere
 
-test.describe("condividere e disattivare il link", () => {
-  test("CA-34: senza link e con il compleanno tra 10 giorni il blocco dice «Non ancora condivisa» e ha «Condividi»", async ({
+// Dal foglio «Condividi» (A15 part 4, #1013 CA-19): i numeri «#32 CA-n» sono
+// quelli dei controlli di prima, tutti ancora verificati.
+test.describe("condividere e spegnere il link", () => {
+  test("CA-19 (#32 CA-34): senza link il foglio ha l'interruttore spento e nessun link nasce aprendolo", async ({
     page,
     baseURL,
   }) => {
@@ -133,16 +137,18 @@ test.describe("condividere e disattivare il link", () => {
       await seedList(ctx, ctx.mia, ["I1", "I2", "I3"]);
       await setBirth(ctx.admin, ctx.mia, birthIn(10));
       await openList(page, baseURL, ctx, "Ugo", ctx.mia, "Mia");
-      const block = shareBlock(page);
-      await expect(block).toContainText("Non ancora condivisa");
-      await expect(block).toContainText(NEVER_SHARED_INFO);
-      await expect(shareButton(page)).toBeVisible();
-      await expect(disableButton(page)).toHaveCount(0);
-      await expect(block).not.toContainText("Disattiva il link");
+      const sheet = await openShare(page, "Mia");
+      await expect(linkSwitch(sheet)).toHaveAttribute("aria-checked", "false");
+      await expect(sheet).toContainText(OFF);
+      // Only the link that is closed from the start (the reservations).
+      expect(await activeLinksOf(ctx)).toHaveLength(0);
+      await expect(
+        page.getByRole("button", { name: "Disattiva il link" }),
+      ).toHaveCount(0);
     });
   });
 
-  test("CA-35: «Condividi» copia l'indirizzo pubblico con 64 caratteri, mostra il toast e passa a «Condivisa con un link»", async ({
+  test("CA-19 (#32 CA-35): «Copia il link» copia l'indirizzo pubblico con 64 caratteri, mostra il toast e accende l'interruttore", async ({
     page,
     baseURL,
   }) => {
@@ -157,26 +163,28 @@ test.describe("condividere e disattivare il link", () => {
       await setBirth(ctx.admin, ctx.mia, `2016-${addDays(today, 10).slice(5)}`);
       await allowClipboard(page.context());
       await openList(page, baseURL, ctx, "Ugo", ctx.mia, "Mia");
-      await shareButton(page).click();
+      await chooseBirthday(page);
+      const sheet = await openShare(page, "Mia");
+      await copyLinkButton(sheet).click();
       await expect(toastWith(page, COPIED)).toBeVisible();
 
       const address = await clipboardOf(page);
       const origin = new URL(baseURL as string).origin;
       expect(address.startsWith(`${origin}/desideri/`)).toBe(true);
       expect(address.slice(`${origin}/desideri/`.length)).toMatch(CODE_RX);
-      const block = shareBlock(page);
-      await expect(block).toContainText("Condivisa con un link");
-      await expect(block).toContainText(
-        `Attivo fino al ${dayText(addDays(today, 11), today)}`,
-      );
-      await expect(disableButton(page)).toBeVisible();
+      await expect(linkSwitch(sheet)).toHaveAttribute("aria-checked", "true");
+      await expect(sheet).toContainText(ON);
       const links = await activeLinksOf(ctx);
       expect(links).toHaveLength(1);
       expect(codeOf(address)).toBe(links[0]!.code);
+      // The link works until the day after the birthday.
+      expect(Date.parse(links[0]!.expires_at)).toBe(
+        expiryOf(addDays(today, 10)).getTime(),
+      );
     });
   });
 
-  test("CA-36: un secondo «Condividi», anche di U2, dà lo stesso indirizzo e resta un solo link attivo", async ({
+  test("CA-4, CA-19 (#32 CA-36): una seconda copia, anche di U2, dà lo stesso indirizzo e resta un solo link attivo", async ({
     page,
     browser,
     baseURL,
@@ -188,13 +196,14 @@ test.describe("condividere e disattivare il link", () => {
       await setBirth(ctx.admin, ctx.mia, birthIn(10));
       await allowClipboard(page.context());
       await openList(page, baseURL, ctx, "Ugo", ctx.mia, "Mia");
-      await shareButton(page).click();
+      const sheet = await openShare(page, "Mia");
+      await copyLinkButton(sheet).click();
       await expect(toastWith(page, COPIED)).toBeVisible();
       const first = await clipboardOf(page);
 
-      await shareButton(page).click();
-      await expect(toastWith(page, COPIED)).toBeVisible();
-      expect(await clipboardOf(page)).toBe(first);
+      await page.evaluate(() => navigator.clipboard.writeText("altro"));
+      await copyLinkButton(sheet).click();
+      await expect.poll(() => clipboardOf(page)).toBe(first);
 
       const context = await otherContext(browser, baseURL, page);
       try {
@@ -205,7 +214,8 @@ test.describe("condividere e disattivare il link", () => {
         await expect(
           vera.getByRole("heading", { name: "I desideri di Mia", exact: true }),
         ).toBeVisible();
-        await shareButton(vera).click();
+        const hers = await openShare(vera, "Mia");
+        await copyLinkButton(hers).click();
         await expect(toastWith(vera, COPIED)).toBeVisible();
         expect(await clipboardOf(vera)).toBe(first);
       } finally {
@@ -266,7 +276,7 @@ test.describe("condividere e disattivare il link", () => {
     });
   });
 
-  test("CA-38: «Disattiva il link» chiede conferma, «Annulla» lascia il link, «Disattiva» lo chiude e il vecchio indirizzo non è più attivo", async ({
+  test("CA-2, CA-19, #548 CA-32 (#32 CA-38): spegnere l'interruttore non chiede conferma, chiude il link, lascia le prenotazioni e il vecchio indirizzo non è più attivo", async ({
     page,
     browser,
     baseURL,
@@ -278,47 +288,35 @@ test.describe("condividere e disattivare il link", () => {
       await setBirth(ctx.admin, ctx.mia, birthIn(10));
       await allowClipboard(page.context());
       await openList(page, baseURL, ctx, "Ugo", ctx.mia, "Mia");
-      await shareButton(page).click();
+      await chooseBirthday(page);
+      const sheet = await openShare(page, "Mia");
+      await copyLinkButton(sheet).click();
       await expect(toastWith(page, COPIED)).toBeVisible();
-      const address = await clipboardOf(page);
-      const path = new URL(address).pathname;
+      const path = new URL(await clipboardOf(page)).pathname;
+      const items = await ideasOfNest(ctx);
+      const diary = items.find((idea) => idea.title === T_I1)!.id;
+      const code = codeOf(await clipboardOf(page));
+      expect(await reservePublic(code, diary, "Nonna Rosa")).toBe("reserved");
 
-      await disableButton(page).click();
-      const confirm = confirmDialog(page, "Disattivare il link?");
-      await expect(confirm).toBeVisible();
-      await expect(confirm).toContainText(
-        "Chi ha il link non vedrà più la lista. I regali già presi restano segnati.",
-      );
-      await confirm
-        .getByRole("button", { name: "Annulla", exact: true })
-        .click();
-      await expect(confirm).toBeHidden();
-      await expect(shareBlock(page)).toContainText("Condivisa con un link");
-      expect(await activeLinksOf(ctx)).toHaveLength(1);
-
-      await disableButton(page).click();
-      await confirm
-        .getByRole("button", { name: "Disattiva", exact: true })
-        .click();
-      await expect(confirm).toBeHidden();
-      await expect(
-        toastWith(
-          page,
-          "Link disattivato. Chi lo apre vede che la lista non è più attiva.",
-        ),
-      ).toBeVisible();
-      await expect(shareBlock(page)).toContainText("Link disattivato");
-      await expect(shareBlock(page)).toContainText(
-        "Chi lo apre vede che la lista non è più attiva. Condividi per crearne uno nuovo.",
-      );
-      await expect(shareButton(page)).toBeVisible();
+      await linkSwitch(sheet).click();
+      await expect(toastWith(page, "Link spento.")).toBeVisible();
+      await expect(page.getByRole("alertdialog")).toHaveCount(0);
+      await expect(linkSwitch(sheet)).toHaveAttribute("aria-checked", "false");
+      await expect(sheet).toContainText(OFF);
       expect(await activeLinksOf(ctx)).toHaveLength(0);
+      const closed = (await linksOf(ctx)).find((link) => link.code === code)!;
+      expect(closed.disabled_at).not.toBeNull();
+      const { data: taken } = await ctx.admin
+        .from("wishlist_reservations")
+        .select("giver_name")
+        .eq("item_id", diary);
+      expect(taken).toEqual([{ giver_name: "Nonna Rosa" }]);
 
       expect(await visitorSees(browser, baseURL, page, path)).toBe(NOT_ACTIVE);
     });
   });
 
-  test("CA-39: dopo la disattivazione «Condividi» crea un codice nuovo e il vecchio resta non attivo", async ({
+  test("CA-19, #548 CA-32 (#32 CA-39): riacceso, il link ha un codice nuovo e il vecchio resta non attivo", async ({
     page,
     browser,
     baseURL,
@@ -330,22 +328,20 @@ test.describe("condividere e disattivare il link", () => {
       await setBirth(ctx.admin, ctx.mia, birthIn(10));
       await allowClipboard(page.context());
       await openList(page, baseURL, ctx, "Ugo", ctx.mia, "Mia");
-      await shareButton(page).click();
+      const sheet = await openShare(page, "Mia");
+      await copyLinkButton(sheet).click();
       await expect(toastWith(page, COPIED)).toBeVisible();
       const old = await clipboardOf(page);
 
-      await disableButton(page).click();
-      await confirmDialog(page, "Disattivare il link?")
-        .getByRole("button", { name: "Disattiva", exact: true })
-        .click();
-      await expect(shareBlock(page)).toContainText("Link disattivato");
-      await expect(shareBlock(page)).toContainText(
-        "Chi lo apre vede che la lista non è più attiva. Condividi per crearne uno nuovo.",
-      );
-      await expect(shareButton(page)).toBeVisible();
-
-      await shareButton(page).click();
-      await expect(shareBlock(page)).toContainText("Condivisa con un link");
+      await linkSwitch(sheet).click();
+      await expect(toastWith(page, "Link spento.")).toBeVisible();
+      await linkSwitch(sheet).click();
+      await expect(
+        toastWith(page, "Link acceso: chi lo ha può aprire la lista."),
+      ).toBeVisible();
+      await expect(linkSwitch(sheet)).toHaveAttribute("aria-checked", "true");
+      await copyLinkButton(sheet).click();
+      await expect.poll(() => clipboardOf(page)).not.toBe(old);
       const fresh = await clipboardOf(page);
       expect(fresh).toMatch(/\/desideri\/[0-9a-f]{64}$/);
       expect(codeOf(fresh)).not.toBe(codeOf(old));
@@ -355,7 +351,7 @@ test.describe("condividere e disattivare il link", () => {
     });
   });
 
-  test("CA-40: un link scaduto dice «Il link è scaduto» e «Condividi» crea un codice nuovo", async ({
+  test("CA-5, CA-19 (#32 CA-40): con un link scaduto l'interruttore è spento e accendendolo il codice è nuovo", async ({
     page,
     baseURL,
   }) => {
@@ -370,18 +366,19 @@ test.describe("condividere e disattivare il link", () => {
       });
       await allowClipboard(page.context());
       await openList(page, baseURL, ctx, "Ugo", ctx.mia, "Mia");
-      const block = shareBlock(page);
-      await expect(block).toContainText("Il link è scaduto");
-      await expect(block).toContainText("Condividi per crearne uno nuovo.");
-      await expect(shareButton(page)).toBeVisible();
-      await shareButton(page).click();
+      const sheet = await openShare(page, "Mia");
+      await expect(linkSwitch(sheet)).toHaveAttribute("aria-checked", "false");
+      await expect(sheet).toContainText(OFF);
+      await linkSwitch(sheet).click();
+      await expect(linkSwitch(sheet)).toHaveAttribute("aria-checked", "true");
+      await copyLinkButton(sheet).click();
       await expect(toastWith(page, COPIED)).toBeVisible();
       expect(codeOf(await clipboardOf(page))).not.toBe(expired.code);
       expect(await activeLinksOf(ctx)).toHaveLength(1);
     });
   });
 
-  test("CA-41: con gli appunti rifiutati si apre «Copia il link» con il campo di sola lettura e nessun toast", async ({
+  test("CA-14, CA-19 (#32 CA-41): con gli appunti rifiutati si apre «Il link della lista» con il campo di sola lettura e nessun toast", async ({
     page,
     baseURL,
   }) => {
@@ -400,7 +397,7 @@ test.describe("condividere e disattivare il link", () => {
         });
       });
       await openList(page, baseURL, ctx, "Ugo", ctx.mia, "Mia");
-      await shareButton(page).click();
+      await copyLinkButton(await openShare(page, "Mia")).click();
       const dialog = copyDialog(page);
       await expect(dialog).toBeVisible();
       const input = dialog.getByLabel("Link della lista", { exact: true });
@@ -413,7 +410,7 @@ test.describe("condividere e disattivare il link", () => {
     });
   });
 
-  test("CA-42: se la creazione del link fallisce compare l'errore e non c'è nessun link attivo", async ({
+  test("CA-12, CA-19 (#32 CA-42): se l'accensione fallisce l'interruttore torna spento, compare l'errore e non c'è nessun link attivo", async ({
     page,
     baseURL,
   }) => {
@@ -425,15 +422,22 @@ test.describe("condividere e disattivare il link", () => {
       await allowClipboard(page.context());
       await openList(page, baseURL, ctx, "Ugo", ctx.mia, "Mia");
       await failRequests(page, /\/rest\/v1\/rpc\/share_wishlist/);
-      await shareButton(page).click();
-      await expect(
-        toastWith(
-          page,
-          "Non siamo riusciti a creare il link. Controlla la connessione e riprova.",
-        ),
-      ).toBeVisible();
+      const sheet = await openShare(page, "Mia");
+      const failure =
+        "Non siamo riusciti ad accendere il link per un problema nostro. Riprova tra qualche minuto.";
+      await linkSwitch(sheet).click();
+      await expect(sheet.getByRole("alert")).toHaveText(failure);
+      await expect(linkSwitch(sheet)).toHaveAttribute("aria-checked", "false");
+      // «Copia il link» turns it on first: it fails the same way and copies
+      // nothing.
+      await page.evaluate(() => navigator.clipboard.writeText("niente"));
+      await copyLinkButton(sheet).click();
+      await expect(sheet.getByRole("alert")).toHaveText(failure);
+      expect(await clipboardOf(page)).toBe("niente");
       await expect(toastWith(page, COPIED)).toHaveCount(0);
       expect(await activeLinksOf(ctx)).toHaveLength(0);
+      await closeShare(sheet);
+      await expect(shareButton(page)).toBeFocused();
     });
   });
 });
@@ -762,7 +766,8 @@ test.describe("privacy della pagina", () => {
       await fillIdea(dialog, { idea: "Corso di pattinaggio" });
       await submitIdea(dialog).click();
       await expect(dialog).toBeHidden();
-      await shareButton(page).click();
+      const sheet = await openShare(page, "Mia");
+      await copyLinkButton(sheet).click();
       await expect(toastWith(page, COPIED)).toBeVisible();
       const code = codeOf(await clipboardOf(page));
 

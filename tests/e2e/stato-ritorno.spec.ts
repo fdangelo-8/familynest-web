@@ -41,7 +41,10 @@ import {
   addTrigger,
   birthIn,
   createList,
-  disableButton,
+  linkSwitch,
+  openShare,
+  shareButton,
+  shareDialog,
   field as ideaField,
   fillIdea,
   IDEAS,
@@ -50,7 +53,6 @@ import {
   listPath,
   nextDecember14,
   openAdd,
-  shareBlock,
 } from "../fixtures/desideri";
 import {
   field as childField,
@@ -647,7 +649,7 @@ test.describe("lista desideri", () => {
     await expectNotReloaded(page);
   });
 
-  test("CA-1 (lista desideri, disattiva il link): il dialogo di conferma non si ripresenta aperto", async ({
+  test("CA-1 (lista desideri, condividi): il foglio non si ripresenta aperto", async ({
     page,
     baseURL,
     casa,
@@ -665,16 +667,15 @@ test.describe("lista desideri", () => {
     await startAtCalendar(page);
 
     await openWishlist(page, sofia);
-    await expect(shareBlock(page)).toContainText("Condivisa con un link");
-    await waitHydrated(disableButton(page));
-    await disableButton(page).click();
-    await expect(page.getByRole("alertdialog")).toBeVisible();
+    await waitHydrated(shareButton(page));
+    const sheet = await openShare(page, "Sofia");
+    await expect(linkSwitch(sheet)).toHaveAttribute("aria-checked", "true");
 
     await leaveAndComeBack(page, new RegExp(`/figli/${sofia}/lista-desideri`));
 
     await expect(wishHeading(page)).toBeVisible();
-    await expect(page.getByRole("alertdialog")).toHaveCount(0);
-    await expect(shareBlock(page)).toContainText("Condivisa con un link");
+    await expect(shareDialog(page, "Sofia")).toHaveCount(0);
+    await expect(shareButton(page)).toBeVisible();
     await expectNotReloaded(page);
   });
 });

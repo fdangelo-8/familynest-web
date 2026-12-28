@@ -151,6 +151,7 @@ export type ListRowProps = ListRowBase &
         trailing?: ReactNode;
         waiting?: undefined;
         readyText?: undefined;
+        saving?: undefined;
       }
     | {
         href?: undefined;
@@ -175,6 +176,7 @@ export type ListRowProps = ListRowBase &
          * never read.
          */
         readyText?: string;
+        saving?: undefined;
       }
     | {
         href?: undefined;
@@ -188,6 +190,8 @@ export type ListRowProps = ListRowBase &
          * stays still: never an interactive element inside another.
          */
         trailing?: ReactNode;
+        /** The control of the row is writing: `aria-busy` on the row */
+        saving?: boolean;
       }
   );
 
@@ -223,6 +227,7 @@ export function ListRow({
   titleSuffix,
   waiting,
   readyText,
+  saving,
   "data-testid": testId,
 }: ListRowProps) {
   const interactive = href !== undefined || onClick !== undefined;
@@ -354,7 +359,11 @@ export function ListRow({
   }
 
   return (
-    <li className={rowClasses} data-testid={testId}>
+    <li
+      className={rowClasses}
+      aria-busy={saving || undefined}
+      data-testid={testId}
+    >
       {content}
     </li>
   );

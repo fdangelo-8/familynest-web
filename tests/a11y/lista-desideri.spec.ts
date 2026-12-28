@@ -305,14 +305,40 @@ test.describe("con un utente usa e getta", () => {
     );
   });
 
-  test("axe: conferma «Disattiva il link»", async ({ page }) => {
+  const shareSheet = (page: Page) =>
+    page.getByRole("dialog", { name: "Condividi la lista di Sofia" });
+
+  test("CA-21: axe sul foglio «Condividi» (finestra a 1280), acceso, spento e con errore", async ({
+    page,
+  }) => {
     await parents(page, { share: "attivo" });
-    await page.getByRole("button", { name: "Disattiva il link" }).click();
-    await expect(page.getByRole("alertdialog")).toBeVisible();
+    await shareButton(page).click();
+    const sheet = shareSheet(page);
+    const linkSwitch = sheet.getByRole("switch", {
+      name: "Link acceso",
+      exact: true,
+    });
+    await expect(linkSwitch).toHaveAttribute("aria-checked", "true");
     await waitForAnimationsToEnd(page);
     await axe(page);
+
+    await linkSwitch.click();
+    await expect(linkSwitch).toHaveAttribute("aria-checked", "false");
+    await waitForAnimationsToEnd(page);
+    await axe(page);
+
+    await page.context().setOffline(true);
+    await linkSwitch.click();
+    await expect(sheet.getByRole("alert")).toContainText(
+      "Non siamo riusciti ad accendere il link.",
+    );
+    await waitForAnimationsToEnd(page);
+    await axe(page);
+    await page.context().setOffline(false);
+
     await page.keyboard.press("Escape");
-    await expect(page.getByRole("alertdialog")).toBeHidden();
+    await expect(sheet).toBeHidden();
+    await expect(shareButton(page)).toBeFocused();
   });
 
   test("axe: «Condividi» con copia a mano", async ({ page }) => {
@@ -324,8 +350,11 @@ test.describe("con un utente usa e getta", () => {
     });
     await parents(page, { share: "mai" });
     await shareButton(page).click();
+    await shareSheet(page)
+      .getByRole("button", { name: "Copia il link", exact: true })
+      .click();
     await expect(
-      page.getByRole("dialog", { name: "Copia il link" }),
+      page.getByRole("dialog", { name: "Il link della lista" }),
     ).toBeVisible();
     await waitForAnimationsToEnd(page);
     await axe(page);
@@ -380,14 +409,14 @@ test.describe("con un utente usa e getta", () => {
   }, info) => {
     await parents(page, { share: "attivo" });
     // The rows are links from part 3 of A15 (#1012): the order is «Condividi»,
-    // the occasions, the «+» of «Idee regalo», the six rows, «Disattiva il link».
+    // the occasions, the «+» of «Idee regalo», the six rows.
     await tabTo(page, shareButton(page));
     const order: string[] = [];
     for (let i = 0; i < 24; i++) {
       const name = await focusedName(page);
       order.push(name);
       expect(await focusRingVisible(page), name).toBe(true);
-      if (/^Disattiva il link/.test(name)) break;
+      if (/^Puzzle da 1000 pezzi/.test(name)) break;
       await page.keyboard.press("Tab");
     }
     // The whole order, so that a stop more or less is seen. The date of the
@@ -421,7 +450,6 @@ test.describe("con un utente usa e getta", () => {
       "Biglietti per il musical",
       "Casco per la bici",
       "Puzzle da 1000 pezzi",
-      "Disattiva il link",
     ]);
 
     // The sheet: the focus goes in, stays in, Esc gives it back.
@@ -451,10 +479,6 @@ test.describe("con un utente usa e getta", () => {
     test.skip(info.project.name !== "mobile", "solo su mobile");
     await parents(page, { share: "attivo" });
     await touchArea(shareButton(page), "Condividi");
-    await touchArea(
-      page.getByRole("button", { name: "Disattiva il link" }),
-      "Disattiva il link",
-    );
     await touchArea(addButton(page), "+ di «Idee regalo»");
     await touchArea(
       page.getByRole("link", { name: "Indietro" }),
@@ -498,6 +522,140 @@ test.describe("con un utente usa e getta", () => {
   test("axe: pagina pubblica, normale e con le foto", async ({ page }) => {
     await publicPage(page, { ideas: "mockup-con-foto" });
     await axe(page);
+  });
+
+  test("#548: axe, pagina pubblica e foglio di un link di Natale", async ({
+    page,
+  }) => {
+    const nest = await wishNest(page, {
+      share: "attivo",
+      occasion: "christmas",
+    });
+    user = nest.user;
+    await openPublic(page, nest.code!, "Il Natale di Sofia");
+    await axe(page);
+    await giveButtons(page).first().click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await waitForAnimationsToEnd(page);
+    await axe(page);
+  });
+
+  test("CA-21: tastiera sul foglio «Condividi», fuoco e interruttore", async ({
+    page,
+  }) => {
+    await parents(page, { share: "attivo" });
+    await shareButton(page).focus();
+    await page.keyboard.press("Enter");
+    const sheet = shareSheet(page);
+    await expect(sheet).toBeVisible();
+    await waitForAnimationsToEnd(page);
+    // The focus enters the sheet and never leaves it.
+    const inside = () =>
+      page.evaluate(() => {
+        const d = document.querySelector('[role="dialog"]');
+        return !!d && d.contains(document.activeElement);
+      });
+    await expect.poll(inside).toBe(true);
+    for (let i = 0; i < 10; i++) {
+      await page.keyboard.press("Tab");
+      expect(await inside(), `Tab ${i + 1}`).toBe(true);
+      expect(await focusRingVisible(page), await focusedName(page)).toBe(true);
+    }
+    // The switch answers to Space and to Enter.
+    const linkSwitch = sheet.getByRole("switch", {
+      name: "Link acceso",
+      exact: true,
+    });
+    await linkSwitch.focus();
+    await page.keyboard.press("Space");
+    await expect(linkSwitch).toHaveAttribute("aria-checked", "false");
+    await expect(linkSwitch).not.toHaveAttribute("aria-disabled", "true");
+    await expect(linkSwitch).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(linkSwitch).toHaveAttribute("aria-checked", "true");
+    // The sheet is locked while the link is written: wait before Esc.
+    await expect(linkSwitch).not.toHaveAttribute("aria-disabled", "true");
+    await expect(linkSwitch).toBeFocused();
+    if (test.info().project.name === "mobile") {
+      await touchArea(linkSwitch, "Link acceso");
+      await touchArea(
+        sheet.getByRole("button", { name: "Copia il link", exact: true }),
+        "Copia il link",
+      );
+      await touchArea(
+        sheet.getByRole("button", { name: "Manda il link", exact: true }),
+        "Manda il link",
+      );
+    }
+    await page.keyboard.press("Escape");
+    await expect(sheet).toBeHidden();
+    await expect(shareButton(page)).toBeFocused();
+  });
+
+  test("#1013: testo al 200%, il foglio «Condividi» non scorre di lato", async ({
+    page,
+  }) => {
+    // As in galleria-200.spec.ts: the text size of the browser, before the page.
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Page.setFontSizes", { fontSizes: { standard: 32 } });
+    await parents(page, { share: "attivo" });
+    await shareButton(page).click();
+    const sheet = shareSheet(page);
+    await expect(sheet).toBeVisible();
+    await waitForAnimationsToEnd(page);
+    const problems = await sheet.evaluate((root) => {
+      const out: string[] = [];
+      const box = root.getBoundingClientRect();
+      if (box.left < -1 || box.right > innerWidth + 1) out.push("dialog");
+      for (const el of root.querySelectorAll<HTMLElement>("*")) {
+        const r = el.getBoundingClientRect();
+        if (r.width <= 1) continue;
+        if (r.left < box.left - 1 || r.right > box.right + 1) {
+          out.push(
+            `${el.className} ${Math.round(r.left)}-${Math.round(r.right)}`,
+          );
+        }
+        if (el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0) {
+          const overflow = getComputedStyle(el).overflowX;
+          if (overflow === "auto" || overflow === "scroll") {
+            out.push(`scorre di lato: ${el.className}`);
+          }
+        }
+      }
+      return out;
+    });
+    expect(problems).toEqual([]);
+    for (const name of ["Link acceso", "Copia il link", /^Manda il link/]) {
+      const control = sheet
+        .getByRole(name === "Link acceso" ? "switch" : "button", { name })
+        .first();
+      await control.scrollIntoViewIfNeeded();
+      await expect(control, String(name)).toBeInViewport({ ratio: 0.99 });
+    }
+  });
+
+  test("#1013: movimento ridotto, il foglio non si sposta; il fuoco torna dalla X", async ({
+    page,
+  }) => {
+    await parents(page, { share: "attivo" });
+    await shareButton(page).click();
+    const sheet = shareSheet(page);
+    await expect(sheet).toBeVisible();
+    const moving = await page.evaluate(() =>
+      document.getAnimations().flatMap((animation) => {
+        const effect = animation.effect as KeyframeEffect | null;
+        const frames = effect?.getKeyframes() ?? [];
+        const moves = new Set(
+          frames.map((f) => `${f.transform ?? ""}${f.translate ?? ""}`),
+        );
+        return moves.size > 1 ? [[...moves].join(" > ")] : [];
+      }),
+    );
+    expect(moving).toEqual([]);
+    await waitForAnimationsToEnd(page);
+    await sheet.getByRole("button", { name: "Chiudi", exact: true }).click();
+    await expect(sheet).toBeHidden();
+    await expect(shareButton(page)).toBeFocused();
   });
 
   test("axe: pagina pubblica, tutto preso", async ({ page }) => {

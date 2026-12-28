@@ -28,12 +28,15 @@ const NAME_ERROR =
 export function GiveSheet({
   itemTitle,
   childName,
+  occasion,
   initialName,
   onClose,
   onGive,
 }: {
   itemTitle: string;
   childName: string;
+  /** What the link is for: the name is deleted 30 days after it */
+  occasion: "christmas" | "birthday";
   initialName: string;
   onClose: () => void;
   onGive: (name: string) => Promise<GiveResult>;
@@ -132,7 +135,7 @@ export function GiveSheet({
         <TextField
           id={nameId}
           label="Come ti chiami?"
-          help={`Lo vedono solo gli adulti di casa, ${childName} no. Lo cancelliamo 30 giorni dopo il compleanno.`}
+          help={`Lo vedono solo gli adulti di casa, ${childName} no. Lo cancelliamo 30 giorni dopo ${occasion === "christmas" ? "Natale" : "il compleanno"}.`}
           autoComplete="off"
           maxLength={GIVER_NAME_MAX}
           value={name}
