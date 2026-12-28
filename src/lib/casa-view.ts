@@ -8,32 +8,38 @@ export type CasaView = "persona" | "scadenza";
 
 export const CASA_VIEW_STORAGE_KEY = "casa.view";
 
-/** A choice the storage refused to keep: it lasts while the page is open. */
-let unsaved: CasaView | null = null;
+/**
+ * The choice made in this page, for a blocked storage: it decides only when
+ * the storage cannot be read, or has refused to keep it.
+ */
+let chosen: CasaView | null = null;
+let refused = false;
 
 export function readCasaView(): CasaView {
-  if (unsaved) return unsaved;
+  if (refused && chosen) return chosen;
   try {
     const stored = window.localStorage.getItem(CASA_VIEW_STORAGE_KEY);
     return stored === "scadenza" ? "scadenza" : "persona";
   } catch {
-    return "persona";
+    return chosen ?? "persona";
   }
 }
 
 export function writeCasaView(view: CasaView): void {
+  chosen = view;
   try {
     window.localStorage.setItem(CASA_VIEW_STORAGE_KEY, view);
-    unsaved = null;
+    refused = false;
   } catch {
     // Storage not available: the choice is lost on reload, nothing else.
-    unsaved = view;
+    refused = true;
   }
 }
 
 /** Leaving the account: the chosen view leaves with the person. */
 export function clearCasaView(): void {
-  unsaved = null;
+  chosen = null;
+  refused = false;
   try {
     window.localStorage.removeItem(CASA_VIEW_STORAGE_KEY);
   } catch {

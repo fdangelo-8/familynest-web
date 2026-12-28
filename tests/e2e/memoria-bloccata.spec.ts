@@ -5,11 +5,6 @@ import {
   type BrowserContext,
   type Page,
 } from "@playwright/test";
-import {
-  addRecentSearch,
-  clearAllRecentSearches,
-  readRecentSearches,
-} from "../../src/lib/recent-searches";
 import { PHONE } from "../fixtures/accesso-a20";
 import {
   alertWith,
@@ -32,6 +27,17 @@ import { waitHydrated } from "../fixtures/esplora";
 import { withFigli } from "../fixtures/figlio";
 import { SEED_HOME_A, SEED_HOME_B, adminClient } from "../fixtures/invito";
 import { lauraInvite, setInviteCookie } from "../fixtures/invito-ingresso";
+import {
+  expectReady,
+  field as searchField,
+  isMobile,
+  openSearch,
+  recentTexts,
+  rowsOf,
+  seedNuoto,
+  test as searchTest,
+  typeSearch,
+} from "../fixtures/ricerca";
 
 // #1107: a browser that blocks the storage of the site. No page shows the error
 // page, and what is kept on the device behaves as never saved. One page for
@@ -280,37 +286,39 @@ test.describe("memoria bloccata, con sessione", () => {
 });
 
 test.describe("memoria bloccata, le azioni", () => {
-  test("CA-5, CA-15 (M2): entra con mail e password e resta dentro, senza tracce", async ({
-    page,
-  }) => {
-    test.skip(!keysConfigured(), keysSkipReason);
-    const user = await createPasswordUser({ nest: true });
-    try {
-      await block(page, "M2");
-      const seen: string[] = [];
-      page.on("console", (message) => seen.push(message.text()));
-      page.on("request", (request) => seen.push(request.url()));
-      await page.goto("/accesso");
-      await submitMailForm(
-        page,
-        { mode: "Entra", email: user.email, password: user.password },
-        () => expect(page).toHaveURL(/\/oggi$/, { timeout: 10_000 }),
-      );
-      await page.reload();
-      await expect(h1(page)).toBeVisible();
-      await expect(page).toHaveURL(/\/oggi$/);
-      const all = seen.join("\n");
-      for (const secret of [
-        user.email,
-        encodeURIComponent(user.email),
-        user.password,
-      ]) {
-        expect(all).not.toContain(secret);
+  for (const mode of ["M2", "lettura"] as const) {
+    test(`CA-5, CA-15 (${mode}): entra con mail e password e resta dentro, senza tracce`, async ({
+      page,
+    }) => {
+      test.skip(!keysConfigured(), keysSkipReason);
+      const user = await createPasswordUser({ nest: true });
+      try {
+        await block(page, mode);
+        const seen: string[] = [];
+        page.on("console", (message) => seen.push(message.text()));
+        page.on("request", (request) => seen.push(request.url()));
+        await page.goto("/accesso");
+        await submitMailForm(
+          page,
+          { mode: "Entra", email: user.email, password: user.password },
+          () => expect(page).toHaveURL(/\/oggi$/, { timeout: 10_000 }),
+        );
+        await page.reload();
+        await expect(h1(page)).toBeVisible();
+        await expect(page).toHaveURL(/\/oggi$/);
+        const all = seen.join("\n");
+        for (const secret of [
+          user.email,
+          encodeURIComponent(user.email),
+          user.password,
+        ]) {
+          expect(all).not.toContain(secret);
+        }
+      } finally {
+        await user.remove();
       }
-    } finally {
-      await user.remove();
-    }
-  });
+    });
+  }
 
   test("CA-6, CA-15 (M2): il link per la password dà la solita conferma", async ({
     page,
@@ -406,7 +414,7 @@ test.describe("memoria bloccata, le azioni", () => {
     await expect(page.getByText(ERROR_TITLE)).toHaveCount(0);
   });
 
-  for (const mode of ["M1", "M2"] as const) {
+  for (const mode of MODES) {
     test(`CA-11 (${mode}): la vista di Casa e la lente valgono finché la pagina è aperta`, async ({
       page,
       baseURL,
@@ -526,20 +534,36 @@ test.describe("memoria bloccata, le azioni", () => {
     }
   });
 
-  test("ricerche recenti: con la lettura bloccata valgono in memoria", () => {
-    const blocked = () => {
-      throw new Error("blocked");
-    };
-    const global = globalThis as unknown as { window?: unknown };
-    global.window = { localStorage: { getItem: blocked } };
-    try {
-      expect(readRecentSearches("prova")).toEqual([]);
-      addRecentSearch("prova", "pane");
-      expect(readRecentSearches("prova")).toEqual(["pane"]);
-      clearAllRecentSearches();
-      expect(readRecentSearches("prova")).toEqual([]);
-    } finally {
-      delete global.window;
-    }
-  });
+  searchTest(
+    "ricerche recenti (lettura): restano finché la pagina è aperta",
+    async ({ page, baseURL, nest }) => {
+      await seedNuoto(nest);
+      await block(page, "lettura");
+      await openSearch(page, baseURL, nest);
+      const recents = page.getByTestId("ricerca-recenti");
+      await expect(recents).toHaveCount(0);
+
+      await typeSearch(page, "nuoto");
+      await expect(rowsOf(page, "event")).toHaveCount(3);
+      await searchField(page).press("Enter");
+      if (isMobile()) {
+        // Enter saves and stays here: the recents show with the field empty.
+        await typeSearch(page, "");
+      } else {
+        // Enter opens the result: back to the search without loading again.
+        await expect(page).toHaveURL(/\/impegni\//);
+        await expect(async () => {
+          await page.keyboard.press("Escape");
+          await page.keyboard.press("/");
+          await expect(searchField(page)).toBeVisible({ timeout: 2000 });
+        }).toPass({ timeout: 20_000 });
+      }
+      await expect.poll(() => recentTexts(page)).toEqual(["nuoto"]);
+
+      await page.goto("/ricerca");
+      await expectReady(page);
+      await expect(recents).toHaveCount(0);
+      await expect(page.getByText(ERROR_TITLE)).toHaveCount(0);
+    },
+  );
 });
