@@ -168,8 +168,9 @@ test.describe("A12 (#545) · accesso ed elenco", () => {
       // CA-2
       const main = page.getByRole("main");
       await expect(main).toContainText("Li leggiamo soltanto.");
+      // What is read aloud has its own test below.
       await expect(
-        page.getByRole("heading", { level: 2, name: "Collegati 1 account" }),
+        page.getByRole("heading", { level: 2, name: /^Collegati\s*1/ }),
       ).toBeVisible();
       await expect(accountLinks(page)).toHaveCount(1);
       const row = accountLinks(page, "google");
@@ -276,6 +277,22 @@ test.describe("A12 (#545) · accesso ed elenco", () => {
     });
   });
 
+  test("CA-2 (#545): il titolo di «Collegati» si legge «Collegati 1 account» (specifica grafica §7)", async ({
+    page,
+    browser,
+    baseURL,
+  }) => {
+    needsFake();
+    await withLinker(baseURL, async (u) => {
+      await seedLaura(browser, u);
+      await u.signIn(page);
+      await openCalendars(page);
+      await expect(
+        page.getByRole("heading", { level: 2, name: /^Collegati/ }),
+      ).toHaveAccessibleName("Collegati 1 account");
+    });
+  });
+
   test("CA-16, CA-17, CA-18, CA-22 (#545): stato vuoto, «Prima di collegare» dei due servizi e permesso negato", async ({
     page,
     baseURL,
@@ -303,9 +320,11 @@ test.describe("A12 (#545) · accesso ed elenco", () => {
       await expect(button(page, "Collega un altro calendario")).toHaveCount(0);
 
       // CA-17: the whole row answers, not only the pill.
-      await page
+      // A real click on the line of text: the hit area of the pill covers it.
+      const line = await page
         .getByText("Lavoro e calendari condivisi", { exact: true })
-        .click();
+        .boundingBox();
+      await page.mouse.click(line!.x + 4, line!.y + line!.height / 2);
       const outlook = beforeSheet(page, "outlook");
       await expect(outlook).toBeVisible();
       for (const text of [
