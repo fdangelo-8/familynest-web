@@ -234,7 +234,7 @@ test.describe("lista di partenza", () => {
     });
   });
 
-  test("CA-33: «Solo io» ha «0 di 3» e nessun passo d'invito; con calendario collegato, prima cosa nella spesa e un impegno della settimana la lista si chiude e non ricompare", async ({
+  test("CA-33, #554 CA-35: «Solo io» ha «0 di 3» e nessun passo d'invito; con tutti i passi fatti la lista si chiude, resta per 24 ore con «3 di 3» e poi non c'è più", async ({
     page,
     baseURL,
   }) => {
@@ -265,8 +265,12 @@ test.describe("lista di partenza", () => {
         to: "18:00",
       });
       await reopen(page);
-      await expect(starter(page, "Tre cose per partire bene")).toHaveCount(0);
-      await expect(page.getByText("cose per partire bene")).toHaveCount(0);
+      const done = starter(page, "Tre cose per partire bene");
+      await expect(done).toContainText("3 di 3");
+      await expect(done.getByRole("link")).toHaveCount(0);
+      await expect(done).toContainText(
+        /Tutto pronto\. Quest(a lista sparisce da sola|o riquadro sparisce da solo) domani\./,
+      );
       // The database has been asked to close it.
       await expect
         .poll(async () => {
@@ -279,8 +283,23 @@ test.describe("lista di partenza", () => {
         })
         .not.toBeNull();
 
+      // Within the 24 hours it stays, complete.
       await reopen(page);
-      await expect(starter(page, "Tre cose per partire bene")).toHaveCount(0);
+      await expect(starter(page, "Tre cose per partire bene")).toContainText(
+        "3 di 3",
+      );
+
+      // Completed more than 24 hours before the clock of the page: gone.
+      const { error: olderError } = await ctx.owner.admin
+        .from("households")
+        .update({
+          starter_list_completed_at: new Date(
+            NOW.getTime() - (24 * 60 + 1) * 60 * 1000,
+          ).toISOString(),
+        })
+        .eq("id", ctx.nest.householdId);
+      if (olderError) throw new Error("Data di chiusura di prova non scritta");
+      await reopen(page);
       await expect(page.getByText("cose per partire bene")).toHaveCount(0);
     });
   });

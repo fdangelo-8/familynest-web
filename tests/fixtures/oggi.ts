@@ -103,10 +103,11 @@ async function closeStarterList(nest: CasaNest, owner: string): Promise<void> {
   if (!user) throw new Error(`${owner} non ha un account di prova`);
   const { error } = await user.admin
     .from("households")
-    // A completed list stays for 24 hours (A21 #554): closed two days ago.
+    // A completed list stays for 24 hours (A21 #554): closed a month ago, so
+    // also before a stopped clock of the past week.
     .update({
       starter_list_completed_at: new Date(
-        Date.now() - 48 * 60 * 60 * 1000,
+        Date.now() - 30 * 24 * 60 * 60 * 1000,
       ).toISOString(),
     })
     .eq("id", nest.householdId);
