@@ -1,5 +1,12 @@
 import type { Page, Request, Response } from "@playwright/test";
-import { buildNest, D_ANGELO } from "../fixtures/casa";
+import {
+  buildNest,
+  capitalise,
+  D_ANGELO,
+  dayNumber,
+  monthName,
+  weekdayName,
+} from "../fixtures/casa";
 import { pointsOutsideTouchArea } from "../fixtures/area-tocco";
 import {
   at,
@@ -18,11 +25,10 @@ import {
 } from "../fixtures/oggi";
 
 // Criteria of #1024 (Oggi: the panel of an event) that `oggi-pannello.spec.ts`
-// does not cover, or covers only in part. CA-27 is read as decided on 27/12:
-// «like A3», so the «Occupato» of another adult is «Questo impegno non c'è
-// più» (the «occupato» view is #1072). The clock is stopped on Tuesday 15:52
-// (Rome). Every test sets its own window: they run once, in the desktop
-// project.
+// does not cover, or covers only in part. CA-27 is now CA-20 – CA-24 of #1072:
+// the «Occupato» of another adult has its own view. The clock is stopped on
+// Tuesday 15:52 (Rome). Every test sets its own window: they run once, in the
+// desktop project.
 
 test.use({ locale: "it-IT", timezoneId: "Europe/Rome" });
 
@@ -185,7 +191,7 @@ test.describe("computer", () => {
     expect(documentTitle).not.toContain("Nuoto");
   });
 
-  test("CA-6: «Laura ha un impegno» non apre il pannello e «Liberi insieme» porta alla settimana", async ({
+  test("CA-6 (e #1072 CA-22): «Laura ha un impegno» non apre il pannello e «Liberi insieme» porta alla settimana", async ({
     page,
     baseURL,
   }) => {
@@ -687,42 +693,114 @@ test.describe("computer", () => {
     await expectAbsent(page, answers, address(other), ["Riunione condominio"]);
   });
 
-  for (const kind of [
-    { visibility: "busy", title: "Appuntamento in banca" },
-    { visibility: "private", title: "Colloquio di lavoro" },
-  ] as const) {
-    test(`CA-27 (${kind.visibility}): «${kind.title}» di Laura è «non c'è più», come in A3, e il titolo non arriva a Marco`, async ({
-      page,
-      baseURL,
-    }) => {
-      await withLaura(async (casa) => {
-        const id = await ev(casa, "Laura", {
-          title: kind.title,
-          from: "17:00",
-          to: "18:00",
-          visibility: kind.visibility,
-        });
-        const answers = watchAnswers(page);
-        await open(page, baseURL, casa, "Marco", {
-          lens: "nest",
-          path: address(id),
-        });
-        await expectGone(page);
-        await expect(title(page)).toHaveText("Impegno");
-        await expectAbsent(page, answers, address(id), [
-          "Appuntamento in banca",
-          "Colloquio di lavoro",
-        ]);
-
-        // A3 at its own address says the same.
-        await page.clock.resume();
-        await page.goto(`/impegni/${id}?giorno=${T}`);
-        await expect(page.getByText(GONE)).toBeVisible({ timeout: 20_000 });
-        expect(await answers.bodies()).not.toContain(kind.title);
-        expect(await page.content()).not.toContain(kind.title);
-      });
+  /** «Appuntamento in banca», 15:00–16:00 today, busy, of Laura. */
+  const bank = (casa: CasaNest) =>
+    ev(casa, "Laura", {
+      title: "Appuntamento in banca",
+      from: "15:00",
+      to: "16:00",
+      visibility: "busy",
     });
-  }
+
+  test("#1072 CA-20 e CA-21: l'indirizzo del pannello mostra «Occupato · Laura», con solo «Fatto»; un `private` «non c'è più»", async ({
+    page,
+    baseURL,
+  }) => {
+    await withLaura(async (casa) => {
+      const id = await bank(casa);
+      const interview = await ev(casa, "Laura", {
+        title: "Colloquio di lavoro",
+        from: "17:00",
+        to: "18:00",
+        visibility: "private",
+      });
+      const secrets = ["Appuntamento in banca", "Colloquio di lavoro"];
+      const answers = watchAnswers(page);
+      await open(page, baseURL, casa, "Marco", {
+        lens: "nest",
+        path: address(id),
+      });
+      await expect(title(page)).toHaveText("Occupato · Laura");
+      await expect(panel(page)).toContainText(
+        `Oggi, ${weekdayName(T)} ${dayNumber(T)} ${monthName(T)}`,
+      );
+      await expect(panel(page).locator(".impegno-occupato__testo")).toHaveText(
+        `${capitalise(weekdayName(T))} ${dayNumber(T)}, dalle 15:00 alle 16:00. Laura ha scelto di non mostrare che cos'è: tu vedi solo che in quell'ora non c'è.`,
+      );
+      await expect(panel(page).locator(".impegno-occupato__nota")).toHaveText(
+        "Se ti serve proprio quell'ora, chiediglielo: da qui non si può spostare né aprire.",
+      );
+      await expect(
+        panel(page).locator("footer").getByRole("button"),
+      ).toHaveText(["Fatto"]);
+      await expect(panel(page).locator("h1")).toHaveCount(0);
+      await expect(
+        panel(page).getByRole("button", { name: /Modifica|Elimina/ }),
+      ).toHaveCount(0);
+      // Oggi is there beside the panel.
+      await expect(page.locator("#contenuto h1").first()).toBeVisible();
+      await expect(page.locator("#contenuto [aria-current]")).toHaveCount(0);
+      await expectAbsent(page, answers, address(id), secrets);
+
+      await page.clock.resume();
+      await panel(page).getByRole("button", { name: "Fatto" }).click();
+      await expect(panel(page)).toHaveCount(0);
+      expect(path(page)).toBe("/oggi");
+      await expect(page.locator("#contenuto")).toBeFocused();
+
+      await page.goto(address(id));
+      await expect(title(page)).toHaveText("Occupato · Laura", {
+        timeout: 20_000,
+      });
+      await page.keyboard.press("Escape");
+      await expect(panel(page)).toHaveCount(0);
+      expect(path(page)).toBe("/oggi");
+
+      await page.goto(address(interview));
+      await expectGone(page);
+      await expect(title(page)).toHaveText("Impegno");
+      await expectAbsent(page, answers, address(interview), secrets);
+    });
+  });
+
+  test("#1072 CA-23: con la forma del telefono l'indirizzo passa a quello dell'impegno, «Occupato · Laura»", async ({
+    page,
+    baseURL,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await withLaura(async (casa) => {
+      const id = await bank(casa);
+      await casa.signIn(page, baseURL, "Marco");
+      await page.goto(address(id));
+      await expect(page).toHaveURL(
+        new RegExp(`/impegni/${id}\\?giorno=${T}$`),
+        { timeout: 20_000 },
+      );
+      await expect(
+        page.getByRole("heading", { level: 1, name: "Occupato · Laura" }),
+      ).toBeVisible({ timeout: 20_000 });
+    });
+  });
+
+  test("#1072 CA-24: da un altro Nest il pannello dice «non c'è più», senza «Laura»", async ({
+    page,
+    baseURL,
+    bianchi,
+  }) => {
+    await withLaura(async (casa) => {
+      const id = await bank(casa);
+      const answers = watchAnswers(page);
+      await open(page, baseURL, bianchi, "Paolo", {
+        lens: "nest",
+        path: address(id),
+      });
+      await expectGone(page);
+      await expectAbsent(page, answers, address(id), [
+        "Laura",
+        "Appuntamento in banca",
+      ]);
+    });
+  });
 
   test("CA-28: la pagina di A3 a 1280 ha il suo h1 ed «Elimina l'impegno», senza pannello", async ({
     page,

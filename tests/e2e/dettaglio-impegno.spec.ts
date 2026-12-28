@@ -364,7 +364,8 @@ test.describe("ripetizione nell'indirizzo", () => {
 // ------------------------------------------------ chi lo apre e isolamento
 
 test.describe("chi lo apre e isolamento", () => {
-  test("CA-13: un «Occupato» di un altro non coinvolto non arriva al browser", async ({
+  // Since #1072 the page says «Occupato»: the details still never arrive.
+  test("CA-13: di un «Occupato» di un altro non coinvolto non arrivano titolo, luogo e note", async ({
     page,
     baseURL,
     bianchi,
@@ -382,7 +383,7 @@ test.describe("chi lo apre e isolamento", () => {
     await bianchi.signIn(page, baseURL, "Giulia");
     const bodies = recordBodies(page);
     await page.goto(detailPath(id, "2026-10-20"));
-    await expect(h1(page, NOT_ANYMORE)).toBeVisible();
+    await expect(h1(page, "Occupato · Paolo")).toBeVisible();
     const html = await serverHtml(page, detailPath(id, "2026-10-20"));
     const shown = await page.content();
     const network = await bodies();

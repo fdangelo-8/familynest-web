@@ -47,6 +47,7 @@ import {
   whoText,
 } from "./detail-model";
 import { EditEventSheet, type EditFocus } from "./EditEventSheet";
+import { MaskedEventContent, MaskedEventPage } from "./OccupiedView";
 import {
   capitalizeFirst,
   formatDayHeading,
@@ -259,13 +260,20 @@ export function EventDetailBody({
     !state.link.isImported ||
     state.occurrence.authorMemberId === state.meId;
 
+  const masked = state.status === "masked";
+
   // After a «Riprova» that worked, the focus goes to the top of the detail.
+  // The page «occupato» also takes it once read, unless the person has already
+  // put it somewhere («Indietro»).
   useEffect(() => {
-    if (ready && retried.current) {
+    if (!ready && !masked) return;
+    const lost =
+      !document.activeElement || document.activeElement === document.body;
+    if (retried.current || (masked && variant === "page" && lost)) {
       retried.current = false;
       headRef.current?.focus();
     }
-  }, [ready]);
+  }, [ready, masked, variant]);
 
   const handleSaved = useCallback(
     async (saved: { id: string; day: string; alsoOnRetry?: AlsoOnRetry }) => {
@@ -431,6 +439,28 @@ export function EventDetailBody({
         />
       ) : null}
 
+      {state.status === "masked" && page ? (
+        <MaskedEventPage
+          headRef={setHead}
+          startsAt={state.startsAt}
+          endsAt={state.endsAt}
+          authorName={state.authorName}
+        />
+      ) : null}
+
+      {state.status === "masked" && !page ? (
+        <div className="impegno" data-testid="impegno-occupato-pannello">
+          <p ref={setHead} className="t-corpo t-secondario" tabIndex={-1}>
+            {panelDay(toDayKey(state.startsAt), now)}
+          </p>
+          <MaskedEventContent
+            startsAt={state.startsAt}
+            endsAt={state.endsAt}
+            authorName={state.authorName}
+          />
+        </div>
+      ) : null}
+
       {state.status === "ready" ? (
         <DetailBody
           variant={variant}
@@ -529,7 +559,12 @@ export function EventDetailBody({
 
   const reading = state.status === "loading";
   return children({
-    title: state.status === "ready" ? state.occurrence.title : null,
+    title:
+      state.status === "ready"
+        ? state.occurrence.title
+        : state.status === "masked"
+          ? maskedTitle(state.authorName)
+          : null,
     body,
     edit: reading || (ready && canEdit) ? { ready, open: openEdit } : null,
     remove:

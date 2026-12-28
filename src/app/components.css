@@ -11489,6 +11489,10 @@ a.lista-ingresso__passo:active {
 .impegno__occupato-azione {
   margin-top: var(--space-6);
 }
+/* Sotto l'h1 il testo sta a 8 px, come giorno e orari (#1072) */
+.impegno__titolo + .impegno-occupato {
+  margin-top: var(--space-2);
+}
 
 /* Scheletro (spec grafica §3): titolo (barra alta 36, larga 60%), giorno (alta
    25, larga 80%), poi tre righe con l'etichetta (12) e il valore (22). Le barre
@@ -16600,6 +16604,10 @@ html[data-splash="lunga"] .splash,
   .guscio--pannello .fascia-oggi__scena {
     display: none;
   }
+}
+/* «Occupato» nel pannello (#1072): sotto la riga del giorno, a 24 px */
+.pannello__corpo .impegno-occupato {
+  margin-top: var(--space-6);
 }
 
 /* Barra in alto e piede accanto al pannello: il titolo resta intero, «Cerca»

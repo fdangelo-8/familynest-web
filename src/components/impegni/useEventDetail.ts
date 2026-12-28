@@ -4,7 +4,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   getEventCalendarLink,
+  readOccurrenceView,
   type EventCalendarLink,
+  type MaskedOccurrence,
 } from "@/lib/household-events";
 import { createClient } from "@/lib/supabase/client";
 import type { Database } from "@/types/database";
@@ -22,6 +24,8 @@ export type DetailState =
   | { status: "error" }
   /** No such event for this reader: gone, not visible, or not an occurrence */
   | { status: "missing" }
+  /** The reader sees only that the author is busy («occupato», #1072) */
+  | ({ status: "masked" } & MaskedOccurrence)
   | {
       status: "ready";
       occurrence: EventOccurrence;
@@ -46,6 +50,7 @@ type Read =
       alsoOnTarget: AlsoOnTarget | null;
     }
   | { kind: "missing" }
+  | ({ kind: "masked" } & MaskedOccurrence)
   | { kind: "error" };
 
 async function readMembers(
@@ -79,18 +84,26 @@ async function read(
   day: string | null,
 ): Promise<Read> {
   try {
-    const [occurrence, people, link, target] = await Promise.all([
-      readDetailOccurrence(supabase, id, day),
+    const [view, people, link, target] = await Promise.all([
+      readOccurrenceView(
+        id,
+        day,
+        () => readDetailOccurrence(supabase, id, day),
+        supabase,
+      ),
       readMembers(supabase),
       getEventCalendarLink(id, supabase),
       readAlsoOnTarget(supabase),
     ]);
-    if (!occurrence.ok || !people) return { kind: "error" };
-    if (!occurrence.occurrence) return { kind: "missing" };
+    if (view.kind === "error") return { kind: "error" };
+    // «Occupato» needs nothing else of what was read beside it.
+    if (view.kind === "masked") return view;
+    if (!people) return { kind: "error" };
+    if (view.kind === "none") return { kind: "missing" };
     if (!link.ok || target === "error") return { kind: "error" };
     return {
       kind: "ok",
-      occurrence: occurrence.occurrence,
+      occurrence: view.occurrence,
       members: people.members,
       meId: people.meId,
       link: link.link,
@@ -166,6 +179,13 @@ export function useEventDetail(
           meId: result.meId,
           link: result.link,
           alsoOnTarget: result.alsoOnTarget,
+        });
+      } else if (result.kind === "masked") {
+        setState({
+          status: "masked",
+          startsAt: result.startsAt,
+          endsAt: result.endsAt,
+          authorName: result.authorName,
         });
       } else {
         setState({ status: result.kind });

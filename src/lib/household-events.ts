@@ -524,6 +524,82 @@ export async function getEventOccurrence(
   return occurrence ? { ok: true, occurrence } : { ok: false };
 }
 
+/** What a private event says to who cannot see it (#824): nothing else. */
+export type MaskedOccurrence = {
+  startsAt: string;
+  endsAt: string;
+  authorName: string;
+};
+
+/** What the reader may see of one occurrence (#1072). */
+export type OccurrenceView<T> =
+  | { kind: "full"; occurrence: T }
+  | ({ kind: "masked" } & MaskedOccurrence)
+  /** No such event for this reader: gone, not visible, or not an occurrence */
+  | { kind: "none" }
+  /** A reading failed. No detail on purpose. */
+  | { kind: "error" };
+
+/**
+ * The only reading of «one occurrence, whatever the reader may see of it», for
+ * A3, the panel of Oggi and the Calendar. `readFull` is the reading of the
+ * event seen in full (`get_event_occurrence`, with the columns the caller
+ * needs); only when it gives nothing, `get_masked_event_occurrence` says if in
+ * that time the author is busy. `id` may also be the `masked_id` of a row of
+ * `list_calendar_events`, which needs the day. Never throws: a failed reading
+ * or a row with something missing is `error`, never `none`.
+ */
+export async function readOccurrenceView<T>(
+  id: string,
+  day: string | null,
+  readFull: () => Promise<{ ok: true; occurrence: T | null } | { ok: false }>,
+  client?: SupabaseClient<Database>,
+): Promise<OccurrenceView<T>> {
+  if (!UUID.test(id)) return { kind: "none" };
+  const validDay = typeof day === "string" && isValidDayKey(day) ? day : null;
+  try {
+    const full = await readFull();
+    if (!full.ok) return { kind: "error" };
+    if (full.occurrence) {
+      return { kind: "full", occurrence: full.occurrence };
+    }
+
+    const supabase = client ?? createBrowserClient();
+    const { data, error } = await supabase.rpc("get_masked_event_occurrence", {
+      p_id: id,
+      ...(validDay ? { p_day: validDay } : {}),
+    });
+    if (error || !Array.isArray(data)) return { kind: "error" };
+    // The generated types say non-null; the name of the author may be missing.
+    const row = (data as unknown[])[0] as
+      | {
+          starts_at?: unknown;
+          ends_at?: unknown;
+          author_name?: unknown;
+          is_masked?: unknown;
+        }
+      | undefined;
+    if (!row) return { kind: "none" };
+    if (
+      row.is_masked !== true ||
+      typeof row.starts_at !== "string" ||
+      typeof row.ends_at !== "string" ||
+      typeof row.author_name !== "string" ||
+      row.author_name === ""
+    ) {
+      return { kind: "error" };
+    }
+    return {
+      kind: "masked",
+      startsAt: row.starts_at,
+      endsAt: row.ends_at,
+      authorName: row.author_name,
+    };
+  } catch {
+    return { kind: "error" };
+  }
+}
+
 /**
  * Where an event comes from, as the database says it to the reader (#34,
  * §15 and §16). `isImported` is told to everybody (it makes the event

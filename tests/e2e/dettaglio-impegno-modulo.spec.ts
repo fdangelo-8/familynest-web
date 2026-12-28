@@ -453,7 +453,9 @@ test.describe("chi può cambiare cosa", () => {
 
     await switchTo(page, baseURL, bianchi, "Giulia");
     await page.goto(detailPath(id, "2026-10-25"));
-    await expect(h1(page, "Questo impegno non c'è più")).toBeVisible();
+    // Since #1072 who is left out sees only that the author is busy.
+    await expect(h1(page, "Occupato · Paolo")).toBeVisible();
+    await expect(page.getByRole("main")).not.toContainText("Pranzo da nonna");
   });
 
   test("CA-33: se chi l'ha creato non è più nel Nest, la frase lo dice e resta così", async ({
