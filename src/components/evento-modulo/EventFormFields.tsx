@@ -11,8 +11,6 @@ import {
   TimeField,
 } from "@/components/ui/Field/Field";
 import { Icon, type IconName } from "@/components/ui/Icon/Icon";
-import { cx } from "@/components/ui/cx";
-import { Toggle } from "@/components/ui/Toggle/Toggle";
 import type { EventVisibility } from "@/lib/calendar";
 import {
   NOTES_MAX_LENGTH,
@@ -56,25 +54,11 @@ export type EventFormFieldsProps = {
    * this sentence says where it is changed («Si cambia su Google»).
    */
   readOnlyDetails?: { text: string };
-  /** The row «Anche su …» after «Chi lo vede» (#34, §16); missing = no row */
-  alsoOn?: AlsoOnRow;
   /**
    * Leaves «La porta» out (the new event of Aggiungi, #333): the event is
    * saved without an escort. «Modifica impegno» never sets it.
    */
   hideEscort?: boolean;
-};
-
-export type AlsoOnRow = {
-  /** «Anche su Google» */
-  title: string;
-  /** «Nel calendario Personale», or the warning when `warning` is true */
-  info: string;
-  checked: boolean;
-  disabled: boolean;
-  /** The info is a warning (the account needs «Ricollega») */
-  warning: boolean;
-  onChange: (checked: boolean) => void;
 };
 
 const VISIBILITY_CHOICES: ReadonlyArray<{
@@ -200,11 +184,9 @@ export function EventFormFields({
   visibilityText,
   peopleLockedText,
   readOnlyDetails,
-  alsoOn,
   hideEscort = false,
 }: EventFormFieldsProps) {
   const detailsLocked = readOnlyDetails !== undefined;
-  const alsoOnInfoId = `${idPrefix}-anche-su-info`;
   const id = (key: FieldKey) => fieldId(idPrefix, key);
   const visibilityTextId = `${idPrefix}-vede-aiuto`;
   const lockedTextId = `${idPrefix}-persone-aiuto`;
@@ -368,31 +350,6 @@ export function EventFormFields({
           {visibilityText}
         </p>
       </div>
-
-      {alsoOn ? (
-        <div className="riga-lista riga-lista--senza-inizio">
-          <span className="riga-lista__testo">
-            <span className="riga-lista__titolo">{alsoOn.title}</span>
-            <span
-              className={cx(
-                "riga-lista__info",
-                alsoOn.warning && "riga-lista__info--allerta",
-              )}
-              id={alsoOnInfoId}
-            >
-              {alsoOn.info}
-            </span>
-          </span>
-          <Toggle
-            checked={alsoOn.checked}
-            disabled={alsoOn.disabled}
-            onChange={alsoOn.onChange}
-            aria-label={alsoOn.title}
-            aria-describedby={alsoOnInfoId}
-            data-testid="impegno-anche-su"
-          />
-        </div>
-      ) : null}
 
       <TextField
         multiline

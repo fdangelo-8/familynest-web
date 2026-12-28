@@ -1,6 +1,11 @@
 // Generated from the approved mockup sprites (Lucide 0.460.0). 'stethoscope' is excluded (decision D1).
 // Inner SVG markup is static and trusted: it never contains user data.
 export const ICON_PATHS = {
+  // Signs of the linked services (A12 #545), drawn on the boards: not the marks.
+  google:
+    '<path d="M18.7 5.3A9.5 9.5 0 1 0 21.45 11H12v3.5h4.9A5.5 5.5 0 1 1 15.9 8.1Z" />',
+  outlook:
+    '<path d="M4 7.5a2 2 0 0 1 1.75-2l12-1.5A2 2 0 0 1 20 6v12a2 2 0 0 1-2.25 2l-12-1.5A2 2 0 0 1 4 16.5Z" /> <path d="M12 4.75v14.5" /> <path d="M4 12h16" />',
   apple:
     '<path d="M12 20.94c1.5 0 2.75 1.06 4 1.06 3 0 6-8 6-12.22A4.91 4.91 0 0 0 17 5c-2.22 0-4 1.44-5 2-1-.56-2.78-2-5-2a4.9 4.9 0 0 0-5 4.78C2 14 5 22 8 22c1.25 0 2.5-1.06 4-1.06Z" /> <path d="M10 2c1 .5 2 2 2 5" />',
   "arrow-down": '<path d="M12 5v14" /> <path d="m19 12-7 7-7-7" />',

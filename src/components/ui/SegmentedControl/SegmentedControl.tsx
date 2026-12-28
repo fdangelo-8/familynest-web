@@ -24,6 +24,11 @@ export type SegmentedControlProps<T extends string> = {
   onChange: (value: T) => void;
   /** `id` of a text that describes the group (`aria-describedby`) */
   describedBy?: string;
+  /**
+   * Cannot be used now but stays reachable by the keyboard (`aria-disabled`
+   * on every option): taps do nothing
+   */
+  inactive?: boolean;
   /** White-on-paper variant (`.selettore--carta`) */
   paper?: boolean;
   className?: string;
@@ -36,6 +41,7 @@ export function SegmentedControl<T extends string>({
   onChange,
   paper,
   describedBy,
+  inactive,
   className,
   "aria-label": ariaLabel,
   "data-testid": testId,
@@ -55,8 +61,8 @@ export function SegmentedControl<T extends string>({
           className="selettore__voce"
           aria-pressed={option.value === value}
           disabled={option.disabled}
-          aria-disabled={option.disabled ? true : undefined}
-          onClick={() => onChange(option.value)}
+          aria-disabled={option.disabled || inactive ? true : undefined}
+          onClick={inactive ? undefined : () => onChange(option.value)}
         >
           {option.icon ? <Icon name={option.icon} size="s" /> : null}
           {option.label}

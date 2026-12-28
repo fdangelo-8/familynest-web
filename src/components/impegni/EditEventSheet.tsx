@@ -14,7 +14,6 @@ import type { DetailOccurrence as EventOccurrence } from "./occurrence";
 import {
   EventFormFields,
   focusField,
-  type AlsoOnRow,
 } from "@/components/evento-modulo/EventFormFields";
 import {
   ERROR_TEXTS,
@@ -27,12 +26,7 @@ import {
   type FieldKey,
   type FormErrors,
 } from "@/components/evento-modulo/model";
-import {
-  saveImportedVisibility,
-  setAlsoOn,
-  type AlsoOnRetry,
-  type AlsoOnTarget,
-} from "./also-on";
+import { saveImportedVisibility } from "./imported-visibility";
 import {
   allDialogText,
   choiceDialogText,
@@ -55,7 +49,6 @@ import {
 
 const m = it.impegno;
 const SAVE_FAILED = m.saveFailed;
-const ALSO_ON_FAILED = m.alsoOnSendFailed;
 
 type Times = { start: Date; end: Date };
 
@@ -76,8 +69,6 @@ export type EditEventSheetProps = {
   meId: string;
   /** Where the event comes from: an imported one changes only «Chi lo vede» */
   link: EventCalendarLink;
-  /** The calendar of «Dove vanno i nuovi impegni» of the signed-in user */
-  alsoOnTarget: AlsoOnTarget | null;
   now: Instant;
   /** Field that gets the focus when the sheet opens; the title if missing */
   focusOn?: EditFocus;
@@ -85,12 +76,7 @@ export type EditEventSheetProps = {
    * The change is saved. The page reads the occurrence again, updates the
    * address and shows the toast; the sheet leaves when this resolves.
    */
-  onSaved: (saved: {
-    id: string;
-    day: string;
-    /** The event is saved but «Anche su» failed: the page offers «Riprova» */
-    alsoOnRetry?: AlsoOnRetry;
-  }) => Promise<void>;
+  onSaved: (saved: { id: string; day: string }) => Promise<void>;
   /** The event turned out to be gone (deleted by someone else) */
   onMissing: () => void;
 };
@@ -111,7 +97,6 @@ function EditEventSheetOpen({
   members,
   meId,
   link,
-  alsoOnTarget,
   now,
   focusOn,
   onSaved,
@@ -130,7 +115,6 @@ function EditEventSheetOpen({
   const [saving, setSaving] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [dialog, setDialog] = useState<DialogState | null>(null);
-  const [alsoOnChecked, setAlsoOnChecked] = useState(link.isSent);
   const busy = useRef(false);
   // Field that gets the focus when the dialog above the form has left.
   const pendingFocus = useRef<FieldKey | null>(null);
@@ -145,30 +129,6 @@ function EditEventSheetOpen({
   const isAuthor = occurrence.authorMemberId === meId;
   const authorName = author?.name ?? null;
   const imported = link.isImported;
-  const alsoOnChanged = alsoOnChecked !== link.isSent;
-
-  // «Anche su …»: only the author, only for an event born here, and only with
-  // a calendar chosen in «Dove vanno i nuovi impegni» (or a copy to take back).
-  const alsoOnProvider = link.isSent
-    ? (link.providerLabel ?? alsoOnTarget?.providerLabel ?? null)
-    : (alsoOnTarget?.providerLabel ?? null);
-  const alsoOnCalendar = link.isSent
-    ? (link.calendarName ?? alsoOnTarget?.calendarName ?? null)
-    : (alsoOnTarget?.calendarName ?? null);
-  const alsoOnBroken = alsoOnTarget?.broken === true;
-  const alsoOnRow: AlsoOnRow | undefined =
-    isAuthor && !imported && alsoOnProvider && alsoOnCalendar
-      ? {
-          title: t(m.alsoOnTitle, { provider: alsoOnProvider }),
-          info: alsoOnBroken
-            ? t(m.alsoOnBroken, { provider: alsoOnProvider })
-            : t(m.alsoOnCalendar, { calendar: alsoOnCalendar }),
-          checked: alsoOnChecked,
-          disabled: alsoOnBroken || saving,
-          warning: alsoOnBroken,
-          onChange: setAlsoOnChecked,
-        }
-      : undefined;
 
   const change = (patch: Partial<EventFormValues>) =>
     setValues((current) => ({ ...current, ...patch }));
@@ -176,10 +136,9 @@ function EditEventSheetOpen({
   /** Tells what a save outcome means for the form. */
   async function settle(
     outcome: SaveOutcome,
-    alsoOnRetry?: AlsoOnRetry,
   ): Promise<"done" | "field" | "failed"> {
     if (outcome.ok) {
-      await onSaved({ id: outcome.id, day: outcome.day, alsoOnRetry });
+      await onSaved({ id: outcome.id, day: outcome.day });
       setLeaving(true);
       return "done";
     }
@@ -205,15 +164,8 @@ function EditEventSheetOpen({
     }
   }
 
-  /**
-   * Saves the form and then sends or takes back the copy of «Anche su». The
-   * save stays valid if only «Anche su» fails: `retry` then says what to send
-   * again (never the event itself).
-   */
-  async function saveWithAlsoOn(
-    scope: SaveScope,
-    times: Times,
-  ): Promise<{ outcome: SaveOutcome; retry?: AlsoOnRetry }> {
+  /** Saves the form; a field of «Da verificare» changed here is confirmed. */
+  async function save(scope: SaveScope, times: Times): Promise<SaveOutcome> {
     const outcome = await saveEvent(
       supabase(),
       occurrence,
@@ -229,35 +181,14 @@ function EditEventSheetOpen({
         await confirmFields(supabase(), outcome.id, fields);
       }
     }
-    // Without the row there is nothing to send. A split of the series gives a
-    // new event: it follows the switch even if the switch did not change.
-    const split = outcome.ok && outcome.id !== occurrence.id;
-    if (!outcome.ok || !alsoOnRow || !(alsoOnChanged || split)) {
-      return { outcome };
-    }
-    const calls = [{ id: outcome.id, enabled: alsoOnChecked }];
-    // Switched off while the series split: the copy of the old series goes too.
-    if (split && !alsoOnChecked) {
-      calls.push({ id: occurrence.id, enabled: false });
-    }
-    const retry: AlsoOnRetry = {
-      calls,
-      providerLabel: alsoOnProvider ?? m.externalCalendar,
-    };
-    for (const call of calls) {
-      if (!(await setAlsoOn(supabase(), call.id, call.enabled))) {
-        return { outcome, retry };
-      }
-    }
-    return { outcome };
+    return outcome;
   }
 
   async function saveNow(scope: SaveScope, times: Times) {
     if (busy.current) return;
     busy.current = true;
     setSaving(true);
-    const { outcome, retry } = await saveWithAlsoOn(scope, times);
-    const result = await settle(outcome, retry);
+    const result = await settle(await save(scope, times));
     if (result === "done") return; // stays busy until the sheet has left
     busy.current = false;
     setSaving(false);
@@ -269,25 +200,8 @@ function EditEventSheetOpen({
   }
 
   async function saveInDialog(scope: SaveScope, times: Times) {
-    const { outcome, retry } = await saveWithAlsoOn(scope, times);
-    const result = await settle(outcome, retry);
+    const result = await settle(await save(scope, times));
     return result === "failed" ? false : undefined;
-  }
-
-  /** Only the switch of «Anche su» changed: nothing of the event is saved. */
-  async function saveAlsoOnOnly() {
-    busy.current = true;
-    setSaving(true);
-    const sent = await setAlsoOn(supabase(), occurrence.id, alsoOnChecked);
-    const result = await settle(
-      sent
-        ? { ok: true, id: occurrence.id, day: occurrence.occurrenceDate }
-        : { ok: false, reason: "failed" },
-    );
-    if (result === "done") return;
-    busy.current = false;
-    setSaving(false);
-    if (result === "failed") setAlertText(ALSO_ON_FAILED);
   }
 
   /** An imported event: only «Chi lo vede» goes to the database. */
@@ -340,8 +254,7 @@ function EditEventSheetOpen({
 
     const kind = classifySave(occurrence, initial, values, members);
     if (kind.kind === "none") {
-      if (alsoOnChanged) void saveAlsoOnOnly();
-      else setLeaving(true);
+      setLeaving(true);
     } else if (kind.kind === "direct") {
       void saveNow("following", times);
     } else if (kind.kind === "choice") {
@@ -469,7 +382,6 @@ function EditEventSheetOpen({
                   }
                 : undefined
             }
-            alsoOn={alsoOnRow}
           />
           {alertText ? (
             <Alert variant="errore" data-testid="impegno-errore">

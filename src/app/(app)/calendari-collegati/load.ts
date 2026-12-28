@@ -1,67 +1,90 @@
 import {
-  calendarInitial,
+  PROVIDER_NAME,
   sortCalendars,
-  type AccountItem,
-  type CalendarItem,
+  type AccountDetail,
+  type AccountRow,
+  type ProviderKey,
 } from "@/components/calendari-collegati/model";
 import {
   atText,
   sinceText,
+  updatedAgo,
   updatedText,
 } from "@/components/calendari-collegati/times";
+import { brandText, messages } from "@/lib/brand";
 import { formatTime } from "@/lib/datetime";
+import { plural } from "@/lib/i18n";
 import { createClient } from "@/lib/supabase/server";
 import { narrowVisibility } from "@/lib/visibility";
 
 /*
- * Reads «Calendari collegati» (#34, #35) with the adult's own session, so the
+ * Reads «Calendari collegati» (A12, #545) with the adult's own session, so the
  * rules of the database apply: only the adult's own accounts and calendars
  * come back, never the credentials (those columns cannot be read with this
- * session), never those of other adults.
- *
- * Only what the page shows leaves the server. Of the other adults only the
- * first name leaves, for the help text of «Occupato»; no id, no mail.
+ * session). Of the other adults only what `household_member_calendars()`
+ * gives (never their «Solo io») and their first name; no id, no mail.
  */
 
 /** A synchronisation older than this is redone when the page opens (#34 §7). */
 export const STALE_AFTER_MS = 5 * 60_000;
-const SILENT_AFTER_MS = 24 * 60 * 60_000;
 
-export type PageData = {
-  myName: string;
-  /** First names of the other adults who have an account */
-  others: string[];
-  accounts: AccountItem[];
-  /** Accounts whose last synchronisation is older than five minutes */
-  staleAccountIds: string[];
-  /** «15:40»: when this page was read (for the offline notice) */
-  loadedAt: string;
-  /** Mail of the account of `alreadyLinkedProvider` touched last (the one the adult just linked again) */
-  alreadyLinkedEmail: string | null;
-};
+const texts = messages.calendariCollegati;
 
-export type Loaded = { ok: true; data: PageData } | { ok: false };
+type Supabase = Awaited<ReturnType<typeof createClient>>;
 
-export async function loadLinkedCalendars(
-  fallbackName: string,
-  alreadyLinkedProvider: string | null = null,
-): Promise<Loaded> {
-  const supabase = await createClient();
-  const now = new Date();
-
+/** The signed-in adult and their Nest, or null. */
+async function who(supabase: Supabase) {
   const [userResult, householdResult] = await Promise.all([
     supabase.auth.getUser(),
     supabase.rpc("current_household_id"),
   ]);
   const user = userResult.data.user;
-  if (userResult.error || !user) return { ok: false };
-  if (householdResult.error || !householdResult.data) return { ok: false };
+  if (userResult.error || !user) return null;
+  if (householdResult.error || !householdResult.data) return null;
+  return { userId: user.id, householdId: householdResult.data };
+}
 
-  const [members, accounts, calendars] = await Promise.all([
-    supabase
-      .from("household_members")
-      .select("name, kind, user_id")
-      .eq("household_id", householdResult.data),
+const accountTitle = (provider: ProviderKey, name: string) =>
+  brandText(texts.accountTitle, { provider: PROVIDER_NAME[provider], name });
+
+function reconnectText(
+  account: {
+    provider: ProviderKey;
+    status: string;
+    failing_since: string | null;
+  },
+  name: string,
+  now: Date,
+): string | null {
+  if (account.status !== "reconnect") return null;
+  return brandText(texts.reconnectNotice, {
+    provider: PROVIDER_NAME[account.provider],
+    name,
+    when: atText(account.failing_since ?? now.toISOString(), now),
+  });
+}
+
+export type ListData = {
+  accounts: AccountRow[];
+  titled: string[];
+  busy: string[];
+  stale: boolean;
+  loadedAt: string;
+  alreadyLinkedEmail: string | null;
+};
+
+export type Loaded<T> = { ok: true; data: T } | { ok: false };
+
+export async function loadLinkedCalendars(
+  fallbackName: string,
+  alreadyLinkedProvider: string | null = null,
+): Promise<Loaded<ListData>> {
+  const supabase = await createClient();
+  const now = new Date();
+  const me = await who(supabase);
+  if (!me) return { ok: false };
+
+  const [accounts, calendars, shared] = await Promise.all([
     supabase
       .from("calendar_accounts")
       .select(
@@ -69,39 +92,26 @@ export async function loadLinkedCalendars(
       )
       .order("connected_at", { ascending: true })
       .order("id", { ascending: true }),
-    supabase
-      .from("external_calendars")
-      .select(
-        "id, account_id, name, is_primary, is_read_only, is_enabled, direction, visibility, counts_for_free_time, weekdays_only, is_new_events_target, last_synced_at, failing_since",
-      ),
+    supabase.from("external_calendars").select("account_id, is_enabled"),
+    supabase.rpc("household_member_calendars"),
   ]);
-  if (members.error || accounts.error || calendars.error) return { ok: false };
+  if (accounts.error || calendars.error || shared.error) return { ok: false };
 
-  const me = members.data.find((m) => m.user_id === user.id);
-  const others = members.data
-    .filter((m) => m.kind === "adult" && m.user_id && m.user_id !== user.id)
-    .map((m) => m.name);
+  // Only my name and the names of those who have a calendar to show.
+  const others = [...new Set(shared.data.map((row) => row.member_id))];
+  const filter = [`user_id.eq.${me.userId}`];
+  if (others.length > 0) filter.push(`id.in.(${others.join(",")})`);
+  const members = await supabase
+    .from("household_members")
+    .select("id, name, user_id")
+    .eq("household_id", me.householdId)
+    .or(filter.join(","));
+  if (members.error) return { ok: false };
+  const mine = members.data.find((m) => m.user_id === me.userId);
+  const myName = mine?.name ?? fallbackName;
 
-  const staleAccountIds: string[] = [];
-  const items = accounts.data.map((account): AccountItem => {
-    const own: CalendarItem[] = calendars.data
-      .filter((c) => c.account_id === account.id)
-      .map((c) => ({
-        id: c.id,
-        name: c.name,
-        initial: calendarInitial(c.name, account.provider),
-        isPrimary: c.is_primary,
-        isReadOnly: c.is_read_only,
-        isEnabled: c.is_enabled,
-        direction: c.direction,
-        visibility: narrowVisibility(c.visibility),
-        countsForFreeTime: c.counts_for_free_time,
-        weekdaysOnly: c.weekdays_only,
-        isTarget: c.is_new_events_target,
-        failingSince: c.failing_since ? sinceText(c.failing_since, now) : null,
-        lastSynced: c.last_synced_at ? atText(c.last_synced_at, now) : null,
-      }));
-
+  let stale = false;
+  const rows = accounts.data.map((account): AccountRow => {
     const last = account.last_synced_at
       ? Date.parse(account.last_synced_at)
       : null;
@@ -109,30 +119,57 @@ export async function loadLinkedCalendars(
       account.status !== "reconnect" &&
       (last === null || now.getTime() - last >= STALE_AFTER_MS)
     ) {
-      staleAccountIds.push(account.id);
+      stale = true;
     }
-    const silentSince = account.failing_since
-      ? Date.parse(account.failing_since)
-      : null;
-
+    const count = calendars.data.filter(
+      (c) => c.account_id === account.id && c.is_enabled,
+    ).length;
+    let line: string;
+    if (account.status === "reconnect") {
+      line = texts.reconnectLine;
+    } else if (account.status === "temporary_error") {
+      const provider = PROVIDER_NAME[account.provider];
+      line = account.last_synced_at
+        ? brandText(texts.lateLineUpdated, {
+            provider,
+            when: updatedText(account.last_synced_at, now),
+          })
+        : brandText(texts.lateLine, { provider });
+    } else {
+      line = brandText(texts.accountLine, {
+        calendars: plural(texts.calendars, count),
+        updated: updatedAgo(account.last_synced_at, now),
+      });
+    }
     return {
       id: account.id,
       provider: account.provider,
-      email: account.email,
+      title: accountTitle(account.provider, myName),
+      line,
       status: account.status,
-      failingSince: account.failing_since
-        ? sinceText(account.failing_since, now)
-        : null,
-      silentForDay:
-        account.status === "temporary_error" &&
-        silentSince !== null &&
-        now.getTime() - silentSince >= SILENT_AFTER_MS,
-      updatedAt: account.last_synced_at
-        ? updatedText(account.last_synced_at, now)
-        : null,
-      calendars: sortCalendars(own),
+      reconnectText: reconnectText(account, myName, now),
     };
   });
+
+  // Mine first, then the others, each in the order of the database.
+  const ordered = [
+    ...shared.data.filter((row) => row.member_id === mine?.id),
+    ...shared.data.filter((row) => row.member_id !== mine?.id),
+  ];
+  const seenBy = (visibility: "household" | "busy") =>
+    ordered
+      .filter((row) => row.visibility === visibility)
+      .flatMap((row) => {
+        const name = members.data.find((m) => m.id === row.member_id)?.name;
+        return name
+          ? [
+              brandText(texts.calendarOf, {
+                calendar: row.calendar_name,
+                name,
+              }),
+            ]
+          : [];
+      });
 
   const touched = accounts.data
     .filter((a) => a.provider === alreadyLinkedProvider)
@@ -141,12 +178,84 @@ export async function loadLinkedCalendars(
   return {
     ok: true,
     data: {
-      alreadyLinkedEmail: touched?.email ?? null,
-      myName: me?.name ?? fallbackName,
-      others,
-      accounts: items,
-      staleAccountIds,
+      accounts: rows,
+      titled: seenBy("household"),
+      busy: seenBy("busy"),
+      stale,
       loadedAt: formatTime(now),
+      alreadyLinkedEmail: touched?.email ?? null,
+    },
+  };
+}
+
+export type AccountData = { account: AccountDetail; loadedAt: string };
+
+/**
+ * One account of the adult. `data: null` when there is no such account for
+ * them (wrong id, removed, of another adult or Nest): the same answer for all.
+ */
+export async function loadAccount(
+  accountId: string,
+  fallbackName: string,
+): Promise<Loaded<AccountData | null>> {
+  if (
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+      accountId,
+    )
+  ) {
+    return { ok: true, data: null };
+  }
+  const supabase = await createClient();
+  const now = new Date();
+  const me = await who(supabase);
+  if (!me) return { ok: false };
+
+  const [account, calendars, member] = await Promise.all([
+    supabase
+      .from("calendar_accounts")
+      .select("id, provider, email, status, failing_since, last_synced_at")
+      .eq("id", accountId)
+      .maybeSingle(),
+    supabase
+      .from("external_calendars")
+      .select("id, name, is_primary, is_enabled, visibility, failing_since")
+      .eq("account_id", accountId),
+    supabase
+      .from("household_members")
+      .select("name")
+      .eq("household_id", me.householdId)
+      .eq("user_id", me.userId)
+      .maybeSingle(),
+  ]);
+  if (account.error || calendars.error || member.error) return { ok: false };
+  if (!account.data) return { ok: true, data: null };
+
+  const row = account.data;
+  const name = member.data?.name ?? fallbackName;
+  return {
+    ok: true,
+    data: {
+      loadedAt: formatTime(now),
+      account: {
+        id: row.id,
+        provider: row.provider,
+        title: accountTitle(row.provider, name),
+        email: row.email,
+        updated: updatedAgo(row.last_synced_at, now),
+        reconnectText: reconnectText(row, name, now),
+        calendars: sortCalendars(
+          calendars.data.map((c) => ({
+            id: c.id,
+            name: c.name,
+            isPrimary: c.is_primary,
+            isEnabled: c.is_enabled,
+            visibility: narrowVisibility(c.visibility),
+            failingSince: c.failing_since
+              ? sinceText(c.failing_since, now)
+              : null,
+          })),
+        ),
+      },
     },
   };
 }

@@ -47,13 +47,128 @@ export const it = {
     createdWith: "Lista creata con {app}",
   },
   calendariCollegati: {
-    intro: "Scegli quali calendari portare in {app} e cosa vedono gli altri.",
-    unlinkWithCalendars:
-      "Gli impegni di {names} spariscono da {app}. Su {provider} non cambia niente.",
+    title: "Calendari collegati",
+    accountPageTitle: "Account collegato",
+    // Only the example of the gallery of the design system reads these two.
     directionBoth:
       "Quello che crei su {provider} arriva qui, e puoi mandare su {provider} gli impegni di {app}.",
     directionIncoming:
       "Vedi i tuoi impegni{work}, ma {app} non scrive su {provider}.",
+    intro:
+      "Gli impegni che hai già su Google o Outlook compaiono nel calendario di casa, senza riscriverli. Li leggiamo soltanto.",
+    connected: "Collegati",
+    connectedCountSuffix: " account",
+    connectAnother: "Collega un altro calendario",
+    accountTitle: "{provider} di {name}",
+    calendars: {
+      zero: "Nessun calendario",
+      one: "1 calendario",
+      other: "{count} calendari",
+    },
+    accountLine: "{calendars} · {updated}",
+    accountSubtitle: "{email} · {updated}",
+    backToToday: "Torna a Oggi",
+    updatedNow: "aggiornato adesso",
+    updatedMinutes: {
+      one: "aggiornato 1 minuto fa",
+      other: "aggiornato {count} minuti fa",
+    },
+    updatedAt: "aggiornato {when}",
+    neverUpdated: "in attesa del primo aggiornamento",
+    todayAt: "oggi alle {time}",
+    yesterdayAt: "ieri alle {time}",
+    dateAt: "il {date} alle {time}",
+    sinceToday: "dalle {time}",
+    sinceYesterday: "da ieri alle {time}",
+    sinceDate: "dal {date} alle {time}",
+    sinceTodayShort: "alle {time}",
+    lateTag: "In ritardo",
+    lateLine: "{provider} non risponde: riproviamo ogni 15 minuti",
+    lateLineUpdated:
+      "{provider} non risponde: riproviamo ogni 15 minuti · ultimo aggiornamento {when}",
+    lateNote:
+      "Quando un calendario è in ritardo, nel calendario di casa compare una riga che lo dice: così nessuno si fida di un'ora vecchia.",
+    reconnectTag: "Da ricollegare",
+    reconnectLine: "Accesso scaduto",
+    reconnectNotice:
+      "{provider} di {name} non si aggiorna più: l'accesso è scaduto {when}. Gli impegni già arrivati restano.",
+    reconnectAction: "Collega di nuovo",
+    othersSection: "Come li vedono gli altri",
+    withTitle: "Con il titolo",
+    onlyBusy: "Solo come «occupato»",
+    calendarOf: "«{calendar}» di {name}",
+    othersNote: "Ognuno collega i suoi e decide come farli vedere.",
+    emptyTitle: "Nessun calendario collegato",
+    emptyText:
+      "Se hai già gli impegni di lavoro su Google o Outlook, collegali: compaiono qui e gli altri sanno quando sei occupato.",
+    emptyNote: "Si può fare anche dopo. Il resto funziona lo stesso.",
+    googleService: "Google Calendar",
+    outlookService: "Outlook",
+    googleLine: "Calendario personale",
+    outlookLine: "Lavoro e calendari condivisi",
+    beforeTitle: "Collega {service}",
+    beforeText: "Ti portiamo sulla pagina di {company} per l'accesso.",
+    beforeLabel: "Prima di andare, che cosa succede",
+    beforeReadTitle: "Leggiamo titolo, orario e luogo",
+    beforeReadText: "Dei calendari che scegli tu, dopo",
+    beforeNotReadTitle: "Non leggiamo invitati, note e allegati",
+    beforeNotReadText: "E non scriviamo niente su {service}",
+    beforeBusyTitle: "Parte come «solo occupato»",
+    beforeBusyText: "Gli altri non vedono i titoli finché non lo decidi tu",
+    beforeUnlinkTitle: "Lo scolleghi quando vuoi",
+    beforeUnlinkText: "E gli impegni spariscono da qui",
+    continueTo: "Continua su {company}",
+    passwordNote: "La password la scrivi solo sulla pagina di {company}.",
+    calendarsSection: "Quali calendari portare qui",
+    seesBusy: "Gli altri vedono solo «occupato»",
+    seesTitle: "Gli altri vedono il titolo",
+    seesNothing: "Gli altri non lo vedono",
+    notBrought: "Non portato",
+    failing: "Non si sincronizza {since}",
+    bring: "Porta {calendar}",
+    chooseHint: "Sotto scegli come lo vedono gli altri.",
+    howSeen: "Come si vede «{calendar}»",
+    segmentTitle: "Con il titolo",
+    segmentBusy: "Solo «occupato»",
+    readSection: "Che cosa leggiamo",
+    readLabel: "Leggiamo",
+    readValue: "Titolo, orario, luogo",
+    notReadLabel: "Non leggiamo",
+    notReadValue: "Invitati, note, allegati",
+    writeLabel: "Scriviamo",
+    writeValue: "Niente: è in sola lettura",
+    noCalendarsTitle: "Nessun calendario in questo account",
+    noCalendarsText:
+      "Crealo su {provider}: comparirà qui alla prossima sincronizzazione.",
+    unlink: "Scollega l'account {provider}",
+    unlinkTitle: "Scollegare «{email}»?",
+    unlinkAction: "Scollega",
+    unlinkError:
+      "Non siamo riusciti a scollegare l'account. Controlla la connessione e riprova.",
+    unlinkNothing: "Su {provider} non cambia niente.",
+    unlinkWithCalendars:
+      "Gli impegni di {names} spariscono da {app}. Su {provider} non cambia niente.",
+    saveError:
+      "Non siamo riusciti a salvare. Controlla la connessione e riprova.",
+    offlineText:
+      "Vedi i calendari aggiornati alle {time}; per collegarli o cambiarli serve la connessione.",
+    toastLinked: "collegato. Scegli quali calendari portare qui.",
+    toastRelinked: "ricollegato.",
+    toastAlready: "è già collegato.",
+    toastUnlinked: "scollegato.",
+    toastCalendarOff: "non è più sincronizzato.",
+    personalAccount: "Account personale",
+    workAccount: "Account di lavoro",
+    denied:
+      "Collegamento con <b>{provider}</b> annullato: senza il tuo permesso non possiamo leggere il calendario.",
+    noPermissionOutlook:
+      "Questo account Outlook non ha un calendario che possiamo leggere. Prova con un altro account o chiedi all'ufficio informatico.",
+    noPermissionGoogle:
+      "<b>{provider}</b> ci ha dato l'accesso all'account ma non al calendario. Riprova e lascia la spunta su «Calendario».",
+    limit:
+      "Hai già collegato 5 account, il massimo. Scollegane uno per aggiungerne un altro.",
+    failed:
+      "Non siamo riusciti a collegare <b>{provider}</b>. Controlla la connessione e riprova.",
     adminApproval:
       "Il tuo account di lavoro non permette di collegare app esterne a {name}. Chiedi a chi gestisce gli account in ufficio di approvare {app}, oppure collega un altro calendario.",
     notConfigured:
@@ -63,12 +178,6 @@ export const it = {
   },
   memberSheet: {
     accountIsAdult: "Chi usa {app} con il suo account è sempre un adulto.",
-  },
-  aggiungi: {
-    alsoOnReadFailed:
-      "Non riusciamo a caricare i tuoi calendari collegati: per ora l'impegno resta solo in {app}. Controlla la connessione e riprova.",
-    alsoOnLeft:
-      "Se chiudi, l'impegno resta solo in {app}. Puoi mandarlo a {provider} più tardi, da «Modifica» nel dettaglio dell'impegno.",
   },
   onboarding: {
     adminApproval:
@@ -764,16 +873,6 @@ export const it = {
     reminder120: "Due ore",
     reminder1440: "Il giorno",
     reminderMinutes: "{minutes} minuti",
-    // «Anche su» (copy on the external calendar)
-    alsoOnUpdated: "Anche su aggiornato",
-    alsoOnRetryFailed:
-      "Le modifiche sono salvate, ma non siamo riusciti a mandarle a {provider}. Controlla la connessione e riprova.",
-    alsoOnSendFailed:
-      "Non siamo riusciti a mandare l'impegno al calendario esterno. Controlla la connessione e riprova.",
-    alsoOnTitle: "Anche su {provider}",
-    alsoOnBroken:
-      "{provider} non si sincronizza: ricollegalo da Calendari collegati.",
-    alsoOnCalendar: "Nel calendario {calendar}",
     externalCalendar: "il calendario esterno",
     originCalendar: "il calendario di origine",
     thisCalendar: "il calendario",
