@@ -225,3 +225,7 @@ Costruiti il 20/12/2026 su `shared/liste-desideri-865` (`docs/specifiche/548-lis
 ## Riga «in ritardo» nel calendario (#1113)
 
 28/12/2026, `docs/design-in-ritardo-1113` (solo documentazione). Specifica grafica `docs/specifiche/1113-in-ritardo-grafica.md`. In coda a `componenti.md` c'è la sezione nuova «Riga «in ritardo» dei calendari collegati (#1113)», da costruire: `.ritardi-calendari`, `__riga`, `__riga--link`, `__testo`, `__freccia`. Fondo dell'avviso d'errore, icona del servizio di A12 (P1), freccia solo sulle righe dell'utente. Nessun token nuovo.
+
+## Barra in alto con poco spazio (#1099, #1121)
+
+28/12/2026, `docs/barra-alto-skill-1121` (solo documentazione). In `componenti.md` la riga di `DesktopBar` rimanda alla voce nuova «Barra in alto con poco spazio o testo al 200 %», che descrive quanto è su main con la PR #1120: si stringe «Cerca», poi il titolo va a capo tra le parole, poi le azioni vanno sotto, a destra; tolto il `nowrap` del titolo accanto al pannello di un'idea. Nessuna classe e nessun token nuovi.
