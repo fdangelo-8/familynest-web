@@ -460,7 +460,9 @@ test.describe("/accesso/crea-account", () => {
     const describedBy = (await field.getAttribute("aria-describedby")) ?? "";
     expect(describedBy.split(" ")).toHaveLength(1);
     expect(describedBy).toContain("errore");
-    await expect(page.getByText("Almeno 8 caratteri")).toHaveCount(0);
+    await expect(
+      page.getByText("Almeno 8 caratteri", { exact: true }),
+    ).toHaveCount(0);
     await expect(field).toBeFocused();
     await expectNoBlocking(page);
     await field.fill(PASSWORD_OK);

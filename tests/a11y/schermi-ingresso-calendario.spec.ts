@@ -178,8 +178,10 @@ async function touchProblems(page: Page): Promise<Problems> {
     // [data-contiguo]: a block of the day grid lower than 44 px that touches
     // another block of its column keeps its own area (spec of #538, section 7).
     // The isolated low blocks need the wider area of a shared class: #748.
+    // .consenso__link a: links inside the text of a tick, the "in linea"
+    // exception (spec of #553, section 4).
     const exceptions =
-      ".legale__link, .quadrato-nest--notte, .nav-alto__voce, .vista-giorno--giorno .blocco-orario[data-contiguo]";
+      ".legale__link, .consenso__link a, .quadrato-nest--notte, .nav-alto__voce, .vista-giorno--giorno .blocco-orario[data-contiguo]";
     const out = [];
     const seen = new Set();
     const grown = (el) => {
