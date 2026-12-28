@@ -311,7 +311,14 @@ export function UpcomingBlock({
 
 /* ---------- Starter list, summary ---------- */
 
-export function StarterList({ view }: { view: StarterView }) {
+export function StarterList({
+  view,
+  desktop = false,
+}: {
+  view: StarterView;
+  /** The box of the computer: the last line speaks of the box, not the list */
+  desktop?: boolean;
+}) {
   const titleId = useId();
   return (
     <section aria-labelledby={titleId}>
@@ -376,6 +383,11 @@ export function StarterList({ view }: { view: StarterView }) {
           );
         })}
       </ul>
+      {view.allDone ? (
+        <p className="lista-ingresso__fine">
+          {desktop ? it.starterEndComputer : it.starterEndPhone}
+        </p>
+      ) : null}
     </section>
   );
 }

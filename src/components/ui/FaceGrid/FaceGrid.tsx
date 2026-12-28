@@ -93,9 +93,7 @@ export function FaceGrid({
               <Icon name="plus" size="l" />
             </span>
             <span className="volti__nome">{addLabel}</span>
-            {addLine ? (
-              <span className="volti__riga">{addLine}</span>
-            ) : null}
+            {addLine ? <span className="volti__riga">{addLine}</span> : null}
           </button>
         </li>
       ) : null}

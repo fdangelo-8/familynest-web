@@ -6,7 +6,6 @@ import {
   useLayoutEffect,
   useMemo,
   useRef,
-  useState,
   type ReactNode,
 } from "react";
 import { useNowMinute } from "@/components/calendario/useNowMinute";
@@ -311,7 +310,7 @@ function OggiContent({ nowMs }: { nowMs: number }) {
         ? buildStarter({
             household: data.household,
             invites: data.invites,
-            isAdmin: data.people.isAdmin,
+            isCreator: data.people.isCreator,
             members: data.people.members,
             events: data.events,
             nowMs,
@@ -319,30 +318,23 @@ function OggiContent({ nowMs }: { nowMs: number }) {
         : null,
     [data, nowMs],
   );
-  const [completion, setCompletion] = useState<"idle" | "done" | "failed">(
-    "idle",
-  );
   const completing = useRef(false);
-  const starterAllDone = starter?.allDone === true;
+  const toComplete =
+    starter?.allDone === true && data?.household.starterCompletedAt === null;
   useEffect(() => {
-    if (!starterAllDone || completing.current) return;
+    if (!toComplete || completing.current) return;
     completing.current = true;
     void (async () => {
-      let closed = false;
-      try {
-        const { data: result, error } = await createClient().rpc(
-          "complete_starter_list",
-        );
-        closed = !error && result === true;
-      } catch {
-        closed = false;
-      }
       // A failure is silent: the list stays, and it is tried again next time.
-      setCompletion(closed ? "done" : "failed");
+      try {
+        await createClient().rpc("complete_starter_list");
+      } catch {
+        // Nothing to say.
+      }
     })();
-  }, [starterAllDone]);
-  const showStarter =
-    starter !== null && !(starter.allDone && completion !== "failed");
+  }, [toComplete]);
+  // A completed list stays for 24 hours (A21 #554): `buildStarter` decides.
+  const showStarter = starter !== null;
 
   const top = (
     <Top
@@ -498,7 +490,9 @@ function OggiContent({ nowMs }: { nowMs: number }) {
     />
   ) : null;
   const starterBlock =
-    showStarter && starter && !summary ? <StarterList view={starter} /> : null;
+    showStarter && starter && !summary ? (
+      <StarterList view={starter} desktop={desktop} />
+    ) : null;
   const panelOf: PanelOfRow | undefined = desktop
     ? (row) => {
         const target = row.href === null ? null : panelTargetOfHref(row.href);

@@ -1,72 +1,49 @@
 "use client";
 
-import { Brand, Claim, Stickers } from "@/components/accesso/parts";
 import { Button } from "@/components/ui/Button/Button";
 import { Skeleton, SkeletonGroup } from "@/components/ui/Skeleton/Skeleton";
-import { Assurances, Heading } from "./CalendarParts";
-import styles from "./onboarding.module.css";
+import { it } from "@/lib/i18n/messages/it";
+import { calendarPhrase } from "./CalendarParts";
+import { StepFooter, StepFrame } from "./StepFrame";
 
-function Providers() {
-  return (
-    <SkeletonGroup>
-      <Skeleton shape="riga" />
-      <Skeleton shape="riga" />
-    </SkeletonGroup>
-  );
-}
+const text = it.onboarding;
 
 /**
- * Shown while the page reads the linked accounts: title and assurances are
- * real, the provider rows are skeletons and the buttons wait. The steps and
- * the back arrow are not shown: they depend on who is here (administrator or
- * invited), which only the server knows. A client component because `Button`
- * builds its click handler.
+ * Shown while the page reads the linked accounts (A21 #554 §5.2): the bar is
+ * real, heading, rows and promises are bars and the button waits. The arrow
+ * depends on who is here, which only the server knows.
  */
 export function CalendarSkeleton() {
   return (
-    <main className={styles.root}>
-      <div className={`${styles.mobile} passo-onboarding`}>
-        <div className="passo-onboarding__testa">
-          <span className="barra__vuoto" aria-hidden="true" />
-          <span className="barra__vuoto" aria-hidden="true" />
-          <span className="barra__vuoto" aria-hidden="true" />
-        </div>
-        <Heading />
-        <div className="sezione">
-          <Providers />
-          <Assurances />
-        </div>
-        <div className="dialogo__azioni">
-          <Button full disabled>
-            Continua senza calendario
-          </Button>
-          <Button variant="link-secondario" disabled>
-            Più tardi
-          </Button>
-        </div>
-      </div>
-
-      <div className={`${styles.desktop} split-onboarding`}>
-        <div className="split-onboarding__notte">
-          <Brand />
-          <Stickers />
-          <Claim as="p" />
-        </div>
-        <div className="split-onboarding__passo">
-          <span className="barra__vuoto" aria-hidden="true" />
-          <div className="sezione">
-            <Heading />
-            <Providers />
-            <Assurances />
+    <StepFrame phrase={calendarPhrase()} current={3} total={4} busy>
+      <SkeletonGroup className="passo-avvio__scheletro">
+        <Skeleton className="passo-avvio__sk-sopra" />
+        <Skeleton shape="titolo" className="passo-avvio__sk-titolo" />
+        {[0, 1].map((i) => (
+          <div key={i} className="passo-avvio__sk-collega">
+            <Skeleton shape="cerchio" />
+            <div>
+              <Skeleton />
+              <Skeleton shape="testo-corto" />
+            </div>
+            <Skeleton shape="bottone" />
           </div>
-          <div className="modale__piede">
-            <Button variant="link-secondario" disabled>
-              Più tardi
-            </Button>
-            <Button disabled>Continua senza calendario</Button>
+        ))}
+        {[0, 1].map((i) => (
+          <div key={i} className="passo-avvio__sk-collega">
+            <Skeleton shape="cerchio" />
+            <div>
+              <Skeleton />
+              <Skeleton shape="testo-corto" />
+            </div>
           </div>
-        </div>
-      </div>
-    </main>
+        ))}
+      </SkeletonGroup>
+      <StepFooter>
+        <Button small disabled className="passo-avvio__principale">
+          {text.calendar.without}
+        </Button>
+      </StepFooter>
+    </StepFrame>
   );
 }

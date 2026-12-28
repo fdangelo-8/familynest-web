@@ -18141,9 +18141,8 @@ a.corsie__scheda[aria-current="true"] {
   min-height: var(--size-tocco);
 }
 .passo-avvio__piede .btn-primary[aria-disabled="true"]:not([aria-busy="true"]),
-.passo-avvio__piede .btn-primary[aria-disabled="true"]:hover:not(
-    [aria-busy="true"]
-  ) {
+.passo-avvio__piede
+  .btn-primary[aria-disabled="true"]:hover:not([aria-busy="true"]) {
   background: var(--color-premuto);
   color: var(--color-inchiostro-2);
   opacity: 1;
@@ -18336,8 +18335,7 @@ a.corsie__scheda[aria-current="true"] {
     margin-inline: auto;
     width: min(var(--size-modulo-accesso), 100% - 2 * var(--space-8));
   }
-  .accesso-cornice
-    .accesso-cornice__gruppo:has(.passo-avvio__tacche-computer) {
+  .accesso-cornice .accesso-cornice__gruppo:has(.passo-avvio__tacche-computer) {
     padding-block-start: calc(
       var(--space-12) + var(--space-1) + var(--space-8)
     );
@@ -18385,6 +18383,7 @@ a.corsie__scheda[aria-current="true"] {
   gap: var(--space-8);
   min-height: 100dvh;
   padding-inline: var(--space-6);
+  background: var(--color-notte);
 }
 .attesa-avvio__testo {
   margin: var(--space-0);
@@ -18408,6 +18407,8 @@ a.corsie__scheda[aria-current="true"] {
   display: none;
 }
 .pronto__arco {
+  display: flex;
+  justify-content: center;
   margin-block-start: calc(
     var(--space-16) + var(--space-12) + var(--space-half) +
       var(--area-sicura-alto)
@@ -18443,8 +18444,7 @@ a.corsie__scheda[aria-current="true"] {
 }
 .pronto__piede {
   margin-block-start: auto;
-  padding-block: var(--space-6)
-    calc(var(--space-8) + var(--area-sicura-basso));
+  padding-block: var(--space-6) calc(var(--space-8) + var(--area-sicura-basso));
 }
 .pronto__piede .btn-primary {
   width: 100%;
@@ -18478,8 +18478,8 @@ a.corsie__scheda[aria-current="true"] {
 .pronto {
   --pronto-adesivi: 0;
   --pronto-dopo-adesivi: calc(
-    var(--durata-tetto-disegno) + var(--pronto-adesivi) *
-      var(--passo-adesivo) + var(--durata-adesivo)
+    var(--durata-tetto-disegno) + var(--pronto-adesivi) * var(--passo-adesivo) +
+      var(--durata-adesivo)
   );
 }
 .pronto--n2 {
@@ -18591,10 +18591,8 @@ a.corsie__scheda[aria-current="true"] {
   }
 }
 
-/* Lista di partenza completata (§14) */
-.lista-ingresso__fine {
-  margin: var(--space-3) var(--space-0) var(--space-0);
-  font-size: var(--text-corpo-size);
+/* Lista di partenza completata (§14): la riga di fine, senza movimento */
+.lista-ingresso__passi + .lista-ingresso__fine {
   line-height: var(--text-corpo-line);
-  color: var(--color-inchiostro-2);
+  animation: none;
 }

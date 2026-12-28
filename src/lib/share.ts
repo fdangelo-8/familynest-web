@@ -54,9 +54,7 @@ export async function shareOrCopy(
   if (typeof navigator.share === "function") {
     try {
       const message = text?.trim();
-      await navigator.share(
-        message ? { text: `${message} ${url}` } : { url },
-      );
+      await navigator.share(message ? { text: `${message} ${url}` } : { url });
       return "shared";
     } catch (error) {
       if (error instanceof Error && error.name === "AbortError") {

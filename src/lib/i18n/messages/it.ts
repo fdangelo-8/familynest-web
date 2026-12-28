@@ -130,8 +130,7 @@ export const it = {
       outlook: "Outlook",
       outlookLine: "Lavoro e calendari condivisi",
       busyTitle: "Gli altri vedono solo che sei occupato",
-      busyText:
-        "Mai il titolo né il luogo degli impegni che arrivano da qui.",
+      busyText: "Mai il titolo né il luogo degli impegni che arrivano da qui.",
       laterTitle: "Scegli dopo cosa tenere",
       laterText: "Da Impostazioni › Calendari collegati.",
       events: {
@@ -139,7 +138,8 @@ export const it = {
         one: "{count} impegno nelle prossime quattro settimane",
         other: "{count} impegni nelle prossime quattro settimane",
       },
-      failed: "Non siamo riusciti a collegare {name}. Riprova o salta questo passo.",
+      failed:
+        "Non siamo riusciti a collegare {name}. Riprova o salta questo passo.",
       noPermission:
         "{name} ci ha dato l'accesso all'account ma non al calendario. Riprova e lascia la spunta su «Calendario».",
       notConfigured:
