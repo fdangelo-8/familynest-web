@@ -92,7 +92,9 @@ export function FaceGrid({
             <span className="volti__aggiungi" aria-hidden="true">
               <Icon name="plus" size="l" />
             </span>
-            <span className="volti__nome">{addLabel}</span>
+            {/* The space keeps the visible words equal to the name; the
+                column layout does not draw it. */}
+            <span className="volti__nome">{addLabel}</span>{" "}
             {addLine ? <span className="volti__riga">{addLine}</span> : null}
           </button>
         </li>
