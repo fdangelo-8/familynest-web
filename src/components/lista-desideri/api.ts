@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/client";
+import type { LinkOccasion, Occasion } from "./model";
 
 /*
  * The calls of the page of the wish list that run in the browser with the
@@ -14,24 +15,36 @@ const failureOf = (status: number): Failure =>
   status === 0 ? "network" : "server";
 
 export type ShareResult =
-  { ok: true; code: string } | { ok: false; reason: Failure };
+  | { ok: true; code: string; occasion: LinkOccasion }
+  | { ok: false; reason: Failure };
 
-/** «Condividi»: the active link of the list, or a new one. */
-export async function shareWishlist(childId: string): Promise<ShareResult> {
+/**
+ * The active link of the list, as it is, or a new one for `occasion` («none»:
+ * the database takes the nearest). The answer says the occasion the link has.
+ */
+export async function shareWishlist(
+  childId: string,
+  occasion: Occasion,
+): Promise<ShareResult> {
   try {
     const { data, error, status } = await createClient().rpc("share_wishlist", {
       p_member_id: childId,
+      p_occasion: occasion,
     });
     if (error) return { ok: false, reason: failureOf(status) };
-    const code = Array.isArray(data) ? data[0]?.code : undefined;
-    if (typeof code !== "string") return { ok: false, reason: "server" };
-    return { ok: true, code };
+    const row = Array.isArray(data) ? data[0] : undefined;
+    if (typeof row?.code !== "string") return { ok: false, reason: "server" };
+    return {
+      ok: true,
+      code: row.code,
+      occasion: row.occasion === "birthday" ? "birthday" : "christmas",
+    };
   } catch {
     return { ok: false, reason: "network" };
   }
 }
 
-/** «Disattiva il link»: it never works again. */
+/** «Link acceso» turned off: the link never works again. */
 export async function disableWishlistLink(
   childId: string,
 ): Promise<WriteResult> {

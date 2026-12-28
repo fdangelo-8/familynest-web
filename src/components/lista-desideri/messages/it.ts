@@ -67,40 +67,36 @@ export const it = {
   saveServer:
     "Non siamo riusciti a salvare per un problema nostro. Riprova tra qualche minuto.",
   added: "Idea aggiunta",
-  // Block of the link (kept until A15 part 4)
-  blockActive: "Condivisa con un link",
-  blockNone: "Non ancora condivisa",
-  blockExpired: "Il link è scaduto",
-  blockDisabled: "Link disattivato",
-  blockNoBirth: "Per condividere serve la data del compleanno.",
-  blockNoneText:
-    "Tocca «Condividi» per creare il link e mandarlo a nonni e parenti: vedono le idee e segnano cosa regalano.",
-  blockExpiredText: "{until}. Condividi per crearne uno nuovo.",
-  blockDisabledText:
-    "Chi lo apre vede che la lista non è più attiva. Condividi per crearne uno nuovo.",
-  blockDayAfter: "Il giorno dopo il compleanno",
-  blockDisable: "Disattiva il link",
-  activeUntil: "Attivo fino al {date}",
-  endedUntil: "Era attivo fino al {date}",
-  taken: {
-    zero: "Ancora nessun regalo preso",
-    one: "{count} regalo già preso",
-    other: "{count} regali già presi",
-  },
-  // Sharing and turning the link off
-  shareFailed:
-    "Non siamo riusciti a creare il link. Controlla la connessione e riprova.",
-  shareCopied: "Link copiato. Mandalo a nonni e parenti.",
-  disabledToast:
-    "Link disattivato. Chi lo apre vede che la lista non è più attiva.",
-  disableTitle: "Disattivare il link?",
-  disableText:
-    "Chi ha il link non vedrà più la lista. I regali già presi restano segnati.",
-  disableError:
-    "Non siamo riusciti a disattivare il link. Controlla la connessione e riprova.",
-  disableAction: "Disattiva",
-  // Sheet «Copia il link»
-  copyTitle: "Copia il link",
+  // Sheet «Condividi» (A15 #548, part 4)
+  sharingTitle: "Condividi la lista di {name}",
+  sharingIntro:
+    "Chi riceve il link la apre nel browser, senza account e senza app.",
+  seenTitle: "Che cosa si vede",
+  seenText: "Il nome «{name}», l'occasione «{occasion}» e le idee regalo",
+  hiddenTitle: "Che cosa non si vede",
+  hiddenText: "Cognome, età, scuola, taglie, chi siete voi, chi ha prenotato",
+  linkTitle: "Link acceso",
+  linkOn: "Chi lo ha può aprire la lista",
+  linkOff: "Spento: nessuno può aprire la lista",
+  linkNote:
+    "Se spegni il link smette di funzionare per tutti, subito. Le prenotazioni restano.",
+  copyLink: "Copia il link",
+  sendLink: "Manda il link",
+  mailLink: "Manda il link per mail",
+  mailSubject: "La lista dei desideri di {name}",
+  turnedOn: "Link acceso: chi lo ha può aprire la lista.",
+  turnedOff: "Link spento.",
+  linkCopied: "Link copiato.",
+  onNetwork:
+    "Non siamo riusciti ad accendere il link. Controlla la connessione e riprova.",
+  onServer:
+    "Non siamo riusciti ad accendere il link per un problema nostro. Riprova tra qualche minuto.",
+  offNetwork:
+    "Non siamo riusciti a spegnere il link. Controlla la connessione e riprova.",
+  offServer:
+    "Non siamo riusciti a spegnere il link per un problema nostro. Riprova tra qualche minuto.",
+  // Sheet «Il link della lista» (no clipboard)
+  copyTitle: "Il link della lista",
   copyDone: "Fatto",
   copyText: "Tieni premuto il link e copialo, poi mandalo a nonni e parenti.",
   copyField: "Link della lista",

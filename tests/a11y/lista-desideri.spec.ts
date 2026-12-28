@@ -305,14 +305,40 @@ test.describe("con un utente usa e getta", () => {
     );
   });
 
-  test("axe: conferma «Disattiva il link»", async ({ page }) => {
+  const shareSheet = (page: Page) =>
+    page.getByRole("dialog", { name: "Condividi la lista di Sofia" });
+
+  test("CA-21: axe sul foglio «Condividi» (finestra a 1280), acceso, spento e con errore", async ({
+    page,
+  }) => {
     await parents(page, { share: "attivo" });
-    await page.getByRole("button", { name: "Disattiva il link" }).click();
-    await expect(page.getByRole("alertdialog")).toBeVisible();
+    await shareButton(page).click();
+    const sheet = shareSheet(page);
+    const linkSwitch = sheet.getByRole("switch", {
+      name: "Link acceso",
+      exact: true,
+    });
+    await expect(linkSwitch).toHaveAttribute("aria-checked", "true");
     await waitForAnimationsToEnd(page);
     await axe(page);
+
+    await linkSwitch.click();
+    await expect(linkSwitch).toHaveAttribute("aria-checked", "false");
+    await waitForAnimationsToEnd(page);
+    await axe(page);
+
+    await page.context().setOffline(true);
+    await linkSwitch.click();
+    await expect(sheet.getByRole("alert")).toContainText(
+      "Non siamo riusciti ad accendere il link.",
+    );
+    await waitForAnimationsToEnd(page);
+    await axe(page);
+    await page.context().setOffline(false);
+
     await page.keyboard.press("Escape");
-    await expect(page.getByRole("alertdialog")).toBeHidden();
+    await expect(sheet).toBeHidden();
+    await expect(shareButton(page)).toBeFocused();
   });
 
   test("axe: «Condividi» con copia a mano", async ({ page }) => {
@@ -324,8 +350,11 @@ test.describe("con un utente usa e getta", () => {
     });
     await parents(page, { share: "mai" });
     await shareButton(page).click();
+    await shareSheet(page)
+      .getByRole("button", { name: "Copia il link", exact: true })
+      .click();
     await expect(
-      page.getByRole("dialog", { name: "Copia il link" }),
+      page.getByRole("dialog", { name: "Il link della lista" }),
     ).toBeVisible();
     await waitForAnimationsToEnd(page);
     await axe(page);
@@ -380,14 +409,14 @@ test.describe("con un utente usa e getta", () => {
   }, info) => {
     await parents(page, { share: "attivo" });
     // The rows are links from part 3 of A15 (#1012): the order is «Condividi»,
-    // the occasions, the «+» of «Idee regalo», the six rows, «Disattiva il link».
+    // the occasions, the «+» of «Idee regalo», the six rows.
     await tabTo(page, shareButton(page));
     const order: string[] = [];
     for (let i = 0; i < 24; i++) {
       const name = await focusedName(page);
       order.push(name);
       expect(await focusRingVisible(page), name).toBe(true);
-      if (/^Disattiva il link/.test(name)) break;
+      if (/^Puzzle da 1000 pezzi/.test(name)) break;
       await page.keyboard.press("Tab");
     }
     // The whole order, so that a stop more or less is seen. The date of the
@@ -421,7 +450,6 @@ test.describe("con un utente usa e getta", () => {
       "Biglietti per il musical",
       "Casco per la bici",
       "Puzzle da 1000 pezzi",
-      "Disattiva il link",
     ]);
 
     // The sheet: the focus goes in, stays in, Esc gives it back.
@@ -451,10 +479,6 @@ test.describe("con un utente usa e getta", () => {
     test.skip(info.project.name !== "mobile", "solo su mobile");
     await parents(page, { share: "attivo" });
     await touchArea(shareButton(page), "Condividi");
-    await touchArea(
-      page.getByRole("button", { name: "Disattiva il link" }),
-      "Disattiva il link",
-    );
     await touchArea(addButton(page), "+ di «Idee regalo»");
     await touchArea(
       page.getByRole("link", { name: "Indietro" }),

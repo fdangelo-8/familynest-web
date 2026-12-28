@@ -27,7 +27,7 @@ import {
 // PR #279 (#32 and #33): references of the wish list of a child
 // (/figli/<id>/lista-desideri) and of the public page (/desideri/<code>) at 390
 // and 1280 px (and 768 px for the main states): ideas, empty, all taken, the
-// block of the link in its states, the sheets of adding and editing, the
+// sheet «Condividi» in its states, the sheets of adding and editing, the
 // dialogs, loading, errors, offline; public: normal, with photos, all taken,
 // empty, link not active, error, loading, offline, the sheet «Lo regalo io» and
 // the idea taken. Every date is counted from the pinned clock of the browser.
@@ -78,7 +78,6 @@ test.describe("con un utente usa e getta", () => {
   test("#32: lista con idee, link attivo", async ({ page }) => {
     await parents(page, { share: "attivo" });
     await expect(page.getByText("Casco per la bici")).toBeVisible();
-    await expect(page.getByText("Attivo fino al 15 dicembre")).toBeVisible();
     await shoot(page, "lista-normale.png");
   });
 
@@ -117,51 +116,48 @@ test.describe("con un utente usa e getta", () => {
     await shoot(page, "lista-tutte-prese.png");
   });
 
-  // ---- the block of the link, in its states -----------------------------
+  // ---- the sheet «Condividi» (A15 part 4, #1013) -------------------------
 
-  test("#32: blocco, mai condivisa", async ({ page }) => {
-    await parents(page, { share: "mai" });
-    await expect(
-      page.getByText("Non ancora condivisa", { exact: true }),
-    ).toBeVisible();
-    await shoot(page, "blocco-mai-condivisa.png");
-  });
-
-  test("#32: blocco, link scaduto", async ({ page }) => {
-    await parents(page, { share: "attivo" }, "2026-10-30T23:00:00+00:00");
-    await shoot(page, "blocco-scaduto.png");
-  });
-
-  test("#32: blocco, link disattivato", async ({ page }) => {
-    await parents(page, { share: "disattivato" }, null);
-    await shoot(page, "blocco-disattivato.png");
-  });
-
-  test("#32: blocco, senza data di nascita", async ({ page }) => {
-    await parents(page, { birth: null });
-    await expect(
-      page.getByText("Per condividere serve la data del compleanno."),
-    ).toBeVisible();
-    await shoot(page, "blocco-senza-data.png");
-  });
-
-  test("#32: «Condividi», link copiato", async ({ page }) => {
-    await page.addInitScript(() => {
-      Object.defineProperty(navigator, "clipboard", {
-        value: { writeText: () => Promise.resolve() },
-        configurable: true,
-      });
-    });
-    await parents(page, { share: "mai" });
+  async function openShareSheet(page: Page) {
     await page
       .getByRole("button", { name: "Condividi la lista", exact: true })
       .click();
-    await expect(
-      page.getByText("Link copiato. Mandalo a nonni e parenti."),
-    ).toBeVisible();
-    await expect(page.getByText("Attivo fino al 15 dicembre")).toBeVisible();
+    const dialog = page.getByRole("dialog", {
+      name: "Condividi la lista di Sofia",
+    });
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toHaveCSS("opacity", "1");
     await waitForAnimationsToEnd(page);
-    await shoot(page, "condividi-copiato.png");
+    return dialog;
+  }
+
+  test("#1013: foglio «Condividi», link acceso", async ({ page }) => {
+    await parents(page, { share: "attivo" });
+    await openShareSheet(page);
+    await shoot(page, "foglio-condividi-acceso.png", false);
+  });
+
+  test("#1013: foglio «Condividi», link spento", async ({ page }) => {
+    await parents(page, { share: "mai" });
+    await openShareSheet(page);
+    await shoot(page, "foglio-condividi-spento.png", false);
+  });
+
+  test("#1013: foglio «Condividi», tema scuro", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await parents(page, { share: "attivo" });
+    await openShareSheet(page);
+    await shoot(page, "foglio-condividi-scuro.png", false);
+  });
+
+  test("#1013: foglio «Condividi», errore", async ({ page }) => {
+    await parents(page, { share: "mai" });
+    const dialog = await openShareSheet(page);
+    await page.context().setOffline(true);
+    await dialog.getByRole("switch", { name: "Link acceso" }).click();
+    await expect(dialog.getByRole("alert")).toBeVisible();
+    await waitForAnimationsToEnd(page);
+    await shoot(page, "foglio-condividi-errore.png", false);
   });
 
   test("#32: «Condividi», copia a mano", async ({ page }) => {
@@ -174,10 +170,11 @@ test.describe("con un utente usa e getta", () => {
     // The code of the link is random: the picture shows the end of it.
     await pinShareCode(page);
     await parents(page, { share: "mai" });
-    await page
-      .getByRole("button", { name: "Condividi la lista", exact: true })
+    const sheet = await openShareSheet(page);
+    await sheet
+      .getByRole("button", { name: "Copia il link", exact: true })
       .click();
-    const dialog = page.getByRole("dialog", { name: "Copia il link" });
+    const dialog = page.getByRole("dialog", { name: "Il link della lista" });
     await expect(dialog).toBeVisible();
     const field = dialog.getByRole("textbox");
     await expect(field).toHaveValue(new RegExp(`${PINNED_SHARE_CODE}$`));
@@ -194,21 +191,6 @@ test.describe("con un utente usa e getta", () => {
     await waitForAnimationsToEnd(page);
     await expect(dialog).toBeVisible();
     await shoot(page, "condividi-copia-a-mano.png");
-  });
-
-  test("#32: «Disattiva il link», conferma", async ({ page }) => {
-    await tallWindow(page);
-    await parents(page, { share: "attivo" });
-    await page.getByRole("button", { name: "Disattiva il link" }).click();
-    const dialog = page.getByRole("alertdialog");
-    await expect(dialog).toBeVisible();
-    // Visible is also true at opacity 0: wait for the fade-in of the dialog and
-    // of the veil to be over before the picture.
-    await expect(dialog).toHaveCSS("opacity", "1");
-    await expect(page.getByTestId("velo")).toHaveCSS("opacity", "1");
-    await waitForAnimationsToEnd(page);
-    await expect(dialog).toBeVisible();
-    await shoot(page, "disattiva-conferma.png");
   });
 
   // ---- sheets and dialogs ------------------------------------------------
@@ -339,7 +321,10 @@ test.describe("con un utente usa e getta", () => {
       if (!isMobile()) {
         // The list next to the panel is not held: it is part of the picture.
         await expect(
-          page.getByRole("button", { name: "Disattiva il link" }),
+          page.getByRole("button", {
+            name: "Condividi la lista",
+            exact: true,
+          }),
         ).toBeVisible();
       }
       await page.evaluate(() => document.fonts.ready);

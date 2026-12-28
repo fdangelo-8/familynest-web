@@ -197,3 +197,7 @@ Costruiti il 20/12/2026 su `shared/liste-desideri-865` (`docs/specifiche/548-lis
 ## `SystemPage` a due metà, link scaduto (#556)
 
 27/12/2026, `shared/pagine-sistema-a23`. `SystemPage halves`, `AccessScene` esportata da `AccessFrame.tsx`, sezione «PAGINE DI SISTEMA · LINK SCADUTO» in `components.css`, galleria `link-scaduto*` con le due metà. Nessun token nuovo.
+
+## Foglio «Condividi» delle Liste desideri (#1013)
+
+28/12/2026, `shared/liste-condividi`. Prop in più: `Toggle inactive`, `ListRow saving` (righe ferme), `SheetFooter cancelLoading` e `cancelInactive`, `openMail` in `src/lib/share.ts`. `ShareSheet` in `components/lista-desideri/` al posto del blocco scuro del link e della conferma «Disattiva il link». Sezione «LISTE DESIDERI · foglio «Condividi»» in coda a `components.css`. Nessun token nuovo.

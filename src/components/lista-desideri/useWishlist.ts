@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MEMBER_COLORS, type MemberColor } from "@/components/ui/Avatar/Avatar";
 import { createClient } from "@/lib/supabase/client";
-import type { WishItem, WishlistData } from "./model";
+import type { LinkOccasion, WishItem, WishlistData } from "./model";
 
 export type WishlistStatus = "loading" | "ready" | "error" | "missing";
 
@@ -40,7 +40,7 @@ async function readWishlist(childId: string): Promise<ReadResult> {
       supabase
         .from("wishlists")
         .select(
-          "id, wishlist_items(id, title, note, private_note, price_cents, occasion, added_by_member_id, created_at, wishlist_reservations(item_id)), wishlist_share_links(expires_at, disabled_at, created_at)",
+          "id, wishlist_items(id, title, note, private_note, price_cents, occasion, added_by_member_id, created_at, wishlist_reservations(item_id)), wishlist_share_links(occasion, expires_at, disabled_at)",
         )
         .eq("member_id", childId)
         .maybeSingle(),
@@ -93,9 +93,6 @@ async function readWishlist(childId: string): Promise<ReadResult> {
     const active = links.find(
       (link) => link.disabled_at === null && new Date(link.expires_at) > now,
     );
-    const latest = active
-      ? undefined
-      : [...links].sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
 
     return {
       kind: "ok",
@@ -111,12 +108,10 @@ async function readWishlist(childId: string): Promise<ReadResult> {
           authors.data.map((author) => [author.id, author.name]),
         ),
         meId: me.data?.id ?? null,
-        activeLinkExpiresAt: active?.expires_at ?? null,
-        endedLink: latest
-          ? {
-              kind: latest.disabled_at === null ? "expired" : "disabled",
-              expiresAt: latest.expires_at,
-            }
+        linkOccasion: active
+          ? active.occasion === "birthday"
+            ? "birthday"
+            : "christmas"
           : null,
         readAt: now,
       },
@@ -137,6 +132,11 @@ export type Wishlist = {
   retry: () => Promise<boolean>;
   /** Reads again after a change. Resolves with `false` if the reading failed. */
   reload: () => Promise<boolean>;
+  /**
+   * The link was just turned on or off and the database answered: shown at
+   * once, also if the reading that follows fails.
+   */
+  setLinkOccasion: (occasion: LinkOccasion | null) => void;
 };
 
 /**
@@ -211,5 +211,19 @@ export function useWishlist(childId: string): Wishlist {
     return ok;
   }, [run]);
 
-  return { status, data, offline, retrying, retry, reload: run };
+  const setLinkOccasion = useCallback((occasion: LinkOccasion | null) => {
+    setData((current) =>
+      current ? { ...current, linkOccasion: occasion } : current,
+    );
+  }, []);
+
+  return {
+    status,
+    data,
+    offline,
+    retrying,
+    retry,
+    reload: run,
+    setLinkOccasion,
+  };
 }

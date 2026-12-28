@@ -351,10 +351,15 @@ export function SheetFooterGroups({
 export function SheetFooter({
   onCancel,
   cancelLabel = it.cancel,
+  cancelLoading,
+  cancelInactive,
   action,
 }: {
   onCancel: () => void;
   cancelLabel?: string;
+  /** The link on the left is an action that writes («Copia il link») */
+  cancelLoading?: boolean;
+  cancelInactive?: boolean;
   action: {
     label: string;
     onClick?: () => void;
@@ -369,7 +374,13 @@ export function SheetFooter({
 }) {
   return (
     <div className="foglio__piede-riga">
-      <Button variant="link" onClick={onCancel} data-testid="sheet-annulla">
+      <Button
+        variant="link"
+        loading={cancelLoading}
+        inactive={cancelInactive}
+        onClick={onCancel}
+        data-testid="sheet-annulla"
+      >
         {cancelLabel}
       </Button>
       <Button

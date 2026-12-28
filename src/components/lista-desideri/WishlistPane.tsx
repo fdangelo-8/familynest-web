@@ -7,19 +7,14 @@ import { BarAction } from "@/components/ui/AppFrame/BarAction";
 import { Avatar } from "@/components/ui/Avatar/Avatar";
 import { Button } from "@/components/ui/Button/Button";
 import { Chip, ChipGroup } from "@/components/ui/Chip/Chip";
-import { ConfirmDialog } from "@/components/ui/ConfirmDialog/ConfirmDialog";
 import { Icon } from "@/components/ui/Icon/Icon";
 import { IconButton } from "@/components/ui/IconButton/IconButton";
 import { List, ListRow } from "@/components/ui/List/List";
 import { PageError } from "@/components/ui/PageError/PageError";
 import { useToast } from "@/components/ui/Toast/ToastProvider";
-import { buildWishlistLink } from "@/lib/origin";
 import { toDayKey } from "@/lib/datetime";
 import { t } from "@/lib/i18n";
 import { AddIdeaSheet } from "./AddIdeaSheet";
-import { CopyLinkSheet } from "./CopyLinkSheet";
-import { ShareBlock } from "./ShareBlock";
-import { disableWishlistLink, shareWishlist } from "./api";
 import { it } from "./messages/it";
 import {
   MAX_IDEAS,
@@ -29,26 +24,17 @@ import {
   ideaIcon,
   ideaLine,
   itemsOf,
-  shareView,
+  newLinkOccasion,
   occasionOfSlug,
   occasionSlug,
   subtitleOf,
   type Occasion,
 } from "./model";
+import { ShareSheet } from "./ShareSheet";
 import type { Wishlist } from "./useWishlist";
 import { WishlistSkeleton } from "./WishlistSkeleton";
 
-/** Puts the address in the clipboard; false if the browser does not allow it. */
-async function copyToClipboard(text: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-type Sheet = { type: "add" } | { type: "copy"; url: string };
+type Sheet = "add" | "share";
 
 /**
  * Where the focus goes once the list is on screen again: «Idee regalo» (after
@@ -134,11 +120,7 @@ export function WishlistPane({
   // reload and the panel closing keep it.
   const fromAddress = occasionOfSlug(useSearchParams().get("occasione"));
   const [sheet, setSheet] = useState<Sheet | null>(null);
-  const [disabling, setDisabling] = useState(false);
-  const [sharing, setSharing] = useState(false);
-  const sharingRef = useRef(false);
   const ideasRef = useRef<HTMLHeadingElement>(null);
-  const disableRef = useRef<HTMLButtonElement>(null);
 
   // The focus the page of an idea asked for, once the list is on screen and
   // no sheet is closing (a sheet gives the focus back to its opener).
@@ -168,50 +150,15 @@ export function WishlistPane({
   const today = data ? toDayKey(data.readAt) : "";
   const pills = data ? buildPills(data.child.birthDate, today) : [];
   const hasIdeas = data ? data.items.length > 0 : false;
-  const share = data ? shareView(data) : null;
-  const canShare =
-    data !== null &&
-    share !== null &&
-    (hasIdeas || share.kind === "active") &&
-    share.kind !== "no-birth";
+  // «Condividi» needs an idea, or a link that is on and must be turned off.
+  const canShare = hasIdeas || (data !== null && data.linkOccasion !== null);
 
   const openAdd = () => {
     if (data && data.items.length >= MAX_IDEAS) {
       showToast({ text: it.limit, icon: null });
       return;
     }
-    setSheet({ type: "add" });
-  };
-
-  const handleShare = async () => {
-    if (sharingRef.current) return;
-    sharingRef.current = true;
-    setSharing(true);
-    const result = await shareWishlist(childId);
-    if (!result.ok) {
-      showToast({ text: it.shareFailed, icon: null });
-    } else {
-      const url = buildWishlistLink(window.location.origin, result.code);
-      const copied = await copyToClipboard(url);
-      if (copied) {
-        showToast({ text: it.shareCopied });
-      } else {
-        setSheet({ type: "copy", url });
-      }
-      await wishlist.reload();
-      onChanged?.();
-    }
-    sharingRef.current = false;
-    setSharing(false);
-  };
-
-  const handleDisable = async (): Promise<boolean> => {
-    const result = await disableWishlistLink(childId);
-    if (!result.ok) return false;
-    await wishlist.reload();
-    onChanged?.();
-    showToast({ text: it.disabledToast });
-    return true;
+    setSheet("add");
   };
 
   const handleRetry = async () => {
@@ -228,8 +175,7 @@ export function WishlistPane({
           text={computer ? it.shareComputer : it.share}
           label={it.shareComputer}
           aria-haspopup="dialog"
-          inactive={sharing}
-          onClick={() => void handleShare()}
+          onClick={() => setSheet("share")}
         />
       ) : null}
       {computer ? (
@@ -255,7 +201,7 @@ export function WishlistPane({
     );
   }
 
-  if (!ready || !data || !share) {
+  if (!ready || !data) {
     return (
       <>
         {bars}
@@ -414,17 +360,7 @@ export function WishlistPane({
         </p>
       ) : null}
 
-      {hasIdeas || share.kind === "active" ? (
-        <div className="lista-desideri__condivisione">
-          <ShareBlock
-            view={share}
-            onDisable={() => setDisabling(true)}
-            disableRef={disableRef}
-          />
-        </div>
-      ) : null}
-
-      {sheet?.type === "add" ? (
+      {sheet === "add" ? (
         <AddIdeaSheet
           childId={childId}
           childName={name}
@@ -444,34 +380,34 @@ export function WishlistPane({
           }}
         />
       ) : null}
-      {sheet?.type === "copy" ? (
-        <CopyLinkSheet url={sheet.url} onClose={() => setSheet(null)} />
+      {sheet === "share" ? (
+        <ShareSheet
+          childId={childId}
+          childName={name}
+          chosen={chosen}
+          linkOccasion={data.linkOccasion}
+          nextOccasion={newLinkOccasion(chosen, pills)}
+          hasIdeas={hasIdeas}
+          onLinkChange={(occasion) => {
+            wishlist.setLinkOccasion(occasion);
+            void wishlist.reload();
+            onChanged?.();
+          }}
+          onClose={() => {
+            setSheet(null);
+            // Without ideas and with the link off «Condividi» is gone: the
+            // focus goes to the ideas.
+            requestAnimationFrame(() => {
+              if (
+                document.activeElement === null ||
+                document.activeElement === document.body
+              ) {
+                ideasRef.current?.focus();
+              }
+            });
+          }}
+        />
       ) : null}
-      <ConfirmDialog
-        open={disabling}
-        onClose={() => {
-          setDisabling(false);
-          // «Disattiva il link» is gone: the focus goes to the ideas.
-          requestAnimationFrame(() => {
-            if (
-              document.activeElement === null ||
-              document.activeElement === document.body
-            ) {
-              ideasRef.current?.focus();
-            }
-          });
-        }}
-        title={it.disableTitle}
-        text={it.disableText}
-        errorText={it.disableError}
-        actions={[
-          {
-            label: it.disableAction,
-            variant: "pericolo-pieno",
-            onClick: handleDisable,
-          },
-        ]}
-      />
     </>
   );
 }

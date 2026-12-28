@@ -225,8 +225,8 @@ export async function wishNest(
 
 /**
  * The expiry of the link is decided by the database clock; the page counts
- * with the clock of the browser. Pins what the page reads, so «Attivo fino al
- * 15 dicembre» does not depend on the day of the run. `null` leaves it alone.
+ * with the clock of the browser. Pins what the page reads, so whether the link
+ * is on does not depend on the day of the run. `null` leaves it alone.
  */
 export async function pinLinkExpiry(page: Page, expiresAt: string) {
   await page.route("**/rest/v1/wishlists*", async (route) => {
@@ -283,8 +283,8 @@ export const PINNED_SHARE_CODE =
   "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 
 /**
- * «Condividi la lista» creates a link with a random code, and the sheet «Copia
- * il link» shows the end of the address: without this the picture changes at
+ * «Copia il link» creates a link with a random code, and the sheet «Il link
+ * della lista» shows the end of the address: without this the picture changes at
  * every run. Pins the code the page receives; the database is untouched.
  */
 export async function pinShareCode(page: Page) {

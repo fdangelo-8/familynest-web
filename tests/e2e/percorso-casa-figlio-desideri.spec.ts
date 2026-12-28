@@ -10,8 +10,11 @@ import {
   listPath,
   openAdd,
   reservationsOf,
-  shareBlock,
-  shareButton,
+  chooseBirthday,
+  closeShare,
+  copyLinkButton,
+  linkSwitch,
+  openShare,
   submitIdea,
   toastWith,
 } from "../fixtures/desideri";
@@ -57,7 +60,7 @@ test.beforeEach(() => {
 const IDEA = "Monopattino rosso";
 const OTHER_IDEA = "Libro di favole";
 const GIVER = "Nonna Rosa";
-const COPIED = "Link copiato. Mandalo a nonni e parenti.";
+const COPIED = "Link copiato.";
 const CODE_PATH = /\/desideri\/([0-9a-f]{64})$/;
 
 /** The visible rows (390 px) or cards (1280 px) of the public ideas. */
@@ -162,10 +165,13 @@ test.describe("percorso del figlio e della lista desideri", () => {
       ]);
 
       // ---- Condivido il link pubblico
-      await expect(shareBlock(page)).toContainText("Non ancora condivisa");
-      await shareButton(page).click();
+      // Il link è per l'occasione della pillola: scelgo «Compleanno».
+      await chooseBirthday(page);
+      const sharing = await openShare(page, "Mia");
+      await copyLinkButton(sharing).click();
       await expect(toastWith(page, COPIED)).toBeVisible();
-      await expect(shareBlock(page)).toContainText("Condivisa con un link");
+      await expect(linkSwitch(sharing)).toHaveAttribute("aria-checked", "true");
+      await closeShare(sharing);
       const address = await page.evaluate(() => navigator.clipboard.readText());
       const code = CODE_PATH.exec(address)?.[1];
       expect(code, address).toBeTruthy();

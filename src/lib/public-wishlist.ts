@@ -41,6 +41,8 @@ export type PublicWishlistItem = {
 export type PublicWishlist = {
   childName: string;
   childColor: MemberColor;
+  /** What the link is for: the ideas shown are those of this occasion */
+  occasion: "christmas" | "birthday";
   /** Day and month of the occasion; never the year of birth */
   occasionDay: number;
   occasionMonth: number;
@@ -124,6 +126,7 @@ export async function loadPublicWishlist(
     if (
       !row.child_name ||
       !row.child_color ||
+      (row.occasion !== "christmas" && row.occasion !== "birthday") ||
       typeof row.occasion_day !== "number" ||
       typeof row.occasion_month !== "number"
     ) {
@@ -135,6 +138,7 @@ export async function loadPublicWishlist(
       wishlist: {
         childName: row.child_name,
         childColor: row.child_color,
+        occasion: row.occasion,
         occasionDay: row.occasion_day,
         occasionMonth: row.occasion_month,
         items: (row.items ?? [])
