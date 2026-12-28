@@ -1056,8 +1056,9 @@ test.describe("computer e tastiera", () => {
     week,
   }) => {
     test.skip(isMobile(page), "Solo computer");
-    // Wide enough for the circles of the people in a row.
-    await page.setViewportSize({ width: 1600, height: 900 });
+    // Wide enough for the circles of the people in a row, and low enough for
+    // 12:00 to reach the top of the area.
+    await page.setViewportSize({ width: 1600, height: 640 });
     await open(page, baseURL, week, {
       who: "Marco",
       path: pathOf(9),
