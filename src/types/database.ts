@@ -4911,6 +4911,10 @@ export type Database = {
         };
         Returns: string;
       };
+      advance_after_confirm_step: {
+        Args: Record<PropertyKey, never>;
+        Returns: Database["public"]["Enums"]["after_confirm_step"];
+      };
       answer_balance: { Args: { p_yes: boolean }; Returns: undefined };
       answer_preview: {
         Args: {
@@ -5219,6 +5223,10 @@ export type Database = {
           title: string;
         }[];
       };
+      finish_after_confirm_step: {
+        Args: Record<PropertyKey, never>;
+        Returns: Database["public"]["Enums"]["after_confirm_step"];
+      };
       finish_data_export: {
         Args: { p_id: string; p_size_bytes: number };
         Returns: undefined;
@@ -5243,6 +5251,10 @@ export type Database = {
           not_running: boolean;
           repeated_errors: boolean;
         }[];
+      };
+      get_after_confirm_step: {
+        Args: Record<PropertyKey, never>;
+        Returns: Database["public"]["Enums"]["after_confirm_step"];
       };
       get_balance_state: {
         Args: Record<PropertyKey, never>;
@@ -6572,6 +6584,7 @@ export type Database = {
         | "mail_purge"
         | "evidence_purge"
         | "consentless_accounts";
+      after_confirm_step: "none" | "password" | "consents";
       appearance_mode: "light" | "dark" | "system";
       balance_answer: "yes" | "not_now";
       balance_area:
@@ -6961,6 +6974,7 @@ export const Constants = {
         "evidence_purge",
         "consentless_accounts",
       ],
+      after_confirm_step: ["none", "password", "consents"],
       appearance_mode: ["light", "dark", "system"],
       balance_answer: ["yes", "not_now"],
       balance_area: [
