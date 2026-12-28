@@ -32,7 +32,9 @@ async function readAccount(next: string | null): Promise<Read> {
     return {
       kind: "user",
       email: data.user.email ?? null,
-      destination: await resolveDestination(supabase, next),
+      destination: await resolveDestination(supabase, next, {
+        checkConsents: true,
+      }),
     };
   } catch {
     return { kind: "error" };

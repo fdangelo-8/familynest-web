@@ -1,5 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import {
+  AFTER_CONFIRM_COOKIE_NAME,
+  clearAfterConfirmCookieOptions,
+} from "@/lib/auth/after-confirm";
+import {
   LINK_ADDRESS_COOKIE_NAME,
   clearLinkAddressCookie,
 } from "@/lib/auth/link-address-cookie";
@@ -69,6 +73,12 @@ export async function POST(request: NextRequest) {
         recoveryCookieOptions(origin),
         isSharedDevice(request.cookies),
       ),
+    );
+    // A recovery is not the step after a confirmation.
+    response.cookies.set(
+      AFTER_CONFIRM_COOKIE_NAME,
+      "",
+      clearAfterConfirmCookieOptions(origin),
     );
     // The person is in: the address remembered for a new link goes (#556).
     if (request.cookies.has(LINK_ADDRESS_COOKIE_NAME)) {

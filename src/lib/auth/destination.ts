@@ -6,7 +6,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { INVITE_COLOR_PATH, readInviteToken } from "@/lib/invitations";
 import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/types/database";
+import { AFTER_CONFIRM_COOKIE_NAME, afterConfirmStep } from "./after-confirm";
 import { consentsPath, requiredConsentsMissing } from "./consents-path";
+import { RECOVERY_PATH } from "./recovery-cookie";
 import { safeNextPath } from "./safe-next";
 
 /**
@@ -25,9 +27,19 @@ export async function resolveDestination(
   // #553 C3: someone without the two required consents goes to
   // `/accesso/consensi`, keeping the safe `next`. Only at sign-in, not at every
   // page. If reading them fails the check is made again at the next sign-in.
-  // Off by default until the page and the consents of the test users exist:
-  // the pages of A20 turn it on.
+  // The five ways in of A20 turn it on. After the confirmation of the address
+  // (CA-S14b) the password comes first and then the consents, even if they are
+  // already given: whoever holds the mailbox has to see them.
   if (options.checkConsents) {
+    let step = null;
+    try {
+      const store = await cookies();
+      step = afterConfirmStep(store.get(AFTER_CONFIRM_COOKIE_NAME)?.value);
+    } catch {
+      // No request context for cookies: same as no cookie.
+    }
+    if (step === "password") return RECOVERY_PATH;
+    if (step === "consents") return consentsPath(safeNext);
     const { data: consents, error: consentsError } =
       await supabase.rpc("get_my_consents");
     if (!consentsError && requiredConsentsMissing(consents)) {
@@ -59,7 +71,11 @@ export async function redirectIfSignedIn(): Promise<void> {
   try {
     const supabase = await createClient();
     const { data, error } = await supabase.auth.getUser();
-    if (!error && data.user) destination = await resolveDestination(supabase);
+    if (!error && data.user) {
+      destination = await resolveDestination(supabase, null, {
+        checkConsents: true,
+      });
+    }
   } catch {
     destination = null;
   }

@@ -3,6 +3,7 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { enforceSharedSessionLimit } from "./enforce-shared-limit";
 
 async function loadUser(): Promise<{ userId: string | null; failed: boolean }> {
   // Request-time data: never prerendered.
@@ -14,6 +15,7 @@ async function loadUser(): Promise<{ userId: string | null; failed: boolean }> {
   if (error?.name === "AuthRetryableFetchError")
     return { userId: null, failed: true };
   if (error || !data.user) redirect("/accesso");
+  await enforceSharedSessionLimit(supabase);
   return { userId: data.user.id, failed: false };
 }
 

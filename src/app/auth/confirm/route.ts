@@ -1,6 +1,12 @@
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import {
+  AFTER_CONFIRM_COOKIE_NAME,
+  AFTER_CONFIRM_PASSWORD,
+  afterConfirmCookieOptions,
+} from "@/lib/auth/after-confirm";
+import { cookieOptionsFor, isSharedDevice } from "@/lib/auth/shared-device";
+import {
   LINK_ADDRESS_COOKIE_NAME,
   clearLinkAddressCookie,
 } from "@/lib/auth/link-address-cookie";
@@ -87,6 +93,15 @@ export async function POST(request: NextRequest) {
     // The final address no longer contains `token_hash`.
     const response = NextResponse.redirect(target, 303);
     response.headers.set("Cache-Control", "no-store");
+    // Password, name and consents before going in (#553 CA-S14b).
+    response.cookies.set(
+      AFTER_CONFIRM_COOKIE_NAME,
+      AFTER_CONFIRM_PASSWORD,
+      cookieOptionsFor(
+        afterConfirmCookieOptions(origin),
+        isSharedDevice(request.cookies),
+      ),
+    );
     // The person is in: the address remembered for a new link goes (#556).
     if (request.cookies.has(LINK_ADDRESS_COOKIE_NAME)) {
       clearLinkAddressCookie(response, request.nextUrl.origin);
