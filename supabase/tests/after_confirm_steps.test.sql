@@ -10,11 +10,14 @@
 --      identity and password removed, Google identity added, then the confirmation)
 --   06 mail and password, created already confirmed
 --   07 mail and password, for the forced error of the trigger and a second confirmation
+--   08 … 11 the cases of #1109 (administrative API, tokens of the confirmation mail)
+-- A confirmation starts the step only after a confirmation mail (#1109): the fixtures write
+-- confirmation_token and confirmation_sent_at as the sign-up of Supabase Auth does.
 -- Sessions: the amr claim of the token says how the session was opened.
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(78);
+select plan(85);
 
 -- A write RPC called with an HTTP method of the Data API: P0001 'use POST'. The method goes
 -- back to POST after the check. Created in pg_temp: gone with the session.
@@ -163,6 +166,16 @@ select is_empty(
   $$ select 1 from private.after_confirm_steps $$,
   'creating accounts (confirmed or not) starts no step'
 );
+
+-- The confirmation mail of the sign-up, as Supabase Auth prepares it (#1109): the token and
+-- the instant of the mail, written with an UPDATE that does not touch email_confirmed_at.
+-- 03 gets one too, so that its case checks the password and identity condition.
+update auth.users
+set confirmation_token = 'test-1109-' || id::text,
+    confirmation_sent_at = now()
+where id in ('f1105000-0000-4000-8000-000000000001', 'f1105000-0000-4000-8000-000000000002',
+             'f1105000-0000-4000-8000-000000000003', 'f1105000-0000-4000-8000-000000000004',
+             'f1105000-0000-4000-8000-000000000005');
 
 -- The confirmation, as Supabase Auth writes it (only confirmation_token and email_confirmed_at).
 update auth.users set confirmation_token = '', email_confirmed_at = now()
@@ -354,9 +367,11 @@ reset role;
 -- (decision of the coordinator on PR #1106: the link of the mail can be used again)
 -- ---------------------------------------------------------------------------
 insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+                        confirmation_token, confirmation_sent_at,
                         raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values ('00000000-0000-0000-0000-000000000000', 'f1105000-0000-4000-8000-000000000007', 'authenticated', 'authenticated',
         'passo-errore@example.com', '$2a$10$abcdefghijklmnopqrstuvabcdefghijklmnopqrstuvwxyz01234', null,
+        'test-1109-07', now(),
         '{"provider":"email","providers":["email"]}', '{}', now(), now());
 insert into auth.identities (id, provider_id, user_id, identity_data, provider, created_at, updated_at)
 values (gen_random_uuid(), 'f1105000-0000-4000-8000-000000000007', 'f1105000-0000-4000-8000-000000000007',
@@ -407,13 +422,82 @@ select is(
 
 -- An account confirmed again after losing the confirmation goes back to «password».
 update private.after_confirm_steps set step = 'consents' where user_id = 'f1105000-0000-4000-8000-000000000007';
-update auth.users set email_confirmed_at = null where id = 'f1105000-0000-4000-8000-000000000007';
-update auth.users set email_confirmed_at = now() where id = 'f1105000-0000-4000-8000-000000000007';
+update auth.users
+set email_confirmed_at = null, confirmation_token = 'test-1109-07-again', confirmation_sent_at = now()
+where id = 'f1105000-0000-4000-8000-000000000007';
+update auth.users set confirmation_token = '', email_confirmed_at = now()
+where id = 'f1105000-0000-4000-8000-000000000007';
 select is(
   (select s.step from private.after_confirm_steps s where s.user_id = 'f1105000-0000-4000-8000-000000000007'),
   'password'::public.after_confirm_step,
   'a new confirmation starts the step again at «password»'
 );
+
+-- ---------------------------------------------------------------------------
+-- #1109: only a confirmation of the mail that was sent starts the step
+-- ---------------------------------------------------------------------------
+-- 08 administrative API with «email_confirm: true»: INSERT with email_confirmed_at null and
+--    no mail, then the UPDATE of the confirmation in the same transaction (as Supabase Auth
+--    does it). 09 sign-up whose token is only in auth.one_time_tokens. 10 a mail instant but
+--    no token. 11 a token but no mail instant.
+insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+                        confirmation_token, confirmation_sent_at,
+                        raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
+values
+  ('00000000-0000-0000-0000-000000000000', 'f1105000-0000-4000-8000-000000000008', 'authenticated', 'authenticated',
+   'passo-admin@example.com', '$2a$10$abcdefghijklmnopqrstuvabcdefghijklmnopqrstuvwxyz01234', null, '', null,
+   '{"provider":"email","providers":["email"]}', '{}', now(), now()),
+  ('00000000-0000-0000-0000-000000000000', 'f1105000-0000-4000-8000-000000000009', 'authenticated', 'authenticated',
+   'passo-ott@example.com', '$2a$10$abcdefghijklmnopqrstuvabcdefghijklmnopqrstuvwxyz01234', null, '', now(),
+   '{"provider":"email","providers":["email"]}', '{}', now(), now()),
+  ('00000000-0000-0000-0000-000000000000', 'f1105000-0000-4000-8000-000000000010', 'authenticated', 'authenticated',
+   'passo-senza-token@example.com', '$2a$10$abcdefghijklmnopqrstuvabcdefghijklmnopqrstuvwxyz01234', null, '', now(),
+   '{"provider":"email","providers":["email"]}', '{}', now(), now()),
+  ('00000000-0000-0000-0000-000000000000', 'f1105000-0000-4000-8000-000000000011', 'authenticated', 'authenticated',
+   'passo-senza-invio@example.com', '$2a$10$abcdefghijklmnopqrstuvabcdefghijklmnopqrstuvwxyz01234', null, 'test-1109-11', null,
+   '{"provider":"email","providers":["email"]}', '{}', now(), now());
+insert into auth.identities (id, provider_id, user_id, identity_data, provider, created_at, updated_at)
+select gen_random_uuid(), u.id::text, u.id, jsonb_build_object('sub', u.id::text, 'email', u.email), 'email', now(), now()
+from auth.users u
+where u.id in ('f1105000-0000-4000-8000-000000000008', 'f1105000-0000-4000-8000-000000000009',
+               'f1105000-0000-4000-8000-000000000010', 'f1105000-0000-4000-8000-000000000011');
+insert into auth.one_time_tokens (id, user_id, token_type, token_hash, relates_to, created_at, updated_at)
+values (gen_random_uuid(), 'f1105000-0000-4000-8000-000000000009', 'confirmation_token', 'test-1109-09',
+        'passo-ott@example.com', now(), now());
+
+update auth.users set confirmation_token = '', email_confirmed_at = now()
+where id in ('f1105000-0000-4000-8000-000000000008', 'f1105000-0000-4000-8000-000000000009',
+             'f1105000-0000-4000-8000-000000000010', 'f1105000-0000-4000-8000-000000000011');
+
+select is_empty(
+  $$ select 1 from private.after_confirm_steps s where s.user_id = 'f1105000-0000-4000-8000-000000000008' $$,
+  '#1109 CA-1: an account confirmed by the administrative API at its creation has no step'
+);
+select is(
+  (select s.step from private.after_confirm_steps s where s.user_id = 'f1105000-0000-4000-8000-000000000009'),
+  'password'::public.after_confirm_step,
+  '#1109 CA-2: a sign-up confirmed with the link (token in auth.one_time_tokens) starts at «password»'
+);
+select is_empty(
+  $$ select 1 from private.after_confirm_steps s where s.user_id = 'f1105000-0000-4000-8000-000000000010' $$,
+  '#1109: a mail instant without any token is not enough'
+);
+select is_empty(
+  $$ select 1 from private.after_confirm_steps s where s.user_id = 'f1105000-0000-4000-8000-000000000011' $$,
+  '#1109: a token without the instant of the mail is not enough'
+);
+
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"f1105000-0000-4000-8000-000000000008","role":"authenticated","amr":[{"method":"password","timestamp":1}]}';
+select is(public.get_after_confirm_step(), 'none'::public.after_confirm_step,
+  '#1109 CA-1: the account of the administrative API reads «none»');
+set local request.jwt.claims to '{"sub":"f1105000-0000-4000-8000-000000000006","role":"authenticated","amr":[{"method":"password","timestamp":1}]}';
+select is(public.get_after_confirm_step(), 'none'::public.after_confirm_step,
+  '#1109 CA-1: an account inserted already confirmed (confirmation_sent_at null) reads «none»');
+set local request.jwt.claims to '{"sub":"f1105000-0000-4000-8000-000000000009","role":"authenticated","amr":[{"method":"otp","timestamp":1}]}';
+select is(public.get_after_confirm_step(), 'password'::public.after_confirm_step,
+  '#1109 CA-2: the account that confirmed with the link reads «password»');
+reset role;
 
 -- ---------------------------------------------------------------------------
 -- The step goes with the account
