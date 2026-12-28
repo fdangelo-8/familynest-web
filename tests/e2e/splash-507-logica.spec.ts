@@ -190,10 +190,13 @@ function runScript(options: {
   local?: Record<string, string>;
   session?: Record<string, string>;
   localThrows?: boolean;
+  /** The entrance of the sign-in page was already shown (#553, D-A20-1) */
+  entranceSeen?: boolean;
 }): Sandbox {
   const attrs: Record<string, string> = {};
   const session = new Map(Object.entries(options.session ?? {}));
   const local = new Map(Object.entries(options.local ?? {}));
+  if (options.entranceSeen !== false) local.set("fn-accesso-entrata", "1");
   const RealDate = Date;
   class FixedDate extends RealDate {
     constructor(...args: [] | [number | string | Date]) {
@@ -289,7 +292,7 @@ test.describe("script del primo fotogramma", () => {
   });
 
   test("nella scheda del browser non scrive niente, nemmeno nel deposito", () => {
-    const result = runScript({ standalone: false });
+    const result = runScript({ standalone: false, entranceSeen: false });
     expect(result.attrs).toEqual({});
     expect(result.session.size).toBe(0);
     expect(result.local.size).toBe(0);
@@ -328,6 +331,15 @@ test.describe("script del primo fotogramma", () => {
         "data-splash"
       ],
     ).toBe("lunga");
+  });
+
+  test("#553 D-A20-1: entrata dell'accesso da fare, niente splash su /accesso al telefono; altrove e al computer sì", () => {
+    const first = { standalone: true, entranceSeen: false };
+    expect(runScript(first).attrs).toEqual({});
+    expect(
+      runScript({ ...first, pathname: "/oggi" }).attrs["data-splash"],
+    ).toBe("lunga");
+    expect(runScript({ ...first, width: 1280, height: 800 }).attrs).toEqual({});
   });
 
   test("CA-12: il deposito che lancia un errore dà la breve", () => {

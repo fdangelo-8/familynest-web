@@ -8,6 +8,7 @@ import { InviteColorSkeleton } from "@/components/invito/InviteColorSkeleton";
 import { readInviteSession } from "@/components/invito/server";
 import { OnboardingError } from "@/components/onboarding/OnboardingError";
 import type { TakenColor } from "@/components/ui/ColorChoice/ColorChoice";
+import { enforceAfterConfirmStep } from "@/lib/auth/enforce-after-confirm";
 import { getInvitationPreview } from "@/lib/invitation-preview";
 import { INVITE_WELCOME_PATH, readInviteToken } from "@/lib/invitations";
 import { createClient } from "@/lib/supabase/server";
@@ -27,6 +28,8 @@ async function ColorPage() {
   if (session.kind === "anonymous") {
     redirect(token ? INVITE_WELCOME_PATH : "/accesso");
   }
+  // The step after a confirmation comes before joining a Nest.
+  await enforceAfterConfirmStep(supabase);
   // Already in a Nest: the welcome page decides (same Nest or another one).
   if (session.householdId) redirect(token ? INVITE_WELCOME_PATH : "/oggi");
   // Signed in, no Nest, no invitation: the usual onboarding.

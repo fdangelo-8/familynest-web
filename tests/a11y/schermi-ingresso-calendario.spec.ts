@@ -13,7 +13,7 @@ import {
   keysSkipReason,
   mailField,
   mockAuth,
-  modeVoice,
+  openSignUp,
   passwordField,
   openRecoveryLink,
   submitButton,
@@ -178,8 +178,10 @@ async function touchProblems(page: Page): Promise<Problems> {
     // [data-contiguo]: a block of the day grid lower than 44 px that touches
     // another block of its column keeps its own area (spec of #538, section 7).
     // The isolated low blocks need the wider area of a shared class: #748.
+    // .consenso__link a: links inside the text of a tick, the "in linea"
+    // exception (spec of #553, section 4).
     const exceptions =
-      ".legale__link, .quadrato-nest--notte, .nav-alto__voce, .vista-giorno--giorno .blocco-orario[data-contiguo]";
+      ".legale__link, .consenso__link a, .quadrato-nest--notte, .nav-alto__voce, .vista-giorno--giorno .blocco-orario[data-contiguo]";
     const out = [];
     const seen = new Set();
     const grown = (el) => {
@@ -724,23 +726,8 @@ const scenes: Scene[] = [
     title: "accesso con la mail: Registrati",
     run: async ({ page }, check) => {
       await check(async () => {
-        await page.goto("/accesso");
-        await untilHydrated(
-          () => modeVoice(page, "Registrati").click({ timeout: 2000 }),
-          () =>
-            expect(
-              page.getByRole("heading", {
-                level: 1,
-                name: "Crea il tuo account",
-              }),
-            ).toBeVisible({ timeout: 1000 }),
-        );
-        await passwordField(page, "Scegli una password").fill(
-          "una-password-di-prova",
-        );
-        await expect(
-          page.locator(".regole-password__regola--rispettata"),
-        ).toBeVisible();
+        await openSignUp(page);
+        await passwordField(page).fill("una-password-di-prova");
         await ready(page);
       });
     },
@@ -778,7 +765,7 @@ const scenes: Scene[] = [
           () =>
             expect(
               page.getByRole("alert").filter({
-                hasText: "La mail e la password non corrispondono.",
+                hasText: "Mail o password non corrispondono.",
               }),
             ).toBeVisible({ timeout: 3000 }),
         );
@@ -802,9 +789,10 @@ const scenes: Scene[] = [
           { mode: "Entra", email: "marco@esempio.test", password: "x-y-z-123" },
           () =>
             expect(
-              page
-                .getByRole("status")
-                .filter({ hasText: "Questa mail non è ancora confermata." }),
+              page.getByRole("heading", {
+                level: 1,
+                name: "Conferma la tua mail",
+              }),
             ).toBeVisible({ timeout: 3000 }),
         );
         await ready(page);
@@ -871,7 +859,7 @@ const scenes: Scene[] = [
             expect(
               page.getByRole("heading", {
                 level: 1,
-                name: "Controlla la posta",
+                name: "Conferma la tua mail",
               }),
             ).toBeVisible({ timeout: 3000 }),
         );
@@ -924,7 +912,7 @@ const scenes: Scene[] = [
             expect(
               page.getByRole("heading", {
                 level: 1,
-                name: "Ti abbiamo scritto",
+                name: "Guarda la posta",
               }),
             ).toBeVisible({ timeout: 3000 }),
         );

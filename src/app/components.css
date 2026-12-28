@@ -5986,36 +5986,6 @@ button.riga-lista {
   }
 }
 
-/* #461 · Accesso: il marchio al posto della freccia (sotto 1024 px; da 1024
-   lo nasconde la regola della #327 sui figli della testa) */
-.passo-onboarding__testa--marchio {
-  grid-template-columns: minmax(0, 1fr);
-  min-height: var(--size-controllo);
-}
-
-/* #461 · Accesso: righe una sotto l'altra, la frase legale in fondo */
-.split-onboarding__passo--accesso {
-  grid-template-rows: auto auto auto auto 1fr;
-}
-.split-onboarding__passo--accesso .split-onboarding__blocco {
-  grid-template-rows: none;
-}
-.split-onboarding__passo--accesso .split-onboarding__legale {
-  align-self: end;
-}
-
-/* #461 · Accesso: gli altri modi di entrare, sotto il modulo */
-.accesso-altri {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-2);
-}
-@media (min-width: 1024px) {
-  .accesso-altri {
-    margin-top: var(--space-4);
-  }
-}
-
 /* Movimento ridotto: niente animazioni né transizioni, ovunque. Fanno
    eccezione i fogli, le finestre, i dialoghi e il velo (F4c, #505): hanno una
    breve dissolvenza e nessuno spostamento, regolata più sotto. Anche il
@@ -12885,13 +12855,14 @@ a.conti__conto:active {
 .accesso-cornice__gruppo {
   min-width: var(--space-0);
 }
-.accesso-cornice .marchio__segno {
-  display: none;
+/* Marchio dell'accesso (specifica 553 §2.2.1): segno 25 × 26 e le sole lettere
+   alte 20, a 16 di distanza, allineati in basso e a sinistra. Posizioni e
+   misure delle due parti stanno nel disegno (`Brand mark="accesso"`) */
+.marchio--accesso .marchio__segno {
+  height: calc(var(--size-icona-l) + var(--space-half));
 }
-/* Il marchio sta a sinistra, sopra la frase (.marchio--segno lo centra) */
-.accesso-cornice__marchio .marchio,
-.entrata__marchio .marchio {
-  justify-items: start;
+.marchio__parole {
+  overflow: visible; /* la coda della «y» nella scritta come testo */
 }
 .accesso-cornice__marchio,
 .entrata__marchio {
@@ -12936,9 +12907,11 @@ a.conti__conto:active {
   border-start-end-radius: var(--radius-capsula);
 }
 /* Testa raccolta: con un campo in uso o un avviso la frase si ritira (resta
-   l'h1, solo non si vede) e il foglio sale sotto il marchio. */
+   l'h1, solo non si vede) e il foglio sale sotto il marchio. Finché la pagina
+   aspetta gli script (`data-attesa`) il campo in uso non conta: un tocco
+   sposterebbe il pulsante prima di arrivarci. */
 .accesso-cornice--entrata:has(
-    .entrata__foglio input:focus,
+    .entrata__foglio input:focus:not([data-attesa] input),
     .entrata__foglio .avviso
   )
   .entrata__frase {
@@ -12951,7 +12924,7 @@ a.conti__conto:active {
   white-space: nowrap;
 }
 .accesso-cornice--entrata:has(
-    .entrata__foglio input:focus,
+    .entrata__foglio input:focus:not([data-attesa] input),
     .entrata__foglio .avviso
   )
   .entrata__foglio {
@@ -13046,7 +13019,7 @@ a.conti__conto:active {
   }
   /* Testa raccolta: 150 ms (specifica 553 §3.1) */
   .accesso-cornice--entrata:has(
-      .entrata__foglio input:focus,
+      .entrata__foglio input:focus:not([data-attesa] input),
       .entrata__foglio .avviso
     )
     .entrata__foglio {
@@ -16861,6 +16834,241 @@ html[data-splash="lunga"] .splash,
 .toggle[aria-disabled="true"] {
   opacity: var(--opacity-disabilitato);
   cursor: not-allowed;
+}
+
+/* =========================================================
+   A20 · PAGINE DELL'ACCESSO (#553). Disposizione dentro AccessFrame:
+   docs/specifiche/553-accesso-grafica.md §3-§7. Solo variabili.
+   ========================================================= */
+.accesso-modulo {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.accesso-modulo__campi {
+  display: flex;
+  flex-direction: column;
+}
+.accesso-solo-computer {
+  display: none;
+}
+
+/* Titolo, testo e blocchi */
+.accesso-titolo {
+  margin: var(--space-3) 0 0;
+  text-wrap: balance; /* a capo come nelle tavole */
+}
+.accesso-titolo--primo {
+  margin: var(--space-0);
+}
+.accesso-testo {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-sottotitolo-size);
+  line-height: var(--text-sottotitolo-line);
+  color: var(--color-inchiostro-2);
+}
+.accesso-blocco {
+  margin-block-start: var(--space-4);
+}
+.accesso-campo {
+  margin-block-start: var(--space-6);
+}
+.accesso-invio {
+  margin-block-start: var(--space-5);
+}
+.accesso-cornice--pagina .accesso-invio {
+  flex: none;
+}
+.accesso-invio.accesso-invio--vicino {
+  margin-block-start: var(--space-4);
+}
+.accesso-aiuto {
+  margin: var(--space-2) 0 0;
+  padding-inline-start: var(--space-1);
+}
+
+/* Pagine con l'icona */
+.accesso-icona {
+  flex: none;
+  margin-block-start: var(--space-6);
+  color: var(--color-inchiostro);
+}
+.accesso-icona--ok {
+  color: var(--color-ok);
+}
+.accesso-titolo--icona {
+  margin-block-start: var(--space-5);
+}
+.accesso-testo--vista {
+  margin-block-start: var(--space-3);
+}
+.accesso-mail {
+  font-weight: var(--weight-semi);
+  overflow-wrap: anywhere;
+}
+.accesso-righe {
+  margin-block-start: var(--space-5);
+}
+.accesso-piccolo {
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-piccolo-size);
+  line-height: var(--text-piccolo-line);
+  color: var(--color-inchiostro-2);
+}
+.accesso-piccolo--largo {
+  margin-block-start: var(--space-8);
+}
+
+/* Accesso: il foglio */
+.accesso-avviso {
+  margin-block-end: var(--space-4);
+}
+.accesso-condiviso {
+  margin-block-start: var(--space-5);
+}
+.accesso-dimenticata {
+  display: flex;
+  margin-block-start: var(--space-3);
+}
+.accesso-condiviso + .accesso-dimenticata {
+  margin-block-start: var(--space-5);
+}
+.accesso-entra {
+  margin-block-start: var(--space-4);
+}
+.oppure.accesso-oppure {
+  margin-block: var(--space-4);
+}
+.accesso-fornitori {
+  display: grid;
+  gap: calc(var(--space-2) + var(--space-half));
+}
+.accesso-uscite {
+  display: grid;
+  gap: var(--space-3);
+  margin-block-start: var(--space-4);
+  font-size: var(--text-controllo-size);
+  line-height: var(--text-controllo-line);
+  color: var(--color-inchiostro-2);
+  text-align: center;
+}
+.accesso-uscite p,
+.accesso-nuovo {
+  margin: var(--space-0);
+}
+/* Area di tocco di 44 senza spostare la riga */
+.accesso-uscita {
+  display: inline-block;
+  margin-block: calc(var(--space-3) * -1);
+  padding-block: var(--space-3);
+  font-weight: var(--weight-semi);
+  color: var(--color-inchiostro);
+  text-decoration: underline;
+  text-underline-offset: var(--space-half);
+}
+.accesso-uscita--riga {
+  display: block;
+}
+.accesso-legale.riga-legale {
+  margin-block-start: auto;
+  padding-block-start: var(--space-6);
+}
+
+/* Crea il tuo account e consensi */
+.consensi.accesso-consensi {
+  margin-block-start: var(--space-5);
+}
+.consensi.accesso-consensi--largo {
+  margin-block-start: var(--space-6);
+}
+.accesso-blocco + .consensi.accesso-consensi--largo {
+  margin-block-start: var(--space-5);
+}
+.accesso-esci {
+  display: flex;
+  justify-content: center;
+  margin-block-start: var(--space-3);
+}
+.accesso-nota {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-piccolo-size);
+  line-height: var(--text-piccolo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+  text-align: center;
+}
+.accesso-torna {
+  margin: var(--space-3) 0 0;
+}
+.accesso-torna--largo {
+  margin-block-start: var(--space-6);
+}
+/* Il testo dei link parte dal margine della pagina, senza i 4 px di .btn-link */
+.accesso-dimenticata .btn-link,
+.accesso-torna .btn-link,
+.accesso-esci .btn-link,
+.accesso-non-tu .btn-link {
+  margin-inline: calc(var(--space-1) * -1);
+}
+
+@media (min-width: 900px) and (min-height: 600px) {
+  .accesso-solo-computer {
+    display: block;
+  }
+  .accesso-solo-telefono {
+    display: none;
+  }
+  /* La casella qui è nascosta: la distanza torna quella dai campi (§3.2) */
+  .accesso-condiviso + .accesso-dimenticata {
+    margin-block-start: var(--space-3);
+  }
+  /* La testa raccolta è solo del telefono: qui il gruppo non si muove */
+  .accesso-cornice.accesso-cornice--entrata:has(.entrata__foglio)
+    .accesso-cornice__gruppo.entrata__foglio {
+    animation: none;
+  }
+  .accesso-icona,
+  .accesso-cornice .accesso-titolo {
+    margin-block-start: var(--space-0);
+  }
+  /* 30/36 anche al computer (specifica 553 §3.2) */
+  .accesso-cornice .accesso-titolo {
+    font-size: var(--text-titolo-pagina-size);
+    line-height: var(--text-titolo-pagina-line);
+  }
+  .accesso-cornice .accesso-titolo--icona {
+    margin-block-start: var(--space-5);
+  }
+  .accesso-avviso {
+    margin-block: var(--space-4) var(--space-0);
+  }
+  .accesso-campi {
+    margin-block-start: var(--space-4);
+  }
+  .accesso-legale.riga-legale {
+    margin-block-start: var(--space-4);
+    padding-block-start: var(--space-0);
+    text-align: start;
+  }
+  .accesso-nuovo {
+    margin-block-start: var(--space-5);
+    color: var(--color-inchiostro-2);
+  }
+  .accesso-campo {
+    margin-block-start: var(--space-4);
+  }
+  .accesso-invio {
+    margin-block-start: var(--space-4);
+  }
+  .accesso-esci {
+    justify-content: flex-start;
+  }
+  .accesso-nota {
+    text-align: start;
+  }
+  .accesso-cornice .accesso-pagina__piede.accesso-piede--vicino {
+    padding-block-start: var(--space-4);
+  }
 }
 
 /* =========================================================

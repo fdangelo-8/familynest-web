@@ -5,6 +5,8 @@ import { connection } from "next/server";
 import { appearanceFromMode, type Appearance } from "@/lib/appearance";
 import { countUnreadNotifications } from "@/lib/notifications";
 import { createClient } from "@/lib/supabase/server";
+import { enforceAfterConfirmStep } from "@/lib/auth/enforce-after-confirm";
+import { enforceSharedSessionLimit } from "@/lib/auth/enforce-shared-limit";
 import type { NestMember, NestPreferences, NestSelf } from "@/lib/nest-types";
 import { narrowVisibility } from "@/lib/visibility";
 
@@ -46,6 +48,8 @@ async function loadNestFrame(): Promise<NestFrameData> {
   // A network failure towards the auth server is a technical error, not a missing session.
   if (userError?.name === "AuthRetryableFetchError") return FAILED;
   if (userError || !userData.user) redirect("/accesso");
+  await enforceSharedSessionLimit(supabase);
+  await enforceAfterConfirmStep(supabase);
   const userId = userData.user.id;
 
   const { data: householdId, error: householdError } = await supabase.rpc(

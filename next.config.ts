@@ -63,6 +63,16 @@ const nextConfig: NextConfig = {
         source: "/:path*",
         headers: buildSecurityHeaders(process.env.VERCEL_ENV),
       },
+      // The access pages are never kept in a cache (#553 CA-S9). Before the
+      // specific rules of single pages below, which keep their own values.
+      {
+        source: "/accesso/:path*",
+        headers: [{ key: "Cache-Control", value: "no-store" }],
+      },
+      {
+        source: "/accesso/nuova-password",
+        headers: [{ key: "Referrer-Policy", value: "same-origin" }],
+      },
       // Routes that already answer with `no-referrer` (the invitation link, its
       // closing route and the calendar link): a header of the config wins over
       // one set by a route handler, so the value is repeated here.

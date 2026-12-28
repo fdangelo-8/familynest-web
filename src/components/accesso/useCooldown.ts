@@ -2,16 +2,18 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-/** How long before a new mail can be asked (decided by the interface). */
-const WAIT_MS = 60_000;
+/** How long before a new mail can be asked (#553, decided by the interface). */
+const WAIT_MS = 40_000;
 
 /**
  * Countdown of the wait before a new mail. There is no live region on
  * purpose: one update per second would be read aloud.
  */
-export function useCooldown() {
-  const [until, setUntil] = useState(0);
-  const [now, setNow] = useState(0);
+export function useCooldown(startWaiting = false) {
+  const [until, setUntil] = useState(() =>
+    startWaiting ? Date.now() + WAIT_MS : 0,
+  );
+  const [now, setNow] = useState(() => (startWaiting ? Date.now() : 0));
 
   useEffect(() => {
     if (until === 0) return;

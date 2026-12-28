@@ -339,16 +339,14 @@ test.describe("selettori con testo ingrandito (#785)", () => {
     });
   });
 
-  // CA-9: «Entra» / «Registrati» of /accesso do not change.
+  // CA-9: /accesso at 200%. Since #553 it has no «Entra» / «Registrati»
+  // selector: what is left to check is that nothing runs out of the page.
   for (const width of [390, 1280] as const) {
     test(`CA-9: /accesso a ${width} px con testo al 200%`, async ({ page }) => {
       await setup(page, 32, width);
       await page.goto("/accesso");
-      const group = page.locator(".selettore").first();
-      await expect(group).toBeVisible();
-      const g = await geometry(group);
-      expect(g.cut).toEqual([]);
-      expect(g.sameY).toBe(true);
+      await expect(page.getByLabel("La tua mail")).toBeVisible();
+      await expect(page.locator(".selettore")).toHaveCount(0);
       expect(
         await page.evaluate(
           () =>
