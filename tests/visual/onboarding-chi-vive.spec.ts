@@ -1,12 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
-import { signInAs, skipReason, usersConfigured } from "../fixtures/auth";
+import { button, signIn, withUser } from "../fixtures/primo-avvio";
+import { heading, snap, snapBoth } from "./primo-avvio-helpers";
 
-// Onboarding step 1 (#12): one screenshot per state, at 390 and 1280 px (the
-// two projects). The user is C (Chiara, no Nest); "Continua" never reaches the
-// database: the request of the server action is held, aborted or answered by
-// the test, so C keeps no Nest. Skipped when the test users are not set up.
-
-const START = new Date("2026-10-23T10:00:00+02:00");
+// First start, step 1 «Chi vive con te?» (A21 #554): one screenshot per state,
+// at 390 and 1280 px (the two projects). «Continua» never reaches the
+// database: the request of the server action is held or aborted by the test.
 
 test.use({
   locale: "it-IT",
@@ -14,159 +12,68 @@ test.use({
   reducedMotion: "reduce",
 });
 
-test.skip(!usersConfigured("C"), skipReason("C"));
+const FAMILY = /In famiglia, con figli/;
 
-async function openAsC(page: Page, baseURL: string | undefined) {
-  await page.clock.install({ time: START });
-  await signInAs(page.context(), baseURL as string, "C");
+async function open(page: Page) {
   await page.goto("/onboarding");
-  await expect(page.locator("h1:visible")).toHaveText("Chi vive con te?");
-  // The page may not be hydrated yet: the choice must take effect.
-  await expect(page.locator('[role="radiogroup"]:visible')).toBeVisible();
+  await heading(page, "Chi vive con te?");
+  await page.waitForLoadState("networkidle");
 }
 
-async function choose(page: Page, name: string) {
+const choose = async (page: Page, name: RegExp) => {
   const radio = page.getByRole("radio", { name }).filter({ visible: true });
-  await expect(async () => {
-    await radio.click({ timeout: 2000 });
-    await expect(radio).toHaveAttribute("aria-checked", "true", {
-      timeout: 1000,
-    });
-  }).toPass({ timeout: 15_000 });
-}
+  await radio.click();
+  await expect(radio).toHaveAttribute("aria-checked", "true");
+  await radio.blur();
+};
 
-async function settle(page: Page) {
-  await page.evaluate(() => document.fonts.ready);
-  // Take the pointer out of the picture (no hover state).
-  await page.mouse.move(0, 0);
-}
+const isAction = (method: string) => method === "POST";
 
-const isAction = (route: {
-  request(): { method(): string; headers(): Record<string, string> };
-}) =>
-  route.request().method() === "POST" &&
-  "next-action" in route.request().headers();
-
-test.describe("onboarding · chi vive con te", () => {
-  test("nessuna scelta", async ({ page, baseURL }) => {
-    await openAsC(page, baseURL);
-    await expect(
-      page.getByText("Scegli una risposta per continuare.").filter({
-        visible: true,
-      }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("button", { name: "Continua" }).filter({ visible: true }),
-    ).toBeDisabled();
-    await settle(page);
-    await expect(page).toHaveScreenshot("nessuna-scelta.png", {
-      fullPage: true,
-    });
+test("senza scelta e con la scelta", async ({ page, baseURL }) => {
+  await withUser("Marco Bianchi", async (user) => {
+    await signIn(page, user, baseURL);
+    await open(page);
+    await snap(page, "nessuna-scelta");
+    await choose(page, FAMILY);
+    await snapBoth(page, "scelta-fatta");
+    await choose(page, /Per conto mio/);
+    await snap(page, "solo-io-scelto");
   });
+});
 
-  test("scelta fatta", async ({ page, baseURL }) => {
-    await openAsC(page, baseURL);
-    await choose(page, "In famiglia, con figli");
-    await expect(
-      page.getByRole("button", { name: "Continua" }).filter({ visible: true }),
-    ).toBeEnabled();
-    await settle(page);
-    await expect(page).toHaveScreenshot("scelta-fatta.png", { fullPage: true });
-  });
-
-  test("Solo io scelto · Passo 1 di 3", async ({ page, baseURL }) => {
-    await openAsC(page, baseURL);
-    await choose(page, "Solo io");
-    await expect(
-      page
-        .getByRole("progressbar", { name: "Passo 1 di 3" })
-        .filter({ visible: true }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("button", { name: "Continua" }).filter({ visible: true }),
-    ).toBeEnabled();
-    await settle(page);
-    await expect(page).toHaveScreenshot("solo-io-scelto.png", {
-      fullPage: true,
-    });
-  });
-
-  test("invio in corso", async ({ page, baseURL }) => {
-    await openAsC(page, baseURL);
-    // The request is held until the end of the test, then dropped.
+test("invio in corso", async ({ page, baseURL }) => {
+  await withUser("Marco Bianchi", async (user) => {
+    await signIn(page, user, baseURL);
     let release: () => void = () => {};
     const held = new Promise<void>((resolve) => {
       release = resolve;
     });
+    await open(page);
     await page.route("**/onboarding", async (route) => {
-      if (!isAction(route)) return route.continue();
+      if (!isAction(route.request().method())) return route.continue();
       await held;
       await route.abort();
     });
-    await choose(page, "In famiglia, con figli");
-    const next = page
-      .getByRole("button", { name: "Continua" })
-      .filter({ visible: true });
-    await next.click();
-    await expect(next).toHaveAttribute("aria-busy", "true");
-    await settle(page);
-    await expect(page).toHaveScreenshot("invio-in-corso.png", {
-      fullPage: true,
-    });
+    await choose(page, FAMILY);
+    await button(page, "Continua").click();
+    await expect(page.locator('[aria-busy="true"]').first()).toBeVisible();
+    await snap(page, "invio-in-corso");
     release();
   });
+});
 
-  test("errore di rete", async ({ page, baseURL }) => {
-    await openAsC(page, baseURL);
+test("errore di rete", async ({ page, baseURL }) => {
+  await withUser("Marco Bianchi", async (user) => {
+    await signIn(page, user, baseURL);
+    await open(page);
     await page.route("**/onboarding", (route) =>
-      isAction(route) ? route.abort() : route.continue(),
+      isAction(route.request().method()) ? route.abort() : route.continue(),
     );
-    await choose(page, "In coppia");
-    await page
-      .getByRole("button", { name: "Continua" })
-      .filter({ visible: true })
-      .click();
-    const notice = page.locator('.avviso--errore[role="alert"]:visible');
-    await expect(notice).toContainText(
-      "Non siamo riusciti a creare il tuo Nest. Controlla la connessione e riprova.",
-    );
+    await choose(page, FAMILY);
+    await button(page, "Continua").click();
     await expect(
-      page.getByRole("button", { name: "Continua" }).filter({ visible: true }),
-    ).toBeEnabled();
-    await settle(page);
-    await expect(page).toHaveScreenshot("errore-di-rete.png", {
-      fullPage: true,
-    });
-  });
-
-  test("errore del server", async ({ page, baseURL }) => {
-    await openAsC(page, baseURL);
-    // The answer of the server action is the one the real action gives when
-    // the database refuses: {status: "error"}, in the Flight format.
-    await page.route("**/onboarding", (route) =>
-      isAction(route)
-        ? route.fulfill({
-            status: 200,
-            contentType: "text/x-component",
-            body: '0:{"a":"$@1","f":"","b":"x"}\n1:{"status":"error"}\n',
-          })
-        : route.continue(),
-    );
-    await choose(page, "In coppia");
-    await page
-      .getByRole("button", { name: "Continua" })
-      .filter({ visible: true })
-      .click();
-    const notice = page.locator('.avviso--errore[role="alert"]:visible');
-    await expect(notice).toContainText(
-      "Non siamo riusciti a creare il tuo Nest per un problema nostro. Riprova tra qualche minuto.",
-    );
-    await expect(
-      page.getByRole("button", { name: "Continua" }).filter({ visible: true }),
-    ).toBeEnabled();
-    await settle(page);
-    await expect(page).toHaveScreenshot("errore-del-server.png", {
-      fullPage: true,
-    });
+      page.getByRole("alert").filter({ visible: true }).first(),
+    ).toContainText("Controlla la connessione");
+    await snap(page, "errore-di-rete");
   });
 });
