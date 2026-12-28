@@ -205,3 +205,7 @@ Costruiti il 20/12/2026 su `shared/liste-desideri-865` (`docs/specifiche/548-lis
 ## Foglio «Condividi» delle Liste desideri (#1013)
 
 28/12/2026, `shared/liste-condividi`. Prop in più: `Toggle inactive`, `ListRow saving` (righe ferme), `SheetFooter cancelLoading` e `cancelInactive`, `openMail` in `src/lib/share.ts`. `ShareSheet` in `components/lista-desideri/` al posto del blocco scuro del link e della conferma «Disattiva il link». Sezione «LISTE DESIDERI · foglio «Condividi»» in coda a `components.css`. Nessun token nuovo.
+
+## Calendari collegati, pezzi nuovi (#545)
+
+28/12/2026, `docs/design-calendari-collegati-545`. Specifica grafica di A12 (`docs/specifiche/545-calendari-collegati-grafica.md`) e sezione «Pezzi nuovi dei Calendari collegati» in `componenti.md`: icone `google` e `outlook`, `List lines={false}`, `Sheet titleSize="pagina"`, `ListRow selected`/`onSelect`, icona dell'avviso di `ConnectList`, `ConnectRow inactive`. In `SKILL.md` la regola dei calendari esterni passa da `.logo-marchio` ai segni lineari. Nessun token nuovo.
