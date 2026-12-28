@@ -16800,3 +16800,40 @@ html[data-splash="lunga"] .splash,
   opacity: var(--opacity-disabilitato);
   cursor: not-allowed;
 }
+
+/* =========================================================
+   CAMPI · unità in fondo alla scatola (`TextField suffix`, #1014)
+   Due colonne: il valore non passa mai sotto l'unità. L'anello di
+   fuoco e d'errore lo disegna la scatola, che le comprende entrambe.
+   ========================================================= */
+.campo__scatola--suffisso {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.campo .campo__scatola.campo__scatola--suffisso .campo__input {
+  grid-area: 1 / 1;
+  min-width: var(--space-0);
+  padding-inline-end: var(--space-2);
+  box-shadow: none;
+}
+.campo .campo__scatola.campo__scatola--suffisso .campo__input:focus {
+  box-shadow: none;
+}
+/* Centrata sulla riga del valore: stessi spazi sopra e sotto del campo */
+.campo__suffisso {
+  grid-area: 1 / 2;
+  display: flex;
+  align-items: center;
+  padding: calc(var(--space-2) + var(--text-etichetta-line)) var(--space-4)
+    var(--space-2) var(--space-0);
+  font-size: var(--text-controllo-size);
+  line-height: var(--text-controllo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+  cursor: text;
+}
+/* L'etichetta si ferma alla colonna del valore */
+.campo__scatola--suffisso > .campo__etichetta {
+  grid-area: 1 / 1;
+  inset-inline-end: var(--space-0);
+}

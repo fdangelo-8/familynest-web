@@ -206,6 +206,14 @@ Costruiti il 20/12/2026 su `shared/liste-desideri-865` (`docs/specifiche/548-lis
 
 28/12/2026, `shared/liste-condividi`. Prop in più: `Toggle inactive`, `ListRow saving` (righe ferme), `SheetFooter cancelLoading` e `cancelInactive`, `openMail` in `src/lib/share.ts`. `ShareSheet` in `components/lista-desideri/` al posto del blocco scuro del link e della conferma «Disattiva il link». Sezione «LISTE DESIDERI · foglio «Condividi»» in coda a `components.css`. Nessun token nuovo.
 
+## Campo con unità in fondo (#1014)
+
+28/12/2026, `shared/campo-suffisso-1014`. `TextField suffix` (solo campo a una riga): `.campo__scatola--suffisso` e `.campo__suffisso` (400 `--text-controllo-*`, `--color-inchiostro-2`), sezione «CAMPI · unità in fondo alla scatola» in coda a `components.css`. Usato in «Costa circa» di «Nuova idea» con «€». Galleria `?campo-suffisso=1`. Nessun token nuovo.
+
+## Calendari collegati, pezzi nuovi (#545)
+
+28/12/2026, `docs/design-calendari-collegati-545`. Specifica grafica di A12 (`docs/specifiche/545-calendari-collegati-grafica.md`) e sezione «Pezzi nuovi dei Calendari collegati» in `componenti.md`: icone `google` e `outlook`, `List lines={false}`, `Sheet titleSize="pagina"`, `ListRow selected`/`onSelect`, icona dell'avviso di `ConnectList`, `ConnectRow inactive`. In `SKILL.md` la regola dei calendari esterni passa da `.logo-marchio` ai segni lineari. Nessun token nuovo.
+
 ## Primo avvio 2.0, specifica (#554, A21)
 
-28/12/2026, `docs/design-primo-avvio-554` (solo documentazione). Nuova sezione «Primo avvio 2.0 (#554, A21) · da costruire» in `componenti.md`: `ChoiceGroup` con il disegno (`figure`, `.scelta--disegno`, `.cerchi-casa`), `HouseArch` con le forme `attesa` e `pronto`, persone in attesa, file e movimenti, `FaceGrid addLine`, `AccessScene time="giorno"`, classi di disposizione del primo avvio. Rimando dalla riga `HouseArch` dei pezzi #879. Undici token nuovi in `token.md` («Token del primo avvio»), da portare nel codice con la PR `shared/primo-avvio`.
+28/12/2026, `docs/design-primo-avvio-554` (solo documentazione). Nuova sezione «Primo avvio 2.0 (#554, A21) · da costruire» in `componenti.md`: `ChoiceGroup` con il disegno (`figure`, `.scelta--disegno`, `.cerchi-casa`), `HouseArch` con le forme `attesa` e `pronto`, persone in attesa, file, inclinazione degli adesivi e movimenti, `FaceGrid addLine`, `AccessScene time="giorno"`, classi di disposizione del primo avvio. Rimando dalla riga `HouseArch` dei pezzi #879. Token nuovi in `token.md` («Token del primo avvio»), da portare nel codice con la PR `shared/primo-avvio`.
