@@ -1145,6 +1145,42 @@ test.describe("computer e tastiera", () => {
     expect(await top()).toBe(scrolled);
   });
 
+  test("A4c: da computer, dopo «Riprova» sull'errore della pagina le ore si aprono all'ora giusta", async ({
+    page,
+    baseURL,
+    week,
+  }) => {
+    test.skip(isMobile(page), "Solo computer");
+    await page.setViewportSize({ width: 1280, height: 640 });
+    const events = await failRoute(page, READ_EVENTS);
+    await open(page, baseURL, week, {
+      who: "Marco",
+      path: pathOf(9),
+      now: NOW,
+      lens: "nest",
+      settle: false,
+    });
+    const retry = page.getByRole("button", { name: "Riprova" });
+    await expect(retry).toBeVisible();
+    await waitHydrated(retry);
+    events.recover();
+    await retry.click();
+    const area = page.getByRole("region", { name: "Le ore del giorno" });
+    await expect(
+      area.getByRole("link", { name: /Riunione di progetto/ }),
+    ).toBeVisible();
+    await expect
+      .poll(() =>
+        area.evaluate((node) => {
+          const column = node.querySelector<HTMLElement>(
+            ".giorno-computer__colonna",
+          )!;
+          return Math.round(node.scrollTop / (column.offsetHeight / 24));
+        }),
+      )
+      .toBe(12);
+  });
+
   test("CA-32: con «Io» nel profilo, a 390 px «Tutti» mostra tutti i blocchi", async ({
     page,
     baseURL,

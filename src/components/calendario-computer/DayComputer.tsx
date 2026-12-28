@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -147,7 +148,6 @@ function DayContent({ nowMs }: { nowMs: number }) {
 
   const [announcedKey, setAnnouncedKey] = useState<string | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const areaRef = useRef<HTMLDivElement>(null);
 
   const showAlert = failed && entry !== undefined;
   const firstFailed = failed && entry === undefined;
@@ -174,18 +174,27 @@ function DayContent({ nowMs }: { nowMs: number }) {
     .reduce((first, item) => Math.min(first, item.from), 96);
   const blockHour = firstQuarter === 96 ? 8 : Math.floor(firstQuarter / 4);
   const nowHour = Math.max(8, Math.floor(hoursOfNow(nowMs)) - 3);
-  // The area scrolls there only when it opens and when the day changes: the
-  // clock, the panel and the width of the window leave it where it is.
+  // The area scrolls there each time it is put on the page (first reading,
+  // «Riprova» after the page error, loading of another day) and when the day
+  // changes on the same area: the clock, the panel, the width of the window
+  // and the filter leave it where it is.
   const openAtRef = useRef(8);
   useLayoutEffect(() => {
     openAtRef.current = isToday ? nowHour : blockHour;
   }, [isToday, nowHour, blockHour]);
+  // The area that is on the page now: it changes at each mount.
+  const [mounted, setMounted] = useState<HTMLDivElement | null>(null);
+  const areaRef = useRef<HTMLDivElement | null>(null);
+  const setArea = useCallback((node: HTMLDivElement | null) => {
+    areaRef.current = node;
+    setMounted(node);
+  }, []);
   useLayoutEffect(() => {
     const area = areaRef.current;
     const body = area?.querySelector<HTMLElement>(".giorno-computer__colonna");
     if (!area || !body) return;
     area.scrollTop = openAtRef.current * (body.offsetHeight / 24);
-  }, [dayKey, loading]);
+  }, [mounted, dayKey, loading]);
 
   // The alert goes away while the focus was on «Riprova»: to the title.
   const hadRetry = useRef(false);
@@ -303,7 +312,7 @@ function DayContent({ nowMs }: { nowMs: number }) {
 
   const grid = (
     <div
-      ref={areaRef}
+      ref={setArea}
       className="giorno-computer"
       role="region"
       aria-label={it.dayRegion}
