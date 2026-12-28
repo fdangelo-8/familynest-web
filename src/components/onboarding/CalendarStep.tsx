@@ -20,6 +20,7 @@ import { plural, t } from "@/lib/i18n";
 import { it } from "@/lib/i18n/messages/it";
 import { CalendarPromises, calendarPhrase } from "./CalendarParts";
 import { BackArrow, StepFooter, StepFrame, StepHeading } from "./StepFrame";
+import styles from "./onboarding.module.css";
 
 const text = it.onboarding;
 
@@ -110,7 +111,12 @@ function Notice({
   }
   if (!notice || isLinked(notice)) return null;
   return (
-    <Alert variant="errore" alertRef={alertRef} tabIndex={-1}>
+    <Alert
+      variant="errore"
+      icon="triangle-alert"
+      alertRef={alertRef}
+      tabIndex={-1}
+    >
       {noticeText(notice)}
     </Alert>
   );
@@ -239,7 +245,7 @@ export function CalendarStep({
         </form>
       ))}
       <div className="passo-avvio__contenuto passo-avvio__contenuto--collega">
-        <div className="elenco-collega">
+        <div className={`elenco-collega ${styles.connect}`}>
           <Notice notice={notice} offline={offline} alertRef={alertRef} />
           <ul
             className="elenco-collega__righe"

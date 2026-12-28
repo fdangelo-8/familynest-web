@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
   STANDARD_FAKE_ACCOUNT,
   fakeCalendar,
@@ -33,6 +33,30 @@ const DAY = 24 * 60 * 60 * 1000;
 const collega = (page: Page, name: string) => button(page, `Collega ${name}`);
 const rows = (page: Page) =>
   page.getByRole("list", { name: "Calendari da collegare" }).locator("li");
+
+/** Boards of A21: sign of 24 px and 20 px of space before the text (#1152). */
+async function expectTextColumn(page: Page) {
+  for (const row of await rows(page).all()) {
+    await expect
+      .poll(() =>
+        row.evaluate((el) => {
+          const name = el.querySelector(".riga-collega__nome")!;
+          return Math.round(
+            name.getBoundingClientRect().left - el.getBoundingClientRect().left,
+          );
+        }),
+      )
+      .toBe(44);
+    // On the phone the page margin is 24: the text starts at x = 68.
+    if (isMobile()) {
+      const box = await row.locator(".riga-collega__nome").boundingBox();
+      expect(Math.round(box!.x)).toBe(68);
+    }
+  }
+}
+
+/** The sprite symbol drawn by the notice. */
+const noticeIcon = (alert: Locator) => alert.locator("svg use");
 
 function needsFake() {
   test.skip(!fakeCalendarConfigured(), fakeCalendarSkipReason);
@@ -72,6 +96,7 @@ test("CA-11: righe, promesse, «Più tardi» e «Continua senza calendario»", a
       "Lavoro e calendari condivisi",
     );
     await expect(collega(page, "Google Calendar")).toBeVisible();
+    await expectTextColumn(page);
     for (const line of [
       "Gli altri vedono solo che sei occupato",
       "Mai il titolo né il luogo degli impegni che arrivano da qui.",
@@ -185,6 +210,11 @@ test("CA-13: un ritorno con errore mostra l'avviso col fuoco, «Riprova» sulla 
         "Non siamo riusciti a collegare Google. Riprova o salta questo passo.",
       );
       await expect(alert).toBeFocused();
+      // The triangle of the boards, not the default circle (#1152).
+      await expect(noticeIcon(alert)).toHaveAttribute(
+        "href",
+        "#i-triangle-alert",
+      );
       await expect(
         rows(page)
           .nth(0)
@@ -207,9 +237,9 @@ test("senza connessione l'avviso lo dice e le righe sono inattive", async ({
   await withCreator("single", [], async (creator) => {
     await open(page, creator, baseURL);
     await context.setOffline(true);
-    await expect(
-      page.getByRole("alert").filter({ hasText: "Sei offline" }),
-    ).toBeVisible();
+    const alert = page.getByRole("alert").filter({ hasText: "Sei offline" });
+    await expect(alert).toBeVisible();
+    await expect(noticeIcon(alert)).toHaveAttribute("href", "#i-wifi-off");
     await expect(collega(page, "Google Calendar")).toHaveAttribute(
       "aria-disabled",
       "true",
