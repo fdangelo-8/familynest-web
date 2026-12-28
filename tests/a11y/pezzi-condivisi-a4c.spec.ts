@@ -71,9 +71,11 @@ test("testo al 200%: nome e numero restano dentro la striscia di 44 px", async (
   for (let i = 0; i < 2; i++) {
     const strip = await strips.nth(i).boundingBox();
     expect(Math.abs(strip!.width - 44)).toBeLessThanOrEqual(1);
-    const texts = strips
+    const texts = page
+      .getByTestId("striscia-testa-esempio")
       .nth(i)
       .locator(".griglia-settimana__nome, .griglia-settimana__numero");
+    await expect(texts).toHaveCount(2);
     for (const text of await texts.all()) {
       const box = await text.boundingBox();
       expect(box!.x).toBeGreaterThanOrEqual(strip!.x);

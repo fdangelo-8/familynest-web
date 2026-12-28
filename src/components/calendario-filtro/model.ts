@@ -46,6 +46,23 @@ export function toggleChosen(
   return effectiveChosen(next, rosterIds);
 }
 
+/**
+ * The filter after a tick in «Chi vedo» (A4c, #671): with «Tutti» every row is
+ * ticked, so the tick takes that person away. Nobody, or everybody, is «Tutti».
+ */
+export function checkChosen(
+  chosen: readonly string[],
+  id: string,
+  rosterIds: readonly string[],
+): string[] {
+  const current = effectiveChosen(chosen, rosterIds);
+  const ticked = current.length === 0 ? [...rosterIds] : current;
+  const next = ticked.includes(id)
+    ? ticked.filter((value) => value !== id)
+    : [...ticked, id];
+  return effectiveChosen(next, rosterIds);
+}
+
 /** A number in words from 2 to 12, in digits after. */
 export function numberInWords(count: number): string {
   const words = it.words as Record<string, string>;

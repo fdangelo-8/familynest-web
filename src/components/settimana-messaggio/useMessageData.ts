@@ -10,7 +10,8 @@ import { createClient } from "@/lib/supabase/client";
 
 export type MessageData =
   | { state: "loading" }
-  | { state: "error" }
+  /** `network`: no answer at all (status 0), not an error of the server */
+  | { state: "error"; network: boolean }
   | {
       state: "ready";
       nestName: string;
@@ -39,7 +40,11 @@ export function useMessageData(weekKey: string): {
     await Promise.resolve();
     if (sequence.current !== mine) return;
     setData({ state: "loading" });
-    let next: MessageData = { state: "error" };
+    let network = false;
+    const onStatus = (status: number) => {
+      if (status === 0) network = true;
+    };
+    let next: MessageData | null = null;
     try {
       const client = createClient();
       const from = startOfDay(key);
@@ -52,13 +57,14 @@ export function useMessageData(weekKey: string): {
                 client.from("households").select("name").limit(1),
                 readRoster(client),
               ]);
+              if (household.error) onStatus(household.status);
               const name = household.data?.[0]?.name;
               if (household.error || typeof name !== "string" || !roster) {
                 return null;
               }
               return { name, members: roster.members };
             })(),
-        listCalendarEvents(from, to, client),
+        listCalendarEvents(from, to, client, { onStatus }),
       ]);
       if (nest && events.ok) {
         nestRef.current = nest;
@@ -70,10 +76,13 @@ export function useMessageData(weekKey: string): {
         };
       }
     } catch {
-      next = { state: "error" };
+      next = null;
     }
     // A newer reading wins.
-    if (sequence.current === mine) setData(next);
+    if (sequence.current === mine) {
+      const offline = typeof navigator !== "undefined" && !navigator.onLine;
+      setData(next ?? { state: "error", network: network || offline });
+    }
   }, []);
 
   useEffect(() => {

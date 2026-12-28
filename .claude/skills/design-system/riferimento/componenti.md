@@ -253,9 +253,9 @@ Classi senza componente React, in fondo a `src/app/components.css` (blocco «CAL
 - **Frasi del viaggio:** `formatTripPhrase` in `src/lib/calendar.ts`, testi in `calendarTrip` di `src/lib/i18n/messages/it.ts`: una sola fonte.
 - **Regola «c'entra»:** `src/components/calendario/involvement.ts` (`involves`), per filtro, corsie, pallini e sovrapposti; A5 e A6 la riusano.
 
-### Calendario · computer (A4c, #671) · da costruire
+### Calendario · computer (A4c, #671)
 
-Specifica in `docs/specifiche/671-calendario-computer-grafica.md`. Il mese è fuori (A6). Le viste leggono il contenitore `contenuto` di F5 con container query in rem, mai la finestra: strisce del fine settimana sotto 52rem (e col pannello aperto), elenco di A4 sotto 40rem per settimana e corsie; il giorno resta sempre a colonne (min 96, scorre dentro la sua area). Barra della vista su una riga da 60rem, sotto su due righe fisse; volti in fila da 70rem, sotto «Chi vedo».
+Codice in `src/components/calendario-computer/` (`ViewBar`, `WeekGrid`, `LanesTable`, `DayComputer`, `MessageWindow`; regole pure in `model.ts`). **`Menu`** (`src/components/ui/Menu/`): menu a righe con spunta, `type="checkbox"` (resta aperto) o `"radio"` (si chiude); righe 44 (48 col dito), ↑↓, Home, Fine, Spazio, Esc con ritorno del fuoco. **`.posto`** con `.ora-N .quarto-N .dura-N .dura-q-N`: posto di un blocco nelle 24 ore. Specifica in `docs/specifiche/671-calendario-computer-grafica.md`. Il mese è fuori (A6). Le viste leggono il contenitore `contenuto` di F5 con container query in rem, mai la finestra: strisce del fine settimana sotto 52rem (e col pannello aperto), elenco di A4 sotto 40rem per settimana e corsie; il giorno resta sempre a colonne (min 96, scorre dentro la sua area). Barra della vista su una riga da 60rem, sotto su due righe fisse; volti in fila da 70rem, sotto «Chi vedo».
 
 - **Ora:** `--size-ora-desktop` passa a 45 px (decisione 215); `--size-ora-tocco` 47 px sotto `[data-gesto="tocco"]`. Colonna ore `--size-colonna-ore` (52). Ore 00–24 nella settimana.
 - **`.blocco-orario--settimana`:** deriva da `.blocco-orario--giorno`; blocco singolo: intervallo (400) e titolo (700) che va a capo; affiancati: sola ora d'inizio e titolo con puntini, metà colonna, contorno `--border-medio` `--color-allerta`. Testo `--text-impegno-*` (12/15), stretto `--text-impegno-stretto-*` (11/13). Alto almeno `--size-tocco` (decisione 217): un blocco cresciuto che toccherebbe il successivo si affianca senza contorno rosso.
@@ -265,6 +265,7 @@ Specifica in `docs/specifiche/671-calendario-computer-grafica.md`. Il mese è fu
 - **`.corsie--blocchi`:** colonna nomi `--size-colonna-nomi` (132), celle min 64, schede alte almeno 44 con titolo (puntini) e ora, tutte, in ordine di tempo; scheda del viaggio `Porta · {titolo}`; `Occupato` a righe `--color-premuto` / `--color-carta-2`, senza barra.
 - **`Occupato` nel giorno a colonne:** `--color-membro-neutro-tinta` piena con barra `--color-membro-neutro-corsia`.
 - **Fumetto a righe:** righe 44 (48 al tocco) per «Chi vedo» (`menuitemcheckbox`) e «Quale settimana».
+- **Disposizione dalle tavole** (28/12): la barra della vista ha il filo sotto e le teste cominciano lì; il filo tra le colonne delle teste parte `--space-3` più in basso. Testa del giorno a colonne alta 80 (padding `--space-8 --space-2 --space-4`), colonne `--size-colonna-persona` (6rem). Viaggio a tutta colonna `.blocco-orario__corsa`: ora e frase di seguito. «Liberi insieme» comincia sotto i blocchi presenti alla sua ora, mai sopra. «Tutto il giorno» ha l'etichetta solo per i lettori di schermo. Settimana vuota: titolo (sottotitolo) e testo (corpo) centrati, senza icona. In attesa dei dati il pallino di «Io» tiene il posto (`.barra-vista__io--attesa`).
 - **Icone da aggiungere:** `share`, `external-link`, `arrow-down`.
 
 ### Splash, scena, scheletro di Oggi e rete lenta (F6, #507) · da costruire

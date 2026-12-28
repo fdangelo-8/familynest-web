@@ -202,6 +202,10 @@ Costruiti il 20/12/2026 su `shared/liste-desideri-865` (`docs/specifiche/548-lis
 
 27/12/2026, `shared/pagine-sistema-a23`. `SystemPage halves`, `AccessScene` esportata da `AccessFrame.tsx`, sezione «PAGINE DI SISTEMA · LINK SCADUTO» in `components.css`, galleria `link-scaduto*` con le due metà. Nessun token nuovo.
 
+## Calendario su computer (#671)
+
+28/12/2026, `shared/calendario-computer`. Componente `Menu`; pagine in `src/components/calendario-computer/`; pezzi #796 aggiornati (testa dei giorni, strisce in due pezzi con barre da 8, teste delle corsie, ore 00–24) e galleria con la stessa struttura. Token nuovi: `--size-cerchio-giorno` (28), `--size-riquadro-vuoto` (360). Dalle tavole (ultimo giro): `--size-colonna-persona` (6rem), colonna minima del giorno.
+
 ## Foglio «Condividi» delle Liste desideri (#1013)
 
 28/12/2026, `shared/liste-condividi`. Prop in più: `Toggle inactive`, `ListRow saving` (righe ferme), `SheetFooter cancelLoading` e `cancelInactive`, `openMail` in `src/lib/share.ts`. `ShareSheet` in `components/lista-desideri/` al posto del blocco scuro del link e della conferma «Disattiva il link». Sezione «LISTE DESIDERI · foglio «Condividi»» in coda a `components.css`. Nessun token nuovo.

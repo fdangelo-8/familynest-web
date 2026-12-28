@@ -64,6 +64,15 @@ test.describe("percorso: aggiungo, ritrovo, modifico, elimino", () => {
     test.skip(!throwawayConfigured(), throwawaySkipReason);
   });
 
+  // The journey goes through the day and the detail page of the phone shape:
+  // on the desktop project the window is narrower than 900 px, since the
+  // computer views of A4c (#671) have columns for the day and a panel.
+  test.beforeEach(async ({ page }, info) => {
+    if (info.project.name === "desktop") {
+      await page.setViewportSize({ width: 899, height: 844 });
+    }
+  });
+
   test("PERCORSO-1: frase e modulo con ripetizione, calendario, dettaglio, ricerca, notifiche e Oggi", async ({
     page,
     browser,

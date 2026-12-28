@@ -17,7 +17,7 @@ import {
   type EventSpec,
 } from "../fixtures/calendario";
 import { waitHydrated } from "../fixtures/esplora";
-import { chooseLens, lensGroup, open, reopen } from "../fixtures/giorno";
+import { chooseLens, open, reopen } from "../fixtures/giorno";
 import {
   throwawayConfigured,
   throwawaySkipReason,
@@ -191,6 +191,14 @@ test.use({ locale: "it-IT", timezoneId: "Europe/Rome" });
 test.beforeEach(() => {
   test.setTimeout(90_000);
   test.skip(!throwawayConfigured(), throwawaySkipReason);
+});
+
+// A5 is the page of the phone shape: on the desktop project the window is too
+// low for the computer, which has its own day since A4c (#671, CA-3).
+test.beforeEach(async ({ page }, info) => {
+  if (info.project.name === "desktop") {
+    await page.setViewportSize({ width: 1280, height: 599 });
+  }
 });
 
 // ------------------------------------------------------------------ helpers
@@ -1005,37 +1013,172 @@ test.describe("stati ed errori", () => {
 // ---------------------------------------------------- computer, tastiera, isolamento
 
 test.describe("computer e tastiera", () => {
-  test("CA-31: a 1280 px un solo + (nella barra), contenuto stretto e a sinistra", async ({
+  // A4c (#671) replaced the narrow computer page of A5 (old CA-31).
+  test("A4c CA-15: a 1280 px il giorno è a colonne, «Tu» per prima; «Io» lascia solo la mia", async ({
     page,
     baseURL,
     week,
   }) => {
     test.skip(isMobile(page), "Solo computer (1280 px)");
-    await openDay(page, baseURL, week);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await open(page, baseURL, week, {
+      who: "Marco",
+      path: pathOf(9),
+      now: NOW,
+      lens: "nest",
+    });
+    await expect(h1(page)).toHaveText("Mercoledì 9");
     await expect(page.getByTestId("barra-laterale")).toBeVisible();
     await expect(
-      page.getByRole("main").getByRole("group", { name: /Punto di vista/ }),
-    ).toHaveCount(0);
-    await expect(filter(page)).toBeVisible();
-    await expect(description(page)).toBeVisible();
-    await expect(
       page.getByRole("main").getByRole("link", { name: "Nuovo impegno" }),
-    ).toBeHidden();
+    ).toHaveCount(0);
+    const heads = page.locator(".giorno-computer__testa");
+    await expect(heads).toHaveCount(6);
+    await expect(heads.first()).toContainText("Tu");
     await expect(
-      page
-        .getByTestId("barra-alto")
-        .getByRole("link", { name: "Nuovo impegno" }),
+      page.getByRole("region", { name: "Le ore del giorno" }),
     ).toBeVisible();
-    const content = (await page.locator(".giorno").boundingBox())!;
-    expect(content.width).toBeLessThanOrEqual(720);
-    const main = (await page.getByRole("main").boundingBox())!;
-    expect(content.x).toBeLessThan(main.x + main.width / 4);
-    expect(await titles(page)).toHaveLength(6);
-    // A single lens (the sidebar one), and «Io» does not change the blocks.
-    await expect(lensGroup(page)).toHaveCount(1);
+    // The page never scrolls sideways.
+    expect(
+      await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth <=
+          document.documentElement.clientWidth,
+      ),
+    ).toBe(true);
     await chooseLens(page, "Io");
-    await expect(description(page)).toHaveText("Tutti e sei, insieme");
-    expect(await titles(page)).toHaveLength(6);
+    await expect(heads).toHaveCount(1);
+  });
+
+  test("A4c: da computer il giorno apre tre ore prima di adesso e «Liberi insieme» tra adulti è un blocco solo", async ({
+    page,
+    baseURL,
+    week,
+  }) => {
+    test.skip(isMobile(page), "Solo computer");
+    // Wide enough for the circles of the people in a row, and low enough for
+    // 12:00 to reach the top of the area.
+    await page.setViewportSize({ width: 1600, height: 640 });
+    await open(page, baseURL, week, {
+      who: "Marco",
+      path: pathOf(9),
+      now: NOW,
+      lens: "nest",
+    });
+    const area = page.getByRole("region", { name: "Le ore del giorno" });
+    const columns = area.locator(".giorno-computer__colonna");
+    const together = area.locator(".blocco-orario--insieme");
+    await expect(columns).toHaveCount(6);
+    await expect(
+      area.getByRole("link", { name: /Riunione di progetto/ }),
+    ).toBeVisible();
+    // Rule 9: at 15:52 the area opens at 12:00, not at the first block (8:10).
+    await expect
+      .poll(() =>
+        area.evaluate((node) => {
+          const column = node.querySelector<HTMLElement>(
+            ".giorno-computer__colonna",
+          )!;
+          return Math.round(node.scrollTop / (column.offsetHeight / 24));
+        }),
+      )
+      .toBe(12);
+    // With children and pets: one block for each adult, no names.
+    await expect(together).toHaveCount(2);
+    await expect(together.first()).not.toContainText("tutti e");
+
+    // Only adults: one block across the two columns (rule 7).
+    const people = page.getByRole("group", { name: "Chi vedo" });
+    await people.getByRole("button", { name: "Marco" }).click();
+    await people.getByRole("button", { name: "Laura" }).click();
+    await expect(columns).toHaveCount(2);
+    await expect(together).toHaveCount(1);
+    await expect(together).toContainText("Dalle 18:30, tutti e due");
+    const block = (await together.boundingBox())!;
+    const mine = (await columns.first().boundingBox())!;
+    const hers = (await columns.last().boundingBox())!;
+    expect(Math.abs(block.x - mine.x)).toBeLessThanOrEqual(8);
+    expect(
+      Math.abs(block.x + block.width - (hers.x + hers.width)),
+    ).toBeLessThanOrEqual(8);
+  });
+
+  test("A4c: da computer aprire il pannello e ridimensionare non spostano lo scorrimento delle ore", async ({
+    page,
+    baseURL,
+    week,
+  }) => {
+    test.skip(isMobile(page), "Solo computer");
+    await page.setViewportSize({ width: 1280, height: 640 });
+    await open(page, baseURL, week, {
+      who: "Marco",
+      path: pathOf(9),
+      now: NOW,
+      lens: "nest",
+    });
+    const area = page.getByRole("region", { name: "Le ore del giorno" });
+    const block = area
+      .getByTestId("colonna-Sofia")
+      .getByRole("link", { name: /Nuoto Sofia/ });
+    await expect(block).toBeVisible();
+    const top = () => area.evaluate((node) => Math.round(node.scrollTop));
+    await expect.poll(top).toBeGreaterThan(0);
+    // Two hours further down than where the area opened.
+    await area.evaluate((node) => {
+      const column = node.querySelector<HTMLElement>(
+        ".giorno-computer__colonna",
+      )!;
+      node.scrollTop = 14 * (column.offsetHeight / 24);
+    });
+    const scrolled = await top();
+
+    await block.click();
+    await expect(page).toHaveURL(/impegno=/);
+    await expect(block).toHaveAttribute("aria-current", "true");
+    expect(await top()).toBe(scrolled);
+    await page.keyboard.press("Escape");
+    await expect(page).not.toHaveURL(/impegno=/);
+    expect(await top()).toBe(scrolled);
+
+    await page.setViewportSize({ width: 1600, height: 640 });
+    await expect(page.getByRole("group", { name: "Chi vedo" })).toBeVisible();
+    expect(await top()).toBe(scrolled);
+  });
+
+  test("A4c: da computer, dopo «Riprova» sull'errore della pagina le ore si aprono all'ora giusta", async ({
+    page,
+    baseURL,
+    week,
+  }) => {
+    test.skip(isMobile(page), "Solo computer");
+    await page.setViewportSize({ width: 1280, height: 640 });
+    const events = await failRoute(page, READ_EVENTS);
+    await open(page, baseURL, week, {
+      who: "Marco",
+      path: pathOf(9),
+      now: NOW,
+      lens: "nest",
+      settle: false,
+    });
+    const retry = page.getByRole("button", { name: "Riprova" });
+    await expect(retry).toBeVisible();
+    await waitHydrated(retry);
+    events.recover();
+    await retry.click();
+    const area = page.getByRole("region", { name: "Le ore del giorno" });
+    await expect(
+      area.getByRole("link", { name: /Riunione di progetto/ }),
+    ).toBeVisible();
+    await expect
+      .poll(() =>
+        area.evaluate((node) => {
+          const column = node.querySelector<HTMLElement>(
+            ".giorno-computer__colonna",
+          )!;
+          return Math.round(node.scrollTop / (column.offsetHeight / 24));
+        }),
+      )
+      .toBe(12);
   });
 
   test("CA-32: con «Io» nel profilo, a 390 px «Tutti» mostra tutti i blocchi", async ({

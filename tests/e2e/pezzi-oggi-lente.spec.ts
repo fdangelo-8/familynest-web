@@ -21,6 +21,8 @@ test.describe("nome accessibile del blocco «Occupato» nella settimana (#231)",
     bianchi,
   }) => {
     test.skip(isMobileProject(), "DesktopWeek esiste solo da 1024 px");
+    // The rows of A4: a window too low for the computer views of A4c (#671).
+    await page.setViewportSize({ width: 1280, height: 599 });
     await createEvent(bianchi, "Paolo", {
       title: "Riunione segreta",
       day: "2026-10-20",
@@ -65,6 +67,7 @@ test.describe("nome accessibile del blocco «Occupato» nella settimana (#231)",
     await expect(page.getByText("Ufficio Nord")).toHaveCount(0);
     // Sanity: from 900 px the only lens is the one of the sidebar (F5, #506:
     // the page one is hidden there), and there is exactly one.
+    await page.setViewportSize({ width: 1280, height: 800 });
     await expect(
       page
         .getByTestId("barra-laterale")
