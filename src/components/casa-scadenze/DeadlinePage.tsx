@@ -137,6 +137,16 @@ export function DeadlinePage({ deadlineId }: { deadlineId: string }) {
     if (!element) return;
     focusTarget.current = null;
     element.focus();
+    // With large text the focus alone can leave the title of «La prossima»
+    // behind the sticky foot of the page (#1091).
+    const foot = mainRef.current?.querySelector(".piede-pagina");
+    if (
+      target === "box" &&
+      foot &&
+      element.getBoundingClientRect().bottom > foot.getBoundingClientRect().top
+    ) {
+      element.scrollIntoView({ block: "center" });
+    }
   });
 
   const missing = () => {

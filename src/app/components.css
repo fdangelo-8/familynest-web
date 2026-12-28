@@ -16236,6 +16236,20 @@ html[data-splash="lunga"] .splash,
   .pagina--scadenza .piede-pagina--due > * {
     padding-inline: var(--space-2);
   }
+  /* Testo grande a 320 (#1091): se le parole non stanno affiancate, i due
+     pulsanti vanno uno sotto l'altro; altrimenti restano 1:2 come in griglia
+     (le basi differiscono quanto serve a compensare il padding) */
+  .pagina--scadenza .piede-pagina--due {
+    display: flex;
+    flex-wrap: wrap;
+    row-gap: var(--space-3);
+  }
+  .pagina--scadenza .piede-pagina--due > * {
+    flex: 1 1 var(--space-4);
+  }
+  .pagina--scadenza .piede-pagina--due > .btn-primary {
+    flex: 2 1 var(--space-8);
+  }
 }
 /* Testo grande (#313): il titolo va a capo nella sua colonna, la coda resta
    al lato */
