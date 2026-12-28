@@ -26,7 +26,8 @@ const exp = Math.floor(NOW.getTime() / 1000) + 3600;
 
 const GOOGLE_TOKEN = "https://oauth2.googleapis.com/token";
 const GOOGLE_REVOKE = "https://oauth2.googleapis.com/revoke";
-const GOOGLE_API = "https://www.googleapis.com/calendar/v3";
+const GOOGLE_EVENTS =
+  /^https:\/\/www\.googleapis\.com\/calendar\/v3\/calendars\/primary\/events\?/;
 const OUTLOOK_TOKEN =
   "https://login.microsoftonline.com/common/oauth2/v2.0/token";
 const GRAPH = "https://graph.microsoft.com/v1.0";
@@ -63,12 +64,7 @@ const CASES: Array<{
         json: { items: [{ id: "primary", accessRole: "owner" }] },
       });
       const page = { json: { nextSyncToken: "N", items: [] } };
-      mock.on(
-        "GET",
-        new RegExp(`^${GOOGLE_API}/calendars/primary/events\\?`),
-        page,
-        page,
-      );
+      mock.on("GET", GOOGLE_EVENTS, page, page);
       mock.on("POST", GOOGLE_REVOKE, { json: {} });
     },
     posts: [GOOGLE_TOKEN, GOOGLE_REVOKE],
