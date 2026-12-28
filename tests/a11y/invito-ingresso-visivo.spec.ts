@@ -107,6 +107,26 @@ async function expectFocusOrder(page: Page, expected: string[]) {
 
 const PRIVATE = ["Sofia", "Tommaso", "Biscotto", "2016-12-14", "2020-04-02"];
 
+test.describe("invito · tema scuro · accessibilità", () => {
+  test.use({ colorScheme: "dark" });
+
+  test("«Marco ti aspetta», anche con l'errore: axe", async ({ page }) => {
+    const nest = await caseNest("mockup");
+    await openLink(page, nest.token);
+    await waitWelcome(page);
+    await expectNoBlocking(page);
+    await page.goto("/invito?errore=google");
+    await expect(shownText(page, "alert", /non riuscito/)).toBeVisible();
+    await expectNoBlocking(page);
+  });
+
+  test("«Scegli il tuo colore»: axe", async ({ page, baseURL }) => {
+    const nest = await caseNest("mockup");
+    await openColor(page, baseURL, await caseVisitor("mockup"), nest.token);
+    await expectNoBlocking(page);
+  });
+});
+
 test.describe("invito · benvenuto (07) · accessibilità", () => {
   test("normale: axe, un h1, nessun gruppo e nessun nome dei membri", async ({
     page,

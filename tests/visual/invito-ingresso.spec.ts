@@ -10,6 +10,7 @@ import {
   fixAccountMail,
   giuliaInOtherNest,
   holdProviderSignIn,
+  inviteFixture,
   openColor,
   openLink,
   removeShared,
@@ -17,6 +18,7 @@ import {
   shown,
   shownText,
   signIn,
+  visitor,
   waitBusyButton,
   waitWelcome,
 } from "./invito-ingresso-helpers";
@@ -60,6 +62,15 @@ test.describe("invito · benvenuto (07)", () => {
     await waitWelcome(page);
     await settle(page);
     await shot(page, "07-normale.png");
+  });
+
+  test("tema scuro", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+    const nest = await caseNest("mockup");
+    await openLink(page, nest.token);
+    await waitWelcome(page);
+    await settle(page);
+    await shot(page, "07-normale-scuro.png");
   });
 
   test("senza messaggio", async ({ page }) => {
@@ -168,6 +179,36 @@ test.describe("invito · il tuo colore (08)", () => {
     await openColor(page, baseURL, await caseVisitor("mockup"), nest.token);
     await settle(page);
     await shot(page, "08-normale.png");
+  });
+
+  test("tema scuro", async ({ page, baseURL }) => {
+    await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+    const nest = await caseNest("mockup");
+    await openColor(page, baseURL, await caseVisitor("mockup"), nest.token);
+    await settle(page);
+    await shot(page, "08-normale-scuro.png");
+  });
+
+  // Accepting writes to the database: this test has its own Nest and user.
+  test("calendario di chi è invitato: passo 2 di 2", async ({
+    page,
+    baseURL,
+  }) => {
+    const nest = await inviteFixture();
+    const laura = await visitor();
+    try {
+      await openColor(page, baseURL, laura, nest.token);
+      await shown(page, "button", "Continua").click();
+      await expect(page).toHaveURL(/\/onboarding\/calendario$/);
+      await expect(
+        page.getByRole("progressbar", { name: "Passo 2 di 2" }),
+      ).toBeVisible();
+      await settle(page);
+      await shot(page, "08-calendario-invitato.png");
+    } finally {
+      await laura.remove();
+      await nest.remove();
+    }
   });
 
   test("altro colore scelto", async ({ page, baseURL }) => {
