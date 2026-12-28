@@ -140,3 +140,14 @@ Le lezioni unite in una regola di `LEZIONI.md` durante la compattazione sono nel
   > Imposta da: `tests/fixtures/casa.ts`.
 - Clic o tasti prima dell'idratazione → `waitHydrated` (`tests/fixtures/esplora.ts`), mai attese a tempo; animazione o `force: true` → `waitForAnimationsToEnd` (`tests/fixtures/animations.ts`); navigazione trattenuta → `tests/fixtures/held-navigation.ts`.
   > Imposta da: fixture `tests/fixtures/esplora.ts`, `animations.ts`, `held-navigation.ts`.
+
+## Spostate dalla compattazione del 28/12
+
+- Formattazione: mai `prettier --write` → usa `npm run check`.
+  > Imposta da: `npm run check` (lint, tipi e formattazione) in CI e nell'hook di fine turno.
+- `npm run check` con pipe (`| tail`, `| head`) → nasconde il codice d'uscita: lancialo da solo.
+  > Imposta da: hook di fine turno che esegue `npm run check` (ARCHITETTURA §8).
+- Funzione nuova che prende lucchetti del nucleo → aggiungila a `supabase/tests/household_lock_order.test.sql`.
+  > Imposta da: test pgTAP in CI `db`.
+- Array o `it-IT` nei componenti o nei messaggi → solo chiavi di testo; liste nel codice; locale da `LOCALE_TAGS[DEFAULT_LOCALE]`.
+  > Imposta da: `tests/fixtures/i18n-scan.ts` (CA-i18n).
