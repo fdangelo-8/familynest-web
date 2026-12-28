@@ -13,6 +13,7 @@ import {
   confirmPath,
   confirmWithButton,
   linkFor,
+  signupLinkFor,
   tokenFor,
 } from "../fixtures/conferma-link";
 import { waitHydrated } from "../fixtures/esplora";
@@ -83,7 +84,10 @@ test("rientro con la password e passo aperto: serve il link della mail", async (
 }) => {
   const user = await unconfirmedUser();
   try {
-    await confirmWithButton(page, (await linkFor(user.email)).path);
+    await confirmWithButton(
+      page,
+      (await signupLinkFor(user.email, PASSWORD)).path,
+    );
     await context.clearCookies();
 
     // Signed in with mail and password, the step is still there.
