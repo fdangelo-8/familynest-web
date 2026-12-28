@@ -899,7 +899,9 @@
     align-items: center;
     gap: var(--space-4);
     min-height: var(--size-barra-alto);
-    padding: var(--space-0) var(--space-8);
+    /* #1081: quando la barra va a capo (testo grande) «Cerca» e il suo anello
+       del fuoco non toccano il bordo. Con una riga sola conta il min-height. */
+    padding: var(--space-3) var(--space-8);
   }
   .barra-alto__titolo {
     flex: 1;
@@ -931,13 +933,17 @@
   }
   .campo-cerca-barra {
     display: flex;
+    /* #1099: con il testo grande, ciò che non sta va a capo nel campo invece di
+       spezzare «Cerca» */
+    flex-wrap: wrap;
+    align-content: center;
     align-items: center;
     gap: var(--space-2);
     width: var(--size-ricerca);
     flex: 0 1 auto;
     min-width: calc(2 * var(--space-16) - var(--space-2));
     min-height: var(--size-controllo);
-    padding: var(--space-0) var(--space-3);
+    padding: var(--space-half) var(--space-3);
     border-radius: var(--radius-m);
     background: var(--color-carta-2);
     font-size: var(--text-corpo-size);
@@ -946,7 +952,30 @@
   }
   .campo-cerca-barra__testo {
     flex: 1;
-    min-width: var(--space-0);
+    min-width: min-content;
+  }
+  /* #1099 · Quando la barra non sta in una riga (testo grande): prima si
+     stringe «Cerca» fino al suo minimo, poi il titolo va a capo tra le parole,
+     poi le azioni vanno sotto, a destra. Per questo il titolo prende lo spazio
+     prima di «Cerca» (fino a stare su una riga) e le azioni contano con «Cerca»
+     al minimo. La barra con la riga sotto il titolo (#876) ha le sue regole. */
+  .barra-alto:not(:has(> .barra-alto__testa)) {
+    flex-wrap: wrap;
+  }
+  .barra-alto:not(:has(> .barra-alto__testa)) > .barra-alto__titolo {
+    flex: 1000000 1 0;
+    min-width: min-content;
+    max-width: max-content;
+  }
+  .barra-alto:not(:has(> .barra-alto__testa)) > .barra-alto__azioni {
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .barra-alto:not(:has(> .barra-alto__testa)) .campo-cerca-barra {
+    flex: 1 1 auto;
+    width: calc(2 * var(--space-16) - var(--space-2));
+    max-width: var(--size-ricerca);
   }
   .pulsante-barra {
     flex: none;
@@ -986,8 +1015,14 @@
     gap: var(--space-3);
     flex: none;
     min-height: var(--size-testata-pannello);
-    padding: var(--space-0) var(--space-5);
-    box-shadow: 0 var(--border-sottile) 0 var(--color-filo);
+    padding: var(--space-0) var(--space-6);
+  }
+  /* «Chiudi» nudo (#1081): al bordo dei 24 px si allinea l'icona, non il
+     pulsante */
+  .pannello__testata .btn-icona--nudo {
+    width: var(--size-controllo);
+    height: var(--size-controllo);
+    margin-inline-end: calc((var(--size-icona-m) - var(--size-controllo)) / 2);
   }
   .pannello__titolo {
     min-width: var(--space-0);
@@ -999,7 +1034,19 @@
     flex: 1;
     min-height: var(--space-0);
     overflow-y: auto;
-    padding: var(--space-5);
+    padding: var(--space-5) var(--space-6);
+  }
+  /* La riga sotto la testata (il giorno, per chi è l'idea): comincia 8 px sotto
+     la testata (#1081). Senza la riga il corpo tiene i suoi 20. */
+  .pannello__corpo:has(.pannello__sottotitolo) {
+    padding-top: var(--space-2);
+  }
+  .pannello__sottotitolo {
+    margin: var(--space-0);
+    font-size: var(--text-sottotitolo-size);
+    line-height: var(--text-sottotitolo-line);
+    font-weight: var(--weight-normale);
+    color: var(--color-inchiostro-2);
   }
   .pannello__piede {
     display: flex;
@@ -1007,7 +1054,7 @@
     justify-content: space-between;
     gap: var(--space-3);
     flex: none;
-    padding: var(--space-4) var(--space-5);
+    padding: var(--space-4) var(--space-6);
     box-shadow: 0 calc(-1 * var(--border-sottile)) 0 var(--color-filo);
   }
   .pannello__piede-inizio,
@@ -1026,6 +1073,11 @@
   [data-gesto="tocco"] .pannello .btn-icona {
     width: var(--size-tocco);
     height: var(--size-tocco);
+  }
+  [data-gesto="tocco"] .pannello__testata .btn-icona--nudo {
+    width: var(--size-tocco);
+    height: var(--size-tocco);
+    margin-inline-end: calc((var(--size-icona-m) - var(--size-tocco)) / 2);
   }
   [data-gesto="tocco"] .pannello__piede .btn--piccolo {
     min-height: var(--size-tocco);
@@ -9870,6 +9922,9 @@ a.blocco-orario.blocco-orario--giorno:active {
    (la testa porta 4 px di margine e la barra scende a 12). */
 .barra-alto:has(> .barra-alto__testa) {
   gap: var(--space-3);
+  /* #1081: la testa ha già i suoi 8 px sopra e sotto; con i 12 della barra, se
+     la riga va sotto il titolo, al 100% si superano i 72 px */
+  padding-block: var(--space-0);
 }
 .barra-alto__testa {
   margin-inline-end: var(--space-1);
@@ -12092,6 +12147,12 @@ a.conti__conto:active {
     font-size: var(--text-corpo-forte-size);
     line-height: var(--text-corpo-forte-line);
   }
+  /* Saluto 34/40 sul computer (#1081, tavole computer/oggi/03 e 09) */
+  .fascia-oggi .cima-oggi__saluto {
+    font-size: var(--text-saluto-desktop-size);
+    line-height: var(--text-saluto-desktop-line);
+    letter-spacing: var(--text-saluto-desktop-tracking);
+  }
   .fascia-oggi__scena {
     display: block;
   }
@@ -12164,6 +12225,13 @@ a.conti__conto:active {
   padding-top: var(--space-8);
   height: calc(var(--text-sottotitolo-line) + var(--text-titolo-pagina-line));
   box-sizing: content-box;
+}
+@media (min-width: 900px) and (min-height: 600px) {
+  .oggi-pagina__cima-segnaposto {
+    height: calc(
+      var(--text-sottotitolo-line) + var(--text-saluto-desktop-line)
+    );
+  }
 }
 
 /* Telefono */
@@ -15274,22 +15342,16 @@ a.riquadro-casa__testo::before {
   line-height: 0;
 }
 /* L'idea aperta nel pannello (tavola 02): la barra in alto resta nello spazio
-   a sinistra del pannello (420 px). Il titolo sta su una riga e non si stringe;
-   a farsi stretta è la ricerca; il tasto N non si vede (la tavola non lo
-   disegna; con la tastiera «N» funziona e `aria-keyshortcuts` resta). */
+   a sinistra del pannello (420 px). Titolo e ricerca seguono la regola della
+   barra (#1099): a farsi stretta per prima è la ricerca; il tasto N non si vede
+   (la tavola non lo disegna; con la tastiera «N» funziona e `aria-keyshortcuts`
+   resta). */
 @media (min-width: 900px) and (min-height: 600px) {
   .guscio--pannello:has(.colonne-desideri--pannello) .barra-alto {
     gap: var(--space-3);
     padding-inline: var(--space-5);
   }
-  .guscio--pannello:has(.colonne-desideri--pannello) .barra-alto__titolo {
-    flex: 0 0 auto;
-    white-space: nowrap;
-  }
   .guscio--pannello:has(.colonne-desideri--pannello) .barra-alto__azioni {
-    flex: 1 1 auto;
-    min-width: var(--space-0);
-    justify-content: flex-end;
     gap: var(--space-3);
   }
   .guscio--pannello:has(.colonne-desideri--pannello) .pulsante-barra .tasto {

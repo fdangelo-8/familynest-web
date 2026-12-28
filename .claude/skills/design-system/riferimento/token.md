@@ -192,6 +192,9 @@ Dalla #313 (testo ingrandito, WCAG 1.4.4) dimensioni e interlinee sono in **rem*
 | `--text-titolo-pagina-tracking`     | `-.02em`    | —       |                                              |
 | `--text-titolo-pagina-desktop-size` | `2.5rem`    | 40      |                                              |
 | `--text-titolo-pagina-desktop-line` | `2.75rem`   | 44      |                                              |
+| `--text-saluto-desktop-size`        | `2.125rem`  | 34      | saluto di Oggi da 900 px, 400 (#1081)        |
+| `--text-saluto-desktop-line`        | `2.5rem`    | 40      |                                              |
+| `--text-saluto-desktop-tracking`    | `-.0176em`  | —       | −0,6 px a 34                                 |
 | `--text-titolo-sezione-size`        | `1.3125rem` | 21      | titolo di sezione, 700                       |
 | `--text-titolo-sezione-line`        | `1.6875rem` | 27      |                                              |
 | `--text-titolo-sezione-tracking`    | `-.012em`   | —       |                                              |
