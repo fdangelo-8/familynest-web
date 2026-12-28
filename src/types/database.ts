@@ -5036,7 +5036,7 @@ export type Database = {
         Returns: boolean;
       };
       count_imported_events: {
-        Args: { p_from: string };
+        Args: { p_from: string; p_to?: string };
         Returns: {
           event_count: number;
           provider: Database["public"]["Enums"]["calendar_provider"];
