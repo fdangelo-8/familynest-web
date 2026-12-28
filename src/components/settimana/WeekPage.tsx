@@ -245,9 +245,13 @@ function WeekContent({ nowMs }: { nowMs: number }) {
     return <ErrorMain onRetry={retry} retrying={retrying} />;
   }
 
+  // The two layouts below put the panel at different places among the children
+  // of `main`: the key keeps it mounted when one gives way to the other, with
+  // its reading and an open «Modifica» (#1157).
   const panel =
     computer && address.target ? (
       <EventDetailPanel
+        key="pannello"
         target={address.target}
         entries={panelEntries(items.ordered)}
         onStep={address.open}
