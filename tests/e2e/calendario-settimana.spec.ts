@@ -1115,7 +1115,12 @@ test.describe("telefono e computer", () => {
   }) => {
     test.skip(isMobile(page), "Solo computer (1280 px)");
     await page.setViewportSize({ width: 1280, height: 800 });
-    await open(page, baseURL, week, { who: "Marco", path: PATH, now: NOW });
+    await open(page, baseURL, week, {
+      who: "Marco",
+      path: PATH,
+      now: NOW,
+      lens: "nest",
+    });
     const main = page.getByRole("main");
     await expect(page.getByTestId("barra-laterale")).toBeVisible();
     await expect(
@@ -1260,6 +1265,10 @@ test.describe("guscio di /calendario/messaggio (CA-40)", () => {
     baseURL,
     week,
   }) => {
+    // This one looks at the bar of the computer: a full window.
+    if (!isMobile(page)) {
+      await page.setViewportSize({ width: 1280, height: 800 });
+    }
     await openWeek(page, baseURL, week, {
       path: MESSAGE,
       settle: false,

@@ -211,6 +211,7 @@ test.describe("axe", () => {
       path: `/calendario?settimana=${WEEK}`,
       now: NOW,
       pause: false,
+      lens: "nest",
     });
     await expect(page.getByRole("table")).toBeVisible();
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);

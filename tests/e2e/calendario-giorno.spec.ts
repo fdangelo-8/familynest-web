@@ -1025,6 +1025,7 @@ test.describe("computer e tastiera", () => {
       who: "Marco",
       path: pathOf(9),
       now: NOW,
+      lens: "nest",
     });
     await expect(h1(page)).toHaveText("Mercoledì 9");
     await expect(page.getByTestId("barra-laterale")).toBeVisible();
