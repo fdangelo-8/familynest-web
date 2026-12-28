@@ -248,6 +248,8 @@ export const it = {
       googleLine: "Calendario personale",
       outlook: "Outlook",
       outlookLine: "Lavoro e calendari condivisi",
+      /** Short name of the service, for the notices */
+      providerNames: { google: "Google", outlook: "Outlook" },
       busyTitle: "Gli altri vedono solo che sei occupato",
       busyText: "Mai il titolo né il luogo degli impegni che arrivano da qui.",
       laterTitle: "Scegli dopo cosa tenere",

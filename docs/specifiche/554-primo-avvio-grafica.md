@@ -18,14 +18,14 @@ Designer, 28/12/2026. Qui c'è solo quello che le tavole non dicono. Comportamen
 1. **Codice QR e numero (passo 4):** tolti (#618, #677, R§5). Al loro posto la riga «Il link vale 7 giorni.» (§6.1), solo testo: nessuna icona, perché non c'è né nella tavola né nella decisione 3.
 2. **Spiegazione del passo 2:** la tavola ha un segno spurio «‖» sopra il testo, un'interlinea di 19 px fuori scala e il testo in inchiostro. Si usa lo stile del testo sotto il titolo del passo 4 (17/25, `--color-inchiostro-2`), lo stesso in tutti i passi: cambiano quindi anche misura e colore.
 3. **Pulsante «Continua» spento (passo 1):** la tavola lo disegna con fondo grigio e testo grigio, non trasparente. Si segue la tavola (§2.1), come l'eccezione già approvata di `.foglio--scadenza`.
-4. **Segni di Google e Outlook:** le righe usano le icone lineari `google` e `outlook` definite da A12 (`545-calendari-collegati-grafica.md` §6, P1 in `componenti.md`), disegnate anche su `sc1-08`. Le porta la PR `shared/calendari-collegati`: se A21 parte prima che sia unita, le due righe hanno per il momento l'icona `calendar`, senza inventare altri segni.
+4. **Segni di Google e Outlook:** le righe usano le icone lineari `google` e `outlook` definite da A12 (`545-calendari-collegati-grafica.md` §6, P1 in `componenti.md`), disegnate anche su `sc1-08`. Le porta la PR `shared/calendari-collegati`.
 5. **«Collegato»:** la tavola del Passo 5 lo scrive in inchiostro; vale `ConnectRow` così com'è (`--color-ok`, tavola `scelte-p7/sc1-09`, passo più recente).
 6. **Segno del link nel messaggio (passo 4):** la tavola lo mette in linea dopo l'ultima parola. In un'area di testo non si può: sta sotto il testo, dentro il riquadro del campo, allineato a sinistra (§6.2).
 7. **Arco di Pronto:** è lo stesso disegno del tetto di A22 ingrandito del 15 % (279 × 225, filo 9); l'arco dell'attesa è un disegno più piccolo con il filo di 8 (126 × 100). Figli e animali hanno adesivi da 60, gli adulti da 84, e gli adesivi sono inclinati di pochi gradi come nella tavola (§8.3). Sono le misure delle tavole (§8).
 8. **Computer, testi:** le tavole 04–09 hanno testi propri (titolo «Chi c'è in casa?» sovrapposto alle tacche, «Continua senza», «Salta per ora», la mail, la lista fissa di Pronto con «Abbiamo messo il calendario…»). Valgono i testi del telefono (una sola fonte in `it.ts`, CA-i18n) nella disposizione delle tavole. Le frasi della scena sono quelle delle tavole (§10.2).
 9. **Computer, passo 2:** la tavola ha righe con pallino 24 alte 91. Si usa la riga persona di «Il tuo Nest» (`ListRow avatar`, pallino 40, righe da 72): stessa forma in tutto il Nest, e dieci persone stanno in 720 px invece di 910. «Cambia» c'è su tutte le righe, anche su «Tu» (sul telefono si tocca anche il proprio volto, R§3).
 10. **Computer, Pronto:** la tavola 09 non ha l'arco né gli adesivi e mostra tre righe con la spunta. Si segue la tavola per la disposizione (scena del giorno a sinistra, modulo a destra), con i fatti veri del requisito (§9.3). Per il tester: i cinque adesivi di CA-25 si verificano a 390.
-11. **Titolo di Pronto:** sulla tavola la «C» di «Casa Bianchi è pronta.» è alta 24,5 px contro i 21 di «Chi vive con te?» (30 px), cioè circa 35 px. Non c'è un token da 35: si usa il più vicino, `--text-titolo-entrata-*` (36/40, la frase dell'entrata sul telefono, anche lei su fondo notte), con `--text-titolo-pagina-tracking`. Residuo di 1 px di corpo: sulla tavola il titolo è largo 327 px, a 36 arriva a circa 336 e sta ancora su una riga in 342. Al computer (§9.3) il titolo resta `--text-titolo-pagina-*`, come nella tavola 09.
+11. **Titolo di Pronto:** sulla tavola la «C» di «Casa Bianchi è pronta.» è alta 24,5 px contro i 21 di «Chi vive con te?» (30 px), cioè circa 35 px. Non c'è un token da 35: si usa `--text-titolo-pagina-*` (30/36), un passo sotto la frase dell'entrata, così il titolo sta su una riga a 390, con `--text-titolo-pagina-tracking`. Al computer (§9.3) è lo stesso, come nella tavola 09.
 
 ## 2. Struttura comune dei quattro passi (telefono: fino a 899 px, e sotto 600 px di altezza)
 
@@ -192,8 +192,8 @@ Curva unica `--curva` (nota di Fable: «sempre con la stessa curva»). Token nuo
 Pagina `.tema-notte`, fondo `--color-notte`, colonna con margini 24.
 
 - **Arco:** `HouseArch size="pronto" motion="pronto"`, centrato, cima a `calc(var(--space-16) + var(--space-12) + var(--space-half) + var(--area-sicura-alto))` (114).
-- **Titolo `h1`:** `--space-8` sotto l'arco. 700 `--text-titolo-entrata-size` / `--text-titolo-entrata-line` (36/40), tracking `--text-titolo-pagina-tracking` (differenza 11), `--color-latte` (15,11:1), a sinistra. Con un nome lungo va a capo.
-- **Fatti:** `ul.fatti-pronto`, `--space-6` sotto la riga da 40 del titolo (con il titolo da 36 lo spazio passa da 28 a 24: la prima riga dei fatti resta dove la mette la tavola, residuo 2). Ogni `li`: griglia `var(--size-icona-l) minmax(0, 1fr)`, `column-gap: calc(var(--space-3) + var(--space-half))` (14), `padding-block: var(--space-4)`, testo 400 `--text-controllo-*` `--color-latte`; icona 24 nuda `--color-logo-b-notte` (8,67:1), `aria-hidden`: `calendar` (impegni), `user-plus` (inviti), `sparkles` (spesa). Filo `--border-sottile` `--color-notte-filo` tra i fatti (decorativo), non dopo l'ultimo.
+- **Titolo `h1`:** `--space-8` sotto l'arco. 700 `--text-titolo-pagina-size` / `--text-titolo-pagina-line` (30/36), tracking `--text-titolo-pagina-tracking` (differenza 11), `--color-latte` (15,11:1), a sinistra. Con un nome lungo va a capo.
+- **Fatti:** `ul.fatti-pronto`, `--space-6` sotto il titolo (riga da 36). Ogni `li`: griglia `var(--size-icona-l) minmax(0, 1fr)`, `column-gap: calc(var(--space-3) + var(--space-half))` (14), `padding-block: var(--space-4)`, testo 400 `--text-controllo-*` `--color-latte`; icona 24 nuda `--color-logo-b-notte` (8,67:1), `aria-hidden`: `calendar` (impegni), `user-plus` (inviti), `sparkles` (spesa). Filo `--border-sottile` `--color-notte-filo` tra i fatti (decorativo), non dopo l'ultimo.
 - **Pulsante:** «Vai a Oggi», `Button onNight` primario a tutta larghezza, in fondo (`margin-block-start: auto`, almeno `--space-6` sopra), `calc(var(--space-8) + var(--area-sicura-basso))` dal fondo. Non fisso.
 - Con un solo fatto (CA-26) titolo e fatto restano dove sono, il pulsante resta in fondo.
 
@@ -323,7 +323,7 @@ Uguali nei due temi (`:root`, una volta), in `globals.css` e `docs/agenti/design
 | `--inclinazione-adesivo-destra`   | `4deg`   | adesivi del tetto in posizione 2, 7                                   |
 | `--inclinazione-adesivo-lieve`    | `3deg`   | adesivi del tetto in posizione 5, 10                                  |
 
-Nessun colore nuovo. Il titolo di Pronto usa token esistenti (`--text-titolo-entrata-*`, differenza 11).
+Nessun colore nuovo. Il titolo di Pronto usa token esistenti (`--text-titolo-pagina-*`, differenza 11).
 
 ## 14. Primo Oggi: la lista di partenza
 

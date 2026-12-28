@@ -21,8 +21,6 @@ import { createClient } from "@/lib/supabase/server";
 
 const text = it.onboarding.ready;
 
-const PROVIDER_NAMES = { google: "Google", outlook: "Outlook" } as const;
-
 export const metadata: Metadata = {
   title: pageTitle(text.pageTitle),
 };
@@ -37,7 +35,9 @@ function importedText(imported: Imported | null): string | null {
     (sum, provider) => sum + (imported.counts.get(provider) ?? 0),
     0,
   );
-  const [first, last] = providers.map((provider) => PROVIDER_NAMES[provider]);
+  const [first, last] = providers.map(
+    (provider) => it.onboarding.calendar.providerNames[provider],
+  );
   if (total === 0 || !first) return null;
   const sources = last ? t(text.sourcesJoin, { first, last }) : first;
   return plural(text.imported, total, { sources });

@@ -776,4 +776,4 @@ Definiti dal designer il 28/12/2026 in `docs/specifiche/554-primo-avvio-grafica.
 | `--inclinazione-adesivo-destra`   | `4deg`   | adesivi del tetto in posizione 2, 7                                   |
 | `--inclinazione-adesivo-lieve`    | `3deg`   | adesivi del tetto in posizione 5, 10                                  |
 
-Nessun colore nuovo. Il titolo di Pronto sul telefono usa `--text-titolo-entrata-*` (36/40, il token più vicino ai 35 px della tavola).
+Nessun colore nuovo. Il titolo di Pronto usa `--text-titolo-pagina-*` (30/36): sta su una riga a 390.

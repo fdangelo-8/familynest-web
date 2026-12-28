@@ -241,3 +241,7 @@ Costruiti il 20/12/2026 su `shared/liste-desideri-865` (`docs/specifiche/548-lis
 ## Campo «Cerca» tra 900 e 1100 px (#1132)
 
 28/12/2026, `shared/cerca-900`. `.campo-cerca-barra` tra 900 e 1100 px ha `--space-2` ai lati (prima `--space-3`): al minimo di 120 lente, «Cerca» e tasto «/» stanno su una riga. Nessuna classe e nessun token nuovi.
+
+## Primo avvio: segni di Google e Outlook (#1141)
+
+28/12/2026, `shared/primo-avvio-icone-calendari`. Le righe del passo 3 usano le icone `google` e `outlook` di A12 al posto di `calendar`; i nomi brevi degli avvisi stanno in `it.ts`. Corretto in `componenti.md` e `token.md`: il titolo di «Pronto» usa `--text-titolo-pagina-*` (30/36), come già nel codice. Nessuna classe e nessun token nuovi.
