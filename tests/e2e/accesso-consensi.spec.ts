@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Page } from "@playwright/test";
@@ -737,9 +737,11 @@ test.describe("sicurezza", () => {
   test("#553 CA-S15: nessun codice dell'app legge i metadati dell'account", () => {
     const found: string[] = [];
     const visit = (folder: string) => {
-      for (const name of readdirSync(folder)) {
+      // The type comes with the listing: no separate check before the read.
+      for (const entry of readdirSync(folder, { withFileTypes: true })) {
+        const { name } = entry;
         const file = path.join(folder, name);
-        if (statSync(file).isDirectory()) visit(file);
+        if (entry.isDirectory()) visit(file);
         else if (
           /\.tsx?$/.test(name) &&
           name !== "database.ts" &&
