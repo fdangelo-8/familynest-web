@@ -33,8 +33,8 @@ Valgono le regole delle pagine di dettaglio di 551 §2. In breve: testata con la
 Elenchi, per tipo di riga (componenti in §6):
 
 - **Righe che portano altrove** (`mn1-08`; «Li scegli tu» di `mn1-10`): `List flush` + `ListRow` 2.0, con il filo tra le righe.
-- **Righe ferme senza filo** (sessioni di `mn1-09`; «Servono per usare l'app» di `mn1-10`; «Che cosa c'è dentro» di `cb1-47`): `List flush plain` (nuova, §6 P1). Icona centrata sulla riga.
-- **Conseguenze** (righe di `cb1-49` e `cb1-50`): `List flush plain` con `iconTop`: l'icona sta sulla prima riga del testo.
+- **Righe ferme senza filo** (sessioni di `mn1-09`; «Servono per usare l'app» di `mn1-10`; «Che cosa c'è dentro» di `cb1-47`): `List flush lines={false}` (P2 di A12, §6 P1). Icona centrata sulla riga.
+- **Conseguenze** (righe di `cb1-49` e `cb1-50`): `List flush lines={false}` con `iconTop`: l'icona sta sulla prima riga del testo.
 
 ### 2.2 Tablet in verticale (768–899 px)
 
@@ -96,8 +96,15 @@ Chi non ha un Nest non ha né il guscio né Impostazioni. Le tre pagine hanno la
 - **Sessioni:** una riga ferma per sessione (testi in §3 del requisito). Icone: `smartphone` per telefono e tablet, `monitor` per computer e apparecchio sconosciuto. Titolo 400, riga sotto `--color-inchiostro-2`.
 - **Una sola sessione:** niente «Esci da tutti gli altri apparecchi»; la nota segue la lista a `--space-8`.
 - **«Esci da tutti gli altri apparecchi» in corso:** il link mostra la rotella prima del testo, `aria-busy`, e un secondo tocco è ignorato. Riuscita: le righe in più spariscono senza animazione (con movimento normale, dissolvenza `--durata-rapida`), il link sparisce, `Toast` «Sei uscito dagli altri apparecchi.», il fuoco va sul titolo «Dove sei entrato» (`tabIndex={-1}`). Errore: `Alert variant="errore"` sotto la lista, con il testo di §3 del requisito, e la lista non cambia.
-- **Mail in attesa di conferma:** dopo «Mandami il link», un `Alert variant="info"` (icona `mail`) sta tra l'`h1` e la riga Mail e resta finché la pagina è aperta. Testo in §4. La riga Mail mostra ancora la mail vecchia.
-- **Ritorno dal link di conferma:** `Toast` «Mail cambiata.» e la riga con la mail nuova (CA-14).
+- **Mail in attesa di conferma:** dopo «Mandami il link», un `Alert variant="info"` (icona `mail`, `role="status"`) sta tra l'`h1` e la riga Mail e resta finché la pagina è aperta. Testo in §4. La riga Mail mostra ancora la mail vecchia.
+- **Manca un passo** (ritorno dal primo dei due link, doppia conferma). Il testo dell'analista (§4) è confermato: dice cosa fare e con «l'altro indirizzo» non obbliga a ricordare quale link si è già aperto.
+  - `Alert variant="info"` con l'icona `mail` e `role="status"`, nello stesso posto dell'avviso in attesa, tra l'`h1` e la riga Mail. Non è `avviso`: non c'è niente di sbagliato, c'è solo un passo da fare. Nessun `lead` e nessun pulsante: il passo si fa nella posta.
+  - Una pagina mostra un solo avviso della mail alla volta: questo prende il posto di quello in attesa.
+  - La riga Mail mostra ancora la mail vecchia, senza segni in più.
+  - L'avviso resta finché la pagina è aperta e non si chiude con una X. Se la pagina si ricarica senza il ritorno dal link, non c'è (come l'avviso in attesa).
+  - Il fuoco va sull'`h1`, come a ogni apertura; l'avviso si legge per `role="status"`.
+  - Stesso aspetto al buio: i colori di `Alert info` (§5).
+- **Ritorno dal secondo link:** `Toast` «Mail cambiata.» e la riga con la mail nuova (CA-14). Se c'era l'avviso di «Manca un passo», sparisce.
 
 **Foglio «Cambia la password»** (non disegnato): `Sheet` con piede `SheetFooter` («Annulla» a sinistra, «Cambia la password» pieno a destra). Sul computer è la finestra media.
 
@@ -147,7 +154,7 @@ Chi non ha un Nest non ha né il guscio né Impostazioni. Le tre pagine hanno la
 
 ### 3.5 Foglio «Uscire da questa casa?» (`cb1-49`)
 
-- **Normale:** `Sheet` con la X a sinistra, titolo al centro, il filo sotto la testata (la regola dei fogli). Sotto: frase 400 `--text-corpo-*` `--color-inchiostro-2`, poi la lista delle conseguenze (`plain iconTop`). Icone: `eye-off`, `lock`, `users`, `user-plus`. Piede `SheetFooter`: «Resta» link a sinistra, «Esci» rosso pieno a destra (§6 P2).
+- **Normale:** `Sheet` con la X a sinistra, titolo al centro, il filo sotto la testata (la regola dei fogli). Sotto: frase 400 `--text-corpo-*` `--color-inchiostro-2`, poi la lista delle conseguenze (`lines={false}` con `iconTop`). Icone: `eye-off`, `lock`, `users`, `user-plus`. Piede `SheetFooter`: «Resta» link a sinistra, «Esci» rosso pieno a destra (§6 P2).
 - **Testi nuovi** (§6 del requisito, legale C2 e S6): la seconda e la terza riga cambiano testo, non forma. La terza va su due righe più la riga sotto.
 - **Link alla copia:** dopo la lista, a `--space-4`, un `Button variant="link"` «Prima scarica i tuoi dati» verso `…/esporta`, con la stessa forma del link di `cb1-50` e area 44. Il tocco chiude il foglio e apre la pagina.
 - **Ultimo adulto con account:** stesso foglio e stesso titolo. Sotto il titolo, al posto della frase e delle quattro righe, c'è il solo testo di C2, 400 `--text-sottotitolo-*` `--color-inchiostro` (è la conseguenza, va letta), a `--space-6` dal filo della testata. Poi il link alla copia a `--space-5`. Il pulsante rosso dice «Esci e cancella la casa» e va a capo dentro il pulsante se serve. Il foglio è più basso: si apre alla sua altezza, senza spazio vuoto.
@@ -160,7 +167,7 @@ Chi non ha un Nest non ha né il guscio né Impostazioni. Le tre pagine hanno la
 
 **Caso A (`cb1-50`):** la tavola.
 
-- Lista `plain iconTop` con le icone `trash-2`, `trash-2`, `house`, `user-round`.
+- Lista `lines={false}` con `iconTop`, con le icone `trash-2`, `trash-2`, `house`, `user-round`.
 - Riquadro dei 14 giorni: `.riquadro-nest--icona` con `history`, testo 400 `--text-piccolo-*` `--color-inchiostro`.
 - Campo `Field` (`autocomplete="off"`, `autocapitalize="characters"`, `spellcheck={false}`, nessun `data-autofocus`).
 - Link `Button variant="link"` «Prima esporta i miei dati», con area 44.
@@ -208,10 +215,11 @@ In `messages/it.ts`, gruppo proposto `account`. «{…}» = valore.
 
 | Dove                                          | Testo                                                                                                                                                                              |
 | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Nota in fondo a Mail e password (domanda 1)   | «Se cambi la mail ti mandiamo un link di conferma al vecchio e al nuovo indirizzo: fino ad allora vale quello vecchio.»                                                            |
-| Avviso mail in attesa                         | «Controlla la posta: ti abbiamo mandato un link al vecchio e al nuovo indirizzo. La mail cambia quando li apri tutti e due.»                                                       |
+| Nota in fondo a Mail e password (`mn1-09`)    | «Se cambi la mail ti mandiamo un link al vecchio e al nuovo indirizzo: la mail cambia quando li apri tutti e due, fino ad allora vale quella vecchia.» (requisito §3)              |
+| Avviso mail in attesa (CA-12)                 | «Controlla la posta: ti abbiamo mandato un link al vecchio e al nuovo indirizzo. La mail cambia quando li apri tutti e due.» (requisito §3)                                        |
+| Avviso dopo il primo link                     | «Manca un passo: apri anche il link che ti abbiamo mandato all'altro indirizzo.» (requisito §3, confermato, §3.2)                                                                  |
+| Ritorno dal secondo link                      | «Mail cambiata.» (requisito §3)                                                                                                                                                    |
 | Aiuto nel foglio della mail                   | «Ti mandiamo un link a tutti e due gli indirizzi.»                                                                                                                                 |
-| Messaggio dopo «Mandami il link» (CA-12)      | lo stesso dell'avviso in attesa. Nel requisito oggi c'è «…la mail cambia quando lo apri.»: con la doppia conferma diventa questo (domanda D2).                                     |
 | Foglio password: rete / server                | «Non siamo riusciti a cambiare la password. Controlla la connessione e riprova.» · «Non siamo riusciti a cambiare la password per un problema nostro. Riprova tra qualche minuto.» |
 | Foglio mail: rete / server                    | «Non siamo riusciti a mandare il link. Controlla la connessione e riprova.» · «Non siamo riusciti a mandare il link per un problema nostro. Riprova tra qualche minuto.»           |
 | Titoli dei fogli                              | «Cambia la password» · «Cambia la mail»                                                                                                                                            |
@@ -251,11 +259,11 @@ Freccia B e `--color-inchiostro-3` sono solo decorative. L'interruttore spento r
 - **Righe:** `List flush`, `ListRow` 2.0 (`tone="danger"`, `aria-disabled` per l'uscita bloccata), `ValueRow` con `action="change"` e senza azione, `ConnectRow` / `ConnectList`, `Toggle` con `aria-busy`.
 - **Fogli e finestre:** `Sheet`, `SheetFooter`, `PasswordField`, `Field`, `ConfirmDialog` (solo per «Esci da questo telefono»).
 - **Pagine:** `PageFooter`, `ChoiceGroup variant="cards"`, `.riquadro-nest`, `.riquadro-nest--icona`, `Alert` (`errore`, `avviso`, `info`, `offline`), `PageError`, `Toast`, `Button onNight`, `Brand`, `TodayNotice`.
-- **P1 nuova: `List plain` (`.lista--senza-fili`) e `iconTop` (`.lista--icona-in-alto`).**
-  - `List flush plain`: niente filo tra le righe. Le righe `.riga-lista--2` dentro hanno `min-height: auto` e `padding-block: calc(var(--space-riga) - var(--space-half))` (11). Così tra due righe ci sono 22 px, come nelle tavole.
-  - `iconTop`: `align-items: flex-start`, e l'icona scende di `calc((var(--text-corpo-forte-line) - var(--size-icona-l)) / 2)` per stare sulla prima riga del titolo.
+- **P1: righe senza filo e `iconTop` (`.lista--icona-in-alto`, nuova).**
+  - Senza filo: `List flush lines={false}`, già definita da A12 (#545, P2), senza una variante in più. Le tavole di A19 hanno un passo di circa 22 px, quelle di A12 di 24: vale quello di A12, così l'elenco è uno solo.
+  - `iconTop` (nuova): `align-items: flex-start`, e l'icona scende di `calc((var(--text-corpo-forte-line) - var(--size-icona-l)) / 2)` per stare sulla prima riga del titolo.
   - Righe ferme, titolo 400.
-  - Definita in `componenti.md`, «Pezzi di A19».
+  - Definite in `componenti.md`, «Pezzi di A19».
 - **P2: `PageFooter danger` e `SheetFooter` con l'azione `danger`.** È il rosso pieno (`.btn-pericolo-pieno`: `--color-allerta-pieno`, mouse e premuto `--color-allerta-scuro`) per le due conferme che le tavole disegnano fuori dal dialogo: «Esci» di `cb1-49` ed «Elimina il mio account» di `cb1-50`. Resta vietato altrove.
 - **P3: icone nuove nello sprite:** `door-closed` (riga «Esci dalla casa») e `gauge` («Aiutaci a migliorare»), Lucide 0.460.0 copiate identiche. Le altre ci sono già: `mail`, `list-checks`, `download`, `shield-check`, `file-text`, `log-out`, `trash-2`, `lock`, `apple`, `check`, `x`, `smartphone`, `monitor`, `megaphone`, `refresh-cw`, `eye-off`, `users`, `user-plus`, `house`, `user-round`, `history`.
 - **P4: righe di `app-routes.ts`:** cinque rotte senza `phone.title`, con la freccia del computer solo sulle quattro sottopagine (§2.3). `elimina` ed `esporta` sono raggiungibili anche senza Nest (§2.4): dove stanno le due rotte lo decide lo sviluppatore con la richiesta condivisa.
@@ -273,7 +281,7 @@ Icone per riga di `mn1-08` / `07`: Mail e password `mail`, Consensi `list-checks
 - **Aree di tocco:** «Cambia», «Esci da tutti gli altri apparecchi», «Prima esporta / scarica i tuoi dati», «Chiudi» e «Riprova» nel testo dell'avviso hanno 44 × 44 con `::before`. La pillola «Collega» risponde su tutta la riga. Righe 64, o più alte con il testo; interruttori con il loro `::before`; pulsanti 52; «Scarica» 40 con area 44.
 - **Interruttori:** il nome è il titolo, la riga sotto va in `aria-describedby`.
 - **Scelta di `cb1-52`:** `radiogroup` con le frecce.
-- **Annunci:** gli avvisi d'errore hanno `role="alert"`; quello senza rete, l'avviso «in attesa», i momenti dell'esportazione e l'avviso di C3 hanno `role="status"`.
+- **Annunci:** gli avvisi d'errore hanno `role="alert"`; quello senza rete, l'avviso «in attesa», quello di «Manca un passo», i momenti dell'esportazione e l'avviso di C3 hanno `role="status"`.
 - **Testo grande (200%):** le righe vanno a capo; l'azione delle `ValueRow` e l'interruttore restano a destra della prima riga; la pillola «Collega» scende sotto il testo nella riga stretta (regola di `ConnectRow`); i piedi restano in riga e i testi dei pulsanti vanno a capo dentro.
 - **Movimento ridotto:** `refresh-cw` è ferma; i cambi di riquadro e la sparizione delle sessioni sono dissolvenze di 150–200 ms; i fogli entrano in dissolvenza.
 - **Privacy nel DOM:** nessun IP, `user_agent` o `session_id`, nemmeno in `data-*` o `key` visibili (CA-16).
@@ -281,4 +289,4 @@ Icone per riga di `mn1-08` / `07`: Mail e password `mail`, Consensi `list-checks
 ## 8. Domande aperte
 
 - **D1** (non bloccante): la riga «Il tuo account» di `/onboarding` non ha una tavola. _Default:_ la forma di §2.4, in fondo a ogni passo, link non rossi.
-- **D2** (non bloccante): il testo di CA-12 va allineato alla doppia conferma (§4). _Default:_ il testo di questa specifica, se l'analista lo prende nel requisito.
+- **D2** chiusa: il requisito ha preso i testi della doppia conferma (§3, nota di `mn1-09`, «Manca un passo»), riportati in §4.

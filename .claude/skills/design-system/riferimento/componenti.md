@@ -1033,4 +1033,4 @@ Specifica: `docs/specifiche/552-account-e-privacy-grafica.md` §6. Tavole `mn1-0
 - **Rosso pieno fuori dal dialogo, solo in due casi**: `PageFooter danger` e l'azione `danger` di `SheetFooter`. Applicano `.btn-pericolo-pieno` (mouse e premuto `--color-allerta-scuro`, disabilitato `--opacity-disabilitato`).
   - Servono soltanto per le conferme che le tavole disegnano fuori da `ConfirmDialog`: «Esci» nel foglio «Uscire da questa casa?» (`cb1-49`) ed «Elimina il mio account» (`cb1-50`).
   - Ogni altro uso resta vietato. La regola «il rosso pieno esiste solo in `ConfirmDialog`» vale con queste due eccezioni.
-- **Icone nuove nello sprite**: `door-closed` e `gauge`, Lucide 0.460.0, copiate identiche. Per Google si usa il segno `google` di A12 (P1).
+- **Icone nuove nello sprite**: `door-closed` e `gauge`, Lucide 0.460.0, copiate identiche. Il segno `google` di A12 (P1) è per i calendari: nella riga «Google» dell'accesso vale 553 §1.4 (marchio ufficiale quando arriva, fino ad allora colonna dell'icona vuota).

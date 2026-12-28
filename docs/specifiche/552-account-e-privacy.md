@@ -1,8 +1,8 @@
 # A19 #552 · Account e privacy: dettagli del requisito
 
-Complemento della issue #552 (analista, 28/12/2026; aggiornato dopo il controllo legale del 28/12, commento 8146391520: C1–C5, S1–S6). Nella issue ci sono le regole principali e i CA; qui rotte, testi, varianti, contenuto dell'esportazione e file da toccare. Se issue e file si contraddicono, vale la issue.
+Complemento della issue #552 (analista, 28/12/2026; aggiornato dopo i controlli legali del 28/12: commento 8146391520, C1–C5 e S1–S6; commento 8146615692, D1–D2; e dopo la nota del designer sulla doppia conferma della mail). Nella issue ci sono le regole principali e i CA; qui rotte, testi, varianti, contenuto dell'esportazione e file da toccare. Se issue e file si contraddicono, vale la issue.
 
-**Fonti lette:** `docs/design/telefono/pagine-mancanti-p7/mn1-08`–`mn1-12` (Passo 7), `app-fase-b/cb1-47`–`cb1-52` (Passo 6), `docs/design/computer/il-tuo-impostazioni-notifiche/07` (Passo 11), `docs/mockup/mail/` (06–09), risposte 31, 107, 136, 137, 143, 144, 159, 160 di `decisioni-fable.md`, DB-4 #513 (issue e `513-account-e-privacy.md`), A17 `550-profilo.md`, A18 `551-impostazioni.md`, A20 #553 (parere legale B1–B2, N1–N7, L1–L4), parere legale di A19 (C1–C5, S1–S6), migrazioni su `origin/main`, codice di oggi: `src/app/(app)/profilo/dati/`, `src/app/(app)/profilo/elimina/`, `src/lib/leave-dialog.ts`, `src/components/impostazioni/LeaveHousehold.tsx`, `src/components/accesso/AccessScreen.tsx`, `src/app/auth/confirm/route.ts`, `supabase/config.toml`.
+**Fonti lette:** `docs/design/telefono/pagine-mancanti-p7/mn1-08`–`mn1-12` (Passo 7), `app-fase-b/cb1-47`–`cb1-52` (Passo 6), `docs/design/computer/il-tuo-impostazioni-notifiche/07` (Passo 11), `docs/mockup/mail/` (06–09), risposte 31, 107, 136, 137, 143, 144, 159, 160 di `decisioni-fable.md`, DB-4 #513 (issue e `513-account-e-privacy.md`), A17 `550-profilo.md`, A18 `551-impostazioni.md`, A20 #553 (parere legale B1–B2, N1–N7, L1–L4), pareri legali di A19 (C1–C5, S1–S6, D1–D2), migrazioni su `origin/main`, codice di oggi: `src/app/(app)/profilo/dati/`, `src/app/(app)/profilo/elimina/`, `src/lib/leave-dialog.ts`, `src/components/impostazioni/LeaveHousehold.tsx`, `src/components/accesso/AccessScreen.tsx`, `src/app/auth/confirm/route.ts`, `supabase/config.toml`.
 
 ## §1 Rotte
 
@@ -58,9 +58,12 @@ Errore di lettura (mail, versioni, membri): pagina d'errore della sezione con «
 
 - «Nuova mail» (`autocomplete=email`, `inputmode=email`), «Password attuale», pulsante «Mandami il link», «Annulla».
 - Errori: vuota «Scrivi la nuova mail.»; forma non valida «Questa mail non sembra giusta.»; uguale a quella di oggi (senza maiuscole e spazi) «È già la tua mail.»; password attuale come sopra; troppe richieste (429) «Hai chiesto troppe mail di fila. Riprova tra un minuto.».
-- Riuscita (anche se la mail appartiene già a un altro account: risposta neutra, come A20): il foglio si chiude, avviso «Ti abbiamo mandato un link alla nuova mail: la mail cambia quando lo apri.». La riga Mail mostra ancora quella vecchia (nota in fondo alla pagina).
-- Cambio vero: `supabase.auth.updateUser({ email })`; il link torna su `/auth/confirm` con `type=email_change`, che oggi non è accettato (richiesta condivisa). Dopo la conferma: `/impostazioni/account/mail-e-password` con l'avviso «Mail cambiata.».
-- Mail che partono: quelle di Supabase Auth, con i modelli 08 (nuovo indirizzo) e 09 (vecchio indirizzo) di `docs/mockup/mail/` adattati nella richiesta-db (domanda 1).
+- Riuscita (anche se la mail appartiene già a un altro account: risposta neutra, come A20): il foglio si chiude, avviso «Controlla la posta: ti abbiamo mandato un link al vecchio e al nuovo indirizzo. La mail cambia quando li apri tutti e due.» (decisione del coordinatore del 28/12 dopo la nota del designer, modificabile da Francesco). La riga Mail mostra ancora quella vecchia (nota in fondo alla pagina).
+- **Doppia conferma:** la mail cambia solo dopo che sono stati aperti tutti e due i link, quello mandato al vecchio indirizzo e quello mandato al nuovo (`double_confirm_changes = true`, §10).
+- Cambio vero: `supabase.auth.updateUser({ email })`; i link tornano su `/auth/confirm` con `type=email_change`, che oggi non è accettato (richiesta condivisa).
+  - Dopo il primo link: `/impostazioni/account/mail-e-password` con l'avviso «Manca un passo: apri anche il link che ti abbiamo mandato all'altro indirizzo.» (default, testo da far confermare al designer).
+  - Dopo il secondo: stessa pagina con l'avviso «Mail cambiata.».
+- Mail che partono: quelle di Supabase Auth. I modelli 08 e 09 di `docs/mockup/mail/` vanno adattati nella richiesta-db: il link va a tutti e due gli indirizzi, e tutte e due le mail dicono che il cambio vale solo dopo che sono stati aperti tutti e due (domanda 1).
 
 **Altri modi per entrare:** una riga per Apple e una per Google, in quest'ordine (icona, nome, riga sotto).
 
@@ -82,7 +85,7 @@ Errore di lettura (mail, versioni, membri): pagina d'errore della sezione con «
 - Limite noto (DB-4): chi viene fatto uscire resta dentro fino alla scadenza del token (circa 1 ora). Non si scrive nella pagina.
 - Mai IP, `user_agent` o `session_id` nel DOM; il `session_id` può passare solo tra server e database.
 
-Nota in fondo (testo del disegno): «Se cambi la mail ti mandiamo un link di conferma al nuovo indirizzo: fino ad allora vale quello vecchio.» (vedi domanda 1). Senza accesso con mail la nota non c'è.
+Nota in fondo (testo di `mn1-09` allineato alla doppia conferma, decisione del coordinatore del 28/12): «Se cambi la mail ti mandiamo un link al vecchio e al nuovo indirizzo: la mail cambia quando li apri tutti e due, fino ad allora vale quella vecchia.» Senza accesso con mail la nota non c'è.
 
 ## §4 Consensi (`mn1-10`)
 
@@ -166,8 +169,8 @@ File, tabelle e filtro:
 - `proposte.csv`, `voti.csv`, `anteprime.csv`: `feature_proposals` (`author_user_id = me`), `feature_proposal_votes` (`user_id = me`), `preview_feedback` (`member_id = me`). Oggi l'app non le legge direttamente: serve la RPC nuova `get_my_export_extras()` (§10).
 - `cose-che-si-ripetono.csv`: `recurring_todos` (con `recurring_todo_members`), che non ha autore: quelle con `for_member_id = me` o con me nei turni.
 - `liste.csv`: `reusable_lists` e `reusable_list_items`, senza autore: tutte le liste del Nest (le vede già).
-- `luoghi.csv`: `places`, senza autore: tutti i luoghi del Nest.
-- `animali.csv`: `pet_profiles` con il nome da `household_members`, senza autore: tutti gli animali del Nest.
+- `luoghi.csv`: `places`, senza autore: tutti i luoghi del Nest, solo nome, categoria e tempo di viaggio (`travel_minutes`, `travel_mode`); **mai l'indirizzo** (`address`, legale D2).
+- `animali.csv`: `pet_profiles` con il nome da `household_members`, senza autore: tutti gli animali del Nest; nome del veterinario e clinica sì, **mai il telefono del veterinario** (`vet_phone`, legale D1).
 - `figli.csv` (S2, decisione del coordinatore modificabile da Francesco): `household_members` dei figli, `child_profiles`, `child_school_day_times`, `child_teachers`: nome, **anno** di nascita, scuola, classe, orari, taglie, nome e materia della maestra; **mai il telefono della maestra**.
 
 Altre regole:
@@ -251,7 +254,7 @@ Lettura all'apertura: `get_account_deletion_outcome()` e membri del Nest (`readO
 
 - `src/lib/app-routes.ts` e la guardia del Nest (`requireNest`, `src/lib/auth/require-user.ts`): cinque rotte nuove (§1); `consensi`, `esporta` ed `elimina` passano senza Nest.
 - `src/app/onboarding/`: riga «Il tuo account» con i tre link (§1).
-- `src/app/auth/confirm/route.ts`: accetta `type=email_change`, poi `mail-e-password` con l'avviso.
+- `src/app/auth/confirm/route.ts`: accetta `type=email_change`, poi `mail-e-password` con l'avviso giusto (primo link: «Manca un passo…»; secondo: «Mail cambiata.»).
 - `src/app/auth/callback/route.ts`: ritorno di `linkIdentity` verso `mail-e-password`, con errore.
 - `src/components/accesso/AccessScreen.tsx` e `src/app/(pubblico)/accesso/page.tsx`: via l'avviso «Il tuo account è stato eliminato.» e `?account=eliminato` (C5).
 - `src/components/ui/RootDocument/ArrivalToast.tsx` o equivalente: avviso del rientro (C3).
@@ -267,11 +270,11 @@ Test di oggi da aggiornare: `tests/e2e/profilo-dati.spec.ts`, `tests/e2e/profilo
 
 ## §10 Richieste al database (per l'architetto dati)
 
-1. **Configurazione Auth** (`supabase/config.toml`, valori uguali nel pannello a cura di Francesco): `enable_manual_linking = true`; modello `email_change` dal testo 08; decisione su `double_confirm_changes` (domanda 1); facoltativo `email_changed` al vecchio indirizzo (testo 09 senza «blocca»).
+1. **Configurazione Auth** (`supabase/config.toml`, valori uguali nel pannello a cura di Francesco): `enable_manual_linking = true`; `double_confirm_changes = true` (doppia conferma: decisione del coordinatore del 28/12, modificabile da Francesco); modello `email_change` dai testi 08 e 09, adattati perché il link arriva a tutti e due gli indirizzi e il cambio vale solo quando sono stati aperti tutti e due; facoltativo `email_changed` al vecchio indirizzo a cambio fatto (testo 09 senza «blocca»).
 2. **`get_my_export_extras()`** (C1): `security definer`, solo `authenticated`, una sola chiamata, solo righe del chiamante: proposte con `author_user_id` = chiamante (titolo, testo, stato, date); voti con `user_id` = chiamante (titolo della proposta e data); risposte in `preview_feedback` del proprio membro (funzione, risposta, data). Niente nomi o voti di altri. Test di isolamento in tutti e due i versi.
 3. **Segno del rientro** (C3): quando il trigger su `auth.sessions` annulla una richiesta di eliminazione, scrive un segno (per esempio `private.account_deletion_cancellations(user_id, cancelled_at)`); `take_my_account_deletion_cancelled()` (solo `authenticated`, solo POST) restituisce `true` una volta sola e cancella il segno. Il segno sparisce con l'account e comunque dopo 30 giorni (job). Non lo scrive `cancel_account_deletion()`.
 4. **Sincronizzazione sospesa durante i 14 giorni** (legale S4, richiesta a parte): finché c'è una riga in `account_deletion_requests`, i calendari collegati della persona non si leggono né si scrivono. Al rientro (richiesta annullata) ripartono.
 
 ## §11 Dati di prova per i test
 
-Nucleo A: Marco (amministratore, mail e password, password cambiata il 16 novembre 2026), Laura (adulta con account), Sofia e Tommaso; nucleo B: un adulto solo, con un figlio; un adulto con account e consensi ma senza Nest. Oggi fissato a mercoledì 18 novembre 2026 con `page.clock` (LEZIONI: date calcolate, mai «oggi» reale). Sessioni in più create dal test con l'utente stesso (accesso da un secondo contesto del browser). Per CA-46: una riga di Marco in ogni file dell'elenco del §5, un impegno di Laura con Marco in `event_members` e uno senza.
+Nucleo A: Marco (amministratore, mail e password, password cambiata il 16 novembre 2026), Laura (adulta con account), Sofia e Tommaso; nucleo B: un adulto solo, con un figlio; un adulto con account e consensi ma senza Nest. Oggi fissato a mercoledì 18 novembre 2026 con `page.clock` (LEZIONI: date calcolate, mai «oggi» reale). Sessioni in più create dal test con l'utente stesso (accesso da un secondo contesto del browser). Per CA-46: una riga di Marco in ogni file dell'elenco del §5, un impegno di Laura con Marco in `event_members` e uno senza. Per CA-47: un animale con `vet_phone` e un luogo con `address` compilati.
