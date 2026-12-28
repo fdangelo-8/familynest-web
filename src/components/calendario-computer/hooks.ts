@@ -18,16 +18,41 @@ import type { CalItem, Openable } from "./model";
 
 export type PanelAddress = ReturnType<typeof useEventPanelAddress>;
 
+/** Width transitions around the content, such as the sidebar turning to icons. */
+function widthTransitionsAround(content: Element): Animation[] {
+  return document.getAnimations().filter((animation) => {
+    if (!(animation instanceof CSSTransition)) return false;
+    const target = (animation.effect as KeyframeEffect | null)?.target;
+    return (
+      animation.transitionProperty === "width" &&
+      !!target &&
+      !content.contains(target)
+    );
+  });
+}
+
 /**
  * Width of the content, in rem: it shrinks with the panel and when the text is
- * bigger. Null until measured. `ref` goes on `main`.
+ * bigger. Null until measured. `ref` goes on `main`. While the sidebar is still
+ * changing width the last value stays: halfway through, the content is narrower
+ * than it will be and the list of the phone would show for a moment.
  */
 export function useContentRem() {
   const [node, setNode] = useState<HTMLElement | null>(null);
   const [rem, setRem] = useState<number | null>(null);
   useEffect(() => {
     if (!node) return;
+    let live = true;
     const measure = () => {
+      if (!live) return;
+      const moving = widthTransitionsAround(node);
+      if (moving.length > 0) {
+        // A cancelled transition rejects: measure again in both cases.
+        void Promise.allSettled(moving.map((one) => one.finished)).then(
+          measure,
+        );
+        return;
+      }
       const style = getComputedStyle(node);
       const width =
         node.clientWidth -
@@ -43,6 +68,7 @@ export function useContentRem() {
     observer.observe(node);
     window.addEventListener("resize", measure);
     return () => {
+      live = false;
       observer.disconnect();
       window.removeEventListener("resize", measure);
     };
