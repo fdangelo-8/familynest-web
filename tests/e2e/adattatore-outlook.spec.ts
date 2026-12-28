@@ -4,7 +4,6 @@ import {
   ProviderAuthError,
   ProviderTemporaryError,
   ProviderUnavailableError,
-  type OutgoingEvent,
 } from "../../src/lib/calendar-sync/types";
 import {
   CLIENT_ID,
@@ -83,15 +82,6 @@ function item(extra: Record<string, unknown> = {}) {
 const WINDOW = {
   from: new Date("2026-10-07T00:00:00Z"),
   to: new Date("2027-11-06T00:00:00Z"),
-};
-
-const SINGLE: OutgoingEvent = {
-  title: SECRET_TITLE,
-  location: "Scuola",
-  startsAt: "2026-11-10T16:00:00.000Z",
-  endsAt: "2026-11-10T17:00:00.000Z",
-  recurrence: null,
-  isPrivate: true,
 };
 
 test.afterEach(assertNoUnexpectedRequests);
@@ -615,139 +605,14 @@ test.describe("adattatore Outlook", () => {
     }
   });
 
-  test("CA-20: creazione di un impegno singolo", async () => {
-    const mock = createMock();
-    const session = await openSession(mock);
-    mock.on("POST", `${GRAPH}/me/calendars/primary/events`, {
-      json: { id: "new1", changeKey: "ck9" },
-    });
-    expect(await session.createEvent({ id: "primary" }, SINGLE)).toEqual({
-      id: "new1",
-      version: "ck9",
-    });
-    const body = JSON.parse(mock.calls[1]?.body ?? "{}") as Record<
-      string,
-      unknown
-    >;
-    expect(Object.keys(body).sort()).toEqual(
-      [
-        "end",
-        "isOnlineMeeting",
-        "location",
-        "sensitivity",
-        "start",
-        "subject",
-      ].sort(),
-    );
-    expect(body.sensitivity).toBe("private");
-    expect(body.isOnlineMeeting).toBe(false);
-    mock.done();
-  });
-
-  test("CA-21: settimanale lunedì e mercoledì con fine", async () => {
-    const mock = createMock();
-    const session = await openSession(mock);
-    mock.on("POST", `${GRAPH}/me/calendars/primary/events`, {
-      json: { id: "s" },
-    });
-    await session.createEvent(
-      { id: "primary" },
-      {
-        ...SINGLE,
-        startsAt: "2026-11-09T16:00:00.000Z",
-        endsAt: "2026-11-09T17:00:00.000Z",
-        recurrence: {
-          frequency: "weekly",
-          weekdays: [1, 3],
-          until: "2026-12-31",
-        },
-      },
-    );
-    const body = JSON.parse(mock.calls[1]?.body ?? "{}") as Record<
-      string,
-      unknown
-    >;
-    expect(body.recurrence).toEqual({
-      pattern: {
-        type: "weekly",
-        interval: 1,
-        daysOfWeek: ["monday", "wednesday"],
-        firstDayOfWeek: "monday",
-      },
-      range: {
-        type: "endDate",
-        startDate: "2026-11-09",
-        endDate: "2026-12-31",
-      },
-    });
-    expect(body.start).toEqual({
-      dateTime: "2026-11-09T17:00:00",
-      timeZone: "W. Europe Standard Time",
-    });
-    mock.done();
-  });
-
-  test("CA-22: mensile senza fine", async () => {
-    const mock = createMock();
-    const session = await openSession(mock);
-    mock.on("POST", `${GRAPH}/me/calendars/primary/events`, {
-      json: { id: "s" },
-    });
-    await session.createEvent(
-      { id: "primary" },
-      {
-        ...SINGLE,
-        recurrence: { frequency: "monthly", weekdays: null, until: null },
-      },
-    );
-    const body = JSON.parse(mock.calls[1]?.body ?? "{}") as {
-      recurrence: Record<string, unknown>;
-    };
-    expect(body.recurrence.pattern).toEqual({
-      type: "absoluteMonthly",
-      interval: 1,
-      dayOfMonth: 10,
-    });
-    expect(body.recurrence.range).toEqual({
-      type: "noEnd",
-      startDate: "2026-11-10",
-    });
-  });
-
-  test("CA-23: PATCH senza ripetizione", async () => {
-    const mock = createMock();
-    const session = await openSession(mock);
-    mock.on("PATCH", `${GRAPH}/me/events/e1`, { json: { changeKey: "ck10" } });
-    expect(await session.updateEvent({ id: "primary" }, "e1", SINGLE)).toEqual({
-      version: "ck10",
-    });
-    const body = JSON.parse(mock.calls[1]?.body ?? "{}") as Record<
-      string,
-      unknown
-    >;
-    expect(body.recurrence).toBeNull();
-    mock.done();
-  });
-
-  test("CA-24: cancellare con 404 e 410 è fatto", async () => {
-    for (const status of [404, 410]) {
-      const mock = createMock();
-      const session = await openSession(mock);
-      mock.on("DELETE", `${GRAPH}/me/events/e1`, { status });
-      await session.deleteEvent({ id: "primary" }, "e1");
-      mock.done();
-    }
-  });
-
   test("CA-25: gli id passano da encodeURIComponent", async () => {
     const mock = createMock();
     const session = await openSession(mock);
-    mock.on("DELETE", `${GRAPH}/me/events/x%2Fy%2Bz`, { status: 204 });
-    await session.deleteEvent({ id: "a#b@c" }, "x/y+z");
-    mock.on("POST", `${GRAPH}/me/calendars/a%23b%40c/events`, {
-      json: { id: "n" },
+    mock.on("GET", /\/calendarView\/delta\?/, {
+      json: { "@odata.deltaLink": DELTA_LINK, value: [] },
     });
-    await session.createEvent({ id: "a#b@c" }, SINGLE);
+    await session.listEvents({ id: "a#b@c" }, WINDOW, null);
+    expect(mock.calls[1]?.url).toContain("/calendars/a%23b%40c/");
     mock.done();
   });
 
@@ -771,12 +636,12 @@ test.describe("adattatore Outlook", () => {
       SECRET_TOKEN,
     );
     mock.on(
-      "DELETE",
-      `${GRAPH}/me/events/e1`,
+      "GET",
+      DELTA,
       { status: 401 },
-      { status: 204 },
+      { json: { "@odata.deltaLink": DELTA_LINK, value: [] } },
     );
-    await session.deleteEvent({ id: "primary" }, "e1");
+    await session.listEvents({ id: "primary" }, WINDOW, null);
     expect(mock.calls.filter((c) => c.url === TOKEN)).toHaveLength(2);
     mock.done();
 
@@ -790,14 +655,9 @@ test.describe("adattatore Outlook", () => {
     const second = await createOutlookProvider(refused.options()).openSession(
       SECRET_TOKEN,
     );
-    refused.on(
-      "DELETE",
-      `${GRAPH}/me/events/e1`,
-      { status: 401 },
-      { status: 401 },
-    );
+    refused.on("GET", DELTA, { status: 401 }, { status: 401 });
     await expect(
-      second.deleteEvent({ id: "primary" }, "e1"),
+      second.listEvents({ id: "primary" }, WINDOW, null),
     ).rejects.toBeInstanceOf(ProviderAuthError);
   });
 
@@ -833,22 +693,6 @@ test.describe("adattatore Outlook", () => {
     expect(long.sleeps).toEqual([10_000]);
   });
 
-  test("CA-30: la creazione non si ripete dopo un 500 o una rete caduta", async () => {
-    for (const reply of [{ status: 500 }, { networkError: true }] as Reply[]) {
-      const mock = createMock();
-      const session = await openSession(mock);
-      mock.on("POST", `${GRAPH}/me/calendars/primary/events`, reply);
-      await expect(
-        session.createEvent({ id: "primary" }, SINGLE),
-      ).rejects.toBeInstanceOf(ProviderTemporaryError);
-      expect(
-        mock.calls.filter(
-          (c) => c.url === `${GRAPH}/me/calendars/primary/events`,
-        ),
-      ).toHaveLength(1);
-    }
-  });
-
   test("403 ErrorAccessDenied dà ProviderAuthError", async () => {
     const mock = createMock();
     const session = await openSession(mock);
@@ -869,7 +713,7 @@ test.describe("adattatore Outlook", () => {
         message: `${SECRET_TOKEN} ${SECRET_TITLE} ${SECRET_CALENDAR} laura@example.com CODE-9`,
       },
     };
-    mock.on("POST", `${GRAPH}/me/calendars/primary/events`, {
+    mock.on("GET", /\/me\/calendars\?\$select=/, {
       status: 400,
       json: leaky,
     });
@@ -886,7 +730,7 @@ test.describe("adattatore Outlook", () => {
     });
     const errors: unknown[] = [];
     for (const run of [
-      () => session.createEvent({ id: "primary" }, SINGLE),
+      () => session.listCalendars(),
       () => session.listEvents({ id: "primary" }, WINDOW, null),
       () => createOutlookProvider(mock.options()).openSession(SECRET_TOKEN),
     ]) {

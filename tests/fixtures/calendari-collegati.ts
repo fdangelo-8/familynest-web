@@ -209,7 +209,7 @@ function linker(
   baseURL: string | undefined,
 ): Linker {
   if (!baseURL) throw new Error("baseURL non impostato");
-  const fake = fakeCalendar(baseURL, user.id);
+  const fake = fakeCalendar(baseURL);
   const self: Linker = {
     user,
     householdId: nest.householdId,

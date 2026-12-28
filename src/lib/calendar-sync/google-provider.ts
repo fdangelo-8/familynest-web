@@ -1,10 +1,8 @@
 import { toDayKey } from "../datetime";
-import { TIME_ZONE } from "../i18n/config";
 import {
   MAX_PAGES,
   arrayOf,
   buildCursor,
-  endOfRomeDay,
   hasAudience,
   isNotExpired,
   isValidEmail,
@@ -12,14 +10,11 @@ import {
   readIdToken,
   recordOf,
   requestToken,
-  romeDayOfMonth,
-  romeLocalDateTime,
   scopeSet,
   seg,
   send,
   stringOf,
   toUtcIso,
-  weeklyDays,
   type AdapterOptions,
   type Authorizer,
   type RequestSpec,
@@ -29,7 +24,6 @@ import {
   ProviderTemporaryError,
   type CalendarProvider,
   type EventsPage,
-  type OutgoingEvent,
   type ProviderCalendar,
   type ProviderEvent,
   type ProviderSession,
@@ -58,7 +52,6 @@ export const GOOGLE_SCOPE = `openid email ${SCOPE_CALENDAR_LIST} ${SCOPE_EVENTS}
 const EVENT_FIELDS =
   "nextPageToken,nextSyncToken,items(id,etag,status,summary,location,start,end,recurringEventId,originalStartTime,transparency,visibility,attendees(self,responseStatus))";
 const CURSOR_PREFIX = "g1";
-const WEEKDAY_CODES = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"] as const;
 
 export function createGoogleProvider(
   options: AdapterOptions,
@@ -277,58 +270,12 @@ function createSession(
     };
   }
 
-  async function createEvent(
-    calendar: { id: string },
-    event: OutgoingEvent,
-  ): Promise<{ id: string; version: string | null }> {
-    const answer = await call({
-      method: "POST",
-      url: `${calendarUrl(calendar.id)}?sendUpdates=none`,
-      body: JSON.stringify(outgoingBody(event, false)),
-      contentType: "application/json",
-      creates: true,
-    });
-    const body = recordOf(answer.body);
-    const id = stringOf(body.id);
-    if (!id) throw new ProviderTemporaryError();
-    return { id, version: stringOf(body.etag) ?? null };
-  }
-
-  async function updateEvent(
-    calendar: { id: string },
-    eventId: string,
-    event: OutgoingEvent,
-  ): Promise<{ version: string | null }> {
-    const answer = await call({
-      method: "PATCH",
-      url: `${calendarUrl(calendar.id)}/${seg(eventId)}?sendUpdates=none`,
-      body: JSON.stringify(outgoingBody(event, true)),
-      contentType: "application/json",
-    });
-    return { version: stringOf(recordOf(answer.body).etag) ?? null };
-  }
-
-  async function deleteEvent(
-    calendar: { id: string },
-    eventId: string,
-  ): Promise<void> {
-    // Gone already (404, 410) counts as done.
-    await call({
-      method: "DELETE",
-      url: `${calendarUrl(calendar.id)}/${seg(eventId)}?sendUpdates=none`,
-      accept: [404, 410],
-    });
-  }
-
   return {
     get rotatedRefreshToken() {
       return rotated();
     },
     listCalendars,
     listEvents,
-    createEvent,
-    updateEvent,
-    deleteEvent,
   };
 }
 
@@ -403,45 +350,4 @@ function toProviderEvent(item: Record<string, unknown>): ProviderEvent | null {
     item.visibility === "private" || item.visibility === "confidential";
   event.isFree = item.transparency === "transparent";
   return event;
-}
-
-// The body of «Anche su»: only title, place, times and repetition; always
-// private; never guests, description or a video call.
-function outgoingBody(
-  event: OutgoingEvent,
-  isUpdate: boolean,
-): Record<string, unknown> {
-  const body: Record<string, unknown> = {
-    summary: event.title,
-    location: event.location ?? "",
-    start: { dateTime: romeLocalDateTime(event.startsAt), timeZone: TIME_ZONE },
-    end: { dateTime: romeLocalDateTime(event.endsAt), timeZone: TIME_ZONE },
-    visibility: "private",
-  };
-  const rule = recurrenceRule(event);
-  if (rule) body.recurrence = [rule];
-  else if (isUpdate) body.recurrence = [];
-  return body;
-}
-
-function recurrenceRule(event: OutgoingEvent): string | null {
-  const recurrence = event.recurrence;
-  if (!recurrence) return null;
-  const parts: string[] = [];
-  if (recurrence.frequency === "weekly") {
-    const days = weeklyDays(recurrence.weekdays, event.startsAt).map(
-      (d) => WEEKDAY_CODES[d - 1],
-    );
-    parts.push("FREQ=WEEKLY", `BYDAY=${days.join(",")}`);
-  } else {
-    parts.push("FREQ=MONTHLY", `BYMONTHDAY=${romeDayOfMonth(event.startsAt)}`);
-  }
-  if (recurrence.until) {
-    const until = endOfRomeDay(recurrence.until)
-      .toISOString()
-      .replace(/[-:]/g, "")
-      .replace(/\.\d{3}/, "");
-    parts.push(`UNTIL=${until}`);
-  }
-  return `RRULE:${parts.join(";")}`;
 }

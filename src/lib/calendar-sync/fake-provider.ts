@@ -4,7 +4,6 @@ import {
   ProviderTemporaryError,
   type CalendarProvider,
   type EventsPage,
-  type OutgoingEvent,
   type ProviderEvent,
   type ProviderId,
   type ProviderSession,
@@ -19,7 +18,8 @@ import {
  * It is switched on only by `CALENDAR_FAKE_PROVIDER` and never in production
  * (`isFakeCalendarProviderEnabled`); every entry point checks that. Its tokens
  * and codes are random strings that mean nothing outside this process. The
- * register (`log`) says what FamilyNest wrote, changed, deleted and revoked.
+ * register (`log`) says which tokens it issued and which were revoked. As the
+ * real providers in FamilyNest (#545), it can only be read.
  *
  * Tests prepare it through `/api/calendar-sync/fake` (see `applyFakeControl`).
  */
@@ -73,16 +73,11 @@ type FakeCode = {
 
 export type FakeLogEntry = {
   at: string;
-  action: "token" | "create" | "update" | "delete" | "revoke";
+  action: "token" | "revoke";
   userId: string;
   email: string;
-  calendarId?: string;
-  eventId?: string;
   /** Token issued or revoked by the fake (it means nothing elsewhere). */
   token?: string;
-  title?: string;
-  /** Everything the fake received with «Anche su»: nothing else was sent. */
-  outgoing?: OutgoingEvent;
 };
 
 type FakeStore = {
@@ -90,7 +85,6 @@ type FakeStore = {
   tokens: Map<string, FakeToken>;
   codes: Map<string, FakeCode>;
   log: FakeLogEntry[];
-  counter: number;
 };
 
 const STORE_KEY = Symbol.for("familynest.calendar-fake-provider");
@@ -104,7 +98,6 @@ function store(): FakeStore {
       tokens: new Map(),
       codes: new Map(),
       log: [],
-      counter: 0,
     };
     holder[STORE_KEY] = current;
   }
@@ -185,7 +178,6 @@ function findAccount(token: string): {
 
 function openFakeSession(
   account: FakeAccount,
-  userId: string,
   rotatedRefreshToken: string | null,
 ): ProviderSession {
   const calendarOf = (id: string): FakeCalendar => {
@@ -211,69 +203,6 @@ function openFakeSession(
       }
       const events = [...found.events.values()].flatMap(expand);
       return { events, full: true, cursor: revision };
-    },
-    async createEvent(calendar, event: OutgoingEvent) {
-      const found = calendarOf(calendar.id);
-      if (found.isReadOnly) throw new ProviderAuthError();
-      const id = `fake-event-${(store().counter += 1)}`;
-      found.events.set(id, {
-        id,
-        title: event.title,
-        location: event.location ?? undefined,
-        startsAt: event.startsAt,
-        endsAt: event.endsAt,
-        isPrivate: event.isPrivate,
-        version: "1",
-      });
-      found.revision += 1;
-      record({
-        action: "create",
-        userId,
-        email: account.email,
-        calendarId: found.id,
-        eventId: id,
-        title: event.title,
-        outgoing: { ...event },
-      });
-      return { id, version: "1" };
-    },
-    async updateEvent(calendar, eventId, event: OutgoingEvent) {
-      const found = calendarOf(calendar.id);
-      const current = found.events.get(eventId);
-      if (!current) throw new ProviderTemporaryError();
-      const version = String(Number(current.version ?? "1") + 1);
-      found.events.set(eventId, {
-        ...current,
-        title: event.title,
-        location: event.location ?? undefined,
-        startsAt: event.startsAt,
-        endsAt: event.endsAt,
-        isPrivate: event.isPrivate,
-        version,
-      });
-      found.revision += 1;
-      record({
-        action: "update",
-        userId,
-        email: account.email,
-        calendarId: found.id,
-        eventId,
-        title: event.title,
-        outgoing: { ...event },
-      });
-      return { version };
-    },
-    async deleteEvent(calendar, eventId) {
-      const found = calendarOf(calendar.id);
-      found.events.delete(eventId);
-      found.revision += 1;
-      record({
-        action: "delete",
-        userId,
-        email: account.email,
-        calendarId: found.id,
-        eventId,
-      });
     },
   };
 }
@@ -344,7 +273,7 @@ export function createFakeProvider(id: ProviderId): CalendarProvider {
           token: rotated,
         });
       }
-      return openFakeSession(account, token.userId, rotated);
+      return openFakeSession(account, rotated);
     },
     async revoke(refreshToken) {
       const entry = store().tokens.get(refreshToken);
