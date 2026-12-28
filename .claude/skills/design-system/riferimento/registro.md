@@ -213,3 +213,7 @@ Costruiti il 20/12/2026 su `shared/liste-desideri-865` (`docs/specifiche/548-lis
 ## Calendari collegati, pezzi nuovi (#545)
 
 28/12/2026, `docs/design-calendari-collegati-545`. Specifica grafica di A12 (`docs/specifiche/545-calendari-collegati-grafica.md`) e sezione «Pezzi nuovi dei Calendari collegati» in `componenti.md`: icone `google` e `outlook`, `List lines={false}`, `Sheet titleSize="pagina"`, `ListRow selected`/`onSelect`, icona dell'avviso di `ConnectList`, `ConnectRow inactive`. In `SKILL.md` la regola dei calendari esterni passa da `.logo-marchio` ai segni lineari. Nessun token nuovo.
+
+## Primo avvio 2.0, specifica (#554, A21)
+
+28/12/2026, `docs/design-primo-avvio-554` (solo documentazione). Nuova sezione «Primo avvio 2.0 (#554, A21) · da costruire» in `componenti.md`: `ChoiceGroup` con il disegno (`figure`, `.scelta--disegno`, `.cerchi-casa`), `HouseArch` con le forme `attesa` e `pronto`, persone in attesa, file, inclinazione degli adesivi e movimenti, `FaceGrid addLine`, `AccessScene time="giorno"`, classi di disposizione del primo avvio. Rimando dalla riga `HouseArch` dei pezzi #879. Token nuovi in `token.md` («Token del primo avvio»), da portare nel codice con la PR `shared/primo-avvio`.
