@@ -9059,9 +9059,11 @@ a.blocco-orario.blocco-orario--giorno:active {
    leggerli interi (parti strette, un blocco `--sopra` a 3 e 4 colonne):
    larghezza interna (senza il padding di 24 px, come misura la query) minore
    di 2.5rem. Una colonna da 70 px a 4 colonne (blocco di circa 66 px, 42 px
-   interni) mostra ancora «13:00»; un `--sopra` rientrato (30 px) no. */
+   interni) mostra ancora «13:00»; un `--sopra` rientrato (30 px) no. Non nel
+   calendario da computer (`--settimana`): lì l'ora d'inizio resta (CA-7). */
 @container blocco (width < 2.5rem) {
-  .blocco-orario--giorno .blocco-orario__ora,
+  .blocco-orario--giorno:where(:not(.blocco-orario--settimana))
+    .blocco-orario__ora,
   .blocco-orario--giorno .blocco-orario__viaggio {
     position: absolute;
     width: var(--border-sottile);

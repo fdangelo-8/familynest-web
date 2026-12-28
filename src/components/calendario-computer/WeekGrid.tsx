@@ -3,6 +3,7 @@
 import {
   useLayoutEffect,
   useRef,
+  useState,
   type MouseEvent,
   type ReactNode,
 } from "react";
@@ -55,6 +56,54 @@ export function hoursOfNow(nowMs: number): number {
   return hours + minutes / 60;
 }
 
+/**
+ * First quarter at which the words of «Liberi insieme» are clear of the blocks
+ * as they are drawn: with large text a block grows past its time, which only
+ * the page can tell (spec §1.1).
+ */
+function useClearQuarter(base: number) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [clear, setClear] = useState(base);
+  useLayoutEffect(() => {
+    const node = ref.current;
+    const column = node?.offsetParent;
+    if (!node || !column) return;
+    const blocks = [
+      ...column.querySelectorAll(
+        ".blocco-orario:not(.blocco-orario--insieme), .blocco-orario__altri",
+      ),
+    ];
+    const measure = () => {
+      const { top: origin, height } = column.getBoundingClientRect();
+      const quarter = height / 96;
+      const last = node.lastElementChild;
+      if (!quarter || !last) return;
+      const words =
+        last.getBoundingClientRect().bottom - node.getBoundingClientRect().top;
+      const boxes = blocks.map((block) => block.getBoundingClientRect());
+      let from = base;
+      for (;;) {
+        const top = origin + from * quarter;
+        const next = boxes.reduce(
+          (found, box) =>
+            box.top < top + words && box.bottom > top + 1
+              ? Math.max(found, Math.ceil((box.bottom - origin) / quarter))
+              : found,
+          from,
+        );
+        if (next === from) break;
+        from = next;
+      }
+      setClear(Math.min(from, 92));
+    };
+    // It reports once on observing, then at every change of size.
+    const observer = new ResizeObserver(measure);
+    for (const element of [column, node, ...blocks]) observer.observe(element);
+    return () => observer.disconnect();
+  });
+  return { ref, from: Math.max(base, clear) };
+}
+
 export function Together({
   evening,
   all,
@@ -66,11 +115,14 @@ export function Together({
   /** The blocks of the columns it sits in: it is drawn under them */
   below: readonly CalItem[];
 }) {
-  const from = freeFrom(quarterOf(evening.start), below);
+  const { ref, from } = useClearQuarter(
+    freeFrom(quarterOf(evening.start), below),
+  );
   const to = Math.max(from + 4, quarterOf(evening.end) || 96);
   const time = formatTime(evening.start);
   return (
     <div
+      ref={ref}
       className={cx(
         "blocco-orario blocco-orario--giorno blocco-orario--settimana blocco-orario--insieme col-1 largo-1",
         all && "persone-1",
