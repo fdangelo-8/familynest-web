@@ -329,11 +329,17 @@ test.describe("settimana con le ore («Io»)", () => {
       expect(await widthOf(block)).toBeLessThanOrEqual(columnWidth / 2 + 1);
     }
     const contour = (await column.locator(".sovrapposti").boundingBox())!;
+    // The red line is an outline, drawn outside the box: the blocks stay
+    // inside what is drawn, give or take 1 px.
+    const line = await column
+      .locator(".sovrapposti")
+      .evaluate((node) => parseFloat(getComputedStyle(node).outlineWidth));
+    expect(line).toBeGreaterThan(0);
     for (const block of [accountant, trip]) {
       const box = (await block.boundingBox())!;
-      expect(box.y).toBeGreaterThanOrEqual(contour.y - 2);
+      expect(box.y).toBeGreaterThanOrEqual(contour.y - line - 1);
       expect(box.y + box.height).toBeLessThanOrEqual(
-        contour.y + contour.height + 2,
+        contour.y + contour.height + line + 1,
       );
     }
     await expect(accountant.locator(".blocco-orario__ora")).toHaveText("17:00");

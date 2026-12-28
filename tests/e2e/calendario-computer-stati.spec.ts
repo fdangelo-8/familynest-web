@@ -157,8 +157,11 @@ test.describe("messaggio", () => {
       route.abort("internetdisconnected"),
     );
     await openMessage(page);
+    // The reading of the Nest retries by itself (1, 2 and 4 s) before it
+    // gives up: the criterion sets no time.
     await expect(window_(page)).toContainText(
       "Senza rete. Il messaggio è fatto con la settimana com'era alle 15:52: rileggilo prima di mandarlo.",
+      { timeout: 20_000 },
     );
     await expect(
       window_(page).getByRole("button", { name: "Riprova" }),
@@ -490,7 +493,9 @@ test.describe("teste e strisce", () => {
         await expect(sunday).toBeVisible();
         const mark = sunday.locator(".griglia-settimana__segno");
         const friday = grid(page).getByTestId(`colonna-${day(11)}`);
+        // Soft: CA-38 below is checked even when the mark is off.
         await expect
+          .configure({ soft: true })
           .poll(async () => {
             const column = (await friday.boundingBox())!;
             const top = (await mark.boundingBox())!.y;
