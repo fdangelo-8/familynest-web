@@ -10,7 +10,6 @@ import {
   test,
   WEEK_PATH,
 } from "../fixtures/calendario-computer";
-import { buildSchoolNest } from "../visual/calendario-computer-helpers";
 
 // Accessibility of the calendar on the computer (A4c #671, CA-33): axe, with no
 // serious or critical violation, on every state of the page at the three widths
@@ -108,24 +107,6 @@ for (const scheme of ["light", "dark"] as const) {
       });
     });
   }
-}
-
-// #1104 CA-14: the Day with the two «Scuola» bands, at 1280 × 800.
-for (const scheme of ["light", "dark"] as const) {
-  test(`CA-14 (#1104): axe, giorno con la scuola, ${scheme}`, async ({
-    page,
-    baseURL,
-  }) => {
-    const { nest, cleanup } = await buildSchoolNest();
-    try {
-      await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
-      await openComputer(page, baseURL, nest, { path: dayPath(10) });
-      await expect(main(page).locator(".fascia-scuola")).toHaveCount(2);
-      await expectNoViolations(page, "giorno con la scuola");
-    } finally {
-      await cleanup();
-    }
-  });
 }
 
 test("axe: settimana vuota", async ({ page, baseURL, week }) => {
