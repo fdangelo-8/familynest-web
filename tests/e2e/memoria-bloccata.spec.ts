@@ -92,10 +92,20 @@ function storageErrors(page: Page): string[] {
   return errors;
 }
 
+/**
+ * The network goes quiet, when it can: some pages keep asking the next pages
+ * in advance, so the wait has an end.
+ */
+async function settle(page: Page) {
+  await page
+    .waitForLoadState("networkidle", { timeout: 5000 })
+    .catch(() => undefined);
+}
+
 /** The page after its scripts ran and its readings ended. */
 async function load(page: Page, path: string) {
   await page.goto(path);
-  await page.waitForLoadState("networkidle");
+  await settle(page);
   await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
   await expect(h1(page)).toHaveCount(1);
 }
@@ -493,7 +503,7 @@ test.describe("memoria bloccata, le azioni", () => {
         { mode: "Entra", ...seedCredentials(key) },
         () => expect(page).toHaveURL(/\/oggi$/, { timeout: 10_000 }),
       );
-      await page.waitForLoadState("networkidle");
+      await settle(page);
       await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
     };
     await enter("A");

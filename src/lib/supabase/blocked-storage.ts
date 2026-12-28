@@ -9,7 +9,8 @@
  * of the app keeps its own `try`. The session is never there: it lives in the
  * cookies (`client.ts`).
  *
- * To be imported before any Supabase package: it works when it is evaluated.
+ * Every module that imports a Supabase package in the browser imports this one
+ * first (it works when it is evaluated) and then calls `restoreStorage`.
  */
 
 const nothing = () => {};
