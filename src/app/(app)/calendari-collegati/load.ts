@@ -97,8 +97,12 @@ export async function loadLinkedCalendars(
   ]);
   if (accounts.error || calendars.error || shared.error) return { ok: false };
 
+  // Who has no account sees the empty state, without «Come li vedono gli
+  // altri»: nothing of the others is sent to their browser.
+  const rowsSeen = accounts.data.length > 0 ? shared.data : [];
+
   // Only my name and the names of those who have a calendar to show.
-  const others = [...new Set(shared.data.map((row) => row.member_id))];
+  const others = [...new Set(rowsSeen.map((row) => row.member_id))];
   const filter = [`user_id.eq.${me.userId}`];
   if (others.length > 0) filter.push(`id.in.(${others.join(",")})`);
   const members = await supabase
@@ -153,8 +157,8 @@ export async function loadLinkedCalendars(
 
   // Mine first, then the others, each in the order of the database.
   const ordered = [
-    ...shared.data.filter((row) => row.member_id === mine?.id),
-    ...shared.data.filter((row) => row.member_id !== mine?.id),
+    ...rowsSeen.filter((row) => row.member_id === mine?.id),
+    ...rowsSeen.filter((row) => row.member_id !== mine?.id),
   ];
   const seenBy = (visibility: "household" | "busy") =>
     ordered
