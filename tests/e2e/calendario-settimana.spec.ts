@@ -1208,7 +1208,7 @@ test.describe("telefono e computer", () => {
     test.skip(isMobile(page), "Solo computer (1280 px)");
     await page.setViewportSize({ width: 1280, height: 800 });
     const asked = page.waitForRequest(/\/rpc\/list_rides/);
-    await openWeek(page, baseURL, week);
+    await open(page, baseURL, week, { who: "Marco", path: PATH, now: NOW });
     expect((await asked).postDataJSON()).toEqual({
       p_from: WEEK,
       p_to: "2021-06-13",
