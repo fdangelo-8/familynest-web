@@ -167,7 +167,7 @@ Un solo font, Figtree, da `next/font/google` (caricamento in `../SKILL.md`, «Ca
 | `--weight-forte`   | `600`                                                       | righe e titoli di riga (era 650)                |
 | `--weight-pieno`   | `700`                                                       | titoli di pagina e di sezione                   |
 
-### Scala tipografica (mobile; *-desktop dove cambia)
+### Scala tipografica (mobile; \*-desktop dove cambia)
 
 Dalla #313 (testo ingrandito, WCAG 1.4.4) dimensioni e interlinee sono in **rem**: px diviso 16. Con la radice a 16 px (impostazione normale) il valore in px è quello del design; con il carattere di sistema o del browser più grande, il testo cresce. Le interlinee sono in rem e non senza unità: senza unità i figli erediterebbero il rapporto e al 100% la geometria cambierebbe (una riga da 22 px diventerebbe 17,6 px). Il tracking resta in `em`. Le iniziali degli avatar (`--text-avatar-*`) restano in px: il cerchio ha una misura fissa e il nome c'è sempre come testo o nome accessibile. Con F2 cambiano titolo di pagina, controllo e tracking dell'etichetta, e nascono titolo di sezione, sottotitolo, titolo della barra ed etichetta piccola; gli altri valori sono quelli del vecchio mockup, perché Fable non ha dato la scala del corpo né i testi grandi di Oggi.
 
