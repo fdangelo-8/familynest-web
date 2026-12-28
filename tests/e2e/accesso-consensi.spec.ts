@@ -430,7 +430,12 @@ test.describe("dopo la conferma della mail", () => {
   }) => {
     const user = await createUnconfirmed();
     try {
-      await reachChoosePassword(page, user.email);
+      // CA-55: the link must keep the password of the registration.
+      await reachChoosePassword(
+        page,
+        user.email,
+        (await signupLinkFor(user.email, PASSWORD)).path,
+      );
       await expect(
         page.getByText("Può essere quella che hai scritto creando l'account."),
       ).toBeVisible();
