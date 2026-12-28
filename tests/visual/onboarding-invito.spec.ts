@@ -40,6 +40,9 @@ test("pagina, foglio del messaggio e link copiato", async ({
         .filter({ hasText: "Link copiato" })
         .filter(visible),
     ).toBeVisible();
+    // The page moves on to «Continua» only when the sheet has closed.
+    await expect(sheet).toHaveCount(0);
+    await expect(button(page, "Continua")).toBeVisible();
     await snap(page, "link-copiato");
   });
 });
