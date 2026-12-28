@@ -74,6 +74,22 @@ export async function linkFor(
   return { token, path: confirmPath(token, { next }) };
 }
 
+/** The link of the confirmation mail of a sign-up with a password (type `email`): Auth keeps the password (a magic link empties it from Auth v2.198). */
+export async function signupLinkFor(
+  address: string,
+  password: string,
+  next?: string,
+): Promise<{ token: string; path: string }> {
+  const { data, error } = await admin().auth.admin.generateLink({
+    type: "signup",
+    email: address,
+    password,
+  });
+  if (error || !data.properties) throw new Error("Link di prova non creato");
+  const token = data.properties.hashed_token;
+  return { token, path: confirmPath(token, { next }) };
+}
+
 export const originOf = (baseURL: string | undefined) =>
   new URL(baseURL as string).origin;
 

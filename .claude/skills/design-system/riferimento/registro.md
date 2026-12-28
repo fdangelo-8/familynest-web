@@ -237,3 +237,7 @@ Costruiti il 20/12/2026 su `shared/liste-desideri-865` (`docs/specifiche/548-lis
 ## Pannello, saluto su computer e barra al 200% (#1081)
 
 28/12/2026, `shared/pannello-e-saluto` (note 1–5 della #1079). `Panel` senza filo sotto la testata, con «Chiudi» `.btn-icona--nudo` e rientro di 24 px; classe nuova `.pannello__sottotitolo` (17/25) al posto di `t-corpo t-secondario` e di `.idea-pannello__sotto`; `.barra-alto` con `--space-3` sopra e sotto in tutti i casi (nella voce «Barra in alto» della #1099 prende il posto di `--space-1` e dello zero accanto ai pannelli); «Riprova» dell'avviso «anche su» come link. Token nuovi `--text-saluto-desktop-size|line|tracking` (34/40). Aggiornata la specifica A4c §7.
+
+## Campo «Cerca» tra 900 e 1100 px (#1132)
+
+28/12/2026, `shared/cerca-900`. `.campo-cerca-barra` tra 900 e 1100 px ha `--space-2` ai lati (prima `--space-3`): al minimo di 120 lente, «Cerca» e tasto «/» stanno su una riga. Nessuna classe e nessun token nuovi.

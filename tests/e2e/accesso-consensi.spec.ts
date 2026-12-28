@@ -49,7 +49,11 @@ import {
   waitForMails,
 } from "../fixtures/accesso-password";
 import { skipReason, usersConfigured } from "../fixtures/auth";
-import { confirmWithButton, linkFor } from "../fixtures/conferma-link";
+import {
+  confirmWithButton,
+  linkFor,
+  signupLinkFor,
+} from "../fixtures/conferma-link";
 import { waitHydrated } from "../fixtures/esplora";
 import { lauraInvite, setInviteCookie } from "../fixtures/invito-ingresso";
 
@@ -76,8 +80,8 @@ async function signIn(page: Page, email: string, password: string) {
 }
 
 /** Link of the mail, button, «Continua»: the page where the password is chosen. */
-async function reachChoosePassword(page: Page, email: string) {
-  await confirmWithButton(page, (await linkFor(email)).path);
+async function reachChoosePassword(page: Page, email: string, path?: string) {
+  await confirmWithButton(page, path ?? (await linkFor(email)).path);
   await page.getByRole("link", { name: "Continua", exact: true }).click();
   await expect(page).toHaveURL(NEW_PASSWORD_PAGE);
   await expect(h1(page)).toHaveText(CHOOSE);
@@ -426,7 +430,12 @@ test.describe("dopo la conferma della mail", () => {
   }) => {
     const user = await createUnconfirmed();
     try {
-      await reachChoosePassword(page, user.email);
+      // CA-55: the link must keep the password of the registration.
+      await reachChoosePassword(
+        page,
+        user.email,
+        (await signupLinkFor(user.email, PASSWORD)).path,
+      );
       await expect(
         page.getByText("Può essere quella che hai scritto creando l'account."),
       ).toBeVisible();
@@ -525,7 +534,12 @@ test.describe("dopo la conferma della mail", () => {
     const user = await createUnconfirmed();
     const second = await browser.newContext({ baseURL });
     try {
-      await reachChoosePassword(page, user.email);
+      // The second session signs in with the password of the registration.
+      await reachChoosePassword(
+        page,
+        user.email,
+        (await signupLinkFor(user.email, user.password)).path,
+      );
       await signInContext(second, baseURL as string, user);
       const other = await second.newPage();
       await other.goto("/accesso/password-dimenticata");
