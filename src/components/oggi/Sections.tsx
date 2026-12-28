@@ -334,67 +334,76 @@ export function StarterList({
   const titleId = useId();
   return (
     <section aria-labelledby={titleId}>
-      <div className="testa-giornata">
-        <div className="testa-giornata__testo">
-          <h2 className="testa-giornata__titolo" id={titleId}>
-            {view.title}
-          </h2>
-          <p className="testa-giornata__meta">
-            {t(it.starterProgress, {
-              done: view.doneCount,
-              total: view.steps.length,
-            })}
-          </p>
+      {/* On a computer the head and the steps sit in the box (A21 #554 §14). */}
+      <div
+        className={
+          desktop
+            ? "lista-ingresso__riquadro lista-ingresso"
+            : "lista-ingresso__riquadro"
+        }
+      >
+        <div className="testa-giornata">
+          <div className="testa-giornata__testo">
+            <h2 className="testa-giornata__titolo" id={titleId}>
+              {view.title}
+            </h2>
+            <p className="testa-giornata__meta">
+              {t(it.starterProgress, {
+                done: view.doneCount,
+                total: view.steps.length,
+              })}
+            </p>
+          </div>
         </div>
+        <ul className="lista-ingresso__passi">
+          {view.steps.map((step) => {
+            const classes = step.done
+              ? "lista-ingresso__passo lista-ingresso__passo--fatto"
+              : "lista-ingresso__passo";
+            // The name starts with the visible text (title, hint, tag) and ends
+            // with the state, so it always contains what is on screen.
+            const visible = [step.title, step.hint, step.tag]
+              .filter(Boolean)
+              .join(" ");
+            const name = `${visible}${step.done ? it.starterDone : it.starterTodo}`;
+            const body = (
+              <>
+                <span className="lista-ingresso__tondo" aria-hidden="true">
+                  <Icon name="check" size="s" />
+                </span>
+                <span className="lista-ingresso__testo">
+                  <span className="lista-ingresso__titolo">{step.title}</span>
+                  {step.hint ? (
+                    <>
+                      {" "}
+                      <span className="lista-ingresso__sotto">{step.hint}</span>
+                    </>
+                  ) : null}
+                  {step.tag ? (
+                    <>
+                      {" "}
+                      <Tag>{step.tag}</Tag>
+                    </>
+                  ) : null}
+                </span>
+              </>
+            );
+            return (
+              <li key={step.key}>
+                {step.href ? (
+                  <Link href={step.href} className={classes} aria-label={name}>
+                    {body}
+                  </Link>
+                ) : (
+                  <div className={classes} role="group" aria-label={name}>
+                    {body}
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
       </div>
-      <ul className="lista-ingresso__passi">
-        {view.steps.map((step) => {
-          const classes = step.done
-            ? "lista-ingresso__passo lista-ingresso__passo--fatto"
-            : "lista-ingresso__passo";
-          // The name starts with the visible text (title, hint, tag) and ends
-          // with the state, so it always contains what is on screen.
-          const visible = [step.title, step.hint, step.tag]
-            .filter(Boolean)
-            .join(" ");
-          const name = `${visible}${step.done ? it.starterDone : it.starterTodo}`;
-          const body = (
-            <>
-              <span className="lista-ingresso__tondo" aria-hidden="true">
-                <Icon name="check" size="s" />
-              </span>
-              <span className="lista-ingresso__testo">
-                <span className="lista-ingresso__titolo">{step.title}</span>
-                {step.hint ? (
-                  <>
-                    {" "}
-                    <span className="lista-ingresso__sotto">{step.hint}</span>
-                  </>
-                ) : null}
-                {step.tag ? (
-                  <>
-                    {" "}
-                    <Tag>{step.tag}</Tag>
-                  </>
-                ) : null}
-              </span>
-            </>
-          );
-          return (
-            <li key={step.key}>
-              {step.href ? (
-                <Link href={step.href} className={classes} aria-label={name}>
-                  {body}
-                </Link>
-              ) : (
-                <div className={classes} role="group" aria-label={name}>
-                  {body}
-                </div>
-              )}
-            </li>
-          );
-        })}
-      </ul>
       {view.allDone ? (
         <p className="lista-ingresso__fine">
           {desktop ? it.starterEndComputer : it.starterEndPhone}

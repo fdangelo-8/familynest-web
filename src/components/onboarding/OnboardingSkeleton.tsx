@@ -22,7 +22,7 @@ export function OnboardingSkeleton() {
       back={
         <button
           type="button"
-          className="btn-icona"
+          className="btn-icona btn-icona--nudo"
           aria-label={text.back}
           disabled
         >

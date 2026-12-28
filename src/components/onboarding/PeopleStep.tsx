@@ -214,7 +214,11 @@ export function PeopleStep({
             ))}
           </List>
           {full ? null : (
-            <Button variant="link" icon="plus" onClick={openAdd}>
+            <Button
+              variant="link"
+              className="passo-avvio__aggiungi"
+              onClick={openAdd}
+            >
               {text.people.addFull}
             </Button>
           )}

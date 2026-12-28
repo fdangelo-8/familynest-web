@@ -33,7 +33,7 @@ export function BackArrow({ href }: { href: string }) {
     <Link
       href={href}
       prefetch={false}
-      className="btn-icona"
+      className="btn-icona btn-icona--nudo"
       aria-label={text.back}
     >
       <Icon name="arrow-left" />

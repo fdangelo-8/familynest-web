@@ -100,7 +100,7 @@ export function OnboardingStep({
         <button
           type="submit"
           form={SIGN_OUT_FORM}
-          className="btn-icona"
+          className="btn-icona btn-icona--nudo"
           aria-label={text.back}
           disabled={sending}
         >
@@ -125,7 +125,7 @@ export function OnboardingStep({
           aria-describedby={value ? undefined : NOTE_ID}
         />
         {value ? null : (
-          <p className="campo__aiuto" id={NOTE_ID}>
+          <p className="campo__aiuto passo-avvio__nota" id={NOTE_ID}>
             {text.living.note}
           </p>
         )}

@@ -243,7 +243,7 @@ export function CalendarStep({
           <input type="hidden" name="destination" value="onboarding" />
         </form>
       ))}
-      <div className="passo-avvio__contenuto">
+      <div className="passo-avvio__contenuto passo-avvio__contenuto--collega">
         <div className="elenco-collega">
           <Notice notice={notice} offline={offline} alertRef={alertRef} />
           <ul

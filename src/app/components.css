@@ -7868,7 +7868,7 @@ body {
 .volti {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-6) var(--space-2);
+  gap: var(--space-1) var(--space-2);
   margin: var(--space-0);
   padding: var(--space-0);
   list-style: none;
@@ -7879,7 +7879,8 @@ body {
   gap: var(--space-1);
   width: 100%;
   min-height: var(--size-tocco);
-  padding: var(--space-2);
+  /* Narrow sides: «Adulto · riceverà / un invito» in two lines at 390 */
+  padding: var(--space-2) var(--space-1);
   border: 0;
   border-radius: var(--radius-l);
   background: transparent;
@@ -7893,6 +7894,7 @@ body {
 .volti__voce .avatar {
   justify-self: center;
   margin-bottom: var(--space-1);
+  font-weight: var(--weight-pieno);
 }
 /* Il testo occupa la colonna e va a capo: col testo grande un nome lungo non
    esce dalla griglia (#313) */
@@ -18297,11 +18299,22 @@ a.corsie__scheda[aria-current="true"] {
 
 /* Passo 4: il segno fisso «link dell'invito» nel riquadro del messaggio */
 .campo-messaggio .campo__scatola {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   min-height: calc(var(--size-campo) + var(--space-12));
   align-content: start;
 }
+/* One box only: the frame and the focus ring are the ones of the box, the
+   text area grows with the words and has no handle */
+.campo-messaggio .campo__scatola textarea.campo__input,
+.campo-messaggio .campo__scatola textarea.campo__input:focus {
+  field-sizing: content;
+  min-height: var(--size-campo);
+  padding-block-end: var(--space-0);
+  box-shadow: none;
+  resize: none;
+}
 .campo-messaggio__link {
-  grid-column: 1 / -1;
   justify-self: start;
   margin: var(--space-1) var(--space-4) var(--space-2);
   padding: var(--space-half) var(--space-2);
@@ -18416,8 +18429,9 @@ a.corsie__scheda[aria-current="true"] {
 }
 .pronto__titolo {
   margin: var(--space-8) var(--space-0) var(--space-0);
-  font-size: var(--text-titolo-entrata-size);
-  line-height: var(--text-titolo-entrata-line);
+  /* One title step below the one of the entrance: one line at 390 */
+  font-size: var(--text-titolo-pagina-size);
+  line-height: var(--text-titolo-pagina-line);
   letter-spacing: var(--text-titolo-pagina-tracking);
   font-weight: var(--weight-pieno);
   color: var(--color-latte);
@@ -18591,8 +18605,30 @@ a.corsie__scheda[aria-current="true"] {
   }
 }
 
+/* Passo 1: la nota sotto le schede (§3.1) */
+.passo-avvio__contenuto .passo-avvio__nota {
+  font-size: var(--text-piccolo-size);
+  line-height: var(--text-piccolo-line);
+}
+/* Passo 2 al computer: «Aggiungi» a sinistra, sotto l'elenco */
+.passo-avvio__aggiungi {
+  justify-self: start;
+  width: fit-content;
+  margin-inline: var(--space-0) auto;
+}
+/* Passo 2 al computer: la frase della scena su due righe pari */
+.accesso-cornice:has(.volti) .accesso-cornice__frase {
+  text-wrap: balance;
+}
+@media (max-width: 899px), (max-height: 599px) {
+  /* Passo 3: le righe subito sotto il titolo (§5.1) */
+  .passo-avvio__contenuto--collega {
+    margin-block-start: var(--space-3);
+  }
+}
+
 /* Lista di partenza completata (§14): la riga di fine, senza movimento */
-.lista-ingresso__passi + .lista-ingresso__fine {
+.lista-ingresso__riquadro + .lista-ingresso__fine {
   line-height: var(--text-corpo-line);
   animation: none;
 }
