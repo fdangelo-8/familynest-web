@@ -16,8 +16,10 @@ export function SchoolBand({
 }: {
   name: string;
   colorClass: string;
-  band: Band;
+  /** Undefined: no school for this column, nothing is drawn */
+  band: Band | undefined;
 }) {
+  if (!band) return null;
   return (
     <div
       className={cx(

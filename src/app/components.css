@@ -17543,7 +17543,13 @@ a.corsie__scheda[aria-current="true"] {
    persona, dietro i blocchi e sul posto della griglia (`.posto`). Non si
    tocca: il doppio clic passa alla colonna. */
 .fascia-scuola {
-  min-height: var(--size-tocco);
+  /* Come un blocco corto: alta quanto il suo orario, almeno un tocco, e
+     quanto serve al testo ingrandito */
+  height: auto;
+  min-height: max(
+    var(--size-tocco),
+    calc(var(--h) * (var(--dura, 1) + var(--dura-quarti, 0)) - var(--space-1))
+  );
   padding: var(--space-1) var(--space-2);
   overflow: hidden;
   border-radius: var(--radius-s);

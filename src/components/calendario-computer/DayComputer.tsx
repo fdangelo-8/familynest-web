@@ -219,11 +219,28 @@ function DayContent({ nowMs }: { nowMs: number }) {
     areaRef.current = node;
     setMounted(node);
   }, []);
+  // Where the area was last put: the school may arrive after the events, and
+  // it must not move an area the user has scrolled meanwhile.
+  const placedRef = useRef<{
+    area: HTMLDivElement;
+    day: string;
+    top: number;
+  } | null>(null);
   useLayoutEffect(() => {
     const area = areaRef.current;
     const body = area?.querySelector<HTMLElement>(".giorno-computer__colonna");
     if (!area || !body) return;
+    const placed = placedRef.current;
+    if (
+      placed?.area === area &&
+      placed.day === dayKey &&
+      area.scrollTop !== placed.top
+    ) {
+      return;
+    }
     area.scrollTop = openAtRef.current * (body.offsetHeight / 24);
+    // Read back: the browser rounds it and stops it at the end.
+    placedRef.current = { area, day: dayKey, top: area.scrollTop };
   }, [mounted, dayKey, loading, schoolRead]);
 
   // The alert goes away while the focus was on «Riprova»: to the title.
@@ -414,13 +431,11 @@ function DayContent({ nowMs }: { nowMs: number }) {
               ) : (
                 <>
                   {/* Behind everything else of the column */}
-                  {bands.has(column.person.id) ? (
-                    <SchoolBand
-                      name={column.person.name}
-                      colorClass={memberColorClass(column.person.color)}
-                      band={bands.get(column.person.id)!}
-                    />
-                  ) : null}
+                  <SchoolBand
+                    name={column.person.name}
+                    colorClass={memberColorClass(column.person.color)}
+                    band={bands.get(column.person.id)}
+                  />
                   {/* First, so a block grown by its text stays on top */}
                   {evening && !allAdults && column.person.kind === "adult" ? (
                     <Together evening={evening} below={column.timed} />

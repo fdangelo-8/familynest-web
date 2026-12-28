@@ -1,4 +1,4 @@
-import type { KeyedEvent, KeyedFullEvent } from "@/components/calendario/model";
+import type { KeyedEvent } from "@/components/calendario/model";
 import type { SchoolDaysOff } from "@/lib/calendar-marks";
 import {
   formatTimeRangeCompact,
@@ -63,13 +63,12 @@ function written(
 ): boolean {
   return events.some((event) => {
     if (event.masked) return false;
-    const full = event as KeyedFullEvent;
     return (
-      full.allDay !== true &&
-      full.title.trim().toLowerCase() === "scuola" &&
-      full.memberIds.includes(memberId) &&
-      new Date(full.startsAt) < day.end &&
-      new Date(full.endsAt) > day.start
+      event.allDay !== true &&
+      event.title.trim().toLowerCase() === "scuola" &&
+      event.memberIds.includes(memberId) &&
+      new Date(event.startsAt) < day.end &&
+      new Date(event.endsAt) > day.start
     );
   });
 }
