@@ -64,15 +64,34 @@ async function fail500(page: Page, pattern: string) {
   );
 }
 
-/** Reads the week again with the clock at 15:52, so «salvati alle» is exact. */
+/**
+ * Reads the week again with the clock stopped at 15:52, so «salvati alle» is
+ * exact, then lets the clock run (retries of a failed read use timers).
+ */
 async function rereadAt1552(page: Page) {
-  const answered = page.waitForResponse(
-    (response) =>
-      response.url().includes("list_event_overlaps") &&
-      response.request().method() !== "OPTIONS",
+  const answers = [
+    "list_calendar_events",
+    "list_event_overlaps",
+    "list_rides",
+  ].map((name) =>
+    page.waitForResponse(
+      (response) =>
+        response.url().includes(name) &&
+        response.request().method() !== "OPTIONS",
+    ),
   );
   await page.evaluate(() => window.dispatchEvent(new Event("online")));
-  await (await answered).finished();
+  for (const answer of answers) await (await answer).finished();
+  // One turn of the page, so the state of the new reading is drawn.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        const channel = new MessageChannel();
+        channel.port1.onmessage = () => resolve();
+        channel.port2.postMessage(null);
+      }),
+  );
+  await page.clock.resume();
 }
 
 test.describe("messaggio", () => {
@@ -95,7 +114,9 @@ test.describe("messaggio", () => {
     expect(await messageText(page).innerText()).toContain(
       "scuola. Porta Laura",
     );
-    const footer = window_(page).locator("footer").locator("a, button");
+    const footer = window_(page).locator(
+      'a:has-text("Apri WhatsApp"), button:has-text("Copia")',
+    );
     await expect(footer).toHaveText(["Apri WhatsApp", "Copia"]);
     const href = `https://wa.me/?text=${encodeURIComponent(EXPECTED)}`;
     await expect(whatsApp(page)).toHaveAttribute("href", href);
@@ -295,9 +316,14 @@ const tokenColor = (page: Page, token: string) =>
     return color;
   }, token);
 const TRANSPARENT = "rgba(0, 0, 0, 0)";
+/**
+ * Text size of the document. The page measures its content in rem on a resize,
+ * as a browser setting applied at load would be read.
+ */
 const scaleText = (page: Page, percent: number) =>
   page.evaluate((value) => {
     document.documentElement.style.fontSize = `${value}%`;
+    window.dispatchEvent(new Event("resize"));
   }, percent);
 
 /** Box, name and number of each head of the grid or of the lanes. */

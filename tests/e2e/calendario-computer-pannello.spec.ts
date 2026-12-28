@@ -36,7 +36,15 @@ const historyLength = (page: Page) =>
 const swim = (page: Page) =>
   grid(page).getByRole("link", { name: /Riprendi · Nuoto Sofia/ });
 const accountant = (page: Page) =>
-  grid(page).getByRole("link", { name: /Commercialista/ });
+  grid(page).getByRole("link", { name: /^17:00 Commercialista, / });
+/**
+ * Opens with the keyboard: the click on «Riprendi» is proved by CA-16 alone,
+ * so that the other criteria are checked on their own.
+ */
+async function enter(page: Page) {
+  await swim(page).focus();
+  await page.keyboard.press("Enter");
+}
 const strip = (page: Page, name: RegExp) => page.getByRole("button", { name });
 const currentBlocks = (page: Page) =>
   main(page).locator('[aria-current="true"][data-blocco]');
@@ -49,9 +57,33 @@ async function openOnSwim(
   height = 800,
 ) {
   await openComputer(page, baseURL, nest, { lens: "io", width, height });
-  await swim(page).click();
+  await enter(page);
   await expect(panelTitle(page)).toHaveText("Nuoto Sofia");
 }
+
+test("CA-16: il clic sul «Riprendi» di «Nuoto Sofia» apre il pannello", async ({
+  page,
+  baseURL,
+  week,
+}) => {
+  await openComputer(page, baseURL, week.nest, { lens: "io" });
+  // A click of the mouse, as the criterion says: nothing may cover the block.
+  await swim(page).click();
+  await expect(panelTitle(page)).toHaveText("Nuoto Sofia");
+});
+
+test("Giorno da computer: il «Riprendi» delle 18:30 in «Tu» si vede e si clicca", async ({
+  page,
+  baseURL,
+  week,
+}) => {
+  await openComputer(page, baseURL, week.nest, { path: dayPath(9) });
+  await dayArea(page)
+    .getByTestId("colonna-Marco")
+    .getByRole("link", { name: /Riprendi · Nuoto Sofia/ })
+    .click();
+  await expect(panelTitle(page)).toHaveText("Nuoto Sofia");
+});
 
 test("CA-16: il pannello di 420, l'anello sul blocco, la barra a icone e il fine settimana a strisce", async ({
   page,
@@ -229,7 +261,7 @@ test("CA-49: aprire il pannello è un passo di cronologia, senza rileggere la se
   ];
   const before = await historyLength(page);
   for (const close of closers) {
-    await swim(page).click();
+    await enter(page);
     await expect(panel(page).getByTestId("impegno-riga-quando")).toBeVisible();
     expect(pathOfPage(page)).toBe(address(week.ids["Nuoto Sofia"]!, 9));
     expect(await historyLength(page)).toBe(before + 1);

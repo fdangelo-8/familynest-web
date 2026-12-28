@@ -206,13 +206,11 @@ test.describe("forma, lente e barra", () => {
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(1040);
-    await chooseLens(page, "Io");
+    // The icon sidebar has no «Io» button to read: the lens of the session.
+    await openComputer(page, baseURL, week.nest, { width: 1040, lens: "io" });
     await expect(grid(page).locator(".griglia-settimana__colonna")).toHaveCount(
-      5,
+      7,
     );
-    await expect(
-      page.getByRole("button", { name: /Apri il fine settimana/ }),
-    ).toHaveCount(2);
     await grid(page)
       .getByRole("link", { name: /Riunione di progetto/ })
       .click();
@@ -267,10 +265,11 @@ test.describe("settimana con le ore («Io»)", () => {
     for (const name of [
       /Spesa grande/,
       /Riunione di progetto/,
-      /Commercialista/,
+      /^17:00 Commercialista, /,
       /Colloquio di lavoro/,
       /^Riprendi · Nuoto Sofia/,
-      /^Porti · Calcio Tommaso|18:00 Porti/,
+      // Beside «Commercialista»: the start time and «Porti» alone (CA-7).
+      /^18:00 Porti, /,
     ]) {
       await expect(grid(page).getByRole("link", { name })).toHaveCount(1);
     }
@@ -320,8 +319,10 @@ test.describe("settimana con le ore («Io»)", () => {
   }) => {
     await openComputer(page, baseURL, week.nest, { lens: "io" });
     const column = grid(page).getByTestId("colonna-2021-06-10");
-    const accountant = column.getByRole("link", { name: /Commercialista/ });
-    const trip = column.getByRole("link", { name: /Porti/ });
+    const accountant = column.getByRole("link", {
+      name: /^17:00 Commercialista, /,
+    });
+    const trip = column.getByRole("link", { name: /^18:00 Porti, / });
     await expect(column.locator(".sovrapposti")).toHaveCount(1);
     const columnWidth = await widthOf(column);
     for (const block of [accountant, trip]) {
@@ -363,12 +364,12 @@ test.describe("settimana con le ore («Io»)", () => {
     week,
   }) => {
     await openComputer(page, baseURL, week.nest, { lens: "io", pause: true });
-    const line = grid(page).getByRole("separator", { name: "Adesso, 15:52" });
+    const line = grid(page).getByRole("img", { name: "Adesso, 15:52" });
     await expect(line).toHaveCount(1);
     await expect(
       grid(page)
         .getByTestId("colonna-2021-06-09")
-        .getByRole("separator", { name: "Adesso, 15:52" }),
+        .getByRole("img", { name: "Adesso, 15:52" }),
     ).toHaveCount(1);
     const column = grid(page).getByTestId("colonna-2021-06-09");
     const box = (await column.boundingBox())!;
@@ -423,7 +424,7 @@ test.describe("settimana con le ore («Io»)", () => {
       path: "/calendario?settimana=2021-06-21",
     });
     await expect(grid(page)).toBeVisible();
-    const empty = page.getByTestId("settimana-vuota");
+    const empty = page.locator(".calendario-computer__vuoto");
     await expect(
       empty.getByRole("heading", { name: "Una settimana tutta libera" }),
     ).toBeVisible();
@@ -498,9 +499,11 @@ test.describe("giorno a colonne", () => {
     const mine = dayArea(page).getByTestId("colonna-Marco");
     await expect(mine.locator(".sovrapposti")).toHaveCount(1);
     await expect(
-      mine.getByRole("link", { name: /Commercialista/ }),
+      mine.getByRole("link", { name: /^17:00 Commercialista, / }),
     ).toBeVisible();
-    await expect(mine.getByRole("link", { name: /Porti/ })).toBeVisible();
+    await expect(
+      mine.getByRole("link", { name: /^18:00 Porti, / }),
+    ).toBeVisible();
     await chooseLens(page, "Io");
     await expect(page.locator(".giorno-computer__nome")).toHaveText(["Tu"]);
     await expect(
@@ -664,7 +667,7 @@ test.describe("tastiera", () => {
 
     // Enter on the last block opens the panel, which comes after the content.
     await page.keyboard.press("Enter");
-    await expect(panel(page)).toBeVisible();
+    await expect(panel(page).getByTestId("impegno-riga-quando")).toBeVisible();
     let inPanel = false;
     for (let i = 0; i < 10 && !inPanel; i += 1) {
       await page.keyboard.press("Tab");

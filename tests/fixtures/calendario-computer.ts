@@ -7,7 +7,7 @@ import {
 import { buildNest, type CasaNest, type MemberSpec } from "./casa";
 import { createEvent, type EventSpec } from "./calendario";
 import { waitHydrated } from "./esplora";
-import { open } from "./giorno";
+import { LENS_KEY, open } from "./giorno";
 import { throwawayConfigured, throwawaySkipReason } from "./throwaway-user";
 
 // Calendar on the computer (A4c, #671): the Nest and the week of §8 of the
@@ -143,7 +143,12 @@ export const test = base.extend<object, { week: Week }>({
 });
 
 export function desktopOnly() {
-  test.use({ locale: "it-IT", timezoneId: "Europe/Rome" });
+  test.use({
+    locale: "it-IT",
+    timezoneId: "Europe/Rome",
+    // A click that cannot land fails early, not after the whole test time.
+    actionTimeout: 15_000,
+  });
   test.beforeEach(({}, info) => {
     test.skip(info.project.name !== "desktop", "le finestre sono nei test");
     test.skip(!throwawayConfigured(), throwawaySkipReason);
@@ -192,6 +197,13 @@ export async function openComputer(
     settle = true,
   } = options;
   await page.setViewportSize({ width, height });
+  // A page opened before keeps its lens for the session: say the new one.
+  if (page.url().startsWith("http")) {
+    await page.evaluate(
+      ([key, value]) => window.sessionStorage.setItem(key!, value!),
+      [LENS_KEY, lens] as const,
+    );
+  }
   await open(page, baseURL, nest, {
     who,
     path,
