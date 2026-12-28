@@ -146,6 +146,14 @@ test.beforeEach(() => {
   test.setTimeout(180_000);
 });
 
+// These checks are of the page of the phone shape: on the desktop project the
+// window is too low for the computer views of A4c (#671, CA-3).
+test.beforeEach(async ({ page }, info) => {
+  if (info.project.name === "desktop") {
+    await page.setViewportSize({ width: 1280, height: 599 });
+  }
+});
+
 async function violations(page: Page) {
   const results = await new AxeBuilder({ page }).analyze();
   return results.violations
@@ -191,6 +199,38 @@ async function openWeek(
 }
 
 test.describe("axe", () => {
+  test("A4c CA-33: da computer corsie, ore, pannello e messaggio", async ({
+    page,
+    baseURL,
+    week,
+  }, info) => {
+    test.skip(info.project.name !== "desktop", "Solo computer");
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await open(page, baseURL, week, {
+      who: "Marco",
+      path: `/calendario?settimana=${WEEK}`,
+      now: NOW,
+      pause: false,
+    });
+    await expect(page.getByRole("table")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+    await expectClean(page);
+    await page
+      .getByTestId("barra-laterale")
+      .getByRole("button", { name: /Io$/ })
+      .click();
+    const grid = page.getByTestId("settimana-ore");
+    await expect(grid).toBeVisible();
+    await expectClean(page);
+    await grid.getByRole("link", { name: /^Spesa grande/ }).click();
+    await expect(page).toHaveURL(/impegno=/);
+    await expectClean(page);
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Manda la settimana" }).click();
+    await expect(page.getByTestId("messaggio-testo")).toContainText("Spesa");
+    await expectClean(page);
+  });
+
   test("CA-35: elenco, con un giorno passato aperto", async ({
     page,
     baseURL,

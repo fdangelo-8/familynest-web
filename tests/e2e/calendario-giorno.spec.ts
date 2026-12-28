@@ -17,7 +17,7 @@ import {
   type EventSpec,
 } from "../fixtures/calendario";
 import { waitHydrated } from "../fixtures/esplora";
-import { chooseLens, lensGroup, open, reopen } from "../fixtures/giorno";
+import { chooseLens, open, reopen } from "../fixtures/giorno";
 import {
   throwawayConfigured,
   throwawaySkipReason,
@@ -191,6 +191,14 @@ test.use({ locale: "it-IT", timezoneId: "Europe/Rome" });
 test.beforeEach(() => {
   test.setTimeout(90_000);
   test.skip(!throwawayConfigured(), throwawaySkipReason);
+});
+
+// A5 is the page of the phone shape: on the desktop project the window is too
+// low for the computer, which has its own day since A4c (#671, CA-3).
+test.beforeEach(async ({ page }, info) => {
+  if (info.project.name === "desktop") {
+    await page.setViewportSize({ width: 1280, height: 599 });
+  }
 });
 
 // ------------------------------------------------------------------ helpers
@@ -1005,37 +1013,40 @@ test.describe("stati ed errori", () => {
 // ---------------------------------------------------- computer, tastiera, isolamento
 
 test.describe("computer e tastiera", () => {
-  test("CA-31: a 1280 px un solo + (nella barra), contenuto stretto e a sinistra", async ({
+  // A4c (#671) replaced the narrow computer page of A5 (old CA-31).
+  test("A4c CA-15: a 1280 px il giorno è a colonne, «Tu» per prima; «Io» lascia solo la mia", async ({
     page,
     baseURL,
     week,
   }) => {
     test.skip(isMobile(page), "Solo computer (1280 px)");
-    await openDay(page, baseURL, week);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await open(page, baseURL, week, {
+      who: "Marco",
+      path: pathOf(9),
+      now: NOW,
+    });
+    await expect(h1(page)).toHaveText("Mercoledì 9");
     await expect(page.getByTestId("barra-laterale")).toBeVisible();
     await expect(
-      page.getByRole("main").getByRole("group", { name: /Punto di vista/ }),
-    ).toHaveCount(0);
-    await expect(filter(page)).toBeVisible();
-    await expect(description(page)).toBeVisible();
-    await expect(
       page.getByRole("main").getByRole("link", { name: "Nuovo impegno" }),
-    ).toBeHidden();
+    ).toHaveCount(0);
+    const heads = page.locator(".giorno-computer__testa");
+    await expect(heads).toHaveCount(6);
+    await expect(heads.first()).toContainText("Tu");
     await expect(
-      page
-        .getByTestId("barra-alto")
-        .getByRole("link", { name: "Nuovo impegno" }),
+      page.getByRole("region", { name: "Le ore del giorno" }),
     ).toBeVisible();
-    const content = (await page.locator(".giorno").boundingBox())!;
-    expect(content.width).toBeLessThanOrEqual(720);
-    const main = (await page.getByRole("main").boundingBox())!;
-    expect(content.x).toBeLessThan(main.x + main.width / 4);
-    expect(await titles(page)).toHaveLength(6);
-    // A single lens (the sidebar one), and «Io» does not change the blocks.
-    await expect(lensGroup(page)).toHaveCount(1);
+    // The page never scrolls sideways.
+    expect(
+      await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth <=
+          document.documentElement.clientWidth,
+      ),
+    ).toBe(true);
     await chooseLens(page, "Io");
-    await expect(description(page)).toHaveText("Tutti e sei, insieme");
-    expect(await titles(page)).toHaveLength(6);
+    await expect(heads).toHaveCount(1);
   });
 
   test("CA-32: con «Io» nel profilo, a 390 px «Tutti» mostra tutti i blocchi", async ({

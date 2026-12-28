@@ -76,16 +76,16 @@ test("CA-2: l'ora della settimana è 45 px, 47 con il dito", async ({
 }) => {
   await openGallery(page);
   const column = tid(page, "colonna-esempio");
-  // 15 hours (8:00 to 23:00)
+  // 24 hours (00:00 to 24:00, A4c #671)
   await expect
     .poll(async () => (await column.boundingBox())?.height)
-    .toBe(15 * 45);
+    .toBe(24 * 45);
   await page.evaluate(() => {
     document.documentElement.dataset.gesto = "tocco";
   });
   await expect
     .poll(async () => (await column.boundingBox())?.height)
-    .toBe(15 * 47);
+    .toBe(24 * 47);
 });
 
 async function tabTo(page: Page, testId: string) {
@@ -232,8 +232,12 @@ test("strisce del fine settimana: a destra, la colonna delle ore resta la prima"
   // the strips come after the five days, side by side, at the right edge
   expect(first!.x).toBeGreaterThanOrEqual(days!.x + days!.width - 1);
   expect(second!.x).toBeGreaterThanOrEqual(first!.x + first!.width - 1);
+  // (R8: the room of the scrollbar stays at the right, `scrollbar-gutter`)
+  const inner = await grid
+    .locator(".griglia-settimana__ore")
+    .evaluate((node) => node.clientWidth);
   expect(
-    Math.abs(second!.x + second!.width - (grid0!.x + grid0!.width)),
+    Math.abs(second!.x + second!.width - (grid0!.x + inner)),
   ).toBeLessThanOrEqual(1);
   // their heads start at the top of the grid, with the heads of the days,
   // and each body starts where its head ends (R3, two pieces)
