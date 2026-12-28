@@ -374,6 +374,54 @@ test("CA-10: la fascia conta per l'ora di apertura", async ({
   });
 });
 
+for (const scrolled of [true, false]) {
+  const title = scrolled
+    ? "CA-10: se la scuola arriva dopo gli impegni, l'area già scorsa resta dove l'ha lasciata l'utente"
+    : "CA-10: se la scuola arriva dopo gli impegni e nessuno ha scorso, l'area va all'ora della fascia";
+  test(title, async ({ page, baseURL }) => {
+    await withNest(SCHOOL_MEMBERS, async (nest) => {
+      await addSchool(nest, "Sofia", { startsAt: "10:00" });
+      let release: () => void = () => {};
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await page.route(
+        "**/rest/v1/rpc/list_school_days_off*",
+        async (route: Route) => {
+          if (route.request().method() === "OPTIONS") return route.continue();
+          await gate;
+          await route.continue().catch(() => {});
+        },
+      );
+      // Events read, school still on the way: the area is open at 8:00.
+      await openComputer(page, baseURL, nest, { path: dayPath(10) });
+      const top = () => dayArea(page).evaluate((el) => el.scrollTop);
+      const h = await hourHeight(page);
+      await expect
+        .poll(async () => Math.abs((await top()) - 8 * h))
+        .toBeLessThanOrEqual(2);
+      await expect(bands(page)).toHaveCount(0);
+
+      let left = 0;
+      if (scrolled) {
+        await dayArea(page).evaluate((el, value) => {
+          el.scrollTop = value;
+        }, 3 * h);
+        left = await top();
+        expect(Math.abs(left - 3 * h)).toBeLessThanOrEqual(2);
+      }
+
+      release();
+      // The area is placed in the same drawing as the band.
+      await expect(bands(page)).toHaveCount(1);
+      const wanted = scrolled ? left : 10 * h;
+      await expect
+        .poll(async () => Math.abs((await top()) - wanted))
+        .toBeLessThanOrEqual(2);
+    });
+  });
+}
+
 for (const [what, pattern] of [
   ["list_school_days_off", "**/rest/v1/rpc/list_school_days_off*"],
   ["child_profiles", "**/rest/v1/child_profiles*"],
