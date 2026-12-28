@@ -4,7 +4,6 @@ import {
   ProviderAuthError,
   ProviderTemporaryError,
   ProviderUnavailableError,
-  type OutgoingEvent,
 } from "../../src/lib/calendar-sync/types";
 import {
   CLIENT_ID,
@@ -60,9 +59,6 @@ async function openSession(mock: ReturnType<typeof createMock>) {
 }
 
 const EVENTS_URL = `${API}/calendars/primary/events`;
-const DELETE_E1 = new RegExp(
-  `^${EVENTS_URL.replace(/[.]/g, "\\.")}/e1\\?sendUpdates=none$`,
-);
 const eventsRoute = new RegExp(`^${EVENTS_URL.replace(/[.]/g, "\\.")}\\?`);
 
 function item(extra: Record<string, unknown> = {}) {
@@ -80,15 +76,6 @@ function item(extra: Record<string, unknown> = {}) {
 const WINDOW = {
   from: new Date("2026-10-07T00:00:00Z"),
   to: new Date("2027-11-06T00:00:00Z"),
-};
-
-const SINGLE: OutgoingEvent = {
-  title: SECRET_TITLE,
-  location: "Piscina",
-  startsAt: "2026-11-10T16:00:00.000Z",
-  endsAt: "2026-11-10T17:00:00.000Z",
-  recurrence: null,
-  isPrivate: true,
 };
 
 test.afterEach(assertNoUnexpectedRequests);
@@ -530,121 +517,18 @@ test.describe("adattatore Google", () => {
     mock.done();
   });
 
-  test("CA-20: creazione di un impegno singolo", async () => {
-    const mock = createMock();
-    const session = await openSession(mock);
-    mock.on("POST", `${EVENTS_URL}?sendUpdates=none`, {
-      json: { id: "new1", etag: '"7"' },
-    });
-    const created = await session.createEvent({ id: "primary" }, SINGLE);
-    expect(created).toEqual({ id: "new1", version: '"7"' });
-    const body = JSON.parse(mock.calls[1]?.body ?? "{}") as Record<
-      string,
-      unknown
-    >;
-    expect(Object.keys(body).sort()).toEqual(
-      ["end", "location", "start", "summary", "visibility"].sort(),
-    );
-    expect(body.visibility).toBe("private");
-    expect(body.summary).toBe(SECRET_TITLE);
-    expect(body.start).toEqual({
-      dateTime: "2026-11-10T17:00:00",
-      timeZone: "Europe/Rome",
-    });
-    mock.done();
-  });
-
-  test("CA-21: settimanale lunedì e mercoledì con fine", async () => {
-    const mock = createMock();
-    const session = await openSession(mock);
-    mock.on("POST", `${EVENTS_URL}?sendUpdates=none`, { json: { id: "s" } });
-    await session.createEvent(
-      { id: "primary" },
-      {
-        ...SINGLE,
-        startsAt: "2026-11-09T16:00:00.000Z",
-        endsAt: "2026-11-09T17:00:00.000Z",
-        recurrence: {
-          frequency: "weekly",
-          weekdays: [3, 1],
-          until: "2026-12-31",
-        },
-      },
-    );
-    const body = JSON.parse(mock.calls[1]?.body ?? "{}") as Record<
-      string,
-      unknown
-    >;
-    expect(body.recurrence).toEqual([
-      "RRULE:FREQ=WEEKLY;BYDAY=MO,WE;UNTIL=20261231T225959Z",
-    ]);
-    expect(body.start).toEqual({
-      dateTime: "2026-11-09T17:00:00",
-      timeZone: "Europe/Rome",
-    });
-    mock.done();
-  });
-
-  test("CA-22: mensile senza fine", async () => {
-    const mock = createMock();
-    const session = await openSession(mock);
-    mock.on("POST", `${EVENTS_URL}?sendUpdates=none`, { json: { id: "s" } });
-    await session.createEvent(
-      { id: "primary" },
-      {
-        ...SINGLE,
-        recurrence: { frequency: "monthly", weekdays: null, until: null },
-      },
-    );
-    const body = JSON.parse(mock.calls[1]?.body ?? "{}") as Record<
-      string,
-      unknown
-    >;
-    expect(body.recurrence).toEqual(["RRULE:FREQ=MONTHLY;BYMONTHDAY=10"]);
-    mock.done();
-  });
-
-  test("CA-23: PATCH senza ripetizione", async () => {
-    const mock = createMock();
-    const session = await openSession(mock);
-    mock.on("PATCH", `${EVENTS_URL}/e1?sendUpdates=none`, {
-      json: { etag: '"8"' },
-    });
-    const updated = await session.updateEvent({ id: "primary" }, "e1", SINGLE);
-    expect(updated).toEqual({ version: '"8"' });
-    const body = JSON.parse(mock.calls[1]?.body ?? "{}") as Record<
-      string,
-      unknown
-    >;
-    expect(body.recurrence).toEqual([]);
-    mock.done();
-  });
-
-  test("CA-24: cancellare con 404 e 410 è fatto", async () => {
-    for (const status of [404, 410]) {
-      const mock = createMock();
-      const session = await openSession(mock);
-      mock.on("DELETE", `${EVENTS_URL}/e1?sendUpdates=none`, { status });
-      await session.deleteEvent({ id: "primary" }, "e1");
-      mock.done();
-    }
-  });
-
   test("CA-25: gli id passano da encodeURIComponent", async () => {
     const mock = createMock();
     const session = await openSession(mock);
-    const calendar = "a#b@group.calendar.google.com";
-    const base = `${API}/calendars/${encodeURIComponent(calendar)}/events`;
-    mock.on(
-      "DELETE",
-      `${base}/${encodeURIComponent("x/y+z")}?sendUpdates=none`,
-      {
-        status: 204,
-      },
+    mock.on("GET", /\/events\?/, {
+      json: { nextSyncToken: "N", items: [] },
+    });
+    await session.listEvents(
+      { id: "a#b@group.calendar.google.com" },
+      WINDOW,
+      null,
     );
-    await session.deleteEvent({ id: calendar }, "x/y+z");
     expect(mock.calls[1]?.url).toContain("a%23b%40group.calendar.google.com");
-    expect(mock.calls[1]?.url).toContain("x%2Fy%2Bz");
     mock.done();
   });
 
@@ -681,8 +565,13 @@ test.describe("adattatore Google", () => {
     const session = await createGoogleProvider(mock.options()).openSession(
       SECRET_TOKEN,
     );
-    mock.on("DELETE", DELETE_E1, { status: 401 }, { status: 204 });
-    await session.deleteEvent({ id: "primary" }, "e1");
+    mock.on(
+      "GET",
+      eventsRoute,
+      { status: 401 },
+      { json: { nextSyncToken: "N", items: [] } },
+    );
+    await session.listEvents({ id: "primary" }, WINDOW, null);
     expect(mock.calls.filter((c) => c.url === TOKEN)).toHaveLength(2);
     expect(mock.calls[3]?.headers.authorization).toBe("Bearer a2");
     mock.done();
@@ -697,9 +586,9 @@ test.describe("adattatore Google", () => {
     const second = await createGoogleProvider(refused.options()).openSession(
       SECRET_TOKEN,
     );
-    refused.on("DELETE", DELETE_E1, { status: 401 }, { status: 401 });
+    refused.on("GET", eventsRoute, { status: 401 }, { status: 401 });
     await expect(
-      second.deleteEvent({ id: "primary" }, "e1"),
+      second.listEvents({ id: "primary" }, WINDOW, null),
     ).rejects.toBeInstanceOf(ProviderAuthError);
   });
 
@@ -741,21 +630,6 @@ test.describe("adattatore Google", () => {
     );
     await sl.listEvents({ id: "primary" }, WINDOW, null);
     expect(long.sleeps).toEqual([10_000]);
-  });
-
-  test("CA-30: la creazione non si ripete dopo un 500 o una rete caduta", async () => {
-    for (const reply of [{ status: 500 }, { networkError: true }] as Reply[]) {
-      const mock = createMock();
-      const session = await openSession(mock);
-      mock.on("POST", `${EVENTS_URL}?sendUpdates=none`, reply);
-      await expect(
-        session.createEvent({ id: "primary" }, SINGLE),
-      ).rejects.toBeInstanceOf(ProviderTemporaryError);
-      expect(mock.calls.filter((c) => c.url.includes("/events"))).toHaveLength(
-        1,
-      );
-      mock.done();
-    }
   });
 
   test("lettura: una rete caduta si ripete una volta", async () => {
@@ -803,7 +677,7 @@ test.describe("adattatore Google", () => {
         message: `${SECRET_TOKEN} ${SECRET_TITLE} ${SECRET_CALENDAR} laura@example.com CODE-9`,
       },
     };
-    mock.on("POST", `${EVENTS_URL}?sendUpdates=none`, {
+    mock.on("GET", /\/users\/me\/calendarList\?/, {
       status: 400,
       json: leaky,
     });
@@ -823,7 +697,7 @@ test.describe("adattatore Google", () => {
     );
     const errors: unknown[] = [];
     for (const run of [
-      () => session.createEvent({ id: "primary" }, SINGLE),
+      () => session.listCalendars(),
       () => session.listEvents({ id: "primary" }, WINDOW, null),
       () => createGoogleProvider(mock.options()).revoke(SECRET_TOKEN),
     ]) {

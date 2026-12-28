@@ -84,30 +84,10 @@ export type EventsPage = {
   cursor: string | null;
 };
 
-/** The repetition of an event sent with «Anche su»; null for a single event. */
-export type OutgoingRecurrence = {
-  frequency: "weekly" | "monthly";
-  /** Days of the week of a weekly series, as FamilyNest stores them. */
-  weekdays: number[] | null;
-  /** Last day of the series (`YYYY-MM-DD`), null if it has no end. */
-  until: string | null;
-} | null;
-
 /**
- * What «Anche su» sends to the provider (#34 §16): only title, start, end,
- * place and repetition, always marked private. Never notes, people, escort.
- * `isPrivate` is the literal `true`: an adapter cannot send a public copy.
+ * A session with a short-lived access token, kept in memory only. It can only
+ * read: nothing is ever created, changed or deleted at the provider (#545).
  */
-export type OutgoingEvent = {
-  title: string;
-  location: string | null;
-  startsAt: string;
-  endsAt: string;
-  recurrence: OutgoingRecurrence;
-  isPrivate: true;
-};
-
-/** A session with a short-lived access token, kept in memory only. */
 export interface ProviderSession {
   /**
    * A new refresh token the provider issued while the session was opened or
@@ -121,20 +101,6 @@ export interface ProviderSession {
     window: { from: Date; to: Date },
     cursor: string | null,
   ): Promise<EventsPage>;
-  createEvent(
-    calendar: { id: string },
-    event: OutgoingEvent,
-  ): Promise<{ id: string; version: string | null }>;
-  updateEvent(
-    calendar: { id: string },
-    eventId: string,
-    event: OutgoingEvent,
-  ): Promise<{ version: string | null }>;
-  /**
-   * Deletes the event. For real adapters a 404 or 410 (already gone) counts as
-   * done: a deletion may be repeated after the database failed to record it.
-   */
-  deleteEvent(calendar: { id: string }, eventId: string): Promise<void>;
 }
 
 export interface CalendarProvider {

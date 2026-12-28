@@ -2,7 +2,6 @@ import { NextResponse, type NextRequest } from "next/server";
 import { secretsMatch } from "@/lib/calendar-sync/crypto";
 import { applyFakeControl } from "@/lib/calendar-sync/fake-provider";
 import {
-  processOutbox,
   processRevocations,
   syncAccountsOfUser,
 } from "@/lib/calendar-sync/sync";
@@ -20,7 +19,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
  * `{ action: "setup" | "set-events" | "fail" | "log" | "reset", ... }` prepare
  * the fake and read its register (see `applyFakeControl`);
  * `{ action: "sync", userId }` synchronises the accounts of that user now;
- * `{ action: "revocations" }` and `{ action: "outbox" }` run those queues now.
+ * `{ action: "revocations" }` runs the revocation queue now.
  */
 export const maxDuration = 60;
 
@@ -64,15 +63,6 @@ export async function POST(request: NextRequest) {
     if (action === "revocations") {
       const result = await processRevocations(createAdminClient(), {
         deadline: Date.now() + 50_000,
-      });
-      return NextResponse.json({ ok: true, ...result }, { headers: NO_STORE });
-    }
-    if (action === "outbox") {
-      // With a user, only the queue of its accounts (tests side by side).
-      const userId = (body as { userId?: unknown }).userId;
-      const result = await processOutbox(createAdminClient(), {
-        deadline: Date.now() + 50_000,
-        ...(typeof userId === "string" ? { userId } : {}),
       });
       return NextResponse.json({ ok: true, ...result }, { headers: NO_STORE });
     }

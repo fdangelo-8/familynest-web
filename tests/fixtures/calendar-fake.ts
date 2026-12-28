@@ -1,7 +1,7 @@
 // Fixture of the fake calendar provider (#34 §11, #272): lets a test prepare
 // accounts, calendars and events for ONE user, cause failures, run the
-// synchronisation or the revocation queue now, and read the register of what
-// FamilyNest wrote, changed, deleted and revoked at the provider.
+// synchronisation or the revocation queue now, and read the register of the
+// tokens the fake issued and revoked (FamilyNest only reads, #545).
 //
 // The fake lives in the memory of the server process, so the test and the
 // server must share the environment: `CALENDAR_FAKE_PROVIDER=1`,
@@ -46,22 +46,10 @@ export type FakeCalendar = {
 
 export type FakeLogEntry = {
   at: string;
-  action: "token" | "create" | "update" | "delete" | "revoke";
+  action: "token" | "revoke";
   userId: string;
   email: string;
-  calendarId?: string;
-  eventId?: string;
   token?: string;
-  title?: string;
-  /** Everything the fake received with «Anche su» (nothing else was sent). */
-  outgoing?: {
-    title: string;
-    location: string | null;
-    startsAt: string;
-    endsAt: string;
-    recurrence: unknown;
-    isPrivate: boolean;
-  };
 };
 
 /** The «Google finto standard» of the specification (#34 §CA). */
@@ -105,13 +93,7 @@ async function call<T>(
   return (await response.json()) as T;
 }
 
-/**
- * `ownerId` is the user of the test: the queue of «Anche su» is then run only
- * for its accounts. Without it every test running at the same time would take
- * the rows of the others, and two of them could send the same change twice
- * (#364).
- */
-export function fakeCalendar(baseURL: string, ownerId?: string) {
+export function fakeCalendar(baseURL: string) {
   return {
     /** Prepares an account of the user, with its calendars and events. */
     setup(params: {
@@ -163,14 +145,7 @@ export function fakeCalendar(baseURL: string, ownerId?: string) {
         action: "revocations",
       });
     },
-    /** Runs the queue of «Anche su» now (of the owner's accounts, if known). */
-    outbox(userId: string | undefined = ownerId) {
-      return call<{ ok: boolean; done: number; failed: number }>(baseURL, {
-        action: "outbox",
-        userId,
-      });
-    },
-    /** What FamilyNest did at the provider, with the tokens the fake issued. */
+    /** The tokens the fake issued and revoked. */
     async log(userId?: string): Promise<FakeLogEntry[]> {
       const answer = await call<{ ok: boolean; log: FakeLogEntry[] }>(baseURL, {
         action: "log",

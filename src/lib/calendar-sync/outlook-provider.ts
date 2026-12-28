@@ -11,14 +11,11 @@ import {
   readIdToken,
   recordOf,
   requestToken,
-  romeDayOfMonth,
-  romeLocalDateTime,
   scopeSet,
   seg,
   send,
   stringOf,
   toUtcIso,
-  weeklyDays,
   type AdapterOptions,
   type Authorizer,
   type RequestSpec,
@@ -28,7 +25,6 @@ import {
   ProviderTemporaryError,
   type CalendarProvider,
   type EventsPage,
-  type OutgoingEvent,
   type ProviderCalendar,
   type ProviderEvent,
   type ProviderSession,
@@ -51,16 +47,6 @@ const GRAPH = "https://graph.microsoft.com/v1.0";
 export const OUTLOOK_SCOPE =
   "openid profile email offline_access Calendars.Read";
 const CURSOR_PREFIX = "m1";
-const TIME_ZONE = "W. Europe Standard Time";
-const WEEKDAY_NAMES = [
-  "monday",
-  "tuesday",
-  "wednesday",
-  "thursday",
-  "friday",
-  "saturday",
-  "sunday",
-] as const;
 
 export function createOutlookProvider(
   options: AdapterOptions,
@@ -299,58 +285,12 @@ function createSession(
     };
   }
 
-  async function createEvent(
-    calendar: { id: string },
-    event: OutgoingEvent,
-  ): Promise<{ id: string; version: string | null }> {
-    const answer = await call({
-      method: "POST",
-      url: `${GRAPH}/me/calendars/${seg(calendar.id)}/events`,
-      body: JSON.stringify(outgoingBody(event, false)),
-      contentType: "application/json",
-      creates: true,
-    });
-    const body = recordOf(answer.body);
-    const id = stringOf(body.id);
-    if (!id) throw new ProviderTemporaryError();
-    return { id, version: stringOf(body.changeKey) ?? null };
-  }
-
-  async function updateEvent(
-    _calendar: { id: string },
-    eventId: string,
-    event: OutgoingEvent,
-  ): Promise<{ version: string | null }> {
-    const answer = await call({
-      method: "PATCH",
-      url: `${GRAPH}/me/events/${seg(eventId)}`,
-      body: JSON.stringify(outgoingBody(event, true)),
-      contentType: "application/json",
-    });
-    return { version: stringOf(recordOf(answer.body).changeKey) ?? null };
-  }
-
-  async function deleteEvent(
-    _calendar: { id: string },
-    eventId: string,
-  ): Promise<void> {
-    // Gone already (404, 410) counts as done.
-    await call({
-      method: "DELETE",
-      url: `${GRAPH}/me/events/${seg(eventId)}`,
-      accept: [404, 410],
-    });
-  }
-
   return {
     get rotatedRefreshToken() {
       return rotated();
     },
     listCalendars,
     listEvents,
-    createEvent,
-    updateEvent,
-    deleteEvent,
   };
 }
 
@@ -405,49 +345,4 @@ function toProviderEvent(item: Record<string, unknown>): ProviderEvent | null {
     item.sensitivity === "private" || item.sensitivity === "confidential";
   event.isFree = item.showAs === "free";
   return event;
-}
-
-// Only title, place, times and repetition; always private; no guests, no
-// description, no online meeting.
-function outgoingBody(
-  event: OutgoingEvent,
-  isUpdate: boolean,
-): Record<string, unknown> {
-  const body: Record<string, unknown> = {
-    subject: event.title,
-    location: { displayName: event.location ?? "" },
-    start: { dateTime: romeLocalDateTime(event.startsAt), timeZone: TIME_ZONE },
-    end: { dateTime: romeLocalDateTime(event.endsAt), timeZone: TIME_ZONE },
-    sensitivity: "private",
-    isOnlineMeeting: false,
-  };
-  const recurrence = recurrenceOf(event);
-  if (recurrence) body.recurrence = recurrence;
-  else if (isUpdate) body.recurrence = null;
-  return body;
-}
-
-function recurrenceOf(event: OutgoingEvent): Record<string, unknown> | null {
-  const recurrence = event.recurrence;
-  if (!recurrence) return null;
-  const pattern =
-    recurrence.frequency === "weekly"
-      ? {
-          type: "weekly",
-          interval: 1,
-          daysOfWeek: weeklyDays(recurrence.weekdays, event.startsAt).map(
-            (d) => WEEKDAY_NAMES[d - 1],
-          ),
-          firstDayOfWeek: "monday",
-        }
-      : {
-          type: "absoluteMonthly",
-          interval: 1,
-          dayOfMonth: romeDayOfMonth(event.startsAt),
-        };
-  const startDate = toDayKey(event.startsAt);
-  const range = recurrence.until
-    ? { type: "endDate", startDate, endDate: recurrence.until }
-    : { type: "noEnd", startDate };
-  return { pattern, range };
 }

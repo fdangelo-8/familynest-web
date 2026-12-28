@@ -1001,7 +1001,6 @@ export const it = {
     reminder120: "Due ore",
     reminder1440: "Il giorno",
     reminderMinutes: "{minutes} minuti",
-    externalCalendar: "il calendario esterno",
     originCalendar: "il calendario di origine",
     thisCalendar: "il calendario",
     privateAtSource:

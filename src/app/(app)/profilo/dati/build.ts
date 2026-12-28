@@ -173,7 +173,7 @@ export async function buildExport(
     supabase
       .from("external_calendars")
       .select(
-        "account_id, name, is_primary, is_read_only, is_enabled, direction, visibility, counts_for_free_time, weekdays_only, is_new_events_target, last_synced_at",
+        "account_id, name, is_primary, is_read_only, is_enabled, visibility, counts_for_free_time, weekdays_only, last_synced_at",
       )
       .order("name", { ascending: true }),
     // Documents (#764) and expenses (#771): only the rows this person wrote
@@ -344,12 +344,9 @@ export async function buildExport(
           principale: c.is_primary,
           sola_lettura: c.is_read_only,
           sincronizzato: c.is_enabled,
-          direzione:
-            c.direction === "two_way" ? "entrata e uscita" : "solo in entrata",
           chi_lo_vede: visibilityLabel(c.visibility),
           conta_per_liberi_insieme: c.counts_for_free_time,
           solo_giorni_feriali: c.weekdays_only,
-          dove_vanno_i_nuovi_impegni: c.is_new_events_target,
           ultima_sincronizzazione: dateTimeOrNull(c.last_synced_at),
         })),
     })),

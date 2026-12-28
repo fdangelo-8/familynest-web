@@ -323,11 +323,14 @@ test.describe("sola lettura (#545)", () => {
       await fieldOf(dialog, "Titolo").fill(`${NUOTO} 2`);
       await pressSave(page);
       await expect(toastOf(page, "Modifiche salvate")).toBeVisible();
-      await u.fake.outbox();
-      const written = (await u.fake.log(u.user.id)).filter((entry) =>
-        ["create", "update", "delete"].includes(entry.action),
-      );
-      expect(written).toHaveLength(0);
+      // Nothing waits to be sent; the adapters themselves cannot write (#1139,
+      // `calendari-sola-lettura.spec.ts`).
+      const { data: queued, error } = await u.user.admin
+        .from("calendar_outbox")
+        .select("id")
+        .eq("household_id", u.householdId);
+      expect(error).toBeNull();
+      expect(queued).toHaveLength(0);
     });
   });
 });

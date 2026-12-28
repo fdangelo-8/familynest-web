@@ -1,11 +1,4 @@
 import {
-  addDaysToDayKey,
-  startOfDay,
-  toDateFieldValue,
-  toDayKey,
-  toTimeFieldValue,
-} from "../datetime";
-import {
   ProviderAuthError,
   ProviderTemporaryError,
   ProviderUnavailableError,
@@ -47,14 +40,13 @@ export type ApiResponse = {
 };
 
 export type RequestSpec = {
-  method: "GET" | "POST" | "PATCH" | "DELETE";
+  /** Reads are GET; POST is only for the token and revocation services. */
+  method: "GET" | "POST";
   url: string;
   headers?: Record<string, string>;
-  /** Already serialised (JSON or form). */
+  /** Already serialised (form). */
   body?: string;
   contentType?: string;
-  /** A request that creates something: retried only after 429 and 503. */
-  creates?: boolean;
   /** Statuses given back to the caller instead of being classified. */
   accept?: readonly number[];
 };
@@ -129,7 +121,7 @@ function retryDelay(headers: Headers, retryNumber: number): number {
 
 type Verdict = "ok" | "retry" | "auth" | "temporary";
 
-function judge(status: number, body: unknown, creates: boolean): Verdict {
+function judge(status: number, body: unknown): Verdict {
   if (status >= 200 && status < 300) return "ok";
   if (status === 429 || status === 503) return "retry";
   if (status === 403) {
@@ -137,23 +129,20 @@ function judge(status: number, body: unknown, creates: boolean): Verdict {
     if (bodyHas(body, QUOTA_REASONS)) return "retry";
     return "temporary";
   }
-  if (status === 500 || status === 502 || status === 504) {
-    return creates ? "temporary" : "retry";
-  }
+  if (status === 500 || status === 502 || status === 504) return "retry";
   return "temporary";
 }
 
 /**
  * One request with the rules of the issue: 10 s limit, one renewal of the
  * token after a 401, up to 2 more tries after 429 / 503 / quota / 5xx, one
- * more try after a network failure (never for a creation).
+ * more try after a network failure.
  */
 export async function send(
   deps: HttpDeps,
   spec: RequestSpec,
   auth: Authorizer | null,
 ): Promise<ApiResponse> {
-  const creates = spec.creates === true;
   let retries = 0;
   let networkRetried = false;
   let renewed = false;
@@ -174,7 +163,7 @@ export async function send(
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
     } catch {
-      if (creates || networkRetried) throw new ProviderTemporaryError();
+      if (networkRetried) throw new ProviderTemporaryError();
       networkRetried = true;
       await deps.sleep(BACKOFF_MS[0]);
       continue;
@@ -192,7 +181,7 @@ export async function send(
       continue;
     }
 
-    const verdict = judge(status, body, creates);
+    const verdict = judge(status, body);
     if (verdict === "ok") return answer;
     if (verdict === "auth") throw new ProviderAuthError();
     if (verdict === "temporary" || retries >= MAX_RETRIES) {
@@ -316,7 +305,7 @@ export function seg(value: string): string {
 }
 
 // ---------------------------------------------------------------------------
-// Cursors, days and repetitions (shared by the two adapters)
+// Cursors and days (shared by the two adapters)
 // ---------------------------------------------------------------------------
 
 // The longest cursor the database keeps (`external_calendars.sync_cursor`).
@@ -347,46 +336,6 @@ export function readCursor(
   if (!cursor.startsWith(head)) return null;
   const token = cursor.slice(head.length);
   return token.length > 0 ? token : null;
-}
-
-/** Wall clock of Rome for an instant: `YYYY-MM-DDTHH:mm:ss`. */
-export function romeLocalDateTime(instant: string): string {
-  return `${toDateFieldValue(instant)}T${toTimeFieldValue(instant)}:00`;
-}
-
-/** Day of the month (Rome) of an instant. */
-export function romeDayOfMonth(instant: string): number {
-  return Number(toDayKey(instant).slice(8, 10));
-}
-
-/** 1 = Monday ... 7 = Sunday, in Rome. */
-export function romeIsoWeekday(instant: string): number {
-  const day = toDayKey(instant);
-  const weekday = new Date(
-    Date.UTC(
-      Number(day.slice(0, 4)),
-      Number(day.slice(5, 7)) - 1,
-      Number(day.slice(8, 10)),
-    ),
-  ).getUTCDay();
-  return weekday === 0 ? 7 : weekday;
-}
-
-/** Weekdays of a weekly series: the chosen ones, or the day of the start. */
-export function weeklyDays(
-  weekdays: number[] | null,
-  startsAt: string,
-): number[] {
-  const chosen = (weekdays ?? []).filter(
-    (d) => Number.isInteger(d) && d >= 1 && d <= 7,
-  );
-  const days = chosen.length > 0 ? chosen : [romeIsoWeekday(startsAt)];
-  return [...new Set(days)].sort((a, b) => a - b);
-}
-
-/** Last instant (UTC) of the day `until` in Rome, minus nothing: 23:59:59. */
-export function endOfRomeDay(until: string): Date {
-  return new Date(startOfDay(addDaysToDayKey(until, 1)).getTime() - 1000);
 }
 
 /** The instant as an ISO UTC string, or null when it is not a date. */
