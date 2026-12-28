@@ -17539,6 +17539,43 @@ a.corsie__scheda[aria-current="true"] {
   );
 }
 
+/* «Scuola» nel Giorno (risposta 195, #1104): sfondo a righe della tinta della
+   persona, dietro i blocchi e sul posto della griglia (`.posto`). Non si
+   tocca: il doppio clic passa alla colonna. */
+.fascia-scuola {
+  /* Come un blocco corto: alta quanto il suo orario, almeno un tocco, e
+     quanto serve al testo ingrandito */
+  height: auto;
+  min-height: max(
+    var(--size-tocco),
+    calc(var(--h) * (var(--dura, 1) + var(--dura-quarti, 0)) - var(--space-1))
+  );
+  padding: var(--space-1) var(--space-2);
+  overflow: hidden;
+  border-radius: var(--radius-s);
+  background: repeating-linear-gradient(
+    135deg,
+    var(--c-tinta) 0 var(--size-riga-occupato),
+    var(--color-carta) var(--size-riga-occupato)
+      calc(2 * var(--size-riga-occupato))
+  );
+  box-shadow: inset var(--border-evidenza) 0 0 var(--c-corsia);
+  font-size: var(--text-impegno-size);
+  line-height: var(--text-impegno-line);
+  /* L'orario in inchiostro-2, «Scuola» in inchiostro pieno (tavola 12) */
+  color: var(--color-inchiostro-2);
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+.fascia-scuola__testo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.fascia-scuola__titolo {
+  font-weight: var(--weight-pieno);
+  color: var(--color-inchiostro);
+}
+
 /* La linea di «adesso» sulle 24 ore: gialla, con il punto da 8 */
 .calendario-computer .linea-adesso {
   left: var(--space-0);

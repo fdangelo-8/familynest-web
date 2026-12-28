@@ -26,6 +26,8 @@ export const it = {
   together: "Liberi insieme",
   togetherDay: "{day} dalle {time}",
   togetherLine: "{days}: liberi insieme",
+  school: "Scuola",
+  schoolName: "{name}, Scuola, {time}",
   others: "altri {n}",
   stripMany: "{day}, {n} impegni. Apri il fine settimana",
   stripOne: "{day}, 1 impegno. Apri il fine settimana",
