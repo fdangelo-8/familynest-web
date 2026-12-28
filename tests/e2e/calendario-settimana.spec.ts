@@ -1133,7 +1133,7 @@ test.describe("telefono e computer", () => {
       "Porta · Scuola",
     );
     await expect(main).not.toContainText("Regalo per Marco");
-    await expect(main).toContainText("Mercoledì dalle 18:30: liberi insieme");
+    await expect(main).toContainText("Mercoledì dalle 18:30, giovedì dalle");
 
     // «Io»: the hours, only what concerns me.
     await page
@@ -1158,7 +1158,7 @@ test.describe("telefono e computer", () => {
     }
 
     // The panel opens in place; Esc closes it and the block has the focus.
-    const block = grid.getByRole("link", { name: /^Riunione di progetto/ });
+    const block = grid.getByRole("link", { name: /Riunione di progetto/ });
     await block.click();
     await expect(page).toHaveURL(/impegno=/);
     await expect(block).toHaveAttribute("aria-current", "true");

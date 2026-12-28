@@ -9,6 +9,7 @@ import { Tooltip } from "@/components/ui/Tooltip/Tooltip";
 import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
 import type { FreeEvening } from "@/lib/calendar";
 import {
+  formatDayNumber,
   formatShortWeekday,
   formatTime,
   formatWeekday,
@@ -82,7 +83,8 @@ function Card({
       <a
         {...blockProps(item as CalItem & { open: Openable })}
         className={cx("corsie__scheda", item.colorClass)}
-        aria-label={item.name}
+        // In the order of what is written, so voice commands find it.
+        aria-label={`${item.title} ${item.laneTime}, ${formatDayNumber(day.start)}`}
       >
         {lines}
       </a>

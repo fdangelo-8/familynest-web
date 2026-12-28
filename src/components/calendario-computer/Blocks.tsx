@@ -112,14 +112,18 @@ export function ColumnBlocks({
             </div>
           );
         }
+        // The name follows the order of what is written (voice commands).
+        const spoken = trip
+          ? item.name
+          : `${narrow ? item.time : item.range} ${item.short}, ${formatDayNumber(day.start)}`;
         const link = (
           <a
             {...blockProps(item as CalItem & { open: Openable })}
             className={classes}
             aria-label={
               same
-                ? `${item.name}, ${t(it.sameTimeWith, { title: same.open?.title ?? same.title })}`
-                : item.name
+                ? `${spoken}, ${t(it.sameTimeWith, { title: same.open?.title ?? same.title })}`
+                : spoken
             }
           >
             {content}

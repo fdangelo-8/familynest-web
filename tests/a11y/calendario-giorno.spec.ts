@@ -154,6 +154,14 @@ test.beforeEach(() => {
   test.setTimeout(120_000);
 });
 
+// These checks are of the page of the phone shape: on the desktop project the
+// window is too low for the computer day of A4c (#671, CA-3).
+test.beforeEach(async ({ page }, info) => {
+  if (info.project.name === "desktop") {
+    await page.setViewportSize({ width: 1280, height: 599 });
+  }
+});
+
 const filter = (page: Page) => page.getByRole("group", { name: "Chi vedi" });
 const person = (page: Page, name: string) =>
   filter(page).getByRole("button", { name, exact: true });

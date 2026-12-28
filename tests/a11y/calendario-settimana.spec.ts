@@ -223,7 +223,7 @@ test.describe("axe", () => {
     const grid = page.getByTestId("settimana-ore");
     await expect(grid).toBeVisible();
     await expectClean(page);
-    await grid.getByRole("link", { name: /^Spesa grande/ }).click();
+    await grid.getByRole("link", { name: /Spesa grande/ }).click();
     await expect(page).toHaveURL(/impegno=/);
     await expectClean(page);
     await page.keyboard.press("Escape");
