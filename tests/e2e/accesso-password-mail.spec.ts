@@ -27,6 +27,7 @@ import {
   statusWith,
   submitButton,
   submitMailForm,
+  takeRememberedAddresses,
   tokenHashIn,
   untilHydrated,
   waitForMails,
@@ -153,6 +154,10 @@ test.describe("[CI-stack] registrazione e conferma", () => {
 
       // CA-35 and CA-37
       expectNoMagicLink(calls);
+      // #556: the address reaches our server only to be remembered.
+      expect(takeRememberedAddresses(own)).toEqual([
+        { kind: "conferma", email: address },
+      ]);
       const joined = [...own.map((r) => `${r.url}\n${r.body}`), ...logs].join(
         "\n",
       );
@@ -506,6 +511,10 @@ test.describe("[CI-stack] password dimenticata e nuova password", () => {
       await expect(target.getByText("Nuova password salvata.")).toBeVisible();
       expect(await cookieNames(recovery)).not.toContain(RECOVERY_COOKIE);
       // CA-37: the password never went through our own site or the console
+      // (#556: the address reaches our server only to be remembered)
+      expect(takeRememberedAddresses(own)).toEqual([
+        { kind: "password", email: user.email },
+      ]);
       const joined = [...own.map((r) => `${r.url}\n${r.body}`), ...logs].join(
         "\n",
       );

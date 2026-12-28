@@ -1,5 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import {
+  LINK_ADDRESS_COOKIE_NAME,
+  clearLinkAddressCookie,
+} from "@/lib/auth/link-address-cookie";
+import {
   RECOVERY_COOKIE_NAME,
   RECOVERY_PATH,
   newRecoveryCookieValue,
@@ -66,6 +70,10 @@ export async function POST(request: NextRequest) {
         isSharedDevice(request.cookies),
       ),
     );
+    // The person is in: the address remembered for a new link goes (#556).
+    if (request.cookies.has(LINK_ADDRESS_COOKIE_NAME)) {
+      clearLinkAddressCookie(response, origin);
+    }
     return response;
   } catch {
     return expiredResponse(origin);

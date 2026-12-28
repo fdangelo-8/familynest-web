@@ -97,6 +97,22 @@ test("tastiera: il fuoco passa dal pulsante al link e non tocca marchio e testi"
   await expect(page.locator(".pagina-sistema :focus")).toHaveCount(0);
 });
 
+test("CA-30: nell'errore il marchio non prende mai il fuoco con Tab", async ({
+  page,
+}) => {
+  await page.goto(`${GALLERY}/errore`);
+  const retry = page.getByRole("button", { name: "Riprova", exact: true });
+  await expect(retry).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(retry).toBeFocused();
+  for (let step = 0; step < 3; step += 1) {
+    await page.keyboard.press("Tab");
+    await expect(page.locator(".marchio:focus, .marchio :focus")).toHaveCount(
+      0,
+    );
+  }
+});
+
 test("404: «Torna a Oggi» è il solo elemento da raggiungere con la tastiera", async ({
   page,
 }) => {

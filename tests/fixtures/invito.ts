@@ -227,10 +227,10 @@ export type InviteNest = {
   adminMemberId: string;
   /** Adds an adult without account; returns its member id. */
   addAdult: (name: string, color?: string) => Promise<string>;
-  /** Inserts an invitation for a member (pending, expired, or revoked). */
+  /** Inserts an invitation for a member (pending, expired, revoked, used). */
   invite: (
     memberId: string,
-    state?: "valid" | "expired" | "revoked",
+    state?: "valid" | "expired" | "revoked" | "accepted",
   ) => Promise<InviteRow>;
 };
 
@@ -275,7 +275,7 @@ export async function withInviteNest(
     };
     const invite = async (
       memberId: string,
-      state: "valid" | "expired" | "revoked" = "valid",
+      state: "valid" | "expired" | "revoked" | "accepted" = "valid",
     ) => {
       const day = 24 * 60 * 60 * 1000;
       const now = Date.now();
@@ -306,6 +306,13 @@ export async function withInviteNest(
           .update({ status: "revoked" })
           .eq("id", row.id);
         if (updateError) throw new Error("Invito di prova non revocato");
+      }
+      if (state === "accepted") {
+        const { error: updateError } = await user.admin
+          .from("invitations")
+          .update({ status: "accepted", accepted_at: new Date().toISOString() })
+          .eq("id", row.id);
+        if (updateError) throw new Error("Invito di prova non accettato");
       }
       return row as InviteRow;
     };

@@ -1,6 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { resolveDestination } from "@/lib/auth/destination";
 import {
+  LINK_ADDRESS_COOKIE_NAME,
+  clearLinkAddressCookie,
+} from "@/lib/auth/link-address-cookie";
+import {
   RECOVERY_COOKIE_NAME,
   RECOVERY_PATH,
   clearRecoveryCookieOptions,
@@ -63,6 +67,14 @@ export async function GET(request: NextRequest) {
     );
   }
 
+  // The person is in: the address remembered for a new link goes (#556).
+  const signedIn = (response: NextResponse) => {
+    if (request.cookies.has(LINK_ADDRESS_COOKIE_NAME)) {
+      clearLinkAddressCookie(response, request.nextUrl.origin);
+    }
+    return response;
+  };
+
   try {
     const supabase = await createClient();
     const { data, error } = await supabase.auth.exchangeCodeForSession(code);
@@ -88,7 +100,7 @@ export async function GET(request: NextRequest) {
           isSharedDevice(request.cookies),
         ),
       );
-      return response;
+      return signedIn(response);
     }
 
     // The default mail link of a confirmation (#419): «Mail confermata» says
@@ -115,7 +127,7 @@ export async function GET(request: NextRequest) {
         clearRecoveryCookieOptions(origin),
       );
     }
-    return response;
+    return signedIn(response);
   } catch {
     return failure(false);
   }
