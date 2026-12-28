@@ -82,6 +82,16 @@ export const it = {
     next: "Continua",
     retry: "Riprova",
     stepLabel: "Passo {current} di {total}",
+    greeting: "Ciao {name}",
+    greetingNoName: "Ciao",
+    // Names written in a new Nest from the name of the account (#12 §4)
+    names: {
+      memberFallback: "Io",
+      nestSurname: "Casa {surname}",
+      nestFirstName: "Casa di {name}",
+      nestFallback: "Casa mia",
+    },
+    loadError: "Controlla la connessione e riprova.",
     living: {
       title: "Chi vive con te?",
       note: "Scegli una risposta per continuare: potrai cambiarla dalle impostazioni.",
