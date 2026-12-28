@@ -101,7 +101,9 @@ async function linkOutlook(
   await page.goto("/onboarding/calendario");
   await button(page, "Collega Outlook").click();
   await page.getByRole("link", { name: "Consenti", exact: true }).click();
-  await expect(page.getByText("Collegato").filter(visible)).toBeVisible();
+  await expect(
+    page.getByText("Collegato", { exact: true }).filter(visible),
+  ).toBeVisible();
   return fake;
 }
 
