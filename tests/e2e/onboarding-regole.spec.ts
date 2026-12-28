@@ -1,4 +1,6 @@
+import { readdirSync, readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
+import { scanSource } from "../fixtures/i18n-scan";
 import { stubShare, shareCalls } from "../fixtures/invito";
 import {
   admin,
@@ -29,6 +31,25 @@ const PAGES = [
   "/onboarding/invito",
   "/onboarding/pronto",
 ];
+
+test("CA-i18n: nessun testo italiano scritto nei componenti e nelle pagine del primo avvio", () => {
+  const found = ["src/components/onboarding", "src/app/onboarding"].flatMap(
+    (dir) =>
+      (readdirSync(dir, { recursive: true }) as string[])
+        .filter((file) => /\.tsx?$/.test(file))
+        .flatMap((file) =>
+          scanSource(readFileSync(`${dir}/${file}`, "utf8")).map(
+            (finding) => `${dir}/${file}:${finding.line} ${finding.text}`,
+          ),
+        ),
+  );
+  // The scanner does not know the `text` prop of the page error.
+  const error = "src/components/onboarding/OnboardingError.tsx";
+  if (/\btext="/.test(readFileSync(error, "utf8"))) {
+    found.push(`${error} text="..."`);
+  }
+  expect(found.sort()).toEqual([]);
+});
 
 test("chi non ha un Nest torna al passo 1", async ({ page, baseURL }) => {
   await withUser("Marco Bianchi", async (user) => {

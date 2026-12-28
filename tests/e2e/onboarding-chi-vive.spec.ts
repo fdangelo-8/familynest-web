@@ -178,6 +178,44 @@ test("CA-3: se la creazione non riesce c'è l'avviso con «Riprova», nessun Nes
   });
 });
 
+test("CA-3: se il server rifiuta la creazione, l'avviso dice che è un problema nostro e non nasce nessun Nest", async ({
+  page,
+  baseURL,
+}) => {
+  await withUser("Marco Bianchi", async (user) => {
+    await signIn(page, user, baseURL);
+    await openStep(page, "/onboarding", QUESTION);
+    // The request reaches the server with an answer it does not accept: the
+    // action answers with its error, as when `create_household` fails.
+    let tamper = true;
+    await page.route("**/onboarding", async (route) => {
+      if (route.request().method() === "POST" && tamper) {
+        const body = route.request().postData() ?? "";
+        expect(body).toContain('"coppia"');
+        await route.continue({
+          postData: body.replace('"coppia"', '"nessuno"'),
+        });
+        return;
+      }
+      await route.continue();
+    });
+    await page.getByRole("radio", { name: /In coppia/ }).click();
+    await button(page, "Continua").click();
+    const alert = page.getByRole("alert").filter({ hasText: "Nest" });
+    await expect(alert).toContainText(
+      "Non siamo riusciti a creare il tuo Nest per un problema nostro. Riprova tra qualche minuto.",
+    );
+    await expect(alert).toBeFocused();
+    await expect(alert.getByRole("button", { name: "Riprova" })).toBeVisible();
+    await expect(page).toHaveURL(/\/onboarding$/);
+    expect(await nestOf(user)).toHaveLength(0);
+    tamper = false;
+    await alert.getByRole("button", { name: "Riprova" }).click();
+    await expect(page).toHaveURL(/\/onboarding\/persone$/);
+    expect(await nestOf(user)).toHaveLength(1);
+  });
+});
+
 test("un solo invio con due tocchi (#12 CA-15) e la risposta cambiata da ?cambia=1 (#13 CA-27)", async ({
   page,
   baseURL,

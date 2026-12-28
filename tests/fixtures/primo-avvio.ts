@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { createLocalAdminClient } from "./admin-locale";
+import { STANDARD_FAKE_ACCOUNT, fakeCalendar } from "./calendar-fake";
 import {
   createThrowawayUser,
   throwawayConfigured,
@@ -106,6 +107,51 @@ export async function signIn(
   baseURL: string | undefined,
 ) {
   await user.signInContext(page.context(), baseURL as string);
+}
+
+/**
+ * Links a fake Outlook account with `count` events in the next days, through
+ * step 3 of the first start. The events are not synchronised yet. The caller
+ * calls `reset(userId)` on the returned fake in a `finally`.
+ */
+export async function linkOutlook(
+  page: Page,
+  baseURL: string,
+  creator: Creator,
+  count: number,
+) {
+  const day = 24 * 60 * 60 * 1000;
+  const fake = fakeCalendar(baseURL);
+  const userId = creator.user.id;
+  await fake.setup({
+    userId,
+    ...STANDARD_FAKE_ACCOUNT,
+    provider: "outlook",
+    nextConsent: true,
+  });
+  await fake.setEvents({
+    userId,
+    email: STANDARD_FAKE_ACCOUNT.email,
+    provider: "outlook",
+    calendarId: "personale",
+    events: Array.from({ length: count }, (_, i) => {
+      const start = new Date(Date.now() + (i + 1) * day);
+      return {
+        id: `evento-${i}`,
+        title: `Impegno ${i}`,
+        startsAt: start.toISOString(),
+        endsAt: new Date(start.getTime() + 3_600_000).toISOString(),
+      };
+    }),
+  });
+  await signIn(page, creator.user, baseURL);
+  await page.goto("/onboarding/calendario");
+  await button(page, "Collega Outlook").click();
+  await page.getByRole("link", { name: "Consenti", exact: true }).click();
+  await expect(
+    page.getByText("Collegato", { exact: true }).filter(visible),
+  ).toBeVisible();
+  return fake;
 }
 
 /** Opens a page of the first start and waits for its only heading. */

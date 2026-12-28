@@ -8,10 +8,10 @@ import {
 } from "../fixtures/calendar-fake";
 import {
   admin,
-  button,
   isMobile,
   LAURA,
   link,
+  linkOutlook,
   signIn,
   visible,
   withCreator,
@@ -65,46 +65,6 @@ async function invite(
         : {}),
     });
   if (error) throw new Error("Invito di prova non creato");
-}
-
-/** Links a fake account with `count` events in the next days, not yet synced. */
-async function linkOutlook(
-  page: Page,
-  baseURL: string,
-  creator: Creator,
-  count: number,
-) {
-  const fake = fakeCalendar(baseURL);
-  const userId = creator.user.id;
-  await fake.setup({
-    userId,
-    ...STANDARD_FAKE_ACCOUNT,
-    provider: "outlook",
-    nextConsent: true,
-  });
-  await fake.setEvents({
-    userId,
-    email: STANDARD_FAKE_ACCOUNT.email,
-    provider: "outlook",
-    calendarId: "personale",
-    events: Array.from({ length: count }, (_, i) => {
-      const start = new Date(Date.now() + (i + 1) * DAY);
-      return {
-        id: `evento-${i}`,
-        title: `Impegno ${i}`,
-        startsAt: start.toISOString(),
-        endsAt: new Date(start.getTime() + 3_600_000).toISOString(),
-      };
-    }),
-  });
-  await signIn(page, creator.user, baseURL);
-  await page.goto("/onboarding/calendario");
-  await button(page, "Collega Outlook").click();
-  await page.getByRole("link", { name: "Consenti", exact: true }).click();
-  await expect(
-    page.getByText("Collegato", { exact: true }).filter(visible),
-  ).toBeVisible();
-  return fake;
 }
 
 test("CA-25: titolo col cognome, i tre fatti in ordine, gli adesivi e «Vai a Oggi»", async ({
@@ -169,6 +129,8 @@ test("CA-23, CA-24: durante la prima sincronizzazione l'attesa, ferma col movime
         .getByRole("status")
         .filter({ hasText: "Stiamo preparando la casa" });
       await expect(waiting).toBeVisible();
+      // On the night background (CA-23).
+      await expect(page.locator(".attesa-avvio")).toHaveClass(/tema-notte/);
       expect(
         await page
           .locator(".attesa-avvio")

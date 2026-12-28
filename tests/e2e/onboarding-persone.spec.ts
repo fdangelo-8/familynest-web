@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
+import { MEMBER_COLOR_TAKEN_ERROR } from "../../src/lib/member-texts";
 import {
   admin,
   button,
@@ -161,6 +162,54 @@ test("CA-7, CA-8: un animale senza nome è rifiutato; «Miele», gatto, nasce co
     expect(invites.data).toHaveLength(0);
   });
 });
+
+for (const kind of ["Animale", "Figlio o figlia"] as const) {
+  test(`#554 CA-7: «${kind}» con un colore preso nel frattempo: il foglio lo dice, non nasce nessuno e con un altro colore riesce`, async ({
+    page,
+    baseURL,
+  }) => {
+    await withCreator(
+      "family_with_children",
+      [],
+      async ({ user, householdId }) => {
+        await signIn(page, user, baseURL);
+        await openStep(page, PATH, TITLE);
+        await addButton(page).click();
+        const add = sheet(page);
+        await add.getByRole("button", { name: kind, exact: true }).click();
+        await add.getByRole("textbox", { name: "Nome" }).fill("Miele");
+        const cannella = add.getByRole("radio", { name: "Cannella" });
+        await cannella.click();
+        // From another tab, after the sheet has read the free colours.
+        const meanwhile = await user.client.rpc("add_household_member", {
+          p_name: "Ada",
+          p_kind: "adult",
+          p_color: "cannella",
+        });
+        expect(meanwhile.error).toBeNull();
+        await add
+          .getByRole("button", { name: "Aggiungi", exact: true })
+          .click();
+        await expect(add.getByText(MEMBER_COLOR_TAKEN_ERROR)).toBeVisible();
+        await expect(add.getByRole("textbox", { name: "Nome" })).toHaveValue(
+          "Miele",
+        );
+        expect((await memberRows(householdId)).map((r) => r.name)).toEqual([
+          "Marco",
+          "Ada",
+        ]);
+
+        await add.getByRole("radio", { name: "Salvia", exact: true }).click();
+        await add
+          .getByRole("button", { name: "Aggiungi", exact: true })
+          .click();
+        await expect(add).toHaveCount(0);
+        const miele = (await memberRows(householdId))[2]!;
+        expect(miele).toMatchObject({ name: "Miele", color: "salvia" });
+      },
+    );
+  });
+}
 
 test("#13 CA-23: se il salvataggio non parte, l'avviso lo dice e nulla cambia", async ({
   page,

@@ -1,10 +1,18 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
+  STANDARD_FAKE_ACCOUNT,
+  fakeCalendar,
+  fakeCalendarConfigured,
+  fakeCalendarSkipReason,
+} from "../fixtures/calendar-fake";
+import {
+  admin,
   button,
   isMobile,
   LAURA,
   link,
+  linkOutlook,
   signIn,
   withCreator,
   withUser,
@@ -117,6 +125,44 @@ test("passi 2 e 3: axe, foglio «Aggiungi» e aree di tocco", async ({
     if (isMobile()) {
       await expectTarget(button(page, "Collega Google Calendar"));
       await expectTarget(link(page, "Più tardi"));
+    }
+  });
+});
+
+test("CA-40: «Stiamo preparando la casa»: axe in chiaro e al buio", async ({
+  page,
+  baseURL,
+}) => {
+  test.setTimeout(60_000);
+  test.skip(!fakeCalendarConfigured(), fakeCalendarSkipReason);
+  await withCreator("single", [], async (creator) => {
+    let fake: ReturnType<typeof fakeCalendar> | null = null;
+    try {
+      fake = await linkOutlook(page, baseURL as string, creator, 3);
+      // A slow provider and a first synchronisation still to be done keep the
+      // waiting screen up (at most 10 seconds) while axe reads it twice.
+      await fake.fail({
+        userId: creator.user.id,
+        email: STANDARD_FAKE_ACCOUNT.email,
+        provider: "outlook",
+        slowMs: 9000,
+      });
+      const reset = await admin()
+        .from("calendar_accounts")
+        .update({ last_synced_at: null })
+        .eq("household_id", creator.householdId);
+      if (reset.error) throw new Error("Account di prova non azzerato");
+      await page.goto("/onboarding/pronto", { waitUntil: "commit" });
+      const waiting = page
+        .getByRole("status")
+        .filter({ hasText: "Stiamo preparando la casa" });
+      await expect(waiting).toBeVisible();
+      await expectClean(page);
+      // Both scans ran on the waiting screen, not on «Pronto».
+      await expect(waiting).toBeVisible({ timeout: 0 });
+      await expect(page.getByRole("heading", { level: 1 })).toHaveCount(0);
+    } finally {
+      await fake?.reset(creator.user.id);
     }
   });
 });
