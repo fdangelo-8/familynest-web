@@ -12,13 +12,15 @@
 --   07 mail and password, for the forced error of the trigger and a second confirmation
 --   08 … 11 the cases of #1109 (administrative API, tokens of the confirmation mail)
 --   12 … 14 option A of #1109 (magic and recovery links)
+--   15 … 17 magic and recovery links without a password (Auth v2.198+), and on an account
+--      already confirmed
 -- A confirmation starts the step only after a confirmation mail (#1109): the fixtures write
 -- confirmation_token and confirmation_sent_at as the sign-up of Supabase Auth does.
 -- Sessions: the amr claim of the token says how the session was opened.
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(93);
+select plan(96);
 
 -- A write RPC called with an HTTP method of the Data API: P0001 'use POST'. The method goes
 -- back to POST after the check. Created in pg_temp: gone with the session.
@@ -197,9 +199,12 @@ select is_empty(
   $$ select 1 from private.after_confirm_steps s where s.user_id = 'f1105000-0000-4000-8000-000000000003' $$,
   'a Google account (no password, no email identity) has no step'
 );
-select is_empty(
-  $$ select 1 from private.after_confirm_steps s where s.user_id = 'f1105000-0000-4000-8000-000000000004' $$,
-  'an account without a password has no step'
+-- Second review of #1110: with a link of the mail the email identity is enough; the password
+-- is chosen in the step.
+select is(
+  (select s.step from private.after_confirm_steps s where s.user_id = 'f1105000-0000-4000-8000-000000000004'),
+  'password'::public.after_confirm_step,
+  'an account without a password confirmed with the link starts at «password» (it chooses it in the step)'
 );
 
 -- Confirmed through Google, as Supabase Auth does it for an unconfirmed account.
@@ -567,13 +572,82 @@ select is(
   '#1109: an account confirmed with a recovery link starts at «password»'
 );
 
--- The code used for 12 and 14 does not count for another account (08 again unconfirmed).
-update auth.users set email_confirmed_at = null where id = 'f1105000-0000-4000-8000-000000000008';
+-- Without a password (Supabase Auth from v2.198.0: the password of an unconfirmed account is
+-- emptied when a magic link is requested, and before a magic or recovery link confirms).
+-- 15 magic link, password already gone at the request. 16 recovery link, password emptied in
+-- the verify before the confirmation. 17 already confirmed, then a magic link.
+insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+                        raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
+values
+  ('00000000-0000-0000-0000-000000000000', 'f1105000-0000-4000-8000-000000000015', 'authenticated', 'authenticated',
+   'passo-magico-senza-password@example.com', '$2a$10$abcdefghijklmnopqrstuvabcdefghijklmnopqrstuvwxyz01234', null,
+   '{"provider":"email","providers":["email"]}', '{}', now(), now()),
+  ('00000000-0000-0000-0000-000000000000', 'f1105000-0000-4000-8000-000000000016', 'authenticated', 'authenticated',
+   'passo-recupero-senza-password@example.com', '$2a$10$abcdefghijklmnopqrstuvabcdefghijklmnopqrstuvwxyz01234', null,
+   '{"provider":"email","providers":["email"]}', '{}', now(), now()),
+  ('00000000-0000-0000-0000-000000000000', 'f1105000-0000-4000-8000-000000000017', 'authenticated', 'authenticated',
+   'passo-magico-gia-confermato@example.com', '$2a$10$abcdefghijklmnopqrstuvabcdefghijklmnopqrstuvwxyz01234', now(),
+   '{"provider":"email","providers":["email"]}', '{}', now(), now());
+insert into auth.identities (id, provider_id, user_id, identity_data, provider, created_at, updated_at)
+select gen_random_uuid(), u.id::text, u.id, jsonb_build_object('sub', u.id::text, 'email', u.email), 'email', now(), now()
+from auth.users u
+where u.id in ('f1105000-0000-4000-8000-000000000015', 'f1105000-0000-4000-8000-000000000016',
+               'f1105000-0000-4000-8000-000000000017');
+
+-- The mails: for 15 the password goes already at the request.
+update auth.users set encrypted_password = null where id = 'f1105000-0000-4000-8000-000000000015';
+update auth.users set recovery_token = 'test-1109-' || id::text, recovery_sent_at = now()
+where id in ('f1105000-0000-4000-8000-000000000015', 'f1105000-0000-4000-8000-000000000016',
+             'f1105000-0000-4000-8000-000000000017');
+insert into auth.one_time_tokens (id, user_id, token_type, token_hash, relates_to, created_at, updated_at)
+select gen_random_uuid(), u.id, 'recovery_token', 'test-1109-' || u.id::text, u.email, now(), now()
+from auth.users u
+where u.id in ('f1105000-0000-4000-8000-000000000015', 'f1105000-0000-4000-8000-000000000016',
+               'f1105000-0000-4000-8000-000000000017');
+
+-- 15: the verify of the magic link.
+update auth.users set recovery_token = '' where id = 'f1105000-0000-4000-8000-000000000015';
+delete from auth.one_time_tokens where user_id = 'f1105000-0000-4000-8000-000000000015';
+update auth.users set confirmation_token = '', email_confirmed_at = now()
+where id = 'f1105000-0000-4000-8000-000000000015';
+select is(
+  (select s.step from private.after_confirm_steps s where s.user_id = 'f1105000-0000-4000-8000-000000000015'),
+  'password'::public.after_confirm_step,
+  'a magic link without a password (Auth v2.198+) starts at «password»'
+);
+
+-- 16: the verify of the recovery link, which empties the password before confirming.
+update auth.users set recovery_token = '' where id = 'f1105000-0000-4000-8000-000000000016';
+delete from auth.one_time_tokens where user_id = 'f1105000-0000-4000-8000-000000000016';
+update auth.users set encrypted_password = null where id = 'f1105000-0000-4000-8000-000000000016';
+update auth.users set confirmation_token = '', email_confirmed_at = now()
+where id = 'f1105000-0000-4000-8000-000000000016';
+select is(
+  (select s.step from private.after_confirm_steps s where s.user_id = 'f1105000-0000-4000-8000-000000000016'),
+  'password'::public.after_confirm_step,
+  'a recovery link without a password (Auth v2.198+) starts at «password»'
+);
+
+-- 17: the magic link of an account already confirmed (a sign-in, no confirmation).
+update auth.users set recovery_token = '' where id = 'f1105000-0000-4000-8000-000000000017';
+delete from auth.one_time_tokens where user_id = 'f1105000-0000-4000-8000-000000000017';
+update auth.users set last_sign_in_at = now() where id = 'f1105000-0000-4000-8000-000000000017';
+select is_empty(
+  $$ select 1 from private.after_confirm_steps s where s.user_id = 'f1105000-0000-4000-8000-000000000017' $$,
+  'a magic link on an account already confirmed gives no step'
+);
+
+-- The code used just before by another account (17) does not count for 08, again
+-- unconfirmed and with the instant of a recovery mail but no code of its own.
+update auth.users set email_confirmed_at = null, recovery_sent_at = now()
+where id = 'f1105000-0000-4000-8000-000000000008';
 update auth.users set email_confirmed_at = now() where id = 'f1105000-0000-4000-8000-000000000008';
 select is_empty(
   $$ select 1 from private.after_confirm_steps s where s.user_id = 'f1105000-0000-4000-8000-000000000008' $$,
   '#1109: the code used by another account gives no step'
 );
+-- 08 back as the administrative API left it, for the cleanup below.
+update auth.users set recovery_sent_at = null where id = 'f1105000-0000-4000-8000-000000000008';
 
 select is_empty(
   $$ select r.role

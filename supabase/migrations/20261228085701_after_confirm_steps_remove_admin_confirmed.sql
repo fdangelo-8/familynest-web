@@ -17,7 +17,8 @@
 --
 -- The rule is in private.remove_after_confirm_steps_without_mail(), so that pgTAP can run it
 -- again on prepared rows. Security invoker, owner postgres; no API role can execute it.
--- Returns how many rows it deleted.
+-- Returns how many rows it deleted. It is not a job: this migration runs it once, and no
+-- pg_cron job or trigger calls it.
 
 create or replace function private.remove_after_confirm_steps_without_mail()
 returns integer
