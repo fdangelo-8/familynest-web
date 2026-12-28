@@ -1484,7 +1484,10 @@ test.describe("isolamento", () => {
     );
 
     expect(error).toContain("headingLevel={1}");
-    expect(error).toContain('text="Controlla la connessione e riprova."');
+    expect(error).toContain("text={it.onboarding.loadError}");
+    expect(read("src/lib/i18n/messages/it.ts")).toContain(
+      'loadError: "Controlla la connessione e riprova."',
+    );
     expect(error).toContain("onRetry={retry}");
     expect(error).not.toContain("exit=");
     expect(pageError).toContain("Questa pagina non si è caricata");
