@@ -1009,3 +1009,14 @@ Riferimenti visivi da rigenerare, solo gli screenshot a 390 e solo quelli con un
 - Classi: `.campo__scatola--suffisso` (due colonne: il valore non passa sotto l'unità) e `.campo__suffisso` (400 `--text-controllo-*` `--color-inchiostro-2`, centrata sulla riga del valore, `--space-4` dal bordo).
 - Toccare l'unità porta il fuoco nel campo. Non fa parte dell'etichetta: sta nella `aria-describedby` con aiuto ed errore.
 - Galleria `?campo-suffisso=1` (`ds-campo-suffisso`). In uso: «Costa circa» di «Nuova idea» con «€».
+
+## Pezzi nuovi dei Calendari collegati (A12 #545) · da costruire
+
+Definiti dal designer il 28/12/2026 in `docs/specifiche/545-calendari-collegati-grafica.md` (§5 e §6, misure e stati). Li costruisce la PR `shared/calendari-collegati` (regola del 21/12), in una sezione propria in coda a `components.css`. Tavole: `app-fase-b/cb1-38` … `cb1-42`, `scelte-p7/sc1-14`. Solo token esistenti.
+
+- **P1 · icone `google` e `outlook`** (`icon-paths.ts`, solo aggiunta; disegni nella specifica §6). Segni lineari disegnati sulle tavole, non i marchi originali: `currentColor`, 24 px, decorativi, sempre con il nome del servizio scritto accanto. Nelle pagine 2.0 prendono il posto di `.logo-marchio`, che resta per chi lo usa ancora.
+- **P2 · `List flush lines={false}`** (`.lista--flush.lista--senza-filo`): righe ferme senza filo tra loro, `padding-block: var(--space-3)` (passo 66 nelle tavole). Per elenchi che spiegano e non si toccano («Come li vedono gli altri», le quattro righe di «Prima di collegare», poi le righe di `sc1-08` in A21).
+- **P3 · `Sheet titleSize="pagina"`** (`.foglio--titolo-grande`): solo con la forma del telefono la testata tiene la X e l'`h2` va nel corpo, primo figlio, 700 `--text-titolo-pagina-*`, a sinistra, alla distanza dell'`h1` di una pagina di dettaglio. Da usare con `tall` per i fogli che sembrano una pagina (`cb1-40`). Nella finestra da computer non cambia niente.
+- **P4 · `ListRow selected` / `onSelect`** (solo righe ferme con `trailing`): icona e testo diventano `button.riga-lista__scegli` con `aria-pressed` e `aria-controls`, accanto al controllo e mai attorno. Nessun fondo fisso per la scelta: la dice il blocco che il pulsante comanda (nella pagina dell'account, l'etichetta «Come si vede «Lavoro»»). Mouse `--color-carta-2`, premuto `--color-premuto`, inattivo come `Toggle inactive`.
+- **P5 · `ConnectList`**: l'avviso usa `triangle-alert`, come in `sc1-14`.
+- **P6 · `ConnectRow inactive`** (senza rete): pillola `aria-disabled`, `--opacity-disabilitato`, il tocco non fa niente, la riga resta raggiungibile.

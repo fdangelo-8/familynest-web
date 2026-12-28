@@ -209,3 +209,7 @@ Costruiti il 20/12/2026 su `shared/liste-desideri-865` (`docs/specifiche/548-lis
 ## Campo con unità in fondo (#1014)
 
 28/12/2026, `shared/campo-suffisso-1014`. `TextField suffix` (solo campo a una riga): `.campo__scatola--suffisso` e `.campo__suffisso` (400 `--text-controllo-*`, `--color-inchiostro-2`), sezione «CAMPI · unità in fondo alla scatola» in coda a `components.css`. Usato in «Costa circa» di «Nuova idea» con «€». Galleria `?campo-suffisso=1`. Nessun token nuovo.
+
+## Calendari collegati, pezzi nuovi (#545)
+
+28/12/2026, `docs/design-calendari-collegati-545`. Specifica grafica di A12 (`docs/specifiche/545-calendari-collegati-grafica.md`) e sezione «Pezzi nuovi dei Calendari collegati» in `componenti.md`: icone `google` e `outlook`, `List lines={false}`, `Sheet titleSize="pagina"`, `ListRow selected`/`onSelect`, icona dell'avviso di `ConnectList`, `ConnectRow inactive`. In `SKILL.md` la regola dei calendari esterni passa da `.logo-marchio` ai segni lineari. Nessun token nuovo.
