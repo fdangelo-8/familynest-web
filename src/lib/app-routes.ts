@@ -395,12 +395,20 @@ const ROUTES: readonly RouteDef[] = [
     phone: { kind: "detail", fallback: "/impostazioni" },
     desktop: { title: it.shell.settingsTitle },
   },
+  // A12 (#545): on a computer the list has its h1 unseen (same words as the
+  // bar, C4) and no arrow; the page of an account has the arrow back to it.
   {
     path: "/calendari-collegati",
     ...PROFILE_ROW,
     phone: { kind: "detail", fallback: "/nest" },
+    desktop: { title: it.shell.linkedCalendarsTitle, titleHidden: true },
+  },
+  {
+    path: "/calendari-collegati/account/[id]",
+    ...PROFILE_ROW,
+    phone: { kind: "detail", fallback: "/calendari-collegati" },
     desktop: { title: it.shell.linkedCalendarsTitle },
-    back: "/nest",
+    back: "/calendari-collegati",
   },
   {
     path: "/membri",

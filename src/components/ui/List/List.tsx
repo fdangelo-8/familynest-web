@@ -18,6 +18,11 @@ export type ListProps = {
    * line between the rows.
    */
   flush?: boolean;
+  /**
+   * `false`, with `flush`: no line between the rows (`.lista--senza-filo`,
+   * A12 #545). Only for still rows that explain and are not touched.
+   */
+  lines?: boolean;
   className?: string;
   "data-testid"?: string;
 };
@@ -27,6 +32,7 @@ export function List({
   children,
   night,
   flush,
+  lines = true,
   className,
   "data-testid": testId,
 }: ListProps) {
@@ -36,6 +42,7 @@ export function List({
         "lista",
         night && "lista--notte",
         flush && "lista--flush",
+        flush && !lines && "lista--senza-filo",
         className,
       )}
       data-testid={testId}
@@ -152,6 +159,11 @@ export type ListRowProps = ListRowBase &
         waiting?: undefined;
         readyText?: undefined;
         saving?: undefined;
+        onSelect?: undefined;
+        selected?: undefined;
+        selectControls?: undefined;
+        selectDescribedBy?: undefined;
+        selectInactive?: undefined;
       }
     | {
         href?: undefined;
@@ -177,6 +189,11 @@ export type ListRowProps = ListRowBase &
          */
         readyText?: string;
         saving?: undefined;
+        onSelect?: undefined;
+        selected?: undefined;
+        selectControls?: undefined;
+        selectDescribedBy?: undefined;
+        selectInactive?: undefined;
       }
     | {
         href?: undefined;
@@ -192,6 +209,21 @@ export type ListRowProps = ListRowBase &
         trailing?: ReactNode;
         /** The control of the row is writing: `aria-busy` on the row */
         saving?: boolean;
+        /**
+         * The row can be chosen (A12 #545, P4): icon and text become a button
+         * of their own (`.riga-lista__scegli`), beside the control and never
+         * around it. No background for the chosen row: the part it commands
+         * says which one it is.
+         */
+        onSelect?: () => void;
+        /** `aria-pressed` of that button */
+        selected?: boolean;
+        /** `id` of the part the choice changes (`aria-controls`) */
+        selectControls?: string;
+        /** `id` of a text that describes the button */
+        selectDescribedBy?: string;
+        /** Without connection: `aria-disabled`, the tap does nothing */
+        selectInactive?: boolean;
       }
   );
 
@@ -228,6 +260,11 @@ export function ListRow({
   waiting,
   readyText,
   saving,
+  onSelect,
+  selected,
+  selectControls,
+  selectDescribedBy,
+  selectInactive,
   "data-testid": testId,
 }: ListRowProps) {
   const interactive = href !== undefined || onClick !== undefined;
@@ -245,7 +282,7 @@ export function ListRow({
     className,
   );
 
-  const content =
+  const main =
     title !== undefined ? (
       <>
         {add ? (
@@ -289,6 +326,27 @@ export function ListRow({
             </span>
           ) : null}
         </span>
+      </>
+    ) : null;
+
+  const content =
+    title !== undefined ? (
+      <>
+        {onSelect && !interactive ? (
+          <button
+            type="button"
+            className="riga-lista__scegli"
+            aria-pressed={selected === true}
+            aria-controls={selectControls}
+            aria-describedby={selectDescribedBy}
+            aria-disabled={selectInactive || undefined}
+            onClick={selectInactive ? undefined : onSelect}
+          >
+            {main}
+          </button>
+        ) : (
+          main
+        )}
         {value ? <span className="riga-lista__valore">{value}</span> : null}
         {tag ? (
           <span

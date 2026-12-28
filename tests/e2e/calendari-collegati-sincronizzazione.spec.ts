@@ -1,17 +1,15 @@
 import type { Locator, Request } from "@playwright/test";
 import {
   GOOGLE,
-  accountSection,
+  accountLinks,
   addDays,
   alerts,
   at,
   button,
-  calendarRow,
   clock,
   createNestEvent,
   eventBlocks,
   expect,
-  expectSwitch,
   freeBlocks,
   linkAs,
   inNewPage,
@@ -19,13 +17,9 @@ import {
   needsFake,
   openCalendars,
   openDay,
-  openSettings,
-  rowSummary,
-  rowSwitch,
   test,
   today,
   tomorrow,
-  waitHydrated,
   withEvents,
   withLinker,
   withLinkerRita,
@@ -312,89 +306,47 @@ test.describe("sincronizzazione", () => {
     });
   });
 
-  test("CA-39: con tre calendari accesi e il fornitore lento la pagina mostra l'avviso di avanzamento, si possono aprire le impostazioni e alla fine sparisce", async ({
+  test("CA-27 (#545): aprendo l'elenco un account vecchio di 10 minuti si sincronizza una volta, senza avviso di avanzamento", async ({
     page,
     baseURL,
   }) => {
     needsFake();
-    test.setTimeout(120_000);
     await withLinker(baseURL, async (u) => {
-      // The requests of synchronisation of the page still on their way.
-      const syncing = new Set<Request>();
-      page.on("request", (request) => {
-        if (isSync(request)) syncing.add(request);
-      });
-      page.on("requestfinished", (request) => syncing.delete(request));
-      page.on("requestfailed", (request) => syncing.delete(request));
-
       await linkAs(u, page, GOOGLE);
       // The first synchronisation starts after the answer of the link.
       await expect
         .poll(async () => (await u.accounts())[0]?.last_synced_at)
         .toBeTruthy();
-      const section = accountSection(page, "google", GOOGLE.email);
-      for (const name of ["Tennis", "Festività in Italia"]) {
-        const row = calendarRow(section, name);
-        await waitHydrated(rowSwitch(row, name));
-        // Answered when the synchronisation of the account is over.
-        const synced = page.waitForResponse(
-          (response) =>
-            isSync(response.request()) &&
-            (response.request().postData() ?? "").includes("accountId"),
-        );
-        await rowSwitch(row, name).click();
-        await expectSwitch(row, name, true);
-        expect((await synced).status()).toBe(204);
-        await expect
-          .poll(
-            async () =>
-              (await u.calendars()).find((c) => c.name === name)
-                ?.last_synced_at,
-          )
-          .toBeTruthy();
-      }
-      expect((await u.calendars()).filter((c) => c.is_enabled)).toHaveLength(3);
-
-      // l'account risulta vecchio: aprendo la pagina riparte la sincronizzazione.
-      // Nessuna deve essere ancora in corso: alla fine scrive l'ora di adesso
-      // sull'account, che non sarebbe più vecchio.
-      await expect.poll(() => syncing.size).toBe(0);
+      await page.goto("/profilo");
       const [account] = await u.accounts();
-      const hourAgo = new Date(Date.now() - 3_600_000).toISOString();
+      const old = new Date(Date.now() - 600_000).toISOString();
       const { error } = await u.user.admin
         .from("calendar_accounts")
-        .update({ last_synced_at: hourAgo })
+        .update({ last_synced_at: old })
         .eq("id", account!.id);
       expect(error).toBeNull();
-      await u.fake.fail({
-        userId: u.user.id,
-        email: GOOGLE.email,
-        slowMs: 4000,
+
+      let syncs = 0;
+      page.on("request", (request) => {
+        if (isSync(request)) syncs += 1;
       });
-
       await openCalendars(page);
-      const progress = page
-        .getByRole("status")
-        .filter({ hasText: /^Sincronizzazione in corso: / });
-      await expect(progress).toHaveText(
-        /^Sincronizzazione in corso: (\d+ calendari|1 calendario) su 3\.$/,
+      await expect
+        .poll(async () =>
+          Date.parse((await u.accounts())[0]!.last_synced_at ?? old),
+        )
+        .toBeGreaterThan(Date.parse(old));
+      await expect(accountLinks(page, "google")).toContainText(
+        "aggiornato adesso",
       );
-
-      const dialog = await openSettings(
-        page,
-        accountSection(page, "google", GOOGLE.email),
-        "Personale",
-      );
-      await button(dialog, "Chiudi").click();
-      await expect(dialog).toBeHidden();
-
-      await expect(progress).toHaveCount(0, { timeout: 60_000 });
+      expect(syncs).toBe(1);
+      await expect(page.getByText(/Sincronizzazione in corso/)).toHaveCount(0);
     });
   });
 });
 
 test.describe("errori", () => {
-  test("CA-40: con le credenziali rifiutate compare l'avviso con «Ricollega» e gli impegni restano", async ({
+  test("CA-40: con le credenziali rifiutate compare l'avviso con «Collega di nuovo» e gli impegni restano", async ({
     page,
     baseURL,
   }) => {
@@ -418,22 +370,21 @@ test.describe("errori", () => {
       expect(account?.failing_since).toBeTruthy();
 
       await openCalendars(page);
-      const alert = alerts(page).filter({
-        hasText: "Non riusciamo a sincronizzare",
-      });
+      const alert = alerts(page).filter({ hasText: "non si aggiorna più" });
       await expect(alert).toContainText(
-        `Non riusciamo a sincronizzare Google dalle ${clock(account!.failing_since!)}: la password potrebbe essere cambiata.`,
+        `l'accesso è scaduto oggi alle ${clock(account!.failing_since!)}. Gli impegni già arrivati restano.`,
       );
-      await expect(button(alert, "Ricollega")).toBeVisible();
-      const section = accountSection(page, "google", GOOGLE.email);
-      await expect(section.getByRole("listitem")).toHaveCount(3);
+      await expect(button(alert, "Collega di nuovo")).toBeVisible();
+      const row = accountLinks(page, "google");
+      await expect(row).toContainText("Accesso scaduto");
+      await expect(row).toContainText("Da ricollegare");
       expect(await u.events(VISITA)).toHaveLength(1);
       await openDay(page, today());
       await expect(eventBlocks(page, VISITA)).toHaveCount(1);
     });
   });
 
-  test("CA-41: «Ricollega» con «Consenti» sullo stesso account toglie l'avviso e lascia una sola sezione", async ({
+  test("CA-41: «Collega di nuovo» con «Consenti» sullo stesso account toglie l'avviso e lascia un solo account", async ({
     page,
     baseURL,
   }) => {
@@ -448,24 +399,22 @@ test.describe("errori", () => {
       await u.fake.sync(u.user.id);
 
       await openCalendars(page);
-      const alert = alerts(page).filter({
-        hasText: "Non riusciamo a sincronizzare",
-      });
+      const alert = alerts(page).filter({ hasText: "non si aggiorna più" });
       await expect(alert).toBeVisible();
 
       await u.prepare(GOOGLE);
-      await button(alert, "Ricollega").click();
+      await button(alert, "Collega di nuovo").click();
       await expect(page).toHaveURL(/\/fornitore-finto\/google/);
       await answer(page, "Consenti");
 
       await expect(alerts(page)).toHaveCount(0);
-      await expect(accountSection(page, "google")).toHaveCount(1);
+      await expect(accountLinks(page, "google")).toHaveCount(1);
       expect(await u.accounts()).toHaveLength(1);
       expect((await u.accounts())[0]!.status).toBe("active");
     });
   });
 
-  test("CA-42: se il fornitore non risponde per una sola sincronizzazione non c'è nessun avviso", async ({
+  test("CA-42: se il fornitore non risponde la riga dice «In ritardo», senza avviso in cima", async ({
     page,
     baseURL,
   }) => {
@@ -480,14 +429,15 @@ test.describe("errori", () => {
       await u.fake.sync(u.user.id);
 
       await openCalendars(page);
-      await expect(accountSection(page, "google")).toHaveCount(1);
+      const row = accountLinks(page, "google");
+      await expect(row).toContainText("In ritardo");
+      await expect(row).toContainText(
+        "Google non risponde: riproviamo ogni 15 minuti",
+      );
+      await expect(page.getByRole("main")).toContainText(
+        "Quando un calendario è in ritardo",
+      );
       await expect(alerts(page)).toHaveCount(0);
-      await expect(
-        page.getByRole("status").filter({ hasText: "non risponde" }),
-      ).toHaveCount(0);
-      await expect(
-        rowSummary(calendarRow(accountSection(page, "google"), "Personale")),
-      ).toHaveText("Entrata e uscita · Occupato");
     });
   });
 });

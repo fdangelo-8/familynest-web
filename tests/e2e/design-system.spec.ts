@@ -302,13 +302,15 @@ test.describe("icone", () => {
   // wish lists (A15, #865): share, book, shirt, volleyball, star.
   // Then «arrow-down», «external-link» and «graduation-cap» of A4c (#796).
   // Then «grip-vertical», «rows-2» and «minus» of A1b (#1002).
-  test("CA-12: uno sprite con 123 simboli, senza stethoscope", async ({
+  // Then «google» and «outlook», the signs of the linked services (A12, #545,
+  // piece P1 of the graphic specification).
+  test("CA-12: uno sprite con 125 simboli, senza stethoscope", async ({
     page,
   }) => {
     await expect(
       page.locator('svg.sprite-icone[aria-hidden="true"]'),
     ).toHaveCount(1);
-    await expect(page.locator("svg.sprite-icone symbol")).toHaveCount(123);
+    await expect(page.locator("svg.sprite-icone symbol")).toHaveCount(125);
     await expect(page.locator("#i-stethoscope")).toHaveCount(0);
     await expect(page.locator("#i-calendar")).toHaveCount(1);
   });

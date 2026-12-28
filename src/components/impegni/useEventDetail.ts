@@ -11,7 +11,6 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import type { Database } from "@/types/database";
 import type { EventMember } from "@/components/evento-modulo/model";
-import { readAlsoOnTarget, type AlsoOnTarget } from "./also-on";
 import { readDetailOccurrence, type DetailOccurrence } from "./occurrence";
 
 type EventOccurrence = DetailOccurrence;
@@ -34,8 +33,6 @@ export type DetailState =
       meId: string;
       /** Where the event comes from (imported or sent to a linked calendar) */
       link: EventCalendarLink;
-      /** The calendar of «Dove vanno i nuovi impegni» of the reader, if any */
-      alsoOnTarget: AlsoOnTarget | null;
     };
 
 const LOADING: DetailState = { status: "loading" };
@@ -47,7 +44,6 @@ type Read =
       members: EventMember[];
       meId: string;
       link: EventCalendarLink;
-      alsoOnTarget: AlsoOnTarget | null;
     }
   | { kind: "missing" }
   | ({ kind: "masked" } & MaskedOccurrence)
@@ -84,7 +80,7 @@ async function read(
   day: string | null,
 ): Promise<Read> {
   try {
-    const [view, people, link, target] = await Promise.all([
+    const [view, people, link] = await Promise.all([
       readOccurrenceView(
         id,
         day,
@@ -93,21 +89,19 @@ async function read(
       ),
       readMembers(supabase),
       getEventCalendarLink(id, supabase),
-      readAlsoOnTarget(supabase),
     ]);
     if (view.kind === "error") return { kind: "error" };
     // «Occupato» needs nothing else of what was read beside it.
     if (view.kind === "masked") return view;
     if (!people) return { kind: "error" };
     if (view.kind === "none") return { kind: "missing" };
-    if (!link.ok || target === "error") return { kind: "error" };
+    if (!link.ok) return { kind: "error" };
     return {
       kind: "ok",
       occurrence: view.occurrence,
       members: people.members,
       meId: people.meId,
       link: link.link,
-      alsoOnTarget: target,
     };
   } catch {
     return { kind: "error" };
@@ -178,7 +172,6 @@ export function useEventDetail(
           members: result.members,
           meId: result.meId,
           link: result.link,
-          alsoOnTarget: result.alsoOnTarget,
         });
       } else if (result.kind === "masked") {
         setState({

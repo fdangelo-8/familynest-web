@@ -3,7 +3,7 @@ import { signInAs, skipReason, usersConfigured } from "../fixtures/auth";
 import {
   GOOGLE,
   OUTLOOK,
-  accountSection,
+  accountLinks,
   at,
   browserKeeps,
   busyBlocks,
@@ -13,9 +13,9 @@ import {
   linkFromPage,
   linkInBackground,
   needsFake,
+  openAccount,
   openCalendars,
   openDay,
-  openSettings,
   rowSummary,
   test,
   today,
@@ -245,7 +245,7 @@ test.describe("cosa vedono gli altri", () => {
       await expect(
         page.getByText("Nessun calendario collegato", { exact: true }),
       ).toBeVisible();
-      await expect(accountSection(page, "google")).toHaveCount(0);
+      await expect(accountLinks(page)).toHaveCount(0);
       expectNone(await everything(seen), [GOOGLE.email, "Personale", "Tennis"]);
 
       for (const table of [
@@ -315,7 +315,7 @@ test.describe("cosa vedono gli altri", () => {
     });
   });
 
-  test("privacy: nella pagina di U di Rita ci sono solo il nome e nessun dato dei suoi account", async ({
+  test("privacy: nelle pagine di U di Rita non c'è nessun dato dei suoi account e del suo «Solo io»", async ({
     page,
     browser,
     baseURL,
@@ -335,19 +335,22 @@ test.describe("cosa vedono gli altri", () => {
       };
       await u.asRita.prepare(ritaAccount);
       await linkInBackground(browser, u.asRita, "outlook");
+      await u.asRita.setCalendar("Calendario segreto di Rita", {
+        visibility: "private",
+      });
       await u.prepare(GOOGLE);
       await linkInBackground(browser, u, "google");
 
       await u.signIn(page);
       const seen = watch(page);
       await openCalendars(page);
-      const section = accountSection(page, "google", GOOGLE.email);
-      const dialog = await openSettings(page, section, "Personale");
-      await expect(dialog).toContainText(
-        "Con «Occupato» Rita vede «Ilaria ha un impegno» e l'orario, senza titolo né luogo.",
+      await expect(page.getByRole("main")).toContainText(
+        "«Personale» di Ilaria",
       );
-      await expect(rowSummary(calendarRow(section, "Personale"))).toHaveText(
-        "Entrata e uscita · Occupato",
+      await collect(seen);
+      const main = await openAccount(page, "google");
+      await expect(rowSummary(calendarRow(main, "Personale"))).toHaveText(
+        "Gli altri vedono solo «occupato»",
       );
       expectNone(await everything(seen), [
         ritaAccount.email,
@@ -414,8 +417,7 @@ test.describe("credenziali", () => {
 
       await linkFromPage(page, "google");
       await collect(seen);
-      const section = accountSection(page, "google", GOOGLE.email);
-      await openSettings(page, section, "Personale");
+      await openAccount(page, "google");
       await collect(seen);
       for (const path of ["/oggi", "/calendario", "/profilo"]) {
         await page.goto(path);

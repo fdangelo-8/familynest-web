@@ -1,85 +1,56 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useRef, useState } from "react";
+import { ConnectList, ConnectRow } from "@/components/ui/ConnectRow/ConnectRow";
 import { Sheet } from "@/components/ui/Sheet/Sheet";
-import { Spinner } from "@/components/ui/Spinner/Spinner";
-import { ConnectForm } from "./ConnectForm";
-import { LOGO_CLASS, PROVIDER_NAME, type ProviderKey } from "./model";
+import { messages } from "@/lib/brand";
+import {
+  PROVIDERS,
+  PROVIDER_ICON,
+  PROVIDER_LINE,
+  PROVIDER_SERVICE,
+  type ProviderKey,
+} from "./model";
 
-/*
- * «Collega un altro account» (#34 §5b): one row for each provider, always all
- * of them, because a second account of the same provider can be linked.
- * iCloud (#36) is not here until it exists. Outlook first, as in the mockup of
- * the onboarding (04).
+/**
+ * «Collega un altro calendario»: one row for each provider, always all of them,
+ * because a second account of the same provider can be linked. A row closes
+ * this sheet and then `onClose` gets the provider: never two sheets together.
  */
-const ROWS: ReadonlyArray<{
-  provider: ProviderKey;
-  initial: string;
-  info: string;
-}> = [
-  { provider: "outlook", initial: "O", info: "Lavoro e calendari condivisi" },
-  { provider: "google", initial: "G", info: "Per il calendario personale" },
-];
-
 export function ConnectSheet({
-  offline,
+  online,
   onClose,
 }: {
-  offline: boolean;
-  onClose: () => void;
+  online: boolean;
+  onClose: (chosen: ProviderKey | null) => void;
 }) {
-  const firstRef = useRef<HTMLButtonElement>(null);
-  // The first «Collega» takes the focus when the sheet opens (after the first
-  // focus of the sheet itself, which lands on «Chiudi»).
-  useEffect(() => {
-    firstRef.current?.focus();
-  }, []);
+  const chosen = useRef<ProviderKey | null>(null);
+  const [leaving, setLeaving] = useState(false);
   return (
-    <Sheet open title="Collega un altro account" onClose={onClose}>
-      <ul className="scheda lista">
-        {ROWS.map((row, index) => {
-          const name = PROVIDER_NAME[row.provider];
-          return (
-            <li className="riga-lista" key={row.provider}>
-              <span
-                className={`logo-marchio ${LOGO_CLASS[row.provider]}`}
-                aria-hidden="true"
-              >
-                {row.initial}
-              </span>
-              <span className="riga-lista__testo">
-                <span className="riga-lista__titolo">{name}</span>
-                <span className="riga-lista__info">{row.info}</span>
-              </span>
-              <ConnectForm provider={row.provider}>
-                {(loading) => (
-                  <button
-                    type="submit"
-                    className="btn-tenue"
-                    ref={index === 0 ? firstRef : undefined}
-                    aria-label={loading ? undefined : `Collega ${name}`}
-                    aria-busy={loading || undefined}
-                    aria-disabled={loading || undefined}
-                    disabled={offline}
-                    onClick={(event) => {
-                      if (loading) event.preventDefault();
-                    }}
-                  >
-                    {loading ? (
-                      <>
-                        <Spinner />
-                        Collegamento
-                      </>
-                    ) : (
-                      "Collega"
-                    )}
-                  </button>
-                )}
-              </ConnectForm>
-            </li>
-          );
-        })}
-      </ul>
+    <Sheet
+      open
+      layout="finestra-media"
+      title={messages.calendariCollegati.connectAnother}
+      closeRequested={leaving}
+      onClose={() => onClose(chosen.current)}
+    >
+      <ConnectList>
+        {PROVIDERS.map((provider, index) => (
+          <ConnectRow
+            key={provider}
+            initialFocus={index === 0}
+            service={PROVIDER_SERVICE[provider]}
+            icon={PROVIDER_ICON[provider]}
+            line={PROVIDER_LINE[provider]}
+            status="idle"
+            inactive={!online}
+            onConnect={() => {
+              chosen.current = provider;
+              setLeaving(true);
+            }}
+          />
+        ))}
+      </ConnectList>
     </Sheet>
   );
 }
