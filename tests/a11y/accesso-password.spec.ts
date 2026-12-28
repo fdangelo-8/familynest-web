@@ -1,8 +1,11 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import {
+  PASSWORD,
   RATE_LIMIT,
+  admin,
   alertWith,
+  newAddress,
   createPasswordUser,
   keysConfigured,
   keysSkipReason,
@@ -668,6 +671,45 @@ test.describe("/accesso/link-scaduto", () => {
       if (!isDesktop(info)) expect(await smallTouchAreas(page)).toEqual([]);
     });
   }
+});
+
+// ====================================================================== Consensi
+
+test.describe("[CI-stack] /accesso/consensi", () => {
+  test("stato normale: axe, un solo h1, ordine del focus, «Continua» spento", async ({
+    page,
+  }) => {
+    test.skip(!keysConfigured(), keysSkipReason);
+    // Created here, not with `createPasswordUser`: this person has no consents.
+    const email = newAddress("consensi");
+    const { data, error } = await admin().auth.admin.createUser({
+      email,
+      password: PASSWORD,
+      email_confirm: true,
+      app_metadata: { familynest_test_user: true },
+    });
+    expect(error).toBeNull();
+    try {
+      await page.goto("/accesso");
+      await submitMailForm(
+        page,
+        { mode: "Entra", email, password: PASSWORD },
+        () => expect(page).toHaveURL(/\/accesso\/consensi/, { timeout: 5000 }),
+      );
+      await expectOneH1(page);
+      await expectNoBlocking(page);
+      await expect(
+        page.getByRole("button", { name: "Continua" }),
+      ).toBeDisabled();
+      await page.locator("body").focus();
+      expect(await tabStops(page, TICKS.length + 1)).toEqual([
+        ...TICKS,
+        "Esci",
+      ]);
+    } finally {
+      await admin().auth.admin.deleteUser(data.user!.id);
+    }
+  });
 });
 
 // ================================================================= Nuova password
