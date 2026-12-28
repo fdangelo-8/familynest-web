@@ -30,6 +30,17 @@ test.describe("splash dell'app installata", () => {
     await page.clock.setFixedTime(SPLASH_NOW);
   });
 
+  test("#553 D-A20-1: sul telefono, finché l'entrata dell'accesso è da fare, su /accesso niente splash", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await installApp(page, undefined, { entranceSeen: false });
+    await watchSplash(page);
+    await page.goto("/accesso");
+    await expect(page.getByLabel("La tua mail")).toBeAttached();
+    expect(await splashShown(page)).toBe(false);
+  });
+
   test("CA-1: la prima apertura è lunga, con il nome e la frase, senza la riga della versione", async ({
     page,
   }) => {

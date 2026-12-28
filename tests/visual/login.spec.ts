@@ -1,4 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
+import {
+  nameField,
+  openSignUp,
+  passwordField,
+  submitButton,
+  tickRequired,
+} from "../fixtures/accesso-password";
 
 // Public screens of the sign-in (#11): one screenshot per state, at 390 and
 // 1280 px (the two projects). Clock fixed, motion reduced so the stickers are
@@ -51,7 +58,10 @@ test.describe("accesso e pagine pubbliche", () => {
 
   test("accesso con la mail: inserimento", async ({ page }) => {
     await page.goto("/accesso");
-    await expect(page.locator("h1:visible")).toHaveText("Entra in FamilyNest");
+    // On the phone the h1 is the phrase of the entrance (#553).
+    await expect(page.locator("h1:visible")).toHaveText(
+      /^(Entra|La casa,\s*in un posto solo\.)$/,
+    );
     // From 1024 px the page puts the focus on the mail field once it is
     // hydrated: wait for it, or the shot may be taken before the ring.
     if ((page.viewportSize()?.width ?? 0) >= 1024) {
@@ -72,24 +82,20 @@ test.describe("accesso e pagine pubbliche", () => {
         body: "{}",
       }),
     );
-    await page.goto("/accesso");
     const heading = page.getByRole("heading", {
       level: 1,
-      name: "Controlla la posta",
+      name: "Conferma la tua mail",
     });
+    await openSignUp(page);
     // The page may not be hydrated yet: retry the submit until it goes through.
     await expect(async () => {
-      await page
-        .getByRole("group", { name: "Hai già un account?" })
-        .getByRole("button", { name: "Registrati", exact: true })
-        .click({ timeout: 2000 });
+      await nameField(page).fill("Marco", { timeout: 2000 });
       await page.getByLabel("La tua mail").fill(MAIL, { timeout: 2000 });
-      await page
-        .getByLabel("Scegli una password", { exact: true })
-        .fill("una-password-di-prova", { timeout: 2000 });
-      await page
-        .locator('main form button[type="submit"]')
-        .click({ timeout: 2000, noWaitAfter: true });
+      await passwordField(page).fill("una-password-di-prova", {
+        timeout: 2000,
+      });
+      await tickRequired(page);
+      await submitButton(page).click({ timeout: 2000, noWaitAfter: true });
       await expect(heading).toBeVisible({ timeout: 2000 });
     }).toPass({ timeout: 15_000 });
     // Freeze the countdown: from here on the clock only moves when told to.

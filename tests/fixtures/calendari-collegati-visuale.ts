@@ -119,7 +119,7 @@ export async function openCalendars(page: Page, kind: "empty" | "linked") {
     await expect(
       kind === "empty"
         ? page.getByText("Nessun calendario collegato", { exact: true })
-        : page.getByRole("switch").first(),
+        : page.getByRole("link", { name: /^(Google|Outlook) di / }).first(),
     ).toBeVisible({ timeout: 10_000 });
   }).toPass({ timeout: 60_000 });
   await page.evaluate(() => document.fonts.ready);
@@ -127,15 +127,33 @@ export async function openCalendars(page: Page, kind: "empty" | "linked") {
   await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
 }
 
-/** «Collega Outlook» / «Collega Google» of the empty state, up to the consent page. */
+const SERVICE = { Google: "Google Calendar", Outlook: "Outlook" } as const;
+const COMPANY = { Google: "Google", Outlook: "Microsoft" } as const;
+
+/** «Collega …» of the empty state, up to the sheet «Prima di collegare». */
+export function openBeforeSheet(page: Page, provider: ProviderName) {
+  const name = `Collega ${SERVICE[provider]}`;
+  return openSheet(
+    page,
+    () => page.getByRole("button", { name, exact: true }),
+    name,
+  );
+}
+
+async function continueToConsent(page: Page, provider: ProviderName) {
+  await page
+    .getByRole("button", { name: `Continua su ${COMPANY[provider]}` })
+    .click();
+  await page.waitForURL(/\/fornitore-finto\//);
+}
+
+/** From the empty state, through the sheet, up to the consent page. */
 export async function connectFromEmptyState(
   page: Page,
   provider: ProviderName,
 ) {
-  await page
-    .getByRole("button", { name: `Collega ${provider}`, exact: true })
-    .click();
-  await page.waitForURL(/\/fornitore-finto\//);
+  await openBeforeSheet(page, provider);
+  await continueToConsent(page, provider);
 }
 
 /** On the consent page of the fake: one button, then back on the page. */
@@ -148,7 +166,18 @@ export async function answerConsent(
     | "Serve l'approvazione dell'amministratore" = "Consenti",
 ) {
   await page.getByRole("link", { name: button, exact: true }).click();
-  await page.waitForURL((url) => url.pathname === "/calendari-collegati");
+  await page.waitForURL((url) =>
+    /^\/calendari-collegati(\/account\/[0-9a-f-]+)?$/.test(url.pathname),
+  );
+}
+
+/** The page of the account of a provider, from the list. */
+export async function openAccount(page: Page, provider: ProviderName) {
+  await page
+    .getByRole("link", { name: new RegExp(`^${provider} di `) })
+    .click();
+  await expect(page.getByRole("switch").first()).toBeVisible();
+  await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
 }
 
 /** Opens a sheet of the page with a click, retrying until React has taken over. */
@@ -169,55 +198,21 @@ export async function openSheet(
 export function openConnectSheet(page: Page) {
   return openSheet(
     page,
-    () => page.getByRole("button", { name: "Collega un altro account" }),
-    "Collega un altro account",
+    () => page.getByRole("button", { name: "Collega un altro calendario" }),
+    "Collega un altro calendario",
   );
 }
 
-/**
- * The button that opens the settings of a calendar: its name is the name of
- * the calendar plus «: impostazioni» in a hidden span. The browser puts a space
- * before the colon (the span is positioned), so the spaces are not compared
- * (LEZIONI: «VisuallyHidden … il test normalizza gli spazi»).
- */
-export function calendarTitle(page: Page, calendar: string) {
-  const escaped = calendar.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return page.getByRole("button", {
-    name: new RegExp(`^${escaped}\\s*:\\s*impostazioni$`),
-  });
-}
-
-export function openCalendarSheet(page: Page, calendar: string) {
-  return openSheet(
-    page,
-    () => calendarTitle(page, calendar),
-    `Impostazioni del calendario ${calendar}`,
-  );
-}
-
-export function openTargetSheet(page: Page) {
-  return openSheet(
-    page,
-    () => page.getByRole("button", { name: /^Dove vanno i nuovi impegni/ }),
-    "Dove vanno i nuovi impegni",
-  );
-}
-
-/** Links Outlook, and then Google from the sheet, and settles the page. */
+/** Links Outlook, and then Google from the sheet, and settles the list. */
 export async function linkBoth(page: Page, ctx: Ctx) {
   await openCalendars(page, "empty");
   await connectFromEmptyState(page, "Outlook");
   await answerConsent(page);
-  await expect(
-    page.getByRole("heading", { level: 2, name: "Outlook" }),
-  ).toBeVisible();
+  await openCalendars(page, "linked");
   const sheet = await openConnectSheet(page);
-  await sheet.getByRole("button", { name: "Collega Google" }).click();
-  await page.waitForURL(/\/fornitore-finto\/google/);
+  await sheet.getByRole("button", { name: "Collega Google Calendar" }).click();
+  await continueToConsent(page, "Google");
   await answerConsent(page);
-  await expect(
-    page.getByRole("heading", { level: 2, name: "Google" }),
-  ).toBeVisible();
   await settled(page, ctx);
 }
 

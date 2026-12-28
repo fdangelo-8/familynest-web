@@ -1,8 +1,12 @@
+// First on purpose: it must run before the Supabase library loads (#1107).
+import { restoreStorage } from "./supabase/blocked-storage";
 import { createBrowserClient } from "@supabase/ssr";
 import { getPublicEnv } from "@/lib/env";
 import { failureOf } from "@/lib/notifications";
 import { createClient } from "@/lib/supabase/client";
 import type { Database } from "@/types/database";
+
+restoreStorage();
 
 /**
  * Single writer of the checkmarks (request #949, for #921, #925 and #941):

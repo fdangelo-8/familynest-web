@@ -138,7 +138,7 @@ test.describe("pagina /accesso", () => {
     await page.goto("/accesso");
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      "Entra in FamilyNest",
+      /^La casa,\s*in un posto solo\.$/,
     );
     await expectAccessControls(page);
   });
@@ -148,7 +148,7 @@ test.describe("pagina /accesso", () => {
     await page.goto("/accesso");
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
     await expect(
-      page.getByRole("heading", { level: 1, name: "Entra in FamilyNest" }),
+      page.getByRole("heading", { level: 1, name: "Entra", exact: true }),
     ).toBeVisible();
     await expectAccessControls(page);
   });
@@ -204,7 +204,7 @@ async function expectAccessControls(page: Page) {
   await expect(
     page
       .getByText(
-        "Continuando accetti i Termini d'uso e l'Informativa sulla privacy.",
+        "Le regole del servizio sono nei Termini d'uso. Come trattiamo i tuoi dati è scritto nell'Informativa sulla privacy.",
       )
       .filter({ visible: true }),
   ).toBeVisible();
@@ -535,6 +535,7 @@ async function enter(page: Page, address: string, next?: string) {
   await pressConfirm(page);
   await expect(page).toHaveURL(/\/accesso\/mail-confermata/);
   await page.getByRole("link", { name: "Continua", exact: true }).click();
+  // These accounts are already confirmed: no step after a confirmation (#553).
   // The sign-in pages and the app have their own root layout (#672): leaving
   // /accesso is a full page load. Waiting for it keeps the next `goto` from
   // cutting it short (net::ERR_ABORTED).

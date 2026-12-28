@@ -56,14 +56,16 @@ async function withUser(
   }
 }
 
-/** «Per l'account <b>mail</b>.», and no `code` or `token_hash` in the address. */
-async function expectAccountLine(page: Page, email: string) {
-  // The page has two layouts, one hidden.
-  const line = page
-    .getByText(`Per l'account ${email}.`)
-    .filter({ visible: true });
-  await expect(line).toBeVisible();
-  await expect(line.locator("b, strong")).toHaveText(email);
+/**
+ * The page is the one of this account, and no `code` or `token_hash` is in the
+ * address. Since #553 the address is not written on the page (it is in the
+ * message after saving): only the password manager gets it.
+ */
+async function expectAccount(page: Page, email: string) {
+  await expect(page.locator('input[autocomplete="username"]')).toHaveValue(
+    email,
+  );
+  await expect(page.getByText(`Per l'account`)).toHaveCount(0);
   expect(page.url()).not.toContain("code=");
   expect(page.url()).not.toContain("token_hash");
 }
@@ -139,7 +141,7 @@ test.describe("pagina del bottone (GET /auth/confirm?type=recovery)", () => {
       await expect(page).toHaveURL(NEW_PASSWORD_URL);
       expect(posts).toBe(1);
       expect(await hasSession(page.context())).toBe(true);
-      await expectAccountLine(page, user.email);
+      await expectAccount(page, user.email);
       const cookie = await recoveryCookie(page);
       expect(cookie?.httpOnly).toBe(true);
       const remaining = (cookie?.expires ?? 0) - Date.now() / 1000;
@@ -165,9 +167,8 @@ test.describe("pagina del bottone (GET /auth/confirm?type=recovery)", () => {
           (await recoveryPath(user.email, { next: "/calendario" })).path,
         );
         expect(await hasSession(context)).toBe(true);
-        // The account line is in the page sent by the server (without
-        // JavaScript the document is read from its HTML, not from the screen).
-        expect(await page.content()).toContain(`Per l'account`);
+        // The account is in the page sent by the server (without JavaScript the
+        // document is read from its HTML, not from the screen).
         expect(await page.content()).toContain(user.email);
         const cookie = await recoveryCookie(page);
         expect(cookie?.httpOnly).toBe(true);
@@ -207,7 +208,7 @@ test.describe("pagina del bottone (GET /auth/confirm?type=recovery)", () => {
         // The same token still works with the button (CA-23).
         await pressRecovery(page, path);
         expect(await hasSession(page.context())).toBe(true);
-        await expectAccountLine(page, user.email);
+        await expectAccount(page, user.email);
       });
     });
   }
@@ -327,7 +328,7 @@ test.describe("le due rotte restano separate", () => {
 // ------------------------------------------------------------ new password
 
 test.describe("nuova password", () => {
-  test("CA-29: /auth/callback?tipo=password con il code di un recupero chiesto nello stesso browser porta a /accesso/nuova-password con «Per l'account <mail>.»", async ({
+  test("CA-29: /auth/callback?tipo=password con il code di un recupero chiesto nello stesso browser porta a /accesso/nuova-password dell'account", async ({
     page,
     baseURL,
   }) => {
@@ -336,24 +337,27 @@ test.describe("nuova password", () => {
       const link = await recoveryMailLink(page, user.email, baseURL as string);
       await page.goto(await link());
       await expect(page).toHaveURL(NEW_PASSWORD_URL);
-      await expectAccountLine(page, user.email);
+      await expectAccount(page, user.email);
     });
   });
 
   // CA-38 (logout that answers 500, «Riprova» repeats only the closing) is the
   // test already in accesso-password-mail.spec.ts: one test per case.
 
-  test("CA-39: arrivando dal bottone si vede «Per l'account <mail>.»; dopo il salvataggio una seconda sessione dello stesso account non si rinnova", async ({
+  test("CA-39: dopo il salvataggio il messaggio dice con quale account si è entrati e una seconda sessione dello stesso account non si rinnova", async ({
     page,
   }) => {
     needKeys();
     await withUser({ nest: true }, async (user) => {
       const second = await otherSession(user);
       await pressRecovery(page, (await recoveryPath(user.email)).path);
-      await expectAccountLine(page, user.email);
+      await expectAccount(page, user.email);
 
       await saveNewPassword(page, NEW_PASSWORD);
       await expect(page).toHaveURL(/\/oggi$/, { timeout: 15_000 });
+      await expect(
+        page.getByText(`Nuova password salvata. Sei dentro come`),
+      ).toContainText(user.email);
 
       const refreshed = await second.client.auth.refreshSession({
         refresh_token: second.refreshToken,

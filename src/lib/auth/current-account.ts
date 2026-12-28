@@ -15,7 +15,12 @@ export async function readCurrentAccount(): Promise<{
     const { data, error } = await supabase.auth.getUser();
     const email = data.user?.email;
     if (error || !email) return null;
-    return { email, destination: await resolveDestination(supabase) };
+    return {
+      email,
+      destination: await resolveDestination(supabase, null, {
+        checkConsents: true,
+      }),
+    };
   } catch {
     return null;
   }

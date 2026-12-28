@@ -3,33 +3,52 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { finishRecovery } from "@/app/(pubblico)/accesso/nuova-password/actions";
+import { AccessFrame } from "@/components/ui/AccessFrame/AccessFrame";
 import { Button } from "@/components/ui/Button/Button";
+import { IconButton } from "@/components/ui/IconButton/IconButton";
 import { PasswordField } from "@/components/ui/PasswordField/PasswordField";
 import { rememberArrivalToast } from "@/lib/arrival-toast";
 import { RECOVERY_EXPIRED_PATH } from "@/lib/auth/recovery-cookie";
+import { clearDeviceData } from "@/lib/device-data";
+import { it } from "@/lib/i18n/messages/it";
 import { createClient } from "@/lib/supabase/client";
-import { AuthLayout, Intro } from "./AuthLayout";
-import { PASSWORD_TEXT, isRateLimit, validateNewPassword } from "./fields";
-import { LimitNotice, NetworkNotice } from "./notices";
-import styles from "./accesso.module.css";
+import { focusById, isRateLimit, validateNewPassword } from "./fields";
+import { LimitNotice, NetworkNotice } from "./Notices";
+import { ALMOST_PHRASE } from "./phrases";
 
-const TEXT = {
-  empty: "Scrivi la nuova password.",
-  same: "È la password che usavi già: scegline una diversa.",
-  network:
-    "Non siamo riusciti a salvare la password. Controlla la connessione e riprova.",
-  limit: "Troppi tentativi di fila. Aspetta qualche minuto e riprova.",
-} as const;
+const t = it.accessoA20;
+const PASSWORD_ID = "accesso-nuova-password";
+const HINT_ID = "accesso-nuova-password-aiuto";
 
 type Step = "change" | "others" | "finish";
 type Failure = "same" | "weak" | "gone" | "limit" | "network";
+
+/** The X of the phone: the one way out, which also closes the session. */
+function CloseForm() {
+  return (
+    <form method="post" action="/auth/signout" onSubmit={clearDeviceData}>
+      <IconButton icon="x" type="submit" aria-label={it.close} />
+    </form>
+  );
+}
 
 /**
  * `/accesso/nuova-password`. The password goes straight to Supabase (never
  * through our server), then the other sessions of the account are closed and
  * a server action deletes the recovery cookie and gives the destination.
+ * With `choose` it is the step after the confirmation of the address
+ * (CA-S14b): the password written at registration is accepted too.
  */
-export function NewPasswordScreen({ email }: { email: string }) {
+export function NewPasswordScreen({
+  email,
+  choose = false,
+  next: afterNext = null,
+}: {
+  email: string;
+  choose?: boolean;
+  /** Where the person was going (only after a confirmation) */
+  next?: string | null;
+}) {
   const router = useRouter();
 
   const [password, setPassword] = useState("");
@@ -42,12 +61,9 @@ export function NewPasswordScreen({ email }: { email: string }) {
   // First step still to do: after a network failure «Riprova» goes on from
   // there, so a password already saved is not saved (and refused) twice.
   const next = useRef<Step>("change");
-  const passwordRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (window.matchMedia("(min-width: 1024px)").matches) {
-      passwordRef.current?.focus();
-    }
+    document.getElementById(PASSWORD_ID)?.focus();
   }, []);
 
   async function runSteps(secret: string): Promise<Failure | null> {
@@ -58,16 +74,19 @@ export function NewPasswordScreen({ email }: { email: string }) {
           password: secret,
         });
         if (updateError) {
-          if (updateError.code === "same_password") return "same";
-          if (updateError.code === "weak_password") return "weak";
-          if (
-            updateError.status === 401 ||
-            updateError.status === 403 ||
-            updateError.code === "session_not_found"
-          ) {
-            return "gone";
+          const same = updateError.code === "same_password";
+          if (same && !choose) return "same";
+          if (!same) {
+            if (updateError.code === "weak_password") return "weak";
+            if (
+              updateError.status === 401 ||
+              updateError.status === 403 ||
+              updateError.code === "session_not_found"
+            ) {
+              return "gone";
+            }
+            return isRateLimit(updateError) ? "limit" : "network";
           }
-          return isRateLimit(updateError) ? "limit" : "network";
         }
         next.current = "others";
       }
@@ -94,11 +113,11 @@ export function NewPasswordScreen({ email }: { email: string }) {
 
     if (failure === null) {
       try {
-        const { destination } = await finishRecovery();
+        const { destination } = await finishRecovery(afterNext);
         // The app and the onboarding have their own root layout: the page is
         // loaded again and a toast shown here would be lost, so the one that
         // arrives shows it (`ArrivalToast`).
-        if (!destination.startsWith("/accesso")) {
+        if (!choose && !destination.startsWith("/accesso")) {
           rememberArrivalToast("password-saved");
         }
         router.replace(destination);
@@ -116,21 +135,18 @@ export function NewPasswordScreen({ email }: { email: string }) {
     setPending(false);
     switch (failure) {
       case "same":
-        setError(TEXT.same);
-        passwordRef.current?.focus();
+        setError(t.passwordSame);
+        focusById(PASSWORD_ID);
         break;
       case "weak":
-        setError(PASSWORD_TEXT.weak);
-        passwordRef.current?.focus();
+        setError(t.passwordWeak);
+        focusById(PASSWORD_ID);
         break;
       case "gone":
         router.replace(RECOVERY_EXPIRED_PATH);
         break;
-      case "limit":
-        setNotice("limit");
-        break;
       default:
-        setNotice("network");
+        setNotice(failure);
     }
   }
 
@@ -138,37 +154,40 @@ export function NewPasswordScreen({ email }: { email: string }) {
     event.preventDefault();
     if (busy.current) return;
     setShown(false);
-    const problem = validateNewPassword(password, TEXT.empty);
+    const problem = validateNewPassword(
+      password,
+      choose ? t.passwordEmptyChoose : t.passwordEmptyNew,
+    );
     setError(problem);
-    if (problem) {
-      passwordRef.current?.focus();
-      return;
-    }
-    void save(password);
+    if (problem) focusById(PASSWORD_ID);
+    else void save(password);
   }
 
   return (
-    <AuthLayout
-      back={null}
-      intro={
-        <Intro eyebrow="Password dimenticata" title="Scegli una nuova password">
-          Per l&apos;account <b className={styles.address}>{email}</b>.
-        </Intro>
-      }
-      form={{
-        id: "accesso-nuova-password-modulo",
-        action: "/accesso/nuova-password/invio",
-        onSubmit: handleSubmit,
-      }}
-      body={
-        <>
+    <main>
+      <AccessFrame phrase={ALMOST_PHRASE} back={<CloseForm />}>
+        <form
+          method="post"
+          action="/accesso/nuova-password/invio"
+          className="accesso-modulo"
+          noValidate
+          onSubmit={handleSubmit}
+        >
+          <h1 className="accesso-titolo t-titolo-pagina">
+            {choose ? t.chooseTitle : t.newTitle}
+          </h1>
+          <p className="accesso-testo">{choose ? t.chooseLead : t.newLead}</p>
           {notice === "network" ? (
-            <NetworkNotice
-              text={TEXT.network}
-              onRetry={() => void save(password)}
-            />
+            <div className="accesso-blocco">
+              <NetworkNotice
+                text={t.saveFailed}
+                onRetry={() => void save(password)}
+              />
+            </div>
           ) : notice === "limit" ? (
-            <LimitNotice text={TEXT.limit} />
+            <div className="accesso-blocco">
+              <LimitNotice text={t.tooMany} />
+            </div>
           ) : null}
           {/* So the password manager knows which account it updates. */}
           <input
@@ -179,25 +198,33 @@ export function NewPasswordScreen({ email }: { email: string }) {
             hidden
           />
           <PasswordField
-            id="accesso-nuova-password"
-            label="Nuova password"
+            id={PASSWORD_ID}
+            className="accesso-campo"
+            label={choose ? t.password : t.newPassword}
             autoComplete="new-password"
-            rules
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             error={error ?? undefined}
-            inputRef={passwordRef}
+            aria-describedby={error ? undefined : HINT_ID}
             readOnly={pending}
             shown={shown}
             onShownChange={setShown}
           />
-        </>
-      }
-      actions={
-        <Button variant="primary" type="submit" full loading={pending}>
-          {pending ? "Salvataggio in corso" : "Salva la password"}
-        </Button>
-      }
-    />
+          {error ? null : (
+            <p className="campo__aiuto accesso-aiuto" id={HINT_ID}>
+              {t.passwordHint}
+            </p>
+          )}
+          <Button
+            type="submit"
+            full
+            loading={pending}
+            className="accesso-invio accesso-invio--vicino"
+          >
+            {pending ? t.saving : t.savePassword}
+          </Button>
+        </form>
+      </AccessFrame>
+    </main>
   );
 }

@@ -61,8 +61,8 @@ export async function GET(
   // no `state`), the access just given is revoked if it was not kept, and the
   // cookie of `state` is deleted.
   let destination: LinkDestination = "page";
-  const finish = (result: LinkResult) =>
-    redirectToDestination(origin, destination, providerId, result);
+  const finish = (result: LinkResult, accountId?: string) =>
+    redirectToDestination(origin, destination, providerId, result, accountId);
   let issued: { provider: CalendarProvider; refreshToken: string } | null =
     null;
   const revokeIssued = async () => {
@@ -201,7 +201,7 @@ export async function GET(
       }
     });
 
-    return finish(result);
+    return finish(result, accountId);
   } catch {
     await revokeIssued();
     return finish("failed");

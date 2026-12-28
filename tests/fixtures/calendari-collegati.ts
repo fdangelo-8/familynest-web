@@ -348,50 +348,51 @@ export async function withLinkerRita(
 
 export const h1 = (page: Page) => page.getByRole("heading", { level: 1 });
 
-/** The section of an account: «Account Google u.finto@example.test». */
-export const accountSection = (
-  page: Page,
-  provider: Provider,
-  email?: string,
-) =>
-  email
-    ? page.getByRole("region", {
-        name: `Account ${NAME[provider]} ${email}`,
-        exact: true,
-      })
-    : page.getByRole("region", {
-        name: new RegExp(`^Account ${NAME[provider]}`),
-      });
-
-export const anySection = (page: Page) =>
-  page.getByRole("region", { name: /^Account (Google|Outlook)/ });
-
-const escapeRe = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-/** Accessible name of the button of a row: «Personale : impostazioni». */
-export const rowButtonName = (name: string) =>
-  new RegExp(`^${escapeRe(name)}\\s?: impostazioni$`);
-
-/** The row of a calendar inside a section. */
-export const calendarRow = (section: Locator, name: string) =>
-  section.getByRole("listitem").filter({
-    has: section.page().getByRole("button", { name: rowButtonName(name) }),
+/** The rows of the list «Collegati»: one link for each account. */
+export const accountLinks = (page: Page, provider?: Provider) =>
+  page.getByRole("link", {
+    name: new RegExp(`^${provider ? NAME[provider] : "(Google|Outlook)"} di `),
   });
 
-export const rowButton = (row: Locator) => row.getByRole("button").first();
+const ACCOUNT_URL = /\/calendari-collegati\/account\/[0-9a-f-]+$/;
+
+/**
+ * The page of an account (A12, #545): opens it from the list, or stays where it
+ * is when the browser is already on it. Returns its main region.
+ */
+export async function openAccount(
+  page: Page,
+  provider: Provider = "google",
+  index = 0,
+): Promise<Locator> {
+  if (!ACCOUNT_URL.test(new URL(page.url()).pathname)) {
+    await accountLinks(page, provider).nth(index).click();
+    await expect(page).toHaveURL(ACCOUNT_URL);
+  }
+  await expect(h1(page)).toContainText(`${NAME[provider]} di `);
+  await waitHydrated(h1(page));
+  return page.getByRole("main");
+}
+
+/** The row of a calendar on the page of its account. */
+export const calendarRow = (scope: Locator, name: string) =>
+  scope.getByRole("listitem").filter({
+    has: scope
+      .page()
+      .getByRole("switch", { name: `Porta ${name}`, exact: true }),
+  });
+
+/** The button of a row that chooses the calendar of the segments below. */
+export const rowChoice = (row: Locator) => row.locator(".riga-lista__scegli");
 export const rowSummary = (row: Locator) => row.locator(".riga-lista__info");
 export const rowSwitch = (row: Locator, name: string) =>
-  row.getByRole("switch", { name: `Sincronizza ${name}`, exact: true });
+  row.getByRole("switch", { name: `Porta ${name}`, exact: true });
 
-/** The dialog (sheet on mobile, modal on desktop) of a calendar. */
-export const settingsDialog = (page: Page, name: string) =>
-  page.getByRole("dialog", {
-    name: `Impostazioni del calendario ${name}`,
-    exact: true,
-  });
-
-export const targetRow = (page: Page) =>
-  page.getByRole("button", { name: /^Dove vanno i nuovi impegni/ });
+/** «Come si vede «X»»: «Con il titolo» or «Solo «occupato»». */
+export const visibilityButton = (page: Page, calendar: string, label: string) =>
+  page
+    .getByRole("group", { name: `Come si vede «${calendar}»` })
+    .getByRole("button", { name: label, exact: true });
 
 /** Alerts and statuses with text (the route announcer is an empty alert). */
 export const alerts = (page: Page) =>
@@ -410,23 +411,46 @@ export async function openCalendars(page: Page) {
   await waitHydrated(h1(page));
 }
 
-/** Starts the link: from the empty state or from «Collega un altro account». */
+export const SERVICE = {
+  google: "Google Calendar",
+  outlook: "Outlook",
+} as const;
+
+export const COMPANY = { google: "Google", outlook: "Microsoft" } as const;
+
+/** The sheet «Prima di collegare» of a service. */
+export const beforeSheet = (page: Page, provider: Provider) =>
+  page.getByRole("dialog", {
+    name: `Collega ${SERVICE[provider]}`,
+    exact: true,
+  });
+
+export const addSheet = (page: Page) =>
+  page.getByRole("dialog", {
+    name: "Collega un altro calendario",
+    exact: true,
+  });
+
+/**
+ * Starts the link from the list: the row «Collega» of the empty state, or the +
+ * («altro»); then «Prima di collegare» and «Continua su …».
+ */
 export async function startLink(
   page: Page,
   provider: Provider,
   from: "vuoto" | "altro",
 ) {
-  const name = `Collega ${NAME[provider]}`;
+  const name = `Collega ${SERVICE[provider]}`;
   if (from === "altro") {
-    await button(page, "Collega un altro account").click();
-    const dialog = page.getByRole("dialog", {
-      name: "Collega un altro account",
-    });
-    await expect(dialog).toBeVisible();
-    await button(dialog, name).click();
+    await button(page, "Collega un altro calendario").click();
+    await expect(addSheet(page)).toBeVisible();
+    await button(addSheet(page), name).click();
   } else {
     await button(page, name).click();
   }
+  const sheet = beforeSheet(page, provider);
+  await expect(sheet).toBeVisible();
+  await button(sheet, `Continua su ${COMPANY[provider]}`).click();
   await expect(page).toHaveURL(/\/fornitore-finto\//);
 }
 
@@ -436,11 +460,18 @@ export type Answer =
   | "Nega"
   | "Serve l'approvazione dell'amministratore";
 
-/** Answers on the page of the fake provider and waits for the way back. */
+/**
+ * Answers on the page of the fake provider and waits for the way back: the
+ * page of the new account, or the list for every other outcome.
+ */
 export async function answer(page: Page, what: Answer) {
   await page.getByRole("link", { name: what, exact: true }).click();
-  await expect(page).toHaveURL(/\/calendari-collegati$/);
-  await expect(h1(page)).toHaveText("Calendari collegati");
+  await expect(page).toHaveURL(
+    /\/calendari-collegati(\/account\/[0-9a-f-]+)?$/,
+  );
+  await expect(h1(page)).toHaveText(
+    /^(Calendari collegati|(Google|Outlook) di .+)$/,
+  );
   await waitHydrated(h1(page));
 }
 
@@ -501,35 +532,7 @@ export async function expectSwitch(row: Locator, name: string, on: boolean) {
   );
 }
 
-/** Opens the settings of a calendar and returns the dialog. */
-export async function openSettings(
-  page: Page,
-  section: Locator,
-  name: string,
-): Promise<Locator> {
-  const trigger = rowButton(calendarRow(section, name));
-  await waitHydrated(trigger);
-  await trigger.click();
-  const dialog = settingsDialog(page, name);
-  await expect(dialog).toBeVisible();
-  return dialog;
-}
-
-/** Saves the settings dialog and waits for it to close. */
-export async function saveSettings(dialog: Locator) {
-  await button(dialog, "Salva").click();
-  await expect(dialog).toBeHidden();
-}
-
-export const directionRadio = (dialog: Locator, title: string) =>
-  dialog.getByRole("radio", { name: new RegExp(`^${title}`) });
-
-export const visibilityButton = (dialog: Locator, label: string) =>
-  dialog
-    .getByRole("group", { name: "Chi vede questi impegni nel Nest" })
-    .getByRole("button", { name: label, exact: true });
-
-/** Fails the writes the page makes on the calendars (switches and «Salva»). */
+/** Fails the writes the page makes on the calendars (switches and segments). */
 export async function failCalendarWrites(page: Page) {
   await page.route("**/rest/v1/external_calendars*", (route) =>
     route.request().method() === "PATCH" ? route.abort() : route.fallback(),
@@ -571,8 +574,15 @@ export async function linkInBackground(
 
 // ---------------------------------------------------------------- day view
 
-/** Opens the day view of Calendario with the «Nest» lens and waits for data. */
+/**
+ * Opens the day view of Calendario (the page of the phone shape, A5) and waits
+ * for data. From 900 px the computer has its own day (A4c, #671), so a wider
+ * window is narrowed first.
+ */
 export async function openDay(page: Page, day: string) {
+  if ((page.viewportSize()?.width ?? 0) >= 900) {
+    await page.setViewportSize({ width: 899, height: 844 });
+  }
   await page.goto(dayPath(day));
   await expect(dayH1(page)).toBeVisible({ timeout: 20_000 });
   // Lens «Nest» from 900 px up; on the phone it waits for hydration, no skip.

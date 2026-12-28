@@ -21,6 +21,7 @@ import {
   confirmPath,
   confirmWithButton,
   consumeLink,
+  continueAfterConfirm,
   continueControl,
   exitButton,
   expectNoSession,
@@ -81,7 +82,7 @@ async function withUsers(
 }
 
 async function withUser(
-  options: { nest?: boolean },
+  options: { nest?: boolean; confirmed?: boolean },
   body: (user: PasswordUser) => Promise<void>,
 ) {
   const user = await createPasswordUser({ ...options, name: "Carla" });
@@ -106,9 +107,10 @@ test.describe("pagina «Conferma la mail»", () => {
         expect(response.status()).toBe(200);
         await expect(h1(page)).toBeVisible();
         await expect(confirmButton(page)).toBeVisible();
+        // #553: no eyebrow above the title.
         await expect(
           page.getByText(TEXT.aboveConfirm, { exact: true }),
-        ).toBeVisible();
+        ).toHaveCount(0);
         await expect(
           page.getByText(TEXT.confirmLead, { exact: true }),
         ).toBeVisible();
@@ -564,18 +566,20 @@ test.describe("pagina «Mail confermata»", () => {
     page,
   }) => {
     needKeys();
-    await withUser({}, async (user) => {
+    // Not yet confirmed: the link confirms the address and opens the step.
+    await withUser({ confirmed: false }, async (user) => {
       await confirmWithButton(page, (await linkFor(user.email)).path);
+      // #553: no eyebrow above the title.
       await expect(
         page.getByText(TEXT.confirmedAbove, { exact: true }),
-      ).toBeVisible();
+      ).toHaveCount(0);
       await expect(h1(page)).toHaveText(TEXT.confirmedTitle);
       await expect(accountRow(page)).toContainText(accountLine(user.email));
       await expect(accountRow(page).locator("b, strong")).toHaveText(
         user.email,
       );
       await expect(exitButton(page)).toBeVisible();
-      await continueControl(page).click();
+      await continueAfterConfirm(page);
       await expect(page).toHaveURL(/\/onboarding$/);
     });
   });

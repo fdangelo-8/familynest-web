@@ -30,6 +30,13 @@ export type ConnectRowProps = {
   connectedLine?: string;
   /** Tap on the pill or on any point of the row. Not called while `busy` or `connected`. */
   onConnect: () => void;
+  /**
+   * Cannot be used now (no connection): the pill stays reachable by the
+   * keyboard (`aria-disabled`) and the tap does nothing
+   */
+  inactive?: boolean;
+  /** In a sheet: the focus starts on this pill (`data-autofocus`) */
+  initialFocus?: boolean;
   "data-testid"?: string;
 };
 
@@ -45,6 +52,8 @@ export function ConnectRow({
   status,
   connectedLine,
   onConnect,
+  inactive,
+  initialFocus,
   "data-testid": testId,
 }: ConnectRowProps) {
   const stateRef = useRef<HTMLSpanElement>(null);
@@ -97,8 +106,9 @@ export function ConnectRow({
           className="pillola-collega"
           aria-label={pillName}
           aria-busy={busy || undefined}
-          aria-disabled={busy || undefined}
-          onClick={busy ? undefined : onConnect}
+          aria-disabled={busy || inactive || undefined}
+          onClick={busy || inactive ? undefined : onConnect}
+          data-autofocus={initialFocus ? "" : undefined}
         >
           {busy ? (
             <>
@@ -132,7 +142,7 @@ export function ConnectList({
 }: {
   children: ReactNode;
   /** Replaces «Non siamo riusciti a collegare <servizio>. Riprova, oppure continua senza.» */
-  errorText?: string;
+  errorText?: ReactNode;
   "data-testid"?: string;
 }) {
   const failed = Children.toArray(children).find(
@@ -142,7 +152,11 @@ export function ConnectList({
   return (
     <div className="elenco-collega" data-testid={testId}>
       {failed ? (
-        <Alert variant="errore" data-testid="collega-errore">
+        <Alert
+          variant="errore"
+          icon="triangle-alert"
+          data-testid="collega-errore"
+        >
           {errorText ??
             t(it.sheetsDates.connectFailed, { service: failed.props.service })}
         </Alert>

@@ -18,7 +18,8 @@ import { inviteCookie, lauraInvite, linkOf } from "../fixtures/invito-ingresso";
 // Links that now point to `/accesso` (#461, CA-19 ... CA-21).
 
 test.describe("collegamenti verso /accesso", () => {
-  test("CA-19: «Password dimenticata?» porta a /accesso/password-dimenticata con il campo vuoto; «Indietro» (390) e «Torna all'accesso» (1280) portano a /accesso", async ({
+  // #553 CA-11 replaces «il campo vuoto»: the address already written is carried.
+  test("CA-19: «Password dimenticata?» porta a /accesso/password-dimenticata con la mail già scritta, mai nell'indirizzo; «Indietro» (390) e «Torna all'accesso» (1280) portano a /accesso", async ({
     page,
   }) => {
     for (const [width, height, name] of [
@@ -31,7 +32,9 @@ test.describe("collegamenti verso /accesso", () => {
       await forgotLink(page).click();
       await expect(page).toHaveURL(/\/accesso\/password-dimenticata$/);
       // The page left stays in the DOM, hidden: only the visible field counts.
-      await expect(mailField(page).filter({ visible: true })).toHaveValue("");
+      await expect(mailField(page).filter({ visible: true })).toHaveValue(
+        "marco@esempio.test",
+      );
       await page.getByRole("link", { name, exact: true }).click();
       await expect(page).toHaveURL(/\/accesso$/);
     }

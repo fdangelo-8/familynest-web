@@ -237,6 +237,14 @@ test.beforeEach(() => {
   test.skip(!throwawayConfigured(), throwawaySkipReason);
 });
 
+// A4 is the page of the phone shape: on the desktop project the window is too
+// low for the computer, which has its own views since A4c (#671, CA-3).
+test.beforeEach(async ({ page }, info) => {
+  if (info.project.name === "desktop") {
+    await page.setViewportSize({ width: 1280, height: 599 });
+  }
+});
+
 // ------------------------------------------------------------------ helpers
 
 const filter = (page: Page) => page.getByRole("group", { name: "Chi vedi" });
@@ -1098,35 +1106,113 @@ test.describe("telefono e computer", () => {
     }
   });
 
-  test("CA-34: da computer niente lente nel main, niente griglia con le ore", async ({
+  // A4c (#671) replaced the old CA-34: on the computer the lens chooses the
+  // view, lanes for «Nest», the grid with the hours for «Io».
+  test("A4c: da computer «Nest» ha le corsie, «Io» le ore, il pannello e il messaggio", async ({
     page,
     baseURL,
     week,
   }) => {
     test.skip(isMobile(page), "Solo computer (1280 px)");
-    await openWeek(page, baseURL, week);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await open(page, baseURL, week, {
+      who: "Marco",
+      path: PATH,
+      now: NOW,
+      lens: "nest",
+      // The clock keeps running: the window needs it to close.
+      pause: false,
+    });
+    const main = page.getByRole("main");
     await expect(page.getByTestId("barra-laterale")).toBeVisible();
     await expect(
-      page.getByRole("main").getByRole("group", { name: /Punto di vista/ }),
-    ).toHaveCount(0);
-    await expect(
       page.getByRole("button", { name: "Vedi a corsie" }),
-    ).toBeVisible();
-    await expect(page.locator(".blocco-orario, .giorno-persone")).toHaveCount(
-      0,
+    ).toHaveCount(0);
+    // «Nest»: the lanes, one row for each person.
+    const table = main.getByRole("table");
+    await expect(table.getByRole("row", { name: /^Miele/ })).toBeVisible();
+    await expect(table.getByRole("row", { name: /^Laura/ })).toContainText(
+      "Porta · Scuola",
     );
-    await expect(
-      page
-        .getByTestId("barra-alto")
-        .getByRole("link", { name: "Nuovo impegno" }),
-    ).toHaveAttribute("href", "/aggiungi");
-    // Choosing «Nest» or «Io» in the sidebar does not change the rows.
-    const before = await titles(page.getByRole("main"));
+    await expect(main).not.toContainText("Regalo per Marco");
+    await expect(main).toContainText("Mercoledì dalle 18:30, giovedì dalle");
+
+    // «Io»: the hours, only what concerns me.
     await page
       .getByTestId("barra-laterale")
       .getByRole("button", { name: /Io$/ })
       .click();
-    expect(await titles(page.getByRole("main"))).toEqual(before);
+    const grid = page.getByTestId("settimana-ore");
+    await expect(grid).toBeVisible();
+    for (const title of [
+      "Spesa grande",
+      "Riunione di progetto",
+      "Commercialista",
+      "Riprendi",
+      "Porti",
+      "Liberi insieme",
+      "Giornata al mare",
+    ]) {
+      await expect(grid).toContainText(title);
+    }
+    for (const title of ["Corso di inglese", "Pranzo con Chiara", "Danza"]) {
+      await expect(grid).not.toContainText(title);
+    }
+
+    // The panel opens in place; Esc closes it and the block has the focus.
+    const block = grid.getByRole("link", { name: /Riunione di progetto/ });
+    await block.click();
+    await expect(page).toHaveURL(/impegno=/);
+    await expect(block).toHaveAttribute("aria-current", "true");
+    await page.keyboard.press("Escape");
+    await expect(page).not.toHaveURL(/impegno=/);
+    await expect(block).toBeFocused();
+
+    // «Manda la settimana» is a window: the address does not change.
+    const address = page.url();
+    await page.getByRole("button", { name: "Manda la settimana" }).click();
+    const window_ = page.getByRole("dialog", {
+      name: "Il messaggio della settimana",
+    });
+    await expect(window_.getByTestId("messaggio-testo")).toContainText(
+      "danza Sofia",
+    );
+    expect(page.url()).toBe(address);
+    // Today is Wednesday the 9th: the weeks offered start on Monday, and
+    // the open one, which is this one, appears once.
+    await window_
+      .getByRole("button", { name: "Cambia quale settimana" })
+      .click();
+    await expect(
+      window_
+        .getByRole("menu", { name: "Quale settimana" })
+        .getByRole("menuitemradio"),
+    ).toHaveText([
+      "Questa settimana, 7 – 13 giugno",
+      "La prossima, 14 – 20 giugno",
+    ]);
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+    await expect(window_).toHaveCount(0);
+
+    // → goes to the next week.
+    await page.keyboard.press("ArrowRight");
+    await expect(page).toHaveURL(new RegExp(`settimana=${NEXT_WEEK}`));
+  });
+
+  test("A4c: i passaggi si chiedono dal primo all'ultimo giorno mostrato", async ({
+    page,
+    baseURL,
+    week,
+  }) => {
+    test.skip(isMobile(page), "Solo computer (1280 px)");
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const asked = page.waitForRequest(/\/rpc\/list_rides/);
+    await open(page, baseURL, week, { who: "Marco", path: PATH, now: NOW });
+    expect((await asked).postDataJSON()).toEqual({
+      p_from: WEEK,
+      p_to: "2021-06-13",
+    });
   });
 
   test("CA-36: dalla tastiera si sceglie, si cambia modo, si apre un giorno passato", async ({
@@ -1210,6 +1296,10 @@ test.describe("guscio di /calendario/messaggio (CA-40)", () => {
     baseURL,
     week,
   }) => {
+    // This one looks at the bar of the computer: a full window.
+    if (!isMobile(page)) {
+      await page.setViewportSize({ width: 1280, height: 800 });
+    }
     await openWeek(page, baseURL, week, {
       path: MESSAGE,
       settle: false,

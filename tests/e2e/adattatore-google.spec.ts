@@ -24,7 +24,7 @@ const TOKEN = "https://oauth2.googleapis.com/token";
 const REVOKE = "https://oauth2.googleapis.com/revoke";
 const API = "https://www.googleapis.com/calendar/v3";
 const SCOPE_ALL =
-  "openid https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/calendar.calendarlist.readonly https://www.googleapis.com/auth/calendar.events";
+  "openid https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/calendar.calendarlist.readonly https://www.googleapis.com/auth/calendar.events.readonly";
 const SECRET_TOKEN = "refresh-secret-123";
 const SECRET_TITLE = "Dentista di Sofia";
 const SECRET_CALENDAR = "Calendario segreto";
@@ -116,7 +116,7 @@ test.describe("adattatore Google", () => {
     expect(p.get("response_type")).toBe("code");
     expect(p.get("client_id")).toBe(CLIENT_ID);
     expect(p.get("scope")).toBe(
-      "openid email https://www.googleapis.com/auth/calendar.calendarlist.readonly https://www.googleapis.com/auth/calendar.events",
+      "openid email https://www.googleapis.com/auth/calendar.calendarlist.readonly https://www.googleapis.com/auth/calendar.events.readonly",
     );
     expect(p.has("include_granted_scopes")).toBe(false);
   });

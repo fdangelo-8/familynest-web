@@ -47,13 +47,128 @@ export const it = {
     createdWith: "Lista creata con {app}",
   },
   calendariCollegati: {
-    intro: "Scegli quali calendari portare in {app} e cosa vedono gli altri.",
-    unlinkWithCalendars:
-      "Gli impegni di {names} spariscono da {app}. Su {provider} non cambia niente.",
+    title: "Calendari collegati",
+    accountPageTitle: "Account collegato",
+    // Only the example of the gallery of the design system reads these two.
     directionBoth:
       "Quello che crei su {provider} arriva qui, e puoi mandare su {provider} gli impegni di {app}.",
     directionIncoming:
       "Vedi i tuoi impegni{work}, ma {app} non scrive su {provider}.",
+    intro:
+      "Gli impegni che hai già su Google o Outlook compaiono nel calendario di casa, senza riscriverli. Li leggiamo soltanto.",
+    connected: "Collegati",
+    connectedCountSuffix: " account",
+    connectAnother: "Collega un altro calendario",
+    accountTitle: "{provider} di {name}",
+    calendars: {
+      zero: "Nessun calendario",
+      one: "1 calendario",
+      other: "{count} calendari",
+    },
+    accountLine: "{calendars} · {updated}",
+    accountSubtitle: "{email} · {updated}",
+    backToToday: "Torna a Oggi",
+    updatedNow: "aggiornato adesso",
+    updatedMinutes: {
+      one: "aggiornato 1 minuto fa",
+      other: "aggiornato {count} minuti fa",
+    },
+    updatedAt: "aggiornato {when}",
+    neverUpdated: "in attesa del primo aggiornamento",
+    todayAt: "oggi alle {time}",
+    yesterdayAt: "ieri alle {time}",
+    dateAt: "il {date} alle {time}",
+    sinceToday: "dalle {time}",
+    sinceYesterday: "da ieri alle {time}",
+    sinceDate: "dal {date} alle {time}",
+    sinceTodayShort: "alle {time}",
+    lateTag: "In ritardo",
+    lateLine: "{provider} non risponde: riproviamo ogni 15 minuti",
+    lateLineUpdated:
+      "{provider} non risponde: riproviamo ogni 15 minuti · ultimo aggiornamento {when}",
+    lateNote:
+      "Quando un calendario è in ritardo, nel calendario di casa compare una riga che lo dice: così nessuno si fida di un'ora vecchia.",
+    reconnectTag: "Da ricollegare",
+    reconnectLine: "Accesso scaduto",
+    reconnectNotice:
+      "{provider} di {name} non si aggiorna più: l'accesso è scaduto {when}. Gli impegni già arrivati restano.",
+    reconnectAction: "Collega di nuovo",
+    othersSection: "Come li vedono gli altri",
+    withTitle: "Con il titolo",
+    onlyBusy: "Solo come «occupato»",
+    calendarOf: "«{calendar}» di {name}",
+    othersNote: "Ognuno collega i suoi e decide come farli vedere.",
+    emptyTitle: "Nessun calendario collegato",
+    emptyText:
+      "Se hai già gli impegni di lavoro su Google o Outlook, collegali: compaiono qui e gli altri sanno quando sei occupato.",
+    emptyNote: "Si può fare anche dopo. Il resto funziona lo stesso.",
+    googleService: "Google Calendar",
+    outlookService: "Outlook",
+    googleLine: "Calendario personale",
+    outlookLine: "Lavoro e calendari condivisi",
+    beforeTitle: "Collega {service}",
+    beforeText: "Ti portiamo sulla pagina di {company} per l'accesso.",
+    beforeLabel: "Prima di andare, che cosa succede",
+    beforeReadTitle: "Leggiamo titolo, orario e luogo",
+    beforeReadText: "Dei calendari che scegli tu, dopo",
+    beforeNotReadTitle: "Non leggiamo invitati, note e allegati",
+    beforeNotReadText: "E non scriviamo niente su {service}",
+    beforeBusyTitle: "Parte come «solo occupato»",
+    beforeBusyText: "Gli altri non vedono i titoli finché non lo decidi tu",
+    beforeUnlinkTitle: "Lo scolleghi quando vuoi",
+    beforeUnlinkText: "E gli impegni spariscono da qui",
+    continueTo: "Continua su {company}",
+    passwordNote: "La password la scrivi solo sulla pagina di {company}.",
+    calendarsSection: "Quali calendari portare qui",
+    seesBusy: "Gli altri vedono solo «occupato»",
+    seesTitle: "Gli altri vedono il titolo",
+    seesNothing: "Gli altri non lo vedono",
+    notBrought: "Non portato",
+    failing: "Non si sincronizza {since}",
+    bring: "Porta {calendar}",
+    chooseHint: "Sotto scegli come lo vedono gli altri.",
+    howSeen: "Come si vede «{calendar}»",
+    segmentTitle: "Con il titolo",
+    segmentBusy: "Solo «occupato»",
+    readSection: "Che cosa leggiamo",
+    readLabel: "Leggiamo",
+    readValue: "Titolo, orario, luogo",
+    notReadLabel: "Non leggiamo",
+    notReadValue: "Invitati, note, allegati",
+    writeLabel: "Scriviamo",
+    writeValue: "Niente: è in sola lettura",
+    noCalendarsTitle: "Nessun calendario in questo account",
+    noCalendarsText:
+      "Crealo su {provider}: comparirà qui alla prossima sincronizzazione.",
+    unlink: "Scollega l'account {provider}",
+    unlinkTitle: "Scollegare «{email}»?",
+    unlinkAction: "Scollega",
+    unlinkError:
+      "Non siamo riusciti a scollegare l'account. Controlla la connessione e riprova.",
+    unlinkNothing: "Su {provider} non cambia niente.",
+    unlinkWithCalendars:
+      "Gli impegni di {names} spariscono da {app}. Su {provider} non cambia niente.",
+    saveError:
+      "Non siamo riusciti a salvare. Controlla la connessione e riprova.",
+    offlineText:
+      "Vedi i calendari aggiornati alle {time}; per collegarli o cambiarli serve la connessione.",
+    toastLinked: "collegato. Scegli quali calendari portare qui.",
+    toastRelinked: "ricollegato.",
+    toastAlready: "è già collegato.",
+    toastUnlinked: "scollegato.",
+    toastCalendarOff: "non è più sincronizzato.",
+    personalAccount: "Account personale",
+    workAccount: "Account di lavoro",
+    denied:
+      "Collegamento con <b>{provider}</b> annullato: senza il tuo permesso non possiamo leggere il calendario.",
+    noPermissionOutlook:
+      "Questo account Outlook non ha un calendario che possiamo leggere. Prova con un altro account o chiedi all'ufficio informatico.",
+    noPermissionGoogle:
+      "<b>{provider}</b> ci ha dato l'accesso all'account ma non al calendario. Riprova e lascia la spunta su «Calendario».",
+    limit:
+      "Hai già collegato 5 account, il massimo. Scollegane uno per aggiungerne un altro.",
+    failed:
+      "Non siamo riusciti a collegare <b>{provider}</b>. Controlla la connessione e riprova.",
     adminApproval:
       "Il tuo account di lavoro non permette di collegare app esterne a {name}. Chiedi a chi gestisce gli account in ufficio di approvare {app}, oppure collega un altro calendario.",
     notConfigured:
@@ -63,12 +178,6 @@ export const it = {
   },
   memberSheet: {
     accountIsAdult: "Chi usa {app} con il suo account è sempre un adulto.",
-  },
-  aggiungi: {
-    alsoOnReadFailed:
-      "Non riusciamo a caricare i tuoi calendari collegati: per ora l'impegno resta solo in {app}. Controlla la connessione e riprova.",
-    alsoOnLeft:
-      "Se chiudi, l'impegno resta solo in {app}. Puoi mandarlo a {provider} più tardi, da «Modifica» nel dettaglio dell'impegno.",
   },
   onboarding: {
     adminApproval:
@@ -86,12 +195,7 @@ export const it = {
       "Chiedi a chi ti ha mandato il link di invitarti di nuovo: dal suo {app} bastano due tocchi.",
   },
   accesso: {
-    checkMail:
-      "Se è un indirizzo nuovo, ti abbiamo mandato una mail a <b>{email}</b>. Apri il link che contiene: entri subito in {app}.",
     confirmLead: "Tocca il bottone per confermare la mail ed entrare in {app}.",
-    passwordSaved: "Nuova password salvata.",
-    forgotSent:
-      "Se <b>{email}</b> è la mail di un account {app}, ti è arrivato un link per scegliere una nuova password.",
     termsSoon:
       "Qui leggerai le regole per usare {app}. Stiamo preparando questa pagina.",
     privacySoon:
@@ -119,6 +223,139 @@ export const it = {
     resendTitle: "Manda di nuovo la mail",
     resendWait: "Puoi chiederla tra {seconds} secondi",
     resendWaitOne: "Puoi chiederla tra 1 secondo",
+  },
+  // Access pages (A20 #553): `/accesso`, «Crea il tuo account», the consents,
+  // the password pages and the pages of the mail links. `{mail}` is the address
+  // typed by the person, `<b>` = bold.
+  accessoA20: {
+    // Document titles
+    titleSignUp: "Crea il tuo account",
+    titleConsents: "Consensi",
+    titleForgot: "Password dimenticata",
+    titleNewPassword: "Nuova password",
+    // Fields
+    mail: "La tua mail",
+    password: "Password",
+    newPassword: "Nuova password",
+    name: "Il tuo nome",
+    passwordHint: "Almeno 8 caratteri",
+    // Field errors
+    mailEmptySignIn: "Scrivi la tua mail per entrare.",
+    mailEmptySignUp: "Scrivi la tua mail per registrarti.",
+    mailEmptyLink: "Scrivi la tua mail per ricevere il link.",
+    mailInvalid: "Controlla la mail: dovrebbe essere come nome@esempio.it.",
+    passwordEmptySignIn: "Scrivi la password per entrare.",
+    passwordEmptySignUp: "Scegli una password per registrarti.",
+    passwordEmptyNew: "Scrivi la nuova password.",
+    passwordEmptyChoose: "Scrivi la password.",
+    passwordShort: "Troppo corta: servono almeno 8 caratteri.",
+    passwordLong: "La password è troppo lunga: al massimo 72 caratteri.",
+    passwordWeak:
+      "Questa password è troppo facile da indovinare: scegline una più lunga.",
+    passwordSame: "È la password che usavi già: scegline una diversa.",
+    nameEmpty: "Scrivi il tuo nome.",
+    // Sign-in
+    enterTitle: "Entra",
+    enterLead: "Con la mail e la password, oppure con Apple o Google.",
+    enter: "Entra",
+    entering: "Accesso in corso",
+    forgot: "Password dimenticata?",
+    or: "oppure",
+    continueWith: "Continua con {provider}",
+    signingWith: "Accesso con {provider} in corso",
+    firstTime: "Prima volta qui?",
+    createAccount: "Crea un account",
+    invited: "Hai ricevuto un invito?",
+    openInvite: "Apri il link che ti hanno mandato",
+    noAccount: "Non hai un account?",
+    createOne: "Creane uno",
+    credentials:
+      "Mail o password non corrispondono. Riprova, oppure scegli una password nuova.",
+    tooMany: "Troppi tentativi di fila. Aspetta qualche minuto e riprova.",
+    signInFailed:
+      "Non siamo riusciti a farti entrare. Controlla la connessione e riprova.",
+    accountDeleted: "Il tuo account è stato eliminato.",
+    // Crea il tuo account
+    signUpTitle: "Crea il tuo account",
+    signUpLead:
+      "Ti mandiamo una mail per confermare l'indirizzo. Poi prepari la casa in quattro passi.",
+    signUp: "Crea account",
+    signingUp: "Creazione dell'account in corso",
+    signUpBlocked: "Per continuare servono le prime due spunte.",
+    signUpFailed:
+      "Non siamo riusciti a creare l'account. Controlla la connessione e riprova.",
+    toAccess: "Torna all'accesso",
+    // Conferma la tua mail / Guarda la posta
+    confirmTitle: "Conferma la tua mail",
+    confirmText:
+      "Ti abbiamo scritto a <b>{mail}</b>. Apri il link che trovi nella mail: torni qui e prepari la casa.",
+    changeAddress: "Cambia indirizzo",
+    spam: "Non la trovi? Guarda nella posta indesiderata.",
+    resent: "Mail rimandata: usa quella più recente.",
+    resendFailed:
+      "Non siamo riusciti a mandare la mail. Controlla la connessione e riprova.",
+    resending: "Invio della mail in corso",
+    checkTitle: "Guarda la posta",
+    checkText:
+      "Se c'è un account con <b>{mail}</b>, ti abbiamo mandato il link per scegliere una nuova password.",
+    linkResent: "Nuovo link mandato: usa quello più recente.",
+    // Password dimenticata
+    forgotTitle: "Hai dimenticato la password?",
+    forgotLead:
+      "Scrivi la mail del tuo account: ti mandiamo un link per sceglierne una nuova.",
+    sendLink: "Mandami il link",
+    sendingLink: "Invio del link in corso",
+    linkFailed:
+      "Non siamo riusciti a mandare il link. Controlla la connessione e riprova.",
+    // Nuova password
+    newTitle: "Scegli una nuova password",
+    newLead: "Vale da subito, su tutti i tuoi dispositivi.",
+    chooseTitle: "Scegli la tua password",
+    chooseLead: "Può essere quella che hai scritto creando l'account.",
+    savePassword: "Salva la password",
+    saving: "Salvataggio in corso",
+    saveFailed:
+      "Non siamo riusciti a salvare la password. Controlla la connessione e riprova.",
+    passwordSaved: "Nuova password salvata. Sei dentro come",
+    // Consensi mancanti
+    consentsTitle: "Ancora un passo",
+    consentsLead:
+      "Prima di entrare ci servono le prime due spunte. La terza è facoltativa.",
+    continue: "Continua",
+    signOut: "Esci",
+    signingOut: "Uscita in corso",
+    cleanupNote:
+      "Se esci senza continuare, cancelliamo entro 7 giorni l'account e i dati ricevuti da Apple o Google.",
+    versionChanged:
+      "Le condizioni sono appena cambiate: leggile e conferma di nuovo.",
+    consentsFailed:
+      "Non siamo riusciti a salvare. Controlla la connessione e riprova.",
+    // Scene of the computer (the second and third phrase)
+    almostTitle: "Quasi fatto.",
+    almostLead: "Scegline una che non usi altrove.",
+    // Page of the link of the mail (confirmation and new password)
+    titleConfirmLink: "Conferma dell'indirizzo",
+    linkTitle: "Conferma il tuo indirizzo",
+    linkButton: "Conferma l'indirizzo",
+    linkBusy: "Conferma in corso",
+    linkOther:
+      "Se confermi, esci da questo account ed entri con quello della mail.",
+    recoveryTitle: "Hai chiesto una nuova password",
+    recoveryLead: "Tocca il bottone per sceglierla.",
+    recoveryButton: "Scegli una nuova password",
+    recoveryBusy: "Apertura in corso",
+    recoveryOther:
+      "Se continui, esci da questo account e scegli la password di quello della mail.",
+    signedInAs: "In questo browser sei dentro con <b>{mail}</b>.",
+    stayHere: "Resta con questo account",
+    // Mail confermata, and the line of the account
+    confirmedTitle: "Mail confermata",
+    confirmedFailed:
+      "Non riusciamo a caricare la pagina. Controlla la connessione e riprova.",
+    forAccount: "Per l'account <b>{mail}</b>.",
+    notYou: "Non sei tu? Esci",
+    // «Password dimenticata», reached by a session that needs a link of the mail
+    linkNeeded: "Per continuare serve un link ricevuto per mail: chiedilo qui.",
   },
   // System pages (A23 #556, shared part #868): 404, error, maintenance and the
   // expired link. `{app}` is the product name, `{ora}` an hour, `{nome}` the
@@ -764,16 +1001,6 @@ export const it = {
     reminder120: "Due ore",
     reminder1440: "Il giorno",
     reminderMinutes: "{minutes} minuti",
-    // «Anche su» (copy on the external calendar)
-    alsoOnUpdated: "Anche su aggiornato",
-    alsoOnRetryFailed:
-      "Le modifiche sono salvate, ma non siamo riusciti a mandarle a {provider}. Controlla la connessione e riprova.",
-    alsoOnSendFailed:
-      "Non siamo riusciti a mandare l'impegno al calendario esterno. Controlla la connessione e riprova.",
-    alsoOnTitle: "Anche su {provider}",
-    alsoOnBroken:
-      "{provider} non si sincronizza: ricollegalo da Calendari collegati.",
-    alsoOnCalendar: "Nel calendario {calendar}",
     externalCalendar: "il calendario esterno",
     originCalendar: "il calendario di origine",
     thisCalendar: "il calendario",

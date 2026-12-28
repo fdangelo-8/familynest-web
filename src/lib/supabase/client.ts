@@ -1,3 +1,5 @@
+// First on purpose: it must run before the Supabase library loads (#1107).
+import { restoreStorage } from "./blocked-storage";
 import {
   createBrowserClient,
   parseCookieHeader,
@@ -6,6 +8,9 @@ import {
 import { getPublicEnv } from "@/lib/env";
 import { cookieOptionsFor, isSharedDevice } from "@/lib/auth/shared-device";
 import type { Database } from "@/types/database";
+
+// Runs after every import above: the library has loaded.
+restoreStorage();
 
 export function createClient() {
   const { supabaseUrl, supabasePublishableKey } = getPublicEnv();

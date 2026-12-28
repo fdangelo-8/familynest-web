@@ -200,6 +200,9 @@
   --text-titolo-pagina-tracking: -0.02em;
   --text-titolo-pagina-desktop-size: 2.5rem; /* 40px */
   --text-titolo-pagina-desktop-line: 2.75rem; /* 44px */
+  --text-saluto-desktop-size: 2.125rem; /* 34px */
+  --text-saluto-desktop-line: 2.5rem; /* 40px */
+  --text-saluto-desktop-tracking: -0.0176em; /* −0,6 px a 34 */
   --text-titolo-sezione-size: 1.3125rem; /* 21px */
   --text-titolo-sezione-line: 1.6875rem; /* 27px */
   --text-titolo-sezione-tracking: -0.012em;
@@ -405,6 +408,9 @@
   --size-ora-tocco: 47px; /* la stessa ora con il dito: [data-gesto="tocco"] (#796) */
   --size-colonna-ore: 52px; /* colonna delle ore della settimana da computer (#796) */
   --size-colonna-nomi: 132px; /* colonna dei nomi delle corsie da computer (#796) */
+  --size-cerchio-giorno: 28px; /* disco di oggi nella testa della settimana (A4c, #671) */
+  --size-riquadro-vuoto: 360px; /* riquadro della settimana vuota da computer (#671) */
+  --size-colonna-persona: 6rem; /* colonna minima del giorno da computer, cresce col testo (#671) */
   --text-impegno-size: 0.75rem; /* 12px: testo dei blocchi della settimana */
   --text-impegno-line: 0.9375rem; /* 15px */
   --text-impegno-stretto-size: 0.6875rem; /* 11px: colonna sotto 100 px */

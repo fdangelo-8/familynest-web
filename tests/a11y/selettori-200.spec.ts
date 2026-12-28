@@ -16,7 +16,7 @@ import {
 import {
   FIXED_NOW as CAL_NOW,
   linkBoth,
-  openCalendarSheet,
+  openAccount,
   withUser,
 } from "../fixtures/calendari-collegati-visuale";
 import {
@@ -229,31 +229,30 @@ test.describe("selettori con testo ingrandito (#785)", () => {
     }
   });
 
-  // CA-3: CalendarSheet.
+  // CA-3: the two segments of the page of an account (A12, #545; the sheet of a
+  // calendar is gone). `.selettore--vista` has its own height: only that no
+  // label is cut and nothing scrolls sideways.
   test.describe("calendari collegati", () => {
     for (const size of SIZES) {
-      test(`CA-3: «Chi vede questi impegni nel Nest», ${size.name}`, async ({
-        page,
-      }) => {
+      test(`CA-3: «Come si vede», ${size.name}`, async ({ page }) => {
         await page.clock.setFixedTime(CAL_NOW);
         await setup(page, size.font, size.width);
         await withUser(page, async (ctx) => {
           await linkBoth(page, ctx);
-          const dialog = await openCalendarSheet(page, "Lavoro");
+          await openAccount(page, "Outlook");
           await waitForAnimationsToEnd(page);
-          const group = dialog.getByRole("group", {
-            name: "Chi vede questi impegni nel Nest",
+          const group = page.getByRole("group", {
+            name: "Come si vede «Lavoro»",
             exact: true,
           });
-          await check(page, size, dialog, group);
+          const measured = await geometry(group);
+          expect(measured.count).toBe(2);
+          expect(measured.cut).toEqual([]);
+          await noSideScroll(page, page.getByRole("main"));
           if (size.name === "390 px, 200%") {
-            await group.getByRole("button", { name: "Tutti" }).click();
-            await expect(
-              group.getByRole("button", { name: "Tutti" }),
-            ).toHaveAttribute("aria-pressed", "true");
-            await expect(
-              group.getByRole("button", { name: "Solo io" }),
-            ).toHaveAttribute("aria-pressed", "false");
+            const title = group.getByRole("button", { name: "Con il titolo" });
+            await title.click();
+            await expect(title).toHaveAttribute("aria-pressed", "true");
             await axe(page);
           }
         });
@@ -339,16 +338,14 @@ test.describe("selettori con testo ingrandito (#785)", () => {
     });
   });
 
-  // CA-9: «Entra» / «Registrati» of /accesso do not change.
+  // CA-9: /accesso at 200%. Since #553 it has no «Entra» / «Registrati»
+  // selector: what is left to check is that nothing runs out of the page.
   for (const width of [390, 1280] as const) {
     test(`CA-9: /accesso a ${width} px con testo al 200%`, async ({ page }) => {
       await setup(page, 32, width);
       await page.goto("/accesso");
-      const group = page.locator(".selettore").first();
-      await expect(group).toBeVisible();
-      const g = await geometry(group);
-      expect(g.cut).toEqual([]);
-      expect(g.sameY).toBe(true);
+      await expect(page.getByLabel("La tua mail")).toBeVisible();
+      await expect(page.locator(".selettore")).toHaveCount(0);
       expect(
         await page.evaluate(
           () =>

@@ -262,7 +262,11 @@ export async function listCalendarEvents(
   from: Instant,
   to: Instant,
   client?: SupabaseClient<Database>,
-  options?: { keepLocation?: boolean },
+  options?: {
+    keepLocation?: boolean;
+    /** The HTTP status of a failed reading (0: no answer, the network) */
+    onStatus?: (status: number) => void;
+  },
 ): Promise<ListEventsResult> {
   const keepLocation = options?.keepLocation === true;
   const fromDate = new Date(from);
@@ -277,13 +281,17 @@ export async function listCalendarEvents(
   let rows: unknown;
   try {
     const supabase = client ?? createBrowserClient();
-    const { data, error } = await supabase.rpc("list_calendar_events", {
+    const { data, error, status } = await supabase.rpc("list_calendar_events", {
       p_from: fromDate.toISOString(),
       p_to: toDate.toISOString(),
     });
-    if (error || !Array.isArray(data)) return { ok: false };
+    if (error || !Array.isArray(data)) {
+      options?.onStatus?.(status);
+      return { ok: false };
+    }
     rows = data;
   } catch {
+    options?.onStatus?.(0);
     return { ok: false };
   }
   const events: HouseholdEvent[] = [];

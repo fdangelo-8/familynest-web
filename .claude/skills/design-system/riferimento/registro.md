@@ -202,6 +202,10 @@ Costruiti il 20/12/2026 su `shared/liste-desideri-865` (`docs/specifiche/548-lis
 
 27/12/2026, `shared/pagine-sistema-a23`. `SystemPage halves`, `AccessScene` esportata da `AccessFrame.tsx`, sezione «PAGINE DI SISTEMA · LINK SCADUTO» in `components.css`, galleria `link-scaduto*` con le due metà. Nessun token nuovo.
 
+## Calendario su computer (#671)
+
+28/12/2026, `shared/calendario-computer`. Componente `Menu`; pagine in `src/components/calendario-computer/`; pezzi #796 aggiornati (testa dei giorni, strisce in due pezzi con barre da 8, teste delle corsie, ore 00–24) e galleria con la stessa struttura. Token nuovi: `--size-cerchio-giorno` (28), `--size-riquadro-vuoto` (360). Dalle tavole (ultimo giro): `--size-colonna-persona` (6rem), colonna minima del giorno.
+
 ## Foglio «Condividi» delle Liste desideri (#1013)
 
 28/12/2026, `shared/liste-condividi`. Prop in più: `Toggle inactive`, `ListRow saving` (righe ferme), `SheetFooter cancelLoading` e `cancelInactive`, `openMail` in `src/lib/share.ts`. `ShareSheet` in `components/lista-desideri/` al posto del blocco scuro del link e della conferma «Disattiva il link». Sezione «LISTE DESIDERI · foglio «Condividi»» in coda a `components.css`. Nessun token nuovo.
@@ -229,3 +233,7 @@ Costruiti il 20/12/2026 su `shared/liste-desideri-865` (`docs/specifiche/548-lis
 ## Barra in alto con poco spazio (#1099, #1121)
 
 28/12/2026, `docs/barra-alto-skill-1121` (solo documentazione). In `componenti.md` la riga di `DesktopBar` rimanda alla voce nuova «Barra in alto con poco spazio o testo al 200 %», che descrive quanto è su main con la PR #1120: si stringe «Cerca», poi il titolo va a capo tra le parole, poi le azioni vanno sotto, a destra; tolto il `nowrap` del titolo accanto al pannello di un'idea. Nessuna classe e nessun token nuovi.
+
+## Pannello, saluto su computer e barra al 200% (#1081)
+
+28/12/2026, `shared/pannello-e-saluto` (note 1–5 della #1079). `Panel` senza filo sotto la testata, con «Chiudi» `.btn-icona--nudo` e rientro di 24 px; classe nuova `.pannello__sottotitolo` (17/25) al posto di `t-corpo t-secondario` e di `.idea-pannello__sotto`; `.barra-alto` con `--space-3` sopra e sotto in tutti i casi (nella voce «Barra in alto» della #1099 prende il posto di `--space-1` e dello zero accanto ai pannelli); «Riprova» dell'avviso «anche su» come link. Token nuovi `--text-saluto-desktop-size|line|tracking` (34/40). Aggiornata la specifica A4c §7.

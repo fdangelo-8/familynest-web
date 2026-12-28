@@ -21,7 +21,9 @@ test("screenshot della pagina di accesso (arrivando da /)", async ({
 }) => {
   await page.goto("/");
   await expect(page).toHaveURL(/\/accesso$/);
-  await expect(page.locator("h1:visible")).toHaveText("Entra in FamilyNest");
+  await expect(page.locator("h1:visible")).toHaveText(
+    /^(Entra|La casa,\s*in un posto solo\.)$/,
+  );
   await page.evaluate(() => document.fonts.ready);
   await expect(page).toHaveScreenshot("accesso.png");
 });
@@ -32,7 +34,9 @@ test("screenshot di /onboarding senza accesso (porta ad /accesso)", async ({
 }) => {
   await page.goto("/onboarding");
   await expect(page).toHaveURL(/\/accesso$/);
-  await expect(page.locator("h1:visible")).toHaveText("Entra in FamilyNest");
+  await expect(page.locator("h1:visible")).toHaveText(
+    /^(Entra|La casa,\s*in un posto solo\.)$/,
+  );
   await page.evaluate(() => document.fonts.ready);
   await expect(page).toHaveScreenshot("onboarding.png");
 });

@@ -528,6 +528,11 @@ test.describe("puntini e filtro", () => {
     baseURL,
     june,
   }) => {
+    // «Chi vedi» in the week is of the phone shape: from 900 × 600 the week is
+    // the computer page (A4c), checked by the next test.
+    if ((page.viewportSize()?.width ?? 0) >= 900) {
+      await page.setViewportSize({ width: 899, height: 844 });
+    }
     await openMonth(page, baseURL, june, {
       path: "/calendario?settimana=2021-06-07",
       pause: false,
@@ -544,6 +549,40 @@ test.describe("puntini e filtro", () => {
     expect(await dotPeople(dayCell(page, 9))).toEqual(["Marco", "Laura"]);
     expect(await dotPeople(dayCell(page, 12))).toEqual([]);
     expect(await dotPeople(dayCell(page, 13))).toEqual(["Marco"]);
+  });
+
+  test("CA-6: da computer il filtro di «Chi vedo» arriva nel mese", async ({
+    page,
+    baseURL,
+    june,
+  }) => {
+    test.skip((page.viewportSize()?.width ?? 0) < 900, "Solo computer");
+    // Wide enough for the circles of the people in a row.
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await open(page, baseURL, june, {
+      who: "Marco",
+      path: "/calendario?settimana=2021-06-07",
+      now: NOW,
+      pause: false,
+      lens: "nest",
+    });
+    const people = page.getByRole("group", { name: "Chi vedo" });
+    for (const who of ["Marco", "Laura"]) {
+      await people.getByRole("button", { name: who }).click();
+      await expect(people.getByRole("button", { name: who })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+    }
+    await page
+      .getByRole("group", { name: "Vista del calendario" })
+      .getByRole("link", { name: "Mese" })
+      .click();
+    await expect(h1(page)).toHaveText("Giugno 2021");
+    await waitHydrated(filter(page));
+    await expect(person(page, "Marco")).toHaveAttribute("aria-pressed", "true");
+    await expect(person(page, "Laura")).toHaveAttribute("aria-pressed", "true");
+    expect(await dotPeople(dayCell(page, 9))).toEqual(["Marco", "Laura"]);
   });
 
   test("CA-7: con Miele solo la pizza del 26 ha un puntino", async ({

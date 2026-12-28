@@ -73,7 +73,7 @@ Lo usano A20, A21, A22 e A23.
 | `.accesso-cornice__scena`  | `aria-hidden="true"` con tutto il contenuto, frase compresa (R CA-2). `position: sticky; top: 0; block-size: 100dvh`: resta ferma se la metà destra scorre. Fondo `--color-scena-accesso`; dentro `TodayScene shape="accesso"` (§2.3), il velo, il testo.                                             |
 | Velo                       | `::after` dal 55 % dell'altezza al fondo, gradiente verticale da trasparente a `--color-velo-scena`. È nella tavola (le colline scure in basso) e tiene leggibile il testo: non è decorativo.                                                                                                         |
 | `.accesso-cornice__testo`  | In basso a sinistra: `inset-inline-start: var(--space-12)`, `inset-block-end: var(--space-12)`, `max-inline-size: calc(var(--size-dialogo) + var(--space-12))` (448).                                                                                                                                 |
-| Marchio                    | `Brand mark="barra"` con la scritta, colori `--color-logo-*-notte`, scritta `--color-latte`, alto 26. Non è un link.                                                                                                                                                                                  |
+| Marchio                    | `Brand mark="barra"` con la scritta, colori `--color-logo-*-notte`, scritta `--color-latte`. Misure in §2.2.1: sono del solo accesso. Non è un link.                                                                                                                                                  |
 | Frase                      | `p`, `--space-6` sotto il marchio, 700 `--text-titolo-accesso-*`, `--color-latte`. Va a capo dove lo dice il testo («La casa,» / «in un posto solo.», due `span` a blocco).                                                                                                                           |
 | Riga sotto                 | `p`, `--space-4` sotto, 400 `--text-sottotitolo-*`, `--color-latte-2`.                                                                                                                                                                                                                                |
 | `.accesso-cornice__modulo` | Fondo `--color-carta`. Gruppo `.accesso-cornice__gruppo` largo `min(var(--size-modulo-accesso), 100% - 2 * var(--space-8))`, centrato nei due sensi (`margin: auto`), `padding-block: var(--space-12)`. Se è più alto della finestra la metà destra scorre e il gruppo parte da `--space-12` in alto. |
@@ -83,6 +83,19 @@ Tra 900 e 1279 px le due metà si stringono insieme; il gruppo resta largo 384 f
 **Fino a 899 px:** `variant="entrata"` diventa `.entrata` (§3.1), `variant="pagina"` diventa `.accesso-pagina` (§5.1). La scena non c'è.
 
 **Movimento al computer:** passando da una pagina della cornice all'altra, il gruppo di destra e il testo della scena cambiano in dissolvenza (`--durata-rapida`); la scena resta ferma. Con il movimento ridotto il cambio è netto.
+
+#### 2.2.1 Marchio dell'accesso (telefono e computer)
+
+Misurato sulle tavole `telefono/avvio/accesso-con-l-entrata.png` e `computer/accesso/01-accesso.png`. «Alto 26» è l'altezza **del segno disegnato**, non di un riquadro che lo contiene. La barra intera (`.marchio__intero`, 123,74 × 26) ha il segno alto 18 e non va usata qui: ingrandirla tutta non basta, perché nelle tavole segno e scritta hanno un rapporto diverso.
+
+| Parte   | Misura                                                         | Come                                                                                                                           |
+| ------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Segno   | alto 26, largo 25                                              | `.marchio__segno` (viewBox `15.5 14.5 65 67`, già senza margini), `height: calc(var(--size-icona-l) + var(--space-half))`      |
+| Spazio  | 16                                                             | `gap: var(--space-4)`                                                                                                          |
+| Scritta | alta 20, larga 98                                              | i soli tracciati delle lettere in un SVG con `viewBox="36.52 5.3 87.02 17.73"`, `height: var(--space-5)`, `fill: currentColor` |
+| Gruppo  | largo circa 140 (139,4), alto 26, allineato a sinistra e sotto | `display: flex; align-items: flex-end; justify-content: flex-start`: il fondo delle lettere scende quanto il fondo del segno   |
+
+Vale per `.entrata__marchio` e `.accesso-cornice__marchio` (quest'ultimo anche nelle altre pagine della cornice al computer). Barra laterale, pagine di sistema, manutenzione e splash non cambiano. Il disegno dell'entrata (§3.1) anima i tracciati del segno. Nessun token nuovo.
 
 ### 2.3 Scena dell'accesso (`TodayScene shape="accesso"`)
 
@@ -124,7 +137,7 @@ Esempio: «Manda di nuovo la mail · Puoi chiederla tra 40 secondi». È una `Li
 
 | Parte                     | Misure (390 × 844)                                                                                                                                                                                                                                                                                            |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Testa `.entrata__testa`   | `.tema-notte`, fondo `--color-notte`. `padding-block-start: calc(var(--space-16) + var(--space-1) + var(--space-half) + var(--area-sicura-alto))` (70, come A22), `padding-inline: var(--space-6)`. Marchio come §2.2, alto 26.                                                                               |
+| Testa `.entrata__testa`   | `.tema-notte`, fondo `--color-notte`. `padding-block-start: calc(var(--space-16) + var(--space-1) + var(--space-half) + var(--area-sicura-alto))` (70, come A22), `padding-inline: var(--space-6)`. Marchio come §2.2.1.                                                                                      |
 | Frase `h1`                | `--space-8` sotto il marchio, 700 `--text-titolo-entrata-*`, tracking `--text-titolo-accesso-tracking`, `--color-latte`, due righe.                                                                                                                                                                           |
 | Foglio `.entrata__foglio` | `--space-6` sotto la frase (a 234). Fondo `--color-carta`, raggio in alto `--radius-capsula` (28, misurato), `padding: var(--space-6) var(--space-6) calc(var(--space-4) + var(--area-sicura-basso))`; arriva in fondo alla finestra. Disposto in colonna.                                                    |
 | Avviso                    | Se c'è (§3.3), è il primo elemento del foglio, `--space-4` sopra i campi.                                                                                                                                                                                                                                     |

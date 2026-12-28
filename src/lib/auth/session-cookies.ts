@@ -11,6 +11,10 @@ import {
   clearLinkResultOptions,
   linkCookieBaseOptions,
 } from "@/lib/calendar-sync/link-cookie";
+import {
+  AFTER_CONFIRM_COOKIE_NAME,
+  clearAfterConfirmCookieOptions,
+} from "./after-confirm";
 import { SHARED_DEVICE_COOKIE } from "./shared-device";
 import { clearLinkAddressCookie } from "./link-address-cookie";
 import {
@@ -61,7 +65,7 @@ export function clearSessionCookies(
  * Complete list of what the sign-out deletes (with `clearSessionCookies` and
  * `clearAppearanceCookie`): `sb-*-auth-token*` and the code verifier, the
  * link address, the appearance, `familynest_invito`, `familynest_recupero`,
- * `fn-calendar-oauth`, `fn-calendar-link`.
+ * `fn-dopo-conferma`, `fn-calendar-oauth`, `fn-calendar-link`.
  */
 export function clearPersonCookies(
   response: NextResponse,
@@ -76,6 +80,11 @@ export function clearPersonCookies(
     RECOVERY_COOKIE_NAME,
     "",
     clearRecoveryCookieOptions(origin),
+  );
+  response.cookies.set(
+    AFTER_CONFIRM_COOKIE_NAME,
+    "",
+    clearAfterConfirmCookieOptions(origin),
   );
   response.cookies.set(OAUTH_COOKIE, "", {
     ...linkCookieBaseOptions(origin),

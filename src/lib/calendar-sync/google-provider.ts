@@ -40,7 +40,7 @@ import {
  * outside (keys, `fetch`, `sleep`, `now`) and imports neither `server-only` nor
  * the environment, so the tests load it in Node with simulated answers.
  *
- * Minimum permissions: the list of calendars (read only) and the events.
+ * Minimum permissions, both read only: the list of calendars and the events.
  * Only the fields of `ProviderEvent` are asked for and copied: description,
  * guests, organiser and links never enter the result.
  */
@@ -52,7 +52,7 @@ const API = "https://www.googleapis.com/calendar/v3";
 
 const SCOPE_CALENDAR_LIST =
   "https://www.googleapis.com/auth/calendar.calendarlist.readonly";
-const SCOPE_EVENTS = "https://www.googleapis.com/auth/calendar.events";
+const SCOPE_EVENTS = "https://www.googleapis.com/auth/calendar.events.readonly";
 export const GOOGLE_SCOPE = `openid email ${SCOPE_CALENDAR_LIST} ${SCOPE_EVENTS}`;
 
 const EVENT_FIELDS =

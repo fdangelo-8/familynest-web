@@ -140,6 +140,14 @@ test.beforeEach(() => {
   test.setTimeout(150_000);
 });
 
+// These are the references of the phone shape (A5). From 900 px the page is the
+// one of the computer (A4c #671): the desktop project stays one pixel under.
+test.beforeEach(async ({ page }, info) => {
+  if (info.project.name === "desktop") {
+    await page.setViewportSize({ width: 899, height: 800 });
+  }
+});
+
 const filter = (page: Page) => page.getByRole("group", { name: "Chi vedi" });
 const person = (page: Page, name: string) =>
   filter(page).getByRole("button", { name, exact: true });
