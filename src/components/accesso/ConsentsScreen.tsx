@@ -8,7 +8,6 @@ import { Alert } from "@/components/ui/Alert/Alert";
 import { Button } from "@/components/ui/Button/Button";
 import { ConsentGroup } from "@/components/ui/ConsentGroup/ConsentGroup";
 import { TextField } from "@/components/ui/Field/Field";
-import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
 import { clearDeviceData } from "@/lib/device-data";
 import { it } from "@/lib/i18n/messages/it";
 import { createClient } from "@/lib/supabase/client";
@@ -242,9 +241,10 @@ export function ConsentsScreen({
               {pending ? t.saving : t.continue}
             </Button>
             {blocked ? (
-              <VisuallyHidden>
-                <span id={BLOCKED_ID}>{t.signUpBlocked}</span>
-              </VisuallyHidden>
+              // Read only as the description of the button.
+              <span id={BLOCKED_ID} hidden>
+                {t.signUpBlocked}
+              </span>
             ) : null}
             <ExitForm disabled={pending} />
             {fromProvider ? (

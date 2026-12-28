@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/Button/Button";
 import { ConsentGroup } from "@/components/ui/ConsentGroup/ConsentGroup";
 import { FieldGroup, TextField } from "@/components/ui/Field/Field";
 import { PasswordField } from "@/components/ui/PasswordField/PasswordField";
-import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
 import { it } from "@/lib/i18n/messages/it";
 import { createClient } from "@/lib/supabase/client";
 import { BackToAccessFooter, CheckMailView } from "./CheckMailView";
@@ -269,9 +268,10 @@ export function SignUpScreen({ versions }: { versions: LegalVersions }) {
               {pending ? t.signingUp : t.signUp}
             </Button>
             {blocked ? (
-              <VisuallyHidden>
-                <span id={BLOCKED_ID}>{t.signUpBlocked}</span>
-              </VisuallyHidden>
+              // Read only as the description of the button.
+              <span id={BLOCKED_ID} hidden>
+                {t.signUpBlocked}
+              </span>
             ) : null}
             <p className="accesso-torna accesso-solo-computer">
               <Button variant="link" href="/accesso">
