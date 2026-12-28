@@ -274,11 +274,12 @@ export async function chooseLens(page: Page, which: "Io" | "Nest") {
  * a native navigation (LEZIONI).
  */
 export async function hydrated(page: Page) {
-  const height = page.viewportSize()?.height ?? 0;
-  if (isMobileProject() || height < 600) {
-    // No lens in the phone shape (A4, CA-39; also a window under 600 px of
-    // height): hydration is proved on the switcher of the views, which every
-    // page of the calendar has.
+  const size = page.viewportSize();
+  const phoneShape = !!size && (size.width < 900 || size.height < 600);
+  if (isMobileProject() || phoneShape) {
+    // No lens in the phone shape (A4, CA-39; also a desktop window under
+    // 900 x 600): hydration is proved on the switcher of the views, which
+    // every page of the calendar has.
     await waitHydrated(viewGroup(page));
     return;
   }

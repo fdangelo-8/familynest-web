@@ -65,11 +65,11 @@ test.describe("percorso: aggiungo, ritrovo, modifico, elimino", () => {
   });
 
   // The journey goes through the day and the detail page of the phone shape:
-  // on the desktop project the window is too low for the computer views of
-  // A4c (#671), where the day has columns and the detail opens in a panel.
+  // on the desktop project the window is narrower than 900 px, since the
+  // computer views of A4c (#671) have columns for the day and a panel.
   test.beforeEach(async ({ page }, info) => {
     if (info.project.name === "desktop") {
-      await page.setViewportSize({ width: 1280, height: 599 });
+      await page.setViewportSize({ width: 899, height: 844 });
     }
   });
 
