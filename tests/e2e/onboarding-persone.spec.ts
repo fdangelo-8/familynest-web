@@ -199,7 +199,8 @@ for (const kind of ["Animale", "Figlio o figlia"] as const) {
           "Ada",
         ]);
 
-        await add.getByRole("radio", { name: "Salvia", exact: true }).click();
+        // «Menta» is the name of the colour `salvia`.
+        await add.getByRole("radio", { name: "Menta", exact: true }).click();
         await add
           .getByRole("button", { name: "Aggiungi", exact: true })
           .click();
