@@ -1,7 +1,10 @@
 import { expect, test, type CDPSession, type Page } from "@playwright/test";
 import {
+  PASSWORD as ACCOUNT_PASSWORD,
   RATE_LIMIT,
+  admin,
   alertWith,
+  newAddress,
   createPasswordUser,
   keysConfigured,
   keysSkipReason,
@@ -446,6 +449,35 @@ test.describe("accesso con mail e password: nuova password", () => {
       await shot(page, "nuova-password-corta.png");
     } finally {
       await user.remove();
+    }
+  });
+});
+
+// ------------------------------------------------------------------ Consensi
+// A person without consents: created here, `createPasswordUser` gives them.
+
+test.describe("accesso: consensi mancanti", () => {
+  test("consensi: stato normale", async ({ page }) => {
+    test.skip(!keysConfigured(), keysSkipReason);
+    const email = newAddress("consensi");
+    const { data, error } = await admin().auth.admin.createUser({
+      email,
+      password: ACCOUNT_PASSWORD,
+      email_confirm: true,
+      app_metadata: { familynest_test_user: true },
+    });
+    expect(error).toBeNull();
+    try {
+      await page.goto("/accesso");
+      await submitMailForm(
+        page,
+        { mode: "Entra", email, password: ACCOUNT_PASSWORD },
+        () => expect(page).toHaveURL(/\/accesso\/consensi/, { timeout: 5000 }),
+      );
+      await expect(heading(page, "Ancora un passo")).toBeVisible();
+      await shot(page, "consensi.png");
+    } finally {
+      await admin().auth.admin.deleteUser(data.user!.id);
     }
   });
 });
