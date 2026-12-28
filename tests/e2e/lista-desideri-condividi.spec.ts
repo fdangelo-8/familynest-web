@@ -276,7 +276,7 @@ test.describe("condividere e spegnere il link", () => {
     });
   });
 
-  test("CA-2, CA-19 (#32 CA-38): spegnere l'interruttore non chiede conferma, chiude il link, lascia le prenotazioni e il vecchio indirizzo non è più attivo", async ({
+  test("CA-2, CA-19, #548 CA-32 (#32 CA-38): spegnere l'interruttore non chiede conferma, chiude il link, lascia le prenotazioni e il vecchio indirizzo non è più attivo", async ({
     page,
     browser,
     baseURL,
@@ -316,7 +316,7 @@ test.describe("condividere e spegnere il link", () => {
     });
   });
 
-  test("CA-19 (#32 CA-39): riacceso, il link ha un codice nuovo e il vecchio resta non attivo", async ({
+  test("CA-19, #548 CA-32 (#32 CA-39): riacceso, il link ha un codice nuovo e il vecchio resta non attivo", async ({
     page,
     browser,
     baseURL,
