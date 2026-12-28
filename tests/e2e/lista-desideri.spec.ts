@@ -5,14 +5,13 @@ import {
   IDEAS,
   anonClient,
   createList,
-  disableButton,
   insertIdea,
   insertLink,
   ideasOfNest,
   listPath,
   nextDecember14,
   seedList,
-  shareBlock,
+  shareButton,
 } from "../fixtures/desideri";
 import {
   LOAD_ERROR,
@@ -279,7 +278,8 @@ test.describe("contenuto della lista", () => {
     });
   });
 
-  test("CA-14: Nico senza data di nascita: nessun «Condividi» e il blocco dice che serve la data", async ({
+  // #1013: senza data di nascita il link di Natale si può creare.
+  test("CA-14: Nico senza data di nascita ha «Condividi»", async ({
     page,
     baseURL,
   }) => {
@@ -296,18 +296,13 @@ test.describe("contenuto della lista", () => {
         await ctx.nest.signIn(page, baseURL, "Ugo");
         await page.goto(listPath(ctx.nico));
         await expect(h1(page)).toHaveText("I desideri di Nico");
-        await expect(shareBlock(page)).toContainText(
-          "Per condividere serve la data del compleanno.",
-        );
-        await expect(
-          page.getByRole("button", { name: /^Condividi/ }),
-        ).toHaveCount(0);
+        await expect(shareButton(page)).toBeVisible();
       },
       { Nico: "" },
     );
   });
 
-  test("CA-18: senza idee ma con un link attivo c'è il riquadro vuoto e il blocco con «Disattiva il link»", async ({
+  test("CA-18: senza idee ma con un link attivo c'è il riquadro vuoto e «Condividi»", async ({
     page,
     baseURL,
   }) => {
@@ -319,7 +314,7 @@ test.describe("contenuto della lista", () => {
       await ctx.nest.signIn(page, baseURL, "Ugo");
       await page.goto(listPath(ctx.mia));
       await expect(page.getByText("Ancora nessuna idea")).toBeVisible();
-      await expect(disableButton(page)).toBeVisible();
+      await expect(shareButton(page)).toBeVisible();
     });
   });
 

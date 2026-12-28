@@ -15112,10 +15112,6 @@ a.riquadro-casa__testo::before {
   line-height: var(--text-titolo-barra-line);
   font-weight: var(--weight-pieno);
 }
-/* Il blocco del link resta sotto le idee finché arriva il foglio della parte 4 */
-.lista-desideri__condivisione {
-  margin-top: var(--space-8);
-}
 /* Scheletro: la testa con il cerchio da 56 e due barre, le tre pillole */
 .lista-desideri__scheletro-testa {
   display: grid;
@@ -17432,4 +17428,64 @@ a.corsie__scheda[aria-current="true"] {
 }
 .calendario-computer .linea-adesso::before {
   background: var(--color-adesso);
+}
+
+/* =========================================================
+   LISTE DESIDERI · foglio «Condividi» (A15 parte 4, #1013)
+   `cb1-26` e tavola 03 del computer.
+   ========================================================= */
+.condividi-lista__testo {
+  margin: var(--space-0);
+  font-size: var(--text-piccolo-size);
+  line-height: var(--text-piccolo-line);
+  color: var(--color-inchiostro-2);
+}
+/* Le tre righe non hanno fili; titolo 16/22 e sotto 14/20 come le righe degli
+   altri fogli (#786): icona 24 + 20, in alto; 24 px da un testo all'altro */
+.condividi-lista__righe > .riga-lista + .riga-lista {
+  border-top: 0;
+  box-shadow: none;
+}
+.condividi-lista__righe {
+  margin-block: calc(-1 * var(--space-2)) var(--space-0);
+}
+.condividi-lista__righe .riga-lista--2 {
+  gap: var(--space-5);
+  padding-block: var(--space-3);
+}
+/* Sul telefono la frase sta a 28 px dal filo della testata (`cb1-26`) */
+.foglio .condividi-lista__testo:first-child {
+  margin-top: var(--space-5);
+}
+.foglio .condividi-lista__testo:last-child {
+  margin-bottom: var(--space-2);
+}
+.condividi-lista__righe .riga-lista__icona {
+  align-self: flex-start;
+}
+.condividi-lista__righe .riga-lista--2 .riga-lista__titolo {
+  font-size: var(--text-controllo-size);
+  line-height: var(--text-controllo-line);
+}
+.condividi-lista__righe .riga-lista--2 .riga-lista__info {
+  font-size: var(--text-piccolo-size);
+  line-height: var(--text-piccolo-line);
+}
+/* Nella finestra tra una riga e l'altra ci sono 24 px in più, l'icona ha 44 px
+   fino al testo e la frase finale 32 px sopra (tavola 03) */
+.modale .condividi-lista__righe {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+  margin-block-end: var(--space-2);
+}
+.modale .condividi-lista__righe .riga-lista--2 {
+  gap: var(--size-tocco);
+  min-height: var(--space-0);
+  padding-block: var(--space-2);
+}
+/* Interruttore che non si può usare ora ma resta raggiungibile */
+.toggle[aria-disabled="true"] {
+  opacity: var(--opacity-disabilitato);
+  cursor: not-allowed;
 }

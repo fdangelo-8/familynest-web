@@ -1,12 +1,11 @@
 import type { MemberColor } from "@/components/ui/Avatar/Avatar";
 import type { IconName } from "@/components/ui/Icon/Icon";
-import { DEFAULT_LOCALE, LOCALE_TAGS, plural, t } from "@/lib/i18n";
+import { DEFAULT_LOCALE, LOCALE_TAGS, t } from "@/lib/i18n";
 import { nextBirthday, nextChristmas } from "@/components/liste-desideri/model";
 import {
   dayAndMonth,
   formatMonthName,
   formatWeekdayLower,
-  toDayKey,
 } from "@/lib/datetime";
 import { it } from "./messages/it";
 
@@ -58,15 +57,16 @@ export type WishlistData = {
   authors: Record<string, string>;
   /** The member of who is looking, or null */
   meId: string | null;
-  /** `expires_at` of the active link (not disabled, not expired), or null */
-  activeLinkExpiresAt: string | null;
   /**
-   * The latest link when none is active: it ran out (`expired`) or was turned
-   * off (`disabled`). `null` when there was never a link or one is active.
+   * Occasion of the active link (not disabled, not expired), or null when no
+   * link works now. The code of the link is never read with the list.
    */
-  endedLink: { kind: "expired" | "disabled"; expiresAt: string } | null;
+  linkOccasion: LinkOccasion | null;
   readAt: Date;
 };
+
+/** A link is always for a day: «Senza occasione» is never the one of a link. */
+export type LinkOccasion = Exclude<Occasion, "none">;
 
 /** `14 dicembre`: day and month, never the year. */
 export function dayAndMonthName(day: number, month: number): string {
@@ -277,56 +277,23 @@ export function ideaIcon(title: string): IconName {
   return "star";
 }
 
-export type ShareView =
-  | { kind: "none" }
-  | {
-      kind: "expired";
-      /** «Era attivo fino al 15 dicembre» */
-      until: string;
-    }
-  | { kind: "disabled" }
-  | { kind: "no-birth" }
-  | {
-      kind: "active";
-      /** «Attivo fino al 15 dicembre» */
-      until: string;
-      /** «2 regali già presi» */
-      taken: string;
-    };
-
-/** Plural of «regalo già preso» for the block of the link. */
-function takenText(count: number): string {
-  return plural(it.taken, count);
+/**
+ * The occasion a link gets when it is turned on from `chosen` (#548 §4): the
+ * pill itself, and for «Senza occasione» the nearest of the two, as
+ * `share_wishlist(…, 'none')` does (`pills` are in that order; without a birth
+ * date it is Christmas).
+ */
+export function newLinkOccasion(
+  chosen: Occasion,
+  pills: readonly Pill[],
+): LinkOccasion {
+  const occasion = chosen === "none" ? defaultOccasion(pills) : chosen;
+  return occasion === "birthday" ? "birthday" : "christmas";
 }
 
-/** What the block of the link says (#32 §3.3, kept until A15 part 4). */
-export function shareView(data: WishlistData): ShareView {
-  if (data.activeLinkExpiresAt) {
-    const expires = new Date(data.activeLinkExpiresAt);
-    // The link works until the day before the expiry (midnight of Rome).
-    const lastDay = new Date(expires.getTime() - 1);
-    const taken = data.items.filter((item) => item.reserved).length;
-    return {
-      kind: "active",
-      until: t(it.activeUntil, { date: dayAndMonth(lastDay, data.readAt) }),
-      taken: takenText(taken),
-    };
-  }
-  if (
-    !data.child.birthDate ||
-    !nextBirthday(data.child.birthDate, toDayKey(data.readAt))
-  ) {
-    return { kind: "no-birth" };
-  }
-  if (data.endedLink?.kind === "disabled") return { kind: "disabled" };
-  if (data.endedLink?.kind === "expired") {
-    const lastDay = new Date(new Date(data.endedLink.expiresAt).getTime() - 1);
-    return {
-      kind: "expired",
-      until: t(it.endedUntil, { date: dayAndMonth(lastDay, data.readAt) }),
-    };
-  }
-  return { kind: "none" };
+/** «Natale» or «Compleanno»: the occasion of a link, as the sheet names it. */
+export function linkOccasionName(occasion: LinkOccasion): string {
+  return occasion === "christmas" ? it.pillChristmas : it.subBirthday;
 }
 
 /** Spaces at the ends removed and runs of spaces made one, as in the database. */

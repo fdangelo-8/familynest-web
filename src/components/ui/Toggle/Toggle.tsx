@@ -13,6 +13,11 @@ export type ToggleProps = {
   disabled?: boolean;
   /** Saving in progress (`aria-busy`): no style of its own, a second tap is the page's to ignore */
   busy?: boolean;
+  /**
+   * Cannot be used now but stays reachable by the keyboard (`aria-disabled`,
+   * not `disabled`, so the focus is not lost): taps do nothing
+   */
+  inactive?: boolean;
   className?: string;
   "data-testid"?: string;
 };
@@ -23,6 +28,7 @@ export function Toggle({
   onChange,
   disabled,
   busy,
+  inactive,
   className,
   "aria-label": ariaLabel,
   "aria-describedby": describedBy,
@@ -36,9 +42,10 @@ export function Toggle({
       aria-label={ariaLabel}
       aria-describedby={describedBy}
       aria-busy={busy || undefined}
+      aria-disabled={inactive || undefined}
       disabled={disabled}
       className={cx("toggle", className)}
-      onClick={() => onChange(!checked)}
+      onClick={inactive ? undefined : () => onChange(!checked)}
       data-testid={testId}
     />
   );

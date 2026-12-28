@@ -250,6 +250,7 @@ export function PublicWishlistPage({ code }: { code: string }) {
               <GiveSheet
                 itemTitle={giving.title}
                 childName={state.wishlist.childName}
+                occasion={state.wishlist.occasion}
                 initialName={getSavedGiverName()}
                 onClose={() => setGiving(null)}
                 onGive={(name) => give(giving, state.wishlist.childName, name)}
@@ -293,7 +294,10 @@ function Content({
     <>
       <Avatar name={childName} color={childColor} size="xl" nameShown />
       <h1 className="t-titolo-pagina" tabIndex={-1}>
-        Il compleanno di {childName}
+        {wishlist.occasion === "christmas"
+          ? "Il Natale di "
+          : "Il compleanno di "}
+        {childName}
       </h1>
       <p className="t-corpo t-secondario">
         {day}. Qui ci sono le idee regalo: scegline una e segna «Lo regalo io»,

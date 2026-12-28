@@ -467,20 +467,44 @@ export const addDialog = (page: Page): Locator =>
 export const editDialog = (page: Page): Locator =>
   page.getByRole("dialog", { name: "Modifica l'idea", exact: true });
 export const copyDialog = (page: Page): Locator =>
-  page.getByRole("dialog", { name: "Copia il link", exact: true });
+  page.getByRole("dialog", { name: "Il link della lista", exact: true });
 export const confirmDialog = (page: Page, title: string): Locator =>
   page.getByRole("alertdialog", { name: title, exact: true });
 
-export const shareBlock = (page: Page): Locator =>
-  page.locator(".scheda--scura");
 /** «Condividi» (390) or «Condividi la lista» (1280): both named «Condividi la lista». */
 export const shareButton = (page: Page): Locator =>
   page.getByRole("button", { name: "Condividi la lista", exact: true });
-export const disableButton = (page: Page): Locator =>
-  shareBlock(page).getByRole("button", {
-    name: "Disattiva il link",
-    exact: true,
-  });
+
+// The sheet «Condividi» (A15 part 4, #1013)
+export const shareDialog = (page: Page, name: string): Locator =>
+  page.getByRole("dialog", { name: `Condividi la lista di ${name}` });
+export const linkSwitch = (sheet: Locator): Locator =>
+  sheet.getByRole("switch", { name: "Link acceso", exact: true });
+export const copyLinkButton = (sheet: Locator): Locator =>
+  sheet.getByRole("button", { name: "Copia il link", exact: true });
+
+/** Opens the sheet «Condividi» from the list. */
+export async function openShare(page: Page, name: string): Promise<Locator> {
+  await shareButton(page).click();
+  const sheet = shareDialog(page, name);
+  await expect(sheet).toBeVisible();
+  return sheet;
+}
+
+/** The X of the sheet «Condividi». */
+export async function closeShare(sheet: Locator) {
+  await sheet.getByRole("button", { name: "Chiudi", exact: true }).click();
+  await expect(sheet).toBeHidden();
+}
+
+/** Chooses the pill «Compleanno, …» of the list: a new link is for it. */
+export async function chooseBirthday(page: Page) {
+  const pill = page
+    .getByRole("main")
+    .getByRole("button", { name: /^Compleanno/ });
+  await pill.click();
+  await expect(pill).toHaveAttribute("aria-pressed", "true");
+}
 
 /** The rows of the ideas of the chosen occasion (A15 part 2). */
 export const ideaRows = (page: Page): Locator =>
