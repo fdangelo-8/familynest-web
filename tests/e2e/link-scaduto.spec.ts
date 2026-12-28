@@ -100,7 +100,7 @@ test.describe("link scaduto: password e conferma", () => {
         },
         () =>
           expect(
-            page.getByRole("heading", { level: 1, name: "Ti abbiamo scritto" }),
+            page.getByRole("heading", { level: 1, name: "Guarda la posta" }),
           ).toBeVisible({ timeout: 8000 }),
       );
       const cookie = await addressCookie(page);
@@ -245,7 +245,10 @@ test.describe("link scaduto: password e conferma", () => {
         { mode: "Registrati", email: address, password: "pw-di-prova-7931" },
         () =>
           expect(
-            page.getByRole("heading", { level: 1, name: "Controlla la posta" }),
+            page.getByRole("heading", {
+              level: 1,
+              name: "Conferma la tua mail",
+            }),
           ).toBeVisible({ timeout: 10_000 }),
       );
       await waitForMails(address);

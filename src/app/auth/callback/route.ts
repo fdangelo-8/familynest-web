@@ -1,4 +1,11 @@
+import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
+import {
+  AFTER_CONFIRM_COOKIE_NAME,
+  AFTER_CONFIRM_PASSWORD,
+  afterConfirmCookieOptions,
+  clearAfterConfirmCookieOptions,
+} from "@/lib/auth/after-confirm";
 import { resolveDestination } from "@/lib/auth/destination";
 import {
   LINK_ADDRESS_COOKIE_NAME,
@@ -113,12 +120,29 @@ export async function GET(request: NextRequest) {
       if (safeNext) confirmed.searchParams.set("next", safeNext);
       destination = `${confirmed.pathname}${confirmed.search}`;
     } else {
+      // A sign-in with a provider never inherits the step of a confirmation.
+      (await cookies()).set(
+        AFTER_CONFIRM_COOKIE_NAME,
+        "",
+        clearAfterConfirmCookieOptions(origin),
+      );
       destination = await resolveDestination(
         supabase,
         searchParams.get("next"),
+        { checkConsents: true },
       );
     }
     const response = NextResponse.redirect(new URL(destination, origin), 303);
+    if (mailKind === "conferma") {
+      response.cookies.set(
+        AFTER_CONFIRM_COOKIE_NAME,
+        AFTER_CONFIRM_PASSWORD,
+        cookieOptionsFor(
+          afterConfirmCookieOptions(origin),
+          isSharedDevice(request.cookies),
+        ),
+      );
+    }
     // A confirmation must not leave an open recovery behind.
     if (mailKind === "conferma" && request.cookies.has(RECOVERY_COOKIE_NAME)) {
       response.cookies.set(

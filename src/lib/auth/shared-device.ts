@@ -43,6 +43,18 @@ export function isSharedDevice(store?: CookieReader): boolean {
   }
 }
 
+/**
+ * Writes the choice of the sign-in page, before the session is created, so the
+ * cookies of the session are already born right. Browser only. On: a session
+ * cookie (no expiry); off: the cookie is removed.
+ */
+export function writeSharedDeviceChoice(shared: boolean): void {
+  const secure = window.location.protocol === "https:" ? "; Secure" : "";
+  const value = shared ? SHARED_DEVICE_VALUE : "";
+  const expiry = shared ? "" : "; Max-Age=0";
+  document.cookie = `${SHARED_DEVICE_COOKIE}=${value}; Path=/; SameSite=Lax${secure}${expiry}`;
+}
+
 type WithExpiry = { maxAge?: number; expires?: Date | string | number };
 
 /**

@@ -26,13 +26,16 @@ const LETTERING_2 =
  * lettering (full bar) and the sign alone (bar of icons); CSS shows one of the
  * two. `mark="pila"` is the sign above the written name, for the splash (#507):
  * the two strokes can draw themselves, and the name is a block of its own that
- * the splash shows after them. None is a link and none takes the focus.
+ * the splash shows after them. `mark="accesso"` is the mark of the access pages
+ * (A20 #553, spec §2.2.1): the sign and the letters are two drawings, because
+ * their ratio is not the one of the full bar. None is a link and none takes
+ * the focus.
  */
 export function Brand({
   mark,
   draw = false,
 }: {
-  mark?: "barra" | "pila";
+  mark?: "barra" | "pila" | "accesso";
   /**
    * The two strokes get `pathLength="101"` so the entrance of the access page
    * can draw them (#903). Only that entrance asks: the other marks stay as
@@ -68,6 +71,86 @@ export function Brand({
       </span>
     );
   }
+  const lettering = draw ? (
+    // Sign-in page on the phone: the same lettering as real text in Figtree,
+    // so the written mark stays readable as «family» (400) and «nest» (700)
+    // (#502). Positions and sizes are those of the drawing, in its units.
+    <>
+      <text
+        className="marchio__lettere marchio__famiglia"
+        x="36.5"
+        y="19"
+        fontSize="18.6"
+        textLength="50.1"
+        lengthAdjust="spacingAndGlyphs"
+      >
+        {BRAND.wordmark.family}
+      </text>
+      <text
+        className="marchio__lettere marchio__nido"
+        x="87.2"
+        y="19"
+        fontSize="18.6"
+        textLength="36.4"
+        lengthAdjust="spacingAndGlyphs"
+      >
+        {BRAND.wordmark.nest}
+      </text>
+    </>
+  ) : (
+    <>
+      <path className="marchio__lettere" d={LETTERING_1} />
+      <path className="marchio__lettere" d={LETTERING_2} />
+    </>
+  );
+  if (mark === "accesso") {
+    return (
+      <span
+        className="marchio marchio--accesso"
+        role="img"
+        aria-label={BRAND.full}
+      >
+        {/* The group in the units of the spec, one per pixel: 139.4 × 26, the
+            sign 25.22 wide, 16 of space, the letters 98.18 × 20 at the bottom */}
+        <svg
+          className="marchio__intero"
+          viewBox="0 0 139.4 26"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <svg
+            className="marchio__segno"
+            x="0"
+            y="0"
+            width="25.22"
+            height="26"
+            viewBox="15.5 14.5 65 67"
+          >
+            <path
+              className="marchio__tetto"
+              d={SIGN_ROOF}
+              pathLength={length}
+            />
+            <path
+              className="marchio__secondo"
+              d={SIGN_SECOND}
+              pathLength={length}
+            />
+          </svg>
+          <svg
+            className="marchio__parole"
+            x="41.22"
+            y="6"
+            width="98.18"
+            height="20"
+            viewBox="36.52 5.3 87.02 17.73"
+          >
+            {lettering}
+          </svg>
+        </svg>
+      </span>
+    );
+  }
   if (mark === "barra") {
     return (
       <span
@@ -93,8 +176,7 @@ export function Brand({
               pathLength={length}
             />
           </g>
-          <path className="marchio__lettere" d={LETTERING_1} />
-          <path className="marchio__lettere" d={LETTERING_2} />
+          {lettering}
         </svg>
         <svg
           className="marchio__segno"

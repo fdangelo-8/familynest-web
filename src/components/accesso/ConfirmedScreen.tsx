@@ -2,11 +2,16 @@
 
 import { useRouter } from "next/navigation";
 import { startTransition, useState } from "react";
-import { Alert } from "@/components/ui/Alert/Alert";
+import { AccessFrame } from "@/components/ui/AccessFrame/AccessFrame";
 import { Button } from "@/components/ui/Button/Button";
+import { Icon } from "@/components/ui/Icon/Icon";
 import { AccountSentence, SignOutLink } from "./AccountLine";
-import { AuthLayout, Intro } from "./AuthLayout";
 import { ClearRecentSearches } from "./ClearRecentSearches";
+import { NetworkNotice } from "./Notices";
+import { HOME_PHRASE } from "./phrases";
+import { it } from "@/lib/i18n/messages/it";
+
+const t = it.accessoA20;
 
 /**
  * `/accesso/mail-confermata`: the address is confirmed and the person is in.
@@ -22,32 +27,35 @@ export function ConfirmedScreen({
 }) {
   const [leaving, setLeaving] = useState(false);
   return (
-    <>
+    <main>
       <ClearRecentSearches />
-      <AuthLayout
-        back={null}
-        intro={
-          <Intro eyebrow="Accesso con la mail" title="Mail confermata">
-            <AccountSentence email={email} />
-          </Intro>
-        }
-        body={null}
-        actions={
-          <>
-            <Button
-              variant="primary"
-              href={destination}
-              full
-              inactive={leaving}
-              data-testid="mail-confermata-continua"
-            >
-              Continua
-            </Button>
-            <SignOutLink onPendingChange={setLeaving} />
-          </>
-        }
-      />
-    </>
+      <AccessFrame phrase={HOME_PHRASE}>
+        <Icon
+          name="circle-check"
+          size="xl"
+          className="accesso-icona accesso-icona--ok"
+        />
+        <h1 className="accesso-titolo accesso-titolo--icona t-titolo-pagina">
+          {t.confirmedTitle}
+        </h1>
+        <p className="accesso-testo accesso-testo--vista">
+          <AccountSentence email={email} />
+        </p>
+        <Button
+          variant="primary"
+          href={destination}
+          full
+          inactive={leaving}
+          data-testid="mail-confermata-continua"
+          className="accesso-invio"
+        >
+          {t.continue}
+        </Button>
+        <div className="accesso-non-tu">
+          <SignOutLink onPendingChange={setLeaving} />
+        </div>
+      </AccessFrame>
+    </main>
   );
 }
 
@@ -57,6 +65,7 @@ export function ConfirmedError() {
   const [retrying, setRetrying] = useState(false);
 
   const retry = () => {
+    if (retrying) return;
     setRetrying(true);
     startTransition(() => {
       router.refresh();
@@ -65,24 +74,17 @@ export function ConfirmedError() {
   };
 
   return (
-    <AuthLayout
-      back={null}
-      intro={<Intro eyebrow="Accesso con la mail" title="Mail confermata" />}
-      body={
-        <Alert
-          variant="errore"
-          icon="wifi-off"
-          action={
-            <Button variant="link" loading={retrying} onClick={retry}>
-              Riprova
-            </Button>
-          }
-        >
-          Non riusciamo a caricare la pagina. Controlla la connessione e
-          riprova.
-        </Alert>
-      }
-      actions={null}
-    />
+    <main>
+      <AccessFrame phrase={HOME_PHRASE}>
+        <h1 className="accesso-titolo t-titolo-pagina">{t.confirmedTitle}</h1>
+        <div className="accesso-blocco">
+          <NetworkNotice
+            text={t.confirmedFailed}
+            onRetry={retry}
+            focus={false}
+          />
+        </div>
+      </AccessFrame>
+    </main>
   );
 }

@@ -1,31 +1,24 @@
 import type { AuthError } from "@supabase/supabase-js";
 import { checkPassword } from "@/lib/auth/password";
+import { it } from "@/lib/i18n/messages/it";
 import { buildAuthCallbackLink } from "@/lib/origin";
 
-// Texts and checks shared by the mail and password screens (#327). Texts are
-// the ones of the graphic specification, word for word.
+// Checks shared by the mail and password screens (#327, #553).
 
 const MAX_EMAIL_LENGTH = 254;
-
-export const EMAIL_INVALID =
-  "Controlla la mail: dovrebbe essere come nome@esempio.it.";
-
-export const PASSWORD_TEXT = {
-  short: "La password è troppo corta: servono almeno 8 caratteri.",
-  long: "La password è troppo lunga: al massimo 72 caratteri.",
-  weak: "Questa password è troppo facile da indovinare: scegline una più lunga.",
-} as const;
+const t = it.accessoA20;
 
 /** Trimmed address in, error text out (null = valid). */
 export function validateEmail(value: string, emptyText: string): string | null {
   if (!value) return emptyText;
-  if (value.length > MAX_EMAIL_LENGTH) return EMAIL_INVALID;
-  if (/\s/.test(value)) return EMAIL_INVALID;
+  const invalid = t.mailInvalid;
+  if (value.length > MAX_EMAIL_LENGTH) return invalid;
+  if (/\s/.test(value)) return invalid;
   const parts = value.split("@");
-  if (parts.length !== 2) return EMAIL_INVALID;
+  if (parts.length !== 2) return invalid;
   const [local, domain] = parts as [string, string];
-  if (local.length < 1) return EMAIL_INVALID;
-  if (domain.indexOf(".") < 1 || domain.endsWith(".")) return EMAIL_INVALID;
+  if (local.length < 1) return invalid;
+  if (domain.indexOf(".") < 1 || domain.endsWith(".")) return invalid;
   return null;
 }
 
@@ -38,9 +31,9 @@ export function validateNewPassword(
     case "empty":
       return emptyText;
     case "short":
-      return PASSWORD_TEXT.short;
+      return t.passwordShort;
     case "long":
-      return PASSWORD_TEXT.long;
+      return t.passwordLong;
     case "ok":
       return null;
   }
@@ -60,7 +53,13 @@ export function callbackUrl(kind: "conferma" | "password"): string {
   return buildAuthCallbackLink(window.location.origin, kind);
 }
 
-/** Plural of the wait text: «tra 1 secondo», «tra 42 secondi». */
-export function seconds(count: number): string {
-  return `${count} ${count === 1 ? "secondo" : "secondi"}`;
+/** Puts the focus on a control after the next paint (it may be re-rendering). */
+export function focusById(id: string): void {
+  window.requestAnimationFrame(() => document.getElementById(id)?.focus());
+}
+
+/** True for the two halves of the computer: 900 px wide and 600 high (D8). */
+export function isComputerShape(): boolean {
+  return window.matchMedia("(min-width: 900px) and (min-height: 600px)")
+    .matches;
 }

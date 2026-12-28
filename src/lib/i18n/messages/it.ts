@@ -195,12 +195,7 @@ export const it = {
       "Chiedi a chi ti ha mandato il link di invitarti di nuovo: dal suo {app} bastano due tocchi.",
   },
   accesso: {
-    checkMail:
-      "Se è un indirizzo nuovo, ti abbiamo mandato una mail a <b>{email}</b>. Apri il link che contiene: entri subito in {app}.",
     confirmLead: "Tocca il bottone per confermare la mail ed entrare in {app}.",
-    passwordSaved: "Nuova password salvata.",
-    forgotSent:
-      "Se <b>{email}</b> è la mail di un account {app}, ti è arrivato un link per scegliere una nuova password.",
     termsSoon:
       "Qui leggerai le regole per usare {app}. Stiamo preparando questa pagina.",
     privacySoon:
@@ -228,6 +223,139 @@ export const it = {
     resendTitle: "Manda di nuovo la mail",
     resendWait: "Puoi chiederla tra {seconds} secondi",
     resendWaitOne: "Puoi chiederla tra 1 secondo",
+  },
+  // Access pages (A20 #553): `/accesso`, «Crea il tuo account», the consents,
+  // the password pages and the pages of the mail links. `{mail}` is the address
+  // typed by the person, `<b>` = bold.
+  accessoA20: {
+    // Document titles
+    titleSignUp: "Crea il tuo account",
+    titleConsents: "Consensi",
+    titleForgot: "Password dimenticata",
+    titleNewPassword: "Nuova password",
+    // Fields
+    mail: "La tua mail",
+    password: "Password",
+    newPassword: "Nuova password",
+    name: "Il tuo nome",
+    passwordHint: "Almeno 8 caratteri",
+    // Field errors
+    mailEmptySignIn: "Scrivi la tua mail per entrare.",
+    mailEmptySignUp: "Scrivi la tua mail per registrarti.",
+    mailEmptyLink: "Scrivi la tua mail per ricevere il link.",
+    mailInvalid: "Controlla la mail: dovrebbe essere come nome@esempio.it.",
+    passwordEmptySignIn: "Scrivi la password per entrare.",
+    passwordEmptySignUp: "Scegli una password per registrarti.",
+    passwordEmptyNew: "Scrivi la nuova password.",
+    passwordEmptyChoose: "Scrivi la password.",
+    passwordShort: "Troppo corta: servono almeno 8 caratteri.",
+    passwordLong: "La password è troppo lunga: al massimo 72 caratteri.",
+    passwordWeak:
+      "Questa password è troppo facile da indovinare: scegline una più lunga.",
+    passwordSame: "È la password che usavi già: scegline una diversa.",
+    nameEmpty: "Scrivi il tuo nome.",
+    // Sign-in
+    enterTitle: "Entra",
+    enterLead: "Con la mail e la password, oppure con Apple o Google.",
+    enter: "Entra",
+    entering: "Accesso in corso",
+    forgot: "Password dimenticata?",
+    or: "oppure",
+    continueWith: "Continua con {provider}",
+    signingWith: "Accesso con {provider} in corso",
+    firstTime: "Prima volta qui?",
+    createAccount: "Crea un account",
+    invited: "Hai ricevuto un invito?",
+    openInvite: "Apri il link che ti hanno mandato",
+    noAccount: "Non hai un account?",
+    createOne: "Creane uno",
+    credentials:
+      "Mail o password non corrispondono. Riprova, oppure scegli una password nuova.",
+    tooMany: "Troppi tentativi di fila. Aspetta qualche minuto e riprova.",
+    signInFailed:
+      "Non siamo riusciti a farti entrare. Controlla la connessione e riprova.",
+    accountDeleted: "Il tuo account è stato eliminato.",
+    // Crea il tuo account
+    signUpTitle: "Crea il tuo account",
+    signUpLead:
+      "Ti mandiamo una mail per confermare l'indirizzo. Poi prepari la casa in quattro passi.",
+    signUp: "Crea account",
+    signingUp: "Creazione dell'account in corso",
+    signUpBlocked: "Per continuare servono le prime due spunte.",
+    signUpFailed:
+      "Non siamo riusciti a creare l'account. Controlla la connessione e riprova.",
+    toAccess: "Torna all'accesso",
+    // Conferma la tua mail / Guarda la posta
+    confirmTitle: "Conferma la tua mail",
+    confirmText:
+      "Ti abbiamo scritto a <b>{mail}</b>. Apri il link che trovi nella mail: torni qui e prepari la casa.",
+    changeAddress: "Cambia indirizzo",
+    spam: "Non la trovi? Guarda nella posta indesiderata.",
+    resent: "Mail rimandata: usa quella più recente.",
+    resendFailed:
+      "Non siamo riusciti a mandare la mail. Controlla la connessione e riprova.",
+    resending: "Invio della mail in corso",
+    checkTitle: "Guarda la posta",
+    checkText:
+      "Se c'è un account con <b>{mail}</b>, ti abbiamo mandato il link per scegliere una nuova password.",
+    linkResent: "Nuovo link mandato: usa quello più recente.",
+    // Password dimenticata
+    forgotTitle: "Hai dimenticato la password?",
+    forgotLead:
+      "Scrivi la mail del tuo account: ti mandiamo un link per sceglierne una nuova.",
+    sendLink: "Mandami il link",
+    sendingLink: "Invio del link in corso",
+    linkFailed:
+      "Non siamo riusciti a mandare il link. Controlla la connessione e riprova.",
+    // Nuova password
+    newTitle: "Scegli una nuova password",
+    newLead: "Vale da subito, su tutti i tuoi dispositivi.",
+    chooseTitle: "Scegli la tua password",
+    chooseLead: "Può essere quella che hai scritto creando l'account.",
+    savePassword: "Salva la password",
+    saving: "Salvataggio in corso",
+    saveFailed:
+      "Non siamo riusciti a salvare la password. Controlla la connessione e riprova.",
+    passwordSaved: "Nuova password salvata. Sei dentro come",
+    // Consensi mancanti
+    consentsTitle: "Ancora un passo",
+    consentsLead:
+      "Prima di entrare ci servono le prime due spunte. La terza è facoltativa.",
+    continue: "Continua",
+    signOut: "Esci",
+    signingOut: "Uscita in corso",
+    cleanupNote:
+      "Se esci senza continuare, cancelliamo entro 7 giorni l'account e i dati ricevuti da Apple o Google.",
+    versionChanged:
+      "Le condizioni sono appena cambiate: leggile e conferma di nuovo.",
+    consentsFailed:
+      "Non siamo riusciti a salvare. Controlla la connessione e riprova.",
+    // Scene of the computer (the second and third phrase)
+    almostTitle: "Quasi fatto.",
+    almostLead: "Scegline una che non usi altrove.",
+    // Page of the link of the mail (confirmation and new password)
+    titleConfirmLink: "Conferma dell'indirizzo",
+    linkTitle: "Conferma il tuo indirizzo",
+    linkButton: "Conferma l'indirizzo",
+    linkBusy: "Conferma in corso",
+    linkOther:
+      "Se confermi, esci da questo account ed entri con quello della mail.",
+    recoveryTitle: "Hai chiesto una nuova password",
+    recoveryLead: "Tocca il bottone per sceglierla.",
+    recoveryButton: "Scegli una nuova password",
+    recoveryBusy: "Apertura in corso",
+    recoveryOther:
+      "Se continui, esci da questo account e scegli la password di quello della mail.",
+    signedInAs: "In questo browser sei dentro con <b>{mail}</b>.",
+    stayHere: "Resta con questo account",
+    // Mail confermata, and the line of the account
+    confirmedTitle: "Mail confermata",
+    confirmedFailed:
+      "Non riusciamo a caricare la pagina. Controlla la connessione e riprova.",
+    forAccount: "Per l'account <b>{mail}</b>.",
+    notYou: "Non sei tu? Esci",
+    // «Password dimenticata», reached by a session that needs a link of the mail
+    linkNeeded: "Per continuare serve un link ricevuto per mail: chiedilo qui.",
   },
   // System pages (A23 #556, shared part #868): 404, error, maintenance and the
   // expired link. `{app}` is the product name, `{ora}` an hour, `{nome}` the

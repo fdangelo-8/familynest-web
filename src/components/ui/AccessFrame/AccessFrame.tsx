@@ -57,7 +57,7 @@ export function AccessScene({ phrase }: { phrase: AccessPhrase }) {
       <TodayScene shape="accesso" />
       <div className="accesso-cornice__testo">
         <span className="accesso-cornice__marchio">
-          <Brand mark="barra" />
+          <Brand mark="accesso" />
         </span>
         <p className="accesso-cornice__frase">
           {lines(phrase.title).map((part) => (
@@ -105,7 +105,7 @@ export function AccessFrame({
         {entrance ? (
           <div className="entrata__testa tema-notte">
             <span className="entrata__marchio">
-              <Brand mark="barra" draw />
+              <Brand mark="accesso" draw />
             </span>
             <Phrase className="entrata__frase">
               {parts.map((part) => (

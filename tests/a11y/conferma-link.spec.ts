@@ -240,7 +240,8 @@ test.describe("conferma del link · «Mail confermata» · accessibilità", () =
     await expectNoBlocking(page);
     await expectStructure(page);
     await expect(page).toHaveTitle("FamilyNest · Mail confermata");
-    await expect(page.getByText("Accesso con la mail")).toBeVisible();
+    // #553: no eyebrow above the title.
+    await expect(page.getByText("Accesso con la mail")).toHaveCount(0);
     await expect(page.getByTestId("account-attivo")).toContainText(
       "Per l'account",
     );

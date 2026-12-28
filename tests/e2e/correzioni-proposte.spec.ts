@@ -1089,14 +1089,19 @@ test.describe("punto 12: adesivo Calcetto", () => {
     await expect(page.locator(".adesivi:visible")).toHaveCount(0);
   });
 
-  test("CA-26: /accesso a 1280 px ha i quattro adesivi", async ({
+  // #553 (specifica grafica §11): on the computer the stickers of /accesso are
+  // replaced by the scene of `AccessFrame`, with its phrase.
+  test("CA-26 (#553): /accesso a 1280 px ha la scena con la frase, senza adesivi", async ({
     page,
   }, info) => {
     onlyDesktop(info);
     await page.goto("/accesso");
-    const container = page.locator(".adesivi:visible");
-    await expect(container).toHaveCount(1);
-    await expectFourStickers(container);
+    const scene = page.locator(".accesso-cornice__scena:visible");
+    await expect(scene).toHaveCount(1);
+    await expect(scene.locator(".accesso-cornice__frase")).toHaveText(
+      /^La casa,\s*in un posto solo\.$/,
+    );
+    await expect(page.locator(".adesivi")).toHaveCount(0);
   });
 
   test("CA-26: nessuna pagina pubblica contiene la parola Pediatra", async ({

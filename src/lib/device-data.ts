@@ -16,9 +16,6 @@ import { clearLens } from "@/lib/lens";
 import { clearNewsCache } from "@/lib/news";
 import { clearAllRecentSearches } from "@/lib/recent-searches";
 
-/** `localStorage`: the entrance was shown on this device (value `"1"`). Never cleared. */
-export const ACCESS_ENTRANCE_KEY = "fn-accesso-entrata";
-
 /** `sessionStorage`: the mail typed in the sign-in page, carried to the sign-up page. */
 export const ACCESS_MAIL_KEY = "fn-accesso-mail";
 

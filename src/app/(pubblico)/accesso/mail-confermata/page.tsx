@@ -6,10 +6,11 @@ import {
   ConfirmedScreen,
 } from "@/components/accesso/ConfirmedScreen";
 import { resolveDestination } from "@/lib/auth/destination";
+import { it } from "@/lib/i18n/messages/it";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
-  title: pageTitle("Mail confermata"),
+  title: pageTitle(it.accessoA20.confirmedTitle),
   robots: { index: false },
 };
 
@@ -32,7 +33,9 @@ async function readAccount(next: string | null): Promise<Read> {
     return {
       kind: "user",
       email: data.user.email ?? null,
-      destination: await resolveDestination(supabase, next),
+      destination: await resolveDestination(supabase, next, {
+        checkConsents: true,
+      }),
     };
   } catch {
     return { kind: "error" };

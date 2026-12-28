@@ -24,7 +24,6 @@ import {
   recordOwnRequests,
   removeByEmail,
   signInContext,
-  statusWith,
   submitButton,
   submitMailForm,
   takeRememberedAddresses,
@@ -33,6 +32,7 @@ import {
   waitForMails,
   type PasswordUser,
 } from "../fixtures/accesso-password";
+import { continueAfterConfirm } from "../fixtures/conferma-link";
 import {
   inviteCookie,
   lauraInvite,
@@ -63,9 +63,9 @@ function seedA() {
 }
 
 const checkPosta = (page: Page) =>
-  page.getByRole("heading", { level: 1, name: "Controlla la posta" });
+  page.getByRole("heading", { level: 1, name: "Conferma la tua mail" });
 const sentTitle = (page: Page) =>
-  page.getByRole("heading", { level: 1, name: "Ti abbiamo scritto" });
+  page.getByRole("heading", { level: 1, name: "Guarda la posta" });
 
 const hasSession = async (context: BrowserContext) =>
   (await cookieNames(context)).some((name) => name.startsWith("sb-"));
@@ -118,7 +118,6 @@ test.describe("[CI-stack] registrazione e conferma", () => {
     page.on("console", (message) => logs.push(message.text()));
     const origin = new URL(baseURL!).origin;
     try {
-      await page.goto("/accesso");
       await submitMailForm(
         page,
         { mode: "Registrati", email: address, password: PASSWORD_OK },
@@ -149,7 +148,8 @@ test.describe("[CI-stack] registrazione e conferma", () => {
       expect(page.url()).not.toContain("code=");
       expect(page.url()).not.toContain("tipo=");
       expect(await hasSession(page.context())).toBe(true);
-      await page.getByRole("link", { name: "Continua", exact: true }).click();
+      // #553: password and consents before going in.
+      await continueAfterConfirm(page);
       await expect(page).toHaveURL(/\/onboarding$/);
 
       // CA-35 and CA-37
@@ -173,7 +173,7 @@ test.describe("[CI-stack] registrazione e conferma", () => {
     }
   });
 
-  test("CA-8: la mail di un account già confermato dà lo stesso «Controlla la posta», nessuna sessione e nessuna mail", async ({
+  test("CA-8: la mail di un account già confermato dà la stessa «Conferma la tua mail», nessuna sessione e nessuna mail", async ({
     page,
   }) => {
     await needStack();
@@ -186,7 +186,6 @@ test.describe("[CI-stack] registrazione e conferma", () => {
       },
     );
     try {
-      await page.goto("/accesso");
       await submitMailForm(
         page,
         {
@@ -198,11 +197,8 @@ test.describe("[CI-stack] registrazione e conferma", () => {
       );
       await expect(
         page.getByText(
-          `Se è un indirizzo nuovo, ti abbiamo mandato una mail a ${user.email}. Apri il link che contiene: entri subito in FamilyNest.`,
+          `Ti abbiamo scritto a ${user.email}. Apri il link che trovi nella mail: torni qui e prepari la casa.`,
         ),
-      ).toBeVisible();
-      await expect(
-        page.getByText("Hai già un account con questa mail?"),
       ).toBeVisible();
       expect(await hasSession(page.context())).toBe(false);
       await expectMailCount(user.email, 0);
@@ -222,7 +218,7 @@ test.describe("[CI-stack] registrazione e conferma", () => {
     }
   });
 
-  test("CA-16: account non confermato, avviso e «Rimanda la mail» con una mail nuova", async ({
+  test("CA-16: account non confermato, «Conferma la tua mail» e «Manda di nuovo la mail» con una mail nuova", async ({
     page,
     baseURL,
   }) => {
@@ -231,17 +227,16 @@ test.describe("[CI-stack] registrazione e conferma", () => {
     const calls = recordAuth(page);
     try {
       await loginThroughPage(page, user.email, user.password, () =>
-        expect(
-          statusWith(
-            page,
-            "Questa mail non è ancora confermata. Apri su questo browser il link della mail che ti abbiamo mandato, oppure fattene mandare un'altra.",
-          ),
-        ).toBeVisible({ timeout: 10_000 }),
+        expect(checkPosta(page)).toBeVisible({ timeout: 10_000 }),
       );
       expect(await hasSession(page.context())).toBe(false);
       await expectMailCount(user.email, 0);
-      await page.getByRole("button", { name: "Rimanda la mail" }).click();
-      await expect(checkPosta(page)).toBeVisible();
+      await page
+        .getByRole("button", { name: /^Manda di nuovo la mail/ })
+        .click();
+      await expect(
+        page.getByText("Mail rimandata: usa quella più recente."),
+      ).toBeVisible();
       const resends = callsTo(calls, "/resend");
       expect(resends).toHaveLength(1);
       expect(resends[0]?.body).toMatchObject({
@@ -316,13 +311,10 @@ test.describe("[CI-stack] accesso", () => {
         const tab = await other.newPage();
         await loginThroughPage(tab, email, password, () =>
           expect(
-            alertWith(tab, "La mail e la password non corrispondono."),
+            alertWith(tab, "Mail o password non corrispondono."),
           ).toBeVisible({ timeout: 10_000 }),
         );
-        const alert = alertWith(
-          tab,
-          "La mail e la password non corrispondono.",
-        );
+        const alert = alertWith(tab, "Mail o password non corrispondono.");
         texts.push((await alert.innerText()).trim());
         roles.push(await alert.getAttribute("role"));
         await expect(passwordField(tab)).toHaveValue("");
@@ -390,7 +382,7 @@ test.describe("[CI-stack] accesso", () => {
 // ================================================== password dimenticata e nuova password
 
 test.describe("[CI-stack] password dimenticata e nuova password", () => {
-  test("CA-22: una mail non registrata dà lo stesso «Ti abbiamo scritto» e nessuna mail", async ({
+  test("CA-22: una mail non registrata dà lo stesso «Guarda la posta» e nessuna mail", async ({
     page,
   }) => {
     await needStack();
@@ -400,7 +392,7 @@ test.describe("[CI-stack] password dimenticata e nuova password", () => {
       await askRecovery(page, address);
       await expect(
         page.getByText(
-          `Se ${address} è la mail di un account FamilyNest, ti è arrivato un link per scegliere una nuova password.`,
+          `Se c'è un account con ${address}, ti abbiamo mandato il link per scegliere una nuova password.`,
         ),
       ).toBeVisible();
       expect(callsTo(calls, "/recover")).toHaveLength(1);
@@ -463,9 +455,10 @@ test.describe("[CI-stack] password dimenticata e nuova password", () => {
       expect(remaining).toBeGreaterThan(800);
       expect(remaining).toBeLessThanOrEqual(900);
       await expect(h1(target)).toHaveText("Scegli una nuova password");
+      // #553: the address is not on the page, it is in the final message.
       await expect(
-        target.getByText(`Per l'account ${user.email}.`),
-      ).toBeVisible();
+        target.locator('input[autocomplete="username"]'),
+      ).toHaveValue(user.email);
 
       // CA-19: the new-password form has one password field, no `name`
       const field = passwordField(target, "Nuova password");
@@ -484,9 +477,7 @@ test.describe("[CI-stack] password dimenticata e nuova password", () => {
         },
         () =>
           expect(
-            target.getByText(
-              "La password è troppo corta: servono almeno 8 caratteri.",
-            ),
+            target.getByText("Troppo corta: servono almeno 8 caratteri."),
           ).toBeVisible({ timeout: 1000 }),
       );
       expect(
@@ -508,7 +499,9 @@ test.describe("[CI-stack] password dimenticata e nuova password", () => {
         (call) => call.method === "PUT",
       );
       expect(puts.length).toBeGreaterThanOrEqual(2);
-      await expect(target.getByText("Nuova password salvata.")).toBeVisible();
+      await expect(target.getByText("Nuova password salvata.")).toContainText(
+        user.email,
+      );
       expect(await cookieNames(recovery)).not.toContain(RECOVERY_COOKIE);
       // CA-37: the password never went through our own site or the console
       // (#556: the address reaches our server only to be remembered)
@@ -528,7 +521,7 @@ test.describe("[CI-stack] password dimenticata e nuova password", () => {
       const checkPage = await check.newPage();
       await loginThroughPage(checkPage, user.email, user.password, () =>
         expect(
-          alertWith(checkPage, "La mail e la password non corrispondono."),
+          alertWith(checkPage, "Mail o password non corrispondono."),
         ).toBeVisible({ timeout: 10_000 }),
       );
       await checkPage
@@ -733,6 +726,7 @@ test.describe("[CI-utenti] invito", () => {
         page.getByRole("link", { name: "Usa la mail" }),
       ).toBeVisible();
       expect((await inviteCookie(page))?.value).toBe(invite.token);
+      // #553: the account is made on /accesso/crea-account.
       // From here on the token must not appear in any address.
       const urls: string[] = [];
       page.on("request", (request) => urls.push(request.url()));
@@ -744,15 +738,12 @@ test.describe("[CI-utenti] invito", () => {
         { mode: "Registrati", email: address, password: PASSWORD_OK },
         () => expect(checkPosta(page)).toBeVisible({ timeout: 10_000 }),
       );
-      await expect(
-        page.getByText("Apri il link su questo browser", { exact: true }),
-      ).toBeVisible();
       const [mail] = await waitForMails(address);
       const link = await defaultLink(mail!.html, "conferma", baseURL!)();
       await page.goto(link);
       // #419: «Mail confermata» comes first, «Continua» goes to the colour.
       await expect(page).toHaveURL(/\/accesso\/mail-confermata$/);
-      await page.getByRole("link", { name: "Continua", exact: true }).click();
+      await continueAfterConfirm(page);
       await expect(page).toHaveURL(/\/invito\/colore$/);
       expect((await inviteCookie(page))?.value).toBe(invite.token);
 

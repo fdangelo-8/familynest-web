@@ -39,9 +39,8 @@ export const TEXT = {
   recoveryTitle: "Hai chiesto una nuova password",
   recoveryButton: "Scegli una nuova password",
   stay: "Resta con questo account",
-  // texts of #327 (unchanged by #461)
-  credentials: /^La mail e la password non corrispondono\./,
-  unconfirmed: /^Questa mail non è ancora confermata\./,
+  // texts of #327, «credentials» as rewritten by #553
+  credentials: /^Mail o password non corrispondono\./,
   googleError:
     "Accesso con Google non riuscito. Controlla la connessione e riprova.",
   networkLogin:
@@ -85,20 +84,22 @@ export function seedCredentials(key: "A" | "B") {
 
 // ---------------------------------------------------------------- locators
 
+/** «Conferma la tua mail» (#553): after «Crea account» or an unconfirmed sign-in. */
 export const checkPosta = (page: Page) =>
-  page.getByRole("heading", { level: 1, name: "Controlla la posta" });
+  page.getByRole("heading", { level: 1, name: "Conferma la tua mail" });
+/** «Guarda la posta» (#553): after «Mandami il link». */
 export const sentTitle = (page: Page) =>
-  page.getByRole("heading", { level: 1, name: "Ti abbiamo scritto" });
+  page.getByRole("heading", { level: 1, name: "Guarda la posta" });
 export const appleButton = (page: Page) =>
   page.getByRole("button", { name: "Continua con Apple", exact: true });
 export const googleButton = (page: Page) =>
   page.getByRole("button", { name: "Continua con Google", exact: true });
 export const forgotLink = (page: Page) =>
   page.getByRole("link", { name: "Password dimenticata?", exact: true });
+/** The waiting row of both views (#553): its name is followed by the countdown. */
 export const resendButton = (page: Page) =>
-  page.getByRole("button", { name: "Rimanda la mail", exact: true });
-export const againButton = (page: Page) =>
-  page.getByRole("button", { name: "Mandami un altro link", exact: true });
+  page.getByRole("button", { name: /^Manda di nuovo la mail/ });
+export const againButton = resendButton;
 export const retryButton = (page: Page) =>
   page.getByRole("button", { name: "Riprova", exact: true });
 export const mainContent = (page: Page) => page.getByRole("main");
