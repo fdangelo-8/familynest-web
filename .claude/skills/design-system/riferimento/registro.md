@@ -221,3 +221,7 @@ Costruiti il 20/12/2026 su `shared/liste-desideri-865` (`docs/specifiche/548-lis
 ## A19 · Account e privacy (#552)
 
 28/12/2026, `docs/design-account-552`. Specifica grafica `docs/specifiche/552-account-e-privacy-grafica.md`. In `componenti.md` c'è la sezione «Pezzi di A19», da costruire, in coda dopo A21. Contiene `iconTop` (icona sulla prima riga, da usare con `List flush lines={false}` di A12), il rosso pieno nel piede della pagina e in `SheetFooter action.danger` (solo «Elimina il mio account» di `cb1-50` ed «Esci» di `cb1-49`; il test CA-15 va aggiornato), `ArrivalToast` per C3 e le icone `door-closed` e `gauge`. La riga di `Button` (F4b) rimanda a queste eccezioni e al primario spento del primo avvio (A21); quella di `ConfirmDialog` rimanda alle eccezioni di A19. Nessun token nuovo.
+
+## Riga «in ritardo» nel calendario (#1113)
+
+28/12/2026, `docs/design-in-ritardo-1113` (solo documentazione). Specifica grafica `docs/specifiche/1113-in-ritardo-grafica.md`. In coda a `componenti.md` c'è la sezione nuova «Riga «in ritardo» dei calendari collegati (#1113)», da costruire: `.ritardi-calendari`, `__riga`, `__riga--link`, `__testo`, `__freccia`. Fondo dell'avviso d'errore, icona del servizio di A12 (P1), freccia solo sulle righe dell'utente. Nessun token nuovo.
