@@ -29,7 +29,10 @@ export async function installApp(
 ) {
   await page.context().addInitScript(
     ({ state: saved, key, seen }) => {
-      if (seen) localStorage.setItem("fn-accesso-entrata", "1");
+      // A test may have shut the storage: the rest of the script must still run.
+      try {
+        if (seen) localStorage.setItem("fn-accesso-entrata", "1");
+      } catch {}
       const original = window.matchMedia.bind(window);
       window.matchMedia = (query: string) => {
         if (query.includes("display-mode")) {

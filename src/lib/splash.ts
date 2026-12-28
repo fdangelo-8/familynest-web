@@ -9,7 +9,7 @@
  * says the launch already had its first load. No name, no id, no Nest.
  */
 
-import { ACCESS_ENTRANCE_KEY } from "./device-data";
+import { ACCESS_ENTRANCE_KEY } from "./access-entrance-key";
 import { TIME_ZONE } from "./i18n/config";
 import { APP_VERSION } from "./app-version";
 import { detectInstalledApp } from "./installed-app";

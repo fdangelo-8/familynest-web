@@ -26,7 +26,8 @@ import {
   type Provider,
 } from "@/lib/auth/oauth";
 import { writeSharedDeviceChoice } from "@/lib/auth/shared-device";
-import { ACCESS_ENTRANCE_KEY, ACCESS_MAIL_KEY } from "@/lib/device-data";
+import { ACCESS_ENTRANCE_KEY } from "@/lib/access-entrance-key";
+import { ACCESS_MAIL_KEY } from "@/lib/device-data";
 import { t as format } from "@/lib/i18n";
 import { it } from "@/lib/i18n/messages/it";
 import { createClient } from "@/lib/supabase/client";
