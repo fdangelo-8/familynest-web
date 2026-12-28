@@ -552,11 +552,8 @@ test.describe("memoria bloccata, le azioni", () => {
       } else {
         // Enter opens the result: back to the search without loading again.
         await expect(page).toHaveURL(/\/impegni\//);
-        await expect(async () => {
-          await page.keyboard.press("Escape");
-          await page.keyboard.press("/");
-          await expect(searchField(page)).toBeVisible({ timeout: 2000 });
-        }).toPass({ timeout: 20_000 });
+        await page.getByRole("link", { name: "Cerca", exact: true }).click();
+        await expect(searchField(page)).toBeVisible();
       }
       await expect.poll(() => recentTexts(page)).toEqual(["nuoto"]);
 
