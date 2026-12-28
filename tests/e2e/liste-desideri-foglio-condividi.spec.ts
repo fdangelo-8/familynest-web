@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { setClock } from "../fixtures/casa";
+import { romeDay } from "../fixtures/casa";
 import {
   activeLinksOf,
   chooseBirthday,
@@ -12,6 +12,7 @@ import {
   linkSwitch,
   linksOf,
   listPath,
+  nextDecember14,
   openShare,
   publicPath,
   readPublic,
@@ -35,14 +36,20 @@ import {
 
 // Il foglio «Condividi» della lista desideri (A15 parte 4, #1013; #548): i
 // testi, l'occasione del link, l'interruttore, «Manda il link», la lista vuota,
-// la privacy e la pagina pubblica di un link di Natale. Orologio fermo al
-// 18/11/2026: Mia compie gli anni il 14 maggio.
+// la privacy e la pagina pubblica di un link di Natale. L'orologio è quello
+// vero, come quello del database: Mia compie gli anni il 26 dicembre, quindi il
+// prossimo Natale viene sempre prima del suo compleanno (salvo il 26 stesso).
 
 test.use({ locale: "it-IT", timezoneId: "Europe/Rome" });
 
-const NOV_18 = new Date("2026-11-18T10:00:00+01:00");
-const BIRTH = "2017-05-14";
-const CHRISTMAS = "2026-12-25";
+const BIRTH = "2017-12-26";
+const nextChristmas = () => {
+  const today = romeDay();
+  const thisYear = `${today.slice(0, 4)}-12-25`;
+  return today <= thisYear
+    ? thisYear
+    : `${Number(today.slice(0, 4)) + 1}-12-25`;
+};
 const OFF = "Spento: nessuno può aprire la lista";
 
 const isMobile = () => test.info().project.name === "mobile";
@@ -78,7 +85,6 @@ async function open(
   ctx: FigliCtx,
   path: string = listPath(ctx.mia),
 ) {
-  await setClock(page, NOV_18);
   await ctx.nest.signIn(page, baseURL, "Ugo");
   await page.goto(path);
   await expect(
@@ -128,7 +134,7 @@ test.describe("il foglio «Condividi»", () => {
     });
   });
 
-  test("#548 CA-30, CA-7: «Senza occasione» accende il link di Natale, che scade il 27 dicembre", async ({
+  test("#548 CA-30, CA-7: «Senza occasione» accende il link di Natale (la più vicina), che scade il 27 dicembre", async ({
     page,
     baseURL,
   }) => {
@@ -146,7 +152,7 @@ test.describe("il foglio «Condividi»", () => {
       const links = await activeLinksOf(ctx);
       expect(links).toHaveLength(1);
       expect(Date.parse(links[0]!.expires_at)).toBe(
-        expiryOf(CHRISTMAS).getTime(),
+        expiryOf(nextChristmas()).getTime(),
       );
       const { row } = await readPublic(links[0]!.code);
       expect(row!.occasion_day).toBe(25);
@@ -163,8 +169,9 @@ test.describe("il foglio «Condividi»", () => {
       await page
         .context()
         .grantPermissions(["clipboard-read", "clipboard-write"]);
-      await open(page, baseURL, ctx);
+      await open(page, baseURL, ctx, `${listPath(ctx.mia)}?occasione=natale`);
       const sheet = await openShare(page, "Mia");
+      await expect(linkSwitch(sheet)).toHaveAttribute("aria-checked", "false");
       await copyLinkButton(sheet).click();
       await expect(toastWith(page, "Link copiato.")).toBeVisible();
       await expect(linkSwitch(sheet)).toHaveAttribute("aria-checked", "true");
@@ -176,7 +183,7 @@ test.describe("il foglio «Condividi»", () => {
       const links = await activeLinksOf(ctx);
       expect(address.endsWith(links[0]!.code)).toBe(true);
       expect(Date.parse(links[0]!.expires_at)).toBe(
-        expiryOf(CHRISTMAS).getTime(),
+        expiryOf(nextChristmas()).getTime(),
       );
     });
   });
@@ -195,7 +202,7 @@ test.describe("il foglio «Condividi»", () => {
       await expect(sheet).toContainText(seen("Natale"));
       const links = await activeLinksOf(ctx);
       expect(Date.parse(links[0]!.expires_at)).toBe(
-        expiryOf(CHRISTMAS).getTime(),
+        expiryOf(nextChristmas()).getTime(),
       );
     });
   });
@@ -353,7 +360,7 @@ test.describe("il foglio «Condividi»", () => {
     await withFigli(async (ctx) => {
       await setBirth(ctx.admin, ctx.mia, BIRTH);
       const listId = await createList(ctx, ctx.mia);
-      await insertLink(ctx, listId, { occasion: "2027-05-14" });
+      await insertLink(ctx, listId, { occasion: nextDecember14() });
       await open(page, baseURL, ctx);
       await expect(
         page.getByRole("button", { name: "Disattiva il link" }),
@@ -389,7 +396,9 @@ test.describe("il foglio «Condividi»", () => {
   }) => {
     await withFigli(async (ctx) => {
       await open(page, baseURL, ctx);
-      await expect(page.getByText("Ancora nessuna idea")).toBeVisible();
+      await expect(
+        page.getByRole("heading", { name: "Ancora nessuna idea" }),
+      ).toBeVisible();
       await expect(shareButton(page)).toHaveCount(0);
     });
   });
@@ -461,7 +470,6 @@ test.describe("privacy e isolamento", () => {
       await open(page, baseURL, ctx);
       const sheet = await openShare(page, "Mia");
       await expect(linkSwitch(sheet)).toHaveAttribute("aria-checked", "true");
-      await page.waitForLoadState("networkidle");
       const bodies = await responses.text();
       expect(bodies).not.toContain(code);
       expect(bodies).not.toContain("Nonna Rosa");
