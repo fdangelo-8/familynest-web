@@ -174,18 +174,18 @@ function DayContent({ nowMs }: { nowMs: number }) {
     .reduce((first, item) => Math.min(first, item.from), 96);
   const blockHour = firstQuarter === 96 ? 8 : Math.floor(firstQuarter / 4);
   const nowHour = Math.max(8, Math.floor(hoursOfNow(nowMs)) - 3);
-  // Today's hour is read when the area opens: the clock does not move it.
-  const openAt = isToday ? null : blockHour;
-  const nowHourRef = useRef(nowHour);
+  // The area scrolls there only when it opens and when the day changes: the
+  // clock, the panel and the width of the window leave it where it is.
+  const openAtRef = useRef(8);
   useLayoutEffect(() => {
-    nowHourRef.current = nowHour;
-  }, [nowHour]);
+    openAtRef.current = isToday ? nowHour : blockHour;
+  }, [isToday, nowHour, blockHour]);
   useLayoutEffect(() => {
     const area = areaRef.current;
     const body = area?.querySelector<HTMLElement>(".giorno-computer__colonna");
     if (!area || !body) return;
-    area.scrollTop = (openAt ?? nowHourRef.current) * (body.offsetHeight / 24);
-  }, [dayKey, loading, openAt, rem]);
+    area.scrollTop = openAtRef.current * (body.offsetHeight / 24);
+  }, [dayKey, loading]);
 
   // The alert goes away while the focus was on «Riprova»: to the title.
   const hadRetry = useRef(false);

@@ -1103,6 +1103,48 @@ test.describe("computer e tastiera", () => {
     ).toBeLessThanOrEqual(8);
   });
 
+  test("A4c: da computer aprire il pannello e ridimensionare non spostano lo scorrimento delle ore", async ({
+    page,
+    baseURL,
+    week,
+  }) => {
+    test.skip(isMobile(page), "Solo computer");
+    await page.setViewportSize({ width: 1280, height: 640 });
+    await open(page, baseURL, week, {
+      who: "Marco",
+      path: pathOf(9),
+      now: NOW,
+      lens: "nest",
+    });
+    const area = page.getByRole("region", { name: "Le ore del giorno" });
+    const block = area
+      .getByTestId("colonna-Sofia")
+      .getByRole("link", { name: /Nuoto Sofia/ });
+    await expect(block).toBeVisible();
+    const top = () => area.evaluate((node) => Math.round(node.scrollTop));
+    await expect.poll(top).toBeGreaterThan(0);
+    // Two hours further down than where the area opened.
+    await area.evaluate((node) => {
+      const column = node.querySelector<HTMLElement>(
+        ".giorno-computer__colonna",
+      )!;
+      node.scrollTop = 14 * (column.offsetHeight / 24);
+    });
+    const scrolled = await top();
+
+    await block.click();
+    await expect(page).toHaveURL(/impegno=/);
+    await expect(block).toHaveAttribute("aria-current", "true");
+    expect(await top()).toBe(scrolled);
+    await page.keyboard.press("Escape");
+    await expect(page).not.toHaveURL(/impegno=/);
+    expect(await top()).toBe(scrolled);
+
+    await page.setViewportSize({ width: 1600, height: 640 });
+    await expect(page.getByRole("group", { name: "Chi vedo" })).toBeVisible();
+    expect(await top()).toBe(scrolled);
+  });
+
   test("CA-32: con «Io» nel profilo, a 390 px «Tutti» mostra tutti i blocchi", async ({
     page,
     baseURL,
