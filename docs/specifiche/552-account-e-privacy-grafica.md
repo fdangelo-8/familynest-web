@@ -83,7 +83,7 @@ Chi non ha un Nest non ha né il guscio né Impostazioni. Le tre pagine hanno la
 - **Senza versione della privacy:** «Informativa sulla privacy» su una riga, centrata nella riga di 64 (CA-2).
 - **«Esci da questo telefono»:** `ConfirmDialog` di oggi (`SIGN_OUT_TEXT`). Durante l'uscita il pulsante del dialogo mostra la rotella.
 - **«Esci dalla casa» bloccata** (unico amministratore con altri adulti con account): la riga resta, `aria-disabled="true"`, senza freccia. Icona e titolo a `--opacity-disabilitato`. La riga sotto diventa `LEAVE_BLOCKED_NOTE` a colore pieno (`--color-inchiostro-2`), perché deve restare leggibile. Il tocco non fa niente.
-- **«Elimina l'account»:** `ListRow tone="danger"`, con la freccia (tavola).
+- **«Elimina l'account»:** `ListRow tone="danger"`, **senza la freccia**: in `07` la riga non ce l'ha, mentre le altre righe che portano altrove sì. Resta un link verso `…/elimina`, con la stessa area di tocco.
 
 ### 3.2 Mail e password (`mn1-09`)
 
@@ -204,7 +204,7 @@ Le due righe usano la `NotificationRow` di A10, senza forme nuove. Icone: `house
 
 `ArrivalToast` sulla prima pagina dopo l'ingresso (Oggi, o `/onboarding` senza Nest), una volta sola (§7 del requisito).
 
-- **Forma:** `Toast` 2.0 scuro, in basso. Icona `history`. Il testo è quello del requisito. L'azione del toast si chiama «Account e privacy» e porta a `…/elimina` (con la prop `action`, aspetto uguale a «Annulla»). In `/onboarding` vale `withoutNav`.
+- **Forma:** `Toast` 2.0 scuro, in basso. Icona `history`. Il testo è quello del requisito. L'azione del toast si chiama «Account e privacy» e porta a `…/elimina` (con la prop `action`, aspetto uguale a «Annulla»). È un `button` che naviga, non un `<a>`: CA-37 dice «link», ma il tester cerca il pulsante «Account e privacy». In `/onboarding` vale `withoutNav`. Oggi `ArrivalToast` non sa fare tutto questo: vedi §6 P5.
 - **Durata:** `duration` 10000 ms, il doppio del solito. È l'unico modo in cui la persona sa che la richiesta non vale più, e con 5 secondi non si legge tutto. Come ogni toast, si ferma con il puntatore sopra o con il fuoco dentro.
 - **Annuncio:** come gli altri toast (`role="status"`); il fuoco non si sposta.
 - Se nello stesso ingresso c'è anche un altro toast d'arrivo, vince questo: l'altro non compare.
@@ -264,9 +264,16 @@ Freccia B e `--color-inchiostro-3` sono solo decorative. L'interruttore spento r
   - `iconTop` (nuova): `align-items: flex-start`, e l'icona scende di `calc((var(--text-corpo-forte-line) - var(--size-icona-l)) / 2)` per stare sulla prima riga del titolo.
   - Righe ferme, titolo 400.
   - Definite in `componenti.md`, «Pezzi di A19».
-- **P2: `PageFooter danger` e `SheetFooter` con l'azione `danger`.** È il rosso pieno (`.btn-pericolo-pieno`: `--color-allerta-pieno`, mouse e premuto `--color-allerta-scuro`) per le due conferme che le tavole disegnano fuori dal dialogo: «Esci» di `cb1-49` ed «Elimina il mio account» di `cb1-50`. Resta vietato altrove.
+- **P2: rosso pieno fuori dal dialogo, in due posti.** È `.btn-pericolo-pieno` (`--color-allerta-pieno`, mouse e premuto `--color-allerta-scuro`) per le due conferme che le tavole disegnano fuori dal dialogo. Resta vietato altrove.
+  - **Piede della pagina** («Elimina il mio account» di `cb1-50`): `PageFooter` non cambia, perché riceve solo `children`. La pagina ci mette `Button variant="pericolo-pieno"`, con `disabled` finché il campo non è giusto e `loading` durante l'invio.
+  - **Foglio** («Esci» di `cb1-49`): `SheetFooter` riceve `action.danger?: boolean`. Con `true` il pulsante dell'azione usa `variant="pericolo-pieno"` al posto del primario; `loading`, `inactive` e `disabled` restano uguali.
+  - **Richiesta condivisa:** il test CA-15 di `tests/e2e/componenti-fogli-conferme-data.spec.ts` oggi ammette `pericolo-pieno` in `src/components/ui/` solo in `ConfirmDialog.tsx`. Nella PR condivisa di A19 l'elenco atteso diventa `ConfirmDialog.tsx` e `Sheet.tsx`, e il titolo del test cita anche `SheetFooter danger`. Il piede della pagina non tocca il test, perché il pulsante sta nella pagina e non in `src/components/ui/`.
 - **P3: icone nuove nello sprite:** `door-closed` (riga «Esci dalla casa») e `gauge` («Aiutaci a migliorare»), Lucide 0.460.0 copiate identiche. Le altre ci sono già: `mail`, `list-checks`, `download`, `shield-check`, `file-text`, `log-out`, `trash-2`, `lock`, `apple`, `check`, `x`, `smartphone`, `monitor`, `megaphone`, `refresh-cw`, `eye-off`, `users`, `user-plus`, `house`, `user-round`, `history`.
 - **P4: righe di `app-routes.ts`:** cinque rotte senza `phone.title`, con la freccia del computer solo sulle quattro sottopagine (§2.3). `elimina` ed `esporta` sono raggiungibili anche senza Nest (§2.4): dove stanno le due rotte lo decide lo sviluppatore con la richiesta condivisa.
+- **P5: `ArrivalToast` per C3 (richiesta condivisa).** Oggi conosce un solo tipo (`password-saved`), solo testo, durata normale, e legge solo da `sessionStorage`. Per §3.9 servono:
+  - un tipo nuovo, per esempio `deletion-cancelled`, con icona `history`, `duration` 10000 e l'azione «Account e privacy» verso `…/elimina`;
+  - una prop `kind` passata dal server, che vince su quella in `sessionStorage`. Il segno del rientro sta nel database (§10 del requisito, punto 3), non nella scheda del browser; se c'è, quello in `sessionStorage` si toglie e non compare;
+  - nessun cambio per `password-saved`.
 
 Icone per riga di `mn1-08` / `07`: Mail e password `mail`, Consensi `list-checks`, Scarica i tuoi dati `download`, Informativa `shield-check`, Termini `file-text`, Esci da questo telefono `log-out`, Esci dalla casa `door-closed`, Elimina l'account `trash-2`.
 

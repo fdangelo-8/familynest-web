@@ -216,4 +216,4 @@ Costruiti il 20/12/2026 su `shared/liste-desideri-865` (`docs/specifiche/548-lis
 
 ## A19 · Account e privacy (#552)
 
-28/12/2026, `docs/design-account-552`. Specifica grafica `docs/specifiche/552-account-e-privacy-grafica.md`. In `componenti.md` c'è la sezione «Pezzi di A19», da costruire. Contiene `iconTop` (icona sulla prima riga, da usare con `List flush lines={false}` di A12), il rosso pieno di `PageFooter danger` e `SheetFooter` (solo «Esci» di `cb1-49` ed «Elimina il mio account» di `cb1-50`) e le icone `door-closed` e `gauge`. Nessun token nuovo.
+28/12/2026, `docs/design-account-552`. Specifica grafica `docs/specifiche/552-account-e-privacy-grafica.md`. In `componenti.md` c'è la sezione «Pezzi di A19», da costruire. Contiene `iconTop` (icona sulla prima riga, da usare con `List flush lines={false}` di A12), il rosso pieno nel piede della pagina e in `SheetFooter action.danger` (solo «Elimina il mio account» di `cb1-50` ed «Esci» di `cb1-49`; il test CA-15 va aggiornato), `ArrivalToast` per C3 e le icone `door-closed` e `gauge`. La regola di `Button` (F4b) rimanda a queste eccezioni. Nessun token nuovo.
