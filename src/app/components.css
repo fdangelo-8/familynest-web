@@ -13784,6 +13784,10 @@ a.conti__conto:active {
   border-radius: var(--radius-tondo);
   background: var(--c-corsia);
 }
+/* Senza il rientro in alto di `.posto`: la cima è la riga della sua ora */
+.griglia-settimana__segno.posto {
+  top: calc(var(--h) * (var(--ora, 0) + var(--quarto, 0)));
+}
 .griglia-settimana__segno--1 {
   left: calc(50% - var(--space-1));
 }
@@ -13827,7 +13831,7 @@ a.conti__conto:active {
   width: var(--size-colonna-nomi);
 }
 .corsie--blocchi .corsie__persona {
-  vertical-align: top;
+  vertical-align: middle;
   padding: var(--space-2) var(--space-2) var(--space-2) var(--space-0);
   font-size: var(--text-corpo-size);
   line-height: var(--text-corpo-line);
@@ -13845,6 +13849,7 @@ a.conti__conto:active {
   height: var(--space-16);
   vertical-align: top;
   padding: var(--space-1);
+  border-left: var(--border-sottile) solid var(--color-filo);
 }
 .corsie--blocchi .is-oggi {
   background: var(--color-carta-2);
@@ -16813,9 +16818,18 @@ html[data-splash="lunga"] .splash,
 .pagina.calendario-computer {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  /* La riga sotto la barra tocca le teste: gli altri stacchi stanno sotto */
+  gap: var(--space-0);
+  padding-top: var(--space-2);
   max-width: none;
   min-width: var(--space-0);
+}
+.calendario-computer > * + .barra-vista {
+  margin-top: var(--space-4);
+}
+.calendario-computer > .barra-vista + :not(.calendario-computer__area, .corsie),
+.calendario-computer > .corsie ~ * {
+  margin-top: var(--space-4);
 }
 .calendario-computer__area {
   position: relative;
@@ -16849,6 +16863,8 @@ html[data-splash="lunga"] .splash,
     "azioni azioni";
   align-items: center;
   gap: var(--space-3);
+  padding-bottom: var(--space-1);
+  border-bottom: var(--border-sottile) solid var(--color-filo);
 }
 .barra-vista__periodo {
   grid-area: periodo;
@@ -16900,6 +16916,13 @@ html[data-splash="lunga"] .splash,
 }
 .barra-vista__io {
   display: inline-flex;
+}
+/* Il posto del proprio pallino mentre i dati arrivano: nulla si sposta */
+.barra-vista__io--attesa {
+  width: var(--size-avatar-pila);
+  height: var(--size-avatar-pila);
+  border-radius: var(--radius-tondo);
+  background: var(--color-carta-2);
 }
 
 /* Menu a righe con spunta (`Menu`) */
@@ -17008,6 +17031,10 @@ html[data-splash="lunga"] .splash,
   height: auto;
   min-height: var(--size-riga-alta);
   padding: var(--space-0) var(--space-2) var(--space-3);
+  /* Il filo tra le colonne comincia sotto la riga della barra */
+  box-shadow: inset 0 calc(-1 * var(--border-sottile)) 0 var(--color-filo-2);
+  background: linear-gradient(var(--color-filo), var(--color-filo)) left
+    bottom / var(--border-sottile) calc(100% - var(--space-3)) no-repeat;
 }
 .griglia-settimana--computer
   .griglia-settimana__giorno
@@ -17042,10 +17069,12 @@ html[data-splash="lunga"] .splash,
 }
 .griglia-settimana__intera {
   display: grid;
-  align-content: start;
-  gap: var(--space-1);
+  align-content: center;
+  /* Più voci: a 44 l'una dall'altra, così le aree di tocco non si coprono */
+  gap: calc(var(--size-tocco) - var(--space-5));
   min-width: var(--space-0);
-  padding: var(--space-2) var(--space-1);
+  min-height: var(--text-cella-line);
+  padding: var(--space-half) var(--space-1);
   box-shadow:
     inset var(--border-sottile) 0 0 var(--color-filo),
     inset 0 calc(-1 * var(--border-sottile)) 0 var(--color-filo-2);
@@ -17054,7 +17083,7 @@ html[data-splash="lunga"] .splash,
   position: relative;
   display: flex;
   align-items: center;
-  min-height: var(--text-cella-line);
+  min-height: var(--space-5);
   padding: var(--space-0) var(--space-2);
   border-radius: var(--radius-s);
   background: var(--color-carta-2);
@@ -17063,11 +17092,13 @@ html[data-splash="lunga"] .splash,
   color: var(--color-inchiostro);
   overflow-wrap: anywhere;
 }
-/* L'area di tocco arriva a 44 senza alzare la riga */
+/* L'area di tocco arriva a 44 senza alzare la riga: quasi tutta verso l'alto,
+   perché sotto la riga comincia l'area che scorre */
 .griglia-settimana__intera-voce::after {
   content: "";
   position: absolute;
-  inset: calc(-1 * var(--space-2) - var(--border-sottile)) var(--space-0);
+  inset: calc(-1 * var(--space-5) - var(--space-half)) var(--space-0)
+    calc(-1 * var(--space-half));
 }
 .griglia-settimana__intera-voce[aria-current="true"] {
   box-shadow: 0 0 0 var(--border-fuoco) var(--color-inchiostro);
@@ -17271,6 +17302,16 @@ html[data-splash="lunga"] .splash,
   --dura-quarti: 0.75;
 }
 
+/* Viaggio a tutta colonna: ora e frase di seguito, `18:30 Riprendi · …` */
+.blocco-orario__corsa {
+  font-size: var(--text-impegno-size);
+  line-height: var(--text-impegno-line);
+}
+.blocco-orario--giorno.blocco-orario--settimana
+  .blocco-orario__corsa
+  .blocco-orario__titolo {
+  display: inline;
+}
 /* Testo di un blocco che non è un comando («Occupato») */
 .blocco-orario__fermo {
   display: grid;
@@ -17307,8 +17348,22 @@ html[data-splash="lunga"] .splash,
   box-shadow: var(--shadow-finestra);
   text-align: center;
 }
+/* Titolo e testo al centro, senza icona (tavola 09) */
 .calendario-computer__vuoto .settimana__vuoto {
+  justify-items: center;
   padding: var(--space-0);
+}
+.calendario-computer__vuoto .settimana__vuoto > .icona {
+  display: none;
+}
+.calendario-computer__vuoto .settimana__vuoto-titolo {
+  margin: var(--space-0);
+  font-size: var(--text-sottotitolo-size);
+  line-height: var(--text-sottotitolo-line);
+}
+.calendario-computer__vuoto .settimana__vuoto-testo {
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-line);
 }
 .calendario-computer__vuoto--solo {
   position: static;
@@ -17317,16 +17372,18 @@ html[data-splash="lunga"] .splash,
 }
 .calendario-computer__insieme {
   margin: var(--space-0);
+  font-size: var(--text-nota-size);
+  line-height: var(--text-nota-line);
+  color: var(--color-inchiostro-2);
 }
 
 /* Teste delle corsie (§5): `lun 7`, oggi solo nel disco */
 .corsie--blocchi .corsie__giorno {
   padding: var(--space-8) var(--space-2) var(--space-4);
-  background: var(--color-carta);
+  background: linear-gradient(var(--color-filo), var(--color-filo)) left
+    bottom / var(--border-sottile) calc(100% - var(--space-3)) no-repeat
+    var(--color-carta);
   text-align: start;
-}
-.corsie--blocchi .corsie__giorno.is-oggi {
-  background: var(--color-carta);
 }
 .corsie__giorno-riga {
   display: flex;
@@ -17339,9 +17396,10 @@ html[data-splash="lunga"] .splash,
   font-weight: var(--weight-forte);
   color: var(--color-inchiostro-2);
 }
+/* Tutti i numeri alti quanto il disco di oggi: stanno sulla stessa linea */
 .corsie--blocchi .corsie__giorno-numero {
   min-width: var(--space-0);
-  min-height: var(--space-0);
+  min-height: max(var(--size-avatar-m), var(--text-cella-line));
   font-size: var(--text-cella-size);
   line-height: var(--text-cella-line);
   font-weight: var(--weight-pieno);
@@ -17374,6 +17432,8 @@ a.corsie__scheda[aria-current="true"] {
   min-height: calc(3 * var(--h));
   overflow: auto;
   overscroll-behavior: contain;
+  /* Le teste sono ferme: se crescono, lo scorrimento non va ritoccato */
+  overflow-anchor: none;
 }
 [data-gesto="tocco"] .giorno-computer {
   --h: var(--size-ora-tocco);
@@ -17417,14 +17477,18 @@ a.corsie__scheda[aria-current="true"] {
 .giorno-computer__testa,
 .giorno-computer__intera,
 .giorno-computer__colonne > .giorno-computer__colonna {
-  flex: 1 0 calc(var(--space-16) + var(--space-8));
+  flex: 1 0 var(--size-colonna-persona);
   width: var(--space-0);
 }
 .giorno-computer__testa {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-2) var(--space-1);
+  min-height: calc(var(--space-16) + var(--space-4));
+  padding: var(--space-8) var(--space-2) var(--space-4);
+  /* Il filo tra le colonne comincia sotto la riga della barra */
+  background: linear-gradient(var(--color-filo), var(--color-filo)) left
+    bottom / var(--border-sottile) calc(100% - var(--space-3)) no-repeat;
   font-weight: var(--weight-forte);
 }
 .giorno-computer__nome {
@@ -17436,6 +17500,7 @@ a.corsie__scheda[aria-current="true"] {
   align-content: start;
   gap: var(--space-1);
   padding: var(--space-2) var(--space-1);
+  box-shadow: inset var(--border-sottile) 0 0 var(--color-filo);
 }
 .giorno-computer__colonne {
   position: relative;

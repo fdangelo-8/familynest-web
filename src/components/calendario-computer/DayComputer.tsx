@@ -45,6 +45,7 @@ import { useLens } from "@/components/ui/Lens/Lens";
 import { PageError } from "@/components/ui/PageError/PageError";
 import type { SectionSwitcherItem } from "@/components/ui/SegmentedControl/SectionSwitcher";
 import { Skeleton, SkeletonGroup } from "@/components/ui/Skeleton/Skeleton";
+import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
 import { computeFreeEvenings } from "@/lib/calendar";
 import {
   addDaysToDayKey,
@@ -337,7 +338,7 @@ function DayContent({ nowMs }: { nowMs: number }) {
         {hasAllDay ? (
           <div className="giorno-computer__riga">
             <span className="giorno-computer__lato giorno-computer__lato--nome">
-              {weekIt.allDay}
+              <VisuallyHidden>{weekIt.allDay}</VisuallyHidden>
             </span>
             {columns.map((column) => (
               <div key={column.person.id} className="giorno-computer__intera">
@@ -381,15 +382,16 @@ function DayContent({ nowMs }: { nowMs: number }) {
                 />
               ) : (
                 <>
+                  {/* First, so a block grown by its text stays on top */}
+                  {evening && !allAdults && column.person.kind === "adult" ? (
+                    <Together evening={evening} below={column.timed} />
+                  ) : null}
                   <ColumnBlocks
                     items={column.timed}
                     slots={slots}
                     day={day}
                     blockProps={blocks.props}
                   />
-                  {evening && !allAdults && column.person.kind === "adult" ? (
-                    <Together evening={evening} />
-                  ) : null}
                 </>
               )}
             </div>
@@ -397,6 +399,7 @@ function DayContent({ nowMs }: { nowMs: number }) {
           {evening && allAdults && !loading ? (
             <Together
               evening={evening}
+              below={columns.flatMap((column) => column.timed)}
               all={{
                 count: columns.length,
                 people: columns.map((column) => column.person),

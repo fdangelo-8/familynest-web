@@ -45,7 +45,13 @@ function People({ picker }: { picker: PeoplePicker }) {
           size="pila"
         />
       </span>
-    ) : null;
+    ) : (
+      // Still loading: the same room, so nothing moves when the face arrives.
+      <span
+        className="barra-vista__io barra-vista__io--attesa"
+        aria-hidden="true"
+      />
+    );
   }
   const { people, chosen, compact, onToggle, onCheck } = picker;
   const all = chosen.length === 0;

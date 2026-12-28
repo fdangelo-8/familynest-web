@@ -52,9 +52,8 @@ export type CalItem = {
   range: string;
   /** «9:30» */
   time: string;
+  /** The event's title; for a trip the whole sentence («Porti · …») */
   title: string;
-  /** «Porti», «Riprendi» in the grid; the full sentence in the lanes */
-  short: string;
   /** Second line of a lane card */
   laneTime: string;
   /** Accessible name */
@@ -153,7 +152,6 @@ export function personItems(
         range,
         time,
         title: it.busy,
-        short: it.busy,
         laneTime: range,
         name: t(it.busyName, { name: person.name, day: dayName, time: range }),
         colorClass: memberColorClass("neutro"),
@@ -187,7 +185,6 @@ export function personItems(
         range,
         time,
         title: full.title,
-        short: full.title,
         laneTime: isAllDay ? it.allDay : time,
         name: isAllDay
           ? `${full.title}, ${dayName}, ${it.allDay}`
@@ -228,7 +225,6 @@ export function personItems(
         range,
         time: stopTime,
         title: sentence,
-        short: sentence.split(" · ")[0] ?? sentence,
         laneTime: fromHome ? t(it.fromHome, { time: stopTime }) : stopTime,
         name: `${sentence}, ${dayName}, ${stopTime}`,
         colorClass,
@@ -351,6 +347,22 @@ export function layoutColumn(
   }
   flush();
   return { placed, contours };
+}
+
+/**
+ * First quarter of «Liberi insieme»: it is drawn under the blocks that are on
+ * screen at its hour (a block is at least 44 px high), so it never hides one.
+ */
+export function freeFrom(start: number, items: readonly CalItem[]): number {
+  let from = start;
+  for (;;) {
+    const inTheWay = items.filter(
+      (item) => item.from < from + MIN_QUARTERS && effectiveEnd(item) > from,
+    );
+    const next = Math.max(from, ...inTheWay.map(effectiveEnd));
+    if (next === from) return Math.min(from, QUARTERS_IN_DAY - MIN_QUARTERS);
+    from = next;
+  }
 }
 
 /** Classes of the place in the 00-24 grid (`.posto`). */

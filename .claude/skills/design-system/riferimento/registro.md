@@ -204,7 +204,7 @@ Costruiti il 20/12/2026 su `shared/liste-desideri-865` (`docs/specifiche/548-lis
 
 ## Calendario su computer (#671)
 
-28/12/2026, `shared/calendario-computer`. Componente `Menu`; pagine in `src/components/calendario-computer/`; pezzi #796 aggiornati (testa dei giorni, strisce in due pezzi con barre da 8, teste delle corsie, ore 00–24) e galleria con la stessa struttura. Token nuovi: `--size-cerchio-giorno` (28), `--size-riquadro-vuoto` (360).
+28/12/2026, `shared/calendario-computer`. Componente `Menu`; pagine in `src/components/calendario-computer/`; pezzi #796 aggiornati (testa dei giorni, strisce in due pezzi con barre da 8, teste delle corsie, ore 00–24) e galleria con la stessa struttura. Token nuovi: `--size-cerchio-giorno` (28), `--size-riquadro-vuoto` (360). Dalle tavole (ultimo giro): `--size-colonna-persona` (6rem), colonna minima del giorno.
 
 ## Foglio «Condividi» delle Liste desideri (#1013)
 

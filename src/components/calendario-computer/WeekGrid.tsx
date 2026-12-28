@@ -30,7 +30,7 @@ import { t } from "@/lib/i18n";
 import { ColumnBlocks } from "./Blocks";
 import type { BlockPropsOf } from "./hooks";
 import { it } from "./messages/it";
-import { placeClasses, type CalItem, type Openable } from "./model";
+import { freeFrom, placeClasses, type CalItem, type Openable } from "./model";
 
 export const HOURS = Array.from({ length: 24 }, (_, index) => `${index}:00`);
 
@@ -58,12 +58,15 @@ export function hoursOfNow(nowMs: number): number {
 export function Together({
   evening,
   all,
+  below,
 }: {
   evening: FreeEvening;
   /** One block across every column, all of adults (rule 7 of A5) */
   all?: { count: number; people: AvatarStackPerson[] };
+  /** The blocks of the columns it sits in: it is drawn under them */
+  below: readonly CalItem[];
 }) {
-  const from = quarterOf(evening.start);
+  const from = freeFrom(quarterOf(evening.start), below);
   const to = Math.max(from + 4, quarterOf(evening.end) || 96);
   const time = formatTime(evening.start);
   return (
@@ -297,8 +300,9 @@ export function WeekGrid({
         ))}
         {hasAllDay ? (
           <>
+            {/* Named for screen readers only, like the drawing */}
             <span className="griglia-settimana__intera-nome">
-              {weekIt.allDay}
+              <VisuallyHidden>{weekIt.allDay}</VisuallyHidden>
             </span>
             {shown.map((column) => (
               <AllDayCell
@@ -364,13 +368,16 @@ export function WeekGrid({
                 </>
               ) : (
                 <>
+                  {/* First, so a block grown by its text stays on top */}
+                  {evening ? (
+                    <Together evening={evening} below={column.timed} />
+                  ) : null}
                   <ColumnBlocks
                     items={column.timed}
                     slots={slots}
                     day={column.day}
                     blockProps={blockProps}
                   />
-                  {evening ? <Together evening={evening} /> : null}
                   {today ? (
                     <NowLine
                       hours={hoursOfNow(nowMs)}

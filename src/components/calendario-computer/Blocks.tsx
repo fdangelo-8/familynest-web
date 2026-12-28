@@ -87,8 +87,12 @@ export function ColumnBlocks({
           item.kind === "busy" && "blocco-orario--neutro",
           item.kind === "viaggio" && "blocco-orario--corsa",
         );
+        // A trip across the column is one flow: «18:30 Riprendi · …» (mockup).
         const content = trip ? (
-          <span className="blocco-orario__titolo">{item.short}</span>
+          <span className="blocco-orario__corsa">
+            <span className="blocco-orario__ora">{item.time}</span>{" "}
+            <span className="blocco-orario__titolo">{item.title}</span>
+          </span>
         ) : item.kind === "busy" ? (
           <>
             <span className="blocco-orario__titolo">{item.title}</span>
@@ -99,7 +103,7 @@ export function ColumnBlocks({
             <span className="blocco-orario__ora">
               {narrow ? item.time : item.range}
             </span>{" "}
-            <span className="blocco-orario__titolo">{item.short}</span>
+            <span className="blocco-orario__titolo">{item.title}</span>
           </>
         );
         if (!item.open) {
@@ -113,9 +117,8 @@ export function ColumnBlocks({
           );
         }
         // The name follows the order of what is written (voice commands).
-        const spoken = trip
-          ? item.name
-          : `${narrow ? item.time : item.range} ${item.short}, ${formatDayNumber(day.start)}`;
+        const when = narrow || item.kind === "viaggio" ? item.time : item.range;
+        const spoken = `${when} ${item.title}, ${formatDayNumber(day.start)}`;
         const link = (
           <a
             {...blockProps(item as CalItem & { open: Openable })}
