@@ -4,6 +4,8 @@
 -- the event while its row is being sent is never lost, also when the claim expires and
 -- another run takes the row; the claim token makes the late calls of a run change nothing;
 -- no access for authenticated and anon.
+-- Since #1112 the linked calendars are read only and the app queues nothing: the rows of
+-- the outbox used here are written by the database owner, never through set_event_also_on().
 -- Seed ids: A = Marco (Casa D'Angelo, member a1…01), B = Giulia (Casa Bianchi, b1…01),
 -- B2 = Paolo (Casa Bianchi, b1…02, fake account e1…01 with «Personale» e2…01), C = Chiara (no
 -- household).
@@ -323,11 +325,16 @@ select lives_ok(
   $$ select public.create_event('Corsa', '2027-03-17 07:00+01', '2027-03-17 08:00+01', 'busy', array[]::uuid[]) $$,
   'Paolo creates «Corsa»'
 );
-select lives_ok(
-  $$ select public.set_event_also_on((select e.id from public.events e where e.title = 'Corsa'), true) $$,
-  'and sends it «Anche su Google»'
-);
+-- #1112: the app can no longer send an event «Anche su» (set_event_also_on() is not
+-- executable by the API roles). The row it used to queue is written by the database owner,
+-- so that the claims of the rows that may still exist keep their tests.
 reset role;
+select lives_ok(
+  $$ insert into public.calendar_outbox (household_id, calendar_id, action, event_id)
+     select e.household_id, 'e2000000-0000-4000-8000-000000000001', 'create', e.id
+     from public.events e where e.title = 'Corsa' $$,
+  'the owner queues the «create» of «Corsa»'
+);
 set local role service_role;
 set local request.jwt.claims to '{"role":"service_role"}';
 select results_eq(
@@ -486,11 +493,14 @@ select lives_ok(
   $$ select public.create_event('Yoga', '2027-03-18 07:00+01', '2027-03-18 08:00+01', 'busy', array[]::uuid[]) $$,
   'Paolo creates «Yoga»'
 );
-select lives_ok(
-  $$ select public.set_event_also_on((select e.id from public.events e where e.title = 'Yoga'), true) $$,
-  'and sends it «Anche su Google»'
-);
+-- #1112: queued by the owner (see «Corsa»).
 reset role;
+select lives_ok(
+  $$ insert into public.calendar_outbox (household_id, calendar_id, action, event_id)
+     select e.household_id, 'e2000000-0000-4000-8000-000000000001', 'create', e.id
+     from public.events e where e.title = 'Yoga' $$,
+  'the owner queues the «create» of «Yoga»'
+);
 set local role service_role;
 set local request.jwt.claims to '{"role":"service_role"}';
 select is(
@@ -566,11 +576,14 @@ select lives_ok(
   $$ select public.create_event('Pilates', '2027-03-19 07:00+01', '2027-03-19 08:00+01', 'busy', array[]::uuid[]) $$,
   'Paolo creates «Pilates»'
 );
-select lives_ok(
-  $$ select public.set_event_also_on((select e.id from public.events e where e.title = 'Pilates'), true) $$,
-  'and sends it «Anche su Google»'
-);
+-- #1112: queued by the owner (see «Corsa»).
 reset role;
+select lives_ok(
+  $$ insert into public.calendar_outbox (household_id, calendar_id, action, event_id)
+     select e.household_id, 'e2000000-0000-4000-8000-000000000001', 'create', e.id
+     from public.events e where e.title = 'Pilates' $$,
+  'the owner queues the «create» of «Pilates»'
+);
 set local role service_role;
 set local request.jwt.claims to '{"role":"service_role"}';
 select is(

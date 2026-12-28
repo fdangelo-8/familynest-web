@@ -295,8 +295,10 @@ where n.kind = 'gift_taken';
 
 -- Linked calendars (issue #266, for pages #34, #35, #37): one account of the fake provider
 -- (is_fake: the synchronisation of production ignores it) for Paolo (B2, Casa Bianchi, not
--- an administrator), with the calendars «Personale» (main, writable, switched on, so also
--- «Dove vanno i nuovi impegni») and «Festività in Italia» (read only, switched off). No
+-- an administrator), with the calendars «Personale» (main, writable at the provider,
+-- switched on) and «Festività in Italia» (read only, switched off). Both are «Solo in
+-- entrata» and neither is «Dove vanno i nuovi impegni»: since #1112 the linked calendars are
+-- read only in FamilyNest (default and checks of external_calendars). No
 -- imported event: the calendar pages of the seed households do not change. Marco, Giulia
 -- and Chiara have no account (Oggi, Il tuo profilo and Il tuo Nest show them unlinked).
 -- The credentials are a placeholder in the stored format, not a token and not encrypted
