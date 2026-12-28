@@ -46,7 +46,7 @@ async function expectAccessible(page: Page) {
 }
 
 test.describe("ingresso con invito: accessibilità", () => {
-  test("CA-38:07 normale, senza id duplicati né violazioni axe", async ({
+  test("CA-38: 07 normale, senza id duplicati né violazioni axe", async ({
     page,
     baseURL,
   }) => {
@@ -59,7 +59,7 @@ test.describe("ingresso con invito: accessibilità", () => {
     await expectAccessible(page);
   });
 
-  test("CA-38:07 errore, senza id duplicati né violazioni axe", async ({
+  test("CA-38: 07 errore, senza id duplicati né violazioni axe", async ({
     page,
   }) => {
     test.skip(!process.env.NEXT_PUBLIC_SUPABASE_URL, "Supabase non impostato");
@@ -70,7 +70,7 @@ test.describe("ingresso con invito: accessibilità", () => {
     await expectAccessible(page);
   });
 
-  test("CA-38:07 «Sei già in un altro Nest», senza id duplicati né violazioni axe", async ({
+  test("CA-38: 07 «Sei già in un altro Nest», senza id duplicati né violazioni axe", async ({
     page,
     baseURL,
   }) => {
@@ -82,7 +82,7 @@ test.describe("ingresso con invito: accessibilità", () => {
     await expectAccessible(page);
   });
 
-  test("CA-38:08 il tuo colore, senza id duplicati né violazioni axe", async ({
+  test("CA-38: 08 il tuo colore, senza id duplicati né violazioni axe", async ({
     page,
     baseURL,
   }) => {
