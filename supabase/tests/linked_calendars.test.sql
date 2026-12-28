@@ -2,20 +2,25 @@
 -- credentials never readable by the app, isolation between adults of the same household
 -- (administrator included) and between households, anon, the functions of the
 -- synchronisation service (limits, rules of the imported events, no duplicates), the
--- imported events read only, the choices of a calendar and their effects, «Dove vanno i
--- nuovi impegni», «Anche su», the rows of the calendar (source only for the author,
--- «conta per Liberi insieme»), the count of Onboarding · Pronto, the revocation queue in
--- every case of deletion and the job every 15 minutes.
+-- imported events read only, the choices of a calendar and their effects, the calendars
+-- read only (#1112: no «Entrata e uscita», «Dove vanno i nuovi impegni» nor «Anche su»),
+-- the rows of the calendar (source only for the author, «conta per Liberi insieme»), the
+-- count of Onboarding · Pronto, the revocation queue in every case of deletion and the job
+-- every 15 minutes.
+-- #1112 (CA-4): the tests that set «Entrata e uscita», chose «Dove vanno i nuovi impegni»
+-- or sent an event «Anche su» now expect those writes to be refused (42501 for the app,
+-- which can no longer update the direction nor execute the two functions; 23514 for every
+-- other role): the linked calendars are read only.
 -- Seed ids: A = Marco (Casa D'Angelo, admin, member a1…01), B = Giulia (Casa Bianchi, admin,
 -- b1…01), B2 = Paolo (Casa Bianchi, not admin, b1…02), C = Chiara (no household).
 -- Seed: Paolo has the fake Google account e1…01 with «Personale» e2…01 (main, switched on,
--- «Occupato», «Dove vanno i nuovi impegni») and «Festività in Italia» e2…02 (read only,
--- switched off). No imported event.
+-- «Occupato», «Solo in entrata») and «Festività in Italia» e2…02 (read only, switched off).
+-- No imported event.
 -- The instant of the synchronisations is fixed: Monday 9 November 2026, 9:00 in Rome.
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(226);
+select plan(213);
 
 -- ---------------------------------------------------------------------------
 -- Schema
@@ -154,7 +159,7 @@ select ok(
 );
 select ok(
   has_column_privilege('authenticated', 'public.external_calendars', 'is_enabled', 'update')
-  and has_column_privilege('authenticated', 'public.external_calendars', 'direction', 'update')
+  and not has_column_privilege('authenticated', 'public.external_calendars', 'direction', 'update')
   and has_column_privilege('authenticated', 'public.external_calendars', 'visibility', 'update')
   and has_column_privilege('authenticated', 'public.external_calendars', 'counts_for_free_time', 'update')
   and has_column_privilege('authenticated', 'public.external_calendars', 'weekdays_only', 'update')
@@ -165,7 +170,7 @@ select ok(
   and not has_column_privilege('authenticated', 'public.external_calendars', 'sync_cursor', 'update')
   and not has_column_privilege('authenticated', 'public.external_calendars', 'account_id', 'update')
   and not has_column_privilege('authenticated', 'public.external_calendars', 'member_id', 'update'),
-  'the app changes only the five choices of a calendar'
+  'CA-2 #1112: the app changes only four choices of a calendar (no longer the direction)'
 );
 select ok(
   not has_table_privilege('authenticated', 'public.event_external_links', 'select, insert, update, delete')
@@ -204,8 +209,10 @@ select ok(
   'the synchronisation service executes them'
 );
 select ok(
-  has_function_privilege('authenticated', 'public.set_new_events_calendar(uuid)', 'execute')
-  and has_function_privilege('authenticated', 'public.set_event_also_on(uuid, boolean)', 'execute')
+  not has_function_privilege('authenticated', 'public.set_new_events_calendar(uuid)', 'execute')
+  and not has_function_privilege('authenticated', 'public.set_event_also_on(uuid, boolean)', 'execute')
+  and not has_function_privilege('service_role', 'public.set_new_events_calendar(uuid)', 'execute')
+  and not has_function_privilege('service_role', 'public.set_event_also_on(uuid, boolean)', 'execute')
   and has_function_privilege('authenticated', 'public.get_event_calendar_link(uuid)', 'execute')
   and has_function_privilege('authenticated', 'public.count_imported_events(timestamptz, timestamptz)', 'execute')
   and not has_function_privilege('anon', 'public.set_new_events_calendar(uuid)', 'execute')
@@ -216,12 +223,11 @@ select ok(
   and has_function_privilege('authenticated', 'public.list_household_events_with_source(timestamptz, timestamptz)', 'execute')
   and not has_function_privilege('anon', 'public.search_household(text, uuid, date, date, public.search_result_kind[])', 'execute')
   and has_function_privilege('authenticated', 'public.search_household(text, uuid, date, date, public.search_result_kind[])', 'execute'),
-  'the page functions: signed-in users only (also the calendar and the search, created again)'
+  'the page functions: signed-in users only (also the calendar and the search, created again); CA-2 #1112: «Dove vanno i nuovi impegni» and «Anche su» for nobody'
 );
 select ok(
   not has_function_privilege('authenticated', 'private.run_scheduled_calendar_jobs(timestamptz)', 'execute')
   and not has_function_privilege('authenticated', 'private.external_text(text, text)', 'execute')
-  and not has_function_privilege('authenticated', 'private.queue_sent_event_update(uuid)', 'execute')
   and not has_function_privilege('authenticated', 'private.calendar_accounts_after_delete()', 'execute')
   and not has_function_privilege('authenticated', 'private.household_event_rows_for_member(uuid, timestamptz, timestamptz)', 'execute'),
   'the job, the helpers and the trigger functions are not executable by the app'
@@ -244,8 +250,8 @@ select results_eq(
   $$ select c.name, c.is_primary, c.is_read_only, c.is_enabled, c.direction, c.visibility, c.is_new_events_target
      from public.external_calendars c order by c.name $$,
   $$ values ('Festività in Italia'::text, false, true, false, 'incoming'::public.calendar_direction, 'busy'::public.event_visibility, false),
-            ('Personale'::text, true, false, true, 'two_way'::public.calendar_direction, 'busy'::public.event_visibility, true) $$,
-  'Paolo reads his calendars and their choices'
+            ('Personale'::text, true, false, true, 'incoming'::public.calendar_direction, 'busy'::public.event_visibility, false) $$,
+  'Paolo reads his calendars and their choices (#1112: both «Solo in entrata», no «Dove vanno i nuovi impegni»)'
 );
 select throws_ok(
   $$ select a.credentials_ciphertext from public.calendar_accounts a $$,
@@ -285,26 +291,24 @@ select throws_ok(
 );
 select throws_ok(
   $$ update public.external_calendars set direction = 'two_way' where id = 'e2000000-0000-4000-8000-000000000002' $$,
-  '23514', null,
-  'CA-15: a read-only calendar cannot be «Entrata e uscita»'
+  '42501', null,
+  'CA-15, CA-2 #1112: the app cannot set a calendar to «Entrata e uscita»'
 );
 
--- Only POST through the Data API (LEZIONI #112): every other method is refused before
--- anything is read or written.
+-- #1112: the two functions are no longer executable by the app, whatever the method (the
+-- privilege is checked before the body, so «use POST» is never reached).
 set local request.method to 'GET';
-select throws_ok($$ select public.set_new_events_calendar(null) $$, 'P0001', 'use POST', 'set_new_events_calendar: GET refused');
-select throws_ok($$ select public.set_event_also_on(gen_random_uuid(), true) $$, 'P0001', 'use POST', 'set_event_also_on: GET refused');
+select throws_ok($$ select public.set_new_events_calendar(null) $$, '42501', null, 'set_new_events_calendar: GET refused');
+select throws_ok($$ select public.set_event_also_on(gen_random_uuid(), true) $$, '42501', null, 'set_event_also_on: GET refused');
 set local request.method to 'HEAD';
-select throws_ok($$ select public.set_new_events_calendar(null) $$, 'P0001', 'use POST', 'set_new_events_calendar: HEAD refused');
-select throws_ok($$ select public.set_event_also_on(gen_random_uuid(), true) $$, 'P0001', 'use POST', 'set_event_also_on: HEAD refused');
-set local request.method to 'PUT';
-select throws_ok($$ select public.set_new_events_calendar(null) $$, 'P0001', 'use POST', 'set_new_events_calendar: PUT refused');
-select throws_ok($$ select public.set_event_also_on(gen_random_uuid(), true) $$, 'P0001', 'use POST', 'set_event_also_on: PUT refused');
+select throws_ok($$ select public.set_new_events_calendar(null) $$, '42501', null, 'set_new_events_calendar: HEAD refused');
+select throws_ok($$ select public.set_event_also_on(gen_random_uuid(), true) $$, '42501', null, 'set_event_also_on: HEAD refused');
 set local request.method to 'POST';
-select results_eq(
-  $$ select c.name from public.external_calendars c where c.is_new_events_target $$,
-  $$ values ('Personale'::text) $$,
-  'the refused calls changed nothing («Personale» is still «Dove vanno i nuovi impegni»)'
+select throws_ok($$ select public.set_new_events_calendar(null) $$, '42501', null, 'CA-2 #1112: set_new_events_calendar: POST refused too');
+select throws_ok($$ select public.set_event_also_on(gen_random_uuid(), true) $$, '42501', null, 'CA-2 #1112: set_event_also_on: POST refused too');
+select is_empty(
+  $$ select c.name from public.external_calendars c where c.is_new_events_target or c.direction <> 'incoming' $$,
+  'the refused calls changed nothing (no «Dove vanno i nuovi impegni», every calendar «Solo in entrata»)'
 );
 
 -- Giulia: same household, administrator.
@@ -321,8 +325,8 @@ select is_empty(
 );
 select throws_ok(
   $$ select public.set_new_events_calendar('e2000000-0000-4000-8000-000000000001') $$,
-  'P0002', 'calendar not found',
-  'Giulia cannot choose a calendar of Paolo for her new events'
+  '42501', null,
+  'Giulia cannot choose a calendar of Paolo for her new events (#1112: nobody can)'
 );
 
 -- Marco: another household.
@@ -528,14 +532,16 @@ select results_eq(
      from public.external_calendars c where c.account_id = current_setting('test.marco_account')::uuid
      order by c.is_primary desc, lower(c.name) $$,
   $$ values
-       ('Personale'::text, true, 'two_way'::public.calendar_direction, 'busy'::public.event_visibility, true, false, true),
+       ('Personale'::text, true, 'incoming'::public.calendar_direction, 'busy'::public.event_visibility, true, false, false),
        ('Festività in Italia'::text, false, 'incoming'::public.calendar_direction, 'busy'::public.event_visibility, true, false, false),
-       ('Tennis'::text, false, 'two_way'::public.calendar_direction, 'busy'::public.event_visibility, true, false, false) $$,
-  'CA-5, CA-16, §6: only the main calendar on, «Entrata e uscita» when writable, «Occupato» (F5), counts for «Liberi insieme»; the main one is «Dove vanno i nuovi impegni»'
+       ('Tennis'::text, false, 'incoming'::public.calendar_direction, 'busy'::public.event_visibility, true, false, false) $$,
+  'CA-5, §6, #545 §7 point 4: only the main calendar on, always «Solo in entrata» (#1112), «Occupato» (F5), counts for «Liberi insieme»; no «Dove vanno i nuovi impegni»'
 );
--- Marco never called set_new_events_calendar(): the lock below was taken by the trigger.
+-- #1112: before, the main writable calendar became «Dove vanno i nuovi impegni» by itself
+-- and the trigger took the lock of the choice. No calendar is eligible any more: the
+-- automatic choice never runs, so the lock is never taken.
 select ok(
-  exists (
+  not exists (
     select 1
     from pg_locks l
     where l.locktype = 'advisory'
@@ -544,7 +550,7 @@ select ok(
       and ((l.classid::bigint << 32) | l.objid::bigint)
           = hashtextextended('public.external_calendars.target:a1000000-0000-4000-8000-000000000001', 0)
   ),
-  'the automatic choice of «Dove vanno i nuovi impegni» takes the same lock per adult as set_new_events_calendar()'
+  '#1112: the automatic choice of «Dove vanno i nuovi impegni» never runs for a new calendar'
 );
 select ok(
   exists (
@@ -797,8 +803,8 @@ select throws_ok(
 );
 select throws_ok(
   $$ select public.set_event_also_on((select e.id from public.events e where e.title = 'Visita in banca'), true) $$,
-  'P0002', 'event not found',
-  'CA-51: «Anche su» is not for an event of someone else'
+  '42501', null,
+  'CA-51: «Anche su» is not for an event of someone else (#1112: no longer for anybody)'
 );
 
 -- Paolo: content read only, visibility only, never «Tutti» for a private one.
@@ -827,7 +833,7 @@ select throws_ok(
 select throws_ok(
   $$ select public.set_event_also_on((select e.id from public.events e where e.title = 'Visita in banca'), true) $$,
   '42501', null,
-  'CA-51: an imported event is never sent with «Anche su»'
+  'CA-51: an imported event is never sent with «Anche su» (#1112: refused by the privilege)'
 );
 select lives_ok(
   $$ update public.events set visibility = 'private' where title = 'Visita in banca' $$,
@@ -973,8 +979,13 @@ select is(
 );
 
 -- ---------------------------------------------------------------------------
--- «Anche su» (#34 §16): outbox, no duplicates, deletion
+-- Read only (#1112, #545 §6 and §7): no «Anche su», no «Dove vanno i nuovi impegni»
 -- ---------------------------------------------------------------------------
+-- Before #1112 this part sent «Nuoto Sofia» to «Personale» with set_event_also_on(),
+-- followed its rows in the outbox (create, update, delete) and chose «Dove vanno i nuovi
+-- impegni» with set_new_events_calendar() and the direction (CA-16, CA-22, CA-23, CA-49,
+-- CA-50 of #34). Those writes no longer exist: the same steps are refused, and a change or
+-- a deletion of an event of FamilyNest queues nothing for the providers (CA-1 … CA-3).
 set local role authenticated;
 set local request.jwt.claims to '{"sub":"bbbbbbbb-0000-4000-8000-000000000002","role":"authenticated"}';
 select lives_ok(
@@ -986,159 +997,91 @@ select results_eq(
   $$ select l.is_imported, l.is_sent from public.events e cross join lateral public.get_event_calendar_link(e.id) l
      where e.title = 'Nuoto Sofia' $$,
   $$ values (false, false) $$,
-  'born in FamilyNest, not sent yet'
+  'born in FamilyNest, not sent'
 );
-select lives_ok(
+select throws_ok(
   $$ select public.set_event_also_on((select e.id from public.events e where e.title = 'Nuoto Sofia'), true) $$,
-  'CA-49: Paolo switches «Anche su Google» on'
+  '42501', null,
+  'CA-2 #1112: Paolo can no longer send «Nuoto Sofia» «Anche su Google»'
 );
-select lives_ok(
-  $$ select public.set_event_also_on((select e.id from public.events e where e.title = 'Nuoto Sofia'), true) $$,
-  'switching it on twice changes nothing'
+select throws_ok(
+  $$ select public.set_event_also_on((select e.id from public.events e where e.title = 'Nuoto Sofia'), false) $$,
+  '42501', null,
+  'CA-2 #1112: nor switch it off'
 );
 select results_eq(
   $$ select l.is_sent, l.provider, l.calendar_name from public.events e cross join lateral public.get_event_calendar_link(e.id) l
      where e.title = 'Nuoto Sofia' $$,
-  $$ values (true, 'google'::public.calendar_provider, 'Personale'::text) $$,
-  'waiting for the provider, already «Anche su Google» in «Personale»'
+  $$ values (false, null::public.calendar_provider, null::text) $$,
+  'still not sent, no calendar'
 );
-reset role;
-select results_eq(
-  $$ select o.action, o.calendar_id, o.provider_event_id is null from public.calendar_outbox o $$,
-  $$ values ('create'::public.calendar_outbox_action, 'e2000000-0000-4000-8000-000000000001'::uuid, true) $$,
-  'CA-49: one «create» for «Personale», without any text (the service reads title, times, place and repetition from the event)'
-);
-set local role service_role;
-set local request.jwt.claims to '{"role":"service_role"}';
-select is(
-  public.complete_calendar_outbox_item((select o.id from public.calendar_outbox o), 'g-nuoto', 'etag-1'),
-  true,
-  'the service has created it at the provider'
-);
-select results_eq(
-  $$ select * from public.sync_external_calendar_events(
-       'e2000000-0000-4000-8000-000000000001',
-       jsonb_build_array(jsonb_build_object('id', 'g-nuoto', 'version', 'etag-1', 'title', 'Nuoto Sofia',
-         'starts_at', '2026-11-17 17:00+01', 'ends_at', '2026-11-17 18:00+01', 'is_private', true)),
-       false, 'cursor-6', '2026-11-09 10:15+01') $$,
-  $$ values (0, 0) $$,
-  'CA-49: found again at the next synchronisation, nothing is imported'
-);
-reset role;
-select results_eq(
-  $$ select count(*)::integer from public.events e where e.title = 'Nuoto Sofia' $$,
-  $$ values (1) $$,
-  'CA-49: one «Nuoto Sofia» only'
-);
-select is_empty($$ select 1 from public.calendar_outbox $$, 'the outbox is empty after the creation');
-set local role authenticated;
-set local request.jwt.claims to '{"sub":"bbbbbbbb-0000-4000-8000-000000000002","role":"authenticated"}';
 select lives_ok(
   $$ update public.events set starts_at = '2026-11-17 18:00+01', ends_at = '2026-11-17 19:00+01' where title = 'Nuoto Sofia' $$,
-  'CA-50: Paolo changes the time'
+  'Paolo changes the time'
 );
 select lives_ok(
   $$ update public.events set location = 'Piscina comunale' where title = 'Nuoto Sofia' $$,
   'and the place'
 );
-reset role;
-select results_eq(
-  $$ select o.action, o.provider_event_id from public.calendar_outbox o $$,
-  $$ values ('update'::public.calendar_outbox_action, 'g-nuoto'::text) $$,
-  'CA-50: one «update» waits (not one per change)'
+select throws_ok(
+  $$ select public.set_new_events_calendar('e2000000-0000-4000-8000-000000000001') $$,
+  '42501', null,
+  'CA-2 #1112: «Personale» cannot become «Dove vanno i nuovi impegni»'
 );
-set local role authenticated;
-set local request.jwt.claims to '{"sub":"bbbbbbbb-0000-4000-8000-000000000002","role":"authenticated"}';
-select lives_ok(
-  $$ select public.set_event_also_on((select e.id from public.events e where e.title = 'Nuoto Sofia'), false) $$,
-  'CA-50: Paolo switches «Anche su Google» off'
+select throws_ok(
+  $$ select public.set_new_events_calendar(null) $$,
+  '42501', null,
+  'CA-2 #1112: «Nessuno» is not a choice either'
 );
-reset role;
-select results_eq(
-  $$ select o.action, o.provider_event_id, o.event_id from public.calendar_outbox o $$,
-  $$ values ('delete'::public.calendar_outbox_action, 'g-nuoto'::text, null::uuid) $$,
-  'CA-50: the copy is deleted at the provider (only its id is kept); the update is gone'
+select throws_ok(
+  $$ update public.external_calendars set direction = 'incoming'
+     where id = 'e2000000-0000-4000-8000-000000000001' $$,
+  '42501', null,
+  'CA-2 #1112: the direction is no longer a choice of the app'
 );
-select is_empty(
-  $$ select 1 from public.event_external_links l join public.events e on e.id = l.event_id where e.title = 'Nuoto Sofia' $$,
-  'the event is no longer linked, and stays in FamilyNest'
+select throws_ok(
+  $$ update public.external_calendars set direction = 'two_way' where id = 'e2000000-0000-4000-8000-000000000001' $$,
+  '42501', null,
+  'CA-2 #1112: «Personale» cannot become «Entrata e uscita»'
 );
-delete from public.calendar_outbox;
--- Sent again, then deleted in FamilyNest.
-set local role authenticated;
-select lives_ok(
-  $$ select public.set_event_also_on((select e.id from public.events e where e.title = 'Nuoto Sofia'), true) $$,
-  'Paolo sends «Nuoto Sofia» again'
-);
-reset role;
-set local role service_role;
-select is(
-  public.complete_calendar_outbox_item((select o.id from public.calendar_outbox o), 'g-nuoto-2', null),
-  true,
-  'created again at the provider'
-);
-select is(
-  public.complete_calendar_outbox_item(gen_random_uuid(), 'g-other', null),
-  false,
-  'a row that is gone (switched off meanwhile): the service deletes the copy it created'
-);
-set local role authenticated;
-set local request.jwt.claims to '{"sub":"bbbbbbbb-0000-4000-8000-000000000002","role":"authenticated"}';
 select lives_ok(
   $$ select public.delete_event_occurrence((select e.id from public.events e where e.title = 'Nuoto Sofia'), '2026-11-17', 'this') $$,
-  'CA-50: Paolo deletes «Nuoto Sofia» in FamilyNest'
+  'Paolo deletes «Nuoto Sofia» in FamilyNest'
 );
 reset role;
-select results_eq(
-  $$ select o.action, o.provider_event_id from public.calendar_outbox o $$,
-  $$ values ('delete'::public.calendar_outbox_action, 'g-nuoto-2'::text) $$,
-  'CA-50: its copy is deleted at the provider'
-);
-delete from public.calendar_outbox;
-
--- ---------------------------------------------------------------------------
--- «Dove vanno i nuovi impegni» (CA-16, CA-22, CA-23)
--- ---------------------------------------------------------------------------
-set local role authenticated;
-set local request.jwt.claims to '{"sub":"bbbbbbbb-0000-4000-8000-000000000002","role":"authenticated"}';
-select throws_ok(
-  $$ select public.set_new_events_calendar('e2000000-0000-4000-8000-000000000002') $$,
-  'P0002', 'calendar not found',
-  'CA-23: a read-only calendar cannot receive new events'
-);
-select lives_ok($$ select public.set_new_events_calendar(null) $$, 'Paolo chooses «Nessuno»');
-select is_empty($$ select 1 from public.external_calendars c where c.is_new_events_target $$, '«Nessuno»');
-select throws_ok(
-  $$ select public.set_event_also_on((select e.id from public.events e where e.title = 'Corso di inglese' limit 1), true) $$,
-  '42501', null,
-  'an imported event is never sent'
-);
-select lives_ok(
-  $$ select public.set_new_events_calendar('e2000000-0000-4000-8000-000000000001') $$,
-  'CA-23: Paolo chooses «Personale»'
-);
-select results_eq(
-  $$ select c.name from public.external_calendars c where c.is_new_events_target $$,
-  $$ values ('Personale'::text) $$,
-  'CA-23: «Personale» receives the new events'
-);
-select lives_ok(
-  $$ update public.external_calendars set direction = 'incoming' where id = 'e2000000-0000-4000-8000-000000000001' $$,
-  'CA-22: Paolo sets «Personale» to «Solo in entrata»'
+select is_empty(
+  $$ select 1 from public.calendar_outbox $$,
+  'CA-3 #1112: changing and deleting an event of FamilyNest queues nothing for the providers'
 );
 select is_empty(
-  $$ select 1 from public.external_calendars c where c.is_new_events_target $$,
-  'CA-22: «Dove vanno i nuovi impegni» becomes «Nessuno»'
+  $$ select 1 from public.event_external_links l where l.origin = 'sent' $$,
+  '#1112: no event is linked as sent to a provider'
 );
-select lives_ok(
+select throws_ok(
   $$ update public.external_calendars set direction = 'two_way' where id = 'e2000000-0000-4000-8000-000000000001' $$,
-  'Paolo sets «Personale» back to «Entrata e uscita»'
+  '23514', null,
+  'CA-1 #1112: not even the database owner sets «Entrata e uscita»'
+);
+select throws_ok(
+  $$ update public.external_calendars set is_new_events_target = true where id = 'e2000000-0000-4000-8000-000000000001' $$,
+  '23514', null,
+  'CA-1 #1112: nor «Dove vanno i nuovi impegni»'
+);
+select throws_ok(
+  $$ insert into public.external_calendars (household_id, member_id, account_id, provider_calendar_id, name, is_enabled, direction)
+     values ('22222222-2222-4222-8222-222222222222', 'b1000000-0000-4000-8000-000000000002',
+             'e1000000-0000-4000-8000-000000000001', 'fake-1112', 'Prova', true, 'two_way') $$,
+  '23514', null,
+  'CA-1 #1112: a new calendar «Entrata e uscita» is refused'
 );
 select results_eq(
-  $$ select c.name from public.external_calendars c where c.is_new_events_target $$,
-  $$ values ('Personale'::text) $$,
-  '§3: the first calendar that becomes eligible becomes the choice when it was «Nessuno»'
+  $$ select c.direction::text, c.is_new_events_target from public.external_calendars c
+     where c.member_id = 'b1000000-0000-4000-8000-000000000002' order by c.id $$,
+  $$ values ('incoming'::text, false), ('incoming'::text, false) $$,
+  'the calendars of Paolo are unchanged: «Solo in entrata», no choice'
 );
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"bbbbbbbb-0000-4000-8000-000000000002","role":"authenticated"}';
 
 -- ---------------------------------------------------------------------------
 -- Count for Onboarding · Pronto (#37 §6)
@@ -1348,7 +1291,7 @@ delete from public.calendar_credential_revocations;
 
 -- CA-44: the account is deleted (delete_own_account); Marco is the last adult with an
 -- account of Casa D'Angelo, so the household goes too. A sent event and a pending change
--- do not stop the deletion.
+-- left from before #1112 do not stop the deletion.
 select lives_ok(
   $$ select public.save_external_calendars(current_setting('test.marco_account')::uuid,
        '[{"id":"cal-pers","name":"Personale","is_primary":true}]'::jsonb) $$,
@@ -1360,11 +1303,17 @@ select lives_ok(
   $$ select public.create_event('Spesa grande', '2026-11-18 18:00+01', '2026-11-18 19:00+01', 'household', array[]::uuid[]) $$,
   'Marco creates an event'
 );
-select lives_ok(
-  $$ select public.set_event_also_on((select e.id from public.events e where e.title = 'Spesa grande'), true) $$,
-  'and sends it with «Anche su»'
-);
+-- #1112: the app can no longer send an event «Anche su». The owner prepares the sent copy
+-- and the pending change, so that the deletion is still proved with them.
 reset role;
+select lives_ok(
+  $$ insert into public.calendar_outbox (household_id, calendar_id, action, event_id)
+     select e.household_id, c.id, 'create', e.id
+     from public.events e
+     join public.external_calendars c on c.account_id = current_setting('test.marco_account')::uuid
+     where e.title = 'Spesa grande' $$,
+  'the owner queues its «create» (the app cannot since #1112)'
+);
 select is(
   public.complete_calendar_outbox_item((select o.id from public.calendar_outbox o), 'g-spesa', null),
   true,
