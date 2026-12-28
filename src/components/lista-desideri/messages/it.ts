@@ -55,6 +55,7 @@ export const it = {
   fieldPrivate: "Solo per noi",
   fieldPrivateHelp: "Taglia e numero di scarpe. Non si vede dal link.",
   fieldPrice: "Costa circa",
+  fieldPriceSuffix: "€",
   fieldLink: "Dove si compra",
   submit: "Aggiungi",
   cancel: "Annulla",
