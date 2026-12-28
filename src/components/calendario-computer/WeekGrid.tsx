@@ -7,8 +7,14 @@ import {
   type ReactNode,
 } from "react";
 import { useRouter } from "next/navigation";
+import { numberInWords } from "@/components/calendario-filtro/model";
+import { it as dayIt } from "@/components/calendario-giorno/messages/it";
 import { NowLine } from "@/components/calendario/NowLine";
 import { it as weekIt } from "@/components/settimana/messages/it";
+import {
+  AvatarStack,
+  type AvatarStackPerson,
+} from "@/components/ui/AvatarStack/AvatarStack";
 import { cx } from "@/components/ui/cx";
 import { Skeleton, SkeletonGroup } from "@/components/ui/Skeleton/Skeleton";
 import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
@@ -49,20 +55,39 @@ export function hoursOfNow(nowMs: number): number {
   return hours + minutes / 60;
 }
 
-export function Together({ evening }: { evening: FreeEvening }) {
+export function Together({
+  evening,
+  all,
+}: {
+  evening: FreeEvening;
+  /** One block across every column, all of adults (rule 7 of A5) */
+  all?: { count: number; people: AvatarStackPerson[] };
+}) {
   const from = quarterOf(evening.start);
   const to = Math.max(from + 4, quarterOf(evening.end) || 96);
+  const time = formatTime(evening.start);
   return (
     <div
       className={cx(
         "blocco-orario blocco-orario--giorno blocco-orario--settimana blocco-orario--insieme col-1 largo-1",
+        all && "persone-1",
         placeClasses(from, to),
       )}
     >
-      <span className="blocco-orario__ora">
-        {t(it.fromTime, { time: formatTime(evening.start) })}
-      </span>
-      <span className="blocco-orario__titolo">{it.together}</span>
+      {all ? (
+        <>
+          <span className="blocco-orario__titolo">{it.together}</span>
+          <span className="blocco-orario__ora">
+            {t(dayIt.togetherAll, { time, n: numberInWords(all.count) })}
+          </span>
+          <AvatarStack size="blocco" people={all.people} />
+        </>
+      ) : (
+        <>
+          <span className="blocco-orario__ora">{t(it.fromTime, { time })}</span>
+          <span className="blocco-orario__titolo">{it.together}</span>
+        </>
+      )}
     </div>
   );
 }

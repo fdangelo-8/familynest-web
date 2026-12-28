@@ -1050,6 +1050,58 @@ test.describe("computer e tastiera", () => {
     await expect(heads).toHaveCount(1);
   });
 
+  test("A4c: da computer il giorno apre tre ore prima di adesso e «Liberi insieme» tra adulti è un blocco solo", async ({
+    page,
+    baseURL,
+    week,
+  }) => {
+    test.skip(isMobile(page), "Solo computer");
+    // Wide enough for the circles of the people in a row.
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await open(page, baseURL, week, {
+      who: "Marco",
+      path: pathOf(9),
+      now: NOW,
+      lens: "nest",
+    });
+    const area = page.getByRole("region", { name: "Le ore del giorno" });
+    const columns = area.locator(".giorno-computer__colonna");
+    const together = area.locator(".blocco-orario--insieme");
+    await expect(columns).toHaveCount(6);
+    await expect(
+      area.getByRole("link", { name: /Riunione di progetto/ }),
+    ).toBeVisible();
+    // Rule 9: at 15:52 the area opens at 12:00, not at the first block (8:10).
+    await expect
+      .poll(() =>
+        area.evaluate((node) => {
+          const column = node.querySelector<HTMLElement>(
+            ".giorno-computer__colonna",
+          )!;
+          return Math.round(node.scrollTop / (column.offsetHeight / 24));
+        }),
+      )
+      .toBe(12);
+    // With children and pets: one block for each adult, no names.
+    await expect(together).toHaveCount(2);
+    await expect(together.first()).not.toContainText("tutti e");
+
+    // Only adults: one block across the two columns (rule 7).
+    const people = page.getByRole("group", { name: "Chi vedo" });
+    await people.getByRole("button", { name: "Marco" }).click();
+    await people.getByRole("button", { name: "Laura" }).click();
+    await expect(columns).toHaveCount(2);
+    await expect(together).toHaveCount(1);
+    await expect(together).toContainText("Dalle 18:30, tutti e due");
+    const block = (await together.boundingBox())!;
+    const mine = (await columns.first().boundingBox())!;
+    const hers = (await columns.last().boundingBox())!;
+    expect(Math.abs(block.x - mine.x)).toBeLessThanOrEqual(8);
+    expect(
+      Math.abs(block.x + block.width - (hers.x + hers.width)),
+    ).toBeLessThanOrEqual(8);
+  });
+
   test("CA-32: con «Io» nel profilo, a 390 px «Tutti» mostra tutti i blocchi", async ({
     page,
     baseURL,

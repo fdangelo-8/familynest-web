@@ -162,15 +162,30 @@ function DayContent({ nowMs }: { nowMs: number }) {
   const filterEmpty =
     nothing && !allEmpty && lens === "nest" && chosen.length > 0;
 
+  // Columns all of adults: one «Liberi insieme» across them (rule 7 of A5).
+  const allAdults =
+    columns.length >= 2 &&
+    columns.every((column) => column.person.kind === "adult");
+
+  // Opening of the area (rule 9 of A5): today three whole hours before now,
+  // never before 8:00; other days the hour of the first block, or 8:00.
   const firstQuarter = columns
     .flatMap((column) => column.timed)
     .reduce((first, item) => Math.min(first, item.from), 96);
-  const hour = firstQuarter === 96 ? 8 : Math.floor(firstQuarter / 4);
+  const blockHour = firstQuarter === 96 ? 8 : Math.floor(firstQuarter / 4);
+  const nowHour = Math.max(8, Math.floor(hoursOfNow(nowMs)) - 3);
+  // Today's hour is read when the area opens: the clock does not move it.
+  const openAt = isToday ? null : blockHour;
+  const nowHourRef = useRef(nowHour);
+  useLayoutEffect(() => {
+    nowHourRef.current = nowHour;
+  }, [nowHour]);
   useLayoutEffect(() => {
     const area = areaRef.current;
     const body = area?.querySelector<HTMLElement>(".giorno-computer__colonna");
-    if (area && body) area.scrollTop = hour * (body.offsetHeight / 24);
-  }, [dayKey, loading, hour, rem]);
+    if (!area || !body) return;
+    area.scrollTop = (openAt ?? nowHourRef.current) * (body.offsetHeight / 24);
+  }, [dayKey, loading, openAt, rem]);
 
   // The alert goes away while the focus was on «Riprova»: to the title.
   const hadRetry = useRef(false);
@@ -363,13 +378,22 @@ function DayContent({ nowMs }: { nowMs: number }) {
                     day={day}
                     blockProps={blocks.props}
                   />
-                  {evening && column.person.kind === "adult" ? (
+                  {evening && !allAdults && column.person.kind === "adult" ? (
                     <Together evening={evening} />
                   ) : null}
                 </>
               )}
             </div>
           ))}
+          {evening && allAdults && !loading ? (
+            <Together
+              evening={evening}
+              all={{
+                count: columns.length,
+                people: columns.map((column) => column.person),
+              }}
+            />
+          ) : null}
           {isToday && !loading ? (
             <NowLine
               hours={hoursOfNow(nowMs)}
