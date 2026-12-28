@@ -116,9 +116,17 @@ export function ColumnBlocks({
             </div>
           );
         }
-        // The name follows the order of what is written (voice commands).
+        // The name follows the order of what is written (voice commands). A
+        // trip across the column is named by its sentence first («{titolo},
+        // {giorno}, ora», spec §11); «·» is read as a comma in half a column.
         const when = narrow || item.kind === "viaggio" ? item.time : item.range;
-        const spoken = `${when} ${item.title}, ${formatDayNumber(day.start)}`;
+        const what =
+          item.kind === "viaggio"
+            ? item.title.replace(" · ", ", ")
+            : item.title;
+        const spoken = trip
+          ? item.name
+          : `${when} ${what}, ${formatDayNumber(day.start)}`;
         const link = (
           <a
             {...blockProps(item as CalItem & { open: Openable })}
