@@ -1120,6 +1120,8 @@ test.describe("telefono e computer", () => {
       path: PATH,
       now: NOW,
       lens: "nest",
+      // The clock keeps running: the window needs it to close.
+      pause: false,
     });
     const main = page.getByRole("main");
     await expect(page.getByTestId("barra-laterale")).toBeVisible();

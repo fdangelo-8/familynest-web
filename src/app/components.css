@@ -17241,7 +17241,7 @@ html[data-splash="lunga"] .splash,
 }
 
 /* Testo di un blocco che non è un comando («Occupato») */
-.blocco-orario__righe {
+.blocco-orario__fermo {
   display: grid;
 }
 /* «altri N»: l'ultima parte di un gruppo troppo fitto */

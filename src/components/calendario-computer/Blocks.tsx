@@ -105,7 +105,7 @@ export function ColumnBlocks({
         if (!item.open) {
           return (
             <div key={item.key} className={classes}>
-              <span aria-hidden="true" className="blocco-orario__righe">
+              <span aria-hidden="true" className="blocco-orario__fermo">
                 {content}
               </span>
               <VisuallyHidden>{item.name}</VisuallyHidden>
