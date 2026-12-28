@@ -5415,6 +5415,16 @@ main[tabindex="-1"]:focus {
   background: var(--color-carta);
 }
 
+/* `.selettore--vista`: the chosen segment keeps its own ground under the mouse
+   and while pressed; the dark fill of `.selettore` would leave dark text on it
+   (#545). */
+.selettore.selettore--vista
+  .selettore__voce[aria-pressed="true"]:hover:not(:disabled),
+.selettore.selettore--vista
+  .selettore__voce[aria-pressed="true"]:active:not(:disabled) {
+  background: var(--color-superficie);
+}
+
 /* #133: riga cliccabile dentro una scheda. Il fondo del passaggio del mouse e
    del premuto resta dentro il filo e segue gli angoli; misure invariate. */
 .scheda > li > .riga-lista--cliccabile {
@@ -17038,13 +17048,6 @@ html[data-splash="lunga"] .splash,
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
   margin-top: var(--space-6);
-}
-/* With the mouse on it the chosen segment keeps its white ground: the hover of
-   `.selettore` would leave dark text on a dark ground. */
-.collegati
-  .selettore.selettore--vista
-  .selettore__voce[aria-pressed="true"]:hover:not(:disabled) {
-  background: var(--color-superficie);
 }
 .collegati__errore {
   margin-top: var(--space-3);
