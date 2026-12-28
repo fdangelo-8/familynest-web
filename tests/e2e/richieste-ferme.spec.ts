@@ -6,7 +6,13 @@ import {
   romeDay,
   weekdayIndex,
 } from "../fixtures/casa";
-import { createEvent, createNuoto, expect, test } from "../fixtures/impegni";
+import {
+  createEvent,
+  createNuoto,
+  expect,
+  test,
+  type CasaNest,
+} from "../fixtures/impegni";
 import { waitHydrated } from "../fixtures/profilo";
 import { palette } from "../fixtures/ricerca";
 
@@ -243,6 +249,19 @@ test("Dettaglio impegno fermo: nessuna richiesta ripetuta", async ({
 /** Most requests of one day address from the load: Next asks more parts. */
 const MAX_DAY_REQUESTS = 10;
 
+/** An event today and one tomorrow: Today then has its links to the week. */
+async function seedTodayAndTomorrow(nest: CasaNest): Promise<void> {
+  for (const day of [romeDay(), addDays(romeDay(), 1)]) {
+    await createEvent(nest, "Marco", {
+      title: "Riunione di classe",
+      day,
+      from: "17:00",
+      to: "18:00",
+      members: ["Marco"],
+    });
+  }
+}
+
 /** `/ricerca` by address: the palette over Today, with its data on screen. */
 async function openSearchByAddress(page: Page): Promise<void> {
   await page.goto("/ricerca");
@@ -263,17 +282,7 @@ for (const withEvents of [false, true]) {
     baseURL,
     casa,
   }) => {
-    if (withEvents) {
-      for (const day of [romeDay(), addDays(romeDay(), 1)]) {
-        await createEvent(casa, "Marco", {
-          title: "Riunione di classe",
-          day,
-          from: "17:00",
-          to: "18:00",
-          members: ["Marco"],
-        });
-      }
-    }
+    if (withEvents) await seedTodayAndTomorrow(casa);
     await casa.signIn(page, baseURL, "Marco");
     const fromLoad = listen(page);
     await openSearchByAddress(page);
@@ -312,11 +321,12 @@ test("#1136 CA-5: /aggiungi aperta dall'indirizzo: nessuna richiesta di pagina",
   baseURL,
   casa,
 }) => {
+  await seedTodayAndTomorrow(casa);
   await casa.signIn(page, baseURL, "Marco");
   await page.goto("/aggiungi");
-  await expect(
-    page.getByRole("dialog", { name: "Nuovo impegno" }),
-  ).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("dialog", { name: "Nuovo impegno" })).toBeVisible(
+    { timeout: 20_000 },
+  );
   await expect(page.locator("ul.conti a").first()).toBeAttached({
     timeout: 20_000,
   });
