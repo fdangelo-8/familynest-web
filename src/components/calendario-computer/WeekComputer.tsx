@@ -12,9 +12,9 @@ import { PageError } from "@/components/ui/PageError/PageError";
 import type { FreeEvening } from "@/lib/calendar";
 import {
   formatMonthParam,
+  formatWeekParam,
   getWeekDays,
   startOfDay,
-  toDayKey,
 } from "@/lib/datetime";
 import { t, toLower } from "@/lib/i18n";
 import type { BlockPropsOf } from "./hooks";
@@ -281,7 +281,7 @@ export function WeekComputer(props: WeekComputerProps) {
       {sending ? (
         <MessageWindow
           startKey={weekKey}
-          currentKey={toDayKey(startOfDay(todayKey))}
+          currentKey={formatWeekParam(nowMs)}
           saved={
             entry
               ? {

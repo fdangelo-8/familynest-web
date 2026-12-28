@@ -1178,12 +1178,41 @@ test.describe("telefono e computer", () => {
       "danza Sofia",
     );
     expect(page.url()).toBe(address);
+    // Today is Wednesday the 9th: the weeks offered start on Monday, and
+    // the open one, which is this one, appears once.
+    await window_
+      .getByRole("button", { name: "Cambia quale settimana" })
+      .click();
+    await expect(
+      window_
+        .getByRole("menu", { name: "Quale settimana" })
+        .getByRole("menuitemradio"),
+    ).toHaveText([
+      "Questa settimana, 7 – 13 giugno",
+      "La prossima, 14 – 20 giugno",
+    ]);
+    await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
     await expect(window_).toHaveCount(0);
 
     // → goes to the next week.
     await page.keyboard.press("ArrowRight");
     await expect(page).toHaveURL(new RegExp(`settimana=${NEXT_WEEK}`));
+  });
+
+  test("A4c: i passaggi si chiedono dal primo all'ultimo giorno mostrato", async ({
+    page,
+    baseURL,
+    week,
+  }) => {
+    test.skip(isMobile(page), "Solo computer (1280 px)");
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const asked = page.waitForRequest(/\/rpc\/list_rides/);
+    await openWeek(page, baseURL, week);
+    expect((await asked).postDataJSON()).toEqual({
+      p_from: WEEK,
+      p_to: "2021-06-13",
+    });
   });
 
   test("CA-36: dalla tastiera si sceglie, si cambia modo, si apre un giorno passato", async ({

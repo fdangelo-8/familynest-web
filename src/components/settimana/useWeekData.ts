@@ -41,15 +41,18 @@ export type WeekData = {
   retry: () => void;
 };
 
-/** `list_rides` of the period, or null on failure. Only the columns shown. */
+/**
+ * `list_rides` of the period, or null on failure. Only the columns shown.
+ * It takes two days of Rome (`YYYY-MM-DD`), both included.
+ */
 async function readRides(
   client: Client,
-  from: Date,
-  to: Date,
+  firstDay: string,
+  lastDay: string,
 ): Promise<Ride[] | null> {
   const { data, error } = await client.rpc("list_rides", {
-    p_from: from.toISOString(),
-    p_to: to.toISOString(),
+    p_from: firstDay,
+    p_to: lastDay,
   });
   if (error || !Array.isArray(data)) return null;
   return data.map((row) => ({
@@ -119,7 +122,7 @@ export function useWeekData(
             ? Promise.resolve(rosterRef.current)
             : readRoster(client),
           rides
-            ? readRides(client, from, to)
+            ? readRides(client, key, addDaysToDayKey(key, days - 1))
             : Promise.resolve<Ride[] | null>([]),
         ]);
         if (result.ok && overlapResult.ok && members && rideRows) {
