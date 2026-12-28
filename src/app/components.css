@@ -16924,6 +16924,8 @@ html[data-splash="lunga"] .splash,
 }
 /* Area di tocco di 44 senza spostare la riga */
 .accesso-uscita {
+  display: inline-block;
+  margin-block: calc(var(--space-3) * -1);
   padding-block: var(--space-3);
   font-weight: var(--weight-semi);
   color: var(--color-inchiostro);
@@ -16932,7 +16934,6 @@ html[data-splash="lunga"] .splash,
 }
 .accesso-uscita--riga {
   display: block;
-  margin-block: calc(var(--space-3) * -1);
 }
 .accesso-legale.riga-legale {
   margin-block-start: auto;

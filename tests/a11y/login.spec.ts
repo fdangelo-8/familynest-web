@@ -132,7 +132,7 @@ test.describe("/accesso", () => {
     await expectNoBlocking(page);
     // The alert receives the focus on arrival; from there the order goes on.
     await expect(alert).toBeFocused();
-    const order = await tabOrder(page);
+    const order = await tabOrder(page, 20);
     // The notice is at the top of the sheet: the form follows it.
     expect(order.slice(0, 4)).toEqual([
       "Riprova",
@@ -224,6 +224,9 @@ test.describe("aree di tocco su mobile", () => {
                 "p.legale, p.riga-legale, p.t-nota, p.intestazione__sotto",
               ),
           )
+          // The round tick is 26 px with a 44 px touch area (measured with
+          // elementFromPoint in pezzi-accesso-888.spec.ts).
+          .filter((el) => !el.classList.contains("tondo-spunta"))
           .map((el) => {
             const r = el.getBoundingClientRect();
             return {
