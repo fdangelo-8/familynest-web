@@ -17,13 +17,19 @@ export type LocalState = {
  * before the page loads, for every page of the context. `state` is written
  * once, before the first load; `hiddenAgoMs` is relative to the clock of the
  * page (pin it first with `page.clock.setFixedTime`).
+ *
+ * The entrance of the sign-in page counts as already seen: on a phone that has
+ * not seen it there is no splash on `/accesso` (#553, D-A20-1). Tests of that
+ * case pass `entranceSeen: false`.
  */
 export async function installApp(
   page: Page,
   state?: LocalState & { hiddenAgoMs?: number },
+  { entranceSeen = true }: { entranceSeen?: boolean } = {},
 ) {
   await page.context().addInitScript(
-    ({ state: saved, key }) => {
+    ({ state: saved, key, seen }) => {
+      if (seen) localStorage.setItem("fn-accesso-entrata", "1");
       const original = window.matchMedia.bind(window);
       window.matchMedia = (query: string) => {
         if (query.includes("display-mode")) {
@@ -50,7 +56,7 @@ export async function installApp(
         localStorage.setItem(key, JSON.stringify(value));
       }
     },
-    { state, key: STATE_KEY },
+    { state, key: STATE_KEY, seen: entranceSeen },
   );
 }
 
