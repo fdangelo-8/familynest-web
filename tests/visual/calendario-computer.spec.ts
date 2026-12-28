@@ -9,6 +9,7 @@ import {
   test,
   WEEK_PATH,
 } from "../fixtures/calendario-computer";
+import { buildSchoolNest } from "./calendario-computer-helpers";
 
 // Calendario on the computer (A4c #671): one screenshot per state, at 1280 px
 // in light and dark, plus the tablet width of the specification (1024). Week of
@@ -53,6 +54,24 @@ for (const scheme of ["light", "dark"] as const) {
     await openComputer(page, baseURL, week.nest, { path: dayPath(9) });
     await expect(main(page).getByText("Pranzo con Chiara")).toBeVisible();
     await shoot(page, `giorno${suffix}`);
+  });
+}
+
+// #1104: on Thursday 10 no «Scuola» is written by hand, so the bands show.
+for (const scheme of ["light", "dark"] as const) {
+  const suffix = scheme === "dark" ? "-scuro" : "";
+
+  test(`giorno con la scuola${suffix}`, async ({ page, baseURL }) => {
+    const { nest, cleanup } = await buildSchoolNest();
+    try {
+      await page.emulateMedia({ colorScheme: scheme });
+      await openComputer(page, baseURL, nest, { path: dayPath(10) });
+      await expect(main(page).locator(".fascia-scuola")).toHaveCount(2);
+      await expect(main(page).getByText("Commercialista")).toBeVisible();
+      await shoot(page, `giorno-scuola${suffix}`);
+    } finally {
+      await cleanup();
+    }
   });
 }
 
