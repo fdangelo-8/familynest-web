@@ -58,11 +58,21 @@ function contrast(text: Locator) {
   });
 }
 
-/** The box of the field really has the theme asked for. */
+/**
+ * The background under «€» really has the theme asked for. In the sheet the
+ * fields are joined, so the box itself is transparent: the first painted
+ * ancestor counts.
+ */
 async function expectBoxTheme(suffix: Locator, dark: boolean) {
-  const background = await suffix.evaluate(
-    (el) => getComputedStyle(el.parentElement!).backgroundColor,
-  );
+  const background = await suffix.evaluate((el) => {
+    let node: Element | null = el;
+    while (node) {
+      const color = getComputedStyle(node).backgroundColor;
+      if (color !== "rgba(0, 0, 0, 0)") return color;
+      node = node.parentElement;
+    }
+    return "rgb(255, 255, 255)";
+  });
   if (dark) expect(luminance(background)).toBeLessThan(0.2);
   else expect(luminance(background)).toBeGreaterThan(0.5);
 }
