@@ -205,3 +205,7 @@ Costruiti il 20/12/2026 su `shared/liste-desideri-865` (`docs/specifiche/548-lis
 ## Foglio «Condividi» delle Liste desideri (#1013)
 
 28/12/2026, `shared/liste-condividi`. Prop in più: `Toggle inactive`, `ListRow saving` (righe ferme), `SheetFooter cancelLoading` e `cancelInactive`, `openMail` in `src/lib/share.ts`. `ShareSheet` in `components/lista-desideri/` al posto del blocco scuro del link e della conferma «Disattiva il link». Sezione «LISTE DESIDERI · foglio «Condividi»» in coda a `components.css`. Nessun token nuovo.
+
+## A19 · Account e privacy (#552)
+
+28/12/2026, `docs/design-account-552`. Specifica grafica `docs/specifiche/552-account-e-privacy-grafica.md`. In `componenti.md` c'è la sezione «Pezzi di A19», da costruire. Contiene `List plain` e `iconTop` (righe ferme senza filo, icona sulla prima riga), il rosso pieno di `PageFooter danger` e `SheetFooter` (solo «Esci» di `cb1-49` ed «Elimina il mio account» di `cb1-50`) e le icone `door-closed` e `gauge`. Nessun token nuovo.
