@@ -368,6 +368,13 @@ test.describe("primo accesso di chi è stato invitato", () => {
       const token = await invite(ctx, "Bea");
       const bea = await accept(ctx, "Bea", token);
       try {
+        // #554 CA-34: even an invited adult who is an admin has no list.
+        const { error: roleError } = await ctx.owner.admin
+          .from("household_members")
+          .update({ is_admin: true })
+          .eq("household_id", ctx.nest.householdId)
+          .eq("name", "Bea");
+        if (roleError) throw new Error("Ruolo di prova non scritto");
         await open(page, baseURL, ctx.nest, "Bea", { lens: "io" });
         await expect(h1(page)).toContainText("Eccoti,");
         await expect(h1(page)).toContainText("Bea");
