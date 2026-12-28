@@ -129,8 +129,25 @@ async function maintenanceResponse(request: NextRequest, until: Date | null) {
   );
 }
 
-/** The response of a request that goes on, with the session kept alive. */
-async function refreshSession(request: NextRequest) {
+// Session refresh (issue #11, decision 5). Server Components cannot write
+// cookies, so a refreshed token would be lost and the session with it (Supabase
+// rotates refresh tokens). This file runs on Node.js, not on the Edge, and it
+// does NOT check access and does NOT redirect: the checks stay on the server in
+// the layouts and pages (`requireNest()`, `requireUser()`), see LEZIONI.md.
+// Whatever happens here, the request always goes on (the exceptions are
+// maintenance and the status of an unknown address).
+export async function proxy(request: NextRequest) {
+  // Maintenance (A23 #556 §5): the one case where this file answers by
+  // itself. It needs no session, so it comes before everything else.
+  const maintenance = readMaintenance(process.env[MAINTENANCE_ENV]);
+  if (maintenance.on) {
+    return await maintenanceResponse(request, maintenance.until);
+  }
+  if (request.nextUrl.pathname === MAINTENANCE_PATH) {
+    // With maintenance off the page has nothing to say: back to the app.
+    return NextResponse.redirect(new URL("/oggi", request.url), 303);
+  }
+
   let response = NextResponse.next({ request });
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -169,29 +186,7 @@ async function refreshSession(request: NextRequest) {
   } catch {
     // A technical error must never block a page.
   }
-  return response;
-}
 
-// Session refresh (issue #11, decision 5). Server Components cannot write
-// cookies, so a refreshed token would be lost and the session with it (Supabase
-// rotates refresh tokens). This file runs on Node.js, not on the Edge, and it
-// does NOT check access and does NOT redirect: the checks stay on the server in
-// the layouts and pages (`requireNest()`, `requireUser()`), see LEZIONI.md.
-// Whatever happens here, the request always goes on (the exceptions are
-// maintenance and the status of an unknown address).
-export async function proxy(request: NextRequest) {
-  // Maintenance (A23 #556 §5): the one case where this file answers by
-  // itself. It needs no session, so it comes before everything else.
-  const maintenance = readMaintenance(process.env[MAINTENANCE_ENV]);
-  if (maintenance.on) {
-    return await maintenanceResponse(request, maintenance.until);
-  }
-  if (request.nextUrl.pathname === MAINTENANCE_PATH) {
-    // With maintenance off the page has nothing to say: back to the app.
-    return NextResponse.redirect(new URL("/oggi", request.url), 303);
-  }
-
-  const response = await refreshSession(request);
   if (
     isPageNavigation(request) &&
     !request.headers.has(NOT_FOUND_RENDER_HEADER) &&
