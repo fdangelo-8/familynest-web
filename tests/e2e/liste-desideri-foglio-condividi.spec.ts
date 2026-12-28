@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { romeDay } from "../fixtures/casa";
 import {
+  RPC_SHARE,
+  abortRequests,
   activeLinksOf,
   chooseBirthday,
   closeShare,
@@ -38,7 +40,8 @@ import {
 // testi, l'occasione del link, l'interruttore, «Manda il link», la lista vuota,
 // la privacy e la pagina pubblica di un link di Natale. L'orologio è quello
 // vero, come quello del database: Mia compie gli anni il 26 dicembre, quindi il
-// prossimo Natale viene sempre prima del suo compleanno (salvo il 26 stesso).
+// prossimo Natale viene sempre prima del suo compleanno (salvo il 26 stesso,
+// quando la più vicina è il compleanno: CA-7 lo calcola).
 
 test.use({ locale: "it-IT", timezoneId: "Europe/Rome" });
 
@@ -51,6 +54,17 @@ const nextChristmas = () => {
     : `${Number(today.slice(0, 4)) + 1}-12-25`;
 };
 const OFF = "Spento: nessuno può aprire la lista";
+const TURNED_ON = "Link acceso: chi lo ha può aprire la lista.";
+
+/** The occasion column of the links of the Nest. */
+async function occasionsOf(ctx: FigliCtx) {
+  const { data, error } = await ctx.admin
+    .from("wishlist_share_links")
+    .select("occasion")
+    .eq("household_id", ctx.householdId);
+  expect(error).toBeNull();
+  return (data ?? []).map((link) => link.occasion);
+}
 
 const isMobile = () => test.info().project.name === "mobile";
 const only390 = () => test.skip(!isMobile(), "Criterio valido a 390 px");
@@ -134,29 +148,69 @@ test.describe("il foglio «Condividi»", () => {
     });
   });
 
-  test("#548 CA-30, CA-7: «Senza occasione» accende il link di Natale (la più vicina), che scade il 27 dicembre", async ({
+  test("CA-7: «Senza occasione» accende il link della più vicina (Natale), e la riga lo dice", async ({
+    page,
+    baseURL,
+  }) => {
+    // Il 26 dicembre Mia compie gli anni oggi: la più vicina è il compleanno.
+    const birthdayToday = romeDay().slice(5) === BIRTH.slice(5);
+    const nearest = birthdayToday ? "Compleanno" : "Natale";
+    const day = birthdayToday ? romeDay() : nextChristmas();
+    await withFigli(async (ctx) => {
+      await seedMia(ctx);
+      await open(page, baseURL, ctx, `${listPath(ctx.mia)}?occasione=senza`);
+      const sheet = await openShare(page, "Mia");
+      await expect(sheet).toContainText(seen(nearest));
+      await linkSwitch(sheet).click();
+      await expect(toastWith(page, TURNED_ON)).toBeVisible();
+      await expect(linkSwitch(sheet)).toHaveAttribute("aria-checked", "true");
+      await expect(sheet).toContainText(seen(nearest));
+      const links = await activeLinksOf(ctx);
+      expect(links).toHaveLength(1);
+      expect(Date.parse(links[0]!.expires_at)).toBe(expiryOf(day).getTime());
+      expect(await occasionsOf(ctx)).toEqual([
+        birthdayToday ? "birthday" : "christmas",
+      ]);
+    });
+  });
+
+  test("#548 CA-30: con «Natale» scelta l'interruttore accende il link di Natale, che scade il 27 dicembre alle 00:00", async ({
     page,
     baseURL,
   }) => {
     await withFigli(async (ctx) => {
       await seedMia(ctx);
-      await open(page, baseURL, ctx, `${listPath(ctx.mia)}?occasione=senza`);
+      await open(page, baseURL, ctx, `${listPath(ctx.mia)}?occasione=natale`);
       const sheet = await openShare(page, "Mia");
-      await expect(sheet).toContainText(seen("Natale"));
+      await expect(linkSwitch(sheet)).toHaveAttribute("aria-checked", "false");
       await linkSwitch(sheet).click();
-      await expect(
-        toastWith(page, "Link acceso: chi lo ha può aprire la lista."),
-      ).toBeVisible();
+      await expect(toastWith(page, TURNED_ON)).toBeVisible();
       await expect(linkSwitch(sheet)).toHaveAttribute("aria-checked", "true");
-      await expect(sheet).toContainText(seen("Natale"));
       const links = await activeLinksOf(ctx);
       expect(links).toHaveLength(1);
       expect(Date.parse(links[0]!.expires_at)).toBe(
         expiryOf(nextChristmas()).getTime(),
       );
+      expect(await occasionsOf(ctx)).toEqual(["christmas"]);
       const { row } = await readPublic(links[0]!.code);
       expect(row!.occasion_day).toBe(25);
       expect(row!.occasion_month).toBe(12);
+    });
+  });
+
+  test("CA-6: accendendo dalla pillola «Compleanno» il link è del compleanno, non della più vicina", async ({
+    page,
+    baseURL,
+  }) => {
+    await withFigli(async (ctx) => {
+      await seedMia(ctx);
+      await open(page, baseURL, ctx);
+      await chooseBirthday(page);
+      const sheet = await openShare(page, "Mia");
+      await linkSwitch(sheet).click();
+      await expect(toastWith(page, TURNED_ON)).toBeVisible();
+      await expect(sheet).toContainText(seen("Compleanno"));
+      expect(await occasionsOf(ctx)).toEqual(["birthday"]);
     });
   });
 
@@ -210,7 +264,7 @@ test.describe("il foglio «Condividi»", () => {
     );
   });
 
-  test("#548 CA-46: un link di Natale resta tale anche aperto dalla pillola del compleanno, con lo stesso codice", async ({
+  test("#548 CA-46, CA-31: un link di Natale resta tale anche aperto dalla pillola del compleanno, e «Copia il link» copia lo stesso codice", async ({
     page,
     baseURL,
   }) => {
@@ -230,7 +284,9 @@ test.describe("il foglio «Condividi»", () => {
       await copyLinkButton(sheet).click();
       await expect(toastWith(page, "Link copiato.")).toBeVisible();
       const address = await page.evaluate(() => navigator.clipboard.readText());
-      expect(address.endsWith(`/desideri/${code}`)).toBe(true);
+      expect(code).toMatch(/^[0-9a-f]{64}$/u);
+      const origin = new URL(baseURL as string).origin;
+      expect(address).toBe(`${origin}${publicPath(code)}`);
       expect(await linksOf(ctx)).toHaveLength(1);
     });
   });
@@ -264,6 +320,80 @@ test.describe("il foglio «Condividi»", () => {
       await expect(linkSwitch(sheet)).toHaveAttribute("aria-checked", "true");
       await page.context().setOffline(false);
       expect(await activeLinksOf(ctx)).toHaveLength(1);
+    });
+  });
+
+  test("il foglio non resta bloccato se la chiamata al database lancia un'eccezione", async ({
+    page,
+    baseURL,
+  }) => {
+    await withFigli(async (ctx) => {
+      await seedMia(ctx);
+      await open(page, baseURL, ctx);
+      const sheet = await openShare(page, "Mia");
+      const send = sheet.getByRole("button", {
+        name: isMobile() ? "Manda il link" : "Manda il link per mail",
+        exact: true,
+      });
+      const controls = [linkSwitch(sheet), copyLinkButton(sheet), send];
+      const unlocked = async () => {
+        for (const control of controls) {
+          await expect(control).not.toHaveAttribute("aria-busy", "true");
+          await expect(control).not.toHaveAttribute("aria-disabled", "true");
+        }
+      };
+
+      // `fetch` rejects: the call of the client throws instead of answering.
+      await abortRequests(page, RPC_SHARE);
+      for (const control of controls) {
+        // Every tap makes its own call: none is ignored after the first failure.
+        const failed = page.waitForEvent("requestfailed", (request) =>
+          RPC_SHARE.test(request.url()),
+        );
+        await control.click();
+        await failed;
+        await expect(sheet.getByRole("alert")).toContainText(
+          "Non siamo riusciti ad accendere il link.",
+        );
+        await unlocked();
+      }
+      await expect(linkSwitch(sheet)).toHaveAttribute("aria-checked", "false");
+      await closeShare(sheet);
+      await page.unrouteAll({ behavior: "ignoreErrors" });
+
+      await openShare(page, "Mia");
+      await linkSwitch(sheet).click();
+      await expect(linkSwitch(sheet)).toHaveAttribute("aria-checked", "true");
+
+      await abortRequests(page, /\/rest\/v1\/rpc\/disable_wishlist_share_link/);
+      await linkSwitch(sheet).click();
+      await expect(sheet.getByRole("alert")).toContainText(
+        "Non siamo riusciti a spegnere il link.",
+      );
+      await unlocked();
+      await expect(linkSwitch(sheet)).toHaveAttribute("aria-checked", "true");
+      await closeShare(sheet);
+      await page.unrouteAll({ behavior: "ignoreErrors" });
+      expect(await activeLinksOf(ctx)).toHaveLength(1);
+    });
+  });
+
+  test("CA-1: con idee e un link acceso non c'è «Disattiva il link» né il blocco scuro", async ({
+    page,
+    baseURL,
+  }) => {
+    await withFigli(async (ctx) => {
+      await seedMia(ctx);
+      await turnOn(ctx, "christmas");
+      await open(page, baseURL, ctx);
+      await expect(
+        page.getByRole("main").getByText("Pattini a rotelle"),
+      ).toBeVisible();
+      await expect(shareButton(page)).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Disattiva il link" }),
+      ).toHaveCount(0);
+      await expect(page.locator(".scheda--scura")).toHaveCount(0);
     });
   });
 
@@ -451,7 +581,7 @@ test.describe("il foglio «Condividi»", () => {
 });
 
 test.describe("privacy e isolamento", () => {
-  test("CA-17, #548 CA-31: aprendo lista e foglio nessuna risposta contiene il codice del link né chi ha prenotato", async ({
+  test("CA-17: aprendo lista e foglio nessuna risposta contiene il codice del link né chi ha prenotato", async ({
     page,
     baseURL,
   }) => {
@@ -509,6 +639,15 @@ test.describe("la pagina pubblica di un link di Natale", () => {
     await withFigli(async (ctx) => {
       await seedMia(ctx);
       const code = await turnOn(ctx, "christmas");
+      const { data: item } = await ctx.admin
+        .from("wishlist_items")
+        .select("id")
+        .eq("household_id", ctx.householdId)
+        .eq("title", "Trottola")
+        .single();
+      expect(await reservePublic(code, item!.id, "Nonna Rosa")).toBe(
+        "reserved",
+      );
       const responses = recordResponses(page);
       await page.goto(publicPath(code));
       await expect(h1(page).locator("visible=true")).toHaveText(
@@ -529,7 +668,31 @@ test.describe("la pagina pubblica di un link di Natale", () => {
         "Lo vedono solo gli adulti di casa, Mia no. Lo cancelliamo 30 giorni dopo Natale.",
       );
       const bodies = await responses.text();
-      expect(bodies).not.toContain("N. 33");
+      expect(bodies).toContain("Pattini a rotelle");
+      for (const secret of ["N. 33", "Solo per noi", "Nonna Rosa"]) {
+        expect(bodies).not.toContain(secret);
+      }
+    });
+  });
+
+  test("#548 CA-44: con un link del compleanno l'h1 e l'aiuto restano sul compleanno", async ({
+    page,
+  }) => {
+    await withFigli(async (ctx) => {
+      await seedMia(ctx);
+      const code = await turnOn(ctx, "birthday");
+      await page.goto(publicPath(code));
+      await expect(h1(page).locator("visible=true")).toHaveText(
+        "Il compleanno di Mia",
+      );
+      await page
+        .getByRole("button", { name: "Lo regalo io" })
+        .locator("visible=true")
+        .first()
+        .click();
+      await expect(page.getByRole("dialog")).toContainText(
+        "Lo cancelliamo 30 giorni dopo il compleanno.",
+      );
     });
   });
 });
