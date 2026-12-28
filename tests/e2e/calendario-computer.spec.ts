@@ -328,6 +328,40 @@ test.describe("settimana con le ore («Io»)", () => {
     ).toBe(true);
   });
 
+  test("CA-5: con il testo al 150% e al 175% il «Riprendi» non copre la scritta «Liberi insieme»", async ({
+    page,
+    baseURL,
+    week,
+  }) => {
+    await openComputer(page, baseURL, week.nest, {
+      lens: "io",
+      width: 1440,
+      height: 900,
+    });
+    const column = grid(page).getByTestId("colonna-2021-06-09");
+    const words = column.locator(
+      ".blocco-orario--insieme .blocco-orario__titolo",
+    );
+    const trip = column.getByRole("link", { name: /^18:30 Riprendi/ });
+    for (const size of ["150%", "175%"]) {
+      await page.evaluate((value) => {
+        document.documentElement.style.fontSize = value;
+      }, size);
+      await expect(grid(page)).toBeVisible();
+      // How far the trip reaches into the words, in pixels.
+      await expect
+        .poll(
+          async () => {
+            const above = (await trip.boundingBox())!;
+            const text = (await words.boundingBox())!;
+            return above.y + above.height - text.y;
+          },
+          { message: size },
+        )
+        .toBeLessThanOrEqual(1);
+    }
+  });
+
   test("CA-7 e CA-8: due impegni affiancati nel contorno rosso, con il fumetto al mouse e al Tab", async ({
     page,
     baseURL,
@@ -357,6 +391,19 @@ test.describe("settimana con le ore («Io»)", () => {
     }
     await expect(accountant.locator(".blocco-orario__ora")).toHaveText("17:00");
     await expect(trip.locator(".blocco-orario__ora")).toHaveText("18:00");
+    // The hour is on screen, not only in the page (a narrow block once hid it
+    // by shrinking it to one pixel), on the narrower computer too.
+    const shownHours = async () => {
+      for (const block of [accountant, trip]) {
+        await expect
+          .poll(() => widthOf(block.locator(".blocco-orario__ora")))
+          .toBeGreaterThan(20);
+      }
+    };
+    await shownHours();
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await shownHours();
+    await page.setViewportSize({ width: 1280, height: 800 });
 
     const balloon = page.getByRole("tooltip");
     const detail =
