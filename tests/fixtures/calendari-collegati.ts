@@ -571,8 +571,15 @@ export async function linkInBackground(
 
 // ---------------------------------------------------------------- day view
 
-/** Opens the day view of Calendario with the «Nest» lens and waits for data. */
+/**
+ * Opens the day view of Calendario (the page of the phone shape, A5) and waits
+ * for data. From 900 px the computer has its own day (A4c, #671), so a wider
+ * window is narrowed first.
+ */
 export async function openDay(page: Page, day: string) {
+  if ((page.viewportSize()?.width ?? 0) >= 900) {
+    await page.setViewportSize({ width: 899, height: 844 });
+  }
   await page.goto(dayPath(day));
   await expect(dayH1(page)).toBeVisible({ timeout: 20_000 });
   // Lens «Nest» from 900 px up; on the phone it waits for hydration, no skip.
