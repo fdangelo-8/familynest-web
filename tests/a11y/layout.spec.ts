@@ -198,6 +198,12 @@ test.describe("pagine dell'app (utente A)", () => {
     await page.setViewportSize({ width: 1024, height: 768 });
     await page.goto("/oggi");
     await expect(page.getByRole("main")).toBeVisible();
+    // The app writes `data-gesto` when it hydrates, after the server HTML is
+    // already visible: wait for it, or it overwrites the value set here.
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-gesto",
+      "puntatore",
+    );
     await page.evaluate(() => {
       document.documentElement.dataset.gesto = "tocco";
     });

@@ -1,4 +1,5 @@
 import { expect, test as base, type Page } from "@playwright/test";
+import { waitForAnimationsToEnd } from "../fixtures/animations";
 import {
   buildNest,
   CORS,
@@ -156,6 +157,9 @@ for (const scheme of ["light", "dark"] as const) {
       });
       await cell.click();
       await expect(cell).toHaveAttribute("aria-pressed", "true");
+      // The chosen day fades in (200 ms, also with reduced motion): axe must
+      // not read half-transparent colours.
+      await waitForAnimationsToEnd(page);
       expect(await axeProblems(page), `giorno ${n}`).toEqual([]);
     }
     // From 900 px the «+» is not on the page (it is in the top bar).

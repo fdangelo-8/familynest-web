@@ -215,6 +215,11 @@ test("CA-20 e CA-52: a 1024 il pannello è largo 380, accanto e senza velo", asy
 }) => {
   await openOnSwim(page, baseURL, week.nest);
   await page.setViewportSize({ width: 1024, height: 768 });
+  // With the panel open the content is under 40rem: the hours give way to the
+  // list, a moment after the resize, and the arrows of the week are new nodes.
+  // Wait for that layout, or the one read below may be leaving the page.
+  await expect(grid(page)).toHaveCount(0);
+  await expect(panel(page).getByTestId("impegno-riga-quando")).toBeVisible();
   await expect(panelTitle(page)).toHaveText("Nuoto Sofia");
   await expect
     .poll(() => widthOf(page.locator(".guscio__pannello")))
@@ -227,18 +232,20 @@ test("CA-20 e CA-52: a 1024 il pannello è largo 380, accanto e senza velo", asy
     })
     .toBeLessThanOrEqual(0.5);
   // No veil: the next week button is still what a finger would hit.
-  expect(
-    await page
-      .getByRole("button", { name: "Settimana successiva" })
-      .evaluate((node) => {
-        const box = node.getBoundingClientRect();
-        const hit = document.elementFromPoint(
-          box.left + box.width / 2,
-          box.top + box.height / 2,
-        );
-        return !!hit && node.contains(hit);
-      }),
-  ).toBe(true);
+  await expect
+    .poll(() =>
+      page
+        .getByRole("button", { name: "Settimana successiva" })
+        .evaluate((node) => {
+          const box = node.getBoundingClientRect();
+          const hit = document.elementFromPoint(
+            box.left + box.width / 2,
+            box.top + box.height / 2,
+          );
+          return !!hit && node.contains(hit);
+        }),
+    )
+    .toBe(true);
 });
 
 test("CA-21: «Occupato» e «Liberi insieme» non sono pulsanti né link e non aprono il pannello", async ({
