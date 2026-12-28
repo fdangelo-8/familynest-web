@@ -18,6 +18,8 @@ export type ListProps = {
    * line between the rows.
    */
   flush?: boolean;
+  /** Accessible name of the list («Persone del Nest») */
+  "aria-label"?: string;
   /**
    * `false`, with `flush`: no line between the rows (`.lista--senza-filo`,
    * A12 #545). Only for still rows that explain and are not touched.
@@ -32,12 +34,14 @@ export function List({
   children,
   night,
   flush,
+  "aria-label": ariaLabel,
   lines = true,
   className,
   "data-testid": testId,
 }: ListProps) {
   return (
     <ul
+      aria-label={ariaLabel}
       className={cx(
         "lista",
         night && "lista--notte",

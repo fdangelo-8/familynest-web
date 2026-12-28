@@ -26,7 +26,8 @@ export type People = {
   /** In the order of the Nest */
   members: Member[];
   meId: string;
-  isAdmin: boolean;
+  /** The person who created the Nest: the starter list is theirs */
+  isCreator: boolean;
   householdId: string;
 };
 
@@ -137,7 +138,7 @@ async function readPeople(client: Client): Promise<People> {
       .order("id", { ascending: true }),
     client
       .from("household_members")
-      .select("id, is_admin")
+      .select("id, created_at, joined_at")
       .eq("user_id", userId)
       .maybeSingle(),
     client.rpc("current_household_id"),
@@ -151,7 +152,11 @@ async function readPeople(client: Client): Promise<People> {
   return {
     members: members.data,
     meId: me.data.id,
-    isAdmin: me.data.is_admin,
+    // Same rule as `nestSetupRole`: whoever created the Nest joined when the
+    // row was written; who came with an invitation joined later.
+    isCreator:
+      me.data.joined_at !== null &&
+      Date.parse(me.data.joined_at) <= Date.parse(me.data.created_at),
     householdId: household.data,
   };
 }

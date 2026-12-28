@@ -29,11 +29,18 @@ export async function setNestLens(page: Page) {
   }, LENS_KEY);
 }
 
-/** Today's page is out of the «lista di partenza» (a new Nest starts with it). */
+/**
+ * Today's page is out of the «lista di partenza» (a new Nest starts with it).
+ * A completed list stays for 24 hours (A21 #554): closed a month ago.
+ */
 export async function closeStarterList(u: Linker) {
   const { error } = await u.user.admin
     .from("households")
-    .update({ starter_list_completed_at: new Date().toISOString() })
+    .update({
+      starter_list_completed_at: new Date(
+        Date.now() - 30 * 24 * 60 * 60 * 1000,
+      ).toISOString(),
+    })
     .eq("id", u.householdId);
   if (error) throw new Error("Lista di partenza di prova non chiusa");
 }

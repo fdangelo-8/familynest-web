@@ -11,6 +11,11 @@ export type ChoiceOption = {
   line?: string;
   icon?: IconName;
   /**
+   * Cards only (A21 #554 §11.1): a drawing of circles on the right in place of
+   * the tick (`.scelta--disegno`). Enter does not choose.
+   */
+  figure?: "solo" | "coppia" | "famiglia" | "coinquilini";
+  /**
    * This answer cannot be chosen now: the card stays visible with
    * `aria-disabled="true"`, a tap does nothing, arrows skip it and it has no
    * tab stop (unless it is the current choice). The page writes the reason in
@@ -42,9 +47,19 @@ export type ChoiceGroupProps = {
    * first that can be chosen) in place of the X (`data-autofocus`).
    */
   initialFocus?: boolean;
+  /** Id of a note that explains the group, besides the error */
+  "aria-describedby"?: string;
   className?: string;
   "data-testid"?: string;
 };
+
+/** Circles of each drawing: `l` 24 px, `s` 16 px, `x` 18 px */
+const FIGURE_CIRCLES = {
+  solo: ["l"],
+  coppia: ["l", "l"],
+  famiglia: ["l", "l", "s", "s"],
+  coinquilini: ["x", "x", "x"],
+} as const;
 
 /**
  * Choose **one** answer, in place of boxes and radio circles (`.scelta`,
@@ -65,11 +80,13 @@ export function ChoiceGroup({
   disabled,
   busy,
   initialFocus,
+  "aria-describedby": noteId,
   className,
   "data-testid": testId,
 }: ChoiceGroupProps) {
   const id = useId();
   const errorId = error ? `${id}-errore` : undefined;
+  const describedBy = [noteId, errorId].filter(Boolean).join(" ") || undefined;
   const refs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const checkedIndex = options.findIndex((option) => option.value === value);
@@ -102,6 +119,9 @@ export function ChoiceGroup({
     } else if (event.key === "ArrowUp" || event.key === "ArrowLeft") {
       event.preventDefault();
       move(index, -1);
+    } else if (event.key === "Enter" && options[index]?.figure) {
+      // Enter never chooses inside the group of the first start (§15).
+      event.preventDefault();
     }
   };
 
@@ -115,7 +135,7 @@ export function ChoiceGroup({
         aria-label={label}
         aria-busy={busy || undefined}
         aria-invalid={error ? true : undefined}
-        aria-describedby={errorId}
+        aria-describedby={describedBy}
         data-testid={testId}
       >
         {options.map((option, index) => (
@@ -126,7 +146,11 @@ export function ChoiceGroup({
             }}
             type="button"
             role="radio"
-            className={tiles ? "tessera-scelta" : "scelta"}
+            className={
+              tiles
+                ? "tessera-scelta"
+                : cx("scelta", option.figure && "scelta--disegno")
+            }
             aria-checked={option.value === value}
             tabIndex={index === tabStop ? 0 : -1}
             disabled={disabled}
@@ -153,7 +177,20 @@ export function ChoiceGroup({
                 ) : null}
               </span>
             )}
-            <span className="scelta__radio" aria-hidden="true" />
+            {option.figure ? (
+              <span className="scelta__disegno" aria-hidden="true">
+                <span className={`cerchi-casa cerchi-casa--${option.figure}`}>
+                  {FIGURE_CIRCLES[option.figure].map((size, i) => (
+                    <span
+                      key={i}
+                      className={`cerchi-casa__cerchio cerchi-casa__cerchio--${size}`}
+                    />
+                  ))}
+                </span>
+              </span>
+            ) : (
+              <span className="scelta__radio" aria-hidden="true" />
+            )}
           </button>
         ))}
       </div>

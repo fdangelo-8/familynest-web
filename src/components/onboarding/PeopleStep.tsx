@@ -2,32 +2,39 @@
 
 import { useRouter } from "next/navigation";
 import { startTransition, useEffect, useRef, useState } from "react";
-import { addMember, updateMember } from "@/app/onboarding/persone/actions";
-import { Brand, Claim, Stickers } from "@/components/accesso/parts";
-import { Avatar } from "@/components/ui/Avatar/Avatar";
+import {
+  addChildOrPet,
+  addMember,
+  updateMember,
+} from "@/app/onboarding/persone/actions";
 import { Button } from "@/components/ui/Button/Button";
 import type {
   ChoosableColor,
   TakenColor,
 } from "@/components/ui/ColorChoice/ColorChoice";
-import { Icon } from "@/components/ui/Icon/Icon";
-import { IconButton } from "@/components/ui/IconButton/IconButton";
-import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
+import { FaceGrid } from "@/components/ui/FaceGrid/FaceGrid";
+import { List, ListRow } from "@/components/ui/List/List";
+import {
+  AddMemberSheet,
+  type AddMemberResult,
+  type AddMemberValues,
+} from "@/components/ui/MemberSheet/AddMemberSheet";
 import {
   MemberSheet,
   type MemberKind,
   type MemberSaveResult,
   type MemberValues,
 } from "@/components/ui/MemberSheet/MemberSheet";
-import {
-  HOUSEHOLD_FULL_MESSAGE,
-  MAX_HOUSEHOLD_MEMBERS,
-} from "@/lib/household-limits";
+import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
+import { brandText } from "@/lib/brand";
+import { MAX_HOUSEHOLD_MEMBERS } from "@/lib/household-limits";
+import { it } from "@/lib/i18n/messages/it";
 import type { Database } from "@/types/database";
 import { CALENDAR_PATH } from "./invite-routes";
-import styles from "./onboarding.module.css";
-import { BackArrow, BackLink } from "./PeopleBack";
-import { Steps } from "./Steps";
+import { peopleAbove, peoplePhrase } from "./people-texts";
+import { BackArrow, StepFooter, StepFrame, StepHeading } from "./StepFrame";
+
+const text = it.onboarding;
 
 /** One member of the Nest as the page needs it. No account id, no email. */
 export type Person = {
@@ -36,108 +43,41 @@ export type Person = {
   color: ChoosableColor;
   kind: MemberKind;
   birthDate: string | null;
-  /** The signed-in person: the title reads "<nome>, tu" */
-  isYou: boolean;
   /** Has a FamilyNest account (always an adult) */
   hasAccount: boolean;
-  /** Second line of the row, already worded */
+  /** Line under the name, already worded */
   info: string;
+  /** Two letters when someone shares the first one */
+  initials?: string;
 };
 
 type HouseholdType = Database["public"]["Enums"]["household_type"];
 
-type SheetState = {
-  /** The member being changed; `null` when adding */
-  person: Person | null;
-  /** Colours of the others, frozen when the sheet opens */
-  taken: TakenColor[];
-};
+type SheetState =
+  | { kind: "add"; taken: TakenColor[] }
+  | { kind: "edit"; person: Person; taken: TakenColor[] };
 
-function Roster({
-  prefix,
-  people,
-  full,
-  onAdd,
-  onEdit,
-}: {
-  prefix: string;
-  people: Person[];
-  full: boolean;
-  onAdd: () => void;
-  onEdit: (person: Person) => void;
-}) {
-  const fullId = `${prefix}-completo`;
-  return (
-    <>
-      <ul className="scheda lista" aria-label="Persone del Nest">
-        {people.map((person) => (
-          <li key={person.id} className="riga-lista">
-            <Avatar
-              name={person.name}
-              color={person.color}
-              size="l"
-              nameShown
-            />
-            <span className="riga-lista__testo">
-              <span className="riga-lista__titolo">
-                {person.isYou ? `${person.name}, tu` : person.name}
-              </span>
-              <span className="riga-lista__info">{person.info}</span>
-            </span>
-            <IconButton
-              icon="pencil"
-              small
-              aria-label={`Modifica ${person.name}`}
-              onClick={() => onEdit(person)}
-            />
-          </li>
-        ))}
-      </ul>
-      <button
-        type="button"
-        className="btn-tratteggiato"
-        disabled={full}
-        aria-describedby={full ? fullId : undefined}
-        onClick={onAdd}
-      >
-        <Icon name="plus" />
-        Aggiungi una persona o un animale
-      </button>
-      {full ? (
-        <p className="campo__aiuto" id={fullId}>
-          {HOUSEHOLD_FULL_MESSAGE}
-        </p>
-      ) : null}
-    </>
-  );
-}
-
-function Heading() {
-  return (
-    <div className="intestazione">
-      <p className="intestazione__sopra">La tua famiglia</p>
-      <h1 className="intestazione__titolo t-titolo-pagina">
-        Chi c&apos;è nel Nest?
-      </h1>
-    </div>
-  );
-}
+const BACK_HREF = "/onboarding?cambia=1";
 
 /**
- * Step 2 of the onboarding (mockup 03): the people and pets of the Nest.
- * Two layouts in one <main>, one visible at a time, sharing one state; one
- * sheet (add or change) outside both. "Continua" writes nothing.
+ * Step 2 of the first start (A21 #554 §4): the people and pets of the Nest.
+ * Faces on a phone, rows on a computer. «Continua» writes nothing.
  */
 export function PeopleStep({
   householdType,
   people,
+  surname,
 }: {
   householdType: HouseholdType;
   people: Person[];
+  /** Name of the Nest for the phrase of the scene; null without a surname */
+  surname: string | null;
 }) {
   const router = useRouter();
   const [sheet, setSheet] = useState<SheetState | null>(null);
   const [announcement, setAnnouncement] = useState("");
+  // Who was already there when the page opened: the others fade in.
+  const [first] = useState(() => new Set(people.map((person) => person.id)));
   // Only the answer of step 1 counts, not the people added here (#13).
   const total = householdType === "single" ? 3 : 4;
   const full = people.length >= MAX_HOUSEHOLD_MEMBERS;
@@ -150,58 +90,63 @@ export function PeopleStep({
   const refresh = () => startTransition(() => router.refresh());
   // The list is out of date after a refused save (Nest already full).
   const stale = useRef(false);
-  // The tenth member leaves no "Aggiungi" to go back to: focus goes to Continua.
+  // The tenth member leaves no «Aggiungi» to go back to: focus goes to Continua.
   const focusContinue = useRef(false);
-  const mobileActions = useRef<HTMLDivElement>(null);
-  const desktopActions = useRef<HTMLDivElement>(null);
+  const continueRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (sheet !== null || !focusContinue.current) return;
     focusContinue.current = false;
-    for (const box of [mobileActions.current, desktopActions.current]) {
-      const button = box?.querySelector("button");
-      if (button && button.offsetParent !== null) {
-        button.focus();
-        return;
-      }
-    }
+    continueRef.current?.focus();
   }, [sheet]);
 
   function openAdd() {
     setAnnouncement("");
-    setSheet({ person: null, taken: takenBy(people) });
+    setSheet({ kind: "add", taken: takenBy(people) });
   }
 
-  function openEdit(person: Person) {
+  function openEdit(id: string) {
+    const person = people.find((other) => other.id === id);
+    if (!person) return;
     setAnnouncement("");
     setSheet({
+      kind: "edit",
       person,
-      taken: takenBy(people.filter((other) => other.id !== person.id)),
+      taken: takenBy(people.filter((other) => other.id !== id)),
     });
   }
 
-  function save(values: MemberValues): Promise<MemberSaveResult> {
-    const input = {
-      name: values.name,
-      kind: values.kind,
-      birthDate: values.birthDate,
-      color: values.color,
-    };
-    return (
-      sheet?.person ? updateMember(sheet.person.id, input) : addMember(input)
-    ).then((result) => {
-      if (!result.ok && result.reason === "full") stale.current = true;
-      return result;
-    });
+  async function add(values: AddMemberValues): Promise<AddMemberResult> {
+    const result =
+      values.kind === "adult"
+        ? await addMember({
+            name: values.name,
+            kind: values.kind,
+            birthDate: null,
+            color: values.color,
+          })
+        : await addChildOrPet(values);
+    if (!result.ok && result.reason === "full") stale.current = true;
+    return result;
   }
 
-  function onSaved(values: MemberValues) {
-    setAnnouncement(
-      sheet?.person ? "Modifiche salvate." : `${values.name} è nel Nest.`,
-    );
-    if (!sheet?.person && people.length + 1 >= MAX_HOUSEHOLD_MEMBERS) {
+  function added(values: AddMemberValues) {
+    setAnnouncement(brandText(text.people.added, { name: values.name }));
+    if (people.length + 1 >= MAX_HOUSEHOLD_MEMBERS) {
       focusContinue.current = true;
     }
+    refresh();
+  }
+
+  function update(values: MemberValues): Promise<MemberSaveResult> {
+    if (sheet?.kind !== "edit") {
+      return Promise.resolve({ ok: false, reason: "server" });
+    }
+    return updateMember(sheet.person.id, values);
+  }
+
+  function updated() {
+    setAnnouncement(text.people.saved);
     refresh();
   }
 
@@ -213,68 +158,104 @@ export function PeopleStep({
     }
   }
 
-  // The calendar step comes next; it decides between Invito and Pronto on
-  // the server (#37).
-  const goOn = () => router.push(CALENDAR_PATH);
+  const listName = brandText(text.people.listName);
 
   return (
-    <main className={styles.root}>
+    <StepFrame
+      phrase={peoplePhrase(surname)}
+      current={2}
+      total={total}
+      back={<BackArrow href={BACK_HREF} />}
+    >
       <div role="status">
         <VisuallyHidden>{announcement}</VisuallyHidden>
       </div>
-      <div className={`${styles.mobile} passo-onboarding`}>
-        <div className="passo-onboarding__testa">
-          <BackArrow />
-          <Steps current={2} total={total} />
-          <span className="barra__vuoto" aria-hidden="true" />
-        </div>
-        <Heading />
-        <div className="sezione">
-          <Roster
-            prefix="m"
-            people={people}
-            full={full}
-            onAdd={openAdd}
-            onEdit={openEdit}
-          />
-        </div>
-        <div className="dialogo__azioni" ref={mobileActions}>
-          <Button full onClick={goOn}>
-            Continua
-          </Button>
+      <StepHeading
+        above={peopleAbove(householdType)}
+        title={brandText(text.people.title)}
+        text={brandText(text.people.intro)}
+      />
+      <div className="passo-avvio__contenuto">
+        <FaceGrid
+          className="passo-avvio__solo-telefono"
+          label={listName}
+          people={people.map((person) => ({
+            id: person.id,
+            name: person.name,
+            color: person.color,
+            line: person.info,
+            initials: person.initials,
+            entering: !first.has(person.id),
+          }))}
+          onSelect={openEdit}
+          onAdd={full ? undefined : openAdd}
+          addLabel={text.people.add}
+          addLine={text.people.addLine}
+        />
+        <div className="passo-avvio__solo-computer">
+          <List flush aria-label={listName}>
+            {people.map((person) => (
+              <ListRow
+                key={person.id}
+                avatar={{
+                  name: person.name,
+                  color: person.color,
+                  initials: person.initials,
+                }}
+                title={person.name}
+                text={person.info}
+                onClick={() => openEdit(person.id)}
+                trailing={
+                  <span className="passo-avvio__cambia">
+                    {text.people.change}
+                  </span>
+                }
+              />
+            ))}
+          </List>
+          {full ? null : (
+            <Button
+              variant="link"
+              className="passo-avvio__aggiungi"
+              onClick={openAdd}
+            >
+              {text.people.addFull}
+            </Button>
+          )}
         </div>
       </div>
+      <StepFooter>
+        <Button
+          variant="secondary"
+          small
+          href={BACK_HREF}
+          className="passo-avvio__solo-computer"
+        >
+          {text.back}
+        </Button>
+        <Button
+          small
+          buttonRef={continueRef}
+          onClick={() => router.push(CALENDAR_PATH)}
+          className="passo-avvio__principale"
+        >
+          {text.next}
+        </Button>
+      </StepFooter>
 
-      <div className={`${styles.desktop} split-onboarding`}>
-        <div className="split-onboarding__notte">
-          <Brand />
-          <Stickers />
-          <Claim as="p" />
-        </div>
-        <div className="split-onboarding__passo">
-          <Steps current={2} total={total} />
-          <div className="sezione">
-            <Heading />
-            <Roster
-              prefix="d"
-              people={people}
-              full={full}
-              onAdd={openAdd}
-              onEdit={openEdit}
-            />
-          </div>
-          <div className="modale__piede" ref={desktopActions}>
-            <BackLink />
-            <Button onClick={goOn}>Continua</Button>
-          </div>
-        </div>
-      </div>
-
+      <AddMemberSheet
+        open={sheet?.kind === "add"}
+        defaultKind={defaultKind}
+        taken={sheet?.taken ?? []}
+        onSave={add}
+        onSaved={added}
+        onClose={onClose}
+      />
       <MemberSheet
-        open={sheet !== null}
-        mode={sheet?.person ? "edit" : "add"}
+        open={sheet?.kind === "edit"}
+        mode="edit"
         member={
-          sheet?.person
+          sheet?.kind === "edit"
             ? {
                 name: sheet.person.name,
                 kind: sheet.person.kind,
@@ -286,10 +267,10 @@ export function PeopleStep({
         }
         defaultKind={defaultKind}
         taken={sheet?.taken ?? []}
-        onSave={save}
-        onSaved={onSaved}
+        onSave={update}
+        onSaved={updated}
         onClose={onClose}
       />
-    </main>
+    </StepFrame>
   );
 }

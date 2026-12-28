@@ -14,7 +14,9 @@ import { it } from "@/lib/i18n/messages/it";
 import { Alert } from "../Alert/Alert";
 import { cx } from "../cx";
 import { Icon, type IconName } from "../Icon/Icon";
+import { Skeleton } from "../Skeleton/Skeleton";
 import { Spinner } from "../Spinner/Spinner";
+import { VisuallyHidden } from "../VisuallyHidden/VisuallyHidden";
 
 export type ConnectStatus = "idle" | "busy" | "connected" | "error";
 
@@ -35,6 +37,8 @@ export type ConnectRowProps = {
    * keyboard (`aria-disabled`) and the tap does nothing
    */
   inactive?: boolean;
+  /** Waiting for the first synchronisation: a bar in place of the line (A21 #554) */
+  lineLoading?: boolean;
   /** In a sheet: the focus starts on this pill (`data-autofocus`) */
   initialFocus?: boolean;
   "data-testid"?: string;
@@ -53,6 +57,7 @@ export function ConnectRow({
   connectedLine,
   onConnect,
   inactive,
+  lineLoading,
   initialFocus,
   "data-testid": testId,
 }: ConnectRowProps) {
@@ -82,13 +87,21 @@ export function ConnectRow({
     <li
       className={cx("riga-collega", connected && "riga-collega--collegato")}
       data-testid={testId}
+      aria-busy={lineLoading || undefined}
     >
       <Icon name={icon} size="l" />
       <span className="riga-collega__testo">
         <span className="riga-collega__nome">{service}</span>
-        <span className="riga-collega__riga">
-          {connected && connectedLine ? connectedLine : line}
-        </span>
+        {lineLoading ? (
+          <span className="passo-avvio__barra-scheletro">
+            <Skeleton shape="testo" />
+            <VisuallyHidden>{it.loading}</VisuallyHidden>
+          </span>
+        ) : (
+          <span className="riga-collega__riga">
+            {connected && connectedLine ? connectedLine : line}
+          </span>
+        )}
       </span>
       {connected ? (
         <span

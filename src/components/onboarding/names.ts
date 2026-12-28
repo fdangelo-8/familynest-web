@@ -1,5 +1,10 @@
 /** Rules for the person's name and the Nest name (issue #12, section 4). */
 
+import { t } from "@/lib/i18n";
+import { it } from "@/lib/i18n/messages/it";
+
+const text = it.onboarding;
+
 const MAX_MEMBER_NAME = 40;
 const MAX_NEST_NAME = 60;
 
@@ -22,17 +27,23 @@ export function splitName(displayName: string | null | undefined): {
 
 export function greeting(displayName: string | null | undefined): string {
   const { firstName } = splitName(displayName);
-  return firstName ? `Ciao ${firstName}` : "Ciao";
+  return firstName
+    ? t(text.greeting, { name: firstName })
+    : text.greetingNoName;
 }
 
 export function memberNameFor(displayName: string | null | undefined): string {
   const { firstName } = splitName(displayName);
-  return cut(firstName, MAX_MEMBER_NAME) || "Io";
+  return cut(firstName, MAX_MEMBER_NAME) || text.names.memberFallback;
 }
 
 export function nestNameFor(displayName: string | null | undefined): string {
   const { firstName, surname } = splitName(displayName);
-  if (surname) return cut(`Casa ${surname}`, MAX_NEST_NAME);
-  if (firstName) return cut(`Casa di ${firstName}`, MAX_NEST_NAME);
-  return "Casa mia";
+  if (surname) {
+    return cut(t(text.names.nestSurname, { surname }), MAX_NEST_NAME);
+  }
+  if (firstName) {
+    return cut(t(text.names.nestFirstName, { name: firstName }), MAX_NEST_NAME);
+  }
+  return text.names.nestFallback;
 }

@@ -420,17 +420,28 @@ function providerName(provider: Household["calendarProvider"]): string {
   return it.providerOther;
 }
 
-/** `null` when the list is not for this person, or already completed. */
+/** A completed list stays on the page this long (A21 #554 §8). */
+const STARTER_KEPT_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * `null` when the list is not for this person (only who created the Nest), or
+ * completed more than 24 hours ago. Within those hours every step is done.
+ */
 export function buildStarter(input: {
   household: Household;
   invites: readonly InviteEntry[];
-  isAdmin: boolean;
+  isCreator: boolean;
   members: readonly Member[];
   events: readonly KeyedEvent[];
   nowMs: number;
 }): StarterView | null {
-  const { household, invites, isAdmin, members, events, nowMs } = input;
-  if (!isAdmin || household.starterCompletedAt !== null) return null;
+  const { household, invites, isCreator, members, events, nowMs } = input;
+  const completedAt = household.starterCompletedAt;
+  if (!isCreator) return null;
+  const completed = completedAt !== null;
+  if (completed && nowMs - Date.parse(completedAt) >= STARTER_KEPT_MS) {
+    return null;
+  }
 
   const todayKey = toDayKey(nowMs);
   const weekStart = getWeekStartKey(todayKey);
@@ -509,9 +520,18 @@ export function buildStarter(input: {
     },
     ...(invite ? [invite] : []),
   ];
-  const doneCount = steps.filter((step) => step.done).length;
+  // Completed stays completed, whatever changed since: nothing to tap.
+  const shown = completed
+    ? steps.map(({ key, title, hint, done }) => ({
+        key,
+        title,
+        done: true,
+        ...(done && hint ? { hint } : {}),
+      }))
+    : steps;
+  const doneCount = shown.filter((step) => step.done).length;
   return {
-    steps,
+    steps: shown,
     doneCount,
     allDone: doneCount === steps.length,
     title: t(it.starterTitle, {

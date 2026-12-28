@@ -23,7 +23,7 @@ import {
 // the second adult who enters with the invitation link, "Il tuo Nest", "Un
 // membro", leaving the Nest and deleting the account. Both users are
 // throwaway (created and deleted by the test). The real order of the steps is
-// the one of the mockup: Chi vive con te, Chi c'è nel Nest, Calendario,
+// the one of the mockup: Chi vive con te, Chi c'è nel tuo Nest, Calendario,
 // Invito, Pronto.
 
 test.use({
@@ -68,17 +68,23 @@ async function onboarding(page: Page): Promise<string> {
   });
   await page.getByRole("button", { name: "Continua" }).click();
 
-  // 2. Chi c'è nel Nest?
+  // 2. Chi c'è nel tuo Nest?
   await expect(page).toHaveURL(/\/onboarding\/persone$/);
-  await expect(h1(page).filter(visible)).toHaveText("Chi c'è nel Nest?");
+  await expect(h1(page)).toHaveText("Chi c'è nel tuo Nest?");
   await expect(bar(page, "Passo 2 di 4")).toBeVisible();
-  const people = page.getByRole("list", { name: "Persone del Nest" });
-  await expect(people.getByRole("listitem")).toHaveCount(1);
-  await expect(people.getByText(/^Ilaria/)).toBeVisible();
-  const add = page.getByRole("button", {
+  const people = page
+    .getByRole("list", { name: "Persone del Nest" })
+    .filter(visible)
+    .getByRole("button")
+    .filter({ hasNotText: "una persona o un animale" });
+  await expect(people).toHaveCount(1);
+  await expect(people).toContainText("Ilaria");
+  const add = page
+    .getByRole("button", { name: "Aggiungi una persona o un animale" })
+    .filter(visible);
+  const dialog = page.getByRole("dialog", {
     name: "Aggiungi una persona o un animale",
   });
-  const dialog = page.getByRole("dialog", { name: "Aggiungi una persona" });
   await clickUntil(add, async () => {
     await expect(dialog).toBeVisible({ timeout: 1000 });
   });
@@ -87,12 +93,10 @@ async function onboarding(page: Page): Promise<string> {
     .getByRole("radiogroup", { name: "Colore" })
     .getByRole("radio", { name: "Menta", exact: true })
     .click();
-  await dialog
-    .getByRole("button", { name: "Aggiungi Marco", exact: true })
-    .click();
+  await dialog.getByRole("button", { name: "Aggiungi", exact: true }).click();
   await expect(dialog).toBeHidden();
-  await expect(people.getByRole("listitem")).toHaveCount(2);
-  await expect(people.getByText(/^Marco/)).toBeVisible();
+  await expect(people).toHaveCount(2);
+  await expect(people.nth(1)).toContainText("Marco");
   await button(page, "Continua").click();
 
   // 3. Calendario, without connecting any calendar.
@@ -103,11 +107,17 @@ async function onboarding(page: Page): Promise<string> {
   await expect(bar(page, "Passo 3 di 4")).toBeVisible();
   await button(page, "Continua senza calendario").click();
 
-  // 4. Invito: copy the link for Marco.
+  // 4. Invito: copy the link for Marco. On a phone «Copia il link» is in the
+  // sheet of the message, on a computer it is on the page.
   await expect(page).toHaveURL(/\/onboarding\/invito$/);
   await expect(h1(page)).toHaveText("Invita Marco");
   await expect(bar(page, "Passo 4 di 4")).toBeVisible();
-  const copy = page.getByRole("button", { name: "Copia il link", exact: true });
+  if (test.info().project.name === "mobile") {
+    const send = button(page, "Manda il link a Marco");
+    await waitHydrated(send);
+    await send.click();
+  }
+  const copy = button(page, "Copia il link");
   await waitHydrated(copy);
   await copy.click();
   await expect(
@@ -118,19 +128,18 @@ async function onboarding(page: Page): Promise<string> {
   ).toBeVisible();
   const link = await page.evaluate(() => navigator.clipboard.readText());
   expect(link).toMatch(/\/invito\/[^/]+$/);
-  await button(page, "Ho finito").or(button(page, "Lo faccio dopo")).click();
+  await button(page, "Continua").click();
 
   // 5. Pronto, then Oggi.
   await expect(page).toHaveURL(/\/onboarding\/pronto$/);
   await expect(h1(page)).toHaveText(`${NEST} è pronta.`);
-  // The summary lists the shared invitation, then the shopping tip last.
-  const summary = page.getByRole("list").getByRole("listitem");
-  await expect(summary).toHaveCount(2);
-  await expect(summary.nth(0)).toHaveText("Invito condiviso con Marco");
-  await expect(summary.last()).toHaveText(
+  // The facts list the invitation, then the shopping tip last.
+  const summary = page.getByRole("main").getByRole("listitem");
+  await expect(summary).toHaveText([
+    "Invito mandato a Marco",
     "Prova a scrivere «spesa: latte e pane»",
-  );
-  await page.getByRole("link", { name: "Vai a Oggi" }).click();
+  ]);
+  await page.getByRole("link", { name: /^(Vai a|Apri) Oggi$/ }).click();
   await expect(page).toHaveURL(/\/oggi$/);
   await expect(h1(page)).toBeVisible();
   await expect(

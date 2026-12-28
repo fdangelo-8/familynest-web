@@ -131,11 +131,6 @@ async function touchFailures(page: Page): Promise<string[]> {
   });
 }
 
-/** Text of an element with the whitespace collapsed. */
-async function normalizedText(locator: Locator) {
-  return ((await locator.textContent()) ?? "").replace(/\s+/g, " ").trim();
-}
-
 // ---------------------------------------------------------------- Punto 6
 
 test.describe("punto 6: errore di pagina con uscita", () => {
@@ -1054,29 +1049,6 @@ test.describe("punto 11: aria-current", () => {
 
 // --------------------------------------------------------------- Punto 12
 
-const STICKERS = [
-  "S Nuoto gio 17:00",
-  "Latte e pane",
-  "Liberi insieme ven sera",
-  "L Calcetto sab 10:00",
-];
-
-async function expectFourStickers(container: Locator) {
-  await expect(container).toHaveAttribute("aria-hidden", "true");
-  const stickers = container.locator(".adesivo");
-  await expect(stickers).toHaveCount(4);
-  const texts: string[] = [];
-  for (const sticker of await stickers.all()) {
-    texts.push(await normalizedText(sticker));
-  }
-  // The avatar letter and the text are separate elements: whitespace is
-  // normalized away on both sides, so "S Nuoto" and "SNuoto" are the same.
-  const squash = (value: string) => value.replace(/\s+/g, "");
-  expect(texts.map(squash)).toEqual(STICKERS.map(squash));
-  await expect(stickers.nth(3)).toHaveClass(/adesivo--destra/);
-  await expect(stickers.nth(3)).toHaveClass(/membro-glicine/);
-}
-
 test.describe("punto 12: adesivo Calcetto", () => {
   // #461: below 1024 px the sign-in page is the light column, with no night
   // cover and no stickers.
@@ -1115,7 +1087,9 @@ test.describe("punto 12: adesivo Calcetto", () => {
     }
   });
 
-  test("CA-26: C a 1280 px, /onboarding ha gli adesivi senza Pediatra", async ({
+  // #554 (A21, tavola 04): on the computer the stickers of /onboarding are
+  // replaced by the scene of `AccessFrame`, with the phrase of the step.
+  test("CA-26 (#554): C a 1280 px, /onboarding ha la scena con la frase, senza adesivi né Pediatra", async ({
     page,
     context,
     baseURL,
@@ -1123,9 +1097,12 @@ test.describe("punto 12: adesivo Calcetto", () => {
     onlyDesktop(info);
     await loginAs("C", { context, baseURL });
     await page.goto("/onboarding");
-    const container = page.locator(".adesivi:visible");
-    await expect(container).toHaveCount(1);
-    await expectFourStickers(container);
+    const scene = page.locator(".accesso-cornice__scena:visible");
+    await expect(scene).toHaveCount(1);
+    await expect(scene.locator(".accesso-cornice__frase")).toHaveText(
+      /^Prima di tutto,\s*la casa\.$/,
+    );
+    await expect(page.locator(".adesivi")).toHaveCount(0);
     expect(await page.content()).not.toContain("Pediatra");
   });
 

@@ -36,6 +36,8 @@ export type AccessFrameProps = {
    * where the page already has its own `h1` (the gallery).
    */
   phraseAs?: "h1" | "p";
+  /** `giorno`: the scene of the left half turns to day («Pronto», A21 #554) */
+  sceneTime?: "sera" | "giorno";
   /** The group of the right half (and the sheet of the phone) */
   children: ReactNode;
   "data-testid"?: string;
@@ -51,10 +53,16 @@ function lines(title: AccessPhrase["title"]): ReadonlyArray<string> {
  * `AccessFrame` and by the split form of `SystemPage` (A23 #556): it goes as
  * first child of `.accesso-cornice`.
  */
-export function AccessScene({ phrase }: { phrase: AccessPhrase }) {
+export function AccessScene({
+  phrase,
+  time,
+}: {
+  phrase: AccessPhrase;
+  time?: "sera" | "giorno";
+}) {
   return (
     <div className="accesso-cornice__scena" aria-hidden="true">
-      <TodayScene shape="accesso" />
+      <TodayScene shape="accesso" time={time} />
       <div className="accesso-cornice__testo">
         <span className="accesso-cornice__marchio">
           <Brand mark="accesso" />
@@ -86,6 +94,7 @@ export function AccessFrame({
   back,
   animated = false,
   phraseAs: Phrase = "h1",
+  sceneTime,
   children,
   "data-testid": testId,
 }: AccessFrameProps) {
@@ -100,7 +109,7 @@ export function AccessFrame({
       )}
       data-testid={testId}
     >
-      <AccessScene phrase={phrase} />
+      <AccessScene phrase={phrase} time={sceneTime} />
       <div className="accesso-cornice__modulo">
         {entrance ? (
           <div className="entrata__testa tema-notte">

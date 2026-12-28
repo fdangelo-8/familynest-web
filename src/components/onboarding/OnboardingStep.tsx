@@ -1,18 +1,22 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import { changeAnswer, createNest } from "@/app/onboarding/actions";
-import { Brand, Claim, Stickers } from "@/components/accesso/parts";
-import { clearDeviceData } from "@/lib/device-data";
+import { Alert } from "@/components/ui/Alert/Alert";
 import { Button } from "@/components/ui/Button/Button";
+import { ChoiceGroup } from "@/components/ui/ChoiceGroup/ChoiceGroup";
 import { Icon } from "@/components/ui/Icon/Icon";
 import { brandText, messages } from "@/lib/brand";
-import { CHOICES, type Living } from "./choices";
-import styles from "./onboarding.module.css";
-import { Steps } from "./Steps";
+import { clearDeviceData } from "@/lib/device-data";
+import { haptic } from "@/lib/haptic";
+import { it } from "@/lib/i18n/messages/it";
+import { CHOICES, isLiving, type Living } from "./choices";
+import { StepFooter, StepFrame, StepHeading } from "./StepFrame";
 
 type Failure = "network" | "server";
+
+const text = it.onboarding;
 
 const FAILURE_TEXT: Record<Failure, string> = {
   network: brandText(messages.onboarding.createFailedNetwork),
@@ -20,112 +24,12 @@ const FAILURE_TEXT: Record<Failure, string> = {
 };
 
 const SIGN_OUT_FORM = "onboarding-signout";
-
-function ChoiceGroup({
-  prefix,
-  value,
-  disabled,
-  describedBy,
-  onChoose,
-}: {
-  prefix: string;
-  value: Living | null;
-  disabled: boolean;
-  describedBy: string | undefined;
-  onChoose: (value: Living) => void;
-}) {
-  const refs = useRef<(HTMLButtonElement | null)[]>([]);
-
-  function choose(index: number) {
-    if (disabled) return;
-    const choice = CHOICES[index];
-    if (!choice) return;
-    onChoose(choice.value);
-    refs.current[index]?.focus();
-  }
-
-  function onKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
-    const last = CHOICES.length - 1;
-    if (event.key === "ArrowDown" || event.key === "ArrowRight") {
-      event.preventDefault();
-      choose(index === last ? 0 : index + 1);
-    } else if (event.key === "ArrowUp" || event.key === "ArrowLeft") {
-      event.preventDefault();
-      choose(index === 0 ? last : index - 1);
-    } else if (event.key === "Enter") {
-      // Enter never chooses inside the group.
-      event.preventDefault();
-    }
-  }
-
-  const tabStop = value ? CHOICES.findIndex((c) => c.value === value) : 0;
-
-  return (
-    <div
-      className="gruppo-scelte gruppo-scelte--due"
-      role="radiogroup"
-      aria-label="Chi vive con te?"
-      aria-describedby={describedBy}
-      aria-disabled={disabled || undefined}
-    >
-      {CHOICES.map((choice, index) => {
-        const titleId = `${prefix}-${choice.value}-titolo`;
-        const infoId = `${prefix}-${choice.value}-info`;
-        return (
-          <button
-            key={choice.value}
-            ref={(el) => {
-              refs.current[index] = el;
-            }}
-            type="button"
-            className="scelta"
-            role="radio"
-            aria-checked={value === choice.value}
-            aria-labelledby={titleId}
-            aria-describedby={infoId}
-            tabIndex={index === tabStop ? 0 : -1}
-            onClick={() => choose(index)}
-            onKeyDown={(event) => onKeyDown(event, index)}
-          >
-            <span className="cerchi-membri" aria-hidden="true">
-              {choice.circles.map((circle, i) => (
-                <span
-                  key={i}
-                  className={`cerchi-membri__cerchio${
-                    circle.small ? " cerchi-membri__cerchio--piccolo" : ""
-                  } membro-${circle.color}`}
-                />
-              ))}
-            </span>
-            <span>
-              <span className="scelta__titolo" id={titleId}>
-                {choice.title}
-              </span>
-              <span className="scelta__info" id={infoId}>
-                {choice.info}
-              </span>
-            </span>
-            <span className="scelta__radio" aria-hidden="true" />
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-function Heading({ greeting }: { greeting: string }) {
-  return (
-    <div className="intestazione">
-      <p className="intestazione__sopra">{greeting}</p>
-      <h1 className="intestazione__titolo t-titolo-pagina">Chi vive con te?</h1>
-    </div>
-  );
-}
+const NOTE_ID = "onboarding-nota";
 
 /**
- * Step 1 of the onboarding (mockup 02): two layouts in one <main>, one visible
- * at a time, sharing one state. "Continua" creates the Nest on the server, or,
- * with `saved`, only updates the answer of the existing Nest.
+ * Step 1 of the first start (A21 #554 §3): who lives with the person.
+ * «Continua» creates the Nest on the server, or, with `saved`, only updates the
+ * answer of the existing Nest.
  */
 export function OnboardingStep({
   greeting,
@@ -139,9 +43,14 @@ export function OnboardingStep({
   const [sending, setSending] = useState(false);
   const [failure, setFailure] = useState<Failure | null>(null);
   const busy = useRef(false);
+  const alertRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
-  // Whoever lives alone skips the "Invito" step: 3 steps instead of 4.
+  // Whoever lives alone skips the invitation: 3 steps instead of 4.
   const total = value === "solo" ? 3 : 4;
+
+  useEffect(() => {
+    if (failure) alertRef.current?.focus();
+  }, [failure]);
 
   async function submit() {
     if (!value || busy.current) return;
@@ -164,111 +73,100 @@ export function OnboardingStep({
     setFailure(result ? "server" : "network");
   }
 
-  const help = (prefix: string) =>
-    value ? null : (
-      <p className="campo__aiuto" id={`${prefix}-aiuto`}>
-        Scegli una risposta per continuare.
-      </p>
-    );
-  const describedBy = (prefix: string) =>
-    value ? undefined : `${prefix}-aiuto`;
-  const notice = failure ? (
-    <div className="avviso avviso--errore" role="alert">
-      <Icon name={failure === "network" ? "wifi-off" : "circle-alert"} />
-      <p className="avviso__testo">{FAILURE_TEXT[failure]}</p>
-      <Button variant="link" onClick={() => void submit()}>
-        Riprova
-      </Button>
-    </div>
-  ) : null;
+  function choose(next: string) {
+    if (sending || !isLiving(next) || next === value) return;
+    setValue(next);
+    haptic("leggera");
+  }
+
+  const signOut = (
+    // «Indietro» signs out of this device (POST), then goes to /accesso.
+    <form
+      id={SIGN_OUT_FORM}
+      method="post"
+      action="/auth/signout"
+      onSubmit={() => {
+        clearDeviceData();
+      }}
+    />
+  );
 
   return (
-    <main className={styles.root}>
-      {/* "Indietro" signs out of this device (POST), then goes to /accesso. */}
-      <form
-        id={SIGN_OUT_FORM}
-        method="post"
-        action="/auth/signout"
-        onSubmit={() => {
-          clearDeviceData();
-        }}
-      />
-
-      <div className={`${styles.mobile} passo-onboarding`}>
-        <div className="passo-onboarding__testa">
-          <button
-            type="submit"
-            form={SIGN_OUT_FORM}
-            className="btn-icona"
-            aria-label="Indietro"
+    <StepFrame
+      phrase={{ title: text.scene.livingTitle, lead: text.scene.livingText }}
+      current={1}
+      total={total}
+      back={
+        <button
+          type="submit"
+          form={SIGN_OUT_FORM}
+          className="btn-icona btn-icona--nudo"
+          aria-label={text.back}
+          disabled={sending}
+        >
+          <Icon name="arrow-left" />
+        </button>
+      }
+    >
+      {signOut}
+      <StepHeading above={greeting} title={text.living.title} />
+      <div className="passo-avvio__contenuto">
+        <ChoiceGroup
+          label={text.living.title}
+          options={CHOICES.map((choice) => ({
+            value: choice.value,
+            title: choice.title,
+            line: choice.line,
+            figure: choice.figure,
+          }))}
+          value={value}
+          onChange={choose}
+          busy={sending}
+          aria-describedby={value ? undefined : NOTE_ID}
+        />
+        {value ? null : (
+          <p className="campo__aiuto passo-avvio__nota" id={NOTE_ID}>
+            {text.living.note}
+          </p>
+        )}
+        {failure ? (
+          <Alert
+            variant="errore"
+            icon={failure === "network" ? "wifi-off" : "circle-alert"}
+            alertRef={alertRef}
+            tabIndex={-1}
+            action={
+              <Button variant="link" onClick={() => void submit()}>
+                {text.retry}
+              </Button>
+            }
           >
-            <Icon name="arrow-left" />
-          </button>
-          <Steps current={1} total={total} />
-          <span className="barra__vuoto" aria-hidden="true" />
-        </div>
-        <Heading greeting={greeting} />
-        <div className="sezione">
-          <ChoiceGroup
-            prefix="m"
-            value={value}
-            disabled={sending}
-            describedBy={describedBy("m")}
-            onChoose={setValue}
-          />
-          {help("m")}
-          {notice}
-        </div>
-        <div className="dialogo__azioni">
-          <Button
-            full
-            disabled={!value}
-            loading={sending}
-            onClick={() => void submit()}
-          >
-            Continua
-          </Button>
-        </div>
+            {FAILURE_TEXT[failure]}
+          </Alert>
+        ) : null}
       </div>
-
-      <div className={`${styles.desktop} split-onboarding`}>
-        <div className="split-onboarding__notte">
-          <Brand />
-          <Stickers />
-          <Claim as="p" />
-        </div>
-        <div className="split-onboarding__passo">
-          <Steps current={1} total={total} />
-          <div className="sezione">
-            <Heading greeting={greeting} />
-            <ChoiceGroup
-              prefix="d"
-              value={value}
-              disabled={sending}
-              describedBy={describedBy("d")}
-              onChoose={setValue}
-            />
-            {help("d")}
-            {notice}
-          </div>
-          <div className="modale__piede">
-            <button
-              type="submit"
-              form={SIGN_OUT_FORM}
-              className="btn-link btn-link--secondario"
-            >
-              Indietro
-            </button>
-            <Button
-              disabled={!value}
-              loading={sending}
-              onClick={() => void submit()}
-            >
-              Continua
-            </Button>
-          </div>
-        </div>
-      </div>
-    </main>
+      <StepFooter>
+        <Button
+          variant="secondary"
+          type="submit"
+          form={SIGN_OUT_FORM}
+          small
+          disabled={sending}
+          className="passo-avvio__solo-computer"
+        >
+          {text.back}
+        </Button>
+        <Button
+          small
+          inactive={!value}
+          loading={sending}
+          aria-describedby={value ? undefined : NOTE_ID}
+          onClick={() => void submit()}
+          className="passo-avvio__principale"
+        >
+          {text.next}
+        </Button>
+      </StepFooter>
+    </StepFrame>
   );
 }

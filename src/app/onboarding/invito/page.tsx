@@ -1,128 +1,18 @@
 import type { Metadata } from "next";
-import { pageTitle } from "@/lib/brand";
 import { redirect } from "next/navigation";
-import { Suspense } from "react";
+import { cache, Suspense } from "react";
 import { InviteSkeleton } from "@/components/onboarding/InviteSkeleton";
-import {
-  InviteStep,
-  type InviteFailure,
-} from "@/components/onboarding/InviteStep";
+import { InviteStep } from "@/components/onboarding/InviteStep";
 import { READY_PATH } from "@/components/onboarding/invite-routes";
 import { nestSetupRole } from "@/components/onboarding/nest-setup";
 import { OnboardingError } from "@/components/onboarding/OnboardingError";
 import { requireUser } from "@/lib/auth/require-user";
-import { formatLongDay, formatTime, toDayKey } from "@/lib/datetime";
+import { pageTitle } from "@/lib/brand";
+import { t } from "@/lib/i18n";
+import { it } from "@/lib/i18n/messages/it";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = {
-  title: pageTitle("Invito"),
-};
-
-type Supabase = Awaited<ReturnType<typeof createClient>>;
-type DbError = { code?: string | null } | null;
-
-type Invitation = { token: string; expiresAt: string; fresh: boolean };
-type InvitationResult =
-  { ok: true; invitation: Invitation } | { ok: false; failure: InviteFailure };
-
-/** supabase-js reports an unreachable server as an error without a code. */
-function failureOf(error: NonNullable<DbError>): InviteFailure {
-  return error.code ? "server" : "network";
-}
-
-/**
- * The pending invitation of the adult, if any (the database allows one).
- * With `validAt` only one that has not expired by then counts. The reread
- * after the insert passes it: Next merges identical GET requests of one
- * render, so the same query as the first read would return the same empty
- * answer instead of the new invitation.
- */
-async function readPending(
-  supabase: Supabase,
-  memberId: string,
-  validAt?: string,
-) {
-  const pending = supabase
-    .from("invitations")
-    .select("id, token, expires_at")
-    .eq("member_id", memberId)
-    .eq("status", "pending");
-  return (validAt ? pending.gt("expires_at", validAt) : pending)
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-}
-
-/**
- * Makes sure the adult has one valid invitation and returns it: reuses a
- * pending one, revokes an expired one, creates a new one otherwise. Opening
- * the page again creates nothing more. Never throws, never keeps the message.
- */
-async function ensureInvitation(
-  supabase: Supabase,
-  householdId: string,
-  memberId: string,
-): Promise<InvitationResult> {
-  try {
-    const found = await readPending(supabase, memberId);
-    if (found.error) return { ok: false, failure: failureOf(found.error) };
-    if (found.data && Date.parse(found.data.expires_at) > Date.now()) {
-      return {
-        ok: true,
-        invitation: {
-          token: found.data.token,
-          expiresAt: found.data.expires_at,
-          fresh: false,
-        },
-      };
-    }
-    // Only one pending invitation per person: the expired one goes first.
-    if (found.data) {
-      const revoked = await supabase
-        .from("invitations")
-        .update({ status: "revoked" })
-        .eq("id", found.data.id);
-      if (revoked.error) {
-        return { ok: false, failure: failureOf(revoked.error) };
-      }
-    }
-    const created = await supabase
-      .from("invitations")
-      .insert({ household_id: householdId, member_id: memberId });
-    // 23505: another tab created it first. Not an error: read that one.
-    if (created.error && created.error.code !== "23505") {
-      return { ok: false, failure: failureOf(created.error) };
-    }
-    const reread = await readPending(
-      supabase,
-      memberId,
-      new Date().toISOString(),
-    );
-    if (reread.error) return { ok: false, failure: failureOf(reread.error) };
-    if (!reread.data || Date.parse(reread.data.expires_at) <= Date.now()) {
-      return { ok: false, failure: "server" };
-    }
-    return {
-      ok: true,
-      invitation: {
-        token: reread.data.token,
-        expiresAt: reread.data.expires_at,
-        fresh: !created.error,
-      },
-    };
-  } catch {
-    return { ok: false, failure: "network" };
-  }
-}
-
-/** Sentence under the title, with the expiry, in Rome time. */
-function describe(invitation: Invitation): string {
-  if (invitation.fresh) return "Il link vale 7 giorni.";
-  const today = toDayKey(new Date()) === toDayKey(invitation.expiresAt);
-  return today
-    ? `Il link vale fino a oggi alle ${formatTime(invitation.expiresAt)}.`
-    : `Il link vale fino a ${formatLongDay(invitation.expiresAt, { capitalized: false })}.`;
-}
+type SearchParams = Promise<{ persona?: string | string[] }>;
 
 /** `?persona=n`: position of the adult; anything else means the first. */
 function positionOf(raw: string | string[] | undefined, total: number) {
@@ -131,58 +21,69 @@ function positionOf(raw: string | string[] | undefined, total: number) {
   return value >= 1 && value <= total ? value : 1;
 }
 
-async function Invite({
-  searchParams,
-}: {
-  searchParams: Promise<{ persona?: string | string[] }>;
-}) {
-  const { persona } = await searchParams;
-
-  // No session -> /accesso.
+/** The adults added at step 2 who have no account yet, once per request. */
+const loadAdults = cache(async () => {
   const { userId, failed } = await requireUser();
-  if (failed || !userId) return <OnboardingError />;
+  if (failed || !userId) return { status: "error" } as const;
 
   const supabase = await createClient();
   const household = await supabase.rpc("current_household_id");
-  if (household.error) return <OnboardingError />;
-  // Signed in but no Nest yet: back to step 1.
-  if (!household.data) redirect("/onboarding");
+  if (household.error) return { status: "error" } as const;
+  if (!household.data) return { status: "no-nest" } as const;
 
   const [members, role] = await Promise.all([
     supabase
       .from("household_members")
-      .select("id, name, kind, user_id")
+      .select("id, name")
       .eq("household_id", household.data)
+      .eq("kind", "adult")
+      .is("user_id", null)
       .order("created_at", { ascending: true })
       .order("id", { ascending: true }),
     nestSetupRole(supabase, userId, household.data),
   ]);
-  if (members.error || role === "error") return <OnboardingError />;
-
+  if (members.error || role === "error") return { status: "error" } as const;
   // Only the creator of the Nest invites.
-  if (role !== "creator") redirect("/oggi");
+  if (role !== "creator") return { status: "not-creator" } as const;
+  return { status: "ok", adults: members.data } as const;
+});
 
-  // Adults added at step 2 who have no account yet.
-  const adults = members.data.filter(
-    (member) => member.kind === "adult" && member.user_id === null,
-  );
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}): Promise<Metadata> {
+  const { persona } = await searchParams;
+  const loaded = await loadAdults();
+  const adult =
+    loaded.status === "ok"
+      ? loaded.adults[positionOf(persona, loaded.adults.length) - 1]
+      : undefined;
+  return adult
+    ? { title: pageTitle(t(it.onboarding.invite.title, { name: adult.name })) }
+    : {};
+}
+
+async function Invite({ searchParams }: { searchParams: SearchParams }) {
+  const { persona } = await searchParams;
+  const loaded = await loadAdults();
+  if (loaded.status === "error") return <OnboardingError />;
+  // Signed in but no Nest yet: back to step 1.
+  if (loaded.status === "no-nest") redirect("/onboarding");
+  if (loaded.status === "not-creator") redirect("/oggi");
+
   // Nobody to invite: straight on, nothing is created.
-  if (adults.length === 0) redirect(READY_PATH);
-
-  const position = positionOf(persona, adults.length);
-  const adult = adults[position - 1];
+  const position = positionOf(persona, loaded.adults.length);
+  const adult = loaded.adults[position - 1];
   if (!adult) redirect(READY_PATH);
-  const result = await ensureInvitation(supabase, household.data, adult.id);
 
   return (
     <InviteStep
+      key={adult.id}
+      memberId={adult.id}
       name={adult.name}
       position={position}
-      total={adults.length}
-      nextName={adults[position]?.name ?? null}
-      token={result.ok ? result.invitation.token : null}
-      failure={result.ok ? null : result.failure}
-      note={result.ok ? describe(result.invitation) : ""}
+      hasNext={position < loaded.adults.length}
     />
   );
 }
@@ -191,7 +92,7 @@ async function Invite({
 export default function InvitePage({
   searchParams,
 }: {
-  searchParams: Promise<{ persona?: string | string[] }>;
+  searchParams: SearchParams;
 }) {
   return (
     <Suspense fallback={<InviteSkeleton />}>

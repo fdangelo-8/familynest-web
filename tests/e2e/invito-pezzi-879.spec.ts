@@ -95,10 +95,20 @@ test.describe("invito: pezzi condivisi (#879)", () => {
     const person = roof.locator(".tetto-casa__persona");
     const seat = roof.locator(".tetto-casa__vuoto");
     const personBox = (await person.boundingBox())!;
-    expect(Math.round(personBox.width)).toBe(84);
-    expect(Math.round(personBox.height)).toBe(84);
+    // The first face is tilted by 4 degrees (A21 #554 §8.3): the size is read
+    // from the layout, the box of the screen is the one of the turned circle.
+    expect(
+      await person.evaluate((el: HTMLElement) => [
+        el.offsetWidth,
+        el.offsetHeight,
+      ]),
+    ).toEqual([84, 84]);
+    await expect(roof.locator(".tetto-casa__adesivo")).toHaveCSS(
+      "rotate",
+      "-4deg",
+    );
     // Centre of the circles at 108 from the top of the arch.
-    expect(Math.round(personBox.y + 42 - box.y)).toBe(108);
+    expect(Math.round(personBox.y + personBox.height / 2 - box.y)).toBe(108);
     await expect(person).toHaveCSS("border-top-width", "3px");
     await expect(seat).toHaveCSS("border-top-style", "dashed");
     await expect(seat).toHaveCSS("animation-name", "respiro-posto");

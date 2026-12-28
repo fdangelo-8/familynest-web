@@ -1,6 +1,35 @@
 import { useId } from "react";
 import { DayScene } from "./DayScene";
-import { ACCESS_SCENE as S, type SceneMoment } from "./palette";
+import {
+  ACCESS_SCENE as S,
+  TODAY_SCENE_COLORS,
+  type SceneMoment,
+} from "./palette";
+
+/** The afternoon of «Pronto», over the evening of the light theme (A21 #554). */
+function AccessDay() {
+  const id = useId();
+  const day = TODAY_SCENE_COLORS.pomeriggio;
+  return (
+    <g className="solo-chiaro scena__giorno" data-momento="giorno">
+      <defs>
+        <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+          {day.sky.largo.map(([offset, color]) => (
+            <stop key={offset} offset={offset} stopColor={color} />
+          ))}
+        </linearGradient>
+      </defs>
+      <rect width="720" height="800" fill={`url(#${id})`} />
+      <circle cx="560" cy="330" r="122" fill={day.sun} opacity="0.35" />
+      <circle cx="560" cy="330" r="74" fill={day.sun} />
+      <path d={S.hillBack} fill={day.hillBack} />
+      <polygon points={S.roof} fill={S.roofColor} />
+      <rect x="309" y="554" width="101" height="85" fill={day.house} />
+      <rect x="344" y="582" width="32" height="31" fill={day.window} />
+      <path d={S.hillFront} fill={day.hillFront} />
+    </g>
+  );
+}
 
 export type TodaySceneShape = "accesso" | "telefono" | "largo";
 export type { SceneMoment };
@@ -39,6 +68,11 @@ export type TodaySceneProps =
   | {
       /** The access pages: 720 × 800, fixed (evening in light, night in dark) */
       shape: "accesso";
+      /**
+       * `giorno` (A21 #554, «Pronto»): in light the afternoon comes over the
+       * evening; in dark the night stays.
+       */
+      time?: "sera" | "giorno";
     }
   | {
       /**
@@ -54,7 +88,7 @@ export type TodaySceneProps =
  * #507, `DayScene`). See the two pictures for what each one draws.
  */
 export function TodayScene(props: TodaySceneProps) {
-  if (props.shape === "accesso") return <AccessScene />;
+  if (props.shape === "accesso") return <AccessScene time={props.time} />;
   return <DayScene shape={props.shape} moment={props.moment} />;
 }
 
@@ -66,7 +100,7 @@ export function TodayScene(props: TodaySceneProps) {
  * the focus. It fills its container and is cut at the sides (`slice`) with
  * the house at the bottom centre.
  */
-function AccessScene() {
+function AccessScene({ time = "sera" }: { time?: "sera" | "giorno" }) {
   const shape: TodaySceneShape = "accesso";
   const id = useId();
   const skyLight = `${id}-cielo-chiaro`;
@@ -101,6 +135,7 @@ function AccessScene() {
           <rect x="344" y="582" width="32" height="31" fill={light.window} />
           <path d={S.hillFront} fill={light.hillFront} />
         </g>
+        {time === "giorno" ? <AccessDay /> : null}
         <g className="solo-scuro">
           <rect width="720" height="800" fill={`url(#${skyDark})`} />
           {STARS.map(([x, y], index) => (

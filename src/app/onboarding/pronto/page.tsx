@@ -1,75 +1,47 @@
 import type { Metadata } from "next";
-import { pageTitle } from "@/lib/brand";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import {
+  importedEvents,
+  type Imported,
+} from "@/components/onboarding/imported";
 import { nestSetupRole } from "@/components/onboarding/nest-setup";
+import { splitName } from "@/components/onboarding/names";
 import { OnboardingError } from "@/components/onboarding/OnboardingError";
-import { ReadyLoading, ReadyScreen } from "@/components/onboarding/ReadyScreen";
+import {
+  ReadyLoading,
+  ReadyScreen,
+  type ReadyFact,
+} from "@/components/onboarding/ReadyScreen";
 import { requireUser } from "@/lib/auth/require-user";
-import { startOfDay, toDayKey } from "@/lib/datetime";
+import { pageTitle } from "@/lib/brand";
+import { plural, t } from "@/lib/i18n";
+import { it } from "@/lib/i18n/messages/it";
 import { createClient } from "@/lib/supabase/server";
 
-type Supabase = Awaited<ReturnType<typeof createClient>>;
-
-/** The first synchronisation gets this long to finish before Pronto shows (#37 §6). */
-const SYNC_WAIT_MS = 10_000;
-const SYNC_POLL_MS = 500;
+const text = it.onboarding.ready;
 
 const PROVIDER_NAMES = { google: "Google", outlook: "Outlook" } as const;
 
-/**
- * «12 impegni arrivati da Outlook»: the adult's own imported events from today
- * (Rome) on. Waits for the first synchronisation at most 10 seconds, then
- * counts what has arrived. Null when there is no account, nothing arrived, or
- * the count cannot be read: Pronto is a summary, not a gate.
- */
-async function importedLine(supabase: Supabase): Promise<string | null> {
-  try {
-    const deadline = Date.now() + SYNC_WAIT_MS;
-    for (;;) {
-      // The filter carries the current instant: Next merges identical GET
-      // requests of one render, and every round needs a fresh read.
-      const accounts = await supabase
-        .from("calendar_accounts")
-        .select("last_synced_at, failing_since, status")
-        .lte("created_at", new Date().toISOString());
-      if (accounts.error || accounts.data.length === 0) return null;
-      // Wait only for an account that is healthy and has not synced yet: a
-      // failed or paused one will not finish by waiting.
-      const waiting = accounts.data.some(
-        (a) =>
-          a.last_synced_at === null &&
-          a.failing_since === null &&
-          a.status === "active",
-      );
-      if (!waiting || Date.now() >= deadline) break;
-      await new Promise((resolve) => setTimeout(resolve, SYNC_POLL_MS));
-    }
-    const from = startOfDay(toDayKey(new Date())).toISOString();
-    const counted = await supabase.rpc("count_imported_events", {
-      p_from: from,
-    });
-    if (counted.error || counted.data.length === 0) return null;
-    const total = counted.data.reduce((sum, row) => sum + row.event_count, 0);
-    if (total === 0) return null;
-    const names = counted.data
-      .filter((row) => row.event_count > 0)
-      .map((row) => PROVIDER_NAMES[row.provider]);
-    const sources =
-      names.length === 1
-        ? (names[0] ?? "")
-        : `${names.slice(0, -1).join(", ")} e ${names[names.length - 1]}`;
-    return total === 1
-      ? `1 impegno arrivato da ${sources}`
-      : `${total} impegni arrivati da ${sources}`;
-  } catch {
-    return null;
-  }
-}
-
 export const metadata: Metadata = {
-  title: pageTitle("Pronto"),
+  title: pageTitle(text.pageTitle),
 };
+
+/** «12 impegni arrivati da Google e Outlook»; null with nothing to say. */
+function importedText(imported: Imported | null): string | null {
+  if (!imported) return null;
+  const providers = (["google", "outlook"] as const).filter((provider) =>
+    imported.counts.has(provider),
+  );
+  const total = providers.reduce(
+    (sum, provider) => sum + (imported.counts.get(provider) ?? 0),
+    0,
+  );
+  const [first, last] = providers.map((provider) => PROVIDER_NAMES[provider]);
+  if (total === 0 || !first) return null;
+  const sources = last ? t(text.sourcesJoin, { first, last }) : first;
+  return plural(text.imported, total, { sources });
+}
 
 /** True while `expiresAt` (UTC) is after the moment the page is opened. */
 function isStillValid(expiresAt: string): boolean {
@@ -77,13 +49,12 @@ function isStillValid(expiresAt: string): boolean {
 }
 
 /** Line about the invitations still valid; null when there are none. */
-function invitesLine(names: string[]): string | null {
-  if (names.length === 0) return null;
-  if (names.length === 1) return `Invito condiviso con ${names[0]}`;
-  if (names.length === 2) {
-    return `Inviti condivisi con ${names[0]} e ${names[1]}`;
-  }
-  return `Inviti condivisi con ${names.length} persone`;
+function invitesText(names: string[]): string | null {
+  const [first, second] = names;
+  if (!first) return null;
+  if (!second) return t(text.inviteOne, { name: first });
+  if (names.length === 2) return t(text.inviteTwo, { first, second });
+  return t(text.inviteMany, { count: names.length });
 }
 
 async function Ready() {
@@ -97,30 +68,37 @@ async function Ready() {
   // Signed in but no Nest yet: back to step 1.
   if (!household.data) redirect("/onboarding");
 
-  const [nest, members, invitations, imported, role] = await Promise.all([
-    supabase
-      .from("households")
-      .select("name")
-      .eq("id", household.data)
-      .maybeSingle(),
-    supabase
-      .from("household_members")
-      .select("id, name, color, kind, user_id")
-      .eq("household_id", household.data)
-      .order("created_at", { ascending: true })
-      .order("id", { ascending: true }),
-    supabase
-      .from("invitations")
-      .select("member_id, expires_at")
-      .eq("household_id", household.data)
-      .eq("status", "pending"),
-    importedLine(supabase),
-    nestSetupRole(supabase, userId, household.data),
-  ]);
+  const [nest, members, invitations, profile, imported, role] =
+    await Promise.all([
+      supabase
+        .from("households")
+        .select("name")
+        .eq("id", household.data)
+        .maybeSingle(),
+      supabase
+        .from("household_members")
+        .select("id, name, color, kind, user_id")
+        .eq("household_id", household.data)
+        .order("created_at", { ascending: true })
+        .order("id", { ascending: true }),
+      supabase
+        .from("invitations")
+        .select("member_id, expires_at")
+        .eq("household_id", household.data)
+        .eq("status", "pending"),
+      supabase
+        .from("profiles")
+        .select("display_name")
+        .eq("id", userId)
+        .maybeSingle(),
+      importedEvents(supabase),
+      nestSetupRole(supabase, userId, household.data),
+    ]);
   if (
     nest.error ||
     members.error ||
     invitations.error ||
+    profile.error ||
     role === "error" ||
     !nest.data
   ) {
@@ -136,25 +114,35 @@ async function Ready() {
       .filter((invitation) => isStillValid(invitation.expires_at))
       .map((invitation) => invitation.member_id),
   );
-  const names = members.data
-    .filter(
-      (member) =>
-        member.kind === "adult" &&
-        member.user_id === null &&
-        invited.has(member.id),
-    )
-    .map((member) => member.name);
+  const waiting = members.data.filter(
+    (member) => member.kind === "adult" && member.user_id === null,
+  );
 
-  // Only names and colours reach the browser: no ids, no account ids.
+  const facts: ReadyFact[] = [];
+  const events = importedText(imported);
+  if (events) facts.push({ icon: "calendar", text: events });
+  const invites = invitesText(
+    waiting.filter((member) => invited.has(member.id)).map((m) => m.name),
+  );
+  if (invites) facts.push({ icon: "user-plus", text: invites });
+  facts.push({ icon: "sparkles", text: text.tip });
+
+  // The name of the Nest is said only with a surname (R§7).
+  const title = splitName(profile.data?.display_name).surname
+    ? t(text.title, { nest_name: nest.data.name })
+    : text.titleNoSurname;
+
+  // Only names, colours and kinds reach the browser: no ids, no account ids.
   return (
     <ReadyScreen
-      nest={nest.data.name}
-      members={members.data.map((member) => ({
+      title={title}
+      facts={facts}
+      people={members.data.map((member) => ({
         name: member.name,
         color: member.color,
+        kind: member.kind,
+        pending: member.kind === "adult" && member.user_id === null,
       }))}
-      invites={invitesLine(names)}
-      imported={imported}
     />
   );
 }

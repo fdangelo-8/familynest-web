@@ -93,6 +93,8 @@ export const it = {
   starterInviteHintMany: "Si spunta da sola quando entrano",
   starterInviteSent: "Invito inviato",
   starterInviteSentMany: "Inviti inviati",
+  starterEndPhone: "Tutto pronto. Questa lista sparisce da sola domani.",
+  starterEndComputer: "Tutto pronto. Questo riquadro sparisce da solo domani.",
   starterDone: ", fatto",
   starterTodo: ", da fare",
   providerGoogle: "Google",

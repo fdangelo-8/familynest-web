@@ -1095,9 +1095,10 @@ const scenes: Scene[] = [
         await check(async () => {
           await page.goto("/onboarding/invito");
           await page.locator("h1:visible").first().waitFor();
+          // «Copia il link» is in the sheet on a phone (A21 #554).
           await expect(
             page
-              .getByRole("button", { name: "Copia il link" })
+              .getByRole("button", { name: "Manda il link a Carla" })
               .filter({ visible: true }),
           ).toBeVisible();
           await ready(page);
@@ -1142,7 +1143,7 @@ const scenes: Scene[] = [
         await check(async () => {
           await page.goto("/onboarding/pronto");
           await page
-            .getByRole("link", { name: "Vai a Oggi" })
+            .getByRole("link", { name: /^(Vai a|Apri) Oggi$/ })
             .first()
             .waitFor({ state: "attached" });
           await ready(page);

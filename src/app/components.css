@@ -7885,7 +7885,7 @@ body {
 .volti {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-6) var(--space-2);
+  gap: var(--space-1) var(--space-2);
   margin: var(--space-0);
   padding: var(--space-0);
   list-style: none;
@@ -7896,7 +7896,8 @@ body {
   gap: var(--space-1);
   width: 100%;
   min-height: var(--size-tocco);
-  padding: var(--space-2);
+  /* Narrow sides: «Adulto · riceverà / un invito» in two lines at 390 */
+  padding: var(--space-2) var(--space-1);
   border: 0;
   border-radius: var(--radius-l);
   background: transparent;
@@ -7910,6 +7911,7 @@ body {
 .volti__voce .avatar {
   justify-self: center;
   margin-bottom: var(--space-1);
+  font-weight: var(--weight-pieno);
 }
 /* Il testo occupa la colonna e va a capo: col testo grande un nome lungo non
    esce dalla griglia (#313) */
@@ -17879,6 +17881,773 @@ a.corsie__scheda[aria-current="true"] {
 .campo__scatola--suffisso > .campo__etichetta {
   grid-area: 1 / 1;
   inset-inline-end: var(--space-0);
+}
+
+/* =========================================================
+   PRIMO AVVIO 2.0 (#554, A21). Schede con il disegno, tetto della casa,
+   i quattro passi, «Stiamo preparando la casa», Pronto. Solo variabili.
+   Specifica: docs/specifiche/554-primo-avvio-grafica.md.
+   ========================================================= */
+
+/* ChoiceGroup con il disegno (§11.1): niente spunta, disegno a destra in una
+   colonna da 80, centro a 52 dal bordo */
+.scelta.scelta--disegno {
+  grid-template-columns: minmax(0, 1fr) calc(var(--space-16) + var(--space-4));
+  padding-inline-end: var(--space-3);
+}
+.scelta__disegno {
+  display: flex;
+  justify-content: center;
+}
+.cerchi-casa {
+  display: flex;
+  align-items: end;
+}
+.cerchi-casa__cerchio {
+  box-sizing: border-box;
+  flex: none;
+  border: var(--border-scelta) solid currentColor;
+  border-radius: var(--radius-tondo);
+  background-color: transparent;
+  transition: background-color var(--durata-normale) var(--curva);
+}
+.cerchi-casa__cerchio--l {
+  width: var(--size-icona-l);
+  height: var(--size-icona-l);
+}
+.cerchi-casa__cerchio--s {
+  width: var(--size-icona-s);
+  height: var(--size-icona-s);
+}
+.cerchi-casa__cerchio--x {
+  width: var(--size-avatar-xs);
+  height: var(--size-avatar-xs);
+}
+.cerchi-casa--coppia .cerchi-casa__cerchio + .cerchi-casa__cerchio {
+  margin-inline-start: calc(var(--space-1) * -1);
+}
+.cerchi-casa--famiglia .cerchi-casa__cerchio:nth-child(2) {
+  margin-inline-start: calc(var(--space-1) * -1);
+}
+.cerchi-casa--famiglia .cerchi-casa__cerchio:nth-child(3) {
+  margin-inline-start: var(--space-1);
+}
+.cerchi-casa--famiglia .cerchi-casa__cerchio:nth-child(4),
+.cerchi-casa--coinquilini .cerchi-casa__cerchio + .cerchi-casa__cerchio {
+  margin-inline-start: var(--space-half);
+}
+.scelta[aria-checked="true"] .cerchi-casa__cerchio {
+  background-color: currentColor;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cerchi-casa__cerchio {
+    transition: none;
+  }
+}
+
+/* Tetto della casa: forme, adesivi e movimenti (§8) */
+.tetto-casa--pronto {
+  inline-size: var(--size-tetto-pronto-larghezza);
+  block-size: var(--size-tetto-pronto-altezza);
+}
+.tetto-casa--attesa {
+  inline-size: var(--size-tetto-attesa-larghezza);
+  block-size: var(--size-tetto-attesa-altezza);
+}
+.tetto-casa__adesivo {
+  display: flex;
+  flex: none;
+}
+.tetto-casa__adesivo[data-ordine="1"],
+.tetto-casa__adesivo[data-ordine="4"],
+.tetto-casa__adesivo[data-ordine="6"],
+.tetto-casa__adesivo[data-ordine="9"] {
+  rotate: var(--inclinazione-adesivo-sinistra);
+}
+.tetto-casa__adesivo[data-ordine="2"],
+.tetto-casa__adesivo[data-ordine="7"] {
+  rotate: var(--inclinazione-adesivo-destra);
+}
+.tetto-casa__adesivo[data-ordine="5"],
+.tetto-casa__adesivo[data-ordine="10"] {
+  rotate: var(--inclinazione-adesivo-lieve);
+}
+.tetto-casa__file {
+  position: absolute;
+  inset-inline: var(--space-0);
+  inset-block: calc(var(--space-12) + var(--space-half)) var(--space-5);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: calc(var(--space-2) + var(--space-half));
+}
+.tetto-casa__fila {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-0);
+}
+.tetto-casa__fila--piccoli {
+  gap: var(--space-half);
+}
+.tetto-casa--fitta .tetto-casa__file {
+  inset-block: var(--space-10) var(--space-0);
+  gap: var(--space-half);
+}
+.avatar.tetto-casa__persona--piccola {
+  width: var(--size-avatar-tetto-s);
+  height: var(--size-avatar-tetto-s);
+  font-size: var(--text-avatar-tetto-s-size);
+}
+.avatar.tetto-casa__persona--attesa {
+  border-color: var(--color-notte);
+  outline: var(--border-evidenza) dashed var(--color-latte-2);
+  outline-offset: var(--space-0);
+}
+.tetto-casa--moto-attesa .tetto-casa__arco path {
+  stroke-dasharray: 101;
+  animation: tetto-attesa var(--durata-tetto-attesa) var(--curva) infinite;
+}
+@keyframes tetto-attesa {
+  0% {
+    stroke-dashoffset: 101;
+  }
+  45%,
+  55% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: -101;
+  }
+}
+.tetto-casa--moto-pronto .tetto-casa__arco path {
+  stroke-dasharray: 101;
+  animation: tetto-disegno var(--durata-tetto-disegno) var(--curva) both;
+}
+@keyframes tetto-disegno {
+  from {
+    stroke-dashoffset: 101;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.tetto-casa--moto-pronto .tetto-casa__adesivo {
+  --adesivo: 0;
+  animation: tetto-adesivo var(--durata-adesivo) var(--curva) both;
+  animation-delay: calc(
+    var(--durata-tetto-disegno) + var(--adesivo) * var(--passo-adesivo)
+  );
+}
+.tetto-casa--moto-pronto .tetto-casa__adesivo[data-ordine="2"] {
+  --adesivo: 1;
+}
+.tetto-casa--moto-pronto .tetto-casa__adesivo[data-ordine="3"] {
+  --adesivo: 2;
+}
+.tetto-casa--moto-pronto .tetto-casa__adesivo[data-ordine="4"] {
+  --adesivo: 3;
+}
+.tetto-casa--moto-pronto .tetto-casa__adesivo[data-ordine="5"] {
+  --adesivo: 4;
+}
+.tetto-casa--moto-pronto .tetto-casa__adesivo[data-ordine="6"] {
+  --adesivo: 5;
+}
+.tetto-casa--moto-pronto .tetto-casa__adesivo[data-ordine="7"] {
+  --adesivo: 6;
+}
+.tetto-casa--moto-pronto .tetto-casa__adesivo[data-ordine="8"] {
+  --adesivo: 7;
+}
+.tetto-casa--moto-pronto .tetto-casa__adesivo[data-ordine="9"] {
+  --adesivo: 8;
+}
+.tetto-casa--moto-pronto .tetto-casa__adesivo[data-ordine="10"] {
+  --adesivo: 9;
+}
+@keyframes tetto-adesivo {
+  from {
+    opacity: 0;
+    translate: 0 var(--space-2);
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tetto-casa--moto-attesa .tetto-casa__arco path,
+  .tetto-casa--moto-pronto .tetto-casa__arco path {
+    stroke-dasharray: none;
+    animation: none;
+  }
+  .tetto-casa--moto-pronto .tetto-casa__adesivo {
+    animation: none;
+  }
+}
+
+/* I quattro passi (§2, §10). La cornice è `.accesso-cornice`. */
+.passo-avvio {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.passo-avvio__barra {
+  display: grid;
+  grid-template-columns: var(--size-tocco) minmax(0, 1fr) var(--size-tocco);
+  align-items: center;
+  width: 100%;
+}
+.passo-avvio__barra--dopo {
+  grid-template-columns:
+    var(--size-tocco) minmax(0, 1fr)
+    minmax(var(--size-tocco), max-content);
+}
+.passo-avvio__tacche-computer {
+  display: none;
+}
+.passo-avvio__sopra {
+  margin: var(--space-5) var(--space-0) var(--space-0);
+  font-size: var(--text-controllo-size);
+  line-height: var(--text-controllo-line);
+  font-weight: var(--weight-semi);
+  color: var(--color-inchiostro-2);
+}
+.passo-avvio__titolo {
+  margin: var(--space-1) var(--space-0) var(--space-0);
+  font-size: var(--text-titolo-pagina-size);
+  line-height: var(--text-titolo-pagina-line);
+  letter-spacing: var(--text-titolo-pagina-tracking);
+  font-weight: var(--weight-pieno);
+  color: var(--color-inchiostro);
+}
+.passo-avvio__testo {
+  margin: var(--space-2) var(--space-0) var(--space-0);
+  font-size: var(--text-sottotitolo-size);
+  line-height: var(--text-sottotitolo-line);
+  color: var(--color-inchiostro-2);
+}
+.passo-avvio__piccolo {
+  margin: var(--space-3) var(--space-0) var(--space-0);
+  font-size: var(--text-piccolo-size);
+  line-height: var(--text-piccolo-line);
+  color: var(--color-inchiostro-2);
+}
+.passo-avvio__contenuto {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-4);
+  margin-block-start: var(--space-6);
+}
+/* Il piede del telefono: il pulsante pieno a tutta larghezza, l'uscita sotto */
+.accesso-pagina__piede.passo-avvio__piede {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-5);
+}
+.passo-avvio__piede .btn-primary,
+.passo-avvio__piede .btn-secondary {
+  width: 100%;
+  min-height: var(--size-azione);
+  border-radius: var(--radius-pulsante);
+  font-size: var(--text-controllo-size);
+}
+.passo-avvio__piede .btn-link {
+  align-self: center;
+  min-height: var(--size-tocco);
+}
+.passo-avvio__piede .btn-primary[aria-disabled="true"]:not([aria-busy="true"]),
+.passo-avvio__piede
+  .btn-primary[aria-disabled="true"]:hover:not([aria-busy="true"]) {
+  background: var(--color-premuto);
+  color: var(--color-inchiostro-2);
+  opacity: 1;
+  cursor: not-allowed;
+}
+.passo-avvio__piede .passo-avvio__solo-computer,
+.passo-avvio__solo-computer {
+  display: none;
+}
+@media (max-height: 599px) {
+  .accesso-pagina__piede.passo-avvio__piede {
+    position: static;
+  }
+}
+/* Passo 2: un volto nuovo entra in dissolvenza */
+.volti__voce--nuovo {
+  animation: passo-entra var(--durata-normale) var(--curva) both;
+}
+@keyframes passo-entra {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .volti__voce--nuovo {
+    animation-duration: var(--durata-salto);
+  }
+}
+.passo-avvio__cambia {
+  font-size: var(--text-controllo-size);
+  line-height: var(--text-controllo-line);
+  font-weight: var(--weight-semi);
+  text-decoration: underline;
+  text-underline-offset: var(--space-half);
+}
+/* Passo 3: le due promesse, righe ferme senza filo */
+.passo-avvio__promesse {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: var(--space-0);
+  padding: var(--space-3) var(--space-0) var(--space-0);
+  list-style: none;
+  border-top: var(--border-sottile) solid var(--color-filo);
+}
+.passo-avvio__promesse li {
+  display: grid;
+  grid-template-columns: var(--size-icona-l) minmax(0, 1fr);
+  column-gap: var(--space-5);
+  padding-block: var(--space-3);
+}
+.passo-avvio__promessa-titolo {
+  display: block;
+  font-size: var(--text-controllo-size);
+  line-height: var(--text-controllo-line);
+  color: var(--color-inchiostro);
+}
+.passo-avvio__promessa-testo {
+  display: block;
+  font-size: var(--text-piccolo-size);
+  line-height: var(--text-piccolo-line);
+  color: var(--color-inchiostro-2);
+}
+.passo-avvio__barra-scheletro {
+  display: block;
+  inline-size: calc(var(--space-16) * 2 + var(--space-8));
+  max-inline-size: 100%;
+}
+.passo-avvio__barra-scheletro > .skeleton {
+  height: calc(var(--space-3) + var(--space-half));
+}
+/* Scheletri dei passi: le forme dei §3-§6, con la misura di ciò che arriva */
+.passo-avvio__scheletro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.passo-avvio__scheletro .skeleton {
+  max-inline-size: 100%;
+}
+.passo-avvio__scheletro .passo-avvio__sk-sopra {
+  inline-size: calc(var(--space-16) + var(--space-8));
+  height: var(--space-4);
+  margin-block-start: var(--space-5);
+}
+.passo-avvio__scheletro .passo-avvio__sk-titolo {
+  inline-size: calc(var(--space-16) * 3 + var(--space-6) + var(--space-1));
+  height: calc(var(--space-6) + var(--space-1) + var(--space-half));
+  margin-block-start: var(--space-2);
+}
+.passo-avvio__scheletro .passo-avvio__sk-riga {
+  height: calc(var(--space-4) + var(--space-half));
+  margin-block-start: var(--space-2);
+}
+.passo-avvio__scheletro .passo-avvio__sk-corta {
+  inline-size: calc(var(--space-16) * 2);
+}
+.passo-avvio__scheletro .passo-avvio__sk-schede {
+  display: grid;
+  gap: var(--space-3);
+  margin-block-start: var(--space-6);
+}
+.passo-avvio__scheletro .passo-avvio__sk-scheda {
+  height: calc(var(--space-16) + var(--space-5));
+  border-radius: var(--radius-l);
+}
+.passo-avvio__scheletro .passo-avvio__sk-scheda-alta {
+  height: calc(var(--space-16) + var(--space-8) + var(--space-half));
+  border-radius: var(--radius-l);
+}
+.passo-avvio__sk-volti {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-5) var(--space-3);
+  margin-block-start: var(--space-6);
+}
+.passo-avvio__sk-volti > div {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+}
+.passo-avvio__sk-volti .skeleton--cerchio {
+  width: var(--size-avatar-xl);
+  height: var(--size-avatar-xl);
+}
+.passo-avvio__sk-volti .skeleton--testo,
+.passo-avvio__sk-volti .skeleton--testo-corto {
+  inline-size: var(--space-16);
+}
+.passo-avvio__sk-collega {
+  display: grid;
+  grid-template-columns: var(--size-icona-l) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-4);
+  padding-block: var(--space-3);
+}
+.passo-avvio__sk-collega > div {
+  display: grid;
+  gap: var(--space-2);
+}
+.passo-avvio__sk-collega .skeleton--cerchio {
+  width: var(--size-icona-l);
+  height: var(--size-icona-l);
+}
+.passo-avvio__sk-collega .skeleton--bottone {
+  width: calc(var(--space-16) + var(--space-6));
+  height: calc(var(--size-controllo) - var(--space-1));
+}
+.passo-avvio__piede .passo-avvio__sk-uscita {
+  align-self: center;
+  inline-size: calc(var(--space-16) * 2);
+  height: var(--space-4);
+}
+
+/* Passo 4: il segno fisso «link dell'invito» nel riquadro del messaggio */
+.campo-messaggio .campo__scatola {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: calc(var(--size-campo) + var(--space-12));
+  align-content: start;
+}
+/* One box only: the frame and the focus ring are the ones of the box, the
+   text area grows with the words and has no handle */
+.campo-messaggio .campo__scatola textarea.campo__input,
+.campo-messaggio .campo__scatola textarea.campo__input:focus {
+  field-sizing: content;
+  min-height: var(--size-campo);
+  padding-block-end: var(--space-0);
+  box-shadow: none;
+  resize: none;
+}
+.campo-messaggio__link {
+  justify-self: start;
+  margin: var(--space-1) var(--space-4) var(--space-2);
+  padding: var(--space-half) var(--space-2);
+  border-radius: var(--radius-s);
+  background: var(--color-carta-2);
+  font-size: var(--text-controllo-size);
+  line-height: var(--text-controllo-line);
+  color: var(--color-inchiostro-2);
+  user-select: none;
+}
+/* Il toast sta sopra il pulsante del piede fisso (tavola «link copiato») */
+@media (max-width: 899px), (max-height: 599px) {
+  :root:has(.passo-avvio--invito) .toast {
+    bottom: calc(
+      var(--space-6) + var(--area-sicura-basso) + var(--size-tocco) +
+        var(--space-5) + var(--size-azione) + var(--space-3)
+    );
+  }
+}
+
+@media (min-width: 900px) and (min-height: 600px) {
+  .accesso-cornice__modulo:has(.passo-avvio__tacche-computer) {
+    position: relative;
+  }
+  /* Le tacche ferme in cima alla metà destra, fuori dal gruppo centrato */
+  .passo-avvio__tacche-computer {
+    display: block;
+    position: absolute;
+    top: var(--space-12);
+    inset-inline: var(--space-0);
+    margin-inline: auto;
+    width: min(var(--size-modulo-accesso), 100% - 2 * var(--space-8));
+  }
+  .accesso-cornice .accesso-cornice__gruppo:has(.passo-avvio__tacche-computer) {
+    padding-block-start: calc(
+      var(--space-12) + var(--space-1) + var(--space-8)
+    );
+  }
+  .passo-avvio__sopra {
+    margin-block-start: var(--space-0);
+  }
+  .accesso-cornice .accesso-pagina__piede.passo-avvio__piede {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .passo-avvio__piede .btn-primary,
+  .passo-avvio__piede .btn-secondary {
+    width: auto;
+    min-height: var(--size-controllo);
+    border-radius: var(--radius-m);
+  }
+  .passo-avvio__piede .passo-avvio__solo-computer {
+    display: inline-flex;
+  }
+  .passo-avvio__solo-computer {
+    display: grid;
+  }
+  .passo-avvio__solo-telefono,
+  .passo-avvio__piede .passo-avvio__solo-telefono {
+    display: none;
+  }
+  .passo-avvio__piede .passo-avvio__principale {
+    margin-inline-start: auto;
+  }
+  .passo-avvio__azioni-invito {
+    gap: var(--space-3);
+  }
+}
+
+/* «Stiamo preparando la casa» (§7) */
+.attesa-avvio {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-8);
+  min-height: 100dvh;
+  padding-inline: var(--space-6);
+  background: var(--color-notte);
+}
+.attesa-avvio__testo {
+  margin: var(--space-0);
+  text-align: center;
+  font-size: var(--text-sottotitolo-size);
+  line-height: var(--text-sottotitolo-line);
+  color: var(--color-latte-2);
+}
+
+/* Pronto (§9). Telefono: fondo notte; computer: metà destra chiara */
+.pronto {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.pronto .accesso-cornice--pagina .accesso-cornice__modulo {
+  background: var(--color-notte);
+  color: var(--color-latte);
+}
+.pronto .accesso-pagina__barra {
+  display: none;
+}
+.pronto__arco {
+  display: flex;
+  justify-content: center;
+  margin-block-start: calc(
+    var(--space-16) + var(--space-12) + var(--space-half) +
+      var(--area-sicura-alto)
+  );
+}
+.pronto__titolo {
+  margin: var(--space-8) var(--space-0) var(--space-0);
+  /* One title step below the one of the entrance: one line at 390 */
+  font-size: var(--text-titolo-pagina-size);
+  line-height: var(--text-titolo-pagina-line);
+  letter-spacing: var(--text-titolo-pagina-tracking);
+  font-weight: var(--weight-pieno);
+  color: var(--color-latte);
+}
+.fatti-pronto {
+  margin: var(--space-6) var(--space-0) var(--space-0);
+  padding: var(--space-0);
+  list-style: none;
+}
+.fatti-pronto li {
+  display: grid;
+  grid-template-columns: var(--size-icona-l) minmax(0, 1fr);
+  column-gap: calc(var(--space-3) + var(--space-half));
+  align-items: center;
+  padding-block: var(--space-4);
+  font-size: var(--text-controllo-size);
+  line-height: var(--text-controllo-line);
+}
+.fatti-pronto li + li {
+  border-top: var(--border-sottile) solid var(--color-notte-filo);
+}
+.fatti-pronto .icona {
+  color: var(--color-logo-b-notte);
+}
+.pronto__piede {
+  margin-block-start: auto;
+  padding-block: var(--space-6) calc(var(--space-8) + var(--area-sicura-basso));
+}
+.pronto__piede .btn-primary {
+  width: 100%;
+  min-height: var(--size-azione);
+  border-radius: var(--radius-pulsante);
+  font-size: var(--text-controllo-size);
+}
+.pronto .pronto__piede .pronto__vai {
+  background: var(--color-latte);
+  color: var(--color-adesso-testo);
+}
+.pronto .pronto__apri,
+.pronto .pronto__piede .pronto__apri {
+  display: none;
+}
+.pronto :focus-visible {
+  outline-color: var(--color-latte);
+}
+/* Entrata: l'arco e gli adesivi (HouseArch), poi il titolo, poi il resto */
+.pronto__titolo {
+  animation: pronto-titolo var(--durata-entrata-frase) var(--curva) both;
+  animation-delay: var(--pronto-dopo-adesivi);
+}
+.pronto .fatti-pronto,
+.pronto__piede {
+  animation: pronto-resto var(--durata-normale) var(--curva) both;
+  animation-delay: calc(
+    var(--pronto-dopo-adesivi) + var(--durata-entrata-frase)
+  );
+}
+.pronto {
+  --pronto-adesivi: 0;
+  --pronto-dopo-adesivi: calc(
+    var(--durata-tetto-disegno) + var(--pronto-adesivi) * var(--passo-adesivo) +
+      var(--durata-adesivo)
+  );
+}
+.pronto--n2 {
+  --pronto-adesivi: 1;
+}
+.pronto--n3 {
+  --pronto-adesivi: 2;
+}
+.pronto--n4 {
+  --pronto-adesivi: 3;
+}
+.pronto--n5 {
+  --pronto-adesivi: 4;
+}
+.pronto--n6 {
+  --pronto-adesivi: 5;
+}
+.pronto--n7 {
+  --pronto-adesivi: 6;
+}
+.pronto--n8 {
+  --pronto-adesivi: 7;
+}
+.pronto--n9 {
+  --pronto-adesivi: 8;
+}
+.pronto--n10 {
+  --pronto-adesivi: 9;
+}
+@keyframes pronto-titolo {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-3));
+  }
+}
+@keyframes pronto-resto {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-2));
+  }
+}
+/* Un tocco o un tasto porta alla fine in --durata-salto, senza ritardi */
+.pronto.pronto--saltato .pronto__titolo,
+.pronto.pronto--saltato .fatti-pronto,
+.pronto.pronto--saltato .pronto__piede,
+.pronto.pronto--saltato .tetto-casa--moto-pronto .tetto-casa__arco path,
+.pronto.pronto--saltato .tetto-casa--moto-pronto .tetto-casa__adesivo {
+  animation-delay: 0s;
+  animation-duration: var(--durata-salto);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pronto .pronto__titolo,
+  .pronto .fatti-pronto,
+  .pronto .pronto__piede {
+    animation: none;
+  }
+  .pronto .accesso-cornice__gruppo {
+    animation: passo-entra var(--durata-rapida) linear both;
+  }
+}
+@media (min-width: 900px) and (min-height: 600px) {
+  .pronto .accesso-cornice--pagina .accesso-cornice__modulo {
+    background: var(--color-carta);
+    color: var(--color-inchiostro);
+  }
+  .pronto .pronto__arco,
+  .pronto .pronto__piede .pronto__vai {
+    display: none;
+  }
+  .pronto .pronto__piede .pronto__apri {
+    display: flex;
+  }
+  .pronto__titolo {
+    margin-block-start: var(--space-0);
+    font-size: var(--text-titolo-pagina-size);
+    line-height: var(--text-titolo-pagina-line);
+    color: var(--color-inchiostro);
+  }
+  .pronto .pronto__titolo,
+  .pronto .fatti-pronto,
+  .pronto .pronto__piede {
+    animation: none;
+  }
+  .fatti-pronto li + li {
+    border-top-color: var(--color-filo);
+  }
+  .fatti-pronto .icona {
+    color: var(--color-inchiostro-2);
+  }
+  .pronto__piede {
+    margin-block-start: var(--space-0);
+    padding-block: var(--space-6) var(--space-0);
+  }
+  .pronto :focus-visible {
+    outline-color: var(--color-fuoco);
+  }
+  .pronto .accesso-cornice__gruppo {
+    animation: passo-entra var(--durata-rapida) linear both;
+  }
+}
+
+/* La scena del computer passa dalla sera al giorno (Pronto, §9.3) */
+.scena__giorno {
+  animation: passo-entra var(--durata-tetto-scena) ease both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .scena__giorno {
+    animation: none;
+  }
+}
+
+/* Passo 1: la nota sotto le schede (§3.1) */
+.passo-avvio__contenuto .passo-avvio__nota {
+  font-size: var(--text-piccolo-size);
+  line-height: var(--text-piccolo-line);
+}
+/* Passo 2 al computer: «Aggiungi» a sinistra, sotto l'elenco */
+.passo-avvio__aggiungi {
+  justify-self: start;
+  width: fit-content;
+  margin-inline: var(--space-0) auto;
+}
+/* Passo 2 al computer: la frase della scena su due righe pari */
+.accesso-cornice:has(.volti) .accesso-cornice__frase {
+  text-wrap: balance;
+}
+@media (max-width: 899px), (max-height: 599px) {
+  /* Passo 3: le righe subito sotto il titolo (§5.1) */
+  .passo-avvio__contenuto--collega {
+    margin-block-start: var(--space-3);
+  }
+}
+
+/* Lista di partenza completata (§14): la riga di fine, senza movimento */
+.lista-ingresso__riquadro + .lista-ingresso__fine {
+  line-height: var(--text-corpo-line);
+  animation: none;
 }
 
 /* =========================================================
