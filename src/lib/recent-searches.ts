@@ -11,7 +11,7 @@
  *   module.
  * - Every function takes an optional `storage` (tests pass a fake one) and
  *   never throws: a browser without `localStorage` (private mode, blocked)
- *   behaves as if there were no recent searches.
+ *   starts with no recent searches and keeps them only while the page is open.
  */
 
 export const RECENT_SEARCHES_MAX = 3;
@@ -26,11 +26,25 @@ export type RecentStorage = Pick<
   "getItem" | "setItem" | "removeItem" | "key" | "length"
 >;
 
+/** Stands in for a blocked storage: it lasts while the page is open. */
+const entries = new Map<string, string>();
+const inMemory: RecentStorage = {
+  getItem: (key) => entries.get(key) ?? null,
+  setItem: (key, value) => void entries.set(key, value),
+  removeItem: (key) => void entries.delete(key),
+  key: (index) => [...entries.keys()][index] ?? null,
+  get length() {
+    return entries.size;
+  },
+};
+
 function defaultStorage(): RecentStorage | null {
+  if (typeof window === "undefined") return null;
   try {
-    return typeof window !== "undefined" ? window.localStorage : null;
+    window.localStorage.getItem(KEY_PREFIX);
+    return window.localStorage;
   } catch {
-    return null;
+    return inMemory;
   }
 }
 

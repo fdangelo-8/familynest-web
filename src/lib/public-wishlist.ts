@@ -1,7 +1,11 @@
+// First on purpose: it must run before the Supabase library loads (#1107).
+import { restoreStorage } from "./supabase/blocked-storage";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import type { MemberColor } from "@/components/ui/Avatar/Avatar";
 import { getPublicEnv } from "@/lib/env";
 import type { Database } from "@/types/database";
+
+restoreStorage();
 
 /**
  * Client of the public page of a wish list (#33): the only place that calls
