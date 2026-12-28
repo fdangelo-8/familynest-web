@@ -3,8 +3,7 @@
 --   insert or update that asks for it fails, for every role (app, administrative key,
 --   database owner); a new calendar starts «Solo in entrata» and «Occupato»;
 -- - CA-2: authenticated executes neither set_new_events_calendar() nor set_event_also_on()
---   and cannot change the direction (it may only name it with «Solo in entrata», as the
---   save of the page of today does: the check refuses any other value);
+--   and cannot change the direction;
 -- - CA-3: calendar_outbox is empty, no event is linked as sent, and the changes of the app
 --   queue nothing;
 -- - isolation between Nest A (Casa D'Angelo) and Nest B (Casa Bianchi) in reading and in
@@ -20,7 +19,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(40);
+select plan(44);
 
 -- ---------------------------------------------------------------------------
 -- CA-1, CA-3: the state after the migrations (seed included)
@@ -37,6 +36,19 @@ select is_empty(
 select col_default_is(
   'public', 'external_calendars', 'direction', 'incoming'::public.calendar_direction,
   'a new calendar is «Solo in entrata» by default'
+);
+select is_empty(
+  $$ select t.tgname from pg_trigger t
+     where not t.tgisinternal
+       and t.tgname in ('events_queue_sent_update', 'event_exceptions_queue_sent_update', 'events_queue_sent_delete') $$,
+  'CA-3: the triggers that queued changes for the providers are gone'
+);
+select ok(
+  to_regprocedure('private.queue_sent_event_update(uuid)') is null
+  and to_regprocedure('private.events_queue_sent_update()') is null
+  and to_regprocedure('private.event_exceptions_queue_sent_update()') is null
+  and to_regprocedure('private.events_queue_sent_delete()') is null,
+  'CA-3: and so are their functions'
 );
 select ok(
   (select count(*) from pg_constraint c
@@ -118,12 +130,14 @@ where c.account_id = 'e1000000-0000-4000-8000-000000001112' and c.name = 'Privat
 -- CA-2: privileges
 -- ---------------------------------------------------------------------------
 select ok(
-  not has_column_privilege('authenticated', 'public.external_calendars', 'is_new_events_target', 'update')
+  not has_column_privilege('authenticated', 'public.external_calendars', 'direction', 'update')
+  and not has_column_privilege('authenticated', 'public.external_calendars', 'is_new_events_target', 'update')
   and has_column_privilege('authenticated', 'public.external_calendars', 'is_enabled', 'update')
   and has_column_privilege('authenticated', 'public.external_calendars', 'visibility', 'update')
-  and has_column_privilege('authenticated', 'public.external_calendars', 'direction', 'select')
-  and has_column_privilege('authenticated', 'public.external_calendars', 'direction', 'update'),
-  'the save of the page of today keeps working: it names direction, which the check holds at «Solo in entrata»'
+  and has_column_privilege('authenticated', 'public.external_calendars', 'counts_for_free_time', 'update')
+  and has_column_privilege('authenticated', 'public.external_calendars', 'weekdays_only', 'update')
+  and has_column_privilege('authenticated', 'public.external_calendars', 'direction', 'select'),
+  'CA-2: the app reads the direction but cannot change it; the other choices stay'
 );
 select ok(
   not has_function_privilege('authenticated', 'public.set_new_events_calendar(uuid)', 'execute')
@@ -151,14 +165,14 @@ set local request.method to 'POST';
 set local request.jwt.claims to '{"sub":"bbbbbbbb-0000-4000-8000-000000000002","role":"authenticated"}';
 select throws_ok(
   $$ update public.external_calendars set direction = 'two_way' where id = 'e2000000-0000-4000-8000-000000000001' $$,
-  '23514', null,
+  '42501', null,
   'CA-2: Paolo cannot change the direction of his calendar'
 );
 select lives_ok(
   $$ update public.external_calendars
-     set direction = 'incoming', visibility = 'busy', counts_for_free_time = true, weekdays_only = false
+     set visibility = 'busy', counts_for_free_time = true, weekdays_only = false
      where id = 'e2000000-0000-4000-8000-000000000001' $$,
-  'the save of the four choices of today (direction named with «Solo in entrata») still works'
+  'Paolo still saves the other choices of his calendar'
 );
 select throws_ok(
   $$ select public.set_new_events_calendar('e2000000-0000-4000-8000-000000000001') $$,
@@ -170,6 +184,14 @@ select lives_ok(
        'Riunione 1112', '2027-02-10 09:00+01', '2027-02-10 10:00+01', 'busy', array[]::uuid[])::text, true) $$,
   'Paolo creates an event in FamilyNest'
 );
+-- A link «sent» as one left from before #1112 (prepared by the owner): even then, a change
+-- or a deletion of the event queues nothing.
+reset role;
+insert into public.event_external_links (household_id, event_id, calendar_id, origin, provider_event_id)
+values ('22222222-2222-4222-8222-222222222222', current_setting('test.event')::uuid,
+        'e2000000-0000-4000-8000-000000000001', 'sent', 'fake-1112-sent');
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"bbbbbbbb-0000-4000-8000-000000000002","role":"authenticated"}';
 select throws_ok(
   $$ select public.set_event_also_on(current_setting('test.event')::uuid, true) $$,
   '42501', null,
@@ -213,6 +235,14 @@ select is_empty(
   $$ select 1 from public.calendar_outbox $$,
   'CA-3: creating and changing an event queues nothing for the providers'
 );
+select lives_ok(
+  $$ delete from public.events where id = current_setting('test.event')::uuid $$,
+  'the event is deleted'
+);
+select is_empty(
+  $$ select 1 from public.calendar_outbox $$,
+  'CA-3: deleting it queues nothing either'
+);
 select results_eq(
   $$ select count(*)::integer from public.external_calendars c
      where c.account_id = 'e1000000-0000-4000-8000-000000001112' and c.is_enabled $$,
@@ -242,18 +272,17 @@ select is_empty(
      ) select * from u $$,
   'Marco changes no calendar of Nest B (0 rows)'
 );
-select is_empty(
-  $$ with u as (
-       update public.external_calendars set direction = 'incoming'
-       where id = 'e2000000-0000-4000-8000-000000000001' returning id
-     ) select * from u $$,
-  'Marco writes nothing on a calendar of Nest B, not even the direction (0 rows)'
+select throws_ok(
+  $$ update public.external_calendars set direction = 'incoming'
+     where id = 'e2000000-0000-4000-8000-000000000001' $$,
+  '42501', null,
+  'CA-2: Marco cannot change the direction of a calendar of Nest B'
 );
 select throws_ok(
   $$ update public.external_calendars set direction = 'two_way'
      where account_id = 'e1000000-0000-4000-8000-000000001112' $$,
-  '23514', null,
-  'CA-2: Marco cannot set his own calendars to «Entrata e uscita»'
+  '42501', null,
+  'CA-2: nor of his own calendars'
 );
 select throws_ok(
   $$ select public.set_new_events_calendar('e2000000-0000-4000-8000-000000000001') $$,

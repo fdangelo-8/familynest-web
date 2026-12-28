@@ -78,18 +78,19 @@ select lives_ok(
      where id = 'e2000000-0000-4000-8000-000000000001' $$,
   'Paolo switches «Conta per Liberi insieme» off'
 );
--- #1112 (CA-4): the direction is always «Solo in entrata»: saving it again works and
--- keeps the position, «Entrata e uscita» is refused (23514).
-select lives_ok(
+-- #1112 (CA-4): the direction is no longer a choice of the app (always «Solo in entrata»):
+-- the two changes of the direction of #295 are now refused and keep the position too.
+select throws_ok(
   $$ update public.external_calendars set direction = 'incoming'
      where id = 'e2000000-0000-4000-8000-000000000001' $$,
-  'Paolo saves «Solo in entrata» again'
+  '42501', null,
+  'Paolo can no longer change the direction (#1112)'
 );
 select throws_ok(
   $$ update public.external_calendars set direction = 'two_way'
      where id = 'e2000000-0000-4000-8000-000000000001' $$,
-  '23514', null,
-  'but cannot set «Entrata e uscita» (#1112)'
+  '42501', null,
+  'nor set «Entrata e uscita» (#1112)'
 );
 select lives_ok(
   $$ update public.external_calendars set weekdays_only = false, is_enabled = true
@@ -100,7 +101,7 @@ reset role;
 select is(
   (select c.sync_cursor from public.external_calendars c where c.id = 'e2000000-0000-4000-8000-000000000001'),
   'cursor-295-b',
-  'visibility, «Liberi insieme», the direction saved again, the refused «Entrata e uscita» and unchanged values keep the position'
+  'visibility, «Liberi insieme», refused changes of the direction and unchanged values keep the position'
 );
 
 -- ---------------------------------------------------------------------------

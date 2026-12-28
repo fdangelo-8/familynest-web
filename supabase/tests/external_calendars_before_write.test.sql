@@ -2,13 +2,12 @@
 -- (issue #1112, for #545 §7): the administrative key (service_role, used by the fixtures of
 -- the e2e tests) writes into external_calendars; nobody, not even the administrative key or
 -- the database owner, makes a calendar «Entrata e uscita» or «Dove vanno i nuovi impegni»
--- (the write is refused, no longer changed in silence); the app changes switched on,
--- visibility, «Liberi insieme» and «Solo giorni feriali» of its own calendars, and may name
--- the direction only with its one value «Solo in entrata».
+-- (the write is refused, no longer changed in silence); the app changes only switched on,
+-- visibility, «Liberi insieme» and «Solo giorni feriali» of its own calendars.
 -- Rewritten for #1112 (CA-4): the tests of #277 that wrote is_new_events_target = true or
--- direction = 'two_way' and expected the trigger to clear the choice now expect 23514, the
--- tests of the app that set «Entrata e uscita» expect 23514, and set_new_events_calendar()
--- expects 42501: those writes no longer exist.
+-- direction = 'two_way' and expected the trigger to clear the choice now expect 23514, and
+-- the tests of the app that changed direction or called set_new_events_calendar() now
+-- expect 42501: those writes no longer exist.
 -- The administrative key comes first: PL/pgSQL keeps the plan of an expression for the
 -- whole session, so the defect of #277 shows only when service_role is the first role that
 -- runs the trigger in the session.
@@ -172,13 +171,14 @@ select throws_ok(
 select throws_ok(
   $$ update public.external_calendars set direction = 'two_way'
      where id = 'e2000000-0000-4000-8000-000000000001' $$,
-  '23514', null,
+  '42501', null,
   'CA-2 #1112: Paolo cannot set «Personale» to «Entrata e uscita»'
 );
-select lives_ok(
-  $$ update public.external_calendars set direction = 'incoming', visibility = 'busy'
+select throws_ok(
+  $$ update public.external_calendars set direction = 'incoming'
      where id = 'e2000000-0000-4000-8000-000000000001' $$,
-  '#1112: the save of the page, which names direction with «Solo in entrata», still works'
+  '42501', null,
+  'CA-2 #1112: the app no longer changes the direction at all'
 );
 select throws_ok(
   $$ select public.set_new_events_calendar('e2000000-0000-4000-8000-000000000001') $$,

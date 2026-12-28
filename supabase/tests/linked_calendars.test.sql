@@ -8,9 +8,9 @@
 -- count of Onboarding · Pronto, the revocation queue in every case of deletion and the job
 -- every 15 minutes.
 -- #1112 (CA-4): the tests that set «Entrata e uscita», chose «Dove vanno i nuovi impegni»
--- or sent an event «Anche su» now expect those writes to be refused (23514 for the
--- direction, for every role; 42501 for the two functions, no longer executable by the
--- app): the linked calendars are read only.
+-- or sent an event «Anche su» now expect those writes to be refused (42501 for the app,
+-- which can no longer update the direction nor execute the two functions; 23514 for every
+-- other role): the linked calendars are read only.
 -- Seed ids: A = Marco (Casa D'Angelo, admin, member a1…01), B = Giulia (Casa Bianchi, admin,
 -- b1…01), B2 = Paolo (Casa Bianchi, not admin, b1…02), C = Chiara (no household).
 -- Seed: Paolo has the fake Google account e1…01 with «Personale» e2…01 (main, switched on,
@@ -159,7 +159,7 @@ select ok(
 );
 select ok(
   has_column_privilege('authenticated', 'public.external_calendars', 'is_enabled', 'update')
-  and has_column_privilege('authenticated', 'public.external_calendars', 'direction', 'update')
+  and not has_column_privilege('authenticated', 'public.external_calendars', 'direction', 'update')
   and has_column_privilege('authenticated', 'public.external_calendars', 'visibility', 'update')
   and has_column_privilege('authenticated', 'public.external_calendars', 'counts_for_free_time', 'update')
   and has_column_privilege('authenticated', 'public.external_calendars', 'weekdays_only', 'update')
@@ -170,7 +170,7 @@ select ok(
   and not has_column_privilege('authenticated', 'public.external_calendars', 'sync_cursor', 'update')
   and not has_column_privilege('authenticated', 'public.external_calendars', 'account_id', 'update')
   and not has_column_privilege('authenticated', 'public.external_calendars', 'member_id', 'update'),
-  'the app changes only the five choices of a calendar (#1112: the direction can only keep «Solo in entrata», check below)'
+  'CA-2 #1112: the app changes only four choices of a calendar (no longer the direction)'
 );
 select ok(
   not has_table_privilege('authenticated', 'public.event_external_links', 'select, insert, update, delete')
@@ -228,7 +228,6 @@ select ok(
 select ok(
   not has_function_privilege('authenticated', 'private.run_scheduled_calendar_jobs(timestamptz)', 'execute')
   and not has_function_privilege('authenticated', 'private.external_text(text, text)', 'execute')
-  and not has_function_privilege('authenticated', 'private.queue_sent_event_update(uuid)', 'execute')
   and not has_function_privilege('authenticated', 'private.calendar_accounts_after_delete()', 'execute')
   and not has_function_privilege('authenticated', 'private.household_event_rows_for_member(uuid, timestamptz, timestamptz)', 'execute'),
   'the job, the helpers and the trigger functions are not executable by the app'
@@ -292,7 +291,7 @@ select throws_ok(
 );
 select throws_ok(
   $$ update public.external_calendars set direction = 'two_way' where id = 'e2000000-0000-4000-8000-000000000002' $$,
-  '23514', null,
+  '42501', null,
   'CA-15, CA-2 #1112: the app cannot set a calendar to «Entrata e uscita»'
 );
 
@@ -1034,15 +1033,15 @@ select throws_ok(
   '42501', null,
   'CA-2 #1112: «Nessuno» is not a choice either'
 );
--- The page of today saves the four choices in one update that names the direction too.
-select lives_ok(
+select throws_ok(
   $$ update public.external_calendars set direction = 'incoming'
      where id = 'e2000000-0000-4000-8000-000000000001' $$,
-  '#1112: saving the choices with «Solo in entrata» still works (the save of the page names direction)'
+  '42501', null,
+  'CA-2 #1112: the direction is no longer a choice of the app'
 );
 select throws_ok(
   $$ update public.external_calendars set direction = 'two_way' where id = 'e2000000-0000-4000-8000-000000000001' $$,
-  '23514', null,
+  '42501', null,
   'CA-2 #1112: «Personale» cannot become «Entrata e uscita»'
 );
 select lives_ok(

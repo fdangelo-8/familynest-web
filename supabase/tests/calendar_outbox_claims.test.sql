@@ -4,8 +4,10 @@
 -- the event while its row is being sent is never lost, also when the claim expires and
 -- another run takes the row; the claim token makes the late calls of a run change nothing;
 -- no access for authenticated and anon.
--- Since #1112 the linked calendars are read only and the app queues nothing: the rows of
--- the outbox used here are written by the database owner, never through set_event_also_on().
+-- Since #1112 the linked calendars are read only and nothing queues rows any more (no
+-- set_event_also_on() for the app, no triggers on the events): the rows of the outbox used
+-- here are written by the database owner, who also marks a held row as changed where the
+-- triggers did. A change of an event now queues nothing and touches no row.
 -- Seed ids: A = Marco (Casa D'Angelo, member a1…01), B = Giulia (Casa Bianchi, b1…01),
 -- B2 = Paolo (Casa Bianchi, b1…02, fake account e1…01 with «Personale» e2…01), C = Chiara (no
 -- household).
@@ -46,8 +48,7 @@ select ok(
   and not has_function_privilege('anon', 'public.complete_calendar_outbox_item(uuid, text, text, uuid)', 'execute')
   and not has_function_privilege('authenticated', 'public.complete_calendar_outbox_item(uuid, text, text, uuid)', 'execute')
   and not has_function_privilege('anon', 'public.fail_calendar_outbox_item(uuid, timestamptz, uuid)', 'execute')
-  and not has_function_privilege('authenticated', 'public.fail_calendar_outbox_item(uuid, timestamptz, uuid)', 'execute')
-  and not has_function_privilege('authenticated', 'private.queue_sent_event_update(uuid)', 'execute'),
+  and not has_function_privilege('authenticated', 'public.fail_calendar_outbox_item(uuid, timestamptz, uuid)', 'execute'),
   'neither the app nor anon can claim, complete or fail a row'
 );
 select ok(
@@ -350,6 +351,8 @@ select lives_ok(
   'meanwhile Paolo changes the title'
 );
 reset role;
+-- #1112: the triggers that marked the held row are gone; the owner marks it, as they did.
+update public.calendar_outbox set changed_while_claimed = true where claimed_until is not null;
 select results_eq(
   $$ select o.action, o.changed_while_claimed from public.calendar_outbox o $$,
   $$ values ('create'::public.calendar_outbox_action, true) $$,
@@ -403,6 +406,8 @@ select lives_ok(
   'meanwhile Paolo adds the place'
 );
 reset role;
+-- #1112: marked by the owner (see above).
+update public.calendar_outbox set changed_while_claimed = true where claimed_until is not null;
 set local role service_role;
 set local request.jwt.claims to '{"role":"service_role"}';
 select is(
@@ -437,15 +442,14 @@ select lives_ok(
   'later Paolo changes the title again, while no run is sending'
 );
 reset role;
-select results_eq(
-  $$ select o.action, o.changed_while_claimed from public.calendar_outbox o $$,
-  $$ values ('update'::public.calendar_outbox_action, false) $$,
-  'one «update» waits, free and not marked'
+-- #1112: before, the change queued an «update» of the copy; nothing is sent any more.
+select is_empty(
+  $$ select 1 from public.calendar_outbox o $$,
+  '#1112: the change of an event with a copy queues nothing'
 );
--- A change of the event always locks its rows, also the free ones: until the change is
--- committed, a run skips the row (skip locked) instead of sending the old values. A single
--- session cannot hold the lock against a second one: the update of the row is recorded by
--- a trigger of this test (rolled back with everything else).
+-- Before #1112 a change of the event locked (updated) its rows of the outbox. The update of
+-- a row is recorded by a trigger of this test (rolled back with everything else): no row is
+-- touched any more.
 create table public.test_outbox_touched (outbox_id uuid not null);
 create function public.test_note_outbox_touched()
 returns trigger
@@ -465,18 +469,16 @@ set local role authenticated;
 set local request.jwt.claims to '{"sub":"bbbbbbbb-0000-4000-8000-000000000002","role":"authenticated"}';
 select lives_ok(
   $$ update public.events set location = 'Parco Nord' where title = 'Corsa del mattino' $$,
-  'Paolo changes the place too, while the «update» is free'
+  'Paolo changes the place too'
 );
 reset role;
-select results_eq(
-  $$ select distinct t.outbox_id from public.test_outbox_touched t $$,
-  $$ select o.id from public.calendar_outbox o $$,
-  'the free row of the event was updated, so locked until the change of Paolo is committed'
+select is_empty(
+  $$ select t.outbox_id from public.test_outbox_touched t $$,
+  '#1112: no row of the outbox is touched by the change'
 );
-select results_eq(
-  $$ select o.action, o.claimed_until, o.changed_while_claimed from public.calendar_outbox o $$,
-  $$ values ('update'::public.calendar_outbox_action, null::timestamptz, false) $$,
-  'still one «update», free and not marked: its next run reads the latest values'
+select is_empty(
+  $$ select 1 from public.calendar_outbox o $$,
+  '#1112: and the outbox stays empty'
 );
 drop trigger test_note_outbox_touched on public.calendar_outbox;
 
@@ -517,6 +519,8 @@ select lives_ok(
   'meanwhile Paolo changes the title'
 );
 reset role;
+-- #1112: marked by the owner (see «Corsa»).
+update public.calendar_outbox set changed_while_claimed = true where claimed_until is not null;
 select is(
   (select o.changed_while_claimed from public.calendar_outbox o),
   true,
@@ -600,6 +604,8 @@ select lives_ok(
   'meanwhile Paolo changes the title'
 );
 reset role;
+-- #1112: marked by the owner (see «Corsa»).
+update public.calendar_outbox set changed_while_claimed = true where claimed_until is not null;
 update public.calendar_outbox set claimed_until = now() - interval '1 second';
 set local role service_role;
 select is(
