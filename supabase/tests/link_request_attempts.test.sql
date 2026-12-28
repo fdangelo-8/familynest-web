@@ -8,7 +8,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(78);
+select plan(79);
 
 -- ---------------------------------------------------------------------------
 -- Schema, privileges, schedule
@@ -81,8 +81,8 @@ select ok(
 );
 select results_eq(
   $$ select j.schedule, j.command, j.active from cron.job j where j.jobname = 'purge-link-request-attempts' $$,
-  $$ values ('37 3 * * *'::text, 'select private.purge_link_request_attempts(now());'::text, true) $$,
-  'pg_cron runs the purge every day'
+  $$ values ('43 * * * *'::text, 'select private.purge_link_request_attempts(now());'::text, true) $$,
+  'pg_cron runs the purge every hour'
 );
 select results_eq(
   $$ select count(*)::integer, bool_and(octet_length(k.key) = 32) from private.link_request_hmac_key k $$,
@@ -272,9 +272,34 @@ select is(
   5,
   'CA-10: and no other row'
 );
+-- A bigint advisory lock shows in pg_locks as classid (high 32 bits), objid (low 32 bits)
+-- and objsubid 1.
+create function pg_temp.holds_link_request_lock(p_client_ip text)
+returns boolean
+language sql
+as $$
+  select exists (
+    select 1
+    from pg_locks l,
+         lateral (select hashtextextended(
+           'private.link_request_attempts:' || encode(private.link_request_key_hash(p_client_ip), 'hex'), 0
+         ) as k) h
+    where l.locktype = 'advisory'
+      and l.pid = pg_backend_pid()
+      and l.granted
+      and l.mode = 'ExclusiveLock'
+      and l.objsubid = 1
+      and l.classid = ((h.k >> 32) & 4294967295)::text::oid
+      and l.objid = (h.k & 4294967295)::text::oid
+  );
+$$;
 select ok(
-  exists (select 1 from pg_locks l where l.locktype = 'advisory' and l.pid = pg_backend_pid() and l.granted),
-  'the requests of the key are serialised by a transaction advisory lock'
+  pg_temp.holds_link_request_lock('203.0.113.10'),
+  'the requests of 203.0.113.10 are serialised by the transaction advisory lock of its own key'
+);
+select ok(
+  not pg_temp.holds_link_request_lock('203.0.113.99'),
+  'no lock is taken for a key that made no request'
 );
 
 set local role service_role;

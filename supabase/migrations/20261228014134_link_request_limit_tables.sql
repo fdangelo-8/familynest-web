@@ -3,7 +3,7 @@
 --
 -- 1. private.link_request_attempts: one row per counted request, with only the keyed
 --    fingerprint of the IP and the instant. Rows older than 10 minutes are useless and are
---    deleted by public.consume_link_request_slot() and, at least once a day, by the pg_cron
+--    deleted by public.consume_link_request_slot() and, every hour, by the pg_cron
 --    job (schedule_link_request_attempts_purge migration).
 -- 2. private.link_request_hmac_key: the secret key of the fingerprint, one row. It is drawn
 --    at random by the database when the link_request_limit_key migration is applied: it is
@@ -36,7 +36,7 @@ create table private.link_request_attempts (
 -- The count of the limit (the rows of one key in the last 10 minutes) and its cleaning.
 create index link_request_attempts_key_hash_created_at_idx
   on private.link_request_attempts (key_hash, created_at);
--- The daily purge (rows older than 10 minutes, of every key).
+-- The hourly purge (rows older than 10 minutes, of every key).
 create index link_request_attempts_created_at_idx
   on private.link_request_attempts (created_at);
 
