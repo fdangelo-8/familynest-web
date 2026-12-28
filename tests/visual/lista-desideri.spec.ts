@@ -488,6 +488,33 @@ test.describe("con un utente usa e getta", () => {
     await shoot(page, "pubblica-normale.png");
   });
 
+  // #548 D2 (grafica §7): a Christmas link changes only the texts.
+  async function christmasPage(page: Page) {
+    const nest = await wishNest(page, {
+      share: "attivo",
+      occasion: "christmas",
+    });
+    user = nest.user;
+    await openPublic(page, nest.code!, `Il Natale di ${CHILD}`);
+  }
+
+  test("#548: pagina pubblica, link di Natale", async ({ page }) => {
+    await christmasPage(page);
+    await shoot(page, "pubblica-natale.png");
+  });
+
+  test("#548: foglio «Lo regalo io», link di Natale", async ({ page }) => {
+    await christmasPage(page);
+    await page
+      .getByRole("button", { name: /^Lo regalo io/ })
+      .first()
+      .click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByText(/30 giorni dopo Natale\./)).toBeVisible();
+    await waitForAnimationsToEnd(page);
+    await shoot(page, "pubblica-natale-foglio.png", false);
+  });
+
   test("#33: pagina pubblica, con le foto", async ({ page }) => {
     await publicPage(page, { ideas: "mockup-con-foto" });
     await shoot(page, "pubblica-con-foto.png");
