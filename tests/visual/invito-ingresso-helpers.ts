@@ -211,11 +211,12 @@ export const visitor = () => createThrowawayUser("Laura");
 
 /**
  * Opens the invitation link as a visitor: the route stores the token in a
- * cookie and sends the browser to /invito (no token in the address).
+ * cookie and sends the browser to /invito (no token in the address). Who has
+ * already signed in and has no Nest lands on /invito/colore.
  */
 export async function openLink(page: Page, token: string) {
   await page.goto(`/invito/${token}`);
-  await expect(page).toHaveURL(/\/invito(\?.*)?$/);
+  await expect(page).toHaveURL(/\/invito(\/colore)?(\?.*)?$/);
 }
 
 /** Visible one of the two layouts (one `<main>`, one shown at a time). */

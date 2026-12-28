@@ -18893,3 +18893,268 @@ a.corsie__scheda[aria-current="true"] {
     margin-top: var(--space-0);
   }
 }
+
+/* =========================================================
+   A22 · INVITO RICEVUTO (#555). Specifica:
+   docs/specifiche/555-invito-ricevuto-grafica.md. Disposizione di «Marco ti
+   aspetta» (notte al telefono, due metà al computer) e di «Scegli il tuo
+   colore» (nella cornice del primo avvio). Prima il telefono. Solo variabili.
+   ========================================================= */
+.invito-ricevuto {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  padding-inline: calc(var(--grid-margine-mobile) + var(--area-sicura-sinistra))
+    calc(var(--grid-margine-mobile) + var(--area-sicura-destra));
+}
+.invito-ricevuto__gruppo {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: var(--size-dialogo);
+  margin-inline: auto;
+}
+.invito-ricevuto__tetto {
+  margin-block-start: calc(
+    var(--space-16) + var(--space-1) + var(--space-half) +
+      var(--area-sicura-alto)
+  );
+}
+.invito-ricevuto__titolo {
+  margin: var(--space-6) var(--space-0) var(--space-0);
+  font-size: var(--text-titolo-pagina-size);
+  line-height: var(--text-titolo-pagina-line);
+  letter-spacing: var(--text-titolo-pagina-tracking);
+  font-weight: var(--weight-pieno);
+  color: var(--color-latte);
+}
+.invito-ricevuto__riga {
+  display: block;
+}
+.invito-ricevuto__solo-computer {
+  display: none;
+}
+.invito-ricevuto .messaggio-invito {
+  margin-block-start: var(--space-5);
+}
+/* Le azioni in fondo, mai a meno di 24 dal messaggio */
+.invito-ricevuto__azioni {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--space-2) + var(--space-half));
+  margin-block-start: auto;
+  padding-block: var(--space-6) calc(var(--space-8) + var(--area-sicura-basso));
+}
+.invito-ricevuto__azioni > .oppure {
+  margin-block: calc(var(--space-4) - var(--space-2) - var(--space-half))
+    calc(var(--space-3) - var(--space-2) - var(--space-half));
+}
+.invito-ricevuto__nota {
+  margin: calc(var(--space-4) - var(--space-2) - var(--space-half))
+    var(--space-0) var(--space-0);
+  font-size: var(--text-piccolo-size);
+  line-height: var(--text-piccolo-line);
+  text-align: center;
+  color: var(--color-latte-2);
+}
+.invito-ricevuto .riga-legale {
+  margin-block-start: calc(var(--space-0) - var(--space-half));
+  color: var(--color-latte-2);
+}
+/* Scheletri sopra notte */
+.invito-ricevuto__sk-titolo {
+  display: grid;
+  gap: var(--space-2);
+  margin-block-start: var(--space-6);
+}
+.invito-ricevuto__sk-titolo > .skeleton {
+  height: calc(var(--space-8) - var(--space-half));
+}
+.invito-ricevuto__sk-titolo > .skeleton + .skeleton {
+  width: 40%;
+}
+.invito-ricevuto__sk-nota.skeleton {
+  height: calc(var(--space-16) + var(--space-6) + var(--space-half));
+  margin-block-start: var(--space-5);
+  border-radius: var(--radius-xl);
+}
+.invito-ricevuto__azioni > .skeleton {
+  border-radius: var(--radius-pulsante);
+}
+
+@media (min-width: 900px) and (min-height: 600px) {
+  /* La metà destra: carta, con i ruoli del tema */
+  .invito-ricevuto.tema-notte {
+    justify-content: center;
+    padding-inline: var(--space-8);
+    background: var(--color-carta);
+    color: var(--color-inchiostro);
+  }
+  .invito-ricevuto__gruppo {
+    flex: none;
+    max-width: var(--size-modulo-accesso);
+    padding-block: var(--space-12);
+  }
+  .invito-ricevuto .invito-ricevuto__tetto,
+  .invito-ricevuto .invito-ricevuto__solo-telefono {
+    display: none;
+  }
+  .invito-ricevuto span.invito-ricevuto__solo-computer {
+    display: inline;
+  }
+  .invito-ricevuto p.invito-ricevuto__solo-computer {
+    display: block;
+  }
+  .invito-ricevuto__titolo {
+    margin-block-start: var(--space-0);
+    color: var(--color-inchiostro);
+  }
+  .invito-ricevuto__testo {
+    margin: var(--space-2) var(--space-0) var(--space-0);
+    font-size: var(--text-sottotitolo-size);
+    line-height: var(--text-sottotitolo-line);
+    color: var(--color-inchiostro-2);
+  }
+  .invito-ricevuto .messaggio-invito {
+    margin-block-start: var(--space-4);
+    background: var(--color-carta-2);
+    color: var(--color-inchiostro);
+  }
+  .invito-ricevuto .messaggio-invito__nome,
+  .invito-ricevuto .messaggio-invito__testo {
+    color: var(--color-inchiostro);
+  }
+  .invito-ricevuto__azioni {
+    margin-block-start: var(--space-0);
+    padding-block: var(--space-4) var(--space-0);
+  }
+  .invito-ricevuto__azioni > .oppure {
+    margin-block: calc(var(--space-4) - var(--space-2) - var(--space-half));
+    color: var(--color-inchiostro-2);
+  }
+  .invito-ricevuto .oppure::before,
+  .invito-ricevuto .oppure::after {
+    background: var(--color-filo);
+  }
+  .invito-ricevuto .btn-primary.btn--su-notte {
+    background: var(--color-pieno);
+    color: var(--color-latte);
+  }
+  .invito-ricevuto
+    .btn-primary.btn--su-notte:hover:not(:disabled, [aria-disabled="true"]),
+  .invito-ricevuto
+    .btn-primary.btn--su-notte:active:not(:disabled, [aria-disabled="true"]) {
+    background: var(--color-azione);
+  }
+  .invito-ricevuto .btn-secondary.btn--su-notte {
+    background: var(--color-superficie);
+    color: var(--color-inchiostro);
+    box-shadow: inset 0 0 0 var(--border-sottile) var(--color-inchiostro);
+  }
+  .invito-ricevuto
+    .btn-secondary.btn--su-notte:hover:not(:disabled, [aria-disabled="true"]),
+  .invito-ricevuto
+    .btn-secondary.btn--su-notte:active:not(:disabled, [aria-disabled="true"]) {
+    background: var(--color-carta);
+  }
+  .invito-ricevuto :focus-visible {
+    outline-color: var(--color-fuoco);
+  }
+  .invito-ricevuto__nota {
+    margin-block-start: calc(
+      var(--space-3) - var(--space-2) - var(--space-half)
+    );
+    text-align: start;
+    color: var(--color-inchiostro-2);
+  }
+  .invito-ricevuto .riga-legale {
+    text-align: start;
+    color: var(--color-inchiostro-2);
+  }
+  .invito-ricevuto .skeleton--notte {
+    background: var(--color-scheletro);
+  }
+}
+
+/* «Scegli il tuo colore» */
+.avatar.invito-colore__avatar {
+  align-self: flex-start;
+  width: var(--size-avatar-anteprima);
+  height: var(--size-avatar-anteprima);
+  margin-block-start: var(--space-5);
+  font-size: var(--text-numero-m-size);
+  font-weight: var(--weight-pieno);
+  transition: background-color var(--durata-rapida) var(--curva);
+}
+.invito-colore__titolo.passo-avvio__titolo {
+  margin-block-start: var(--space-5);
+}
+.invito-colore__colori {
+  margin-block-start: var(--space-8);
+}
+.invito-colore__aiuto {
+  margin: var(--space-6) var(--space-0) var(--space-0);
+}
+/* «Continua» in fondo; con il testo grande scorre con la pagina */
+.invito-colore__fondo {
+  margin-block-start: auto;
+  padding-block-start: var(--space-6);
+}
+.invito-colore__fondo .accesso-pagina__piede.passo-avvio__piede {
+  position: static;
+}
+@media (prefers-reduced-motion: reduce) {
+  .avatar.invito-colore__avatar {
+    transition: none;
+  }
+}
+/* Caricamento: la forma di ciò che arriva */
+.invito-colore__scheletro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.invito-colore__sk-avatar.skeleton {
+  width: var(--size-avatar-anteprima);
+  height: var(--size-avatar-anteprima);
+  margin-block-start: var(--space-5);
+}
+.invito-colore__sk-titolo.skeleton {
+  height: calc(var(--space-8) - var(--space-half));
+  margin-block: var(--space-5) var(--space-3);
+}
+.invito-colore__scheletro > .skeleton--testo,
+.invito-colore__scheletro > .skeleton--testo-corto {
+  height: var(--space-4);
+  margin-block-end: var(--space-2);
+}
+.invito-colore__sk-riga.skeleton {
+  width: 90%;
+}
+.invito-colore__sk-colori {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-5) var(--space-0);
+  margin-block-start: var(--space-6);
+}
+.invito-colore__sk-colori > div {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+}
+.invito-colore__sk-colori .skeleton--cerchio {
+  width: var(--size-pallino-colore);
+  height: var(--size-pallino-colore);
+}
+.invito-colore__sk-colori .skeleton--testo-corto {
+  width: 60%;
+}
+@media (min-width: 900px) and (min-height: 600px) {
+  .avatar.invito-colore__avatar,
+  .invito-colore__sk-avatar.skeleton {
+    margin-block-start: var(--space-0);
+  }
+  .invito-colore__fondo {
+    padding-block-start: var(--space-2);
+  }
+}

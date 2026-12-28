@@ -9,12 +9,17 @@ import { readInviteSession } from "@/components/invito/server";
 import { OnboardingError } from "@/components/onboarding/OnboardingError";
 import type { TakenColor } from "@/components/ui/ColorChoice/ColorChoice";
 import { enforceAfterConfirmStep } from "@/lib/auth/enforce-after-confirm";
+import { it } from "@/lib/i18n/messages/it";
 import { getInvitationPreview } from "@/lib/invitation-preview";
-import { INVITE_WELCOME_PATH, readInviteToken } from "@/lib/invitations";
+import {
+  INVITE_ENDED_PATH,
+  INVITE_WELCOME_PATH,
+  readInviteToken,
+} from "@/lib/invitations";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
-  title: pageTitle("Scegli il tuo colore"),
+  title: pageTitle(it.invito.color.title),
   robots: { index: false },
 };
 
@@ -38,9 +43,8 @@ async function ColorPage() {
   // Signed in without a Nest: the preview carries the names for «già di …».
   const preview = await getInvitationPreview(supabase, token, true);
   if (preview.status === "error") return <OnboardingError />;
-  if (preview.status === "invalid" || preview.status === "expired") {
-    redirect("/invito/chiudi?vai=errore");
-  }
+  if (preview.status === "expired") redirect(INVITE_ENDED_PATH);
+  if (preview.status === "invalid") redirect("/invito/chiudi?vai=errore");
 
   const taken: TakenColor[] = preview.members.map((member) => ({
     color: member.color,
@@ -49,10 +53,10 @@ async function ColorPage() {
 
   return (
     <InviteColor
+      nestName={preview.householdName}
       inviteeName={preview.inviteeName}
       inviteeColor={preview.inviteeColor}
       inviterName={preview.inviterName}
-      email={session.email}
       taken={taken}
     />
   );

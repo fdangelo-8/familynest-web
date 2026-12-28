@@ -4,7 +4,6 @@ import {
   throwawayConfigured,
   throwawaySkipReason,
 } from "../fixtures/throwaway-user";
-import { expectAnonymousGroup } from "../fixtures/invito-ingresso";
 import {
   answerContinue,
   caseNest,
@@ -109,7 +108,7 @@ async function expectFocusOrder(page: Page, expected: string[]) {
 const PRIVATE = ["Sofia", "Tommaso", "Biscotto", "2016-12-14", "2020-04-02"];
 
 test.describe("invito · benvenuto (07) · accessibilità", () => {
-  test("normale: axe, un h1, nome del gruppo, nessun nome dei membri", async ({
+  test("normale: axe, un h1, nessun gruppo e nessun nome dei membri", async ({
     page,
   }) => {
     const nest = await caseNest("mockup");
@@ -117,9 +116,8 @@ test.describe("invito · benvenuto (07) · accessibilità", () => {
     await waitWelcome(page);
     await expectNoBlocking(page);
     await expectStructure(page);
-    // Anonymous visitor (#889, R3 of A22 #555): the group is named today and
-    // empty and hidden from screen readers after the migration. Both are valid.
-    await expectAnonymousGroup(page, { label: "Marco e altri 3 nel Nest" });
+    // Only whoever invites is under the roof: no group of the Nest (#555 §5).
+    await expect(page.getByRole("img", { name: /nel Nest/ })).toHaveCount(0);
     // D-1: only initials and colours before the sign-in.
     const html = await page.content();
     for (const secret of [...PRIVATE, nest.token, nest.inviteeId]) {
@@ -128,20 +126,13 @@ test.describe("invito · benvenuto (07) · accessibilità", () => {
     await expect(page.locator("[title]")).toHaveCount(0);
   });
 
-  test("molti membri: axe, +N, nome del gruppo", async ({ page }) => {
+  test("molti membri: axe, nessun «+N»", async ({ page }) => {
     const nest = await caseNest("molti");
     await openLink(page, nest.token);
     await waitWelcome(page);
     await expectNoBlocking(page);
     await expectStructure(page);
-    const mode = await expectAnonymousGroup(page, {
-      label: "Marco e altri 8 nel Nest",
-    });
-    if (mode === "full") {
-      await expect(
-        page.locator(".avatar--altri").filter({ visible: true }),
-      ).toHaveText("+6");
-    }
+    await expect(page.locator(".avatar--altri")).toHaveCount(0);
   });
 
   test("tastiera: ordine del fuoco, anello visibile, nessuna trappola, aree di tocco", async ({
@@ -151,9 +142,9 @@ test.describe("invito · benvenuto (07) · accessibilità", () => {
     await openLink(page, nest.token);
     await waitWelcome(page);
     const expected = [
+      "Entra con la mail",
       "Entra con Apple",
       "Entra con Google",
-      "Usa la mail",
       "Termini d'uso",
       "Informativa sulla privacy",
     ];
@@ -178,11 +169,14 @@ test.describe("invito · benvenuto (07) · accessibilità", () => {
       for (const name of ["Entra con Apple", "Entra con Google"]) {
         await expectTouchArea(shown(page, "button", name), name);
       }
-      await expectTouchArea(shown(page, "link", "Usa la mail"), "Usa la mail");
+      await expectTouchArea(
+        shown(page, "link", "Entra con la mail"),
+        "Entra con la mail",
+      );
     }
   });
 
-  test("accesso in corso: axe, aria-busy, altro bottone e «Usa la mail» spenti", async ({
+  test("accesso in corso: axe, aria-busy, altro bottone e «Entra con la mail» spenti", async ({
     page,
   }) => {
     const nest = await caseNest("mockup");
@@ -199,7 +193,7 @@ test.describe("invito · benvenuto (07) · accessibilità", () => {
         .find((b) => b.textContent?.includes("Entra con Apple"))?.disabled,
       mailDisabled: Array.from(document.querySelectorAll("a"))
         .filter((a) => a.getBoundingClientRect().width > 0)
-        .find((a) => a.textContent?.trim() === "Usa la mail")
+        .find((a) => a.textContent?.trim() === "Entra con la mail")
         ?.getAttribute("aria-disabled"),
     }));
     expect(state).toEqual({ appleDisabled: true, mailDisabled: "true" });
@@ -222,21 +216,17 @@ test.describe("invito · benvenuto (07) · accessibilità", () => {
     await expectNoBlocking(page);
   });
 
-  test("invito scaduto: axe, un h1, un solo controllo", async ({ page }) => {
+  test("invito scaduto: si arriva a «Link scaduto», axe e un h1", async ({
+    page,
+  }) => {
     await page.goto(`/invito/${"a1".repeat(32)}`);
+    await expect(page).toHaveURL(/\/accesso\/link-scaduto\?tipo=invito$/);
     await page.locator("h1:visible").first().waitFor();
     await expectNoBlocking(page);
     await expectStructure(page);
     await expect(page.locator("h1:visible")).toHaveText(
-      isMobile() ? /Questo invito\s*non vale più\./ : "Invito non più valido",
+      "Questo invito non vale più",
     );
-    await expectFocusOrder(page, ["Entra in FamilyNest"]);
-    if (isMobile()) {
-      await expectTouchArea(
-        shown(page, "link", "Entra in FamilyNest"),
-        "Entra in FamilyNest",
-      );
-    }
   });
 
   test("già in un altro Nest: axe, un h1, un solo controllo", async ({
@@ -251,7 +241,7 @@ test.describe("invito · benvenuto (07) · accessibilità", () => {
     await expectNoBlocking(page);
     await expectStructure(page);
     await expect(page.locator("h1:visible")).toHaveText(
-      isMobile() ? /Sei già\s*in un altro Nest\./ : "Già in un altro Nest",
+      "Sei già in un altro Nest.",
     );
     await expectFocusOrder(page, ["Vai a Oggi"]);
     const html = await page.content();
@@ -291,7 +281,7 @@ test.describe("invito · il tuo colore (08) · accessibilità", () => {
     await expectNoBlocking(page);
     await expectStructure(page);
     await expect(
-      page.getByRole("progressbar", { name: "Passo 1 di 3" }).filter({
+      page.getByRole("progressbar", { name: "Passo 1 di 2" }).filter({
         visible: true,
       }),
     ).toHaveAttribute("aria-valuenow", "1");
@@ -318,11 +308,11 @@ test.describe("invito · il tuo colore (08) · accessibilità", () => {
     const nest = await caseNest("mockup");
     const laura = await caseVisitor("mockup");
     await openColor(page, baseURL, laura, nest.token);
-    // «Non sei tu? Esci» (#419) sits in the heading, before the colours:
-    // specification of the designer, §4 of the #419.
+    // Arrow, colours, «Continua» on a phone; on a computer «Indietro» is in
+    // the foot, before «Continua» (#555 CA-39).
     const expected = isMobile()
-      ? ["Indietro", "Non sei tu? Esci", "Glicine", "Continua"]
-      : ["Non sei tu? Esci", "Glicine", "Indietro", "Continua"];
+      ? ["Indietro", "Glicine", "Continua"]
+      : ["Glicine", "Indietro", "Continua"];
     await page.evaluate(() =>
       (document.activeElement as HTMLElement | null)?.blur(),
     );
@@ -366,7 +356,7 @@ test.describe("invito · il tuo colore (08) · accessibilità", () => {
     );
 
     if (isMobile()) {
-      for (const name of ["Indietro", "Non sei tu? Esci", "Continua"]) {
+      for (const name of ["Indietro", "Continua"]) {
         await expectTouchArea(
           shown(page, name === "Indietro" ? "link" : "button", name),
           name,
@@ -398,11 +388,11 @@ test.describe("invito · il tuo colore (08) · accessibilità", () => {
       "aria-busy",
       "true",
     );
-    await expect(
-      shown(page, "radiogroup", "Il tuo colore").getByRole("radio", {
-        name: "Glicine",
-      }),
-    ).toBeDisabled();
+    // The group stays active while saving, so the arrows keep the focus.
+    await expect(shown(page, "radiogroup", "Il tuo colore")).toHaveAttribute(
+      "aria-busy",
+      "true",
+    );
     await expect(shown(page, "link", "Indietro")).toHaveAttribute(
       "aria-disabled",
       "true",
@@ -433,8 +423,12 @@ test.describe("invito · il tuo colore (08) · accessibilità", () => {
         "Pietro ha appena preso il rosa. Scegli un altro colore.",
       ),
     ).toBeVisible();
-    // The focus goes back to the colour the inviter gave.
-    await expect(shown(page, "radio", "Glicine")).toBeFocused();
+    // The focus stays on «Continua»; the colour the inviter gave is chosen.
+    await expect(shown(page, "button", "Continua")).toBeFocused();
+    await expect(shown(page, "radio", "Glicine")).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
     await expect(shown(page, "radio", "Rosa (già di Pietro)")).toBeDisabled();
     await expectNoBlocking(page);
     await expectStructure(page);
@@ -518,7 +512,7 @@ test.describe("invito · il tuo colore (08) · accessibilità", () => {
     await expect(shown(page, "button", "Continua")).toBeDisabled();
     // «Indietro» stays active when the Nest is full (#143).
     const back = shown(page, "link", "Indietro");
-    await expect(back).toHaveAttribute("href", "/invito");
+    await expect(back).toHaveAttribute("href", "/invito?da=colore");
     await expect(back).not.toHaveAttribute("aria-disabled", /.*/);
     await expectNoBlocking(page);
     await expectStructure(page);
@@ -543,7 +537,7 @@ test.describe("invito · il tuo colore (08) · accessibilità", () => {
       // On desktop «Indietro» is a real, active link (#143).
       if (!isMobile()) {
         const back = shown(page, "link", "Indietro");
-        await expect(back).toHaveAttribute("href", "/invito");
+        await expect(back).toHaveAttribute("href", "/invito?da=colore");
         await expect(back).not.toHaveAttribute("aria-disabled", /.*/);
       }
     });

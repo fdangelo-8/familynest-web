@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Brand, LegalLine } from "@/components/accesso/parts";
-import styles from "@/components/accesso/accesso.module.css";
-import { Avatar } from "@/components/ui/Avatar/Avatar";
+import { AccessScene } from "@/components/ui/AccessFrame/AccessFrame";
+import { Alert } from "@/components/ui/Alert/Alert";
+import { Avatar, type MemberColor } from "@/components/ui/Avatar/Avatar";
 import { Button } from "@/components/ui/Button/Button";
-import { cx } from "@/components/ui/cx";
-import { Icon } from "@/components/ui/Icon/Icon";
+import { HouseArch } from "@/components/ui/HouseArch/HouseArch";
+import { LegalLine } from "@/components/ui/LegalLine/LegalLine";
+import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
 import {
   accessErrorText,
   PROVIDER_NAME,
@@ -14,23 +15,18 @@ import {
   type AccessError,
   type Provider,
 } from "@/lib/auth/oauth";
+import { t } from "@/lib/i18n";
+import { it } from "@/lib/i18n/messages/it";
 import { INVITE_COLOR_PATH } from "@/lib/invitations";
-import {
-  avatarGroupLabel,
-  avatarItems,
-  claimLead,
-  oneLine,
-  type PublicMember,
-} from "./invite-text";
+import { invitePhrase } from "./invite-scene";
+import { claimLead, oneLine } from "./invite-text";
 
 export type InviteWelcomeProps = {
   nestName: string;
   /** `null` when whoever invited has left the Nest */
   inviterName: string | null;
+  inviterColor: MemberColor | null;
   message: string | null;
-  inviteeName: string;
-  /** Initial and colour of the others: no names reach this page (decision D-1) */
-  members: PublicMember[];
   /** «Invito valido ancora 6 giorni.» */
   expiryLead: string;
   initialError: AccessError | null;
@@ -54,109 +50,35 @@ function ErrorNotice({
   }, []);
 
   return (
-    <div
-      className={cx(
-        "avviso",
-        error.cancelled ? "avviso--info" : "avviso--errore",
-      )}
-      role={error.cancelled ? "status" : "alert"}
+    <Alert
+      variant={error.cancelled ? "info" : "errore"}
+      icon={error.cancelled ? "info" : "wifi-off"}
+      alertRef={ref}
       tabIndex={-1}
-      ref={ref}
+      action={
+        <Button variant="link" onClick={onRetry}>
+          {it.retry}
+        </Button>
+      }
     >
-      <Icon name={error.cancelled ? "info" : "wifi-off"} />
-      <p className="avviso__testo">{accessErrorText(error)}</p>
-      <Button variant="link" onClick={onRetry}>
-        Riprova
-      </Button>
-    </div>
-  );
-}
-
-/** The people already in the Nest, only as circles: initial and colour. */
-function AvatarGroup({
-  inviterName,
-  members,
-}: {
-  inviterName: string | null;
-  members: PublicMember[];
-}) {
-  const label = avatarGroupLabel(inviterName, members.length);
-  return (
-    <span
-      className="avatar-gruppo avatar-gruppo--grande avatar-gruppo--notte"
-      role={label ? "img" : undefined}
-      aria-label={label ?? undefined}
-      aria-hidden={label ? undefined : true}
-    >
-      {avatarItems(members).map((item, index) =>
-        item.kind === "member" ? (
-          <Avatar
-            key={index}
-            name={item.initial}
-            color={item.color}
-            size="xl"
-            nameShown
-          />
-        ) : (
-          <span
-            key={index}
-            className="avatar avatar--xl avatar--altri"
-            aria-hidden="true"
-          >
-            +{item.count}
-          </span>
-        ),
-      )}
-      <span className="avatar avatar--xl avatar--vuoto" aria-hidden="true">
-        ?
-      </span>
-    </span>
-  );
-}
-
-function ClaimText({
-  inviterName,
-  nestName,
-}: {
-  inviterName: string | null;
-  nestName: string;
-}) {
-  return (
-    <>
-      {claimLead(inviterName)}
-      <br />
-      in <b>{nestName}</b>
-    </>
-  );
-}
-
-function Quote({
-  inviterName,
-  message,
-}: {
-  inviterName: string | null;
-  message: string | null;
-}) {
-  if (!message || !inviterName) return null;
-  return (
-    <p className="citazione">
-      <b>{inviterName}:</b> «{oneLine(message)}»
-    </p>
+      {accessErrorText(error)}
+    </Alert>
   );
 }
 
 /**
- * Welcome page of an invitation (mockup 07, normal and loading states): two
- * layouts in one <main>, one visible at a time. Apple and Google start from
- * the browser and come back to the colour page; signing in does not make
- * anyone join the Nest, only «Continua» on the colour page does.
+ * «Marco ti aspetta» (A22 #555): one `<main>` for both shapes. On a phone the
+ * night screen with the roof of the house, on a computer two halves with the
+ * scene on the left; only the texts that differ are written twice and one of
+ * the two is hidden by CSS. Apple and Google start from the browser and come
+ * back to the colour page: signing in does not make anyone join the Nest, only
+ * «Continua» on the colour page does.
  */
 export function InviteWelcome({
   nestName,
   inviterName,
+  inviterColor,
   message,
-  inviteeName,
-  members,
   expiryLead,
   initialError,
 }: InviteWelcomeProps) {
@@ -207,14 +129,11 @@ export function InviteWelcome({
     }
   }
 
-  const notice = error ? (
-    <ErrorNotice error={error} focusOnMount={fromServer} onRetry={retry} />
-  ) : null;
-
-  function providerButton(provider: Provider, variant: "chiaro" | "secondary") {
+  function providerButton(provider: Provider) {
     return (
       <Button
-        variant={variant}
+        variant="secondary"
+        onNight
         full
         icon={provider === "apple" ? "apple" : undefined}
         loading={loading === provider}
@@ -222,72 +141,90 @@ export function InviteWelcome({
         onClick={() => void signIn(provider)}
       >
         {loading === provider
-          ? `Accesso con ${PROVIDER_NAME[provider]} in corso`
-          : `Entra con ${PROVIDER_NAME[provider]}`}
+          ? t(it.accessoA20.signingWith, { provider: PROVIDER_NAME[provider] })
+          : t(it.invito.enterWith, { provider: PROVIDER_NAME[provider] })}
       </Button>
     );
   }
 
-  const mailLink = (
-    <div className="gruppo-chip">
-      <Button variant="link" href="/accesso" disabled={loading !== null}>
-        Usa la mail
-      </Button>
-    </div>
-  );
+  const hasInviter = inviterName !== null && inviterColor !== null;
 
   return (
-    <main className={styles.root}>
-      <div className={`${styles.mobile} schermo-notte tema-notte`}>
-        <Brand />
-        <div className="sezione">
-          <AvatarGroup inviterName={inviterName} members={members} />
-          <h1 className="t-display claim">
-            <ClaimText inviterName={inviterName} nestName={nestName} />
+    <div className="accesso-cornice">
+      <AccessScene phrase={invitePhrase(inviterName, nestName)} time="giorno" />
+      <main id="contenuto" tabIndex={-1} className="invito-ricevuto tema-notte">
+        <div className="invito-ricevuto__gruppo">
+          <HouseArch
+            className="invito-ricevuto__tetto"
+            people={
+              hasInviter ? [{ name: inviterName, color: inviterColor }] : []
+            }
+            breathing={hasInviter}
+          />
+          <h1 className="invito-ricevuto__titolo">
+            <span className="invito-ricevuto__solo-telefono">
+              <span className="invito-ricevuto__riga">
+                {`${claimLead(inviterName)} `}
+              </span>
+              <span className="invito-ricevuto__riga">
+                {t(it.invito.inHouse, { house: nestName })}
+              </span>
+            </span>
+            <span className="invito-ricevuto__solo-computer">
+              {t(it.invito.enterHouse, { house: nestName })}
+            </span>
           </h1>
-          <Quote inviterName={inviterName} message={message} />
-        </div>
-        <div className="dialogo__azioni">
-          {notice}
-          {providerButton("apple", "chiaro")}
-          {providerButton("google", "chiaro")}
-          {mailLink}
-          <LegalLine className="legale" lead={expiryLead} />
-        </div>
-      </div>
-
-      <div className={`${styles.desktop} split-onboarding`}>
-        <div className="split-onboarding__notte">
-          <Brand />
-          <div className="sezione">
-            <AvatarGroup inviterName={inviterName} members={members} />
-            <p className="t-display claim">
-              <ClaimText inviterName={inviterName} nestName={nestName} />
+          <p className="invito-ricevuto__testo invito-ricevuto__solo-computer">
+            {inviterName
+              ? t(it.invito.keptSeat, { name: inviterName })
+              : it.invito.keptSeatUnknown}
+          </p>
+          {message && hasInviter ? (
+            <figure className="messaggio-invito">
+              <Avatar
+                name={inviterName}
+                color={inviterColor}
+                size="m"
+                nameShown
+              />
+              <figcaption className="messaggio-invito__nome">
+                {inviterName}
+              </figcaption>
+              <blockquote className="messaggio-invito__testo">
+                <VisuallyHidden>
+                  {`${t(it.invito.messageFrom, { name: inviterName })} `}
+                </VisuallyHidden>
+                {oneLine(message)}
+              </blockquote>
+            </figure>
+          ) : null}
+          <div className="invito-ricevuto__azioni">
+            {error ? (
+              <ErrorNotice
+                error={error}
+                focusOnMount={fromServer}
+                onRetry={retry}
+              />
+            ) : null}
+            <Button onNight full href="/accesso" disabled={loading !== null}>
+              {it.invito.enterWithMail}
+            </Button>
+            <p className="oppure">{it.accessoA20.or}</p>
+            {providerButton("apple")}
+            {providerButton("google")}
+            <p className="invito-ricevuto__nota">
+              {expiryLead}{" "}
+              <span className="invito-ricevuto__solo-telefono">
+                {it.invito.stayInBrowser}
+              </span>
+              <span className="invito-ricevuto__solo-computer">
+                {it.invito.openOnPhone}
+              </span>
             </p>
-            <Quote inviterName={inviterName} message={message} />
+            <LegalLine className="invito-ricevuto__legale" />
           </div>
-          <span />
         </div>
-        <div className="split-onboarding__passo">
-          <span />
-          <div className="sezione">
-            <div className="intestazione">
-              <p className="intestazione__sopra">Invito per {inviteeName}</p>
-              <h1 className="intestazione__titolo t-titolo-pagina">
-                Entra in {nestName}
-              </h1>
-            </div>
-            {notice}
-            <div className="dialogo__azioni">
-              {providerButton("apple", "secondary")}
-              {providerButton("google", "secondary")}
-              {mailLink}
-              <LegalLine className="t-nota t-secondario" lead={expiryLead} />
-            </div>
-          </div>
-          <span />
-        </div>
-      </div>
-    </main>
+      </main>
+    </div>
   );
 }

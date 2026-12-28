@@ -2,8 +2,10 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getInvitationPreview } from "@/lib/invitation-preview";
 import {
   INVITE_COOKIE_NAME,
+  INVITE_ENDED_PATH,
   INVITE_WELCOME_PATH,
   clearInviteCookieOptions,
+  expiredInviteCookieOptions,
   inviteCookieOptions,
   isValidInviteToken,
 } from "@/lib/invitations";
@@ -11,7 +13,7 @@ import { createClient } from "@/lib/supabase/server";
 
 // The invitation link: `/invito/<token>`. A technical route, no interface.
 // The token is a credential: it goes into an HttpOnly cookie and leaves the
-// address with a 303 to `/invito`. Never log it, never put it in `next`.
+// address with a 303. Never log it, never put it in `next`.
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ token: string }> },
@@ -19,25 +21,26 @@ export async function GET(
   const { origin } = request.nextUrl;
   const { token } = await params;
 
-  const response = NextResponse.redirect(
-    new URL(INVITE_WELCOME_PATH, origin),
-    303,
-  );
-  response.headers.set("Cache-Control", "no-store");
-  response.headers.set("Referrer-Policy", "no-referrer");
+  const goTo = (path: string) => {
+    const response = NextResponse.redirect(new URL(path, origin), 303);
+    response.headers.set("Cache-Control", "no-store");
+    response.headers.set("Referrer-Policy", "no-referrer");
+    return response;
+  };
 
-  const clear = () =>
+  // The invitation cannot be used: no cookie, then «Link scaduto».
+  const ended = () => {
+    const response = goTo(INVITE_ENDED_PATH);
     response.cookies.set(
       INVITE_COOKIE_NAME,
       "",
       clearInviteCookieOptions(origin),
     );
+    return response;
+  };
 
   // A token that is not 64 lowercase hex characters never reaches the database.
-  if (!isValidInviteToken(token)) {
-    clear();
-    return response;
-  }
+  if (!isValidInviteToken(token)) return ended();
 
   // The cookie lasts 24 hours, or less if the invitation expires sooner.
   let expiresAt: string | null = null;
@@ -47,8 +50,16 @@ export async function GET(
       token,
       false,
     );
-    if (preview.status === "invalid" || preview.status === "expired") {
-      clear();
+    if (preview.status === "invalid") return ended();
+    if (preview.status === "expired") {
+      // Kept 24 hours from now: «Link scaduto» names who invited and offers
+      // «Chiedi un link nuovo».
+      const response = goTo(INVITE_ENDED_PATH);
+      response.cookies.set(
+        INVITE_COOKIE_NAME,
+        token,
+        expiredInviteCookieOptions(origin),
+      );
       return response;
     }
     if (preview.status === "valid") expiresAt = preview.expiresAt;
@@ -59,10 +70,8 @@ export async function GET(
   }
 
   const options = inviteCookieOptions(origin, expiresAt);
-  if (!options) {
-    clear();
-    return response;
-  }
+  if (!options) return ended();
+  const response = goTo(INVITE_WELCOME_PATH);
   response.cookies.set(INVITE_COOKIE_NAME, token, options);
   return response;
 }

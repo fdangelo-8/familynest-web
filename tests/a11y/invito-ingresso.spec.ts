@@ -65,7 +65,7 @@ test.describe("ingresso con invito: accessibilità", () => {
     test.skip(!process.env.NEXT_PUBLIC_SUPABASE_URL, "Supabase non impostato");
     await page.goto("/invito");
     await expect(
-      page.getByRole("link", { name: "Entra in FamilyNest" }),
+      page.getByRole("link", { name: "Ho già un account: entra" }),
     ).toBeVisible();
     await expectAccessible(page);
   });

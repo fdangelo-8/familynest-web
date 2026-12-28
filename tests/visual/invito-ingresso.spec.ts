@@ -3,7 +3,6 @@ import {
   throwawayConfigured,
   throwawaySkipReason,
 } from "../fixtures/throwaway-user";
-import { expectAnonymousGroup } from "../fixtures/invito-ingresso";
 import {
   answerContinue,
   caseNest,
@@ -71,14 +70,11 @@ test.describe("invito · benvenuto (07)", () => {
     await shot(page, "07-senza-messaggio.png");
   });
 
-  test("molti membri: tre avatar e +N", async ({ page }) => {
+  // Only whoever invites is shown, however many are in the Nest (#555 §5).
+  test("molti membri: solo chi invita", async ({ page }) => {
     const nest = await caseNest("molti");
     await openLink(page, nest.token);
     await waitWelcome(page);
-    // Anonymous visitor (#889, R3 of A22 #555): with the migration the group
-    // is only the «?». The shot below then changes: the reference is renewed
-    // with `visual-baseline` (see the PR), not here.
-    await expectAnonymousGroup(page, { label: "Marco e altri 8 nel Nest" });
     await settle(page);
     await shot(page, "07-molti-membri.png");
   });
@@ -107,13 +103,10 @@ test.describe("invito · benvenuto (07)", () => {
   test("invito scaduto", async ({ page }) => {
     // Any token that is not a live invitation gives the same page.
     await page.goto(`/invito/${"a1".repeat(32)}`);
-    await expect(page).toHaveURL(/\/invito$/);
-    await page.locator("h1:visible").first().waitFor();
-    await expect(
-      page
-        .getByText("Chiedi a chi ti ha mandato il link", { exact: false })
-        .first(),
-    ).toBeAttached();
+    await expect(page).toHaveURL(/\/accesso\/link-scaduto\?tipo=invito$/);
+    await expect(page.locator("h1:visible")).toHaveText(
+      "Questo invito non vale più",
+    );
     await settle(page);
     await shot(page, "07-invito-scaduto.png");
   });

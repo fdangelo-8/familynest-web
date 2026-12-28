@@ -1004,6 +1004,9 @@ const scenes: Scene[] = [
         await signInInvite(page, baseURL, guest);
         await check(async () => {
           await openLink(page, invite.token);
+          // Signed in and without a Nest /invito leads to the colour (#555):
+          // the welcome page is reached the way its arrow reaches it.
+          await page.goto("/invito?da=colore");
           await waitWelcome(page);
           await ready(page);
         });

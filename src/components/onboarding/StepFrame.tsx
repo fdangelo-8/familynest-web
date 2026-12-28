@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import {
   AccessFrame,
   type AccessPhrase,
@@ -24,17 +24,32 @@ export type StepFrameProps = {
   /** Step 4: the toast sits above its sticky footer */
   invite?: boolean;
   busy?: boolean;
+  /** `giorno`: the scene of the left half turns to day (invitation, A22) */
+  sceneTime?: "sera" | "giorno";
   children: ReactNode;
 };
 
 /** Arrow «Indietro» of the phone bar, as a link. */
-export function BackArrow({ href }: { href: string }) {
+export function BackArrow({
+  href,
+  disabled,
+}: {
+  href: string;
+  /** While the step saves: visible, announced as disabled, goes nowhere */
+  disabled?: boolean;
+}) {
   return (
     <Link
       href={href}
       prefetch={false}
       className="btn-icona btn-icona--nudo"
       aria-label={text.back}
+      aria-disabled={disabled || undefined}
+      onClick={
+        disabled
+          ? (event: MouseEvent<HTMLAnchorElement>) => event.preventDefault()
+          : undefined
+      }
     >
       <Icon name="arrow-left" />
     </Link>
@@ -59,6 +74,7 @@ export function StepFrame({
   later,
   invite,
   busy,
+  sceneTime,
   children,
 }: StepFrameProps) {
   const empty = <span className="barra__vuoto" aria-hidden="true" />;
@@ -66,6 +82,7 @@ export function StepFrame({
     <main id="contenuto" tabIndex={-1}>
       <AccessFrame
         phrase={phrase}
+        sceneTime={sceneTime}
         back={
           <div
             className={cx(
