@@ -305,6 +305,7 @@ test("#1136 CA-4: Oggi dopo aver aperto con «/» e chiuso la ricerca: nessuna r
   baseURL,
   casa,
 }) => {
+  await seedTodayAndTomorrow(casa);
   await casa.signIn(page, baseURL, "Marco");
   await ready(page, "/oggi");
   await expect(async () => {
