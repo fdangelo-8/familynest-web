@@ -58,6 +58,11 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+      # Keep Supabase ports out of the kernel's ephemeral range, so outgoing
+      # connections (npm, docker pull) never take them before supabase start.
+      - name: Reserve Supabase ports
+        if: steps.docs.outputs.only != 'true'
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       - run: npm ci
         if: steps.docs.outputs.only != 'true'
 
