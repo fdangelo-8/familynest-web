@@ -17039,6 +17039,13 @@ html[data-splash="lunga"] .splash,
   gap: var(--space-2);
   margin-top: var(--space-6);
 }
+/* With the mouse on it the chosen segment keeps its white ground: the hover of
+   `.selettore` would leave dark text on a dark ground. */
+.collegati
+  .selettore.selettore--vista
+  .selettore__voce[aria-pressed="true"]:hover:not(:disabled) {
+  background: var(--color-superficie);
+}
 .collegati__errore {
   margin-top: var(--space-3);
 }
