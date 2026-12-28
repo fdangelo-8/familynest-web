@@ -1,9 +1,11 @@
 import type { Page, Request } from "@playwright/test";
 import {
   addDays,
+  at1552,
   CORS,
   isMobileProject,
   romeDay,
+  setClock,
   weekdayIndex,
 } from "../fixtures/casa";
 import {
@@ -249,8 +251,13 @@ test("Dettaglio impegno fermo: nessuna richiesta ripetuta", async ({
 /** Most requests of one day address from the load: Next asks more parts. */
 const MAX_DAY_REQUESTS = 10;
 
-/** An event today and one tomorrow: Today then has its links to the week. */
-async function seedTodayAndTomorrow(nest: CasaNest): Promise<void> {
+/**
+ * An event today and one tomorrow, with the browser clock at 15:52 of today:
+ * the evening is still ahead, so Today has the row «Liberi insieme», the link
+ * that looped, whatever the hour of the run. Call before the first navigation.
+ */
+async function seedTodayAndTomorrow(page: Page, nest: CasaNest): Promise<void> {
+  await setClock(page, at1552(romeDay()));
   for (const day of [romeDay(), addDays(romeDay(), 1)]) {
     await createEvent(nest, "Marco", {
       title: "Riunione di classe",
@@ -260,6 +267,13 @@ async function seedTodayAndTomorrow(nest: CasaNest): Promise<void> {
       members: ["Marco"],
     });
   }
+}
+
+/** «Liberi insieme» is on the page: without it the test could not fail. */
+async function expectTogetherRow(page: Page): Promise<void> {
+  await expect(page.locator("a.riga-impegno--insieme")).toBeAttached({
+    timeout: 20_000,
+  });
 }
 
 /** `/ricerca` by address: the palette over Today, with its data on screen. */
@@ -282,10 +296,11 @@ for (const withEvents of [false, true]) {
     baseURL,
     casa,
   }) => {
-    if (withEvents) await seedTodayAndTomorrow(casa);
+    if (withEvents) await seedTodayAndTomorrow(page, casa);
     await casa.signIn(page, baseURL, "Marco");
     const fromLoad = listen(page);
     await openSearchByAddress(page);
+    if (withEvents) await expectTogetherRow(page);
     await expectQuiet(page, `ricerca ${nestName}`);
     fromLoad.stop();
 
@@ -305,9 +320,10 @@ test("#1136 CA-4: Oggi dopo aver aperto con «/» e chiuso la ricerca: nessuna r
   baseURL,
   casa,
 }) => {
-  await seedTodayAndTomorrow(casa);
+  await seedTodayAndTomorrow(page, casa);
   await casa.signIn(page, baseURL, "Marco");
   await ready(page, "/oggi");
+  await expectTogetherRow(page);
   await expect(async () => {
     if (!(await palette(page).isVisible())) await page.keyboard.press("/");
     await expect(palette(page)).toBeVisible({ timeout: 3000 });
@@ -322,15 +338,13 @@ test("#1136 CA-5: /aggiungi aperta dall'indirizzo: nessuna richiesta di pagina",
   baseURL,
   casa,
 }) => {
-  await seedTodayAndTomorrow(casa);
+  await seedTodayAndTomorrow(page, casa);
   await casa.signIn(page, baseURL, "Marco");
   await page.goto("/aggiungi");
   await expect(page.getByRole("dialog", { name: "Nuovo impegno" })).toBeVisible(
     { timeout: 20_000 },
   );
-  await expect(page.locator("ul.conti a").first()).toBeAttached({
-    timeout: 20_000,
-  });
+  await expectTogetherRow(page);
   await expectQuiet(page, "aggiungi");
 });
 
