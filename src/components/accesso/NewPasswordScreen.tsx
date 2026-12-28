@@ -42,9 +42,12 @@ function CloseForm() {
 export function NewPasswordScreen({
   email,
   choose = false,
+  next: afterNext = null,
 }: {
   email: string;
   choose?: boolean;
+  /** Where the person was going (only after a confirmation) */
+  next?: string | null;
 }) {
   const router = useRouter();
 
@@ -110,7 +113,7 @@ export function NewPasswordScreen({
 
     if (failure === null) {
       try {
-        const { destination } = await finishRecovery();
+        const { destination } = await finishRecovery(afterNext);
         // The app and the onboarding have their own root layout: the page is
         // loaded again and a toast shown here would be lost, so the one that
         // arrives shows it (`ArrivalToast`).

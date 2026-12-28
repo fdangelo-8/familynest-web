@@ -96,6 +96,38 @@ export const continueControl = (page: Page) =>
     .getByRole("button", { name: TEXT.next, exact: true })
     .or(page.getByRole("link", { name: TEXT.next, exact: true }));
 
+/**
+ * After «Continua» on «Mail confermata» (#553 CA-S14b): choose the password,
+ * then see name and consents again. It ends where the person was going.
+ */
+export async function passConfirmSteps(
+  page: Page,
+  password = "pw-scelta-4812",
+) {
+  await expect(page).toHaveURL(/\/accesso\/nuova-password(\?[^#]*)?$/);
+  const field = page.getByLabel("Password", { exact: true });
+  const save = page.getByRole("button", { name: "Salva la password" });
+  await waitHydrated(save);
+  await field.fill(password);
+  await save.click();
+
+  await expect(page).toHaveURL(/\/accesso\/consensi(\?[^#]*)?$/);
+  const terms = page.locator("#accesso-consenso-termini");
+  await waitHydrated(terms);
+  await terms.check();
+  await page.locator("#accesso-consenso-adulto").check();
+  await page.getByRole("button", { name: TEXT.next, exact: true }).click();
+  await page.waitForURL(
+    (url) => !/\/accesso\/(consensi|nuova-password)/.test(url.pathname),
+  );
+}
+
+/** «Continua», then the steps of a confirmation. */
+export async function continueAfterConfirm(page: Page) {
+  await continueControl(page).click();
+  await passConfirmSteps(page);
+}
+
 export const exitButton = (page: Page) =>
   page.getByRole("button", { name: EXIT_NAME });
 

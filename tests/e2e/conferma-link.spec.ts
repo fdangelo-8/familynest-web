@@ -21,6 +21,7 @@ import {
   confirmPath,
   confirmWithButton,
   consumeLink,
+  continueAfterConfirm,
   continueControl,
   exitButton,
   expectNoSession,
@@ -106,9 +107,10 @@ test.describe("pagina «Conferma la mail»", () => {
         expect(response.status()).toBe(200);
         await expect(h1(page)).toBeVisible();
         await expect(confirmButton(page)).toBeVisible();
+        // #553: no eyebrow above the title.
         await expect(
           page.getByText(TEXT.aboveConfirm, { exact: true }),
-        ).toBeVisible();
+        ).toHaveCount(0);
         await expect(
           page.getByText(TEXT.confirmLead, { exact: true }),
         ).toBeVisible();
@@ -566,16 +568,17 @@ test.describe("pagina «Mail confermata»", () => {
     needKeys();
     await withUser({}, async (user) => {
       await confirmWithButton(page, (await linkFor(user.email)).path);
+      // #553: no eyebrow above the title.
       await expect(
         page.getByText(TEXT.confirmedAbove, { exact: true }),
-      ).toBeVisible();
+      ).toHaveCount(0);
       await expect(h1(page)).toHaveText(TEXT.confirmedTitle);
       await expect(accountRow(page)).toContainText(accountLine(user.email));
       await expect(accountRow(page).locator("b, strong")).toHaveText(
         user.email,
       );
       await expect(exitButton(page)).toBeVisible();
-      await continueControl(page).click();
+      await continueAfterConfirm(page);
       await expect(page).toHaveURL(/\/onboarding$/);
     });
   });
@@ -588,7 +591,7 @@ test.describe("pagina «Mail confermata»", () => {
       await withUser({ nest: true }, async (user) => {
         await confirmWithButton(page, (await linkFor(user.email, next)).path);
         expect(page.url()).not.toContain("token_hash");
-        await continueControl(page).click();
+        await continueAfterConfirm(page);
         await expect(page).toHaveURL(
           new RegExp(`${(next ?? "/oggi").replace("/", "\\/")}$`),
         );
@@ -607,7 +610,7 @@ test.describe("pagina «Mail confermata»", () => {
       const before = await inviteCookie(page);
       expect(before?.value).toBe(laura.token);
       await confirmWithButton(page, (await linkFor(user.email)).path);
-      await continueControl(page).click();
+      await continueAfterConfirm(page);
       await expect(page).toHaveURL(/\/invito\/colore$/);
       expect((await inviteCookie(page))?.value).toBe(before?.value);
     });
@@ -788,7 +791,7 @@ test.describe("privacy e isolamento", () => {
       page.on("pageerror", (error) => consoleLines.push(error.message));
 
       await confirmWithButton(page, path);
-      await continueControl(page).click();
+      await continueAfterConfirm(page);
       await expect(page).toHaveURL(/\/calendario$/);
       await page.goto("/accesso/mail-confermata");
       await exitButton(page).click();

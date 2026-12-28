@@ -38,7 +38,12 @@ export async function resolveDestination(
     } catch {
       // No request context for cookies: same as no cookie.
     }
-    if (step === "password") return RECOVERY_PATH;
+    if (step === "password") {
+      // The safe `next` goes along: it is used again after the consents.
+      return safeNext
+        ? `${RECOVERY_PATH}?next=${encodeURIComponent(safeNext)}`
+        : RECOVERY_PATH;
+    }
     if (step === "consents") return consentsPath(safeNext);
     const { data: consents, error: consentsError } =
       await supabase.rpc("get_my_consents");

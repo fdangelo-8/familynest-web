@@ -18,9 +18,12 @@ import { createClient } from "@/lib/supabase/server";
  * straight with Supabase (it never passes through our server): this deletes
  * the recovery cookie (HttpOnly, so only the server can), moves the step after
  * a confirmation on to the consents, and says where the person goes. It
- * receives nothing and returns only a path.
+ * returns only a path. `next` is read only after a confirmation (a recovery
+ * ignores it) and `resolveDestination` checks it again.
  */
-export async function finishRecovery(): Promise<{ destination: string }> {
+export async function finishRecovery(
+  next: string | null = null,
+): Promise<{ destination: string }> {
   const origin = await getRequestOrigin();
   await clearRecoveryCookie(origin);
   const store = await cookies();
@@ -41,9 +44,11 @@ export async function finishRecovery(): Promise<{ destination: string }> {
     const { data, error } = await supabase.auth.getUser();
     if (error || !data.user) return { destination: "/accesso" };
     return {
-      destination: await resolveDestination(supabase, null, {
-        checkConsents: true,
-      }),
+      destination: await resolveDestination(
+        supabase,
+        step === "password" && typeof next === "string" ? next : null,
+        { checkConsents: true },
+      ),
     };
   } catch {
     return { destination: "/oggi" };
