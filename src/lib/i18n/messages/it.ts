@@ -152,6 +152,8 @@ export const it = {
         title: "Questo invito non vale più",
         text: "Gli inviti valgono 7 giorni e per una persona sola. Chiedine uno nuovo: avvisiamo {nome}, che te lo manda con un tocco.",
         textNoName: "Gli inviti valgono 7 giorni e per una persona sola.",
+        textDesktop:
+          "Gli inviti valgono 7 giorni e per una persona sola. Chiedine uno nuovo: avvisiamo {nome}, che te lo manda con un clic.",
         action: "Chiedi un link nuovo",
         secondary: "Ho già un account: entra",
         browserTitle: "Invito scaduto",
@@ -179,6 +181,25 @@ export const it = {
       failed:
         "Non siamo riusciti a mandare la richiesta. Controlla la connessione e riprova.",
       tooMany: "Hai già chiesto un link nuovo da poco. Riprova tra un minuto.",
+      // The browser does not remember the address: the texts of before (#556 §4.3).
+      noAddress: {
+        password: {
+          text: "Il link per scegliere una nuova password vale {durata}, si usa una volta sola e funziona solo nel browser in cui l'hai chiesto. Chiedine uno nuovo e aprilo qui.",
+          action: "Mandami un nuovo link",
+        },
+        confirm: {
+          text: "I link nelle nostre mail valgono {durata}, si usano una volta sola e funzionano solo nel browser in cui li hai chiesti. Entra con mail e password: se l'indirizzo non è ancora confermato, potrai farti mandare una nuova mail da aprire qui.",
+          action: "Entra con la password",
+        },
+      },
+      // The left half from 900 px (boards 06 and 12): the phrases of A20.
+      scene: {
+        accessLead:
+          "Calendario, spesa e cose da fare di tutti: nello stesso posto, per chi vive sotto lo stesso tetto.",
+        lostTitle: "Succede.",
+        lostLead:
+          "Un link per mail, una password nuova, e sei di nuovo dentro.",
+      },
     },
     // How long a link lasts, for `{durata}` (see `src/lib/auth/link-lifetime.ts`)
     lifetime: {

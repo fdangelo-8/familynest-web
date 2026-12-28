@@ -473,6 +473,24 @@ export function callsText(calls: AuthCall[]): string {
     .join("\n");
 }
 
+/**
+ * The body of `POST /accesso/indirizzo` (#556 §4.3) is the one place where the
+ * address reaches our own server, to be kept in an HttpOnly cookie. Takes those
+ * requests out of `seen` (their address stays checked) and returns their bodies.
+ */
+export function takeRememberedAddresses(
+  seen: Array<{ url: string; body: string }>,
+): unknown[] {
+  const bodies: unknown[] = [];
+  for (const request of seen) {
+    if (new URL(request.url).pathname !== "/accesso/indirizzo") continue;
+    if (!request.body) continue;
+    bodies.push(JSON.parse(request.body));
+    request.body = "";
+  }
+  return bodies;
+}
+
 /** Every request of the browser that goes to our own site (not to Supabase). */
 export function recordOwnRequests(page: Page) {
   const seen: Array<{ url: string; body: string; type: string }> = [];

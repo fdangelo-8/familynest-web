@@ -197,3 +197,7 @@ Costruiti il 20/12/2026 su `shared/liste-desideri-865` (`docs/specifiche/548-lis
 ## «Occupato» in A3 e nel pannello di Oggi (#1072)
 
 27/12/2026, `shared/impegno-occupato`. Lettura unica a varianti `readOccurrenceView`; `OccupiedView` collegata a `EventDetailBody` (pagina e pannello); testi per l'impegno di tutto il giorno. Due regole in `components.css` (`--space-2` sotto l'`h1`, `--space-6` nel pannello). Nessun token nuovo.
+
+## `SystemPage` a due metà, link scaduto (#556)
+
+27/12/2026, `shared/pagine-sistema-a23`. `SystemPage halves`, `AccessScene` esportata da `AccessFrame.tsx`, sezione «PAGINE DI SISTEMA · LINK SCADUTO» in `components.css`, galleria `link-scaduto*` con le due metà. Nessun token nuovo.

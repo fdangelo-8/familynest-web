@@ -7,6 +7,7 @@ import { brandRich, messages } from "@/lib/brand";
 import { createClient } from "@/lib/supabase/client";
 import { AuthLayout, Intro, ToAccessLink, ToAccessRow } from "./AuthLayout";
 import { callbackUrl, isRateLimit, seconds, validateEmail } from "./fields";
+import { rememberLinkAddress } from "./link-address";
 import { MailField } from "./MailField";
 import { HintList, NetworkNotice, type HintRow } from "./notices";
 import styles from "./accesso.module.css";
@@ -51,8 +52,9 @@ async function requestLink(email: string): Promise<"ok" | "network"> {
 /**
  * `/accesso/password-dimenticata`: the address, then «Ti abbiamo scritto».
  * The answer is the same for mails with and without an account, also when
- * Supabase says "too many requests" (#327, D2). The address lives only in
- * memory: never in the URL.
+ * Supabase says "too many requests" (#327, D2). The address is never in the
+ * URL: in the page it lives only in memory, and our server keeps it in an
+ * HttpOnly cookie for «link scaduto» (#556 §4.3).
  */
 export function ForgotScreen() {
   const { showToast } = useToast();
@@ -83,6 +85,8 @@ export function ForgotScreen() {
     setPending(true);
     setFailed(false);
     const outcome = await requestLink(address);
+    // #556 §4.3: remembered for «Mandami un link nuovo».
+    if (outcome === "ok") await rememberLinkAddress("password", address);
     busy.current = false;
     setPending(false);
     if (outcome === "network") {

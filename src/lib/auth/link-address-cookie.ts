@@ -85,10 +85,13 @@ export function decodeLinkAddress(
  * `clearSessionCookies` calls it, so «Esci» and the deletion of the account
  * leave nothing behind (LEZIONI: «Dati locali cancellati solo da…»).
  */
-export function clearLinkAddressCookie(response: NextResponse): void {
-  response.cookies.set(LINK_ADDRESS_COOKIE_NAME, "", {
-    path: "/",
-    maxAge: 0,
-    expires: new Date(0),
-  });
+export function clearLinkAddressCookie(
+  response: NextResponse,
+  origin: string,
+): void {
+  response.cookies.set(
+    LINK_ADDRESS_COOKIE_NAME,
+    "",
+    clearLinkAddressCookieOptions(origin),
+  );
 }
