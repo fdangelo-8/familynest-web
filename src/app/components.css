@@ -17139,11 +17139,19 @@ html[data-splash="lunga"] .splash,
   gap: var(--space-0);
 }
 .foglio--titolo-grande .foglio__contenuto > .foglio__titolo {
+  /* Back in the single column of the body: `.foglio__titolo` places it in the
+     middle column of the head. */
+  grid-column: 1;
+  grid-row: auto;
   margin: var(--space-4) var(--space-0) var(--space-0);
   text-align: start;
   font-size: var(--text-titolo-pagina-size);
   line-height: var(--text-titolo-pagina-line);
   letter-spacing: var(--text-titolo-pagina-tracking);
+}
+/* The head holds only the X: no line under it, even with a foot */
+.foglio--titolo-grande.foglio--con-piede .foglio__testa {
+  border-bottom: 0;
 }
 
 /* P4 · icona e testo di una riga che si può scegliere */
@@ -17226,6 +17234,25 @@ html[data-splash="lunga"] .splash,
   gap: var(--space-3);
   margin-top: var(--space-6);
 }
+/* «Da ricollegare»: «Collega di nuovo» under the text, in its column, at every
+   width (cb1-42) */
+.collegati__riconnetti > .avviso__testo,
+.collegati__riconnetti > .avviso__testo ~ * {
+  grid-column: 2 / -1;
+}
+.collegati__riconnetti > .avviso__testo ~ * {
+  justify-self: start;
+}
+.collegati__riconnetti > .icona {
+  align-self: start;
+  margin-block-start: calc(
+    (var(--text-piccolo-line) - var(--size-icona-m)) / 2
+  );
+}
+/* One line between two rows: the lists of this page already have the border */
+.collegati .lista--flush > .riga-lista + .riga-lista {
+  box-shadow: none;
+}
 .collegati__gruppo {
   margin-top: var(--space-10);
 }
@@ -17275,6 +17302,10 @@ html[data-splash="lunga"] .splash,
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-5);
+}
+/* The foot of the window is a flex row: the button stays full width */
+.modale__piede > .collegati__piede {
+  flex: 1 1 auto;
 }
 .collegati__password {
   margin: var(--space-0);
