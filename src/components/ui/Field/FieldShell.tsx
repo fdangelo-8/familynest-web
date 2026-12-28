@@ -1,6 +1,7 @@
 import { useId, type ReactNode } from "react";
 import { cx } from "../cx";
 import { Icon } from "../Icon/Icon";
+import { FieldSuffix } from "./FieldSuffix";
 
 export type FieldShellProps = {
   /** Required visible label, linked to the control */
@@ -23,17 +24,20 @@ export function useFieldIds(
   help?: string,
   error?: string,
   groupErrorId?: string,
+  suffix?: string,
 ) {
   const generated = useId();
   const inputId = id ?? generated;
+  const suffixId = suffix ? `${inputId}-suffisso` : undefined;
   const helpId = help ? `${inputId}-aiuto` : undefined;
   const errorId = error ? (groupErrorId ?? `${inputId}-errore`) : undefined;
-  const describedBy = [helpId, errorId].filter(Boolean).join(" ") || undefined;
+  const describedBy =
+    [suffixId, helpId, errorId].filter(Boolean).join(" ") || undefined;
   const described: Described = {
     "aria-describedby": describedBy,
     "aria-invalid": error ? true : undefined,
   };
-  return { inputId, helpId, errorId, described };
+  return { inputId, suffixId, helpId, errorId, described };
 }
 
 /**
@@ -53,8 +57,13 @@ export function FieldShell({
   grouped,
   groupErrorId,
   ownError,
+  suffix,
+  suffixId,
   children,
 }: FieldShellProps & {
+  /** Fixed unit at the end of the box (single line text fields only) */
+  suffix?: string;
+  suffixId?: string;
   inputId: string;
   helpId?: string;
   errorId?: string;
@@ -77,8 +86,13 @@ export function FieldShell({
         className,
       )}
     >
-      <div className="campo__scatola">
+      <div
+        className={cx("campo__scatola", suffix && "campo__scatola--suffisso")}
+      >
         {children}
+        {suffix && suffixId ? (
+          <FieldSuffix id={suffixId} inputId={inputId} text={suffix} />
+        ) : null}
         <label className="campo__etichetta" htmlFor={inputId}>
           {label}
         </label>

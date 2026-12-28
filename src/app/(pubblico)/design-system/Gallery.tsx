@@ -161,6 +161,43 @@ const TURN_SAMPLE_PEOPLE: readonly TurnPerson[] = [
   { id: "giulia", name: "Giulia", color: "peonia" },
 ];
 
+// #1014: the fixed unit of a text field. Shown only with ?campo-suffisso=1, so
+// the reference of the whole gallery does not change.
+function FieldSuffixSection() {
+  return (
+    <Section id="campo-suffisso" title="Campo con unità (#1014)">
+      <Example caption="TextField suffix · vuoto e compilato">
+        <div className="colonna" data-testid="ds-campo-suffisso">
+          <TextField
+            label="Costa circa"
+            id="suffisso-vuoto"
+            suffix="€"
+            inputMode="decimal"
+            autoComplete="off"
+          />
+          <TextField
+            label="Costa circa"
+            id="suffisso-pieno"
+            suffix="€"
+            inputMode="decimal"
+            autoComplete="off"
+            defaultValue="24,90"
+          />
+          <TextField
+            label="Costa circa"
+            id="suffisso-errore"
+            suffix="€"
+            inputMode="decimal"
+            autoComplete="off"
+            defaultValue="ciao"
+            error="Scrivi solo il numero, per esempio 45 o 24,90."
+          />
+        </div>
+      </Example>
+    </Section>
+  );
+}
+
 // #755 (for A2, #535): the touch-ups after the visual test. Shown only with
 // ?ritocchi-a2=1, in a section of its own, so the reference of the whole
 // gallery does not change.
@@ -2057,6 +2094,7 @@ export function Gallery() {
   const deadlineParts = useQueryFlag("scadenze");
   const barActions = useQueryFlag("barra-azioni");
   const calendarComputer = useQueryFlag("calendario-computer");
+  const fieldSuffix = useQueryFlag("campo-suffisso");
   if (offlineView) return <OfflineNoticeView />;
   if (shellDemo) return <ShellDemo />;
   // Alone on the page: the key «N» presses the first button of the bar, and the
@@ -2112,6 +2150,7 @@ export function Gallery() {
       {presenceParts ? <PresenceSection /> : null}
       {deadlineParts ? <DeadlinePartsSection /> : null}
       {calendarComputer ? <CalendarioComputerSection /> : null}
+      {fieldSuffix ? <FieldSuffixSection /> : null}
     </main>
   );
 }
