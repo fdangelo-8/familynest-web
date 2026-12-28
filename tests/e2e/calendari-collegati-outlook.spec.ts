@@ -1,16 +1,14 @@
 import {
   GOOGLE,
   OUTLOOK,
-  accountSection,
+  accountLinks,
   alerts,
-  anySection,
   at,
   busyBlocks,
   button,
   calendarRow,
   clock,
   deleteOwnAccount,
-  directionRadio,
   eventBlocks,
   expect,
   expectSwitch,
@@ -19,12 +17,10 @@ import {
   linkFromPage,
   linkInBackground,
   needsFake,
+  openAccount,
   openCalendars,
   openDay,
-  openSettings,
   revokedTokens,
-  rowButton,
-  rowButtonName,
   rowSummary,
   rowSwitch,
   snapshot,
@@ -39,9 +35,9 @@ import {
   withLinkerRita,
 } from "../fixtures/calendari-collegati";
 
-// Outlook (#35): le stesse scelte della #34 con il fornitore finto «Outlook»
-// (CA-1 ... CA-12). CA-10 (parte 2 della #34) e CA-13 ... CA-15 (adattatore
-// Microsoft vero, prova a mano di Francesco) sono saltati con il motivo.
+// Outlook (#35, sola lettura con A12 #545): le stesse scelte della #34 con il
+// fornitore finto «Outlook». CA-13 ... CA-15 (adattatore Microsoft vero, prova
+// a mano di Francesco) sono saltati con il motivo.
 
 test.use({ locale: "it-IT", timezoneId: "Europe/Rome" });
 test.describe.configure({ timeout: 90_000 });
@@ -49,7 +45,7 @@ test.describe.configure({ timeout: 90_000 });
 const MAIL = OUTLOOK.email;
 
 test.describe("Outlook · collegamento", () => {
-  test("CA-1: lo stato vuoto ha «Collega Google» e poi «Collega Outlook»", async ({
+  test("CA-1: lo stato vuoto ha «Google Calendar» e poi «Outlook»", async ({
     page,
     baseURL,
   }) => {
@@ -57,14 +53,16 @@ test.describe("Outlook · collegamento", () => {
     await withLinker(baseURL, async (u) => {
       await u.signIn(page);
       await openCalendars(page);
-      const names = await page
-        .getByRole("button", { name: /^Collega (Google|Outlook|iCloud)$/ })
-        .allTextContents();
-      expect(names.slice(0, 2)).toEqual(["Collega Google", "Collega Outlook"]);
+      const pills = page.getByRole("button", { name: /^Collega / });
+      await expect(pills).toHaveCount(2);
+      await expect(pills.nth(0)).toHaveAccessibleName(
+        "Collega Google Calendar",
+      );
+      await expect(pills.nth(1)).toHaveAccessibleName("Collega Outlook");
     });
   });
 
-  test("CA-2: «Collega Outlook» e «Consenti» mostrano la sezione con logo, mail e le due righe", async ({
+  test("CA-2: «Consenti» porta alla pagina dell'account con mail e le due righe", async ({
     page,
     baseURL,
   }) => {
@@ -73,107 +71,68 @@ test.describe("Outlook · collegamento", () => {
       await linkAs(u, page, OUTLOOK);
 
       const url = new URL(page.url());
-      expect(url.pathname).toBe("/calendari-collegati");
+      expect(url.pathname).toMatch(/^\/calendari-collegati\/account\//);
       expect(url.search).toBe("");
 
-      const section = accountSection(page, "outlook");
-      await expect(section).toHaveCount(1);
-      await expect(section).toHaveAccessibleName(/^Account Outlook/);
-      await expect(section.getByRole("heading", { level: 2 })).toHaveText(
-        "Outlook",
-      );
-      await expect(section).toContainText(MAIL);
-
-      const rows = section.getByRole("listitem");
-      await expect(rows).toHaveCount(2);
-      await expect(rowButton(rows.nth(0))).toHaveAccessibleName(
-        rowButtonName("Calendario"),
-      );
-      await expect(rowButton(rows.nth(1))).toHaveAccessibleName(
-        rowButtonName("Ferie del team"),
+      const main = await openAccount(page, "outlook");
+      await expect(main).toContainText(MAIL);
+      const switches = main.getByRole("switch");
+      await expect(switches).toHaveCount(2);
+      await expect(switches.nth(0)).toHaveAccessibleName("Porta Calendario");
+      await expect(switches.nth(1)).toHaveAccessibleName(
+        "Porta Ferie del team",
       );
 
-      const calendario = calendarRow(section, "Calendario");
-      await expect(calendario.locator(".logo-marchio--outlook")).toHaveText(
-        "C",
-      );
+      const calendario = calendarRow(main, "Calendario");
       await expect(rowSummary(calendario)).toHaveText(
-        "Entrata e uscita · Occupato",
+        "Gli altri vedono solo «occupato»",
       );
       await expectSwitch(calendario, "Calendario", true);
 
-      const ferie = calendarRow(section, "Ferie del team");
-      await expect(ferie.locator(".logo-marchio--outlook")).toHaveText("F");
-      await expect(rowSummary(ferie)).toHaveText("Non sincronizzato");
+      const ferie = calendarRow(main, "Ferie del team");
+      await expect(rowSummary(ferie)).toHaveText("Non portato");
       await expectSwitch(ferie, "Ferie del team", false);
     });
   });
 
-  test("CA-3: «Ferie del team» acceso è «Solo in entrata · Occupato» e «Entrata e uscita» è disabilitata", async ({
+  test("CA-3: «Ferie del team» (sola lettura su Outlook) si porta come gli altri", async ({
     page,
     baseURL,
   }) => {
     needsFake();
     await withLinker(baseURL, async (u) => {
       await linkAs(u, page, OUTLOOK);
-      const section = accountSection(page, "outlook", MAIL);
-      const row = calendarRow(section, "Ferie del team");
+      const main = await openAccount(page, "outlook");
+      const row = calendarRow(main, "Ferie del team");
       await waitHydrated(rowSwitch(row, "Ferie del team"));
       await rowSwitch(row, "Ferie del team").click();
       await expectSwitch(row, "Ferie del team", true);
-      await expect(rowSummary(row)).toHaveText("Solo in entrata · Occupato");
-
-      const dialog = await openSettings(page, section, "Ferie del team");
-      await expect(
-        dialog.getByRole("heading", { name: "Ferie del team · Outlook" }),
-      ).toBeVisible();
-      await expect(directionRadio(dialog, "Entrata e uscita")).toHaveAttribute(
-        "aria-disabled",
-        "true",
+      await expect(rowSummary(row)).toHaveText(
+        "Gli altri vedono solo «occupato»",
       );
-      await expect(directionRadio(dialog, "Solo in entrata")).toHaveAttribute(
-        "aria-checked",
-        "true",
-      );
+      expect(
+        (await u.calendars()).every((c) => c.direction === "incoming"),
+      ).toBe(true);
     });
   });
 
-  test("CA-4: i testi delle direzioni di «Calendario» nominano Outlook", async ({
-    page,
-    baseURL,
-  }) => {
-    needsFake();
-    await withLinker(baseURL, async (u) => {
-      await linkAs(u, page, OUTLOOK);
-      const dialog = await openSettings(
-        page,
-        accountSection(page, "outlook", MAIL),
-        "Calendario",
-      );
-      await expect(dialog).toContainText(
-        "Quello che crei su Outlook arriva qui, e puoi mandare su Outlook gli impegni di FamilyNest.",
-      );
-      await expect(dialog).toContainText(
-        "Vedi i tuoi impegni di lavoro, ma FamilyNest non scrive su Outlook.",
-      );
-    });
-  });
-
-  test("CA-5: con Google e Outlook collegati in quest'ordine, la sezione Google sta sopra Outlook", async ({
+  test("CA-5: con Google e Outlook collegati in quest'ordine, la riga Google sta sopra Outlook", async ({
     page,
     baseURL,
   }) => {
     needsFake();
     await withLinker(baseURL, async (u) => {
       await linkAs(u, page, GOOGLE);
+      await openCalendars(page);
       await u.prepare(OUTLOOK);
       await startLink(page, "outlook", "altro");
       await answer(page, "Consenti");
+      await openCalendars(page);
 
-      const sections = anySection(page);
-      await expect(sections).toHaveCount(2);
-      await expect(sections.nth(0)).toHaveAccessibleName(/^Account Google/);
-      await expect(sections.nth(1)).toHaveAccessibleName(/^Account Outlook/);
+      const rows = accountLinks(page);
+      await expect(rows).toHaveCount(2);
+      await expect(rows.nth(0)).toHaveAccessibleName(/^Google di /);
+      await expect(rows.nth(1)).toHaveAccessibleName(/^Outlook di /);
     });
   });
 
@@ -307,13 +266,13 @@ test.describe("Outlook · errori e ricollegamento", () => {
         "Il tuo account di lavoro non permette di collegare app esterne a Outlook. Chiedi a chi gestisce gli account in ufficio di approvare FamilyNest, oppure collega un altro calendario.",
       );
       await expect(alert).not.toContainText("annullato");
-      await expect(button(alert, "Riprova")).toBeVisible();
-      await expect(anySection(page)).toHaveCount(0);
+      await expect(button(page, "Riprova Outlook")).toBeVisible();
+      await expect(accountLinks(page)).toHaveCount(0);
       expect(await u.accounts()).toHaveLength(0);
     });
   });
 
-  test("CA-9: con le credenziali rifiutate l'avviso nomina Outlook e «Ricollega» lo toglie", async ({
+  test("CA-9: con le credenziali rifiutate l'avviso nomina Outlook e «Collega di nuovo» lo toglie", async ({
     page,
     baseURL,
   }) => {
@@ -331,28 +290,21 @@ test.describe("Outlook · errori e ricollegamento", () => {
       expect(account?.status).toBe("reconnect");
 
       await openCalendars(page);
-      const alert = alerts(page).filter({
-        hasText: "Non riusciamo a sincronizzare",
-      });
+      const alert = alerts(page).filter({ hasText: "non si aggiorna più" });
+      await expect(alert).toContainText("Outlook di ");
       await expect(alert).toContainText(
-        `Non riusciamo a sincronizzare Outlook dalle ${clock(account!.failing_since!)}: la password potrebbe essere cambiata.`,
+        `l'accesso è scaduto oggi alle ${clock(account!.failing_since!)}.`,
       );
-      await expect(button(alert, "Ricollega")).toBeVisible();
 
       await u.prepare(OUTLOOK);
-      await button(alert, "Ricollega").click();
+      await button(alert, "Collega di nuovo").click();
       await expect(page).toHaveURL(/\/fornitore-finto\/outlook/);
       await answer(page, "Consenti");
 
       await expect(alerts(page)).toHaveCount(0);
-      await expect(accountSection(page, "outlook")).toHaveCount(1);
+      await expect(accountLinks(page, "outlook")).toHaveCount(1);
       expect(await u.accounts()).toHaveLength(1);
     });
-  });
-
-  test.skip("CA-10: «Anche su Outlook» è della parte 2 della #34", async () => {
-    // Il modulo di Dettaglio impegno con «Anche su …» e la coda di uscita
-    // sono nella parte 2 della #34 (§16), non in questa PR.
   });
 });
 
@@ -367,12 +319,8 @@ test.describe("Outlook · scollega e cancellazione", () => {
       const before = await snapshot(u);
       expect(before.tokens.length).toBeGreaterThan(0);
 
-      const dialog = await openSettings(
-        page,
-        accountSection(page, "outlook", MAIL),
-        "Calendario",
-      );
-      await button(dialog, "Scollega l'account Outlook").click();
+      const main = await openAccount(page, "outlook");
+      await button(main, "Scollega l'account Outlook").click();
       const confirm = page.getByRole("alertdialog", {
         name: `Scollegare «${MAIL}»?`,
         exact: true,
@@ -382,7 +330,8 @@ test.describe("Outlook · scollega e cancellazione", () => {
       );
       await button(confirm, "Scollega").click();
 
-      await expect(anySection(page)).toHaveCount(0);
+      await expect(page).toHaveURL(/\/calendari-collegati$/);
+      await expect(accountLinks(page)).toHaveCount(0);
       const notice = page.getByRole("status").filter({
         hasText: "FamilyNest non può più usare il tuo account Outlook.",
       });

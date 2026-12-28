@@ -24,15 +24,14 @@ import {
   toastOf,
 } from "../fixtures/impegni";
 import {
-  accountSection,
+  addSheet,
+  beforeSheet,
   button,
-  directionRadio,
   GOOGLE,
   linkFromPage,
   needsFake,
-  openSettings,
-  settingsDialog,
-  targetRow,
+  openAccount,
+  openCalendars,
   withLinker,
   type Linker,
 } from "../fixtures/calendari-collegati";
@@ -685,86 +684,73 @@ test.describe("lista desideri", () => {
 test.describe("calendari collegati", () => {
   test.describe.configure({ timeout: 180_000 });
 
-  /** U linked to the standard Google, on the page, marked as not reloaded. */
+  /** U linked to the standard Google, on the list, marked as not reloaded. */
   async function linkedPage(u: Linker, page: Page) {
     await u.prepare(GOOGLE);
     await u.signIn(page);
     await linkFromPage(page, "google");
+    await openCalendars(page);
     await markPage(page);
-    return accountSection(page, "google", GOOGLE.email);
   }
   const back = /\/calendari-collegati$/;
 
-  test("CA-1 (calendari collegati, impostazioni di un calendario): il foglio non si ripresenta aperto né con la scelta non salvata", async ({
-    page,
-    baseURL,
-  }) => {
-    needsFake();
-    await withLinker(baseURL, async (u) => {
-      const section = await linkedPage(u, page);
-      const dialog = await openSettings(page, section, "Personale");
-      await directionRadio(dialog, "Solo in entrata").click();
-      await expect(directionRadio(dialog, "Solo in entrata")).toBeChecked();
-
-      await leaveAndComeBack(page, back);
-
-      // Specification (#34): closing without «Salva» changes nothing.
-      await expect(settingsDialog(page, "Personale")).toHaveCount(0);
-      const again = await openSettings(
-        page,
-        accountSection(page, "google", GOOGLE.email),
-        "Personale",
-      );
-      await expect(directionRadio(again, "Solo in entrata")).not.toBeChecked();
-      await expectNotReloaded(page);
-    });
-  });
-
-  test("CA-1 (calendari collegati, collega un altro account): il foglio non si ripresenta aperto", async ({
+  test("CA-1 (calendari collegati, scollega): il dialogo di conferma non si ripresenta aperto", async ({
     page,
     baseURL,
   }) => {
     needsFake();
     await withLinker(baseURL, async (u) => {
       await linkedPage(u, page);
-      await button(page, "Collega un altro account").click();
-      const connect = page.getByRole("dialog", {
-        name: "Collega un altro account",
-      });
-      await expect(connect).toBeVisible();
-
-      await leaveAndComeBack(page, back);
-
-      await expect(connect).toHaveCount(0);
-      await expectNotReloaded(page);
-    });
-  });
-
-  test("CA-1 (calendari collegati, dove vanno i nuovi impegni): il foglio non si ripresenta aperto né con la scelta non salvata", async ({
-    page,
-    baseURL,
-  }) => {
-    needsFake();
-    await withLinker(baseURL, async (u) => {
-      await linkedPage(u, page);
-      const value = targetRow(page).locator(".riga-lista__valore");
-      await expect(value).toHaveText("Personale");
-      await targetRow(page).click();
-      const target = page.getByRole("dialog", {
-        name: "Dove vanno i nuovi impegni",
+      const main = await openAccount(page, "google");
+      await button(main, "Scollega l'account Google").click();
+      const confirm = page.getByRole("alertdialog", {
+        name: `Scollegare «${GOOGLE.email}»?`,
         exact: true,
       });
-      await expect(target).toBeVisible();
-      await target.getByRole("radio", { name: /^Nessuno/ }).click();
+      await expect(confirm).toBeVisible();
+
+      await leaveAndComeBack(
+        page,
+        /\/calendari-collegati\/account\/[0-9a-f-]+$/,
+      );
+
+      await expect(confirm).toHaveCount(0);
+      expect(await u.accounts()).toHaveLength(1);
+      await expectNotReloaded(page);
+    });
+  });
+
+  test("CA-1 (calendari collegati, collega un altro calendario): il foglio non si ripresenta aperto", async ({
+    page,
+    baseURL,
+  }) => {
+    needsFake();
+    await withLinker(baseURL, async (u) => {
+      await linkedPage(u, page);
+      await button(page, "Collega un altro calendario").click();
+      await expect(addSheet(page)).toBeVisible();
 
       await leaveAndComeBack(page, back);
 
-      await expect(target).toHaveCount(0);
-      await expect(value).toHaveText("Personale");
-      await targetRow(page).click();
-      await expect(
-        target.getByRole("radio", { name: /^Personale · Google/ }),
-      ).toBeChecked();
+      await expect(addSheet(page)).toHaveCount(0);
+      await expectNotReloaded(page);
+    });
+  });
+
+  test("CA-1 (calendari collegati, prima di collegare): il foglio non si ripresenta aperto", async ({
+    page,
+    baseURL,
+  }) => {
+    needsFake();
+    await withLinker(baseURL, async (u) => {
+      await linkedPage(u, page);
+      await button(page, "Collega un altro calendario").click();
+      await button(addSheet(page), "Collega Google Calendar").click();
+      await expect(beforeSheet(page, "google")).toBeVisible();
+
+      await leaveAndComeBack(page, back);
+
+      await expect(beforeSheet(page, "google")).toHaveCount(0);
       await expectNotReloaded(page);
     });
   });
