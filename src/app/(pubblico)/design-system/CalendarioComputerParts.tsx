@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { SchoolBand } from "@/components/calendario-computer/SchoolBand";
 import { Avatar } from "@/components/ui/Avatar/Avatar";
 import { Button } from "@/components/ui/Button/Button";
 import { Tooltip } from "@/components/ui/Tooltip/Tooltip";
@@ -279,6 +280,30 @@ function WeekGrid() {
   );
 }
 
+function School() {
+  return (
+    <div
+      className="giorno-computer"
+      data-testid="fascia-scuola-esempio"
+      role="region"
+      aria-label="Esempio della scuola nel Giorno"
+      tabIndex={0}
+    >
+      <div className="giorno-computer__riga">
+        <div className="giorno-computer__colonne">
+          <div className="giorno-computer__colonna ore-24 persone-1">
+            <SchoolBand
+              name="Sofia"
+              colorClass="membro-salvia"
+              band={{ range: "8:30–16:30", from: 34, to: 66 }}
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function Lanes() {
   return (
     <div className="corsie corsie--blocchi" data-testid="corsie-esempio">
@@ -378,6 +403,9 @@ export function CalendarioComputerSection() {
       </Example>
       <Example caption="corsie--blocchi" wide>
         <Lanes />
+      </Example>
+      <Example caption="fascia-scuola">
+        <School />
       </Example>
     </Section>
   );

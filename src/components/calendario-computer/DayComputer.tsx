@@ -61,6 +61,7 @@ import {
 } from "@/lib/datetime";
 import { t } from "@/lib/i18n";
 import { it as baseIt } from "@/lib/i18n/messages/it";
+import { memberColorClass } from "@/lib/member-colors";
 import { ColumnBlocks } from "./Blocks";
 import { useBlocks, useContentRem } from "./hooks";
 import { it } from "./messages/it";
@@ -70,6 +71,9 @@ import {
   type CalItem,
   type Openable,
 } from "./model";
+import { schoolBands } from "./school";
+import { SchoolBand } from "./SchoolBand";
+import { useSchoolData } from "./useSchoolData";
 import { ViewBar, type PeoplePicker } from "./ViewBar";
 import { usePeriodShortcuts } from "./WeekComputer";
 import { HOURS, Together, hoursOfNow } from "./WeekGrid";
@@ -131,6 +135,30 @@ function DayContent({ nowMs }: { nowMs: number }) {
   ];
   const blocks = useBlocks(address, ordered);
 
+  // «Scuola» behind the children's columns (#1104): background only, so it
+  // is not among the items of the columns.
+  const { school, reload: reloadSchool } = useSchoolData(
+    dayKey,
+    lens === "nest",
+  );
+  const bands = useMemo(
+    () =>
+      schoolBands(
+        school,
+        entry?.events ?? [],
+        columns
+          .filter((column) => column.person.kind === "child")
+          .map((column) => column.person.id),
+        day,
+      ),
+    [school, entry, columns, day],
+  );
+  const schoolRead = school !== undefined;
+  const retryAll = () => {
+    reloadSchool();
+    retry();
+  };
+
   // «Liberi insieme», from tonight on, in the columns of the adults.
   const evening = useMemo(() => {
     if (!entry || !togetherShown(people, lens === "io" ? [] : chosen)) {
@@ -170,9 +198,10 @@ function DayContent({ nowMs }: { nowMs: number }) {
 
   // Opening of the area (rule 9 of A5): today three whole hours before now,
   // never before 8:00; other days the hour of the first block, or 8:00.
-  const firstQuarter = columns
-    .flatMap((column) => column.timed)
-    .reduce((first, item) => Math.min(first, item.from), 96);
+  const firstQuarter = [
+    ...columns.flatMap((column) => column.timed),
+    ...bands.values(),
+  ].reduce((first, item) => Math.min(first, item.from), 96);
   const blockHour = firstQuarter === 96 ? 8 : Math.floor(firstQuarter / 4);
   const nowHour = Math.max(8, Math.floor(hoursOfNow(nowMs)) - 3);
   // The area scrolls there each time it is put on the page (first reading,
@@ -195,7 +224,7 @@ function DayContent({ nowMs }: { nowMs: number }) {
     const body = area?.querySelector<HTMLElement>(".giorno-computer__colonna");
     if (!area || !body) return;
     area.scrollTop = openAtRef.current * (body.offsetHeight / 24);
-  }, [mounted, dayKey, loading]);
+  }, [mounted, dayKey, loading, schoolRead]);
 
   // The alert goes away while the focus was on «Riprova»: to the title.
   const hadRetry = useRef(false);
@@ -266,8 +295,10 @@ function DayContent({ nowMs }: { nowMs: number }) {
   const columnPx = ((rem ?? 60) * 16 - HOURS_PX) / Math.max(1, columns.length);
   const slots = Math.min(4, Math.max(2, Math.floor(columnPx / 44)));
 
+  // With a band the day is not free; the box waits to know it.
+  const noBox = !schoolRead || bands.size > 0;
   let emptyBox = null;
-  if (allEmpty) {
+  if (allEmpty && !noBox) {
     emptyBox = (
       <>
         <h2 className="settimana__vuoto-titolo">{dayIt.emptyTitle}</h2>
@@ -276,7 +307,7 @@ function DayContent({ nowMs }: { nowMs: number }) {
         </p>
       </>
     );
-  } else if (filterEmpty) {
+  } else if (filterEmpty && !noBox) {
     const who = describeWhoForTitle(people, chosen, meId);
     const feminine = dayKey === getWeekDays(dayKey)[6]?.key;
     emptyBox = (
@@ -382,6 +413,14 @@ function DayContent({ nowMs }: { nowMs: number }) {
                 />
               ) : (
                 <>
+                  {/* Behind everything else of the column */}
+                  {bands.has(column.person.id) ? (
+                    <SchoolBand
+                      name={column.person.name}
+                      colorClass={memberColorClass(column.person.color)}
+                      band={bands.get(column.person.id)!}
+                    />
+                  ) : null}
                   {/* First, so a block grown by its text stays on top */}
                   {evening && !allAdults && column.person.kind === "adult" ? (
                     <Together evening={evening} below={column.timed} />
@@ -429,7 +468,7 @@ function DayContent({ nowMs }: { nowMs: number }) {
           {t(weekIt.updateFailed, {
             time: formatTime(entry?.readAt ?? nowMs),
           })}{" "}
-          <Button variant="link" loading={retrying} onClick={retry}>
+          <Button variant="link" loading={retrying} onClick={retryAll}>
             {baseIt.retry}
           </Button>
         </Alert>
@@ -448,7 +487,7 @@ function DayContent({ nowMs }: { nowMs: number }) {
         onCurrent={today}
       />
       {firstFailed ? (
-        <PageError onRetry={retry} retrying={retrying} />
+        <PageError onRetry={retryAll} retrying={retrying} />
       ) : (
         <div className="calendario-computer__area">
           {loading ? (
