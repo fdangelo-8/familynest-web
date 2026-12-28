@@ -274,9 +274,11 @@ export async function chooseLens(page: Page, which: "Io" | "Nest") {
  * a native navigation (LEZIONI).
  */
 export async function hydrated(page: Page) {
-  if (isMobileProject()) {
-    // No lens on the phone (A4, CA-39): hydration is proved on the switcher
-    // of the views, which every page of the calendar has.
+  const height = page.viewportSize()?.height ?? 0;
+  if (isMobileProject() || height < 600) {
+    // No lens in the phone shape (A4, CA-39; also a window under 600 px of
+    // height): hydration is proved on the switcher of the views, which every
+    // page of the calendar has.
     await waitHydrated(viewGroup(page));
     return;
   }
