@@ -33,6 +33,15 @@ const switcher = (page: Page) =>
   page.getByRole("group", { name: "Vista del calendario" });
 const NAMES = ["Marco", "Laura", "Sofia", "Tommaso", "Biscotto", "Miele"];
 
+/**
+ * The address changes before the page is drawn again, and the shortcuts read
+ * what is drawn: a key pressed in between would start from the old week.
+ */
+async function shownWeek(page: Page, key: string, heading: string) {
+  await expect(page).toHaveURL(new RegExp(`settimana=${key}$`));
+  await expect(h1(page)).toHaveText(heading);
+}
+
 async function expectA4(page: Page) {
   await expect(page.getByRole("group", { name: "Chi vedi" })).toBeVisible();
   await expect(
@@ -267,12 +276,19 @@ test.describe("settimana con le ore («Io»)", () => {
       /Riunione di progetto/,
       /^17:00 Commercialista, /,
       /Colloquio di lavoro/,
-      /^Riprendi · Nuoto Sofia/,
-      // Beside «Commercialista»: the start time and «Porti» alone (CA-7).
-      /^18:00 Porti, /,
+      /^18:30 Riprendi · Nuoto Sofia, /,
+      // Beside «Commercialista»: the start time alone (CA-7).
+      /^18:00 Porti, Calcio Tommaso, /,
     ]) {
       await expect(grid(page).getByRole("link", { name })).toHaveCount(1);
     }
+    // The trips are written with their time and the whole sentence.
+    await expect(
+      grid(page).getByRole("link", { name: /^18:30 Riprendi/ }),
+    ).toHaveText("18:30 Riprendi · Nuoto Sofia");
+    await expect(
+      grid(page).getByRole("link", { name: /^18:00 Porti/ }),
+    ).toHaveText("18:00 Porti · Calcio Tommaso");
     const together = grid(page)
       .getByTestId(`colonna-2021-06-09`)
       .locator(".blocco-orario--insieme");
@@ -598,9 +614,13 @@ test.describe("tastiera", () => {
     await field.blur();
 
     await page.keyboard.press("ArrowRight");
-    await expect(page).toHaveURL(new RegExp(`settimana=${NEXT_WEEK}$`));
+    await shownWeek(page, NEXT_WEEK, "14 – 20 giugno");
     await page.keyboard.press("t");
-    await expect(page).toHaveURL(new RegExp(`settimana=${WEEK}$`));
+    await shownWeek(page, WEEK, "7 – 13 giugno");
+    // «1» goes to the day the switcher points at: wait for it to be today.
+    await expect(
+      switcher(page).getByRole("link", { name: "Giorno" }),
+    ).toHaveAttribute("href", "/calendario/giorno?giorno=2021-06-09");
     await page.keyboard.press("1");
     await expect(page).toHaveURL(/\/calendario\/giorno\?giorno=2021-06-09$/);
     await expect(dayArea(page)).toBeVisible();
@@ -632,7 +652,7 @@ test.describe("tastiera", () => {
       WEEK_PATH,
     );
     await page.keyboard.press("ArrowRight");
-    await expect(page).toHaveURL(new RegExp(`settimana=${NEXT_WEEK}$`));
+    await shownWeek(page, NEXT_WEEK, "14 – 20 giugno");
     await page.keyboard.press("ArrowLeft");
     await expect(page).toHaveURL(new RegExp(`settimana=${WEEK}$`));
   });
@@ -669,8 +689,14 @@ test.describe("tastiera", () => {
     expect([...reached].sort()).toEqual([...expected].sort());
 
     // Enter on the last block opens the panel, which comes after the content.
+    const last = reached.at(-1)!;
     await page.keyboard.press("Enter");
     await expect(panel(page).getByTestId("impegno-riga-quando")).toBeVisible();
+    // Only once the sidebar has finished narrowing is the content settled.
+    await expect.poll(() => widthOf(sidebar(page))).toBeLessThan(120);
+    await expect(grid(page)).toBeVisible();
+    // Opening the panel does not take the focus off the block.
+    await expect(grid(page).locator(`[data-blocco="${last}"]`)).toBeFocused();
     let inPanel = false;
     for (let i = 0; i < 10 && !inPanel; i += 1) {
       await page.keyboard.press("Tab");

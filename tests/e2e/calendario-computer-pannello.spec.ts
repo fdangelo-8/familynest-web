@@ -72,6 +72,53 @@ test("CA-16: il clic sul «Riprendi» di «Nuoto Sofia» apre il pannello", asyn
   await expect(panelTitle(page)).toHaveText("Nuoto Sofia");
 });
 
+test("CA-16: a 1280 il pannello si apre accanto alla griglia, che non passa dall'elenco di A4 e resta alle ore dov'era", async ({
+  page,
+  baseURL,
+  week,
+}) => {
+  await openComputer(page, baseURL, week.nest, { lens: "io" });
+  const area = page.getByRole("region", { name: "Le ore della settimana" });
+  // Away from the hour of the opening: a grid drawn again would go back there.
+  const before = await area.evaluate((node) => {
+    const hours = node.querySelector<HTMLElement>(
+      ".griglia-settimana__colonna",
+    )!;
+    node.scrollTop = (hours.offsetHeight / 24) * 13;
+    return node.scrollTop;
+  });
+  const block = (await swim(page).elementHandle())!;
+  // The list of A4 must not be drawn, not even while the sidebar narrows.
+  await page.evaluate(() => {
+    const flags = window as unknown as { listSeen: boolean };
+    flags.listSeen = false;
+    new MutationObserver(() => {
+      if (document.querySelector(".settimana__giorni")) flags.listSeen = true;
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+  await swim(page).click();
+  await expect(panel(page).getByTestId("impegno-riga-quando")).toBeVisible();
+  await expect.poll(() => widthOf(sidebar(page))).toBeLessThan(120);
+  await expect(grid(page)).toBeVisible();
+  expect
+    .soft(
+      await page.evaluate(
+        () => (window as unknown as { listSeen: boolean }).listSeen,
+      ),
+      "l'elenco di A4 è comparso mentre si apriva il pannello",
+    )
+    .toBe(false);
+  expect
+    .soft(
+      await block.evaluate((node) => node.isConnected),
+      "il blocco cliccato è stato ridisegnato da capo",
+    )
+    .toBe(true);
+  expect(
+    Math.abs((await area.evaluate((node) => node.scrollTop)) - before),
+  ).toBeLessThanOrEqual(1);
+});
+
 test("Giorno da computer: il «Riprendi» delle 18:30 in «Tu» si vede e si clicca", async ({
   page,
   baseURL,
