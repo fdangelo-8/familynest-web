@@ -210,10 +210,18 @@ async function measure(page: Page) {
           problems.push(`${name}: parola spezzata ${w.word}`);
         }
         for (const r of w.rects) {
-          if (!inside(r, b)) problems.push(`${name}: testo tagliato ${w.word}`);
+          if (!inside(r, b)) {
+            const n = Math.round;
+            problems.push(
+              `${name}: testo tagliato ${w.word} (testo ${n(r.left)}-${n(r.right)} x ${n(r.top)}-${n(r.bottom)}, comando ${n(b.left)}-${n(b.right)} x ${n(b.top)}-${n(b.bottom)})`,
+            );
+          }
         }
       }
-      if (el.scrollWidth > el.clientWidth + 1) {
+      // The bell's badge sticks out of the icon button by design: the check is
+      // on the buttons with a written label (CA-5).
+      const written = el.getAttribute("href") !== "/notifiche";
+      if (written && el.scrollWidth > el.clientWidth + 1) {
         problems.push(`${name}: contenuto più largo del comando`);
       }
     });
@@ -423,7 +431,7 @@ test("CA-9: errore di lettura delle idee a 1024 px: titolo intero, non coperto, 
         title: LISTS_TITLE,
         ready: async (p) => {
           await expect(
-            p.getByText("Questa pagina non si è caricata"),
+            p.getByRole("heading", { name: "Le liste non si sono caricate" }),
           ).toBeVisible();
         },
       },
