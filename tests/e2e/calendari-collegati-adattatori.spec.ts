@@ -61,7 +61,10 @@ test.describe("adattatori · non configurato e token rinnovato", () => {
       await expect(alert).not.toContainText("connessione");
       await expect(alert.getByRole("button")).toHaveCount(0);
       await expect(
-        page.getByRole("button", { name: "Collega Google", exact: true }),
+        page.getByRole("button", {
+          name: "Collega Google Calendar",
+          exact: true,
+        }),
       ).toBeVisible();
       await expect(
         page.getByRole("button", { name: "Collega Outlook", exact: true }),

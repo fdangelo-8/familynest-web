@@ -1,15 +1,14 @@
 import {
   GOOGLE,
   EMPTY_TITLE,
-  accountSection,
-  anySection,
+  accountLinks,
   at,
   button,
   calendarRow,
   expect,
   linkAs,
   needsFake,
-  openSettings,
+  openAccount,
   test,
   today,
   tomorrow,
@@ -75,10 +74,9 @@ test.describe("percorso: collego, sincronizzo, scollego", () => {
 
       // 1. Collego Google dalla pagina (stato vuoto -> consenso -> ritorno).
       await linkAs(u, page, withEvents(GOOGLE, { personale: [visita, cena] }));
-      const account = accountSection(page, "google", GOOGLE.email);
-      await expect(account).toBeVisible();
+      const account = await openAccount(page, "google");
+      await expect(account).toContainText(GOOGLE.email);
       await expect(calendarRow(account, "Personale")).toBeVisible();
-      await expect(anySection(page)).toHaveCount(1);
 
       // 2. Sincronizzo: gli impegni arrivano nel Nest.
       await u.fake.sync(u.user.id);
@@ -155,9 +153,8 @@ test.describe("percorso: collego, sincronizzo, scollego", () => {
 
       // 6. Scollego: sezione e impegni importati spariscono da ogni pagina.
       await page.goto("/calendari-collegati");
-      const section2 = accountSection(page, "google", GOOGLE.email);
-      const dialog = await openSettings(page, section2, "Personale");
-      await button(dialog, "Scollega l'account Google").click();
+      const again = await openAccount(page, "google");
+      await button(again, "Scollega l'account Google").click();
       const confirm = page.getByRole("alertdialog", {
         name: `Scollegare «${GOOGLE.email}»?`,
         exact: true,
@@ -165,7 +162,7 @@ test.describe("percorso: collego, sincronizzo, scollego", () => {
       await expect(confirm).toBeVisible();
       await button(confirm, "Scollega").click();
       await expect(page.getByText(EMPTY_TITLE, { exact: true })).toBeVisible();
-      await expect(anySection(page)).toHaveCount(0);
+      await expect(accountLinks(page)).toHaveCount(0);
 
       await u.waitForEvents(CENA, 0);
       await u.waitForEvents(DENTISTA, 0);
