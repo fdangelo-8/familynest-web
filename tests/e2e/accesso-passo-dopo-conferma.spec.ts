@@ -87,6 +87,7 @@ test("rientro con la password e passo aperto: serve il link della mail", async (
     await context.clearCookies();
 
     // Signed in with mail and password, the step is still there.
+    await page.goto("/accesso");
     await submitMailForm(
       page,
       { mode: "Entra", email: user.email, password: PASSWORD },
