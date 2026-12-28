@@ -83,23 +83,28 @@ test.describe("/accesso", () => {
     await expectOneH1(page);
     await expectNoBlocking(page);
     if (info.project.name === "mobile") {
-      // Nothing has the focus on arrival below 1024 px (#461). «Entra» comes
-      // twice (the voice and the submit button): repeats are allowed, and the
-      // walk goes on to Apple and Google.
-      expect(await tabOrder(page, 9, true)).toEqual([
-        "Entra",
-        "Registrati",
+      // Nothing has the focus on arrival on the phone (#461). The fourth stop
+      // is the tick «Questo telefono non è solo mio».
+      const order = await tabOrder(page, 13);
+      expect(order.slice(0, 3)).toEqual([
         "La tua mail",
         "Password",
         "Mostra la password",
+      ]);
+      expect(order[3]).toContain("Questo telefono non è solo mio");
+      expect(order.slice(4)).toEqual([
         "Password dimenticata?",
         "Entra",
         "Continua con Apple",
         "Continua con Google",
+        "Crea un account",
+        "Apri il link che ti hanno mandato",
+        "Termini d'uso",
+        "Informativa sulla privacy",
       ]);
     } else {
       const order = await tabOrder(page);
-      // From 1024 px the mail field has the focus on arrival.
+      // On the computer the mail field has the focus on arrival.
       expect(order).toEqual([
         "Password",
         "Mostra la password",
@@ -109,6 +114,7 @@ test.describe("/accesso", () => {
         "Continua con Google",
         "Termini d'uso",
         "Informativa sulla privacy",
+        "Creane uno",
       ]);
     }
   });
@@ -127,14 +133,17 @@ test.describe("/accesso", () => {
     // The alert receives the focus on arrival; from there the order goes on.
     await expect(alert).toBeFocused();
     const order = await tabOrder(page);
-    expect(order[0]).toBe("Riprova");
-    expect(order).toEqual([
+    // The notice is at the top of the sheet: the form follows it.
+    expect(order.slice(0, 4)).toEqual([
       "Riprova",
-      "Continua con Apple",
-      "Continua con Google",
-      "Termini d'uso",
-      "Informativa sulla privacy",
+      "La tua mail",
+      "Password",
+      "Mostra la password",
     ]);
+    const providers = order.indexOf("Continua con Apple");
+    expect(order[providers - 1]).toBe("Entra");
+    expect(order[providers + 1]).toBe("Continua con Google");
+    expect(order).toContain("Informativa sulla privacy");
   });
 
   test("stato di caricamento: axe con il bottone occupato", async ({
@@ -210,7 +219,10 @@ test.describe("aree di tocco su mobile", () => {
           .filter((el) => el.offsetParent !== null)
           // Links inside a sentence are exempt (WCAG 2.5.5 «in linea»).
           .filter(
-            (el) => !el.closest("p.legale, p.t-nota, p.intestazione__sotto"),
+            (el) =>
+              !el.closest(
+                "p.legale, p.riga-legale, p.t-nota, p.intestazione__sotto",
+              ),
           )
           .map((el) => {
             const r = el.getBoundingClientRect();
@@ -226,9 +238,6 @@ test.describe("aree di tocco su mobile", () => {
           })
           // «Indietro» is 40 px as in the mockup (widening is proposal 7 of #43).
           .filter((e) => e.name !== "Indietro")
-          // The voices of the selector are 32 px high with a 44 px touch area
-          // (measured with elementFromPoint in accesso-password.spec.ts).
-          .filter((e) => !["Entra", "Registrati"].includes(e.name))
           .filter((e) => e.w < 44 || e.h < 44),
       );
       expect(small).toEqual([]);

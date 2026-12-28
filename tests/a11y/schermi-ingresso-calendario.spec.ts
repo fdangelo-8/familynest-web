@@ -763,7 +763,7 @@ const scenes: Scene[] = [
           () =>
             expect(
               page.getByRole("alert").filter({
-                hasText: "La mail e la password non corrispondono.",
+                hasText: "Mail o password non corrispondono.",
               }),
             ).toBeVisible({ timeout: 3000 }),
         );
