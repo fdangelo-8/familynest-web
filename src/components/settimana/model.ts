@@ -74,16 +74,16 @@ export function withInitials(members: readonly Member[]): WeekPerson[] {
 export type WeekArrangement = "elenco" | "corsie" | "ore";
 
 /**
- * How the week is laid out. Today it is the choice of the person: a computer
- * shows the same as the phone. When the second canvas arrives (answer 174)
- * only this function changes: «Nest» goes to the lanes, «Io» to the grid with
- * the hours.
+ * How the week is laid out (answer 174, A4c #671). `wide` is the computer
+ * with room for the grid: there the lens decides, «Nest» the lanes, «Io» the
+ * grid with the hours. Elsewhere it is the choice of the person.
  */
 export function weekArrangement(input: {
   wide: boolean;
   lens: "io" | "nest";
   choice: "elenco" | "corsie";
 }): WeekArrangement {
+  if (input.wide) return input.lens === "io" ? "ore" : "corsie";
   return input.choice;
 }
 

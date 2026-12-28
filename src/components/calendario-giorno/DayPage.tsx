@@ -16,6 +16,8 @@ import {
 } from "@/components/calendario-filtro/model";
 import { it as filterIt } from "@/components/calendario-filtro/messages/it";
 import { useNowMinute } from "@/components/calendario/useNowMinute";
+import { DayComputer } from "@/components/calendario-computer/DayComputer";
+import { useShellLayout } from "@/lib/breakpoints";
 import { it as weekIt } from "@/components/settimana/messages/it";
 import { withInitials } from "@/components/settimana/model";
 import { Alert } from "@/components/ui/Alert/Alert";
@@ -479,6 +481,9 @@ function DayContent({ nowMs }: { nowMs: number }) {
 /** Calendario · Giorno (`/calendario/giorno`). The day and the clock are the browser's. */
 export function DayPage() {
   const nowMs = useNowMinute();
+  // The computer has its own day, one column for each person (A4c, #671).
+  const computer = useShellLayout() !== "telefono";
+  if (nowMs !== 0 && computer) return <DayComputer />;
   if (nowMs === 0) {
     return (
       <main id="contenuto" tabIndex={-1} className="pagina pagina-desktop">

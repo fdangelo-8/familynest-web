@@ -1,0 +1,392 @@
+"use client";
+
+import {
+  useLayoutEffect,
+  useRef,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
+import { useRouter } from "next/navigation";
+import { NowLine } from "@/components/calendario/NowLine";
+import { it as weekIt } from "@/components/settimana/messages/it";
+import { cx } from "@/components/ui/cx";
+import { Skeleton, SkeletonGroup } from "@/components/ui/Skeleton/Skeleton";
+import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
+import {
+  formatDayNumber,
+  formatShortWeekday,
+  formatTime,
+  toTimeFieldValue,
+  type CalendarDay,
+} from "@/lib/datetime";
+import type { FreeEvening } from "@/lib/calendar";
+import { t } from "@/lib/i18n";
+import { ColumnBlocks } from "./Blocks";
+import type { BlockPropsOf } from "./hooks";
+import { it } from "./messages/it";
+import { placeClasses, type CalItem, type Openable } from "./model";
+
+export const HOURS = Array.from({ length: 24 }, (_, index) => `${index}:00`);
+
+export type WeekColumn = {
+  day: CalendarDay;
+  timed: CalItem[];
+  allDay: CalItem[];
+};
+
+function quarterOf(value: Date): number {
+  const [hours = 0, minutes = 0] = toTimeFieldValue(value)
+    .split(":")
+    .map(Number);
+  return Math.floor((hours * 60 + minutes) / 15);
+}
+
+/** Hours since midnight, for the line of «adesso». */
+export function hoursOfNow(nowMs: number): number {
+  const [hours = 0, minutes = 0] = toTimeFieldValue(nowMs)
+    .split(":")
+    .map(Number);
+  return hours + minutes / 60;
+}
+
+export function Together({ evening }: { evening: FreeEvening }) {
+  const from = quarterOf(evening.start);
+  const to = Math.max(from + 4, quarterOf(evening.end) || 96);
+  return (
+    <div
+      className={cx(
+        "blocco-orario blocco-orario--giorno blocco-orario--settimana blocco-orario--insieme col-1 largo-1",
+        placeClasses(from, to),
+      )}
+    >
+      <span className="blocco-orario__ora">
+        {t(it.fromTime, { time: formatTime(evening.start) })}
+      </span>
+      <span className="blocco-orario__titolo">{it.together}</span>
+    </div>
+  );
+}
+
+/** `lun 7` on one line, the number on a round disc (§4.1). */
+function DayHead({ day, today }: { day: CalendarDay; today: boolean }) {
+  return (
+    <div
+      className={cx("griglia-settimana__giorno", today && "is-oggi")}
+      aria-current={today ? "date" : undefined}
+    >
+      <span className="griglia-settimana__nome">
+        {formatShortWeekday(day.start).toLowerCase()}
+      </span>{" "}
+      <span className="griglia-settimana__numero">
+        {Number(day.key.slice(8, 10))}
+      </span>
+    </div>
+  );
+}
+
+/** The head of a weekend strip: decoration, the command is the body. */
+function StripHead({
+  column,
+  today,
+  onOpen,
+  place,
+}: {
+  column: WeekColumn;
+  today: boolean;
+  onOpen: () => void;
+  place: "prima" | "seconda";
+}) {
+  return (
+    <div
+      className={cx(
+        "griglia-settimana__striscia-testa",
+        `griglia-settimana__striscia-testa--${place}`,
+        today && "is-oggi",
+      )}
+      aria-hidden="true"
+      onClick={onOpen}
+    >
+      <span className="griglia-settimana__nome">
+        {formatShortWeekday(column.day.start).toLowerCase()}
+      </span>
+      <span className="griglia-settimana__numero">
+        {Number(column.day.key.slice(8, 10))}
+      </span>
+    </div>
+  );
+}
+
+function AllDayCell({
+  column,
+  blockProps,
+}: {
+  column: WeekColumn;
+  blockProps: BlockPropsOf;
+}) {
+  return (
+    <div className="griglia-settimana__intera">
+      {column.allDay.map((item) =>
+        item.open ? (
+          <a
+            key={item.key}
+            {...blockProps(item as CalItem & { open: Openable })}
+            className="griglia-settimana__intera-voce"
+            aria-label={item.name}
+          >
+            {item.title}
+          </a>
+        ) : null,
+      )}
+    </div>
+  );
+}
+
+/** The bars of a strip: one for each event with a time, at its height. */
+function Marks({ items }: { items: readonly CalItem[] }) {
+  const ends: number[] = [];
+  return (
+    <>
+      {items
+        .filter((item) => item.kind === "event")
+        .map((item) => {
+          let lane = ends.findIndex((end) => end <= item.from);
+          if (lane === -1) lane = ends.length;
+          ends[lane] = item.to;
+          if (lane > 2) return null;
+          return (
+            <span
+              key={item.key}
+              className={cx(
+                "griglia-settimana__segno",
+                `griglia-settimana__segno--${lane + 1}`,
+                item.colorClass,
+                placeClasses(item.from, item.to),
+              )}
+              aria-hidden="true"
+            />
+          );
+        })}
+    </>
+  );
+}
+
+function stripName(column: WeekColumn): string {
+  const day = formatDayNumber(column.day.start);
+  const count = new Set(
+    [...column.timed, ...column.allDay]
+      .filter((item) => item.open)
+      .map((item) => `${item.open?.id}|${item.open?.day}`),
+  ).size;
+  if (count === 0) return t(it.stripNone, { day });
+  return count === 1
+    ? t(it.stripOne, { day })
+    : t(it.stripMany, { day, n: count });
+}
+
+export type WeekGridProps = {
+  weekKey: string;
+  columns: readonly WeekColumn[];
+  evenings: ReadonlyMap<string, FreeEvening>;
+  todayKey: string;
+  nowMs: number;
+  loading: boolean;
+  /** Saturday and Sunday as strips */
+  strips: boolean;
+  onOpenWeekend: () => void;
+  slots: number;
+  blockProps: BlockPropsOf;
+  /** Box in the middle of the area: the empty week */
+  empty?: ReactNode;
+};
+
+/**
+ * The week with the hours (§4): heads and «Tutto il giorno» stay, the 24 hours
+ * scroll by themselves. A double click on an empty hour opens «Aggiungi» on
+ * that day.
+ */
+export function WeekGrid({
+  weekKey,
+  columns,
+  evenings,
+  todayKey,
+  nowMs,
+  loading,
+  strips,
+  onOpenWeekend,
+  slots,
+  blockProps,
+  empty,
+}: WeekGridProps) {
+  const router = useRouter();
+  const areaRef = useRef<HTMLDivElement>(null);
+  const shown = strips ? columns.slice(0, 5) : columns;
+  const weekend = strips ? columns.slice(5) : [];
+  const firstQuarter = columns
+    .flatMap((column) => column.timed)
+    .reduce((first, item) => Math.min(first, item.from), 96);
+  const openingHour = firstQuarter === 96 ? 8 : Math.floor(firstQuarter / 4);
+
+  // At each week, the first hour with something is at the top.
+  useLayoutEffect(() => {
+    const area = areaRef.current;
+    const body = area?.querySelector<HTMLElement>(
+      ".griglia-settimana__colonna",
+    );
+    if (area && body) {
+      area.scrollTop = openingHour * (body.offsetHeight / 24);
+    }
+  }, [weekKey, loading, openingHour]);
+
+  const hasAllDay = columns.some((column) => column.allDay.length > 0);
+
+  const addOn = (day: CalendarDay) => (event: MouseEvent<HTMLElement>) => {
+    if (event.target !== event.currentTarget) return;
+    router.push(`/aggiungi?giorno=${day.key}`);
+  };
+
+  const body = (
+    <div
+      className={cx(
+        "griglia-settimana griglia-settimana--computer",
+        strips && "griglia-settimana--strisce",
+      )}
+      data-testid="settimana-ore"
+    >
+      <div className="griglia-settimana__teste">
+        <div className="griglia-settimana__angolo" aria-hidden="true" />
+        {shown.map((column) => (
+          <DayHead
+            key={column.day.key}
+            day={column.day}
+            today={column.day.key === todayKey}
+          />
+        ))}
+        {weekend.map((column, index) => (
+          <StripHead
+            key={column.day.key}
+            column={column}
+            today={column.day.key === todayKey}
+            onOpen={onOpenWeekend}
+            place={index === 0 ? "prima" : "seconda"}
+          />
+        ))}
+        {hasAllDay ? (
+          <>
+            <span className="griglia-settimana__intera-nome">
+              {weekIt.allDay}
+            </span>
+            {shown.map((column) => (
+              <AllDayCell
+                key={column.day.key}
+                column={column}
+                blockProps={blockProps}
+              />
+            ))}
+            {weekend.map((column) => (
+              <div
+                key={column.day.key}
+                className="griglia-settimana__intera griglia-settimana__intera--striscia"
+                aria-hidden="true"
+              >
+                {column.allDay.map((item) => (
+                  <span
+                    key={item.key}
+                    className={cx("griglia-settimana__punto", item.colorClass)}
+                  />
+                ))}
+              </div>
+            ))}
+          </>
+        ) : null}
+      </div>
+      <div
+        ref={areaRef}
+        className="griglia-settimana__ore"
+        role="region"
+        aria-label={it.hoursRegion}
+        tabIndex={0}
+      >
+        <div className="colonna-ore" aria-hidden="true">
+          {HOURS.map((hour) => (
+            <span key={hour} className="colonna-ore__ora">
+              {hour}
+            </span>
+          ))}
+        </div>
+        {shown.map((column) => {
+          const today = column.day.key === todayKey;
+          const evening = evenings.get(column.day.key);
+          return (
+            <div
+              key={column.day.key}
+              className={cx(
+                "griglia-settimana__colonna ore-24 persone-1",
+                today && "is-oggi",
+              )}
+              data-testid={`colonna-${column.day.key}`}
+              onDoubleClick={addOn(column.day)}
+            >
+              {loading ? (
+                <>
+                  <Skeleton
+                    shape="blocco"
+                    className="col-1 largo-1 posto ora-9 quarto-0 dura-1 dura-q-0"
+                  />
+                  <Skeleton
+                    shape="blocco"
+                    className="col-1 largo-1 posto ora-15 quarto-0 dura-1 dura-q-0"
+                  />
+                </>
+              ) : (
+                <>
+                  <ColumnBlocks
+                    items={column.timed}
+                    slots={slots}
+                    day={column.day}
+                    blockProps={blockProps}
+                  />
+                  {evening ? <Together evening={evening} /> : null}
+                  {today ? (
+                    <NowLine
+                      hours={hoursOfNow(nowMs)}
+                      label={t(weekIt.nowLabel, {
+                        time: formatTime(nowMs),
+                      })}
+                    />
+                  ) : null}
+                </>
+              )}
+            </div>
+          );
+        })}
+        {weekend.map((column, index) => (
+          <button
+            key={column.day.key}
+            type="button"
+            className={cx(
+              "griglia-settimana__striscia ore-24",
+              `griglia-settimana__striscia--${index === 0 ? "prima" : "seconda"}`,
+            )}
+            onClick={onOpenWeekend}
+          >
+            <VisuallyHidden>{stripName(column)}</VisuallyHidden>
+            <Marks items={column.timed} />
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="calendario-computer__area">
+      {loading ? (
+        <SkeletonGroup className="calendario-computer__area">
+          {body}
+        </SkeletonGroup>
+      ) : (
+        body
+      )}
+      {empty}
+    </div>
+  );
+}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { Ride } from "@/components/calendario-computer/model";
 import {
   keyEvents,
   type KeyedEvent,
@@ -23,6 +24,8 @@ type Client = SupabaseClient<Database>;
 export type WeekEntry = {
   events: KeyedEvent[];
   overlaps: EventOverlap[];
+  /** Who takes and picks up, and when; empty unless asked for */
+  rides: Ride[];
   /** Epoch ms of the last successful read of this week */
   readAt: number;
 };
@@ -38,6 +41,26 @@ export type WeekData = {
   retry: () => void;
 };
 
+/** `list_rides` of the period, or null on failure. Only the columns shown. */
+async function readRides(
+  client: Client,
+  from: Date,
+  to: Date,
+): Promise<Ride[] | null> {
+  const { data, error } = await client.rpc("list_rides", {
+    p_from: from.toISOString(),
+    p_to: to.toISOString(),
+  });
+  if (error || !Array.isArray(data)) return null;
+  return data.map((row) => ({
+    eventId: row.event_id,
+    leg: row.leg,
+    memberId: row.member_id,
+    rideAt: row.ride_at,
+    occurrenceDate: row.occurrence_date,
+  }));
+}
+
 /**
  * Reads the seven days of a week in the browser (#537, §6 of the issue): the
  * events (`list_calendar_events`) and the overlaps (`list_event_overlaps`) are
@@ -46,7 +69,11 @@ export type WeekData = {
  * week, with «Riprova», when the network comes back and when an event is
  * saved from Add.
  */
-export function useWeekData(weekKey: string): WeekData {
+export function useWeekData(
+  weekKey: string,
+  /** `days` 1 for the day on the computer; `rides` also reads `list_rides` (A4c) */
+  { days = 7, rides = false }: { days?: number; rides?: boolean } = {},
+): WeekData {
   const [entries, setEntries] = useState<Record<string, WeekEntry>>({});
   const [failures, setFailures] = useState<Record<string, boolean>>({});
   const [roster, setRoster] = useState<Roster | null>(null);
@@ -79,22 +106,27 @@ export function useWeekData(weekKey: string): WeekData {
       let events: KeyedEvent[] | null = null;
       let overlaps: EventOverlap[] | null = null;
       let nextRoster: Roster | null = null;
+      let nextRides: Ride[] = [];
       try {
         clientRef.current ??= createClient();
         const client = clientRef.current;
         const from = startOfDay(key);
-        const to = startOfDay(addDaysToDayKey(key, 7));
-        const [result, overlapResult, members] = await Promise.all([
+        const to = startOfDay(addDaysToDayKey(key, days));
+        const [result, overlapResult, members, rideRows] = await Promise.all([
           listCalendarEvents(from, to, client),
           listEventOverlaps(from, to, client),
           rosterRef.current
             ? Promise.resolve(rosterRef.current)
             : readRoster(client),
+          rides
+            ? readRides(client, from, to)
+            : Promise.resolve<Ride[] | null>([]),
         ]);
-        if (result.ok && overlapResult.ok && members) {
+        if (result.ok && overlapResult.ok && members && rideRows) {
           events = keyEvents(result.events);
           overlaps = overlapResult.overlaps;
           nextRoster = members;
+          nextRides = rideRows;
         }
       } catch {
         events = null;
@@ -112,6 +144,7 @@ export function useWeekData(weekKey: string): WeekData {
         [key]: {
           events: events as KeyedEvent[],
           overlaps: overlaps as EventOverlap[],
+          rides: nextRides,
           readAt: Date.now(),
         },
       }));
@@ -119,7 +152,7 @@ export function useWeekData(weekKey: string): WeekData {
         current[key] ? { ...current, [key]: false } : current,
       );
     },
-    [],
+    [days, rides],
   );
 
   useEffect(() => {

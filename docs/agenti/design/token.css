@@ -405,6 +405,8 @@
   --size-ora-tocco: 47px; /* la stessa ora con il dito: [data-gesto="tocco"] (#796) */
   --size-colonna-ore: 52px; /* colonna delle ore della settimana da computer (#796) */
   --size-colonna-nomi: 132px; /* colonna dei nomi delle corsie da computer (#796) */
+  --size-cerchio-giorno: 28px; /* disco di oggi nella testa della settimana (A4c, #671) */
+  --size-riquadro-vuoto: 360px; /* riquadro della settimana vuota da computer (#671) */
   --text-impegno-size: 0.75rem; /* 12px: testo dei blocchi della settimana */
   --text-impegno-line: 0.9375rem; /* 15px */
   --text-impegno-stretto-size: 0.6875rem; /* 11px: colonna sotto 100 px */

@@ -62,6 +62,8 @@ type CalendarFilterState = {
   toggle: (id: string, rosterIds: readonly string[]) => void;
   /** Tap on «Tutti» */
   chooseAll: () => void;
+  /** The ids ticked in «Chi vedo» (A4c, #671); empty means «Tutti» */
+  setChosen: (ids: readonly string[]) => void;
   setMode: (mode: FilterMode) => void;
   setDayView: (view: DayView) => void;
 };
@@ -107,6 +109,11 @@ export function CalendarFilterProvider({ children }: { children: ReactNode }) {
     () => setState((current) => ({ ...current, chosen: [], dayView: "auto" })),
     [],
   );
+  const setChosen = useCallback(
+    (ids: readonly string[]) =>
+      setState((current) => ({ ...current, chosen: ids, dayView: "auto" })),
+    [],
+  );
   const setMode = useCallback(
     (next: FilterMode) => setState((current) => ({ ...current, mode: next })),
     [],
@@ -123,10 +130,11 @@ export function CalendarFilterProvider({ children }: { children: ReactNode }) {
       dayView,
       toggle,
       chooseAll,
+      setChosen,
       setMode,
       setDayView,
     }),
-    [chosen, mode, dayView, toggle, chooseAll, setMode, setDayView],
+    [chosen, mode, dayView, toggle, chooseAll, setChosen, setMode, setDayView],
   );
   return (
     <CalendarFilterContext.Provider value={value}>

@@ -424,9 +424,13 @@ test.describe("elenco", () => {
   });
 
   test("§7: la disposizione si sceglie in una sola funzione", () => {
+    // Computer (A4c #671): the lens decides, whatever the choice.
     expect(weekArrangement({ wide: true, lens: "io", choice: "corsie" })).toBe(
-      "corsie",
+      "ore",
     );
+    expect(
+      weekArrangement({ wide: true, lens: "nest", choice: "elenco" }),
+    ).toBe("corsie");
     expect(
       weekArrangement({ wide: false, lens: "nest", choice: "elenco" }),
     ).toBe("elenco");

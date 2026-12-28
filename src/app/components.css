@@ -13656,21 +13656,16 @@ a.conti__conto:active {
   pointer-events: none;
 }
 
-/* Striscia del fine settimana (§4.4): un pulsante alto quanto l'area, largo
-   quanto un tocco. Testa con nome e numero, poi un segno 6 × 6 per impegno
-   all'altezza della sua ora (`da-*`). Nessuna animazione di larghezza. */
+/* Striscia del fine settimana (§4.4), due pezzi: la testa (decorazione, nella
+   riga delle teste) e il corpo, unico comando, alto quanto le 24 ore, con una
+   barra per impegno. Larga quanto un tocco; nessuna animazione di larghezza. */
 .griglia-settimana__striscia {
   position: relative;
-  /* Le strisce stanno dopo Venerdì nel DOM (ordine del Tab): riga e colonna
-     sono esplicite, così non finiscono nelle colonne 1 e 2 */
-  grid-row: 1 / span 2;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(var(--size-riga-alta), auto) minmax(0, 1fr);
-  justify-items: center;
-  align-self: stretch;
+  /* Dopo Venerdì nel DOM (ordine del Tab): riga e colonna esplicite */
+  grid-row: 1;
+  align-self: start;
   width: var(--size-tocco);
-  min-height: 100%;
+  height: calc(var(--h) * var(--ore));
   margin: var(--space-0);
   padding: var(--space-0);
   border: 0;
@@ -13680,28 +13675,41 @@ a.conti__conto:active {
   color: var(--color-inchiostro);
   cursor: pointer;
 }
-.griglia-settimana__striscia--prima {
+.griglia-settimana__striscia--prima,
+.griglia-settimana--strisce .griglia-settimana__striscia-testa--prima {
   grid-column: 7;
 }
-.griglia-settimana__striscia--seconda {
+.griglia-settimana__striscia--seconda,
+.griglia-settimana--strisce .griglia-settimana__striscia-testa--seconda {
   grid-column: 8;
 }
 /* Nome e numero stanno in 44 px anche con il testo al 200%: misura da etichetta
    piccola (12 px, 24 px al 200%), niente spazio attorno e, se la parola è più
    larga della striscia, va a capo anche dentro la parola (#327) */
-.griglia-settimana__striscia .griglia-settimana__nome,
-.griglia-settimana__striscia .griglia-settimana__numero {
+.griglia-settimana__striscia-testa .griglia-settimana__nome,
+.griglia-settimana__striscia-testa .griglia-settimana__numero {
   justify-self: stretch;
   min-width: var(--space-0);
   padding: var(--space-0);
   text-align: center;
   overflow-wrap: anywhere;
+  font-family: var(--font-testo);
   font-size: var(--text-tag-size);
   line-height: var(--text-tag-line);
 }
-.griglia-settimana__striscia .griglia-settimana__numero {
-  font-family: var(--font-testo);
+.griglia-settimana__striscia-testa .griglia-settimana__numero {
   font-weight: var(--weight-pieno);
+  color: var(--color-inchiostro-2);
+}
+.griglia-settimana__striscia-testa.is-oggi .griglia-settimana__numero {
+  justify-self: center;
+  display: grid;
+  place-items: center;
+  width: max(var(--size-avatar-s), var(--text-tag-line));
+  height: max(var(--size-avatar-s), var(--text-tag-line));
+  border-radius: var(--radius-tondo);
+  background: var(--color-pieno);
+  color: var(--color-latte);
 }
 /* Etichette delle ore (§4.1): appena sotto la loro riga, non centrate su di
    essa */
@@ -13715,36 +13723,56 @@ a.conti__conto:active {
 .griglia-settimana__striscia-testa {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  width: 100%;
-  align-content: center;
+  grid-row: 1;
+  align-content: end;
   justify-items: center;
   gap: var(--space-half);
+  padding-bottom: var(--space-3);
+  background: var(--color-carta-2);
+  box-shadow:
+    inset var(--border-sottile) 0 0 var(--color-filo),
+    inset 0 calc(-1 * var(--border-sottile)) 0 var(--color-filo);
+  cursor: pointer;
 }
-.griglia-settimana__striscia-corpo {
-  position: relative;
-  align-self: start;
-  width: 100%;
-  height: calc(var(--h) * var(--ore));
-}
+/* Barra di un impegno: larga 8, del colore della persona, all'altezza e alta
+   quanto il suo blocco; le contemporanee affiancate, al massimo tre */
 .griglia-settimana__segno {
   position: absolute;
-  left: 50%;
-  translate: -50% 0;
-  width: var(--size-pallino);
-  height: var(--size-pallino);
+  width: var(--space-2);
+  min-height: var(--space-2);
   border-radius: var(--radius-tondo);
   background: var(--c-corsia);
+}
+.griglia-settimana__segno--1 {
+  left: calc(50% - var(--space-1));
+}
+.griglia-settimana__segno--2 {
+  left: calc(50% + var(--space-2));
+}
+.griglia-settimana__segno--3 {
+  left: calc(50% - var(--space-4));
+}
+/* Sotto il puntatore e alla pressione testa e corpo si accendono insieme */
+.griglia-settimana__striscia:active,
+.griglia-settimana:has(.griglia-settimana__striscia--prima:active)
+  .griglia-settimana__striscia-testa--prima,
+.griglia-settimana:has(.griglia-settimana__striscia--seconda:active)
+  .griglia-settimana__striscia-testa--seconda,
+.griglia-settimana__striscia-testa:active {
+  background: var(--color-carta);
 }
 @media (hover: hover) {
   .griglia-settimana__striscia {
     transition: background-color var(--durata-rapida) var(--curva);
   }
-  .griglia-settimana__striscia:hover {
-    background: var(--color-premuto);
+  .griglia-settimana__striscia:hover,
+  .griglia-settimana__striscia-testa:hover,
+  .griglia-settimana:has(.griglia-settimana__striscia--prima:hover)
+    .griglia-settimana__striscia-testa--prima,
+  .griglia-settimana:has(.griglia-settimana__striscia--seconda:hover)
+    .griglia-settimana__striscia-testa--seconda {
+    background: var(--color-carta);
   }
-}
-.griglia-settimana__striscia:active {
-  background: var(--color-premuto);
 }
 
 /* Corsie a blocchi (§5, lente «Nest»): variante di `.corsie`. Colonna dei
@@ -16743,4 +16771,665 @@ html[data-splash="lunga"] .splash,
     align-self: flex-start;
     padding-inline-start: var(--space-0);
   }
+}
+
+/* =========================================================
+   CALENDARIO SU COMPUTER, LE PAGINE (A4c, #671)
+   Specifica: docs/specifiche/671-calendario-computer-grafica.md.
+   ========================================================= */
+
+/* La pagina: colonna flessibile a tutta larghezza */
+.pagina.calendario-computer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: none;
+  min-width: var(--space-0);
+}
+.calendario-computer__area {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: var(--space-0);
+  min-height: var(--space-0);
+}
+/* Griglia delle ore (Settimana con lente «Io», e Giorno): la pagina è alta
+   quanto la finestra e scorre solo l'area delle ore */
+@media (min-width: 900px) and (min-height: 600px) {
+  body:has(.calendario-computer--ore),
+  .guscio:has(.calendario-computer--ore),
+  .guscio__area:has(.calendario-computer--ore) {
+    height: 100dvh;
+    min-height: var(--space-0);
+  }
+  .pagina.calendario-computer--ore {
+    min-height: var(--space-0);
+    padding-bottom: var(--space-4);
+  }
+}
+
+/* Barra della vista (§2): una riga da 60rem di contenuto, sotto due */
+.barra-vista {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "periodo viste"
+    "azioni azioni";
+  align-items: center;
+  gap: var(--space-3);
+}
+.barra-vista__periodo {
+  grid-area: periodo;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: var(--space-0);
+}
+.barra-vista__titolo {
+  margin: var(--space-0);
+  font-family: var(--font-titoli);
+  font-size: var(--text-titolo-sezione-size);
+  line-height: var(--text-titolo-sezione-line);
+  letter-spacing: var(--text-titolo-sezione-tracking);
+  font-weight: var(--weight-pieno);
+}
+.barra-vista__azioni {
+  grid-area: azioni;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.barra-vista__viste {
+  grid-area: viste;
+  justify-self: end;
+}
+@container contenuto (width >= 60rem) {
+  .barra-vista {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "periodo azioni viste";
+  }
+  .barra-vista__azioni {
+    justify-content: flex-end;
+  }
+}
+/* Pallini delle persone da 28, area di tocco 44 (`::before` del pallino) */
+.barra-vista__volti {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--size-tocco) - var(--size-avatar-pila));
+  padding: var(--space-1);
+}
+.barra-vista__volti .scelta-persone__pallino {
+  width: var(--size-avatar-pila);
+  height: var(--size-avatar-pila);
+  font-size: var(--text-avatar-s-size);
+}
+.barra-vista__io {
+  display: inline-flex;
+}
+
+/* Menu a righe con spunta (`Menu`) */
+.menu-righe {
+  position: relative;
+  display: inline-flex;
+}
+.menu-righe__elenco {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  left: var(--space-0);
+  z-index: var(--z-foglio);
+  display: grid;
+  width: max-content;
+  max-width: var(--size-fumetto);
+  padding: var(--space-1);
+  border-radius: var(--radius-m);
+  background: var(--color-superficie);
+  box-shadow:
+    inset 0 0 0 var(--border-sottile) var(--color-filo),
+    var(--shadow-finestra);
+}
+.menu-righe__elenco--fine {
+  right: var(--space-0);
+  left: auto;
+}
+.menu-righe__voce {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--size-tocco);
+  margin: var(--space-0);
+  padding: var(--space-1) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-s);
+  background: transparent;
+  font: inherit;
+  color: var(--color-inchiostro);
+  text-align: start;
+  cursor: pointer;
+}
+[data-gesto="tocco"] .menu-righe__voce {
+  min-height: calc(var(--size-tocco) + var(--space-1));
+}
+.menu-righe__testo {
+  flex: 1;
+}
+.menu-righe__spunta {
+  display: inline-grid;
+  place-items: center;
+  width: var(--size-icona-s);
+}
+@media (hover: hover) {
+  .menu-righe__voce:hover {
+    background: var(--color-premuto);
+  }
+}
+.menu-righe__voce:active {
+  background: var(--color-premuto);
+}
+
+/* Griglia della settimana: teste ferme e ore che scorrono, con le stesse
+   colonne e lo stesso spazio per la barra di scorrimento */
+.griglia-settimana.griglia-settimana--computer {
+  --colonne-settimana: var(--colonna-ore) repeat(7, minmax(0, 1fr));
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: var(--space-0);
+}
+.griglia-settimana.griglia-settimana--computer.griglia-settimana--strisce {
+  --colonne-settimana: var(--colonna-ore) repeat(5, minmax(0, 1fr))
+    var(--size-tocco) var(--size-tocco);
+}
+.griglia-settimana__teste,
+.griglia-settimana__ore {
+  display: grid;
+  grid-template-columns: var(--colonne-settimana);
+  scrollbar-gutter: stable;
+}
+.griglia-settimana__teste {
+  flex: none;
+  overflow: hidden;
+}
+.griglia-settimana__ore {
+  flex: 1 1 auto;
+  align-content: start;
+  min-height: calc(3 * var(--h));
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.griglia-settimana__ore > .colonna-ore {
+  align-self: start;
+}
+.ore-24 {
+  --ore: 24;
+}
+/* Testa di un giorno (§4.1): `lun 7` sulla stessa linea di base, in basso */
+.griglia-settimana--computer .griglia-settimana__giorno {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-end;
+  align-items: baseline;
+  gap: var(--space-0) var(--space-2);
+  height: auto;
+  min-height: var(--size-riga-alta);
+  padding: var(--space-0) var(--space-2) var(--space-3);
+}
+.griglia-settimana--computer
+  .griglia-settimana__giorno
+  .griglia-settimana__nome {
+  font-size: var(--text-tag-size);
+  line-height: var(--text-tag-line);
+  font-weight: var(--weight-normale);
+}
+.griglia-settimana--computer
+  .griglia-settimana__giorno
+  .griglia-settimana__numero {
+  display: grid;
+  place-items: center;
+  width: max(var(--size-cerchio-giorno), var(--text-cella-line));
+  height: max(var(--size-cerchio-giorno), var(--text-cella-line));
+  padding: var(--space-0);
+  border-radius: var(--radius-tondo);
+  font-family: var(--font-testo);
+  font-size: var(--text-cella-size);
+  line-height: var(--text-cella-line);
+  font-weight: var(--weight-pieno);
+  font-variant-numeric: tabular-nums;
+}
+/* «Tutto il giorno», sotto le teste */
+.griglia-settimana__intera-nome {
+  grid-column: 1;
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--text-tag-size);
+  line-height: var(--text-tag-line);
+  color: var(--color-inchiostro-2);
+  overflow-wrap: anywhere;
+}
+.griglia-settimana__intera {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  min-width: var(--space-0);
+  padding: var(--space-2) var(--space-1);
+  box-shadow:
+    inset var(--border-sottile) 0 0 var(--color-filo),
+    inset 0 calc(-1 * var(--border-sottile)) 0 var(--color-filo-2);
+}
+.griglia-settimana__intera-voce {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: var(--text-cella-line);
+  padding: var(--space-0) var(--space-2);
+  border-radius: var(--radius-s);
+  background: var(--color-carta-2);
+  font-size: var(--text-tag-size);
+  line-height: var(--text-tag-line);
+  color: var(--color-inchiostro);
+  overflow-wrap: anywhere;
+}
+/* L'area di tocco arriva a 44 senza alzare la riga */
+.griglia-settimana__intera-voce::after {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--space-2) - var(--border-sottile)) var(--space-0);
+}
+.griglia-settimana__intera-voce[aria-current="true"] {
+  box-shadow: 0 0 0 var(--border-fuoco) var(--color-inchiostro);
+}
+.griglia-settimana__intera--striscia {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: center;
+  background: var(--color-carta-2);
+}
+.griglia-settimana__punto {
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--radius-tondo);
+  background: var(--c-corsia);
+}
+
+/* Posto di un blocco nelle 24 ore: inizio e durata in quarti d'ora */
+.posto {
+  --rientro: calc(var(--space-half) * 0);
+  position: absolute;
+  top: calc(var(--h) * (var(--ora, 0) + var(--quarto, 0)) + var(--space-half));
+  height: calc(
+    var(--h) * (var(--dura, 1) + var(--dura-quarti, 0)) - var(--space-1)
+  );
+}
+.blocco-orario--giorno.blocco-orario--settimana.posto {
+  --ore-blocco: calc(var(--dura, 1) + var(--dura-quarti, 0));
+  height: auto;
+}
+.ora-0 {
+  --ora: 0;
+}
+.ora-1 {
+  --ora: 1;
+}
+.ora-2 {
+  --ora: 2;
+}
+.ora-3 {
+  --ora: 3;
+}
+.ora-4 {
+  --ora: 4;
+}
+.ora-5 {
+  --ora: 5;
+}
+.ora-6 {
+  --ora: 6;
+}
+.ora-7 {
+  --ora: 7;
+}
+.ora-8 {
+  --ora: 8;
+}
+.ora-9 {
+  --ora: 9;
+}
+.ora-10 {
+  --ora: 10;
+}
+.ora-11 {
+  --ora: 11;
+}
+.ora-12 {
+  --ora: 12;
+}
+.ora-13 {
+  --ora: 13;
+}
+.ora-14 {
+  --ora: 14;
+}
+.ora-15 {
+  --ora: 15;
+}
+.ora-16 {
+  --ora: 16;
+}
+.ora-17 {
+  --ora: 17;
+}
+.ora-18 {
+  --ora: 18;
+}
+.ora-19 {
+  --ora: 19;
+}
+.ora-20 {
+  --ora: 20;
+}
+.ora-21 {
+  --ora: 21;
+}
+.ora-22 {
+  --ora: 22;
+}
+.ora-23 {
+  --ora: 23;
+}
+.quarto-0 {
+  --quarto: 0;
+}
+.quarto-1 {
+  --quarto: 0.25;
+}
+.quarto-2 {
+  --quarto: 0.5;
+}
+.quarto-3 {
+  --quarto: 0.75;
+}
+.dura-0 {
+  --dura: 0;
+}
+.dura-1 {
+  --dura: 1;
+}
+.dura-2 {
+  --dura: 2;
+}
+.dura-3 {
+  --dura: 3;
+}
+.dura-4 {
+  --dura: 4;
+}
+.dura-5 {
+  --dura: 5;
+}
+.dura-6 {
+  --dura: 6;
+}
+.dura-7 {
+  --dura: 7;
+}
+.dura-8 {
+  --dura: 8;
+}
+.dura-9 {
+  --dura: 9;
+}
+.dura-10 {
+  --dura: 10;
+}
+.dura-11 {
+  --dura: 11;
+}
+.dura-12 {
+  --dura: 12;
+}
+.dura-13 {
+  --dura: 13;
+}
+.dura-14 {
+  --dura: 14;
+}
+.dura-15 {
+  --dura: 15;
+}
+.dura-16 {
+  --dura: 16;
+}
+.dura-17 {
+  --dura: 17;
+}
+.dura-18 {
+  --dura: 18;
+}
+.dura-19 {
+  --dura: 19;
+}
+.dura-20 {
+  --dura: 20;
+}
+.dura-21 {
+  --dura: 21;
+}
+.dura-22 {
+  --dura: 22;
+}
+.dura-23 {
+  --dura: 23;
+}
+.dura-24 {
+  --dura: 24;
+}
+.dura-q-0 {
+  --dura-quarti: 0;
+}
+.dura-q-1 {
+  --dura-quarti: 0.25;
+}
+.dura-q-2 {
+  --dura-quarti: 0.5;
+}
+.dura-q-3 {
+  --dura-quarti: 0.75;
+}
+
+/* Testo di un blocco che non è un comando («Occupato») */
+.blocco-orario__righe {
+  display: grid;
+}
+/* «altri N»: l'ultima parte di un gruppo troppo fitto */
+.blocco-orario__altri {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--size-tocco);
+  min-height: var(--size-tocco);
+  border-radius: var(--radius-s);
+  background: var(--color-carta-2);
+  font-size: var(--text-tag-size);
+  line-height: var(--text-tag-line);
+  font-weight: var(--weight-forte);
+  color: var(--color-inchiostro);
+}
+
+/* Settimana vuota: riquadro in mezzo all'area, la griglia resta */
+.calendario-computer__vuoto {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  width: max-content;
+  max-width: min(var(--size-riquadro-vuoto), 100%);
+  padding: var(--space-6);
+  border-radius: var(--radius-l);
+  background: var(--color-superficie);
+  box-shadow: var(--shadow-finestra);
+  text-align: center;
+}
+.calendario-computer__vuoto .settimana__vuoto {
+  padding: var(--space-0);
+}
+.calendario-computer__vuoto--solo {
+  position: static;
+  translate: none;
+  align-self: center;
+}
+.calendario-computer__insieme {
+  margin: var(--space-0);
+}
+
+/* Teste delle corsie (§5): `lun 7`, oggi solo nel disco */
+.corsie--blocchi .corsie__giorno {
+  padding: var(--space-8) var(--space-2) var(--space-4);
+  background: var(--color-carta);
+  text-align: start;
+}
+.corsie--blocchi .corsie__giorno.is-oggi {
+  background: var(--color-carta);
+}
+.corsie__giorno-riga {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-0) var(--space-2);
+  min-height: var(--size-avatar-m);
+}
+.corsie--blocchi .corsie__giorno-nome {
+  font-weight: var(--weight-forte);
+  color: var(--color-inchiostro-2);
+}
+.corsie--blocchi .corsie__giorno-numero {
+  min-width: var(--space-0);
+  min-height: var(--space-0);
+  font-size: var(--text-cella-size);
+  line-height: var(--text-cella-line);
+  font-weight: var(--weight-pieno);
+}
+.corsie--blocchi .corsie__giorno.is-oggi .corsie__giorno-numero {
+  width: max(var(--size-avatar-m), var(--text-cella-line));
+  height: max(var(--size-avatar-m), var(--text-cella-line));
+  background: var(--color-pieno);
+  color: var(--color-latte);
+}
+.corsie__scheda-righe {
+  display: grid;
+  min-width: var(--space-0);
+}
+a.corsie__scheda[aria-current="true"] {
+  box-shadow:
+    0 0 0 var(--border-fuoco) var(--color-inchiostro),
+    inset var(--border-evidenza) 0 0 var(--c-corsia);
+}
+
+/* Giorno: una colonna per persona, teste e ore ferme, l'area scorre dentro */
+.giorno-computer {
+  --h: var(--size-ora-desktop);
+  --colonna-ore: max(
+    var(--size-colonna-ore),
+    calc(3.25 * var(--text-etichetta-size))
+  );
+  flex: 1 1 auto;
+  min-width: var(--space-0);
+  min-height: calc(3 * var(--h));
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+[data-gesto="tocco"] .giorno-computer {
+  --h: var(--size-ora-tocco);
+}
+.giorno-computer__teste {
+  position: sticky;
+  top: var(--space-0);
+  z-index: calc(var(--z-base) + 2);
+  background: var(--color-carta);
+  box-shadow: inset 0 calc(-1 * var(--border-sottile)) 0 var(--color-filo-2);
+}
+.giorno-computer__teste,
+.giorno-computer__riga {
+  min-width: min-content;
+}
+.giorno-computer__riga {
+  display: flex;
+}
+.giorno-computer__lato {
+  position: sticky;
+  left: var(--space-0);
+  z-index: calc(var(--z-base) + 1);
+  flex: 0 0 var(--colonna-ore);
+  background: var(--color-carta);
+}
+.giorno-computer__lato--nome {
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--text-tag-size);
+  line-height: var(--text-tag-line);
+  color: var(--color-inchiostro-2);
+  overflow-wrap: anywhere;
+}
+.giorno-computer__lato.colonna-ore .colonna-ore__ora {
+  transform: none;
+  padding-right: var(--space-2);
+  text-align: right;
+  font-family: var(--font-testo);
+  font-size: var(--text-tag-size);
+  line-height: var(--text-tag-line);
+}
+.giorno-computer__testa,
+.giorno-computer__intera,
+.giorno-computer__colonne > .giorno-computer__colonna {
+  flex: 1 0 calc(var(--space-16) + var(--space-8));
+  width: var(--space-0);
+}
+.giorno-computer__testa {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-1);
+  font-weight: var(--weight-forte);
+}
+.giorno-computer__nome {
+  min-width: var(--space-0);
+  overflow-wrap: anywhere;
+}
+.giorno-computer__intera {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-1);
+}
+.giorno-computer__colonne {
+  position: relative;
+  display: flex;
+  flex: 1 0 auto;
+}
+.giorno-computer__colonna {
+  position: relative;
+  height: calc(var(--h) * var(--ore));
+  box-shadow: inset var(--border-sottile) 0 0 var(--color-filo);
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--color-filo) 0 var(--border-sottile),
+    transparent var(--border-sottile) var(--h)
+  );
+}
+
+/* La linea di «adesso» sulle 24 ore: gialla, con il punto da 8 */
+.calendario-computer .linea-adesso {
+  left: var(--space-0);
+  height: var(--border-fuoco);
+  background: var(--color-adesso);
+  z-index: calc(var(--z-base) + 1);
+  pointer-events: none;
+}
+.calendario-computer .linea-adesso::before {
+  background: var(--color-adesso);
 }

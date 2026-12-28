@@ -16,6 +16,19 @@ import {
 import { it as filterIt } from "@/components/calendario-filtro/messages/it";
 import { weekAnnouncement } from "@/components/calendario-settimana/model";
 import { useNowMinute } from "@/components/calendario/useNowMinute";
+import {
+  useBlocks,
+  useContentRem,
+} from "@/components/calendario-computer/hooks";
+import { panelEntries } from "@/components/calendario-computer/model";
+import {
+  WeekComputer,
+  buildWeekItems,
+} from "@/components/calendario-computer/WeekComputer";
+import { EventDetailPanel } from "@/components/impegni/EventDetailPanel";
+import { useEventPanelAddress } from "@/components/impegni/useEventPanelAddress";
+import { useLens } from "@/components/ui/Lens/Lens";
+import { useShellLayout } from "@/lib/breakpoints";
 import { Alert } from "@/components/ui/Alert/Alert";
 import { usePageSearchParams } from "@/components/ui/AppFrame/usePageSearchParams";
 import { ErrorMain } from "@/components/ui/AppFrame/ErrorMain";
@@ -45,12 +58,15 @@ import {
   buildLanes,
   buildWeek,
   defaultLaneDay,
+  togetherShown,
   weekArrangement,
   withInitials,
 } from "./model";
 import { useWeekData } from "./useWeekData";
 
 const EMPTY_MEMBERS: never[] = [];
+/** Under this width of the content the computer shows the list of A4. */
+const GRID_REM = 40;
 
 function LoadingBody() {
   return (
@@ -84,7 +100,15 @@ function WeekContent({ nowMs }: { nowMs: number }) {
   const weekDays = useMemo(() => getWeekDays(weekKey), [weekKey]);
   const containsToday = weekDays.some((day) => day.key === todayKey);
 
-  const { entry, roster, failed, retrying, retry } = useWeekData(weekKey);
+  // The computer (A4c, #671): its own views, the panel and more readings.
+  const computer = useShellLayout() !== "telefono";
+  const [setMain, rem] = useContentRem();
+  const [lens] = useLens();
+  const address = useEventPanelAddress("/calendario");
+
+  const { entry, roster, failed, retrying, retry } = useWeekData(weekKey, {
+    rides: computer,
+  });
   const people = useMemo(
     () => withInitials(roster?.members ?? EMPTY_MEMBERS),
     [roster],
@@ -95,11 +119,28 @@ function WeekContent({ nowMs }: { nowMs: number }) {
     () => effectiveChosen(filter.chosen, rosterIds),
     [filter.chosen, rosterIds],
   );
+  const wide = computer && rem !== null && rem >= GRID_REM;
   const arrangement = weekArrangement({
-    wide: false,
-    lens: "nest",
+    wide,
+    lens,
     choice: filter.mode,
   });
+  const items = useMemo(
+    () =>
+      computer
+        ? buildWeekItems({
+            weekKey,
+            entry,
+            people,
+            meId,
+            chosen,
+            lens,
+            todayKey,
+          })
+        : { columns: [], rows: [], ordered: [] },
+    [computer, weekKey, entry, people, meId, chosen, lens, todayKey],
+  );
+  const blocks = useBlocks(address, items.ordered);
 
   const [openDays, setOpenDays] = useState<ReadonlySet<string>>(new Set());
   const [laneChoice, setLaneChoice] = useState<{
@@ -199,9 +240,27 @@ function WeekContent({ nowMs }: { nowMs: number }) {
     hadRetry.current = hasRetry;
   }, [showAlert, showPageError, showWeekError]);
 
-  if (showPageError) {
+  // On the computer the bar stays and the error takes the place of the area.
+  if (showPageError && !wide) {
     return <ErrorMain onRetry={retry} retrying={retrying} />;
   }
+
+  const panel =
+    computer && address.target ? (
+      <EventDetailPanel
+        target={address.target}
+        entries={panelEntries(items.ordered)}
+        onStep={address.open}
+        onClose={address.close}
+        returnFocus={blocks.returnFocus}
+      />
+    ) : null;
+
+  const announce = (
+    <div role="status" className="visivamente-nascosto">
+      {announcement}
+    </div>
+  );
 
   const retryButton = (
     <Button variant="link" loading={retrying} onClick={retry}>
@@ -314,8 +373,96 @@ function WeekContent({ nowMs }: { nowMs: number }) {
     body = emptyState;
   }
 
+  // «Liberi insieme» only from tonight on (rule of A4); «Io» ignores the filter.
+  const togetherHere =
+    model !== null &&
+    (lens === "io" ? togetherShown(people, []) : model.togetherShown);
+  const evenings = new Map(
+    togetherHere && model
+      ? [...model.evenings].filter(
+          ([key, evening]) =>
+            key >= todayKey &&
+            (key !== todayKey || evening.end.getTime() > nowMs),
+        )
+      : [],
+  );
+
+  /** Another week; with the panel open it closes first, without a new step. */
+  const goWeek = (delta: number) => {
+    const next = addDaysToDayKey(weekKey, 7 * delta);
+    const url = `/calendario?settimana=${next}`;
+    if (address.target) {
+      const arrow = delta < 0 ? "precedente" : "successivo";
+      blocks.focusAfterClose(`[data-testid="periodo-${arrow}"]`);
+      window.history.replaceState(null, "", url);
+    } else {
+      window.history.pushState(null, "", url);
+    }
+    setAnnouncement(weekAnnouncement(next));
+  };
+  const goToday = () => {
+    const current = toDayKey(parseWeekParam(null, nowMs));
+    if (current === weekKey) return;
+    window.history.pushState(null, "", `/calendario?settimana=${current}`);
+    setAnnouncement(weekAnnouncement(current));
+  };
+
+  if (computer && (rem === null || wide)) {
+    return (
+      <main
+        id="contenuto"
+        tabIndex={-1}
+        ref={setMain}
+        className={cx(
+          "pagina pagina-desktop calendario-computer",
+          wide && lens === "io" && "calendario-computer--ore",
+        )}
+      >
+        {wide ? (
+          <WeekComputer
+            weekKey={weekKey}
+            entry={entry}
+            people={people}
+            meId={meId}
+            chosen={chosen}
+            lens={lens}
+            todayKey={todayKey}
+            items={items}
+            rem={rem}
+            nowMs={nowMs}
+            range={range}
+            headingRef={headingRef}
+            loading={loading}
+            firstFailed={showPageError || showWeekError}
+            retrying={retrying}
+            retry={retry}
+            alert={alert}
+            evenings={evenings}
+            weekEmpty={weekEmpty}
+            filterEmpty={lens === "nest" && filterEmpty ? emptyState : null}
+            emptyText={weekEmpty ? emptyState : null}
+            panelOpen={address.target !== null}
+            blockProps={blocks.props}
+            onGo={goWeek}
+            onToday={goToday}
+            onToggle={(id) => filter.toggle(id, rosterIds)}
+            onChosen={filter.setChosen}
+          />
+        ) : null}
+        {announce}
+        {panel}
+      </main>
+    );
+  }
+
   return (
-    <main id="contenuto" tabIndex={-1} className="pagina pagina-desktop">
+    <main
+      id="contenuto"
+      tabIndex={-1}
+      ref={setMain}
+      className="pagina pagina-desktop"
+    >
+      {panel}
       <div className="settimana">
         <div className="contenitore-selettore">
           <SectionSwitcher
@@ -397,9 +544,7 @@ function WeekContent({ nowMs }: { nowMs: number }) {
         {loading ? <LoadingBody /> : null}
         {weekError}
         {body}
-        <div role="status" className="visivamente-nascosto">
-          {announcement}
-        </div>
+        {announce}
       </div>
     </main>
   );
