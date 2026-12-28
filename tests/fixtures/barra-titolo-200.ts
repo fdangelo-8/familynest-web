@@ -1,7 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import { waitForAnimationsToEnd } from "./animations";
 import { setClock } from "./casa";
-import { listPath, seedList, T_I1 } from "./desideri";
+import { createList, IDEAS, insertIdea, listPath, T_I1 } from "./desideri";
 import type { FigliCtx } from "./figlio";
 
 // #1099: the computer bar with text at 200%. Shared by the visual and a11y
@@ -21,7 +21,12 @@ export async function openAt200(
   which: BarPage,
   width: (typeof BAR_WIDTHS)[number],
 ) {
-  const list = await seedList(ctx, ctx.mia, ["I1", "I2", "I3"]);
+  // Christmas is the occasion the list opens on at the pinned date
+  const listId = await createList(ctx, ctx.mia);
+  const ideaId = await insertIdea(ctx, listId, {
+    ...IDEAS.I1,
+    occasion: "christmas",
+  });
   await setClock(page, new Date("2026-11-18T10:00:00Z"));
   await ctx.nest.signIn(page, baseURL, "Ugo");
   const cdp = await page.context().newCDPSession(page);
@@ -30,7 +35,7 @@ export async function openAt200(
   const path = {
     liste: "/liste-desideri",
     lista: listPath(ctx.mia),
-    idea: `${listPath(ctx.mia)}/${list.ids.I1}`,
+    idea: `${listPath(ctx.mia)}/${ideaId}`,
   }[which];
   await page.goto(path);
 
