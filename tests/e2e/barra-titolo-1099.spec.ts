@@ -147,7 +147,11 @@ async function measure(page: Page) {
 
     /** Words with the number of rectangles each takes, and their lines */
     const words = (root: Element) => {
-      const out: { word: string; rects: DOMRect[] }[] = [];
+      const out: {
+        word: string;
+        rects: DOMRect[];
+        key: DOMRect | undefined;
+      }[] = [];
       const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
       for (let node = walker.nextNode(); node; node = walker.nextNode()) {
         const parent = node.parentElement!;
@@ -159,6 +163,7 @@ async function measure(page: Page) {
           out.push({
             word: match[0],
             rects: [...range.getClientRects()].filter((r) => r.width > 0),
+            key: parent.closest("kbd")?.getBoundingClientRect(),
           });
         }
       }
@@ -209,7 +214,9 @@ async function measure(page: Page) {
         if (w.rects.length !== 1) {
           problems.push(`${name}: parola spezzata ${w.word}`);
         }
-        for (const r of w.rects) {
+        // A key hint (`kbd`) is a drawn box: the font's content area of «/»
+        // is a few px taller than it, so the box is what must stay inside.
+        for (const r of w.key ? [w.key] : w.rects) {
           if (!inside(r, b)) {
             const n = Math.round;
             problems.push(
