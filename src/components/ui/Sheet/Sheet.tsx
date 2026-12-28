@@ -13,6 +13,7 @@ import { createPortal } from "react-dom";
 import { it } from "@/lib/i18n/messages/it";
 import { cx } from "../cx";
 import { Button } from "../Button/Button";
+import type { IconName } from "../Icon/Icon";
 import { IconButton } from "../IconButton/IconButton";
 import { Spinner } from "../Spinner/Spinner";
 import {
@@ -370,6 +371,8 @@ export function SheetFooter({
     inactive?: boolean;
     /** Not ready yet (a required field is empty): `disabled` in the page */
     disabled?: boolean;
+    /** Sign before the label («Condividi», A21 #554) */
+    icon?: IconName;
   };
 }) {
   return (
@@ -390,6 +393,7 @@ export function SheetFooter({
         inactive={action.inactive}
         disabled={action.disabled}
         onClick={action.onClick}
+        icon={action.icon}
         data-testid="sheet-azione-piede"
       >
         {action.label}

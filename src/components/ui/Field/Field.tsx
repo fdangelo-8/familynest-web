@@ -42,6 +42,7 @@ const SHELL_KEYS = [
   "grouped",
   "groupErrorId",
   "suffix",
+  "inside",
 ];
 
 /** Types whose native control always shows a format or a value. */
@@ -56,7 +57,8 @@ function controlProps(props: object): Record<string, unknown> {
 
 /** Text input; with `multiline` it is a textarea. */
 export function TextField(props: TextFieldProps | TextAreaFieldProps) {
-  const { label, help, error, className, id, grouped, groupErrorId } = props;
+  const { label, help, error, className, id, grouped, groupErrorId, inside } =
+    props;
   const suffix = props.multiline ? undefined : props.suffix;
   const { inputId, suffixId, helpId, errorId, described } = useFieldIds(
     id,
@@ -90,6 +92,7 @@ export function TextField(props: TextFieldProps | TextAreaFieldProps) {
         groupErrorId,
         suffix,
         suffixId,
+        inside,
       }}
     >
       {props.multiline ? (

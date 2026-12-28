@@ -18,6 +18,8 @@ export type ListProps = {
    * line between the rows.
    */
   flush?: boolean;
+  /** Accessible name of the list («Persone del Nest») */
+  "aria-label"?: string;
   className?: string;
   "data-testid"?: string;
 };
@@ -27,11 +29,13 @@ export function List({
   children,
   night,
   flush,
+  "aria-label": ariaLabel,
   className,
   "data-testid": testId,
 }: ListProps) {
   return (
     <ul
+      aria-label={ariaLabel}
       className={cx(
         "lista",
         night && "lista--notte",

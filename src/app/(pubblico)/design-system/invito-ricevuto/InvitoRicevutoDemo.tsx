@@ -8,7 +8,11 @@ import {
   type ChoosableColor,
   type TakenColor,
 } from "@/components/ui/ColorChoice/ColorChoice";
-import { HouseArch } from "@/components/ui/HouseArch/HouseArch";
+import { ChoiceGroup } from "@/components/ui/ChoiceGroup/ChoiceGroup";
+import {
+  HouseArch,
+  type HouseArchPerson,
+} from "@/components/ui/HouseArch/HouseArch";
 import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
 import { Steps } from "@/components/onboarding/Steps";
 import styles from "../gallery.module.css";
@@ -23,6 +27,43 @@ const TAKEN: ReadonlyArray<TakenColor> = [
   { color: "pomodoro", by: "Marco" },
   { color: "glicine", by: "Laura" },
 ];
+
+const READY_PEOPLE: ReadonlyArray<HouseArchPerson> = [
+  { name: "Marco", color: "pomodoro", kind: "adult" },
+  { name: "Laura", color: "glicine", kind: "adult", pending: true },
+  { name: "Sofia", color: "salvia", kind: "child" },
+  { name: "Tommaso", color: "cobalto", kind: "child" },
+  { name: "Biscotto", color: "zafferano", kind: "pet" },
+];
+
+const TEN_PEOPLE: ReadonlyArray<HouseArchPerson> = [
+  ...READY_PEOPLE,
+  { name: "Anna", color: "peonia", kind: "adult" },
+  { name: "Luca", color: "lampone", kind: "child" },
+  { name: "Miele", color: "cannella", kind: "pet" },
+  { name: "Nina", color: "ceruleo", kind: "pet" },
+  { name: "Olmo", color: "basilico", kind: "child" },
+];
+
+const FIGURE_OPTIONS = [
+  { value: "solo", title: "Per conto mio", figure: "solo" },
+  { value: "coppia", title: "In coppia", figure: "coppia" },
+  { value: "famiglia", title: "In famiglia, con figli", figure: "famiglia" },
+  { value: "coinquilini", title: "Con coinquilini", figure: "coinquilini" },
+] as const;
+
+/** «Rivedi il movimento»: a new key draws the arch again. */
+function RoofReplay({ people }: { people: ReadonlyArray<HouseArchPerson> }) {
+  const [round, setRound] = useState(0);
+  return (
+    <div className={`tema-notte ${styles.notte}`}>
+      <HouseArch key={round} size="pronto" motion="pronto" people={people} />
+      <Button variant="link" onClick={() => setRound(round + 1)}>
+        Rivedi il movimento
+      </Button>
+    </div>
+  );
+}
 
 function Section({
   id,
@@ -89,6 +130,36 @@ export function InvitoRicevutoDemo() {
           <div className={`tema-notte ${styles.notte}`}>
             <HouseArch data-testid="ds-tetto-fermo" breathing={false} />
           </div>
+        </Example>
+        <Example caption="Tetto · attesa">
+          <div className={`tema-notte ${styles.notte}`}>
+            <HouseArch size="attesa" motion="attesa" />
+          </div>
+        </Example>
+        <Example caption="Tetto · Pronto">
+          <RoofReplay people={READY_PEOPLE} />
+        </Example>
+        <Example caption="Tetto · Pronto, dieci persone">
+          <RoofReplay people={TEN_PEOPLE} />
+        </Example>
+      </Section>
+
+      <Section id="ds-scelta-disegno" title="Schede con il disegno">
+        <Example caption="ChoiceGroup · senza scelta">
+          <ChoiceGroup
+            label="Chi vive con te? (senza scelta)"
+            value={null}
+            onChange={() => undefined}
+            options={FIGURE_OPTIONS}
+          />
+        </Example>
+        <Example caption="ChoiceGroup · famiglia scelta">
+          <ChoiceGroup
+            label="Chi vive con te? (famiglia)"
+            value="famiglia"
+            onChange={() => undefined}
+            options={FIGURE_OPTIONS}
+          />
         </Example>
       </Section>
 

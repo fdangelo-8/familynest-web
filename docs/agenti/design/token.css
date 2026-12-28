@@ -490,6 +490,22 @@
   --durata-entrata-frase: 900ms; /* entrata: la frase sale */
   --durata-entrata-foglio: 1000ms; /* entrata: il foglio entra dal basso */
 
+  /* Primo avvio (A21 #554): tetto della casa e movimenti */
+  --size-tetto-pronto-larghezza: 279px; /* arco di «Pronto» */
+  --size-tetto-pronto-altezza: 225px; /* arco di «Pronto» */
+  --size-tetto-attesa-larghezza: 126px; /* arco di «Stiamo preparando la casa» */
+  --size-tetto-attesa-altezza: 100px; /* arco di «Stiamo preparando la casa» */
+  --size-avatar-tetto-s: 60px; /* adesivo di figli e animali; tutti nella forma compatta */
+  --text-avatar-tetto-s-size: 22px; /* iniziale dell'adesivo da 60 */
+  --durata-tetto-attesa: 2800ms; /* un giro dell'arco che si disegna e si cancella */
+  --durata-tetto-disegno: 1400ms; /* l'arco di «Pronto» che si disegna */
+  --durata-adesivo: 700ms; /* entrata di un adesivo */
+  --passo-adesivo: 260ms; /* distanza tra l'entrata di due adesivi */
+  --durata-tetto-scena: 400ms; /* la scena passa dalla sera al giorno */
+  --inclinazione-adesivo-sinistra: -4deg; /* adesivi in posizione 1, 4, 6, 9 */
+  --inclinazione-adesivo-destra: 4deg; /* adesivi in posizione 2, 7 */
+  --inclinazione-adesivo-lieve: 3deg; /* adesivi in posizione 5, 10 */
+
   /* ---------- Opacità ---------- */
   --opacity-passato: 0.5;
   --opacity-disabilitato: 0.4;

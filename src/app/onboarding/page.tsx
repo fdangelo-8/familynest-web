@@ -5,13 +5,15 @@ import { Suspense } from "react";
 import { nestSetupRole } from "@/components/onboarding/nest-setup";
 import { OnboardingError } from "@/components/onboarding/OnboardingError";
 import { LIVING_BY_TYPE } from "@/components/onboarding/choices";
+import { OnboardingSkeleton } from "@/components/onboarding/OnboardingSkeleton";
 import { OnboardingStep } from "@/components/onboarding/OnboardingStep";
 import { greeting } from "@/components/onboarding/names";
 import { requireUser } from "@/lib/auth/require-user";
+import { it } from "@/lib/i18n/messages/it";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
-  title: pageTitle("Chi vive con te?"),
+  title: pageTitle(it.onboarding.living.title),
 };
 
 type SearchParams = Promise<{ cambia?: string | string[] }>;
@@ -67,7 +69,7 @@ export default function OnboardingPage({
   searchParams: SearchParams;
 }) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<OnboardingSkeleton />}>
       <Onboarding searchParams={searchParams} />
     </Suspense>
   );
