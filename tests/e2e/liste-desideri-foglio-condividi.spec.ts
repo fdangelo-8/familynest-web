@@ -193,18 +193,21 @@ test.describe("il foglio «Condividi»", () => {
     baseURL,
   }) => {
     only390();
-    await withFigli(async (ctx) => {
-      await seedMia(ctx, null);
-      await open(page, baseURL, ctx, `${listPath(ctx.mia)}?occasione=senza`);
-      const sheet = await openShare(page, "Mia");
-      await linkSwitch(sheet).click();
-      await expect(linkSwitch(sheet)).toHaveAttribute("aria-checked", "true");
-      await expect(sheet).toContainText(seen("Natale"));
-      const links = await activeLinksOf(ctx);
-      expect(Date.parse(links[0]!.expires_at)).toBe(
-        expiryOf(nextChristmas()).getTime(),
-      );
-    });
+    await withFigli(
+      async (ctx) => {
+        await seedMia(ctx, null);
+        await open(page, baseURL, ctx, `${listPath(ctx.mia)}?occasione=senza`);
+        const sheet = await openShare(page, "Mia");
+        await linkSwitch(sheet).click();
+        await expect(linkSwitch(sheet)).toHaveAttribute("aria-checked", "true");
+        await expect(sheet).toContainText(seen("Natale"));
+        const links = await activeLinksOf(ctx);
+        expect(Date.parse(links[0]!.expires_at)).toBe(
+          expiryOf(nextChristmas()).getTime(),
+        );
+      },
+      { Mia: "" },
+    );
   });
 
   test("#548 CA-46: un link di Natale resta tale anche aperto dalla pillola del compleanno, con lo stesso codice", async ({
