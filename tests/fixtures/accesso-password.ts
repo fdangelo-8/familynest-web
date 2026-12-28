@@ -4,6 +4,7 @@ import { createServerClient } from "@supabase/ssr";
 import { expect, type BrowserContext, type Page } from "@playwright/test";
 import { createLocalAdminClient, deleteTestUserByEmail } from "./admin-locale";
 import { grantRequiredConsents } from "./consents";
+import { waitHydrated } from "./esplora";
 
 // Helpers of the specs of the sign-in with mail and password (#327).
 //
@@ -229,15 +230,30 @@ export const mailField = (page: Page) => page.getByLabel("La tua mail");
 export const passwordField = (page: Page, label = "Password") =>
   page.getByLabel(label, { exact: true });
 
-export const modeGroup = (page: Page) =>
-  page.getByRole("group", { name: "Hai già un account?" });
+/** «Il tuo nome» of `/accesso/crea-account` (#553). */
+export const nameField = (page: Page) => page.getByLabel("Il tuo nome");
 
-export const modeVoice = (page: Page, name: "Entra" | "Registrati") =>
-  modeGroup(page).getByRole("button", { name, exact: true });
+/** The three ticks of «Crea il tuo account» and of the consents page. */
+export const tick = (page: Page, which: "termini" | "adulto" | "novita") =>
+  page.locator(`#accesso-consenso-${which}`);
 
-/** The submit button of the form (the «Entra» voice of the selector is not it). */
+/** The two required ticks: without them «Crea account» stays disabled. */
+export async function tickRequired(page: Page) {
+  await tick(page, "termini").check({ timeout: 2000 });
+  await tick(page, "adulto").check({ timeout: 2000 });
+}
+
+/** The submit button of the form of the page. */
 export const submitButton = (page: Page) =>
   page.locator('main form button[type="submit"]');
+
+/** Opens «Crea il tuo account» and waits until the form belongs to React. */
+export async function openSignUp(page: Page) {
+  if (new URL(page.url()).pathname !== "/accesso/crea-account") {
+    await page.goto("/accesso/crea-account");
+  }
+  await waitHydrated(submitButton(page));
+}
 
 export const h1 = (page: Page) => page.getByRole("heading", { level: 1 });
 
@@ -261,23 +277,29 @@ export async function untilHydrated(
   }).toPass({ timeout: 20_000 });
 }
 
-/** Fills the fields of /accesso/mail and presses the button, until it works. */
+/**
+ * Fills the form of `/accesso` («Entra») or of `/accesso/crea-account`
+ * («Registrati», with a name and the two required ticks) and presses its
+ * button, until it works.
+ */
 export async function submitMailForm(
   page: Page,
   input: {
     mode: "Entra" | "Registrati";
     email: string;
     password: string;
+    name?: string;
   },
   done: () => Promise<void>,
 ) {
   await untilHydrated(async () => {
-    await modeVoice(page, input.mode).click({ timeout: 2000 });
+    if (input.mode === "Registrati") {
+      await openSignUp(page);
+      await nameField(page).fill(input.name ?? "Carla", { timeout: 2000 });
+      await tickRequired(page);
+    }
     await mailField(page).fill(input.email, { timeout: 2000 });
-    await passwordField(
-      page,
-      input.mode === "Entra" ? "Password" : "Scegli una password",
-    ).fill(input.password, { timeout: 2000 });
+    await passwordField(page).fill(input.password, { timeout: 2000 });
     await submitButton(page).click({ timeout: 2000, noWaitAfter: true });
   }, done);
 }
