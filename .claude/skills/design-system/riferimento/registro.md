@@ -217,3 +217,7 @@ Costruiti il 20/12/2026 su `shared/liste-desideri-865` (`docs/specifiche/548-lis
 ## Primo avvio 2.0, specifica (#554, A21)
 
 28/12/2026, `docs/design-primo-avvio-554` (solo documentazione). Nuova sezione «Primo avvio 2.0 (#554, A21) · da costruire» in `componenti.md`: `ChoiceGroup` con il disegno (`figure`, `.scelta--disegno`, `.cerchi-casa`), `HouseArch` con le forme `attesa` e `pronto`, persone in attesa, file, inclinazione degli adesivi e movimenti, `FaceGrid addLine`, `AccessScene time="giorno"`, classi di disposizione del primo avvio. Rimando dalla riga `HouseArch` dei pezzi #879. Token nuovi in `token.md` («Token del primo avvio»), da portare nel codice con la PR `shared/primo-avvio`.
+
+## A19 · Account e privacy (#552)
+
+28/12/2026, `docs/design-account-552`. Specifica grafica `docs/specifiche/552-account-e-privacy-grafica.md`. In `componenti.md` c'è la sezione «Pezzi di A19», da costruire, in coda dopo A21. Contiene `iconTop` (icona sulla prima riga, da usare con `List flush lines={false}` di A12), il rosso pieno nel piede della pagina e in `SheetFooter action.danger` (solo «Elimina il mio account» di `cb1-50` ed «Esci» di `cb1-49`; il test CA-15 va aggiornato), `ArrivalToast` per C3 e le icone `door-closed` e `gauge`. La riga di `Button` (F4b) rimanda a queste eccezioni e al primario spento del primo avvio (A21); quella di `ConfirmDialog` rimanda alle eccezioni di A19. Nessun token nuovo.
