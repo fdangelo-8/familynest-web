@@ -16,7 +16,6 @@ import { Icon } from "@/components/ui/Icon/Icon";
 import { IconButton } from "@/components/ui/IconButton/IconButton";
 import { List, ListRow } from "@/components/ui/List/List";
 import { useToast } from "@/components/ui/Toast/ToastProvider";
-import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
 import { brandRich, messages } from "@/lib/brand";
 import { useShellLayout } from "@/lib/breakpoints";
 import { ConnectForm } from "./ConnectForm";
@@ -247,12 +246,15 @@ export function CalendarsView({
         <>
           <section className="collegati__gruppo" aria-labelledby={countId}>
             <div className="titolo-gruppo">
-              <h2 className="titolo-gruppo__titolo" id={countId}>
+              {/* The number is only spaced by the margin: the name is written
+                  out, «Collegati 2 account» (graphic specification, §7). */}
+              <h2
+                className="titolo-gruppo__titolo"
+                id={countId}
+                aria-label={`${texts.connected} ${accounts.length}${texts.connectedCountSuffix}`}
+              >
                 {texts.connected}
-                <span className="titolo-gruppo__conto">
-                  {accounts.length}
-                  <VisuallyHidden>{texts.connectedCountSuffix}</VisuallyHidden>
-                </span>
+                <span className="titolo-gruppo__conto">{accounts.length}</span>
               </h2>
               <IconButton
                 icon="plus"
