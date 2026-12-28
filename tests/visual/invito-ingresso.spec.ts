@@ -122,6 +122,30 @@ test.describe("invito · benvenuto (07)", () => {
     await shot(page, "07-invito-scaduto.png");
   });
 
+  // Signed in without a Nest, «Link scaduto» offers to make one's own Nest.
+  test("invito scaduto, con l'accesso fatto", async ({ page, baseURL }) => {
+    const nest = await inviteFixture();
+    const laura = await visitor();
+    try {
+      const { error } = await nest.admin.admin
+        .from("invitations")
+        .update({ expires_at: new Date(Date.now() - 3_600_000).toISOString() })
+        .eq("token", nest.token);
+      expect(error).toBeNull();
+      await signIn(page, baseURL, laura);
+      await page.goto(`/invito/${nest.token}`);
+      await expect(page).toHaveURL(/\/accesso\/link-scaduto\?tipo=invito$/);
+      await expect(
+        page.getByRole("link", { name: "Crea il tuo Nest" }),
+      ).toBeVisible();
+      await settle(page);
+      await shot(page, "07-invito-scaduto-connesso.png");
+    } finally {
+      await laura.remove();
+      await nest.remove();
+    }
+  });
+
   test("già in un altro Nest", async ({ page, baseURL }) => {
     const nest = await caseNest("mockup");
     const giulia = await giuliaInOtherNest();
