@@ -25,7 +25,7 @@ Designer, 28/12/2026. Qui c'è solo quello che le tavole non dicono: disposizion
 - **«Collegati»**: `.titolo-gruppo` (C9) con `h2` 700 `--text-titolo-sezione-*`, numero 400 `--color-inchiostro-2` e, a destra, `.btn-icona--pieno` con il +. `--space-10` sopra (dal testo o dall'ultimo avviso).
 - **Righe degli account**: `List flush` e `ListRow` 2.0 con `href`, `icon` (`google` o `outlook`, §6), `title` (600), `text`, `arrow`; `tag` per «In ritardo» e «Da ricollegare» (`tagVariant="allerta"`, già di F4b). Il filo `--color-filo` sta solo tra le righe, non sopra la prima né sotto l'ultima.
 - **«Come li vedono gli altri»**: `h2` 700 `--text-titolo-sezione-*`, `--space-10` sopra l'ultima riga degli account, `--space-2` sotto. Due righe ferme `ListRow` (titolo 400) con `icon` `eye` («Con il titolo») ed `eye-off` («Solo come «occupato»»), in `List flush` **senza filo** (P2, §5): `cb1-38` non ha il filo tra queste due righe.
-- **Note sotto una sezione** («Ognuno collega i suoi…», «Quando un calendario è in ritardo…», «Si può fare anche dopo…»): `p` 400 `--text-corpo-*` `--color-inchiostro-2`, `--space-3` sopra. Con tutte e due le note (un account in ritardo e la sezione «Come li vedono gli altri»), la nota del ritardo sta subito sotto le righe degli account e l'altra sotto la sua sezione.
+- **Note sotto una sezione** («Ognuno collega i suoi…», «Quando un calendario è in ritardo…», «Si può fare anche dopo…»): `p` 400 `--text-piccolo-*` (14/20, come nelle tavole) `--color-inchiostro-2`, `--space-3` sopra. Con tutte e due le note (un account in ritardo e la sezione «Come li vedono gli altri»), la nota del ritardo sta subito sotto le righe degli account e l'altra sotto la sua sezione.
 - In fondo: `--space-10` più l'area sicura.
 
 ### 2.2 Stato vuoto (cb1-41)
@@ -149,7 +149,7 @@ Disegnate da me sulle tavole (`cb1-38`, `cb1-41`, `sc1-08`): non sono i marchi o
 | Senza rete                                             | lead «Sei offline.»; testo «Vedi i calendari aggiornati alle {ora}; per collegarli o cambiarli serve la connessione.» |
 | Chiusura dei fogli                                     | «Chiudi» (c'è già)                                                                                                    |
 
-Nessun altro testo nuovo: avvisi, toast, dialogo e righe sono quelli di §3 del requisito. «Collegati» non ha parole al posto del numero quando è 1 («Collegati 1»), come in `cb1-38`.
+Nessun altro testo nuovo: avvisi, toast, dialogo e righe sono quelli di §3 del requisito. «Collegati» non ha parole al posto del numero quando è 1 («Collegati 1»): il numero conta solo i miei account (scostamento da `cb1-38`, §9 punto 6).
 
 ## 8. Accessibilità
 
@@ -189,3 +189,4 @@ Nessuna bloccante: vale la scelta scritta finché Francesco non dice altro.
 3. **«Riprova» nello stato vuoto** (§2.2): va dritto al servizio, senza il foglio. In alternativa riapre «Prima di collegare».
 4. **Stile dell'avviso nello stato vuoto**: l'avviso di `ConnectList` è sempre rosso, anche per `denied`, che nell'elenco pieno resta l'avviso informativo di oggi. Lo accetto per non dare a `ConnectList` una variante in più.
 5. **Icone dei servizi** (§6): disegni miei sulle tavole, non i marchi. Se Francesco vuole i loghi ufficiali servono le regole d'uso di Google e Microsoft (A24).
+6. **Solo i miei account in «Collegati»** (scostamento dichiarato, non una domanda): `cb1-38` mostra «Collegati 2» con «Google di Laura» e «Outlook di Marco». Vale la decisione presa nella #545 (domanda 1, commento 8146222370; #34: «gli account sono personali»): nell'elenco ci sono solo gli account di chi guarda, e il numero conta solo quelli (per Laura «Collegati 1»). Gli altri adulti compaiono solo in «Come li vedono gli altri», con i nomi dei calendari. Il tester visivo confronta la riga di Laura con `cb1-38` e non cerca quella di Marco.
