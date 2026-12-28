@@ -163,7 +163,7 @@ test.describe("interruttori", () => {
 });
 
 test.describe("come si vede un calendario", () => {
-  test("CA-17: toccare una riga la sceglie, il segmento salva al tocco e resta dopo il ricaricamento", async ({
+  test("CA-5 (#545): toccare una riga la sceglie, il segmento salva al tocco e resta dopo il ricaricamento", async ({
     page,
     baseURL,
   }) => {

@@ -300,7 +300,7 @@ test.describe("impegni importati in Dettaglio", () => {
 });
 
 test.describe("sola lettura (#545)", () => {
-  test("nel modulo di un impegno di U, con Google collegato, non c'è «Anche su» e salvando non parte niente verso Google", async ({
+  test("CA-34 (#545): nel dettaglio e nel modulo di un impegno di U, con Google collegato, non c'è «Anche su» e salvando non parte niente verso Google", async ({
     page,
     browser,
     baseURL,
@@ -314,6 +314,8 @@ test.describe("sola lettura (#545)", () => {
       await u.signIn(page);
       await page.goto(detailPath(id));
       await waitHydrated(page.getByRole("heading", { level: 1 }));
+      await expect(page.getByRole("main")).not.toContainText("Anche su");
+      await expect(page.getByRole("main").getByRole("switch")).toHaveCount(0);
       const dialog = await openForm(page);
       await expect(dialog.getByRole("switch")).toHaveCount(0);
       await expect(dialog).not.toContainText("Anche su");
