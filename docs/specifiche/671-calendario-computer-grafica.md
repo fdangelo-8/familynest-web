@@ -307,8 +307,9 @@ Una colonna per persona del filtro, `Tu` prima; con «Io» la sola `Tu`. Testa: 
 pagina (§1). Ora 45 px; ore, apertura, «Tutto il giorno», «Liberi insieme», sovrapposti e viaggi come
 A5 regole 3–9 con i blocchi di §4.2.
 
-- **Scuola** (risposta 195): fascia a righe della tinta della persona e `--color-superficie`, testo
-  `Scuola` + intervallo `--text-impegno-*`.
+- **Scuola** (risposta 195): fascia a righe della tinta della persona e `--color-carta`, testo
+  `Scuola` + intervallo `--text-impegno-*` (intervallo `--color-inchiostro-2`, `Scuola`
+  `--color-inchiostro`).
 - **`Occupato`** di un altro: tinta neutra piena `--color-membro-neutro-tinta` con barra
   `--color-membro-neutro-corsia` (tavola `12`), testo `Occupato` 400 `--color-inchiostro-2` +
   intervallo, non apribile.

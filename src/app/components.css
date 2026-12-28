@@ -17556,13 +17556,14 @@ a.corsie__scheda[aria-current="true"] {
   background: repeating-linear-gradient(
     135deg,
     var(--c-tinta) 0 var(--size-riga-occupato),
-    var(--color-superficie) var(--size-riga-occupato)
+    var(--color-carta) var(--size-riga-occupato)
       calc(2 * var(--size-riga-occupato))
   );
   box-shadow: inset var(--border-evidenza) 0 0 var(--c-corsia);
   font-size: var(--text-impegno-size);
   line-height: var(--text-impegno-line);
-  color: var(--color-inchiostro);
+  /* L'orario in inchiostro-2, «Scuola» in inchiostro pieno (tavola 12) */
+  color: var(--color-inchiostro-2);
   overflow-wrap: anywhere;
   pointer-events: none;
 }
@@ -17572,6 +17573,7 @@ a.corsie__scheda[aria-current="true"] {
 }
 .fascia-scuola__titolo {
   font-weight: var(--weight-pieno);
+  color: var(--color-inchiostro);
 }
 
 /* La linea di «adesso» sulle 24 ore: gialla, con il punto da 8 */
