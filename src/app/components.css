@@ -12868,9 +12868,11 @@ a.conti__conto:active {
   border-start-end-radius: var(--radius-capsula);
 }
 /* Testa raccolta: con un campo in uso o un avviso la frase si ritira (resta
-   l'h1, solo non si vede) e il foglio sale sotto il marchio. */
+   l'h1, solo non si vede) e il foglio sale sotto il marchio. Finché la pagina
+   aspetta gli script (`data-attesa`) il campo in uso non conta: un tocco
+   sposterebbe il pulsante prima di arrivarci. */
 .accesso-cornice--entrata:has(
-    .entrata__foglio input:focus,
+    .entrata__foglio input:focus:not([data-attesa] input),
     .entrata__foglio .avviso
   )
   .entrata__frase {
@@ -12883,7 +12885,7 @@ a.conti__conto:active {
   white-space: nowrap;
 }
 .accesso-cornice--entrata:has(
-    .entrata__foglio input:focus,
+    .entrata__foglio input:focus:not([data-attesa] input),
     .entrata__foglio .avviso
   )
   .entrata__foglio {
@@ -12978,7 +12980,7 @@ a.conti__conto:active {
   }
   /* Testa raccolta: 150 ms (specifica 553 §3.1) */
   .accesso-cornice--entrata:has(
-      .entrata__foglio input:focus,
+      .entrata__foglio input:focus:not([data-attesa] input),
       .entrata__foglio .avviso
     )
     .entrata__foglio {

@@ -320,7 +320,8 @@ test.describe("messaggi neutri", () => {
           // cases differ only by the mail (the 429 of resend is CA-34).
           await mockAuth(page, "/resend", { kind: "ok" });
           await page.clock.install({ time: new Date("2026-11-18T10:00:00Z") });
-          await page.goto("/accesso/crea-account");
+          // Hydrated before the clock stops.
+          await openSignUp(page);
           await page.clock.pauseAt(new Date("2026-11-18T10:00:05Z"));
           await submitMailForm(
             page,

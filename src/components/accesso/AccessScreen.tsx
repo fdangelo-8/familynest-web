@@ -7,6 +7,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type FormEvent,
 } from "react";
 import { AccessFrame } from "@/components/ui/AccessFrame/AccessFrame";
@@ -51,6 +52,8 @@ const PASSWORD_ID = "accesso-mail-password";
 
 type Outcome = "entered" | "limit" | "network" | "credentials" | "unconfirmed";
 type Notice = "credentials" | "limit" | "network";
+
+const subscribeNever = () => () => {};
 
 /** Calls Supabase and says how it went (never throws). */
 async function signIn(email: string, password: string): Promise<Outcome> {
@@ -136,6 +139,12 @@ export function AccessScreen({
 }) {
   const router = useRouter();
   const installed = useInstalledApp();
+  // False in the page of the server and until the scripts take over.
+  const ready = useSyncExternalStore(
+    subscribeNever,
+    () => true,
+    () => false,
+  );
 
   const [unconfirmed, setUnconfirmed] = useState(false);
   const [email, setEmail] = useState("");
@@ -370,6 +379,9 @@ export function AccessScreen({
           action="/accesso/mail/invio"
           id="accesso-mail-modulo"
           className="accesso-modulo"
+          // Without scripts nothing can hold the focus during a tap: the head
+          // never folds, or the button would move away from the finger.
+          data-attesa={ready ? undefined : ""}
           noValidate
           onSubmit={handleSubmit}
           // A field in use keeps the focus while a control is pressed: on the

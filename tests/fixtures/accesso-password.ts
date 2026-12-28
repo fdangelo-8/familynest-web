@@ -245,7 +245,10 @@ export async function tickRequired(page: Page) {
 
 /** The submit button of the form of the page. */
 export const submitButton = (page: Page) =>
-  page.locator('main form button[type="submit"]');
+  // Not the close X of «Nuova password», and not a page kept hidden in the DOM.
+  page
+    .locator('main form button[type="submit"]:not(.btn-icona)')
+    .filter({ visible: true });
 
 /** Opens «Crea il tuo account» and waits until the form belongs to React. */
 export async function openSignUp(page: Page) {
