@@ -785,6 +785,11 @@ test.describe("telefono condiviso", () => {
     const user = await createPasswordUser({ nest: true });
     try {
       await page.setViewportSize(PHONE);
+      // The entrance of the first visit is CA-14: a tap during it only skips
+      // it and moves the sheet, so here it counts as already seen.
+      await page.addInitScript(() =>
+        localStorage.setItem("fn-accesso-entrata", "1"),
+      );
       await page.goto("/accesso");
       const shared = page.getByRole("checkbox", {
         name: "Questo telefono non è solo mio",

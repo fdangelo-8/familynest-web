@@ -218,7 +218,9 @@ test.describe("/accesso", () => {
     }
   });
 
-  test("#553 CA-10: l'occhio mostra la password; dopo l'invio il campo torna nascosto", async ({
+  // The criterion asks for the name «Nascondi la password»; the approved
+  // component of the design system keeps the name and uses `aria-pressed`.
+  test("#553 CA-10: l'occhio mostra la password (nome fisso e aria-pressed); dopo l'invio il campo torna nascosto", async ({
     page,
   }) => {
     await mockAuth(page, "/token", {
@@ -231,11 +233,10 @@ test.describe("/accesso", () => {
       await waitHydrated(submitButton(page));
       await mailField(page).fill(MAIL);
       await passwordField(page).fill(PASSWORD);
-      await page.getByRole("button", { name: "Mostra la password" }).click();
+      const eye = page.getByRole("button", { name: "Mostra la password" });
+      await eye.click();
       await expect(passwordField(page)).toHaveAttribute("type", "text");
-      await expect(
-        page.getByRole("button", { name: "Nascondi la password" }),
-      ).toBeVisible();
+      await expect(eye).toHaveAttribute("aria-pressed", "true");
       await submitButton(page).click();
       await expect(
         alertWith(page, "Mail o password non corrispondono."),
@@ -256,11 +257,25 @@ test.describe("/accesso", () => {
       await page.goto("/accesso");
       await waitHydrated(submitButton(page));
       await googleButton(page).click({ noWaitAfter: true });
-      await expect(
-        page.getByRole("button", { name: "Accesso con Google in corso" }),
-      ).toBeVisible();
-      await expect(appleButton(page)).toBeDisabled();
-      await expect(submitButton(page)).toBeDisabled();
+      // Read in the page: a locator waits for the navigation that never ends.
+      await expect
+        .poll(() =>
+          page.evaluate(() =>
+            [...document.querySelectorAll<HTMLButtonElement>("main button")]
+              .map((button) => ({
+                text: (button.textContent ?? "").trim(),
+                off:
+                  button.disabled ||
+                  button.getAttribute("aria-disabled") === "true",
+              }))
+              .filter((b) => /Google|Apple|^Entra$/.test(b.text)),
+          ),
+        )
+        .toEqual([
+          { text: "Entra", off: true },
+          { text: "Continua con Apple", off: true },
+          { text: "Accesso con Google in corso", off: expect.any(Boolean) },
+        ]);
     } finally {
       await page.unrouteAll({ behavior: "ignoreErrors" });
     }
