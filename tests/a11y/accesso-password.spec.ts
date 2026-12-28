@@ -217,6 +217,7 @@ test.describe("/accesso · Entra", () => {
       () => toggle.click({ timeout: 2000 }),
       () => expect(toggle).toHaveAttribute("aria-pressed", "true"),
     );
+    await expect(toggle).toBeFocused();
     await expect(passwordField(page)).toHaveAttribute("type", "text");
     await expect(toggle).toHaveAttribute("aria-controls", /.+/);
     await expectNoBlocking(page);

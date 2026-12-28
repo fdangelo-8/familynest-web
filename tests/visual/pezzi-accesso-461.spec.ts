@@ -46,7 +46,11 @@ test("#461: l'esempio della galleria ha gli stessi testi e comandi della pagina"
   page,
 }) => {
   await page.goto("/accesso");
-  await expect(page.locator("h1:visible")).toHaveText("Entra in FamilyNest");
+  // #553: on the phone the h1 is the phrase of the entrance, on the computer
+  // it is the title of the form.
+  await expect(page.locator("h1:visible")).toHaveText(
+    /^(Entra|La casa,\s*in un posto solo\.)$/,
+  );
   const real = await summary(page.locator("main"));
 
   await page.goto("/design-system?pezzi-pagine=1");

@@ -2,7 +2,12 @@
 
 import Link from "next/link";
 import { useState, useSyncExternalStore, type ReactNode } from "react";
-import { Brand, Claim, LegalLine, Stickers } from "@/components/accesso/parts";
+import { Brand } from "@/components/accesso/parts";
+import { HOME_PHRASE } from "@/components/accesso/phrases";
+import { AccessFrame } from "@/components/ui/AccessFrame/AccessFrame";
+import { ConsentGroup } from "@/components/ui/ConsentGroup/ConsentGroup";
+import { LegalLine } from "@/components/ui/LegalLine/LegalLine";
+import { PROVIDER_NAME } from "@/lib/auth/oauth";
 import { Alert } from "@/components/ui/Alert/Alert";
 import { Avatar } from "@/components/ui/Avatar/Avatar";
 import {
@@ -2111,91 +2116,109 @@ export function Gallery() {
   );
 }
 
-// #461: the sign-in page, with the same structure and texts as the page: the
-// brand mark in the head, the form, «Oppure» and the two providers in
-// `.accesso-altri`. Shown only with ?pezzi-pagine=1, in a section of its own.
+// #461: the sign-in page (`AccessScreen`, redesigned by #553), with the same
+// structure and texts, at rest. The page already has its own `h1`, so the two
+// headings of the page become a `p` and an `h3`. Shown only with
+// ?pezzi-pagine=1, in a section of its own.
+const ACCESS_PROVIDERS = (["apple", "google"] as const).map((provider) => ({
+  provider,
+  label: t(it.accessoA20.continueWith, { provider: PROVIDER_NAME[provider] }),
+}));
+
 function AccessParts() {
+  const t = it.accessoA20;
   return (
     <Section id="pezzi-accesso" title="Accesso (#461)">
-      <Example
-        wide
-        caption="split-onboarding__passo--accesso · passo-onboarding__testa--marchio · accesso-altri"
-      >
-        <div
-          className="split-onboarding split-onboarding--unico"
+      <Example wide caption="AccessFrame · entrata · pagina /accesso">
+        <AccessFrame
+          phrase={HOME_PHRASE}
+          variant="entrata"
+          phraseAs="p"
           data-testid="accesso-pezzi"
         >
-          <div className="split-onboarding__notte">
-            <Brand />
-            <Stickers />
-            <Claim as="p" />
-          </div>
-          <div className="split-onboarding__passo split-onboarding__passo--unico split-onboarding__passo--accesso">
-            <div className="passo-onboarding__testa passo-onboarding__testa--marchio">
-              <Brand />
+          <div className="accesso-modulo">
+            <div className="accesso-solo-computer">
+              <h3 className="accesso-titolo accesso-titolo--primo t-titolo-pagina">
+                {t.enterTitle}
+              </h3>
+              <p className="accesso-testo">{t.enterLead}</p>
             </div>
-            <div className="split-onboarding__mid">
-              <div className="intestazione">
-                <p className="intestazione__sopra">Benvenuto</p>
-                <h3 className="intestazione__titolo t-titolo-pagina">
-                  {brandText(messages.brand.enter)}
-                </h3>
-                <p className="intestazione__sotto">
-                  Il calendario, la spesa e le cose da fare di chi vive con te,
-                  in un posto solo.
-                </p>
-              </div>
-              <div className="split-onboarding__blocco">
-                <div className="sezione">
-                  <SegmentedControl
-                    aria-label="Hai già un account?"
-                    options={[
-                      { value: "login", label: "Entra" },
-                      { value: "register", label: "Registrati" },
-                    ]}
-                    value="login"
-                    onChange={() => {}}
-                  />
-                  <TextField
-                    label="La tua mail"
-                    type="email"
-                    autoComplete="username"
-                    placeholder="nome@esempio.it"
-                    defaultValue=""
-                  />
-                  <PasswordField
-                    label="Password"
-                    autoComplete="current-password"
-                    value=""
-                    onChange={() => {}}
-                  />
-                  <div className="gruppo-chip">
-                    <Button variant="link" href="/design-system">
-                      Password dimenticata?
-                    </Button>
-                  </div>
-                </div>
-                <div className="dialogo__azioni">
-                  <Button variant="primary" full>
-                    Entra
-                  </Button>
-                </div>
-              </div>
-              <div className="accesso-altri">
-                <p className="t-nota t-secondario">Oppure</p>
-                <Button variant="secondary" full icon="apple">
-                  Continua con Apple
+            <FieldGroup className="accesso-campi">
+              <TextField
+                id="ds-pagina-accesso-mail"
+                label={t.mail}
+                type="email"
+                autoComplete="off"
+                defaultValue=""
+              />
+              <PasswordField
+                id="ds-pagina-accesso-password"
+                label={t.password}
+                autoComplete="current-password"
+                value=""
+                onChange={() => {}}
+              />
+            </FieldGroup>
+            <div className="accesso-solo-telefono accesso-condiviso">
+              <ConsentGroup
+                items={[
+                  {
+                    id: "ds-pagina-accesso-condiviso",
+                    checked: false,
+                    onChange: () => {},
+                    title: it.accesso.sharedDevice,
+                    note: it.accesso.sharedDeviceNote,
+                  },
+                ]}
+              />
+            </div>
+            <div className="accesso-dimenticata">
+              <Button variant="link" href="/design-system">
+                {t.forgot}
+              </Button>
+            </div>
+            <Button variant="primary" full className="accesso-entra">
+              {t.enter}
+            </Button>
+            <p className="oppure accesso-oppure">{t.or}</p>
+            <div className="accesso-fornitori">
+              {ACCESS_PROVIDERS.map(({ provider, label }) => (
+                <Button
+                  key={provider}
+                  variant="secondary"
+                  full
+                  brandMark={provider}
+                >
+                  {label}
                 </Button>
-                <Button variant="secondary" full>
-                  Continua con Google
-                </Button>
-              </div>
+              ))}
             </div>
-            <div className="split-onboarding__legale">
-              <LegalLine className="t-nota t-secondario" />
+            <div className="accesso-uscite accesso-solo-telefono">
+              <p>
+                {t.firstTime}{" "}
+                <Link className="accesso-uscita" href="/design-system">
+                  {t.createAccount}
+                </Link>
+              </p>
+              <p>
+                {t.invited}{" "}
+                <Link
+                  className="accesso-uscita accesso-uscita--riga"
+                  href="/design-system"
+                >
+                  {t.openInvite}
+                </Link>
+              </p>
             </div>
+            <LegalLine className="accesso-legale" />
+            <p className="accesso-nuovo accesso-solo-computer">
+              {t.noAccount}{" "}
+              <Link className="accesso-uscita" href="/design-system">
+                {t.createOne}
+              </Link>
+            </p>
           </div>
-        </div>
+        </AccessFrame>
       </Example>
       <Example caption="Il nome · Brand · brand.enter · brand.askNest · brand.nestEnergy (#502)">
         <div className="colonna" data-testid="il-nome">

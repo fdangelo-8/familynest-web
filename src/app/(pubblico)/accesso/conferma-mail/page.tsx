@@ -4,12 +4,13 @@ import { redirect } from "next/navigation";
 import { ConfirmLinkScreen } from "@/components/accesso/ConfirmLinkScreen";
 import { readCurrentAccount } from "@/lib/auth/current-account";
 import { safeNextPath } from "@/lib/auth/safe-next";
+import { it } from "@/lib/i18n/messages/it";
 
 // Answer of `/auth/confirm?token_hash=…&type=email|signup` (next.config.ts
 // rewrites that address here, the person never sees this one). Reading the
 // page does not use the link: only the button does (POST /auth/confirm).
 export const metadata: Metadata = {
-  title: pageTitle("Conferma dell'indirizzo"),
+  title: pageTitle(it.accessoA20.titleConfirmLink),
   robots: { index: false, follow: false },
   // Other sites never learn the address of the link.
   referrer: "same-origin",

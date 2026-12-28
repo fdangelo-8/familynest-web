@@ -5,8 +5,11 @@ import { AccessFrame } from "@/components/ui/AccessFrame/AccessFrame";
 import { Alert } from "@/components/ui/Alert/Alert";
 import { Button } from "@/components/ui/Button/Button";
 import { Icon } from "@/components/ui/Icon/Icon";
-import { brandText, messages } from "@/lib/brand";
+import { brandRich, brandText, messages } from "@/lib/brand";
+import { it } from "@/lib/i18n/messages/it";
 import { ALMOST_PHRASE, HOME_PHRASE } from "./phrases";
+
+const t = it.accessoA20;
 
 export type ConfirmLinkProps = {
   /** Data of the link: they go back in the body of the POST, never in an address */
@@ -24,23 +27,21 @@ const COPY = {
   confirm: {
     id: "accesso-conferma-modulo",
     action: "/auth/confirm",
-    title: "Conferma il tuo indirizzo",
+    title: t.linkTitle,
     lead: brandText(messages.accesso.confirmLead),
-    button: "Conferma l'indirizzo",
-    busy: "Conferma in corso",
+    button: t.linkButton,
+    busy: t.linkBusy,
     // Between the address and the end of the sentence.
-    other:
-      "Se confermi, esci da questo account ed entri con quello della mail.",
+    other: t.linkOther,
   },
   recovery: {
     id: "accesso-recupero-modulo",
     action: "/auth/recupero",
-    title: "Hai chiesto una nuova password",
-    lead: "Tocca il bottone per sceglierla.",
-    button: "Scegli una nuova password",
-    busy: "Apertura in corso",
-    other:
-      "Se continui, esci da questo account e scegli la password di quello della mail.",
+    title: t.recoveryTitle,
+    lead: t.recoveryLead,
+    button: t.recoveryButton,
+    busy: t.recoveryBusy,
+    other: t.recoveryOther,
   },
 } as const;
 
@@ -107,8 +108,12 @@ export function ConfirmLinkScreen({
           {current ? (
             <div className="accesso-blocco">
               <Alert variant="info" icon="user-round">
-                In questo browser sei dentro con{" "}
-                <b className="accesso-mail">{current.email}</b>. {copy.other}
+                {brandRich(
+                  t.signedInAs,
+                  { b: (mail) => <b className="accesso-mail">{mail}</b> },
+                  { mail: current.email },
+                )}{" "}
+                {copy.other}
               </Alert>
             </div>
           ) : null}
@@ -128,7 +133,7 @@ export function ConfirmLinkScreen({
                 href={current.destination}
                 inactive={pending}
               >
-                Resta con questo account
+                {t.stayHere}
               </Button>
             </p>
           ) : null}

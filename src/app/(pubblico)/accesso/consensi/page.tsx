@@ -39,7 +39,13 @@ export default async function ConsensiPage({
   const step = afterConfirmStep(
     (await cookies()).get(AFTER_CONFIRM_COOKIE_NAME)?.value,
   );
-  if (step === "password") redirect(RECOVERY_PATH);
+  if (step === "password") {
+    redirect(
+      next
+        ? `${RECOVERY_PATH}?next=${encodeURIComponent(next)}`
+        : RECOVERY_PATH,
+    );
+  }
 
   const [consents, versions, profile] = await Promise.all([
     supabase.rpc("get_my_consents"),

@@ -224,6 +224,27 @@ export const it = {
     // Scene of the computer (the second and third phrase)
     almostTitle: "Quasi fatto.",
     almostLead: "Scegline una che non usi altrove.",
+    // Page of the link of the mail (confirmation and new password)
+    titleConfirmLink: "Conferma dell'indirizzo",
+    linkTitle: "Conferma il tuo indirizzo",
+    linkButton: "Conferma l'indirizzo",
+    linkBusy: "Conferma in corso",
+    linkOther:
+      "Se confermi, esci da questo account ed entri con quello della mail.",
+    recoveryTitle: "Hai chiesto una nuova password",
+    recoveryLead: "Tocca il bottone per sceglierla.",
+    recoveryButton: "Scegli una nuova password",
+    recoveryBusy: "Apertura in corso",
+    recoveryOther:
+      "Se continui, esci da questo account e scegli la password di quello della mail.",
+    signedInAs: "In questo browser sei dentro con <b>{mail}</b>.",
+    stayHere: "Resta con questo account",
+    // Mail confermata, and the line of the account
+    confirmedTitle: "Mail confermata",
+    confirmedFailed:
+      "Non riusciamo a caricare la pagina. Controlla la connessione e riprova.",
+    forAccount: "Per l'account <b>{mail}</b>.",
+    notYou: "Non sei tu? Esci",
   },
   // System pages (A23 #556, shared part #868): 404, error, maintenance and the
   // expired link. `{app}` is the product name, `{ora}` an hour, `{nome}` the

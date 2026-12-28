@@ -9,8 +9,9 @@ import { AccountSentence, SignOutLink } from "./AccountLine";
 import { ClearRecentSearches } from "./ClearRecentSearches";
 import { NetworkNotice } from "./Notices";
 import { HOME_PHRASE } from "./phrases";
+import { it } from "@/lib/i18n/messages/it";
 
-const TITLE = "Mail confermata";
+const t = it.accessoA20;
 
 /**
  * `/accesso/mail-confermata`: the address is confirmed and the person is in.
@@ -35,7 +36,7 @@ export function ConfirmedScreen({
           className="accesso-icona accesso-icona--ok"
         />
         <h1 className="accesso-titolo accesso-titolo--icona t-titolo-pagina">
-          {TITLE}
+          {t.confirmedTitle}
         </h1>
         <p className="accesso-testo accesso-testo--vista">
           <AccountSentence email={email} />
@@ -48,7 +49,7 @@ export function ConfirmedScreen({
           data-testid="mail-confermata-continua"
           className="accesso-invio"
         >
-          Continua
+          {t.continue}
         </Button>
         <SignOutLink onPendingChange={setLeaving} />
       </AccessFrame>
@@ -73,10 +74,10 @@ export function ConfirmedError() {
   return (
     <main>
       <AccessFrame phrase={HOME_PHRASE}>
-        <h1 className="accesso-titolo t-titolo-pagina">{TITLE}</h1>
+        <h1 className="accesso-titolo t-titolo-pagina">{t.confirmedTitle}</h1>
         <div className="accesso-blocco">
           <NetworkNotice
-            text="Non riusciamo a caricare la pagina. Controlla la connessione e riprova."
+            text={t.confirmedFailed}
             onRetry={retry}
             focus={false}
           />
