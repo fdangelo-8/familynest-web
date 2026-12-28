@@ -235,8 +235,12 @@ test("strisce del fine settimana: a destra, la colonna delle ore resta la prima"
   expect(
     Math.abs(second!.x + second!.width - (grid0!.x + grid0!.width)),
   ).toBeLessThanOrEqual(1);
-  // and start at the top of the grid, with the heads of the days
-  expect(Math.abs(first!.y - grid0!.y)).toBeLessThanOrEqual(1);
+  // their heads start at the top of the grid, with the heads of the days,
+  // and each body starts where its head ends (R3, two pieces)
+  const head = await tid(page, "striscia-testa-esempio").first().boundingBox();
+  expect(Math.abs(head!.y - grid0!.y)).toBeLessThanOrEqual(1);
+  expect(Math.abs(first!.y - (head!.y + head!.height))).toBeLessThanOrEqual(1);
+  expect(Math.abs(first!.x - head!.x)).toBeLessThanOrEqual(1);
   expect(first!.x).toBeGreaterThan(hours!.x + hours!.width);
 });
 
@@ -273,7 +277,7 @@ test("CA-10: blocco di 15 minuti alto almeno 44 px; con un titolo lungo cresce s
   expect(size).toBe("12px");
 });
 
-test("CA-11: la striscia è un button largo 44 px (±1) con segni 6 × 6", async ({
+test("CA-11: la striscia è un button largo 44 px (±1) con barre di 8 px", async ({
   page,
 }) => {
   await openGallery(page);
@@ -282,8 +286,9 @@ test("CA-11: la striscia è un button largo 44 px (±1) con segni 6 × 6", async
   const box = await strip.boundingBox();
   expect(Math.abs(box!.width - 44)).toBeLessThanOrEqual(1);
   const mark = await tid(page, "segno-esempio").first().boundingBox();
-  expect(mark!.width).toBe(6);
-  expect(mark!.height).toBe(6);
+  // R5: 8 wide, as tall as the block of one hour (45, or 47 with a finger)
+  expect(mark!.width).toBe(8);
+  expect([41, 43]).toContain(mark!.height);
 });
 
 test("CA-12: corsie a blocchi, nomi larghi 132 px e schede alte almeno 44 px", async ({

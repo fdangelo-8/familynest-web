@@ -60,7 +60,7 @@ const WEEK_DAYS = [
   { short: "Ven", number: 12 },
 ];
 
-const HOURS = Array.from({ length: 15 }, (_, i) => `${i + 8}:00`);
+const HOURS = Array.from({ length: 24 }, (_, i) => `${i}:00`);
 
 function BalloonAndToast() {
   const toast = useToast();
@@ -131,128 +131,150 @@ function BalloonAndToast() {
   );
 }
 
+const BLOCK =
+  "blocco-orario blocco-orario--giorno blocco-orario--settimana col-1 largo-1";
+
+const at = (hour: number, hours: number, quarters = 0) =>
+  `posto ora-${hour} quarto-0 dura-${hours} dura-q-${quarters}`;
+
+const WEEKEND = [
+  {
+    name: "Sabato 13",
+    short: "sab",
+    number: 13,
+    count: 2,
+    place: "prima",
+  },
+  {
+    name: "Domenica 14",
+    short: "dom",
+    number: 14,
+    count: 1,
+    place: "seconda",
+  },
+];
+
 function WeekGrid() {
   return (
     <div
-      className="griglia-settimana griglia-settimana--strisce"
+      className="griglia-settimana griglia-settimana--computer griglia-settimana--strisce"
       data-testid="settimana-esempio"
     >
-      <div className="griglia-settimana__angolo" aria-hidden="true" />
-      {WEEK_DAYS.map((day) => (
-        <div
-          key={day.short}
-          className={`griglia-settimana__giorno${day.number === 10 ? " is-oggi" : ""}`}
-        >
-          <span className="griglia-settimana__nome">{day.short}</span>
-          <span className="griglia-settimana__numero">{day.number}</span>
-        </div>
-      ))}
-      <div className="colonna-ore" aria-hidden="true">
-        {HOURS.map((h) => (
-          <span key={h} className="colonna-ore__ora">
-            {h}
-          </span>
+      <div className="griglia-settimana__teste">
+        <div className="griglia-settimana__angolo" aria-hidden="true" />
+        {WEEK_DAYS.map((day) => (
+          <div
+            key={day.short}
+            className={`griglia-settimana__giorno${day.number === 10 ? " is-oggi" : ""}`}
+          >
+            <span className="griglia-settimana__nome">
+              {day.short.toLowerCase()}
+            </span>{" "}
+            <span className="griglia-settimana__numero">{day.number}</span>
+          </div>
         ))}
-      </div>
-      <div
-        className="griglia-settimana__colonna ore-15 persone-1"
-        data-testid="colonna-esempio"
-      >
-        <a
-          className="blocco-orario blocco-orario--giorno blocco-orario--settimana membro-salvia da-9-00 per-0-25 col-1 largo-1"
-          href="#calendario-computer"
-          data-testid="blocco-15-minuti"
-        >
-          <span className="blocco-orario__ora">9:00–9:15</span>
-          <span className="blocco-orario__titolo">Medico</span>
-        </a>
-      </div>
-      <div className="griglia-settimana__colonna ore-15 persone-1">
-        <a
-          className="blocco-orario blocco-orario--giorno blocco-orario--settimana membro-glicine da-10-00 per-1 col-1 largo-1"
-          href="#calendario-computer"
-          data-testid="blocco-titolo-lungo"
-        >
-          <span className="blocco-orario__ora">10:00–11:00</span>
-          <span className="blocco-orario__titolo">
-            Riunione di progetto con le famiglie della classe e le maestre
-          </span>
-        </a>
-      </div>
-      <div className="griglia-settimana__colonna is-oggi ore-15 persone-1">
-        <div
-          className="sovrapposti sovrapposti--settimana da-11-00 per-1 col-1 largo-1"
-          aria-hidden="true"
-        />
-        <a
-          className="blocco-orario blocco-orario--giorno blocco-orario--settimana blocco-orario--affiancato membro-pomodoro da-11-00 per-1 col-1 largo-1 parte-2-1"
-          href="#calendario-computer"
-        >
-          <span className="blocco-orario__ora">11:00</span>
-          <span className="blocco-orario__titolo">Dentista</span>
-        </a>
-        <a
-          className="blocco-orario blocco-orario--giorno blocco-orario--settimana blocco-orario--affiancato membro-cobalto da-11-00 per-1 col-1 largo-1 parte-2-2"
-          href="#calendario-computer"
-        >
-          <span className="blocco-orario__ora">11:00</span>
-          <span className="blocco-orario__titolo">Riunione di condominio</span>
-        </a>
-      </div>
-      <div className="griglia-settimana__colonna ore-15 persone-1">
-        <a
-          className="blocco-orario blocco-orario--giorno blocco-orario--settimana membro-salvia da-14-00 per-2 col-1 largo-1"
-          href="#calendario-computer"
-          aria-current="true"
-          data-testid="blocco-aperto"
-        >
-          <span className="blocco-orario__ora">14:00–16:00</span>
-          <span className="blocco-orario__titolo">Nuoto</span>
-        </a>
-      </div>
-      <div className="griglia-settimana__colonna ore-15 persone-1" />
-      {/* After Friday in the reading and Tab order; the place is in the CSS */}
-      {[
-        {
-          name: "Sabato 13",
-          short: "Sab",
-          number: 13,
-          count: 2,
-          place: "prima",
-        },
-        {
-          name: "Domenica 14",
-          short: "Dom",
-          number: 14,
-          count: 1,
-          place: "seconda",
-        },
-      ].map((day) => (
-        <button
-          key={day.short}
-          type="button"
-          className={`griglia-settimana__striscia griglia-settimana__striscia--${day.place}`}
-          data-testid="striscia-esempio"
-        >
-          <VisuallyHidden>{`${day.name}, ${day.count} ${day.count === 1 ? "impegno" : "impegni"}. Apri il fine settimana`}</VisuallyHidden>
-          <span
-            className="griglia-settimana__striscia-testa"
+        {WEEKEND.map((day) => (
+          <div
+            key={day.short}
+            className={`griglia-settimana__striscia-testa griglia-settimana__striscia-testa--${day.place}`}
             aria-hidden="true"
+            data-testid="striscia-testa-esempio"
           >
             <span className="griglia-settimana__nome">{day.short}</span>
             <span className="griglia-settimana__numero">{day.number}</span>
-          </span>
-          <span className="griglia-settimana__striscia-corpo ore-15">
+          </div>
+        ))}
+      </div>
+      <div className="griglia-settimana__ore">
+        <div className="colonna-ore" aria-hidden="true">
+          {HOURS.map((h) => (
+            <span key={h} className="colonna-ore__ora">
+              {h}
+            </span>
+          ))}
+        </div>
+        <div
+          className="griglia-settimana__colonna ore-24 persone-1"
+          data-testid="colonna-esempio"
+        >
+          <a
+            className={`${BLOCK} membro-salvia ${at(9, 0, 1)}`}
+            href="#calendario-computer"
+            data-testid="blocco-15-minuti"
+          >
+            <span className="blocco-orario__ora">9:00–9:15</span>
+            <span className="blocco-orario__titolo">Medico</span>
+          </a>
+        </div>
+        <div className="griglia-settimana__colonna ore-24 persone-1">
+          <a
+            className={`${BLOCK} membro-glicine ${at(10, 1)}`}
+            href="#calendario-computer"
+            data-testid="blocco-titolo-lungo"
+          >
+            <span className="blocco-orario__ora">10:00–11:00</span>
+            <span className="blocco-orario__titolo">
+              Riunione di progetto con le famiglie della classe e le maestre
+            </span>
+          </a>
+        </div>
+        <div className="griglia-settimana__colonna is-oggi ore-24 persone-1">
+          <div
+            className={`sovrapposti sovrapposti--settimana col-1 largo-1 ${at(11, 1)}`}
+            aria-hidden="true"
+          />
+          <a
+            className={`${BLOCK} blocco-orario--affiancato membro-pomodoro parte-2-1 ${at(11, 1)}`}
+            href="#calendario-computer"
+          >
+            <span className="blocco-orario__ora">11:00</span>
+            <span className="blocco-orario__titolo">Dentista</span>
+          </a>
+          <a
+            className={`${BLOCK} blocco-orario--affiancato membro-cobalto parte-2-2 ${at(11, 1)}`}
+            href="#calendario-computer"
+          >
+            <span className="blocco-orario__ora">11:00</span>
+            <span className="blocco-orario__titolo">
+              Riunione di condominio
+            </span>
+          </a>
+        </div>
+        <div className="griglia-settimana__colonna ore-24 persone-1">
+          <a
+            className={`${BLOCK} membro-salvia ${at(14, 2)}`}
+            href="#calendario-computer"
+            aria-current="true"
+            data-testid="blocco-aperto"
+          >
+            <span className="blocco-orario__ora">14:00–16:00</span>
+            <span className="blocco-orario__titolo">Nuoto</span>
+          </a>
+        </div>
+        <div className="griglia-settimana__colonna ore-24 persone-1" />
+        {/* After Friday in the reading and Tab order; the place is in the CSS */}
+        {WEEKEND.map((day) => (
+          <button
+            key={day.short}
+            type="button"
+            className={`griglia-settimana__striscia griglia-settimana__striscia--${day.place} ore-24`}
+            data-testid="striscia-esempio"
+          >
+            <VisuallyHidden>{`${day.name}, ${day.count} ${day.count === 1 ? "impegno" : "impegni"}. Apri il fine settimana`}</VisuallyHidden>
             <span
-              className="griglia-settimana__segno membro-pomodoro da-10-00"
+              className={`griglia-settimana__segno griglia-settimana__segno--1 membro-pomodoro ${at(10, 1)}`}
+              aria-hidden="true"
               data-testid="segno-esempio"
             />
             {day.count > 1 ? (
-              <span className="griglia-settimana__segno membro-cobalto da-15-00" />
+              <span
+                className={`griglia-settimana__segno griglia-settimana__segno--1 membro-cobalto ${at(15, 1)}`}
+                aria-hidden="true"
+              />
             ) : null}
-          </span>
-        </button>
-      ))}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
@@ -275,8 +297,12 @@ function Lanes() {
                 scope="col"
                 className={`corsie__giorno${day.number === 10 ? " is-oggi" : ""}`}
               >
-                <span className="corsie__giorno-nome">{day.short}</span>{" "}
-                <span className="corsie__giorno-numero">{day.number}</span>
+                <span className="corsie__giorno-riga">
+                  <span className="corsie__giorno-nome">
+                    {day.short.toLowerCase()}
+                  </span>{" "}
+                  <span className="corsie__giorno-numero">{day.number}</span>
+                </span>
               </th>
             ))}
           </tr>

@@ -201,3 +201,7 @@ Costruiti il 20/12/2026 su `shared/liste-desideri-865` (`docs/specifiche/548-lis
 ## `SystemPage` a due metà, link scaduto (#556)
 
 27/12/2026, `shared/pagine-sistema-a23`. `SystemPage halves`, `AccessScene` esportata da `AccessFrame.tsx`, sezione «PAGINE DI SISTEMA · LINK SCADUTO» in `components.css`, galleria `link-scaduto*` con le due metà. Nessun token nuovo.
+
+## Calendario su computer (#671)
+
+28/12/2026, `shared/calendario-computer`. Componente `Menu`; pagine in `src/components/calendario-computer/`; pezzi #796 aggiornati (testa dei giorni, strisce in due pezzi con barre da 8, teste delle corsie, ore 00–24) e galleria con la stessa struttura. Token nuovi: `--size-cerchio-giorno` (28), `--size-riquadro-vuoto` (360).
