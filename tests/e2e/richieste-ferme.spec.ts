@@ -15,6 +15,7 @@ import {
   test,
   type CasaNest,
 } from "../fixtures/impegni";
+import { closeStarterList } from "../fixtures/oggi";
 import { waitHydrated } from "../fixtures/profilo";
 import { palette } from "../fixtures/ricerca";
 
@@ -296,11 +297,22 @@ for (const withEvents of [false, true]) {
     baseURL,
     casa,
   }) => {
+    // With the starter list open the empty day has no button to tomorrow.
+    await closeStarterList(casa, "Marco");
     if (withEvents) await seedTodayAndTomorrow(page, casa);
     await casa.signIn(page, baseURL, "Marco");
     const fromLoad = listen(page);
     await openSearchByAddress(page);
-    if (withEvents) await expectTogetherRow(page);
+    if (withEvents) {
+      await expectTogetherRow(page);
+    } else {
+      // The button of the empty day, the other link to a day (tomorrow).
+      await expect(page.locator("a.giornata-vuota__azione")).toHaveAttribute(
+        "href",
+        `/calendario/giorno?giorno=${addDays(romeDay(), 1)}`,
+        { timeout: 20_000 },
+      );
+    }
     await expectQuiet(page, `ricerca ${nestName}`);
     fromLoad.stop();
 

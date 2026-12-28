@@ -72,19 +72,16 @@ function Count({
   count,
   forms,
   href,
-  prefetch,
 }: {
   count: number;
   forms: { zero: string; one: string; other: string };
   href: string;
-  prefetch?: boolean;
 }) {
   const zero = count === 0;
   return (
     <li>
       <Link
         href={href}
-        prefetch={prefetch}
         className={zero ? "conti__conto conti__conto--zero" : "conti__conto"}
       >
         {zero ? null : <span className="conti__numero">{count}</span>}
@@ -103,8 +100,6 @@ export function Counts({ events, todos, shopping, todayKey }: CountsProps) {
         count={events}
         forms={it.countEvents}
         href={`/calendario/giorno?giorno=${todayKey}`}
-        // Containment (#1136): seen looping under the search palette.
-        prefetch={false}
       />
       <Count count={todos} forms={it.countTodos} href="/casa/da-fare" />
       <Count count={shopping} forms={it.countShopping} href="/casa/spesa" />
@@ -116,13 +111,7 @@ export function Counts({ events, todos, shopping, todayKey }: CountsProps) {
 
 function TogetherRowView({ row }: { row: TogetherRow }) {
   return (
-    // Containment (#1136): under `/ricerca` and `/aggiungi` the prefetch of this
-    // address of the week was repeated without end. Cause not explained.
-    <Link
-      href={row.href}
-      prefetch={false}
-      className="riga-impegno riga-impegno--insieme"
-    >
+    <Link href={row.href} className="riga-impegno riga-impegno--insieme">
       <span className="riga-impegno__ora">{row.time}</span>
       <span className="riga-impegno__testo">
         <span className="riga-impegno__titolo">{it.together}</span>
