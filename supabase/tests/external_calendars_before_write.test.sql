@@ -101,7 +101,7 @@ select results_eq(
   '#545 §7 point 4: four calendars, names normalised, every one «Solo in entrata» and «Occupato», no choice'
 );
 select results_eq(
-  $$ select c.conname::text, c.convalidated from pg_constraint c
+  $$ select c.conname::text collate "default", c.convalidated from pg_constraint c
      where c.conrelid = 'public.external_calendars'::regclass
        and c.conname in ('external_calendars_direction_incoming', 'external_calendars_no_new_events_target')
      order by c.conname $$,
