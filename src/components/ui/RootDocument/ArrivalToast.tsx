@@ -7,7 +7,6 @@ import {
 } from "@/components/ui/Toast/ToastProvider";
 import { takeArrivalToast, type ArrivalToastKind } from "@/lib/arrival-toast";
 import { it } from "@/lib/i18n/messages/it";
-import { createClient } from "@/lib/supabase/client";
 
 /**
  * The text of each toast. «Nuova password salvata» says with which account the
@@ -22,6 +21,9 @@ async function build(kind: ArrivalToastKind): Promise<ToastOptions> {
   };
   if (kind !== "password-saved") return options;
   try {
+    // Loaded only when needed: the layouts that show a toast do not carry the
+    // client, and a browser that blocks its storage cannot break them.
+    const { createClient } = await import("@/lib/supabase/client");
     const { data } = await createClient().auth.getSession();
     const email = data.session?.user.email;
     if (email) return { ...options, emphasis: email, after: "." };
