@@ -756,18 +756,21 @@ Nessun colore nuovo: il quadrato «niente scuola» usa `--color-scelta-tenue` (m
 
 Definiti dal designer il 28/12/2026 in `docs/specifiche/554-primo-avvio-grafica.md` §13, misurati su `telefono/avvio/pronto` e `stiamo-preparando-la-casa` e presi dalle note di Fable. **Li porta nel codice la PR `shared/primo-avvio`** (`globals.css` e `docs/agenti/design/token.css`, una volta in `:root`: uguali nei due temi).
 
-| Variabile                       | Valore   | Uso                                                                   |
-| ------------------------------- | -------- | --------------------------------------------------------------------- |
-| `--size-tetto-pronto-larghezza` | `279px`  | arco di Pronto (`HouseArch size="pronto"`)                            |
-| `--size-tetto-pronto-altezza`   | `225px`  | arco di Pronto                                                        |
-| `--size-tetto-attesa-larghezza` | `126px`  | arco di «Stiamo preparando la casa» (`size="attesa"`)                 |
-| `--size-tetto-attesa-altezza`   | `100px`  | arco di «Stiamo preparando la casa»                                   |
-| `--size-avatar-tetto-s`         | `60px`   | adesivo di figli e animali sotto il tetto; tutti nella forma compatta |
-| `--text-avatar-tetto-s-size`    | `22px`   | iniziale dell'adesivo da 60 (in px come le altre iniziali, #313)      |
-| `--durata-tetto-attesa`         | `2800ms` | un giro dell'arco che si disegna e si cancella                        |
-| `--durata-tetto-disegno`        | `1400ms` | l'arco di Pronto che si disegna                                       |
-| `--durata-adesivo`              | `700ms`  | entrata di un adesivo                                                 |
-| `--passo-adesivo`               | `260ms`  | distanza tra l'entrata di due adesivi                                 |
-| `--durata-tetto-scena`          | `400ms`  | scena del computer che passa dalla sera al giorno (Pronto)            |
+| Variabile                         | Valore   | Uso                                                                   |
+| --------------------------------- | -------- | --------------------------------------------------------------------- |
+| `--size-tetto-pronto-larghezza`   | `279px`  | arco di Pronto (`HouseArch size="pronto"`)                            |
+| `--size-tetto-pronto-altezza`     | `225px`  | arco di Pronto                                                        |
+| `--size-tetto-attesa-larghezza`   | `126px`  | arco di «Stiamo preparando la casa» (`size="attesa"`)                 |
+| `--size-tetto-attesa-altezza`     | `100px`  | arco di «Stiamo preparando la casa»                                   |
+| `--size-avatar-tetto-s`           | `60px`   | adesivo di figli e animali sotto il tetto; tutti nella forma compatta |
+| `--text-avatar-tetto-s-size`      | `22px`   | iniziale dell'adesivo da 60 (in px come le altre iniziali, #313)      |
+| `--durata-tetto-attesa`           | `2800ms` | un giro dell'arco che si disegna e si cancella                        |
+| `--durata-tetto-disegno`          | `1400ms` | l'arco di Pronto che si disegna                                       |
+| `--durata-adesivo`                | `700ms`  | entrata di un adesivo                                                 |
+| `--passo-adesivo`                 | `260ms`  | distanza tra l'entrata di due adesivi                                 |
+| `--durata-tetto-scena`            | `400ms`  | scena del computer che passa dalla sera al giorno (Pronto)            |
+| `--inclinazione-adesivo-sinistra` | `-4deg`  | adesivi del tetto in posizione 1, 4, 6, 9                             |
+| `--inclinazione-adesivo-destra`   | `4deg`   | adesivi del tetto in posizione 2, 7                                   |
+| `--inclinazione-adesivo-lieve`    | `3deg`   | adesivi del tetto in posizione 5, 10                                  |
 
-Nessun colore nuovo.
+Nessun colore nuovo. Il titolo di Pronto sul telefono usa `--text-titolo-entrata-*` (36/40, il token più vicino ai 35 px della tavola).

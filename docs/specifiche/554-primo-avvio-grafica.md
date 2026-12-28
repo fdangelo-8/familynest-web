@@ -15,16 +15,17 @@ Designer, 28/12/2026. Qui c'è solo quello che le tavole non dicono. Comportamen
 
 ## 1. Differenze dichiarate rispetto alle tavole
 
-1. **Codice QR e numero (passo 4):** tolti (#618, #677, R§5). Al loro posto la riga «Il link vale 7 giorni.» (§6.1).
-2. **Spiegazione del passo 2:** la tavola ha un segno spurio «‖» sopra il testo e un'interlinea di 19 px fuori scala. Si usa lo stile del testo sotto il titolo del passo 4 (17/25, `--color-inchiostro-2`), lo stesso in tutti i passi.
+1. **Codice QR e numero (passo 4):** tolti (#618, #677, R§5). Al loro posto la riga «Il link vale 7 giorni.» (§6.1), solo testo: nessuna icona, perché non c'è né nella tavola né nella decisione 3.
+2. **Spiegazione del passo 2:** la tavola ha un segno spurio «‖» sopra il testo, un'interlinea di 19 px fuori scala e il testo in inchiostro. Si usa lo stile del testo sotto il titolo del passo 4 (17/25, `--color-inchiostro-2`), lo stesso in tutti i passi: cambiano quindi anche misura e colore.
 3. **Pulsante «Continua» spento (passo 1):** la tavola lo disegna con fondo grigio e testo grigio, non trasparente. Si segue la tavola (§2.1), come l'eccezione già approvata di `.foglio--scadenza`.
-4. **Segni di Google e Outlook:** la tavola usa glifi che lo sprite non ha. Fino all'arrivo dei marchi ufficiali come file dell'app (regola di A20, `553-accesso-grafica.md` §1.4) le due righe hanno l'icona `calendar`. Nessun segno inventato.
+4. **Segni di Google e Outlook:** le righe usano le icone lineari `google` e `outlook` definite da A12 (`545-calendari-collegati-grafica.md` §6, P1 in `componenti.md`), disegnate anche su `sc1-08`. Le porta la PR `shared/calendari-collegati`: se A21 parte prima che sia unita, le due righe hanno per il momento l'icona `calendar`, senza inventare altri segni.
 5. **«Collegato»:** la tavola del Passo 5 lo scrive in inchiostro; vale `ConnectRow` così com'è (`--color-ok`, tavola `scelte-p7/sc1-09`, passo più recente).
 6. **Segno del link nel messaggio (passo 4):** la tavola lo mette in linea dopo l'ultima parola. In un'area di testo non si può: sta sotto il testo, dentro il riquadro del campo, allineato a sinistra (§6.2).
-7. **Arco di Pronto:** è lo stesso disegno del tetto di A22 ingrandito del 15 % (279 × 225, filo 9); l'arco dell'attesa è un disegno più piccolo con il filo di 8 (126 × 100). Figli e animali hanno adesivi da 60, gli adulti da 84. Sono le misure delle tavole (§8).
+7. **Arco di Pronto:** è lo stesso disegno del tetto di A22 ingrandito del 15 % (279 × 225, filo 9); l'arco dell'attesa è un disegno più piccolo con il filo di 8 (126 × 100). Figli e animali hanno adesivi da 60, gli adulti da 84, e gli adesivi sono inclinati di pochi gradi come nella tavola (§8.3). Sono le misure delle tavole (§8).
 8. **Computer, testi:** le tavole 04–09 hanno testi propri (titolo «Chi c'è in casa?» sovrapposto alle tacche, «Continua senza», «Salta per ora», la mail, la lista fissa di Pronto con «Abbiamo messo il calendario…»). Valgono i testi del telefono (una sola fonte in `it.ts`, CA-i18n) nella disposizione delle tavole. Le frasi della scena sono quelle delle tavole (§10.2).
 9. **Computer, passo 2:** la tavola ha righe con pallino 24 alte 91. Si usa la riga persona di «Il tuo Nest» (`ListRow avatar`, pallino 40, righe da 72): stessa forma in tutto il Nest, e dieci persone stanno in 720 px invece di 910. «Cambia» c'è su tutte le righe, anche su «Tu» (sul telefono si tocca anche il proprio volto, R§3).
-10. **Computer, Pronto:** la tavola 09 non ha l'arco né gli adesivi e mostra tre righe con la spunta. Si segue la tavola per la disposizione (scena del giorno a sinistra, modulo a destra), con i fatti veri del requisito (§9.3).
+10. **Computer, Pronto:** la tavola 09 non ha l'arco né gli adesivi e mostra tre righe con la spunta. Si segue la tavola per la disposizione (scena del giorno a sinistra, modulo a destra), con i fatti veri del requisito (§9.3). Per il tester: i cinque adesivi di CA-25 si verificano a 390.
+11. **Titolo di Pronto:** sulla tavola la «C» di «Casa Bianchi è pronta.» è alta 24,5 px contro i 21 di «Chi vive con te?» (30 px), cioè circa 35 px. Non c'è un token da 35: si usa il più vicino, `--text-titolo-entrata-*` (36/40, la frase dell'entrata sul telefono, anche lei su fondo notte), con `--text-titolo-pagina-tracking`. Residuo di 1 px di corpo: sulla tavola il titolo è largo 327 px, a 36 arriva a circa 336 e sta ancora su una riga in 342. Al computer (§9.3) il titolo resta `--text-titolo-pagina-*`, come nella tavola 09.
 
 ## 2. Struttura comune dei quattro passi (telefono: fino a 899 px, e sotto 600 px di altezza)
 
@@ -87,8 +88,8 @@ Solo nel piede dei passi (`.passo-avvio__piede .btn-primary[aria-disabled="true"
 ### 5.1 Telefono
 
 - Barra con «Più tardi» (`Button variant="link"`, 600 `--text-controllo-*`, area 44, allineato a destra) finché nessun calendario è collegato.
-- `ConnectList` con due `ConnectRow`, «Google Calendar» poi «Outlook», icona `calendar` (differenza 4), `--space-3` sotto il titolo; filo `--color-filo` tra le righe e sotto l'ultima.
-- Promesse: `ul` di due righe non toccabili, `--space-6` sotto il filo. Icona 24 nuda `--color-inchiostro` (`eye-off`, `settings`), testo a `--space-5` dall'icona (x = 68); titolo 400 `--text-controllo-*` `--color-inchiostro`; riga sotto 400 `--text-piccolo-*` `--color-inchiostro-2`; `--space-6` tra le due.
+- `ConnectList` con due `ConnectRow`, «Google Calendar» poi «Outlook», icone `google` e `outlook` (differenza 4), `--space-3` sotto il titolo; filo `--color-filo` tra le righe e sotto l'ultima.
+- Promesse: `List flush lines={false}` di A12 (P2, righe ferme senza filo, `padding-block` `--space-3`: `--space-6` tra le due righe, come nella tavola), `--space-3` sotto il filo, quindi il primo testo a `--space-6` dal filo. Icona 24 nuda `--color-inchiostro` (`eye-off`, `settings`), testo a `--space-5` dall'icona (x = 68); titolo 400 `--text-controllo-*` `--color-inchiostro`; riga sotto 400 `--text-piccolo-*` `--color-inchiostro-2`.
 - Piede: «Continua senza calendario» `Button` secondario; con un calendario collegato «Continua» primario.
 
 ### 5.2 Stati
@@ -98,7 +99,7 @@ Solo nel piede dei passi (`.passo-avvio__piede .btn-primary[aria-disabled="true"
 - **Ritorno dal fornitore, prima sincronizzazione:** su quella riga «Collegato» a destra (la spunta entra in 200 ms) e, sotto il nome, una barra `Skeleton` alta 14 e larga 160 al posto della riga, fino a 10 s; `aria-busy` sulla riga e testo nascosto «Caricamento in corso». «Più tardi» sparisce subito; il pulsante è già «Continua».
 - **Collegato:** tavola `calendario-collegato`: il conto va a capo e la riga cresce. Oltre 10 s o lettura non riuscita: la riga di prima (R).
 - **Errore:** tavola `collegamento-non-riuscito`: `Alert` d'errore 2.0 in cima alla lista (`ConnectList errorText`, `role="alert"`, fuoco sull'avviso al ritorno), pillola «Riprova». «Continua senza calendario» resta attivo.
-- **Senza rete:** avviso senza rete in cima («Sei offline…» di oggi, icona `wifi-off`, senza «Riprova»), pillole disabilitate.
+- **Senza rete:** avviso senza rete in cima («Sei offline…» di oggi, icona `wifi-off`, senza «Riprova»), righe `ConnectRow inactive` (A12, P6: pillola `aria-disabled`, il tocco non fa niente, la riga resta raggiungibile).
 - **Account di lavoro da approvare, fornitori non configurati:** `Alert` d'errore in cima con i testi di oggi.
 - **Chi entra con un invito:** due tacche («Passo 2 di 2», A22 §3.5), il resto uguale.
 - **Caricamento:** barra vera; scheletri di sopratitolo, titolo, due righe (cerchio 24, due barre, pillola 88 × 36) e due promesse (cerchio 24 e due barre).
@@ -109,7 +110,7 @@ Solo nel piede dei passi (`.passo-avvio__piede .btn-primary[aria-disabled="true"
 ### 6.1 Telefono
 
 - Sopratitolo «Ultimo passo», `h1` «Invita Laura», testo sotto il titolo (§2).
-- «Il link vale 7 giorni.»: `p` 400 `--text-piccolo-*`, `--color-inchiostro-2`, `--space-3` sotto il testo, con l'icona `clock` 16 decorativa a sinistra (`--space-2`). Prende il posto del riquadro del codice.
+- «Il link vale 7 giorni.»: `p` 400 `--text-piccolo-*`, `--color-inchiostro-2`, `--space-3` sotto il testo, senza icona. Prende il posto del riquadro del codice.
 - Piede: «Manda il link a Laura» primario; sotto, a `--space-5`, «Lo faccio dopo» `Button variant="link"` centrato, area 44. Dopo «Condividi» o «Copia il link»: «Continua» primario e «Manda di nuovo il link» (tavola `link-copiato`).
 
 ### 6.2 Foglio «Manda il link a Laura»
@@ -167,13 +168,20 @@ Estende il componente di A22 (`.tetto-casa`, 555 §2.2). Solo dentro `.tema-nott
 - **Tavola** (1–2 adulti e 0–4 figli e animali): prima fila gli adulti da `--size-avatar-tetto` (84, iniziale 700 `--text-avatar-xl-size`), `gap` `--space-0`; seconda fila figli e animali da `--size-avatar-tetto-s` (60, iniziale 700 `--text-avatar-tetto-s-size`), `gap` `--space-half`. Tra le file `calc(var(--space-2) + var(--space-half))` (10). Area dei posti `inset-block: calc(var(--space-12) + var(--space-half)) var(--space-5)` (da 50 a 204 dall'alto).
 - **Compatta** (`.tetto-casa--fitta`, con 3 adulti o più, oppure 5 figli e animali o più): tutti da 60, prima gli adulti poi figli e animali, file da 3, 4, 3; `gap` `--space-half` nella fila e tra le file; area `inset-block: var(--space-10) var(--space-0)` (da 40 a 225).
 - Con una sola fila la fila sta al centro dell'area. Verificato sul disegno: con 2 adulti da 84 e 4 piccoli, e con 3 + 4 + 3 da 60, nessun adesivo tocca il filo dell'arco (margine minimo 10); tre adulti da 84 lo toccherebbero, per questo passano alla compatta. Filo bianco e ombra come oggi, anche da 60.
+- **Inclinazione** (tutte le forme con persone, entrambe le disposizioni). Misurata sulle aste delle iniziali della tavola: M −4,9°, L +4,4°, T −4,2°, B +3,9°; la S non ha aste dritte e sembra diritta. Ogni adesivo, disco e iniziale insieme, ruota secondo la sua posizione `data-ordine`, con la proprietà `rotate` (non `transform`, così l'entrata con `translate` non la cancella):
+
+  | `data-ordine` | 1                                 | 2                               | 3      | 4                                 | 5                              | 6      | 7      | 8      | 9      | 10     |
+  | ------------- | --------------------------------- | ------------------------------- | ------ | --------------------------------- | ------------------------------ | ------ | ------ | ------ | ------ | ------ |
+  | `rotate`      | `--inclinazione-adesivo-sinistra` | `--inclinazione-adesivo-destra` | `0deg` | `--inclinazione-adesivo-sinistra` | `--inclinazione-adesivo-lieve` | come 1 | come 2 | come 3 | come 4 | come 5 |
+
+  Token (§13): `--inclinazione-adesivo-sinistra` −4deg, `--inclinazione-adesivo-destra` 4deg, `--inclinazione-adesivo-lieve` 3deg (`0deg` è tra le eccezioni ammesse, come `0`). L'inclinazione resta anche con il movimento ridotto e dopo il salto: fa parte del disegno, non del movimento. Il tratteggio dell'adesivo in attesa ruota con lui. Anche la tavola di A22 (`marco-ti-aspetta`) inclina la M di circa −5°, che la specifica 555 non dice: la regola vale quindi anche per la forma `invito` (il primo adesivo a −4°, il posto vuoto tratteggiato non ruota). È un cambio visibile ad A22: i suoi riferimenti visivi si rigenerano nella PR `shared/primo-avvio`.
 
 ### 8.4 Movimenti (`motion`)
 
 Curva unica `--curva` (nota di Fable: «sempre con la stessa curva»). Token nuovi in §13.
 
 - **`attesa`:** `stroke-dasharray: 101`; `stroke-dashoffset` 0 % → 101 (vuoto), 45 % → 0 (intero), 55 % → 0, 100 % → −101 (si cancella dal capo da cui è partito). Durata `--durata-tetto-attesa` (2800), infinita.
-- **`pronto`:** arco da 101 a 0 in `--durata-tetto-disegno` (1400). Poi gli adesivi uno alla volta, nell'ordine del DOM: opacità da 0 a 1 e `translateY(var(--space-2))` → 0 in `--durata-adesivo` (700); l'adesivo _n_ (da 0) parte a `--durata-tetto-disegno + n × --passo-adesivo` (260). Il ritardo viene da `data-ordine="1"` … `"10"` (dieci regole nel CSS, niente `style=`).
+- **`pronto`:** arco da 101 a 0 in `--durata-tetto-disegno` (1400). Poi gli adesivi uno alla volta, nell'ordine del DOM: opacità da 0 a 1 e `translate: 0 var(--space-2)` → `0 0` in `--durata-adesivo` (700; proprietà `translate`, così l'inclinazione di §8.3 resta ferma); l'adesivo _n_ (da 0) parte a `--durata-tetto-disegno + n × --passo-adesivo` (260). Il ritardo viene da `data-ordine="1"` … `"10"` (dieci regole nel CSS, niente `style=`).
 - **Movimento ridotto:** `attesa` ferma, arco intero; `pronto` senza animazioni nel componente (l'entrata la fa la pagina, §9.2).
 - `motion="none"` (predefinito, A22): come oggi.
 
@@ -184,8 +192,8 @@ Curva unica `--curva` (nota di Fable: «sempre con la stessa curva»). Token nuo
 Pagina `.tema-notte`, fondo `--color-notte`, colonna con margini 24.
 
 - **Arco:** `HouseArch size="pronto" motion="pronto"`, centrato, cima a `calc(var(--space-16) + var(--space-12) + var(--space-half) + var(--area-sicura-alto))` (114).
-- **Titolo `h1`:** `--space-8` sotto l'arco. 700 `--text-titolo-pagina-*`, `--color-latte` (15,11:1), a sinistra.
-- **Fatti:** `ul.fatti-pronto`, `calc(var(--space-6) + var(--space-1))` (28) sotto il titolo. Ogni `li`: griglia `var(--size-icona-l) minmax(0, 1fr)`, `column-gap: calc(var(--space-3) + var(--space-half))` (14), `padding-block: var(--space-4)`, testo 400 `--text-controllo-*` `--color-latte`; icona 24 nuda `--color-logo-b-notte` (8,67:1), `aria-hidden`: `calendar` (impegni), `user-plus` (inviti), `sparkles` (spesa). Filo `--border-sottile` `--color-notte-filo` tra i fatti (decorativo), non dopo l'ultimo.
+- **Titolo `h1`:** `--space-8` sotto l'arco. 700 `--text-titolo-entrata-size` / `--text-titolo-entrata-line` (36/40), tracking `--text-titolo-pagina-tracking` (differenza 11), `--color-latte` (15,11:1), a sinistra. Con un nome lungo va a capo.
+- **Fatti:** `ul.fatti-pronto`, `--space-6` sotto la riga da 40 del titolo (con il titolo da 36 lo spazio passa da 28 a 24: la prima riga dei fatti resta dove la mette la tavola, residuo 2). Ogni `li`: griglia `var(--size-icona-l) minmax(0, 1fr)`, `column-gap: calc(var(--space-3) + var(--space-half))` (14), `padding-block: var(--space-4)`, testo 400 `--text-controllo-*` `--color-latte`; icona 24 nuda `--color-logo-b-notte` (8,67:1), `aria-hidden`: `calendar` (impegni), `user-plus` (inviti), `sparkles` (spesa). Filo `--border-sottile` `--color-notte-filo` tra i fatti (decorativo), non dopo l'ultimo.
 - **Pulsante:** «Vai a Oggi», `Button onNight` primario a tutta larghezza, in fondo (`margin-block-start: auto`, almeno `--space-6` sopra), `calc(var(--space-8) + var(--area-sicura-basso))` dal fondo. Non fisso.
 - Con un solo fatto (CA-26) titolo e fatto restano dove sono, il pulsante resta in fondo.
 
@@ -265,7 +273,7 @@ Disegno `span.cerchi-casa`, in riga e allineato in basso (`align-items: end`); o
 
 ### 11.2 `HouseArch`
 
-Props nuove `size` (§8.1), `people[].pending` (§8.2), `people[].kind` (§8.3), `motion` (§8.4). Galleria: «Tetto · attesa», «Tetto · Pronto» (Marco, Laura in attesa, Sofia, Tommaso, Biscotto) e «Tetto · Pronto, dieci persone», ognuno con «Rivedi il movimento».
+Props nuove `size` (§8.1), `people[].pending` (§8.2), `people[].kind` (§8.3), `motion` (§8.4); inclinazione degli adesivi per posizione (§8.3), senza prop. Galleria: «Tetto · attesa», «Tetto · Pronto» (Marco, Laura in attesa, Sofia, Tommaso, Biscotto) e «Tetto · Pronto, dieci persone», ognuno con «Rivedi il movimento».
 
 ### 11.3 `FaceGrid addLine`
 
@@ -298,21 +306,24 @@ Tutti in `it.ts` (CA-i18n).
 
 Uguali nei due temi (`:root`, una volta), in `globals.css` e `docs/agenti/design/token.css` nella PR `shared/primo-avvio`; elenco anche in `riferimento/token.md`.
 
-| Variabile                       | Valore   | Uso                                                                   |
-| ------------------------------- | -------- | --------------------------------------------------------------------- |
-| `--size-tetto-pronto-larghezza` | `279px`  | arco di Pronto (`HouseArch size="pronto"`)                            |
-| `--size-tetto-pronto-altezza`   | `225px`  | arco di Pronto                                                        |
-| `--size-tetto-attesa-larghezza` | `126px`  | arco di «Stiamo preparando la casa» (`size="attesa"`)                 |
-| `--size-tetto-attesa-altezza`   | `100px`  | arco di «Stiamo preparando la casa»                                   |
-| `--size-avatar-tetto-s`         | `60px`   | adesivo di figli e animali sotto il tetto; tutti nella forma compatta |
-| `--text-avatar-tetto-s-size`    | `22px`   | iniziale dell'adesivo da 60 (in px come le altre iniziali, #313)      |
-| `--durata-tetto-attesa`         | `2800ms` | un giro dell'arco che si disegna e si cancella                        |
-| `--durata-tetto-disegno`        | `1400ms` | l'arco di Pronto che si disegna                                       |
-| `--durata-adesivo`              | `700ms`  | entrata di un adesivo                                                 |
-| `--passo-adesivo`               | `260ms`  | distanza tra l'entrata di due adesivi                                 |
-| `--durata-tetto-scena`          | `400ms`  | scena del computer che passa dalla sera al giorno (Pronto)            |
+| Variabile                         | Valore   | Uso                                                                   |
+| --------------------------------- | -------- | --------------------------------------------------------------------- |
+| `--size-tetto-pronto-larghezza`   | `279px`  | arco di Pronto (`HouseArch size="pronto"`)                            |
+| `--size-tetto-pronto-altezza`     | `225px`  | arco di Pronto                                                        |
+| `--size-tetto-attesa-larghezza`   | `126px`  | arco di «Stiamo preparando la casa» (`size="attesa"`)                 |
+| `--size-tetto-attesa-altezza`     | `100px`  | arco di «Stiamo preparando la casa»                                   |
+| `--size-avatar-tetto-s`           | `60px`   | adesivo di figli e animali sotto il tetto; tutti nella forma compatta |
+| `--text-avatar-tetto-s-size`      | `22px`   | iniziale dell'adesivo da 60 (in px come le altre iniziali, #313)      |
+| `--durata-tetto-attesa`           | `2800ms` | un giro dell'arco che si disegna e si cancella                        |
+| `--durata-tetto-disegno`          | `1400ms` | l'arco di Pronto che si disegna                                       |
+| `--durata-adesivo`                | `700ms`  | entrata di un adesivo                                                 |
+| `--passo-adesivo`                 | `260ms`  | distanza tra l'entrata di due adesivi                                 |
+| `--durata-tetto-scena`            | `400ms`  | scena del computer che passa dalla sera al giorno (Pronto)            |
+| `--inclinazione-adesivo-sinistra` | `-4deg`  | adesivi del tetto in posizione 1, 4, 6, 9 (§8.3)                      |
+| `--inclinazione-adesivo-destra`   | `4deg`   | adesivi del tetto in posizione 2, 7                                   |
+| `--inclinazione-adesivo-lieve`    | `3deg`   | adesivi del tetto in posizione 5, 10                                  |
 
-Nessun colore nuovo.
+Nessun colore nuovo. Il titolo di Pronto usa token esistenti (`--text-titolo-entrata-*`, differenza 11).
 
 ## 14. Primo Oggi: la lista di partenza
 
@@ -363,4 +374,4 @@ Il disegno è quello di A1 (`StarterList`, classi `.lista-ingresso*`, `og1-10`).
 
 ## 17. Richieste condivise
 
-Tutte nella PR della pagina su `shared/primo-avvio` (servono solo ad A21): token §13; `ChoiceGroup figure`; `HouseArch` `size`, `pending`, `kind`, `motion`; `FaceGrid addLine`; `AccessScene time="giorno"`; `shareOrCopy` con testo. Voci in `riferimento/componenti.md` (sezione «Primo avvio 2.0 (#554, A21)») e `riferimento/token.md`. Nessuna icona nuova: `calendar`, `user-plus`, `sparkles`, `eye-off`, `settings`, `share`, `link`, `clock`, `plus`, `check`, `circle-alert`, `wifi-off` sono nello sprite.
+Tutte nella PR della pagina su `shared/primo-avvio` (servono solo ad A21): token §13; `ChoiceGroup figure`; `HouseArch` `size`, `pending`, `kind`, `motion` e inclinazione; `FaceGrid addLine`; `AccessScene time="giorno"`; `shareOrCopy` con testo. Voci in `riferimento/componenti.md` (sezione «Primo avvio 2.0 (#554, A21)») e `riferimento/token.md`. Da A12 (PR `shared/calendari-collegati`, #545): icone `google` e `outlook`, `List flush lines={false}`, `ConnectRow inactive`. Nessuna icona nuova di A21: `calendar`, `user-plus`, `sparkles`, `eye-off`, `settings`, `share`, `link`, `plus`, `check`, `circle-alert`, `wifi-off` sono nello sprite.
