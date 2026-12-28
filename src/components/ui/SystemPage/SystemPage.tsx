@@ -22,7 +22,12 @@ export type SystemPageAction = {
 };
 
 /** The second action: always a link, underlined, under the main action. */
-export type SystemPageLink = { label: string; href: string };
+export type SystemPageLink = {
+  label: string;
+  href: string;
+  /** `false` when the address changes something just by being asked for */
+  prefetch?: false;
+};
 
 export type SystemPageProps = {
   /** Small line before the title (a `p`, not a heading) */
@@ -137,6 +142,7 @@ export function SystemPage({
               <Button
                 variant="link"
                 href={secondary.href}
+                prefetch={secondary.prefetch}
                 className="pagina-sistema__seconda"
               >
                 {secondary.label}

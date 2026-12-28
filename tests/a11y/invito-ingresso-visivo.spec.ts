@@ -400,7 +400,7 @@ test.describe("invito · il tuo colore (08) · accessibilità", () => {
     await expectNoBlocking(page);
   });
 
-  test("colore preso: avviso role alert, fuoco sul colore, axe", async ({
+  test("colore preso: avviso role alert, fuoco su «Continua», axe", async ({
     page,
     baseURL,
   }) => {
