@@ -156,7 +156,7 @@ test.describe("messaggio", () => {
     await page.route("**/rest/v1/**", (route) =>
       route.abort("internetdisconnected"),
     );
-    await openMessage(page);
+    await send(page).click();
     // The reading of the Nest retries by itself (1, 2 and 4 s) before it
     // gives up: the criterion sets no time.
     await expect(window_(page)).toContainText(
