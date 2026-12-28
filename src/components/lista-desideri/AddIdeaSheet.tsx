@@ -248,6 +248,7 @@ export function AddIdeaSheet({
           <TextField
             id={priceId}
             label={it.fieldPrice}
+            suffix={it.fieldPriceSuffix}
             inputMode="decimal"
             autoComplete="off"
             value={price}

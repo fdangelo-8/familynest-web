@@ -205,3 +205,7 @@ Costruiti il 20/12/2026 su `shared/liste-desideri-865` (`docs/specifiche/548-lis
 ## Foglio «Condividi» delle Liste desideri (#1013)
 
 28/12/2026, `shared/liste-condividi`. Prop in più: `Toggle inactive`, `ListRow saving` (righe ferme), `SheetFooter cancelLoading` e `cancelInactive`, `openMail` in `src/lib/share.ts`. `ShareSheet` in `components/lista-desideri/` al posto del blocco scuro del link e della conferma «Disattiva il link». Sezione «LISTE DESIDERI · foglio «Condividi»» in coda a `components.css`. Nessun token nuovo.
+
+## Campo con unità in fondo (#1014)
+
+28/12/2026, `shared/campo-suffisso-1014`. `TextField suffix` (solo campo a una riga): `.campo__scatola--suffisso` e `.campo__suffisso` (400 `--text-controllo-*`, `--color-inchiostro-2`), sezione «CAMPI · unità in fondo alla scatola» in coda a `components.css`. Usato in «Costa circa» di «Nuova idea» con «€». Galleria `?campo-suffisso=1`. Nessun token nuovo.
