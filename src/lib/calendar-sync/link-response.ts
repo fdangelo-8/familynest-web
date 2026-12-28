@@ -45,17 +45,22 @@ export function redirectToProvider(
 /**
  * Back to the page the user started from, at the clean address of the
  * destination (no parameter), with the result in its own short cookie and the
- * cookie of `state` deleted.
+ * cookie of `state` deleted. A new account linked from «Calendari collegati»
+ * arrives on its own page (A12, #545): `accountId` is the uuid of FamilyNest's
+ * row, not a datum of the person.
  */
 export function redirectToDestination(
   origin: string,
   destination: LinkDestination,
   provider: string,
   result: LinkResult,
+  accountId?: string,
 ): NextResponse {
-  const response = hardened(
-    NextResponse.redirect(new URL(LINK_DESTINATIONS[destination], origin), 303),
-  );
+  const path =
+    accountId && destination === "page" && result === "linked"
+      ? `${LINK_DESTINATIONS.page}/account/${accountId}`
+      : LINK_DESTINATIONS[destination];
+  const response = hardened(NextResponse.redirect(new URL(path, origin), 303));
   response.cookies.set(LINK_RESULT_COOKIE, linkResultValue(provider, result), {
     ...baseOptions(origin),
     path: "/",

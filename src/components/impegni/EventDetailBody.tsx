@@ -10,7 +10,6 @@ import {
 import { SourceLabel } from "@/components/calendario/SourceLabel";
 import type { EventMember } from "@/components/evento-modulo/model";
 import { BarAction } from "@/components/ui/AppFrame/BarAction";
-import { Alert } from "@/components/ui/Alert/Alert";
 import { Avatar } from "@/components/ui/Avatar/Avatar";
 import { AvatarStack } from "@/components/ui/AvatarStack/AvatarStack";
 import { Button } from "@/components/ui/Button/Button";
@@ -25,7 +24,6 @@ import type { EventCalendarLink } from "@/lib/household-events";
 import { t } from "@/lib/i18n";
 import { it } from "@/lib/i18n/messages/it";
 import { createClient } from "@/lib/supabase/client";
-import { setAlsoOn, type AlsoOnRetry } from "./also-on";
 import { startDeletion } from "./deletion";
 import { DetailSkeleton } from "./DetailSkeleton";
 import {
@@ -229,9 +227,6 @@ export function EventDetailBody({
   // «Sì, confermo»: working, and fading out before it leaves the page.
   const [confirming, setConfirming] = useState(false);
   const [fading, setFading] = useState(false);
-  // The event is saved but «Anche su» failed: what to send again.
-  const [alsoOnRetry, setAlsoOnRetry] = useState<AlsoOnRetry | null>(null);
-  const [alsoOnBusy, setAlsoOnBusy] = useState(false);
   // The title of the page, the day of the panel: where «Riprova» lands.
   const headRef = useRef<HTMLElement | null>(null);
   const setHead = useCallback((node: HTMLElement | null) => {
@@ -248,8 +243,6 @@ export function EventDetailBody({
     setDeleteOpen(false);
     setConfirming(false);
     setFading(false);
-    setAlsoOnRetry(null);
-    setAlsoOnBusy(false);
   }
 
   const { state, reload, markMissing } = detail;
@@ -276,9 +269,8 @@ export function EventDetailBody({
   }, [ready, masked, variant]);
 
   const handleSaved = useCallback(
-    async (saved: { id: string; day: string; alsoOnRetry?: AlsoOnRetry }) => {
+    async (saved: { id: string; day: string }) => {
       onSaved(saved.id, saved.day);
-      setAlsoOnRetry(saved.alsoOnRetry ?? null);
       await reload(saved.id, saved.day);
       onChanged?.();
       showToast({ text: m.saved });
@@ -297,24 +289,6 @@ export function EventDetailBody({
   );
 
   const openEdit = () => setEditing({});
-
-  /** Sends «Anche su» again, never the event itself (it is already saved). */
-  const retryAlsoOn = async () => {
-    if (!alsoOnRetry || alsoOnBusy) return;
-    setAlsoOnBusy(true);
-    let ok = true;
-    for (const call of alsoOnRetry.calls) {
-      if (!(await setAlsoOn(createClient(), call.id, call.enabled))) {
-        ok = false;
-        break;
-      }
-    }
-    setAlsoOnBusy(false);
-    if (ok) {
-      setAlsoOnRetry(null);
-      showToast({ text: m.alsoOnUpdated });
-    }
-  };
 
   /** «Sì, confermo»: all the guessed fields are confirmed. */
   const confirmAll = async (occurrence: DetailOccurrence) => {
@@ -471,9 +445,6 @@ export function EventDetailBody({
           link={state.link}
           now={now}
           modifyLink={modifyLink}
-          alsoOnRetry={alsoOnRetry}
-          alsoOnBusy={alsoOnBusy}
-          onAlsoOnRetry={() => void retryAlsoOn()}
           confirming={confirming}
           fading={fading}
           onConfirm={() => void confirmAll(state.occurrence)}
@@ -496,7 +467,6 @@ export function EventDetailBody({
             members={state.members}
             meId={state.meId}
             link={state.link}
-            alsoOnTarget={state.alsoOnTarget}
             now={now}
             focusOn={editing?.focusOn}
             onSaved={handleSaved}
@@ -583,9 +553,6 @@ function DetailBody({
   link,
   now,
   modifyLink,
-  alsoOnRetry,
-  alsoOnBusy,
-  onAlsoOnRetry,
   confirming,
   fading,
   onConfirm,
@@ -603,9 +570,6 @@ function DetailBody({
   link: EventCalendarLink;
   now: Date;
   modifyLink: ReactNode;
-  alsoOnRetry: AlsoOnRetry | null;
-  alsoOnBusy: boolean;
-  onAlsoOnRetry: () => void;
   confirming: boolean;
   fading: boolean;
   onConfirm: () => void;
@@ -671,25 +635,6 @@ function DetailBody({
           <p className="impegno__quando">{whenText(occurrence, now)}</p>
         </>
       )}
-
-      {alsoOnRetry ? (
-        <Alert
-          variant="errore"
-          data-testid="anche-su-errore"
-          action={
-            <Button
-              variant="tenue"
-              small
-              loading={alsoOnBusy}
-              onClick={onAlsoOnRetry}
-            >
-              {it.retry}
-            </Button>
-          }
-        >
-          {t(m.alsoOnRetryFailed, { provider: alsoOnRetry.providerLabel })}
-        </Alert>
-      ) : null}
 
       {sentence !== null ? (
         <div

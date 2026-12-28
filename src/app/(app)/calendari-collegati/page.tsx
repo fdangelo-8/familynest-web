@@ -2,11 +2,10 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { CalendarsError } from "@/components/calendari-collegati/CalendarsError";
 import { CalendarsView } from "@/components/calendari-collegati/CalendarsView";
-import { SettingsMenu } from "@/components/ui/AppFrame/SettingsMenu";
 import { PLACEHOLDERS } from "@/lib/app-routes";
 import { LINK_RESULT_COOKIE, parseLinkResult } from "@/lib/calendar-sync/oauth";
 import { requireNest } from "@/lib/nest-frame";
-import { loadLinkedCalendars, type Loaded } from "./load";
+import { loadLinkedCalendars } from "./load";
 
 export const metadata: Metadata = {
   // Neither the mail nor a calendar name are in the title: it ends up in the history.
@@ -23,28 +22,21 @@ export default async function Page() {
     (await cookies()).get(LINK_RESULT_COOKIE)?.value,
   );
 
-  const loaded: Loaded =
+  const loaded =
     frame.failed || !frame.me
-      ? { ok: false }
+      ? ({ ok: false } as const)
       : await loadLinkedCalendars(
           frame.me.name,
           linkNotice?.result === "already_linked" ||
             linkNotice?.result === "relinked"
             ? linkNotice.provider
             : null,
-        ).catch((): Loaded => ({
-          ok: false,
-        }));
+        ).catch(() => ({ ok: false }) as const);
   if (!loaded.ok) return <CalendarsError />;
 
   return (
-    <main id="contenuto" tabIndex={-1} className="pagina pagina-desktop">
-      <div className="colonne colonne--menu">
-        <SettingsMenu />
-        <div className="colonna">
-          <CalendarsView {...loaded.data} linkNotice={linkNotice} />
-        </div>
-      </div>
+    <main id="contenuto" tabIndex={-1} className="pagina pagina--collegati">
+      <CalendarsView {...loaded.data} linkNotice={linkNotice} />
     </main>
   );
 }

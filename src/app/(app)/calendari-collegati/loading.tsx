@@ -1,31 +1,38 @@
-import { SettingsMenu } from "@/components/ui/AppFrame/SettingsMenu";
 import { Skeleton, SkeletonGroup } from "@/components/ui/Skeleton/Skeleton";
-import { brandText, messages } from "@/lib/brand";
+import { messages } from "@/lib/brand";
 
-/**
- * Shown inside the frame while the page loads: the side menu stays still and
- * the head of the page is the real one (its texts are fixed).
- */
+const texts = messages.calendariCollegati;
+
+/** The fixed texts show at once; where the data come, shapes of the same size. */
 export default function Loading() {
   return (
-    <main id="contenuto" tabIndex={-1} className="pagina pagina-desktop">
-      <div className="colonne colonne--menu">
-        <SettingsMenu />
-        <SkeletonGroup className="colonna">
-          <div className="intestazione">
-            <p className="intestazione__sopra">Impostazioni</p>
-            <h1 className="intestazione__titolo t-titolo-pagina">
-              Calendari collegati
-            </h1>
-            <p className="intestazione__sotto">
-              {brandText(messages.calendariCollegati.intro)}
-            </p>
-          </div>
-          <Skeleton shape="testo-corto" />
-          <Skeleton shape="grande" />
-          <Skeleton shape="testo-corto" />
-          <Skeleton shape="grande" />
-          <Skeleton shape="riga" />
+    <main id="contenuto" tabIndex={-1} className="pagina pagina--collegati">
+      <div className="collegati">
+        <h1 className="collegati__titolo collegati__titolo--barra">
+          {texts.title}
+        </h1>
+        <p className="collegati__frase">{texts.intro}</p>
+        <SkeletonGroup className="collegati__gruppo collegati__scheletro">
+          <Skeleton className="scheletro-barra--40" />
+          {[0, 1].map((row) => (
+            <div className="scheletro-voce" key={row}>
+              <Skeleton shape="cerchio" />
+              <div className="scheletro-voce__testi">
+                <Skeleton className="scheletro-barra--55" />
+                <Skeleton shape="testo" />
+              </div>
+            </div>
+          ))}
+          <Skeleton className="scheletro-barra--55" />
+          {[0, 1].map((row) => (
+            <div className="scheletro-voce" key={row}>
+              <Skeleton shape="cerchio" />
+              <div className="scheletro-voce__testi">
+                <Skeleton className="scheletro-barra--40" />
+                <Skeleton shape="testo" />
+              </div>
+            </div>
+          ))}
         </SkeletonGroup>
       </div>
     </main>

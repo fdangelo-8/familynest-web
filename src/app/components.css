@@ -16860,3 +16860,216 @@ html[data-splash="lunga"] .splash,
   grid-area: 1 / 1;
   inset-inline-end: var(--space-0);
 }
+
+/* =========================================================
+   A12 · CALENDARI COLLEGATI (#545). Specifica:
+   docs/specifiche/545-calendari-collegati-grafica.md. Pezzi P2–P6 della
+   skill design-system e disposizione delle tre pagine. Solo variabili.
+   ========================================================= */
+
+/* P2 · righe ferme senza filo */
+.lista--flush.lista--senza-filo > li + li {
+  border-top: 0;
+  box-shadow: none;
+}
+.lista--senza-filo .riga-lista--2 {
+  min-height: var(--space-0);
+  padding-block: var(--space-3);
+}
+
+/* P3 · foglio che sembra una pagina: il titolo è il primo nel corpo */
+.foglio--titolo-grande .foglio__contenuto {
+  gap: var(--space-0);
+}
+.foglio--titolo-grande .foglio__contenuto > .foglio__titolo {
+  margin: var(--space-4) var(--space-0) var(--space-0);
+  text-align: start;
+  font-size: var(--text-titolo-pagina-size);
+  line-height: var(--text-titolo-pagina-line);
+  letter-spacing: var(--text-titolo-pagina-tracking);
+}
+
+/* P4 · icona e testo di una riga che si può scegliere */
+.riga-lista__scegli {
+  display: flex;
+  flex: 1 1 0;
+  align-self: stretch;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: var(--space-0);
+  margin-block: calc(-1 * var(--space-riga));
+  padding: var(--space-riga) var(--space-0);
+  border: 0;
+  background: transparent;
+  color: var(--color-inchiostro);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .riga-lista__scegli {
+    transition: background-color var(--durata-rapida) var(--curva);
+  }
+  .riga-lista__scegli:hover:not([aria-disabled="true"]) {
+    background: var(--color-carta-2);
+  }
+}
+.riga-lista__scegli:active:not([aria-disabled="true"]) {
+  background: var(--color-premuto);
+}
+
+/* P6 e comandi senza rete: restano raggiungibili, il tocco non fa niente */
+.pillola-collega[aria-disabled="true"]:not([aria-busy="true"]),
+.riga-lista__scegli[aria-disabled="true"],
+.selettore__voce[aria-disabled="true"],
+.toggle[aria-disabled="true"],
+.collegati .btn-icona[aria-disabled="true"],
+.collegati .btn-pericolo[aria-disabled="true"] {
+  opacity: var(--opacity-disabilitato);
+  cursor: not-allowed;
+}
+.pillola-collega[aria-disabled="true"]:not([aria-busy="true"]):active {
+  background: transparent;
+}
+
+/* Disposizione: una colonna, telefono e tablet */
+.pagina.pagina--collegati {
+  display: block;
+  padding-top: var(--space-0);
+  padding-bottom: calc(var(--space-10) + var(--area-sicura-basso));
+}
+.collegati {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  width: 100%;
+  max-width: var(--size-colonna-tablet);
+  margin-inline: auto;
+}
+.collegati__titolo {
+  margin: var(--space-6) var(--space-0) var(--space-0);
+  font-size: var(--text-titolo-pagina-size);
+  line-height: var(--text-titolo-pagina-line);
+  font-weight: var(--weight-pieno);
+  letter-spacing: var(--text-titolo-pagina-tracking);
+}
+.collegati__frase {
+  margin: var(--space-2) var(--space-0) var(--space-0);
+  font-size: var(--text-sottotitolo-size);
+  line-height: var(--text-sottotitolo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+.collegati__mail {
+  overflow-wrap: anywhere;
+}
+.collegati__avvisi {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+}
+.collegati__gruppo {
+  margin-top: var(--space-10);
+}
+.collegati__sezione {
+  margin: var(--space-0) var(--space-0) var(--space-2);
+  font-size: var(--text-titolo-sezione-size);
+  line-height: var(--text-titolo-sezione-line);
+  font-weight: var(--weight-pieno);
+  letter-spacing: var(--text-titolo-sezione-tracking);
+}
+.collegati__sezione.collegati__gruppo {
+  margin-top: var(--space-10);
+}
+.collegati__nota {
+  margin: var(--space-3) var(--space-0) var(--space-0);
+  font-size: var(--text-piccolo-size);
+  line-height: var(--text-piccolo-line);
+  color: var(--color-inchiostro-2);
+}
+.collegati__vuoto {
+  margin-top: var(--space-10);
+}
+.collegati__collega {
+  margin-top: var(--space-5);
+}
+.collegati__scelta {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  margin-top: var(--space-6);
+}
+.collegati__errore {
+  margin-top: var(--space-3);
+}
+.collegati__scollega {
+  justify-self: start;
+}
+.collegati__modulo {
+  display: none;
+}
+
+/* «Prima di collegare» */
+.collegati__titoletto {
+  margin: var(--space-6) var(--space-0) var(--space-1);
+}
+.collegati__piede {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+}
+.collegati__password {
+  margin: var(--space-0);
+  font-size: var(--text-piccolo-size);
+  line-height: var(--text-piccolo-line);
+  color: var(--color-inchiostro-2);
+}
+
+/* Scheletri */
+.collegati__scheletro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+.collegati__titolo-scheletro {
+  margin-top: var(--space-6);
+}
+.collegati__riga-scheletro {
+  grid-template-columns:
+    var(--size-icona-l) minmax(0, 1fr)
+    var(--size-tocco);
+}
+.collegati__capsula {
+  width: var(--size-tocco);
+  height: var(--space-6);
+  border-radius: var(--radius-capsula);
+}
+
+/* Computer (D8): colonna media al centro; il titolo dell'elenco è quello
+   della barra in alto (C4) */
+@media (min-width: 900px) and (min-height: 600px) {
+  .pagina.pagina--collegati {
+    max-width: none;
+    margin-inline: var(--space-0);
+    padding-top: var(--space-6);
+  }
+  .collegati {
+    max-width: var(--size-colonna-media);
+  }
+  .collegati__titolo {
+    margin-top: var(--space-0);
+  }
+  .collegati__titolo--barra {
+    position: absolute;
+    width: var(--border-sottile);
+    height: var(--border-sottile);
+    margin: var(--space-0);
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .collegati__titolo--barra + * {
+    margin-top: var(--space-0);
+  }
+}

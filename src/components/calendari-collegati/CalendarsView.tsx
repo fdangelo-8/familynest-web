@@ -2,800 +2,325 @@
 
 import { useRouter } from "next/navigation";
 import {
-  useCallback,
   useEffect,
   useId,
-  useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
   useTransition,
   type ReactNode,
 } from "react";
+import { useOnline } from "@/components/impostazioni/hooks";
 import { Alert } from "@/components/ui/Alert/Alert";
-import { Button } from "@/components/ui/Button/Button";
-import { cx } from "@/components/ui/cx";
-import { EmptyState } from "@/components/ui/EmptyState/EmptyState";
+import { ConnectList, ConnectRow } from "@/components/ui/ConnectRow/ConnectRow";
 import { Icon } from "@/components/ui/Icon/Icon";
+import { IconButton } from "@/components/ui/IconButton/IconButton";
+import { List, ListRow } from "@/components/ui/List/List";
 import { useToast } from "@/components/ui/Toast/ToastProvider";
-import { Toggle } from "@/components/ui/Toggle/Toggle";
-import { brandRich, brandText, messages } from "@/lib/brand";
-import { CalendarSheet } from "./CalendarSheet";
+import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
+import { brandRich, messages } from "@/lib/brand";
+import { useShellLayout } from "@/lib/breakpoints";
 import { ConnectForm } from "./ConnectForm";
 import { ConnectSheet } from "./ConnectSheet";
-import { TargetSheet, type TargetOption } from "./TargetSheet";
 import {
-  LOGO_CLASS,
+  LinkAlert,
+  OfflineNotice,
+  ReconnectNotice,
+  linkProblem,
+  takeUnlinked,
+  useLinkToast,
+  type Unlinked,
+} from "./notices";
+import {
+  PROVIDERS,
+  PROVIDER_ICON,
+  PROVIDER_LINE,
   PROVIDER_NAME,
-  calendarSummary,
-  canBeTarget,
-  syncProgressText,
-  type AccountItem,
-  type CalendarItem,
+  PROVIDER_SERVICE,
+  type AccountRow,
   type LinkNotice,
   type ProviderKey,
-  type SheetState,
 } from "./model";
-import {
-  readSyncMarks,
-  requestSync,
-  setCalendarEnabled,
-  type CalendarChoices,
-} from "./save";
+import { PreConnectSheet } from "./PreConnectSheet";
+import { requestSync } from "./save";
 
 export type CalendarsViewProps = {
-  accounts: AccountItem[];
-  myName: string;
-  /** First names of the other adults with an account */
-  others: string[];
+  accounts: AccountRow[];
+  /** «Con il titolo»: «Lavoro» di Laura, … (mine and of the other adults) */
+  titled: string[];
+  /** «Solo come «occupato»» */
+  busy: string[];
   /** Accounts out of date: they are synchronised when the page opens */
-  staleAccountIds: string[];
+  stale: boolean;
   /** «15:40»: when the page was read */
   loadedAt: string;
-  /** Mail of the account just linked again (read from the database); the sentence depends on `linkNotice.result` */
+  /** Mail of the account just linked again (read from the database) */
   alreadyLinkedEmail: string | null;
   /** What the way back from the provider said, if the adult just came back */
   linkNotice: LinkNotice | null;
 };
 
-const SAVE_ERROR =
-  "Non siamo riusciti a salvare. Controlla la connessione e riprova.";
-const POLL_MS = 800;
+const texts = messages.calendariCollegati;
 
 /** Microsoft pages where the permission given to an app can be taken away. */
 const MICROSOFT_PERSONAL = "https://account.live.com/consent/Manage";
 const MICROSOFT_WORK = "https://myapps.microsoft.com";
 
-function subscribeOnline(notify: () => void) {
-  window.addEventListener("online", notify);
-  window.addEventListener("offline", notify);
-  return () => {
-    window.removeEventListener("online", notify);
-    window.removeEventListener("offline", notify);
-  };
-}
-
-/** Keeps the order of the rows the adult is looking at when the server sends new data. */
-function mergeAccounts(
-  previous: AccountItem[],
-  next: AccountItem[],
-): AccountItem[] {
-  return next.map((account) => {
-    const before = previous.find((a) => a.id === account.id);
-    if (!before) return account;
-    const rank = new Map(before.calendars.map((c, index) => [c.id, index]));
-    const fresh = account.calendars.filter((c) => !rank.has(c.id));
-    const kept = account.calendars
-      .filter((c) => rank.has(c.id))
-      .sort((a, b) => (rank.get(a.id) ?? 0) - (rank.get(b.id) ?? 0));
-    return { ...account, calendars: [...kept, ...fresh] };
-  });
-}
-
-const sleep = (ms: number) =>
-  new Promise<void>((resolve) => setTimeout(resolve, ms));
-
 /**
- * «Calendari collegati» (mockup 26): one section per account with a row per
- * calendar, «Collega un altro account», «Dove vanno i nuovi impegni», and the
- * notices. Renders a fragment: every block is a direct child of `.colonna`.
- *
- * Switches save at the touch and go back if the save fails; the choices of a
- * calendar save together with «Salva» in its sheet. Credentials are never here:
- * the browser only sees the mail of the account and the names of the calendars
- * of the adult who is looking.
+ * «Calendari collegati» (A12, #545; boards cb1-38, cb1-41, cb1-42): my
+ * accounts, how the others see the calendars, the notices, and the empty state
+ * with the two rows «Collega». Linked calendars are read only.
  */
 export function CalendarsView({
-  accounts: initialAccounts,
-  myName,
-  others,
-  staleAccountIds,
+  accounts: allAccounts,
+  titled,
+  busy,
+  stale,
   loadedAt,
   alreadyLinkedEmail,
   linkNotice,
 }: CalendarsViewProps) {
   const router = useRouter();
-  const { showToast } = useToast();
+  const online = useOnline();
+  const computer = useShellLayout() !== "telefono";
+  const countId = useId();
   const [, startTransition] = useTransition();
-  const online = useSyncExternalStore(
-    subscribeOnline,
-    () => navigator.onLine,
-    () => true,
-  );
-
-  /* ---------- data ---------- */
-  const [accounts, setAccounts] = useState(initialAccounts);
-  const [seen, setSeen] = useState(initialAccounts);
-  if (seen !== initialAccounts) {
-    setSeen(initialAccounts);
-    setAccounts((current) => mergeAccounts(current, initialAccounts));
-  }
-  const accountsRef = useRef(accounts);
-  useEffect(() => {
-    accountsRef.current = accounts;
-  });
-
-  const patchCalendar = useCallback(
-    (calendarId: string, patch: Partial<CalendarItem>) => {
-      setAccounts((current) =>
-        current.map((account) => ({
-          ...account,
-          calendars: account.calendars.map((c) =>
-            c.id === calendarId ? { ...c, ...patch } : c,
-          ),
-        })),
-      );
-    },
-    [],
-  );
-
-  const refresh = useCallback(() => {
-    startTransition(() => router.refresh());
-  }, [router]);
-
-  /* ---------- notices ---------- */
   const [notice] = useState(linkNotice);
-  const [saveError, setSaveError] = useState(false);
-  const [unlinked, setUnlinked] = useState<ProviderKey | null>(null);
-  const [sync, setSync] = useState<{ done: number; total: number } | null>(
-    null,
-  );
-  const [syncingCalendarId, setSyncingCalendarId] = useState<string | null>(
-    null,
-  );
-  const [sheet, setSheet] = useState<SheetState>(null);
-
-  /* ---------- focus ---------- */
+  const [sheet, setSheet] = useState<"choose" | ProviderKey | null>(null);
+  const [leaving, setLeaving] = useState<ProviderKey | null>(null);
+  const [unlinked, setUnlinked] = useState<Unlinked | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const sectionHeadings = useRef(new Map<string, HTMLHeadingElement>());
+  const { showToast } = useToast();
 
-  const focusMainIfLost = useCallback(() => {
-    window.setTimeout(() => {
-      const active = document.activeElement;
-      if (!active || active === document.body) {
-        document.getElementById("contenuto")?.focus();
-      }
-    }, 600);
-  }, []);
-
-  /* ---------- synchronisation started from the page ---------- */
-  const syncing = useRef(false);
-  const runSync = useCallback(
-    async (options: {
-      accountId?: string;
-      /** Accounts the work covers, for «n calendari su N» */
-      covered: string[];
-      calendarId?: string;
-    }) => {
-      const ids = accountsRef.current
-        .filter((a) => options.covered.includes(a.id))
-        .flatMap((a) => a.calendars)
-        .filter((c) => c.isEnabled)
-        .map((c) => c.id);
-      // One progress notice at a time, and none when there is nothing to count.
-      const showProgress = !syncing.current && ids.length > 0;
-      if (showProgress) syncing.current = true;
-      let before: Map<string, string | null> | null = null;
-      if (showProgress) {
-        before = await readSyncMarks();
-        setSync({ done: 0, total: ids.length });
-        setSyncingCalendarId(options.calendarId ?? null);
-      }
-      let stop = false;
-      const poll = async () => {
-        while (!stop) {
-          await sleep(POLL_MS);
-          if (stop || !before) continue;
-          const marks = await readSyncMarks();
-          if (!marks || stop) continue;
-          const done = ids.filter((id) => {
-            const now = marks.get(id);
-            return now && now !== before?.get(id);
-          }).length;
-          setSync({ done, total: ids.length });
-        }
-      };
-      if (showProgress) void poll();
-      await requestSync(options.accountId);
-      stop = true;
-      if (showProgress) {
-        syncing.current = false;
-        setSync(null);
-        setSyncingCalendarId(null);
-      }
-      refresh();
-    },
-    [refresh],
-  );
-
-  // When the page opens: what is out of date is synchronised (#34 §7).
-  const started = useRef(false);
-  useEffect(() => {
-    if (started.current) return;
-    started.current = true;
-    if (staleAccountIds.length > 0 && navigator.onLine) {
-      void runSync({ covered: staleAccountIds });
-    }
-  }, [staleAccountIds, runSync]);
-
-  // The adult is back from the provider: the result is shown once.
-  const shown = useRef(false);
-  useEffect(() => {
-    if (!notice || shown.current) return;
-    shown.current = true;
-    // A route, not a server action: an action that changes a cookie makes
-    // Next render the page again and the title leaves the head (#590).
-    void fetch("/api/calendar-sync/link-result", { method: "POST" }).catch(
-      () => undefined,
-    );
-    if (notice.result === "already_linked" || notice.result === "relinked") {
-      if (alreadyLinkedEmail) {
-        showToast({
-          icon: null,
-          lead: alreadyLinkedEmail,
-          text:
-            notice.result === "relinked" ? "ricollegato." : "è già collegato.",
-          withoutNav: true,
-        });
-      }
-      return;
-    }
-    if (notice.result !== "linked") return;
-    showToast({
-      lead: PROVIDER_NAME[notice.provider],
-      text: "collegato. Scegli quali calendari portare qui.",
-      withoutNav: true,
-    });
-    const last = accountsRef.current
-      .filter((a) => a.provider === notice.provider)
-      .at(-1);
-    if (last) sectionHeadings.current.get(last.id)?.focus();
-  }, [notice, alreadyLinkedEmail, showToast]);
-
-  /* ---------- switches ---------- */
-  const inFlight = useRef(new Set<string>());
-  // «Annulla» of the toast switches the calendar on again with the latest `toggle`.
-  const toggleRef = useRef<
-    (calendarId: string, next: boolean) => Promise<void>
-  >(async () => undefined);
-  const toggle = useCallback(
-    async (calendarId: string, next: boolean) => {
-      if (inFlight.current.has(calendarId)) return;
-      const account = accountsRef.current.find((a) =>
-        a.calendars.some((c) => c.id === calendarId),
-      );
-      const calendar = account?.calendars.find((c) => c.id === calendarId);
-      if (!account || !calendar) return;
-      inFlight.current.add(calendarId);
-      setSaveError(false);
-      patchCalendar(calendarId, {
-        isEnabled: next,
-        isTarget: next ? calendar.isTarget : false,
-      });
-      const saved = await setCalendarEnabled(calendarId, next);
-      inFlight.current.delete(calendarId);
-      if (!saved.ok) {
-        patchCalendar(calendarId, {
-          isEnabled: !next,
-          isTarget: calendar.isTarget,
-        });
-        setSaveError(true);
-        return;
-      }
-      if (next) {
-        void runSync({
-          accountId: account.id,
-          covered: [account.id],
-          calendarId,
-        });
-        return;
-      }
-      showToast({
-        lead: calendar.name,
-        text: "non è più sincronizzato.",
-        withoutNav: true,
-        onUndo: () => void toggleRef.current(calendarId, true),
-      });
-      refresh();
-    },
-    [patchCalendar, refresh, runSync, showToast],
-  );
-
-  useEffect(() => {
-    toggleRef.current = toggle;
-  });
-
-  /* ---------- sheets ---------- */
-  const closeSheet = useCallback(() => setSheet(null), []);
-
-  const onSaved = (calendarId: string, choices: CalendarChoices) => {
-    patchCalendar(calendarId, {
-      direction: choices.direction,
-      visibility: choices.visibility,
-      countsForFreeTime: choices.countsForFreeTime,
-      weekdaysOnly: choices.weekdaysOnly,
-      ...(choices.direction === "incoming" ? { isTarget: false } : {}),
-    });
-    refresh();
-  };
-
-  const onDisconnected = (account: AccountItem) => {
-    setAccounts((current) => current.filter((a) => a.id !== account.id));
-    setSheet(null);
-    if (account.provider === "outlook") setUnlinked("outlook");
-    showToast({
-      lead: PROVIDER_NAME[account.provider],
-      text: "scollegato.",
-      withoutNav: true,
-    });
-    window.setTimeout(() => headingRef.current?.focus(), 0);
-    refresh();
-  };
-
-  const onTargetSaved = (calendarId: string | null) => {
-    setAccounts((current) =>
-      current.map((account) => ({
-        ...account,
-        calendars: account.calendars.map((c) => ({
-          ...c,
-          isTarget: c.id === calendarId,
-        })),
-      })),
-    );
-    refresh();
-  };
-
-  const allCalendars = useMemo(
-    () =>
-      accounts.flatMap((account) =>
-        account.calendars.map((calendar) => ({ account, calendar })),
-      ),
-    [accounts],
-  );
-  const targetOptions: TargetOption[] = allCalendars
-    .filter(({ calendar }) => canBeTarget(calendar))
-    .map(({ account, calendar }) => ({
-      calendarId: calendar.id,
-      name: calendar.name,
-      provider: account.provider,
-      email: account.email,
-    }));
-  const target = allCalendars.find(
-    ({ calendar }) => calendar.isTarget && canBeTarget(calendar),
-  );
-
-  const openCalendar = sheet?.kind === "calendar" ? sheet : null;
-  const openAccount = accounts.find((a) => a.id === openCalendar?.accountId);
-  const openItem = openAccount?.calendars.find(
-    (c) => c.id === openCalendar?.calendarId,
-  );
-
-  /* ---------- notices on screen ---------- */
-  const retryOnline = () => refresh();
-  const reconnect = (account: AccountItem, label: string): ReactNode => (
-    <ConnectForm provider={account.provider}>
-      {(loading) => (
-        <Button
-          variant="link"
-          type="submit"
-          loading={loading}
-          disabled={!online}
-        >
-          {label}
-        </Button>
-      )}
-    </ConnectForm>
-  );
-
-  const linkAlert = (() => {
-    if (
-      !notice ||
-      notice.result === "linked" ||
-      notice.result === "already_linked" ||
-      notice.result === "relinked"
-    ) {
-      return null;
-    }
-    const name = PROVIDER_NAME[notice.provider];
-    const retry = (
-      <ConnectForm provider={notice.provider}>
-        {(loading) => (
-          <Button
-            variant="link"
-            type="submit"
-            loading={loading}
-            disabled={!online}
-          >
-            Riprova
-          </Button>
-        )}
-      </ConnectForm>
-    );
-    switch (notice.result) {
-      case "denied":
-        return (
-          // Information, not an error (info icon); announced at once because
-          // the adult has just come back and is waiting for the outcome (CA-7).
-          <Alert variant="info" role="alert" action={retry}>
-            Collegamento con <b>{name}</b> annullato: senza il tuo permesso non
-            possiamo leggere il calendario.
-          </Alert>
-        );
-      case "no_calendar_permission":
-        return notice.provider === "outlook" ? (
-          <Alert variant="errore" action={retry}>
-            Questo account Outlook non ha un calendario che possiamo leggere.
-            Prova con un altro account o chiedi all&apos;ufficio informatico.
-          </Alert>
-        ) : (
-          <Alert variant="errore" action={retry}>
-            <b>{name}</b> ci ha dato l&apos;accesso all&apos;account ma non al
-            calendario. Riprova e lascia la spunta su «Calendario».
-          </Alert>
-        );
-      case "admin_approval":
-        return (
-          <Alert variant="errore" action={retry}>
-            {brandText(messages.calendariCollegati.adminApproval, {
-              name: "Outlook",
-            })}
-          </Alert>
-        );
-      case "not_configured":
-        return (
-          <Alert variant="errore">
-            {brandText(messages.calendariCollegati.notConfigured)}
-          </Alert>
-        );
-      case "limit":
-        return (
-          <Alert variant="errore">
-            Hai già collegato 5 account, il massimo. Scollegane uno per
-            aggiungerne un altro.
-          </Alert>
-        );
-      default:
-        return (
-          <Alert variant="errore" icon="wifi-off" action={retry}>
-            Non siamo riusciti a collegare <b>{name}</b>. Controlla la
-            connessione e riprova.
-          </Alert>
-        );
-    }
-  })();
-
+  // An account just unlinked must not come back from a copy read before.
+  const accounts = allAccounts.filter((a) => a.id !== unlinked?.accountId);
   const empty = accounts.length === 0;
 
-  return (
-    <>
-      <div className="intestazione">
-        <p className="intestazione__sopra">Impostazioni</p>
-        <h1
-          className="intestazione__titolo t-titolo-pagina"
-          tabIndex={-1}
-          ref={headingRef}
-        >
-          Calendari collegati
-        </h1>
-        <p className="intestazione__sotto">
-          {brandText(messages.calendariCollegati.intro)}
-        </p>
-      </div>
+  useLinkToast(notice, alreadyLinkedEmail);
 
-      {!online ? (
-        <Alert
-          variant="errore"
-          icon="wifi-off"
-          action={
-            <Button variant="link" onClick={retryOnline}>
-              Riprova
-            </Button>
-          }
-        >
-          Sei offline. Vedi i calendari aggiornati alle {loadedAt}; per
-          collegarli o cambiarli serve la connessione.
-        </Alert>
-      ) : null}
-      {linkAlert}
-      {saveError ? <Alert variant="errore">{SAVE_ERROR}</Alert> : null}
-      {accounts
-        .filter((a) => a.status === "reconnect")
-        .map((account) => (
-          <Alert
-            key={account.id}
-            variant="errore"
-            icon="wifi-off"
-            action={reconnect(account, "Ricollega")}
-          >
-            Non riusciamo a sincronizzare{" "}
-            <b>{PROVIDER_NAME[account.provider]}</b>
-            {account.failingSince ? ` ${account.failingSince}` : ""}: la
-            password potrebbe essere cambiata.
-          </Alert>
-        ))}
-      {accounts
-        .filter((a) => a.status === "temporary_error" && a.silentForDay)
-        .map((account) => (
-          <Alert
-            key={account.id}
-            variant="avviso"
-            action={
-              <Button
-                variant="link"
-                disabled={!online}
-                onClick={() => {
-                  void runSync({
-                    accountId: account.id,
-                    covered: [account.id],
-                  }).then(focusMainIfLost);
-                }}
+  // When the page opens: what is out of date is synchronised, without notices.
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current || !stale || !navigator.onLine) return;
+    started.current = true;
+    void requestSync().then(() => startTransition(() => router.refresh()));
+  }, [stale, router]);
+
+  // Back from «Scollega»: the toast, and the focus on the title.
+  useEffect(() => {
+    // Later than the effects: the page shown again starts over once.
+    const timer = window.setTimeout(() => {
+      const value = takeUnlinked();
+      if (!value) return;
+      setUnlinked(value);
+      showToast({
+        lead: PROVIDER_NAME[value.provider],
+        text: texts.toastUnlinked,
+        withoutNav: true,
+      });
+      headingRef.current?.focus();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [showToast]);
+
+  const problem = notice && linkProblem(notice) !== null ? notice : null;
+  // In the empty state the problem belongs to the row of its service, except
+  // when trying again cannot help.
+  const inRow =
+    problem !== null && empty && problem.result !== "not_configured"
+      ? problem
+      : null;
+  const reconnect = accounts.filter((a) => a.reconnectText !== null);
+  const hasNotices =
+    !online ||
+    (problem !== null && inRow === null) ||
+    reconnect.length > 0 ||
+    unlinked?.provider === "outlook";
+
+  return (
+    <div className="collegati">
+      <h1
+        className="collegati__titolo collegati__titolo--barra"
+        tabIndex={-1}
+        ref={headingRef}
+      >
+        {texts.title}
+      </h1>
+
+      {hasNotices ? (
+        <div className="collegati__avvisi">
+          {!online ? <OfflineNotice loadedAt={loadedAt} /> : null}
+          {problem !== null && inRow === null ? (
+            <LinkAlert notice={problem} online={online} />
+          ) : null}
+          {reconnect.map((account) => (
+            <ReconnectNotice
+              key={account.id}
+              provider={account.provider}
+              text={account.reconnectText ?? ""}
+              online={online}
+            />
+          ))}
+          {unlinked?.provider === "outlook" ? (
+            <Alert variant="info">
+              {brandRich(texts.outlookUnlinked, {
+                b: (children: ReactNode) => <b>{children}</b>,
+              })}
+              <br />
+              <a
+                className="btn-link"
+                href={MICROSOFT_PERSONAL}
+                target="_blank"
+                rel="noopener noreferrer"
               >
-                Riprova
-              </Button>
-            }
-          >
-            <b>{PROVIDER_NAME[account.provider]}</b> non risponde
-            {account.updatedAt
-              ? `: vedi gli impegni aggiornati ${account.updatedAt}.`
-              : "."}{" "}
-            Riproviamo da soli.
-          </Alert>
-        ))}
-      {unlinked === "outlook" ? (
-        <Alert variant="info">
-          {brandRich(messages.calendariCollegati.outlookUnlinked, {
-            b: (children) => <b>{children}</b>,
-          })}
-          <br />
-          <a
-            className="btn-link"
-            href={MICROSOFT_PERSONAL}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Account personale
-          </a>{" "}
-          <a
-            className="btn-link"
-            href={MICROSOFT_WORK}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Account di lavoro
-          </a>
-        </Alert>
-      ) : null}
-      {sync ? (
-        <Alert variant="info" icon="refresh-cw">
-          {syncProgressText(sync.done, sync.total)}
-        </Alert>
+                {texts.personalAccount}
+              </a>{" "}
+              <a
+                className="btn-link"
+                href={MICROSOFT_WORK}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {texts.workAccount}
+              </a>
+            </Alert>
+          ) : null}
+        </div>
+      ) : !empty ? (
+        <p className="collegati__frase">{texts.intro}</p>
       ) : null}
 
       {empty ? (
-        <EmptyState
-          large
-          title="Nessun calendario collegato"
-          text="Collega Google, Outlook o iCloud: i tuoi impegni arrivano qui da soli e gli altri vedono solo che sei occupato."
-          actions={
-            <>
-              {(["google", "outlook"] as const).map((provider) => (
-                <ConnectForm key={provider} provider={provider}>
-                  {(loading) => (
-                    <Button
-                      variant="secondary"
-                      type="submit"
-                      full
-                      loading={loading}
-                      disabled={!online}
-                    >
-                      {`Collega ${PROVIDER_NAME[provider]}`}
-                    </Button>
-                  )}
-                </ConnectForm>
-              ))}
-            </>
-          }
-        />
+        <>
+          <div className="vuoto-nudo collegati__vuoto">
+            <Icon name="calendar" size="xl" className="vuoto-nudo__icona" />
+            <h2 className="vuoto-nudo__titolo">{texts.emptyTitle}</h2>
+            <p className="vuoto-nudo__testo">{texts.emptyText}</p>
+          </div>
+          <div className="collegati__collega">
+            <ConnectList
+              errorText={inRow ? linkProblem(inRow) : undefined}
+              data-testid="collegati-collega"
+            >
+              {PROVIDERS.map((provider) => {
+                const failed = inRow?.provider === provider;
+                return (
+                  <ConnectRow
+                    key={provider}
+                    service={PROVIDER_SERVICE[provider]}
+                    icon={PROVIDER_ICON[provider]}
+                    line={PROVIDER_LINE[provider]}
+                    status={
+                      leaving === provider ? "busy" : failed ? "error" : "idle"
+                    }
+                    inactive={!online}
+                    onConnect={() => {
+                      if (!failed) {
+                        setSheet(provider);
+                        return;
+                      }
+                      // «Riprova» goes straight to the service.
+                      const form = document.getElementById(
+                        `riprova-${provider}`,
+                      );
+                      if (form instanceof HTMLFormElement) form.requestSubmit();
+                    }}
+                  />
+                );
+              })}
+            </ConnectList>
+            {inRow ? (
+              <ConnectForm
+                provider={inRow.provider}
+                id={`riprova-${inRow.provider}`}
+                className="collegati__modulo"
+                onSubmitting={(value) =>
+                  setLeaving(value ? inRow.provider : null)
+                }
+              >
+                {() => null}
+              </ConnectForm>
+            ) : null}
+          </div>
+          <p className="collegati__nota">{texts.emptyNote}</p>
+        </>
       ) : (
         <>
-          {accounts.map((account) => (
-            <AccountSection
-              key={account.id}
-              account={account}
-              online={online}
-              syncingCalendarId={syncingCalendarId}
-              headingRef={(node) => {
-                if (node) sectionHeadings.current.set(account.id, node);
-                else sectionHeadings.current.delete(account.id);
-              }}
-              onToggle={(calendarId, next) => void toggle(calendarId, next)}
-              onOpen={(calendarId) =>
-                setSheet({
-                  kind: "calendar",
-                  accountId: account.id,
-                  calendarId,
-                })
-              }
-            />
-          ))}
-
-          <Button
-            variant="tratteggiato"
-            icon="plus"
-            aria-haspopup="dialog"
-            disabled={!online}
-            onClick={() => setSheet({ kind: "connect" })}
-          >
-            Collega un altro account
-          </Button>
-
-          <ul className="scheda lista">
-            <li>
-              <button
-                type="button"
-                className="riga-lista riga-lista--cliccabile riga-lista--senza-inizio"
+          <section className="collegati__gruppo" aria-labelledby={countId}>
+            <div className="titolo-gruppo">
+              <h2 className="titolo-gruppo__titolo" id={countId}>
+                {texts.connected}
+                <span className="titolo-gruppo__conto">
+                  {accounts.length}
+                  <VisuallyHidden>{texts.connectedCountSuffix}</VisuallyHidden>
+                </span>
+              </h2>
+              <IconButton
+                icon="plus"
+                className={computer ? "btn-icona--filo" : "btn-icona--pieno"}
+                aria-label={texts.connectAnother}
                 aria-haspopup="dialog"
-                disabled={!online}
-                onClick={() => setSheet({ kind: "target" })}
-              >
-                <span className="riga-lista__testo">
-                  <span className="riga-lista__titolo">
-                    Dove vanno i nuovi impegni
-                  </span>
-                  <span className="riga-lista__info">
-                    Quando scegli «Anche su» in Aggiungi
-                  </span>
-                </span>
-                <span className="riga-lista__valore">
-                  {target?.calendar.name ?? "Nessuno"}
-                  <Icon name="chevron-right" size="s" />
-                </span>
-              </button>
-            </li>
-          </ul>
+                aria-disabled={!online}
+                onClick={online ? () => setSheet("choose") : undefined}
+              />
+            </div>
+            <List flush>
+              {accounts.map((account) => (
+                <ListRow
+                  key={account.id}
+                  href={`/calendari-collegati/account/${account.id}`}
+                  icon={PROVIDER_ICON[account.provider]}
+                  title={account.title}
+                  text={account.line}
+                  tag={
+                    account.status === "temporary_error"
+                      ? texts.lateTag
+                      : account.status === "reconnect"
+                        ? texts.reconnectTag
+                        : undefined
+                  }
+                  arrow
+                />
+              ))}
+            </List>
+            {accounts.some((a) => a.status === "temporary_error") ? (
+              <p className="collegati__nota">{texts.lateNote}</p>
+            ) : null}
+          </section>
+          {titled.length > 0 || busy.length > 0 ? (
+            <section className="collegati__gruppo">
+              <h2 className="collegati__sezione">{texts.othersSection}</h2>
+              <List flush lines={false}>
+                {titled.length > 0 ? (
+                  <ListRow
+                    icon="eye"
+                    title={texts.withTitle}
+                    text={titled.join(", ")}
+                  />
+                ) : null}
+                {busy.length > 0 ? (
+                  <ListRow
+                    icon="eye-off"
+                    title={texts.onlyBusy}
+                    text={busy.join(", ")}
+                  />
+                ) : null}
+              </List>
+              <p className="collegati__nota">{texts.othersNote}</p>
+            </section>
+          ) : null}
         </>
       )}
 
-      {sheet?.kind === "connect" ? (
-        <ConnectSheet offline={!online} onClose={closeSheet} />
+      {sheet === "choose" ? (
+        <ConnectSheet online={online} onClose={(chosen) => setSheet(chosen)} />
       ) : null}
-      {sheet?.kind === "target" ? (
-        <TargetSheet
-          options={targetOptions}
-          currentId={target?.calendar.id ?? null}
-          onClose={closeSheet}
-          onSaved={onTargetSaved}
+      {sheet === "google" || sheet === "outlook" ? (
+        <PreConnectSheet
+          provider={sheet}
+          online={online}
+          onClose={() => setSheet(null)}
         />
       ) : null}
-      {openAccount && openItem ? (
-        <CalendarSheet
-          key={openItem.id}
-          account={openAccount}
-          calendar={openItem}
-          myName={myName}
-          others={others}
-          onClose={closeSheet}
-          onSaved={onSaved}
-          onDisconnected={onDisconnected}
-        />
-      ) : null}
-    </>
-  );
-}
-
-function AccountSection({
-  account,
-  online,
-  syncingCalendarId,
-  headingRef,
-  onToggle,
-  onOpen,
-}: {
-  account: AccountItem;
-  online: boolean;
-  syncingCalendarId: string | null;
-  headingRef: (node: HTMLHeadingElement | null) => void;
-  onToggle: (calendarId: string, next: boolean) => void;
-  onOpen: (calendarId: string) => void;
-}) {
-  const baseId = useId();
-  const name = PROVIDER_NAME[account.provider];
-  return (
-    <section
-      className="sezione"
-      aria-label={`Account ${name} ${account.email}`}
-    >
-      <div className="sezione__testa">
-        <h2 className="sezione__titolo" tabIndex={-1} ref={headingRef}>
-          {name}
-        </h2>
-        <span className="sezione__info">{account.email}</span>
-      </div>
-      <ul className="scheda lista">
-        {account.calendars.length === 0 ? (
-          <li className="riga-lista riga-lista--senza-inizio">
-            <span className="riga-lista__testo">
-              <span className="riga-lista__titolo">
-                Nessun calendario in questo account
-              </span>
-              <span className="riga-lista__info">
-                {`Crealo su ${name}: comparirà qui alla prossima sincronizzazione.`}
-              </span>
-            </span>
-          </li>
-        ) : null}
-        {account.calendars.map((calendar) => {
-          const infoId = `${baseId}-${calendar.id}`;
-          const failing = calendar.isEnabled && calendar.failingSince;
-          const summary =
-            syncingCalendarId === calendar.id
-              ? "Sincronizzazione in corso"
-              : failing
-                ? `Non si sincronizza ${calendar.failingSince}`
-                : calendarSummary(calendar);
-          return (
-            <li
-              className="riga-lista riga-lista--modificabile"
-              key={calendar.id}
-            >
-              <span
-                className={`logo-marchio logo-marchio--piccolo ${LOGO_CLASS[account.provider]}`}
-                aria-hidden="true"
-              >
-                {calendar.initial}
-              </span>
-              <span className="riga-lista__testo">
-                <button
-                  type="button"
-                  className="riga-lista__titolo"
-                  aria-haspopup="dialog"
-                  aria-label={`${calendar.name}: impostazioni`}
-                  aria-describedby={infoId}
-                  disabled={!online}
-                  onClick={() => onOpen(calendar.id)}
-                >
-                  {calendar.name}
-                </button>
-                <span
-                  id={infoId}
-                  className={cx(
-                    "riga-lista__info",
-                    failing && "riga-lista__info--allerta",
-                  )}
-                >
-                  {summary}
-                </span>
-              </span>
-              <Toggle
-                aria-label={`Sincronizza ${calendar.name}`}
-                checked={calendar.isEnabled}
-                disabled={!online}
-                onChange={(next) => onToggle(calendar.id, next)}
-              />
-            </li>
-          );
-        })}
-      </ul>
-    </section>
+    </div>
   );
 }

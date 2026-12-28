@@ -66,6 +66,13 @@ export type SheetProps = {
   action?: SheetAction;
   /** `start`: the title sits on the left after the X and wraps (long sentences) */
   titleAlign?: "center" | "start";
+  /**
+   * `pagina` (A12 #545, cb1-40): a sheet that looks like a page. With the phone
+   * shape the head keeps only the X and the `h2` is the first thing of the
+   * body, on the left, with the size of a page title (`.foglio--titolo-grande`);
+   * the focus starts on it. The window of a computer is the usual one.
+   */
+  titleSize?: "pagina";
   /** Short line on the right of the head (`.foglio__info`), e.g. a hint and a `kbd` */
   info?: ReactNode;
   /** Optional side column (`.modale__lato`) in the window. Without it the modal is single (`.modale--singola`). */
@@ -121,6 +128,7 @@ function SheetContent({
   footerEnd,
   action,
   titleAlign = "center",
+  titleSize,
   info,
   side,
   tall,
@@ -206,6 +214,18 @@ function SheetContent({
         onPointerCancel: onHeadUp,
       };
 
+  const bigTitle = titleSize === "pagina" && !windowShape;
+  const heading = (
+    <h2
+      className="foglio__titolo"
+      id={titleId}
+      tabIndex={titleSize ? -1 : undefined}
+      data-autofocus={titleSize ? "" : undefined}
+    >
+      {title}
+    </h2>
+  );
+
   return (
     <>
       <div
@@ -236,6 +256,7 @@ function SheetContent({
           !windowShape && tall && "foglio--alto",
           !windowShape && Boolean(footer) && "foglio--con-piede",
           titleAlign === "start" && "foglio--titolo-inizio",
+          bigTitle && "foglio--titolo-grande",
           closing && "is-uscita",
           className,
         )}
@@ -261,14 +282,15 @@ function SheetContent({
               data-testid="sheet-chiudi"
             />
             {action ? <SheetActionButton action={action} /> : null}
-            <h2 className="foglio__titolo" id={titleId}>
-              {title}
-            </h2>
+            {bigTitle ? null : heading}
             {info && !action ? (
               <span className="foglio__info">{info}</span>
             ) : null}
           </div>
-          <div className="foglio__contenuto">{children}</div>
+          <div className="foglio__contenuto">
+            {bigTitle ? heading : null}
+            {children}
+          </div>
           {footer ? (
             <div
               className={
