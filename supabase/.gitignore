@@ -1,6 +1,9 @@
 # Supabase
 .branches
-.temp
+.temp/*
+# Version of Supabase Auth for the local stack and the CI: the one of the hosted project
+# (#1116). The CLI reads it instead of the version it ships with.
+!.temp/gotrue-version
 
 # dotenvx
 .env.keys
