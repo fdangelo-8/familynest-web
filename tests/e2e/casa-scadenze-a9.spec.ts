@@ -1259,6 +1259,60 @@ test.describe("pagina", () => {
     expect(Math.abs(left - right)).toBeLessThan(4);
   });
 
+  test("#1091: a 1280×800 col testo al 200% «La prossima» ha il fuoco ed è sopra il piede", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    test.skip(isMobileProject(), "Caso a 1280 px");
+    const ids = await seedD(casa);
+    await openDeadline(page, baseURL, casa, ids.s1);
+    await expect(markDone(page)).toBeVisible();
+    await page.addStyleTag({ content: "html { font-size: 200%; }" });
+    await markDone(page).click();
+    await expect(boxTitle(page)).toBeFocused();
+    await expect(boxTitle(page)).toBeInViewport({ ratio: 1 });
+    await expect
+      .poll(async () => {
+        const title = (await boxTitle(page).boundingBox())!;
+        const foot = (await page.getByTestId("piede-pagina").boundingBox())!;
+        return title.y + title.height - foot.y;
+      })
+      .toBeLessThanOrEqual(0);
+  });
+
+  test("#1091: a 320 col testo al 200% le parole dei pulsanti del piede stanno dentro", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    test.skip(!isMobileProject(), "Caso su telefono");
+    const ids = await seedD(casa);
+    await page.setViewportSize({ width: 320, height: 800 });
+    await openDeadline(page, baseURL, casa, ids.s1);
+    await markDone(page).click();
+    await expect(confirmNext(page)).toBeVisible();
+    await page.addStyleTag({ content: "html { font-size: 200%; }" });
+    for (const button of [footerCancel(page), confirmNext(page)]) {
+      // Room left for the text inside the padding of the button
+      const spare = await button.evaluate((el) => {
+        const style = getComputedStyle(el);
+        const room =
+          el.clientWidth -
+          parseFloat(style.paddingLeft) -
+          parseFloat(style.paddingRight);
+        const text = el.querySelector(".btn__testo")!;
+        return room - text.getBoundingClientRect().width;
+      });
+      expect(spare).toBeGreaterThanOrEqual(-0.5);
+    }
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      ),
+    ).toBeLessThanOrEqual(0);
+  });
+
   test("scadenza tolta mentre è aperta: salvare l'avviso porta a «Questa cosa non c'è più»", async ({
     page,
     baseURL,

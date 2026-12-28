@@ -320,6 +320,12 @@ test("lista svuotata con il toast", async ({ page }) => {
   const toast = page.getByTestId("toast");
   await expect(toast).toContainText("Lista svuotata: 7 cose tolte.");
   await expect(page.getByTestId("spesa-vuoto")).toBeVisible();
+  // The dialog leaves on a timer, and only then the focus is placed (#1091)
+  await page.clock.runFor(300);
+  await expect(confirm(page)).toHaveCount(0);
+  if (test.info().project.name === "desktop") {
+    await expect(field(page)).toBeFocused();
+  }
   await shoot(page, "lista-svuotata.png");
 });
 
