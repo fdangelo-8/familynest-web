@@ -110,12 +110,21 @@ export function Brand({
         role="img"
         aria-label={BRAND.full}
       >
-        <span className="marchio__intero">
+        {/* The group in the units of the spec, one per pixel: 139.4 × 26, the
+            sign 25.22 wide, 16 of space, the letters 98.18 × 20 at the bottom */}
+        <svg
+          className="marchio__intero"
+          viewBox="0 0 139.4 26"
+          aria-hidden="true"
+          focusable="false"
+        >
           <svg
             className="marchio__segno"
+            x="0"
+            y="0"
+            width="25.22"
+            height="26"
             viewBox="15.5 14.5 65 67"
-            aria-hidden="true"
-            focusable="false"
           >
             <path
               className="marchio__tetto"
@@ -130,13 +139,15 @@ export function Brand({
           </svg>
           <svg
             className="marchio__parole"
+            x="41.22"
+            y="6"
+            width="98.18"
+            height="20"
             viewBox="36.52 5.3 87.02 17.73"
-            aria-hidden="true"
-            focusable="false"
           >
             {lettering}
           </svg>
-        </span>
+        </svg>
       </span>
     );
   }

@@ -12788,20 +12788,12 @@ a.conti__conto:active {
   min-width: var(--space-0);
 }
 /* Marchio dell'accesso (specifica 553 §2.2.1): segno 25 × 26 e le sole lettere
-   alte 20, a 16 di distanza, allineati in basso e a sinistra */
-.marchio--accesso .marchio__intero {
-  display: flex;
-  align-items: flex-end;
-  justify-content: flex-start;
-  gap: var(--space-4);
-}
+   alte 20, a 16 di distanza, allineati in basso e a sinistra. Posizioni e
+   misure delle due parti stanno nel disegno (`Brand mark="accesso"`) */
 .marchio--accesso .marchio__segno {
   height: calc(var(--size-icona-l) + var(--space-half));
 }
 .marchio__parole {
-  display: block;
-  flex: none;
-  height: var(--space-5);
   overflow: visible; /* la coda della «y» nella scritta come testo */
 }
 .accesso-cornice__marchio,
