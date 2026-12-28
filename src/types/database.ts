@@ -5027,6 +5027,10 @@ export type Database = {
         };
         Returns: undefined;
       };
+      consume_link_request_slot: {
+        Args: { p_client_ip: string };
+        Returns: boolean;
+      };
       count_imported_events: {
         Args: { p_from: string };
         Returns: {
