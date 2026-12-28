@@ -67,6 +67,7 @@ test.describe("nome accessibile del blocco «Occupato» nella settimana (#231)",
     await expect(page.getByText("Ufficio Nord")).toHaveCount(0);
     // Sanity: from 900 px the only lens is the one of the sidebar (F5, #506:
     // the page one is hidden there), and there is exactly one.
+    await page.setViewportSize({ width: 1280, height: 800 });
     await expect(
       page
         .getByTestId("barra-laterale")
