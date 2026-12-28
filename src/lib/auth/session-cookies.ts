@@ -65,7 +65,7 @@ export function clearSessionCookies(
  * Complete list of what the sign-out deletes (with `clearSessionCookies` and
  * `clearAppearanceCookie`): `sb-*-auth-token*` and the code verifier, the
  * link address, the appearance, `familynest_invito`, `familynest_recupero`,
- * `familynest_dopo_conferma`, `fn-calendar-oauth`, `fn-calendar-link`.
+ * `fn-dopo-conferma`, `fn-calendar-oauth`, `fn-calendar-link`.
  */
 export function clearPersonCookies(
   response: NextResponse,

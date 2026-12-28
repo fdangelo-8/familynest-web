@@ -93,8 +93,39 @@ export function Brand({
               pathLength={length}
             />
           </g>
-          <path className="marchio__lettere" d={LETTERING_1} />
-          <path className="marchio__lettere" d={LETTERING_2} />
+          {draw ? (
+            // Sign-in page on the phone: the same lettering as real text in
+            // Figtree, so the written mark stays readable as «family» (400)
+            // and «nest» (700) (#502). Positions and sizes are those of the
+            // drawing, in the units of its `viewBox`.
+            <>
+              <text
+                className="marchio__lettere marchio__famiglia"
+                x="36.5"
+                y="19"
+                fontSize="18.6"
+                textLength="50.1"
+                lengthAdjust="spacingAndGlyphs"
+              >
+                {BRAND.wordmark.family}
+              </text>
+              <text
+                className="marchio__lettere marchio__nido"
+                x="87.2"
+                y="19"
+                fontSize="18.6"
+                textLength="36.4"
+                lengthAdjust="spacingAndGlyphs"
+              >
+                {BRAND.wordmark.nest}
+              </text>
+            </>
+          ) : (
+            <>
+              <path className="marchio__lettere" d={LETTERING_1} />
+              <path className="marchio__lettere" d={LETTERING_2} />
+            </>
+          )}
         </svg>
         <svg
           className="marchio__segno"

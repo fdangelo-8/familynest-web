@@ -6,7 +6,7 @@
 // HttpOnly, one hour, no personal data. Pure helpers, like
 // `recovery-cookie.ts`.
 
-export const AFTER_CONFIRM_COOKIE_NAME = "familynest_dopo_conferma";
+export const AFTER_CONFIRM_COOKIE_NAME = "fn-dopo-conferma";
 export const AFTER_CONFIRM_MAX_AGE_SECONDS = 60 * 60;
 
 /** The password still has to be chosen. */
