@@ -148,6 +148,15 @@ test.beforeEach(() => {
   test.setTimeout(180_000);
 });
 
+// These are the references of the phone shape (A4). From 900 px the page is the
+// one of the computer (A4c #671): the desktop project stays one pixel under, in
+// width, because the full-page shots make the window taller than 600.
+test.beforeEach(async ({ page }, info) => {
+  if (info.project.name === "desktop") {
+    await page.setViewportSize({ width: 899, height: 800 });
+  }
+});
+
 const filter = (page: Page) => page.getByRole("group", { name: "Chi vedi" });
 
 async function openWeek(

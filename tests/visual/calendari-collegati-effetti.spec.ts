@@ -116,9 +116,14 @@ test.describe("etichetta della fonte", () => {
   test("Calendario · Settimana: le righe hanno l'etichetta «Outlook»", async ({
     page,
     baseURL,
-  }) => {
+  }, testInfo) => {
     test.skip(!throwawayConfigured(), throwawaySkipReason);
     test.setTimeout(180_000);
+    // The rows with the label are those of the phone shape: from 900 px the
+    // week is drawn with lanes and blocks, without the source (A4c #671, 537).
+    if (testInfo.project.name === "desktop") {
+      await page.setViewportSize({ width: 899, height: 800 });
+    }
     await labelSources(page, LABELS);
     await withNest(FULL_WEEK, async (nest) => {
       await openWeek(page, baseURL, nest, { lens: "nest" });
