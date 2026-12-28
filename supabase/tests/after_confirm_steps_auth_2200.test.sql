@@ -264,6 +264,10 @@ reset role;
 -- ---------------------------------------------------------------------------
 -- Recovery link of an account not yet confirmed
 -- ---------------------------------------------------------------------------
+-- As in Auth, the code of the sign-up mail is still on the row when the address is confirmed:
+-- here the step starts by the rule of the confirmation mail. The rule of the recovery code
+-- used in the same transaction is proved by cases 12-17 of after_confirm_steps.test.sql:
+-- they are not duplicates.
 select pg_temp.sign_up('f1116000-0000-4000-8000-000000000005', 'passo-1116-recupero@example.com');
 select pg_temp.sign_up('f1116000-0000-4000-8000-000000000006', 'passo-1116-recupero-codice@example.com');
 select pg_temp.recovery_mail('f1116000-0000-4000-8000-000000000005');
