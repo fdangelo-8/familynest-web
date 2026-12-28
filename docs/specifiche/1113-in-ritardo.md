@@ -1,6 +1,6 @@
 # #1113 · Calendario di casa: riga «in ritardo» per i calendari collegati fermi · requisito
 
-Copia del requisito dell'analista dal corpo della issue #1113, con le decisioni del commento di Francesco del 28/12/2026 (in fondo). La fonte resta la issue: se cambia lì, vale la issue. La specifica grafica è in `1113-in-ritardo-grafica.md`.
+Copia del requisito dell'analista dal corpo della issue #1113, con le decisioni del coordinatore del 28/12/2026, modificabili da Francesco (in fondo). La fonte resta la issue: se cambia lì, vale la issue. La specifica grafica è in `1113-in-ritardo-grafica.md`.
 
 ## Mockup di riferimento
 
@@ -103,7 +103,7 @@ pgTAP: isolamento tra Nest A e Nest B; calendario solo `private` di un altro adu
 
 ## Domande aperte e decisioni
 
-Nessuna bloccante. Il 28/12/2026 Francesco ha adottato tutti e sei i default dell'analista (modificabili da lui):
+Nessuna bloccante. Il 28/12/2026 il coordinatore ha adottato tutti e sei i default dell'analista (decisioni del coordinatore, modificabili da Francesco):
 
 1. **Anche «Da ricollegare»:** sì, con il testo «non si aggiorna più».
 2. **Subito o dopo un po':** subito, come l'etichetta «In ritardo» di A12.

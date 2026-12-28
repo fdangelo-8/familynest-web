@@ -12,15 +12,13 @@ La riga dice la stessa cosa dell'avviso «Non riusciamo ad aggiornare il calenda
 
 Contenitore: `ul.ritardi-calendari` con `aria-label` «Calendari collegati in ritardo», senza `role="alert"` né `aria-live` (R6). Una riga per account: `li > .ritardi-calendari__riga`.
 
-| Parte         | Valore                                                                                                                                                                                                                                                                               |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Contenitore   | `display: grid`, `grid-template-columns: minmax(0, 1fr)`, `gap: var(--space-2)`, `margin: 0`, `padding: 0`, `list-style: none`.                                                                                                                                                      |
-| Riga          | Griglia `var(--size-icona-l) minmax(0, 1fr)`, `column-gap: var(--space-3)`, `align-items: start`, `padding: var(--space-3) var(--space-4)`, `border-radius: var(--radius-m)`, fondo `--color-allerta-fondo`, `min-height: var(--size-tocco)` (non `height`). Altezza a una riga: 48. |
-| Icona         | `Icon name="google" \| "outlook" size="l"` (P1 di A12), `--color-allerta`, `aria-hidden`. `margin-block-start: max(var(--space-0), calc((var(--text-piccolo-line) - var(--size-icona-l)) / 2))`: a 100% è 0, col testo grande l'icona resta centrata sulla prima riga.               |
-| Testo         | `span.ritardi-calendari__testo`, 400 `--text-piccolo-*` (14/20, come gli avvisi dalla #1033), `--color-inchiostro`. `padding-block: max(var(--space-0), calc((var(--size-icona-l) - var(--text-piccolo-line)) / 2))` (2 px a 100%: la prima riga è centrata sull'icona).             |
-| Soggetto      | «{marchio} di {nome}» in `b`, `--weight-forte` (600), come il `lead` degli avvisi. Il resto della frase («è in ritardo: …», «non si aggiorna più: …») a 400. Il testo è uno solo: il nome accessibile non cambia.                                                                    |
-| Freccia (mia) | Solo sulla riga mia: terza colonna `var(--size-icona-m)`, `Icon name="chevron-right"` 20, `--color-inchiostro-2` (non `-3`: sul fondo rosato scende a 2,64:1), `aria-hidden`, `margin-block-start` come l'icona ma con `--size-icona-m`.                                             |
-| Mai           | Puntini, `white-space: nowrap`, ombre, bordi fissi, pastiglie «In ritardo» dentro la riga (la frase lo dice già).                                                                                                                                                                    |
+- **Contenitore:** `display: grid`, `grid-template-columns: minmax(0, 1fr)`, `gap: var(--space-2)`, `margin: 0`, `padding: 0`, `list-style: none`.
+- **Riga:** griglia `var(--size-icona-l) minmax(0, 1fr)`, `column-gap: var(--space-3)`, `align-items: start`, `padding: var(--space-3) var(--space-4)`, `border-radius: var(--radius-m)`, fondo `--color-allerta-fondo`, `min-height: var(--size-tocco)` (non `height`). Altezza a una riga: 48.
+- **Icona:** `Icon name="google" | "outlook" size="l"` (P1 di A12), `--color-allerta`, `aria-hidden`. `margin-block-start: max(var(--space-0), calc((var(--text-piccolo-line) - var(--size-icona-l)) / 2))`: a 100% è 0, col testo grande l'icona resta centrata sulla prima riga.
+- **Testo:** `span.ritardi-calendari__testo`, 400 `--text-piccolo-*` (14/20, come gli avvisi dalla #1033), `--color-inchiostro`. `padding-block: max(var(--space-0), calc((var(--size-icona-l) - var(--text-piccolo-line)) / 2))` (2 px a 100%: la prima riga è centrata sull'icona).
+- **Soggetto:** «{marchio} di {nome}» in `b`, `--weight-forte` (600), come il `lead` degli avvisi. Il resto della frase («è in ritardo: …», «non si aggiorna più: …») a 400. Il testo è uno solo: il nome accessibile non cambia.
+- **Freccia (solo sulla riga mia):** terza colonna `var(--size-icona-m)`, `Icon name="chevron-right"` 20, `--color-inchiostro-2` (non `-3`: sul fondo rosato scende a 2,64:1), `aria-hidden`. `margin-block-start: max(calc((var(--size-icona-l) - var(--size-icona-m)) / 2), calc((var(--text-piccolo-line) - var(--size-icona-m)) / 2))`: 2 px a 100%, così il centro sta a 12 come quelli dell'icona e della prima riga; col testo grande resta centrata sulla prima riga.
+- **Mai:** puntini, `white-space: nowrap`, ombre, bordi fissi, pastiglie «In ritardo» dentro la riga (la frase lo dice già).
 
 Nessun movimento: le righe compaiono e cambiano insieme agli impegni, senza dissolvenza (R5).
 
@@ -41,7 +39,7 @@ Nessun movimento: le righe compaiono e cambiano insieme agli impegni, senza diss
 
 - Ogni account ha la sua riga, una sotto l'altra, `--space-2` tra loro, nell'ordine di R2 (prima le mie). Nessun limite e nessuna riga riassuntiva (decisione 6).
 - Righe mie e degli altri si mescolano solo nell'ordine: le mie stanno sempre in cima, quindi le righe con la freccia vengono prima di quelle senza.
-- Esempio a 390, chiaro, visto da Marco (CA-15): riga «**Outlook di Marco** non si aggiorna più: impegni aggiornati ieri alle 18:20.» con la freccia; 8 px sotto, riga «**Google di Laura** è in ritardo: impegni aggiornati alle 14:20.» senza freccia. A 390 ogni frase va su due righe (riga alta 64): due righe di ritardo occupano 136 px.
+- Esempio a 390, chiaro, visto da Marco (CA-15): riga «**Outlook di Marco** non si aggiorna più: impegni aggiornati ieri alle 18:20.» con la freccia; 8 px sotto, riga «**Google di Laura** è in ritardo: impegni aggiornati alle 14:20.» senza freccia. A 390 ogni frase va su due righe (riga alta 68: 12 + 2 + 40 + 2 + 12): due righe di ritardo occupano 144 px.
 - Dati e testo uguali in Settimana e in Giorno: un solo componente (`LinkedCalendarDelays`).
 
 ## 5. Posizione e distanze
@@ -60,15 +58,13 @@ Le pagine `.settimana` e `.giorno` mettono già `--space-4` tra i loro figli: il
 
 ## 6. Stati
 
-| Stato                                                        | Cosa si vede                                                                                                                  |
-| ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| Nessun account fermo, periodo passato, filtro che li esclude | Niente: né righe né contenitore (CA-8). Nessuno spazio vuoto: il contenitore non c'è nel DOM.                                 |
-| Caricamento (prima lettura, cambio di periodo)               | Nessuno scheletro proprio (R5). Al cambio di periodo restano le righe vecchie finché arrivano i dati nuovi, come gli impegni. |
-| Lettura delle righe fallita                                  | Nessuna riga e nessun messaggio (CA-16).                                                                                      |
-| Errore degli impegni dopo una lettura                        | Avviso d'errore di A4 sopra, righe della lettura precedente sotto (CA-18).                                                    |
-| Senza rete                                                   | Avviso offline in cima (sticky), righe dell'ultima lettura salvata, la riga mia resta un link.                                |
-| Settimana o giorno vuoto                                     | Righe sopra lo stato vuoto (CA-9).                                                                                            |
-| Successo, disabilitato                                       | Non esistono: la riga non ha azioni proprie e non si disattiva.                                                               |
+- **Nessun account fermo, periodo passato, filtro che li esclude:** niente, né righe né contenitore (CA-8). Nessuno spazio vuoto: il contenitore non c'è nel DOM.
+- **Caricamento (prima lettura e cambio di periodo):** nessuno scheletro proprio (R5), le righe seguono gli impegni. Periodo mai letto: lo scheletro di A4 e nessuna riga. Periodo già letto: le righe della lettura salvata di quel periodo, mai quelle di un altro periodo (R2, CA-14).
+- **Lettura delle righe fallita:** nessuna riga e nessun messaggio (CA-16).
+- **Errore degli impegni dopo una lettura:** avviso d'errore di A4 sopra, righe della lettura precedente sotto (CA-18).
+- **Senza rete:** avviso offline in cima (sticky), righe dell'ultima lettura salvata, la riga mia resta un link.
+- **Settimana o giorno vuoto:** righe sopra lo stato vuoto (CA-9).
+- **Successo, disabilitato:** non esistono, perché la riga non ha azioni proprie e non si disattiva.
 
 ## 7. Tema scuro
 
@@ -93,7 +89,7 @@ Il fondo della riga su `--color-carta` (1,13:1 / 1,19:1) è sotto 3:1 come tutti
 - Telefono, Giorno: … pallini → «Vedi a colonne» → «Riprova» (se c'è) → righe mie → «Tutto il giorno» → area delle ore.
 - **Computer:** l'ordine segue quello visivo (WCAG 2.4.3): barra in alto → «Riprova» dell'`Alert` (se c'è) → righe mie → barra della vista (‹ ›, «Oggi», «Manda la settimana», …) → contenuto. Qui le righe vengono **prima** di «Manda la settimana», perché ci stanno sopra (R2). R6 descrive l'ordine del telefono, e CA-22 si prova solo a 390. Vedi §9, punto 3.
 
-**Aree di tocco.** La riga mia è alta almeno 44 (48 a una riga, 64 a due) e larga quanto la colonna. Tra due righe ci sono 8 px che non si toccano. Le aree non si sovrappongono.
+**Aree di tocco.** La riga mia è alta almeno 44 (48 a una riga, 68 a due) e larga quanto la colonna. Tra due righe ci sono 8 px che non si toccano. Le aree non si sovrappongono.
 
 **Testo al 200%.** Il testo va a capo dentro la sua colonna, mai tagliato né con i puntini. Icona e freccia restano nelle loro colonne, in alto, centrate sulla prima riga (formule `max()` del §2). Non serve una query di contenitore: le colonne fisse (24 + 20 + due distanze da 12) e il padding (16 per lato) restano in px e lasciano al testo circa 242 px a 390, cioè circa 17 caratteri per riga al 200%. Una frase di 60 caratteri va su quattro righe: la riga di ritardo è alta circa 184 (4 × 40 più 24 di padding). La pagina non scorre di lato.
 
@@ -105,8 +101,8 @@ Il fondo della riga su `--color-carta` (1,13:1 / 1,19:1) è sotto 3:1 come tutti
 
 **Testi nuovi:** nessuno oltre a R3 e al nome del contenitore (R6), tutti in `messages/it.ts`.
 
-**Domande per Francesco (nessuna bloccante, vale la scelta scritta):**
+**Scelte aperte per Francesco (nessuna bloccante, vale la scelta scritta):**
 
 1. **Fondo rosato** (designer): come gli avvisi d'errore del calendario. In alternativa il fondo grigio degli avvisi informativi (`--color-carta-2`, icona inchiostro), più tranquillo ma meno legato a «In ritardo» di A12.
 2. **Testo inchiostro con il nome in grassetto** (designer): l'analista proponeva il testo come l'etichetta, cioè rosso. Il rosso resta sull'icona.
-3. **Ordine del fuoco da computer** (scostamento da R6, chiedo conferma all'analista): le righe stanno sopra la barra della vista, quindi il fuoco ci arriva prima di «Manda la settimana». Seguire R6 alla lettera vorrebbe dire un ordine del fuoco diverso da quello che si vede, che WCAG 2.4.3 non ammette.
+3. **Ordine del fuoco da computer** (scostamento da R6, deciso dal coordinatore nella revisione della PR #1123, modificabile da Francesco): le righe stanno sopra la barra della vista, quindi il fuoco ci arriva prima di «Manda la settimana». Seguire R6 alla lettera vorrebbe dire un ordine del fuoco diverso da quello che si vede, che WCAG 2.4.3 non ammette.
