@@ -450,7 +450,7 @@ export function EventDetailBody({
 
       {state.status === "masked" && !page ? (
         <div className="impegno" data-testid="impegno-occupato-pannello">
-          <p ref={setHead} className="t-corpo t-secondario" tabIndex={-1}>
+          <p ref={setHead} className="pannello__sottotitolo" tabIndex={-1}>
             {panelDay(toDayKey(state.startsAt), now)}
           </p>
           <MaskedEventContent
@@ -660,7 +660,7 @@ function DetailBody({
     <div className="impegno" data-testid="impegno-dettaglio">
       {modifyLink}
       {panel ? (
-        <p ref={headRef} className="t-corpo t-secondario" tabIndex={-1}>
+        <p ref={headRef} className="pannello__sottotitolo" tabIndex={-1}>
           {panelDay(startKey, now)}
         </p>
       ) : (
@@ -677,12 +677,7 @@ function DetailBody({
           variant="errore"
           data-testid="anche-su-errore"
           action={
-            <Button
-              variant="tenue"
-              small
-              loading={alsoOnBusy}
-              onClick={onAlsoOnRetry}
-            >
+            <Button variant="link" loading={alsoOnBusy} onClick={onAlsoOnRetry}>
               {it.retry}
             </Button>
           }

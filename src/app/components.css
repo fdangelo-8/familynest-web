@@ -899,7 +899,9 @@
     align-items: center;
     gap: var(--space-4);
     min-height: var(--size-barra-alto);
-    padding: var(--space-0) var(--space-8);
+    /* #1081: quando la barra va a capo (testo grande) «Cerca» e il suo anello
+       del fuoco non toccano il bordo. Con una riga sola conta il min-height. */
+    padding: var(--space-3) var(--space-8);
   }
   .barra-alto__titolo {
     flex: 1;
@@ -959,7 +961,6 @@
      al minimo. La barra con la riga sotto il titolo (#876) ha le sue regole. */
   .barra-alto:not(:has(> .barra-alto__testa)) {
     flex-wrap: wrap;
-    padding-block: var(--space-1);
   }
   .barra-alto:not(:has(> .barra-alto__testa)) > .barra-alto__titolo {
     flex: 1000000 1 0;
@@ -1014,8 +1015,14 @@
     gap: var(--space-3);
     flex: none;
     min-height: var(--size-testata-pannello);
-    padding: var(--space-0) var(--space-5);
-    box-shadow: 0 var(--border-sottile) 0 var(--color-filo);
+    padding: var(--space-0) var(--space-6);
+  }
+  /* «Chiudi» nudo (#1081): al bordo dei 24 px si allinea l'icona, non il
+     pulsante */
+  .pannello__testata .btn-icona--nudo {
+    width: var(--size-controllo);
+    height: var(--size-controllo);
+    margin-inline-end: calc((var(--size-icona-m) - var(--size-controllo)) / 2);
   }
   .pannello__titolo {
     min-width: var(--space-0);
@@ -1027,7 +1034,19 @@
     flex: 1;
     min-height: var(--space-0);
     overflow-y: auto;
-    padding: var(--space-5);
+    padding: var(--space-5) var(--space-6);
+  }
+  /* La riga sotto la testata (il giorno, per chi è l'idea): comincia 8 px sotto
+     la testata (#1081). Senza la riga il corpo tiene i suoi 20. */
+  .pannello__corpo:has(.pannello__sottotitolo) {
+    padding-top: var(--space-2);
+  }
+  .pannello__sottotitolo {
+    margin: var(--space-0);
+    font-size: var(--text-sottotitolo-size);
+    line-height: var(--text-sottotitolo-line);
+    font-weight: var(--weight-normale);
+    color: var(--color-inchiostro-2);
   }
   .pannello__piede {
     display: flex;
@@ -1035,7 +1054,7 @@
     justify-content: space-between;
     gap: var(--space-3);
     flex: none;
-    padding: var(--space-4) var(--space-5);
+    padding: var(--space-4) var(--space-6);
     box-shadow: 0 calc(-1 * var(--border-sottile)) 0 var(--color-filo);
   }
   .pannello__piede-inizio,
@@ -1054,6 +1073,11 @@
   [data-gesto="tocco"] .pannello .btn-icona {
     width: var(--size-tocco);
     height: var(--size-tocco);
+  }
+  [data-gesto="tocco"] .pannello__testata .btn-icona--nudo {
+    width: var(--size-tocco);
+    height: var(--size-tocco);
+    margin-inline-end: calc((var(--size-icona-m) - var(--size-tocco)) / 2);
   }
   [data-gesto="tocco"] .pannello__piede .btn--piccolo {
     min-height: var(--size-tocco);
@@ -12150,6 +12174,12 @@ a.conti__conto:active {
     font-size: var(--text-corpo-forte-size);
     line-height: var(--text-corpo-forte-line);
   }
+  /* Saluto 34/40 sul computer (#1081, tavole computer/oggi/03 e 09) */
+  .fascia-oggi .cima-oggi__saluto {
+    font-size: var(--text-saluto-desktop-size);
+    line-height: var(--text-saluto-desktop-line);
+    letter-spacing: var(--text-saluto-desktop-tracking);
+  }
   .fascia-oggi__scena {
     display: block;
   }
@@ -12222,6 +12252,13 @@ a.conti__conto:active {
   padding-top: var(--space-8);
   height: calc(var(--text-sottotitolo-line) + var(--text-titolo-pagina-line));
   box-sizing: content-box;
+}
+@media (min-width: 900px) and (min-height: 600px) {
+  .oggi-pagina__cima-segnaposto {
+    height: calc(
+      var(--text-sottotitolo-line) + var(--text-saluto-desktop-line)
+    );
+  }
 }
 
 /* Telefono */
@@ -16638,7 +16675,6 @@ html[data-splash="lunga"] .splash,
   }
   .guscio--pannello:not(:has(.colonne-desideri--pannello)) .barra-alto {
     flex-wrap: wrap;
-    padding-block: var(--space-0);
   }
   .guscio--pannello:not(:has(.colonne-desideri--pannello)) .barra-alto__titolo {
     flex: 0 0 auto;
