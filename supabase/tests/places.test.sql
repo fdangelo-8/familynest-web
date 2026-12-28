@@ -674,7 +674,8 @@ select results_eq(
   'rule 1: with a place, location is its name, whatever the app sent'
 );
 
--- An event of B sent with «Anche su» to the calendar of Paolo (prepared by the owner).
+-- An event of B sent with «Anche su» to the calendar of Paolo (prepared by the owner, as a
+-- link left from before #1112).
 select lives_ok(
   $$ select set_config('test.ev_sent', public.create_event(
        p_title => 'Lezione', p_starts_at => now() + interval '4 days', p_ends_at => now() + interval '4 days 1 hour',
@@ -701,10 +702,11 @@ select results_eq(
   'CA-15: the «Dove» of every linked event is the new name'
 );
 reset role;
-select results_eq(
-  $$ select o.action::text from public.calendar_outbox o where o.event_id = current_setting('test.ev_sent')::uuid $$,
-  $$ values ('update') $$,
-  'CA-21: the renamed place sends an update of the event to the external calendar …'
+-- #1112: the linked calendars are read only and nothing is sent to the providers any more
+-- (the triggers that queued the changes are gone), so the rename queues nothing.
+select is_empty(
+  $$ select 1 from public.calendar_outbox o where o.event_id = current_setting('test.ev_sent')::uuid $$,
+  'CA-21, #1112: the renamed place sends nothing to the external calendar …'
 );
 select is_empty(
   $$ select 1 from public.calendar_outbox o where row_to_json(o)::text ~* '\mvia\M|\mroma\M' $$,

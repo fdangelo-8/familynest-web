@@ -42,8 +42,8 @@ import { signInAsCached } from "../fixtures/visual-login-cached";
 // the pages already closed, at 390 and 1280 px (projects), one per state of the
 // specification: the source label on the rows of Oggi, Calendario · Settimana
 // and Ricerca; an imported event in Dettaglio impegno (the «Origine» row and
-// the locked form); the «Anche su …» row of the form and its notice with
-// «Riprova»; the rows «Calendari collegati» of Profilo and Nest.
+// the locked form); the rows «Calendari collegati» of Profilo and Nest. Since
+// A12 (#545) «Anche su» is gone, and so are its references.
 // The reads of the pages with data come from the fakes of the other suites;
 // the label and the link of the event are put on top by
 // tests/fixtures/calendari-effetti-visuale.ts. Profilo and Nest use a
@@ -142,51 +142,12 @@ test.describe("etichetta della fonte", () => {
   });
 });
 
-test.describe("Dettaglio impegno importato e «Anche su»", () => {
+test.describe("Dettaglio impegno importato", () => {
   test.beforeEach(async ({ context, baseURL }) => {
     test.skip(!hasTestUser("A"), "TEST_USER_A_* non impostati");
     const signedIn = await signInAsCached(context, baseURL!, "A");
     test.skip(!signedIn, "utente di test A non ancora creato (#55)");
   });
-
-  async function open(
-    page: Page,
-    side: Parameters<typeof installCalendarSide>[1],
-  ) {
-    await page.clock.install({ time: NOW });
-    const fake = await installEventFake(page, { row: CALL });
-    await installCalendarSide(page, side);
-    await page.goto(detailUrl());
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      "Call con Acme",
-      { timeout: 20_000 },
-    );
-    await page.evaluate(() => document.fonts.ready);
-    return fake;
-  }
-
-  async function openForm(page: Page, imported = false) {
-    // The button is in the bar on the phone and in the page on a wide screen.
-    await page.getByRole("button", { name: "Modifica", exact: true }).click();
-    await expect(
-      page.getByRole("dialog", { name: "Modifica l'impegno", exact: true }),
-    ).toBeVisible();
-    // An imported event has the title locked: the focus is not on it.
-    if (!imported) await expect(page.getByLabel("Titolo")).toBeFocused();
-  }
-
-  /** The switch inside the view: the sheet of the phone scrolls inside itself. */
-  async function revealSwitch(page: Page) {
-    await page
-      .getByRole("switch", { name: "Anche su Google", exact: true })
-      .scrollIntoViewIfNeeded();
-    await waitForAnimationsToEnd(page);
-  }
-
-  async function shot(page: Page, name: string) {
-    await page.mouse.move(0, 0);
-    await expect(page).toHaveScreenshot(name);
-  }
 
   const IMPORTED = {
     link: {
@@ -196,10 +157,27 @@ test.describe("Dettaglio impegno importato e «Anche su»", () => {
     },
   };
 
+  async function open(page: Page) {
+    await page.clock.install({ time: NOW });
+    await installEventFake(page, { row: CALL });
+    await installCalendarSide(page, IMPORTED);
+    await page.goto(detailUrl());
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Call con Acme",
+      { timeout: 20_000 },
+    );
+    await page.evaluate(() => document.fonts.ready);
+  }
+
+  async function shot(page: Page, name: string) {
+    await page.mouse.move(0, 0);
+    await expect(page).toHaveScreenshot(name);
+  }
+
   test("scheda: la riga «Origine» di un impegno importato", async ({
     page,
   }) => {
-    await open(page, IMPORTED);
+    await open(page);
     await expect(page.getByText("Origine", { exact: true })).toBeVisible();
     await shot(page, "importato-scheda.png");
   });
@@ -207,101 +185,13 @@ test.describe("Dettaglio impegno importato e «Anche su»", () => {
   test("modulo: un impegno importato è bloccato, resta «Chi lo vede»", async ({
     page,
   }) => {
-    await open(page, IMPORTED);
-    await openForm(page, true);
+    await open(page);
+    // The button is in the bar on the phone and in the page on a wide screen.
+    await page.getByRole("button", { name: "Modifica", exact: true }).click();
     await expect(
       page.getByRole("dialog", { name: "Modifica l'impegno", exact: true }),
     ).toContainText("Si cambia su Google");
     await shot(page, "importato-modulo.png");
-  });
-
-  test("modulo: la riga «Anche su Google», spenta", async ({ page }) => {
-    await open(page, {
-      target: { provider: "google", name: "Personale" },
-    });
-    await openForm(page);
-    await expect(
-      page.getByRole("switch", { name: "Anche su Google", exact: true }),
-    ).toBeVisible();
-    await revealSwitch(page);
-    await shot(page, "anche-su-spenta.png");
-  });
-
-  test("modulo: la riga «Anche su Google», accesa", async ({ page }) => {
-    await open(page, {
-      target: { provider: "google", name: "Personale" },
-    });
-    await openForm(page);
-    await page
-      .getByRole("switch", { name: "Anche su Google", exact: true })
-      .click();
-    await expect(
-      page.getByRole("switch", { name: "Anche su Google", exact: true }),
-    ).toHaveAttribute("aria-checked", "true");
-    await revealSwitch(page);
-    await shot(page, "anche-su-accesa.png");
-  });
-
-  test("modulo: account da ricollegare, interruttore spento e avviso", async ({
-    page,
-  }) => {
-    await open(page, {
-      target: { provider: "google", name: "Personale" },
-      reconnect: true,
-    });
-    await openForm(page);
-    await expect(
-      page.getByRole("switch", { name: "Anche su Google", exact: true }),
-    ).toBeDisabled();
-    await revealSwitch(page);
-    await shot(page, "anche-su-da-ricollegare.png");
-  });
-
-  test("errore: salvato ma «Anche su» non riuscito, con «Riprova»", async ({
-    page,
-  }) => {
-    await open(page, {
-      target: { provider: "google", name: "Personale" },
-      alsoOnFails: true,
-    });
-    await openForm(page);
-    await page.getByLabel("Titolo").fill("Call con Acme, Milano");
-    await page
-      .getByRole("switch", { name: "Anche su Google", exact: true })
-      .click();
-    await page.getByRole("button", { name: "Salva", exact: true }).click();
-    await expect(page.getByTestId("anche-su-errore")).toBeVisible();
-    await expect(page.getByRole("dialog")).toHaveCount(0);
-    // The toast «Modifiche salvate» goes away by itself: shoot the resting page.
-    // Its countdown stops while the pointer is over it, and on a phone the
-    // pointer is still where the «Salva» button was, which is where the toast
-    // appears: move it away first.
-    await page.mouse.move(0, 0);
-    await expect(
-      page.getByRole("status").filter({ hasText: "Modifiche salvate" }),
-    ).toHaveCount(0, { timeout: 20_000 });
-    await shot(page, "anche-su-errore.png");
-  });
-
-  test("errore nel modulo: cambia solo «Anche su» e non riesce", async ({
-    page,
-  }) => {
-    await open(page, {
-      target: { provider: "google", name: "Personale" },
-      alsoOnFails: true,
-    });
-    await openForm(page);
-    await page
-      .getByRole("switch", { name: "Anche su Google", exact: true })
-      .click();
-    await page.getByRole("button", { name: "Salva", exact: true }).click();
-    const editDialog = page.getByRole("dialog", {
-      name: "Modifica l'impegno",
-      exact: true,
-    });
-    await expect(editDialog.getByRole("alert")).toBeVisible();
-    await editDialog.getByRole("alert").scrollIntoViewIfNeeded();
-    await shot(page, "anche-su-errore-modulo.png");
   });
 });
 

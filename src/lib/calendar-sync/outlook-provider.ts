@@ -49,7 +49,7 @@ const AUTH_URL =
 const TOKEN_URL = "https://login.microsoftonline.com/common/oauth2/v2.0/token";
 const GRAPH = "https://graph.microsoft.com/v1.0";
 export const OUTLOOK_SCOPE =
-  "openid profile email offline_access Calendars.ReadWrite";
+  "openid profile email offline_access Calendars.Read";
 const CURSOR_PREFIX = "m1";
 const TIME_ZONE = "W. Europe Standard Time";
 const WEEKDAY_NAMES = [
@@ -110,7 +110,11 @@ export function createOutlookProvider(
       ) {
         throw new ProviderAuthError();
       }
-      let calendarGranted = scopeSet(token.scope).has("calendars.readwrite");
+      // Who consented before the read only change may get back the wider
+      // permission: it includes reading.
+      const granted = scopeSet(token.scope);
+      let calendarGranted =
+        granted.has("calendars.read") || granted.has("calendars.readwrite");
       if (calendarGranted) {
         calendarGranted = await hasMailbox(options, token.accessToken);
       }

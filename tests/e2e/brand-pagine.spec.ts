@@ -126,12 +126,10 @@ test.describe("testi e titoli invariati", () => {
     needsUsers("A");
     await signInAs(page.context(), baseURL as string, "A");
     await page.goto("/calendari-collegati");
+    // User A has nothing linked: the empty state (A12, #545).
     await expect(
       page
-        .getByText(
-          "Scegli quali calendari portare in FamilyNest e cosa vedono gli altri.",
-          { exact: true },
-        )
+        .getByText("Nessun calendario collegato", { exact: true })
         .filter({ visible: true }),
     ).toBeVisible();
 

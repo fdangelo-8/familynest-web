@@ -46,7 +46,7 @@ function tokenReply(extra: Record<string, unknown> = {}): Reply {
     json: {
       access_token: "access-1",
       refresh_token: SECRET_TOKEN,
-      scope: "openid profile email Calendars.ReadWrite",
+      scope: "openid profile email Calendars.Read",
       id_token: idToken(claims()),
       ...extra,
     },
@@ -113,7 +113,7 @@ test.describe("adattatore Outlook", () => {
     expect(p.get("code_challenge")).toBe("C");
     expect(p.get("code_challenge_method")).toBe("S256");
     expect(p.get("scope")).toBe(
-      "openid profile email offline_access Calendars.ReadWrite",
+      "openid profile email offline_access Calendars.Read",
     );
     expect(p.get("response_mode")).toBe("query");
     expect(p.get("prompt")).toBe("select_account");

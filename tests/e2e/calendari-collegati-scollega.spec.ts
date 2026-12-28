@@ -1,8 +1,7 @@
 import {
   GOOGLE,
   EMPTY_TITLE,
-  accountSection,
-  anySection,
+  accountLinks,
   at,
   button,
   deleteOwnAccount,
@@ -12,8 +11,8 @@ import {
   linkAs,
   linkInBackground,
   needsFake,
+  openAccount,
   openDay,
-  openSettings,
   revokedTokens,
   ritaRemovesU,
   snapshot,
@@ -39,7 +38,7 @@ const visita = {
 };
 
 test.describe("scollega e cancellazione", () => {
-  test("CA-43: «Scollega» toglie la sezione e gli impegni, e la coda di revoca revoca il token", async ({
+  test("CA-43: «Scollega» torna all'elenco, toglie account e impegni, e la coda di revoca revoca il token", async ({
     page,
     baseURL,
   }) => {
@@ -50,12 +49,8 @@ test.describe("scollega e cancellazione", () => {
       const before = await snapshot(u);
       expect(before.tokens.length).toBeGreaterThan(0);
 
-      const dialog = await openSettings(
-        page,
-        accountSection(page, "google", GOOGLE.email),
-        "Personale",
-      );
-      await button(dialog, "Scollega l'account Google").click();
+      const main = await openAccount(page, "google");
+      await button(main, "Scollega l'account Google").click();
       const confirm = page.getByRole("alertdialog", {
         name: `Scollegare «${GOOGLE.email}»?`,
         exact: true,
@@ -64,7 +59,9 @@ test.describe("scollega e cancellazione", () => {
       await button(confirm, "Scollega").click();
 
       await expect(page.getByText(EMPTY_TITLE, { exact: true })).toBeVisible();
-      await expect(anySection(page)).toHaveCount(0);
+      await expect(accountLinks(page)).toHaveCount(0);
+      await expect(page).toHaveURL(/\/calendari-collegati$/);
+      await expect(page.getByText("Google scollegato.")).toBeVisible();
       await openDay(page, today());
       await expect(eventBlocks(page, VISITA)).toHaveCount(0);
 

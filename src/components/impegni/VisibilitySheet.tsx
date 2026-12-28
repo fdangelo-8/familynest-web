@@ -10,7 +10,7 @@ import { it } from "@/lib/i18n/messages/it";
 import { createClient } from "@/lib/supabase/client";
 import { PeopleChips } from "@/components/evento-modulo/EventFormFields";
 import type { EventMember } from "@/components/evento-modulo/model";
-import { saveImportedVisibility } from "./also-on";
+import { saveImportedVisibility } from "./imported-visibility";
 import { initialValues } from "./model";
 import type { DetailOccurrence } from "./occurrence";
 import { saveEvent, saveVisibility, type SaveOutcome } from "./save";

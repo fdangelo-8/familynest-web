@@ -160,16 +160,14 @@ select results_eq(
   $$ select p.oid::regprocedure::text
      from pg_proc p
      where p.oid in ('private.mark_imported_visibility_overridden(uuid)'::regprocedure,
-                     'private.queue_sent_event_update(uuid)'::regprocedure,
                      'private.purge_removed_shopping_items()'::regprocedure,
                      'private.run_scheduled_wishlist_cleanup()'::regprocedure)
        and p.prolang = (select l.oid from pg_language l where l.lanname = 'plpgsql')
      order by 1 $$,
   $$ values ('private.mark_imported_visibility_overridden(uuid)'),
             ('private.purge_removed_shopping_items()'),
-            ('private.queue_sent_event_update(uuid)'),
             ('private.run_scheduled_wishlist_cleanup()') $$,
-  'CA-11: the functions that were in sql are now in plpgsql'
+  'CA-11: the functions that were in sql are now in plpgsql (private.queue_sent_event_update was dropped by #1112)'
 );
 -- The guard finds a new function without the block, and names it.
 create function public.t706_writer_without_handler()
