@@ -225,3 +225,7 @@ Costruiti il 20/12/2026 su `shared/liste-desideri-865` (`docs/specifiche/548-lis
 ## Riga «in ritardo» nel calendario (#1113)
 
 28/12/2026, `docs/design-in-ritardo-1113` (solo documentazione). Specifica grafica `docs/specifiche/1113-in-ritardo-grafica.md`. In coda a `componenti.md` c'è la sezione nuova «Riga «in ritardo» dei calendari collegati (#1113)», da costruire: `.ritardi-calendari`, `__riga`, `__riga--link`, `__testo`, `__freccia`. Fondo dell'avviso d'errore, icona del servizio di A12 (P1), freccia solo sulle righe dell'utente. Nessun token nuovo.
+
+## Pannello, saluto su computer e barra al 200% (#1081)
+
+28/12/2026, `shared/pannello-e-saluto` (note 1–5 della #1079). `Panel` senza filo sotto la testata, con «Chiudi» `.btn-icona--nudo` e rientro di 24 px; classe nuova `.pannello__sottotitolo` (17/25) al posto di `t-corpo t-secondario` e di `.idea-pannello__sotto`; `.barra-alto` con `--space-3` sopra e sotto; «Riprova» dell'avviso «anche su» come link. Token nuovi `--text-saluto-desktop-size|line|tracking` (34/40). Aggiornata la specifica A4c §7.
