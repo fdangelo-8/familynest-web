@@ -9952,6 +9952,9 @@ a.blocco-orario.blocco-orario--giorno:active {
    (la testa porta 4 px di margine e la barra scende a 12). */
 .barra-alto:has(> .barra-alto__testa) {
   gap: var(--space-3);
+  /* #1081: la testa ha già i suoi 8 px sopra e sotto; con i 12 della barra, se
+     la riga va sotto il titolo, al 100% si superano i 72 px */
+  padding-block: var(--space-0);
 }
 .barra-alto__testa {
   margin-inline-end: var(--space-1);
