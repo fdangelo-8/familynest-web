@@ -11,13 +11,14 @@
 --   06 mail and password, created already confirmed
 --   07 mail and password, for the forced error of the trigger and a second confirmation
 --   08 … 11 the cases of #1109 (administrative API, tokens of the confirmation mail)
+--   12 … 14 option A of #1109 (magic and recovery links)
 -- A confirmation starts the step only after a confirmation mail (#1109): the fixtures write
 -- confirmation_token and confirmation_sent_at as the sign-up of Supabase Auth does.
 -- Sessions: the amr claim of the token says how the session was opened.
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(85);
+select plan(93);
 
 -- A write RPC called with an HTTP method of the Data API: P0001 'use POST'. The method goes
 -- back to POST after the check. Created in pg_temp: gone with the session.
@@ -498,6 +499,111 @@ set local request.jwt.claims to '{"sub":"f1105000-0000-4000-8000-000000000009","
 select is(public.get_after_confirm_step(), 'password'::public.after_confirm_step,
   '#1109 CA-2: the account that confirmed with the link reads «password»');
 reset role;
+
+-- ---------------------------------------------------------------------------
+-- #1109 option A: a magic or recovery link also confirms the address
+-- ---------------------------------------------------------------------------
+-- As Supabase Auth v2.197.0 does it (local stack): the link of the mail writes
+-- recovery_token, recovery_sent_at and a one-time token recovery_token; the verify first
+-- empties recovery_token and deletes the one-time token, then confirms.
+-- 12 created unconfirmed without mail, then a magic link (token in the row and in
+--    auth.one_time_tokens). 13 recovery_sent_at but no code ever. 14 a recovery link whose
+--    code is only in auth.one_time_tokens.
+insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+                        raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
+values
+  ('00000000-0000-0000-0000-000000000000', 'f1105000-0000-4000-8000-000000000012', 'authenticated', 'authenticated',
+   'passo-link-magico@example.com', '$2a$10$abcdefghijklmnopqrstuvabcdefghijklmnopqrstuvwxyz01234', null,
+   '{"provider":"email","providers":["email"]}', '{}', now(), now()),
+  ('00000000-0000-0000-0000-000000000000', 'f1105000-0000-4000-8000-000000000013', 'authenticated', 'authenticated',
+   'passo-recupero-senza-codice@example.com', '$2a$10$abcdefghijklmnopqrstuvabcdefghijklmnopqrstuvwxyz01234', null,
+   '{"provider":"email","providers":["email"]}', '{}', now(), now()),
+  ('00000000-0000-0000-0000-000000000000', 'f1105000-0000-4000-8000-000000000014', 'authenticated', 'authenticated',
+   'passo-recupero@example.com', '$2a$10$abcdefghijklmnopqrstuvabcdefghijklmnopqrstuvwxyz01234', null,
+   '{"provider":"email","providers":["email"]}', '{}', now(), now());
+insert into auth.identities (id, provider_id, user_id, identity_data, provider, created_at, updated_at)
+select gen_random_uuid(), u.id::text, u.id, jsonb_build_object('sub', u.id::text, 'email', u.email), 'email', now(), now()
+from auth.users u
+where u.id in ('f1105000-0000-4000-8000-000000000012', 'f1105000-0000-4000-8000-000000000013',
+               'f1105000-0000-4000-8000-000000000014');
+
+-- The mails (the link of the administrative API, or /otp and /recover).
+update auth.users set recovery_token = 'test-1109-12', recovery_sent_at = now()
+where id = 'f1105000-0000-4000-8000-000000000012';
+update auth.users set recovery_token = '', recovery_sent_at = now()
+where id in ('f1105000-0000-4000-8000-000000000013', 'f1105000-0000-4000-8000-000000000014');
+insert into auth.one_time_tokens (id, user_id, token_type, token_hash, relates_to, created_at, updated_at)
+values
+  (gen_random_uuid(), 'f1105000-0000-4000-8000-000000000012', 'recovery_token', 'test-1109-12',
+   'passo-link-magico@example.com', now(), now()),
+  (gen_random_uuid(), 'f1105000-0000-4000-8000-000000000014', 'recovery_token', 'test-1109-14',
+   'passo-recupero@example.com', now(), now());
+
+-- 13 first, while no code of 12 or 14 has been used.
+update auth.users set email_confirmed_at = now() where id = 'f1105000-0000-4000-8000-000000000013';
+select is_empty(
+  $$ select 1 from private.after_confirm_steps s where s.user_id = 'f1105000-0000-4000-8000-000000000013' $$,
+  '#1109: recovery_sent_at without any code of the mail gives no step'
+);
+
+-- 12: the verify of the magic link.
+update auth.users set recovery_token = '' where id = 'f1105000-0000-4000-8000-000000000012';
+delete from auth.one_time_tokens where user_id = 'f1105000-0000-4000-8000-000000000012';
+update auth.users set confirmation_token = '', email_confirmed_at = now()
+where id = 'f1105000-0000-4000-8000-000000000012';
+select is(
+  (select s.step from private.after_confirm_steps s where s.user_id = 'f1105000-0000-4000-8000-000000000012'),
+  'password'::public.after_confirm_step,
+  '#1109: an account confirmed with a magic link starts at «password»'
+);
+
+-- 14: the verify of the recovery link, code only in auth.one_time_tokens.
+delete from auth.one_time_tokens where user_id = 'f1105000-0000-4000-8000-000000000014';
+update auth.users set confirmation_token = '', email_confirmed_at = now()
+where id = 'f1105000-0000-4000-8000-000000000014';
+select is(
+  (select s.step from private.after_confirm_steps s where s.user_id = 'f1105000-0000-4000-8000-000000000014'),
+  'password'::public.after_confirm_step,
+  '#1109: an account confirmed with a recovery link starts at «password»'
+);
+
+-- The code used for 12 and 14 does not count for another account (08 again unconfirmed).
+update auth.users set email_confirmed_at = null where id = 'f1105000-0000-4000-8000-000000000008';
+update auth.users set email_confirmed_at = now() where id = 'f1105000-0000-4000-8000-000000000008';
+select is_empty(
+  $$ select 1 from private.after_confirm_steps s where s.user_id = 'f1105000-0000-4000-8000-000000000008' $$,
+  '#1109: the code used by another account gives no step'
+);
+
+select is_empty(
+  $$ select r.role
+     from (values ('anon'), ('authenticated'), ('service_role'), ('public')) r (role)
+     where has_function_privilege(r.role, 'private.note_after_confirm_mail_code_used()', 'execute')
+        or has_function_privilege(r.role, 'private.remove_after_confirm_steps_without_mail()', 'execute') $$,
+  'no API role executes the triggers of the mail codes or the cleanup'
+);
+
+-- ---------------------------------------------------------------------------
+-- #1109: the cleanup of the steps written by mistake
+-- ---------------------------------------------------------------------------
+-- 06 (inserted already confirmed) and 08 (administrative API) get a row by hand, as the
+-- trigger of #1105 wrote it. 07, 09, 12 and 14 confirmed with a mail and keep theirs.
+insert into private.after_confirm_steps (user_id, step)
+values ('f1105000-0000-4000-8000-000000000006', 'password'),
+       ('f1105000-0000-4000-8000-000000000008', 'password');
+select is(private.remove_after_confirm_steps_without_mail(), 2, 'the cleanup deletes the two rows without a mail');
+select is_empty(
+  $$ select 1 from private.after_confirm_steps s
+     where s.user_id in ('f1105000-0000-4000-8000-000000000006', 'f1105000-0000-4000-8000-000000000008') $$,
+  'the accounts of the administrative API have no step any more'
+);
+select is(
+  (select count(*)::integer from private.after_confirm_steps s
+   where s.user_id in ('f1105000-0000-4000-8000-000000000007', 'f1105000-0000-4000-8000-000000000009',
+                       'f1105000-0000-4000-8000-000000000012', 'f1105000-0000-4000-8000-000000000014')),
+  4,
+  'the accounts confirmed with a mail keep their step'
+);
 
 -- ---------------------------------------------------------------------------
 -- The step goes with the account
