@@ -1,33 +1,18 @@
 import type { Locator, Page } from "@playwright/test";
-import {
-  GOOGLE,
-  createNestEvent,
-  linkInBackground,
-  needsFake,
-  today,
-  waitHydrated,
-  withLinker,
-} from "../fixtures/calendari-collegati";
+import { waitHydrated } from "../fixtures/calendari-collegati";
 import { listPath, seedList, T_I1 } from "../fixtures/desideri";
 import { withFigli } from "../fixtures/figlio";
-import {
-  buttonOf,
-  detailPath,
-  failRequests,
-  fieldOf,
-  openForm,
-  pressSave,
-} from "../fixtures/impegni";
 import { ev, expect, open, T, test, type CasaNest } from "../fixtures/oggi";
 import {
   throwawayConfigured,
   throwawaySkipReason,
 } from "../fixtures/throwaway-user";
 
-// #1081 (PR #1126): panel of the computer, greeting of Oggi, top bar at 200%
-// and the «Riprova» of «anche su». The measures are read on the running app;
-// every test builds its own throwaway Nest. The issue has five numbered
-// points and no CA codes: the test names carry the point.
+// #1081 (PR #1126): panel of the computer, greeting of Oggi and top bar at
+// 200%. The measures are read on the running app; every test builds its own
+// throwaway Nest. The issue has numbered points and no CA codes: the test
+// names carry the point. Point 5 («Riprova» of «anche su») is gone with «Anche
+// su» (#545).
 
 test.use({ locale: "it-IT", timezoneId: "Europe/Rome" });
 
@@ -468,63 +453,5 @@ test.describe("barra in alto", () => {
     await expect
       .poll(async () => (await bar(page).boundingBox())!.height)
       .toBe(72);
-  });
-});
-
-test.describe("«anche su»", () => {
-  test.describe.configure({ timeout: 120_000 });
-
-  test("#1081 punto 5: se «Anche su» non riesce, «Riprova» è un link, si usa da tastiera e manda l'impegno", async ({
-    page,
-    browser,
-    baseURL,
-  }) => {
-    needsFake();
-    await withLinker(baseURL, async (u) => {
-      const title = "Nuoto Sofia";
-      await u.prepare(GOOGLE);
-      await linkInBackground(browser, u, "google");
-      await createNestEvent(u, title, today(), [17, 0], [18, 0]);
-      const id = (await u.events(title))[0]!.id;
-      await u.signIn(page);
-      await page.goto(detailPath(id));
-      await waitHydrated(page.getByRole("heading", { level: 1 }));
-      const dialog = await openForm(page);
-      await fieldOf(dialog, "Titolo").fill(`${title} 2`);
-      await dialog
-        .getByRole("switch", { name: "Anche su Google", exact: true })
-        .click();
-      const route = /\/rest\/v1\/rpc\/set_event_also_on(\?|$)/;
-      await failRequests(page, route);
-      await pressSave(page);
-
-      const notice = page.getByTestId("anche-su-errore");
-      const retry = buttonOf(notice, "Riprova");
-      await expect(retry).toHaveClass(/\bbtn-link\b/);
-      await expect(retry).not.toHaveClass(/btn-tenue/);
-      await expect(retry).toHaveCSS("text-decoration-line", "underline");
-      await expect(retry).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-      await expect(retry).toHaveCSS("box-shadow", "none");
-      expect((await retry.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-
-      // Still failing: the notice and its link stay
-      await retry.click();
-      await expect(retry).not.toHaveAttribute("aria-busy", "true");
-      await expect(notice).toBeVisible();
-
-      await page.unroute(route);
-      await retry.focus();
-      await page.keyboard.press("Enter");
-      await expect(notice).toHaveCount(0);
-      await u.fake.outbox();
-      await expect
-        .poll(async () =>
-          (await u.fake.log(u.user.id)).filter(
-            (entry) =>
-              entry.action === "create" && entry.title === `${title} 2`,
-          ),
-        )
-        .toHaveLength(1);
-    });
   });
 });

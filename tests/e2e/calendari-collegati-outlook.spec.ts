@@ -105,14 +105,16 @@ test.describe("Outlook · collegamento", () => {
       const main = await openAccount(page, "outlook");
       const row = calendarRow(main, "Ferie del team");
       await waitHydrated(rowSwitch(row, "Ferie del team"));
+      const directions = async () =>
+        (await u.calendars()).map((c) => `${c.name} ${c.direction}`).sort();
+      const before = await directions();
       await rowSwitch(row, "Ferie del team").click();
       await expectSwitch(row, "Ferie del team", true);
       await expect(rowSummary(row)).toHaveText(
         "Gli altri vedono solo «occupato»",
       );
-      expect(
-        (await u.calendars()).every((c) => c.direction === "incoming"),
-      ).toBe(true);
+      // The app never writes a direction (#545).
+      expect(await directions()).toEqual(before);
     });
   });
 

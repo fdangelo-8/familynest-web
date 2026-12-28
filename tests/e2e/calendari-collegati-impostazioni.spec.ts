@@ -148,14 +148,16 @@ test.describe("interruttori", () => {
       const main = await linked(u, page);
       const row = calendarRow(main, "Festività in Italia");
       await waitHydrated(rowSwitch(row, "Festività in Italia"));
+      const directions = async () =>
+        (await u.calendars()).map((c) => `${c.name} ${c.direction}`).sort();
+      const before = await directions();
       await rowSwitch(row, "Festività in Italia").click();
       await expectSwitch(row, "Festività in Italia", true);
       await expect(rowSummary(row)).toHaveText(
         "Gli altri vedono solo «occupato»",
       );
-      expect(
-        (await u.calendars()).every((c) => c.direction === "incoming"),
-      ).toBe(true);
+      // The app never writes a direction (#545).
+      expect(await directions()).toEqual(before);
     });
   });
 });
