@@ -228,7 +228,9 @@ test.describe("axe", () => {
     await expectClean(page);
     await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "Manda la settimana" }).click();
-    await expect(page.getByTestId("messaggio-testo")).toContainText("Spesa");
+    await expect(page.getByTestId("messaggio-testo")).toContainText(
+      "danza Sofia",
+    );
     await expectClean(page);
   });
 

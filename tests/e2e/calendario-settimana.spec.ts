@@ -1173,7 +1173,7 @@ test.describe("telefono e computer", () => {
       name: "Il messaggio della settimana",
     });
     await expect(window_.getByTestId("messaggio-testo")).toContainText(
-      "Spesa grande",
+      "danza Sofia",
     );
     expect(page.url()).toBe(address);
     await page.keyboard.press("Escape");

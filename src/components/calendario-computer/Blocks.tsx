@@ -98,7 +98,7 @@ export function ColumnBlocks({
           <>
             <span className="blocco-orario__ora">
               {narrow ? item.time : item.range}
-            </span>
+            </span>{" "}
             <span className="blocco-orario__titolo">{item.short}</span>
           </>
         );

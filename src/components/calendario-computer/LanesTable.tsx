@@ -60,7 +60,7 @@ function Card({
 }) {
   const lines = (
     <>
-      <span className="corsie__scheda-titolo">{item.title}</span>
+      <span className="corsie__scheda-titolo">{item.title}</span>{" "}
       <span className="corsie__scheda-ora">{item.laneTime}</span>
     </>
   );
