@@ -256,6 +256,8 @@ test.describe("Dettaglio impegno importato e «Anche su»", () => {
       .getByTestId("anche-su-errore")
       .getByRole("button", { name: "Riprova" });
     await expect(retry).toBeVisible();
+    // The notice shows while the sheet is still saving: wait for it to close.
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     let reached = false;
     for (let i = 0; i < 25 && !reached; i++) {
       await page.keyboard.press("Tab");
@@ -286,6 +288,7 @@ test.describe("Dettaglio impegno importato e «Anche su»", () => {
         .getByTestId("anche-su-errore")
         .getByRole("button", { name: "Riprova" });
       await expect(retry).toBeVisible();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
       expect(await hasTouchArea(retry)).toBe(true);
     });
   });
