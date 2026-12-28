@@ -5,6 +5,7 @@ import {
   StepFooter,
   StepFrame,
 } from "@/components/onboarding/StepFrame";
+import { Button } from "@/components/ui/Button/Button";
 import { CHOOSABLE_COLORS } from "@/components/ui/ColorChoice/ColorChoice";
 import { Skeleton } from "@/components/ui/Skeleton/Skeleton";
 import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
@@ -41,6 +42,14 @@ export function InviteColorSkeleton() {
       </div>
       <div className="invito-colore__fondo">
         <StepFooter>
+          {/* On a computer the arrow is hidden: «Indietro» is here (#143). */}
+          <Button
+            variant="secondary"
+            href="/invito?da=colore"
+            className="passo-avvio__solo-computer"
+          >
+            {it.back}
+          </Button>
           <Skeleton shape="bottone" />
         </StepFooter>
       </div>

@@ -155,7 +155,9 @@ async function joinWithLink(page: Page, link: string) {
   // Signed in and without a Nest: the link leads straight to the colour (#555).
   await page.goto(link);
   await expect(page).toHaveURL(/\/invito\/colore$/);
-  await expect(page.locator(".accesso-cornice__frase")).toContainText(NEST);
+  await expect(
+    page.locator(".accesso-cornice__frase", { hasText: NEST }),
+  ).toHaveCount(1);
   // The sign-in with the provider is done: the entrance leads to the colour.
   await page.goto("/accesso");
   await expect(page).toHaveURL(/\/invito\/colore$/);

@@ -250,8 +250,10 @@ export async function openColor(
   token: string,
 ) {
   await signIn(page, baseURL, who);
+  // Signed in without a Nest the link leads to the colour page (#555): a
+  // second `goto` would race that redirect.
   await openLink(page, token);
-  await page.goto("/invito/colore");
+  await expect(page).toHaveURL(/\/invito\/colore$/);
   await expect(shown(page, "radiogroup", "Il tuo colore")).toBeVisible();
 }
 

@@ -615,6 +615,7 @@ test.describe("accesso e redirect", () => {
     const laura = await lauraInvite();
     await signInAs(page.context(), baseURL as string, "C");
     await page.goto(linkOf(origin, laura.token));
+    await expect(page).toHaveURL(`${origin}/invito/colore`);
     await page.goto("/accesso");
     await expect(page).toHaveURL(`${origin}/invito/colore`);
 
@@ -769,8 +770,9 @@ test.describe("il tuo colore (08)", () => {
   async function colorAsC(page: Page, baseURL: string | undefined) {
     const laura = await lauraInvite();
     await signInAs(page.context(), baseURL as string, "C");
+    // Signed in without a Nest the link leads to the colour page (#555).
     await page.goto(linkOf(originOf(baseURL), laura.token));
-    await page.goto("/invito/colore");
+    await expect(page).toHaveURL(/\/invito\/colore$/);
     await colorPageReady(page);
     return laura;
   }
@@ -971,7 +973,7 @@ test.describe("il tuo colore (08)", () => {
     await withNestAndVisitor(async (nest, visitor) => {
       await visitor.signInContext(page.context(), baseURL as string);
       await page.goto(linkOf(originOf(baseURL), nest.invite.token));
-      await page.goto("/invito/colore");
+      await expect(page).toHaveURL(/\/invito\/colore$/);
       await colorPageReady(page);
       const expected = [
         "Corallo (già di Ilaria)",
@@ -1006,7 +1008,7 @@ test.describe("il tuo colore (08)", () => {
     await withNestAndVisitor(async (nest, visitor) => {
       await visitor.signInContext(page.context(), baseURL as string);
       await page.goto(linkOf(originOf(baseURL), nest.invite.token));
-      await page.goto("/invito/colore");
+      await expect(page).toHaveURL(/\/invito\/colore$/);
       await colorPageReady(page);
       await radio(page, "Rosa").click();
       await expect(radio(page, "Rosa")).toHaveAttribute("aria-checked", "true");
@@ -1036,7 +1038,7 @@ test.describe("il tuo colore (08)", () => {
     await withNestAndVisitor(async (nest, visitor) => {
       await visitor.signInContext(page.context(), baseURL as string);
       await page.goto(linkOf(originOf(baseURL), nest.invite.token));
-      await page.goto("/invito/colore");
+      await expect(page).toHaveURL(/\/invito\/colore$/);
       await colorPageReady(page);
       await continueButton(page).click();
       await expect(page).toHaveURL(/\/onboarding\/calendario$/);
@@ -1053,7 +1055,7 @@ test.describe("il tuo colore (08)", () => {
     await withNestAndVisitor(async (nest, visitor) => {
       await visitor.signInContext(page.context(), baseURL as string);
       await page.goto(linkOf(originOf(baseURL), nest.invite.token));
-      await page.goto("/invito/colore");
+      await expect(page).toHaveURL(/\/invito\/colore$/);
       await colorPageReady(page);
 
       // Someone takes the colour after the page was drawn.
@@ -1100,7 +1102,7 @@ test.describe("il tuo colore (08)", () => {
       const origin = originOf(baseURL);
       await visitor.signInContext(page.context(), baseURL as string);
       await page.goto(linkOf(origin, nest.invite.token));
-      await page.goto("/invito/colore");
+      await expect(page).toHaveURL(/\/invito\/colore$/);
       await colorPageReady(page);
 
       const revoked = await nest.owner.admin
@@ -1125,7 +1127,7 @@ test.describe("il tuo colore (08)", () => {
       const origin = originOf(baseURL);
       await visitor.signInContext(page.context(), baseURL as string);
       await page.goto(linkOf(origin, nest.invite.token));
-      await page.goto("/invito/colore");
+      await expect(page).toHaveURL(/\/invito\/colore$/);
       await colorPageReady(page);
       await radio(page, "Rosa").click();
       await expect(radio(page, "Rosa")).toHaveAttribute("aria-checked", "true");
@@ -1161,7 +1163,7 @@ test.describe("il tuo colore (08)", () => {
     await withNestAndVisitor(async (nest, visitor) => {
       await visitor.signInContext(page.context(), baseURL as string);
       await page.goto(linkOf(originOf(baseURL), nest.invite.token));
-      await page.goto("/invito/colore");
+      await expect(page).toHaveURL(/\/invito\/colore$/);
       await colorPageReady(page);
 
       let calls = 0;
@@ -1200,7 +1202,7 @@ test.describe("il tuo colore (08)", () => {
     await withNestAndVisitor(async (nest, visitor) => {
       await visitor.signInContext(page.context(), baseURL as string);
       await page.goto(linkOf(originOf(baseURL), nest.invite.token));
-      await page.goto("/invito/colore");
+      await expect(page).toHaveURL(/\/invito\/colore$/);
       await colorPageReady(page);
 
       await page.route(
@@ -1260,6 +1262,7 @@ test.describe("isolamento", () => {
 
     await signInAs(page.context(), baseURL as string, "C");
     await page.goto(linkOf(origin, laura.token));
+    await expect(page).toHaveURL(`${origin}/invito/colore`);
     const welcome = await rawHtml(page, "/invito?da=colore");
     expect(welcome).toContain("ti aspetta");
     await page.goto("/invito/colore");
@@ -1288,10 +1291,11 @@ test.describe("isolamento", () => {
     await withNestAndVisitor(async (nest, visitor) => {
       await visitor.signInContext(page.context(), baseURL as string);
       await page.goto(linkOf(originOf(baseURL), nest.invite.token));
-      await page.goto("/invito/colore");
+      await expect(page).toHaveURL(/\/invito\/colore$/);
       await colorPageReady(page);
       const html = await rawHtml(page, "/invito/colore");
-      expect(html).toMatch(/Ciao\s*(<!-- -->)?\s*Davide/);
+      // The page is the one of his own invitation.
+      expect(html).toContain("De Santis");
       expect(html).not.toMatch(/D(&#x27;|&#39;|')Angelo/);
       for (const word of ["Marco", "Sofia", "Laura"]) {
         expect(mentions(html, word), word).toBe(false);
@@ -1430,6 +1434,7 @@ test.describe("isolamento", () => {
 
     await signInAs(page.context(), baseURL as string, "C");
     await page.goto(linkOf(origin, laura.token));
+    await expect(page).toHaveURL(`${origin}/invito/colore`);
     await expect(h1(page)).toBeVisible();
     await page.goto("/invito/colore");
     await colorPageReady(page);
@@ -1568,7 +1573,9 @@ test.describe("solo chi invita", () => {
           useInnerText: true,
         });
       } else {
-        await expect(h1(page)).toHaveText("Entra in Casa De Santis");
+        await expect(h1(page)).toHaveText("Entra in Casa De Santis", {
+          useInnerText: true,
+        });
       }
       // No inviter: no bubble, only the empty place, still.
       await expect(page.locator(".messaggio-invito")).toHaveCount(0);
