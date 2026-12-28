@@ -4,7 +4,7 @@ import { setClock } from "../fixtures/casa";
 import { listPath } from "../fixtures/desideri";
 import { waitHydrated } from "../fixtures/esplora";
 import { withFigli } from "../fixtures/figlio";
-import { setAspetto } from "../fixtures/tema";
+import { luminance, setAspetto } from "../fixtures/tema";
 import {
   throwawayConfigured,
   throwawaySkipReason,
@@ -58,6 +58,15 @@ function contrast(text: Locator) {
   });
 }
 
+/** The box of the field really has the theme asked for. */
+async function expectBoxTheme(suffix: Locator, dark: boolean) {
+  const background = await suffix.evaluate(
+    (el) => getComputedStyle(el.parentElement!).backgroundColor,
+  );
+  if (dark) expect(luminance(background)).toBeLessThan(0.2);
+  else expect(luminance(background)).toBeGreaterThan(0.5);
+}
+
 for (const mode of ["chiaro", "scuro"] as const) {
   test(`#1014 CA-9: galleria (${mode})`, async ({ page }) => {
     await page.goto("/design-system?campo-suffisso=1");
@@ -66,6 +75,7 @@ for (const mode of ["chiaro", "scuro"] as const) {
     expect(await seriousViolations(page, "#campo-suffisso")).toEqual([]);
     const suffixes = page.locator("#campo-suffisso .campo__suffisso");
     await expect(suffixes).toHaveCount(3);
+    await expectBoxTheme(suffixes.first(), mode === "scuro");
     for (const suffix of await suffixes.all()) {
       expect(await contrast(suffix)).toBeGreaterThanOrEqual(4.5);
     }
@@ -90,6 +100,10 @@ for (const scheme of ["light", "dark"] as const) {
         const dialog = page.getByRole("dialog", { name: "Nuova idea per Mia" });
         await expect(dialog).toBeVisible();
         expect(await seriousViolations(page, "[role=dialog]")).toEqual([]);
+        await expectBoxTheme(
+          dialog.locator(".campo__suffisso"),
+          scheme === "dark",
+        );
         expect(
           await contrast(dialog.locator(".campo__suffisso")),
         ).toBeGreaterThanOrEqual(4.5);
