@@ -314,11 +314,14 @@ test.describe("senza rete", () => {
     await openDay(page, baseURL, casa);
     // Every request to Supabase from «Salva» on, while there is no network.
     const supabase = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-    const offline: string[] = [];
+    const offline: { call: string; body: string }[] = [];
     let counting = false;
     page.on("request", (request) => {
       if (counting && request.url().startsWith(supabase)) {
-        offline.push(`${request.method()} ${new URL(request.url()).pathname}`);
+        offline.push({
+          call: `${request.method()} ${new URL(request.url()).pathname}`,
+          body: request.postData() ?? "",
+        });
       }
     });
     await saveOffline(page, () => {
@@ -332,7 +335,13 @@ test.describe("senza rete", () => {
     await expect(page).toHaveURL(new RegExp(`giorno\\?giorno=${DAY}$`));
     const { queue } = await readDeposit(page);
     expect(queue).toHaveLength(1);
-    expect(offline).toEqual([]);
+    // Closing the sheet, the day underneath reads itself again (it fails, with
+    // no network): its `list_*` reads are the only calls allowed. Nothing else
+    // leaves, and none of them carries the event.
+    expect(
+      offline.filter(({ call }) => !/^POST \/rest\/v1\/rpc\/list_/.test(call)),
+    ).toEqual([]);
+    expect(offline.map(({ body }) => body).join("\n")).not.toContain(TITLE);
     counting = false;
 
     await page.context().setOffline(false);
