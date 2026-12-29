@@ -9,12 +9,11 @@ import type {
 import { MEMBER_COLORS } from "@/components/ui/Avatar/Avatar";
 import { isHouseholdFullError } from "@/lib/household-limits";
 import { getInvitationPreview } from "@/lib/invitation-preview";
-import {
-  AFTER_INVITE_PATH,
-  INVITE_WELCOME_PATH,
-  readInviteToken,
-} from "@/lib/invitations";
+import { INVITE_WELCOME_PATH, readInviteToken } from "@/lib/invitations";
 import { createClient } from "@/lib/supabase/server";
+
+// Deletes the invitation cookie and goes on to the calendar step.
+const ACCEPTED_PATH = "/invito/chiudi?vai=calendario";
 
 export type AcceptResult =
   // The client navigates (a redirect() would reject the promise in the client).
@@ -51,10 +50,10 @@ export async function acceptInvitation(color: string): Promise<AcceptResult> {
       p_color: color,
     });
 
-    if (!error) {
-      await clearInviteCookie();
-      return { status: "go", destination: AFTER_INVITE_PATH };
-    }
+    // The cookie is not deleted here: a cookie written by the action renders
+    // the colour page again, and that page, now in a Nest, redirects to /oggi
+    // before the client reaches the calendar step (#1213).
+    if (!error) return { status: "go", destination: ACCEPTED_PATH };
     if (error.code === "42501") {
       // Session lost: the welcome page asks to sign in again.
       return { status: "go", destination: INVITE_WELCOME_PATH };
