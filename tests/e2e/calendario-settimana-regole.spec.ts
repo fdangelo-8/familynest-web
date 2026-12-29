@@ -599,6 +599,13 @@ test.describe("elenco", () => {
       ]);
       expect(bikeThursday(trip, ["laura"])).toEqual([LAURA_GROUP]);
     });
+
+    test(`#1194 ${ca} con CA-7: con due persone nel filtro restano due contorni`, () => {
+      expect(bikeThursday(trip, ["marco", "laura"])).toEqual([
+        MARCO_GROUP,
+        LAURA_GROUP,
+      ]);
+    });
   }
 
   test("#1194 CA-6: senza persone e senza chi porta non entra in nessun contorno", () => {

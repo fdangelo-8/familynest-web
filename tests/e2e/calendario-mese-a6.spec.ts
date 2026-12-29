@@ -16,6 +16,7 @@ import {
   watchNetwork,
   type EventSpec,
 } from "../fixtures/calendario";
+import { dayArea, openComputer } from "../fixtures/calendario-computer";
 import { waitHydrated } from "../fixtures/esplora";
 import { open } from "../fixtures/giorno";
 import {
@@ -1350,24 +1351,39 @@ const SOFIA_EVENTS: EventSpec[] = [
 ];
 
 /**
- * The example of #1194, on Thursday 10: «Ritiro della bici» has no people (the
- * only one left the event), Marco wrote it and Laura takes it.
+ * The example of #1194: «Ritiro della bici» has no people (the only one left
+ * the event) and Marco wrote it. Thursday 10 Laura takes it, Friday 11 she picks
+ * it up (CA-5), Tuesday 15 nobody does either (CA-6).
  */
-const BIKE_EVENTS: EventSpec[] = (
-  [
-    ["Riunione", "17:00", "18:00", ["Marco"]],
-    ["Ritiro della bici", "17:10", "17:50", []],
-    ["Yoga", "17:20", "18:00", ["Laura"]],
-    ["Chiamata col dentista", "17:30", "18:30", ["Marco"]],
-  ] as const
-).map(([title, from, to, participants]) => ({
-  title,
-  day: day(10),
-  from,
-  to,
-  participants: [...participants],
-  ...(participants.length === 0 ? { escort: "Laura" } : {}),
-}));
+const bikeDay = (
+  n: number,
+  trip: Pick<EventSpec, "escort" | "pickup">,
+): EventSpec[] =>
+  (
+    [
+      ["Riunione", "17:00", "18:00", ["Marco"]],
+      ["Ritiro della bici", "17:10", "17:50", []],
+      ["Yoga", "17:20", "18:00", ["Laura"]],
+      ["Chiamata col dentista", "17:30", "18:30", ["Marco"]],
+    ] as const
+  ).map(([title, from, to, participants]) => ({
+    title,
+    day: day(n),
+    from,
+    to,
+    participants: [...participants],
+    ...(participants.length === 0 ? trip : {}),
+  }));
+const BIKE_EVENTS: EventSpec[] = [
+  ...bikeDay(10, { escort: "Laura" }),
+  ...bikeDay(11, { pickup: "Laura" }),
+  ...bikeDay(15, {}),
+];
+/** The days of CA-1 … CA-5: who takes (10) and who picks up (11). */
+const BIKE_TRIPS = [
+  { n: 10, heading: "Giovedì 10", what: "«Lo porta»" },
+  { n: 11, heading: "Venerdì 11", what: "«Lo riprende» (CA-5)" },
+];
 const BIKE_PAIRS = [
   ["Riunione", "Chiamata col dentista"],
   ["Ritiro della bici", "Yoga"],
@@ -1557,14 +1573,118 @@ test.describe("contorno «Alla stessa ora» (ap1-24)", () => {
         now: NOW,
         pause: false,
       });
-      const thursday = page.getByTestId(`giorno-${day(10)}`);
-      await expect(
-        titlesIn(thursday).filter({ hasNotText: "Liberi insieme" }),
-      ).toHaveText(BIKE_PAIRS.flat());
-      const groups = thursday.getByTestId("sovrapposti");
-      await expect(groups).toHaveCount(2);
+      for (const { n } of BIKE_TRIPS) {
+        const column = page.getByTestId(`giorno-${day(n)}`);
+        await expect(
+          titlesIn(column).filter({ hasNotText: "Liberi insieme" }),
+        ).toHaveText(BIKE_PAIRS.flat());
+        const groups = column.getByTestId("sovrapposti");
+        await expect(groups).toHaveCount(2);
+        for (const [index, pair] of BIKE_PAIRS.entries()) {
+          await expect(titlesIn(groups.nth(index))).toHaveText(pair);
+        }
+      }
+    },
+  );
+
+  for (const { n, heading, what } of BIKE_TRIPS) {
+    drawnTest(
+      `#1194 CA-3, CA-4 con ${what}: il filtro di una persona`,
+      async ({ page, baseURL, drawn }) => {
+        const [marco, laura] = BIKE_PAIRS as [string[], string[]];
+        await openMonth(page, baseURL, drawn);
+        await dayCell(page, n).click();
+        await expect(dayHeading(page)).toHaveText(heading);
+        const titles = titlesIn(daySection(page)).filter({
+          hasNotText: "Liberi insieme",
+        });
+
+        // CA-3: the bike stays in the list, outside the contour; no «Yoga».
+        await filterTo(page, ["Marco"]);
+        await expect(titles).toHaveText([...marco, "Ritiro della bici"]);
+        await expect(contours(page)).toHaveCount(1);
+        await expect(titlesIn(contours(page))).toHaveText(marco);
+
+        // CA-4
+        await person(page, "Marco").click();
+        await filterTo(page, ["Laura"]);
+        await expect(titles).toHaveText(laura);
+        await expect(contours(page)).toHaveCount(1);
+        await expect(titlesIn(contours(page))).toHaveText(laura);
+      },
+    );
+  }
+
+  drawnTest(
+    "#1194 CA-5: con «Lo riprende», filtro «Tutti», gli stessi due contorni",
+    async ({ page, baseURL, drawn }) => {
+      await openMonth(page, baseURL, drawn);
+      await dayCell(page, 11).click();
+      await expect(dayHeading(page)).toHaveText("Venerdì 11");
+      await expect(contours(page)).toHaveCount(2);
       for (const [index, pair] of BIKE_PAIRS.entries()) {
-        await expect(titlesIn(groups.nth(index))).toHaveText(pair);
+        await expect(titlesIn(contours(page).nth(index))).toHaveText(pair);
+        await expect(
+          daySection(page).getByRole("group", {
+            name: `Alla stessa ora: ${pair.join(" e ")}`,
+            exact: true,
+          }),
+        ).toHaveCount(1);
+      }
+    },
+  );
+
+  drawnTest(
+    "#1194 CA-6, CA-7: senza chi porta né riprende, un solo contorno",
+    async ({ page, baseURL, drawn }) => {
+      await openMonth(page, baseURL, drawn);
+      await dayCell(page, 15).click();
+      await expect(dayHeading(page)).toHaveText("Martedì 15");
+      await expect(contours(page)).toHaveCount(1);
+      await expect(titlesIn(contours(page))).toHaveText(BIKE_PAIRS[0]!);
+      await expect(
+        titlesIn(daySection(page)).filter({ hasNotText: "Liberi insieme" }),
+      ).toHaveText([...BIKE_PAIRS[0]!, "Ritiro della bici", "Yoga"]);
+    },
+  );
+
+  // The designer (#1194): on the computer the contour already uses the keys of
+  // the database, person by person: checked with CA-3 and CA-4, day columns.
+  drawnTest(
+    "#1194 CA-3, CA-4, CA-5 da computer: un contorno per colonna di persona",
+    async ({ page, baseURL, drawn }) => {
+      test.skip(
+        (page.viewportSize()?.width ?? 0) < 900,
+        "le colonne per persona sono il giorno da computer",
+      );
+      for (const { n } of BIKE_TRIPS) {
+        await openComputer(page, baseURL, drawn, {
+          path: `/calendario/giorno?giorno=${day(n)}`,
+        });
+        const column = (who: string) =>
+          dayArea(page).getByTestId(`colonna-${who}`);
+        const block = (who: string, title: string) =>
+          column(who).getByRole("link", { name: new RegExp(title) });
+        for (const [who, shown, absent] of [
+          [
+            "Marco",
+            ["Riunione", "Chiamata col dentista", "Ritiro della bici"],
+            ["Yoga"],
+          ],
+          [
+            "Laura",
+            ["Ritiro della bici", "Yoga"],
+            ["Riunione", "Chiamata col dentista"],
+          ],
+        ] as const) {
+          for (const title of shown) {
+            await expect(block(who, title)).toBeVisible();
+          }
+          for (const title of absent) {
+            await expect(block(who, title)).toHaveCount(0);
+          }
+          await expect(column(who).locator(".sovrapposti")).toHaveCount(1);
+        }
       }
     },
   );
