@@ -1116,6 +1116,50 @@ test.describe("il tuo colore (08)", () => {
     });
   });
 
+  // #1213: the colour page is replaced by the calendar step, so no entry of the
+  // accepted invitation is left in the history.
+  test("#1213: «Indietro» del browser dopo il calendario non torna all'invito accettato, e il link usato porta a Oggi", async ({
+    page,
+    baseURL,
+  }) => {
+    needsThrowaway();
+    await withNestAndVisitor(async (nest, visitor) => {
+      const origin = originOf(baseURL);
+      await visitor.signInContext(page.context(), baseURL as string);
+      // The page one was on before opening the link.
+      await page.goto("/privacy");
+      const link = linkOf(origin, nest.invite.token);
+      await page.goto(link);
+      await expect(page).toHaveURL(`${origin}/invito/colore`);
+      await colorPageReady(page);
+      await continueButton(page).click();
+      await expect(page).toHaveURL(`${origin}/onboarding/calendario`);
+
+      // From the calendar step: straight to the page before the invitation.
+      await page.goBack();
+      await expect(page).toHaveURL(`${origin}/privacy`);
+      await page.goForward();
+      await expect(page).toHaveURL(`${origin}/onboarding/calendario`);
+
+      // And from Oggi, one step at a time, never an invitation page.
+      await page
+        .getByRole("button", { name: "Continua senza calendario" })
+        .filter({ visible: true })
+        .click();
+      await expect(page).toHaveURL(`${origin}/oggi`);
+      await page.goBack();
+      await expect(page).not.toHaveURL(/\/invito(\/|\?|$)/);
+      await expect(h1(page).filter({ visible: true })).not.toHaveText(
+        "Scegli il tuo colore",
+      );
+
+      // The used link, opened again by who accepted it.
+      await page.goto(link);
+      await expect(page).toHaveURL(`${origin}/oggi`);
+      await expect.poll(() => inviteCookie(page)).toBeUndefined();
+    });
+  });
+
   test("CA-20: colore preso nel frattempo: avviso, colore spento, poi un altro colore", async ({
     page,
     baseURL,
