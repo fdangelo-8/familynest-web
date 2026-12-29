@@ -589,6 +589,29 @@ test.describe("si cancella in ogni uscita", () => {
     });
   }
 
+  test("CA-7: una lettura con 401 svuota il deposito e porta all'accesso", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    let expired = false;
+    await page.route("**/rest/v1/rpc/list_calendar_events", async (route) => {
+      if (!expired) return route.continue();
+      if (route.request().method() === "POST") {
+        await page.context().clearCookies();
+      }
+      await refuse(route, 401, "PGRST301");
+    });
+    await openDay(page, baseURL, casa);
+    await seedAll(page, casa.householdId, casa.members.Marco!);
+    expired = true;
+    await page.evaluate(() =>
+      window.dispatchEvent(new Event("familynest:events-changed")),
+    );
+    await expect(page).toHaveURL(/\/accesso/, { timeout: 20_000 });
+    await expectCleared(page);
+  });
+
   test("CA-8: tolto dal Nest, alla riapertura il deposito è vuoto", async ({
     page,
     baseURL,
