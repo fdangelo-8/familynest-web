@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { it as queueIt } from "@/components/offline/messages/it";
 import { cx } from "@/components/ui/cx";
 import { Tooltip } from "@/components/ui/Tooltip/Tooltip";
 import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
@@ -89,6 +90,14 @@ export function ColumnBlocks({
             <span className="blocco-orario__titolo">{item.title}</span>
             <span className="blocco-orario__ora">{item.range}</span>
           </>
+        ) : item.pendingId !== undefined ? (
+          // Still on the phone (#1199): the line of the time says so.
+          <>
+            <span className="blocco-orario__titolo">{item.title}</span>{" "}
+            <span className="blocco-orario__ora blocco-orario__ora--frase">
+              {queueIt.pendingLine}
+            </span>
+          </>
         ) : (
           <>
             <span className="blocco-orario__ora">
@@ -99,7 +108,11 @@ export function ColumnBlocks({
         );
         if (!item.open) {
           return (
-            <div key={item.key} className={classes}>
+            <div
+              key={item.key}
+              className={classes}
+              data-in-attesa={item.pendingId}
+            >
               <span aria-hidden="true" className="blocco-orario__fermo">
                 {content}
               </span>

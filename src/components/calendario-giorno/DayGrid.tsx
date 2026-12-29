@@ -123,7 +123,11 @@ function PieceView({
   // of the Tab key. The text is read once, by the piece that is the main one.
   if (block.href === null) {
     return (
-      <div className={classes} data-contiguo={piece.touching ? "" : undefined}>
+      <div
+        className={classes}
+        data-contiguo={piece.touching ? "" : undefined}
+        data-in-attesa={block.pendingId}
+      >
         {content}
         {piece.primary ? <VisuallyHidden>{block.name}</VisuallyHidden> : null}
       </div>

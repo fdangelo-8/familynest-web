@@ -19230,3 +19230,24 @@ a.corsie__scheda.corsie__scheda--stessa-ora[aria-current="true"] {
   opacity: var(--opacity-disabilitato);
   cursor: not-allowed;
 }
+
+/* =========================================================
+   SENZA RETE NEL CALENDARIO (#1199, ap1-43; 691 grafica §3.2)
+   L'avviso bordato «offline» resta al suo posto e ha l'icona del
+   colore del testo. Le righe in attesa non sono comandi.
+   ========================================================= */
+.avviso.avviso--offline.avviso--bordato {
+  position: static;
+}
+.avviso.avviso--bordato.avviso--offline > .icona {
+  color: var(--color-inchiostro);
+}
+div.corsie__scheda {
+  cursor: default;
+}
+/* L'annuncio nascosto sta fuori dal guscio: fisso, non allunga la pagina */
+.annuncio-coda {
+  position: fixed;
+  top: var(--space-0);
+  left: var(--space-0);
+}
