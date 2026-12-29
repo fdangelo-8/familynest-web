@@ -32,6 +32,14 @@ type State = {
 /** Without a working realtime channel the page is read again this often. */
 const FALLBACK_POLL_MS = 4000;
 
+/** Back online the page reads up to this many times before saying it failed. */
+const ONLINE_ROUND_READS = 3;
+/** The wait after the 1st and after the 2nd failed reading of that round. */
+const ONLINE_ROUND_WAITS_MS: readonly number[] = [2000, 5000];
+
+/** `superseded`: a newer reading started, this answer counts for nothing. */
+type ReadOutcome = "ok" | "failed" | "superseded";
+
 const START: State = {
   data: null,
   failure: null,
@@ -53,6 +61,10 @@ export type Oggi = State & {
  * when the person comes back to it (`visibilitychange`), when the connection
  * returns, when someone saves from Aggiungi, after «Riprova» and when the day
  * changes (the caller passes the new `todayKey`).
+ *
+ * Back online it makes a «round»: up to `ONLINE_ROUND_READS` readings, and only
+ * the failure of the last one is shown (#1167). Going offline, leaving the page
+ * or any other full reading ends the round.
  */
 export function useOggi(todayKey: string): Oggi {
   const [state, setState] = useState<State>(START);
@@ -63,8 +75,12 @@ export function useOggi(todayKey: string): Oggi {
   const todayKeyRef = useRef(todayKey);
   const sequence = useRef(0);
   const refreshRef = useRef<() => Promise<void>>(async () => {});
+  const [inRound, setInRound] = useState(false);
+  const round = useRef(0);
+  const roundTimer = useRef<number | undefined>(undefined);
 
-  const refresh = useCallback(async (): Promise<void> => {
+  /** One reading of everything. `quiet`: a failure leaves the page as it is. */
+  const read = useCallback(async (quiet: boolean): Promise<ReadOutcome> => {
     clientRef.current ??= createClient();
     const mine = ++sequence.current;
     if (dataRef.current) setReading(true);
@@ -74,8 +90,10 @@ export function useOggi(todayKey: string): Oggi {
       dataRef.current?.welcome ?? null,
     );
     // A newer reading wins.
-    if (mine !== sequence.current) return;
+    if (mine !== sequence.current) return "superseded";
     setReading(false);
+    // Only a quiet failure leaves the round going.
+    if (result.ok || !quiet) setInRound(false);
     if (result.ok) {
       dataRef.current = result.data;
       setState({
@@ -85,15 +103,54 @@ export function useOggi(todayKey: string): Oggi {
         lastOkAt: Date.now(),
         settled: true,
       });
-      return;
+      return "ok";
     }
-    setState((previous) => ({
-      ...previous,
-      failure: previous.data ? null : result.reason,
-      stale: previous.data !== null,
-      settled: true,
-    }));
+    setState((previous) =>
+      // Before the first answer there is nothing to keep: the error shows.
+      quiet && previous.settled
+        ? previous
+        : {
+            ...previous,
+            failure: previous.data ? null : result.reason,
+            stale: previous.data !== null,
+            settled: true,
+          },
+    );
+    return "failed";
   }, []);
+
+  /** No further reading of the round starts. */
+  const cancelRound = useCallback(() => {
+    round.current += 1;
+    window.clearTimeout(roundTimer.current);
+  }, []);
+
+  const stopRound = useCallback(() => {
+    cancelRound();
+    setInRound(false);
+  }, [cancelRound]);
+
+  const startRound = useCallback(() => {
+    cancelRound();
+    const mine = round.current;
+    setInRound(true);
+    const attempt = async (number: number): Promise<void> => {
+      const last = number === ONLINE_ROUND_READS;
+      const outcome = await read(!last);
+      if (mine !== round.current || outcome !== "failed" || last) return;
+      roundTimer.current = window.setTimeout(
+        () => void attempt(number + 1),
+        ONLINE_ROUND_WAITS_MS[number - 1],
+      );
+    };
+    void attempt(1);
+  }, [read, cancelRound]);
+
+  /** A reading of its own: it takes the place of the round, if any. */
+  const refresh = useCallback(async (): Promise<void> => {
+    cancelRound();
+    await read(false);
+  }, [read, cancelRound]);
 
   /**
    * The background read of the shopping list (realtime, and the fallback
@@ -144,14 +201,19 @@ export function useOggi(todayKey: string): Oggi {
     const onVisible = () => {
       if (document.visibilityState === "visible") reload();
     };
-    // Back online: the old failure says nothing any more, the page reads again
-    // and the notice of the failed update comes back only if this one fails.
+    // Back online: the old failure says nothing any more (with nothing read yet
+    // the error page stays, without «manca la rete»), and a round starts.
     const onOnline = () => {
-      setState((previous) => ({ ...previous, stale: false }));
-      reload();
+      setState((previous) => ({
+        ...previous,
+        stale: false,
+        failure: previous.failure ? "server" : null,
+      }));
+      startRound();
     };
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("online", onOnline);
+    window.addEventListener("offline", stopRound);
     const kinds: ListKind[] = ["todos", "deadlines", "shopping"];
     const stops = kinds.map((kind) => subscribeListsChanged(kind, reload));
     stops.push(subscribeEventsChanged(reload));
@@ -161,9 +223,12 @@ export function useOggi(todayKey: string): Oggi {
     return () => {
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", stopRound);
       stops.forEach((stop) => stop());
+      // The page is left: no reading of the round starts after this.
+      stopRound();
     };
-  }, []);
+  }, [startRound, stopRound]);
 
   // The shopping list in real time (decision 4 of 20/12): when another session
   // of the Nest changes `shopping_items` the page reads again. An unknown id of
@@ -258,5 +323,6 @@ export function useOggi(todayKey: string): Oggi {
     })();
   }, []);
 
-  return { ...state, reading, retrying, retry };
+  // The whole round, waits included, is one reading for who looks at the page.
+  return { ...state, reading: reading || inRound, retrying, retry };
 }
