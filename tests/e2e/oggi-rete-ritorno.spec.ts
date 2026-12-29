@@ -1,4 +1,4 @@
-import type { Page, Route } from "@playwright/test";
+import type { Page, Request, Route } from "@playwright/test";
 import {
   at,
   ev,
@@ -46,7 +46,21 @@ async function countReads(page: Page, plan: (n: number) => Outcome) {
   const gate = new Promise<void>((resolve) => {
     release = resolve;
   });
-  const reads = { count: 0, settled: 0, release: () => release() };
+  // The calls to the database still on the way: a reading of Oggi is many of
+  // them, and the page has its outcome only when the last one is over.
+  const pending = new Set<Request>();
+  page.on("request", (request) => {
+    if (!request.url().includes("/rest/v1/")) return;
+    if (request.method() !== "OPTIONS") pending.add(request);
+  });
+  page.on("requestfinished", (request) => pending.delete(request));
+  page.on("requestfailed", (request) => pending.delete(request));
+  const reads = {
+    count: 0,
+    settled: 0,
+    pending: () => pending.size,
+    release: () => release(),
+  };
   await page.route(READ_EVENTS, async (route: Route) => {
     if (route.request().method() === "OPTIONS") {
       return route.fulfill({ status: 204, headers: CORS });
@@ -71,12 +85,14 @@ async function countReads(page: Page, plan: (n: number) => Outcome) {
 type Reads = Awaited<ReturnType<typeof countReads>>;
 
 /**
- * Waits for the n-th reading to be answered and for the page to take the
- * answer in (a few turns of its event loop, which the stopped clock does not
- * freeze), so that the next wait is already planned before time moves.
+ * Waits for the n-th reading to be over (every call of it answered, but the
+ * `held` ones) and for the page to take the answers in (a few turns of its
+ * event loop, which the stopped clock does not freeze), so that the next wait
+ * is already planned before time moves.
  */
-async function answered(page: Page, reads: Reads, n: number) {
-  await expect.poll(() => reads.settled).toBe(n);
+async function answered(page: Page, reads: Reads, n: number, held = 0) {
+  await expect.poll(() => reads.settled).toBe(n - held);
+  await expect.poll(() => reads.pending()).toBe(held);
   await page.evaluate(async () => {
     for (let turn = 0; turn < 20; turn++) {
       await new Promise<void>((resolve) => {
@@ -87,6 +103,48 @@ async function answered(page: Page, reads: Reads, n: number) {
     }
   });
   expect(reads.count).toBe(n);
+}
+
+/**
+ * Notes every notice that is ever on screen from now on, also one that lasts
+ * a single paint between two steps of the clock.
+ */
+async function watchNotices(page: Page) {
+  await page.evaluate((errorTitle) => {
+    const seen = { failed: false, together: false, errorPage: false };
+    Object.assign(window, { noticesSeen: seen });
+    const has = (role: string, text: string) =>
+      [...document.querySelectorAll(`[role="${role}"]`)].some((node) =>
+        node.textContent?.includes(text),
+      );
+    const look = () => {
+      const notice = has("alert", "Non riusciamo ad aggiornare");
+      seen.failed ||= notice;
+      seen.together ||=
+        notice && (has("status", "Aggiorno…") || has("status", "Senza rete."));
+      seen.errorPage ||= has("alert", errorTitle);
+    };
+    new MutationObserver(look).observe(document.body, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+      attributes: true,
+    });
+    look();
+  }, ERROR_TITLE);
+  return () =>
+    page.evaluate(
+      () =>
+        (
+          window as unknown as {
+            noticesSeen: {
+              failed: boolean;
+              together: boolean;
+              errorPage: boolean;
+            };
+          }
+        ).noticesSeen,
+    );
 }
 
 /** Oggi read at 15:52 with the clock stopped there, then the network drops. */
@@ -147,6 +205,7 @@ test("#1167 CA-1…CA-5 e CA-8: tre letture, «Aggiorno…» dopo 2 s, l'avviso 
     ]);
     expect(notice > 0 && (waiting > 0 || none > 0)).toBe(false);
   };
+  const notices = await watchNotices(page);
 
   await back(page);
   await answered(page, reads, 1);
@@ -192,6 +251,8 @@ test("#1167 CA-1…CA-5 e CA-8: tre letture, «Aggiorno…» dopo 2 s, l'avviso 
     ).toContainText(FAILED);
   }
   await never();
+  // CA-8: also between one step and the other.
+  expect(await notices()).toMatchObject({ failed: true, together: false });
   // CA-5
   await page.clock.runFor(60_000);
   expect(reads.count).toBe(3);
@@ -206,6 +267,7 @@ test("#1167 CA-6: se riesce la seconda lettura i dati nuovi compaiono senza avvi
   await lostAt1552(page, baseURL, casa);
   await ev(casa, "Marco", { title: "Riunione", from: "18:00", to: "19:00" });
   const reads = await countReads(page, (n) => (n === 1 ? "fail" : "pass"));
+  const notices = await watchNotices(page);
 
   await back(page);
   await answered(page, reads, 1);
@@ -219,6 +281,8 @@ test("#1167 CA-6: se riesce la seconda lettura i dati nuovi compaiono senza avvi
   await expect(failed(page)).toHaveCount(0);
   await page.clock.runFor(10_000);
   expect(reads.count).toBe(2);
+  // «L'avviso non c'è mai stato», not only at the steps above.
+  expect(await notices()).toMatchObject({ failed: false });
 });
 
 test("#1167 CA-7: se riesce la terza lettura non compare l'avviso", async ({
@@ -229,6 +293,7 @@ test("#1167 CA-7: se riesce la terza lettura non compare l'avviso", async ({
   await yoga(casa);
   await lostAt1552(page, baseURL, casa);
   const reads = await countReads(page, (n) => (n < 3 ? "fail" : "pass"));
+  const notices = await watchNotices(page);
 
   await back(page);
   await answered(page, reads, 1);
@@ -243,6 +308,7 @@ test("#1167 CA-7: se riesce la terza lettura non compare l'avviso", async ({
   await expect(failed(page)).toHaveCount(0);
   await expect(counts(page)).toBeVisible();
   await expect(day(page, "Yoga")).toBeVisible();
+  expect(await notices()).toMatchObject({ failed: false });
 });
 
 test("#1167 CA-9 e CA-10: se la rete ricade il giro si ferma, e al ritorno ne parte uno nuovo", async ({
@@ -306,6 +372,8 @@ test("#1167 CA-12: lasciata la pagina non parte più nessuna lettura", async ({
   await back(page);
   await answered(page, reads, 1);
   await page.clock.runFor(1000);
+  // Gone with a reload, which would stop the timers by itself and prove nothing.
+  await page.evaluate(() => Object.assign(window, { sameDocument: true }));
   // Internal links only, no reload. On the phone Oggi has no link to the Nest:
   // it goes through «Spazi».
   const path = ["/nest", "/profilo"];
@@ -320,6 +388,7 @@ test("#1167 CA-12: lasciata la pagina non parte più nessuna lettura", async ({
     // Oggi is left: now the clock runs, the next pages need it to fill in.
     await page.clock.resume();
   }
+  expect(await page.evaluate(() => "sameDocument" in window)).toBe(true);
   await page.clock.runFor(20_000);
   expect(reads.count).toBe(1);
 });
@@ -519,4 +588,38 @@ test("#1167 CA-19: il giro non salva niente nel browser e non scrive nomi in con
   for (const text of ["Yoga", casa.name, ...Object.keys(casa.users)]) {
     expect(messages.join("\n")).not.toContain(text);
   }
+});
+
+// Requirement §2 («un fallimento intermedio non si vede»): the network drops
+// and returns while the very first reading is still on its way, so the page
+// shows its skeleton, not yet the error page of CA-15.
+test("#1167 §2: rete tornata durante la prima lettura, l'errore non compare tra un tentativo e l'altro", async ({
+  page,
+  baseURL,
+  casa,
+}) => {
+  await yoga(casa);
+  // The first reading never gets its answer, the first of the round fails.
+  const reads = await countReads(page, (n) =>
+    n === 1 ? "hold" : n === 2 ? "fail" : "pass",
+  );
+  await open(page, baseURL, casa, "Marco", {
+    lens: "io",
+    pause: false,
+    settle: false,
+  });
+  await expect.poll(() => reads.count).toBe(1);
+  await page.clock.pauseAt(at(T, "15:52"));
+  const notices = await watchNotices(page);
+
+  await page.context().setOffline(true);
+  await back(page);
+  await answered(page, reads, 2, 1);
+  expect(await notices()).toMatchObject({ errorPage: false });
+  await page.clock.runFor(2100);
+  await answered(page, reads, 3, 1);
+  await expect(counts(page)).toBeVisible();
+  await expect(day(page, "Yoga")).toBeVisible();
+  expect(await notices()).toMatchObject({ errorPage: false });
+  reads.release();
 });
