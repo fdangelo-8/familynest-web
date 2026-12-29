@@ -52,8 +52,12 @@ for (let run = 0; run < 200; run++) {
         bodies.push(
           r
             .text()
-            .then((body) => add(`body ${id} ${body.length} ${body}`))
-            .catch((e) => add(`body ${id} unreadable ${String(e)}`)),
+            .then((body) => {
+              add(`body ${id} ${body.length} ${body}`);
+            })
+            .catch((e) => {
+              add(`body ${id} unreadable ${String(e)}`);
+            }),
         );
       });
       page.on("requestfailed", (r) => {
