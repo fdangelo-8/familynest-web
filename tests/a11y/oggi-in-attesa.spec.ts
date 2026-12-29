@@ -139,7 +139,7 @@ test("#1199 CA-13: la riga in attesa passata è come le altre passate", async ({
     await goOfflineWithQueue(page, nest);
     const waiting = row(page, "7:00", PAST);
     const saved = page
-      .locator("main a.riga-evento")
+      .locator("main a.riga-impegno")
       .filter({ hasText: "Scuola" })
       .first();
     const look = (el: Element) => ({

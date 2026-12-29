@@ -67,14 +67,3 @@ for (const scheme of ["light", "dark"] as const) {
     });
   });
 }
-
-// Looked at once from the artifact, not kept as a reference.
-test("testo al 200%", async ({ page, baseURL }) => {
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send("Page.setFontSizes", { fontSizes: { standard: 32 } });
-  await withOggi(async (nest) => {
-    await openOggi(page, baseURL, nest);
-    await goOfflineWithQueue(page, nest);
-    await shoot(page, "oggi-200.png");
-  });
-});
