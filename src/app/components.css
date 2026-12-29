@@ -19334,8 +19334,9 @@ div.corsie__scheda {
   grid-template-columns: var(--size-icona-l) minmax(0, 1fr);
   gap: var(--space-5);
   align-items: center;
-  font-size: var(--text-sottotitolo-size);
-  line-height: var(--text-sottotitolo-line);
+  /* 16 px: ogni passo sta su una riga a 390, come in `mn1-42` */
+  font-size: var(--text-controllo-size);
+  line-height: var(--text-controllo-line);
   font-weight: var(--weight-normale);
   color: var(--color-inchiostro);
 }
@@ -19354,6 +19355,10 @@ div.corsie__scheda {
 /* Data, icona, testi e «Riprova» sulla stessa linea a 24 (`rt1-24`) */
 .senza-rete .errore-pagina {
   padding-inline: var(--space-0);
+}
+/* Manca la rete, non è un guasto: l'icona è scura, non rossa (`rt1-24`) */
+.senza-rete .errore-pagina__icona {
+  color: var(--color-inchiostro);
 }
 .senza-rete__data {
   margin: var(--space-0) var(--space-0) var(--space-12);

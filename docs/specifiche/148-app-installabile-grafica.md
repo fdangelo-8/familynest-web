@@ -143,7 +143,7 @@ Blocco `.invito-icona` (nome di classe nuovo, §11).
 ### Forma iPhone (`mn1-42`)
 
 - `ol.invito-icona__passi` con `role="list"` (con `list-style: none` Safari e VoiceOver tolgono il ruolo di elenco, e questa forma è proprio per Safari), a `--space-6` sotto il riquadro, senza numeri visibili (`list-style: none`), `gap: var(--space-6)` tra i due passi.
-- `li.invito-icona__passo`: griglia `var(--size-icona-l) minmax(0, 1fr)`, `gap: var(--space-5)`, `align-items: center`. Icona 24 (`.icona--l`) `--color-inchiostro`, `aria-hidden`: `share` per il primo passo, `circle-plus` per il secondo (due icone nuove nello sprite, §11). Testo 400 `--text-sottotitolo-*` (17/25), `--color-inchiostro`.
+- `li.invito-icona__passo`: griglia `var(--size-icona-l) minmax(0, 1fr)`, `gap: var(--space-5)`, `align-items: center`. Icona 24 (`.icona--l`) `--color-inchiostro`, `aria-hidden`: `share` per il primo passo, `circle-plus` per il secondo (due icone nuove nello sprite, §11). Testo 400 `--text-controllo-*` (16/22), `--color-inchiostro`: a 390 ogni passo sta su una riga, come nella tavola.
 - Piede: un solo pulsante livello 1 a tutta larghezza, «Ho capito».
 
 ### Stati
@@ -184,7 +184,7 @@ Senza scena e senza saluto. La barra in basso segue `docs/specifiche/691-dati-te
 - con F7b e una copia valida di Oggi sul telefono, c'è la barra in basso di F5 (`.nav-basso`) come in `rt1-24`: con «Oggi» si va a Oggi e lì si vede la copia. Nessun pulsante nuovo. La pagina tiene in fondo lo spazio della barra, come le pagine di `(app)`;
 - margini in alto e ai lati come quelli di Oggi: `padding-block-start: calc(var(--space-8) + var(--area-sicura-alto))`, `padding-inline: calc(var(--space-6) + var(--area-sicura-sinistra))` e `calc(var(--space-6) + var(--area-sicura-destra))`;
 - data del telefono, 400 `--text-sottotitolo-*`, `--color-inchiostro-2` (come in 534 §2), formattata con le funzioni di `src/lib/` («Mercoledì 17 novembre»);
-- `--space-12` sotto la data, `PageError` così com'è: icona `wifi-off`, `headingLevel={1}` (qui l'h1 è il titolo dell'errore, perché manca il saluto), «Riprova» livello 2.
+- `--space-12` sotto la data, `PageError`: icona `wifi-off` in `--color-inchiostro` (scura come nella tavola, non rossa), `headingLevel={1}` (qui l'h1 è il titolo dell'errore, perché manca il saluto), «Riprova» livello 2.
 
 ### Stati comuni alle due forme
 
