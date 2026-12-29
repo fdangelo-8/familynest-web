@@ -1457,13 +1457,17 @@ test.describe("contorno «Alla stessa ora» (ap1-24)", () => {
   drawnTest(
     "CA-a, CA-b, CA-d in Settimana: il gruppo al posto della sua prima riga",
     async ({ page, baseURL, drawn }) => {
-      // No clicks here: the clock runs, and on the computer the lens «Nest»
-      // shows everybody (A4c #671), as «Tutti» does on the phone.
+      // The list with everybody is the week of the phone: on the computer the
+      // lens «Nest» shows the lanes, with no rows to group (A4c #671).
+      test.skip(
+        (page.viewportSize()?.width ?? 0) >= 900,
+        "l'elenco con tutti è la settimana del telefono",
+      );
+      // No clicks here: the clock can run.
       await open(page, baseURL, drawn, {
         who: "Marco",
         path: "/calendario?settimana=2021-06-14",
         now: NOW,
-        lens: "nest",
         pause: false,
       });
       const thursday = (n: number) => page.getByTestId(`giorno-${day(n)}`);
