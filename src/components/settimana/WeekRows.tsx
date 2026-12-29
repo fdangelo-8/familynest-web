@@ -36,9 +36,7 @@ function RowBody({ row }: { row: EventRow }) {
             </>
           ) : null}
         </span>
-        {row.pendingId ? (
-          <span className="t-corpo t-secondario">{row.second}</span>
-        ) : row.sourceLabel || row.second ? (
+        {row.sourceLabel || row.second ? (
           <span
             className={cx(
               "riga-impegno__seconda",
