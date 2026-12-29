@@ -121,11 +121,22 @@ test("#1200 CA-14: senza posto sotto il fumetto torna sopra il blocco, fuori dal
     await expect(panel(page)).toBeVisible();
     await expect(balloon).toHaveCount(0);
 
-    // The block goes to the foot of the hours, at the foot of the window.
-    await page.mouse.move(0, 0);
-    await block.evaluate((node) => node.scrollIntoView({ block: "end" }));
-    await block.hover();
-    await expect(balloon).toBeVisible();
+    // The block goes to the foot of the hours, at the foot of the window. The
+    // hours can still change height after the panel opens, and `hover()` would
+    // then scroll the block back to the middle: the mouse goes where it is.
+    const hours = grid(page).locator(".griglia-settimana__ore");
+    await expect(async () => {
+      await page.mouse.move(0, 0);
+      await block.evaluate((node) => node.scrollIntoView({ block: "end" }));
+      const spot = (await block.boundingBox())!;
+      await page.mouse.move(spot.x + spot.width / 2, spot.y + spot.height / 2);
+      await expect(balloon).toBeVisible({ timeout: 1500 });
+      const element = (await block.boundingBox())!;
+      const area = (await hours.boundingBox())!;
+      expect(
+        Math.abs(area.y + area.height - (element.y + element.height)),
+      ).toBeLessThanOrEqual(2);
+    }).toPass({ timeout: 20_000 });
     await expect
       .poll(async () => {
         const box = (await balloon.boundingBox())!;
