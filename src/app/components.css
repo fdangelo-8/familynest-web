@@ -3540,6 +3540,10 @@ button.riga-lista {
 .avviso__testo b {
   font-weight: var(--weight-forte);
 }
+/* Class of the mockup (CA-9): every notice has these two columns (#1082) */
+.avviso--senza-azione {
+  grid-template-columns: var(--size-icona-m) minmax(0, 1fr); /* #313 */
+}
 
 .errore-pagina {
   display: grid;
