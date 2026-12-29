@@ -7,7 +7,6 @@ import { hasOpenOverlay } from "@/components/ui/overlay";
 import { isInstalledApp } from "@/lib/installed-app";
 import {
   canInvite,
-  countVisitOnce,
   markInstalled,
   markShown,
   readInviteState,
@@ -62,7 +61,7 @@ export function InstallInvite() {
 
   useEffect(() => {
     listenForInstallPrompt();
-    countVisitOnce();
+    // The visit is counted by `InstallVisit`, before `SETTLE_MS` is over.
     let done = false;
     let ready = false;
 

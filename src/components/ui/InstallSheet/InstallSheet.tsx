@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { BRAND, brandText } from "@/lib/brand";
 import { it } from "@/components/install/messages/it";
+import { BrandSign } from "../Brand/Brand";
 import { Button } from "../Button/Button";
 import { Icon } from "../Icon/Icon";
 import { Sheet, SheetFooter } from "../Sheet/Sheet";
@@ -19,14 +20,11 @@ export type InstallSheetProps = {
   closeRequested?: boolean;
 };
 
-/** Two strokes of the sign, with the colours of the real icon in both looks. */
+/** The sign of `Brand`, with the colours of the real icon in both looks. */
 function AppIcon() {
   return (
     <span className="invito-icona__icona" aria-hidden="true">
-      <svg viewBox="15.5 14.5 65 67" focusable="false">
-        <path d="M21 60V38a18 18 0 0 1 36 0v22" />
-        <path d="M39 36v22a18 18 0 0 0 36 0V36" />
-      </svg>
+      <BrandSign />
     </span>
   );
 }

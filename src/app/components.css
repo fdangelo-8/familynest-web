@@ -19292,19 +19292,16 @@ div.corsie__scheda {
   height: var(--size-icona-app);
   border-radius: var(--radius-pulsante);
   background: var(--color-icona-app);
+  /* Il segno vero, uguale su ogni Home: stessi colori nei due temi */
+  --color-logo-a: var(--color-logo-a-notte);
+  --color-logo-b: var(--color-logo-b-notte);
 }
-/* Il segno vero, uguale su ogni Home: stessi colori nei due temi */
+/* Tratti e colori sono quelli di `.marchio__tetto` e `__secondo` (Brand) */
 .invito-icona__icona svg {
   width: var(--size-icona-m);
   height: auto;
-  fill: none;
-  stroke: var(--color-logo-a-notte);
-  stroke-width: 11;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-.invito-icona__icona path + path {
-  stroke: var(--color-logo-b-notte);
 }
 .invito-icona__nome {
   margin: var(--space-0);

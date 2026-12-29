@@ -22,6 +22,7 @@ const EXTRA_FILES = ["/favicon.ico"];
 
 export function serviceWorkerSource(version: string): string {
   const config = JSON.stringify({
+    prefix: CACHE_PREFIX,
     cache: `${CACHE_PREFIX}${version}`,
     offline: OFFLINE_PATH,
     extra: EXTRA_FILES,
@@ -78,7 +79,9 @@ self.addEventListener("activate", (event) => {
       .keys()
       .then((keys) =>
         Promise.all(
-          keys.filter((key) => key !== CONFIG.cache).map((key) => caches.delete(key)),
+          keys
+            .filter((key) => key.startsWith(CONFIG.prefix) && key !== CONFIG.cache)
+            .map((key) => caches.delete(key)),
         ),
       )
       .then(() => self.clients.claim()),
