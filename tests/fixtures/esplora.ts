@@ -4,6 +4,7 @@ import { SPACES, type SpaceKey } from "../../src/lib/spaces";
 import { buildNest, CORS, type CasaNest, type MemberSpec } from "./casa";
 import type { TestUserKey } from "./auth";
 import { createThrowawayUser, type ThrowawayUser } from "./throwaway-user";
+import { statusMessages } from "./status";
 
 // Helpers for the tests of Esplora (#28). Everything that writes uses
 // throwaway Nests and users (deleted at the end of the test); the seed users
@@ -68,12 +69,12 @@ export const pins = (page: Page) => grid(page).getByRole("button");
 
 /** The toast (role=status). Next.js keeps its announcer as role=alert. */
 export const toast = (page: Page, text?: string | RegExp) => {
-  const all = page.getByRole("status");
+  const all = statusMessages(page);
   return text === undefined ? all : all.filter({ hasText: text });
 };
 
 export const undoButton = (page: Page) =>
-  page.getByRole("status").getByRole("button", { name: "Annulla" });
+  statusMessages(page).getByRole("button", { name: "Annulla" });
 
 /** The loading container. */
 export const busy = (page: Page) =>

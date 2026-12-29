@@ -27,7 +27,7 @@ export function ConfirmedScreen({
 }) {
   const [leaving, setLeaving] = useState(false);
   return (
-    <main>
+    <main tabIndex={-1}>
       <ClearRecentSearches />
       <AccessFrame phrase={HOME_PHRASE}>
         <Icon
@@ -74,7 +74,7 @@ export function ConfirmedError() {
   };
 
   return (
-    <main>
+    <main tabIndex={-1}>
       <AccessFrame phrase={HOME_PHRASE}>
         <h1 className="accesso-titolo t-titolo-pagina">{t.confirmedTitle}</h1>
         <div className="accesso-blocco">

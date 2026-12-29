@@ -8,6 +8,7 @@ import {
   type InviteRow,
 } from "./invito";
 import { createThrowawayUser, type ThrowawayUser } from "./throwaway-user";
+import { statusMessages } from "./status";
 
 // Shared by tests/e2e/membro-nest.spec.ts and tests/a11y/membro-nest.spec.ts
 // (page "Un membro del Nest", #18, /membri/<id>). Seeded users A, B, B2, C only
@@ -48,7 +49,7 @@ export const removeButton = (page: Page, name: string) =>
 export const backLink = (page: Page) =>
   page.getByRole("link", { name: "Indietro", exact: true });
 export const toast = (page: Page, text: string) =>
-  page.getByRole("status").filter({ hasText: text });
+  statusMessages(page).filter({ hasText: text });
 export const nestList = (page: Page) =>
   page.getByRole("list", { name: "Chi c’è" });
 

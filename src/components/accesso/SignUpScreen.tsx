@@ -191,7 +191,7 @@ export function SignUpScreen({ versions }: { versions: LegalVersions }) {
   const blocked = !choices.terms || !choices.adult;
 
   return (
-    <main>
+    <main tabIndex={-1}>
       <AccessFrame phrase={HOME_PHRASE} back={<BackLink />}>
         <form
           method="post"

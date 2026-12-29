@@ -264,7 +264,10 @@ test.describe("CA-43 e CA-44", () => {
     const id = await createNuoto(bianchi);
     await confirmDeletion(page, baseURL, bianchi, id, SECOND, soloSecond);
     const toast = toastOf(page, /Eliminato/);
-    await expect(toast).toHaveAttribute("role", "status");
+    // Since #1202 the role is on the region around the toast, always there.
+    await expect(
+      page.locator('.zona-toast[role="status"]').getByTestId("toast"),
+    ).toContainText("Eliminato");
     const undo = toast.getByRole("button", { name: "Annulla", exact: true });
     await expect(undo).toBeVisible();
     await expect(weekLinks(page, NUOTO)).toHaveCount(0);

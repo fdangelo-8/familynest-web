@@ -14,6 +14,7 @@ import {
   type Day,
 } from "./casa";
 import { dateField } from "./campi-data-ora";
+import { statusMessages } from "./status";
 
 // Helpers of the tests of Dettaglio impegno (#19). Data: every test builds its
 // own throwaway Nests (tests/fixtures/casa.ts) and creates its events with the
@@ -383,7 +384,7 @@ export const editDialog = (page: Page) =>
   page.getByRole("dialog", { name: "Modifica l'impegno", exact: true });
 export const confirmDialog = (page: Page) => page.getByRole("alertdialog");
 export const toastOf = (page: Page, text: string | RegExp) =>
-  page.getByRole("status").filter({ hasText: text });
+  statusMessages(page).filter({ hasText: text });
 
 /** A button of a dialog, by exact name. */
 export const buttonOf = (dialog: Locator, name: string) =>

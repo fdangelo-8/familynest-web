@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
+import { statusMessages } from "../fixtures/status";
 
 const BASE_PATH = "/design-system";
 
@@ -668,9 +669,9 @@ test.describe("sovrapposizioni", () => {
     await page.goto(BASE_PATH);
     // Stop the flow of time: only runFor() moves it (slow CI must not matter).
     await page.clock.pauseAt(new Date("2026-10-20T10:01:00Z"));
-    const toast = page
-      .getByRole("status")
-      .filter({ hasText: "Chiamare il commercialista" });
+    const toast = statusMessages(page).filter({
+      hasText: "Chiamare il commercialista",
+    });
     await page.getByTestId("toast-mostra").click();
     await expect(toast).toBeVisible();
     await expect(toast.getByRole("button", { name: "Annulla" })).toBeVisible();

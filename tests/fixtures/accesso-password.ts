@@ -5,6 +5,7 @@ import { expect, type BrowserContext, type Page } from "@playwright/test";
 import { createLocalAdminClient, deleteTestUserByEmail } from "./admin-locale";
 import { grantRequiredConsents } from "./consents";
 import { waitHydrated } from "./esplora";
+import { statusMessages } from "./status";
 
 // Helpers of the specs of the sign-in with mail and password (#327).
 //
@@ -262,7 +263,7 @@ export const h1 = (page: Page) => page.getByRole("heading", { level: 1 });
 
 /** `status` notice with a text (the route announcer is also a `role=alert`). */
 export const statusWith = (page: Page, text: string | RegExp) =>
-  page.getByRole("status").filter({ hasText: text });
+  statusMessages(page).filter({ hasText: text });
 export const alertWith = (page: Page, text: string | RegExp) =>
   page.getByRole("alert").filter({ hasText: text });
 

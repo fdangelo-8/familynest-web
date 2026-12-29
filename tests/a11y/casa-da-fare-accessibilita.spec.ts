@@ -14,6 +14,7 @@ import {
 import { waitForAnimationsToEnd } from "../fixtures/animations";
 import { hasTestUser } from "../fixtures/visual-login";
 import { signInAsCached } from "../fixtures/visual-login-cached";
+import { statusMessages } from "../fixtures/status";
 
 // Casa · Da fare (#23, rifatta da #541), visual tester's accessibility checks:
 // axe in every state (normal in both views, empty, loading, error, offline,
@@ -140,7 +141,7 @@ test.describe("axe", () => {
       })
       .click();
     await expect(
-      page.getByRole("status").filter({ hasText: "Sei senza rete." }),
+      statusMessages(page).filter({ hasText: "Sei senza rete." }),
     ).toBeVisible();
     expect(await seriousViolations(page)).toEqual([]);
   });
@@ -153,7 +154,7 @@ test.describe("axe", () => {
       })
       .click();
     await expect(
-      page.getByRole("status").filter({ hasText: "Fatto:" }),
+      statusMessages(page).filter({ hasText: "Fatto:" }),
     ).toBeVisible();
     expect(await seriousViolations(page)).toEqual([]);
   });
@@ -167,9 +168,9 @@ test.describe("axe", () => {
       })
       .click();
     await expect(
-      page
-        .getByRole("status")
-        .filter({ hasText: "Non siamo riusciti a salvare la modifica" }),
+      statusMessages(page).filter({
+        hasText: "Non siamo riusciti a salvare la modifica",
+      }),
     ).toBeVisible();
     expect(await seriousViolations(page)).toEqual([]);
   });

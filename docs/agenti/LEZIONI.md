@@ -43,8 +43,7 @@ Una riga per lezione: `errore → regola`. Lezioni imposte da hook, CI o test: `
 - Guardia di sessione che mostra il contenuto su errore tecnico, o lettura parziale con `ok: true` → `{ ok: false, reason }` e «Riprova».
 - Stessa parte d'interfaccia in due disposizioni con lo stesso `id` → un `id` per disposizione (`m-` o `d-`).
 - «Vai al contenuto» con `next/link` che non sposta il focus → `<a href="#contenuto">` con `focus()` sul `main` (`tabIndex={-1}`).
-- Classe, costante, percorso o testo condiviso cambiati → cerca in `src/`, `tests/` (anche costanti locali) e PR aperte.
-- Stato di una vista che cambia («non c'è più» → «Occupato») → cerca nei test i CA col vecchio stato prima della suite.
+- Cambia una classe, costante, percorso, testo, stato di vista o valore predefinito del database → cerca il vecchio in `src/`, `tests/` (costanti locali, CA, riferimenti visivi) e PR aperte.
 - Dati personali letti o restituiti oltre il necessario → si legge solo ciò che la pagina mostra.
 - Componente condiviso con elemento pronto → possiede avviso, azioni e caricamento; la pagina passa dati e callback.
 - Contesto condiviso con un solo posto → due azioni si sovrascrivono: un posto per variante, test di montaggio e smontaggio.
@@ -66,6 +65,10 @@ Una riga per lezione: `errore → regola`. Lezioni imposte da hook, CI o test: `
 - Rilettura in sottofondo che sposta il fuoco → annotazione, disegno e ripristino in un solo passo con `flushSync` dopo un `await`.
 - Riga con avatar e testo al 200% → il testo resta fuori dall'avatar e dall'etichetta; prova a 200%.
 - Gruppo visivo (contorno su righe o persone) senza `role` né nome → `role="group"` e `aria-label` dal testo della specifica; test su ruolo e nome.
+- Due `router.refresh()` ravvicinati → Next può ricaricare tutta la pagina: una sola lettura, dopo la sincronizzazione.
+- Fuoco da ridare dopo un re-render con `requestAnimationFrame` → `focusRequest`, passato a ogni montaggio (anche nei rami di errore).
+- Riga in più in un blocco ad altezza fissa (griglia oraria) coperta dal blocco dopo → limita le righe del titolo; prova con titolo lungo e blocco subito dopo.
+- Percorso senza rete di un'azione privo di un esito → dà gli stessi riscontri di quello con rete (es. «Tolto.», errore).
 
 ## Design
 
@@ -84,17 +87,13 @@ Una riga per lezione: `errore → regola`. Lezioni imposte da hook, CI o test: `
 ## Processo
 
 - Lista di issue o PR vuota per un istante → ricontrolla prima di creare issue.
-- CI: esito solo sul commit pushato e a run completata; run annullata non è fallimento: il coordinatore rilancia.
-- Job rosso per infrastruttura (CodeQL 500, `db` con porta occupata, pool saturo) → non è del codice: verifica sulla preview, rilancia una volta, poi segnala.
-- Suite oltre il timeout senza test rossi → non è un esito: misura le ultime run, poi alza il timeout.
+- PR che chiude solo parte di una issue → il resto in una issue nuova e `Closes`: il guard non accetta `Refs`.
+- CI: esito solo sul commit pushato e a run completata. Run annullata → il coordinatore rilancia; job rosso di infrastruttura (CodeQL 500, porta `db`, pool saturo) → verifica sulla preview, rilancia una volta, poi segnala; timeout senza test rossi → misura le ultime run e alzalo.
 - Stack Supabase o disco pieno nel worktree (`node_modules`, `.next`, `test-results`) → `supabase stop --workdir`, cancella a fine lavoro.
-- Requisito perso o criterio scostato (anche privacy) → ogni scostamento si decide per iscritto prima del test; il titolo del test dice la regola nuova.
-- Terzo esito visivo negativo sulla stessa pagina → chiedi per iscritto a Francesco: A chiudi con richiesta condivisa, B altro giro.
+- Criterio scostato (anche privacy) → decidilo per iscritto prima del test; il titolo del test dice la regola nuova.
+- Terzo esito visivo negativo sulla stessa pagina → chiedi a Francesco per iscritto: A chiudi con richiesta condivisa, B altro giro.
 - Analista: criterio oltre i limiti del database → controlla lunghezze e vincoli; checkout vecchio → `git fetch`.
-- `db` rosso per un test con data passata → PR minima di sblocco, unita per prima.
-- Valore predefinito del database cambiato → cerca i valori vecchi in `tests/`, riferimenti visivi compresi.
-- PR condivisa e `db/*` dipendenti → unisci in sequenza e rilancia la suite; se la migrazione cambia test esistenti, prima una `fix/`.
-- `db/*` che cambia cosa mostra una pagina → riferimenti visivi in una `fix/` unita subito dopo, o le altre PR cadono su baseline vecchie.
+- PR condivisa e `db/*` dipendenti → unisci in sequenza e rilancia la suite; migrazione che cambia test esistenti → prima una `fix/`; cambia cosa mostra una pagina → riferimenti visivi in una `fix/` subito dopo.
 - Riga in una tabella condivisa (`registro.md`) → conflitto con la PR parallela: in coda, come sezione propria.
 - Design approvato in ritardo o «da decidere» → un'issue per ogni punto, subito; rileggi i commenti di Francesco.
 - File di corpo PR o issue chiamato `body.md` nello scratchpad → nome unico per agente e PR.
@@ -104,32 +103,30 @@ Una riga per lezione: `errore → regola`. Lezioni imposte da hook, CI o test: `
 
 ## Test
 
-- Selettori fragili (testi, classi, `.first()`, campi multipli) → ruolo e nome con `exact: true`, nel contenitore; nomi unici in galleria.
+- Selettori fragili (testi, classi, `.first()`, campi multipli, palette aperta) → ruolo e nome con `exact: true`, nel contenitore o superficie del test; nomi unici in galleria.
 - Stili come stringhe (build minificata, commenti `/* */`) → normalizza prima del confronto.
 - Orologio fermo → `page.clock.pauseAt` e `runFor`, anche dopo un dialogo con `setTimeout`; riavvia dopo ogni navigazione.
-- Misura di altezza o posizione → verifica ciò che l'utente vede (testo intero, leggibile); `height` che dipende da font o a capo si esclude solo lì.
-- Riferimento oltre tolleranza o pagina nuova → la PR lo elenca; `visual-baseline` rigenera la sola spec; colori condivisi o pagina ridisegnata → `update=all`; `update=changed` sotto il 2% nasconde la deriva.
+- Misura di altezza o posizione → verifica ciò che l'utente vede (testo intero, leggibile); `height` dipendente da font o a capo si esclude solo lì; elemento che React sostituisce → `expect.poll` finché stabile; area di tocco nel `::before` → `elementFromPoint`.
+- Riferimento oltre tolleranza o pagina nuova → elencalo nella PR; `visual-baseline` sulla sola spec; colori condivisi o pagina ridisegnata → `update=all` (`changed` sotto il 2% nasconde la deriva).
 - Numero di CA nel nome del test → deve esistere nella issue e il test lo copre; un CA non coperto non si cita.
 - Correzione approvata che cambia lo stile del mockup → il test elenca le differenze approvate, con la decisione; mai disattivarlo.
-- Test di UI: toast o `onMouseEnter` che ferma il conto → `page.mouse.move(0, 0)` prima dello scatto; `outline: none` → `:focus-within`; `<main>` doppio in streaming → aspetta l'h1.
-- `boundingBox` letto una volta su un elemento che React sostituisce → `expect.poll` finché stabile; area di tocco nel `::before` → `elementFromPoint`.
-- Dati condivisi tra test → utente proprio per test, cancellato nel `finally`; un seed per sessione; `SEED_HOME_A`/`B` fissi; attesa del caricamento prima di un'assenza; test paralleli sullo stesso utente → uno usa un utente usa e getta.
+- UI: toast o `onMouseEnter` che ferma il conto → `page.mouse.move(0, 0)` prima dello scatto; `outline: none` → `:focus-within`; `<main>` doppio in streaming → aspetta l'h1.
+- Dati condivisi tra test → utente proprio (usa e getta se in parallelo), cancellato nel `finally`; un seed per sessione; `SEED_HOME_A`/`B` fissi; attendi il caricamento prima di un'assenza.
 - `page.route` finto → solo la richiesta simulata (no prefetch, no navigazione); 500 con riprova a 1, 2, 4 s; `unrouteAll()` nel `finally`; con `setOffline` falliscono le scritture se `navigator.onLine` è falso.
-- `toBeVisible` è vero anche con opacità 0 o in animazione → prima `toBeVisible()`, poi per misure e screenshot aspetta `opacity` 1 e la fine delle animazioni; se la pagina si allarga mentre entra, è l'app (`overflow-x: clip`).
+- `toBeVisible` è vero anche a opacità 0 → per misure e screenshot aspetta anche `opacity` 1 e la fine delle animazioni; pagina che si allarga mentre entra → è l'app (`overflow-x: clip`).
 - Screenshot a pagina intera → finestra alta fissa prima dello scatto (`100dvh` si taglia); ripeti `fit()` finché l'altezza è stabile.
 - Testo nascosto (`.visivamente-nascosto`) in un nome → spazio prima della virgola: usa `font-size: 0`; test con `toHaveAccessibleName` esatto.
 - Riscrittura di test → ogni criterio precedente resta coperto: elenco dei CA prima e dopo.
 - Didascalia del codice su più righe → una riga, max 40 caratteri.
-- Date nei test → data calcolata o `pauseAt`, mai «oggi»; regex con anno facoltativo.
+- Date nei test → data calcolata o `pauseAt`, mai «oggi»; regex con anno facoltativo; `db` rosso per una data passata → PR minima di sblocco, unita per prima.
 - Fixture con ruolo amministrativo → la scrittura testata passa dalla sessione; admin solo per preparare.
 - Privacy solo sul DOM → registra le risposte di rete (documento, fetch, xhr) e cerca nomi, date e id.
-- Testo cercato in tutta la pagina con una palette aperta → controlla solo la superficie del test.
-- E2E con utente senza Nest, o cookie cancellati a sessione aperta → il redirect annulla il `goto` (`ERR_ABORTED`): usa un utente con Nest (onboarding: `withUser({})`); per i cookie, `page.goto("about:blank")` prima.
+- `goto` annullato dal redirect (`ERR_ABORTED`) → utente con Nest (onboarding: `withUser({})`); prima di cancellare i cookie, `page.goto("about:blank")`.
 - `test-mirato` con lista lunga → gruppi di 4–5 spec, uno alla volta.
 - Pagina ridisegnata → aggiorna spec a11y e visive delle altre aree che la aprono, prima della suite.
 - Test unitario con oggetto a mano → non prova il lettore reale: una spec E2E per ogni lettore.
 - Test che legge il CSS fino a un'intestazione → metti le sezioni nuove prima dei blocchi testati.
 - Test instabile → prima la causa nel codice (può essere un difetto vero). Poi: (a) aspetta la scrittura prima del controllo; (b) sincronizzazione che riscrive il dato: aspetta la fine; (c) copia nascosta: `toHaveCount(1)`, poi `toBeVisible`.
-- Test che passa sempre → verifica che fallisca senza la correzione.
+- Test che passa sempre → deve fallire senza la correzione.
 - Messaggio sotto un piede `sticky` → `scrollIntoView` (centrato se il piede sta sopra); `toBeInViewport` non basta: confronta il fondo del messaggio con la cima del piede.
 - Attesa prima del controllo o del clic → `expect.poll` sui conteggi; realtime: `watchRealtime` prima di scrivere da fuori; modulo degli script: aspetta che `data-attesa` lasci il modulo.

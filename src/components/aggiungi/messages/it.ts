@@ -127,6 +127,7 @@ export const it = {
     addedOther: "Aggiunto: {summary}.",
     undoFailed:
       "Non siamo riusciti ad annullare. L'impegno è rimasto in calendario.",
+    undone: "Tolto.",
     // Phrase step
     phraseLabel: "Scrivi o detta una frase",
     phraseHint:

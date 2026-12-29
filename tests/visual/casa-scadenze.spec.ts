@@ -122,9 +122,11 @@ test("caricamento", async ({ page }) => {
       .filter({ visible: true })
       .first(),
   ).toBeVisible();
-  await expect(
-    page.locator('[aria-busy="true"][aria-live="polite"]'),
-  ).toContainText("Caricamento in corso");
+  // The streamed document keeps a second, hidden copy of the skeleton until
+  // React puts it in its place: wait for one copy only (#1207).
+  const loading = page.locator('[aria-busy="true"][aria-live="polite"]');
+  await expect(loading).toHaveCount(1);
+  await expect(loading).toContainText("Caricamento in corso");
   await shoot(page, "caricamento.png");
 });
 

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { statusMessages } from "../fixtures/status";
 
 // CA-48: the gallery at 390 and 1280 px matches the approved reference and
 // has no horizontal scroll at 390 px. Runs on both projects (mobile, desktop).
@@ -53,7 +54,7 @@ test("CA-48: dialogo di conferma aperto", async ({ page }) => {
 test("CA-48: toast con Annulla", async ({ page }) => {
   await page.getByTestId("toast-mostra").click();
   await expect(
-    page.getByRole("status").filter({ hasText: "Annulla" }),
+    statusMessages(page).filter({ hasText: "Annulla" }),
   ).toBeVisible();
   await expect(page).toHaveScreenshot("toast.png");
 });
@@ -81,16 +82,14 @@ test("#63: campo rapido con il fuoco", async ({ page }) => {
 test("#63: toast con grassetto all'inizio e icona", async ({ page }) => {
   await page.getByTestId("toast-mostra-inizio").click();
   await expect(
-    page.getByRole("status").filter({ hasText: "3 cose" }),
+    statusMessages(page).filter({ hasText: "3 cose" }),
   ).toBeVisible();
   await expect(page).toHaveScreenshot("toast-inizio.png");
 });
 
 test("#63: toast senza icona", async ({ page }) => {
   await page.getByTestId("toast-mostra-senza-icona").click();
-  await expect(
-    page.getByRole("status").filter({ hasText: "Latte" }),
-  ).toBeVisible();
+  await expect(statusMessages(page).filter({ hasText: "Latte" })).toBeVisible();
   await expect(page).toHaveScreenshot("toast-senza-icona.png");
 });
 

@@ -11,6 +11,7 @@ import {
   test,
   type CasaNest,
 } from "../fixtures/oggi";
+import { statusMessages } from "../fixtures/status";
 
 // Oggi with the panel of an event (#1024). The clock is stopped on Tuesday
 // 15:52 (Rome). Every test sets its own window: they run once, in the desktop
@@ -207,7 +208,7 @@ test.describe("computer", () => {
     await sheet.getByLabel("Titolo").fill("Nuoto di Sofia");
     await sheet.getByRole("button", { name: "Salva" }).click();
     await expect(
-      page.getByRole("status").filter({ hasText: "Modifiche salvate" }),
+      statusMessages(page).filter({ hasText: "Modifiche salvate" }),
     ).toBeVisible();
     await expect(title(page)).toHaveText("Nuoto di Sofia");
     await expect(row(page, "Nuoto di Sofia")).toBeVisible();

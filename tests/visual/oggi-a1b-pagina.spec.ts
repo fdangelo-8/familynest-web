@@ -7,6 +7,7 @@ import {
   LAYOUT_PERSONALIZE,
   type HomeOptions,
 } from "./oggi-a1b-helpers";
+import { statusMessages } from "../fixtures/status";
 
 // Oggi A1b (#1001, spec #534 §2, §3, §5; PNG og1-14, og1-15, og1-16): the boxes
 // of the house in Oggi («Le mie cose» / «Da fare in casa», «Spesa»,
@@ -152,7 +153,7 @@ for (const scheme of ["light", "dark"] as const) {
         .locator("visible=true")
         .click();
       await expect(
-        page.getByRole("status").filter({ hasText: "Fatto:" }),
+        statusMessages(page).filter({ hasText: "Fatto:" }),
       ).toBeVisible();
       await shoot(page, `oggi-riga-spuntata-${scheme}.png`);
     });

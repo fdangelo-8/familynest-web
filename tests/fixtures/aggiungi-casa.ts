@@ -16,6 +16,7 @@ import {
   toastOf,
 } from "./aggiungi";
 import { CORS, busy, column, setClock, type CasaNest, type Day } from "./casa";
+import { statusMessages } from "./status";
 
 // Helpers for the tests of Aggiungi · Spesa, Da fare e Scadenze (#22).
 //
@@ -141,7 +142,7 @@ export const labelText = (page: Page, text: string | RegExp) =>
 
 /** A toast (role status) that contains the text. */
 export const toastWith = (page: Page, text: string) =>
-  page.getByRole("status").filter({ hasText: text });
+  statusMessages(page).filter({ hasText: text });
 
 /** The confirmation dialog of the deletion. */
 export const confirmOf = (page: Page, title: string) =>

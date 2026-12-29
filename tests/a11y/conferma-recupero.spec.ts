@@ -10,6 +10,7 @@ import {
   removeShared,
   signIn,
 } from "../visual/invito-ingresso-helpers";
+import { statusMessages } from "../fixtures/status";
 
 // Accessibility of the page of the button of the new-password link (#461,
 // PR #484), `/accesso/conferma-recupero`: axe, one h1, one `main`, focus order
@@ -183,7 +184,7 @@ test.describe("conferma-recupero · accessibilità", () => {
     await expect(stayLink(page)).toBeVisible();
     await expectNoBlocking(page);
     await expectStructure(page);
-    const notice = page.getByRole("status");
+    const notice = statusMessages(page);
     await expect(notice).toHaveCount(1);
     await expect(notice).toContainText("In questo browser sei dentro con");
     await expect(notice.locator("b")).toHaveText(visitor.email);
