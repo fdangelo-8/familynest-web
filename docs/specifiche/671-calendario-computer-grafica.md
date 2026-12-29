@@ -210,7 +210,8 @@ Per i titoli tagliati (affiancati qui, schede nelle corsie §5). Fondo `--color-
 `{Giorno N}, HH:MM–HH:MM · alla stessa ora di «{altro titolo}»`, uguale in settimana, giorno e
 corsie (#1200; se l'altro è un privato, `«Occupato»`). Compare al passaggio del mouse e **subito** al
 fuoco; Esc lo toglie e il fuoco resta; non riceve il fuoco; collegato con `aria-describedby`. Al tocco
-non c'è: il tocco apre il pannello.
+non c'è: il tocco apre il pannello. Con il fumetto visibile il primo Esc toglie solo il fumetto; il
+pannello si chiude con un secondo Esc.
 
 - **`Occupato` affiancato** (#1200): ha il fumetto al passaggio del mouse (non al fuoco, non riceve
   il fuoco): titolo `Occupato`, seconda riga `{Giorno N}, HH:MM–HH:MM`; in conflitto

@@ -60,7 +60,8 @@ type TooltipProps = {
 /**
  * Balloon with the name of an icon (`.fumetto`), at the side of the control.
  * It appears with the mouse over and with the focus from the keyboard; Esc
- * hides it and leaves the focus where it is (WCAG 1.4.13). It never takes the
+ * hides it, leaves the focus where it is and closes nothing else: a panel or a
+ * window under it needs a second Esc (WCAG 1.4.13). It never takes the
  * focus and is only visual: the accessible name is on the control itself.
  *
  * The balloon is drawn in the body, outside the bar that holds the control:
@@ -144,8 +145,14 @@ export function Tooltip({
 
   useEffect(() => {
     if (!visible) return;
+    // The balloon is the innermost layer: Esc removes it and nothing else
+    // (WCAG 1.4.13). Heard in the capture phase, it comes before the panel or
+    // the window it sits on, whenever those were opened.
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setDismissed(true);
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      setDismissed(true);
     };
     // The balloon is fixed: when an area scrolls (also because the focus moved
     // into it) or the layout changes it follows the element; it goes away only
@@ -174,13 +181,13 @@ export function Tooltip({
       if (target && geometry(target) !== placedAt.current) follow();
       frame = requestAnimationFrame(watch);
     };
-    document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("keydown", onKeyDown, true);
     if (impegno) {
       window.addEventListener("scroll", follow, true);
       frame = requestAnimationFrame(watch);
     }
     return () => {
-      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("keydown", onKeyDown, true);
       if (impegno) window.removeEventListener("scroll", follow, true);
       cancelAnimationFrame(frame);
     };
