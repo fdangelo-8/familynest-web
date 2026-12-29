@@ -65,7 +65,12 @@ function toastProblems(page: Page) {
     ) {
       problems.push("il toast esce dalla finestra");
     }
-    for (const element of [toast, ...toast.querySelectorAll("*")]) {
+    // Text for screen readers only (the hint «Ci arrivi con Alt+Z.», #1202)
+    // is a 1 px box by design: it is not text that is seen cut.
+    const shown = toast.querySelectorAll(
+      "*:not(.visivamente-nascosto, .visivamente-nascosto *)",
+    );
+    for (const element of [toast, ...shown]) {
       const el = element as HTMLElement;
       if (el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1) {
         problems.push(`testo tagliato in ${el.className}`);
