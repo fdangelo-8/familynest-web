@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { it as addTexts } from "@/components/aggiungi/messages/it";
 import { useToast } from "@/components/ui/Toast/ToastProvider";
 import { isSharedDevice } from "@/lib/auth/shared-device";
+import { DEVICE_NAMES } from "@/lib/brand";
 import { canKeepLocalCopy, clearDeviceData } from "@/lib/device-data";
 import { deleteDeviceDatabase } from "@/lib/device-store";
 import { t } from "@/lib/i18n";
@@ -46,7 +47,7 @@ export function DeviceDataWatch() {
       const run = () => flushQueue(createClient());
       // One tab at a time sends.
       const report = navigator.locks
-        ? await navigator.locks.request("familynest-offline-queue", run)
+        ? await navigator.locks.request(DEVICE_NAMES.queueLock, run)
         : await run();
       if (!alive) return;
       if (report.signedOut) {

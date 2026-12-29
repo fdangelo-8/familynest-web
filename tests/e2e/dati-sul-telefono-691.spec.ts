@@ -476,10 +476,12 @@ test.describe("senza rete", () => {
     await saveOffline(page);
     await toastOf(page).getByRole("button", { name: "Annulla" }).click();
     await expect.poll(async () => (await readDeposit(page)).queue).toEqual([]);
+    // The app has seen the network again when it asks who is signed in. No
+    // reload: the router may be loading the page on its own at that moment.
+    const back = page.waitForResponse(/\/rest\/v1\/rpc\/current_household_id/);
     await page.context().setOffline(false);
-    await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0);
-    await page.reload();
-    await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0);
+    await back;
+    expect((await readDeposit(page)).queue).toEqual([]);
     expect(creates).toHaveLength(0);
     expect(await eventTitles(casa)).toEqual([]);
   });

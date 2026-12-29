@@ -5,10 +5,11 @@
  * be an ordinary refusal (the event of someone else).
  */
 
+import { DEVICE_NAMES } from "@/lib/brand";
 import { clearDeviceData } from "@/lib/device-data";
 
 /** The frame of the app listens to it and goes to the sign-in page. */
-export const SESSION_LOST_EVENT = "familynest:session-lost";
+export const SESSION_LOST_EVENT = DEVICE_NAMES.sessionLostEvent;
 
 const READ_RPC = /\/rest\/v1\/rpc\/(list|get|search)_/;
 

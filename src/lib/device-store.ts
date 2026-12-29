@@ -4,14 +4,16 @@
  * waits for the network (`queue`). Never `caches`, cookies, `localStorage` or
  * `sessionStorage`; no token, header or session id goes in.
  *
- * The name is written by hand, not built from `BRAND` (see `brand.ts`).
+ * The name is written by hand in `brand.ts`, not built from `BRAND`.
  *
  * Every operation opens its own connection and closes it: the browser keeps the
  * requests on one database in order, so a deletion asked after a write always
  * removes what that write left. Nothing here throws.
  */
 
-export const DEVICE_DB_NAME = "familynest-device";
+import { DEVICE_NAMES } from "@/lib/brand";
+
+export const DEVICE_DB_NAME = DEVICE_NAMES.database;
 export const SNAPSHOT_STORE = "snapshot";
 export const QUEUE_STORE = "queue";
 
