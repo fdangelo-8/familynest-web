@@ -439,6 +439,11 @@ test.describe("punto 8: Vai al contenuto", () => {
     onlyDesktop(info);
     await loginAs("A", { context, baseURL });
     await openFrame(page, "/oggi");
+    // Oggi draws its `main` twice: the server's one (no date, no greeting) is
+    // replaced when the browser's clock is there, and the focus would go with
+    // it. Wait for the final one, with the data read.
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.locator("main [aria-busy='true']")).toHaveCount(0);
     const skip = page.getByRole("link", { name: "Vai al contenuto" });
     await page.keyboard.press("Tab");
     await expect(skip).toBeFocused();
