@@ -101,7 +101,9 @@ Una riga per lezione: `errore → regola`. Lezioni imposte da hook, CI o test: `
 - Selettori fragili (testi, classi, `.first()`, campi multipli) → ruolo e nome con `exact: true`, nel contenitore del test; nomi unici in galleria.
 - Stili come stringhe (build minificata, commenti `/* */`) → normalizza prima del confronto.
 - Misura di altezza o posizione → verifica il testo intero e leggibile; `height` che dipende dal font si esclude solo lì; elemento che React sostituisce → `expect.poll` finché stabile; area di tocco nel `::before` → `elementFromPoint`.
-- Riferimento oltre tolleranza o pagina nuova → elencalo nella PR; `visual-baseline` sulla sola spec; colori condivisi o pagina ridisegnata → `update=all` (sotto il 2% la deriva si nasconde).
+- Riferimento oltre tolleranza o pagina nuova → elencalo nella PR; `visual-baseline` sulla sola spec; colori condivisi o pagina ridisegnata → `update=all`.
+- Tolleranza in percentuale su pagina intera (#955) → `maxDiffPixels: 40` in `playwright.config.ts`, mai `maxDiffPixelRatio`; eccezione solo su un scatto, con `// tolleranza: #<issue> <motivo>` sopra, massimo 200 px.
+- Pezzo piccolo che cambia (cerchi dei colori, iniziali, badge) → scatto dell'elemento con soglia più stretta (`aggiungi-colori.png`, `maxDiffPixels: 10`); una lettera vale da 38 a 68 px (#957), quindi sulla pagina intera può passare sotto 40.
 - Numero di CA nel nome del test → deve esistere nella issue e il test lo copre; un CA non coperto non si cita.
 - Correzione approvata che cambia lo stile del mockup → il test elenca le differenze approvate, con la decisione; mai disattivarlo.
 - UI: toast o `onMouseEnter` che ferma il conto → `page.mouse.move(0, 0)` prima dello scatto; `outline: none` → `:focus-within`; `<main>` doppio in streaming → aspetta l'h1.
