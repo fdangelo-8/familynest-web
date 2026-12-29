@@ -286,7 +286,10 @@ export function WeekComputer(props: WeekComputerProps) {
             entry
               ? {
                   weekKey,
-                  events: entry.events,
+                  // What still waits on the phone is not part of a message.
+                  events: entry.events.filter(
+                    (event) => event.masked || !event.pendingId,
+                  ),
                   members: people,
                   readAt: entry.readAt,
                 }

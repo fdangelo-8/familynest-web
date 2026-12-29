@@ -1,6 +1,7 @@
 "use client";
 
 import { joinNames } from "@/components/calendario/model";
+import { it as queueIt } from "@/components/offline/messages/it";
 import type { WeekPerson } from "@/components/settimana/model";
 import { Avatar } from "@/components/ui/Avatar/Avatar";
 import { cx } from "@/components/ui/cx";
@@ -65,15 +66,23 @@ function Card({
     <>
       <span className="corsie__scheda-titolo">{item.title}</span>{" "}
       <span className="corsie__scheda-ora">{item.laneTime}</span>
+      {item.pendingId !== undefined ? (
+        <>
+          {" "}
+          <span className="corsie__scheda-ora">{queueIt.pendingLine}</span>
+        </>
+      ) : null}
     </>
   );
   if (!item.open) {
     return (
       <div
         className={cx(
-          "corsie__scheda corsie__scheda--occupato",
+          "corsie__scheda",
+          item.kind === "busy" ? "corsie__scheda--occupato" : item.colorClass,
           same && "corsie__scheda--stessa-ora",
         )}
+        data-in-attesa={item.pendingId}
       >
         <span aria-hidden="true" className="corsie__scheda-righe">
           {lines}

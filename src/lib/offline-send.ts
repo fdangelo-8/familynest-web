@@ -30,6 +30,8 @@ export type FlushReport = {
   signedOut: boolean;
   /** Some entries were too old and were removed without being sent */
   expired: boolean;
+  /** Titles of the entries that left and were saved */
+  sent: string[];
   /** Titles of the entries the server refused (removed) */
   rejected: string[];
   /** An entry taken back while it travelled could not be removed yet */
@@ -115,6 +117,7 @@ export async function flushQueue(
     retry: false,
     signedOut: false,
     expired: false,
+    sent: [],
     rejected: [],
     undoFailed: false,
   };
@@ -170,8 +173,10 @@ export async function flushQueue(
       return report;
     }
     await removePending(op.id);
-    if (outcome === "sent") notifyEventsChanged();
-    else if (outcome === "undo-failed") {
+    if (outcome === "sent") {
+      if (!wasCancelled(op.id)) report.sent.push(op.params.p_title);
+      notifyEventsChanged();
+    } else if (outcome === "undo-failed") {
       report.undoFailed = true;
       report.retry = true;
     } else if (!wasCancelled(op.id)) report.rejected.push(op.params.p_title);
