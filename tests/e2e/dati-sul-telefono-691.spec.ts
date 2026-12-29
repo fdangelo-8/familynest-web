@@ -1019,23 +1019,25 @@ test.describe("si cancella in ogni uscita", () => {
       await colorPageReady(page);
       await seedAll(page, HOME, ME);
       // The next page clears the device by itself (`onboarding/layout`): hold
-      // it back, so that only the acceptance can have cleared.
+      // the way to it back, so that only the acceptance can have cleared. The
+      // way goes through `/invito/chiudi` (#1213), and it is held there: a
+      // route does not see the request a redirect leads to.
       let release = () => {};
       const held = new Promise<void>((resolve) => (release = resolve));
       await page.route(
-        (url) => url.pathname === "/onboarding/calendario",
+        (url) => url.pathname === "/invito/chiudi",
         async (route) => {
           await held;
           await route.continue();
         },
       );
       const leaving = page.waitForRequest(
-        (request) =>
-          new URL(request.url()).pathname === "/onboarding/calendario",
+        (request) => new URL(request.url()).pathname === "/invito/chiudi",
       );
       await continueButton(page).click();
       await leaving;
-      await expect(page).toHaveURL(/\/invito/);
+      // Still on the invitation: nothing of the next page has run.
+      await expect(page).toHaveURL(/\/invito\/colore$/);
       expect(await readDeposit(page)).toEqual(EMPTY);
       expect(
         await page.evaluate(() =>
@@ -1043,7 +1045,9 @@ test.describe("si cancella in ogni uscita", () => {
         ),
       ).toBeNull();
       release();
-      await expect(page).not.toHaveURL(/\/invito/, { timeout: 20_000 });
+      await expect(page).toHaveURL(/\/onboarding\/calendario$/, {
+        timeout: 20_000,
+      });
     });
   });
 });
