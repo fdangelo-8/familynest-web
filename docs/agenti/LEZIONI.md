@@ -65,6 +65,8 @@ Una riga per lezione: `errore → regola`. Lezioni imposte da hook, CI o test: `
 - PR grandi o file JSX riscritti per intero → pochi file per volta, modifiche mirate, commit frequenti.
 - Frase italiana in un commento del codice → CA-24 di `oggi-a1c-scena` la cerca nei sorgenti (#1173): commenti in inglese.
 - Rilettura in sottofondo che sposta il fuoco → annotazione, disegno e ripristino in un solo passo con `flushSync` dopo un `await` (#1169, #1177, #1180).
+- Riga con avatar e testo al 200% → il testo resta fuori dall'avatar e dall'etichetta; prova a 200% (#1067).
+- Gruppo visivo (contorno che raccoglie righe o persone) senza `role` né nome → `role="group"` e `aria-label` con il testo della specifica; test con ruolo e nome esatto (#1189).
 
 ## Design
 
@@ -113,7 +115,7 @@ Una riga per lezione: `errore → regola`. Lezioni imposte da hook, CI o test: `
 - Correzione approvata che cambia lo stile del mockup → il test elenca le differenze approvate, con la decisione; mai disattivarlo.
 - Test di UI: puntatore su un toast o `onMouseEnter` che ferma il conto → `page.mouse.move(0, 0)` prima dello scatto; `outline: none` → `:focus-within`; due `<main>` in streaming → aspetta l'h1.
 - `boundingBox` letto una volta su un elemento che React sostituisce → `expect.poll` finché stabile. Area di tocco di 44 px fatta con `::before` → `elementFromPoint`, non `boundingBox` (`tests/fixtures/area-tocco.ts`, in arrivo con #1162).
-- Dati condivisi tra test → ogni test crea e cancella il proprio utente nel `finally`; un seed per sessione; id fissi `SEED_HOME_A`/`SEED_HOME_B`; attesa del caricamento prima di un'assenza.
+- Dati condivisi tra test → ogni test crea e cancella il proprio utente nel `finally`; un seed per sessione; id fissi `SEED_HOME_A`/`SEED_HOME_B`; attesa del caricamento prima di un'assenza; due test sullo stesso utente del seed in parallelo → uno usa un utente usa e getta (#1195).
 - `page.route` finto → solo la richiesta simulata (non prefetch né navigazione), 500 con riprova a 1, 2, 4 s, `unrouteAll()` nel `finally`; con `setOffline` fai fallire le scritture quando `navigator.onLine` è falso.
 - `toBeVisible` è vero anche con opacità 0 → prima dello screenshot aspetta `opacity` 1 e la fine delle animazioni.
 - Screenshot a pagina intera → finestra alta fissa prima dello scatto (`100dvh` si taglia); ripeti `fit()` finché l'altezza è stabile.
@@ -124,7 +126,7 @@ Una riga per lezione: `errore → regola`. Lezioni imposte da hook, CI o test: `
 - Fixture con ruolo amministrativo → la scrittura testata passa dalla sessione; admin solo per preparare.
 - Privacy solo sul DOM → registra le risposte di rete (documento, fetch, xhr) e cerca nomi, date e id.
 - Testo cercato in tutta la pagina con una palette aperta → controlla solo la superficie del test.
-- E2E con utente senza Nest → il redirect annulla il `goto` (`ERR_ABORTED`): usa un utente con Nest; per l'onboarding, `withUser({})`.
+- E2E con utente senza Nest → il redirect annulla il `goto` (`ERR_ABORTED`): usa un utente con Nest; per l'onboarding, `withUser({})`; cookie cancellati a sessione aperta → prima `page.goto("about:blank")` (#1195).
 - `test-mirato` con lista lunga → gruppi di 4–5 spec, uno alla volta.
 - Pagina ridisegnata → aggiorna spec a11y e visive delle altre aree che la aprono, prima della suite.
 - Test unitario con oggetto a mano → non prova il lettore reale: una spec E2E per ogni lettore.
@@ -135,3 +137,4 @@ Una riga per lezione: `errore → regola`. Lezioni imposte da hook, CI o test: `
 - Messaggio sotto un piede `sticky` → `scrollIntoView` (centrato se il piede sta sopra la pagina); `toBeInViewport` non vede la copertura: confronta il fondo del messaggio con la cima del piede (#1089).
 - Conteggio di richieste subito dopo un'azione → `expect.poll` o attesa della risposta prima di `toBe(n)`.
 - Prova con realtime → aspetta `watchRealtime` (`expect.poll`) prima di scrivere da fuori (#1169).
+- Clic su un modulo che gli script prendono in carico → prima aspetta che `data-attesa` lasci il modulo (`:not([data-attesa])`) (#1195).
