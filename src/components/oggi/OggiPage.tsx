@@ -54,6 +54,7 @@ import {
   buildUpcoming,
   eventRowsOf,
   tomorrowPlace,
+  UPCOMING_DAYS,
   type DayModel,
   type UpcomingDay,
 } from "./model";
@@ -212,12 +213,13 @@ function OggiContent({ nowMs }: { nowMs: number }) {
       document.getElementById("contenuto");
     target?.focus();
   }, [marks]);
-  // With what waits on the phone for the network (#1204), in «La giornata» and
-  // «Domani». On the screen only: `data`, what was read, never holds it.
+  // With what waits on the phone for the network (#1204), on today and on all
+  // the days that follow on the page («Domani», or «I prossimi giorni» on the
+  // computer). On the screen only: `data`, what was read, never holds it.
   const shown = useEntryWithPending(
     data ?? undefined,
     todayKey,
-    2,
+    1 + UPCOMING_DAYS,
     data?.people.members,
   );
   const nowDate = useMemo(() => new Date(nowMs), [nowMs]);
@@ -310,6 +312,8 @@ function OggiContent({ nowMs }: { nowMs: number }) {
   );
 
   // Starter list: when every step is done the database is asked to close it.
+  // From `data`, not `shown`: an event still on the phone can be taken back or
+  // refused, and must not close the list on the server.
   const starter = useMemo(
     () =>
       data

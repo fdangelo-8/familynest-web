@@ -87,7 +87,7 @@ test.describe("senza rete e rete lenta", () => {
     await page.waitForLoadState("networkidle");
   }
 
-  test("CA-13: senza rete compare l'avviso sotto i conti e sparisce da solo", async ({
+  test("CA-13: senza rete compare l'avviso sotto i conti e sparisce da solo; nel browser senza promettere la coda (#1199 CA-5)", async ({
     page,
     baseURL,
     casa,
@@ -97,6 +97,7 @@ test.describe("senza rete e rete lenta", () => {
     const notice = offline(page);
     await expect(notice).toContainText("Senza rete.");
     await expect(notice).toContainText(OFFLINE);
+    await expect(notice).not.toContainText("parte appena torna");
     if (info.project.name === "mobile") {
       await expect(notice).toHaveClass(/avviso--bordato/);
       await expect(notice.getByRole("button")).toHaveCount(0);
