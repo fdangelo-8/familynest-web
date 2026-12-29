@@ -28,6 +28,7 @@ export const it = {
   together: "Liberi insieme",
   nowLabel: "Adesso, {time}",
   sameTime: "Alla stessa ora",
+  sameTimeGroup: "Alla stessa ora: {titles}",
   // The line of a day, after its name (§2.2)
   dayPast: {
     one: "1 impegno, finito",
