@@ -17,6 +17,7 @@ import {
   tile,
   topCount,
 } from "../fixtures/oggi-a1b";
+import { statusMessages } from "../fixtures/status";
 
 // Oggi A1b (#1001): «Personalizza Oggi» (CA-29 … CA-38 and CA-43), with the
 // numbers of the issue. The page has its own address, `/oggi/personalizza`.
@@ -52,7 +53,7 @@ const sizeButton = (page: Page, title: string, size: string) =>
     exact: true,
   });
 const status = (page: Page) =>
-  page.getByRole("status").filter({ hasNot: page.locator("button") });
+  statusMessages(page).filter({ hasNot: page.locator("button") });
 const rowsInToday = (page: Page) => inToday(page).getByRole("listitem");
 
 const PERSONALIZE = {

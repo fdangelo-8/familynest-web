@@ -14,6 +14,7 @@ import {
 } from "../fixtures/dettaglio-impegno-fake";
 import { hasTestUser } from "../fixtures/visual-login";
 import { signInAsCached } from "../fixtures/visual-login-cached";
+import { statusMessages } from "../fixtures/status";
 
 // Page «Impegno» (A3, #536), accessibility checks of the visual tester: axe in
 // every state (detail, «Da verificare», private, imported, the two sheets,
@@ -401,7 +402,7 @@ test.describe("axe", () => {
     await openEdit(page);
     await editSheet(page).getByLabel("Titolo").fill("Cena da Marta e Luca");
     await saveButton(page).click();
-    const toast = page.getByRole("status").filter({
+    const toast = statusMessages(page).filter({
       hasText: "Modifiche salvate",
     });
     await expect(toast).toBeVisible();
@@ -806,7 +807,7 @@ test.describe("tastiera", () => {
       .getByRole("button", { name: "Solo mercoledì 18", exact: true })
       .click();
     await expect(page).toHaveURL(/\/calendario\?settimana=/);
-    const toast = page.getByRole("status").filter({ hasText: "Eliminato" });
+    const toast = statusMessages(page).filter({ hasText: "Eliminato" });
     await expect(toast).toBeVisible();
     // Reaching it with Tab is CA-43 of the functional tests (tests/e2e/impegno-a3-chiusura.spec.ts):
     // here it is the ring, the name and the key that count.

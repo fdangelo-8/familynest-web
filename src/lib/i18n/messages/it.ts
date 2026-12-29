@@ -11,6 +11,10 @@ export const it = {
   back: "Indietro",
   cancel: "Annulla",
   retry: "Riprova",
+  // The message at the bottom (#1202): heard by a screen reader, never seen
+  toast: {
+    keyHint: "Ci arrivi con Alt+Z.",
+  },
   // Greeting of Oggi by moment of the day (`dayMoment` in `src/lib/datetime.ts`)
   greeting: {
     mattina: "Buongiorno",
@@ -928,6 +932,9 @@ export const it = {
     keyAsk: "K",
     keyHelp: "?",
     keyEscape: "Esc",
+    // Handled by `ToastProvider`, also with the one-letter shortcuts off
+    keyToast: "Alt+Z",
+    goToast: "Vai al messaggio in basso",
     goToday: "Vai a Oggi",
     goCalendar: "Vai a Calendario",
     goHome: "Vai a Casa",

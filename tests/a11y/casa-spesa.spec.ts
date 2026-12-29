@@ -15,6 +15,7 @@ import { waitForAnimationsToEnd } from "../fixtures/animations";
 import { isPhone } from "../fixtures/spesa";
 import { installTodosFake } from "../fixtures/todos-fake";
 import { hasTestUser, signInAs } from "../fixtures/visual-login";
+import { statusMessages } from "../fixtures/status";
 
 // Casa · Spesa (#540, A7): axe in every state, touch areas, focus order and
 // focus moves, announcements. The list is served by a fake
@@ -186,7 +187,7 @@ test.describe("axe", () => {
     await context.setOffline(true);
     await page.getByRole("checkbox", { name: "Preso: Pane" }).click();
     await expect(
-      page.getByRole("status").filter({ hasText: "Sei senza rete." }),
+      statusMessages(page).filter({ hasText: "Sei senza rete." }),
     ).toBeVisible();
     // The write waits for the connection: the thing taken says so.
     await expect(
@@ -448,7 +449,7 @@ test("regioni live: la nota «Sei senza rete.» è role=status", async ({
   await context.setOffline(true);
   await page.getByRole("checkbox", { name: "Preso: Pane" }).click();
   await expect(
-    page.getByRole("status").filter({ hasText: "Sei senza rete." }),
+    statusMessages(page).filter({ hasText: "Sei senza rete." }),
   ).toBeVisible();
 });
 
@@ -470,7 +471,7 @@ test("regioni live: una sola per la pagina, più i toast e gli avvisi", async ({
   await svuota(page).click();
   await sheet(page).getByTestId("sheet-azione-piede").click();
   await expect(
-    page.getByRole("status").filter({ hasText: "3 cose tolte dalla lista." }),
+    statusMessages(page).filter({ hasText: "3 cose tolte dalla lista." }),
   ).toBeVisible();
   await expect(page.locator('main [aria-live="polite"]')).toHaveCount(1);
 });
@@ -484,14 +485,12 @@ test("il doppione e la modifica rifiutata si annunciano come stato", async ({
   await field.fill("pane");
   await field.press("Enter");
   await expect(
-    page.getByRole("status").filter({ hasText: "Pane è già in lista." }),
+    statusMessages(page).filter({ hasText: "Pane è già in lista." }),
   ).toBeVisible();
   fake.refuseWrites();
   await page.getByRole("checkbox", { name: "Preso: Latte" }).click();
   await expect(
-    page
-      .getByRole("status")
-      .filter({ hasText: "Non siamo riusciti a salvare" }),
+    statusMessages(page).filter({ hasText: "Non siamo riusciti a salvare" }),
   ).toBeVisible();
 });
 

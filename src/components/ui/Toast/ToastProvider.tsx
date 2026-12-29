@@ -5,17 +5,27 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
+  type MouseEvent,
   type ReactNode,
+  type RefObject,
 } from "react";
 import { it } from "@/lib/i18n/messages/it";
 import { cx } from "../cx";
 import { Icon, type IconName } from "../Icon/Icon";
+import { VisuallyHidden } from "../VisuallyHidden/VisuallyHidden";
 
 /** The toast disappears by itself after 5 seconds. */
 const TOAST_DURATION_MS = 5000;
+
+/** When the countdown starts again, the toast stays at least this long (#1202). */
+const MIN_RESUME_MS = 3000;
+
+/** Why the countdown is stopped: it runs only when none of these holds. */
+type Hold = "mouse" | "focus" | "hidden";
 
 export type ToastOptions = {
   text: string;
@@ -53,7 +63,11 @@ export type ToastOptions = {
     }
 );
 
-type ToastState = ToastOptions & { id: number };
+type ToastState = ToastOptions & {
+  id: number;
+  /** Ends with «Ci arrivi con Alt+Z.», decided once when the toast is shown */
+  keyHint: boolean;
+};
 
 type ToastApi = {
   /** Shows a toast. A new toast replaces the visible one (decision D-6). */
@@ -70,16 +84,73 @@ export function useToast(): ToastApi {
   return api;
 }
 
+/**
+ * Gives the focus back after the toast: to the element it came from, if it is
+ * still in the page and can take it, else to the `main`. Never to the `body`.
+ */
+function restoreFocus(origin: HTMLElement | null) {
+  if (origin?.isConnected && origin !== document.body) {
+    origin.focus();
+    if (document.activeElement === origin) return;
+  }
+  document.getElementById("contenuto")?.focus({ preventScroll: true });
+}
+
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<ToastState | null>(null);
   const counter = useRef(0);
   // The toast on screen, to know which `onClose` to call when it leaves.
   const visible = useRef<ToastState | null>(null);
+  // The live region, in the page before any text (#1202).
+  const region = useRef<HTMLDivElement>(null);
+  // Where the focus was before it entered the toast.
+  const origin = useRef<HTMLElement | null>(null);
+  // A key was pressed: also on the pages without `ShortcutsProvider`, which
+  // writes `html[data-tastiera]`.
+  const keyPressed = useRef(false);
+
+  // Alt+Z goes to the action of the toast and back; Esc goes back. Here and
+  // not in `ShortcutsProvider`, which works only with the computer shape.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      keyPressed.current = true;
+      const inside = region.current?.contains(document.activeElement) ?? false;
+      const altZ =
+        event.code === "KeyZ" &&
+        event.altKey &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.shiftKey;
+      if (!altZ && !(event.key === "Escape" && inside)) return;
+      // Under a sheet or a dialog the key stays to the browser.
+      if (event.repeat || document.querySelector('[aria-modal="true"]')) return;
+      if (inside) {
+        event.preventDefault();
+        event.stopPropagation();
+        restoreFocus(origin.current);
+        return;
+      }
+      const button =
+        region.current?.querySelector<HTMLButtonElement>(".toast__azione");
+      if (!button) return;
+      event.preventDefault();
+      button.focus();
+    };
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, []);
 
   const showToast = useCallback((options: ToastOptions) => {
     counter.current += 1;
     const previous = visible.current;
-    const next = { ...options, id: counter.current };
+    const next = {
+      ...options,
+      id: counter.current,
+      keyHint:
+        Boolean(options.action || options.onUndo) &&
+        (keyPressed.current ||
+          document.documentElement.dataset.tastiera === "si"),
+    };
     visible.current = next;
     setToast(next);
     previous?.onClose?.();
@@ -99,23 +170,42 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={api}>
       {children}
-      {toast ? (
-        <ToastView key={toast.id} toast={toast} onHide={closeToast} />
-      ) : null}
+      {/* Always here, also from the server: a screen reader reads a new text
+          only inside a region it already knows. No class of style. */}
+      <div
+        ref={region}
+        className="zona-toast"
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+      >
+        {toast ? (
+          <ToastView
+            key={toast.id}
+            toast={toast}
+            originRef={origin}
+            onHide={closeToast}
+          />
+        ) : null}
+      </div>
     </ToastContext.Provider>
   );
 }
 
 function ToastView({
   toast,
+  originRef,
   onHide,
 }: {
   toast: ToastState;
+  originRef: RefObject<HTMLElement | null>;
   onHide: (id: number) => void;
 }) {
   const remaining = useRef(toast.duration ?? TOAST_DURATION_MS);
   const startedAt = useRef(0);
   const timer = useRef<number | undefined>(undefined);
+  const holds = useRef(new Set<Hold>());
+  const textId = useId();
 
   const id = toast.id;
   const start = useCallback(() => {
@@ -124,8 +214,10 @@ function ToastView({
     timer.current = window.setTimeout(() => onHide(id), remaining.current);
   }, [onHide, id]);
 
-  // The countdown stops while the toast has the mouse or the focus on it.
-  const pause = useCallback(() => {
+  // The countdown stops while the toast has the mouse or the focus on it, or
+  // the tab is hidden.
+  const hold = useCallback((reason: Hold) => {
+    holds.current.add(reason);
     if (timer.current === undefined) return;
     window.clearTimeout(timer.current);
     timer.current = undefined;
@@ -135,27 +227,64 @@ function ToastView({
     );
   }, []);
 
-  useEffect(() => {
-    start();
-    return () => window.clearTimeout(timer.current);
-  }, [start]);
+  const release = useCallback(
+    (reason: Hold) => {
+      if (!holds.current.delete(reason) || holds.current.size > 0) return;
+      remaining.current = Math.max(MIN_RESUME_MS, remaining.current);
+      start();
+    },
+    [start],
+  );
 
-  const resume = () => {
-    if (timer.current === undefined) start();
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") hold("hidden");
+      else release("hidden");
+    };
+    if (document.visibilityState === "hidden") hold("hidden");
+    else if (holds.current.size === 0) start();
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.clearTimeout(timer.current);
+    };
+  }, [start, hold, release]);
+
+  const actionLabel = toast.action
+    ? toast.action.label
+    : toast.onUndo
+      ? it.cancel
+      : null;
+
+  const onAction = (event: MouseEvent<HTMLButtonElement>) => {
+    const button = event.currentTarget;
+    if (toast.action) toast.action.onClick();
+    else toast.onUndo?.();
+    // `detail` 0: pressed from the keyboard. A page that moves the focus
+    // itself, now or later, wins.
+    if (event.detail === 0 && document.activeElement === button) {
+      restoreFocus(originRef.current);
+    }
+    onHide(id);
   };
 
   return (
     <div
       className={cx("toast", toast.withoutNav && "toast--senza-nav")}
-      role="status"
-      onMouseEnter={pause}
-      onMouseLeave={resume}
-      onFocus={pause}
-      onBlur={resume}
+      onMouseEnter={() => hold("mouse")}
+      onMouseLeave={() => release("mouse")}
+      onFocus={(event) => {
+        const from = event.relatedTarget;
+        if (!event.currentTarget.contains(from)) {
+          originRef.current = from instanceof HTMLElement ? from : null;
+        }
+        hold("focus");
+      }}
+      onBlur={() => release("focus")}
       data-testid="toast"
     >
       {toast.icon ? <Icon name={toast.icon} /> : null}
-      <span className="toast__testo">
+      <span className="toast__testo" id={textId}>
         {toast.lead ? (
           <>
             <b>{toast.lead}</b>{" "}
@@ -170,29 +299,19 @@ function ToastView({
           </>
         ) : null}
       </span>
-      {toast.action ? (
+      {actionLabel !== null ? (
         <button
           type="button"
           className="toast__azione"
-          onClick={() => {
-            toast.action?.onClick();
-            onHide(id);
-          }}
+          aria-keyshortcuts="Alt+Z"
+          aria-describedby={textId}
+          onClick={onAction}
         >
-          {toast.action.label}
+          {actionLabel}
         </button>
       ) : null}
-      {!toast.action && toast.onUndo ? (
-        <button
-          type="button"
-          className="toast__azione"
-          onClick={() => {
-            toast.onUndo?.();
-            onHide(id);
-          }}
-        >
-          {it.cancel}
-        </button>
+      {toast.keyHint ? (
+        <VisuallyHidden>{it.toast.keyHint}</VisuallyHidden>
       ) : null}
     </div>
   );

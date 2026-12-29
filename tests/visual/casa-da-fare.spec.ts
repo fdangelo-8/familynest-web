@@ -12,6 +12,7 @@ import {
 } from "../fixtures/scadenze-fake";
 import { hasTestUser } from "../fixtures/visual-login";
 import { signInAsCached } from "../fixtures/visual-login-cached";
+import { statusMessages } from "../fixtures/status";
 
 // Casa · Da fare (#23): one screenshot per state, at 390 and 1280 px (projects).
 // The things to do and the shopping list are served by fakes of their endpoints
@@ -165,7 +166,7 @@ test("offline", async ({ page, context }) => {
   await context.setOffline(true);
   await gift.click();
   await expect(
-    page.getByRole("status").filter({ hasText: "Sei senza rete." }),
+    statusMessages(page).filter({ hasText: "Sei senza rete." }),
   ).toBeVisible();
   await shoot(page, "offline.png");
 });
@@ -178,7 +179,7 @@ test("toast con Annulla", async ({ page }) => {
       name: "Segna come fatto: Firmare autorizzazione gita",
     })
     .click();
-  const toast = page.getByRole("status").filter({ hasText: "Fatto:" });
+  const toast = statusMessages(page).filter({ hasText: "Fatto:" });
   await expect(toast).toBeVisible();
   await expect(toast.getByRole("button", { name: "Annulla" })).toBeVisible();
   await shoot(page, "toast-annulla.png");
@@ -195,7 +196,7 @@ test("riga spostata in Fatti", async ({ page }) => {
   // countdown (and the row waits for it) while it has the mouse: move away.
   await page.mouse.move(0, 0);
   await expect(
-    page.getByRole("status").filter({ hasText: "Fatto:" }),
+    statusMessages(page).filter({ hasText: "Fatto:" }),
   ).toBeVisible();
   await page.clock.runFor(5_500);
   const moved = page.locator(".riga-lista").filter({
@@ -216,9 +217,9 @@ test("toast di modifica rifiutata", async ({ page }) => {
       name: "Segna come fatto: Regalo per la festa di Giulia",
     })
     .click();
-  const toast = page
-    .getByRole("status")
-    .filter({ hasText: "Non siamo riusciti a salvare la modifica" });
+  const toast = statusMessages(page).filter({
+    hasText: "Non siamo riusciti a salvare la modifica",
+  });
   await expect(toast).toBeVisible();
   await page.clock.runFor(700);
   await expect(
@@ -273,7 +274,7 @@ test.describe("tema scuro", () => {
     await context.setOffline(true);
     await gift.click();
     await expect(
-      page.getByRole("status").filter({ hasText: "Sei senza rete." }),
+      statusMessages(page).filter({ hasText: "Sei senza rete." }),
     ).toBeVisible();
     await shoot(page, "scuro-offline.png");
   });

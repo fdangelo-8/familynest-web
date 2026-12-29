@@ -122,7 +122,7 @@ async function onboarding(page: Page): Promise<string> {
   await copy.click();
   await expect(
     page
-      .locator('[role="status"], [role="alert"]')
+      .locator('[role="status"], [role="alert"], [data-testid="toast"]')
       .filter({ hasText: "Link copiato" })
       .filter(visible),
   ).toBeVisible();

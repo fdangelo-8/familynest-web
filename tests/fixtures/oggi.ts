@@ -18,6 +18,7 @@ import {
   type Day,
 } from "./casa";
 import { createEvent, type Visibility } from "./impegni";
+import { statusMessages } from "./status";
 
 // Helpers of the tests of Oggi (#30).
 //
@@ -171,7 +172,7 @@ export const alerts = (page: Page) =>
   page.getByRole("alert").filter({ hasText: /\S/ });
 
 export const toast = (page: Page) =>
-  page.getByRole("status").filter({ hasText: "Fatto:" });
+  statusMessages(page).filter({ hasText: "Fatto:" });
 
 export const tick = (page: Page, title: string) =>
   page.getByRole("checkbox", { name: `Segna come fatto: ${title}` });

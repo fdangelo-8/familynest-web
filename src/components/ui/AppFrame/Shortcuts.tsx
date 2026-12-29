@@ -213,6 +213,7 @@ export function ShortcutsProvider({ children }: { children: ReactNode }) {
       ? [{ key: it.shell.keyAsk, label: brandText(it.shell.openAsk) }]
       : []),
     ...pageShortcuts.flat(),
+    { key: it.shell.keyToast, label: it.shell.goToast },
     { key: it.shell.keyHelp, label: it.shell.showShortcuts },
     { key: it.shell.keyEscape, label: it.shell.closeLayer },
   ];

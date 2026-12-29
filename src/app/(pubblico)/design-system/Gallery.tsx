@@ -3833,6 +3833,26 @@ function OverlaysSection() {
             </span>
           </div>
         </Example>
+        <Example caption="toast · tastiera">
+          <div className={styles.riga}>
+            <Button
+              variant="secondary"
+              data-testid="toast-mostra-tastiera"
+              onClick={() =>
+                toast.showToast({
+                  text: "Spostato a domani.",
+                  duration: 6000,
+                  onUndo: () => setUndone((n) => n + 1),
+                })
+              }
+            >
+              Mostra toast per Alt+Z
+            </Button>
+            <span className="t-nota t-secondario">
+              Poi premi Alt+Z: il fuoco va su «Annulla».
+            </span>
+          </div>
+        </Example>
       </Section>
     </>
   );
