@@ -1,6 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { waitForAnimationsToEnd } from "../fixtures/animations";
+import { pointsOutsideTouchArea } from "../fixtures/area-tocco";
 import { userWithNest } from "../fixtures/impostazioni";
+import { waitHydrated } from "../fixtures/impostazioni-ca";
 import {
   throwawayConfigured,
   throwawaySkipReason,
@@ -44,6 +47,35 @@ for (const [path, title] of PAGES) {
         .getByRole("heading", { level: 1 })
         .filter({ visible: true });
       expect(await visibleH1.count()).toBeLessThanOrEqual(1);
+      expect(await serious(page)).toEqual([]);
+    } finally {
+      await user.remove();
+    }
+  });
+}
+
+for (const scheme of ["light", "dark"] as const) {
+  test(`«Messaggi in basso più lunghi» (#1209), ${scheme}: axe spento e acceso, area di 44 px e anello`, async ({
+    page,
+  }) => {
+    test.skip(!throwawayConfigured(), throwawaySkipReason);
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+    const user = await userWithNest(page);
+    try {
+      await page.goto("/impostazioni/aspetto");
+      const toggle = page.getByRole("switch", {
+        name: "Messaggi in basso più lunghi",
+        exact: true,
+      });
+      await waitHydrated(toggle);
+      expect(await serious(page)).toEqual([]);
+      expect(await pointsOutsideTouchArea(toggle)).toEqual([]);
+      // A real key, so that the ring is the keyboard one
+      await toggle.focus();
+      await page.keyboard.press("Space");
+      await expect(toggle).toHaveAttribute("aria-checked", "true");
+      await expect(toggle).not.toHaveCSS("outline-style", "none");
+      await waitForAnimationsToEnd(page);
       expect(await serious(page)).toEqual([]);
     } finally {
       await user.remove();
