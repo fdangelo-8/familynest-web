@@ -19000,7 +19000,8 @@ a.corsie__scheda[aria-current="true"] {
   color: var(--color-latte-2);
 }
 .invito-ricevuto .riga-legale {
-  margin-block-start: calc(var(--space-0) - var(--space-half));
+  /* 8 under the note: the actions gap is 10 */
+  margin-block-start: calc(-1 * var(--space-half));
   color: var(--color-latte-2);
 }
 /* Scheletri sopra notte */
