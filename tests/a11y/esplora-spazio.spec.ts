@@ -137,7 +137,10 @@ test("struttura: un solo h1, lista di tre voci, una sola puntina", async ({
     await nest.signIn(page, baseURL);
     await openSpace(page, "a-tavola", "A tavola");
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
-    await expect(page.getByText("In arrivo", { exact: true })).toBeVisible();
+    // While the page arrives there is for a moment a second, hidden copy (#817).
+    const soon = page.getByText("In arrivo", { exact: true });
+    await expect(soon).toHaveCount(1);
+    await expect(soon).toBeVisible();
     await expect(page.locator("main ul.lista > li")).toHaveCount(3);
     // The pin: only on mobile (bar). On desktop there is none (coordinator).
     const pins = page.getByRole("button", { name: /(Fissa|Togli) A tavola/ });

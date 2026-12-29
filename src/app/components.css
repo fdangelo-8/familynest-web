@@ -8130,12 +8130,14 @@ body {
   min-height: var(--size-riga-alta);
   padding-block: var(--space-riga);
   color: var(--color-inchiostro);
+  container: riga / inline-size; /* #1178 */
 }
 .riga-collega + .riga-collega {
   box-shadow: inset 0 var(--border-sottile) 0 var(--color-filo);
 }
 .riga-collega__testo {
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* #1178 */
   min-width: var(--space-0);
 }
 .riga-collega__nome {
@@ -8225,6 +8227,19 @@ body {
 }
 .pillola-collega:active:not([aria-busy="true"]) {
   background: var(--color-premuto);
+}
+/* Testo ingrandito (#1178): la pillola e «Collegato» scendono sotto il testo,
+   nella sua colonna. Al 100% le righe sono più larghe di 16rem. */
+@container riga (width < 16rem) {
+  .riga-collega__testo,
+  .pillola-collega,
+  .riga-collega__stato {
+    grid-column: 2 / -1;
+  }
+  .pillola-collega,
+  .riga-collega__stato {
+    justify-self: start;
+  }
 }
 
 /* Campo data: un pulsante con l'aspetto del campo (l'etichetta sta dentro) */
