@@ -477,7 +477,9 @@ function OggiContent({ nowMs }: { nowMs: number }) {
         />
       </div>
     ) : null;
-  const slowNotice = (
+  // When the failed update shows, «Aggiorno…» leaves at once, with no fade:
+  // the two are never on screen together.
+  const slowNotice = updateFailed ? null : (
     <SlowNotice visible={slow} data-testid="rete-lenta">
       {t(it.slowText, { time: formatTime(oggi.lastOkAt || nowMs) })}
     </SlowNotice>
