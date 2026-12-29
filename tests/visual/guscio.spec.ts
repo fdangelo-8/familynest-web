@@ -65,6 +65,12 @@ for (const w of WIDTHS) {
     await page.setViewportSize({ width: w.width, height: w.height });
     await page.goto("/calendario");
     await expect(page.getByRole("main")).toBeVisible();
+    // The server renders the phone list: on the computer widths wait for the
+    // week grid and its content, or the shot can catch the list.
+    if (w.width >= 900 && w.height >= 600) {
+      await expect(page.locator(".griglia-settimana__teste")).toBeVisible();
+      await expect(page.getByText("Una settimana tutta libera")).toBeVisible();
+    }
     await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
     await page.evaluate(() => document.fonts.ready);
     await expect(page).toHaveScreenshot(`calendario-${w.name}.png`);
