@@ -269,7 +269,7 @@ export const SHOT_MAIL = "laura@esempio.it";
 export async function fixAccountMail(page: Page, mail: string = SHOT_MAIL) {
   await page.evaluate((text) => {
     for (const el of document.querySelectorAll(
-      '[data-testid="account-attivo"] strong, .avviso b[class*="address"]',
+      '[data-testid="account-attivo"] strong, .avviso b.accesso-mail',
     )) {
       el.textContent = text;
     }
