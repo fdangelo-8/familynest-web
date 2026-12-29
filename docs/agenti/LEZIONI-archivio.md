@@ -180,3 +180,18 @@ Le lezioni unite in una regola di `LEZIONI.md` durante la compattazione sono nel
   > Imposta da: `.claude/skills/design-system/` (riferimento).
 
 Versione di `LEZIONI.md` prima della compattazione del 29/12: `git show 07704115:docs/agenti/LEZIONI.md`.
+
+## Spostate il 29/12 sera (limite di 14.000 caratteri)
+
+- `ALTER TYPE ... ADD VALUE` con il suo insert, o DDL, estensioni e dati insieme → una migrazione per passo.
+  > Imposta da: `.claude/skills/convenzioni-supabase/SKILL.md`.
+- Migrazione già unita → mai modificarla: correzioni in nuove migrazioni `db/*`.
+  > Imposta da: `.claude/agents/architetto-dati.md`.
+- Tolleranza in percentuale su pagina intera (#955) → `maxDiffPixels: 40` in `playwright.config.ts`, mai `maxDiffPixelRatio`; eccezione solo su un scatto, con `// tolleranza: #<issue> <motivo>` sopra, massimo 200 px.
+  > Imposta da: `tests/e2e/tolleranza-visiva-static.spec.ts`.
+
+Le prossime non hanno un controllo che le imponga: sono spostate perché tra le più vecchie.
+
+- Middleware Edge che rompe i redirect → sessione controllata lato server nei layout e nelle route.
+- Selettori di data nativi del browser → componente del design system.
+- Galleria diversa dalla pagina → stessa struttura e testo; il tester visivo confronta con la pagina.
