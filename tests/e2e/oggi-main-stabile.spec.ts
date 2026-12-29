@@ -34,11 +34,17 @@ async function openHeld(page: Page) {
   });
   await page.goto("/oggi", { waitUntil: "commit" });
   await expect(
-    page.locator("main .oggi-pagina__cima-segnaposto"),
+    page.locator("main:visible .oggi-pagina__cima-segnaposto"),
   ).toBeAttached();
   // With React streaming a second, hidden <main> may exist for a moment.
   await expect(page.locator("main")).toHaveCount(1);
-  await page.evaluate(() => {
+  // All the HTML read and painted: before that a key press can get lost.
+  await expect
+    .poll(() => page.evaluate(() => document.readyState))
+    .not.toBe("loading");
+  await page.evaluate(async () => {
+    await new Promise(requestAnimationFrame);
+    await new Promise(requestAnimationFrame);
     (window as Held).firstMain = document.querySelector("main");
   });
   return () => release();
@@ -68,9 +74,7 @@ test("#1174: «Vai al contenuto» durante il caricamento, il fuoco resta nel mai
 
   release();
   await expect(h1(page)).toBeVisible();
-  await expect(
-    page.getByRole("list", { name: "Conti di oggi" }),
-  ).toBeVisible();
+  await expect(page.getByRole("list", { name: "Conti di oggi" })).toBeVisible();
   await expect(busy(page)).toHaveCount(0);
   await expect(page.locator("main")).toBeFocused();
   expect(await sameMain(page)).toBe(true);
