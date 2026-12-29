@@ -5,9 +5,7 @@ Una riga per lezione: `errore → regola`. Lezioni imposte da hook, CI o test: `
 ## Database e Supabase
 
 - `.select()` dopo una scrittura resta appeso → rileggi con un'altra query.
-- `ALTER TYPE ... ADD VALUE` con il suo insert, o DDL, estensioni e dati insieme → una migrazione per passo.
 - Nomi di colonne supposti → verifica nelle migrazioni.
-- Migrazione già unita → mai modificarla: correzioni in nuove migrazioni `db/*`.
 - Deploy migrazioni fallito → il coordinatore controlla il run `db` su `main`; issue a Francesco.
 - `security definer` con dati dal client → fonte in tabella lato server; il client manda solo id; la funzione verifica appartenenza, finestra e stato.
 - Realtime `DELETE` senza filtro né RLS → arriva a tutti con il solo `id`: la pagina ignora gli id sconosciuti.
@@ -31,10 +29,8 @@ Una riga per lezione: `errore → regola`. Lezioni imposte da hook, CI o test: `
 
 ## Sviluppo
 
-- Middleware Edge che rompe i redirect → sessione controllata lato server nei layout e nelle route.
 - Date nel giorno sbagliato → UTC nel salvataggio, `Europe/Rome` nella visualizzazione, con funzioni centralizzate.
 - Azione su una serie riapre la pagina su una sua volta → usa il giorno di inizio della volta (`toDayKey(startsAt)`).
-- Selettori di data nativi del browser → componente del design system.
 - Sezione attiva per prefisso (`/casa/...`) → rotte attive per elenco esplicito; `aria-current="true"` per la sezione, `"page"` solo sull'indirizzo esatto.
 - Form con dati personali senza `method="post"`/`action`, o `name` sul campo → POST verso rotta con 303; campo senza `name`.
 - `next` controllato come stringa grezza → normalizza con `new URL(raw, base)`, verifica l'origine sul `pathname` e restituisci quello.
@@ -77,7 +73,6 @@ Una riga per lezione: `errore → regola`. Lezioni imposte da hook, CI o test: `
 ## Design
 
 - Grafiche «fatte dall'AI» o testi generici → mockup alla lettera; testi di bottoni specifici («Aggiungi», non «Scrivi»).
-- Galleria diversa dalla pagina → stessa struttura e testo; il tester visivo confronta con la pagina.
 - Modulo lungo in finestra → testata fissa (`modale--impegno`), o «Salva» esce dallo schermo a 1280x800.
 - Valore non approvato nel codice o nei dati → resta vuoto finché approvato; un test lo verifica.
 
@@ -102,7 +97,6 @@ Una riga per lezione: `errore → regola`. Lezioni imposte da hook, CI o test: `
 - Stili come stringhe (build minificata, commenti `/* */`) → normalizza prima del confronto.
 - Misura di altezza o posizione → verifica il testo intero e leggibile; `height` che dipende dal font si esclude solo lì; elemento che React sostituisce → `expect.poll` finché stabile; area di tocco nel `::before` → `elementFromPoint`.
 - Riferimento oltre tolleranza o pagina nuova → elencalo nella PR; `visual-baseline` sulla sola spec; colori condivisi o pagina ridisegnata → `update=all`.
-- Tolleranza in percentuale su pagina intera (#955) → `maxDiffPixels: 40` in `playwright.config.ts`, mai `maxDiffPixelRatio`; eccezione solo su un scatto, con `// tolleranza: #<issue> <motivo>` sopra, massimo 200 px.
 - Pezzo piccolo che cambia (cerchi dei colori, iniziali, badge) → scatto dell'elemento con soglia più stretta (`aggiungi-colori.png`, `maxDiffPixels: 10`); una lettera vale da 38 a 68 px (#957), quindi sulla pagina intera può passare sotto 40.
 - Numero di CA nel nome del test → deve esistere nella issue e il test lo copre; un CA non coperto non si cita.
 - Correzione approvata che cambia lo stile del mockup → il test elenca le differenze approvate, con la decisione; mai disattivarlo.
@@ -111,7 +105,9 @@ Una riga per lezione: `errore → regola`. Lezioni imposte da hook, CI o test: `
 - `page.route` finto → solo la richiesta simulata (no prefetch, no navigazione); 500 con riprova a 1, 2, 4 s; `unrouteAll()` nel `finally`; con `setOffline` falliscono le scritture se `navigator.onLine` è falso.
 - `route` su una pagina raggiunta con un rimando (3xx) → non la vede: intercetta la richiesta di partenza o ferma la prova prima (#1214, CA-10).
 - Documento o `route` trattenuto finché i corpi non sono letti → Chromium non li consegna: copia ogni corpo mentre arriva (`tests/fixtures/response-bodies.ts`).
-- `toBeVisible` è vero anche a opacità 0 → per misure e screenshot aspetta `opacity` 1 e la fine delle animazioni; pagina che si allarga mentre entra → `overflow-x: clip`.
+- `toBeVisible` è vero anche a opacità 0 → per misure, screenshot e axe aspetta `opacity` 1 e la fine delle animazioni (`waitForAnimationsToEnd`); pagina che si allarga mentre entra → `overflow-x: clip`.
+- Stile calcolato vuoto (`""`) → elemento staccato (es. scheletro di rotta tolto da React): selettore nel suo contenitore e `toHaveCSS`.
+- Coda offline che parte da sola mentre il test la riempie → server finto 500: non parte nulla.
 - Screenshot a pagina intera → finestra alta fissa prima dello scatto (`100dvh` si taglia); ripeti `fit()` finché l'altezza è stabile.
 - Testo nascosto (`.visivamente-nascosto`) in un nome → spazio prima della virgola: usa `font-size: 0`; test con `toHaveAccessibleName` esatto.
 - Riscrittura di test → elenco dei CA prima e dopo: ognuno resta coperto.
