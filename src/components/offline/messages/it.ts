@@ -14,4 +14,5 @@ export const it = {
   calendarOfflineNoQueue: "Senza rete. Per aggiungere aspetta che torni.",
   sentOne: "Salvato: «{title}».",
   sentMany: "Salvati {count} impegni scritti senza rete.",
+  undone: "Tolto.",
 };
