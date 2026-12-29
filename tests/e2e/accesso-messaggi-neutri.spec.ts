@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type Request } from "@playwright/test";
 import {
   RATE_LIMIT,
   admin,
@@ -119,12 +119,22 @@ test.describe("isolamento tra nuclei", () => {
     // whole. Redirects (3xx) have no body and are skipped; any other read
     // error fails the test. Failed requests are kept apart: only the ones
     // aborted by the navigation are allowed.
+    // The browser drops the bodies of a page once the next document has taken
+    // its place, so a finished request of the old page could not be read
+    // (#1195): the next document is held until those bodies have been read.
     type Read = { url: string; body: string } | { url: string; error: unknown };
     const reads: Promise<Read | null>[] = [];
     const failed: { url: string; error: string }[] = [];
+    const inFlight = new Set<Request>();
+    page.on("request", (request) => {
+      if (["fetch", "xhr"].includes(request.resourceType())) {
+        inFlight.add(request);
+      }
+    });
     page.on("requestfinished", (request) => {
       const type = request.resourceType();
       if (!["document", "fetch", "xhr"].includes(type)) return;
+      inFlight.delete(request);
       reads.push(
         (async (): Promise<Read | null> => {
           const url = request.url();
@@ -142,6 +152,7 @@ test.describe("isolamento tra nuclei", () => {
       );
     });
     page.on("requestfailed", (request) => {
+      inFlight.delete(request);
       failed.push({
         url: request.url(),
         error: request.failure()?.errorText ?? "",
@@ -154,14 +165,23 @@ test.describe("isolamento tra nuclei", () => {
         new URL(request.url()).pathname === "/oggi",
     );
     await openAccess(page);
+    await page.route("**/*", async (route) => {
+      if (route.request().resourceType() === "document") {
+        await expect.poll(() => inFlight.size).toBe(0);
+        await Promise.all(reads);
+      }
+      await route.fallback();
+    });
     await submitLogin(page, seedB.email, seedB.password);
     await expect(page).toHaveURL(/\/oggi$/, { timeout: 15_000 });
     await oggiRead;
     const all = (await Promise.all(reads)).filter(
       (read): read is Read => read !== null,
     );
-    const errors = all.filter((read) => "error" in read);
-    expect(errors.map((read) => read.url)).toEqual([]);
+    const errors = all.flatMap((read) =>
+      "error" in read ? [`${read.url} ${String(read.error)}`] : [],
+    );
+    expect(errors).toEqual([]);
     const bodies = all.flatMap((read) => ("body" in read ? [read] : []));
     // Positive check: the document of /oggi was read and is not empty.
     const oggi = bodies.find(

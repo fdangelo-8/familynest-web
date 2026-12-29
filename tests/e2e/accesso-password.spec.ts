@@ -137,6 +137,11 @@ test.describe("/accesso e /accesso/crea-account", () => {
     page,
   }) => {
     await page.goto("/accesso");
+    // `data-attesa` leaves the form when the scripts have taken over: before
+    // that the link can move under the pointer, or its click be lost (#1195).
+    await expect(
+      page.locator("#accesso-mail-modulo:not([data-attesa])"),
+    ).toHaveCount(1);
     await mailField(page).fill(MAIL);
     await page
       .getByRole("link", { name: /^(Crea un account|Creane uno)$/ })
