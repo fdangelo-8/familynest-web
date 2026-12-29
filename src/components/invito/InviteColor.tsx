@@ -22,6 +22,7 @@ import { HOUSEHOLD_FULL_MESSAGE } from "@/lib/household-limits";
 import { t } from "@/lib/i18n";
 import { it } from "@/lib/i18n/messages/it";
 import { colorWithArticle } from "@/lib/member-colors";
+import { clearDeviceData } from "@/lib/device-data";
 import { invitePhrase } from "./invite-scene";
 import { colorAlreadyTaken, colorPicked } from "./invite-text";
 
@@ -128,6 +129,8 @@ export function InviteColor({
       result = null;
     }
     if (result?.status === "go") {
+      // Another Nest: nothing kept before stays on this device (#691).
+      await clearDeviceData();
       // Stays in loading until the page changes.
       router.replace(result.destination);
       return;

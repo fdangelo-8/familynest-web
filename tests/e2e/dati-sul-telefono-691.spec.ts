@@ -1,0 +1,603 @@
+import type { Page } from "@playwright/test";
+import { expect, setClock, test, type CasaNest } from "../fixtures/casa";
+import { eventDialogOf, NOW, toastOf } from "../fixtures/aggiungi";
+import { save, title } from "../fixtures/aggiungi-impegno";
+import {
+  CREATE_EVENT,
+  installApp,
+  openDeviceLib,
+  queuedEvent,
+  readDeposit,
+  recordCreates,
+  refuse,
+  seedDeposit,
+  TITLE,
+} from "../fixtures/device-data";
+import {
+  continueButton,
+  colorPageReady,
+  linkOf,
+  withNestAndVisitor,
+} from "../fixtures/invito-ingresso";
+import {
+  deleteButton,
+  deleteDialog,
+  openProfile,
+  signOutButton,
+  signOutDialog,
+} from "../fixtures/profilo";
+
+// F7b (#691): the data kept on the phone. The copy of Oggi and the queue live
+// in one IndexedDB database, only in the installed app, and are removed on
+// every way out. «Installed» is `display-mode: standalone` faked before the
+// page loads; the database is read with raw `indexedDB`. The clock of the
+// browser is fixed at Tuesday 20 October 2026, 15:52 in Rome. Every test that
+// needs an account builds its own throwaway Nests.
+
+test.use({ locale: "it-IT", timezoneId: "Europe/Rome" });
+
+const SAVED = "Salvato sul telefono: parte appena torna la rete.";
+const OFFLINE = "Sei senza rete: non è salvato.";
+const DAY = "2026-10-22";
+const HOME = "11111111-1111-4111-8111-111111111111";
+const ME = "a1000000-0000-4000-8000-000000000001";
+
+const emptyLens = {
+  counts: { events: 0, todos: 0, shopping: 0 },
+  dayTitle: "",
+  day: [],
+  tomorrow: [],
+  tiles: [],
+};
+
+function snapshotOf(householdId: string, meId: string, savedAt: Date = NOW) {
+  return {
+    version: 1,
+    savedAt: savedAt.toISOString(),
+    expiresAt: new Date(savedAt.getTime() + 3 * 3600_000).toISOString(),
+    dayKey: "2026-10-20",
+    householdId,
+    meId,
+    people: [{ id: meId, name: "Marco", color: "pomodoro", initials: "M" }],
+    lenses: { io: emptyLens, nest: emptyLens },
+  };
+}
+
+const EMPTY = { snapshot: [], queue: [] };
+
+// ----------------------------------------------- permission, copy and queue
+
+test.describe("permesso e deposito", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.clock.setFixedTime(NOW);
+  });
+
+  for (const shared of [false, true]) {
+    test(`CA-1: ${shared ? "telefono condiviso" : "scheda del browser"}: niente copia e niente coda`, async ({
+      page,
+    }) => {
+      if (shared) await installApp(page);
+      await openDeviceLib(page);
+      await seedDeposit(page, { snapshot: snapshotOf(HOME, ME) });
+      const result = await page.evaluate(
+        async ({ copy, mark }) => {
+          const device = window.__device;
+          if (mark) device.markSharedDevice(true);
+          const saved = await device.saveTodaySnapshot(copy as never);
+          const read = await device.readTodaySnapshot();
+          const queued = await device.enqueue({
+            type: "create_event",
+            params: { p_title: "x" } as never,
+            householdId: copy.householdId,
+            meId: copy.meId,
+          });
+          return { saved, read, queued };
+        },
+        { copy: snapshotOf(HOME, ME), mark: shared },
+      );
+      expect(result).toEqual({
+        saved: false,
+        read: null,
+        queued: { ok: false, reason: "not-allowed" },
+      });
+      expect(await readDeposit(page)).toEqual(EMPTY);
+    });
+  }
+
+  test("CA-2, CA-4: la copia salvata si rilegge; di un altro Nest o di un'altra persona si cancella", async ({
+    page,
+  }) => {
+    await installApp(page);
+    await openDeviceLib(page);
+    const copy = snapshotOf(HOME, ME);
+    const read = await page.evaluate(async (value) => {
+      const device = window.__device;
+      await device.saveTodaySnapshot(value as never);
+      await device.saveTodaySnapshot(value as never);
+      return device.readTodaySnapshot({
+        householdId: value.householdId,
+        meId: value.meId,
+      });
+    }, copy);
+    expect(read).toEqual(copy);
+    expect((await readDeposit(page)).snapshot).toHaveLength(1);
+
+    for (const other of [
+      { householdId: "altro-nest", meId: ME },
+      { householdId: HOME, meId: "altra-persona" },
+    ]) {
+      const result = await page.evaluate(
+        async ({ value, session }) => {
+          await window.__device.saveTodaySnapshot(value as never);
+          return window.__device.readTodaySnapshot(session);
+        },
+        // Read after the clearing of the turn before.
+        { value: { ...copy, savedAt: NOW.toISOString() }, session: other },
+      );
+      expect(result).toBeNull();
+      expect((await readDeposit(page)).snapshot).toEqual([]);
+    }
+  });
+
+  test("CA-3: copia di ieri, vecchia di 12 ore, di altra versione o incompleta: cancellata", async ({
+    page,
+  }) => {
+    await installApp(page);
+    await openDeviceLib(page);
+    const copy = snapshotOf(HOME, ME);
+    const threeInTheMorning = new Date("2026-10-20T03:00:00+02:00");
+    const bad = [
+      { ...copy, dayKey: "2026-10-19" },
+      {
+        ...copy,
+        savedAt: threeInTheMorning.toISOString(),
+        expiresAt: "2026-10-20T22:00:00.000Z",
+      },
+      { ...copy, version: 2 },
+      { ...copy, lenses: undefined },
+    ];
+    for (const value of bad) {
+      await seedDeposit(page, { snapshot: value });
+      expect(
+        await page.evaluate(() => window.__device.readTodaySnapshot()),
+      ).toBeNull();
+      expect((await readDeposit(page)).snapshot).toEqual([]);
+    }
+  });
+
+  test("CA-18, CA-20: la coda si toglie con cancel e si ferma a 50 voci", async ({
+    page,
+  }) => {
+    await installApp(page);
+    await openDeviceLib(page);
+    const result = await page.evaluate(async () => {
+      const device = window.__device;
+      const add = () =>
+        device.enqueue({
+          type: "create_event",
+          params: { p_title: "x" } as never,
+          householdId: "h",
+          meId: "m",
+        });
+      const first = await add();
+      for (let i = 1; i < 50; i += 1) await add();
+      const extra = await add();
+      const full = (await device.listPending()).length;
+      if (first.ok) await device.cancel(first.id);
+      return { extra, full, after: (await device.listPending()).length };
+    });
+    expect(result).toEqual({
+      extra: { ok: false, reason: "full" },
+      full: 50,
+      after: 49,
+    });
+  });
+
+  test("CA-7, CA-11: solo una lettura rifiutata cancella il deposito", async ({
+    page,
+  }) => {
+    await installApp(page);
+    await openDeviceLib(page);
+    await page.route("**/rest/v1/events*", (route) =>
+      refuse(route, 403, "42501"),
+    );
+    await seedDeposit(page, { snapshot: snapshotOf(HOME, ME) });
+    const call = (method: string) =>
+      page.evaluate(async (verb) => {
+        await window.__device.guardedFetch("/rest/v1/events", { method: verb });
+      }, method);
+    await call("PATCH");
+    expect((await readDeposit(page)).snapshot).toHaveLength(1);
+    await call("GET");
+    expect((await readDeposit(page)).snapshot).toEqual([]);
+  });
+});
+
+// ------------------------------------------------------------------ the app
+
+/** Marco, installed app, on the Giorno of Thursday 22 October. */
+async function openDay(
+  page: Page,
+  baseURL: string | undefined,
+  casa: CasaNest,
+  options: { installed?: boolean } = {},
+) {
+  await setClock(page, NOW);
+  if (options.installed !== false) await installApp(page);
+  await casa.signIn(page, baseURL, "Marco");
+  await page.goto(`/calendario/giorno?giorno=${DAY}`);
+  await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0, {
+    timeout: 20_000,
+  });
+}
+
+/** Opens «Nuovo impegno», writes the title, then loses the network and saves. */
+async function saveOffline(page: Page) {
+  const plus = page
+    .locator(`a[href="/aggiungi?giorno=${DAY}"]`)
+    .filter({ visible: true })
+    .first();
+  await expect(async () => {
+    await plus.click();
+    await expect(eventDialogOf(page)).toBeVisible({ timeout: 3_000 });
+  }).toPass();
+  await expect(
+    eventDialogOf(page).getByRole("button", { name: "Marco", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await title(page).fill(TITLE);
+  await page.context().setOffline(true);
+  await save(page).click();
+}
+
+const eventTitles = async (casa: CasaNest) => {
+  const { data, error } = await casa.users
+    .Marco!.admin.from("events")
+    .select("title")
+    .eq("household_id", casa.householdId);
+  if (error) throw new Error("Lettura degli impegni di prova fallita");
+  return (data ?? []).map((row) => row.title as string);
+};
+
+const mine = (casa: CasaNest, createdAt: Date = NOW) =>
+  queuedEvent({
+    householdId: casa.householdId,
+    meId: casa.members.Marco!,
+    createdAt,
+  });
+
+test.describe("senza rete", () => {
+  test("CA-5, CA-12, CA-13, CA-22: salvato sul telefono, parte una volta sola quando la rete torna", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    const creates = recordCreates(page);
+    await openDay(page, baseURL, casa);
+    await saveOffline(page);
+    await expect(toastOf(page)).toContainText(SAVED);
+    await expect(
+      toastOf(page).getByRole("button", { name: "Annulla" }),
+    ).toBeVisible();
+    await expect(eventDialogOf(page)).toBeHidden();
+    await expect(page).toHaveURL(new RegExp(`giorno\\?giorno=${DAY}$`));
+    const { queue } = await readDeposit(page);
+    expect(queue).toHaveLength(1);
+    expect(creates).toHaveLength(0);
+    expect(JSON.stringify(queue)).not.toMatch(/access_token|refresh_token|eyJ/);
+    const elsewhere = await page.evaluate(async () => ({
+      caches: "caches" in window ? await caches.keys() : [],
+      cookie: document.cookie,
+      local: JSON.stringify(localStorage),
+      session: JSON.stringify(sessionStorage),
+    }));
+    expect(JSON.stringify(elsewhere)).not.toContain(TITLE);
+
+    await page.context().setOffline(false);
+    await expect.poll(async () => (await readDeposit(page)).queue).toEqual([]);
+    expect(creates).toHaveLength(1);
+    expect(creates[0]!.p_client_request_id).toBe(queue[0]!.clientRequestId);
+    expect(await eventTitles(casa)).toEqual([TITLE]);
+  });
+
+  test("CA-18, CA-23: «Annulla» toglie la voce e non parte niente", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    const creates = recordCreates(page);
+    await openDay(page, baseURL, casa);
+    await saveOffline(page);
+    await toastOf(page).getByRole("button", { name: "Annulla" }).click();
+    await expect.poll(async () => (await readDeposit(page)).queue).toEqual([]);
+    await page.context().setOffline(false);
+    await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0);
+    await page.reload();
+    await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0);
+    expect(creates).toHaveLength(0);
+    expect(await eventTitles(casa)).toEqual([]);
+  });
+
+  test("#691 (DB-24): «Annulla» mentre la voce sta partendo non lascia l'impegno", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    let arrived = false;
+    await page.route(CREATE_EVENT, async (route) => {
+      if (route.request().method() !== "POST") return route.continue();
+      const response = await route.fetch();
+      arrived = true;
+      await held;
+      await route.fulfill({ response });
+    });
+    await openDay(page, baseURL, casa);
+    await saveOffline(page);
+    await expect(toastOf(page)).toContainText(SAVED);
+    await page.context().setOffline(false);
+    await expect.poll(() => arrived).toBe(true);
+    await toastOf(page).getByRole("button", { name: "Annulla" }).click();
+    release();
+    await expect.poll(() => eventTitles(casa)).toEqual([]);
+    expect((await readDeposit(page)).queue).toEqual([]);
+  });
+
+  test("CA-24: nella scheda del browser il foglio resta aperto e non si salva niente", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    await openDay(page, baseURL, casa, { installed: false });
+    await saveOffline(page);
+    await expect(eventDialogOf(page).getByText(OFFLINE)).toBeVisible();
+    await expect(title(page)).toHaveValue(TITLE);
+    expect((await readDeposit(page)).queue).toEqual([]);
+    await page.context().setOffline(false);
+  });
+});
+
+test.describe("invio della coda", () => {
+  /** Leaves an entry on a page that sends nothing, then opens the app. */
+  async function openWith(
+    page: Page,
+    baseURL: string | undefined,
+    casa: CasaNest,
+    entry: unknown,
+  ) {
+    await setClock(page, NOW);
+    await installApp(page);
+    await casa.signIn(page, baseURL, "Marco");
+    await openDeviceLib(page);
+    await seedDeposit(page, { queue: [entry] });
+    await page.goto(`/calendario/giorno?giorno=${DAY}`);
+  }
+
+  test("CA-14: risposta persa, il secondo invio non crea un altro impegno", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    let posts = 0;
+    await page.route(CREATE_EVENT, async (route) => {
+      if (route.request().method() !== "POST") return route.continue();
+      posts += 1;
+      if (posts > 1) return route.continue();
+      await route.fetch();
+      await route.abort();
+    });
+    await openWith(page, baseURL, casa, mine(casa));
+    await expect.poll(async () => (await readDeposit(page)).queue).toEqual([]);
+    expect(posts).toBe(2);
+    expect(await eventTitles(casa)).toEqual([TITLE]);
+  });
+
+  test("CA-15: con un 500 la voce resta e parte al tentativo dopo", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    let broken = true;
+    let failed = 0;
+    await page.route(CREATE_EVENT, async (route) => {
+      if (!broken) return route.continue();
+      if (route.request().method() === "POST") failed += 1;
+      await refuse(route, 500, "XX000");
+    });
+    await openWith(page, baseURL, casa, mine(casa));
+    await expect.poll(() => failed).toBeGreaterThan(0);
+    expect((await readDeposit(page)).queue).toHaveLength(1);
+    broken = false;
+    await expect
+      .poll(async () => (await readDeposit(page)).queue, { timeout: 30_000 })
+      .toEqual([]);
+    expect(await eventTitles(casa)).toEqual([TITLE]);
+  });
+
+  test("CA-16: rifiutata dal server, la voce si toglie con il messaggio", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    await page.route(CREATE_EVENT, (route) => refuse(route, 400, "22023"));
+    await openWith(page, baseURL, casa, mine(casa));
+    await expect(toastOf(page)).toContainText(
+      `Non riusciamo a salvare «${TITLE}». Riscrivilo da Aggiungi.`,
+    );
+    expect((await readDeposit(page)).queue).toEqual([]);
+  });
+
+  test("CA-17: sessione persa, il deposito si svuota e si va all'accesso", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    await page.route(CREATE_EVENT, async (route) => {
+      if (route.request().method() === "POST") {
+        await page.context().clearCookies();
+      }
+      await refuse(route, 401, "PGRST301");
+    });
+    await openWith(page, baseURL, casa, mine(casa));
+    await expect(page).toHaveURL(/\/accesso/, { timeout: 20_000 });
+    expect((await readDeposit(page)).queue).toEqual([]);
+
+    await page.unroute(CREATE_EVENT);
+    const creates = recordCreates(page);
+    await casa.signIn(page, baseURL, "Marco");
+    await page.goto(`/calendario/giorno?giorno=${DAY}`);
+    await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0);
+    expect(creates).toHaveLength(0);
+  });
+
+  test("CA-19: una voce di 7 giorni e 1 minuto si toglie senza partire", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    const creates = recordCreates(page);
+    const old = new Date(NOW.getTime() - 7 * 86_400_000 - 60_000);
+    await openWith(page, baseURL, casa, mine(casa, old));
+    await expect(toastOf(page)).toContainText(
+      "Un impegno salvato senza rete non è partito: riscrivilo.",
+    );
+    expect((await readDeposit(page)).queue).toEqual([]);
+    expect(creates).toHaveLength(0);
+  });
+
+  test("CA-21: la voce di un altro Nest si cancella senza partire", async ({
+    page,
+    baseURL,
+    casa,
+    bianchi,
+  }) => {
+    const creates = recordCreates(page);
+    await setClock(page, NOW);
+    await installApp(page);
+    await bianchi.signIn(page, baseURL, "Giulia");
+    await openDeviceLib(page);
+    await seedDeposit(page, { queue: [mine(casa)] });
+    const bodies: Promise<string>[] = [];
+    page.on("response", (response) => {
+      bodies.push(response.text().catch(() => ""));
+    });
+    await page.goto(`/calendario/giorno?giorno=${DAY}`);
+    await expect.poll(async () => (await readDeposit(page)).queue).toEqual([]);
+    expect(creates).toHaveLength(0);
+    const seen = (await Promise.all(bodies)).join("\n");
+    expect(seen).not.toContain(TITLE);
+    expect(seen).not.toContain(casa.householdId);
+  });
+
+  test("#691: due invii insieme della stessa voce creano un impegno solo", async ({
+    casa,
+  }) => {
+    const client = casa.users.Marco!.client;
+    const entry = mine(casa);
+    const call = () =>
+      client.rpc("create_event", {
+        ...entry.params,
+        p_client_request_id: entry.clientRequestId,
+      });
+    const [a, b] = await Promise.all([call(), call()]);
+    expect(a.error).toBeNull();
+    expect(b.error).toBeNull();
+    expect(a.data).toBe(b.data);
+    expect(await eventTitles(casa)).toEqual([TITLE]);
+  });
+});
+
+// ------------------------------------------------------------ every way out
+
+test.describe("si cancella in ogni uscita", () => {
+  /** Copy, queue and a recent search on the device. */
+  async function seedAll(page: Page, householdId: string, meId: string) {
+    await seedDeposit(page, {
+      snapshot: snapshotOf(householdId, meId),
+      queue: [queuedEvent({ householdId, meId, createdAt: NOW })],
+    });
+    await page.evaluate(() => {
+      localStorage.setItem("familynest:recent-searches:x", '["dentista"]');
+    });
+  }
+
+  async function expectCleared(page: Page) {
+    await expect.poll(() => readDeposit(page)).toEqual(EMPTY);
+    expect(
+      await page.evaluate(() =>
+        localStorage.getItem("familynest:recent-searches:x"),
+      ),
+    ).toBeNull();
+  }
+
+  test("CA-6: aprendo /accesso", async ({ page }) => {
+    await page.clock.setFixedTime(NOW);
+    await openDeviceLib(page);
+    await seedAll(page, HOME, ME);
+    await page.goto("/accesso");
+    await expectCleared(page);
+  });
+
+  for (const way of ["Esci", "Elimina l'account"] as const) {
+    test(`CA-6, CA-9: «${way}» dal Profilo`, async ({
+      page,
+      baseURL,
+      casa,
+    }) => {
+      await setClock(page, NOW);
+      await casa.signIn(page, baseURL, "Marco");
+      await openProfile(page);
+      await seedAll(page, casa.householdId, casa.members.Marco!);
+      if (way === "Esci") {
+        await signOutButton(page).click();
+        await signOutDialog(page)
+          .getByRole("button", { name: "Esci", exact: true })
+          .click();
+      } else {
+        await deleteButton(page).click();
+        await deleteDialog(page)
+          .getByRole("button", { name: "Esci e cancella la casa", exact: true })
+          .click();
+      }
+      await expect(page).toHaveURL(/\/accesso/, { timeout: 20_000 });
+      await expectCleared(page);
+    });
+  }
+
+  test("CA-8: tolto dal Nest, alla riapertura il deposito è vuoto", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    await openDay(page, baseURL, casa);
+    await seedDeposit(page, {
+      snapshot: snapshotOf(casa.householdId, casa.members.Marco!),
+    });
+    const { error } = await casa.users
+      .Marco!.admin.from("household_members")
+      .delete()
+      .eq("id", casa.members.Marco!);
+    expect(error).toBeNull();
+    await page.reload();
+    await expect(page).toHaveURL(/\/onboarding/, { timeout: 20_000 });
+    await expect.poll(() => readDeposit(page)).toEqual(EMPTY);
+  });
+
+  test("CA-10: accettando un invito in un altro Nest", async ({
+    page,
+    baseURL,
+  }) => {
+    await withNestAndVisitor(async (nest, visitor) => {
+      const invite = await nest.inviteFor(
+        await nest.addMember("Elena", "peonia"),
+      );
+      await visitor.signInContext(page.context(), baseURL as string);
+      await page.goto(linkOf(new URL(baseURL as string).origin, invite.token));
+      await colorPageReady(page);
+      await seedAll(page, HOME, ME);
+      await continueButton(page).click();
+      await expect(page).not.toHaveURL(/\/invito/, { timeout: 20_000 });
+      await expectCleared(page);
+    });
+  });
+});

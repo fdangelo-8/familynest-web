@@ -9,8 +9,19 @@ import {
   useState,
   type KeyboardEvent,
 } from "react";
-import { createEvent } from "../../lib/create-event";
+import {
+  createEvent,
+  createEventArgs,
+  type CreateEventInput,
+} from "../../lib/create-event";
+import { canKeepLocalCopy } from "../../lib/device-data";
 import { notifyEventsChanged } from "../../lib/events-changed";
+import { it as shared } from "../../lib/i18n/messages/it";
+import {
+  knownQueueIdentity,
+  readQueueIdentity,
+} from "../../lib/offline-identity";
+import { cancel, enqueue } from "../../lib/offline-queue";
 import { findEventConflicts } from "../../lib/event-conflicts";
 import { toDayKey, toTimeFieldValue } from "../../lib/datetime";
 import { t } from "../../lib/i18n";
@@ -142,12 +153,16 @@ export function EventSheet({
   const [checkAttempted, setCheckAttempted] = useState(false);
   const [inner, setInner] = useState<Inner>(null);
   const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState<"server" | "offline" | null>(null);
+  const [saveError, setSaveError] = useState<
+    "server" | "offline" | "full" | null
+  >(null);
   const [conflicts, setConflicts] = useState<Conflicts | null>(null);
   const [, bump] = useState(0);
 
   const savingRef = useRef(false);
   const savedRef = useRef<string | null>(null);
+  // Saved on the phone: closing stays on the page underneath
+  const queuedRef = useRef(false);
   const touchedPeople = useRef(false);
   const peopleLoad = useRef<Promise<LoadedPeople> | null>(null);
   const requestId = useRef<string>("");
@@ -279,6 +294,42 @@ export function EventSheet({
     }
   }
 
+  /**
+   * No network, in the installed app: the event waits on the phone (#691).
+   * False when it cannot (a browser tab, a shared phone): the sheet then says
+   * it was not saved.
+   */
+  async function keepForLater(input: CreateEventInput): Promise<boolean> {
+    if (!canKeepLocalCopy()) return false;
+    let identity = knownQueueIdentity();
+    if (!identity) {
+      const read = await readQueueIdentity(createClient());
+      if (read.status !== "ok") return false;
+      identity = read.identity;
+    }
+    const params = createEventArgs({ ...input, clientRequestId: null });
+    const queued = await enqueue({
+      type: "create_event",
+      params,
+      ...identity,
+      clientRequestId: requestId.current,
+    });
+    if (!queued.ok) {
+      if (queued.reason !== "full") return false;
+      setSaveError("full");
+      return true;
+    }
+    queuedRef.current = true;
+    showToast({
+      text: shared.offlineQueue.saved,
+      icon: null,
+      duration: 6000,
+      onUndo: () => void cancel(queued.id),
+    });
+    setCloseRequested(true);
+    return true;
+  }
+
   /** The whole save: checks, overlaps, `create_event`, the way out. */
   async function save(
     source: Draft,
@@ -311,8 +362,10 @@ export function EventSheet({
         focusFirstError(found, step === "check" ? `${ids}-c` : ids);
         return;
       }
+      const input = toCreateInput(working, list, requestId.current, unverified);
+      // Without network the overlaps are not checked: the event waits.
       if (!navigator.onLine) {
-        setSaveError("offline");
+        if (!(await keepForLater(input))) setSaveError("offline");
         return;
       }
       const supabase = createClient();
@@ -349,12 +402,10 @@ export function EventSheet({
           return;
         }
       }
-      const created = await createEvent(
-        supabase,
-        toCreateInput(working, list, requestId.current, unverified),
-      );
+      const created = await createEvent(supabase, input);
       if (!created.ok) {
-        setSaveError(created.reason === "network" ? "offline" : "server");
+        if (created.reason !== "network") setSaveError("server");
+        else if (!(await keepForLater(input))) setSaveError("offline");
         return;
       }
       notifyEventsChanged();
@@ -384,7 +435,10 @@ export function EventSheet({
     setOpen(false);
     const target = savedRef.current;
     if (target) router.replace(target);
-    else if (direct) {
+    // Saved on the phone: a page load would fail without network.
+    else if (queuedRef.current) {
+      if (!direct) router.back();
+    } else if (direct) {
       // A normal page load: a fresh Today, the focus starts at the top
       window.location.assign(new URL("/oggi", window.location.href).href);
     } else router.back();
@@ -567,7 +621,11 @@ export function EventSheet({
       }
       data-testid="aggiungi-errore-salvataggio"
     >
-      {saveError === "offline" ? text.offline : text.saveFailed}
+      {saveError === "full"
+        ? shared.offlineQueue.full
+        : saveError === "offline"
+          ? text.offline
+          : text.saveFailed}
     </Alert>
   ) : null;
 
