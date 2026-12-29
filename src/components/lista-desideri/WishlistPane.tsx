@@ -42,7 +42,8 @@ type Sheet = "add" | "share";
  * or the row that is new (an idea was added; `known` are the ids from before).
  */
 export type FocusRequest =
-  | { kind: "ideas" }
+  /** `onlyIfLost`: not when something else already has the focus */
+  | { kind: "ideas"; onlyIfLost?: boolean }
   | { kind: "row"; id: string }
   | { kind: "new"; known: ReadonlySet<string> };
 
@@ -144,7 +145,11 @@ export function WishlistPane({
     }
     if (!target) return;
     focusRequest?.take();
-    requestAnimationFrame(() => target.focus());
+    const onlyIfLost = request.kind === "ideas" && request.onlyIfLost;
+    requestAnimationFrame(() => {
+      if (onlyIfLost && document.activeElement !== document.body) return;
+      target.focus();
+    });
   });
 
   const today = data ? toDayKey(data.readAt) : "";
@@ -162,9 +167,11 @@ export function WishlistPane({
   };
 
   const handleRetry = async () => {
+    // Once the error is gone the focus goes to the ideas, when they are on
+    // screen: asked before reading, so no render can come before the request.
+    focusRequest?.set({ kind: "ideas" });
     const [ok] = await Promise.all([wishlist.retry(), alsoRetry?.()]);
-    // The error is gone: the focus goes to the ideas.
-    if (ok) requestAnimationFrame(() => ideasRef.current?.focus());
+    if (!ok) focusRequest?.take();
   };
 
   const bars = (
@@ -394,17 +401,11 @@ export function WishlistPane({
             onChanged?.();
           }}
           onClose={() => {
+            // Once the sheet has left, the focus is back on «Condividi». It
+            // goes to the ideas if that button is gone (no ideas, link off) or
+            // never had the focus (a tap in Safari).
+            focusRequest?.set({ kind: "ideas", onlyIfLost: canShare });
             setSheet(null);
-            // Without ideas and with the link off «Condividi» is gone: the
-            // focus goes to the ideas.
-            requestAnimationFrame(() => {
-              if (
-                document.activeElement === null ||
-                document.activeElement === document.body
-              ) {
-                ideasRef.current?.focus();
-              }
-            });
           }}
         />
       ) : null}
