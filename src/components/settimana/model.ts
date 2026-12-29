@@ -15,6 +15,7 @@ import {
   type KeyedFullEvent,
   type Member,
 } from "@/components/calendario/model";
+import { it as queueIt } from "@/components/offline/messages/it";
 import {
   computeFreeEvenings,
   formatBusyAccessibleName,
@@ -122,6 +123,8 @@ export type EventRow = {
    * (`overlapPeople`, not «c'entra»)
    */
   people: readonly string[];
+  /** Entry of the queue of a row «In attesa di connessione» (#1199) */
+  pendingId?: string;
 };
 
 export type TogetherRow = {
@@ -303,18 +306,25 @@ function buildRow(input: {
     return person ? [memberDot(person)] : [];
   });
 
+  // Still on the phone: the second line says so and there is no detail to open.
+  const waiting = full.pendingId !== undefined;
+  const time = allDay ? null : formatTime(startInDay(event, day));
+
   return {
     kind: "event",
     key: event.key,
     masked: false,
     allDay,
-    time: allDay ? null : formatTime(startInDay(event, day)),
+    time,
     title: full.title,
-    second,
+    second: waiting ? queueIt.pendingLine : second,
     sourceLabel: full.sourceLabel ?? null,
-    accessibleName: null,
+    accessibleName: waiting
+      ? `${time ?? it.allDay}, ${full.title}, ${queueIt.pendingLine}`
+      : null,
+    pendingId: full.pendingId,
     dots,
-    href: eventHref(full.id, full.startsAt),
+    href: waiting ? null : eventHref(full.id, full.startsAt),
     past,
     startMs: allDay
       ? Number.NEGATIVE_INFINITY

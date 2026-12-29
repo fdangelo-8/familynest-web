@@ -196,6 +196,37 @@ function StripHead({
   );
 }
 
+/** One «Tutto il giorno» entry: a link, or static while it waits (#1199). */
+export function AllDayEntry({
+  item,
+  blockProps,
+}: {
+  item: CalItem;
+  blockProps: BlockPropsOf;
+}) {
+  if (item.open) {
+    return (
+      <a
+        {...blockProps(item as CalItem & { open: Openable })}
+        className="griglia-settimana__intera-voce"
+        aria-label={item.name}
+      >
+        {item.title}
+      </a>
+    );
+  }
+  if (item.pendingId === undefined) return null;
+  return (
+    <span
+      className="griglia-settimana__intera-voce"
+      data-in-attesa={item.pendingId}
+    >
+      <span aria-hidden="true">{item.title}</span>
+      <VisuallyHidden>{item.name}</VisuallyHidden>
+    </span>
+  );
+}
+
 function AllDayCell({
   column,
   blockProps,
@@ -205,18 +236,9 @@ function AllDayCell({
 }) {
   return (
     <div className="griglia-settimana__intera">
-      {column.allDay.map((item) =>
-        item.open ? (
-          <a
-            key={item.key}
-            {...blockProps(item as CalItem & { open: Openable })}
-            className="griglia-settimana__intera-voce"
-            aria-label={item.name}
-          >
-            {item.title}
-          </a>
-        ) : null,
-      )}
+      {column.allDay.map((item) => (
+        <AllDayEntry key={item.key} item={item} blockProps={blockProps} />
+      ))}
     </div>
   );
 }
@@ -254,8 +276,8 @@ function stripName(column: WeekColumn): string {
   const day = formatDayNumber(column.day.start);
   const count = new Set(
     [...column.timed, ...column.allDay]
-      .filter((item) => item.open)
-      .map((item) => `${item.open?.id}|${item.open?.day}`),
+      .filter((item) => item.open || item.pendingId !== undefined)
+      .map((item) => item.pendingId ?? `${item.open?.id}|${item.open?.day}`),
   ).size;
   if (count === 0) return t(it.stripNone, { day });
   return count === 1

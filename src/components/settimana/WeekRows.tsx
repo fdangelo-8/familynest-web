@@ -36,7 +36,9 @@ function RowBody({ row }: { row: EventRow }) {
             </>
           ) : null}
         </span>
-        {row.sourceLabel || row.second ? (
+        {row.pendingId ? (
+          <span className="t-corpo t-secondario">{row.second}</span>
+        ) : row.sourceLabel || row.second ? (
           <span
             className={cx(
               "riga-impegno__seconda",
@@ -105,6 +107,19 @@ export function EventRowView({
       >
         <RowBody row={row} />
       </Link>
+    );
+  }
+  // Still on the phone (#1199): a static row, neither a link nor a button.
+  if (row.pendingId) {
+    return (
+      <div
+        className={classes}
+        role="group"
+        aria-label={row.accessibleName ?? undefined}
+        data-in-attesa={row.pendingId}
+      >
+        <RowBody row={row} />
+      </div>
     );
   }
   return (

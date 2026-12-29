@@ -1,5 +1,6 @@
 import { involves } from "@/components/calendario/involvement";
 import type { KeyedEvent, KeyedFullEvent } from "@/components/calendario/model";
+import { it as queueIt } from "@/components/offline/messages/it";
 import { maskedKey, type WeekPerson } from "@/components/settimana/model";
 import {
   formatDayNumber,
@@ -68,6 +69,8 @@ export type CalItem = {
   realEnd: number;
   /** Overlaps another occurrence of the same person (database) */
   flagged: boolean;
+  /** Entry of the queue of a block «In attesa di connessione» (#1199) */
+  pendingId?: string;
 };
 
 export type Ctx = {
@@ -165,12 +168,19 @@ export function personItems(
     }
 
     const full = event as KeyedFullEvent;
-    const open: Openable = {
-      id: full.id,
-      day: toDayKey(full.startsAt),
-      title: full.title,
-      startMs: start,
-    };
+    // Still on the phone (#1199): there is nothing to open.
+    const pendingId = full.pendingId;
+    const open: Openable | null =
+      pendingId === undefined
+        ? {
+            id: full.id,
+            day: toDayKey(full.startsAt),
+            title: full.title,
+            startMs: start,
+          }
+        : null;
+    const pendingName = (when: string, what: string) =>
+      `${when}, ${what}, ${dayName}, ${queueIt.pendingLine}`;
     const flagged = ctx.overlapKeys.has(`${full.id}|${start}`);
     const inIt =
       full.memberIds.includes(person.id) ||
@@ -186,9 +196,13 @@ export function personItems(
         time,
         title: full.title,
         laneTime: isAllDay ? it.allDay : time,
-        name: isAllDay
-          ? `${full.title}, ${dayName}, ${it.allDay}`
-          : `${full.title}, ${dayName}, ${range}`,
+        name:
+          pendingId !== undefined
+            ? pendingName(isAllDay ? it.allDay : time, full.title)
+            : isAllDay
+              ? `${full.title}, ${dayName}, ${it.allDay}`
+              : `${full.title}, ${dayName}, ${range}`,
+        pendingId,
         colorClass,
         allDay: isAllDay,
         ...quarters(from, until, day),
@@ -226,7 +240,11 @@ export function personItems(
         time: stopTime,
         title: sentence,
         laneTime: fromHome ? t(it.fromHome, { time: stopTime }) : stopTime,
-        name: `${sentence}, ${dayName}, ${stopTime}`,
+        name:
+          pendingId !== undefined
+            ? pendingName(stopTime, sentence)
+            : `${sentence}, ${dayName}, ${stopTime}`,
+        pendingId,
         colorClass,
         allDay: false,
         from: at,
@@ -296,6 +314,8 @@ export function sameTimeAs(
       (other) =>
         other !== item &&
         !other.allDay &&
+        // The database has not seen it yet: it is in no «Alla stessa ora».
+        other.pendingId === undefined &&
         !sameOccurrence(item, other) &&
         overlapping(item, other),
     ) ?? null

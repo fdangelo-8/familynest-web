@@ -14,6 +14,7 @@ import {
   type KeyedEvent,
   type KeyedFullEvent,
 } from "@/components/calendario/model";
+import { it as queueIt } from "@/components/offline/messages/it";
 import {
   togetherShown,
   type DotPerson,
@@ -184,6 +185,8 @@ export type DayBlock = {
   /** Second and next block of a contour «Alla stessa ora» (or in a crowded stretch) */
   above: boolean;
   order: number;
+  /** Entry of the queue of a block «In attesa di connessione» (#1199) */
+  pendingId?: string;
 };
 
 /** A block with its place in the grid. An event in several columns can be several pieces. */
@@ -235,7 +238,9 @@ export type DayEntry =
 export type AllDayItem = {
   key: string;
   title: string;
-  href: string;
+  /** Null: still on the phone, nothing to open */
+  href: string | null;
+  pendingId?: string;
   colorClass: string;
   dots: DotPerson[];
   /** Said after the title, hidden: «tutto il giorno» */
@@ -514,14 +519,21 @@ function eventBlocks(
   const whenInfo = whenOf(full, ctx);
   const when = whenInfo.text;
   const place = full.location ?? "";
-  const second =
-    place && whenInfo.isRange ? t(it.withPlace, { time: when, place }) : when;
-  const trip = tripOf(full, ctx);
-  const href = eventHref(full.id, full.startsAt);
+  // Still on the phone (#1199): the second line says so and nothing opens.
+  const waiting = full.pendingId !== undefined;
+  const second = waiting
+    ? queueIt.pendingLine
+    : place && whenInfo.isRange
+      ? t(it.withPlace, { time: when, place })
+      : when;
+  const trip = waiting ? "" : tripOf(full, ctx);
+  const href = waiting ? null : eventHref(full.id, full.startsAt);
+  const pendingName = `${formatTime(Math.max(startMs, ctx.day.start.getTime()))}, ${full.title}, ${queueIt.pendingLine}`;
   // The name starts with the visible lines in their order (axe, label in
   // name), then says what the block leaves out: the whole range when it shows
   // the start only, the place, whose it is and the trip.
   const nameOf = (owner: string) => {
+    if (waiting) return { name: pendingName, extra: "" };
     const shownTrip = ctx.compact ? "" : trip;
     const lead = [full.title, second, shownTrip].filter(Boolean).join(", ");
     const startOnly = ctx.compact && when === formatTime(event.startsAt);
@@ -540,11 +552,13 @@ function eventBlocks(
     title: full.title,
     second,
     phrase:
+      waiting ||
       Boolean(place && whenInfo.isRange) ||
       (!whenInfo.isRange && when !== formatTime(event.startsAt)),
-    interval: place && whenInfo.isRange ? when : undefined,
+    interval: !waiting && place && whenInfo.isRange ? when : undefined,
     third: ctx.compact ? "" : trip,
     href,
+    pendingId: full.pendingId,
   };
 
   if (together) {
@@ -664,11 +678,17 @@ function eventBlocks(
         third: "",
         dots: [],
         href,
-        name: t(it.tripName, {
-          label,
-          title: full.title,
-          time: formatTime(stopMs),
-        }),
+        pendingId: full.pendingId,
+        name: [
+          t(it.tripName, {
+            label,
+            title: full.title,
+            time: formatTime(stopMs),
+          }),
+          waiting ? queueIt.pendingLine : "",
+        ]
+          .filter(Boolean)
+          .join(", "),
         flagged: [],
       });
     }
@@ -850,10 +870,15 @@ export function buildDay(input: DayInput): DayModel {
     return {
       key: event.key,
       title: full.title,
-      href: eventHref(full.id, full.startsAt),
+      href:
+        full.pendingId === undefined ? eventHref(full.id, full.startsAt) : null,
+      pendingId: full.pendingId,
       colorClass: togetherColor(full, people),
       dots: eventDots(full, ctx, true),
-      extra: lowerFirst(weekIt.allDay),
+      extra:
+        full.pendingId === undefined
+          ? lowerFirst(weekIt.allDay)
+          : `${lowerFirst(weekIt.allDay)}, ${queueIt.pendingLine}`,
     };
   });
 

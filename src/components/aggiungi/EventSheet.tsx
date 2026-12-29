@@ -327,9 +327,12 @@ export function EventSheet({
       duration: 6000,
       onUndo: () => {
         void (async () => {
-          if (!(await undoQueued(createClient(), queued.id))) {
-            showToast({ text: text.undoFailed, icon: null });
-          }
+          const undone = await undoQueued(createClient(), queued.id);
+          showToast(
+            undone
+              ? { text: offlineTexts.undone, icon: null, duration: 3000 }
+              : { text: text.undoFailed, icon: null },
+          );
         })();
       },
     });

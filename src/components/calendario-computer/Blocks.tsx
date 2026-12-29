@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { it as queueIt } from "@/components/offline/messages/it";
 import { cx } from "@/components/ui/cx";
 import { Tooltip } from "@/components/ui/Tooltip/Tooltip";
 import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
@@ -14,6 +15,12 @@ import {
   type CalItem,
   type Openable,
 } from "./model";
+
+/**
+ * From this length (two hours) a block holds, under its time and title, the
+ * line of an event that waits, even when it wraps.
+ */
+const PENDING_LINE_QUARTERS = 8;
 
 /** Second line of the balloon: `Giovedì 10, 18:00–19:00 · alla stessa ora di «…»`. */
 export function balloonDetail(
@@ -95,11 +102,27 @@ export function ColumnBlocks({
               {narrow ? item.time : item.range}
             </span>{" "}
             <span className="blocco-orario__titolo">{item.title}</span>
+            {/* Still on the phone (#1199): one more line where it fits,
+                else it is only in the name. */}
+            {item.pendingId !== undefined &&
+            !narrow &&
+            item.to - item.from >= PENDING_LINE_QUARTERS ? (
+              <>
+                {" "}
+                <span className="blocco-orario__ora blocco-orario__ora--frase">
+                  {queueIt.pendingLine}
+                </span>
+              </>
+            ) : null}
           </>
         );
         if (!item.open) {
           return (
-            <div key={item.key} className={classes}>
+            <div
+              key={item.key}
+              className={classes}
+              data-in-attesa={item.pendingId}
+            >
               <span aria-hidden="true" className="blocco-orario__fermo">
                 {content}
               </span>
