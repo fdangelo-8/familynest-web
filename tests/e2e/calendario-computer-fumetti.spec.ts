@@ -162,6 +162,8 @@ test("#1200 CA-14: dopo il clic il fumetto torna solo uscendo e rientrando, fuor
     await expect(balloon).toBeVisible();
     await block.click();
     await expect(panel(page)).toBeVisible();
+    // Longer than the delay of the mouse: it must not come back by itself.
+    await page.waitForTimeout(700);
     await expect(balloon).toHaveCount(0);
 
     await page.mouse.move(0, 0);
@@ -171,6 +173,73 @@ test("#1200 CA-14: dopo il clic il fumetto torna solo uscendo e rientrando, fuor
     const box = (await balloon.boundingBox())!;
     const aside = (await panel(page).boundingBox())!;
     expect(box.x + box.width).toBeLessThanOrEqual(aside.x + 1);
+  });
+});
+
+/** The day in columns with the panel open on «Commercialista» (CA-9). */
+async function openDayWithPanel(
+  page: Page,
+  baseURL: string | undefined,
+  nest: CasaNest,
+) {
+  await openComputer(page, baseURL, nest, { path: dayPath(10), width: 1280 });
+  const opened = dayArea(page)
+    .getByTestId("colonna-Marco")
+    .getByRole("link", { name: /^17:00 Commercialista, / });
+  await opened.click();
+  await expect(panel(page)).toBeVisible();
+  await page.mouse.move(0, 0);
+  return opened;
+}
+
+test("#1200 CA-10: a pannello aperto Esc toglie solo il fumetto di «Occupato», il secondo chiude il pannello", async ({
+  page,
+  baseURL,
+}) => {
+  test.setTimeout(120_000);
+  await withNest(MEMBERS, async (nest) => {
+    await seed(nest);
+    const opened = await openDayWithPanel(page, baseURL, nest);
+    const balloon = page.getByRole("tooltip");
+    await dayArea(page)
+      .getByTestId("colonna-Laura")
+      .locator(".blocco-orario--neutro")
+      .filter({ hasText: "15:00–16:00" })
+      .hover();
+    await expect(balloon).toContainText("Occupato");
+
+    await page.keyboard.press("Escape");
+    await expect(balloon).toHaveCount(0);
+    // A closing panel goes away within a frame: give it the time to.
+    await page.waitForTimeout(500);
+    await expect(panel(page)).toBeVisible();
+    await expect(opened).toBeFocused();
+
+    await page.keyboard.press("Escape");
+    await expect(panel(page)).toHaveCount(0);
+  });
+});
+
+test("#1200 a pannello aperto, Esc sul fumetto di un blocco col fuoco da tastiera lascia pannello e fuoco", async ({
+  page,
+  baseURL,
+}) => {
+  test.setTimeout(120_000);
+  await withNest(MEMBERS, async (nest) => {
+    await seed(nest);
+    await openDayWithPanel(page, baseURL, nest);
+    const balloon = page.getByRole("tooltip");
+    const other = dayArea(page)
+      .getByTestId("colonna-Marco")
+      .getByRole("link", { name: /^17:40 Porti Tommaso/ });
+    await focusByKeyboard(page, other);
+    await expect(balloon).toContainText("Porti Tommaso a calcio");
+
+    await page.keyboard.press("Escape");
+    await expect(balloon).toHaveCount(0);
+    await page.waitForTimeout(500);
+    await expect(panel(page)).toBeVisible();
+    await expect(other).toBeFocused();
   });
 });
 
@@ -253,21 +322,12 @@ test("#1200 CA-9, CA-10, CA-11 e CA-12: «Occupato» affiancato", async ({
       path: dayPath(10),
       width: 1280,
     });
-    // Esc with the panel closed: with it open the columns widen under the
-    // pointer and another block may show its own balloon.
-    await page.mouse.move(0, 0);
-    await first.hover();
-    await expect(balloon).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(balloon).toHaveCount(0);
-
     await page.evaluate(() => {
       document.documentElement.style.fontSize = "200%";
     });
-    // With the text at 200% the day may turn into the list of the phone.
-    if ((await dayArea(page).count()) > 0) {
-      await checkSideBySide();
-    }
+    // The day stays in columns at any text size (§1).
+    await expect(dayArea(page)).toBeVisible();
+    await checkSideBySide();
     expect(
       await page.evaluate(
         () =>

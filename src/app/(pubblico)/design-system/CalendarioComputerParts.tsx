@@ -219,7 +219,14 @@ function WeekGrid() {
             </span>
           </a>
           <a
-            className={`blocco-orario__altri col-1 largo-1 blocco-orario__altri--stessa-ora ${at(16, 1)}`}
+            className={`${BLOCK} blocco-orario--affiancato blocco-orario--stessa-ora membro-salvia parte-2-1 ${at(16, 1)}`}
+            href="#calendario-computer"
+          >
+            <span className="blocco-orario__ora">16:00</span>
+            <span className="blocco-orario__titolo">Riunione lunga</span>
+          </a>
+          <a
+            className={`blocco-orario__altri col-1 largo-1 blocco-orario__altri--stessa-ora parte-2-2 ${at(16, 1)}`}
             href="#calendario-computer"
             aria-label="altri 2, alla stessa ora"
           >

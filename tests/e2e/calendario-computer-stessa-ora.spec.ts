@@ -127,6 +127,8 @@ test("#1190 CA-1 … CA-8: il filo rosso su ogni blocco in conflitto, settimana,
     await expect(call).not.toHaveClass(EDGE);
     await expect(call).not.toHaveAccessibleName(/alla stessa ora/);
     await expect(page.locator(".sovrapposti--settimana")).toHaveCount(0);
+    // #1200 CA-5: at 1440 every part is in view, there is no «altri N».
+    await expect(page.locator(".blocco-orario__altri")).toHaveCount(0);
 
     const red = await colorOf(page, "--color-allerta");
     expect(await shadowOf(accountant)).toContain(red);
