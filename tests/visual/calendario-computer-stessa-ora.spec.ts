@@ -187,29 +187,29 @@ async function expectClearOfPanel(page: Page) {
     .toBe("fuori dal pannello");
 }
 
-test("#1200: testo al 200 %", async ({ page, baseURL }) => {
+// At 200% week and lanes become the list of the phone (spec 671 §1), which
+// #1200 does not change: only the day keeps the columns.
+test("#1200: giorno col testo al 200 %", async ({ page, baseURL }) => {
   test.setTimeout(180_000);
   const { nest, cleanup } = await buildConflictNest();
   try {
     await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
-    for (const [name, options] of [
-      ["giorno-200", { path: dayPath(10) }],
-      ["settimana-200", { lens: "io" as const }],
-      ["corsie-200", {}],
-    ] as const) {
-      await openComputer(page, baseURL, nest, options);
-      await page.evaluate(() => {
-        document.documentElement.style.fontSize = "200%";
-      });
-      await expect(
-        main(page)
-          .locator(
-            ".blocco-orario--stessa-ora, .corsie__scheda--stessa-ora, .blocco-orario__altri--stessa-ora",
-          )
-          .first(),
-      ).toBeVisible();
-      await shoot(page, name);
-    }
+    await openComputer(page, baseURL, nest, { path: dayPath(10) });
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = "200%";
+    });
+    await expect(
+      main(page).locator(".blocco-orario__altri--stessa-ora"),
+    ).toBeVisible();
+    await shoot(page, "giorno-200");
+
+    await dayArea(page)
+      .getByTestId("colonna-Laura")
+      .locator(".blocco-orario--neutro")
+      .filter({ hasText: "15:00–16:00" })
+      .hover();
+    await expect(page.getByRole("tooltip")).toContainText("Occupato");
+    await expect(page).toHaveScreenshot("giorno-200-occupato.png");
   } finally {
     await cleanup();
   }
