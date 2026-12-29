@@ -80,8 +80,13 @@ async function open(page: import("@playwright/test").Page, route: string) {
   if (isNotifiche) await installNotificheFake(page);
   // Oggi (#30) reads its data in the browser: a fixed day, served by a fake,
   // so the reference does not depend on what other suites write in the Nest.
-  // /aggiungi is Oggi under the sheet.
-  const isOggi = route === "/oggi" || route === "/aggiungi";
+  // /aggiungi is Oggi under the sheet, and so is /ricerca on a computer, under
+  // the palette: with real data the starter list shows or not depending on what
+  // the specs run before wrote in the Nest (#957).
+  const isOggi =
+    route === "/oggi" ||
+    route === "/aggiungi" ||
+    (route === "/ricerca" && page.viewportSize()!.width >= 1024);
   if (isOggi) await installOggiFake(page, { scenario: "normale" });
   await page.goto(route);
   await expect(page.getByRole("main")).toBeVisible();

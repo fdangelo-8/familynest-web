@@ -231,10 +231,20 @@ test.describe("invito e aggiunta", () => {
         })
         .getByRole("button", { name: "Aggiungi un figlio o un animale" })
         .click();
+      const dialog = page.getByRole("dialog", {
+        name: "Aggiungi un figlio o un animale",
+      });
+      await expect(dialog).toBeVisible();
       await expect(
-        page.getByRole("dialog", { name: "Aggiungi un figlio o un animale" }),
-      ).toBeVisible();
+        dialog.getByRole("radio", { name: "Corallo, già di Marco" }),
+      ).toBeDisabled();
       await shoot(page, "aggiungi-foglio.png", false);
+      // The initials on the taken circles are small pieces (#955): one letter
+      // can be under the 40 pixels of the whole page, so the group has its own.
+      await expect(
+        dialog.getByRole("radiogroup", { name: /colore/i }),
+        // tolleranza: #957 una sola lettera vale circa 40 pixel
+      ).toHaveScreenshot("aggiungi-colori.png", { maxDiffPixels: 10 });
     });
   });
 

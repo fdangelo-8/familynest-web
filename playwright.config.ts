@@ -18,7 +18,8 @@ export default defineConfig({
     "{testDir}/visual/__screenshots__/{projectName}/{testFilePath}/{arg}{ext}",
   expect: {
     toHaveScreenshot: {
-      maxDiffPixelRatio: 0.02,
+      // In pixels, not a ratio: a ratio grows with the image and hid #955 (#957).
+      maxDiffPixels: 40,
       animations: "disabled",
     },
   },
