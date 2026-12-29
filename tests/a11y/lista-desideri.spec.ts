@@ -533,6 +533,9 @@ test.describe("con un utente usa e getta", () => {
     await linkSwitch.focus();
     await page.keyboard.press("Space");
     await expect(linkSwitch).toHaveAttribute("aria-checked", "false");
+    // The switch turns at once, but the sheet stays locked until the write
+    // ends: the toast says it has.
+    await expect(page.getByText("Link spento.")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(sheet).toBeHidden();
     await expect(shareButton(page)).toHaveCount(0);
