@@ -1012,7 +1012,7 @@ function OfflineNoticeView() {
         Vedi le cose aggiornate alle 19:05; le modifiche partiranno appena torna
         la connessione.
       </Alert>
-      <main className={styles.pagina}>
+      <main tabIndex={-1} className={styles.pagina}>
         <h1 className="t-titolo-pagina">Design system</h1>
         <div data-testid="base-avviso-offline-contenuto">
           {Array.from({ length: 150 }, (_, i) => (
@@ -2101,14 +2101,14 @@ export function Gallery() {
   // other examples of the gallery have their own (#862)
   if (barActions) {
     return (
-      <main className={styles.pagina}>
+      <main tabIndex={-1} className={styles.pagina}>
         <h1 className="t-titolo-pagina">Design system</h1>
         <BarActionsSection />
       </main>
     );
   }
   return (
-    <main className={styles.pagina}>
+    <main tabIndex={-1} className={styles.pagina}>
       <h1 className="t-titolo-pagina">Design system</h1>
       <TypographySection />
       <ThemeSection />

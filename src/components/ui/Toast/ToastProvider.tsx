@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -84,16 +85,38 @@ export function useToast(): ToastApi {
   return api;
 }
 
+const CONTROLS =
+  "a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled])";
+
+/** Focuses the element and says whether it took the focus. */
+function takesFocus(element: HTMLElement, options?: FocusOptions) {
+  element.focus(options);
+  return document.activeElement === element;
+}
+
 /**
  * Gives the focus back after the toast: to the element it came from, if it is
- * still in the page and can take it, else to the `main`. Never to the `body`.
+ * still in the page and can take it, else to `main#contenuto`. A page without
+ * it (access, gallery) gets its focusable `main`, else the first control:
+ * never the `body`. No `id` is added there: `#contenuto` is also a CSS
+ * container.
  */
 function restoreFocus(origin: HTMLElement | null) {
   if (origin?.isConnected && origin !== document.body) {
-    origin.focus();
-    if (document.activeElement === origin) return;
+    if (takesFocus(origin)) return;
   }
-  document.getElementById("contenuto")?.focus({ preventScroll: true });
+  const main =
+    document.getElementById("contenuto") ??
+    document.querySelector<HTMLElement>('main[tabindex="-1"]');
+  if (main && takesFocus(main, { preventScroll: true })) return;
+  const controls = [
+    ...document.querySelectorAll<HTMLElement>(`main :is(${CONTROLS})`),
+    ...document.querySelectorAll<HTMLElement>(CONTROLS),
+  ];
+  for (const control of controls) {
+    if (control.closest(".zona-toast")) continue;
+    if (takesFocus(control, { preventScroll: true })) return;
+  }
 }
 
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -250,6 +273,20 @@ function ToastView({
     };
   }, [start, hold, release]);
 
+  // A toast that leaves with the keyboard focus on it (replaced by another,
+  // hidden by the page) gives it back before its button is gone. Not after a
+  // tap or a click: that would reopen the keyboard of a phone.
+  const box = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const node = box.current;
+    return () => {
+      const active = document.activeElement;
+      if (node?.contains(active) && active?.matches(":focus-visible")) {
+        restoreFocus(originRef.current);
+      }
+    };
+  }, [originRef]);
+
   const actionLabel = toast.action
     ? toast.action.label
     : toast.onUndo
@@ -270,6 +307,7 @@ function ToastView({
 
   return (
     <div
+      ref={box}
       className={cx("toast", toast.withoutNav && "toast--senza-nav")}
       onMouseEnter={() => hold("mouse")}
       onMouseLeave={() => release("mouse")}

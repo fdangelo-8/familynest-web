@@ -152,7 +152,9 @@ export const visibleText = (page: Page, text: string) =>
 /** Any visible toast or alert with text (the Next route announcer is empty). */
 export const messages = (page: Page) =>
   page
-    .locator('[role="status"], [role="alert"], [data-testid="toast"]')
+    .locator(
+      '[role="status"], [role="alert"], .zona-toast[role="status"][aria-live="polite"] [data-testid="toast"]',
+    )
     .filter({ hasText: /\S/ })
     .filter({ visible: true });
 
