@@ -79,7 +79,7 @@ for (let run = 0; run < 200; run++) {
           }),
       );
       await page.waitForLoadState("networkidle");
-      if (hard > 0 || n > 3) {
+      if (hard > 0 || n !== 2) {
         await Promise.race([
           Promise.all(bodies),
           new Promise((done) => setTimeout(done, 3000)),
