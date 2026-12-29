@@ -93,12 +93,14 @@ export async function openDrawn(
   baseURL: string | undefined,
   nest: CasaNest,
   path: string,
+  options: { pause?: boolean } = {},
 ) {
   await open(page, baseURL, nest, {
     who: "Marco",
     path,
     lens: "nest",
     now: DRAWN_NOW,
+    ...options,
   });
 }
 
@@ -106,7 +108,10 @@ export async function openDrawn(
 export async function chooseDay(page: Page, n: number) {
   const grid = page.locator(".griglia-mese");
   await waitHydrated(page.getByRole("group", { name: "Chi vedi" }));
-  const cell = grid.getByRole("button", { name: new RegExp(`^${n}, `) });
+  // The grid also shows 26 October: the name of the cell says the month.
+  const cell = grid.getByRole("button", {
+    name: new RegExp(`^${n}, \\S+ ${n} novembre`),
+  });
   await cell.click();
   await expect(cell).toHaveAttribute("aria-pressed", "true");
   await expect(

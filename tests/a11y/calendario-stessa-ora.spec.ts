@@ -86,7 +86,10 @@ for (const scheme of ["light", "dark"] as const) {
     }) => {
       await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
       const month = view === "mese";
-      await openDrawn(page, baseURL, drawn, month ? MONTH_PATH : WEEK_PATH);
+      // The clock is not stopped: axe waits on timers.
+      await openDrawn(page, baseURL, drawn, month ? MONTH_PATH : WEEK_PATH, {
+        pause: false,
+      });
       if (month) await chooseDay(page, 19);
       else {
         await expect(
