@@ -355,7 +355,8 @@ test("alla stessa ora (#1190): ogni blocco affiancato in conflitto ha il suo fil
   await openGallery(page);
   await expect(page.locator(".sovrapposti--settimana")).toHaveCount(0);
   const parts = page.locator(".blocco-orario--affiancato");
-  await expect(parts).toHaveCount(2);
+  // Two side by side, and the one in view next to «altri 2» (#1200).
+  await expect(parts).toHaveCount(3);
   for (const part of await parts.all()) {
     await expect(part).toHaveClass(/blocco-orario--stessa-ora/);
     // the edge first (1.5 px), then the bar of the person inside it
