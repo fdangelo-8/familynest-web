@@ -166,7 +166,7 @@ test.describe("il foglio «Condividi»", () => {
     });
   });
 
-  test("CA-7:«Senza occasione» accende il link della più vicina (Natale), e la riga lo dice", async ({
+  test("CA-7: «Senza occasione» accende il link della più vicina (Natale), e la riga lo dice", async ({
     page,
     baseURL,
   }) => {
