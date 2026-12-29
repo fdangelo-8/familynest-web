@@ -279,6 +279,8 @@ export type Placed =
       from: number;
       count: number;
       dayKey: string;
+      /** One of the hidden blocks is in conflict (`sameTimeAs`) */
+      same: boolean;
     };
 
 function effectiveEnd(item: CalItem): number {
@@ -302,7 +304,8 @@ function sameOccurrence(a: CalItem, b: CalItem): boolean {
 /**
  * The block of the same column (one person, one day) that this one is in
  * conflict with, or null: real times that cross, never «Tutto il giorno».
- * «Occupato» counts like any other block.
+ * «Occupato» counts like any other block. The other one must be in conflict for
+ * the database too (#1194: the author of an event without people does not).
  */
 export function sameTimeAs(
   item: CalItem,
@@ -313,6 +316,7 @@ export function sameTimeAs(
     items.find(
       (other) =>
         other !== item &&
+        other.flagged &&
         !other.allDay &&
         // The database has not seen it yet: it is in no «Alla stessa ora».
         other.pendingId === undefined &&
@@ -347,10 +351,12 @@ export function layoutColumn(
     const n = Math.min(ends.length, slots);
     const visible = ends.length > slots ? slots - 1 : ends.length;
     let hidden = 0;
+    let hiddenSame = false;
     cluster.forEach((item, index) => {
       const lane = lanes[index] ?? 0;
       if (lane >= visible) {
         hidden += 1;
+        hiddenSame ||= sameTimeAs(item, items) !== null;
         return;
       }
       // Looked for in the whole column: a trip can sit far from its real time.
@@ -367,6 +373,7 @@ export function layoutColumn(
         from,
         count: hidden,
         dayKey,
+        same: hiddenSame,
       });
     }
     cluster = [];

@@ -29,12 +29,13 @@ export function balloonDetail(
   same: CalItem | null,
 ): string {
   const params = { day: formatDayNumber(day.start), time: item.range };
-  return same
-    ? t(it.detailSameTime, {
-        ...params,
-        title: same.open?.title ?? same.title,
-      })
-    : t(it.detail, params);
+  if (!same) return t(it.detail, params);
+  // A private one never gets the title of another event next to it.
+  if (item.kind === "busy") return t(it.detailSameTimeOther, params);
+  return t(it.detailSameTime, {
+    ...params,
+    title: same.open?.title ?? same.title,
+  });
 }
 
 /**
@@ -66,7 +67,13 @@ export function ColumnBlocks({
                 "blocco-orario__altri col-1 largo-1",
                 placeClasses(placed.from, placed.from + 4),
                 part,
+                placed.same && "blocco-orario__altri--stessa-ora",
               )}
+              aria-label={
+                placed.same
+                  ? t(it.othersSameTime, { n: placed.count })
+                  : undefined
+              }
             >
               {t(it.others, { n: placed.count })}
             </Link>
@@ -91,7 +98,7 @@ export function ColumnBlocks({
             <span className="blocco-orario__ora">{item.time}</span>{" "}
             <span className="blocco-orario__titolo">{item.title}</span>
           </span>
-        ) : item.kind === "busy" ? (
+        ) : item.kind === "busy" && !narrow ? (
           <>
             <span className="blocco-orario__titolo">{item.title}</span>
             <span className="blocco-orario__ora">{item.range}</span>
@@ -117,7 +124,7 @@ export function ColumnBlocks({
           </>
         );
         if (!item.open) {
-          return (
+          const still = (
             <div
               key={item.key}
               className={classes}
@@ -130,6 +137,20 @@ export function ColumnBlocks({
                 {same ? `${item.name}, ${it.sameTimeOther}` : item.name}
               </VisuallyHidden>
             </div>
+          );
+          // Cut off in half a column: the balloon says the rest (mouse only,
+          // there is nothing to open so it takes no focus).
+          return item.kind === "busy" && narrow ? (
+            <Tooltip
+              key={item.key}
+              variant="impegno"
+              label={item.title}
+              detail={balloonDetail(item, day, same)}
+            >
+              {still}
+            </Tooltip>
+          ) : (
+            still
           );
         }
         // The name follows the order of what is written (voice commands); in
