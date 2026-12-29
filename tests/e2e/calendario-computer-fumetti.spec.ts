@@ -84,7 +84,98 @@ async function expectAttached(page: Page, target: Locator) {
     .toBeLessThanOrEqual(1);
 }
 
-test("#1200 CA-6, CA-7, CA-8, CA-13, CA-15 e CA-16: il fumetto delle corsie", async ({
+/** The left edge of the balloon is the one of the element (there is room). */
+async function expectAligned(page: Page, target: Locator) {
+  await expect
+    .poll(async () => {
+      const balloon = await page.getByRole("tooltip").boundingBox();
+      const element = await target.boundingBox();
+      if (!balloon || !element) return Infinity;
+      return Math.abs(balloon.x - element.x);
+    })
+    .toBeLessThanOrEqual(1);
+}
+
+/** A timed block of Thursday in the week with the hours, found by its title. */
+const weekBlock = (page: Page, title: string) =>
+  grid(page)
+    .getByTestId(`colonna-${day(10)}`)
+    .locator("a[data-blocco]")
+    .filter({
+      has: page.locator(".blocco-orario__titolo", { hasText: title }),
+    });
+
+test("#1200 CA-14: senza posto sotto il fumetto torna sopra il blocco, fuori dal pannello", async ({
+  page,
+  baseURL,
+}) => {
+  test.setTimeout(120_000);
+  await withNest(MEMBERS, async (nest) => {
+    await seed(nest);
+    await openComputer(page, baseURL, nest, { lens: "io", width: 1440 });
+    const balloon = page.getByRole("tooltip");
+    const block = weekBlock(page, "Commercialista");
+    await block.hover();
+    await expect(balloon).toBeVisible();
+    await block.click();
+    await expect(panel(page)).toBeVisible();
+    await expect(balloon).toHaveCount(0);
+
+    // The block goes to the foot of the hours, at the foot of the window.
+    await page.mouse.move(0, 0);
+    await block.evaluate((node) => node.scrollIntoView({ block: "end" }));
+    await block.hover();
+    await expect(balloon).toBeVisible();
+    await expect
+      .poll(async () => {
+        const box = (await balloon.boundingBox())!;
+        const element = (await block.boundingBox())!;
+        const gap = await page.evaluate(() =>
+          parseFloat(
+            getComputedStyle(document.documentElement).getPropertyValue(
+              "--space-1",
+            ),
+          ),
+        );
+        return Math.abs(element.y - gap - (box.y + box.height));
+      })
+      .toBeLessThanOrEqual(1);
+    const box = (await balloon.boundingBox())!;
+    const aside = (await panel(page).boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(aside.x + 1);
+  });
+});
+
+test("#1200 CA-16 nella settimana: cambiando la finestra il fumetto segue il blocco", async ({
+  page,
+  baseURL,
+}) => {
+  test.setTimeout(120_000);
+  await withNest(MEMBERS, async (nest) => {
+    await seed(nest);
+    await openComputer(page, baseURL, nest, { lens: "io", width: 1440 });
+    const block = weekBlock(page, "Commercialista");
+    await focusByKeyboard(page, block);
+    await expect(page.getByRole("tooltip")).toContainText("Commercialista");
+    await expectAttached(page, block);
+    await expectAligned(page, block);
+    const wide = (await block.boundingBox())!;
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    // The block really moved: a balloon left where it was would not pass.
+    await expect
+      .poll(async () => Math.abs((await block.boundingBox())!.x - wide.x))
+      .toBeGreaterThan(2);
+    await expectAttached(page, block);
+    await expectAligned(page, block);
+
+    await page.setViewportSize({ width: 1440, height: 800 });
+    await expectAttached(page, block);
+    await expectAligned(page, block);
+  });
+});
+
+test("#1200 CA-6,CA-7, CA-8, CA-13, CA-15 e CA-16: il fumetto delle corsie", async ({
   page,
   baseURL,
 }) => {
