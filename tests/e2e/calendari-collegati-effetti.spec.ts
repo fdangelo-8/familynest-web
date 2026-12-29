@@ -170,6 +170,9 @@ test.describe("etichetta della fonte", () => {
       await expect(next.first()).toBeVisible();
       await expect(next.first()).toContainText("Google");
 
+      // Leave the app before dropping the session: a page left open can notice
+      // it is gone, go to /accesso and interrupt the next `goto` (#1195).
+      await page.goto("about:blank");
       await page.context().clearCookies();
       await u.rita.signInContext(page.context(), baseURL as string);
       const seen = watchSourceAnswers(page);
@@ -207,6 +210,7 @@ test.describe("etichetta della fonte nella ricerca", () => {
       await expect(rowsOf(page, "event").first()).toContainText(VISITA);
       await expect(rowsOf(page, "event").first()).toContainText("Google");
 
+      await page.goto("about:blank");
       await page.context().clearCookies();
       await u.rita.signInContext(page.context(), baseURL as string);
       const seen = watchSourceAnswers(page);

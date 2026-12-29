@@ -207,6 +207,9 @@ test("percorso completo: accesso, onboarding, invito, Nest, uscita e cancellazio
     ]);
 
     // Marco enters with the link (on the same device, after Ilaria's session).
+    // Every change of session leaves the app first: a page left open can notice
+    // the session is gone, go to /accesso and interrupt the next `goto` (#1195).
+    await page.goto("about:blank");
     await page.context().clearCookies();
     await marco.signInContext(page.context(), origin);
     await joinWithLink(page, link);
@@ -260,6 +263,7 @@ test("percorso completo: accesso, onboarding, invito, Nest, uscita e cancellazio
     await expect(page).toHaveURL(/\/onboarding/);
 
     // Ilaria, now alone, deletes the account and the Nest goes with it.
+    await page.goto("about:blank");
     await page.context().clearCookies();
     await ilaria.signInContext(page.context(), origin);
     await openProfile(page);
@@ -297,6 +301,7 @@ test("percorso dell'invitato: entra col link e cancella il suo account, il Nest 
     const nest = await ilaria.client.from("households").select("id").single();
     const householdId = nest.data!.id as string;
 
+    await page.goto("about:blank");
     await page.context().clearCookies();
     await marco.signInContext(page.context(), origin);
     await joinWithLink(page, link);
