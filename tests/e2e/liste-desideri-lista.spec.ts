@@ -607,6 +607,10 @@ test.describe("computer e stati", () => {
           page.getByRole("button", { name: "Aggiungi un'idea per Mia" }),
         ).toBeVisible();
         await expect(page.locator(".colonne-desideri")).toHaveCount(1);
+        // The error is gone: the focus goes to the ideas.
+        await expect(
+          page.getByRole("heading", { name: "Idee regalo" }),
+        ).toBeFocused();
       } finally {
         await page.unrouteAll({ behavior: "ignoreErrors" });
       }
