@@ -135,8 +135,10 @@ export function AccountView({
       return;
     }
     if (next) {
+      // One refresh only, after the synchronisation: a second one asked while
+      // the first is still arriving can make Next load the whole page again,
+      // and the chosen calendar is lost (#1207).
       void requestSync(account.id).then(refresh);
-      refresh();
       return;
     }
     showToast({

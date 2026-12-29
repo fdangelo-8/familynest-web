@@ -57,6 +57,11 @@ export type FullEvent = {
   pickupUndecided?: boolean;
   allDay?: boolean;
   /**
+   * Set only on an event that still waits on the phone for the network
+   * (`pending-events.ts`, #1199): it has no detail to open.
+   */
+  pendingId?: string;
+  /**
    * «Google», «Outlook»: where the event was imported from, said by the
    * database only to its author (null for everybody else, even on a «Tutto il
    * Nest» event). It is the label of the source (#34, §13).
@@ -333,6 +338,10 @@ export async function listEventOverlaps(
   from: Instant,
   to: Instant,
   client?: SupabaseClient<Database>,
+  options?: {
+    /** The HTTP status of a failed reading (0: no answer, the network) */
+    onStatus?: (status: number) => void;
+  },
 ): Promise<ListOverlapsResult> {
   const fromDate = new Date(from);
   const toDate = new Date(to);
@@ -346,13 +355,17 @@ export async function listEventOverlaps(
   let rows: unknown;
   try {
     const supabase = client ?? createBrowserClient();
-    const { data, error } = await supabase.rpc("list_event_overlaps", {
+    const { data, error, status } = await supabase.rpc("list_event_overlaps", {
       p_from: fromDate.toISOString(),
       p_to: toDate.toISOString(),
     });
-    if (error || !Array.isArray(data)) return { ok: false };
+    if (error || !Array.isArray(data)) {
+      options?.onStatus?.(status);
+      return { ok: false };
+    }
     rows = data;
   } catch {
+    options?.onStatus?.(0);
     return { ok: false };
   }
   const overlaps: EventOverlap[] = [];

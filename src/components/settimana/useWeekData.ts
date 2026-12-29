@@ -15,6 +15,7 @@ import {
   listEventOverlaps,
   type EventOverlap,
 } from "@/lib/household-events";
+import { useEntryWithPending } from "@/lib/pending-events";
 import { createClient } from "@/lib/supabase/client";
 import type { Database } from "@/types/database";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -36,6 +37,8 @@ export type WeekData = {
   roster: Roster | null;
   /** The last reading of this week did not succeed */
   failed: boolean;
+  /** It did not for want of an answer: the network, not the server */
+  noAnswer: boolean;
   /** «Riprova» is running */
   retrying: boolean;
   retry: () => void;
@@ -78,7 +81,9 @@ export function useWeekData(
   { days = 7, rides = false }: { days?: number; rides?: boolean } = {},
 ): WeekData {
   const [entries, setEntries] = useState<Record<string, WeekEntry>>({});
-  const [failures, setFailures] = useState<Record<string, boolean>>({});
+  const [failures, setFailures] = useState<
+    Record<string, "network" | "server" | false>
+  >({});
   const [roster, setRoster] = useState<Roster | null>(null);
   const [retrying, setRetrying] = useState(false);
 
@@ -110,14 +115,18 @@ export function useWeekData(
       let overlaps: EventOverlap[] | null = null;
       let nextRoster: Roster | null = null;
       let nextRides: Ride[] = [];
+      let answered = true;
+      const onStatus = (status: number) => {
+        if (status === 0) answered = false;
+      };
       try {
         clientRef.current ??= createClient();
         const client = clientRef.current;
         const from = startOfDay(key);
         const to = startOfDay(addDaysToDayKey(key, days));
         const [result, overlapResult, members, rideRows] = await Promise.all([
-          listCalendarEvents(from, to, client),
-          listEventOverlaps(from, to, client),
+          listCalendarEvents(from, to, client, { onStatus }),
+          listEventOverlaps(from, to, client, { onStatus }),
           rosterRef.current
             ? Promise.resolve(rosterRef.current)
             : readRoster(client),
@@ -137,7 +146,8 @@ export function useWeekData(
       // A newer reading of the same week wins.
       if (sequence.current[key] !== mine) return;
       if (events === null || overlaps === null || nextRoster === null) {
-        setFailures((current) => ({ ...current, [key]: true }));
+        const kind = answered && navigator.onLine ? "server" : "network";
+        setFailures((current) => ({ ...current, [key]: kind }));
         return;
       }
       rosterRef.current = nextRoster;
@@ -181,10 +191,19 @@ export function useWeekData(
     void read(currentKey.current, true).finally(() => setRetrying(false));
   }, [read]);
 
+  // With what waits on the phone for the network (#1199).
+  const entry = useEntryWithPending(
+    entries[weekKey],
+    weekKey,
+    days,
+    roster?.members,
+  );
+
   return {
-    entry: entries[weekKey],
+    entry,
     roster,
-    failed: failures[weekKey] === true,
+    failed: !!failures[weekKey],
+    noAnswer: failures[weekKey] === "network",
     retrying,
     retry,
   };

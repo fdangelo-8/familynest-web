@@ -475,6 +475,105 @@ test.describe("con un utente usa e getta", () => {
     await expect(opener).toBeFocused();
   });
 
+  /**
+   * «Idee regalo» has the focus, on screen, with the ring of the design system
+   * (`:focus-visible`: --border-fuoco, --color-fuoco, --space-half).
+   */
+  async function ideasHaveTheRing(page: Page) {
+    const heading = page.getByRole("heading", { name: "Idee regalo" });
+    await expect(heading).toBeFocused();
+    await expect(heading).toBeInViewport({ ratio: 1 });
+    const ring = await heading.evaluate((el) => {
+      const probe = document.createElement("div");
+      probe.style.cssText =
+        "outline: var(--border-fuoco) solid var(--color-fuoco);" +
+        "outline-offset: var(--space-half)";
+      document.body.append(probe);
+      const pick = (s: CSSStyleDeclaration) => ({
+        style: s.outlineStyle,
+        width: s.outlineWidth,
+        color: s.outlineColor,
+        offset: s.outlineOffset,
+      });
+      const result = {
+        focusVisible: el.matches(":focus-visible"),
+        actual: pick(getComputedStyle(el)),
+        expected: pick(getComputedStyle(probe)),
+      };
+      probe.remove();
+      return result;
+    });
+    expect(ring.focusVisible).toBe(true);
+    expect(ring.actual).toEqual(ring.expected);
+  }
+
+  test("#1205 tastiera: chiuso «Condividi» a link spento senza idee, l'anello è su «Idee regalo»", async ({
+    page,
+  }, info) => {
+    // A link is made on a list with ideas: they are removed afterwards.
+    const nest = await parents(page, { share: "attivo" });
+    const removed = await nest.user.admin
+      .from("wishlist_items")
+      .delete()
+      .eq("household_id", nest.householdId);
+    expect(removed.error).toBeNull();
+    await page.reload();
+    await expect(
+      page.getByRole("heading", { name: "Ancora nessuna idea" }).first(),
+    ).toBeVisible();
+    await tabTo(page, shareButton(page));
+    await page.keyboard.press("Enter");
+    const sheet = shareSheet(page);
+    const linkSwitch = sheet.getByRole("switch", {
+      name: "Link acceso",
+      exact: true,
+    });
+    await expect(linkSwitch).toHaveAttribute("aria-checked", "true");
+    await waitForAnimationsToEnd(page);
+    await linkSwitch.focus();
+    await page.keyboard.press("Space");
+    await expect(linkSwitch).toHaveAttribute("aria-checked", "false");
+    // The switch turns at once, but the sheet stays locked until the write
+    // ends: the toast says it has.
+    await expect(page.getByText("Link spento.")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(sheet).toBeHidden();
+    await expect(shareButton(page)).toHaveCount(0);
+    await waitForAnimationsToEnd(page);
+    await ideasHaveTheRing(page);
+    await page.screenshot({ path: info.outputPath("fuoco-condividi.png") });
+    await axe(page);
+    await page.emulateMedia({ colorScheme: "dark" });
+    await ideasHaveTheRing(page);
+    await page.screenshot({
+      path: info.outputPath("fuoco-condividi-scuro.png"),
+    });
+    await axe(page);
+  });
+
+  test("#1205 tastiera: dopo «Riprova» l'anello è su «Idee regalo»", async ({
+    page,
+  }, info) => {
+    const nest = await wishNest(page, { login: true });
+    user = nest.user;
+    await answerListReads(page, "error");
+    const retry = page.getByRole("button", { name: "Riprova" });
+    await expect(async () => {
+      await page.goto(`/figli/${nest.childId}/lista-desideri`);
+      await expect(retry).toBeVisible({ timeout: 15_000 });
+    }).toPass({ timeout: 60_000 });
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+    await tabTo(page, retry);
+    await page.keyboard.press("Enter");
+    await expect(
+      page.getByRole("button", { name: /^Aggiungi un'idea per / }),
+    ).toBeVisible();
+    await waitForAnimationsToEnd(page);
+    await ideasHaveTheRing(page);
+    await page.screenshot({ path: info.outputPath("fuoco-riprova.png") });
+    await axe(page);
+  });
+
   test("aree di tocco a 390 px: lista", async ({ page }, info) => {
     test.skip(info.project.name !== "mobile", "solo su mobile");
     await parents(page, { share: "attivo" });

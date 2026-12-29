@@ -14,6 +14,7 @@ import {
   listEventOverlaps,
   type EventOverlap,
 } from "@/lib/household-events";
+import { useEntryWithPending } from "@/lib/pending-events";
 import { createClient } from "@/lib/supabase/client";
 import type { Database } from "@/types/database";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -33,6 +34,8 @@ export type DayData = {
   roster: Roster | null;
   /** The last reading of this day did not succeed */
   failed: boolean;
+  /** It did not for want of an answer: the network, not the server */
+  noAnswer: boolean;
   /** «Riprova» is running */
   retrying: boolean;
   retry: () => void;
@@ -48,7 +51,9 @@ export type DayData = {
  */
 export function useDayData(dayKey: string): DayData {
   const [entries, setEntries] = useState<Record<string, DayEntry>>({});
-  const [failures, setFailures] = useState<Record<string, boolean>>({});
+  const [failures, setFailures] = useState<
+    Record<string, "network" | "server" | false>
+  >({});
   const [roster, setRoster] = useState<Roster | null>(null);
   const [retrying, setRetrying] = useState(false);
 
@@ -79,14 +84,21 @@ export function useDayData(dayKey: string): DayData {
       let events: KeyedEvent[] | null = null;
       let overlaps: EventOverlap[] | null = null;
       let nextRoster: Roster | null = null;
+      let answered = true;
+      const onStatus = (status: number) => {
+        if (status === 0) answered = false;
+      };
       try {
         clientRef.current ??= createClient();
         const client = clientRef.current;
         const from = startOfDay(key);
         const to = startOfDay(addDaysToDayKey(key, 1));
         const [result, overlapResult, members] = await Promise.all([
-          listCalendarEvents(from, to, client, { keepLocation: true }),
-          listEventOverlaps(from, to, client),
+          listCalendarEvents(from, to, client, {
+            keepLocation: true,
+            onStatus,
+          }),
+          listEventOverlaps(from, to, client, { onStatus }),
           rosterRef.current
             ? Promise.resolve(rosterRef.current)
             : readRoster(client),
@@ -102,7 +114,8 @@ export function useDayData(dayKey: string): DayData {
       // A newer reading of the same day wins.
       if (sequence.current[key] !== mine) return;
       if (events === null || overlaps === null || nextRoster === null) {
-        setFailures((current) => ({ ...current, [key]: true }));
+        const kind = answered && navigator.onLine ? "server" : "network";
+        setFailures((current) => ({ ...current, [key]: kind }));
         return;
       }
       rosterRef.current = nextRoster;
@@ -145,10 +158,19 @@ export function useDayData(dayKey: string): DayData {
     void read(currentKey.current, true).finally(() => setRetrying(false));
   }, [read]);
 
+  // With what waits on the phone for the network (#1199).
+  const entry = useEntryWithPending(
+    entries[dayKey],
+    dayKey,
+    1,
+    roster?.members,
+  );
+
   return {
-    entry: entries[dayKey],
+    entry,
     roster,
-    failed: failures[dayKey] === true,
+    failed: !!failures[dayKey],
+    noAnswer: failures[dayKey] === "network",
     retrying,
     retry,
   };

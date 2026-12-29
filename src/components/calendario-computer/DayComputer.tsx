@@ -65,18 +65,13 @@ import { memberColorClass } from "@/lib/member-colors";
 import { ColumnBlocks } from "./Blocks";
 import { useBlocks, useContentRem } from "./hooks";
 import { it } from "./messages/it";
-import {
-  panelEntries,
-  personItems,
-  type CalItem,
-  type Openable,
-} from "./model";
+import { panelEntries, personItems, type CalItem } from "./model";
 import { schoolBands } from "./school";
 import { SchoolBand } from "./SchoolBand";
 import { useSchoolData } from "./useSchoolData";
 import { ViewBar, type PeoplePicker } from "./ViewBar";
 import { usePeriodShortcuts } from "./WeekComputer";
-import { HOURS, Together, hoursOfNow } from "./WeekGrid";
+import { AllDayEntry, HOURS, Together, hoursOfNow } from "./WeekGrid";
 
 const PATH = "/calendario/giorno";
 const FACES_REM = 70;
@@ -183,7 +178,10 @@ function DayContent({ nowMs }: { nowMs: number }) {
   const loading = !failed && entry === undefined;
 
   const count = new Set(
-    ordered.flatMap((item) => (item.open ? [item.open.id] : [])),
+    ordered.flatMap((item) => {
+      const id = item.open?.id ?? item.pendingId;
+      return id ? [id] : [];
+    }),
   ).size;
   const nothing =
     !loading && !firstFailed && entry !== undefined && ordered.length === 0;
@@ -390,18 +388,13 @@ function DayContent({ nowMs }: { nowMs: number }) {
             </span>
             {columns.map((column) => (
               <div key={column.person.id} className="giorno-computer__intera">
-                {column.allDay.map((item) =>
-                  item.open ? (
-                    <a
-                      key={item.key}
-                      {...blocks.props(item as CalItem & { open: Openable })}
-                      className="griglia-settimana__intera-voce"
-                      aria-label={item.name}
-                    >
-                      {item.title}
-                    </a>
-                  ) : null,
-                )}
+                {column.allDay.map((item) => (
+                  <AllDayEntry
+                    key={item.key}
+                    item={item}
+                    blockProps={blocks.props}
+                  />
+                ))}
               </div>
             ))}
           </div>
