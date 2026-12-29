@@ -489,8 +489,13 @@ test.describe("righe in attesa (telefono)", () => {
     await expect(block).toHaveCount(1);
     await expect(block).toContainText(TITLE);
     await expect(block).toContainText(WAITING);
-    expect(await columnsOf(page, block)).toEqual(["Tommaso"]);
     await expect(notice(page, WITH_QUEUE)).toBeVisible();
+    // Two people chosen: the day in columns, and the block is in Tommaso's.
+    await chi(page, "Marco").click();
+    await chi(page, "Tommaso").click();
+    await expect(page.getByTestId("testa-colonna")).toHaveCount(2);
+    await expect(block).toContainText(WAITING);
+    await expect.poll(() => columnsOf(page, block)).toEqual(["Tommaso"]);
     await expect(page.getByText(RED)).toHaveCount(0);
 
     // CA-22, after CA-7: address, storages, cookies, console and requests.
@@ -753,7 +758,7 @@ test.describe("righe in attesa (telefono)", () => {
       reads.release();
       const link = page.locator("a.blocco-orario").filter({ hasText: TITLE });
       await expect(link).toHaveCount(1);
-      await expect(link).toHaveAttribute("href", /\/calendario\/[0-9a-f-]{36}/);
+      await expect(link).toHaveAttribute("href", /^\/impegni\/[0-9a-f-]{36}/);
       await expect(dayBlocks(page)).toHaveCount(1);
       await expect(page.getByText(WAITING)).toHaveCount(0);
 
