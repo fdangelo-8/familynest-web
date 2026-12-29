@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { ARRIVAL_TOAST_KEY } from "../../src/lib/arrival-toast";
 import { hasTestUser, signInAs } from "../fixtures/visual-login";
+import { statusMessages } from "../fixtures/status";
 
 // Accessibility of the shared pieces of #623 part 1 (PR #675): the tall-tile
 // example of the gallery and the arrival toast «Nuova password salvata.»,
@@ -102,9 +103,9 @@ test.describe("toast d'arrivo «Nuova password salvata.»", () => {
         }
       }, ARRIVAL_TOAST_KEY);
       await page.goto("/oggi");
-      const toast = page
-        .getByRole("status")
-        .filter({ hasText: "Nuova password salvata." });
+      const toast = statusMessages(page).filter({
+        hasText: "Nuova password salvata.",
+      });
       await expect(toast).toBeVisible();
       // The toast shows once: the key is gone.
       expect(

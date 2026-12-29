@@ -9,6 +9,7 @@ import {
   column,
   type CasaNest,
 } from "../fixtures/casa";
+import { statusMessages } from "../fixtures/status";
 
 // Casa · Da fare, #921: the last choice («Fatto» or «Annulla») always reaches
 // the database, even when the page is left right after it. The writes go
@@ -30,7 +31,7 @@ const tick = (page: Page, title: string) =>
 const untick = (page: Page, title: string) =>
   page.getByRole("checkbox", { name: `Rimetti da fare: ${title}` }).first();
 const toast = (page: Page) =>
-  page.getByRole("status").filter({ hasText: "Fatto:" });
+  statusMessages(page).filter({ hasText: "Fatto:" });
 const undo = (page: Page) =>
   toast(page).getByRole("button", { name: "Annulla" });
 

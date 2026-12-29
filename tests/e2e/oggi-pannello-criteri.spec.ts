@@ -23,6 +23,7 @@ import {
   TOAST_MS,
   type CasaNest,
 } from "../fixtures/oggi";
+import { statusMessages } from "../fixtures/status";
 
 // Criteria of #1024 (Oggi: the panel of an event) that `oggi-pannello.spec.ts`
 // does not cover, or covers only in part. CA-27 is now CA-20 – CA-24 of #1072:
@@ -486,7 +487,7 @@ test.describe("computer", () => {
     await sheet.getByLabel("Titolo").fill("Nuoto di Sofia");
     await sheet.getByRole("button", { name: "Salva" }).click();
     await expect(
-      page.getByRole("status").filter({ hasText: "Modifiche salvate" }),
+      statusMessages(page).filter({ hasText: "Modifiche salvate" }),
     ).toBeVisible();
     await expect(
       sec(page, "La giornata").getByRole("link", { name: /Nuoto di Sofia/ }),
@@ -530,9 +531,9 @@ test.describe("computer", () => {
     await remove();
     expect(path(page)).toBe("/oggi");
     await expect(row(page, "Palestra")).toHaveCount(0);
-    const message = page
-      .getByRole("status")
-      .filter({ hasText: "Eliminato: Palestra." });
+    const message = statusMessages(page).filter({
+      hasText: "Eliminato: Palestra.",
+    });
     await expect(message).toBeVisible();
     await expect(page.locator(":focus")).toBeVisible();
     expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe(
@@ -588,7 +589,7 @@ test.describe("computer", () => {
         .click();
       await sheet.getByRole("button", { name: "Fatto" }).click();
       await expect(
-        page.getByRole("status").filter({ hasText: "Modifiche salvate" }),
+        statusMessages(page).filter({ hasText: "Modifiche salvate" }),
       ).toBeVisible();
       await page.clock.runFor(1000);
       await expect(sheet).toHaveCount(0);

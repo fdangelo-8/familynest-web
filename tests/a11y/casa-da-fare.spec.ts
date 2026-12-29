@@ -17,6 +17,7 @@ import {
 } from "../fixtures/casa";
 import { waitForAnimationsToEnd } from "../fixtures/animations";
 import { waitHydrated } from "../fixtures/esplora";
+import { statusMessages } from "../fixtures/status";
 
 // Casa · Da fare (#23, rifatta da #541): axe in every state, one h1 and the
 // order of the headings, names read by screen readers, touch areas (mobile),
@@ -42,7 +43,7 @@ const rowOf = (page: Page, title: string) =>
     .filter({ has: page.locator(".riga-lista__titolo", { hasText: title }) })
     .first();
 const toast = (page: Page) =>
-  page.getByRole("status").filter({ hasText: "Fatto:" });
+  statusMessages(page).filter({ hasText: "Fatto:" });
 const live = (page: Page) => page.getByTestId("spesa-annuncio");
 const tick = (page: Page, title: string) =>
   page.getByRole("checkbox", { name: `Segna come fatto: ${title}` }).first();
@@ -219,7 +220,7 @@ test.describe("axe", () => {
     await page.context().setOffline(true);
     await tick(page, FIRMARE).click();
     await expect(
-      page.getByRole("status").filter({ hasText: "Sei senza rete." }),
+      statusMessages(page).filter({ hasText: "Sei senza rete." }),
     ).toBeVisible();
     expect(await seriousViolations(page)).toEqual([]);
     await page.context().setOffline(false);

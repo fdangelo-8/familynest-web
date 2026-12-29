@@ -164,7 +164,7 @@ export function NewPasswordScreen({
   }
 
   return (
-    <main>
+    <main tabIndex={-1}>
       <AccessFrame phrase={ALMOST_PHRASE} back={<CloseForm />}>
         <form
           method="post"

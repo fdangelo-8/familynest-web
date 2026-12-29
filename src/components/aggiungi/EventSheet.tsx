@@ -426,11 +426,13 @@ export function EventSheet({
         duration: 6000,
         onUndo: () => {
           void (async () => {
-            if (await deleteNewEvent(supabase, created.id)) {
-              notifyEventsChanged();
-            } else {
-              showToast({ text: text.undoFailed, icon: null });
-            }
+            const undone = await deleteNewEvent(supabase, created.id);
+            if (undone) notifyEventsChanged();
+            showToast(
+              undone
+                ? { text: text.undone, icon: null, duration: 3000 }
+                : { text: text.undoFailed, icon: null },
+            );
           })();
         },
       });

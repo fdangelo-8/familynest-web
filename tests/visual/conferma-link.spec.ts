@@ -14,6 +14,7 @@ import {
   signIn,
   waitBusyButton,
 } from "./invito-ingresso-helpers";
+import { statusMessages } from "../fixtures/status";
 
 // Link of the confirmation mail (#419), one screenshot per state of the
 // graphic specification, at 390 and 1280 px (the two projects):
@@ -89,7 +90,7 @@ test.describe("conferma del link · «Conferma il tuo indirizzo»", () => {
   test("sessione già aperta, mail lunga", async ({ page, baseURL }) => {
     await signIn(page, baseURL, await caseVisitor("mockup"));
     await openConfirm(page);
-    await expect(page.getByRole("status")).toBeVisible();
+    await expect(statusMessages(page)).toBeVisible();
     await settle(page);
     await fixAccountMail(page, LONG_MAIL);
     await shot(page, "conferma-sessione-aperta-mail-lunga.png");

@@ -1012,7 +1012,7 @@ function OfflineNoticeView() {
         Vedi le cose aggiornate alle 19:05; le modifiche partiranno appena torna
         la connessione.
       </Alert>
-      <main className={styles.pagina}>
+      <main tabIndex={-1} className={styles.pagina}>
         <h1 className="t-titolo-pagina">Design system</h1>
         <div data-testid="base-avviso-offline-contenuto">
           {Array.from({ length: 150 }, (_, i) => (
@@ -2101,14 +2101,14 @@ export function Gallery() {
   // other examples of the gallery have their own (#862)
   if (barActions) {
     return (
-      <main className={styles.pagina}>
+      <main tabIndex={-1} className={styles.pagina}>
         <h1 className="t-titolo-pagina">Design system</h1>
         <BarActionsSection />
       </main>
     );
   }
   return (
-    <main className={styles.pagina}>
+    <main tabIndex={-1} className={styles.pagina}>
       <h1 className="t-titolo-pagina">Design system</h1>
       <TypographySection />
       <ThemeSection />
@@ -3830,6 +3830,26 @@ function OverlaysSection() {
             </Button>
             <span className={styles.contatore} data-testid="toast-annullato">
               Annullato: {undone}
+            </span>
+          </div>
+        </Example>
+        <Example caption="toast · tastiera">
+          <div className={styles.riga}>
+            <Button
+              variant="secondary"
+              data-testid="toast-mostra-tastiera"
+              onClick={() =>
+                toast.showToast({
+                  text: "Spostato a domani.",
+                  duration: 6000,
+                  onUndo: () => setUndone((n) => n + 1),
+                })
+              }
+            >
+              Mostra toast per Alt+Z
+            </Button>
+            <span className="t-nota t-secondario">
+              Poi premi Alt+Z: il fuoco va su «Annulla».
             </span>
           </div>
         </Example>

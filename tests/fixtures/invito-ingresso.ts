@@ -6,6 +6,7 @@ import {
   type InviteRow,
 } from "./invito";
 import { createThrowawayUser, type ThrowawayUser } from "./throwaway-user";
+import { statusMessages } from "./status";
 
 // Shared by tests/e2e/invito-ingresso.spec.ts and
 // tests/a11y/invito-ingresso.spec.ts (pages /invito and /invito/colore, #16).
@@ -182,7 +183,7 @@ export const alertWith = (page: Page, text: string) =>
   page.getByRole("alert").filter({ hasText: text });
 
 export const statusWith = (page: Page, text: string) =>
-  page.getByRole("status").filter({ hasText: text });
+  statusMessages(page).filter({ hasText: text });
 
 /**
  * Waits until React has taken over the element: before that, a click does
