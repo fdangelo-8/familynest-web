@@ -1,3 +1,4 @@
+import { ClearRecentSearches } from "@/components/accesso/ClearRecentSearches";
 import {
   rootMetadata,
   rootViewport,
@@ -17,6 +18,8 @@ export default function OnboardingRootLayout({
   return (
     <AccountDocument>
       <ArrivalToast withoutNav />
+      {/* No Nest, or removed from it: nothing of a Nest stays here (#691) */}
+      <ClearRecentSearches />
       {children}
     </AccountDocument>
   );

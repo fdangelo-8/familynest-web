@@ -118,6 +118,63 @@ Pezzi condivisi di Oggi A1a (#820 per #534, PR #831), senza pagina nuova: saluto
 - `/fornitore-finto/<fornitore>`: pagina di consenso del fornitore finto per i test; dove il fornitore finto è spento (in produzione) risponde 404.
 - `/desideri` senza codice: 404 (#33).
 
+## Dati sul telefono (F7b #691)
+
+Un solo database IndexedDB dell'origine, `familynest-device` (nome scritto a mano, versione 1), con gli archivi `snapshot` (una voce, chiave `today`) e `queue` (chiave `id`). Niente in `caches`, cache HTTP, cookie, `localStorage` o `sessionStorage`; niente token.
+
+- `canKeepLocalCopy()` (`src/lib/device-data.ts`): app installata **e** senza il cookie `fn-telefono-condiviso`. `markSharedDevice(on)` scrive quel cookie (lo stesso della pagina di accesso, #553) e, acceso, cancella il database.
+- `clearDeviceData()`: cancella il database, le ricerche recenti, il testo passato ad Aggiungi e gli altri dati locali. La chiamano tutte le uscite, `/accesso`, il primo avvio (persona senza Nest), l'accettazione di un invito e, dal client Supabase del browser (`src/lib/supabase/session-guard.ts`), ogni **lettura** (`GET` o RPC `list_*`, `get_*`, `search_*`) che risponde 401, `PGRST301` o `42501`. Una scrittura rifiutata non cancella.
+- Copia di Oggi (`src/lib/today-snapshot.ts`): `saveTodaySnapshot`, `readTodaySnapshot({ householdId, meId })`, `clearTodaySnapshot`. Oggi nessuna pagina la scrive ancora: cosa mettere dentro e come mostrarla è di A1.
+- Coda (`src/lib/offline-queue.ts`): `enqueue`, `listPending` (solo le voci di chi è entrato), `cancel`, evento `offline-queue-changed`. «Annulla» a schermo usa `undoQueued` (`offline-send.ts`), che vale anche se la voce è già partita. Al massimo 50 voci, 7 giorni. La invia `DeviceDataWatch` (`src/components/offline/`, nel guscio dell'app), una voce alla volta, con nuovi tentativi a 1, 2, 4… 60 secondi. Restano in coda rete assente, 5xx, 408 e 429. Il solo tipo è `create_event`, da «Nuovo impegno».
+
+### Formato v1 della copia di Oggi
+
+Stabile (lo leggerà anche il widget, #595): un cambio di forma alza `version`. Si scrivono e si rileggono solo questi campi.
+
+```ts
+type TodaySnapshotV1 = {
+  version: 1;
+  savedAt: string; // ISO, istante della lettura
+  expiresAt: string; // ISO, il primo tra mezzanotte di Roma e savedAt + 12 ore
+  dayKey: string; // "2027-11-17", Roma
+  householdId: string;
+  meId: string;
+  people: { id: string; name: string; color: string; initials: string }[];
+  lenses: Record<
+    "io" | "nest",
+    {
+      counts: { events: number; todos: number; shopping: number };
+      dayTitle: string;
+      day: SnapshotRow[];
+      tomorrow: SnapshotRow[];
+      tiles: SnapshotTile[];
+    }
+  >;
+};
+type SnapshotRow = {
+  kind: "event" | "masked" | "together";
+  eventId: string | null; // solo per "event"
+  startsAt: string;
+  endsAt: string;
+  allDay: boolean;
+  title: string;
+  line: string | null;
+  peopleIds: string[];
+};
+type SnapshotTile = {
+  key: "todos" | "shopping" | "deadlines";
+  title: string;
+  size: "expanded" | "count";
+  count: number;
+  rows: {
+    id: string;
+    title: string;
+    line: string | null;
+    peopleIds: string[];
+  }[];
+};
+```
+
 ## Note condivise
 
 - `src/proxy.ts` (Node): rinnova solo i cookie di sessione; non controlla l'accesso e non reindirizza. I controlli stanno nei layout e nelle pagine (`requireNest()`, `requireUser()`).
@@ -188,3 +245,10 @@ Pezzi condivisi di Oggi A1a (#820 per #534, PR #831), senza pagina nuova: saluto
 - Oggi, ritorno della rete (#1167 · PR #1173): al ritorno della rete fa al massimo tre letture (subito, dopo 2 s e 5 s); l'avviso «Non riusciamo ad aggiornare» compare solo se fallisce la terza. Prova: `tests/e2e/oggi-rete-ritorno.spec.ts`.
 - Calendario · Giorno su computer, fascia «Scuola» (#1104 · PR #1153): solo lettura, dalle letture delle chiusure scolastiche con `withTime`; componente `SchoolBand`, classe `.fascia-scuola`. Il test visivo ha segnalato scostamenti di colore (commento NON SUPERATO sulla PR).
 - Primo avvio, passo 3, e «Calendari collegati» (#1152 · PR #1160; #1178 · PR #1179): stessa riga `.riga-collega`. Il pulsante scende sotto il testo sotto 16 rem; la colonna del testo non esce dallo schermo al 200%.
+- Oggi, «Vai al contenuto» (#1174 · PR #1181): un solo `main` in `src/components/oggi/OggiPage.tsx`; il fuoco resta sul `main` mentre arrivano i dati. Prova: `tests/e2e/oggi-main-stabile.spec.ts`.
+- Avvisi nel testo (#1082 · PR #1162): `Alert` con l'icona sulla prima riga e l'azione come link nel testo (`.btn-link`), che va a capo intero. L'area di tocco di 44 px è il `::before` del link, provata con `elementFromPoint` (`tests/e2e/righe-presenza.spec.ts`). Usato da Oggi, Calendari collegati, accesso e design system.
+- Invito ricevuto, riga legale (#1159 · PR #1165): la riga legale sta a 8 px dalla nota (`src/app/components.css`). Prova: `tests/e2e/invito-ingresso.spec.ts`.
+- Calendario, righe al 200% (#1067 · PR #1186): il testo delle righe resta fuori dagli avatar e dall'etichetta al 200%, in `src/app/components.css`.
+- Calendario · Mese e Settimana, contorno «Alla stessa ora» (#1188 · PR #1189): un `role="group"` con nome «Alla stessa ora: <titoli>» quando persone diverse hanno impegni che si sovrappongono. Regole R1–R4 in `docs/specifiche/537-calendario-settimana.md`; modello in `src/components/settimana/model.ts`, vista in `WeekRows.tsx`. Prove: `tests/e2e/calendario-mese-a6.spec.ts`, `tests/e2e/calendario-settimana-regole.spec.ts`, `tests/a11y/calendario-stessa-ora.spec.ts`. Aperto: un impegno «Lo porta» o «Lo riprende» senza persone può mostrare un solo contorno; va in una issue a parte.
+- Prove visive (#1168, #1176 · PR #1185): mail mascherata nelle conferme e nei recuperi, icone del calendario e griglia a 1440 px; riferimenti visivi rigenerati con `update=all` su quattro spec.
+- Test instabili, lotti 4 e 5 (#1182 · PR #1183; #1195 · PR #1196): solo test. Fixture `tests/fixtures/stream-reveal.ts` per le pagine a pezzi (Profilo, Il tuo Nest); attesa del caricamento in Casa · Spesa; utente usa e getta in Esplora; `about:blank` prima dei cookie in `calendari-collegati-effetti` e `percorso-ingresso`; attesa di `data-attesa` in `accesso-password`.
