@@ -148,7 +148,8 @@ for (const scheme of ["light", "dark"] as const) {
   });
 }
 
-// Two hours exactly, a title of 85 characters and another event right after.
+// Two hours exactly, a title of 100 characters (the longest) and another event
+// right after.
 for (const [name, path, lens] of [
   ["settimana", WEEK_PATH, "io"],
   ["giorno per persone", DAY_PATH, "nest"],
@@ -165,7 +166,7 @@ for (const [name, path, lens] of [
       await openCalendar(page, baseURL, nest, path);
       await goOfflineWith(page, nest, [
         {
-          title: `${LONG_TITLE} con la zia Carla`,
+          title: `${LONG_TITLE} con la zia Carla e il cane Bobi`,
           from: "10:00",
           to: "12:00",
         },
