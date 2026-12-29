@@ -4,7 +4,9 @@ import { signInAs } from "../fixtures/auth";
 import {
   addShopping,
   isPhone,
+  resetShopping,
   spesaTitle,
+  svuotaButton,
   test,
   waitSpesaReady,
   watchRealtime,
@@ -167,6 +169,27 @@ test.describe("fuoco dopo l'eliminazione e dopo una spunta (#1175)", () => {
     await expect(page.getByTestId("spesa-vuoto")).toBeVisible();
     await expect(spesaTitle(page)).toBeFocused();
     await page.unrouteAll({ behavior: "ignoreErrors" });
+  });
+
+  test("un altro membro svuota la lista con il fuoco su «Svuota»: va sul titolo", async ({
+    page,
+    baseURL,
+  }) => {
+    await addShopping("A", ["Latte"]);
+    await signInAs(page.context(), baseURL as string, "A");
+    const listens = watchRealtime(page);
+    await page.goto("/casa/spesa");
+    await waitSpesaReady(page);
+    await expect.poll(listens, { timeout: 20_000 }).toBe(true);
+    await svuotaButton(page).focus();
+    await expect(svuotaButton(page)).toBeFocused();
+
+    await resetShopping("A");
+
+    await expect(page.getByTestId("spesa-vuoto")).toBeVisible({
+      timeout: 20_000,
+    });
+    await expect(spesaTitle(page)).toBeFocused();
   });
 
   test("chi si sposta subito dopo una spunta resta dove è andato", async ({
