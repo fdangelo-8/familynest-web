@@ -100,7 +100,8 @@ test("#1190 CA-1 … CA-8: il filo rosso su ogni blocco in conflitto, settimana,
     await seed(nest);
 
     // Week with the hours («Io»): CA-1, CA-2, CA-7.
-    await openComputer(page, baseURL, nest, { lens: "io" });
+    // 1440: at 1280 a week column holds two parts and the third goes in «altri».
+    await openComputer(page, baseURL, nest, { lens: "io", width: 1440 });
     const column = grid(page).getByTestId(`colonna-${day(10)}`);
     const accountant = column.locator("a[data-blocco]", {
       hasText: "Commercialista",
