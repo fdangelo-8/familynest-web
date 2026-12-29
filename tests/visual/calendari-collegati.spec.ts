@@ -15,6 +15,7 @@ import {
   shoot,
   withUser,
 } from "../fixtures/calendari-collegati-visuale";
+import { setAspetto } from "../fixtures/tema";
 
 // «Calendari collegati» (A12, #545; #34 part 1, #35): references of the list,
 // of the page of an account and of the sheets at 390 and 1280 px, one per state
@@ -189,6 +190,8 @@ test.describe("fogli e dialoghi", () => {
         .click();
       await expect(page.getByText("Account personale")).toBeVisible();
       await shoot(page, "calendari-collegati-scollegato.png", false);
+      await setAspetto(page, "scuro");
+      await shoot(page, "calendari-collegati-scollegato-scuro.png", false);
     });
   });
 
