@@ -19,7 +19,7 @@ import { isPhone, openOggi, withOggi } from "./oggi-in-attesa-helpers";
 // #1217 (`ap1-43`): the second line «In attesa di connessione» looks like the
 // second line of a saved row, in Oggi, Settimana and in the list of the chosen
 // day of Mese, and the row keeps its height when the event is sent. Settimana
-// and Mese are measured on the phone: the computer draws blocks there. No
+// is measured on the phone only: the computer draws blocks there. No
 // screenshot here: the references stay in the specs of each page.
 
 test.use({
@@ -73,8 +73,8 @@ for (const scheme of ["light", "dark"] as const) {
       baseURL,
     }) => {
       test.skip(
-        path !== null && !isPhone(page),
-        "da computer la pagina disegna blocchi, non righe",
+        name === "settimana" && !isPhone(page),
+        "da computer la settimana disegna blocchi, non righe",
       );
       await page.emulateMedia({ colorScheme: scheme });
       const body = path === null ? withOggi : withSchool;
@@ -128,7 +128,10 @@ for (const [name, path] of PAGES) {
     page,
     baseURL,
   }) => {
-    test.skip(path !== null && !isPhone(page), "forma del telefono");
+    test.skip(
+      name === "settimana" && !isPhone(page),
+      "da computer la settimana disegna blocchi, non righe",
+    );
     const cdp = await page.context().newCDPSession(page);
     await cdp.send("Page.setFontSizes", { fontSizes: { standard: 32 } });
     const body = path === null ? withOggi : withSchool;
