@@ -118,6 +118,63 @@ Pezzi condivisi di Oggi A1a (#820 per #534, PR #831), senza pagina nuova: saluto
 - `/fornitore-finto/<fornitore>`: pagina di consenso del fornitore finto per i test; dove il fornitore finto è spento (in produzione) risponde 404.
 - `/desideri` senza codice: 404 (#33).
 
+## Dati sul telefono (F7b #691)
+
+Un solo database IndexedDB dell'origine, `familynest-device` (nome scritto a mano, versione 1), con gli archivi `snapshot` (una voce, chiave `today`) e `queue` (chiave `id`). Niente in `caches`, cache HTTP, cookie, `localStorage` o `sessionStorage`; niente token.
+
+- `canKeepLocalCopy()` (`src/lib/device-data.ts`): app installata **e** senza il cookie `fn-telefono-condiviso`. `markSharedDevice(on)` scrive quel cookie (lo stesso della pagina di accesso, #553) e, acceso, cancella il database.
+- `clearDeviceData()`: cancella il database, le ricerche recenti, il testo passato ad Aggiungi e gli altri dati locali. La chiamano tutte le uscite, `/accesso`, il primo avvio (persona senza Nest), l'accettazione di un invito e, dal client Supabase del browser (`src/lib/supabase/session-guard.ts`), ogni **lettura** (`GET` o RPC `list_*`, `get_*`, `search_*`) che risponde 401, `PGRST301` o `42501`. Una scrittura rifiutata non cancella.
+- Copia di Oggi (`src/lib/today-snapshot.ts`): `saveTodaySnapshot`, `readTodaySnapshot({ householdId, meId })`, `clearTodaySnapshot`. Oggi nessuna pagina la scrive ancora: cosa mettere dentro e come mostrarla è di A1.
+- Coda (`src/lib/offline-queue.ts`): `enqueue`, `listPending` (solo le voci di chi è entrato), `cancel`, evento `offline-queue-changed`. «Annulla» a schermo usa `undoQueued` (`offline-send.ts`), che vale anche se la voce è già partita. Al massimo 50 voci, 7 giorni. La invia `DeviceDataWatch` (`src/components/offline/`, nel guscio dell'app), una voce alla volta, con nuovi tentativi a 1, 2, 4… 60 secondi. Restano in coda rete assente, 5xx, 408 e 429. Il solo tipo è `create_event`, da «Nuovo impegno».
+
+### Formato v1 della copia di Oggi
+
+Stabile (lo leggerà anche il widget, #595): un cambio di forma alza `version`. Si scrivono e si rileggono solo questi campi.
+
+```ts
+type TodaySnapshotV1 = {
+  version: 1;
+  savedAt: string; // ISO, istante della lettura
+  expiresAt: string; // ISO, il primo tra mezzanotte di Roma e savedAt + 12 ore
+  dayKey: string; // "2027-11-17", Roma
+  householdId: string;
+  meId: string;
+  people: { id: string; name: string; color: string; initials: string }[];
+  lenses: Record<
+    "io" | "nest",
+    {
+      counts: { events: number; todos: number; shopping: number };
+      dayTitle: string;
+      day: SnapshotRow[];
+      tomorrow: SnapshotRow[];
+      tiles: SnapshotTile[];
+    }
+  >;
+};
+type SnapshotRow = {
+  kind: "event" | "masked" | "together";
+  eventId: string | null; // solo per "event"
+  startsAt: string;
+  endsAt: string;
+  allDay: boolean;
+  title: string;
+  line: string | null;
+  peopleIds: string[];
+};
+type SnapshotTile = {
+  key: "todos" | "shopping" | "deadlines";
+  title: string;
+  size: "expanded" | "count";
+  count: number;
+  rows: {
+    id: string;
+    title: string;
+    line: string | null;
+    peopleIds: string[];
+  }[];
+};
+```
+
 ## Note condivise
 
 - `src/proxy.ts` (Node): rinnova solo i cookie di sessione; non controlla l'accesso e non reindirizza. I controlli stanno nei layout e nelle pagine (`requireNest()`, `requireUser()`).

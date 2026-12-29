@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { CalendarFilterProvider } from "@/components/calendario-filtro/CalendarFilter";
+import { DeviceDataWatch } from "@/components/offline/DeviceDataWatch";
 import { AppearanceSync } from "@/components/ui/AppFrame/AppearanceSync";
 import { BarActionProvider } from "@/components/ui/AppFrame/BarAction";
 import { BottomNav } from "@/components/ui/AppFrame/BottomNav";
@@ -65,6 +66,8 @@ async function AppFrame({
               </CalendarFilterProvider>
               {frame.failed ? null : modal}
               {frame.failed ? null : <NewsSheet />}
+              {/* What the installed app keeps on the phone (#691) */}
+              <DeviceDataWatch />
             </ShortcutsProvider>
           </BarActionProvider>
         </NewsStateProvider>

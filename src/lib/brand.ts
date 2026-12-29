@@ -30,6 +30,16 @@ export const BRAND: Brand = {
   slug: "familynest",
 };
 
+/**
+ * Technical names of the data kept on the phone (#691), written by hand like the
+ * others: changing the database name would leave the old one on the device.
+ */
+export const DEVICE_NAMES = {
+  database: "familynest-device",
+  queueLock: "familynest-offline-queue",
+  sessionLostEvent: "familynest:session-lost",
+} as const;
+
 /** Placeholders `{app}` and `{nest}` of the messages. */
 export function brandParams(brand: Pick<Brand, "full" | "short">): Params {
   return { app: brand.full, nest: brand.short };
