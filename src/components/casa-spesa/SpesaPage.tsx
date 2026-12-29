@@ -147,17 +147,18 @@ export function SpesaColumn({
   }, [open]);
 
   // The computer: with an empty list the field has the focus from the start.
-  // Decided on the data, not on the drawn rows: after the fade it would take
-  // the focus away from who has just placed it (the title, after «Elimina»).
+  // Decided once, on the first list read: a list that becomes empty later must
+  // not take the focus from where it was placed (the title, after «Elimina»,
+  // however late the list is read, #1175).
   const noItems = items.length === 0;
-  const focusedEmpty = useRef(false);
+  const startDecided = useRef(false);
   useEffect(() => {
-    if (desktop && ready && noItems && !focusedEmpty.current) {
-      focusedEmpty.current = true;
-      // Never take the focus back from someone already on «Vai al contenuto».
-      if (document.activeElement?.matches(SKIP_LINK)) return;
-      if (inputRef.current) focusKeepingSkipLink(inputRef.current);
-    }
+    if (!ready || startDecided.current) return;
+    startDecided.current = true;
+    if (!desktop || !noItems) return;
+    // Never take the focus back from someone already on «Vai al contenuto».
+    if (document.activeElement?.matches(SKIP_LINK)) return;
+    if (inputRef.current) focusKeepingSkipLink(inputRef.current);
   }, [desktop, ready, noItems]);
 
   // «Riprova» worked: the button is gone and the focus goes to the title.
@@ -227,9 +228,6 @@ export function SpesaColumn({
   const openClear = () => {
     // The last rows are still fading out: there is nothing to empty.
     if (items.length === 0) return;
-    // Emptied by hand: the focus is placed by `keepFocus`, not by the rule of
-    // the list that is empty from the start.
-    focusedEmpty.current = true;
     setClearing({
       toTake: live.toTake.length,
       taken: live.taken.length,

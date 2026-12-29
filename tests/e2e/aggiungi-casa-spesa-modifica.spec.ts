@@ -745,10 +745,10 @@ test.describe("Aggiungi · modifica della Spesa · cancellazione", () => {
     const realtimeListens = watchRealtime(page);
     const readsInFlight = watchShoppingReads(page);
     await openSpesaEdit(page, baseURL, casa, "Marco", "Latte");
-    // The page reads the list again when its realtime channel joins. A reading
-    // still on its way at the moment of the delete can answer with «Latte», and
-    // then the focus ends in the field instead of on the title: delete only
-    // when the page has finished reading.
+    // The page reads the list again when its realtime channel joins: deleting
+    // only when it has finished reading just keeps the test repeatable. The
+    // delete with an old reading still on its way is in
+    // `casa-spesa-fuoco.spec.ts` (#1175).
     await expect.poll(realtimeListens).toBe(true);
     await expect.poll(readsInFlight).toBe(0);
     await editSheet(page).button("Elimina dalla spesa").click();
