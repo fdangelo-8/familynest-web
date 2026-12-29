@@ -1349,6 +1349,30 @@ const SOFIA_EVENTS: EventSpec[] = [
   },
 ];
 
+/**
+ * The example of #1194, on Thursday 10: «Ritiro della bici» has no people (the
+ * only one left the event), Marco wrote it and Laura takes it.
+ */
+const BIKE_EVENTS: EventSpec[] = (
+  [
+    ["Riunione", "17:00", "18:00", ["Marco"]],
+    ["Ritiro della bici", "17:10", "17:50", []],
+    ["Yoga", "17:20", "18:00", ["Laura"]],
+    ["Chiamata col dentista", "17:30", "18:30", ["Marco"]],
+  ] as const
+).map(([title, from, to, participants]) => ({
+  title,
+  day: day(10),
+  from,
+  to,
+  participants: [...participants],
+  ...(participants.length === 0 ? { escort: "Laura" } : {}),
+}));
+const BIKE_PAIRS = [
+  ["Riunione", "Chiamata col dentista"],
+  ["Ritiro della bici", "Yoga"],
+];
+
 const drawnTest = test.extend<object, { drawn: CasaNest }>({
   drawn: [
     async ({}, provide) => {
@@ -1361,7 +1385,7 @@ const drawnTest = test.extend<object, { drawn: CasaNest }>({
         MEMBERS.filter((member) => member.name !== "Miele"),
       );
       try {
-        for (const spec of [...DRAWN_EVENTS, ...SOFIA_EVENTS]) {
+        for (const spec of [...DRAWN_EVENTS, ...SOFIA_EVENTS, ...BIKE_EVENTS]) {
           await createEvent(nest, "Marco", spec);
         }
         await provide(nest);
@@ -1498,6 +1522,50 @@ test.describe("contorno «Alla stessa ora» (ap1-24)", () => {
         "Danza Sofia",
         "Musica Sofia",
       ]);
+    },
+  );
+
+  drawnTest(
+    "#1194 CA-1: l'autore di un impegno senza persone non unisce due contorni",
+    async ({ page, baseURL, drawn }) => {
+      await openMonth(page, baseURL, drawn);
+      await dayCell(page, 10).click();
+      await expect(dayHeading(page)).toHaveText("Giovedì 10");
+      await expect(contours(page)).toHaveCount(2);
+      for (const [index, pair] of BIKE_PAIRS.entries()) {
+        await expect(titlesIn(contours(page).nth(index))).toHaveText(pair);
+        await expect(
+          daySection(page).getByRole("group", {
+            name: `Alla stessa ora: ${pair.join(" e ")}`,
+            exact: true,
+          }),
+        ).toHaveCount(1);
+      }
+    },
+  );
+
+  drawnTest(
+    "#1194 CA-2: in Settimana gli stessi due contorni",
+    async ({ page, baseURL, drawn }) => {
+      test.skip(
+        (page.viewportSize()?.width ?? 0) >= 900,
+        "l'elenco con tutti è la settimana del telefono",
+      );
+      await open(page, baseURL, drawn, {
+        who: "Marco",
+        path: "/calendario?settimana=2021-06-07",
+        now: NOW,
+        pause: false,
+      });
+      const thursday = page.getByTestId(`giorno-${day(10)}`);
+      await expect(
+        titlesIn(thursday).filter({ hasNotText: "Liberi insieme" }),
+      ).toHaveText(BIKE_PAIRS.flat());
+      const groups = thursday.getByTestId("sovrapposti");
+      await expect(groups).toHaveCount(2);
+      for (const [index, pair] of BIKE_PAIRS.entries()) {
+        await expect(titlesIn(groups.nth(index))).toHaveText(pair);
+      }
     },
   );
 

@@ -117,7 +117,10 @@ export type EventRow = {
   startMs: number;
   endMs: number;
   overlapped: boolean;
-  /** Ids of the people of the row («c'entra») that the filter shows */
+  /**
+   * Ids of the people who count for the contour and that the filter shows
+   * (`overlapPeople`, not «c'entra»)
+   */
   people: readonly string[];
 };
 
@@ -203,6 +206,16 @@ function tripLeg(
   return undecided ? { kind: "undecided" } : null;
 }
 
+/**
+ * Who has to be there, as `list_event_overlaps` counts it (§4 R1): the people,
+ * who takes them and who picks them up; the author of a masked row. Unlike
+ * `involves`, the author of an event without people never counts.
+ */
+function overlapPeople(event: KeyedEvent): (string | null | undefined)[] {
+  if (event.masked) return [event.authorMemberId];
+  return [...event.memberIds, event.escortMemberId, event.pickupMemberId];
+}
+
 function buildRow(input: {
   event: KeyedEvent;
   day: CalendarDay;
@@ -216,11 +229,12 @@ function buildRow(input: {
   const startMs = new Date(event.startsAt).getTime();
   const endMs = new Date(event.endsAt).getTime();
   const past = endMs <= nowMs;
+  const counted = overlapPeople(event);
   const people = members
     .map((member) => member.id)
     .filter(
       (id) =>
-        (chosen.length === 0 || chosen.includes(id)) && involves(event, id),
+        (chosen.length === 0 || chosen.includes(id)) && counted.includes(id),
     );
 
   if (event.masked) {
@@ -349,7 +363,10 @@ export function overlapKeysOf(
   return keys;
 }
 
-/** Same person in two places: times that cross and a shown person in common. */
+/**
+ * Same person in two places: times that cross and a shown person in common,
+ * among the ones of `overlapPeople`.
+ */
 function inConflict(a: EventRow, b: EventRow): boolean {
   return (
     a.startMs < b.endMs &&
