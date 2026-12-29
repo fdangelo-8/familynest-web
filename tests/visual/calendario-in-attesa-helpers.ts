@@ -40,6 +40,8 @@ export type Queued = {
   from?: string;
   to?: string;
   people?: string[];
+  /** Who takes them: after the sending the second line is «La porta …» */
+  escort?: string;
 };
 
 export const MINIBASKET: Queued = {
@@ -128,6 +130,9 @@ export async function goOfflineWith(
           p_member_ids: (entry.people ?? ["Marco"]).map(
             (name) => nest.members[name]!,
           ),
+          ...(entry.escort
+            ? { p_escort_member_id: nest.members[entry.escort]! }
+            : {}),
         },
       };
     }),
