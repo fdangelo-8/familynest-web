@@ -460,6 +460,63 @@ test.describe("elenco", () => {
     expect(shape).toEqual(["[Prima, Seconda, Terza]", "In mezzo"]);
   });
 
+  /**
+   * Thursday of a week where the database flags every row for its people, so
+   * that only the rule of the contour decides what goes in it.
+   */
+  function flaggedThursday(rows: (FullEvent | MaskedEvent)[]): string[] {
+    const overlaps: EventOverlap[] = rows.flatMap((row) =>
+      (row.masked ? [row.authorMemberId ?? ""] : row.memberIds).map(
+        (memberId) => ({
+          memberId,
+          day: "2027-06-10",
+          eventId: row.masked ? null : row.id,
+          startsAt: row.startsAt,
+          endsAt: row.endsAt,
+          masked: row.masked,
+        }),
+      ),
+    );
+    const model = buildWeek({
+      weekKey: WEEK,
+      events: keyEvents(rows),
+      overlaps,
+      members: people,
+      meId: "marco",
+      chosen: [],
+      todayKey: TODAY,
+      nowMs: NOW,
+    });
+    return model.days[3]!.items.flatMap((item) =>
+      item.kind === "sovrapposti"
+        ? [`[${item.rows.map((row) => row.title).join(", ")}]`]
+        : item.kind === "event"
+          ? [item.title]
+          : [],
+    );
+  }
+
+  test("§4 R1: due impegni della stessa persona che si toccano soltanto restano senza contorno", () => {
+    expect(
+      flaggedThursday([
+        full("a", 10, "09:00", "10:00", "Prima", ["marco"]),
+        full("b", 10, "10:00", "11:00", "Dopo", ["marco"]),
+      ]),
+    ).toEqual(["Prima", "Dopo"]);
+  });
+
+  test("§4 R1: una riga mascherata sta nel contorno con un impegno del suo autore", () => {
+    const rows = [
+      full("a", 10, "09:00", "10:00", "Spesa", ["laura"]),
+      masked(10, "09:30", "10:30", "laura"),
+    ];
+    expect(flaggedThursday(rows)).toEqual(["[Spesa, Laura ha un impegno]"]);
+    // The masked row of another author does not join.
+    expect(
+      flaggedThursday([rows[0]!, masked(10, "09:30", "10:30", "marco")]),
+    ).toEqual(["Spesa", "Marco ha un impegno"]);
+  });
+
   test("§7: la disposizione si sceglie in una sola funzione", () => {
     // Computer (A4c #671): the lens decides, whatever the choice.
     expect(weekArrangement({ wide: true, lens: "io", choice: "corsie" })).toBe(
