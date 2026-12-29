@@ -1,6 +1,11 @@
 import { expect } from "@playwright/test";
 import { signInAs } from "../fixtures/auth";
-import { addShopping, test, waitSpesaReady } from "../fixtures/spesa";
+import {
+  addShopping,
+  test,
+  waitSpesaReady,
+  watchRealtime,
+} from "../fixtures/spesa";
 
 // Casa · Spesa (#1166): a background reading never moves the focus. The list is
 // read, then drawn again a moment later: who moves in between must stay where
@@ -13,8 +18,11 @@ test.describe("rilettura in sottofondo e fuoco (#1166)", () => {
   }) => {
     await addShopping("A", ["Latte", "Pane"]);
     await signInAs(page.context(), baseURL as string, "A");
+    const listens = watchRealtime(page);
     await page.goto("/casa/spesa");
     await waitSpesaReady(page);
+    // A change made before the channel listens would never arrive.
+    await expect.poll(listens, { timeout: 20_000 }).toBe(true);
 
     const left = page.getByRole("checkbox", { name: "Preso: Latte" });
     const chosen = page.getByRole("checkbox", { name: "Preso: Pane" });
