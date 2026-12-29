@@ -162,9 +162,11 @@ export function WishlistPane({
   };
 
   const handleRetry = async () => {
+    // Once the error is gone the focus goes to the ideas, when they are on
+    // screen: asked before reading, so no render can come before the request.
+    focusRequest?.set({ kind: "ideas" });
     const [ok] = await Promise.all([wishlist.retry(), alsoRetry?.()]);
-    // The error is gone: the focus goes to the ideas.
-    if (ok) requestAnimationFrame(() => ideasRef.current?.focus());
+    if (!ok) focusRequest?.take();
   };
 
   const bars = (
@@ -394,17 +396,10 @@ export function WishlistPane({
             onChanged?.();
           }}
           onClose={() => {
-            setSheet(null);
             // Without ideas and with the link off «Condividi» is gone: the
-            // focus goes to the ideas.
-            requestAnimationFrame(() => {
-              if (
-                document.activeElement === null ||
-                document.activeElement === document.body
-              ) {
-                ideasRef.current?.focus();
-              }
-            });
+            // focus goes to the ideas, once the sheet has left.
+            if (!canShare) focusRequest?.set({ kind: "ideas" });
+            setSheet(null);
           }}
         />
       ) : null}
