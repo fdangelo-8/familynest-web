@@ -16,7 +16,7 @@ import {
 } from "../../lib/create-event";
 import { canKeepLocalCopy } from "../../lib/device-data";
 import { notifyEventsChanged } from "../../lib/events-changed";
-import { it as shared } from "../../lib/i18n/messages/it";
+import { it as offlineTexts } from "../offline/messages/it";
 import {
   knownQueueIdentity,
   readQueueIdentity,
@@ -322,7 +322,7 @@ export function EventSheet({
     }
     queuedRef.current = true;
     showToast({
-      text: shared.offlineQueue.saved,
+      text: offlineTexts.saved,
       icon: null,
       duration: 6000,
       onUndo: () => {
@@ -629,7 +629,7 @@ export function EventSheet({
       data-testid="aggiungi-errore-salvataggio"
     >
       {saveError === "full"
-        ? shared.offlineQueue.full
+        ? offlineTexts.full
         : saveError === "offline"
           ? text.offline
           : text.saveFailed}

@@ -7,15 +7,14 @@ import { isSharedDevice } from "@/lib/auth/shared-device";
 import { canKeepLocalCopy, clearDeviceData } from "@/lib/device-data";
 import { deleteDeviceDatabase } from "@/lib/device-store";
 import { t } from "@/lib/i18n";
-import { it } from "@/lib/i18n/messages/it";
 import { readQueueIdentity } from "@/lib/offline-identity";
 import { QUEUE_EVENT } from "@/lib/offline-queue";
 import { flushQueue } from "@/lib/offline-send";
 import { readTodaySnapshot } from "@/lib/today-snapshot";
 import { createClient } from "@/lib/supabase/client";
 import { SESSION_LOST_EVENT } from "@/lib/supabase/session-guard";
+import { it as text } from "./messages/it";
 
-const text = it.offlineQueue;
 const MESSAGE_MS = 8000;
 const MAX_WAIT_S = 60;
 

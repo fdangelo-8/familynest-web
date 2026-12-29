@@ -1319,11 +1319,4 @@ export const it = {
     lockedBy: "Lo decide {name}, che l'ha creata.",
     lockedGone: "Chi l'ha creata non è più nel {nest}: resta così.",
   },
-  // What waits on the phone for the network (#691)
-  offlineQueue: {
-    saved: "Salvato sul telefono: parte appena torna la rete.",
-    rejected: "Non riusciamo a salvare «{title}». Riscrivilo da Aggiungi.",
-    expired: "Un impegno salvato senza rete non è partito: riscrivilo.",
-    full: "Troppe cose in attesa: aspetta che torni la rete.",
-  },
 } satisfies MessageTree;
