@@ -11,6 +11,7 @@ import {
   signIn,
   waitBusyButton,
 } from "../visual/invito-ingresso-helpers";
+import { statusMessages } from "../fixtures/status";
 
 // Accessibility of the link of the confirmation mail (#419), visual tester:
 // axe on every state of «Conferma il tuo indirizzo» (`/auth/confirm?type=email`)
@@ -153,7 +154,7 @@ test.describe("conferma del link · «Conferma il tuo indirizzo» · accessibili
     await expectNoBlocking(page);
     await expectStructure(page);
     await expect(page).toHaveTitle("FamilyNest · Conferma dell'indirizzo");
-    await expect(page.getByRole("status")).toHaveCount(0);
+    await expect(statusMessages(page)).toHaveCount(0);
     // (Next's own route announcer is an `alert` too: only the notices count.)
     await expect(page.locator(".avviso")).toHaveCount(0);
     await expect(page.getByRole("button")).toHaveCount(1);
@@ -184,7 +185,7 @@ test.describe("conferma del link · «Conferma il tuo indirizzo» · accessibili
     await expect(stayLink(page)).toBeVisible();
     await expectNoBlocking(page);
     await expectStructure(page);
-    const notice = page.getByRole("status");
+    const notice = statusMessages(page);
     await expect(notice).toHaveCount(1);
     await expect(notice).toContainText("In questo browser sei dentro con");
     await expect(notice.locator("b")).toHaveText(visitor.email);

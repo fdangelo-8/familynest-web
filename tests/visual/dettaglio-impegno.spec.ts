@@ -15,6 +15,7 @@ import {
 } from "../fixtures/dettaglio-impegno-fake";
 import { hasTestUser } from "../fixtures/visual-login";
 import { signInAsCached } from "../fixtures/visual-login-cached";
+import { statusMessages } from "../fixtures/status";
 
 // Page «Impegno» (A3, #536): one screenshot per state, at 390 and 1280 px
 // (projects), light theme (the dark one is in dettaglio-impegno-scuro.spec.ts).
@@ -217,7 +218,7 @@ test("dopo «Fatto»: il foglio si chiude e compare «Modifiche salvate»", asyn
   await expect(sheet).toHaveCount(0);
   await expect(rowOf(page, "impegno-riga-porta")).toContainText("Marco");
   await expect(
-    page.getByRole("status").filter({ hasText: "Modifiche salvate" }),
+    statusMessages(page).filter({ hasText: "Modifiche salvate" }),
   ).toBeVisible();
   await waitForAnimationsToEnd(page);
   await shot(page, "dopo-fatto-porta-riprende.png");
@@ -465,7 +466,7 @@ test("dopo il salvataggio di un impegno singolo: dettaglio riletto e «Modifiche
     "Cena da Marta e Luca",
   );
   await expect(
-    page.getByRole("status").filter({ hasText: "Modifiche salvate" }),
+    statusMessages(page).filter({ hasText: "Modifiche salvate" }),
   ).toBeVisible();
   await waitForAnimationsToEnd(page);
   await shot(page, "dopo-salvataggio.png");
@@ -517,7 +518,7 @@ test("dopo «Solo mercoledì 18»: il messaggio «Eliminato …» con «Annulla�
     .getByRole("button", { name: "Solo mercoledì 18", exact: true })
     .click();
   await expect(page).toHaveURL(/\/calendario\?settimana=/);
-  const toast = page.getByRole("status").filter({ hasText: "Eliminato" });
+  const toast = statusMessages(page).filter({ hasText: "Eliminato" });
   await expect(toast).toBeVisible();
   await expect(toast).toContainText(
     "Eliminato mercoledì 18 novembre: Nuoto Sofia.",

@@ -23,6 +23,7 @@ import {
   withRita,
   seedMine,
 } from "../fixtures/profilo";
+import { statusMessages } from "../fixtures/status";
 
 // "Il tuo profilo" (#38): the file «I tuoi dati» (CA-25 ... CA-30) and the two
 // parts added by the coordinator on 04/11: the notification preferences and
@@ -57,9 +58,9 @@ test.describe("file «I tuoi dati»", () => {
 
       // The success toast.
       await expect(
-        page
-          .getByRole("status")
-          .filter({ hasText: "Dati scaricati: trovi il file tra i download." }),
+        statusMessages(page).filter({
+          hasText: "Dati scaricati: trovi il file tra i download.",
+        }),
       ).toBeVisible();
     });
   });

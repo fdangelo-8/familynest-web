@@ -24,6 +24,7 @@ import {
   saveWithFullQueue,
   setBrowserFontSize,
 } from "../fixtures/dati-sul-telefono-visuale";
+import { statusMessages } from "../fixtures/status";
 
 // F7b (#691): accessibility of what is seen of the data kept on the phone, at
 // 390 and 1280 px (projects): the toast of the event saved without network
@@ -64,7 +65,12 @@ function toastProblems(page: Page) {
     ) {
       problems.push("il toast esce dalla finestra");
     }
-    for (const element of [toast, ...toast.querySelectorAll("*")]) {
+    // Text for screen readers only (the hint «Ci arrivi con Alt+Z.», #1202)
+    // is a 1 px box by design: it is not text that is seen cut.
+    const shown = toast.querySelectorAll(
+      "*:not(.visivamente-nascosto, .visivamente-nascosto *)",
+    );
+    for (const element of [toast, ...shown]) {
       const el = element as HTMLElement;
       if (el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1) {
         problems.push(`testo tagliato in ${el.className}`);
@@ -105,7 +111,7 @@ for (const scheme of ["light", "dark"] as const) {
       await undo.focus();
       await settled(page);
       await expect(
-        page.getByRole("status").filter({ hasText: SAVED }),
+        statusMessages(page).filter({ hasText: SAVED }),
       ).toBeVisible();
       expect(await blocking(page, ".toast")).toEqual([]);
       expect(await toastContrast(page)).toEqual([]);
@@ -138,7 +144,7 @@ for (const scheme of ["light", "dark"] as const) {
         await toastOf(page).hover();
         await settled(page);
         await expect(
-          page.getByRole("status").filter({
+          statusMessages(page).filter({
             hasText:
               kind === "refused" ? rejected("Dentista Tommaso") : EXPIRED,
           }),

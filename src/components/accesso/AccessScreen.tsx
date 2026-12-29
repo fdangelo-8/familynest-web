@@ -373,7 +373,7 @@ export function AccessScreen({
   }
 
   return (
-    <main>
+    <main tabIndex={-1}>
       <AccessFrame phrase={HOME_PHRASE} variant="entrata" animated={entrance}>
         <form
           method="post"

@@ -6,6 +6,7 @@ import {
 } from "../fixtures/notifiche-visuale";
 import { hasTestUser } from "../fixtures/visual-login";
 import { signInAsCached } from "../fixtures/visual-login-cached";
+import { statusMessages } from "../fixtures/status";
 
 // Notifiche (#543): one screenshot per state, at 390 and 1280 px (projects).
 // The notifications, the reads of the summary and the writes are served by a
@@ -148,7 +149,7 @@ test("«Fatto» con toast", async ({ page }) => {
   // The clock stops before the tap: the toast closes by itself after a few seconds.
   await freeze(page);
   await page.getByRole("button", { name: "Fatto" }).click();
-  const toast = page.getByRole("status").filter({ hasText: "Fatto:" });
+  const toast = statusMessages(page).filter({ hasText: "Fatto:" });
   await expect(toast.getByRole("button", { name: "Annulla" })).toBeVisible();
   await shoot(page, "fatto-toast.png");
 });
@@ -210,9 +211,9 @@ test("«Dopo» riuscito con toast", async ({ page }) => {
   await freeze(page);
   await page.getByRole("button", { name: "Dopo" }).click();
   await expect(
-    page
-      .getByRole("status")
-      .filter({ hasText: "Te lo ricordiamo tra una settimana." }),
+    statusMessages(page).filter({
+      hasText: "Te lo ricordiamo tra una settimana.",
+    }),
   ).toBeVisible();
   await shoot(page, "dopo-riuscito.png");
 });

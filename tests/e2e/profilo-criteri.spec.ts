@@ -15,6 +15,7 @@ import {
   signOutDialog,
   withMemberNest,
 } from "../fixtures/profilo";
+import { statusMessages } from "../fixtures/status";
 
 // A17 (#550): the criteria that the other profilo-* specs cover under other
 // names (CA-15 ... CA-18, CA-21) or only with a general rule (CA-i18n). Each
@@ -72,7 +73,7 @@ test.describe("impostazioni e uscita", () => {
     await row.click();
     release();
     await download;
-    await expect(page.getByRole("status")).toContainText(
+    await expect(statusMessages(page)).toContainText(
       "Dati scaricati: trovi il file tra i download.",
     );
     await expect(row).not.toHaveAttribute("aria-busy", "true");

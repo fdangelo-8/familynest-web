@@ -183,7 +183,7 @@ export function ConsentsScreen({
   }
 
   return (
-    <main>
+    <main tabIndex={-1}>
       <AccessFrame phrase={HOME_PHRASE}>
         <div className="accesso-modulo">
           <h1 className="accesso-titolo t-titolo-pagina">{t.consentsTitle}</h1>

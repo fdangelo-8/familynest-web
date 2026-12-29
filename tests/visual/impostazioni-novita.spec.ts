@@ -7,6 +7,7 @@ import {
 import { FIXED_NOW, userWithNest } from "../fixtures/impostazioni";
 import { waitHydrated } from "../fixtures/impostazioni-ca";
 import { mockNews, openNews } from "../fixtures/novita-visuale";
+import { statusMessages } from "../fixtures/status";
 
 // B5 Novità (#564): references of `/impostazioni/novita` at 390 and 1280 px,
 // light and dark: full, empty, loading, offline with and without the copy,
@@ -68,7 +69,7 @@ for (const scheme of SCHEMES) {
     user = await userWithNest(page);
     await mockNews(page, "network");
     await openNews(page);
-    await expect(page.getByRole("status")).toContainText(
+    await expect(statusMessages(page)).toContainText(
       "Non riusciamo a leggere le novità.",
     );
     await shoot(page, `novita-senza-rete${suffix(scheme)}.png`);
@@ -85,7 +86,7 @@ for (const scheme of SCHEMES) {
     await page.unroute("**/rest/v1/rpc/get_news");
     await mockNews(page, "network");
     await page.reload();
-    await expect(page.getByRole("status")).toContainText(
+    await expect(statusMessages(page)).toContainText(
       "Non riusciamo a leggere le novità.",
     );
     await expect(

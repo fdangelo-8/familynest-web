@@ -5,6 +5,7 @@ import { cell, monthReady, rows as monthRows } from "./mese";
 import { mondayOf } from "./oggi";
 import { eventBlocks, openDay, type Linker } from "./calendari-collegati";
 import { waitHydrated } from "./profilo";
+import { statusMessages } from "./status";
 
 // Helpers of the end-to-end journeys of #306 (events: add -> calendar -> detail
 // -> search -> notifications -> Today; linked calendars with the fake provider).
@@ -85,7 +86,7 @@ export const visibleIn = (page: Page, title: string) =>
 const addDialog = (page: Page) =>
   page.getByRole("dialog", { name: "Nuovo impegno" });
 const savedToast = (page: Page) =>
-  page.getByRole("status").filter({ hasText: "Aggiunto" });
+  statusMessages(page).filter({ hasText: "Aggiunto" });
 
 /** Opens «Nuovo impegno» from the navigation of Today (clicks until hydrated). */
 async function openAddSheet(page: Page) {
