@@ -22,6 +22,7 @@ import {
 } from "../fixtures/device-data";
 import { columnsOf } from "../fixtures/giorno";
 import { cell, daySection, grid as monthGrid } from "../fixtures/mese";
+import { expectNoteStyle } from "./second-line";
 
 // #1199, part (a) (PR #1203): the rows «In attesa di connessione» and the
 // notice «Senza rete» in Settimana, Giorno and Mese. Oggi is in #1204
@@ -812,6 +813,58 @@ test.describe("righe in attesa (telefono)", () => {
     await expect(page.getByText(WAITING)).toHaveCount(0);
     expect(await eventTitles(casa)).toEqual([]);
   });
+});
+
+// ----------------------------------------- #1217: the second line in «nota»
+
+test.describe("stile della riga in attesa (#1217, telefono)", () => {
+  phoneOnly();
+
+  const SWIM_SECOND = "La porta Laura, la riprendi tu";
+
+  for (const [page_, path] of [
+    ["Settimana", WEEK],
+    ["elenco del giorno del Mese", MONTH],
+  ] as const) {
+    for (const theme of ["chiaro", "scuro"] as const) {
+      const code = theme === "chiaro" ? "CA-2" : "CA-2, CA-3";
+      test(`${code} (#1217): ${page_}, tema ${theme}: la seconda riga in attesa ha lo stile di quella salvata`, async ({
+        page,
+        baseURL,
+        casa,
+      }) => {
+        await createEvent(casa, "Marco", {
+          title: "Nuoto Sofia",
+          day: THU,
+          from: "17:00",
+          to: "18:30",
+          participants: ["Sofia"],
+          escort: "Laura",
+          pickup: "Marco",
+        });
+        if (theme === "scuro") {
+          await page.emulateMedia({ colorScheme: "dark" });
+        }
+        await openCalendar(page, baseURL, casa, path);
+        await offline(page);
+        await queue(page, entry(casa));
+        if (path === MONTH) await cell(page, THU).click();
+        const day = path === MONTH ? daySection(page) : thursday(page);
+        const row = day.getByRole("group", { name: ROW_NAME, exact: true });
+        await expect(row).toBeVisible();
+        expect(
+          await page.evaluate(
+            () => window.matchMedia("(prefers-color-scheme: dark)").matches,
+          ),
+        ).toBe(theme === "scuro");
+        await expectNoteStyle(
+          page,
+          row.getByText(WAITING, { exact: true }),
+          day.getByText(SWIM_SECOND, { exact: true }),
+        );
+      });
+    }
+  }
 });
 
 // ------------------------------------------------------- computer, waiting
