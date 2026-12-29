@@ -7,7 +7,7 @@ export const it = {
     title: "Tieni {app} sulla Home",
     android: {
       line: "Si apre come un'app, a tutto schermo",
-      text: "Così la trovi con un tocco e ricevi gli avvisi.",
+      text: "Così la trovi con un tocco, a tutto schermo.",
       later: "Non adesso",
       add: "Aggiungi alla Home",
     },

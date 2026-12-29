@@ -137,7 +137,7 @@ Blocco `.invito-icona` (nome di classe nuovo, §11).
 
 ### Forma Android (`mn1-41`)
 
-- `.invito-icona__testo` a `--space-5` sotto il riquadro (`mn1-41`: riquadro fino a 689, riga del testo da circa 707): «Così la trovi con un tocco e ricevi gli avvisi.», 400 `--text-corpo-*`, `--color-inchiostro-2`.
+- `.invito-icona__testo` a `--space-5` sotto il riquadro (`mn1-41`: riquadro fino a 689, riga del testo da circa 707): «Così la trovi con un tocco, a tutto schermo.», 400 `--text-corpo-*`, `--color-inchiostro-2`. La tavola dice «… e ricevi gli avvisi»: per decisione di Francesco del 29/12 la frase sugli avvisi torna con le notifiche (F8).
 - Piede `SheetFooter`: «Non adesso» a sinistra (`button.btn-link`, livello 4, area 44) e «Aggiungi alla Home» a destra (livello 1).
 
 ### Forma iPhone (`mn1-42`)

@@ -761,7 +761,7 @@ test.describe("invito", () => {
     for (const text of [
       "FamilyNest",
       "Si apre come un'app, a tutto schermo",
-      "Così la trovi con un tocco e ricevi gli avvisi.",
+      "Così la trovi con un tocco, a tutto schermo.",
     ]) {
       await expect(dialog.getByText(text, { exact: true })).toBeVisible();
     }
