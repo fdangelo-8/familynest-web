@@ -80,6 +80,16 @@ async function focusByKeyboard(page: Page, target: Locator) {
   await expect(target).toBeFocused();
 }
 
+const shadowOf = (target: Locator) =>
+  target.evaluate((node) => getComputedStyle(node).boxShadow);
+
+/** Width in px of the focus ring (0 when there is none). */
+const ringWidth = (target: Locator) =>
+  target.evaluate((node) => {
+    const style = getComputedStyle(node);
+    return style.outlineStyle === "none" ? 0 : parseFloat(style.outlineWidth);
+  });
+
 /** The computed colour of a token. */
 const colorOf = (page: Page, token: string) =>
   page.evaluate((name) => {
@@ -119,8 +129,6 @@ test("#1190 CA-1 … CA-8: il filo rosso su ogni blocco in conflitto, settimana,
     await expect(page.locator(".sovrapposti--settimana")).toHaveCount(0);
 
     const red = await colorOf(page, "--color-allerta");
-    const shadowOf = (target: Locator) =>
-      target.evaluate((node) => getComputedStyle(node).boxShadow);
     expect(await shadowOf(accountant)).toContain(red);
     expect(await shadowOf(call)).not.toContain(red);
 
@@ -143,6 +151,7 @@ test("#1190 CA-1 … CA-8: il filo rosso su ogni blocco in conflitto, settimana,
         return `${style.outlineStyle} ${style.outlineColor}`;
       }),
     ).toBe(`solid ${ring}`);
+    expect(await ringWidth(accountant)).toBeGreaterThanOrEqual(2);
     expect(await shadowOf(accountant)).toContain(red);
 
     // Day in columns: CA-3, CA-4.
@@ -151,17 +160,22 @@ test("#1190 CA-1 … CA-8: il filo rosso su ogni blocco in conflitto, settimana,
     for (const time of ["15:00–16:00", "15:30–16:30"]) {
       const block = busyBlock(laura, time);
       await expect(block).toHaveClass(EDGE);
-      await expect(block).toContainText(
-        `Laura è occupato, Giovedì 10, ${time}, ${OTHER}`,
+      // The hidden name is the last text of the block, and it ends there.
+      await expect(block).toHaveText(
+        new RegExp(`Laura è occupato, Giovedì 10, ${time}, ${OTHER}$`),
       );
       await expect(block).not.toContainText("Privato");
+      // The class alone is not enough: the edge is painted over the stripes.
+      expect(await shadowOf(block)).toContain(red);
     }
     await expect(busyBlock(laura, "18:00–19:00")).toHaveClass(EDGE);
+    expect(await shadowOf(busyBlock(laura, "18:00–19:00"))).toContain(red);
     const grooming = laura.getByRole("link", { name: /toelettatura/ });
     await expect(grooming).toHaveClass(EDGE);
     await expect(grooming).toHaveAccessibleName(
       /alla stessa ora di «Occupato»$/,
     );
+    expect(await shadowOf(grooming)).toContain(red);
 
     // CA-5: two that only touch.
     await openComputer(page, baseURL, nest, { path: dayPath(11) });
@@ -211,5 +225,210 @@ test("#1190 CA-1 … CA-8: il filo rosso su ogni blocco in conflitto, settimana,
     for (const card of await fridayBusy.all()) {
       await expect(card).not.toHaveClass(CARD_EDGE);
     }
+  });
+});
+
+/** One event of the Nest, written by Marco, on a day of the week of test. */
+const marcoEvent = (
+  nest: CasaNest,
+  title: string,
+  n: number,
+  from: string,
+  to: string,
+  participants = ["Marco"],
+) =>
+  createEvent(nest, "Marco", {
+    title,
+    day: day(n),
+    from,
+    to,
+    participants,
+  });
+
+test("#1190 CA-2 a 1280 px: «altri N» non ha filo, chi resta in vista e si scontra con un nascosto lo tiene", async ({
+  page,
+  baseURL,
+}) => {
+  test.setTimeout(120_000);
+  await withNest(MEMBERS, async (nest) => {
+    // Thursday: the data of CA-2, three parts in a column that holds two.
+    await marcoEvent(nest, "Telefonata", 10, "16:50", "17:00");
+    await marcoEvent(nest, "Commercialista", 10, "17:00", "18:30");
+    await marcoEvent(nest, "Porti Tommaso a calcio", 10, "17:40", "19:00", [
+      "Tommaso",
+      "Marco",
+    ]);
+    // Friday: the block that stays in view is in conflict with the hidden ones.
+    await marcoEvent(nest, "Riunione lunga", 11, "10:00", "12:00");
+    await marcoEvent(nest, "Chiamata breve", 11, "10:30", "11:00");
+    await marcoEvent(nest, "Chiamata due", 11, "10:45", "11:30");
+
+    await openComputer(page, baseURL, nest, { lens: "io", width: 1280 });
+    const red = await colorOf(page, "--color-allerta");
+
+    const thursday = grid(page).getByTestId(`colonna-${day(10)}`);
+    const call = thursday.locator("a[data-blocco]", { hasText: "Telefonata" });
+    const others = thursday.getByRole("link", { name: "altri 2" });
+    await expect(others).toBeVisible();
+    await expect(thursday.locator("a[data-blocco]")).toHaveCount(1);
+    await expect(call).not.toHaveClass(EDGE);
+    expect(await shadowOf(call)).not.toContain(red);
+    await expect(others).not.toHaveClass(EDGE);
+    expect(await shadowOf(others)).not.toContain(red);
+    expect(await ringWidth(others)).toBe(0);
+    await expect(page.locator(".sovrapposti--settimana")).toHaveCount(0);
+
+    const friday = grid(page).getByTestId(`colonna-${day(11)}`);
+    const shown = friday.locator("a[data-blocco]", {
+      hasText: "Riunione lunga",
+    });
+    const rest = friday.getByRole("link", { name: "altri 2" });
+    await expect(rest).toBeVisible();
+    await expect(friday.locator("a[data-blocco]")).toHaveCount(1);
+    await expect(shown).toHaveClass(EDGE);
+    await expect(shown).toHaveAccessibleName(
+      /alla stessa ora di «Chiamata breve»$/,
+    );
+    expect(await shadowOf(shown)).toContain(red);
+    await expect(rest).not.toHaveClass(EDGE);
+    expect(await shadowOf(rest)).not.toContain(red);
+  });
+});
+
+test("#1190 CA-6, CA-7 e CA-8: «Occupato» da solo senza filo, impegno condiviso col filo solo nella colonna di chi è in conflitto, «Tutto il giorno» fuori", async ({
+  page,
+  baseURL,
+}) => {
+  test.setTimeout(150_000);
+  await withNest(MEMBERS, async (nest) => {
+    // Thursday, as CA-6 writes it: Laura's «Occupato» is alone.
+    await marcoEvent(nest, "Commercialista", 10, "17:00", "18:30");
+    await marcoEvent(nest, "Porti Tommaso a calcio", 10, "17:40", "19:00", [
+      "Tommaso",
+      "Marco",
+    ]);
+    await createEvent(nest, "Laura", {
+      title: "Privato",
+      day: day(10),
+      from: "15:00",
+      to: "16:00",
+      participants: ["Laura"],
+      visibility: "busy",
+    });
+    // Friday: «Cena» is of both, only Marco has something else at that time.
+    await marcoEvent(nest, "Cena insieme", 11, "20:00", "21:00", [
+      "Marco",
+      "Laura",
+    ]);
+    await marcoEvent(nest, "Palestra", 11, "20:30", "21:30");
+    // Saturday: «Tutto il giorno» and an hour of the same day.
+    await createEvent(nest, "Marco", {
+      title: "Ferie",
+      day: day(12),
+      endDay: day(13),
+      from: "0:00",
+      to: "0:00",
+      allDay: true,
+      participants: ["Marco"],
+    });
+    await marcoEvent(nest, "Idraulico", 12, "10:00", "11:00");
+
+    // Lanes.
+    await openComputer(page, baseURL, nest, { lens: "nest" });
+    const red = await colorOf(page, "--color-allerta");
+    const marco = laneCards(page, "Marco", 3);
+    await expect(marco).toHaveCount(2);
+    for (const card of await marco.all()) {
+      await expect(card).toHaveClass(CARD_EDGE);
+      expect(await shadowOf(card)).toContain(red);
+    }
+    const alone = laneCards(page, "Laura", 3);
+    await expect(alone).toHaveCount(1);
+    await expect(alone).toContainText("Occupato");
+    await expect(alone).not.toHaveClass(CARD_EDGE);
+    await expect(alone).not.toContainText(OTHER);
+    expect(await shadowOf(alone)).not.toContain(red);
+
+    const saturday = laneCards(page, "Marco", 5);
+    await expect(saturday).toHaveCount(2);
+    for (const card of await saturday.all()) {
+      await expect(card).not.toHaveClass(CARD_EDGE);
+      expect(await shadowOf(card)).not.toContain(red);
+    }
+
+    // CA-7 on a card: the focus ring is added, the red edge stays.
+    const first = marco.filter({ hasText: "Commercialista" });
+    const atRest = (await first.boundingBox())!;
+    await focusByKeyboard(page, first);
+    expect(await ringWidth(first)).toBeGreaterThanOrEqual(2);
+    expect(await shadowOf(first)).toContain(red);
+    const focused = (await first.boundingBox())!;
+    for (const side of ["width", "height"] as const) {
+      expect(Math.abs(atRest[side] - focused[side])).toBeLessThan(1);
+    }
+
+    // Day in columns: the same event, two columns.
+    await openComputer(page, baseURL, nest, { path: dayPath(11) });
+    const shared = (who: string) =>
+      dayArea(page)
+        .getByTestId(`colonna-${who}`)
+        .getByRole("link", { name: /Cena insieme/ });
+    await expect(shared("Marco")).toHaveClass(EDGE);
+    await expect(shared("Marco")).toHaveAccessibleName(
+      /alla stessa ora di «Palestra»$/,
+    );
+    await expect(shared("Laura")).toBeVisible();
+    await expect(shared("Laura")).not.toHaveClass(EDGE);
+    await expect(shared("Laura")).not.toHaveAccessibleName(/alla stessa ora/);
+    expect(await shadowOf(shared("Laura"))).not.toContain(red);
+  });
+});
+
+test("#1190 isolamento e stato vuoto: un altro Nest non ha fili né vede gli impegni del primo", async ({
+  page,
+  baseURL,
+  browser,
+}) => {
+  test.setTimeout(180_000);
+  await withNest(MEMBERS, async (first) => {
+    await marcoEvent(first, "Commercialista", 10, "17:00", "18:30");
+    await marcoEvent(first, "Porti Tommaso a calcio", 10, "17:40", "19:00", [
+      "Tommaso",
+      "Marco",
+    ]);
+    await openComputer(page, baseURL, first);
+    await expect(laneCards(page, "Marco", 3)).toHaveCount(2);
+    await expect(page.locator(".corsie__scheda--stessa-ora")).toHaveCount(2);
+
+    await withNest(
+      MEMBERS,
+      async (second) => {
+        const context = await browser.newContext();
+        try {
+          const other = await context.newPage();
+          // Empty week: the lanes are there, with no card and no edge.
+          await openComputer(other, baseURL, second);
+          await expect(laneCards(other, "Marco", 3)).toHaveCount(0);
+          await expect(other.locator(".corsie__scheda")).toHaveCount(0);
+          await expect(
+            other.locator(".corsie__scheda--stessa-ora"),
+          ).toHaveCount(0);
+          await expect(other.getByText("Commercialista")).toHaveCount(0);
+
+          // One event at the same hour as those of the other Nest: no edge.
+          await marcoEvent(second, "Giardiniere", 10, "17:00", "18:30");
+          await openComputer(other, baseURL, second);
+          const own = laneCards(other, "Marco", 3);
+          await expect(own).toHaveCount(1);
+          await expect(own).toContainText("Giardiniere");
+          await expect(own).not.toHaveClass(CARD_EDGE);
+          await expect(other.getByText("Commercialista")).toHaveCount(0);
+          await expect(other.getByText("Porti Tommaso")).toHaveCount(0);
+        } finally {
+          await context.close();
+        }
+      },
+      "Casa Verdi",
+    );
   });
 });
