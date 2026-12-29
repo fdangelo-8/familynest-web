@@ -580,8 +580,11 @@ test.describe("senza rete", () => {
     baseURL,
     casa,
   }) => {
+    // The sender also starts by itself when the app opens, and may still be at
+    // it once the page is drawn: it would find these entries and send some,
+    // making room for one more. The server answers 500, so none can leave.
+    await page.route(CREATE_EVENT, (route) => refuse(route, 500, "XX000"));
     await openDay(page, baseURL, casa);
-    // Written straight in the database: nothing tells the sender to start.
     await seedDeposit(page, {
       queue: Array.from({ length: 50 }, () => mine(casa)),
     });

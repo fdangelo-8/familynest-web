@@ -81,6 +81,13 @@ async function seedLaura(browser: Browser, u: Linker, spec = LAURA) {
   await linkInBackground(browser, u, "google");
   const second = spec.calendars[1]!.name;
   await u.setCalendar(second, { is_enabled: true, visibility: "household" });
+  // The first synchronisation starts after the answer of the link and ends by
+  // writing `last_synced_at`: waited, or it lands on what the test writes next.
+  await expect
+    .poll(async () => (await u.accounts())[0]?.last_synced_at ?? null, {
+      timeout: 30_000,
+    })
+    .not.toBeNull();
 }
 
 /** «Calendario» busy, «Privato» only for him. */
