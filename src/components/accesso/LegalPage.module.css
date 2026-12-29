@@ -49,7 +49,7 @@
 
 /* Without a size the browser draws monospace text smaller than the rest. */
 .document code {
-  font-family: var(--font-codice);
+  font-family: inherit;
   font-size: var(--text-corpo-size);
   overflow-wrap: anywhere;
 }

@@ -13,7 +13,6 @@
  */
 export const it = {
   backToAccess: "Torna all'accesso",
-  noticeLabel: "Versione di prova",
   updated: "Ultimo aggiornamento: 29 dicembre 2026",
   privacy: {
     title: "Informativa sulla privacy",

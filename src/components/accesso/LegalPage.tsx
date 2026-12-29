@@ -12,7 +12,10 @@ import styles from "./LegalPage.module.css";
 
 type ListItem = string | { text: string; items: ListItems };
 type ListItems = { readonly [key: string]: ListItem };
-type Section = { readonly [key: string]: string | ListItems };
+type Section = {
+  readonly title: string;
+  readonly [key: string]: string | ListItems;
+};
 
 /** Anchors of the privacy notice; `chi-regala` is linked by `/desideri`. */
 const ANCHORS: Readonly<Record<string, string>> = {
@@ -115,7 +118,7 @@ export function LegalPage({ kind }: { kind: "privacy" | "terms" }) {
         {sections.map(([key, { title, ...blocks }]) => (
           <section key={key} className={styles.section}>
             <h2 id={ANCHORS[key]} className={styles.heading}>
-              {brandText(title as string)}
+              {brandText(title)}
             </h2>
             {Object.entries(blocks).map(([name, value]) => (
               <Block key={name} name={name} value={value} />

@@ -1036,7 +1036,8 @@ test.describe("accesso diretto al database", () => {
 // «#702 CA-n» = criteri della issue #702 (PR #717): link all'informativa nella
 // pagina pubblica e nel foglio «Lo regalo io». Decisioni del coordinatore:
 // riga del foglio «Chi siamo e i tuoi diritti: Informativa sulla privacy.»,
-// link della pagina con `.btn-link--secondario`, href `/privacy`.
+// link della pagina con `.btn-link--secondario`. Href `/privacy#chi-regala`,
+// per la pagina e per il foglio (#147 CA-11, che aggiorna CA-8 e CA-9).
 
 // Playwright reads the hidden part (an absolutely positioned span) as a separate
 // word and gives «Informativa sulla privacy , si apre in una nuova scheda»: the
@@ -1048,8 +1049,8 @@ const HELP_LINE =
 const PRIVACY_ROW =
   /^Chi siamo e i tuoi diritti: Informativa sulla privacy(, si apre in una nuova scheda)?\.$/;
 
-/** The link of the sheet «Lo regalo io» (#147 CA-11). */
-const SHEET_PRIVACY_HREF = "/privacy#chi-regala";
+/** Both links, page and sheet «Lo regalo io» (#147 CA-11). */
+const PRIVACY_HREF = "/privacy#chi-regala";
 
 /** Link L: accessible name and address exact. */
 const privacyLinks = (scope: Page | Locator): Locator =>
@@ -1057,11 +1058,13 @@ const privacyLinks = (scope: Page | Locator): Locator =>
 
 /** Exactly one link L is visible on the page, with the right address. */
 async function expectOnePrivacyLink(page: Page) {
-  await expect(page.locator('a[href="/privacy"]:visible')).toHaveCount(1);
+  await expect(page.locator(`a[href="${PRIVACY_HREF}"]:visible`)).toHaveCount(
+    1,
+  );
   const link = privacyLinks(page);
   await expect(link).toHaveCount(1);
   await expect(link).toBeVisible();
-  await expect(link).toHaveAttribute("href", "/privacy");
+  await expect(link).toHaveAttribute("href", PRIVACY_HREF);
 }
 
 /** The link is the last thing inside `main`, in every state. */
@@ -1069,13 +1072,13 @@ async function expectLinkLastInMain(page: Page) {
   const isLast = await page
     .locator("main")
     .last()
-    .evaluate((main) => {
-      const link = main.querySelector('a[href="/privacy"]');
+    .evaluate((main, href) => {
+      const link = main.querySelector(`a[href="${href}"]`);
       if (!link) return false;
       let node: Element | null = link;
       while (node && node.parentElement !== main) node = node.parentElement;
       return !!node && node === main.lastElementChild;
-    });
+    }, PRIVACY_HREF);
   expect(isLast).toBe(true);
 }
 
@@ -1310,7 +1313,7 @@ test.describe("#702 rimando alla privacy: link nella pagina", () => {
     });
   });
 
-  test('#702 CA-7: l\'HTML del server ha href="/privacy" e nessun dato della lista', async ({
+  test('#702 CA-7: l\'HTML del server ha href="/privacy#chi-regala" e nessun dato della lista', async ({
     page,
   }) => {
     needsThrowaway();
@@ -1318,7 +1321,7 @@ test.describe("#702 rimando alla privacy: link nella pagina", () => {
       const response = await htmlOf(page, publicPath(link.code));
       expect(response.ok()).toBe(true);
       const html = await response.text();
-      expect(html).toContain('href="/privacy"');
+      expect(html).toContain(`href="${PRIVACY_HREF}"`);
       expect(html).not.toMatch(/\bMia\b/);
       for (const title of [T_I1, T_I2, T_I3, T_I4, T_I5]) {
         expect(html).not.toContain(title);
@@ -1326,7 +1329,7 @@ test.describe("#702 rimando alla privacy: link nella pagina", () => {
     });
   });
 
-  test("#702 CA-8: il link si apre in una nuova scheda su /privacy, senza /accesso, e la lista resta", async ({
+  test("#702 CA-8: il link si apre in una nuova scheda su /privacy#chi-regala, senza /accesso, e la lista resta", async ({
     page,
   }) => {
     needsThrowaway();
@@ -1336,7 +1339,7 @@ test.describe("#702 rimando alla privacy: link nella pagina", () => {
       const url = new URL(popup.url());
       expect(url.pathname).toBe("/privacy");
       expect(url.search).toBe("");
-      expect(url.hash).toBe("");
+      expect(url.hash).toBe("#chi-regala");
       await expect(
         popup.getByRole("heading", {
           level: 1,
@@ -1361,7 +1364,7 @@ test.describe("#702 rimando alla privacy: link nella pagina", () => {
       expect(rel).toContain("noopener");
       expect(rel).toContain("noreferrer");
       const { popup, requests } = await openInNewTab(page, anchor);
-      await expect(popup).toHaveURL(/\/privacy$/);
+      await expect(popup).toHaveURL(/\/privacy#chi-regala$/);
       expect(requests.length).toBeGreaterThan(0);
       for (const request of requests) {
         const headers = await request.allHeaders();
@@ -1410,13 +1413,13 @@ test.describe("#702 rimando alla privacy: foglio «Lo regalo io»", () => {
       const dialog = await openGive(page, T_I1);
       const row = dialog
         .locator("p")
-        .filter({ has: page.locator(`a[href="${SHEET_PRIVACY_HREF}"]`) });
+        .filter({ has: page.locator(`a[href="${PRIVACY_HREF}"]`) });
       await expect(row).toHaveCount(1);
       await expect(row).toHaveText(PRIVACY_ROW);
       const anchor = privacyLinks(dialog);
       await expect(anchor).toHaveCount(1);
       // #147 CA-11: the sheet link goes to the section for whoever gives.
-      await expect(anchor).toHaveAttribute("href", SHEET_PRIVACY_HREF);
+      await expect(anchor).toHaveAttribute("href", PRIVACY_HREF);
       await expect(anchor).toHaveAttribute("target", "_blank");
       await expect(anchor).toContainText("Informativa sulla privacy");
     });
@@ -1494,6 +1497,7 @@ test.describe("#702 rimando alla privacy: foglio «Lo regalo io»", () => {
           ),
         ];
         const link = focusable.findIndex(
+          // The one inside the sheet: `root` is the dialog.
           (el) => el.getAttribute("href") === "/privacy#chi-regala",
         );
         const give = focusable.findIndex(
