@@ -155,6 +155,4 @@ Le lezioni unite in una regola di `LEZIONI.md` durante la compattazione sono nel
 ## Spostate dalla compattazione del 29/12
 
 - Frase italiana in un commento del codice → commenti in inglese.
-  > Imposta da: CA-24 di `oggi-a1c-scena`, che cerca frasi italiane nei sorgenti.
-- CSS condiviso o modulo usato dalle prove a11y, anche «solo visivo» → etichetta `suite-completa` prima del merge; `test-mirato` non basta.
-  > Imposta da: workflow `test` (suite completa su etichetta) e ARCHITETTURA §9.
+  > Imposta da: `CLAUDE.md` («codice, commenti e nomi in inglese»).
