@@ -8,6 +8,7 @@ import {
   useState,
   type RefObject,
 } from "react";
+import { flushSync } from "react-dom";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   notifyListsRefreshed,
@@ -409,6 +410,10 @@ export function useShoppingList({
           checked_at: wanted ? new Date().toISOString() : null,
         };
       });
+      const draw = () => {
+        setItems(() => rows.map((row) => toItem(row, keys, assignees)));
+        setMembers(nextMembers);
+      };
       // Remember what had the focus: a change by someone else can remove it.
       const active = document.activeElement;
       // Only this column: Da fare rows carry the same data attributes.
@@ -424,10 +429,13 @@ export function useShoppingList({
             `[data-item-key="${CSS.escape(row.dataset.itemKey)}"] ${control}`,
             TITLE_FOCUS,
           ];
+          // Drawn now, not later: the request is served in this same step,
+          // so it cannot pull back someone who has moved meanwhile (#1166).
+          flushSync(draw);
+          return;
         }
       }
-      setItems(() => rows.map((row) => toItem(row, keys, assignees)));
-      setMembers(nextMembers);
+      draw();
     },
     [rootRef, setItems],
   );
