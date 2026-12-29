@@ -1,4 +1,4 @@
-import { type Page } from "@playwright/test";
+import { type Page, type Request } from "@playwright/test";
 import { expect, test, CORS, type CasaNest } from "../fixtures/casa";
 import {
   confirmOf,
@@ -154,6 +154,22 @@ async function openSpesaEdit(
 ): Promise<void> {
   await openCasaPage(page, baseURL, nest, who, "/casa/spesa");
   await tapRow(page, name);
+}
+
+/** How many readings of the list of the Spesa have not answered yet. */
+function watchShoppingReads(page: Page): () => number {
+  const pending = new Set<Request>();
+  page.on("request", (request) => {
+    if (
+      request.method() === "GET" &&
+      request.url().includes("/rest/v1/shopping_items")
+    ) {
+      pending.add(request);
+    }
+  });
+  page.on("requestfinished", (request) => pending.delete(request));
+  page.on("requestfailed", (request) => pending.delete(request));
+  return () => pending.size;
 }
 
 const editUrl = (id: string) => `/aggiungi?tipo=spesa&modifica=${id}`;
@@ -726,7 +742,15 @@ test.describe("Aggiungi · modifica della Spesa · cancellazione", () => {
     casa,
   }) => {
     await seed(casa, "Marco", [{ name: "Latte" }]);
+    const realtimeListens = watchRealtime(page);
+    const readsInFlight = watchShoppingReads(page);
     await openSpesaEdit(page, baseURL, casa, "Marco", "Latte");
+    // The page reads the list again when its realtime channel joins. A reading
+    // still on its way at the moment of the delete can answer with «Latte», and
+    // then the focus ends in the field instead of on the title: delete only
+    // when the page has finished reading.
+    await expect.poll(realtimeListens).toBe(true);
+    await expect.poll(readsInFlight).toBe(0);
     await editSheet(page).button("Elimina dalla spesa").click();
     await confirmOf(page, "Latte")
       .getByRole("button", { name: "Elimina dalla spesa", exact: true })
