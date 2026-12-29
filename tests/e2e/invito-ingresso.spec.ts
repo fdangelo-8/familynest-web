@@ -1076,6 +1076,46 @@ test.describe("il tuo colore (08)", () => {
     });
   });
 
+  // #1213: once the invitation is accepted the server must not send the colour
+  // page somewhere else on its own. Clearing the device takes its time here,
+  // so anything that moves the page before the client does wins the race.
+  test("#1213: con la pulizia del dispositivo lenta, «Continua» porta al calendario", async ({
+    page,
+    baseURL,
+  }) => {
+    needsThrowaway();
+    await page.addInitScript(() => {
+      const original = IDBFactory.prototype.deleteDatabase;
+      IDBFactory.prototype.deleteDatabase = function (name: string) {
+        original.call(this, name);
+        const slow = {} as IDBOpenDBRequest;
+        window.setTimeout(() => {
+          slow.onsuccess?.call(slow, new Event("success"));
+        }, 3_000);
+        return slow;
+      };
+    });
+    await withNestAndVisitor(async (nest, visitor) => {
+      await visitor.signInContext(page.context(), baseURL as string);
+      await page.goto(linkOf(originOf(baseURL), nest.invite.token));
+      await expect(page).toHaveURL(/\/invito\/colore$/);
+      await colorPageReady(page);
+      // Every address the page goes through after «Continua».
+      const visited: string[] = [];
+      page.on("framenavigated", (frame) => {
+        if (frame === page.mainFrame()) {
+          visited.push(new URL(frame.url()).pathname);
+        }
+      });
+      await continueButton(page).click();
+      await expect(page).toHaveURL(/\/onboarding\/calendario$/, {
+        timeout: 15_000,
+      });
+      expect(visited).not.toContain("/oggi");
+      expect(await inviteCookie(page)).toBeUndefined();
+    });
+  });
+
   test("CA-20: colore preso nel frattempo: avviso, colore spento, poi un altro colore", async ({
     page,
     baseURL,
