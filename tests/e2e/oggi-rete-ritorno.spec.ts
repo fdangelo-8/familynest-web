@@ -312,6 +312,8 @@ test("#1167 CA-12: lasciata la pagina non parte più nessuna lettura", async ({
     .first()
     .click();
   await expect(page).toHaveURL(/\/nest$/);
+  // Oggi is left: now the clock runs, the next page needs it to fill in.
+  await page.clock.resume();
   await page
     .locator('a[href="/profilo"]')
     .filter({ visible: true })
