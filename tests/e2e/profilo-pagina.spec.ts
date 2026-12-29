@@ -113,7 +113,9 @@ test.describe("accesso e cornice", () => {
     ).toHaveCount(0);
     // Left column: the four data; right column: the settings and the way out.
     const left = await dataRow(page, "Nome").boundingBox();
-    const right = await rowOf(page, "Notifiche").boundingBox();
+    const right = await rowOf(page, "Notifiche")
+      .filter({ visible: true })
+      .boundingBox();
     expect(left).not.toBeNull();
     expect(right).not.toBeNull();
     expect(right!.x).toBeGreaterThan(left!.x + left!.width - 1);
@@ -162,10 +164,11 @@ test.describe("cima e dati", () => {
     await expect(subtitle(page)).toHaveText("Il tuo profilo");
     await expect(page.getByTestId("pagina-segnaposto")).toHaveCount(0);
 
-    const titles = await mainOf(page)
-      .locator(".riga-dato__etichetta, .riga-lista__titolo")
-      .allTextContents();
-    expect(titles).toEqual([
+    // Retried: the server draws the phone shape, «Esci» becomes «Esci da
+    // questo computer» only once the page is hydrated (#1085).
+    await expect(
+      mainOf(page).locator(".riga-dato__etichetta, .riga-lista__titolo"),
+    ).toHaveText([
       "Nome",
       "Colore",
       "Mail",
@@ -473,11 +476,16 @@ test.describe("stati", () => {
       expect(removed.error).toBeNull();
       await user.signInContext(page.context(), baseURL as string);
       await page.goto(PATH);
-      await expect(page.getByText(LOAD_ERROR)).toBeVisible();
+      // By role: while the page streams in, a hidden copy of the message and
+      // of <main> can exist for an instant (#817, #1085).
+      await expect(
+        page.getByRole("heading", { name: LOAD_ERROR }),
+      ).toBeVisible();
       await expect(
         page.getByRole("button", { name: "Riprova", exact: true }),
       ).toBeVisible();
-      const text = await page.locator("main").innerText();
+      // Every <main>, hidden copy included: nothing of the person in any.
+      const text = (await page.locator("main").allTextContents()).join("\n");
       expect(text).not.toContain(user.email);
       expect(text).not.toContain("Ilaria De Santis");
       await expect(rowOf(page, "Esporta i miei dati")).toHaveCount(0);

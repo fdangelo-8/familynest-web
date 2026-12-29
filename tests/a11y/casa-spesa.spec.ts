@@ -12,6 +12,7 @@ import {
   installScadenzeFake,
 } from "../fixtures/scadenze-fake";
 import { waitForAnimationsToEnd } from "../fixtures/animations";
+import { isPhone } from "../fixtures/spesa";
 import { installTodosFake } from "../fixtures/todos-fake";
 import { hasTestUser, signInAs } from "../fixtures/visual-login";
 
@@ -86,8 +87,9 @@ async function chooseAll(page: Page) {
 
 /** Opens the field on the phone (nothing to do on the computer). */
 async function showField(page: Page) {
-  const plus = page.getByTestId("spesa-piu");
-  if ((await plus.count()) > 0 && (await plus.isVisible())) await plus.click();
+  // Decided by the width, not by looking for the «+»: the server draws the
+  // phone shape, and on the computer the «+» leaves at hydration (#1085).
+  if (isPhone(page)) await page.getByTestId("spesa-piu").click();
   await expect(
     page.getByRole("textbox", { name: "Aggiungi alla spesa" }),
   ).toBeVisible();
@@ -506,6 +508,17 @@ test("anello di focus visibile su tondo, chip, «Svuota» e campo", async ({
     };
   };
 
+  // Without a realtime channel the list is read again every few seconds, and a
+  // reading that lands on a focused row puts the focus back on it after the
+  // next render, even if it has moved meanwhile (#1085). The next readings are
+  // held: once the first one has left, the earlier ones are long over.
+  let held = false;
+  await page.route("**/rest/v1/shopping_items*", async (route) => {
+    if (route.request().method() !== "GET") return route.fallback();
+    held = true;
+  });
+  await expect.poll(() => held, { timeout: 15_000 }).toBe(true);
+
   await page.keyboard.press("Tab"); // make :focus-visible apply
   for (const target of [
     page.getByRole("checkbox", { name: "Preso: Latte" }),
@@ -569,9 +582,10 @@ test.describe("movimento ridotto", () => {
 
   test("scheletri fermi nel caricamento", async ({ page }) => {
     await open(page, { items: NORMAL_LIST, reads: "slow" }, false);
-    await expect(page.getByTestId("spesa-caricamento")).toContainText(
-      "Caricamento in corso",
-    );
+    // Visible only: hidden streaming copy (#817, #1085).
+    await expect(
+      page.getByTestId("spesa-caricamento").filter({ visible: true }),
+    ).toContainText("Caricamento in corso");
     // Read in one synchronous step, only inside the column of Spesa: the other
     // columns answer at once and drop their own skeletons.
     const names = await page.evaluate(() =>
