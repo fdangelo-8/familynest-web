@@ -298,7 +298,7 @@ test("#1167 CA-12: lasciata la pagina non parte più nessuna lettura", async ({
   page,
   baseURL,
   casa,
-}) => {
+}, info) => {
   await yoga(casa);
   await lostAt1552(page, baseURL, casa);
   const reads = await countReads(page, () => "fail");
@@ -306,20 +306,20 @@ test("#1167 CA-12: lasciata la pagina non parte più nessuna lettura", async ({
   await back(page);
   await answered(page, reads, 1);
   await page.clock.runFor(1000);
-  await page
-    .locator('a[href="/nest"]')
-    .filter({ visible: true })
-    .first()
-    .click();
-  await expect(page).toHaveURL(/\/nest$/);
-  // Oggi is left: now the clock runs, the next page needs it to fill in.
-  await page.clock.resume();
-  await page
-    .locator('a[href="/profilo"]')
-    .filter({ visible: true })
-    .first()
-    .click();
-  await expect(page).toHaveURL(/\/profilo$/);
+  // Internal links only, no reload. On the phone Oggi has no link to the Nest:
+  // it goes through «Spazi».
+  const path = ["/nest", "/profilo"];
+  if (info.project.name === "mobile") path.unshift("/spazi");
+  for (const href of path) {
+    await page
+      .locator(`a[href="${href}"]`)
+      .filter({ visible: true })
+      .first()
+      .click();
+    await expect(page).toHaveURL(new RegExp(`${href}$`));
+    // Oggi is left: now the clock runs, the next pages need it to fill in.
+    await page.clock.resume();
+  }
   await page.clock.runFor(20_000);
   expect(reads.count).toBe(1);
 });
