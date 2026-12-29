@@ -67,6 +67,23 @@ function snapshotOf(householdId: string, meId: string, savedAt: Date = NOW) {
 
 const EMPTY = { snapshot: [], queue: [] };
 
+/**
+ * Answers a page of the same origin with an empty one: what the real page would
+ * clear is not cleared, and the database can still be read.
+ */
+async function stopAt(page: Page, pathname: string) {
+  await page.route(
+    (url) => url.pathname === pathname,
+    (route) =>
+      route.request().resourceType() === "document"
+        ? route.fulfill({
+            contentType: "text/html",
+            body: "<!doctype html><h1>fermo</h1>",
+          })
+        : route.continue(),
+  );
+}
+
 // ----------------------------------------------- permission, copy and queue
 
 test.describe("permesso e deposito", () => {
@@ -211,18 +228,26 @@ test.describe("permesso e deposito", () => {
   }) => {
     await installApp(page);
     await openDeviceLib(page);
-    await page.route("**/rest/v1/events*", (route) =>
-      refuse(route, 403, "42501"),
-    );
-    await seedDeposit(page, { snapshot: snapshotOf(HOME, ME) });
-    const call = (method: string) =>
-      page.evaluate(async (verb) => {
-        await window.__device.guardedFetch("/rest/v1/events", { method: verb });
-      }, method);
+    await page.route("**/rest/v1/**", (route) => refuse(route, 403, "42501"));
+    await seedDeposit(page, {
+      snapshot: snapshotOf(HOME, ME),
+      queue: [queuedEvent({ householdId: HOME, meId: ME, createdAt: NOW })],
+    });
+    const before = await readDeposit(page);
+    const call = (method: string, path = "/rest/v1/events") =>
+      page.evaluate(
+        async ({ verb, url }) => {
+          await window.__device.guardedFetch(url, { method: verb });
+        },
+        { verb: method, url: path },
+      );
+    // Writes, also through a function: nothing changes.
     await call("PATCH");
-    expect((await readDeposit(page)).snapshot).toHaveLength(1);
+    await call("DELETE");
+    await call("POST", "/rest/v1/rpc/update_event");
+    expect(await readDeposit(page)).toEqual(before);
     await call("GET");
-    expect((await readDeposit(page)).snapshot).toEqual([]);
+    expect(await readDeposit(page)).toEqual(EMPTY);
   });
 
   for (const [status, code] of [
@@ -264,8 +289,8 @@ async function openDay(
   });
 }
 
-/** Opens «Nuovo impegno», writes the title, then loses the network and saves. */
-async function saveOffline(page: Page, beforeSave: () => void = () => {}) {
+/** «Nuovo impegno» of the day, ready to be written. */
+async function openSheet(page: Page) {
   // The «+» of the day differs by width: the app router, as its link does.
   await expect(async () => {
     await page.evaluate(
@@ -282,6 +307,11 @@ async function saveOffline(page: Page, beforeSave: () => void = () => {}) {
   await expect(
     eventDialogOf(page).getByRole("button", { name: "Marco", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
+}
+
+/** Opens «Nuovo impegno», writes the title, then loses the network and saves. */
+async function saveOffline(page: Page, beforeSave: () => void = () => {}) {
+  await openSheet(page);
   await title(page).fill(TITLE);
   await page.context().setOffline(true);
   beforeSave();
@@ -512,6 +542,39 @@ test.describe("senza rete", () => {
     expect((await readDeposit(page)).queue).toEqual([]);
   });
 
+  test("CA-22: invio fallito con la rete data per presente: l'impegno va in coda", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    const creates = recordCreates(page);
+    let broken = true;
+    await page.route(CREATE_EVENT, (route) =>
+      broken && route.request().method() === "POST"
+        ? route.abort()
+        : route.continue(),
+    );
+    await openDay(page, baseURL, casa);
+    await openSheet(page);
+    await title(page).fill(TITLE);
+    await save(page).click();
+    await expect(toastOf(page)).toContainText(SAVED);
+    await expect(eventDialogOf(page)).toBeHidden();
+    const { queue } = await readDeposit(page);
+    expect(queue).toHaveLength(1);
+    expect(await eventTitles(casa)).toEqual([]);
+
+    broken = false;
+    await expect
+      .poll(async () => (await readDeposit(page)).queue, { timeout: 30_000 })
+      .toEqual([]);
+    // The sheet and the queue send the same request id: one event only.
+    expect(new Set(creates.map((body) => body.p_client_request_id))).toEqual(
+      new Set([queue[0]!.clientRequestId]),
+    );
+    expect(await eventTitles(casa)).toEqual([TITLE]);
+  });
+
   test("CA-20: con 50 voci in attesa il foglio resta aperto e lo dice", async ({
     page,
     baseURL,
@@ -616,27 +679,135 @@ test.describe("invio della coda", () => {
     expect((await readDeposit(page)).queue).toEqual([]);
   });
 
-  test("CA-17: sessione persa, il deposito si svuota e si va all'accesso", async ({
+  // `/accesso` is replaced by an empty page: the real one clears the device by
+  // itself, so it would hide a sender that does not.
+  for (const [status, code] of [
+    [401, "PGRST301"],
+    [403, "42501"],
+  ] as const) {
+    const name = status === 401 ? "CA-17: sessione persa" : "#691: 42501";
+    test(`${name}, il deposito si svuota prima di andare all'accesso`, async ({
+      page,
+      baseURL,
+      casa,
+    }) => {
+      await page.route(CREATE_EVENT, async (route) => {
+        if (status === 401 && route.request().method() === "POST") {
+          await page.context().clearCookies();
+        }
+        await refuse(route, status, code);
+      });
+      await stopAt(page, "/accesso");
+      await openWith(page, baseURL, casa, mine(casa));
+      await expect(page.getByRole("heading", { name: "fermo" })).toBeVisible({
+        timeout: 20_000,
+      });
+      expect(await readDeposit(page)).toEqual(EMPTY);
+
+      await page.unroute(CREATE_EVENT);
+      const creates = recordCreates(page);
+      await casa.signIn(page, baseURL, "Marco");
+      await page.goto(`/calendario/giorno?giorno=${DAY}`);
+      await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0);
+      expect(creates).toHaveLength(0);
+      expect(await eventTitles(casa)).toEqual([]);
+    });
+  }
+
+  test("#691: le voci partono una alla volta, la più vecchia per prima", async ({
     page,
     baseURL,
     casa,
   }) => {
-    await page.route(CREATE_EVENT, async (route) => {
-      if (route.request().method() === "POST") {
-        await page.context().clearCookies();
-      }
-      await refuse(route, 401, "PGRST301");
-    });
-    await openWith(page, baseURL, casa, mine(casa));
-    await expect(page).toHaveURL(/\/accesso/, { timeout: 20_000 });
-    expect((await readDeposit(page)).queue).toEqual([]);
-
-    await page.unroute(CREATE_EVENT);
     const creates = recordCreates(page);
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route(CREATE_EVENT, async (route) => {
+      if (route.request().method() === "POST") await held;
+      await route.continue();
+    });
+    const entry = (title: string, minutesAgo: number) =>
+      queuedEvent({
+        householdId: casa.householdId,
+        meId: casa.members.Marco!,
+        createdAt: new Date(NOW.getTime() - minutesAgo * 60_000),
+        title,
+      });
+    await setClock(page, NOW);
+    await installApp(page);
     await casa.signIn(page, baseURL, "Marco");
+    await openDeviceLib(page);
+    await seedDeposit(page, {
+      queue: [entry("Seconda", 1), entry("Prima", 2)],
+    });
+    await page.goto(`/calendario/giorno?giorno=${DAY}`);
+    await expect.poll(() => creates.length).toBe(1);
+    expect(creates[0]!.p_title).toBe("Prima");
+    release();
+    await expect.poll(async () => (await readDeposit(page)).queue).toEqual([]);
+    expect(creates.map((body) => body.p_title)).toEqual(["Prima", "Seconda"]);
+  });
+
+  test("#691: nella scheda del browser la coda dell'app resta e non parte", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    const creates = recordCreates(page);
+    await setClock(page, NOW);
+    await casa.signIn(page, baseURL, "Marco");
+    await openDeviceLib(page);
+    await seedDeposit(page, { queue: [mine(casa)] });
     await page.goto(`/calendario/giorno?giorno=${DAY}`);
     await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0);
+    await page.evaluate(() => window.dispatchEvent(new Event("online")));
     expect(creates).toHaveLength(0);
+    expect((await readDeposit(page)).queue).toHaveLength(1);
+
+    // The same entry leaves as soon as the app is the installed one.
+    await installApp(page);
+    await page.reload();
+    await expect.poll(async () => (await readDeposit(page)).queue).toEqual([]);
+    expect(creates).toHaveLength(1);
+    expect(await eventTitles(casa)).toEqual([TITLE]);
+  });
+
+  test("#691: con il telefono vuoto l'app si apre senza invii né messaggi", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    const creates = recordCreates(page);
+    await setClock(page, NOW);
+    await installApp(page);
+    await casa.signIn(page, baseURL, "Marco");
+    // The frame asks who is signed in once it has looked at the device.
+    const identified = page.waitForResponse(
+      /\/rest\/v1\/rpc\/current_household_id/,
+    );
+    await page.goto(`/calendario/giorno?giorno=${DAY}`);
+    await identified;
+    await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0);
+    await expect(toastOf(page)).toBeHidden();
+    expect(creates).toHaveLength(0);
+    expect(await readDeposit(page)).toEqual(EMPTY);
+  });
+
+  test("CA-4: la copia di un altro Nest si cancella quando l'app si apre", async ({
+    page,
+    baseURL,
+    casa,
+    bianchi,
+  }) => {
+    await setClock(page, NOW);
+    await installApp(page);
+    await bianchi.signIn(page, baseURL, "Giulia");
+    await openDeviceLib(page);
+    await seedDeposit(page, {
+      snapshot: snapshotOf(casa.householdId, casa.members.Marco!),
+    });
+    await page.goto(`/calendario/giorno?giorno=${DAY}`);
+    await expect.poll(() => readDeposit(page)).toEqual(EMPTY);
   });
 
   test("CA-19: una voce di 7 giorni e 1 minuto si toglie senza partire", async ({
@@ -699,23 +870,6 @@ test.describe("invio della coda", () => {
 // ------------------------------------------------------------ every way out
 
 test.describe("si cancella in ogni uscita", () => {
-  /**
-   * Answers a page of the same origin with an empty one: what the real page
-   * would clear is not cleared, and the database can still be read.
-   */
-  async function stopAt(page: Page, pathname: string) {
-    await page.route(
-      (url) => url.pathname === pathname,
-      (route) =>
-        route.request().resourceType() === "document"
-          ? route.fulfill({
-              contentType: "text/html",
-              body: "<!doctype html><h1>fermo</h1>",
-            })
-          : route.continue(),
-    );
-  }
-
   /** On the empty page: cleared already, by whoever left. */
   async function expectClearedBeforeArriving(page: Page) {
     await expect(page.getByRole("heading", { name: "fermo" })).toBeVisible({
@@ -864,9 +1018,32 @@ test.describe("si cancella in ogni uscita", () => {
       await page.goto(linkOf(new URL(baseURL as string).origin, invite.token));
       await colorPageReady(page);
       await seedAll(page, HOME, ME);
+      // The next page clears the device by itself (`onboarding/layout`): hold
+      // it back, so that only the acceptance can have cleared.
+      let release = () => {};
+      const held = new Promise<void>((resolve) => (release = resolve));
+      await page.route(
+        (url) => url.pathname === "/onboarding/calendario",
+        async (route) => {
+          await held;
+          await route.continue();
+        },
+      );
+      const leaving = page.waitForRequest(
+        (request) =>
+          new URL(request.url()).pathname === "/onboarding/calendario",
+      );
       await continueButton(page).click();
+      await leaving;
+      await expect(page).toHaveURL(/\/invito/);
+      expect(await readDeposit(page)).toEqual(EMPTY);
+      expect(
+        await page.evaluate(() =>
+          localStorage.getItem("familynest:recent-searches:x"),
+        ),
+      ).toBeNull();
+      release();
       await expect(page).not.toHaveURL(/\/invito/, { timeout: 20_000 });
-      await expectCleared(page);
     });
   });
 });
