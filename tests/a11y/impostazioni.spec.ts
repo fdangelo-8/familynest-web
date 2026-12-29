@@ -77,6 +77,19 @@ for (const scheme of ["light", "dark"] as const) {
       await expect(toggle).not.toHaveCSS("outline-style", "none");
       await waitForAnimationsToEnd(page);
       expect(await serious(page)).toEqual([]);
+      // Text at 200% (#313): no sideways scroll, the row stays whole
+      await page.addStyleTag({ content: "html { font-size: 200%; }" });
+      await expect
+        .poll(() =>
+          page.evaluate(
+            () =>
+              document.documentElement.scrollWidth -
+              document.documentElement.clientWidth,
+          ),
+        )
+        .toBe(0);
+      await toggle.scrollIntoViewIfNeeded();
+      await expect(toggle).toBeInViewport({ ratio: 1 });
     } finally {
       await user.remove();
     }
