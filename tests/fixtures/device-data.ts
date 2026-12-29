@@ -28,12 +28,17 @@ export async function installApp(page: Page) {
 
 let bundle: string | undefined;
 
-/** A public page with the real functions of `src/lib` on `window.__device`. */
-export async function openDeviceLib(page: Page, path = "/privacy") {
+/** The real functions of `src/lib` on `window.__device` of the page shown. */
+export async function injectDeviceLib(page: Page) {
   bundle ??= bundleEntry("tests/fixtures/harness/device-lib.ts");
+  await page.addScriptTag({ content: bundle });
+}
+
+/** A public page with those functions. */
+export async function openDeviceLib(page: Page, path = "/privacy") {
   await page.goto(path);
   await page.locator("h1").first().waitFor();
-  await page.addScriptTag({ content: bundle });
+  await injectDeviceLib(page);
 }
 
 export type Deposit = { snapshot: unknown[]; queue: Record<string, unknown>[] };

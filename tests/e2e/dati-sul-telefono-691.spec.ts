@@ -4,6 +4,7 @@ import { eventDialogOf, NOW, toastOf } from "../fixtures/aggiungi";
 import { save, title } from "../fixtures/aggiungi-impegno";
 import {
   CREATE_EVENT,
+  injectDeviceLib,
   installApp,
   openDeviceLib,
   queuedEvent,
@@ -19,6 +20,7 @@ import {
   linkOf,
   withNestAndVisitor,
 } from "../fixtures/invito-ingresso";
+import { withUser } from "../fixtures/primo-avvio";
 import {
   deleteButton,
   deleteDialog,
@@ -182,13 +184,24 @@ test.describe("permesso e deposito", () => {
       const first = await add();
       for (let i = 1; i < 50; i += 1) await add();
       const extra = await add();
-      const full = (await device.listPending()).length;
+      const mine = { householdId: "h", meId: "m" };
+      const count = async (who?: typeof mine) =>
+        (await device.listPending(undefined, who)).length;
+      const full = await count(mine);
+      // Nobody known, or somebody else: nothing is listed.
+      const unknown = await count();
+      const otherNest = await count({ ...mine, householdId: "altro" });
+      const otherPerson = await count({ ...mine, meId: "altra" });
       if (first.ok) await device.cancel(first.id);
-      return { extra, full, after: (await device.listPending()).length };
+      const after = await count(mine);
+      return { extra, full, unknown, otherNest, otherPerson, after };
     });
     expect(result).toEqual({
       extra: { ok: false, reason: "full" },
       full: 50,
+      unknown: 0,
+      otherNest: 0,
+      otherPerson: 0,
       after: 49,
     });
   });
@@ -211,6 +224,26 @@ test.describe("permesso e deposito", () => {
     await call("GET");
     expect((await readDeposit(page)).snapshot).toEqual([]);
   });
+
+  for (const [status, code] of [
+    [401, "PGRST303"],
+    [400, "PGRST301"],
+  ] as const) {
+    test(`CA-7: una lettura con ${status} ${code} cancella il deposito`, async ({
+      page,
+    }) => {
+      await installApp(page);
+      await openDeviceLib(page);
+      await page.route("**/rest/v1/events*", (route) =>
+        refuse(route, status, code),
+      );
+      await seedDeposit(page, { snapshot: snapshotOf(HOME, ME) });
+      await page.evaluate(async () => {
+        await window.__device.guardedFetch("/rest/v1/events");
+      });
+      expect((await readDeposit(page)).snapshot).toEqual([]);
+    });
+  }
 });
 
 // ------------------------------------------------------------------ the app
@@ -232,7 +265,7 @@ async function openDay(
 }
 
 /** Opens «Nuovo impegno», writes the title, then loses the network and saves. */
-async function saveOffline(page: Page) {
+async function saveOffline(page: Page, beforeSave: () => void = () => {}) {
   // The «+» of the day differs by width: the app router, as its link does.
   await expect(async () => {
     await page.evaluate(
@@ -251,6 +284,7 @@ async function saveOffline(page: Page) {
   ).toHaveAttribute("aria-pressed", "true");
   await title(page).fill(TITLE);
   await page.context().setOffline(true);
+  beforeSave();
   await save(page).click();
 }
 
@@ -271,14 +305,25 @@ const mine = (casa: CasaNest, createdAt: Date = NOW) =>
   });
 
 test.describe("senza rete", () => {
-  test("CA-5, CA-12, CA-13, CA-22: salvato sul telefono, parte una volta sola quando la rete torna", async ({
+  test("CA-12, CA-13, CA-22: salvato sul telefono, parte una volta sola quando la rete torna", async ({
     page,
     baseURL,
     casa,
   }) => {
     const creates = recordCreates(page);
     await openDay(page, baseURL, casa);
-    await saveOffline(page);
+    // Every request to Supabase from «Salva» on, while there is no network.
+    const supabase = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+    const offline: string[] = [];
+    let counting = false;
+    page.on("request", (request) => {
+      if (counting && request.url().startsWith(supabase)) {
+        offline.push(`${request.method()} ${new URL(request.url()).pathname}`);
+      }
+    });
+    await saveOffline(page, () => {
+      counting = true;
+    });
     await expect(toastOf(page)).toContainText(SAVED);
     await expect(
       toastOf(page).getByRole("button", { name: "Annulla" }),
@@ -287,21 +332,129 @@ test.describe("senza rete", () => {
     await expect(page).toHaveURL(new RegExp(`giorno\\?giorno=${DAY}$`));
     const { queue } = await readDeposit(page);
     expect(queue).toHaveLength(1);
-    expect(creates).toHaveLength(0);
-    expect(JSON.stringify(queue)).not.toMatch(/access_token|refresh_token|eyJ/);
-    const elsewhere = await page.evaluate(async () => ({
-      caches: "caches" in window ? await caches.keys() : [],
-      cookie: document.cookie,
-      local: JSON.stringify(localStorage),
-      session: JSON.stringify(sessionStorage),
-    }));
-    expect(JSON.stringify(elsewhere)).not.toContain(TITLE);
+    expect(offline).toEqual([]);
+    counting = false;
 
     await page.context().setOffline(false);
     await expect.poll(async () => (await readDeposit(page)).queue).toEqual([]);
     expect(creates).toHaveLength(1);
     expect(creates[0]!.p_client_request_id).toBe(queue[0]!.clientRequestId);
     expect(await eventTitles(casa)).toEqual([TITLE]);
+  });
+
+  test("CA-5: copia e voce restano sul telefono, il titolo parte solo in create_event", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    const MASKED = "Laura ha un impegno";
+    const requests: { url: string; body: string }[] = [];
+    page.on("request", (request) => {
+      requests.push({
+        url: decodeURIComponent(request.url()),
+        body: request.postData() ?? "",
+      });
+    });
+    await openDay(page, baseURL, casa);
+    await injectDeviceLib(page);
+    const copy = snapshotOf(casa.householdId, casa.members.Marco!);
+    const masked = {
+      kind: "masked",
+      eventId: null,
+      startsAt: NOW.toISOString(),
+      endsAt: NOW.toISOString(),
+      allDay: false,
+      title: MASKED,
+      line: null,
+      peopleIds: [],
+    };
+    const saved = await page.evaluate(
+      (value) => window.__device.saveTodaySnapshot(value as never),
+      {
+        ...copy,
+        lenses: { io: { ...emptyLens, day: [masked] }, nest: emptyLens },
+      },
+    );
+    expect(saved).toBe(true);
+    await saveOffline(page);
+    await expect(toastOf(page)).toContainText(SAVED);
+
+    const deposit = await readDeposit(page);
+    expect(JSON.stringify(deposit.snapshot)).toContain(MASKED);
+    expect(JSON.stringify(deposit.queue)).toContain(TITLE);
+    expect(JSON.stringify(deposit)).not.toMatch(
+      /access_token|refresh_token|eyJ/,
+    );
+    const elsewhere = await page.evaluate(async () => {
+      const cached: string[] = [];
+      if ("caches" in window) {
+        for (const name of await caches.keys()) {
+          const cache = await caches.open(name);
+          for (const request of await cache.keys()) {
+            const response = await cache.match(request);
+            cached.push(request.url, (await response?.text()) ?? "");
+          }
+        }
+      }
+      return [
+        ...cached,
+        document.cookie,
+        JSON.stringify(localStorage),
+        JSON.stringify(sessionStorage),
+      ].join("\n");
+    });
+    for (const secret of [TITLE, MASKED, '"lenses"']) {
+      expect(elsewhere).not.toContain(secret);
+    }
+
+    await page.context().setOffline(false);
+    await expect.poll(async () => (await readDeposit(page)).queue).toEqual([]);
+    await expect.poll(() => eventTitles(casa)).toEqual([TITLE]);
+    const sentTo = requests
+      .filter(({ url, body }) => `${url}\n${body}`.includes(TITLE))
+      .map(({ url }) => new URL(url).pathname);
+    expect(sentTo).toEqual(["/rest/v1/rpc/create_event"]);
+    const all = requests.map(({ url, body }) => `${url}\n${body}`).join("\n");
+    expect(all).not.toContain(MASKED);
+    expect(all).not.toContain('"lenses"');
+  });
+
+  test("CA-23: «Annulla» dopo che la voce è partita toglie l'impegno", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    await openDay(page, baseURL, casa);
+    await saveOffline(page);
+    await page.context().setOffline(false);
+    await expect.poll(async () => (await readDeposit(page)).queue).toEqual([]);
+    expect(await eventTitles(casa)).toEqual([TITLE]);
+    await toastOf(page).getByRole("button", { name: "Annulla" }).click();
+    await expect.poll(() => eventTitles(casa)).toEqual([]);
+  });
+
+  test("CA-23: se la cancellazione fallisce lo dice e riprova", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    await openDay(page, baseURL, casa);
+    await saveOffline(page);
+    await page.context().setOffline(false);
+    await expect.poll(async () => (await readDeposit(page)).queue).toEqual([]);
+    let broken = true;
+    await page.route("**/rest/v1/events*", (route) =>
+      broken && route.request().method() === "DELETE"
+        ? route.abort()
+        : route.continue(),
+    );
+    await toastOf(page).getByRole("button", { name: "Annulla" }).click();
+    await expect(toastOf(page)).toContainText(
+      "Non siamo riusciti ad annullare. L'impegno è rimasto in calendario.",
+    );
+    expect(await eventTitles(casa)).toEqual([TITLE]);
+    broken = false;
+    await expect.poll(() => eventTitles(casa), { timeout: 20_000 }).toEqual([]);
   });
 
   test("CA-18, CA-23: «Annulla» toglie la voce e non parte niente", async ({
@@ -535,6 +688,63 @@ test.describe("invio della coda", () => {
 // ------------------------------------------------------------ every way out
 
 test.describe("si cancella in ogni uscita", () => {
+  /**
+   * Answers a page of the same origin with an empty one: what the real page
+   * would clear is not cleared, and the database can still be read.
+   */
+  async function stopAt(page: Page, pathname: string) {
+    await page.route(
+      (url) => url.pathname === pathname,
+      (route) =>
+        route.request().resourceType() === "document"
+          ? route.fulfill({
+              contentType: "text/html",
+              body: "<!doctype html><h1>fermo</h1>",
+            })
+          : route.continue(),
+    );
+  }
+
+  /** On the empty page: cleared already, by whoever left. */
+  async function expectClearedBeforeArriving(page: Page) {
+    await expect(page.getByRole("heading", { name: "fermo" })).toBeVisible({
+      timeout: 20_000,
+    });
+    expect(await readDeposit(page)).toEqual(EMPTY);
+    expect(
+      await page.evaluate(() =>
+        localStorage.getItem("familynest:recent-searches:x"),
+      ),
+    ).toBeNull();
+  }
+
+  test("CA-6: con «Indietro» dal primo avvio", async ({ page, baseURL }) => {
+    await withUser("Marco Bianchi", async (user) => {
+      await page.addInitScript(() => {
+        if (window.location.pathname === "/onboarding") {
+          localStorage.setItem("familynest:recent-searches:x", '["prima"]');
+        }
+      });
+      await user.signInContext(page.context(), baseURL as string);
+      await page.goto("/onboarding");
+      // Gone: the page has cleared on arrival, what is seeded now stays.
+      await expect
+        .poll(() =>
+          page.evaluate(() =>
+            localStorage.getItem("familynest:recent-searches:x"),
+          ),
+        )
+        .toBeNull();
+      await stopAt(page, "/auth/signout");
+      await seedAll(page, HOME, ME);
+      await page
+        .getByRole("button", { name: "Indietro" })
+        .filter({ visible: true })
+        .click();
+      await expectClearedBeforeArriving(page);
+    });
+  });
+
   /** Copy, queue and a recent search on the device. */
   async function seedAll(page: Page, householdId: string, meId: string) {
     await seedDeposit(page, {
@@ -573,6 +783,7 @@ test.describe("si cancella in ogni uscita", () => {
       await casa.signIn(page, baseURL, "Marco");
       await openProfile(page);
       await seedAll(page, casa.householdId, casa.members.Marco!);
+      await stopAt(page, "/accesso");
       if (way === "Esci") {
         await signOutButton(page).click();
         await signOutDialog(page)
@@ -584,8 +795,7 @@ test.describe("si cancella in ogni uscita", () => {
           .getByRole("button", { name: "Esci e cancella la casa", exact: true })
           .click();
       }
-      await expect(page).toHaveURL(/\/accesso/, { timeout: 20_000 });
-      await expectCleared(page);
+      await expectClearedBeforeArriving(page);
     });
   }
 
@@ -604,12 +814,12 @@ test.describe("si cancella in ogni uscita", () => {
     });
     await openDay(page, baseURL, casa);
     await seedAll(page, casa.householdId, casa.members.Marco!);
+    await stopAt(page, "/accesso");
     expired = true;
     await page.evaluate(() =>
       window.dispatchEvent(new Event("familynest:events-changed")),
     );
-    await expect(page).toHaveURL(/\/accesso/, { timeout: 20_000 });
-    await expectCleared(page);
+    await expectClearedBeforeArriving(page);
   });
 
   test("CA-8: tolto dal Nest, alla riapertura il deposito è vuoto", async ({

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { it as addTexts } from "@/components/aggiungi/messages/it";
 import { useToast } from "@/components/ui/Toast/ToastProvider";
 import { isSharedDevice } from "@/lib/auth/shared-device";
 import { canKeepLocalCopy, clearDeviceData } from "@/lib/device-data";
@@ -54,7 +55,8 @@ export function DeviceDataWatch() {
         return;
       }
       const refused = report.rejected.at(-1);
-      if (refused !== undefined) say(t(text.rejected, { title: refused }));
+      if (report.undoFailed) say(addTexts.event.undoFailed);
+      else if (refused !== undefined) say(t(text.rejected, { title: refused }));
       else if (report.expired) say(text.expired);
       if (report.retry) {
         const wait = Math.min(2 ** failures, MAX_WAIT_S);
@@ -96,7 +98,11 @@ export function DeviceDataWatch() {
       const read = await readQueueIdentity(createClient());
       if (!alive) return;
       if (read.status === "gone") await clearDeviceData();
-      else if (read.status === "ok") await readTodaySnapshot(read.identity);
+      else if (read.status === "ok") {
+        await readTodaySnapshot(read.identity);
+        // Who listens to the queue can now read the entries of this person.
+        window.dispatchEvent(new Event(QUEUE_EVENT));
+      }
     }
 
     const onOnline = () => {

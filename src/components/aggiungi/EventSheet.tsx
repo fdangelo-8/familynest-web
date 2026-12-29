@@ -21,7 +21,8 @@ import {
   knownQueueIdentity,
   readQueueIdentity,
 } from "../../lib/offline-identity";
-import { cancel, enqueue } from "../../lib/offline-queue";
+import { enqueue } from "../../lib/offline-queue";
+import { undoQueued } from "../../lib/offline-send";
 import { findEventConflicts } from "../../lib/event-conflicts";
 import { toDayKey, toTimeFieldValue } from "../../lib/datetime";
 import { t } from "../../lib/i18n";
@@ -324,7 +325,13 @@ export function EventSheet({
       text: shared.offlineQueue.saved,
       icon: null,
       duration: 6000,
-      onUndo: () => void cancel(queued.id),
+      onUndo: () => {
+        void (async () => {
+          if (!(await undoQueued(createClient(), queued.id))) {
+            showToast({ text: text.undoFailed, icon: null });
+          }
+        })();
+      },
     });
     setCloseRequested(true);
     return true;

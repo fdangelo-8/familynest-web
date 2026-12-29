@@ -11,9 +11,13 @@ import { deleteDeviceDatabase } from "@/lib/device-store";
 import { notifyEventsChanged } from "@/lib/events-changed";
 import { readQueueIdentity } from "@/lib/offline-identity";
 import {
-  listPending,
+  cancel,
+  QUEUE_EVENT,
   QUEUE_MAX_AGE_MS,
+  readQueue,
+  rememberSent,
   removePending,
+  sentEventOf,
   wasCancelled,
   type QueuedOp,
 } from "@/lib/offline-queue";
@@ -28,9 +32,49 @@ export type FlushReport = {
   expired: boolean;
   /** Titles of the entries the server refused (removed) */
   rejected: string[];
+  /** An entry taken back while it travelled could not be removed yet */
+  undoFailed: boolean;
 };
 
-type SendOutcome = "sent" | "retry" | "signed-out" | "rejected";
+type SendOutcome = "sent" | "undo-failed" | "retry" | "signed-out" | "rejected";
+
+/** Events taken back that could not be deleted yet: tried again later. */
+const toDelete = new Set<string>();
+
+async function deleteCreated(
+  supabase: SupabaseClient<Database>,
+  eventId: string,
+): Promise<boolean> {
+  try {
+    const { error } = await supabase.from("events").delete().eq("id", eventId);
+    if (!error) {
+      toDelete.delete(eventId);
+      notifyEventsChanged();
+      return true;
+    }
+  } catch {
+    // Same as an error answer.
+  }
+  toDelete.add(eventId);
+  return false;
+}
+
+/**
+ * «Annulla» of something saved on the phone: it never leaves, or, if it has
+ * already left, what it created is deleted. False when that delete failed: the
+ * caller says so, and the sender tries again.
+ */
+export async function undoQueued(
+  supabase: SupabaseClient<Database>,
+  id: string,
+): Promise<boolean> {
+  await cancel(id);
+  const eventId = sentEventOf(id);
+  if (!eventId) return true;
+  const done = await deleteCreated(supabase, eventId);
+  if (!done) window.dispatchEvent(new Event(QUEUE_EVENT));
+  return done;
+}
 
 async function send(
   supabase: SupabaseClient<Database>,
@@ -44,9 +88,12 @@ async function send(
     if (!error) {
       if (typeof data !== "string") return "retry";
       // Taken back while it was travelling: what it created goes away.
+      // No `await` between this check and `rememberSent`: «Annulla» lands on
+      // one side or the other.
       if (wasCancelled(op.id)) {
-        await supabase.from("events").delete().eq("id", data);
+        return (await deleteCreated(supabase, data)) ? "sent" : "undo-failed";
       }
+      rememberSent(op.id, data);
       return "sent";
     }
     if (status === 401 || error.code === "42501" || error.code === "PGRST301") {
@@ -69,6 +116,7 @@ export async function flushQueue(
     signedOut: false,
     expired: false,
     rejected: [],
+    undoFailed: false,
   };
   if (!canKeepLocalCopy()) {
     // A shared phone keeps nothing. A browser tab only leaves the queue of the
@@ -76,7 +124,14 @@ export async function flushQueue(
     if (isSharedDevice()) await deleteDeviceDatabase();
     return report;
   }
-  let entries = await listPending();
+  const ready = () =>
+    navigator.onLine && document.visibilityState === "visible";
+  for (const eventId of [...toDelete]) {
+    if (ready() && !(await deleteCreated(supabase, eventId))) {
+      report.retry = true;
+    }
+  }
+  let entries = await readQueue();
   const limit = Date.now() - QUEUE_MAX_AGE_MS;
   for (const op of entries) {
     if (Date.parse(op.createdAt) < limit) {
@@ -84,9 +139,7 @@ export async function flushQueue(
       report.expired = true;
     }
   }
-  entries = await listPending();
-  const ready = () =>
-    navigator.onLine && document.visibilityState === "visible";
+  entries = await readQueue();
   if (entries.length === 0 || !ready()) return report;
 
   const read = await readQueueIdentity(supabase);
@@ -108,7 +161,7 @@ export async function flushQueue(
   for (const op of entries) {
     if (!ready()) return report;
     // Read again: the entry may have been cancelled or the device cleared.
-    if (!(await listPending()).some((known) => known.id === op.id)) continue;
+    if (!(await readQueue()).some((known) => known.id === op.id)) continue;
     const outcome = await send(supabase, op);
     if (outcome === "retry") return { ...report, retry: true };
     if (outcome === "signed-out") {
@@ -118,7 +171,10 @@ export async function flushQueue(
     }
     await removePending(op.id);
     if (outcome === "sent") notifyEventsChanged();
-    else report.rejected.push(op.params.p_title);
+    else if (outcome === "undo-failed") {
+      report.undoFailed = true;
+      report.retry = true;
+    } else if (!wasCancelled(op.id)) report.rejected.push(op.params.p_title);
   }
   return report;
 }

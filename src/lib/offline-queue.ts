@@ -10,6 +10,7 @@
 import type { createEventArgs } from "@/lib/create-event";
 import { canKeepLocalCopy } from "@/lib/device-data";
 import { inStore, QUEUE_STORE } from "@/lib/device-store";
+import { knownQueueIdentity, type QueueIdentity } from "@/lib/offline-identity";
 
 export const QUEUE_EVENT = "offline-queue-changed";
 export const QUEUE_MAX = 50;
@@ -50,6 +51,17 @@ export function wasCancelled(id: string): boolean {
   return cancelled.has(id);
 }
 
+/** What each entry sent by this page created: «Annulla» may come after. */
+const sent = new Map<string, string>();
+
+export function rememberSent(id: string, eventId: string): void {
+  sent.set(id, eventId);
+}
+
+export function sentEventOf(id: string): string | undefined {
+  return sent.get(id);
+}
+
 function changed(): void {
   if (typeof window !== "undefined") {
     window.dispatchEvent(new Event(QUEUE_EVENT));
@@ -72,7 +84,8 @@ function isQueuedOp(value: unknown): value is QueuedOp {
   );
 }
 
-async function readAll(): Promise<QueuedOp[]> {
+/** Every entry, whoever it belongs to: for the sender, which removes the others. */
+export async function readQueue(): Promise<QueuedOp[]> {
   const result = await inStore(QUEUE_STORE, "readonly", (store) => {
     const request = store.getAll();
     return () => request.result as unknown[];
@@ -85,11 +98,21 @@ async function readAll(): Promise<QueuedOp[]> {
     );
 }
 
-/** What is waiting, the oldest first. Empty where nothing may be kept. */
-export async function listPending(kind?: QueueKind): Promise<QueuedOp[]> {
-  if (!canKeepLocalCopy()) return [];
-  const all = await readAll();
-  return kind ? all.filter((op) => op.type === kind) : all;
+/**
+ * What is waiting for the person signed in, the oldest first. Empty where
+ * nothing may be kept, and while who is signed in is not known.
+ */
+export async function listPending(
+  kind?: QueueKind,
+  identity: QueueIdentity | null = knownQueueIdentity(),
+): Promise<QueuedOp[]> {
+  if (!canKeepLocalCopy() || !identity) return [];
+  return (await readQueue()).filter(
+    (op) =>
+      op.householdId === identity.householdId &&
+      op.meId === identity.meId &&
+      (!kind || op.type === kind),
+  );
 }
 
 async function clearQueue(): Promise<void> {
@@ -146,8 +169,9 @@ export async function removePending(id: string): Promise<void> {
 }
 
 /**
- * «Annulla»: the entry is never sent. If it is being sent right now, the sender
- * sees it was cancelled and removes what was created.
+ * The entry is never sent. If it is being sent right now, the sender sees it
+ * was cancelled and removes what was created. «Annulla» on the screen uses
+ * `undoQueued` (`offline-send.ts`), which also covers an entry already sent.
  */
 export async function cancel(id: string): Promise<void> {
   cancelled.add(id);
