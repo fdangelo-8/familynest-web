@@ -1663,8 +1663,11 @@ test.describe("contorno «Alla stessa ora» (ap1-24)", () => {
         });
         const column = (who: string) =>
           dayArea(page).getByTestId(`colonna-${who}`);
+        // The title of the block itself: before any «…» of «alla stessa ora di».
         const block = (who: string, title: string) =>
-          column(who).getByRole("link", { name: new RegExp(title) });
+          column(who).getByRole("link", {
+            name: new RegExp(`^[^«]*${title}, `),
+          });
         for (const [who, shown, absent] of [
           [
             "Marco",
