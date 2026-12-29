@@ -633,7 +633,10 @@ test.describe("sicurezza", () => {
         await page.goto(`/accesso/consensi?next=${encodeURIComponent(next)}`);
         await expect(page, next).toHaveURL(`${origin}/oggi`);
       }
-      // And the server action after «Continua».
+      // And the server action after «Continua». The Oggi just opened is left
+      // first: without its cookies its next read finds no session and the app
+      // goes to /accesso on its own, over the `goto` below.
+      await page.goto("about:blank");
       await page.context().clearCookies();
       await signInContext(page.context(), baseURL as string, missing);
       await page.goto(
