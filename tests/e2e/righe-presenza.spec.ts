@@ -295,7 +295,7 @@ test("initialFocus marks one answer only, the one the focus can take", async () 
 
 // ----------------------------------------------------------- notices (.avviso)
 
-test("notices: text and action 14/20, action 44 high, bordered corners 12", async ({
+test("notices: text and action 14/20, action touch area 44, bordered corners 12", async ({
   page,
 }) => {
   await page.goto("/design-system");
@@ -306,7 +306,21 @@ test("notices: text and action 14/20, action 44 high, bordered corners 12", asyn
     await expect(notice).toHaveCSS("font-size", "14px");
     await expect(notice).toHaveCSS("line-height", "20px");
   }
-  expect((await retry.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  // The link is 20 high in the sentence (#1082): the 44 px are on its ::before,
+  // which a bounding box does not count, so hit 21 px above and below.
+  const hits = await retry.evaluate((link) => {
+    link.scrollIntoView({ block: "center" });
+    const box = link.getBoundingClientRect();
+    return [-21, 21].map((offset) =>
+      link.contains(
+        document.elementFromPoint(
+          box.x + box.width / 2,
+          box.y + box.height / 2 + offset,
+        ),
+      ),
+    );
+  });
+  expect(hits).toEqual([true, true]);
   await expect(error).toHaveCSS("border-radius", "12px");
 
   const bordered = page.getByTestId("ds-prova").locator(".avviso--bordato");

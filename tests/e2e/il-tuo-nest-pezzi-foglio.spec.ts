@@ -230,16 +230,23 @@ test.describe("AddMemberSheet · esiti del salvataggio", () => {
       const sheet = dialog(page);
       await sheet.getByLabel("Nome").fill(name);
       await add(sheet).click();
-      await expect(sheet.getByText(text, { exact: true })).toBeVisible();
+      // Only a failure that may pass by itself offers «Riprova».
+      const canRetry = name === "rete" || name === "server";
+      // The action is the end of the sentence (#1082): the whole notice says
+      // the message and, when there is one, «Riprova», and nothing else.
+      const alert = sheet.getByRole("alert");
+      const said = canRetry ? `${text} Riprova` : text;
+      await expect(alert).toBeVisible();
+      await expect(alert).toHaveText(said);
       await expect(sheet.getByLabel("Nome")).toHaveValue(name);
       const retry = sheet.getByRole("button", { name: "Riprova", exact: true });
-      if (name === "rete" || name === "server") {
-        // Only a failure that may pass by itself offers «Riprova».
+      if (canRetry) {
         await expect(retry).toBeVisible();
         await expect(report(page)).toHaveAttribute("data-calls", "1");
         await retry.click();
         await expect(report(page)).toHaveAttribute("data-calls", "2");
-        await expect(sheet.getByText(text, { exact: true })).toBeVisible();
+        await expect(alert).toBeVisible();
+        await expect(alert).toHaveText(said);
       } else {
         await expect(retry).toHaveCount(0);
       }

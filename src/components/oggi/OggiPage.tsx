@@ -442,12 +442,7 @@ function OggiContent({ nowMs }: { nowMs: number }) {
       {desktop ? (
         <Alert variant="offline" lead={it.offlineLead}>
           {offlineText}{" "}
-          <Button
-            variant="link"
-            loading={oggi.retrying}
-            onClick={oggi.retry}
-            className="oggi-pagina__riprova"
-          >
+          <Button variant="link" loading={oggi.retrying} onClick={oggi.retry}>
             {it.retry}
           </Button>
         </Alert>

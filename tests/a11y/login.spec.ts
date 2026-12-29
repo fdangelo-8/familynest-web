@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { pointsOutsideTouchArea } from "../fixtures/area-tocco";
 
 // Accessibility of the public sign-in screens (#11), at 390 and 1280 px (the
 // two projects): axe on every state, one visible h1, focus order and visible
@@ -227,6 +228,9 @@ test.describe("aree di tocco su mobile", () => {
           // The round tick is 26 px with a 44 px touch area (measured with
           // elementFromPoint in pezzi-accesso-888.spec.ts).
           .filter((el) => !el.classList.contains("tondo-spunta"))
+          // The action of a notice is a 20 px link in the sentence with a
+          // 44 px ::before (#1082): measured below with elementFromPoint.
+          .filter((el) => !el.matches(".avviso__testo .btn-link"))
           .map((el) => {
             const r = el.getBoundingClientRect();
             return {
@@ -244,6 +248,15 @@ test.describe("aree di tocco su mobile", () => {
           .filter((e) => e.w < 44 || e.h < 44),
       );
       expect(small).toEqual([]);
+
+      const actions = page.locator("main .avviso__testo .btn-link:visible");
+      // This route has a notice with «Riprova»: the check must not be empty.
+      if (route === "/accesso?errore=google") {
+        await expect(actions).toHaveCount(1);
+      }
+      for (const action of await actions.all()) {
+        expect(await pointsOutsideTouchArea(action)).toEqual([]);
+      }
     });
   }
 });
