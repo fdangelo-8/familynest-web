@@ -70,6 +70,9 @@ export const it = {
   offlineLead: "Senza rete.",
   offlineText:
     "Vedi le cose com'erano alle {time}; quello che aggiungi parte appena torna.",
+  // Where the device keeps no queue: browser tab, shared phone (#1199).
+  offlineTextNoQueue:
+    "Vedi le cose com'erano alle {time}; per aggiungere aspetta che torni.",
   slowText: "Aggiorno… Intanto vedi le cose com'erano alle {time}.",
   errorTitle: "Non riusciamo a caricare la giornata",
   errorOffline:
