@@ -17368,6 +17368,10 @@ html[data-splash="lunga"] .splash,
   font-weight: var(--weight-forte);
   color: var(--color-inchiostro);
 }
+/* A hidden block is in conflict (#1200): same edge as `.blocco-orario--stessa-ora` */
+.blocco-orario__altri--stessa-ora {
+  box-shadow: inset 0 0 0 var(--border-medio) var(--color-allerta);
+}
 
 /* Settimana vuota: riquadro in mezzo all'area, la griglia resta */
 .calendario-computer__vuoto {

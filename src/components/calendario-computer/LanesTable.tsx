@@ -99,7 +99,7 @@ function Card({
     <Tooltip
       variant="impegno"
       label={item.title}
-      detail={balloonDetail(item, day, null)}
+      detail={balloonDetail(item, day, same)}
     >
       <a
         {...blockProps(item as CalItem & { open: Openable })}
