@@ -40,7 +40,9 @@ import {
   formatTime,
   toDayKey,
 } from "@/lib/datetime";
+import { canKeepLocalCopy } from "@/lib/device-data";
 import { t } from "@/lib/i18n";
+import { useEntryWithPending } from "@/lib/pending-events";
 import { createClient } from "@/lib/supabase/client";
 import { useInstalledApp } from "@/lib/use-installed-app";
 import { it } from "./messages/it";
@@ -52,6 +54,7 @@ import {
   buildUpcoming,
   eventRowsOf,
   tomorrowPlace,
+  UPCOMING_DAYS,
   type DayModel,
   type UpcomingDay,
 } from "./model";
@@ -210,6 +213,15 @@ function OggiContent({ nowMs }: { nowMs: number }) {
       document.getElementById("contenuto");
     target?.focus();
   }, [marks]);
+  // With what waits on the phone for the network (#1204), on today and on all
+  // the days that follow on the page («Domani», or «I prossimi giorni» on the
+  // computer). On the screen only: `data`, what was read, never holds it.
+  const shown = useEntryWithPending(
+    data ?? undefined,
+    todayKey,
+    1 + UPCOMING_DAYS,
+    data?.people.members,
+  );
   const nowDate = useMemo(() => new Date(nowMs), [nowMs]);
   const tiles = useMemo(
     () =>
@@ -243,9 +255,9 @@ function OggiContent({ nowMs }: { nowMs: number }) {
 
   const today = useMemo(
     () =>
-      data
+      shown
         ? buildDay({
-            events: data.events,
+            events: shown.events,
             lens,
             meId,
             members,
@@ -254,13 +266,13 @@ function OggiContent({ nowMs }: { nowMs: number }) {
             live: true,
           })
         : null,
-    [data, lens, meId, members, todayKey, nowMs],
+    [shown, lens, meId, members, todayKey, nowMs],
   );
   const tomorrow = useMemo(
     () =>
-      data
+      shown
         ? buildDay({
-            events: data.events,
+            events: shown.events,
             lens,
             meId,
             members,
@@ -270,13 +282,13 @@ function OggiContent({ nowMs }: { nowMs: number }) {
             hideBusy: true,
           })
         : null,
-    [data, lens, meId, members, tomorrowKey, nowMs],
+    [shown, lens, meId, members, tomorrowKey, nowMs],
   );
   const upcoming = useMemo(
     () =>
-      data && desktop
+      shown && desktop
         ? buildUpcoming({
-            events: data.events,
+            events: shown.events,
             lens,
             meId,
             members,
@@ -284,22 +296,24 @@ function OggiContent({ nowMs }: { nowMs: number }) {
             nowMs,
           })
         : [],
-    [data, desktop, lens, meId, members, todayKey, nowMs],
+    [shown, desktop, lens, meId, members, todayKey, nowMs],
   );
   const summary = useMemo(
     () =>
-      data && invited
+      shown && invited
         ? buildSummary({
-            events: data.events,
-            members: data.people.members,
-            shoppingCount: data.shoppingCount,
+            events: shown.events,
+            members: shown.people.members,
+            shoppingCount: shown.shoppingCount,
             nowMs,
           })
         : null,
-    [data, invited, nowMs],
+    [shown, invited, nowMs],
   );
 
   // Starter list: when every step is done the database is asked to close it.
+  // From `data`, not `shown`: an event still on the phone can be taken back or
+  // refused, and must not close the list on the server.
   const starter = useMemo(
     () =>
       data
@@ -434,9 +448,11 @@ function OggiContent({ nowMs }: { nowMs: number }) {
     </div>
   );
   // Without a connection that notice takes the place of the failed update.
-  const offlineText = t(it.offlineText, {
-    time: formatTime(oggi.lastOkAt || nowMs),
-  });
+  // With no queue on this device nothing promises to leave on its own.
+  const offlineText = t(
+    canKeepLocalCopy() ? it.offlineText : it.offlineTextNoQueue,
+    { time: formatTime(oggi.lastOkAt || nowMs) },
+  );
   const offlineNotice = online ? null : (
     <div className="oggi-pagina__avviso">
       {desktop ? (
