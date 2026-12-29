@@ -1060,15 +1060,25 @@ test.describe("caricamento ed errore", () => {
   }) => {
     await seedL1();
     await signInAs(page.context(), baseURL as string, "A");
+    // The reading waits until the checks of the loading state are done.
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
     await page.route(/\/rest\/v1\/shopping_items/, async (route) => {
-      await new Promise((resolve) => setTimeout(resolve, 1500));
+      await gate;
       await route.continue();
     });
     await page.goto("/casa/spesa");
-    const busy = page.getByTestId("spesa-caricamento");
+    // Visible only: while the page streams in, a hidden copy of the container
+    // can exist for an instant (#817, #1085).
+    const busy = page.getByTestId("spesa-caricamento").filter({
+      visible: true,
+    });
     await expect(busy).toHaveAttribute("aria-busy", "true");
     await expect(busy).toContainText("Caricamento in corso");
     await expect(svuotaButton(page)).toHaveCount(0);
+    release();
     await waitSpesaReady(page);
     await expect(svuotaButton(page)).toBeVisible();
   });

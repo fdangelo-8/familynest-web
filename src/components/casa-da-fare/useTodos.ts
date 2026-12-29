@@ -8,6 +8,7 @@ import {
   useState,
   type RefObject,
 } from "react";
+import { flushSync } from "react-dom";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   isNetworkError,
@@ -326,19 +327,6 @@ export function useTodos({
     ) => {
       const keys = new Map<string, string>();
       for (const todo of todosRef.current) keys.set(todo.id, todo.key);
-      // Remember what had the focus: a change by someone else can remove it.
-      const active = document.activeElement;
-      // Only this column: Spesa rows carry the same data attributes.
-      const root = columnOf(rootRef.current);
-      if (root && active && root.contains(active)) {
-        const row = active.closest<HTMLElement>("[data-item-key]");
-        if (row?.dataset.itemKey) {
-          focusRequest.current = [
-            checkboxSelector(row.dataset.itemKey),
-            "[data-focus='todo-heading']",
-          ];
-        }
-      }
       // A choice still on its way wins over what was read: the database
       // will end with it (the write may even come from the page before).
       const me = identityRef.current?.meMemberId ?? null;
@@ -355,10 +343,30 @@ export function useTodos({
             }
           : { ...row, done_at: null };
       });
-      setTodos(() => settled.map((row) => toTodo(row, keys, assignees)));
-      membersRef.current = nextMembers;
-      setMembers(nextMembers);
-      setNow(new Date());
+      const draw = () => {
+        setTodos(() => settled.map((row) => toTodo(row, keys, assignees)));
+        membersRef.current = nextMembers;
+        setMembers(nextMembers);
+        setNow(new Date());
+      };
+      // Remember what had the focus: a change by someone else can remove it.
+      const active = document.activeElement;
+      // Only this column: Spesa rows carry the same data attributes.
+      const root = columnOf(rootRef.current);
+      if (root && active && root.contains(active)) {
+        const row = active.closest<HTMLElement>("[data-item-key]");
+        if (row?.dataset.itemKey) {
+          focusRequest.current = [
+            checkboxSelector(row.dataset.itemKey),
+            "[data-focus='todo-heading']",
+          ];
+          // Drawn now, not later: the request is served in this same step,
+          // so it cannot pull back someone who has moved meanwhile (#1170).
+          flushSync(draw);
+          return;
+        }
+      }
+      draw();
     },
     [rootRef, setTodos],
   );

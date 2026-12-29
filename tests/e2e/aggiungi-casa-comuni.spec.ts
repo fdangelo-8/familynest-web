@@ -21,6 +21,7 @@ import {
   tapRowTitle,
   waitForSheet,
 } from "../fixtures/aggiungi-casa";
+import { waitHydrated } from "../fixtures/esplora";
 
 // Aggiungi · parti comuni a Spesa, Da fare e Scadenza (#22): «Più dettagli» e
 // «Tutti i dettagli» assenti (CA-48, CA-49), esempi (CA-50), salvataggio lento o
@@ -177,9 +178,14 @@ test.describe("Aggiungi · parti comuni", () => {
     await page.clock.install({ time: new Date("2026-10-20T13:52:00Z") });
     await casa.signIn(page, baseURL, "Marco");
     await page.goto("/casa/scadenze");
-    await page
-      .getByRole("button", { name: "Nuova scadenza", exact: true })
-      .click();
+    const add = page.getByRole("button", {
+      name: "Nuova scadenza",
+      exact: true,
+    });
+    // The server draws the button before React listens to it: a click in that
+    // moment is lost and the sheet never opens.
+    await waitHydrated(add);
+    await add.click();
     const dialog = page.getByRole("dialog", { name: "Nuova scadenza" });
     const title = dialog.getByLabel("Che cosa scade", { exact: true });
     const date = dialog.getByLabel(/^Quando(,|$)/);
