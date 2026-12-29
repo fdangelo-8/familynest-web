@@ -510,7 +510,17 @@ test.describe("con un utente usa e getta", () => {
   test("#1205 tastiera: chiuso «Condividi» a link spento senza idee, l'anello è su «Idee regalo»", async ({
     page,
   }, info) => {
-    await parents(page, { ideas: "nessuna", share: "attivo" });
+    // A link is made on a list with ideas: they are removed afterwards.
+    const nest = await parents(page, { share: "attivo" });
+    const removed = await nest.user.admin
+      .from("wishlist_items")
+      .delete()
+      .eq("household_id", nest.householdId);
+    expect(removed.error).toBeNull();
+    await page.reload();
+    await expect(
+      page.getByRole("heading", { name: "Ancora nessuna idea" }).first(),
+    ).toBeVisible();
     await tabTo(page, shareButton(page));
     await page.keyboard.press("Enter");
     const sheet = shareSheet(page);
