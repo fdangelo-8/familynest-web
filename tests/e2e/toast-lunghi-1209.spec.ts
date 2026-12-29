@@ -1,4 +1,6 @@
 import type { Page } from "@playwright/test";
+import { openEvent } from "../fixtures/aggiungi";
+import { save, title } from "../fixtures/aggiungi-impegno";
 import {
   addDays,
   column,
@@ -14,6 +16,7 @@ import {
 } from "../fixtures/casa";
 import { userWithNest } from "../fixtures/impostazioni";
 import { waitHydrated } from "../fixtures/impostazioni-ca";
+import { openProfile, signOutButton } from "../fixtures/profilo";
 import { svuotaButton, svuotaSheet, waitSpesaReady } from "../fixtures/spesa";
 import {
   throwawayConfigured,
@@ -106,6 +109,12 @@ test.describe("l'interruttore", () => {
           exact: true,
         }),
       ).toBeVisible();
+      // After the note of the movement: title, then the switch under it
+      await expect(
+        page.getByRole("main").filter({ visible: true }),
+      ).toContainText(
+        /Con il movimento ridotto[\s\S]*Messaggi in basso[\s\S]*Messaggi in basso più lunghi/,
+      );
       await expect(longSwitch(page)).toHaveAttribute("aria-checked", "false");
       await expect(longSwitch(page)).toHaveAccessibleDescription(
         `Restano un minuto invece di pochi secondi. Vale su questo ${isMobileProject() ? "telefono" : "computer"}.`,
@@ -256,11 +265,15 @@ test.describe("l'interruttore", () => {
       await longSwitch(page).click();
       await expect(longSwitch(page)).toHaveAttribute("aria-checked", "true");
 
-      // Out, through the sign-in page (which clears the data of the person).
-      await page.goto("about:blank");
-      await page.context().clearCookies();
-      await page.goto("/accesso");
-      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      // Out with «Esci», which clears the data of the person from the browser.
+      await openProfile(page);
+      await signOutButton(page).click();
+      await page
+        .getByRole("dialog")
+        .getByRole("button", { name: "Esci", exact: true })
+        .click();
+      await expect(page).toHaveURL(/\/accesso/);
+      expect(await stored(page)).toBe("long");
       second = await userWithNest(page);
       await openLook(page);
       await expect(longSwitch(page)).toHaveAttribute("aria-checked", "true");
@@ -301,7 +314,14 @@ test.describe("durate", () => {
       await keepLong(page);
       await openGallery(page);
       await show(page, testId);
-      await lasts(page, 59_900);
+      await page.clock.runFor(59_900);
+      await expect(toast(page)).toBeVisible();
+      // The toast with an action keeps it until the end
+      await expect(undo(page)).toHaveCount(
+        testId === "toast-mostra-tastiera" ? 1 : 0,
+      );
+      await page.clock.runFor(200);
+      await expect(toast(page)).toHaveCount(0);
     });
   }
 
@@ -439,6 +459,33 @@ test.describe("pagine vere", () => {
         return row?.done_at ?? null;
       })
       .toBeNull();
+
+    // Ticked again: the toast with «Annulla» is still there after 59,9 s
+    await tick(page, MENSA).click();
+    await expect(undo(page)).toBeVisible();
+    await page.mouse.move(0, 0);
+    await page.clock.runFor(59_900);
+    await expect(undo(page)).toBeVisible();
+    await page.clock.runFor(200);
+    await expect(toast(page)).toHaveCount(0);
+  });
+
+  test("CA-11: «Tolto.» (3 secondi), dopo «Annulla» di un impegno, resta un minuto", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    await keepLong(page);
+    await openEvent(page, baseURL, casa, "Marco");
+    await title(page).fill("Dentista");
+    await save(page).click();
+    await expect(undo(page)).toBeVisible();
+    await expect(page).toHaveURL(/\/calendario\/giorno\?giorno=/);
+    await pauseClock(page);
+    // Without the mouse or the focus on the toast, which would stop the count
+    await undo(page).dispatchEvent("click");
+    await expect(toast(page)).toContainText("Tolto.");
+    await lasts(page, 59_900);
   });
 
   test("CA-15: spuntata una seconda cosa, il primo toast si chiude e la sua riga scende", async ({
@@ -499,14 +546,23 @@ test.describe("pagine vere", () => {
       );
     });
     await page.clock.install();
+    // When the toast appeared, on the clock of the page: what it has already
+    // lived before the clock stops is not counted twice.
+    await page.addInitScript(() => {
+      const watcher = new MutationObserver(() => {
+        if (!document.querySelector('[data-testid="toast"]')) return;
+        (window as unknown as { __shownAt: number }).__shownAt = Date.now();
+        watcher.disconnect();
+      });
+      watcher.observe(document, { childList: true, subtree: true });
+    });
     await casa.signIn(page, baseURL, "Marco");
     await page.goto("/oggi");
     await expect(toast(page)).toBeVisible({ timeout: 20_000 });
     await pauseClock(page);
-    // The toast was already running for the moment before the stop.
-    await page.clock.runFor(50_000);
-    await expect(toast(page)).toBeVisible();
-    await page.clock.runFor(10_100);
-    await expect(toast(page)).toHaveCount(0);
+    const lived = await page.evaluate(
+      () => Date.now() - (window as unknown as { __shownAt: number }).__shownAt,
+    );
+    await lasts(page, 59_900 - lived);
   });
 });
