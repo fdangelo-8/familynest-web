@@ -241,6 +241,9 @@ async function addOffline(page: Page) {
   );
   await offline(page);
   await save(page).click();
+  await expect(toastOf(page)).toContainText("Salvato sul telefono");
+  // The clock is stopped and the sheet leaves on a timer.
+  await page.clock.runFor(1_000);
   await expect(eventDialogOf(page)).toBeHidden();
 }
 
@@ -341,14 +344,16 @@ test.describe("avviso «Senza rete» (telefono)", () => {
     }) => {
       await saved(casa, "Spesa grande", THU, "10:00", "11:00");
       await openCalendar(page, baseURL, casa, path);
-      const failed = page.waitForEvent("requestfailed", (request) =>
+      // The page reads again when the network goes: wait for that reading to
+      // be over, failed or (Chromium may let it through) answered.
+      const reread = page.waitForEvent("request", (request) =>
         request.url().includes("list_calendar_events"),
       );
       await offline(page);
       const calm = notice(page, WITH_QUEUE);
       await expect(calm).toBeVisible({ timeout: 2_000 });
       await expect(calm).toHaveText(WITH_QUEUE);
-      await failed;
+      await (await reread).response();
       expect(await top(calm)).toBeLessThan(await top(below(page)));
       await expect(calm.getByRole("button")).toHaveCount(0);
       await expect(page.getByRole("button", { name: "Riprova" })).toHaveCount(
@@ -445,7 +450,8 @@ test.describe("avviso sul computer", () => {
     await offline(page);
     await expect(page.getByText(RED)).toBeVisible();
     await expect(page.getByRole("button", { name: "Riprova" })).toBeVisible();
-    await queue(page, entry(casa));
+    // For Marco: on the computer the lens opens on «Io».
+    await queue(page, entry(casa, { who: ["Marco"] }));
     await expect(dayBlocks(page)).toHaveCount(1);
     await expect(page.getByText(/Quello che aggiungi/)).toHaveCount(0);
   });
@@ -560,13 +566,17 @@ test.describe("righe in attesa (telefono)", () => {
     await expect(row).toContainText("16:00");
     await expect(row).toContainText(TITLE);
     await expect(row).toContainText(WAITING);
-    await expect(thursday(page).locator(".riga-impegno__titolo")).toHaveText([
+    // The rows of the events: «Liberi insieme» closes the day on its own.
+    const events = thursday(page)
+      .locator(".riga-impegno")
+      .filter({ hasNotText: "Liberi insieme" });
+    await expect(events.locator(".riga-impegno__titolo")).toHaveText([
       "Spesa grande",
       "Ritiro pacco",
       TITLE,
       "Corso di inglese",
     ]);
-    await expect(thursday(page).locator(".riga-impegno__ora")).toHaveText([
+    await expect(events.locator(".riga-impegno__ora")).toHaveText([
       "10:00",
       "16:00",
       "16:00",
@@ -839,10 +849,10 @@ test.describe("blocchi in attesa sul computer", () => {
     const shown = (name: string) =>
       dayBlocks(page, name).locator(".blocco-orario__fermo");
     for (const [name, start, line] of [
-      ["Lungo", "09:00", true],
+      ["Lungo", "9:00", true],
       ["Corto", "12:00", false],
       ["Quasi", "14:00", false],
-      ["Stretto", "09:00", false],
+      ["Stretto", "9:00", false],
     ] as const) {
       await expect(shown(name)).toContainText(start);
       await expect(shown(name)).toContainText(name);
@@ -966,8 +976,9 @@ test.describe("accessibilità", () => {
     }) => {
       await openCalendar(page, baseURL, casa, path);
       await offline(page);
-      await queue(page, entry(casa));
       const phone = (page.viewportSize()?.width ?? 0) < 900;
+      // On the computer the lens opens on «Io»: the entry is Marco's there.
+      await queue(page, entry(casa, phone ? {} : { who: ["Marco"] }));
       if (path === MONTH) await cell(page, THU).click();
       await expect(
         phone ? notice(page, WITH_QUEUE) : page.getByText(RED),
@@ -977,10 +988,20 @@ test.describe("accessibilità", () => {
       if (phone && path !== DAY) {
         await expect(waitingRow(page)).toHaveAccessibleName(ROW_NAME);
       }
-      // The dissolve of the notice is over.
+      // The dissolve of the notice is over (a finished one with `fill` stays
+      // in the list). Axe needs the clock to run.
       await expect
-        .poll(() => page.evaluate(() => document.getAnimations().length))
+        .poll(() =>
+          page.evaluate(
+            () =>
+              document
+                .getAnimations()
+                .filter((animation) => animation.playState === "running")
+                .length,
+          ),
+        )
         .toBe(0);
+      await page.clock.resume();
       const results = await new AxeBuilder({ page }).analyze();
       expect(
         results.violations.filter((v) =>
