@@ -32,7 +32,8 @@ export function balloonDetail(
 
 /**
  * The blocks of one column of the hours (week and day on the computer):
- * blocks, small blocks of the trips, «Occupato», «altri N», the red contours.
+ * blocks, small blocks of the trips, «Occupato», «altri N»; each block in
+ * conflict has its own red edge.
  */
 export function ColumnBlocks({
   items,
@@ -45,20 +46,9 @@ export function ColumnBlocks({
   day: CalendarDay;
   blockProps: BlockPropsOf;
 }) {
-  const layout = layoutColumn(items, slots, day.key);
   return (
     <>
-      {layout.contours.map((contour) => (
-        <div
-          key={contour.key}
-          className={cx(
-            "sovrapposti sovrapposti--settimana col-1 largo-1",
-            placeClasses(contour.from, contour.to),
-          )}
-          aria-hidden="true"
-        />
-      ))}
-      {layout.placed.map((placed) => {
+      {layoutColumn(items, slots, day.key).map((placed) => {
         const part = placed.n > 1 ? `parte-${placed.n}-${placed.p}` : undefined;
         if (placed.kind === "more") {
           return (
@@ -86,6 +76,7 @@ export function ColumnBlocks({
           narrow && "blocco-orario--affiancato",
           item.kind === "busy" && "blocco-orario--neutro",
           item.kind === "viaggio" && "blocco-orario--corsa",
+          same && "blocco-orario--stessa-ora",
         );
         // A trip across the column is one flow: «18:30 Riprendi · …» (mockup).
         const content = trip ? (
@@ -112,7 +103,9 @@ export function ColumnBlocks({
               <span aria-hidden="true" className="blocco-orario__fermo">
                 {content}
               </span>
-              <VisuallyHidden>{item.name}</VisuallyHidden>
+              <VisuallyHidden>
+                {same ? `${item.name}, ${it.sameTimeOther}` : item.name}
+              </VisuallyHidden>
             </div>
           );
         }

@@ -1,6 +1,6 @@
 import { involves } from "@/components/calendario/involvement";
 import type { KeyedEvent, KeyedFullEvent } from "@/components/calendario/model";
-import type { WeekPerson } from "@/components/settimana/model";
+import { maskedKey, type WeekPerson } from "@/components/settimana/model";
 import {
   formatDayNumber,
   formatTime,
@@ -63,7 +63,7 @@ export type CalItem = {
   /** Quarters from midnight of the day */
   from: number;
   to: number;
-  /** Real start and end, for the red contour */
+  /** Real start and end, for the red edge */
   realStart: number;
   realEnd: number;
   /** Overlaps another occurrence of the same person (database) */
@@ -159,7 +159,7 @@ export function personItems(
         ...quarters(from, until, day),
         realStart: start,
         realEnd: end,
-        flagged: false,
+        flagged: ctx.overlapKeys.has(maskedKey(event.authorMemberId, event)),
       });
       continue;
     }
@@ -250,7 +250,7 @@ export type Placed =
       /** Parts of the column, and which one (from 1) */
       n: number;
       p: number;
-      /** «Alla stessa ora» with another one of the same cluster */
+      /** «Alla stessa ora»: the other block of the column (`sameTimeAs`) */
       same: CalItem | null;
     }
   | {
@@ -263,18 +263,43 @@ export type Placed =
       dayKey: string;
     };
 
-export type ColumnLayout = {
-  placed: Placed[];
-  /** Red contours of the clusters that overlap */
-  contours: { key: string; from: number; to: number }[];
-};
-
 function effectiveEnd(item: CalItem): number {
   return Math.max(item.to, item.from + MIN_QUARTERS);
 }
 
 function overlapping(a: CalItem, b: CalItem): boolean {
   return a.realStart < b.realEnd && b.realStart < a.realEnd;
+}
+
+/** The two legs of one trip are the same occurrence, not two places. */
+function sameOccurrence(a: CalItem, b: CalItem): boolean {
+  return (
+    a.open !== null &&
+    b.open !== null &&
+    a.open.id === b.open.id &&
+    a.open.startMs === b.open.startMs
+  );
+}
+
+/**
+ * The block of the same column (one person, one day) that this one is in
+ * conflict with, or null: real times that cross, never «Tutto il giorno».
+ * «Occupato» counts like any other block.
+ */
+export function sameTimeAs(
+  item: CalItem,
+  items: readonly CalItem[],
+): CalItem | null {
+  if (!item.flagged || item.allDay) return null;
+  return (
+    items.find(
+      (other) =>
+        other !== item &&
+        !other.allDay &&
+        !sameOccurrence(item, other) &&
+        overlapping(item, other),
+    ) ?? null
+  );
 }
 
 /**
@@ -285,9 +310,8 @@ export function layoutColumn(
   items: readonly CalItem[],
   slots: number,
   dayKey: string,
-): ColumnLayout {
+): Placed[] {
   const placed: Placed[] = [];
-  const contours: ColumnLayout["contours"] = [];
   let cluster: CalItem[] = [];
   let clusterEnd = 0;
 
@@ -303,22 +327,14 @@ export function layoutColumn(
     const n = Math.min(ends.length, slots);
     const visible = ends.length > slots ? slots - 1 : ends.length;
     let hidden = 0;
-    let red = false;
     cluster.forEach((item, index) => {
       const lane = lanes[index] ?? 0;
-      const same = item.flagged
-        ? (cluster.find(
-            (other) =>
-              other !== item &&
-              other.open?.id !== item.open?.id &&
-              overlapping(item, other),
-          ) ?? null)
-        : null;
-      if (same) red = true;
       if (lane >= visible) {
         hidden += 1;
         return;
       }
+      // Looked for in the whole column: a trip can sit far from its real time.
+      const same = sameTimeAs(item, items);
       placed.push({ kind: "item", item, n, p: lane + 1, same });
     });
     const from = cluster[0]?.from ?? 0;
@@ -333,9 +349,6 @@ export function layoutColumn(
         dayKey,
       });
     }
-    if (red) {
-      contours.push({ key: `rosso-${from}`, from, to: clusterEnd });
-    }
     cluster = [];
   };
 
@@ -346,7 +359,7 @@ export function layoutColumn(
     clusterEnd = Math.max(clusterEnd, effectiveEnd(item));
   }
   flush();
-  return { placed, contours };
+  return placed;
 }
 
 /**

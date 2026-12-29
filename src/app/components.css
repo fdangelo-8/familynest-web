@@ -13720,21 +13720,19 @@ a.conti__conto:active {
     0 0 0 var(--border-fuoco) var(--color-inchiostro),
     inset var(--border-evidenza) 0 0 var(--corsia);
 }
-/* Contorno degli affiancati: uno solo, sull'intera colonna, dietro i blocchi */
-.sovrapposti--settimana {
-  /* `.largo-*` lo usa: senza, la larghezza non si calcola e il contorno è una
-     linea */
-  --rientro: calc(var(--space-half) * 0);
-  position: absolute;
-  display: block;
-  /* I blocchi affiancati sono alti almeno quanto un tocco: il contorno anche */
-  min-height: var(--size-tocco);
-  margin: var(--space-0);
-  padding: var(--space-0);
-  border: 0;
-  border-radius: var(--radius-s);
-  outline: var(--border-medio) solid var(--color-allerta);
-  pointer-events: none;
+/* Same time (#1190): a red edge on each block in conflict, with the bar of the
+   person inside it. Inset shadows only: size and place do not change and the
+   focus ring (`outline`) stays. */
+.blocco-orario--giorno.blocco-orario--stessa-ora {
+  box-shadow:
+    inset 0 0 0 var(--border-medio) var(--color-allerta),
+    inset calc(var(--border-medio) + var(--border-evidenza)) 0 0 var(--corsia);
+}
+.blocco-orario--giorno.blocco-orario--settimana.blocco-orario--stessa-ora[aria-current="true"] {
+  box-shadow:
+    0 0 0 var(--border-fuoco) var(--color-inchiostro),
+    inset 0 0 0 var(--border-medio) var(--color-allerta),
+    inset calc(var(--border-medio) + var(--border-evidenza)) 0 0 var(--corsia);
 }
 
 /* Striscia del fine settimana (§4.4), due pezzi: la testa (decorazione, nella
@@ -17458,6 +17456,23 @@ a.corsie__scheda[aria-current="true"] {
   box-shadow:
     0 0 0 var(--border-fuoco) var(--color-inchiostro),
     inset var(--border-evidenza) 0 0 var(--c-corsia);
+}
+/* Same time (#1190), as on the block of the hours */
+.corsie__scheda.corsie__scheda--stessa-ora {
+  box-shadow:
+    inset 0 0 0 var(--border-medio) var(--color-allerta),
+    inset calc(var(--border-medio) + var(--border-evidenza)) 0 0
+      var(--c-corsia, var(--color-membro-neutro-corsia));
+}
+/* A busy card has no bar of the person: only the edge over the stripes */
+.corsie__scheda--occupato.corsie__scheda--stessa-ora {
+  box-shadow: inset 0 0 0 var(--border-medio) var(--color-allerta);
+}
+a.corsie__scheda.corsie__scheda--stessa-ora[aria-current="true"] {
+  box-shadow:
+    0 0 0 var(--border-fuoco) var(--color-inchiostro),
+    inset 0 0 0 var(--border-medio) var(--color-allerta),
+    inset calc(var(--border-medio) + var(--border-evidenza)) 0 0 var(--c-corsia);
 }
 
 /* Giorno: una colonna per persona, teste e ore ferme, l'area scorre dentro */

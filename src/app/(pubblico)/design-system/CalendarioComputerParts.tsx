@@ -220,19 +220,15 @@ function WeekGrid() {
           </a>
         </div>
         <div className="griglia-settimana__colonna is-oggi ore-24 persone-1">
-          <div
-            className={`sovrapposti sovrapposti--settimana col-1 largo-1 ${at(11, 1)}`}
-            aria-hidden="true"
-          />
           <a
-            className={`${BLOCK} blocco-orario--affiancato membro-pomodoro parte-2-1 ${at(11, 1)}`}
+            className={`${BLOCK} blocco-orario--affiancato blocco-orario--stessa-ora membro-pomodoro parte-2-1 ${at(11, 1)}`}
             href="#calendario-computer"
           >
             <span className="blocco-orario__ora">11:00</span>
             <span className="blocco-orario__titolo">Dentista</span>
           </a>
           <a
-            className={`${BLOCK} blocco-orario--affiancato membro-cobalto parte-2-2 ${at(11, 1)}`}
+            className={`${BLOCK} blocco-orario--affiancato blocco-orario--stessa-ora membro-cobalto parte-2-2 ${at(11, 1)}`}
             href="#calendario-computer"
           >
             <span className="blocco-orario__ora">11:00</span>
@@ -362,15 +358,25 @@ function Lanes() {
                         <span className="corsie__scheda-ora">9:30</span>
                       </button>
                     ) : null}
-                    {day === 11 && row === 0 ? (
-                      <button
-                        type="button"
-                        className={`corsie__scheda membro-${person.color}`}
-                      >
-                        <span className="corsie__scheda-titolo">Nuoto</span>
-                        <span className="corsie__scheda-ora">17:00</span>
-                      </button>
-                    ) : null}
+                    {day === 11 && row === 0
+                      ? [
+                          { title: "Nuoto", time: "17:00" },
+                          { title: "Dentista", time: "17:30" },
+                        ].map((card) => (
+                          <button
+                            key={card.title}
+                            type="button"
+                            className={`corsie__scheda corsie__scheda--stessa-ora membro-${person.color}`}
+                          >
+                            <span className="corsie__scheda-titolo">
+                              {card.title}
+                            </span>
+                            <span className="corsie__scheda-ora">
+                              {card.time}
+                            </span>
+                          </button>
+                        ))
+                      : null}
                     {day === 10 && row === 1 ? (
                       <div
                         className="corsie__scheda corsie__scheda--occupato"

@@ -349,24 +349,23 @@ test("CA-14: orario compatto «9:30–11:00», anche nel cambio dell'ora legale"
   }
 });
 
-test("contorno degli affiancati: racchiude i due blocchi, non è una linea", async ({
+test("alla stessa ora (#1190): ogni blocco affiancato in conflitto ha il suo filo rosso, senza contorno unico", async ({
   page,
 }) => {
   await openGallery(page);
-  const outline = page.locator(".sovrapposti--settimana");
-  const outer = await outline.boundingBox();
+  await expect(page.locator(".sovrapposti--settimana")).toHaveCount(0);
   const parts = page.locator(".blocco-orario--affiancato");
   await expect(parts).toHaveCount(2);
-  const a = await parts.nth(0).boundingBox();
-  const b = await parts.nth(1).boundingBox();
-  expect(outer!.height).toBeGreaterThanOrEqual(40);
-  expect(outer!.width).toBeGreaterThan(a!.width + b!.width - 1);
-  expect(outer!.x).toBeLessThanOrEqual(a!.x + 1);
-  expect(outer!.x + outer!.width).toBeGreaterThanOrEqual(b!.x + b!.width - 1);
-  expect(outer!.y).toBeLessThanOrEqual(a!.y + 1);
-  expect(outer!.y + outer!.height).toBeGreaterThanOrEqual(
-    Math.max(a!.y + a!.height, b!.y + b!.height) - 1,
-  );
+  for (const part of await parts.all()) {
+    await expect(part).toHaveClass(/blocco-orario--stessa-ora/);
+    // the edge first (1.5 px), then the bar of the person inside it
+    const shadow = await part.evaluate(
+      (node) => getComputedStyle(node).boxShadow,
+    );
+    expect(shadow).toMatch(
+      /0px 0px 0px 1\.5px inset.*4\.5px 0px 0px 0px inset/,
+    );
+  }
 });
 
 test("le strisce ricevono il fuoco dopo Ven, in ordine", async ({ page }) => {

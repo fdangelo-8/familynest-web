@@ -19,7 +19,7 @@ import { t, toLower } from "@/lib/i18n";
 import { balloonDetail } from "./Blocks";
 import type { BlockPropsOf } from "./hooks";
 import { it } from "./messages/it";
-import type { CalItem, Openable } from "./model";
+import { sameTimeAs, type CalItem, type Openable } from "./model";
 
 export type LaneRow = {
   person: WeekPerson;
@@ -52,10 +52,13 @@ export function togetherSentence(
 function Card({
   item,
   day,
+  same,
   blockProps,
 }: {
   item: CalItem;
   day: CalendarDay;
+  /** The other card of the cell it is in conflict with */
+  same: CalItem | null;
   blockProps: BlockPropsOf;
 }) {
   const lines = (
@@ -66,14 +69,23 @@ function Card({
   );
   if (!item.open) {
     return (
-      <div className="corsie__scheda corsie__scheda--occupato">
+      <div
+        className={cx(
+          "corsie__scheda corsie__scheda--occupato",
+          same && "corsie__scheda--stessa-ora",
+        )}
+      >
         <span aria-hidden="true" className="corsie__scheda-righe">
           {lines}
         </span>
-        <VisuallyHidden>{item.name}</VisuallyHidden>
+        <VisuallyHidden>
+          {same ? `${item.name}, ${it.sameTimeOther}` : item.name}
+        </VisuallyHidden>
       </div>
     );
   }
+  // In the order of what is written, so voice commands find it.
+  const spoken = `${item.title} ${item.laneTime}, ${formatDayNumber(day.start)}`;
   return (
     <Tooltip
       variant="impegno"
@@ -82,9 +94,16 @@ function Card({
     >
       <a
         {...blockProps(item as CalItem & { open: Openable })}
-        className={cx("corsie__scheda", item.colorClass)}
-        // In the order of what is written, so voice commands find it.
-        aria-label={`${item.title} ${item.laneTime}, ${formatDayNumber(day.start)}`}
+        className={cx(
+          "corsie__scheda",
+          item.colorClass,
+          same && "corsie__scheda--stessa-ora",
+        )}
+        aria-label={
+          same
+            ? `${spoken}, ${t(it.sameTimeWith, { title: same.open?.title ?? same.title })}`
+            : spoken
+        }
       >
         {lines}
       </a>
@@ -173,6 +192,7 @@ export function LanesTable({
                           key={item.key}
                           item={item}
                           day={day}
+                          same={sameTimeAs(item, row.cells[index] ?? [])}
                           blockProps={blockProps}
                         />
                       ))

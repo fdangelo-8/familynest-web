@@ -362,7 +362,7 @@ test.describe("settimana con le ore («Io»)", () => {
     }
   });
 
-  test("CA-7 e CA-8: due impegni affiancati nel contorno rosso, con il fumetto al mouse e al Tab", async ({
+  test("CA-7 e CA-8: due impegni affiancati con il filo rosso, con il fumetto al mouse e al Tab", async ({
     page,
     baseURL,
     week,
@@ -373,21 +373,12 @@ test.describe("settimana con le ore («Io»)", () => {
       name: /^17:00 Commercialista, /,
     });
     const trip = column.getByRole("link", { name: /^18:00 Porti, / });
-    await expect(column.locator(".sovrapposti")).toHaveCount(1);
+    // #1190: no contour around the group, each block has its own red edge.
+    await expect(column.locator(".sovrapposti")).toHaveCount(0);
     const columnWidth = await widthOf(column);
     for (const block of [accountant, trip]) {
       expect(await widthOf(block)).toBeLessThanOrEqual(columnWidth / 2 + 1);
-    }
-    const contour = (await column.locator(".sovrapposti").boundingBox())!;
-    // Both belong to that one contour. The criterion sets no pixel: up to one
-    // spacing step (4 px) is let through, since a block of minimum height ends
-    // a little below the line (reported on the PR, a matter of drawing).
-    for (const block of [accountant, trip]) {
-      const box = (await block.boundingBox())!;
-      expect(box.y).toBeGreaterThanOrEqual(contour.y - 4);
-      expect(box.y + box.height).toBeLessThanOrEqual(
-        contour.y + contour.height + 4,
-      );
+      await expect(block).toHaveClass(/blocco-orario--stessa-ora/);
     }
     await expect(accountant.locator(".blocco-orario__ora")).toHaveText("17:00");
     await expect(trip.locator(".blocco-orario__ora")).toHaveText("18:00");
@@ -544,7 +535,7 @@ test.describe("corsie («Nest»)", () => {
 });
 
 test.describe("giorno a colonne", () => {
-  test("CA-15: giovedì ha sei colonne, «Tu» per prima, con il contorno rosso; «Io» lascia solo «Tu»", async ({
+  test("CA-15: giovedì ha sei colonne, «Tu» per prima, con il filo rosso; «Io» lascia solo «Tu»", async ({
     page,
     baseURL,
     week,
@@ -563,7 +554,7 @@ test.describe("giorno a colonne", () => {
       page.getByRole("button", { name: "Vedi insieme" }),
     ).toHaveCount(0);
     const mine = dayArea(page).getByTestId("colonna-Marco");
-    await expect(mine.locator(".sovrapposti")).toHaveCount(1);
+    await expect(mine.locator(".blocco-orario--stessa-ora")).toHaveCount(2);
     await expect(
       mine.getByRole("link", { name: /^17:00 Commercialista, / }),
     ).toBeVisible();
