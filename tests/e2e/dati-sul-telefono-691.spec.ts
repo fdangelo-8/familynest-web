@@ -233,12 +233,17 @@ async function openDay(
 
 /** Opens «Nuovo impegno», writes the title, then loses the network and saves. */
 async function saveOffline(page: Page) {
-  const plus = page
-    .locator(`a[href="/aggiungi?giorno=${DAY}"]`)
-    .filter({ visible: true })
-    .first();
+  // The «+» of the day differs by width: the app router, as its link does.
   await expect(async () => {
-    await plus.click();
+    await page.evaluate(
+      (href) =>
+        (
+          window as unknown as {
+            next: { router: { push: (to: string) => void } };
+          }
+        ).next.router.push(href),
+      `/aggiungi?giorno=${DAY}`,
+    );
     await expect(eventDialogOf(page)).toBeVisible({ timeout: 3_000 });
   }).toPass();
   await expect(
@@ -341,6 +346,26 @@ test.describe("senza rete", () => {
     release();
     await expect.poll(() => eventTitles(casa)).toEqual([]);
     expect((await readDeposit(page)).queue).toEqual([]);
+  });
+
+  test("CA-20: con 50 voci in attesa il foglio resta aperto e lo dice", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    await openDay(page, baseURL, casa);
+    // Written straight in the database: nothing tells the sender to start.
+    await seedDeposit(page, {
+      queue: Array.from({ length: 50 }, () => mine(casa)),
+    });
+    await saveOffline(page);
+    await expect(
+      eventDialogOf(page).getByText(
+        "Troppe cose in attesa: aspetta che torni la rete.",
+      ),
+    ).toBeVisible();
+    await expect(title(page)).toHaveValue(TITLE);
+    expect((await readDeposit(page)).queue).toHaveLength(50);
   });
 
   test("CA-24: nella scheda del browser il foglio resta aperto e non si salva niente", async ({
