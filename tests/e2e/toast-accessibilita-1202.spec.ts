@@ -15,7 +15,7 @@ import {
   test,
   type CasaNest,
 } from "../fixtures/casa";
-import { clearTakenByUi, svuotaSheet, waitSpesaReady } from "../fixtures/spesa";
+import { svuotaButton, svuotaSheet, waitSpesaReady } from "../fixtures/spesa";
 
 // Toast: screen reader announcement and «Annulla» from the keyboard (#1202).
 // The criteria CA-1…CA-17 are those of the designer on the issue (comment
@@ -131,7 +131,8 @@ async function saveEvent(
   await openEvent(page, baseURL, nest, "Marco");
   await title(page).fill(name);
   await save(page).click();
-  await expect(toastOf(page)).toContainText("Aggiunto.");
+  // «Aggiunto a martedì 20 ottobre.»: the words depend on who and when
+  await expect(toastOf(page)).toContainText("Aggiunto");
   await expect(eventDialogOf(page)).toHaveCount(0);
 }
 
@@ -589,7 +590,7 @@ test.describe("Toast · durate (CA-14)", () => {
     await title(page).fill("Dentista");
     await pauseClock(page);
     await save(page).click();
-    await expect(toastOf(page)).toContainText("Aggiunto.");
+    await expect(toastOf(page)).toContainText("Aggiunto");
     await page.clock.runFor(5900);
     await expect(toast(page)).toBeVisible();
     await page.clock.runFor(200);
@@ -608,9 +609,12 @@ test.describe("Toast · durate (CA-14)", () => {
     await casa.signIn(page, baseURL, "Marco");
     await page.goto("/casa/spesa");
     await waitSpesaReady(page);
+    await svuotaButton(page).click();
+    await expect(svuotaSheet(page)).toBeVisible();
+    // Stopped before the confirmation: the toast starts with the clock still.
+    // The sheet then leaves only as `runFor` moves the time.
     await pauseClock(page);
-    await clearTakenByUi(page);
-    await expect(svuotaSheet(page)).toHaveCount(0);
+    await svuotaSheet(page).getByTestId("sheet-azione-piede").click();
     await expect(undo(page)).toBeVisible();
     await page.clock.runFor(9900);
     await expect(toast(page)).toBeVisible();
