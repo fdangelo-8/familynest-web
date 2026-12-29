@@ -42,8 +42,11 @@ const LINK = "/auth/confirm?type=email&token_hash=link-di-prova";
 const LONG_MAIL =
   "una.persona.con.un.indirizzo.molto.lungo.da.scrivere@famiglia-con-un-nome-lungo.example.test";
 
-const shot = (page: Page, name: string) =>
-  expect(page).toHaveScreenshot(name, { fullPage: true });
+const shot = async (page: Page, name: string) => {
+  // The throwaway mail is random: fail if the mask missed it.
+  await expect(page.locator("body")).not.toContainText("@example.test");
+  await expect(page).toHaveScreenshot(name, { fullPage: true });
+};
 
 const heading = (page: Page, name: string) =>
   page.getByRole("heading", { level: 1, name, exact: true });
