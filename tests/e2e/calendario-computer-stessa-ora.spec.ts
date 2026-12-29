@@ -369,10 +369,16 @@ test("#1190 CA-6, CA-7 e CA-8: «Occupato» da solo senza filo, impegno condivis
 
     // Day in columns: the same event, two columns.
     await openComputer(page, baseURL, nest, { path: dayPath(11) });
+    // By the written title: the name of «Palestra» says «Cena insieme» too.
     const shared = (who: string) =>
       dayArea(page)
         .getByTestId(`colonna-${who}`)
-        .getByRole("link", { name: /Cena insieme/ });
+        .locator("a[data-blocco]")
+        .filter({
+          has: page.locator(".blocco-orario__titolo", {
+            hasText: "Cena insieme",
+          }),
+        });
     await expect(shared("Marco")).toHaveClass(EDGE);
     await expect(shared("Marco")).toHaveAccessibleName(
       /alla stessa ora di «Palestra»$/,
