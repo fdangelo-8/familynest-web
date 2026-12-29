@@ -1021,32 +1021,14 @@ test.describe("si cancella in ogni uscita", () => {
       await page.goto(linkOf(new URL(baseURL as string).origin, invite.token));
       await colorPageReady(page);
       await seedAll(page, HOME, ME);
-      // The next page clears the device by itself (`onboarding/layout`): hold
-      // it back, so that only the acceptance can have cleared.
-      let release = () => {};
-      const held = new Promise<void>((resolve) => (release = resolve));
-      await page.route(
-        (url) => url.pathname === "/onboarding/calendario",
-        async (route) => {
-          await held;
-          await route.continue();
-        },
-      );
-      const leaving = page.waitForRequest(
-        (request) =>
-          new URL(request.url()).pathname === "/onboarding/calendario",
-      );
+      // The next page clears the device by itself (`onboarding/layout`): stop
+      // on the way to it, at `/invito/chiudi` (#1213), so that only the
+      // acceptance can have cleared. The request is not held: while a page
+      // load waits, the page left cannot be asked anything.
+      await stopAt(page, "/invito/chiudi");
       await continueButton(page).click();
-      await leaving;
-      await expect(page).toHaveURL(/\/invito/);
-      expect(await readDeposit(page)).toEqual(EMPTY);
-      expect(
-        await page.evaluate(() =>
-          localStorage.getItem("familynest:recent-searches:x"),
-        ),
-      ).toBeNull();
-      release();
-      await expect(page).not.toHaveURL(/\/invito/, { timeout: 20_000 });
+      await expectClearedBeforeArriving(page);
+      await expect(page).toHaveURL(/\/invito\/chiudi\?vai=calendario$/);
     });
   });
 });

@@ -1076,6 +1076,90 @@ test.describe("il tuo colore (08)", () => {
     });
   });
 
+  // #1213: once the invitation is accepted the server must not send the colour
+  // page somewhere else on its own. Clearing the device takes its time here,
+  // so anything that moves the page before the client does wins the race.
+  test("#1213: con la pulizia del dispositivo lenta, «Continua» porta al calendario", async ({
+    page,
+    baseURL,
+  }) => {
+    needsThrowaway();
+    await page.addInitScript(() => {
+      const original = IDBFactory.prototype.deleteDatabase;
+      IDBFactory.prototype.deleteDatabase = function (name: string) {
+        original.call(this, name);
+        const slow = {} as IDBOpenDBRequest;
+        window.setTimeout(() => {
+          slow.onsuccess?.call(slow, new Event("success"));
+        }, 3_000);
+        return slow;
+      };
+    });
+    await withNestAndVisitor(async (nest, visitor) => {
+      await visitor.signInContext(page.context(), baseURL as string);
+      await page.goto(linkOf(originOf(baseURL), nest.invite.token));
+      await expect(page).toHaveURL(/\/invito\/colore$/);
+      await colorPageReady(page);
+      // Every address the page goes through after «Continua».
+      const visited: string[] = [];
+      page.on("framenavigated", (frame) => {
+        if (frame === page.mainFrame()) {
+          visited.push(new URL(frame.url()).pathname);
+        }
+      });
+      await continueButton(page).click();
+      await expect(page).toHaveURL(/\/onboarding\/calendario$/, {
+        timeout: 15_000,
+      });
+      expect(visited).not.toContain("/oggi");
+      expect(await inviteCookie(page)).toBeUndefined();
+    });
+  });
+
+  // #1213: the colour page is replaced by the calendar step, so no entry of the
+  // accepted invitation is left in the history.
+  test("#1213: «Indietro» del browser dopo il calendario non torna all'invito accettato, e il link usato porta a Oggi", async ({
+    page,
+    baseURL,
+  }) => {
+    needsThrowaway();
+    await withNestAndVisitor(async (nest, visitor) => {
+      const origin = originOf(baseURL);
+      await visitor.signInContext(page.context(), baseURL as string);
+      // The page one was on before opening the link.
+      await page.goto("/privacy");
+      const link = linkOf(origin, nest.invite.token);
+      await page.goto(link);
+      await expect(page).toHaveURL(`${origin}/invito/colore`);
+      await colorPageReady(page);
+      await continueButton(page).click();
+      await expect(page).toHaveURL(`${origin}/onboarding/calendario`);
+
+      // From the calendar step: straight to the page before the invitation.
+      await page.goBack();
+      await expect(page).toHaveURL(`${origin}/privacy`);
+      await page.goForward();
+      await expect(page).toHaveURL(`${origin}/onboarding/calendario`);
+
+      // And from Oggi, one step at a time, never an invitation page.
+      await page
+        .getByRole("button", { name: "Continua senza calendario" })
+        .filter({ visible: true })
+        .click();
+      await expect(page).toHaveURL(`${origin}/oggi`);
+      await page.goBack();
+      await expect(page).not.toHaveURL(/\/invito(\/|\?|$)/);
+      await expect(h1(page).filter({ visible: true })).not.toHaveText(
+        "Scegli il tuo colore",
+      );
+
+      // The used link, opened again by who accepted it.
+      await page.goto(link);
+      await expect(page).toHaveURL(`${origin}/oggi`);
+      await expect.poll(() => inviteCookie(page)).toBeUndefined();
+    });
+  });
+
   test("CA-20: colore preso nel frattempo: avviso, colore spento, poi un altro colore", async ({
     page,
     baseURL,

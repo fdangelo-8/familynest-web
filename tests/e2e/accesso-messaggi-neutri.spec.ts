@@ -39,6 +39,7 @@ import {
 } from "../fixtures/accesso-principale";
 import { sessionCookieNames } from "../fixtures/conferma-link";
 import { SEED_HOME_A } from "../fixtures/invito";
+import { recordResponseBodies } from "../fixtures/response-bodies";
 import { skipReason, usersConfigured } from "../fixtures/auth";
 
 // Neutral messages, limits and who the calls go to (#461, CA-30 ... CA-37):
@@ -114,45 +115,18 @@ test.describe("isolamento tra nuclei", () => {
     const emailA = process.env.TEST_USER_A_EMAIL as string;
     // The sign-in pages and the app have their own root layout (#672): leaving
     // /accesso is a full page load, and the requests of the page left are cut
-    // short. The bodies are read when a request has finished (the body is
-    // complete, no time limit), so a document that arrives in pieces is read
-    // whole. Redirects (3xx) have no body and are skipped; any other read
-    // error fails the test. Failed requests are kept apart: only the ones
-    // aborted by the navigation are allowed.
-    // The browser drops the bodies of a page once the next document has taken
-    // its place, so a finished request of the old page could not be read
-    // (#1195): the next document is held until those bodies have been read.
-    type Read = { url: string; body: string } | { url: string; error: unknown };
-    const reads: Promise<Read | null>[] = [];
+    // short. So each body is read before the browser gets it (see
+    // `recordResponseBodies`); any read error fails the test. Failed requests
+    // are kept apart: only the ones aborted by the navigation are allowed.
+    const { bodies, errors } = await recordResponseBodies(page);
+    const finished: Request[] = [];
     const failed: { url: string; error: string }[] = [];
-    const inFlight = new Set<Request>();
-    page.on("request", (request) => {
-      if (["fetch", "xhr"].includes(request.resourceType())) {
-        inFlight.add(request);
+    page.on("requestfinished", (request) => {
+      if (["document", "fetch", "xhr"].includes(request.resourceType())) {
+        finished.push(request);
       }
     });
-    page.on("requestfinished", (request) => {
-      const type = request.resourceType();
-      if (!["document", "fetch", "xhr"].includes(type)) return;
-      inFlight.delete(request);
-      reads.push(
-        (async (): Promise<Read | null> => {
-          const url = request.url();
-          try {
-            const response = await request.response();
-            if (response === null) throw new Error("no response");
-            if (response.status() >= 300 && response.status() < 400) {
-              return null;
-            }
-            return { url, body: await response.text() };
-          } catch (error) {
-            return { url, error };
-          }
-        })(),
-      );
-    });
     page.on("requestfailed", (request) => {
-      inFlight.delete(request);
       failed.push({
         url: request.url(),
         error: request.failure()?.errorText ?? "",
@@ -165,24 +139,20 @@ test.describe("isolamento tra nuclei", () => {
         new URL(request.url()).pathname === "/oggi",
     );
     await openAccess(page);
-    await page.route("**/*", async (route) => {
-      if (route.request().resourceType() === "document") {
-        await expect.poll(() => inFlight.size).toBe(0);
-        await Promise.all(reads);
-      }
-      await route.fallback();
-    });
     await submitLogin(page, seedB.email, seedB.password);
     await expect(page).toHaveURL(/\/oggi$/, { timeout: 15_000 });
     await oggiRead;
-    const all = (await Promise.all(reads)).filter(
-      (read): read is Read => read !== null,
-    );
-    const errors = all.flatMap((read) =>
-      "error" in read ? [`${read.url} ${String(read.error)}`] : [],
-    );
     expect(errors).toEqual([]);
-    const bodies = all.flatMap((read) => ("body" in read ? [read] : []));
+    // Nothing reached the page without being read (redirects have no body).
+    const unread: string[] = [];
+    for (const request of [...finished]) {
+      const status = (await request.response())?.status() ?? 0;
+      if (status >= 300 && status < 400) continue;
+      if (!bodies.some((read) => read.url === request.url())) {
+        unread.push(request.url());
+      }
+    }
+    expect(unread).toEqual([]);
     // Positive check: the document of /oggi was read and is not empty.
     const oggi = bodies.find(
       (read) => new URL(read.url).pathname === "/oggi" && read.body.length > 0,

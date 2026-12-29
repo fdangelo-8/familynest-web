@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { acceptInvitation } from "@/app/(pubblico)/invito/actions";
 import {
@@ -62,7 +61,6 @@ export function InviteColor({
   inviterName,
   taken: initialTaken,
 }: InviteColorProps) {
-  const router = useRouter();
   const [taken, setTaken] = useState<TakenColor[]>(initialTaken);
   const [givenAway] = useState(() =>
     initialTaken.some((entry) => entry.color === inviteeColor),
@@ -131,8 +129,9 @@ export function InviteColor({
     if (result?.status === "go") {
       // Another Nest: nothing kept before stays on this device (#691).
       await clearDeviceData();
-      // Stays in loading until the page changes.
-      router.replace(result.destination);
+      // Stays in loading until the page changes. A full load: the destination
+      // can be a route handler that deletes the invitation cookie.
+      window.location.replace(result.destination);
       return;
     }
     busy.current = false;
