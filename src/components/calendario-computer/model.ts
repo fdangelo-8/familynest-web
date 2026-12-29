@@ -180,7 +180,7 @@ export function personItems(
           }
         : null;
     const pendingName = (when: string, what: string) =>
-      `${when}, ${what}, ${queueIt.pendingLine}`;
+      `${when}, ${what}, ${dayName}, ${queueIt.pendingLine}`;
     const flagged = ctx.overlapKeys.has(`${full.id}|${start}`);
     const inIt =
       full.memberIds.includes(person.id) ||

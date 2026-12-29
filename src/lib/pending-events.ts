@@ -182,10 +182,15 @@ export function usePendingEvents(
       ),
     [saved],
   );
-  const waiting = items.filter((event) => {
-    const created = sentEventOf(event.pendingId);
-    return created === undefined || !savedIds.has(created);
-  });
+  // The same array while nothing changes: the pages build their models on it.
+  const waiting = useMemo(
+    () =>
+      items.filter((event) => {
+        const created = sentEventOf(event.pendingId);
+        return created === undefined || !savedIds.has(created);
+      }),
+    [items, savedIds],
+  );
   // The real row has taken its place: the entry is over, so that deleting the
   // event later cannot bring the row back.
   if (waiting.length !== items.length) setItems(waiting);

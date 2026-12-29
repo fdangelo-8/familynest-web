@@ -16,6 +16,12 @@ import {
   type Openable,
 } from "./model";
 
+/**
+ * From this length (two hours) a block holds, under its time and title, the
+ * line of an event that waits, even when it wraps.
+ */
+const PENDING_LINE_QUARTERS = 8;
+
 /** Second line of the balloon: `Giovedì 10, 18:00–19:00 · alla stessa ora di «…»`. */
 export function balloonDetail(
   item: CalItem,
@@ -90,20 +96,24 @@ export function ColumnBlocks({
             <span className="blocco-orario__titolo">{item.title}</span>
             <span className="blocco-orario__ora">{item.range}</span>
           </>
-        ) : item.pendingId !== undefined ? (
-          // Still on the phone (#1199): the line of the time says so.
-          <>
-            <span className="blocco-orario__titolo">{item.title}</span>{" "}
-            <span className="blocco-orario__ora blocco-orario__ora--frase">
-              {queueIt.pendingLine}
-            </span>
-          </>
         ) : (
           <>
             <span className="blocco-orario__ora">
               {narrow ? item.time : item.range}
             </span>{" "}
             <span className="blocco-orario__titolo">{item.title}</span>
+            {/* Still on the phone (#1199): one more line where it fits,
+                else it is only in the name. */}
+            {item.pendingId !== undefined &&
+            !narrow &&
+            item.to - item.from >= PENDING_LINE_QUARTERS ? (
+              <>
+                {" "}
+                <span className="blocco-orario__ora blocco-orario__ora--frase">
+                  {queueIt.pendingLine}
+                </span>
+              </>
+            ) : null}
           </>
         );
         if (!item.open) {
