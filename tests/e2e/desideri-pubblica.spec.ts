@@ -1048,6 +1048,9 @@ const HELP_LINE =
 const PRIVACY_ROW =
   /^Chi siamo e i tuoi diritti: Informativa sulla privacy(, si apre in una nuova scheda)?\.$/;
 
+/** The link of the sheet «Lo regalo io» (#147 CA-11). */
+const SHEET_PRIVACY_HREF = "/privacy#chi-regala";
+
 /** Link L: accessible name and address exact. */
 const privacyLinks = (scope: Page | Locator): Locator =>
   scope.getByRole("link", { name: PRIVACY_NAME });
@@ -1407,12 +1410,13 @@ test.describe("#702 rimando alla privacy: foglio «Lo regalo io»", () => {
       const dialog = await openGive(page, T_I1);
       const row = dialog
         .locator("p")
-        .filter({ has: page.locator('a[href="/privacy"]') });
+        .filter({ has: page.locator(`a[href="${SHEET_PRIVACY_HREF}"]`) });
       await expect(row).toHaveCount(1);
       await expect(row).toHaveText(PRIVACY_ROW);
       const anchor = privacyLinks(dialog);
       await expect(anchor).toHaveCount(1);
-      await expect(anchor).toHaveAttribute("href", "/privacy");
+      // #147 CA-11: the sheet link goes to the section for whoever gives.
+      await expect(anchor).toHaveAttribute("href", SHEET_PRIVACY_HREF);
       await expect(anchor).toHaveAttribute("target", "_blank");
       await expect(anchor).toContainText("Informativa sulla privacy");
     });
@@ -1428,6 +1432,14 @@ test.describe("#702 rimando alla privacy: foglio «Lo regalo io»", () => {
       await nameField(dialog).fill("Nonno Piero");
       const { popup } = await openInNewTab(page, privacyLinks(dialog));
       expect(new URL(popup.url()).pathname).toBe("/privacy");
+      // #147 CA-11: the tab opens on the section about giving a present.
+      expect(new URL(popup.url()).hash).toBe("#chi-regala");
+      await expect(
+        popup.getByRole("heading", {
+          level: 2,
+          name: "Se regali qualcosa da una lista desideri",
+        }),
+      ).toBeInViewport();
       await expect(
         popup.getByRole("heading", {
           level: 1,
@@ -1482,7 +1494,7 @@ test.describe("#702 rimando alla privacy: foglio «Lo regalo io»", () => {
           ),
         ];
         const link = focusable.findIndex(
-          (el) => el.getAttribute("href") === "/privacy",
+          (el) => el.getAttribute("href") === "/privacy#chi-regala",
         );
         const give = focusable.findIndex(
           (el) => el.textContent?.trim() === "Lo regalo io",
