@@ -1,4 +1,8 @@
 import type { Page } from "@playwright/test";
+import { waitForAnimationsToEnd } from "../fixtures/animations";
+import { createEvent } from "../fixtures/calendario";
+import { openProfile, signOutButton, signOutDialog } from "../fixtures/profilo";
+import { expectNoteStyle, secondInk } from "./second-line";
 import {
   buildNest,
   dayNumber,
@@ -7,8 +11,10 @@ import {
   type MemberSpec,
 } from "../fixtures/casa";
 import {
+  CREATE_EVENT,
   queuedEvent,
   readDeposit,
+  refuse,
   seedDeposit,
   DB_NAME,
   TITLE,
@@ -698,6 +704,203 @@ test.describe("«I prossimi giorni» (computer)", () => {
         await bea.remove();
       }
     });
+  });
+});
+
+// ----------------------------------------- #1217: the second line in «nota»
+
+const SWIM_SECOND = "La porta Laura, la riprendi tu";
+
+/** «Nuoto Sofia», today 17:00: a saved row with a second line. */
+const swim = (nest: CasaNest) =>
+  createEvent(nest, "Marco", {
+    title: "Nuoto Sofia",
+    day: T,
+    from: "17:00",
+    to: "18:30",
+    participants: ["Sofia"],
+    escort: "Laura",
+    pickup: "Marco",
+  });
+
+const waitingLine = (page: Page) =>
+  waiting(page, "16:30").getByText(WAITING, { exact: true });
+const swimLine = (page: Page) =>
+  today(page).getByText(SWIM_SECOND, { exact: true });
+
+/** Oggi without network, «Nuoto Sofia» saved and «Dentista Tommaso» waiting. */
+async function openWaitingAndSwim(
+  page: Page,
+  baseURL: string | undefined,
+  nest: CasaNest,
+  spec: Waiting = {},
+) {
+  await swim(nest);
+  await openOggi(page, baseURL, nest);
+  await goOffline(page);
+  const written = entry(nest, spec);
+  await queue(page, written);
+  await expect(waiting(page, "16:30")).toBeVisible();
+  return written;
+}
+
+test.describe("stile della riga in attesa (#1217)", () => {
+  test("CA-1 (#1217): in Oggi «In attesa di connessione» ha 13px, 18px, 400 e inchiostro-2 come la seconda riga di «Nuoto Sofia»", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    await openWaitingAndSwim(page, baseURL, casa);
+    await expectNoteStyle(page, waitingLine(page), swimLine(page));
+  });
+
+  test("CA-3 (#1217): in tema scuro i quattro valori coincidono ancora", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    await openWaitingAndSwim(page, baseURL, casa);
+    const light = await secondInk(page);
+    await page.emulateMedia({ colorScheme: "dark" });
+    // Positive control: the theme really changed.
+    await expect.poll(() => secondInk(page)).not.toBe(light);
+    await expectNoteStyle(page, waitingLine(page), swimLine(page));
+  });
+
+  test("CA-4 (#1217): la seconda riga è solo il testo, senza icone; la riga non si tocca e il nome non cambia", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    await openWaitingAndSwim(page, baseURL, casa);
+    const row = waiting(page, "16:30");
+    const line = waitingLine(page);
+    await expect(line).toHaveText(WAITING);
+    await expect(line.locator("*")).toHaveCount(0);
+    await expect(row.locator(".riga-impegno__testo")).toHaveText(
+      `${TITLE}${WAITING}`,
+    );
+    await expect(
+      row.locator(".riga-impegno__testo").locator("svg, .icona"),
+    ).toHaveCount(0);
+    await expect(row.locator("a, button, [tabindex]")).toHaveCount(0);
+    expect(
+      await row.evaluate((element) => ({
+        tab: element.getAttribute("tabindex"),
+        inLink: element.closest("a, button") !== null,
+      })),
+    ).toEqual({ tab: null, inLink: false });
+    await expect(row).toHaveAccessibleName(
+      "16:30, Dentista Tommaso, In attesa di connessione",
+    );
+  });
+
+  // The notice «Senza rete» leaves with the network and moves the whole page:
+  // the position of the row is taken from the top of «La giornata».
+  test("CA-5 (#1217): quando l'impegno parte la riga resta alta uguale e nello stesso posto", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    await ev(casa, "Marco", { title: "Palestra", from: "09:00", to: "10:00" });
+    await openWaitingAndSwim(page, baseURL, casa, {
+      who: ["Tommaso"],
+      extra: { p_escort_member_id: casa.members.Laura! },
+    });
+    const row = today(page).locator(".riga-impegno").filter({ hasText: TITLE });
+    const place = async () => {
+      const box = (await row.boundingBox())!;
+      const section = (await today(page).boundingBox())!;
+      return { height: box.height, top: box.y - section.y };
+    };
+    await waitForAnimationsToEnd(page);
+    const before = await place();
+
+    await page.context().setOffline(false);
+    const saved = today(page).getByRole("link", { name: new RegExp(TITLE) });
+    await expect(saved).toHaveCount(1);
+    await expect(page.getByText(WAITING)).toHaveCount(0);
+    // A real second line, on one line only.
+    const second = saved.locator(".riga-impegno__seconda");
+    await expect(second).toHaveText("La porta Laura");
+    await expect
+      .poll(async () => (await second.boundingBox())!.height)
+      .toBeLessThanOrEqual(19);
+    await expect
+      .poll(async () => {
+        const after = await place();
+        return Math.max(
+          Math.abs(after.height - before.height),
+          Math.abs(after.top - before.top),
+        );
+      })
+      .toBeLessThanOrEqual(1);
+  });
+
+  test("CA-6 (#1217): se create_event risponde 500 la riga resta in attesa, stesso stile, senza rotelle né testi in più", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    await openWaitingAndSwim(page, baseURL, casa);
+    try {
+      await page.route(CREATE_EVENT, (route) => refuse(route, 500, "XX000"));
+      const refused = page.waitForResponse(
+        (response) =>
+          response.url().includes("/rest/v1/rpc/create_event") &&
+          response.request().method() === "POST" &&
+          response.status() === 500,
+      );
+      await page.context().setOffline(false);
+      await refused;
+      await page.waitForLoadState("networkidle");
+
+      const row = waiting(page, "16:30");
+      await expect(row).toBeVisible();
+      await expect(row.locator(".riga-impegno__testo")).toHaveText(
+        `${TITLE}${WAITING}`,
+      );
+      await expect(
+        row.locator('[role="progressbar"], [aria-busy="true"]'),
+      ).toHaveCount(0);
+      await expect(
+        row.locator(".riga-impegno__testo").locator("svg, .icona"),
+      ).toHaveCount(0);
+      await expectNoteStyle(page, waitingLine(page), swimLine(page));
+      expect((await readDeposit(page)).queue).toHaveLength(1);
+    } finally {
+      await page.unrouteAll({ behavior: "ignoreErrors" });
+    }
+  });
+
+  test("CA-7 (#1217): uscito Marco, un adulto di un altro Nest sullo stesso telefono non vede la sua riga in attesa", async ({
+    page,
+    context,
+    baseURL,
+    casa,
+    bianchi,
+  }) => {
+    await casa.signIn(page, baseURL, "Marco");
+    await openProfile(page);
+    await seedDeposit(page, { queue: [entry(casa)] });
+    // Positive control: the entry is on the phone before Marco leaves.
+    expect((await readDeposit(page)).queue).toHaveLength(1);
+    await signOutButton(page).click();
+    await signOutDialog(page)
+      .getByRole("button", { name: "Esci", exact: true })
+      .click();
+    await expect(page).toHaveURL(/\/accesso/, { timeout: 20_000 });
+    await expect.poll(async () => (await readDeposit(page)).queue).toEqual([]);
+    await page.close();
+
+    // Same browser, so same database of the phone.
+    const phone = await context.newPage();
+    await openOggi(phone, baseURL, bianchi, "Paolo");
+    await goOffline(phone);
+    await expect(offlineNotice(phone)).toContainText(WITH_QUEUE);
+    await readDeposit(phone);
+    await expect(phone.getByText(WAITING)).toHaveCount(0);
+    await expect(phone.getByText(TITLE)).toHaveCount(0);
   });
 });
 
