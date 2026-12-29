@@ -7380,6 +7380,20 @@ body {
   margin-inline-end: var(--space-2);
   vertical-align: middle;
 }
+/* Two links under the sentence: 12 apart; wrapped, the two 44 px touch areas
+   do not overlap (20 + 24) */
+.avviso__azioni {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-3);
+  row-gap: var(--space-6);
+}
+/* Large text: the icon stays on the middle of the first line (0 at 100%) */
+.avviso > .icona {
+  margin-block-start: calc(
+    (var(--text-piccolo-line) - var(--size-icona-m)) / 2
+  );
+}
 .avviso--errore,
 .avviso--offline {
   background: var(--color-allerta-fondo);

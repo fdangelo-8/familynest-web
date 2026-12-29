@@ -164,23 +164,24 @@ export function CalendarsView({
               {brandRich(texts.outlookUnlinked, {
                 b: (children: ReactNode) => <b>{children}</b>,
               })}
-              <br />
-              <a
-                className="btn-link"
-                href={MICROSOFT_PERSONAL}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {texts.personalAccount}
-              </a>{" "}
-              <a
-                className="btn-link"
-                href={MICROSOFT_WORK}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {texts.workAccount}
-              </a>
+              <span className="avviso__azioni">
+                <a
+                  className="btn-link"
+                  href={MICROSOFT_PERSONAL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {texts.personalAccount}
+                </a>{" "}
+                <a
+                  className="btn-link"
+                  href={MICROSOFT_WORK}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {texts.workAccount}
+                </a>
+              </span>
             </Alert>
           ) : null}
         </div>
