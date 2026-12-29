@@ -439,6 +439,9 @@ test.describe("punto 8: Vai al contenuto", () => {
     onlyDesktop(info);
     await loginAs("A", { context, baseURL });
     await openFrame(page, "/oggi");
+    // No wait for the data: Oggi keeps one `main` from the server's HTML on,
+    // so the focus stays there while the page fills in (#1174).
+    await expect(page.locator("main")).toHaveCount(1);
     const skip = page.getByRole("link", { name: "Vai al contenuto" });
     await page.keyboard.press("Tab");
     await expect(skip).toBeFocused();
@@ -451,6 +454,10 @@ test.describe("punto 8: Vai al contenuto", () => {
     });
     await page.keyboard.press("Enter");
 
+    await expect(page.locator("main")).toBeFocused();
+    // With the data on screen the focus is still there.
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.locator("main [aria-busy='true']")).toHaveCount(0);
     await expect(page.locator("main")).toBeFocused();
     const url = new URL(page.url());
     expect(url.pathname).toBe("/oggi");

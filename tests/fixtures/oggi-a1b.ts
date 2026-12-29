@@ -1,6 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { dayNumber, weekdayName, type CasaNest } from "./casa";
 import { d, expect, reopen } from "./oggi";
+import { statusMessages } from "./status";
 
 // Helpers of the tests of Oggi A1b (#1001): the boxes of the house, the checks
 // (#925) and «Personalizza Oggi». Data of #534 §11, with the dates of the test
@@ -142,7 +143,7 @@ export const tickShopping = (page: Page, name = LATTE): Locator =>
   page.getByRole("checkbox", { name: `Prendi: ${name}`, exact: true });
 
 export const toastOf = (page: Page, lead: "Fatto:" | "Preso:"): Locator =>
-  page.getByRole("status").filter({ hasText: lead });
+  statusMessages(page).filter({ hasText: lead });
 
 export const undoOf = (page: Page, lead: "Fatto:" | "Preso:"): Locator =>
   toastOf(page, lead).getByRole("button", { name: "Annulla", exact: true });

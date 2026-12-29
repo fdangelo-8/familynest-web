@@ -1,6 +1,7 @@
 import { expect, type Page, type Route } from "@playwright/test";
 import { addDaysToDayKey, todayKeyInRome } from "../../src/lib/datetime";
 import { addDays, romeDay, romeInstant } from "./casa";
+import { waitForStreamReveal } from "./stream-reveal";
 import { createThrowawayUser, type ThrowawayUser } from "./throwaway-user";
 
 // Shared by tests/e2e/il-tuo-nest.spec.ts, tests/e2e/membro-nest.spec.ts and
@@ -389,7 +390,7 @@ export async function withAlone(
 
 // ----------------------------------------------------------------- browser
 
-/** Signs the user in, opens the path and waits for the h1. */
+/** Signs the user in, opens the path and waits for the h1 and the whole page. */
 export async function openAs(
   page: Page,
   user: ThrowawayUser,
@@ -402,6 +403,7 @@ export async function openAs(
   await expect(
     page.getByRole("heading", { level: 1, name: heading }),
   ).toBeAttached();
+  await waitForStreamReveal(page);
 }
 
 /** The server action POST of the page (not the Next.js route announcer). */

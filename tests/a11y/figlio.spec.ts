@@ -15,6 +15,7 @@ import {
   openChild,
   provokeErrors,
 } from "../fixtures/figlio-visuale";
+import { statusMessages } from "../fixtures/status";
 
 // PR #245 (#31): axe on every state of /figli/<id> (normal, empty, loading,
 // page error, offline, the edit sheet with and without errors, the toast), plus
@@ -270,7 +271,7 @@ test.describe("con un utente usa e getta", () => {
       .click();
     await expect(editDialog(page)).toHaveCount(0);
     await expect(
-      page.getByRole("status").filter({ hasText: "Modifiche salvate" }),
+      statusMessages(page).filter({ hasText: "Modifiche salvate" }),
     ).toBeVisible();
     await waitForAnimationsToEnd(page);
     await axe(page);

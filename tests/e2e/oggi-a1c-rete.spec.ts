@@ -38,9 +38,15 @@ import { openWithStoppedClock, splash } from "../fixtures/splash";
 
 test.use({ locale: "it-IT", timezoneId: "Europe/Rome" });
 
+// These pages are a browser tab, with no queue: the text of #1199 CA-5.
 const OFFLINE =
-  "Vedi le cose com'erano alle 15:52; quello che aggiungi parte appena torna.";
+  "Vedi le cose com'erano alle 15:52; per aggiungere aspetta che torni.";
 const SLOW = "Aggiorno… Intanto vedi le cose com'erano alle 15:52.";
+// Every read of the reading. To hold the one started by «online», the gate is
+// closed while still offline: the first request after `setOffline(false)` can
+// still fail in the emulation, the whole reading fails with it and «Non
+// riusciamo ad aggiornare» takes the place of «Aggiorno…» (#1085).
+const ALL_READS = "**/rest/v1/**";
 
 const offline = (page: Page) =>
   page.getByRole("status").filter({ hasText: "Senza rete." });
@@ -81,7 +87,7 @@ test.describe("senza rete e rete lenta", () => {
     await page.waitForLoadState("networkidle");
   }
 
-  test("CA-13: senza rete compare l'avviso sotto i conti e sparisce da solo", async ({
+  test("CA-13: senza rete compare l'avviso sotto i conti e sparisce da solo; nel browser senza promettere la coda (#1199 CA-5)", async ({
     page,
     baseURL,
     casa,
@@ -91,6 +97,7 @@ test.describe("senza rete e rete lenta", () => {
     const notice = offline(page);
     await expect(notice).toContainText("Senza rete.");
     await expect(notice).toContainText(OFFLINE);
+    await expect(notice).not.toContainText("parte appena torna");
     if (info.project.name === "mobile") {
       await expect(notice).toHaveClass(/avviso--bordato/);
       await expect(notice.getByRole("button")).toHaveCount(0);
@@ -274,10 +281,9 @@ test.describe("senza rete e rete lenta", () => {
     await expect(counts(page)).toBeVisible();
     await page.context().setOffline(true);
     await expect(offline(page)).toBeVisible();
+    const gate = await gateReads(page, ALL_READS);
     await page.context().setOffline(false);
     await expect(offline(page)).toHaveCount(0);
-    const gate = await gateReads(page, READ_EVENTS);
-    await comeBack(page);
     await expect(slow(page)).toBeVisible({ timeout: 10_000 });
     gate.release();
     await expect(slow(page)).toHaveCount(0);
@@ -336,6 +342,8 @@ for (const colorScheme of ["light", "dark"] as const) {
       });
     }
     await openApp(page, baseURL, casa);
+    // Going offline before the first reading is over gives the error page.
+    await expect(counts(page)).toBeVisible();
     await expectAccessible(page, "cima sulla scena");
     if (info.project.name === "mobile") {
       await scrollTo(page, 200);
@@ -346,7 +354,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await page.context().setOffline(true);
     await expect(offline(page)).toBeVisible();
     await expectAccessible(page, "senza rete");
-    const gate = await gateReads(page, READ_EVENTS);
+    const gate = await gateReads(page, ALL_READS);
     await page.context().setOffline(false);
     await expect(slow(page)).toBeVisible({ timeout: 10_000 });
     await expectAccessible(page, "rete lenta");

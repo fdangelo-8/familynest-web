@@ -8,6 +8,7 @@ import {
   useState,
   type RefObject,
 } from "react";
+import { flushSync } from "react-dom";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   notifyListsRefreshed,
@@ -409,11 +410,21 @@ export function useShoppingList({
           checked_at: wanted ? new Date().toISOString() : null,
         };
       });
+      const draw = () => {
+        setItems(() => rows.map((row) => toItem(row, keys, assignees)));
+        setMembers(nextMembers);
+      };
       // Remember what had the focus: a change by someone else can remove it.
       const active = document.activeElement;
       // Only this column: Da fare rows carry the same data attributes.
       const root = columnOf(rootRef.current);
       if (root && active && root.contains(active)) {
+        // Others emptied the list: «Svuota» is leaving, as a row would.
+        if (rows.length === 0 && active.matches(CLEAR_FOCUS)) {
+          focusRequest.current = [TITLE_FOCUS];
+          flushSync(draw);
+          return;
+        }
         const row = active.closest<HTMLElement>("[data-item-key]");
         // A row that others take away: the focus goes to the title.
         if (row?.dataset.itemKey) {
@@ -424,10 +435,13 @@ export function useShoppingList({
             `[data-item-key="${CSS.escape(row.dataset.itemKey)}"] ${control}`,
             TITLE_FOCUS,
           ];
+          // Drawn now, not later: the request is served in this same step,
+          // so it cannot pull back someone who has moved meanwhile (#1166).
+          flushSync(draw);
+          return;
         }
       }
-      setItems(() => rows.map((row) => toItem(row, keys, assignees)));
-      setMembers(nextMembers);
+      draw();
     },
     [rootRef, setItems],
   );
@@ -995,9 +1009,6 @@ export function useShoppingList({
       const item = itemsRef.current.find((i) => i.key === key);
       if (!item) return;
       const checked = item.checkedAt === null;
-      const rowHadFocus = columnOf(rootRef.current)
-        ?.querySelector(`[data-item-key="${key}"] [role="checkbox"]`)
-        ?.contains(document.activeElement);
 
       const running = settleTimers.current.get(key);
       if (running !== undefined) {
@@ -1009,17 +1020,26 @@ export function useShoppingList({
         setSettling((set) => set.add(key));
         const timer = window.setTimeout(() => {
           settleTimers.current.delete(key);
-          if (rowHadFocus) {
-            // The last thing to take went to «Prese»: the focus goes to the title.
-            const lastOne = !itemsRef.current.some(
-              (i) => i.checkedAt === null && !settlingRef.current.has(i.key),
-            );
-            requestFocus([
-              ...(checked && lastOne ? [TITLE_FOCUS] : []),
-              `[data-item-key="${key}"] [role="checkbox"]`,
-            ]);
+          const move = () => setSettling((set) => set.delete(key));
+          // Asked now, not at the tap: who has moved meanwhile stays there
+          // (#1175).
+          const rowHasFocus = columnOf(rootRef.current)
+            ?.querySelector(`[data-item-key="${CSS.escape(key)}"]`)
+            ?.contains(document.activeElement);
+          if (!rowHasFocus) {
+            move();
+            return;
           }
-          setSettling((set) => set.delete(key));
+          // The last thing to take went to «Prese»: the focus goes to the title.
+          const lastOne = !itemsRef.current.some(
+            (i) => i.checkedAt === null && !settlingRef.current.has(i.key),
+          );
+          requestFocus([
+            ...(checked && lastOne ? [TITLE_FOCUS] : []),
+            `[data-item-key="${CSS.escape(key)}"] [role="checkbox"]`,
+          ]);
+          // Drawn in this same step, as in `applyRead`.
+          flushSync(move);
         }, readSettleMs());
         settleTimers.current.set(key, timer);
       }

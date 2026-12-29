@@ -104,7 +104,7 @@ export function ForgotScreen({
   }
 
   return (
-    <main>
+    <main tabIndex={-1}>
       <AccessFrame phrase={LOST_PHRASE} back={<BackLink />}>
         <form
           method="post"

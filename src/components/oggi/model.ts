@@ -9,6 +9,7 @@ import {
   type KeyedFullEvent,
   type Member,
 } from "@/components/calendario/model";
+import { it as queueIt } from "@/components/offline/messages/it";
 import type {
   DotPerson,
   EventRow,
@@ -156,6 +157,8 @@ function buildEventRow(input: {
       startMs: startInDay(event, day).getTime(),
       endMs,
       overlapped: false,
+      // Oggi draws no contour: the people serve only the grouping.
+      people: [],
     };
   }
 
@@ -200,24 +203,32 @@ function buildEventRow(input: {
     return person ? [memberDot(person)] : [];
   });
 
+  // Still on the phone (#1199): the second line says so, no detail to open.
+  const waiting = full.pendingId !== undefined;
+  const time = allDay ? null : formatTime(startInDay(event, day));
+
   return {
     kind: "event",
     key: event.key,
     masked: false,
     allDay,
-    time: allDay ? null : formatTime(startInDay(event, day)),
+    time,
     title: full.title,
-    second,
+    second: waiting ? queueIt.pendingLine : second,
     sourceLabel: full.sourceLabel ?? null,
-    accessibleName: null,
+    accessibleName: waiting
+      ? `${time ?? it.allDay}, ${full.title}, ${queueIt.pendingLine}`
+      : null,
+    pendingId: full.pendingId,
     dots,
-    href: eventHref(full.id, full.startsAt),
+    href: waiting ? null : eventHref(full.id, full.startsAt),
     past,
     startMs: allDay
       ? Number.NEGATIVE_INFINITY
       : startInDay(event, day).getTime(),
     endMs,
     overlapped: false,
+    people: [],
   };
 }
 

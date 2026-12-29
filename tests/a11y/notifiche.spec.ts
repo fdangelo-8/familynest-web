@@ -6,6 +6,7 @@ import {
 } from "../fixtures/notifiche-visuale";
 import { hasTestUser } from "../fixtures/visual-login";
 import { signInAsCached } from "../fixtures/visual-login-cached";
+import { statusMessages } from "../fixtures/status";
 
 // Notifiche (#543): axe in every state, one h1, names read by screen readers,
 // keyboard order, visible focus, touch areas (mobile). The data are served by
@@ -202,7 +203,7 @@ test("axe: «Fatto» con toast", async ({ page }) => {
   await openNotifiche(page);
   await page.getByRole("button", { name: "Fatto" }).click();
   await expect(
-    page.getByRole("status").filter({ hasText: "Fatto:" }),
+    statusMessages(page).filter({ hasText: "Fatto:" }),
   ).toBeVisible();
   await expectNoViolations(page);
 });
@@ -459,7 +460,7 @@ test("axe: «Dopo» in corso e riuscito", async ({ page }) => {
   await expectNoViolations(page);
   fake.release();
   await expect(
-    page.getByRole("status").filter({ hasText: "Te lo ricordiamo" }),
+    statusMessages(page).filter({ hasText: "Te lo ricordiamo" }),
   ).toBeVisible();
   await expectNoViolations(page);
 });

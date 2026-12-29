@@ -7,6 +7,7 @@ import {
 } from "@/components/calendario-filtro/CalendarFilter";
 import { effectiveChosen } from "@/components/calendario-filtro/model";
 import { useNowMinute } from "@/components/calendario/useNowMinute";
+import { CalendarOfflineNotice } from "@/components/offline/CalendarOfflineNotice";
 import type { Member } from "@/components/calendario/model";
 import { withInitials } from "@/components/settimana/model";
 import { it as weekIt } from "@/components/settimana/messages/it";
@@ -17,6 +18,8 @@ import { Button } from "@/components/ui/Button/Button";
 import { IconButton } from "@/components/ui/IconButton/IconButton";
 import { SectionSwitcher } from "@/components/ui/SegmentedControl/SectionSwitcher";
 import { Skeleton, SkeletonGroup } from "@/components/ui/Skeleton/Skeleton";
+import { useShellLayout } from "@/lib/breakpoints";
+import { useOnline } from "@/lib/connection";
 import {
   formatTime,
   getMonthGridDays,
@@ -82,10 +85,12 @@ function MonthContent({ nowMs }: { nowMs: number }) {
 
   // One reading per month: the grid, from its Monday to its Sunday (28 to 42 days).
   const gridDays = useMemo(() => getMonthGridDays(monthKey), [monthKey]);
-  const { entry, roster, failed, retrying, retry } = useMonthData(
+  const { entry, roster, failed, noAnswer, retrying, retry } = useMonthData(
     gridDays[0]?.key ?? monthKey,
     gridDays.length,
   );
+  const computer = useShellLayout() !== "telefono";
+  const online = useOnline();
   const people = useMemo(
     () => withInitials(roster?.members ?? EMPTY_MEMBERS),
     [roster],
@@ -157,7 +162,10 @@ function MonthContent({ nowMs }: { nowMs: number }) {
 
   const showPageError = failed && entry === undefined && roster === null;
   const showMonthError = failed && entry === undefined && roster !== null;
-  const showAlert = failed && entry !== undefined;
+  // On the phone «Senza rete» takes the place of the red notice (#1199).
+  const offline =
+    !computer && entry !== undefined && (!online || (failed && noAnswer));
+  const showAlert = failed && entry !== undefined && !offline;
   const loading = !failed && entry === undefined;
 
   // The alert goes away while the focus was on «Riprova»: the focus would be
@@ -258,6 +266,7 @@ function MonthContent({ nowMs }: { nowMs: number }) {
           onAll={filter.chooseAll}
           onToggle={(id) => filter.toggle(id, rosterIds)}
         />
+        {computer ? null : <CalendarOfflineNotice show={offline} />}
         {alert}
         <MonthGrid
           labelledBy={TITLE_ID}

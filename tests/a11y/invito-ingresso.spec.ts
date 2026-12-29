@@ -8,7 +8,7 @@ import {
   linkOf,
 } from "../fixtures/invito-ingresso";
 
-// Accessibility of the invitation pages (#16, CA-34), at 390 and 1280 px (the
+// Accessibility of the invitation pages (#555, CA-38), at 390 and 1280 px (the
 // two projects): no duplicate id and no serious or critical axe violation in
 // the four states: 07 normal, 07 error, 07 «Sei già in un altro Nest» and 08.
 // The seed users only read.
@@ -46,7 +46,7 @@ async function expectAccessible(page: Page) {
 }
 
 test.describe("ingresso con invito: accessibilità", () => {
-  test("CA-34: 07 normale, senza id duplicati né violazioni axe", async ({
+  test("CA-38: 07 normale, senza id duplicati né violazioni axe", async ({
     page,
     baseURL,
   }) => {
@@ -59,18 +59,18 @@ test.describe("ingresso con invito: accessibilità", () => {
     await expectAccessible(page);
   });
 
-  test("CA-34: 07 errore, senza id duplicati né violazioni axe", async ({
+  test("CA-38: 07 errore, senza id duplicati né violazioni axe", async ({
     page,
   }) => {
     test.skip(!process.env.NEXT_PUBLIC_SUPABASE_URL, "Supabase non impostato");
     await page.goto("/invito");
     await expect(
-      page.getByRole("link", { name: "Entra in FamilyNest" }),
+      page.getByRole("link", { name: "Ho già un account: entra" }),
     ).toBeVisible();
     await expectAccessible(page);
   });
 
-  test("CA-34: 07 «Sei già in un altro Nest», senza id duplicati né violazioni axe", async ({
+  test("CA-38: 07 «Sei già in un altro Nest», senza id duplicati né violazioni axe", async ({
     page,
     baseURL,
   }) => {
@@ -82,7 +82,7 @@ test.describe("ingresso con invito: accessibilità", () => {
     await expectAccessible(page);
   });
 
-  test("CA-34: 08 il tuo colore, senza id duplicati né violazioni axe", async ({
+  test("CA-38: 08 il tuo colore, senza id duplicati né violazioni axe", async ({
     page,
     baseURL,
   }) => {
@@ -90,7 +90,8 @@ test.describe("ingresso con invito: accessibilità", () => {
     const laura = await lauraInvite();
     await signInAs(page.context(), baseURL as string, "C");
     await page.goto(linkOf(new URL(baseURL as string).origin, laura.token));
-    await page.goto("/invito/colore");
+    // Signed in without a Nest the link leads to the colour page (#555).
+    await expect(page).toHaveURL(/\/invito\/colore$/);
     await colorPageReady(page);
     await expectAccessible(page);
   });

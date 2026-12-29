@@ -528,12 +528,7 @@ export function UpdateFailed({
   return (
     <Alert variant="errore" icon="triangle-alert">
       {t(it.updateFailed, { time: formatTime(at) })}{" "}
-      <Button
-        variant="link"
-        loading={retrying}
-        onClick={onRetry}
-        className="oggi-pagina__riprova"
-      >
+      <Button variant="link" loading={retrying} onClick={onRetry}>
         {it.retry}
       </Button>
     </Alert>

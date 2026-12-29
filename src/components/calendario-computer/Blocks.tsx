@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { it as queueIt } from "@/components/offline/messages/it";
 import { cx } from "@/components/ui/cx";
 import { Tooltip } from "@/components/ui/Tooltip/Tooltip";
 import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
@@ -15,6 +16,12 @@ import {
   type Openable,
 } from "./model";
 
+/**
+ * From this length (two hours) a block holds, under its time and title, the
+ * line of an event that waits, even when it wraps.
+ */
+const PENDING_LINE_QUARTERS = 8;
+
 /** Second line of the balloon: `Giovedì 10, 18:00–19:00 · alla stessa ora di «…»`. */
 export function balloonDetail(
   item: CalItem,
@@ -22,17 +29,19 @@ export function balloonDetail(
   same: CalItem | null,
 ): string {
   const params = { day: formatDayNumber(day.start), time: item.range };
-  return same
-    ? t(it.detailSameTime, {
-        ...params,
-        title: same.open?.title ?? same.title,
-      })
-    : t(it.detail, params);
+  if (!same) return t(it.detail, params);
+  // A private one never gets the title of another event next to it.
+  if (item.kind === "busy") return t(it.detailSameTimeOther, params);
+  return t(it.detailSameTime, {
+    ...params,
+    title: same.open?.title ?? same.title,
+  });
 }
 
 /**
  * The blocks of one column of the hours (week and day on the computer):
- * blocks, small blocks of the trips, «Occupato», «altri N», the red contours.
+ * blocks, small blocks of the trips, «Occupato», «altri N»; each block in
+ * conflict has its own red edge.
  */
 export function ColumnBlocks({
   items,
@@ -45,20 +54,9 @@ export function ColumnBlocks({
   day: CalendarDay;
   blockProps: BlockPropsOf;
 }) {
-  const layout = layoutColumn(items, slots, day.key);
   return (
     <>
-      {layout.contours.map((contour) => (
-        <div
-          key={contour.key}
-          className={cx(
-            "sovrapposti sovrapposti--settimana col-1 largo-1",
-            placeClasses(contour.from, contour.to),
-          )}
-          aria-hidden="true"
-        />
-      ))}
-      {layout.placed.map((placed) => {
+      {layoutColumn(items, slots, day.key).map((placed) => {
         const part = placed.n > 1 ? `parte-${placed.n}-${placed.p}` : undefined;
         if (placed.kind === "more") {
           return (
@@ -69,7 +67,13 @@ export function ColumnBlocks({
                 "blocco-orario__altri col-1 largo-1",
                 placeClasses(placed.from, placed.from + 4),
                 part,
+                placed.same && "blocco-orario__altri--stessa-ora",
               )}
+              aria-label={
+                placed.same
+                  ? t(it.othersSameTime, { n: placed.count })
+                  : undefined
+              }
             >
               {t(it.others, { n: placed.count })}
             </Link>
@@ -86,6 +90,7 @@ export function ColumnBlocks({
           narrow && "blocco-orario--affiancato",
           item.kind === "busy" && "blocco-orario--neutro",
           item.kind === "viaggio" && "blocco-orario--corsa",
+          same && "blocco-orario--stessa-ora",
         );
         // A trip across the column is one flow: «18:30 Riprendi · …» (mockup).
         const content = trip ? (
@@ -93,7 +98,7 @@ export function ColumnBlocks({
             <span className="blocco-orario__ora">{item.time}</span>{" "}
             <span className="blocco-orario__titolo">{item.title}</span>
           </span>
-        ) : item.kind === "busy" ? (
+        ) : item.kind === "busy" && !narrow ? (
           <>
             <span className="blocco-orario__titolo">{item.title}</span>
             <span className="blocco-orario__ora">{item.range}</span>
@@ -104,16 +109,48 @@ export function ColumnBlocks({
               {narrow ? item.time : item.range}
             </span>{" "}
             <span className="blocco-orario__titolo">{item.title}</span>
+            {/* Still on the phone (#1199): one more line where it fits,
+                else it is only in the name. */}
+            {item.pendingId !== undefined &&
+            !narrow &&
+            item.to - item.from >= PENDING_LINE_QUARTERS ? (
+              <>
+                {" "}
+                <span className="blocco-orario__ora blocco-orario__ora--frase">
+                  {queueIt.pendingLine}
+                </span>
+              </>
+            ) : null}
           </>
         );
         if (!item.open) {
-          return (
-            <div key={item.key} className={classes}>
+          const still = (
+            <div
+              key={item.key}
+              className={classes}
+              data-in-attesa={item.pendingId}
+            >
               <span aria-hidden="true" className="blocco-orario__fermo">
                 {content}
               </span>
-              <VisuallyHidden>{item.name}</VisuallyHidden>
+              <VisuallyHidden>
+                {same ? `${item.name}, ${it.sameTimeOther}` : item.name}
+              </VisuallyHidden>
             </div>
+          );
+          // Cut off in half a column: the balloon says the rest (mouse only,
+          // there is nothing to open so it takes no focus).
+          return item.kind === "busy" && narrow ? (
+            <Tooltip
+              key={item.key}
+              variant="impegno"
+              label={item.title}
+              detail={balloonDetail(item, day, same)}
+            >
+              {still}
+            </Tooltip>
+          ) : (
+            still
           );
         }
         // The name follows the order of what is written (voice commands); in

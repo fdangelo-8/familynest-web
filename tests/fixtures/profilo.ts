@@ -56,8 +56,12 @@ export function needsThrowaway() {
 
 export const h1 = (page: Page) => page.getByRole("heading", { level: 1 });
 export const mainOf = (page: Page) => page.getByRole("main");
-/** «Il tuo profilo» under the name (A17: no longer the mail and the Nest). */
-export const subtitle = (page: Page) => page.locator(".testa-persona__sotto");
+/**
+ * «Il tuo profilo» under the name (A17: no longer the mail and the Nest). Only
+ * the visible one: see `dataRow` on the hidden streaming copy (#817, #1085).
+ */
+export const subtitle = (page: Page) =>
+  page.locator(".testa-persona__sotto:visible");
 
 /** The colour group lives in the sheet «Il tuo colore». */
 export const colorGroup = (page: Page) =>
@@ -73,8 +77,9 @@ export const rowOf = (page: Page, title: string) =>
   page
     .locator(".riga-lista")
     .filter({ has: page.getByText(title, { exact: true }) });
+/** For checks in the positive only: the visible row (hidden streaming copy). */
 export const infoOf = (page: Page, title: string) =>
-  rowOf(page, title).locator(".riga-lista__info");
+  rowOf(page, title).filter({ visible: true }).locator(".riga-lista__info");
 
 /**
  * A row of the data (`.riga-dato`): Nome, Colore, Mail, Password. While the

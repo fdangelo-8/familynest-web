@@ -178,13 +178,24 @@ Deriva da `.blocco-orario--giorno` (A5): tinta `--c-tinta`, barra sinistra `--bo
 - **Blocco singolo:** riga 1 l'intervallo `HH:MM–HH:MM` (400, `formatTimeRange`), poi il titolo (700)
   che va a capo intero (CA-6). Il blocco è alto quanto la durata, **almeno `--size-tocco` (44)**, e
   cresce se il testo non ci sta.
-- **Affiancati** (`list_event_overlaps`): metà colonna ciascuno (`.parte-N-P` di A5) dentro un solo
-  contorno `--border-medio` `--color-allerta` (raggio `--radius-s`); in ogni parte la sola ora
-  d'inizio e il titolo su una riga con i puntini (CA-7).
+- **Affiancati** (`list_event_overlaps`): metà colonna ciascuno (`.parte-N-P` di A5); in ogni parte
+  la sola ora d'inizio e il titolo su una riga con i puntini (CA-7).
+- **Alla stessa ora** (#1190, variante `.blocco-orario--stessa-ora`): il filo rosso sta **su ogni
+  blocco in conflitto**, uno per uno; non c'è un contorno attorno al gruppo. È in conflitto un blocco
+  i cui orari reali si sovrappongono a quelli di un altro della stessa colonna (stessa persona), chi
+  si tocca soltanto no, mai «Tutto il giorno». Vale per impegni, blocchetti dei viaggi e
+  `Occupato` (nelle corsie `.corsie__scheda--stessa-ora`). Ombra interna `--border-medio`
+  `--color-allerta`, raggio del blocco, con la barra della persona dentro il filo: misure e
+  posizione non cambiano, l'anello del fuoco resta. `Occupato` in conflitto aggiunge al testo
+  nascosto `, alla stessa ora di un altro impegno`; le schede apribili in conflitto aggiungono al
+  nome `, alla stessa ora di «{altro}»`. L'altro deve essere in conflitto anche per il database
+  (#1194: chi ha solo scritto un impegno senza persone non conta).
 - **Blocco che, cresciuto a 44, toccherebbe il successivo** della stessa colonna: i due si mettono a
-  metà colonna come gli affiancati, **senza** contorno rosso (non sono alla stessa ora).
+  metà colonna come gli affiancati, **senza** filo rosso (non sono alla stessa ora).
 - Più parti di quante ne stiano a 44 di larghezza: si vedono le prime e l'ultima parte diventa
-  `altri {n}` (link 600 `--text-tag-*`, area 44 × 44) che apre `/calendario/giorno?giorno=`.
+  `altri {n}` (link 600 `--text-tag-*`, area 44 × 44) che apre `/calendario/giorno?giorno=`. Se
+  nasconde almeno un blocco in conflitto (#1200) ha il filo rosso
+  (`.blocco-orario__altri--stessa-ora`) e il nome `altri {n}, alla stessa ora`.
 - Viaggi: blocchetti `Porti` / `Riprendi` di A5 regola 4 all'ora `ride_at`, alti almeno 44.
 - «Liberi insieme»: blocco di A5 (`dalle HH:MM` / `Liberi insieme`), alto almeno 44 (nota del
   tablet), non apribile.
@@ -196,9 +207,20 @@ Per i titoli tagliati (affiancati qui, schede nelle corsie §5). Fondo `--color-
 `--color-latte` 700 `--text-nota-*`, seconda riga `--color-latte-2` `--text-tag-*`, raggio
 `--radius-s`, padding `--space-2` × `--space-3`, larghezza max `--size-fumetto`; sotto il blocco a
 `--space-1`, sopra se sotto non c'è posto. Testo (CA-8): titolo, poi
-`{Giorno N}, HH:MM–HH:MM · alla stessa ora di «{altro titolo}»` (nelle corsie senza la parte dopo
-« · »). Compare al passaggio del mouse e **subito** al fuoco; Esc lo toglie e il fuoco resta; non
-riceve il fuoco; collegato con `aria-describedby`. Al tocco non c'è: il tocco apre il pannello.
+`{Giorno N}, HH:MM–HH:MM · alla stessa ora di «{altro titolo}»`, uguale in settimana, giorno e
+corsie (#1200; se l'altro è un privato, `«Occupato»`). Compare al passaggio del mouse e **subito** al
+fuoco; Esc lo toglie e il fuoco resta; non riceve il fuoco; collegato con `aria-describedby`. Al tocco
+non c'è: il tocco apre il pannello. Con il fumetto visibile il primo Esc toglie solo il fumetto; il
+pannello si chiude con un secondo Esc.
+
+- **`Occupato` affiancato** (#1200): ha il fumetto al passaggio del mouse (non al fuoco, non riceve
+  il fuoco): titolo `Occupato`, seconda riga `{Giorno N}, HH:MM–HH:MM`; in conflitto
+  `{Giorno N}, HH:MM–HH:MM · alla stessa ora di un altro impegno`.
+- **Quando si apre l'impegno** (clic, Invio) il fumetto si chiude. Ricompare con un nuovo passaggio
+  del mouse o un nuovo fuoco da tastiera, anche quello che torna o resta sul blocco quando il
+  pannello si chiude con Esc.
+- **Se la disposizione cambia** (pannello, misura della finestra) il fumetto segue l'elemento; se
+  l'elemento esce dalla finestra si chiude. Non va sopra il pannello.
 
 ### 4.4 Sabato e domenica a strisce
 
@@ -307,11 +329,13 @@ Una colonna per persona del filtro, `Tu` prima; con «Io» la sola `Tu`. Testa: 
 pagina (§1). Ora 45 px; ore, apertura, «Tutto il giorno», «Liberi insieme», sovrapposti e viaggi come
 A5 regole 3–9 con i blocchi di §4.2.
 
-- **Scuola** (risposta 195): fascia a righe della tinta della persona e `--color-superficie`, testo
-  `Scuola` + intervallo `--text-impegno-*`.
+- **Scuola** (risposta 195): fascia a righe della tinta della persona e `--color-carta`, testo
+  `Scuola` + intervallo `--text-impegno-*` (intervallo `--color-inchiostro-2`, `Scuola`
+  `--color-inchiostro`).
 - **`Occupato`** di un altro: tinta neutra piena `--color-membro-neutro-tinta` con barra
   `--color-membro-neutro-corsia` (tavola `12`), testo `Occupato` 400 `--color-inchiostro-2` +
-  intervallo, non apribile.
+  intervallo, non apribile. Affiancato (#1200): la sola ora d'inizio, poi `Occupato` su una riga con
+  i puntini, e il fumetto del §4.3.
 
 Privati grigi in tutte e due le viste (non a righe della tinta come A5 sul telefono): fonti tavola
 `12` (Passo 15), tavola `05` e decisione del 25/11 «neutro».
@@ -407,13 +431,14 @@ Nessuno spostamento con `prefers-reduced-motion`.
   grazie alle soglie del §1 e alla regola di `altri {n}`; strisce larghe 44; pallini 28 e ‹ › 36 con
   area allargata; voci di «Tutto il giorno» con area alta 44. Nessuna eccezione.
 - **Nomi:** blocchi come A5 (`{titolo}, {Giorno N}, HH:MM–HH:MM`, più `, alla stessa ora di
-«{altro}»` quando serve); `Occupato` letto come testo, `{Nome} è occupato, {Giorno N},
+«{altro}»` quando serve); `altri {n}`, con un conflitto dentro `altri {n}, alla stessa ora`;
+  `Occupato` letto come testo, `{Nome} è occupato, {Giorno N},
 HH:MM–HH:MM`; strisce §4.4; oggi `aria-current="date"`.
 - **Contrasti:** testo `--color-inchiostro` su tinte ≥ 7:1; `--color-inchiostro-2` su
   `--color-premuto` (5,1:1), `--color-carta-2` (5,40:1) e `--color-membro-neutro-tinta` (5,1:1);
-  `--color-latte` su `--color-pieno` e su `--color-fumetto` ≥ 4,5:1; contorno `--color-allerta` e
+  `--color-latte` su `--color-pieno` e su `--color-fumetto` ≥ 4,5:1; filo `--color-allerta` e
   segni `--c-corsia` ≥ 3:1 (decisione del 25/11). Il colore non è mai l'unico segno: stessa ora =
-  contorno + nome accessibile.
+  filo + nome accessibile.
 - **Contrasti delle teste e delle strisce** (chiaro / scuro): nome `--color-inchiostro-2` su
   `--color-carta` 5,86 / 9,42; numero `--color-inchiostro` su `--color-carta` 15,76 / 15,82; nella
   striscia nome e numero `--color-inchiostro-2` su `--color-carta-2` 5,40 / 8,51 e, al passaggio del
@@ -475,6 +500,12 @@ Testi nuovi (gli altri sono di A4, A5 e della issue):
 | Striscia senza impegni      | `{Giorno N}, niente in programma. Apri il fine settimana`       |
 | Viaggio da casa             | `{HH:MM}, uscita da casa`                                       |
 | Copia non riuscita          | `Non riusciamo a copiare. Seleziona il testo e copialo a mano.` |
+
+Testi della #1200:
+
+- Nome di «altri N» con un conflitto dentro: `altri {n}, alla stessa ora`.
+- Fumetto di un `Occupato` affiancato in conflitto:
+  `{Giorno N}, HH:MM–HH:MM · alla stessa ora di un altro impegno`.
 
 Decisioni del coordinatore dell'11/12 (commento su #671, modificabili da Francesco):
 

@@ -6,6 +6,7 @@ import {
   type InviteRow,
 } from "./invito";
 import { createThrowawayUser, type ThrowawayUser } from "./throwaway-user";
+import { statusMessages } from "./status";
 
 // Shared by tests/e2e/invito-ingresso.spec.ts and
 // tests/a11y/invito-ingresso.spec.ts (pages /invito and /invito/colore, #16).
@@ -156,55 +157,6 @@ export async function rawHtml(page: Page, path: string): Promise<string> {
 
 export const h1 = (page: Page) => page.getByRole("heading", { level: 1 });
 
-/** Group of avatars of the welcome page, in the visible layout. */
-export const avatarGroup = (page: Page) =>
-  page.locator(".avatar-gruppo").filter({ visible: true });
-
-export type AvatarInfo = { text: string; classes: string[] };
-
-export async function avatarsOf(page: Page): Promise<AvatarInfo[]> {
-  return avatarGroup(page)
-    .locator(".avatar")
-    .evaluateAll((nodes) =>
-      nodes.map((node) => ({
-        text: (node.textContent ?? "").trim(),
-        classes: [...node.classList],
-      })),
-    );
-}
-
-/**
- * The group of avatars as seen by someone who has NOT signed in (#889, R3 of
- * A22 #555). `invitation_preview` returns `members` empty to anonymous
- * callers, so the only valid page is "empty": nothing but the «?» circle, no
- * colour of any member, no name of the group and the group hidden from the
- * accessibility tree. Signed-in visitors do NOT use this helper: they keep
- * the strict check on the full group. The `full` argument and the "full"
- * return type are kept only so existing callers still compile.
- */
-export async function expectAnonymousGroup(
-  page: Page,
-  full: { label: string; avatars?: string[] },
-): Promise<"full" | "empty"> {
-  // The name of the full group must not be exposed to an anonymous visitor.
-  await expect(
-    page.getByRole("img", { name: full.label, exact: true }),
-  ).toHaveCount(0);
-  const group = avatarGroup(page);
-  await expect(group).toBeVisible();
-  const avatars = await avatarsOf(page);
-  const last = avatars[avatars.length - 1];
-  expect(last?.text).toBe("?");
-  expect(last?.classes).toContain("avatar--vuoto");
-  // Since the migration of #889 only the empty form is valid: the «?» alone.
-  expect(avatars, "only the «?» circle, no member").toHaveLength(1);
-  expect(last?.classes.some((c) => c.startsWith("membro-"))).toBe(false);
-  await expect(group).toHaveAttribute("aria-hidden", "true");
-  await expect(group).not.toHaveAttribute("role", "img");
-  await expect(page.getByRole("img", { name: /nel Nest/ })).toHaveCount(0);
-  return "empty";
-}
-
 export const colorGroup = (page: Page) =>
   page.getByRole("radiogroup", { name: "Il tuo colore" });
 
@@ -231,7 +183,7 @@ export const alertWith = (page: Page, text: string) =>
   page.getByRole("alert").filter({ hasText: text });
 
 export const statusWith = (page: Page, text: string) =>
-  page.getByRole("status").filter({ hasText: text });
+  statusMessages(page).filter({ hasText: text });
 
 /**
  * Waits until React has taken over the element: before that, a click does

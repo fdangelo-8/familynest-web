@@ -215,6 +215,11 @@ test("CA-20 e CA-52: a 1024 il pannello è largo 380, accanto e senza velo", asy
 }) => {
   await openOnSwim(page, baseURL, week.nest);
   await page.setViewportSize({ width: 1024, height: 768 });
+  // With the panel open the content is under 40rem: the hours give way to the
+  // list, a moment after the resize, and the arrows of the week are new nodes.
+  // Wait for that layout, or the one read below may be leaving the page.
+  await expect(grid(page)).toHaveCount(0);
+  await expect(panel(page).getByTestId("impegno-riga-quando")).toBeVisible();
   await expect(panelTitle(page)).toHaveText("Nuoto Sofia");
   await expect
     .poll(() => widthOf(page.locator(".guscio__pannello")))
@@ -227,18 +232,56 @@ test("CA-20 e CA-52: a 1024 il pannello è largo 380, accanto e senza velo", asy
     })
     .toBeLessThanOrEqual(0.5);
   // No veil: the next week button is still what a finger would hit.
-  expect(
-    await page
-      .getByRole("button", { name: "Settimana successiva" })
-      .evaluate((node) => {
-        const box = node.getBoundingClientRect();
-        const hit = document.elementFromPoint(
-          box.left + box.width / 2,
-          box.top + box.height / 2,
-        );
-        return !!hit && node.contains(hit);
-      }),
-  ).toBe(true);
+  await expect
+    .poll(() =>
+      page
+        .getByRole("button", { name: "Settimana successiva" })
+        .evaluate((node) => {
+          const box = node.getBoundingClientRect();
+          const hit = document.elementFromPoint(
+            box.left + box.width / 2,
+            box.top + box.height / 2,
+          );
+          return !!hit && node.contains(hit);
+        }),
+    )
+    .toBe(true);
+});
+
+test("#1157: passando da 1280 a 1024 e ritorno il pannello resta montato, non rilegge l'impegno e «Modifica» resta aperto", async ({
+  page,
+  baseURL,
+  week,
+}) => {
+  await openOnSwim(page, baseURL, week.nest);
+  await expect(panel(page).getByTestId("impegno-riga-quando")).toBeVisible();
+  await panel(page).getByRole("button", { name: "Modifica" }).click();
+  const form = page.getByRole("dialog", { name: /Modifica/ });
+  // Typed and not saved: it is lost if the form is closed or drawn again.
+  await form.getByLabel("Titolo").fill("Nuoto Sofia, bozza");
+  const node = (await panel(page).elementHandle())!;
+  const reads: string[] = [];
+  page.on("request", (request: Request) => {
+    if (/\/rpc\/get_event_occurrence/.test(request.url())) {
+      reads.push(request.url());
+    }
+  });
+  const unchanged = async () => {
+    await expect(form).toBeVisible();
+    await expect(form.getByLabel("Titolo")).toHaveValue("Nuoto Sofia, bozza");
+    expect(await node.evaluate((element) => element.isConnected)).toBe(true);
+    expect(reads).toEqual([]);
+  };
+
+  // Under 40rem of content the hours give way to the list, and back.
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await expect(grid(page)).toHaveCount(0);
+  await expect(main(page).locator(".settimana__giorni")).toBeVisible();
+  await unchanged();
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(grid(page)).toBeVisible();
+  await unchanged();
 });
 
 test("CA-21: «Occupato» e «Liberi insieme» non sono pulsanti né link e non aprono il pannello", async ({

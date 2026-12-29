@@ -51,7 +51,12 @@ function resolveSpec(spec: string, from: string): string {
 
 let bundle: string | undefined;
 
-function buildBundle(): string {
+/** Another entry of the harness, compiled the same way (for `addScriptTag`). */
+export function bundleEntry(relativeToRoot: string): string {
+  return buildBundle(path.join(ROOT, relativeToRoot));
+}
+
+function buildBundle(entryFile: string = ENTRY): string {
   const ids = new Map<string, number>();
   const bodies: string[] = [];
 
@@ -82,7 +87,7 @@ function buildBundle(): string {
     return id;
   };
 
-  const entry = visit(ENTRY);
+  const entry = visit(entryFile);
   return `(function(){
 var process={env:{NODE_ENV:"production"}};
 var defs={${bodies.join(",")}};var cache={};

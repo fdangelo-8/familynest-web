@@ -79,8 +79,8 @@ export function DangerZone({
       });
       // The route answers with a redirect to /accesso and deletes the cookies.
       if (response.type === "opaqueredirect" || response.ok) {
-        // The recent searches stay in this browser only: they leave with the person.
-        clearDeviceData();
+        // What this browser keeps leaves with the person, before the next page.
+        await clearDeviceData();
         window.location.replace("/accesso");
         return UNTIL_THE_PAGE_CHANGES();
       }
@@ -110,7 +110,7 @@ export function DangerZone({
     }
 
     if (response.ok) {
-      clearDeviceData();
+      await clearDeviceData();
       // `replace`: going back never returns to a page of an account that is gone.
       window.location.replace(AFTER_DELETION);
       return UNTIL_THE_PAGE_CHANGES();

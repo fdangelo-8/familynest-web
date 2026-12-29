@@ -19,15 +19,12 @@ import {
   COOKIE,
   alertWith,
   anonClient,
-  avatarGroup,
-  avatarsOf,
   backControl,
   clickUntil,
   colorGroup,
   colorNames,
   colorPageReady,
   continueButton,
-  expectAnonymousGroup,
   expectedLead,
   h1,
   inviteCookie,
@@ -50,6 +47,8 @@ import {
   throwawaySkipReason,
 } from "../fixtures/throwaway-user";
 import { isValidInviteToken } from "../../src/lib/invitations";
+import { HOUSEHOLD_FULL_MESSAGE } from "../../src/lib/household-limits";
+import { answerContinue } from "../visual/invito-ingresso-helpers";
 
 // Ingresso con invito (#16): pages /invito, /invito/colore and the technical
 // routes /invito/<token> and /invito/chiudi, one test per acceptance criterion
@@ -84,62 +83,46 @@ function onlyDesktop() {
 const originOf = (baseURL: string | undefined) =>
   new URL(baseURL as string).origin;
 
-const EXPIRED_TEXT =
-  "Chiedi a chi ti ha mandato il link di invitarti di nuovo: dal suo FamilyNest bastano due tocchi.";
 const OTHER_NEST_TEXT =
   "Con un account per ora si sta in un solo Nest. Il Nest in cui sei resta com'è.";
+const ENDED_PATH = "/accesso/link-scaduto?tipo=invito";
 
-/** Text of the visible layout (both layouts are in the DOM). */
+/** Text of what is visible (some texts differ between phone and computer). */
 const visibleText = (page: Page, text: string) =>
   page.getByText(text, { exact: true }).filter({ visible: true });
 
-/** The error state of /invito (CA-7): same texts for every reason. */
-async function expectExpired(page: Page) {
-  if (isMobileProject()) {
-    await expect(h1(page)).toHaveText("Questo invito non vale più.", {
-      useInnerText: true,
-    });
-  } else {
-    await expect(h1(page)).toHaveText("Invito non più valido", {
-      useInnerText: true,
-    });
-    await expect(page.locator("p.claim").filter({ visible: true })).toHaveText(
-      "Questo invito non vale più.",
-      { useInnerText: true },
-    );
-  }
-  await expect(visibleText(page, EXPIRED_TEXT)).toBeVisible();
-  // Web-first and scoped: during the page change two <main> can coexist.
+/** Where an invitation that cannot be used leads (#555 §4): «Link scaduto». */
+async function expectExpired(page: Page, { signedIn = false } = {}) {
+  await expect(page).toHaveURL(
+    new RegExp(`${ENDED_PATH.replace("?", "\\?")}$`),
+  );
+  await expect(h1(page)).toHaveText("Questo invito non vale più");
+  // Signed in without a Nest there is no sign-in to go back to.
   await expect(
-    page.locator("main").filter({ hasText: EXPIRED_TEXT }),
-  ).not.toContainText(/scadut/i);
-  const enter = page.getByRole("link", { name: "Entra in FamilyNest" });
-  await expect(enter).toBeVisible();
-  await expect(enter).toHaveAttribute("href", "/accesso");
+    page.getByRole("link", {
+      name: signedIn ? "Crea il tuo Nest" : "Ho già un account: entra",
+    }),
+  ).toHaveAttribute(
+    "href",
+    signedIn ? "/invito/chiudi?vai=onboarding" : "/accesso",
+  );
   await expect(
     page.getByRole("button", { name: /^Entra con (Apple|Google)$/ }),
   ).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Usa la mail" })).toHaveCount(0);
-  // After the client navigation the previous page (08) may stay in the DOM,
+  await expect(
+    page.getByRole("link", { name: "Entra con la mail" }),
+  ).toHaveCount(0);
+  // After the client navigation the previous page may stay in the DOM,
   // hidden: only what is visible counts.
   await expect(page.locator(".avatar").filter({ visible: true })).toHaveCount(
     0,
   );
-  await expect(page.getByText("Continuando accetti")).toHaveCount(0);
 }
 
 /** The state «Sei già in un altro Nest» (CA-28). */
 async function expectOtherNest(page: Page) {
-  if (isMobileProject()) {
-    await expect(h1(page)).toHaveText("Sei già in un altro Nest.", {
-      useInnerText: true,
-    });
-  } else {
-    await expect(h1(page)).toHaveCount(1);
-    await expect(h1(page)).toHaveText("Già in un altro Nest", {
-      useInnerText: true,
-    });
-  }
+  await expect(h1(page)).toHaveCount(1);
+  await expect(h1(page)).toHaveText("Sei già in un altro Nest.");
   await expect(visibleText(page, OTHER_NEST_TEXT)).toBeVisible();
   const go = page.getByRole("link", { name: "Vai a Oggi" });
   await expect(go).toBeVisible();
@@ -163,13 +146,30 @@ async function expectLauraWelcome(page: Page, expiresAt: string) {
   await expect(
     page.getByRole("button", { name: "Entra con Google" }),
   ).toBeVisible();
-  await expect(page.getByRole("link", { name: "Usa la mail" })).toBeVisible();
   await expect(
-    page.getByText("Continuando accetti").filter({ visible: true }),
-  ).toHaveText(
-    `${expectedLead(expiresAt)} Continuando accetti i Termini d'uso e l'Informativa sulla privacy.`,
+    page.getByRole("link", { name: "Entra con la mail" }),
+  ).toBeVisible();
+  const second = isMobileProject()
+    ? "Non serve scaricare niente: puoi restare nel browser."
+    : "Preferisci il telefono? Apri lo stesso link da lì.";
+  await expect(validity(page)).toHaveText(
+    `${expectedLead(expiresAt)} ${second}`,
+    { useInnerText: true },
   );
+  // #555 CA-40: the neutral legal line.
+  await expect(page.locator(".riga-legale")).toHaveText(
+    "Le regole del servizio sono nei Termini d'uso. Come trattiamo i tuoi dati è scritto nell'Informativa sulla privacy.",
+  );
+  await expect(page.getByText("Continuando accetti")).toHaveCount(0);
 }
+
+/** The line with the validity of the invitation. */
+const validity = (page: Page) =>
+  page.locator("main p").filter({ hasText: "Invito valido" });
+
+/** The avatars one can see in the page (the roof on a phone, the message). */
+const shownAvatars = (page: Page) =>
+  page.locator("main .avatar").filter({ visible: true });
 
 // ================================================================ contenuto
 
@@ -200,7 +200,7 @@ test.describe("formato del codice di invito (#417)", () => {
     }
   });
 
-  test("CA-2: /invito/<63 o 65 caratteri> cancella il cookie e manda a /invito", async ({
+  test("CA-2: /invito/<63 o 65 caratteri> cancella il cookie e manda a «Link scaduto»", async ({
     page,
     baseURL,
   }) => {
@@ -226,7 +226,7 @@ test.describe("formato del codice di invito (#417)", () => {
     for (const token of ["c".repeat(63), "d".repeat(65)]) {
       await setInviteCookie(page, baseURL as string, "b".repeat(64));
       await page.goto(linkOf(origin, token));
-      await expect(page).toHaveURL(`${origin}/invito`);
+      await expect(page).toHaveURL(`${origin}${ENDED_PATH}`);
       expect(
         await inviteCookie(page),
         `cookie per ${token.length} caratteri`,
@@ -281,7 +281,7 @@ test.describe("benvenuto (07)", () => {
     expect(cookie?.path).toBe("/");
   });
 
-  test("CA-2: su mobile 07 mostra titolo, accessi, nota e cinque avatar", async ({
+  test("CA-2: su mobile 07 mostra titolo, accessi, nota e il solo pallino di chi invita", async ({
     page,
     baseURL,
   }) => {
@@ -301,25 +301,15 @@ test.describe("benvenuto (07)", () => {
         .filter({ visible: true }),
     ).toHaveAttribute("href", "/privacy");
 
-    // Anonymous visitor (#889, R3 of A22 #555): the circles of the others come
-    // from `members`, which is empty once the database hides it from people
-    // who have not signed in. Valid with both databases.
-    const mode = await expectAnonymousGroup(page, {
-      label: "Marco e altri 3 nel Nest",
-      avatars: ["M", "S", "T", "B", "?"],
-    });
-    if (mode === "full") {
-      const classes = (await avatarsOf(page)).map((a) => a.classes);
-      expect(classes[0]).toContain("membro-pomodoro");
-      expect(classes[1]).toContain("membro-salvia");
-      expect(classes[2]).toContain("membro-cobalto");
-      expect(classes[3]).toContain("membro-zafferano");
-      expect(classes[4]).toContain("avatar--vuoto");
-    }
-    await expect(page.locator(".citazione")).toHaveCount(0);
+    // Under the roof only whoever invites and one empty place (#555 §5).
+    await expect(shownAvatars(page)).toHaveCount(1);
+    await expect(shownAvatars(page)).toHaveText("M");
+    await expect(shownAvatars(page)).toHaveClass(/membro-pomodoro/);
+    await expect(page.locator(".tetto-casa__vuoto--respira")).toBeVisible();
+    await expect(page.locator(".messaggio-invito")).toHaveCount(0);
   });
 
-  test("CA-3: su desktop un solo h1 «Entra in …» e l'intestazione dell'invitato", async ({
+  test("CA-3, #555 CA-13: su desktop un solo h1 «Entra in …», la frase della scena e il posto tenuto", async ({
     page,
     baseURL,
   }) => {
@@ -328,30 +318,35 @@ test.describe("benvenuto (07)", () => {
     const laura = await lauraInvite();
     await page.goto(linkOf(originOf(baseURL), laura.token));
     await expect(h1(page)).toHaveCount(1);
-    await expect(visibleText(page, "Invito per Laura")).toBeVisible();
-    await expect(page.locator("p.claim").filter({ visible: true })).toHaveText(
-      "Marco ti aspetta in Casa D'Angelo",
+    await expect(
+      visibleText(
+        page,
+        "Marco ti ha tenuto un posto. Scegli come entrare: ci vuole un minuto.",
+      ),
+    ).toBeVisible();
+    await expect(page.locator(".accesso-cornice__frase")).toHaveText(
+      "Marco ti aspetta in Casa D'Angelo.",
       { useInnerText: true },
     );
-    await expectLauraWelcome(page, laura.expires_at);
     await expect(
-      page.getByText(expectedLead(laura.expires_at)).filter({ visible: true }),
+      visibleText(
+        page,
+        "Calendario, spesa e cose da fare di tutti: nello stesso posto.",
+      ),
     ).toBeVisible();
+    await expectLauraWelcome(page, laura.expires_at);
   });
 
-  test("CA-4: gruppo di avatar senza nomi e HTML senza dati degli altri membri", async ({
+  test("CA-4, #555 CA-14: nessun pallino degli altri e HTML senza dati degli altri membri", async ({
     page,
     baseURL,
   }) => {
     needsUsers("A");
     const laura = await lauraInvite();
     await page.goto(linkOf(originOf(baseURL), laura.token));
-    // Anonymous visitor: the group has the name of the inviter only today and
-    // is empty and hidden once `members` is empty (#889, R3 of A22 #555).
-    await expectAnonymousGroup(page, {
-      label: "Marco e altri 3 nel Nest",
-      avatars: ["M", "S", "T", "B", "?"],
-    });
+    await expect(h1(page)).toBeVisible();
+    // On a phone whoever invites is under the roof; on a computer no roof.
+    await expect(shownAvatars(page)).toHaveCount(isMobileProject() ? 1 : 0);
 
     // Every name, id and date that must not reach the browser.
     const admin = adminClient();
@@ -374,18 +369,17 @@ test.describe("benvenuto (07)", () => {
       "ti aspetta",
     );
     for (const value of forbidden) expect(html).not.toContain(value);
-    for (const word of ["Sofia", "Tommaso", "Biscotto"]) {
+    for (const word of ["Sofia", "Tommaso", "Biscotto", "Laura"]) {
       expect(mentions(html, word), word).toBe(false);
     }
     // Neither the text nor the names of the accessibility tree.
     const text = await page.locator("body").innerText();
-    for (const word of ["Sofia", "Tommaso", "Biscotto"]) {
+    for (const word of ["Sofia", "Tommaso", "Biscotto", "Laura"]) {
       expect(text).not.toContain(word);
     }
-    expect(await avatarGroup(page).locator("[title]").count()).toBe(0);
   });
 
-  test("CA-5: il messaggio di chi invita compare come citazione", async ({
+  test("CA-5: il messaggio di chi invita compare nel fumetto", async ({
     page,
     baseURL,
   }) => {
@@ -397,9 +391,12 @@ test.describe("benvenuto (07)", () => {
         .eq("id", nest.invite.id);
       expect(update.error).toBeNull();
       await page.goto(linkOf(originOf(baseURL), nest.invite.token));
-      await expect(
-        page.locator(".citazione").filter({ visible: true }),
-      ).toHaveText("Ilaria: «Entra anche tu!»", { useInnerText: true });
+      const bubble = page.locator(".messaggio-invito");
+      await expect(bubble.locator("figcaption")).toHaveText("Ilaria");
+      await expect(bubble.locator("blockquote")).toHaveText(
+        "Messaggio di Ilaria: Entra anche tu!",
+      );
+      await expect(bubble.locator(".avatar")).toHaveClass(/membro-pomodoro/);
     });
   });
 
@@ -410,9 +407,7 @@ test.describe("benvenuto (07)", () => {
     needsThrowaway();
     await withDeSantisNest(async (nest) => {
       const link = linkOf(originOf(baseURL), nest.invite.token);
-      const lead = page
-        .getByText("Continuando accetti")
-        .filter({ visible: true });
+      const lead = validity(page);
 
       const tomorrow = romeInstant(1, 12, 0).toISOString();
       let update = await nest.owner.admin
@@ -441,7 +436,7 @@ test.describe("benvenuto (07)", () => {
     });
   });
 
-  test("CA-7: un invito scaduto mostra lo stato errore, senza cookie e senza dati del Nest", async ({
+  test("CA-7, #555 CA-17: un invito scaduto porta a «Link scaduto», il cookie resta un giorno e del Nest arriva solo chi invita", async ({
     page,
     baseURL,
   }) => {
@@ -470,7 +465,14 @@ test.describe("benvenuto (07)", () => {
 
       await page.goto(link);
       await expectExpired(page);
-      expect(await inviteCookie(page)).toBeUndefined();
+      await expect(
+        page.getByRole("button", { name: "Chiedi un link nuovo" }),
+      ).toBeVisible();
+      const cookie = await inviteCookie(page);
+      expect(cookie?.value).toBe(expired.token);
+      const hours = (cookie!.expires - Date.now() / 1000) / 3600;
+      expect(hours).toBeGreaterThan(23);
+      expect(hours).toBeLessThanOrEqual(24);
     });
   });
 
@@ -506,7 +508,6 @@ test.describe("benvenuto (07)", () => {
         await page.goto(linkOf(origin, token));
         await expectExpired(page);
         expect(await inviteCookie(page), "cookie dopo il link").toBeUndefined();
-        await expect(page).toHaveURL(`${origin}/invito`);
       }
     });
   });
@@ -597,19 +598,23 @@ test.describe("benvenuto (07)", () => {
     await expectLauraWelcome(page, laura.expires_at);
   });
 
-  test("CA-12: «Usa la mail» porta a /accesso", async ({ page, baseURL }) => {
+  test("CA-12, #555 CA-3: «Entra con la mail» porta a /accesso e il cookie resta", async ({
+    page,
+    baseURL,
+  }) => {
     needsUsers("A");
     const laura = await lauraInvite();
     await page.goto(linkOf(originOf(baseURL), laura.token));
-    await page.getByRole("link", { name: "Usa la mail" }).click();
+    await page.getByRole("link", { name: "Entra con la mail" }).click();
     await expect(page).toHaveURL(`${originOf(baseURL)}/accesso`);
+    expect((await inviteCookie(page))?.value).toBe(laura.token);
   });
 });
 
 // ================================================= accesso e giro dei redirect
 
 test.describe("accesso e redirect", () => {
-  test("CA-13: C con il cookie va da /accesso a /invito/colore, senza va a /onboarding", async ({
+  test("CA-36: C con il cookie va da /accesso a /invito/colore, senza va a /onboarding", async ({
     page,
     baseURL,
   }) => {
@@ -618,6 +623,7 @@ test.describe("accesso e redirect", () => {
     const laura = await lauraInvite();
     await signInAs(page.context(), baseURL as string, "C");
     await page.goto(linkOf(origin, laura.token));
+    await expect(page).toHaveURL(`${origin}/invito/colore`);
     await page.goto("/accesso");
     await expect(page).toHaveURL(`${origin}/invito/colore`);
 
@@ -626,7 +632,7 @@ test.describe("accesso e redirect", () => {
     await expect(page).toHaveURL(/\/onboarding(\/|$)/);
   });
 
-  test("CA-25: senza sessione /invito/colore porta a /invito o /accesso; C senza cookie a /onboarding", async ({
+  test("CA-36: senza sessione /invito/colore porta a /invito o /accesso; C senza cookie a /onboarding", async ({
     page,
     baseURL,
   }) => {
@@ -651,7 +657,7 @@ test.describe("accesso e redirect", () => {
     await expect(page).toHaveURL(/\/onboarding(\/|$)/);
   });
 
-  test("CA-26: invito scaduto nel frattempo: errore, cookie cancellato, nessun giro di redirect", async ({
+  test("#555 decisione del 28/12: senza Nest, da un invito scaduto si crea il proprio Nest, senza giri", async ({
     page,
     baseURL,
   }) => {
@@ -667,13 +673,36 @@ test.describe("accesso e redirect", () => {
       await setInviteCookie(page, baseURL as string, expired.token);
 
       await page.goto("/invito/colore");
-      await expect(page).toHaveURL(`${origin}/invito`);
-      await expectExpired(page);
-      expect(await inviteCookie(page)).toBeUndefined();
+      await expectExpired(page, { signedIn: true });
+      // Showing the page (and its link) deletes nothing.
+      await page.waitForLoadState("networkidle");
+      expect((await inviteCookie(page))?.value).toBe(expired.token);
 
+      // The way out: the cookie goes, then one's own Nest.
+      await page.getByRole("link", { name: "Crea il tuo Nest" }).click();
+      await expect(page).toHaveURL(`${origin}/onboarding`);
+      await expect.poll(() => inviteCookie(page)).toBeUndefined();
+      // No loop back to «Link scaduto».
       await page.goto("/accesso");
-      await expect(page).toHaveURL(/\/onboarding(\/|$)/);
-      await expect(page).not.toHaveURL(/\/invito/);
+      await expect(page).toHaveURL(`${origin}/onboarding`);
+    });
+  });
+
+  test("#555 decisione del 28/12: chi ha già un Nest e apre un link scaduto va a /oggi e il cookie si cancella", async ({
+    page,
+    baseURL,
+  }) => {
+    needsThrowaway();
+    needsUsers("A");
+    await withNestAndVisitor(async (nest) => {
+      const expired = await nest.inviteFor(
+        await nest.addMember("Franco", "lampone"),
+        "expired",
+      );
+      await signInAs(page.context(), baseURL as string, "A");
+      await page.goto(linkOf(originOf(baseURL), expired.token));
+      await expect(page).toHaveURL(`${originOf(baseURL)}/oggi`);
+      await expect.poll(() => inviteCookie(page)).toBeUndefined();
     });
   });
 
@@ -770,45 +799,46 @@ test.describe("il tuo colore (08)", () => {
   async function colorAsC(page: Page, baseURL: string | undefined) {
     const laura = await lauraInvite();
     await signInAs(page.context(), baseURL as string, "C");
+    // Signed in without a Nest the link leads to the colour page (#555).
     await page.goto(linkOf(originOf(baseURL), laura.token));
-    await page.goto("/invito/colore");
+    await expect(page).toHaveURL(/\/invito\/colore$/);
     await colorPageReady(page);
     return laura;
   }
 
+  // The base order of the colours, whoever has them (#555 §3.1).
   const LAURA_ORDER = [
+    "Corallo (già di Marco)",
     "Glicine",
+    "Menta (già di Sofia)",
+    "Blu (già di Tommaso)",
     "Rosa",
     "Azzurro",
     "Sabbia",
     "Ardesia",
-    "Cannella",
-    "Corallo (già di Marco)",
-    "Menta (già di Sofia)",
-    "Blu (già di Tommaso)",
     "Ambra (già di Biscotto)",
+    "Cannella",
   ];
 
-  test("CA-14: su mobile la 08 mostra saluto, passo, anteprima, colori e aiuto", async ({
+  test("CA-14, #555 CA-23, CA-34: su mobile la 08 mostra passo, pallino, colori e nota", async ({
     page,
     baseURL,
   }) => {
     needsUsers("C");
     onlyMobile();
     await colorAsC(page, baseURL);
-    await expect(visibleText(page, "Ciao Laura")).toBeVisible();
     await expect(h1(page)).toHaveText("Scegli il tuo colore");
-    const bar = page.getByRole("progressbar", { name: "Passo 1 di 3" });
+    const bar = page.getByRole("progressbar", { name: "Passo 1 di 2" });
     await expect(bar).toBeVisible();
     await expect(bar).toHaveAttribute("aria-valuenow", "1");
-    await expect(bar).toHaveAttribute("aria-valuemax", "3");
+    await expect(bar).toHaveAttribute("aria-valuemax", "2");
+    for (const gone of ["Ciao Laura", "Per l'account", "Esci"]) {
+      await expect(page.getByText(gone)).toHaveCount(0);
+    }
 
-    const preview = page.locator(".anteprima-avatar").filter({ visible: true });
-    await expect(preview.locator(".avatar")).toHaveText("L");
-    await expect(preview.locator(".avatar")).toHaveClass(/membro-glicine/);
-    await expect(preview.locator(".anteprima-avatar__nome")).toHaveText(
-      "Laura",
-    );
+    const preview = page.locator(".invito-colore__avatar");
+    await expect(preview).toHaveText("L");
+    await expect(preview).toHaveClass(/membro-glicine/);
 
     await expect(colorGroup(page).getByRole("radio")).toHaveCount(10);
     await expect(radio(page, "Glicine")).toHaveAttribute(
@@ -836,8 +866,11 @@ test.describe("il tuo colore (08)", () => {
     await expect(
       visibleText(
         page,
-        "Marco ti aveva dato il glicine. I colori spenti sono già di qualcun altro.",
+        "Marco ha scelto per te il glicine: puoi tenerlo o cambiarlo.",
       ),
+    ).toBeVisible();
+    await expect(
+      visibleText(page, "I colori spenti sono già di qualcun altro."),
     ).toBeVisible();
     await expect(continueButton(page)).toBeVisible();
     await expect(backControl(page)).toHaveCount(1);
@@ -854,10 +887,18 @@ test.describe("il tuo colore (08)", () => {
     await expect(h1(page)).toHaveText("Scegli il tuo colore");
     await expect(continueButton(page)).toBeVisible();
     await expect(
-      page.getByRole("progressbar", { name: "Passo 1 di 3" }),
+      page.getByRole("progressbar", { name: "Passo 1 di 2" }),
     ).toBeVisible();
     await expect(backControl(page)).toHaveCount(1);
-    await expect(backControl(page)).toHaveAttribute("href", "/invito");
+    await expect(backControl(page)).toHaveAttribute(
+      "href",
+      "/invito?da=colore",
+    );
+    // #555 CA-37: the scene names whoever invites and the Nest only.
+    await expect(page.locator(".accesso-cornice__frase")).toHaveText(
+      "Marco ti aspetta in Casa D'Angelo.",
+      { useInnerText: true },
+    );
     const text = await page.locator("main").innerText();
     expect(text).not.toContain("Pediatra");
     expect(await rawHtml(page, "/invito/colore")).not.toContain("Pediatra");
@@ -874,9 +915,9 @@ test.describe("il tuo colore (08)", () => {
 
     await radio(page, "Rosa").click();
     await expect(radio(page, "Rosa")).toHaveAttribute("aria-checked", "true");
-    await expect(
-      page.locator(".anteprima-avatar .avatar").filter({ visible: true }),
-    ).toHaveClass(/membro-peonia/);
+    await expect(page.locator(".invito-colore__avatar")).toHaveClass(
+      /membro-peonia/,
+    );
     expect(requests, "richieste dopo il clic").toEqual([]);
 
     const { data } = await adminClient()
@@ -924,7 +965,7 @@ test.describe("il tuo colore (08)", () => {
     await expect(radio(page, "Glicine")).toBeFocused();
   });
 
-  test("Extra: i colori sono in 2 righe da 5 nell'ordine «scelto, liberi, presi»", async ({
+  test("#555 CA-24, CA-39: i colori sono in righe da 4 nell'ordine fisso", async ({
     page,
     baseURL,
   }) => {
@@ -937,11 +978,10 @@ test.describe("il tuo colore (08)", () => {
       .evaluateAll((nodes) =>
         nodes.map((node) => Math.round(node.getBoundingClientRect().top)),
       );
-    const first = boxes.slice(0, 5);
-    const second = boxes.slice(5);
-    expect(new Set(first).size, "prima riga").toBe(1);
-    expect(new Set(second).size, "seconda riga").toBe(1);
-    expect(second[0]!).toBeGreaterThan(first[0]!);
+    const rows = [boxes.slice(0, 4), boxes.slice(4, 8), boxes.slice(8)];
+    for (const row of rows) expect(new Set(row).size, "una riga").toBe(1);
+    expect(rows[1]![0]!).toBeGreaterThan(rows[0]![0]!);
+    expect(rows[2]![0]!).toBeGreaterThan(rows[1]![0]!);
 
     // One tab stop for the whole group: Tab leaves it for the next control
     // (on desktop «Indietro» comes first, then «Continua»).
@@ -962,19 +1002,19 @@ test.describe("il tuo colore (08)", () => {
     await withNestAndVisitor(async (nest, visitor) => {
       await visitor.signInContext(page.context(), baseURL as string);
       await page.goto(linkOf(originOf(baseURL), nest.invite.token));
-      await page.goto("/invito/colore");
+      await expect(page).toHaveURL(/\/invito\/colore$/);
       await colorPageReady(page);
       const expected = [
-        "Blu",
+        "Corallo (già di Ilaria)",
         "Glicine",
+        "Menta (già di Pietro)",
+        "Blu",
         "Rosa",
         "Azzurro",
         "Sabbia",
         "Ardesia",
         "Ambra",
         "Cannella",
-        "Corallo (già di Ilaria)",
-        "Menta (già di Pietro)",
       ];
       expect(await colorNames(page)).toEqual(expected);
       await radio(page, "Rosa").click();
@@ -983,7 +1023,7 @@ test.describe("il tuo colore (08)", () => {
       await expect(
         visibleText(
           page,
-          "Ilaria ti aveva dato il blu. I colori spenti sono già di qualcun altro.",
+          "Ilaria ha scelto per te il blu: puoi tenerlo o cambiarlo.",
         ),
       ).toBeVisible();
     });
@@ -997,7 +1037,7 @@ test.describe("il tuo colore (08)", () => {
     await withNestAndVisitor(async (nest, visitor) => {
       await visitor.signInContext(page.context(), baseURL as string);
       await page.goto(linkOf(originOf(baseURL), nest.invite.token));
-      await page.goto("/invito/colore");
+      await expect(page).toHaveURL(/\/invito\/colore$/);
       await colorPageReady(page);
       await radio(page, "Rosa").click();
       await expect(radio(page, "Rosa")).toHaveAttribute("aria-checked", "true");
@@ -1027,12 +1067,96 @@ test.describe("il tuo colore (08)", () => {
     await withNestAndVisitor(async (nest, visitor) => {
       await visitor.signInContext(page.context(), baseURL as string);
       await page.goto(linkOf(originOf(baseURL), nest.invite.token));
-      await page.goto("/invito/colore");
+      await expect(page).toHaveURL(/\/invito\/colore$/);
       await colorPageReady(page);
       await continueButton(page).click();
       await expect(page).toHaveURL(/\/onboarding\/calendario$/);
       expect((await nest.member(nest.davideId)).color).toBe("cobalto");
       expect((await nest.member(nest.davideId)).user_id).toBe(visitor.id);
+    });
+  });
+
+  // #1213: once the invitation is accepted the server must not send the colour
+  // page somewhere else on its own. Clearing the device takes its time here,
+  // so anything that moves the page before the client does wins the race.
+  test("#1213: con la pulizia del dispositivo lenta, «Continua» porta al calendario", async ({
+    page,
+    baseURL,
+  }) => {
+    needsThrowaway();
+    await page.addInitScript(() => {
+      const original = IDBFactory.prototype.deleteDatabase;
+      IDBFactory.prototype.deleteDatabase = function (name: string) {
+        original.call(this, name);
+        const slow = {} as IDBOpenDBRequest;
+        window.setTimeout(() => {
+          slow.onsuccess?.call(slow, new Event("success"));
+        }, 3_000);
+        return slow;
+      };
+    });
+    await withNestAndVisitor(async (nest, visitor) => {
+      await visitor.signInContext(page.context(), baseURL as string);
+      await page.goto(linkOf(originOf(baseURL), nest.invite.token));
+      await expect(page).toHaveURL(/\/invito\/colore$/);
+      await colorPageReady(page);
+      // Every address the page goes through after «Continua».
+      const visited: string[] = [];
+      page.on("framenavigated", (frame) => {
+        if (frame === page.mainFrame()) {
+          visited.push(new URL(frame.url()).pathname);
+        }
+      });
+      await continueButton(page).click();
+      await expect(page).toHaveURL(/\/onboarding\/calendario$/, {
+        timeout: 15_000,
+      });
+      expect(visited).not.toContain("/oggi");
+      expect(await inviteCookie(page)).toBeUndefined();
+    });
+  });
+
+  // #1213: the colour page is replaced by the calendar step, so no entry of the
+  // accepted invitation is left in the history.
+  test("#1213: «Indietro» del browser dopo il calendario non torna all'invito accettato, e il link usato porta a Oggi", async ({
+    page,
+    baseURL,
+  }) => {
+    needsThrowaway();
+    await withNestAndVisitor(async (nest, visitor) => {
+      const origin = originOf(baseURL);
+      await visitor.signInContext(page.context(), baseURL as string);
+      // The page one was on before opening the link.
+      await page.goto("/privacy");
+      const link = linkOf(origin, nest.invite.token);
+      await page.goto(link);
+      await expect(page).toHaveURL(`${origin}/invito/colore`);
+      await colorPageReady(page);
+      await continueButton(page).click();
+      await expect(page).toHaveURL(`${origin}/onboarding/calendario`);
+
+      // From the calendar step: straight to the page before the invitation.
+      await page.goBack();
+      await expect(page).toHaveURL(`${origin}/privacy`);
+      await page.goForward();
+      await expect(page).toHaveURL(`${origin}/onboarding/calendario`);
+
+      // And from Oggi, one step at a time, never an invitation page.
+      await page
+        .getByRole("button", { name: "Continua senza calendario" })
+        .filter({ visible: true })
+        .click();
+      await expect(page).toHaveURL(`${origin}/oggi`);
+      await page.goBack();
+      await expect(page).not.toHaveURL(/\/invito(\/|\?|$)/);
+      await expect(h1(page).filter({ visible: true })).not.toHaveText(
+        "Scegli il tuo colore",
+      );
+
+      // The used link, opened again by who accepted it.
+      await page.goto(link);
+      await expect(page).toHaveURL(`${origin}/oggi`);
+      await expect.poll(() => inviteCookie(page)).toBeUndefined();
     });
   });
 
@@ -1044,7 +1168,7 @@ test.describe("il tuo colore (08)", () => {
     await withNestAndVisitor(async (nest, visitor) => {
       await visitor.signInContext(page.context(), baseURL as string);
       await page.goto(linkOf(originOf(baseURL), nest.invite.token));
-      await page.goto("/invito/colore");
+      await expect(page).toHaveURL(/\/invito\/colore$/);
       await colorPageReady(page);
 
       // Someone takes the colour after the page was drawn.
@@ -1065,6 +1189,8 @@ test.describe("il tuo colore (08)", () => {
       ).toBeVisible();
       await expect(page).toHaveURL(/\/invito\/colore$/);
       await expect(radio(page, "Rosa (già di Pietro)")).toBeDisabled();
+      // The colour of the invitation is free: it is chosen again (#555).
+      await expect(radio(page, "Blu")).toHaveAttribute("aria-checked", "true");
       expect((await nest.member(nest.davideId)).user_id).toBeNull();
 
       await radio(page, "Ardesia").click();
@@ -1089,7 +1215,7 @@ test.describe("il tuo colore (08)", () => {
       const origin = originOf(baseURL);
       await visitor.signInContext(page.context(), baseURL as string);
       await page.goto(linkOf(origin, nest.invite.token));
-      await page.goto("/invito/colore");
+      await expect(page).toHaveURL(/\/invito\/colore$/);
       await colorPageReady(page);
 
       const revoked = await nest.owner.admin
@@ -1099,8 +1225,7 @@ test.describe("il tuo colore (08)", () => {
       expect(revoked.error).toBeNull();
 
       await continueButton(page).click();
-      await expect(page).toHaveURL(`${origin}/invito`);
-      await expectExpired(page);
+      await expectExpired(page, { signedIn: true });
       expect(await inviteCookie(page)).toBeUndefined();
       expect((await nest.member(nest.davideId)).user_id).toBeNull();
     });
@@ -1115,7 +1240,7 @@ test.describe("il tuo colore (08)", () => {
       const origin = originOf(baseURL);
       await visitor.signInContext(page.context(), baseURL as string);
       await page.goto(linkOf(origin, nest.invite.token));
-      await page.goto("/invito/colore");
+      await expect(page).toHaveURL(/\/invito\/colore$/);
       await colorPageReady(page);
       await radio(page, "Rosa").click();
       await expect(radio(page, "Rosa")).toHaveAttribute("aria-checked", "true");
@@ -1151,7 +1276,7 @@ test.describe("il tuo colore (08)", () => {
     await withNestAndVisitor(async (nest, visitor) => {
       await visitor.signInContext(page.context(), baseURL as string);
       await page.goto(linkOf(originOf(baseURL), nest.invite.token));
-      await page.goto("/invito/colore");
+      await expect(page).toHaveURL(/\/invito\/colore$/);
       await colorPageReady(page);
 
       let calls = 0;
@@ -1182,7 +1307,7 @@ test.describe("il tuo colore (08)", () => {
     });
   });
 
-  test("CA-24b: con «Continua» in corso, il clic su «Indietro» non cambia pagina", async ({
+  test("#555 CA-33: con «Continua» in corso, il clic su «Indietro» non cambia pagina", async ({
     page,
     baseURL,
   }) => {
@@ -1190,7 +1315,7 @@ test.describe("il tuo colore (08)", () => {
     await withNestAndVisitor(async (nest, visitor) => {
       await visitor.signInContext(page.context(), baseURL as string);
       await page.goto(linkOf(originOf(baseURL), nest.invite.token));
-      await page.goto("/invito/colore");
+      await expect(page).toHaveURL(/\/invito\/colore$/);
       await colorPageReady(page);
 
       await page.route(
@@ -1206,8 +1331,11 @@ test.describe("il tuo colore (08)", () => {
       await expect(button).toHaveAttribute("aria-busy", "true");
       const back = backControl(page);
       await expect(back).toHaveAttribute("aria-disabled", "true");
+      await expect(back).toHaveCSS("cursor", "not-allowed");
       // Explicit wait: a navigation to /invito must NOT happen after the click.
-      const navigation = page.waitForURL(/\/invito$/, { timeout: 1000 });
+      const navigation = page.waitForURL(/\/invito\?da=colore$/, {
+        timeout: 1000,
+      });
       await back.dispatchEvent("click");
       await expect(navigation).rejects.toThrow(/Timeout/);
       await expect(page).toHaveURL(`${originOf(baseURL)}/invito/colore`);
@@ -1215,22 +1343,25 @@ test.describe("il tuo colore (08)", () => {
     });
   });
 
-  test("CA-24: «Indietro» riporta alla 07 nello stato normale (anche su desktop)", async ({
+  test("CA-24, #555 CA-33: «Indietro» riporta alla 07 senza rimandare al colore (anche su desktop)", async ({
     page,
     baseURL,
   }) => {
     needsUsers("C");
     const laura = await colorAsC(page, baseURL);
     await backControl(page).click();
-    await expect(page).toHaveURL(`${originOf(baseURL)}/invito`);
+    await expect(page).toHaveURL(`${originOf(baseURL)}/invito?da=colore`);
     await expectLauraWelcome(page, laura.expires_at);
-    expect((await avatarsOf(page)).map((a) => a.text)).toEqual([
-      "M",
-      "S",
-      "T",
-      "B",
-      "?",
-    ]);
+  });
+
+  test("#555 CA-35: con l'accesso fatto e senza Nest /invito va al colore", async ({
+    page,
+    baseURL,
+  }) => {
+    needsUsers("C");
+    await colorAsC(page, baseURL);
+    await page.goto("/invito");
+    await expect(page).toHaveURL(`${originOf(baseURL)}/invito/colore`);
   });
 });
 
@@ -1245,7 +1376,8 @@ test.describe("isolamento", () => {
 
     await signInAs(page.context(), baseURL as string, "C");
     await page.goto(linkOf(origin, laura.token));
-    const welcome = await rawHtml(page, "/invito");
+    await expect(page).toHaveURL(`${origin}/invito/colore`);
+    const welcome = await rawHtml(page, "/invito?da=colore");
     expect(welcome).toContain("ti aspetta");
     await page.goto("/invito/colore");
     await colorPageReady(page);
@@ -1273,10 +1405,11 @@ test.describe("isolamento", () => {
     await withNestAndVisitor(async (nest, visitor) => {
       await visitor.signInContext(page.context(), baseURL as string);
       await page.goto(linkOf(originOf(baseURL), nest.invite.token));
-      await page.goto("/invito/colore");
+      await expect(page).toHaveURL(/\/invito\/colore$/);
       await colorPageReady(page);
       const html = await rawHtml(page, "/invito/colore");
-      expect(html).toMatch(/Ciao\s*(<!-- -->)?\s*Davide/);
+      // The page is the one of his own invitation.
+      expect(html).toContain("De Santis");
       expect(html).not.toMatch(/D(&#x27;|&#39;|')Angelo/);
       for (const word of ["Marco", "Sofia", "Laura"]) {
         expect(mentions(html, word), word).toBe(false);
@@ -1415,10 +1548,11 @@ test.describe("isolamento", () => {
 
     await signInAs(page.context(), baseURL as string, "C");
     await page.goto(linkOf(origin, laura.token));
+    await expect(page).toHaveURL(`${origin}/invito/colore`);
     await expect(h1(page)).toBeVisible();
     await page.goto("/invito/colore");
     await colorPageReady(page);
-    await page.goto("/invito");
+    await page.goto("/invito?da=colore");
     await expect(h1(page)).toBeVisible();
 
     // Cache-Control of the pages.
@@ -1474,7 +1608,7 @@ test.describe("isolamento", () => {
     }
     // The session is read before the preview and before any decision.
     expect(welcome.indexOf('session.kind === "error"')).toBeLessThan(
-      welcome.indexOf("<InviteEnded"),
+      welcome.indexOf("<InviteOtherNest"),
     );
     expect(welcome.indexOf('preview.status === "error"')).toBeLessThan(
       welcome.indexOf('preview.status === "invalid"'),
@@ -1495,27 +1629,15 @@ test.describe("isolamento", () => {
   });
 });
 
-// ================================================== il «+N» con molti membri
+// ============================================ solo chi invita (#555 §5)
 
-test.describe("gruppo di avatar", () => {
-  test("Extra: da 5 altri membri compare «+N»; il nome conta sempre tutti", async ({
+test.describe("solo chi invita", () => {
+  test("Extra: con il Nest al completo la pagina pubblica mostra solo chi invita", async ({
     page,
     baseURL,
   }) => {
     needsThrowaway();
     await withDeSantisNest(async (nest) => {
-      const link = linkOf(originOf(baseURL), nest.invite.token);
-      // Davide is the invitee, so he is never in the group.
-      // Others so far: Ilaria and Pietro.
-      // The visitor has not signed in: with R3 of A22 #555 (#889) the group is
-      // only the «?» and has no name; today it has the circles. Both are valid.
-      await page.goto(link);
-      await expectAnonymousGroup(page, {
-        label: "Ilaria e un altro nel Nest",
-        avatars: ["I", "P", "?"],
-      });
-
-      // Four others: all four are drawn, no «+N».
       const more: Array<[string, Color]> = [
         ["Sara", "glicine"],
         ["Tina", "zafferano"],
@@ -1525,36 +1647,11 @@ test.describe("gruppo di avatar", () => {
         ["Anita", "basilico"],
         ["Bruno", "cannella"],
       ];
-      await nest.addMember(...more[0]!);
-      await nest.addMember(...more[1]!);
-      await page.goto(link);
-      await expectAnonymousGroup(page, {
-        label: "Ilaria e altri 3 nel Nest",
-        avatars: ["I", "P", "S", "T", "?"],
-      });
-
-      // Five others: the first three, «+2» and the «?».
-      await nest.addMember(...more[2]!);
-      await page.goto(link);
-      let mode = await expectAnonymousGroup(page, {
-        label: "Ilaria e altri 4 nel Nest",
-        avatars: ["I", "P", "S", "+2", "?"],
-      });
-      if (mode === "full") {
-        const avatars = await avatarsOf(page);
-        expect(avatars[3]!.classes).toContain("avatar--altri");
-        expect(avatars[4]!.classes).toContain("avatar--vuoto");
-      }
-
-      // Nine others (the Nest is full with Davide): «+6».
-      for (const member of more.slice(3)) await nest.addMember(...member);
+      for (const member of more) await nest.addMember(...member);
       expect(await nest.memberCount()).toBe(10);
-      await page.goto(link);
-      mode = await expectAnonymousGroup(page, {
-        label: "Ilaria e altri 8 nel Nest",
-        avatars: ["I", "P", "S", "+6", "?"],
-      });
-      if (mode === "full") expect(await avatarsOf(page)).toHaveLength(5);
+      await page.goto(linkOf(originOf(baseURL), nest.invite.token));
+      await expect(h1(page)).toBeVisible();
+      await expect(shownAvatars(page)).toHaveCount(isMobileProject() ? 1 : 0);
 
       // The page sent to the browser has no name of the others.
       const html = await rawHtml(page, "/invito");
@@ -1572,7 +1669,7 @@ test.describe("gruppo di avatar", () => {
     });
   });
 
-  test("Extra: se chi invita non c'è più, «Ti aspettano» e «Già nel Nest: 3»", async ({
+  test("#555 CA-8: se chi invita non c'è più, «Ti aspettano», nessun fumetto e solo il posto vuoto", async ({
     page,
     baseURL,
   }) => {
@@ -1590,16 +1687,362 @@ test.describe("gruppo di avatar", () => {
           useInnerText: true,
         });
       } else {
-        await expect(h1(page)).toHaveText("Entra in Casa De Santis");
+        await expect(h1(page)).toHaveText("Entra in Casa De Santis", {
+          useInnerText: true,
+        });
       }
-      // Anonymous visitor: «Già nel Nest: 3» today, no group name after R3 of
-      // A22 #555 (#889).
-      await expectAnonymousGroup(page, {
-        label: "Già nel Nest: 3",
-        avatars: ["I", "P", "S", "?"],
+      // No inviter: no bubble, only the empty place, still.
+      await expect(page.locator(".messaggio-invito")).toHaveCount(0);
+      await expect(shownAvatars(page)).toHaveCount(0);
+      await expect(page.locator(".tetto-casa__vuoto")).toHaveCount(1);
+      await expect(page.locator(".tetto-casa__vuoto--respira")).toHaveCount(0);
+    });
+  });
+});
+
+// ================================= criteri di #555 non provati dai test sopra
+
+test.describe("#555: criteri di «Invito ricevuto»", () => {
+  const LEGAL =
+    "Le regole del servizio sono nei Termini d'uso. Come trattiamo i tuoi dati è scritto nell'Informativa sulla privacy.";
+
+  test("#555 CA-1, CA-2, CA-40: titolo, fumetto, validità, ordine delle azioni e riga legale dopo Google", async ({
+    page,
+    baseURL,
+  }) => {
+    needsThrowaway();
+    await withDeSantisNest(async (nest) => {
+      const message =
+        "Ho messo tutto qui: calendario, spesa, le cose dei bimbi. Entra anche tu!";
+      // Six calendar days ahead in Rome, whatever the time of the run.
+      const update = await nest.owner.admin
+        .from("invitations")
+        .update({
+          message,
+          expires_at: romeInstant(6, 12, 0).toISOString(),
+        })
+        .eq("id", nest.invite.id);
+      expect(update.error).toBeNull();
+
+      await page.goto(linkOf(originOf(baseURL), nest.invite.token));
+      await expect(page).toHaveURL(`${originOf(baseURL)}/invito`);
+      await expect(h1(page)).toHaveCount(1);
+      await expect(h1(page)).toHaveText(
+        isMobileProject()
+          ? "Ilaria ti aspetta in Casa De Santis"
+          : "Entra in Casa De Santis",
+        { useInnerText: true },
+      );
+      const bubble = page.locator(".messaggio-invito");
+      await expect(bubble.locator("figcaption")).toHaveText("Ilaria");
+      await expect(bubble.locator("blockquote")).toContainText(message);
+      await expect(validity(page)).toHaveText(
+        isMobileProject()
+          ? "Invito valido ancora 6 giorni. Non serve scaricare niente: puoi restare nel browser."
+          : "Invito valido ancora 6 giorni. Preferisci il telefono? Apri lo stesso link da lì.",
+        { useInnerText: true },
+      );
+
+      // DOM order of the actions, the separator and the legal line.
+      const order = await page
+        .locator("main")
+        .locator("a, button, .oppure, .riga-legale")
+        .evaluateAll((nodes) =>
+          nodes
+            // The two links inside the legal line are part of its text.
+            .filter((node) => !node.parentElement?.closest(".riga-legale"))
+            .map((node) =>
+              (node.textContent ?? "").replace(/\s+/g, " ").trim(),
+            ),
+        );
+      expect(order).toEqual([
+        "Entra con la mail",
+        "oppure",
+        "Entra con Apple",
+        "Entra con Google",
+        LEGAL,
+      ]);
+      const legal = page.locator(".riga-legale");
+      await expect(
+        legal.getByRole("link", { name: "Termini d'uso" }),
+      ).toHaveAttribute("href", "/termini");
+      await expect(
+        legal.getByRole("link", { name: "Informativa sulla privacy" }),
+      ).toHaveAttribute("href", "/privacy");
+      await expect(page.getByText("Continuando accetti")).toHaveCount(0);
+    });
+  });
+
+  test("#1159: la riga legale sta 8 px sotto la nota", async ({
+    page,
+    baseURL,
+  }) => {
+    needsThrowaway();
+    await withDeSantisNest(async (nest) => {
+      await setInviteCookie(page, baseURL as string, nest.invite.token);
+      await page.goto("/invito");
+      const note = page.locator(".invito-ricevuto__nota");
+      const legal = page.locator(".riga-legale");
+      await expect(note).toBeVisible();
+      await expect(legal).toBeVisible();
+      await expect
+        .poll(async () => {
+          const above = (await note.boundingBox())!;
+          const below = (await legal.boundingBox())!;
+          return below.y - (above.y + above.height);
+        })
+        .toBeCloseTo(8, 0);
+    });
+  });
+
+  test("#555 CA-6: l'avviso d'errore di Google sta sopra i pulsanti, con «Riprova»", async ({
+    page,
+    baseURL,
+  }) => {
+    needsThrowaway();
+    await withDeSantisNest(async (nest) => {
+      await setInviteCookie(page, baseURL as string, nest.invite.token);
+      await page.goto("/invito?errore=google");
+      const notice = alertWith(page, "Accesso con Google non riuscito.");
+      await expect(notice).toBeVisible();
+      await expect(
+        notice.getByRole("button", { name: "Riprova" }),
+      ).toBeVisible();
+      const noticeBox = (await notice.boundingBox())!;
+      const mail = page.getByRole("link", { name: "Entra con la mail" });
+      expect(noticeBox.y + noticeBox.height).toBeLessThanOrEqual(
+        (await mail.boundingBox())!.y,
+      );
+    });
+  });
+
+  test("#555 CA-10: con un Nest di 60 caratteri e un nome di 40 il titolo è intero, senza scorrimento orizzontale", async ({
+    page,
+    baseURL,
+  }) => {
+    needsThrowaway();
+    onlyMobile();
+    await withDeSantisNest(async (nest) => {
+      // One long word each: the hardest case for wrapping.
+      const house = "Casa".padEnd(60, "o");
+      const inviter = "Ila".padEnd(40, "a");
+      const renamedHouse = await nest.owner.admin
+        .from("households")
+        .update({ name: house })
+        .eq("id", nest.householdId);
+      expect(renamedHouse.error).toBeNull();
+      const renamed = await nest.owner.admin
+        .from("household_members")
+        .update({ name: inviter })
+        .eq("id", nest.ilariaId);
+      expect(renamed.error).toBeNull();
+
+      await page.goto(linkOf(originOf(baseURL), nest.invite.token));
+      await expect(h1(page)).toContainText(inviter);
+      await expect(h1(page)).toContainText(house);
+      // Nothing is cut and nothing sticks out of the screen.
+      const sizes = await h1(page).evaluate((node) => ({
+        inner: node.scrollWidth - node.clientWidth,
+        right: node.getBoundingClientRect().right,
+        page:
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+        viewport: window.innerWidth,
+      }));
+      expect(sizes.inner, "testo più largo del titolo").toBeLessThanOrEqual(0);
+      expect(sizes.right).toBeLessThanOrEqual(sizes.viewport);
+      expect(sizes.page, "scorrimento orizzontale").toBeLessThanOrEqual(0);
+    });
+  });
+
+  test("#555 CA-11: il posto vuoto respira, e sta fermo con il movimento ridotto", async ({
+    page,
+    baseURL,
+  }) => {
+    needsThrowaway();
+    onlyMobile();
+    await withDeSantisNest(async (nest) => {
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      await page.goto(linkOf(originOf(baseURL), nest.invite.token));
+      const seat = page.locator(".tetto-casa__vuoto").filter({ visible: true });
+      await expect(seat).toHaveCount(1);
+      const running = () =>
+        seat.evaluate((node) => node.getAnimations().length);
+      await expect.poll(running).toBe(1);
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.reload();
+      await expect(seat).toHaveCount(1);
+      expect(await running()).toBe(0);
+    });
+  });
+
+  test("#555 CA-12, CA-14: pagina pubblica non indicizzata e non memorizzata, nessun altro nome o colore nelle risposte", async ({
+    page,
+    baseURL,
+  }) => {
+    needsThrowaway();
+    await withDeSantisNest(async (nest) => {
+      await nest.addMember("Biscotto", "zafferano", "pet");
+      const origin = originOf(baseURL);
+      const bodies: Array<Promise<{ url: string; body: string }>> = [];
+      const addresses: string[] = [];
+      page.on("request", (request) => addresses.push(request.url()));
+      page.on("response", (response) => {
+        const type = response.request().resourceType();
+        if (type !== "document" && type !== "fetch" && type !== "xhr") return;
+        bodies.push(
+          response
+            .text()
+            // A redirect has no body to read.
+            .catch(() => "")
+            .then((body) => ({ url: response.url(), body })),
+        );
       });
-      // No inviter, no quotation.
-      await expect(page.locator(".citazione")).toHaveCount(0);
+
+      await page.goto(linkOf(origin, nest.invite.token));
+      await expect(h1(page)).toBeVisible();
+      await page.waitForLoadState("networkidle");
+
+      const received = await Promise.all(bodies);
+      expect(received.map((r) => r.body).join("\n")).toContain("De Santis");
+      for (const { url, body } of received) {
+        // Pietro (salvia) and Biscotto (zafferano) are other members, Davide
+        // is the invited person.
+        for (const word of [
+          "Pietro",
+          "Biscotto",
+          "Davide",
+          "salvia",
+          "zafferano",
+        ]) {
+          expect(mentions(body, word), `${word} in ${url}`).toBe(false);
+        }
+        expect(body, url).not.toContain(nest.invite.token);
+      }
+      const [first, ...rest] = addresses;
+      expect(first).toContain(nest.invite.token);
+      for (const url of rest) expect(url).not.toContain(nest.invite.token);
+
+      await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+        "content",
+        /noindex/,
+      );
+      const response = await page.request.get("/invito");
+      expect(response.status()).toBe(200);
+      expect(response.headers()["cache-control"]).toContain("no-store");
+      const title = await page.title();
+      expect(title).toContain("Invito");
+      for (const word of ["Ilaria", "Davide", "Santis"]) {
+        expect(title).not.toContain(word);
+      }
+    });
+  });
+
+  test("#555 CA-26: con il colore dell'invito femminile la frase dice «la menta: puoi tenerla o cambiarla»", async ({
+    page,
+    baseURL,
+  }) => {
+    needsThrowaway();
+    await withNestAndVisitor(async (nest, visitor) => {
+      // Salvia goes from the child to the invited person.
+      const freed = await nest.owner.admin
+        .from("household_members")
+        .update({ color: "cannella" })
+        .eq("id", nest.pietroId);
+      expect(freed.error).toBeNull();
+      const invite = await nest.inviteFor(
+        await nest.addMember("Elena", "salvia"),
+      );
+      await visitor.signInContext(page.context(), baseURL as string);
+      await page.goto(linkOf(originOf(baseURL), invite.token));
+      await expect(page).toHaveURL(/\/invito\/colore$/);
+      await colorPageReady(page);
+      await expect(
+        visibleText(
+          page,
+          "Ilaria ha scelto per te la menta: puoi tenerla o cambiarla.",
+        ),
+      ).toBeVisible();
+      await expect(radio(page, "Menta")).toHaveAttribute(
+        "aria-checked",
+        "true",
+      );
+    });
+  });
+
+  // The database lets the invited person in even with 10 members (the seat is
+  // already theirs), so the answer of the action is simulated (decision on
+  // CA-31 in #555, 28/12).
+  test("#555 CA-31: se l'azione risponde «Nest al completo», compare l'avviso e «Continua» è disattivato", async ({
+    page,
+    baseURL,
+  }) => {
+    needsThrowaway();
+    await withNestAndVisitor(async (nest, visitor) => {
+      await visitor.signInContext(page.context(), baseURL as string);
+      await answerContinue(page, { status: "full" });
+      await page.goto(linkOf(originOf(baseURL), nest.invite.token));
+      await expect(page).toHaveURL(/\/invito\/colore$/);
+      await colorPageReady(page);
+      await continueButton(page).click();
+      await expect(alertWith(page, HOUSEHOLD_FULL_MESSAGE)).toBeVisible();
+      await expect(continueButton(page)).toBeDisabled();
+      await expect(page).toHaveURL(/\/invito\/colore$/);
+    });
+  });
+
+  test("#555 CA-25, CA-27, CA-28: Azzurro e «Continua»: nel Nest col colore scelto, gli altri invariati, «Passo 2 di 2»", async ({
+    page,
+    baseURL,
+  }) => {
+    needsThrowaway();
+    await withNestAndVisitor(async (nest, visitor) => {
+      await visitor.signInContext(page.context(), baseURL as string);
+      await page.goto(linkOf(originOf(baseURL), nest.invite.token));
+      await expect(page).toHaveURL(/\/invito\/colore$/);
+      await colorPageReady(page);
+      const order = await colorNames(page);
+      const others = async () => {
+        const { data, error } = await nest.owner.admin
+          .from("household_members")
+          .select("id, name, color, user_id, joined_at, is_admin, kind")
+          .eq("household_id", nest.householdId)
+          .neq("id", nest.davideId)
+          .order("id");
+        expect(error).toBeNull();
+        return data;
+      };
+      const before = await others();
+
+      await radio(page, "Azzurro").click();
+      await expect(page.locator(".invito-colore__avatar")).toHaveClass(
+        /membro-ceruleo/,
+      );
+      await expect(
+        colorGroup(page).getByRole("radio", { checked: true }),
+      ).toHaveCount(1);
+      await expect(radio(page, "Azzurro")).toHaveAttribute(
+        "aria-checked",
+        "true",
+      );
+      expect(await colorNames(page)).toEqual(order);
+      await expect(
+        visibleText(
+          page,
+          "Ilaria ha scelto per te il blu: puoi tenerlo o cambiarlo.",
+        ),
+      ).toBeVisible();
+
+      await continueButton(page).click();
+      await expect(page).toHaveURL(/\/onboarding\/calendario$/);
+      await expect(
+        page.getByRole("progressbar", { name: "Passo 2 di 2" }),
+      ).toBeVisible();
+      expect(await inviteCookie(page)).toBeUndefined();
+      const davide = await nest.member(nest.davideId);
+      expect(davide.user_id).toBe(visitor.id);
+      expect(davide.color).toBe("ceruleo");
+      expect(await others()).toEqual(before);
     });
   });
 });

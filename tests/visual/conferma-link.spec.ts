@@ -14,6 +14,7 @@ import {
   signIn,
   waitBusyButton,
 } from "./invito-ingresso-helpers";
+import { statusMessages } from "../fixtures/status";
 
 // Link of the confirmation mail (#419), one screenshot per state of the
 // graphic specification, at 390 and 1280 px (the two projects):
@@ -21,7 +22,7 @@ import {
 //    `/accesso/conferma-mail`), without a session, with another session open
 //    («sessione già aperta») and while the button is sending;
 //  - «Mail confermata» (`/accesso/mail-confermata`), normal and while leaving;
-//  - the account line of «Il tuo colore» with a very long mail
+//  - «Il tuo colore» no longer showing the account line
 //    (the normal states of `/invito/colore` are in invito-ingresso.spec.ts).
 // The link is never used: the page is only read, so a made-up `token_hash`
 // is enough. The mail of the throwaway user is random: it is replaced by a
@@ -42,8 +43,11 @@ const LINK = "/auth/confirm?type=email&token_hash=link-di-prova";
 const LONG_MAIL =
   "una.persona.con.un.indirizzo.molto.lungo.da.scrivere@famiglia-con-un-nome-lungo.example.test";
 
-const shot = (page: Page, name: string) =>
-  expect(page).toHaveScreenshot(name, { fullPage: true });
+const shot = async (page: Page, name: string) => {
+  // The throwaway mail is random: fail if the mask missed it.
+  await expect(page.locator("body")).not.toContainText("@example.test");
+  await expect(page).toHaveScreenshot(name, { fullPage: true });
+};
 
 const heading = (page: Page, name: string) =>
   page.getByRole("heading", { level: 1, name, exact: true });
@@ -86,7 +90,7 @@ test.describe("conferma del link · «Conferma il tuo indirizzo»", () => {
   test("sessione già aperta, mail lunga", async ({ page, baseURL }) => {
     await signIn(page, baseURL, await caseVisitor("mockup"));
     await openConfirm(page);
-    await expect(page.getByRole("status")).toBeVisible();
+    await expect(statusMessages(page)).toBeVisible();
     await settle(page);
     await fixAccountMail(page, LONG_MAIL);
     await shot(page, "conferma-sessione-aperta-mail-lunga.png");
@@ -159,12 +163,17 @@ test.describe("conferma del link · «Mail confermata»", () => {
   });
 });
 
-test.describe("conferma del link · «Il tuo colore» con la riga dell'account", () => {
-  test("mail lunga", async ({ page, baseURL }) => {
+// A22 (#555) removed the account line and «Non sei tu? Esci» from the colour
+// page: the shot keeps its name and now proves that nothing of them is left.
+test.describe("conferma del link · «Il tuo colore» senza la riga dell'account", () => {
+  test("né mail né uscita", async ({ page, baseURL }) => {
     const nest = await caseNest("mockup");
-    await openColor(page, baseURL, await caseVisitor("mockup"), nest.token);
+    const who = await caseVisitor("mockup");
+    await openColor(page, baseURL, who, nest.token);
+    await expect(page.getByText(who.email)).toHaveCount(0);
+    await expect(page.getByText("Per l'account")).toHaveCount(0);
+    await expect(page.getByText("Non sei tu?")).toHaveCount(0);
     await settle(page);
-    await fixAccountMail(page, LONG_MAIL);
     await shot(page, "colore-mail-lunga.png");
   });
 });

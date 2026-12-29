@@ -16,6 +16,7 @@ import {
   throwawayWithNest,
   waitForHydratedRows,
 } from "../fixtures/profilo-visuale";
+import { statusMessages } from "../fixtures/status";
 
 // PR #235 (#38): references of «Il tuo profilo» (/profilo) at 390 and 1280 px,
 // for every state of the specification (v2 and v2.1): normal, loading, the three
@@ -382,7 +383,7 @@ test.describe("utenti del seed", () => {
     expect((await download).suggestedFilename()).toMatch(
       /^familynest-i-tuoi-dati-\d{4}-\d{2}-\d{2}\.json$/,
     );
-    await expect(page.getByRole("status")).toContainText(
+    await expect(statusMessages(page)).toContainText(
       "Dati scaricati: trovi il file tra i download.",
     );
     await waitForAnimationsToEnd(page);
@@ -450,7 +451,7 @@ test.describe("accesso dopo l'eliminazione", () => {
   test("#38: avviso su /accesso?account=eliminato", async ({ page }) => {
     await page.goto("/accesso?account=eliminato");
     await expect(page.locator("h1:visible")).toHaveCount(1);
-    await expect(page.getByRole("status")).toContainText(
+    await expect(statusMessages(page)).toContainText(
       "Il tuo account è stato eliminato.",
     );
     await page.evaluate(() => document.fonts.ready);

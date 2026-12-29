@@ -16,6 +16,7 @@ import {
 import { it as filterIt } from "@/components/calendario-filtro/messages/it";
 import { weekAnnouncement } from "@/components/calendario-settimana/model";
 import { useNowMinute } from "@/components/calendario/useNowMinute";
+import { CalendarOfflineNotice } from "@/components/offline/CalendarOfflineNotice";
 import {
   useBlocks,
   useContentRem,
@@ -29,6 +30,7 @@ import { EventDetailPanel } from "@/components/impegni/EventDetailPanel";
 import { useEventPanelAddress } from "@/components/impegni/useEventPanelAddress";
 import { useLens } from "@/components/ui/Lens/Lens";
 import { useShellLayout } from "@/lib/breakpoints";
+import { useOnline } from "@/lib/connection";
 import { Alert } from "@/components/ui/Alert/Alert";
 import { usePageSearchParams } from "@/components/ui/AppFrame/usePageSearchParams";
 import { ErrorMain } from "@/components/ui/AppFrame/ErrorMain";
@@ -106,9 +108,11 @@ function WeekContent({ nowMs }: { nowMs: number }) {
   const [lens] = useLens();
   const address = useEventPanelAddress("/calendario");
 
-  const { entry, roster, failed, retrying, retry } = useWeekData(weekKey, {
-    rides: computer,
-  });
+  const { entry, roster, failed, noAnswer, retrying, retry } = useWeekData(
+    weekKey,
+    { rides: computer },
+  );
+  const online = useOnline();
   const people = useMemo(
     () => withInitials(roster?.members ?? EMPTY_MEMBERS),
     [roster],
@@ -191,7 +195,10 @@ function WeekContent({ nowMs }: { nowMs: number }) {
     startOfDay(weekKey),
     startOfDay(addDaysToDayKey(weekKey, 6)),
   );
-  const showAlert = failed && entry !== undefined;
+  // On the phone the calm «Senza rete» takes the place of the red notice (#1199).
+  const offline =
+    !computer && entry !== undefined && (!online || (failed && noAnswer));
+  const showAlert = failed && entry !== undefined && !offline;
   // No reading ever worked on this page: the whole page is in error. After
   // one worked, a week that cannot be read gets its own notice.
   const showPageError = failed && entry === undefined && roster === null;
@@ -245,9 +252,13 @@ function WeekContent({ nowMs }: { nowMs: number }) {
     return <ErrorMain onRetry={retry} retrying={retrying} />;
   }
 
+  // The two layouts below put the panel at different places among the children
+  // of `main`: the key keeps it mounted when one gives way to the other, with
+  // its reading and an open «Modifica» (#1157).
   const panel =
     computer && address.target ? (
       <EventDetailPanel
+        key="pannello"
         target={address.target}
         entries={panelEntries(items.ordered)}
         onStep={address.open}
@@ -540,6 +551,7 @@ function WeekContent({ nowMs }: { nowMs: number }) {
             {it.sendWeek}
           </Button>
         ) : null}
+        {computer ? null : <CalendarOfflineNotice show={offline} />}
         {alert}
         {loading ? <LoadingBody /> : null}
         {weekError}

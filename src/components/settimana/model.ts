@@ -15,6 +15,7 @@ import {
   type KeyedFullEvent,
   type Member,
 } from "@/components/calendario/model";
+import { it as queueIt } from "@/components/offline/messages/it";
 import {
   computeFreeEvenings,
   formatBusyAccessibleName,
@@ -117,6 +118,13 @@ export type EventRow = {
   startMs: number;
   endMs: number;
   overlapped: boolean;
+  /**
+   * Ids of the people who count for the contour and that the filter shows
+   * (`overlapPeople`, not «c'entra»)
+   */
+  people: readonly string[];
+  /** Entry of the queue of a row «In attesa di connessione» (#1199) */
+  pendingId?: string;
 };
 
 export type TogetherRow = {
@@ -131,7 +139,7 @@ export type TogetherRow = {
 
 export type NowRow = { kind: "adesso"; key: string; time: string };
 
-/** Rows of one day that overlap and touch each other, in one red contour. */
+/** Rows of one day in conflict, directly or in a chain, in one red contour. */
 export type OverlapGroup = {
   kind: "sovrapposti";
   key: string;
@@ -201,6 +209,16 @@ function tripLeg(
   return undecided ? { kind: "undecided" } : null;
 }
 
+/**
+ * Who has to be there, as `list_event_overlaps` counts it (§4 R1): the people,
+ * who takes them and who picks them up; the author of a masked row. Unlike
+ * `involves`, the author of an event without people never counts.
+ */
+function overlapPeople(event: KeyedEvent): (string | null | undefined)[] {
+  if (event.masked) return [event.authorMemberId];
+  return [...event.memberIds, event.escortMemberId, event.pickupMemberId];
+}
+
 function buildRow(input: {
   event: KeyedEvent;
   day: CalendarDay;
@@ -214,6 +232,13 @@ function buildRow(input: {
   const startMs = new Date(event.startsAt).getTime();
   const endMs = new Date(event.endsAt).getTime();
   const past = endMs <= nowMs;
+  const counted = overlapPeople(event);
+  const people = members
+    .map((member) => member.id)
+    .filter(
+      (id) =>
+        (chosen.length === 0 || chosen.includes(id)) && counted.includes(id),
+    );
 
   if (event.masked) {
     const author = members.find((member) => member.id === event.authorMemberId);
@@ -238,6 +263,7 @@ function buildRow(input: {
       startMs: startInDay(event, day).getTime(),
       endMs,
       overlapped: overlapKeys.has(maskedKey(event.authorMemberId, event)),
+      people,
     };
   }
 
@@ -280,24 +306,32 @@ function buildRow(input: {
     return person ? [memberDot(person)] : [];
   });
 
+  // Still on the phone: the second line says so and there is no detail to open.
+  const waiting = full.pendingId !== undefined;
+  const time = allDay ? null : formatTime(startInDay(event, day));
+
   return {
     kind: "event",
     key: event.key,
     masked: false,
     allDay,
-    time: allDay ? null : formatTime(startInDay(event, day)),
+    time,
     title: full.title,
-    second,
+    second: waiting ? queueIt.pendingLine : second,
     sourceLabel: full.sourceLabel ?? null,
-    accessibleName: null,
+    accessibleName: waiting
+      ? `${time ?? it.allDay}, ${full.title}, ${queueIt.pendingLine}`
+      : null,
+    pendingId: full.pendingId,
     dots,
-    href: eventHref(full.id, full.startsAt),
+    href: waiting ? null : eventHref(full.id, full.startsAt),
     past,
     startMs: allDay
       ? Number.NEGATIVE_INFINITY
       : startInDay(event, day).getTime(),
     endMs,
     overlapped: overlapKeys.has(fullKey(full.id, full.startsAt)),
+    people,
   };
 }
 
@@ -311,7 +345,8 @@ function fullKey(eventId: string, startsAt: string): string {
   return `${eventId}|${ms(startsAt)}`;
 }
 
-function maskedKey(
+/** Key of a masked row in the set of `overlapKeysOf`. */
+export function maskedKey(
   authorId: string | null,
   event: { startsAt: string; endsAt: string },
 ): string {
@@ -340,42 +375,50 @@ export function overlapKeysOf(
 }
 
 /**
- * Puts the overlapped rows that touch each other in time and follow each
- * other in the list in one group. A row that is not overlapped in between
- * splits the group in two.
+ * Same person in two places: times that cross and a shown person in common,
+ * among the ones of `overlapPeople`.
+ */
+function inConflict(a: EventRow, b: EventRow): boolean {
+  return (
+    a.startMs < b.endMs &&
+    b.startMs < a.endMs &&
+    a.people.some((id) => b.people.includes(id))
+  );
+}
+
+/**
+ * Puts the rows in conflict, directly or in a chain, in one group that sits
+ * where its first row is. A group has at least two rows; any other row stays
+ * out of it and does not split it, even if its time falls in between.
  */
 export function groupOverlaps(rows: readonly DayItem[]): DayItem[] {
-  const result: DayItem[] = [];
-  // One open group at a time; a function call does not narrow it, so the
-  // state sits in an object.
-  const open: { rows: EventRow[]; end: number } = { rows: [], end: 0 };
-  const close = () => {
-    if (open.rows.length > 0) {
-      result.push({
-        kind: "sovrapposti",
-        key: `sovrapposti-${open.rows[0]?.key ?? ""}`,
-        rows: open.rows,
-      });
-    }
-    open.rows = [];
-  };
-  for (const item of rows) {
-    if (item.kind === "event" && item.overlapped && !item.allDay) {
-      if (open.rows.length > 0 && item.startMs < open.end) {
-        open.rows.push(item);
-        open.end = Math.max(open.end, item.endMs);
-      } else {
-        close();
-        open.rows = [item];
-        open.end = item.endMs;
-      }
-    } else {
-      close();
-      result.push(item);
-    }
+  const candidates = rows.filter(
+    (item): item is EventRow =>
+      item.kind === "event" && item.overlapped && !item.allDay,
+  );
+  let groups: EventRow[][] = [];
+  for (const row of candidates) {
+    const linked = groups.filter((group) =>
+      group.some((other) => inConflict(row, other)),
+    );
+    const merged = [...linked.flat(), row];
+    groups = [...groups.filter((group) => !linked.includes(group)), merged];
   }
-  close();
-  return result;
+  const groupOf = new Map<DayItem, EventRow[]>();
+  for (const group of groups) {
+    if (group.length < 2) continue;
+    // Merged chains go back to the order of the list.
+    group.sort((a, b) => candidates.indexOf(a) - candidates.indexOf(b));
+    for (const row of group) groupOf.set(row, group);
+  }
+  return rows.flatMap((item): DayItem[] => {
+    const group = groupOf.get(item);
+    if (!group) return [item];
+    if (group[0] !== item) return [];
+    return [
+      { kind: "sovrapposti", key: `sovrapposti-${item.key}`, rows: group },
+    ];
+  });
 }
 
 /* ---------- Days ---------- */

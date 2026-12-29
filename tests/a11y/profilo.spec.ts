@@ -8,6 +8,7 @@ import {
   fakeDeletion,
   openProfile,
 } from "../fixtures/profilo-visuale";
+import { statusMessages } from "../fixtures/status";
 
 // PR #235 (#38): axe on every state of /profilo (normal, the three sheets, the
 // two dialogs, the errors, the toast) and on /accesso?account=eliminato, plus
@@ -296,7 +297,7 @@ test.describe("pagina (utente A)", () => {
     const download = page.waitForEvent("download");
     await row.click();
     await download;
-    await expect(page.getByRole("status")).toContainText("Dati scaricati");
+    await expect(statusMessages(page)).toContainText("Dati scaricati");
     await waitForAnimationsToEnd(page);
     await axe(page);
   });
@@ -426,7 +427,7 @@ test.describe("accesso dopo l'eliminazione", () => {
   }) => {
     await page.goto("/accesso?account=eliminato");
     await expect(page.locator("h1:visible")).toHaveCount(1);
-    await expect(page.getByRole("status")).toContainText(
+    await expect(statusMessages(page)).toContainText(
       "Il tuo account è stato eliminato.",
     );
     await axe(page);

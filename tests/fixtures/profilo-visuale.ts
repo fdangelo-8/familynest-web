@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { waitForStreamReveal } from "./stream-reveal";
 import { createThrowawayUser, type ThrowawayUser } from "./throwaway-user";
 
 // Helpers shared by tests/visual/profilo.spec.ts and tests/a11y/profilo.spec.ts
@@ -25,6 +26,7 @@ export async function openProfile(page: Page, heading?: string | RegExp) {
   }).toPass({ timeout: 60_000 });
   await page.evaluate(() => document.fonts.ready);
   await page.waitForLoadState("load");
+  await waitForStreamReveal(page);
   // A17: the colours are in a sheet; the page is ready when its action is.
   await expect(
     page.getByRole("button", { name: "Cambia Colore", exact: true }),

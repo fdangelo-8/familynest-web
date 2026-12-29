@@ -15,6 +15,7 @@ import {
   provokeErrors,
   shoot,
 } from "../fixtures/figlio-visuale";
+import { statusMessages } from "../fixtures/status";
 
 // A14 «Profilo del figlio» (/figli/<id>, #547, route #905) at 390 and 1280 px,
 // light and dark: normal, empty, loading, page error, offline, the edit sheet
@@ -230,7 +231,7 @@ for (const which of ["light", "dark"] as const) {
         .click();
       await expect(editDialog(page)).toHaveCount(0);
       await expect(
-        page.getByRole("status").filter({ hasText: "Modifiche salvate" }),
+        statusMessages(page).filter({ hasText: "Modifiche salvate" }),
       ).toBeVisible();
       await expect(page.getByText("5ª A").first()).toBeVisible();
       await waitForAnimationsToEnd(page);

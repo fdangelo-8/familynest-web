@@ -17,7 +17,9 @@ import {
 import { it as filterIt } from "@/components/calendario-filtro/messages/it";
 import { useNowMinute } from "@/components/calendario/useNowMinute";
 import { DayComputer } from "@/components/calendario-computer/DayComputer";
+import { CalendarOfflineNotice } from "@/components/offline/CalendarOfflineNotice";
 import { useShellLayout } from "@/lib/breakpoints";
+import { useOnline } from "@/lib/connection";
 import { it as weekIt } from "@/components/settimana/messages/it";
 import { withInitials } from "@/components/settimana/model";
 import { Alert } from "@/components/ui/Alert/Alert";
@@ -151,7 +153,9 @@ function DayContent({ nowMs }: { nowMs: number }) {
   const isToday = dayKey === todayKey;
   const day = useMemo(() => getCalendarDay(dayKey), [dayKey]);
 
-  const { entry, roster, failed, retrying, retry } = useDayData(dayKey);
+  const { entry, roster, failed, noAnswer, retrying, retry } =
+    useDayData(dayKey);
+  const online = useOnline();
   const people = useMemo(
     () => withInitials(roster?.members ?? EMPTY_MEMBERS),
     [roster],
@@ -190,7 +194,10 @@ function DayContent({ nowMs }: { nowMs: number }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const viewRef = useRef<HTMLDivElement>(null);
 
-  const showAlert = failed && entry !== undefined;
+  // «Senza rete» takes the place of the red notice (#1199). This is the day of
+  // the phone: the computer has its own.
+  const offline = entry !== undefined && (!online || (failed && noAnswer));
+  const showAlert = failed && entry !== undefined && !offline;
   // No reading ever worked on this page: the whole page is in error. After one
   // worked, a day that cannot be read gets its own notice.
   const showPageError = failed && entry === undefined && roster === null;
@@ -340,23 +347,36 @@ function DayContent({ nowMs }: { nowMs: number }) {
       <div className="giorno__tutto-il-giorno">
         <span>{weekIt.allDay}</span>
         <div>
-          {model.allDay.map((item) => (
-            <Link
-              key={item.key}
-              href={item.href}
-              className={cx(
-                "blocco-orario",
-                "blocco-orario--giorno",
-                item.colorClass,
-              )}
-            >
-              <span className="blocco-orario__titolo">{item.title}</span>
-              {item.dots.length > 0 ? (
-                <AvatarStack size="blocco" people={item.dots} />
-              ) : null}{" "}
-              <VisuallyHidden>{item.extra}</VisuallyHidden>
-            </Link>
-          ))}
+          {model.allDay.map((item) => {
+            const classes = cx(
+              "blocco-orario",
+              "blocco-orario--giorno",
+              item.colorClass,
+            );
+            const content = (
+              <>
+                <span className="blocco-orario__titolo">{item.title}</span>
+                {item.dots.length > 0 ? (
+                  <AvatarStack size="blocco" people={item.dots} />
+                ) : null}{" "}
+                <VisuallyHidden>{item.extra}</VisuallyHidden>
+              </>
+            );
+            // Still on the phone (#1199): nothing to open.
+            return item.href === null ? (
+              <div
+                key={item.key}
+                className={classes}
+                data-in-attesa={item.pendingId}
+              >
+                {content}
+              </div>
+            ) : (
+              <Link key={item.key} href={item.href} className={classes}>
+                {content}
+              </Link>
+            );
+          })}
         </div>
       </div>
     ) : null;
@@ -462,6 +482,7 @@ function DayContent({ nowMs }: { nowMs: number }) {
             </Button>
           ) : null}
         </div>
+        <CalendarOfflineNotice show={offline} />
         {alert}
         {dayError}
         {loading ? <LoadingBody hour={hour} /> : null}

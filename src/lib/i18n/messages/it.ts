@@ -11,6 +11,10 @@ export const it = {
   back: "Indietro",
   cancel: "Annulla",
   retry: "Riprova",
+  // The message at the bottom (#1202): heard by a screen reader, never seen
+  toast: {
+    keyHint: "Ci arrivi con Alt+Z.",
+  },
   // Greeting of Oggi by moment of the day (`dayMoment` in `src/lib/datetime.ts`)
   greeting: {
     mattina: "Buongiorno",
@@ -332,9 +336,58 @@ export const it = {
   profilo: {
     signOutTitle: "Uscire da {app}?",
   },
+  // «Invito ricevuto» (A22 #555). `{name}` is who invited, `{house}` the Nest,
+  // `{color}` a colour with its article («la menta»), `{nest}` the product word.
   invito: {
-    expiredText:
-      "Chiedi a chi ti ha mandato il link di invitarti di nuovo: dal suo {app} bastano due tocchi.",
+    welcomeTitle: "Invito",
+    // The two lines of the phone title and of the phrase of the scene
+    awaits: "{name} ti aspetta",
+    awaitsUnknown: "Ti aspettano",
+    inHouse: "in {house}",
+    // Phrase of the scene on the left half of a computer
+    inHouseSentence: "in {house}.",
+    sceneLine: "Calendario, spesa e cose da fare di tutti: nello stesso posto.",
+    enterHouse: "Entra in {house}",
+    keptSeat:
+      "{name} ti ha tenuto un posto. Scegli come entrare: ci vuole un minuto.",
+    keptSeatUnknown:
+      "Ti hanno tenuto un posto. Scegli come entrare: ci vuole un minuto.",
+    messageFrom: "Messaggio di {name}:",
+    enterWithMail: "Entra con la mail",
+    enterWith: "Entra con {provider}",
+    validDays: "Invito valido ancora {days} giorni.",
+    validTomorrow: "Invito valido fino a domani alle {time}.",
+    validToday: "Invito valido fino a oggi alle {time}.",
+    stayInBrowser: "Non serve scaricare niente: puoi restare nel browser.",
+    openOnPhone: "Preferisci il telefono? Apri lo stesso link da lì.",
+    otherNest: {
+      eyebrow: "Invito",
+      title: "Sei già in un altro {nest}.",
+      text: "Con un account per ora si sta in un solo {nest}. Il {nest} in cui sei resta com'è.",
+      action: "Vai a Oggi",
+    },
+    color: {
+      title: "Scegli il tuo colore",
+      group: "Il tuo colore",
+      picked: "{name} ha scelto per te {color}: puoi tenerlo o cambiarlo.",
+      pickedFeminine:
+        "{name} ha scelto per te {color}: puoi tenerla o cambiarla.",
+      pickedUnknown: "È stato scelto per te {color}: puoi tenerlo o cambiarlo.",
+      pickedUnknownFeminine:
+        "È stata scelta per te {color}: puoi tenerla o cambiarla.",
+      alreadyTaken:
+        "{color} che ti avevano dato ora è di qualcun altro: scegline un altro.",
+      hint: "I colori spenti sono già di qualcun altro.",
+      required: "Scegli un colore per continuare.",
+      justTaken: "{name} ha appena preso {color}. Scegli un altro colore.",
+      justTakenUnknown:
+        "Qualcuno ha appena preso questo colore. Scegline un altro.",
+      network:
+        "Non siamo riusciti ad andare avanti. Controlla la connessione e riprova.",
+      server:
+        "Non siamo riusciti ad andare avanti per un problema nostro. Riprova tra qualche minuto.",
+      next: "Continua",
+    },
   },
   accesso: {
     confirmLead: "Tocca il bottone per confermare la mail ed entrare in {app}.",
@@ -535,6 +588,8 @@ export const it = {
           "Gli inviti valgono 7 giorni e per una persona sola. Chiedine uno nuovo: avvisiamo {nome}, che te lo manda con un clic.",
         action: "Chiedi un link nuovo",
         secondary: "Ho già un account: entra",
+        // Already signed in and without a Nest: no sign-in to go back to.
+        secondarySignedIn: "Crea il tuo {nest}",
         browserTitle: "Invito scaduto",
         sentStatus: "Richiesta mandata: abbiamo avvisato {nome}.",
       },
@@ -877,6 +932,9 @@ export const it = {
     keyAsk: "K",
     keyHelp: "?",
     keyEscape: "Esc",
+    // Handled by `ToastProvider`, also with the one-letter shortcuts off
+    keyToast: "Alt+Z",
+    goToast: "Vai al messaggio in basso",
     goToday: "Vai a Oggi",
     goCalendar: "Vai a Calendario",
     goHome: "Vai a Casa",

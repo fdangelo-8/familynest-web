@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { joinNames } from "@/components/calendario/model";
 import { SourceLabel } from "@/components/calendario/SourceLabel";
 import { AvatarStack } from "@/components/ui/AvatarStack/AvatarStack";
 import { cx } from "@/components/ui/cx";
@@ -106,6 +107,19 @@ export function EventRowView({
       </Link>
     );
   }
+  // Still on the phone (#1199): a static row, neither a link nor a button.
+  if (row.pendingId) {
+    return (
+      <div
+        className={classes}
+        role="group"
+        aria-label={row.accessibleName ?? undefined}
+        data-in-attesa={row.pendingId}
+      >
+        <RowBody row={row} />
+      </div>
+    );
+  }
   return (
     <div
       className={cx(classes, "riga-impegno--occupato")}
@@ -146,7 +160,14 @@ function NowRowView({ row }: { row: NowRow }) {
 
 function OverlapGroupView({ group }: { group: OverlapGroup }) {
   return (
-    <div className="sovrapposti" data-testid="sovrapposti">
+    <div
+      role="group"
+      aria-label={t(it.sameTimeGroup, {
+        titles: joinNames(group.rows.map((row) => row.title)),
+      })}
+      className="sovrapposti"
+      data-testid="sovrapposti"
+    >
       <Tag variant="allerta" className="sovrapposti__etichetta">
         {it.sameTime}
       </Tag>

@@ -88,7 +88,8 @@ async function Calendar() {
     : "/oggi";
   const steps = isCreator
     ? { current: 3, total: single ? 3 : 4 }
-    : { current: 2, total: 3 };
+    : // Invited: colour and calendar (#555 §3.5).
+      { current: 2, total: 2 };
 
   const linked = (["google", "outlook"] as const).filter((provider) =>
     accounts.data.some((account) => account.provider === provider),

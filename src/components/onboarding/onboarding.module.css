@@ -11,6 +11,12 @@
   flex: 1;
 }
 
+/* Step 3 (A21 boards, #1152): sign and text 20 px apart. The shared row keeps
+   12 px on «Calendari collegati». */
+.connect :global(.riga-collega) {
+  column-gap: var(--space-5);
+}
+
 @media (min-width: 1024px) {
   .root > .mobile {
     display: none;

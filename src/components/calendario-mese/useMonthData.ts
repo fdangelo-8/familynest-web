@@ -20,6 +20,7 @@ import {
   listEventOverlaps,
   type EventOverlap,
 } from "@/lib/household-events";
+import { useEntryWithPending } from "@/lib/pending-events";
 import { createClient } from "@/lib/supabase/client";
 import type { Database } from "@/types/database";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -41,6 +42,8 @@ export type MonthData = {
   roster: Roster | null;
   /** The last reading of this month did not succeed */
   failed: boolean;
+  /** It did not for want of an answer: the network, not the server */
+  noAnswer: boolean;
   /** «Riprova» is running */
   retrying: boolean;
   retry: () => void;
@@ -57,7 +60,9 @@ export type MonthData = {
  */
 export function useMonthData(startKey: string, days: number): MonthData {
   const [entries, setEntries] = useState<Record<string, MonthEntry>>({});
-  const [failures, setFailures] = useState<Record<string, boolean>>({});
+  const [failures, setFailures] = useState<
+    Record<string, "network" | "server" | false>
+  >({});
   const [roster, setRoster] = useState<Roster | null>(null);
   const [retrying, setRetrying] = useState(false);
 
@@ -89,6 +94,10 @@ export function useMonthData(startKey: string, days: number): MonthData {
       }
       let found: Omit<MonthEntry, "readAt"> | null = null;
       let nextRoster: Roster | null = null;
+      let answered = true;
+      const onStatus = (status: number) => {
+        if (status === 0) answered = false;
+      };
       try {
         clientRef.current ??= createClient();
         const client = clientRef.current;
@@ -97,8 +106,8 @@ export function useMonthData(startKey: string, days: number): MonthData {
         const end = startOfDay(addDaysToDayKey(from, length));
         const [events, overlaps, occasions, school, members] =
           await Promise.all([
-            listCalendarEvents(start, end, client),
-            listEventOverlaps(start, end, client),
+            listCalendarEvents(start, end, client, { onStatus }),
+            listEventOverlaps(start, end, client, { onStatus }),
             listOccasions(from, last, client),
             listSchoolDaysOff(from, last, client),
             rosterRef.current
@@ -120,7 +129,8 @@ export function useMonthData(startKey: string, days: number): MonthData {
       // A newer reading of the same month wins.
       if (sequence.current[key] !== mine) return;
       if (found === null || nextRoster === null) {
-        setFailures((state) => ({ ...state, [key]: true }));
+        const kind = answered && navigator.onLine ? "server" : "network";
+        setFailures((state) => ({ ...state, [key]: kind }));
         return;
       }
       const entry: MonthEntry = { ...found, readAt: Date.now() };
@@ -157,10 +167,19 @@ export function useMonthData(startKey: string, days: number): MonthData {
     );
   }, [read]);
 
+  // With what waits on the phone for the network (#1199).
+  const entry = useEntryWithPending(
+    entries[cacheKey],
+    startKey,
+    days,
+    roster?.members,
+  );
+
   return {
-    entry: entries[cacheKey],
+    entry,
     roster,
-    failed: failures[cacheKey] === true,
+    failed: !!failures[cacheKey],
+    noAnswer: failures[cacheKey] === "network",
     retrying,
     retry,
   };

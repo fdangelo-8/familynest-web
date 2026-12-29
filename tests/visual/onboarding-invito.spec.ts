@@ -7,6 +7,7 @@ import {
   withCreator,
 } from "../fixtures/primo-avvio";
 import { heading, snap, snapBoth } from "./primo-avvio-helpers";
+import { statusMessages } from "../fixtures/status";
 
 // First start, step 4 «Invita …» (A21 #554), at 390 and 1280 px.
 
@@ -35,10 +36,7 @@ test("pagina, foglio del messaggio e link copiato", async ({
     await snapBoth(page, "foglio-messaggio");
     await sheet.getByRole("button", { name: "Copia il link" }).click();
     await expect(
-      page
-        .getByRole("status")
-        .filter({ hasText: "Link copiato" })
-        .filter(visible),
+      statusMessages(page).filter({ hasText: "Link copiato" }).filter(visible),
     ).toBeVisible();
     // The page moves on to «Continua» only when the sheet has closed.
     await expect(sheet).toHaveCount(0);

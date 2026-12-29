@@ -3,20 +3,25 @@ import { pageTitle } from "@/lib/brand";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { InviteEnded } from "@/components/invito/InviteEnded";
+import { InviteOtherNest } from "@/components/invito/InviteOtherNest";
 import { InviteSkeleton } from "@/components/invito/InviteSkeleton";
 import { InviteWelcome } from "@/components/invito/InviteWelcome";
 import { expiryLead } from "@/components/invito/invite-text";
 import { readInviteSession } from "@/components/invito/server";
 import { OnboardingError } from "@/components/onboarding/OnboardingError";
 import type { AccessError } from "@/lib/auth/oauth";
+import { it } from "@/lib/i18n/messages/it";
 import { getInvitationPreview } from "@/lib/invitation-preview";
-import { readInviteToken } from "@/lib/invitations";
+import {
+  INVITE_COLOR_PATH,
+  INVITE_ENDED_PATH,
+  readInviteToken,
+} from "@/lib/invitations";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
   // No names: the title stays in the browser history.
-  title: pageTitle("Invito"),
+  title: pageTitle(it.invito.welcomeTitle),
   robots: { index: false },
 };
 
@@ -47,48 +52,44 @@ async function Welcome({ searchParams }: { searchParams: SearchParams }) {
   if (session.kind === "error") return <OnboardingError />;
   const householdId = session.kind === "user" ? session.householdId : null;
 
-  // No invitation cookie: the same page as for an invitation that is gone.
-  // Only someone with a Nest, sent here after the cookie was deleted, sees
-  // the «already in another Nest» state.
   if (!token) {
-    return (
-      <InviteEnded
-        kind={
-          householdId && first(params.stato) === "altro-nest"
-            ? "other-nest"
-            : "expired"
-        }
-      />
-    );
+    // Only someone with a Nest, sent here after the cookie was deleted, sees
+    // the «already in another Nest» state.
+    if (householdId && first(params.stato) === "altro-nest") {
+      return <InviteOtherNest />;
+    }
+    redirect(INVITE_ENDED_PATH);
   }
 
   // The names are never asked for here: this page is public.
   const preview = await getInvitationPreview(supabase, token, false);
   if (preview.status === "error") return <OnboardingError />;
+  // Expired: the cookie stays, «Link scaduto» needs it to name who invited.
+  if (preview.status === "expired") redirect(INVITE_ENDED_PATH);
+  // Revoked, used, unknown: the cookie goes, then «Link scaduto».
+  if (preview.status === "invalid") redirect("/invito/chiudi?vai=errore");
 
   if (householdId) {
     // Same Nest as the invitation: nothing to do, go to Oggi. Another Nest:
     // one account stays in one Nest. Either way the cookie goes. The database
     // says whether the caller is a member of the invitation's Nest.
-    const sameNest = preview.status === "valid" && preview.callerIsMember;
-    redirect(`/invito/chiudi?vai=${sameNest ? "oggi" : "altro-nest"}`);
+    redirect(
+      `/invito/chiudi?vai=${preview.callerIsMember ? "oggi" : "altro-nest"}`,
+    );
   }
 
-  // Scaduto, revocato, già usato, sconosciuto: nothing of the Nest.
-  if (preview.status === "invalid" || preview.status === "expired") {
-    redirect("/invito/chiudi?vai=errore");
+  // Signed in without a Nest: straight to the colour, unless the back arrow of
+  // the colour page asked for this one.
+  if (session.kind === "user" && first(params.da) !== "colore") {
+    redirect(INVITE_COLOR_PATH);
   }
 
   return (
     <InviteWelcome
       nestName={preview.householdName}
       inviterName={preview.inviterName}
+      inviterColor={preview.inviterColor}
       message={preview.message}
-      inviteeName={preview.inviteeName}
-      members={preview.members.map((m) => ({
-        initial: m.initial,
-        color: m.color,
-      }))}
       expiryLead={expiryLead(preview.expiresAt)}
       initialError={readError(params)}
     />

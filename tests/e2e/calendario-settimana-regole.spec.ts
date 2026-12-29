@@ -423,6 +423,199 @@ test.describe("elenco", () => {
     ).toHaveLength(0);
   });
 
+  test("§4: il contorno sta al posto della sua prima riga, anche a catena", () => {
+    const rows = [
+      full("a", 10, "09:00", "10:00", "Prima", ["marco"]),
+      full("x", 10, "09:15", "09:45", "In mezzo", ["biscotto"]),
+      full("b", 10, "09:30", "11:00", "Seconda", ["marco"]),
+      full("c", 10, "10:30", "12:00", "Terza", ["marco"]),
+    ];
+    const overlaps = rows
+      .filter((row) => row.id !== "x")
+      .map((row) => ({
+        memberId: "marco",
+        day: "2027-06-10",
+        eventId: row.id,
+        startsAt: row.startsAt,
+        endsAt: row.endsAt,
+        masked: false,
+      }));
+    const model = buildWeek({
+      weekKey: WEEK,
+      events: keyEvents(rows),
+      overlaps,
+      members: people,
+      meId: "marco",
+      chosen: [],
+      todayKey: TODAY,
+      nowMs: NOW,
+    });
+    const shape = model.days[3]!.items.flatMap((item) =>
+      item.kind === "sovrapposti"
+        ? [`[${item.rows.map((row) => row.title).join(", ")}]`]
+        : item.kind === "event"
+          ? [item.title]
+          : [],
+    );
+    expect(shape).toEqual(["[Prima, Seconda, Terza]", "In mezzo"]);
+  });
+
+  /**
+   * Thursday of a week where the database flags every row for its people, so
+   * that only the rule of the contour decides what goes in it.
+   */
+  function flaggedThursday(rows: (FullEvent | MaskedEvent)[]): string[] {
+    const overlaps: EventOverlap[] = rows.flatMap((row) =>
+      (row.masked ? [row.authorMemberId ?? ""] : row.memberIds).map(
+        (memberId) => ({
+          memberId,
+          day: "2027-06-10",
+          eventId: row.masked ? null : row.id,
+          startsAt: row.startsAt,
+          endsAt: row.endsAt,
+          masked: row.masked,
+        }),
+      ),
+    );
+    const model = buildWeek({
+      weekKey: WEEK,
+      events: keyEvents(rows),
+      overlaps,
+      members: people,
+      meId: "marco",
+      chosen: [],
+      todayKey: TODAY,
+      nowMs: NOW,
+    });
+    return model.days[3]!.items.flatMap((item) =>
+      item.kind === "sovrapposti"
+        ? [`[${item.rows.map((row) => row.title).join(", ")}]`]
+        : item.kind === "event"
+          ? [item.title]
+          : [],
+    );
+  }
+
+  test("§4 R1: due impegni della stessa persona che si toccano soltanto restano senza contorno", () => {
+    expect(
+      flaggedThursday([
+        full("a", 10, "09:00", "10:00", "Prima", ["marco"]),
+        full("b", 10, "10:00", "11:00", "Dopo", ["marco"]),
+      ]),
+    ).toEqual(["Prima", "Dopo"]);
+  });
+
+  test("§4 R1: una riga mascherata sta nel contorno con un impegno del suo autore", () => {
+    const rows = [
+      full("a", 10, "09:00", "10:00", "Spesa", ["laura"]),
+      masked(10, "09:30", "10:30", "laura"),
+    ];
+    expect(flaggedThursday(rows)).toEqual(["[Spesa, Laura ha un impegno]"]);
+    // The masked row of another author does not join.
+    expect(
+      flaggedThursday([rows[0]!, masked(10, "09:30", "10:30", "marco")]),
+    ).toEqual(["Spesa", "Marco ha un impegno"]);
+  });
+
+  // #1194: the contour counts the people of `list_event_overlaps`, never the
+  // author of an event without people.
+
+  /** What the database flags: the rows of one person whose times cross. */
+  function databaseOverlaps(rows: FullEvent[]): EventOverlap[] {
+    const peopleOf = (row: FullEvent) =>
+      new Set(
+        [...row.memberIds, row.escortMemberId, row.pickupMemberId].filter(
+          (id): id is string => Boolean(id),
+        ),
+      );
+    return rows.flatMap((row) =>
+      [...peopleOf(row)]
+        .filter((memberId) =>
+          rows.some(
+            (other) =>
+              other !== row &&
+              peopleOf(other).has(memberId) &&
+              other.startsAt < row.endsAt &&
+              row.startsAt < other.endsAt,
+          ),
+        )
+        .map((memberId) => ({
+          memberId,
+          day: "2027-06-10",
+          eventId: row.id,
+          startsAt: row.startsAt,
+          endsAt: row.endsAt,
+          masked: false,
+        })),
+    );
+  }
+
+  /** The example of #1194, with the trip of the bike as given. */
+  function bikeThursday(
+    trip: Partial<FullEvent>,
+    chosen: string[] = [],
+  ): string[] {
+    const rows = [
+      full("a", 10, "17:00", "18:00", "Riunione", ["marco"]),
+      full("b", 10, "17:10", "17:50", "Ritiro della bici", [], trip),
+      full("c", 10, "17:20", "18:00", "Yoga", ["laura"]),
+      full("d", 10, "17:30", "18:30", "Chiamata col dentista", ["marco"]),
+    ];
+    const model = buildWeek({
+      weekKey: WEEK,
+      events: keyEvents(rows),
+      overlaps: databaseOverlaps(rows),
+      members: people,
+      meId: "marco",
+      chosen,
+      todayKey: TODAY,
+      nowMs: NOW,
+    });
+    return model.days[3]!.items.flatMap((item) =>
+      item.kind === "sovrapposti"
+        ? [`[${item.rows.map((row) => row.title).join(", ")}]`]
+        : item.kind === "event"
+          ? [item.title]
+          : [],
+    );
+  }
+
+  const MARCO_GROUP = "[Riunione, Chiamata col dentista]";
+  const LAURA_GROUP = "[Ritiro della bici, Yoga]";
+
+  for (const [ca, trip] of [
+    ["CA-1", { escortMemberId: "laura" }],
+    ["CA-5", { pickupMemberId: "laura" }],
+  ] as const) {
+    test(`#1194 ${ca}: senza persone conta chi porta o riprende, non l'autore`, () => {
+      expect(bikeThursday(trip)).toEqual([MARCO_GROUP, LAURA_GROUP]);
+    });
+
+    test(`#1194 ${ca} con CA-3, CA-4: il filtro di una persona`, () => {
+      // Marco: the bike stays in the list (he wrote it), outside the contour.
+      expect(bikeThursday(trip, ["marco"])).toEqual([
+        MARCO_GROUP,
+        "Ritiro della bici",
+      ]);
+      expect(bikeThursday(trip, ["laura"])).toEqual([LAURA_GROUP]);
+    });
+
+    test(`#1194 ${ca} con CA-7: con due persone nel filtro restano due contorni`, () => {
+      expect(bikeThursday(trip, ["marco", "laura"])).toEqual([
+        MARCO_GROUP,
+        LAURA_GROUP,
+      ]);
+    });
+  }
+
+  test("#1194 CA-6: senza persone e senza chi porta non entra in nessun contorno", () => {
+    expect(bikeThursday({})).toEqual([
+      MARCO_GROUP,
+      "Ritiro della bici",
+      "Yoga",
+    ]);
+  });
+
   test("§7: la disposizione si sceglie in una sola funzione", () => {
     // Computer (A4c #671): the lens decides, whatever the choice.
     expect(weekArrangement({ wide: true, lens: "io", choice: "corsie" })).toBe(

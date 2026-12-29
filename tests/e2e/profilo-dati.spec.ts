@@ -17,11 +17,13 @@ import {
   needsUsers,
   openProfile,
   romeToday,
+  rowOf,
   savedDigestTime,
   withMemberNest,
   withRita,
   seedMine,
 } from "../fixtures/profilo";
+import { statusMessages } from "../fixtures/status";
 
 // "Il tuo profilo" (#38): the file «I tuoi dati» (CA-25 ... CA-30) and the two
 // parts added by the coordinator on 04/11: the notification preferences and
@@ -56,9 +58,9 @@ test.describe("file «I tuoi dati»", () => {
 
       // The success toast.
       await expect(
-        page
-          .getByRole("status")
-          .filter({ hasText: "Dati scaricati: trovi il file tra i download." }),
+        statusMessages(page).filter({
+          hasText: "Dati scaricati: trovi il file tra i download.",
+        }),
       ).toBeVisible();
     });
   });
@@ -256,7 +258,10 @@ test.describe("file «I tuoi dati»", () => {
       page.on("download", () => {
         downloads += 1;
       });
-      await page.getByText("Esporta i miei dati", { exact: true }).click();
+      // Visible only: the hidden streaming copy, as in `downloadData`.
+      await rowOf(page, "Esporta i miei dati")
+        .filter({ visible: true })
+        .click();
       await expect(alertWith(page, DATA_SERVER_ERROR)).toHaveText(
         DATA_SERVER_ERROR,
       );
@@ -277,7 +282,9 @@ test.describe("file «I tuoi dati»", () => {
       page.on("download", () => {
         downloads += 1;
       });
-      await page.getByText("Esporta i miei dati", { exact: true }).click();
+      await rowOf(page, "Esporta i miei dati")
+        .filter({ visible: true })
+        .click();
       await expect(alertWith(page, DATA_NETWORK_ERROR)).toHaveText(
         DATA_NETWORK_ERROR,
       );

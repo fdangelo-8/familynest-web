@@ -151,3 +151,47 @@ Le lezioni unite in una regola di `LEZIONI.md` durante la compattazione sono nel
   > Imposta da: test pgTAP in CI `db`.
 - Array o `it-IT` nei componenti o nei messaggi → solo chiavi di testo; liste nel codice; locale da `LOCALE_TAGS[DEFAULT_LOCALE]`.
   > Imposta da: `tests/fixtures/i18n-scan.ts` (CA-i18n).
+
+## Spostate dalla compattazione del 29/12
+
+- Frase italiana in un commento del codice → commenti in inglese.
+  > Imposta da: `CLAUDE.md` («codice, commenti e nomi in inglese»).
+- PR che chiude solo parte di una issue → il resto in una issue nuova e `Closes`: il guard non accetta `Refs`.
+  > Imposta da: `.github/workflows/guard.yml` (la descrizione deve contenere `Closes #<numero>`).
+- CSS condiviso o modulo delle prove a11y, anche «solo visivo» → etichetta `suite-completa` prima del merge; `test-mirato` non basta.
+  > Imposta da: `.github/workflows/ci.yml` (suite Playwright solo con l'etichetta) e `.claude/commands/sviluppa.md`.
+- Orologio fermo → `page.clock.pauseAt` e `runFor`, anche dopo un dialogo con `setTimeout`; riavvia dopo ogni navigazione.
+  > Imposta da: `.claude/skills/test-playwright/SKILL.md` (orologio fissato con `page.clock`).
+- Didascalia del codice su più righe → una riga, max 40 caratteri.
+  > Imposta da: `.claude/skills/test-playwright/SKILL.md` (didascalie sotto i 40 caratteri).
+- Frase sul comportamento in guida senza controllo del CSS → verificala su `components.css` prima di approvare.
+  > Imposta da: `.claude/skills/design-system/` (SKILL e riferimento).
+- Scorciatoie a una lettera → la decide il designer; in galleria, scenario `shortcut` a parte.
+  > Imposta da: `.claude/skills/design-system/` (SKILL e riferimento).
+- Regola CSS sul figlio diretto, ma il JSX lo mette in `.contenitore-selettore` → non scatta: scrivi sul wrapper, anche in media query.
+  > Imposta da: `.claude/skills/design-system/` (riferimento).
+- Controllo a fondo trasparente → `:hover` in `@media (hover: hover)`, `:active` nel CSS; classe «piena» riusata → variante con nome.
+  > Imposta da: `.claude/skills/design-system/` (riferimento).
+- Testo su accento al buio → token con contrasto ≥ 4,5:1, non `--color-inchiostro`; il designer corregge la specifica.
+  > Imposta da: `.claude/skills/design-system/` (riferimento e SKILL).
+- Stessa variante in più specifiche → una descrizione nella skill `design-system`; le specifiche la citano.
+  > Imposta da: `.claude/skills/design-system/SKILL.md`.
+- Pagine di sistema: il padding di 4 px di `.btn-link` sposta il testo → `padding-inline-start: var(--space-0)`; misura la x.
+  > Imposta da: `.claude/skills/design-system/` (riferimento).
+
+Versione di `LEZIONI.md` prima della compattazione del 29/12: `git show 07704115:docs/agenti/LEZIONI.md`.
+
+## Spostate il 29/12 sera (limite di 14.000 caratteri)
+
+- `ALTER TYPE ... ADD VALUE` con il suo insert, o DDL, estensioni e dati insieme → una migrazione per passo.
+  > Imposta da: `.claude/skills/convenzioni-supabase/SKILL.md`.
+- Migrazione già unita → mai modificarla: correzioni in nuove migrazioni `db/*`.
+  > Imposta da: `.claude/agents/architetto-dati.md`.
+- Tolleranza in percentuale su pagina intera (#955) → `maxDiffPixels: 40` in `playwright.config.ts`, mai `maxDiffPixelRatio`; eccezione solo su un scatto, con `// tolleranza: #<issue> <motivo>` sopra, massimo 200 px.
+  > Imposta da: `tests/e2e/tolleranza-visiva-static.spec.ts`.
+
+Le prossime non hanno un controllo che le imponga: sono spostate perché tra le più vecchie.
+
+- Middleware Edge che rompe i redirect → sessione controllata lato server nei layout e nelle route.
+- Selettori di data nativi del browser → componente del design system.
+- Galleria diversa dalla pagina → stessa struttura e testo; il tester visivo confronta con la pagina.

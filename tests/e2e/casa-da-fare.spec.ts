@@ -24,6 +24,7 @@ import {
   throwawayConfigured,
   throwawaySkipReason,
 } from "../fixtures/throwaway-user";
+import { statusMessages } from "../fixtures/status";
 
 // Casa · Da fare, A8 (#541): one test for the criteria of the issue that can be
 // checked on a throwaway Nest (CA-1 ... CA-39). The accessibility criterion
@@ -101,7 +102,7 @@ const tick = (page: Page, title: string) =>
 const untick = (page: Page, title: string) =>
   page.getByRole("checkbox", { name: `Rimetti da fare: ${title}` }).first();
 const toast = (page: Page) =>
-  page.getByRole("status").filter({ hasText: "Fatto:" });
+  statusMessages(page).filter({ hasText: "Fatto:" });
 const live = (page: Page) => page.getByTestId("spesa-annuncio");
 const empty = (page: Page) => col(page).getByTestId("da-fare-vuoto");
 
@@ -748,9 +749,7 @@ test.describe("spuntare", () => {
       isMobileProject() ? "6" : "6 aperte",
     );
     // Nothing else is announced: no second toast.
-    await expect(
-      page.getByRole("status").filter({ hasText: /\S/ }),
-    ).toHaveCount(0);
+    await expect(statusMessages(page).filter({ hasText: /\S/ })).toHaveCount(0);
     await expect
       .poll(async () => {
         const row = (await casa.todoRows()).find((r) => r.title === MENSA);

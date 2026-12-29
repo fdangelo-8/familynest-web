@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { waitForAnimationsToEnd } from "../fixtures/animations";
 import { signInAs } from "../fixtures/auth";
 import { describeFindings, scanRepo } from "../fixtures/i18n-scan";
 import {
@@ -15,6 +16,7 @@ import {
   signOutDialog,
   withMemberNest,
 } from "../fixtures/profilo";
+import { statusMessages } from "../fixtures/status";
 
 // A17 (#550): the criteria that the other profilo-* specs cover under other
 // names (CA-15 ... CA-18, CA-21) or only with a general rule (CA-i18n). Each
@@ -72,7 +74,7 @@ test.describe("impostazioni e uscita", () => {
     await row.click();
     release();
     await download;
-    await expect(page.getByRole("status")).toContainText(
+    await expect(statusMessages(page)).toContainText(
       "Dati scaricati: trovi il file tra i download.",
     );
     await expect(row).not.toHaveAttribute("aria-busy", "true");
@@ -143,10 +145,14 @@ test.describe("accessibilità e testi", () => {
     await openProfile(page);
     await expect(page.locator("h1:visible")).toHaveCount(1);
 
-    const violations = async () =>
-      (await new AxeBuilder({ page }).analyze()).violations
+    const violations = async () => {
+      // The window of the computer fades in: axe would measure the contrast of
+      // half transparent text.
+      await waitForAnimationsToEnd(page);
+      return (await new AxeBuilder({ page }).analyze()).violations
         .filter((v) => SEVERE.includes(v.impact ?? ""))
         .map((v) => ({ id: v.id, nodes: v.nodes.map((n) => n.target) }));
+    };
     expect(await violations()).toEqual([]);
 
     await page

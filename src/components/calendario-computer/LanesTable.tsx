@@ -1,6 +1,7 @@
 "use client";
 
 import { joinNames } from "@/components/calendario/model";
+import { it as queueIt } from "@/components/offline/messages/it";
 import type { WeekPerson } from "@/components/settimana/model";
 import { Avatar } from "@/components/ui/Avatar/Avatar";
 import { cx } from "@/components/ui/cx";
@@ -19,7 +20,7 @@ import { t, toLower } from "@/lib/i18n";
 import { balloonDetail } from "./Blocks";
 import type { BlockPropsOf } from "./hooks";
 import { it } from "./messages/it";
-import type { CalItem, Openable } from "./model";
+import { sameTimeAs, type CalItem, type Openable } from "./model";
 
 export type LaneRow = {
   person: WeekPerson;
@@ -52,39 +53,66 @@ export function togetherSentence(
 function Card({
   item,
   day,
+  same,
   blockProps,
 }: {
   item: CalItem;
   day: CalendarDay;
+  /** The other card of the cell it is in conflict with */
+  same: CalItem | null;
   blockProps: BlockPropsOf;
 }) {
   const lines = (
     <>
       <span className="corsie__scheda-titolo">{item.title}</span>{" "}
       <span className="corsie__scheda-ora">{item.laneTime}</span>
+      {item.pendingId !== undefined ? (
+        <>
+          {" "}
+          <span className="corsie__scheda-ora">{queueIt.pendingLine}</span>
+        </>
+      ) : null}
     </>
   );
   if (!item.open) {
     return (
-      <div className="corsie__scheda corsie__scheda--occupato">
+      <div
+        className={cx(
+          "corsie__scheda",
+          item.kind === "busy" ? "corsie__scheda--occupato" : item.colorClass,
+          same && "corsie__scheda--stessa-ora",
+        )}
+        data-in-attesa={item.pendingId}
+      >
         <span aria-hidden="true" className="corsie__scheda-righe">
           {lines}
         </span>
-        <VisuallyHidden>{item.name}</VisuallyHidden>
+        <VisuallyHidden>
+          {same ? `${item.name}, ${it.sameTimeOther}` : item.name}
+        </VisuallyHidden>
       </div>
     );
   }
+  // In the order of what is written, so voice commands find it.
+  const spoken = `${item.title} ${item.laneTime}, ${formatDayNumber(day.start)}`;
   return (
     <Tooltip
       variant="impegno"
       label={item.title}
-      detail={balloonDetail(item, day, null)}
+      detail={balloonDetail(item, day, same)}
     >
       <a
         {...blockProps(item as CalItem & { open: Openable })}
-        className={cx("corsie__scheda", item.colorClass)}
-        // In the order of what is written, so voice commands find it.
-        aria-label={`${item.title} ${item.laneTime}, ${formatDayNumber(day.start)}`}
+        className={cx(
+          "corsie__scheda",
+          item.colorClass,
+          same && "corsie__scheda--stessa-ora",
+        )}
+        aria-label={
+          same
+            ? `${spoken}, ${t(it.sameTimeWith, { title: same.open?.title ?? same.title })}`
+            : spoken
+        }
       >
         {lines}
       </a>
@@ -173,6 +201,7 @@ export function LanesTable({
                           key={item.key}
                           item={item}
                           day={day}
+                          same={sameTimeAs(item, row.cells[index] ?? [])}
                           blockProps={blockProps}
                         />
                       ))

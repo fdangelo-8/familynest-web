@@ -122,7 +122,9 @@ async function onboarding(page: Page): Promise<string> {
   await copy.click();
   await expect(
     page
-      .locator('[role="status"], [role="alert"]')
+      .locator(
+        '[role="status"], [role="alert"], .zona-toast[role="status"][aria-live="polite"] [data-testid="toast"]',
+      )
       .filter({ hasText: "Link copiato" })
       .filter(visible),
   ).toBeVisible();
@@ -152,9 +154,12 @@ async function onboarding(page: Page): Promise<string> {
 
 /** The invited adult: link, welcome, colour, calendar, Oggi. */
 async function joinWithLink(page: Page, link: string) {
+  // Signed in and without a Nest: the link leads straight to the colour (#555).
   await page.goto(link);
-  await expect(page).toHaveURL(/\/invito$/);
-  await expect(h1(page).filter(visible)).toContainText(NEST);
+  await expect(page).toHaveURL(/\/invito\/colore$/);
+  await expect(
+    page.locator(".accesso-cornice__frase", { hasText: NEST }),
+  ).toHaveCount(1);
   // The sign-in with the provider is done: the entrance leads to the colour.
   await page.goto("/accesso");
   await expect(page).toHaveURL(/\/invito\/colore$/);
@@ -162,7 +167,7 @@ async function joinWithLink(page: Page, link: string) {
   await radio(page, "Rosa").click();
   await continueButton(page).click();
   await expect(page).toHaveURL(/\/onboarding\/calendario$/);
-  await expect(bar(page, "Passo 2 di 3")).toBeVisible();
+  await expect(bar(page, "Passo 2 di 2")).toBeVisible();
   await button(page, "Continua senza calendario").click();
   await expect(page).toHaveURL(/\/oggi$/);
   await expect(h1(page)).toContainText("Eccoti,");
@@ -204,6 +209,9 @@ test("percorso completo: accesso, onboarding, invito, Nest, uscita e cancellazio
     ]);
 
     // Marco enters with the link (on the same device, after Ilaria's session).
+    // Every change of session leaves the app first: a page left open can notice
+    // the session is gone, go to /accesso and interrupt the next `goto` (#1195).
+    await page.goto("about:blank");
     await page.context().clearCookies();
     await marco.signInContext(page.context(), origin);
     await joinWithLink(page, link);
@@ -257,6 +265,7 @@ test("percorso completo: accesso, onboarding, invito, Nest, uscita e cancellazio
     await expect(page).toHaveURL(/\/onboarding/);
 
     // Ilaria, now alone, deletes the account and the Nest goes with it.
+    await page.goto("about:blank");
     await page.context().clearCookies();
     await ilaria.signInContext(page.context(), origin);
     await openProfile(page);
@@ -294,6 +303,7 @@ test("percorso dell'invitato: entra col link e cancella il suo account, il Nest 
     const nest = await ilaria.client.from("households").select("id").single();
     const householdId = nest.data!.id as string;
 
+    await page.goto("about:blank");
     await page.context().clearCookies();
     await marco.signInContext(page.context(), origin);
     await joinWithLink(page, link);
@@ -303,7 +313,7 @@ test("percorso dell'invitato: entra col link e cancella il suo account, il Nest 
     try {
       const stranger = await other.newPage();
       await stranger.goto(link);
-      await expect(stranger).toHaveURL(/\/invito$/);
+      await expect(stranger).toHaveURL(/\/accesso\/link-scaduto\?tipo=invito$/);
       await expect(stranger.getByText(NEST).filter(visible)).toHaveCount(0);
     } finally {
       await other.close();

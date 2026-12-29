@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { statusMessages } from "../fixtures/status";
 
 // #63 / PR #71: shared Casa components in the gallery (tondo-spunta,
 // SectionSwitcher, QuickAddField, Toast with lead and icon, strappo).
@@ -25,7 +26,7 @@ test("a11y: toast con grassetto all'inizio visibile", async ({ page }) => {
   await page.goto("/design-system");
   await page.getByTestId("toast-mostra-inizio").click();
   await expect(
-    page.getByRole("status").filter({ hasText: "3 cose" }),
+    statusMessages(page).filter({ hasText: "3 cose" }),
   ).toBeVisible();
   expect(await seriousViolations(page)).toEqual([]);
 });
@@ -33,9 +34,7 @@ test("a11y: toast con grassetto all'inizio visibile", async ({ page }) => {
 test("a11y: toast senza icona visibile", async ({ page }) => {
   await page.goto("/design-system");
   await page.getByTestId("toast-mostra-senza-icona").click();
-  await expect(
-    page.getByRole("status").filter({ hasText: "Latte" }),
-  ).toBeVisible();
+  await expect(statusMessages(page).filter({ hasText: "Latte" })).toBeVisible();
   expect(await seriousViolations(page)).toEqual([]);
 });
 

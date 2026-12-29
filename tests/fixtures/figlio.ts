@@ -9,6 +9,7 @@ import {
   type MemberSpec,
 } from "./casa";
 import { createEvent, type EventSpec } from "./impegni";
+import { statusMessages } from "./status";
 
 // Helpers of the tests of «Profilo di un figlio» (#31, /figli/<id>, PR #245).
 // Every test that writes builds its own throwaway Nests (buildNest) and is
@@ -78,7 +79,7 @@ export const rowsOf = (scope: Locator) =>
   );
 
 export const toastOf = (page: Page, text: string) =>
-  page.getByRole("status").filter({ hasText: text });
+  statusMessages(page).filter({ hasText: text });
 
 /** Any visible toast with text (the Next route announcer is empty). */
 export const anyToast = (page: Page) =>

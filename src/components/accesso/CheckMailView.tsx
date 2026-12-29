@@ -95,7 +95,7 @@ export function CheckMailView({
       : format(it.accesso.resendWait, { seconds: cooldown.secondsLeft });
 
   return (
-    <main>
+    <main tabIndex={-1}>
       <AccessFrame phrase={phrase} back={back}>
         <Icon name="mail" size="xl" className="accesso-icona" />
         <h1

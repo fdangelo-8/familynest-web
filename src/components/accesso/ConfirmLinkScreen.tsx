@@ -85,7 +85,7 @@ export function ConfirmLinkScreen({
   }
 
   return (
-    <main>
+    <main tabIndex={-1}>
       <AccessFrame phrase={recovery ? ALMOST_PHRASE : HOME_PHRASE}>
         <Icon name="mail" size="xl" className="accesso-icona" />
         <h1 className="accesso-titolo accesso-titolo--icona t-titolo-pagina">

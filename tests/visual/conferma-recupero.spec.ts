@@ -31,8 +31,11 @@ test.afterAll(removeShared);
 const LINK = "/auth/confirm?type=recovery&token_hash=link-di-prova";
 const BUTTON = "Scegli una nuova password";
 
-const shot = (page: Page, name: string) =>
-  expect(page).toHaveScreenshot(name, { fullPage: true });
+const shot = async (page: Page, name: string) => {
+  // The throwaway mail is random: fail if the mask missed it.
+  await expect(page.locator("body")).not.toContainText("@example.test");
+  await expect(page).toHaveScreenshot(name, { fullPage: true });
+};
 
 const button = (page: Page) =>
   page.getByRole("button", { name: BUTTON, exact: true });

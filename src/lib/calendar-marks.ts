@@ -94,6 +94,11 @@ export type SchoolDaysOff = {
   memberIds: string[];
   /** Only for a closure */
   closureKind: SchoolClosureKind | null;
+  /**
+   * `HH:MM:SS` of a `leaves_early` or `enters_late` closure; there only when
+   * the reading asks for it (`withTime`)
+   */
+  atTime?: string | null;
 };
 
 export type ListSchoolDaysOffResult =
@@ -113,15 +118,18 @@ export async function listSchoolDaysOff(
   from: string,
   to: string,
   client?: SupabaseClient<Database>,
+  /** `withTime` also reads `at_time`, for the pages that show hours */
+  { withTime = false }: { withTime?: boolean } = {},
 ): Promise<ListSchoolDaysOffResult> {
   if (!validRange(from, to)) return { ok: false, reason: "server" };
   let rows: unknown;
   try {
     const supabase = client ?? createBrowserClient();
     // Only the columns the page shows: never the `name` of a period or closure.
+    const columns = "source,starts_on,ends_on,member_ids,closure_kind";
     const { data, error, status } = await supabase
       .rpc("list_school_days_off", { p_from: from, p_to: to })
-      .select("source,starts_on,ends_on,member_ids,closure_kind");
+      .select(withTime ? `${columns},at_time` : columns);
     if (error) return { ok: false, reason: failureOf(status) };
     if (!Array.isArray(data)) return { ok: false, reason: "server" };
     rows = data;
@@ -137,6 +145,7 @@ export async function listSchoolDaysOff(
       ends_on: string | null;
       member_ids: string[] | null;
       closure_kind: SchoolClosureKind | null;
+      at_time?: string | null;
     };
     const source = SOURCES.find((value) => value === row.source);
     if (
@@ -152,6 +161,7 @@ export async function listSchoolDaysOff(
       endsOn: row.ends_on,
       memberIds: Array.isArray(row.member_ids) ? row.member_ids : [],
       closureKind: row.closure_kind ?? null,
+      ...(withTime ? { atTime: row.at_time ?? null } : {}),
     });
   }
   return { ok: true, periods };

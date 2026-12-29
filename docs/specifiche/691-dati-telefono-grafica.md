@@ -52,7 +52,7 @@ F7b fornisce i dati (copia e coda); le pagine li mostrano con i loro componenti.
 
 Da `ap1-43`, uguale in Oggi, Giorno, Settimana e nell'elenco del giorno del Mese:
 
-- È una riga impegno 2.0 (537 §2) con i dati della voce in coda: ora, titolo, pallini delle persone scelte. La **seconda riga** (chi porta, luogo, «Fino alle…») è sostituita da «In attesa di connessione», 400 `--text-corpo-*` `--color-inchiostro-2`, nessuna icona (la PNG non ne ha).
+- È una riga impegno 2.0 (537 §2) con i dati della voce in coda: ora, titolo, pallini delle persone scelte. La **seconda riga** (chi porta, luogo, «Fino alle…») è sostituita da «In attesa di connessione», 400 `--text-nota-*` `--color-inchiostro-2`, come la seconda riga delle righe salvate (`.riga-impegno__seconda`, #1217), nessuna icona (la PNG non ne ha).
 - Si ordina con le altre per ora. Se l'ora è già passata segue la regola delle righe passate (ora e titolo `--color-inchiostro-2`, peso 400). Nei conti di Oggi («2 impegni», «restano 2 impegni») conta come le altre; nel Mese il punto del giorno compare come per un impegno salvato.
 - **Non si tocca** (default domanda 3): non ha ancora un id sul server, quindi non apre il dettaglio. È un elemento statico: niente `<a>` né `<button>`, nessun fuoco, nessun fondo al passaggio del mouse, nessuna freccia. Per toglierla resta «Annulla» del toast.
 - Quando la voce parte e riesce, la riga resta dov'è e la seconda riga torna quella vera (dati riletti); da quel momento si tocca come le altre. Nessun movimento, nessun toast (si vede), solo l'annuncio di §6.

@@ -44,7 +44,10 @@ export type AlertProps = AlertBase &
   (
     | {
         variant: Exclude<AlertVariant, "offline">;
-        /** Optional action on the right, for example a "Riprova" button */
+        /**
+         * Optional action, a link at the end of the sentence, for example
+         * `<Button variant="link">` «Riprova»
+         */
         action?: ReactNode;
       }
     | {
@@ -88,12 +91,14 @@ export function Alert({
       data-testid={testId}
     >
       <Icon name={icon ?? VARIANT_ICON[variant]} />
-      <span className="avviso__testo">
+      {/* A `div`: the action may be a `<form>` (ConnectForm) */}
+      <div className="avviso__testo">
         {shownLead ? <b>{shownLead}</b> : null}
         {shownLead ? " " : null}
         {children}
-      </span>
-      {action}
+        {action ? " " : null}
+        {action}
+      </div>
     </div>
   );
 }

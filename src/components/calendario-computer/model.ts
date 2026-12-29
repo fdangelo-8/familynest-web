@@ -1,6 +1,7 @@
 import { involves } from "@/components/calendario/involvement";
 import type { KeyedEvent, KeyedFullEvent } from "@/components/calendario/model";
-import type { WeekPerson } from "@/components/settimana/model";
+import { it as queueIt } from "@/components/offline/messages/it";
+import { maskedKey, type WeekPerson } from "@/components/settimana/model";
 import {
   formatDayNumber,
   formatTime,
@@ -63,11 +64,13 @@ export type CalItem = {
   /** Quarters from midnight of the day */
   from: number;
   to: number;
-  /** Real start and end, for the red contour */
+  /** Real start and end, for the red edge */
   realStart: number;
   realEnd: number;
   /** Overlaps another occurrence of the same person (database) */
   flagged: boolean;
+  /** Entry of the queue of a block «In attesa di connessione» (#1199) */
+  pendingId?: string;
 };
 
 export type Ctx = {
@@ -159,18 +162,25 @@ export function personItems(
         ...quarters(from, until, day),
         realStart: start,
         realEnd: end,
-        flagged: false,
+        flagged: ctx.overlapKeys.has(maskedKey(event.authorMemberId, event)),
       });
       continue;
     }
 
     const full = event as KeyedFullEvent;
-    const open: Openable = {
-      id: full.id,
-      day: toDayKey(full.startsAt),
-      title: full.title,
-      startMs: start,
-    };
+    // Still on the phone (#1199): there is nothing to open.
+    const pendingId = full.pendingId;
+    const open: Openable | null =
+      pendingId === undefined
+        ? {
+            id: full.id,
+            day: toDayKey(full.startsAt),
+            title: full.title,
+            startMs: start,
+          }
+        : null;
+    const pendingName = (when: string, what: string) =>
+      `${when}, ${what}, ${dayName}, ${queueIt.pendingLine}`;
     const flagged = ctx.overlapKeys.has(`${full.id}|${start}`);
     const inIt =
       full.memberIds.includes(person.id) ||
@@ -186,9 +196,13 @@ export function personItems(
         time,
         title: full.title,
         laneTime: isAllDay ? it.allDay : time,
-        name: isAllDay
-          ? `${full.title}, ${dayName}, ${it.allDay}`
-          : `${full.title}, ${dayName}, ${range}`,
+        name:
+          pendingId !== undefined
+            ? pendingName(isAllDay ? it.allDay : time, full.title)
+            : isAllDay
+              ? `${full.title}, ${dayName}, ${it.allDay}`
+              : `${full.title}, ${dayName}, ${range}`,
+        pendingId,
         colorClass,
         allDay: isAllDay,
         ...quarters(from, until, day),
@@ -226,7 +240,11 @@ export function personItems(
         time: stopTime,
         title: sentence,
         laneTime: fromHome ? t(it.fromHome, { time: stopTime }) : stopTime,
-        name: `${sentence}, ${dayName}, ${stopTime}`,
+        name:
+          pendingId !== undefined
+            ? pendingName(stopTime, sentence)
+            : `${sentence}, ${dayName}, ${stopTime}`,
+        pendingId,
         colorClass,
         allDay: false,
         from: at,
@@ -250,7 +268,7 @@ export type Placed =
       /** Parts of the column, and which one (from 1) */
       n: number;
       p: number;
-      /** «Alla stessa ora» with another one of the same cluster */
+      /** «Alla stessa ora»: the other block of the column (`sameTimeAs`) */
       same: CalItem | null;
     }
   | {
@@ -261,13 +279,9 @@ export type Placed =
       from: number;
       count: number;
       dayKey: string;
+      /** One of the hidden blocks is in conflict (`sameTimeAs`) */
+      same: boolean;
     };
-
-export type ColumnLayout = {
-  placed: Placed[];
-  /** Red contours of the clusters that overlap */
-  contours: { key: string; from: number; to: number }[];
-};
 
 function effectiveEnd(item: CalItem): number {
   return Math.max(item.to, item.from + MIN_QUARTERS);
@@ -275,6 +289,41 @@ function effectiveEnd(item: CalItem): number {
 
 function overlapping(a: CalItem, b: CalItem): boolean {
   return a.realStart < b.realEnd && b.realStart < a.realEnd;
+}
+
+/** The two legs of one trip are the same occurrence, not two places. */
+function sameOccurrence(a: CalItem, b: CalItem): boolean {
+  return (
+    a.open !== null &&
+    b.open !== null &&
+    a.open.id === b.open.id &&
+    a.open.startMs === b.open.startMs
+  );
+}
+
+/**
+ * The block of the same column (one person, one day) that this one is in
+ * conflict with, or null: real times that cross, never «Tutto il giorno».
+ * «Occupato» counts like any other block. The other one must be in conflict for
+ * the database too (#1194: the author of an event without people does not).
+ */
+export function sameTimeAs(
+  item: CalItem,
+  items: readonly CalItem[],
+): CalItem | null {
+  if (!item.flagged || item.allDay) return null;
+  return (
+    items.find(
+      (other) =>
+        other !== item &&
+        other.flagged &&
+        !other.allDay &&
+        // The database has not seen it yet: it is in no «Alla stessa ora».
+        other.pendingId === undefined &&
+        !sameOccurrence(item, other) &&
+        overlapping(item, other),
+    ) ?? null
+  );
 }
 
 /**
@@ -285,9 +334,8 @@ export function layoutColumn(
   items: readonly CalItem[],
   slots: number,
   dayKey: string,
-): ColumnLayout {
+): Placed[] {
   const placed: Placed[] = [];
-  const contours: ColumnLayout["contours"] = [];
   let cluster: CalItem[] = [];
   let clusterEnd = 0;
 
@@ -303,22 +351,16 @@ export function layoutColumn(
     const n = Math.min(ends.length, slots);
     const visible = ends.length > slots ? slots - 1 : ends.length;
     let hidden = 0;
-    let red = false;
+    let hiddenSame = false;
     cluster.forEach((item, index) => {
       const lane = lanes[index] ?? 0;
-      const same = item.flagged
-        ? (cluster.find(
-            (other) =>
-              other !== item &&
-              other.open?.id !== item.open?.id &&
-              overlapping(item, other),
-          ) ?? null)
-        : null;
-      if (same) red = true;
       if (lane >= visible) {
         hidden += 1;
+        hiddenSame ||= sameTimeAs(item, items) !== null;
         return;
       }
+      // Looked for in the whole column: a trip can sit far from its real time.
+      const same = sameTimeAs(item, items);
       placed.push({ kind: "item", item, n, p: lane + 1, same });
     });
     const from = cluster[0]?.from ?? 0;
@@ -331,10 +373,8 @@ export function layoutColumn(
         from,
         count: hidden,
         dayKey,
+        same: hiddenSame,
       });
-    }
-    if (red) {
-      contours.push({ key: `rosso-${from}`, from, to: clusterEnd });
     }
     cluster = [];
   };
@@ -346,7 +386,7 @@ export function layoutColumn(
     clusterEnd = Math.max(clusterEnd, effectiveEnd(item));
   }
   flush();
-  return { placed, contours };
+  return placed;
 }
 
 /**

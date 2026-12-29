@@ -12,8 +12,10 @@ import {
   installScadenzeFake,
 } from "../fixtures/scadenze-fake";
 import { waitForAnimationsToEnd } from "../fixtures/animations";
+import { isPhone } from "../fixtures/spesa";
 import { installTodosFake } from "../fixtures/todos-fake";
 import { hasTestUser, signInAs } from "../fixtures/visual-login";
+import { statusMessages } from "../fixtures/status";
 
 // Casa · Spesa (#540, A7): axe in every state, touch areas, focus order and
 // focus moves, announcements. The list is served by a fake
@@ -86,8 +88,9 @@ async function chooseAll(page: Page) {
 
 /** Opens the field on the phone (nothing to do on the computer). */
 async function showField(page: Page) {
-  const plus = page.getByTestId("spesa-piu");
-  if ((await plus.count()) > 0 && (await plus.isVisible())) await plus.click();
+  // Decided by the width, not by looking for the «+»: the server draws the
+  // phone shape, and on the computer the «+» leaves at hydration (#1085).
+  if (isPhone(page)) await page.getByTestId("spesa-piu").click();
   await expect(
     page.getByRole("textbox", { name: "Aggiungi alla spesa" }),
   ).toBeVisible();
@@ -184,7 +187,7 @@ test.describe("axe", () => {
     await context.setOffline(true);
     await page.getByRole("checkbox", { name: "Preso: Pane" }).click();
     await expect(
-      page.getByRole("status").filter({ hasText: "Sei senza rete." }),
+      statusMessages(page).filter({ hasText: "Sei senza rete." }),
     ).toBeVisible();
     // The write waits for the connection: the thing taken says so.
     await expect(
@@ -446,7 +449,7 @@ test("regioni live: la nota «Sei senza rete.» è role=status", async ({
   await context.setOffline(true);
   await page.getByRole("checkbox", { name: "Preso: Pane" }).click();
   await expect(
-    page.getByRole("status").filter({ hasText: "Sei senza rete." }),
+    statusMessages(page).filter({ hasText: "Sei senza rete." }),
   ).toBeVisible();
 });
 
@@ -468,7 +471,7 @@ test("regioni live: una sola per la pagina, più i toast e gli avvisi", async ({
   await svuota(page).click();
   await sheet(page).getByTestId("sheet-azione-piede").click();
   await expect(
-    page.getByRole("status").filter({ hasText: "3 cose tolte dalla lista." }),
+    statusMessages(page).filter({ hasText: "3 cose tolte dalla lista." }),
   ).toBeVisible();
   await expect(page.locator('main [aria-live="polite"]')).toHaveCount(1);
 });
@@ -482,14 +485,12 @@ test("il doppione e la modifica rifiutata si annunciano come stato", async ({
   await field.fill("pane");
   await field.press("Enter");
   await expect(
-    page.getByRole("status").filter({ hasText: "Pane è già in lista." }),
+    statusMessages(page).filter({ hasText: "Pane è già in lista." }),
   ).toBeVisible();
   fake.refuseWrites();
   await page.getByRole("checkbox", { name: "Preso: Latte" }).click();
   await expect(
-    page
-      .getByRole("status")
-      .filter({ hasText: "Non siamo riusciti a salvare" }),
+    statusMessages(page).filter({ hasText: "Non siamo riusciti a salvare" }),
   ).toBeVisible();
 });
 
@@ -506,6 +507,10 @@ test("anello di focus visibile su tondo, chip, «Svuota» e campo", async ({
     };
   };
 
+  // A reading in the background can land at any point of the loop (realtime, or
+  // every few seconds without it): it no longer moves the focus (#1166, #1169),
+  // so the test does not wait for one. Waiting for a reading failed when the
+  // channel was already subscribed: no other reading leaves (#1085).
   await page.keyboard.press("Tab"); // make :focus-visible apply
   for (const target of [
     page.getByRole("checkbox", { name: "Preso: Latte" }),
@@ -569,9 +574,10 @@ test.describe("movimento ridotto", () => {
 
   test("scheletri fermi nel caricamento", async ({ page }) => {
     await open(page, { items: NORMAL_LIST, reads: "slow" }, false);
-    await expect(page.getByTestId("spesa-caricamento")).toContainText(
-      "Caricamento in corso",
-    );
+    // Visible only: hidden streaming copy (#817, #1085).
+    await expect(
+      page.getByTestId("spesa-caricamento").filter({ visible: true }),
+    ).toContainText("Caricamento in corso");
     // Read in one synchronous step, only inside the column of Spesa: the other
     // columns answer at once and drop their own skeletons.
     const names = await page.evaluate(() =>
