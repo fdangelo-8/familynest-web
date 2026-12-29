@@ -6,7 +6,7 @@ import { Alert } from "../Alert/Alert";
 import { Brand } from "../Brand/Brand";
 import { Button } from "../Button/Button";
 import { cx } from "../cx";
-import { Icon } from "../Icon/Icon";
+import { Icon, type IconName } from "../Icon/Icon";
 
 /** The main action of a system page: a link (`href`) or a button (`onClick`). */
 export type SystemPageAction = {
@@ -22,7 +22,12 @@ export type SystemPageAction = {
 };
 
 /** The second action: always a link, underlined, under the main action. */
-export type SystemPageLink = { label: string; href: string };
+export type SystemPageLink = {
+  label: string;
+  href: string;
+  /** `false` when the address changes something just by being asked for */
+  prefetch?: false;
+};
 
 export type SystemPageProps = {
   /** Small line before the title (a `p`, not a heading) */
@@ -46,11 +51,13 @@ export type SystemPageProps = {
   /**
    * Two halves from 900 px wide and 600 px high (boards 06 and 12, expired
    * link): the scene of the access pages with this phrase on the left, the
-   * group centred on the right, a clock in place of the eyebrow. Below that
-   * size the page is the same as without it.
+   * group centred on the right, a clock (or `icon`) in place of the eyebrow.
+   * Below that size the page is the same as without it.
    */
   halves?: {
     phrase: AccessPhrase;
+    /** Icon in place of the eyebrow (default `clock`): `users` for «Sei già in un altro Nest» */
+    icon?: IconName;
     /** Second action on the left of the group (default centred) */
     secondaryStart?: boolean;
   };
@@ -102,7 +109,10 @@ export function SystemPage({
       ) : null}
       <div className="pagina-sistema__gruppo">
         {halves ? (
-          <Icon name="clock" className="pagina-sistema__icona" />
+          <Icon
+            name={halves.icon ?? "clock"}
+            className="pagina-sistema__icona"
+          />
         ) : null}
         {eyebrow ? <p className="pagina-sistema__sopra">{eyebrow}</p> : null}
         <h1 className="pagina-sistema__titolo">{title}</h1>
@@ -132,6 +142,7 @@ export function SystemPage({
               <Button
                 variant="link"
                 href={secondary.href}
+                prefetch={secondary.prefetch}
                 className="pagina-sistema__seconda"
               >
                 {secondary.label}

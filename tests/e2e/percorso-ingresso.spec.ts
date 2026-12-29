@@ -152,9 +152,12 @@ async function onboarding(page: Page): Promise<string> {
 
 /** The invited adult: link, welcome, colour, calendar, Oggi. */
 async function joinWithLink(page: Page, link: string) {
+  // Signed in and without a Nest: the link leads straight to the colour (#555).
   await page.goto(link);
-  await expect(page).toHaveURL(/\/invito$/);
-  await expect(h1(page).filter(visible)).toContainText(NEST);
+  await expect(page).toHaveURL(/\/invito\/colore$/);
+  await expect(
+    page.locator(".accesso-cornice__frase", { hasText: NEST }),
+  ).toHaveCount(1);
   // The sign-in with the provider is done: the entrance leads to the colour.
   await page.goto("/accesso");
   await expect(page).toHaveURL(/\/invito\/colore$/);
@@ -162,7 +165,7 @@ async function joinWithLink(page: Page, link: string) {
   await radio(page, "Rosa").click();
   await continueButton(page).click();
   await expect(page).toHaveURL(/\/onboarding\/calendario$/);
-  await expect(bar(page, "Passo 2 di 3")).toBeVisible();
+  await expect(bar(page, "Passo 2 di 2")).toBeVisible();
   await button(page, "Continua senza calendario").click();
   await expect(page).toHaveURL(/\/oggi$/);
   await expect(h1(page)).toContainText("Eccoti,");
@@ -303,7 +306,7 @@ test("percorso dell'invitato: entra col link e cancella il suo account, il Nest 
     try {
       const stranger = await other.newPage();
       await stranger.goto(link);
-      await expect(stranger).toHaveURL(/\/invito$/);
+      await expect(stranger).toHaveURL(/\/accesso\/link-scaduto\?tipo=invito$/);
       await expect(stranger.getByText(NEST).filter(visible)).toHaveCount(0);
     } finally {
       await other.close();

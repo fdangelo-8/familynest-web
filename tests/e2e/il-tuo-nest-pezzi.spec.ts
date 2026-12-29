@@ -10,7 +10,7 @@ import {
   colorWithArticle,
   MEMBER_COLOR_CODES,
 } from "../../src/lib/member-colors";
-import { colorHelp } from "../../src/components/invito/invite-text";
+import { colorPicked } from "../../src/components/invito/invite-text";
 import { waitHydrated } from "../fixtures/esplora";
 
 // #618: pieces shared by «Il tuo Nest» (A13 #546, A21 #554). The pure
@@ -99,11 +99,11 @@ test.describe("C3 · formati", () => {
       readFileSync("src/components/invito/invite-text.ts", "utf8"),
     ).not.toMatch(/function colorWithArticle/);
     // The invitation texts agree with the gender.
-    expect(colorHelp("Marco", "peonia")).toBe(
-      "Marco ti aveva dato il rosa. I colori spenti sono già di qualcun altro.",
+    expect(colorPicked("Marco", "peonia")).toBe(
+      "Marco ha scelto per te il rosa: puoi tenerlo o cambiarlo.",
     );
-    expect(colorHelp(null, "peonia")).toContain("Ti era stato dato il rosa.");
-    expect(colorHelp(null, "salvia")).toContain("Ti era stata data la menta.");
+    expect(colorPicked(null, "peonia")).toContain("È stato scelto per te il");
+    expect(colorPicked(null, "salvia")).toContain("È stata scelta per te la");
   });
 });
 

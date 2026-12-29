@@ -711,7 +711,7 @@ test.describe("[CI-stack] password dimenticata e nuova password", () => {
 // ============================================================================ invito
 
 test.describe("[CI-utenti] invito", () => {
-  test("CA-31, CA-34: dall'invito, «Usa la mail», registrazione e conferma nello stesso contesto portano a /invito/colore", async ({
+  test("CA-31, CA-34: dall'invito, «Entra con la mail», registrazione e conferma nello stesso contesto portano a /invito/colore", async ({
     page,
     baseURL,
   }) => {
@@ -723,7 +723,7 @@ test.describe("[CI-utenti] invito", () => {
     try {
       await page.goto(`/invito/${invite.token}`);
       await expect(
-        page.getByRole("link", { name: "Usa la mail" }),
+        page.getByRole("link", { name: "Entra con la mail" }),
       ).toBeVisible();
       expect((await inviteCookie(page))?.value).toBe(invite.token);
       // #553: the account is made on /accesso/crea-account.
@@ -731,7 +731,7 @@ test.describe("[CI-utenti] invito", () => {
       const urls: string[] = [];
       page.on("request", (request) => urls.push(request.url()));
       page.on("framenavigated", (frame) => urls.push(frame.url()));
-      await page.getByRole("link", { name: "Usa la mail" }).click();
+      await page.getByRole("link", { name: "Entra con la mail" }).click();
       await expect(page).toHaveURL(/\/accesso$/);
       await submitMailForm(
         page,

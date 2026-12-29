@@ -51,7 +51,7 @@ test.describe("collegamenti verso /accesso", () => {
     await expect(page).toHaveURL(/\/accesso$/);
   });
 
-  test("CA-21: «Usa la mail» di /invito porta a /accesso con il cookie d'invito invariato; entrando senza Nest si arriva a /invito/colore", async ({
+  test("CA-21: «Entra con la mail» di /invito porta a /accesso con il cookie d'invito invariato; entrando senza Nest si arriva a /invito/colore", async ({
     page,
     baseURL,
   }) => {
@@ -64,7 +64,7 @@ test.describe("collegamenti verso /accesso", () => {
       const before = await inviteCookie(page);
       expect(before?.value).toBe(laura.token);
       await page
-        .getByRole("link", { name: "Usa la mail", exact: true })
+        .getByRole("link", { name: "Entra con la mail", exact: true })
         .click();
       await expect(page).toHaveURL(/\/accesso$/);
       expect((await inviteCookie(page))?.value).toBe(before?.value);
