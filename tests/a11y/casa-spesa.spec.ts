@@ -508,17 +508,10 @@ test("anello di focus visibile su tondo, chip, «Svuota» e campo", async ({
     };
   };
 
-  // Without a realtime channel the list is read again every few seconds, and a
-  // reading that lands on a focused row puts the focus back on it after the
-  // next render, even if it has moved meanwhile (#1085). The next readings are
-  // held: once the first one has left, the earlier ones are long over.
-  let held = false;
-  await page.route("**/rest/v1/shopping_items*", async (route) => {
-    if (route.request().method() !== "GET") return route.fallback();
-    held = true;
-  });
-  await expect.poll(() => held, { timeout: 15_000 }).toBe(true);
-
+  // A reading in the background can land at any point of the loop (realtime, or
+  // every few seconds without it): it no longer moves the focus (#1166, #1169),
+  // so the test does not wait for one. Waiting for a reading failed when the
+  // channel was already subscribed: no other reading leaves (#1085).
   await page.keyboard.press("Tab"); // make :focus-visible apply
   for (const target of [
     page.getByRole("checkbox", { name: "Preso: Latte" }),
