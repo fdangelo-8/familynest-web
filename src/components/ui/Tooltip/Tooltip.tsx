@@ -10,6 +10,7 @@ import {
   useRef,
   useState,
   type FocusEvent,
+  type MouseEvent,
   type ReactElement,
   type ReactNode,
 } from "react";
@@ -18,6 +19,27 @@ import { cx } from "../cx";
 
 /** The balloon of an "impegno" shows after 400 ms of mouse over (A4c, #796). */
 const IMPEGNO_DELAY_MS = 400;
+
+/** Right edge the balloon stays within: the panel beside the content, if any. */
+function rightEdge(rect: DOMRect): number {
+  const panel = document.querySelector(".pannello");
+  const edge = panel?.getBoundingClientRect().left;
+  return edge !== undefined && edge > rect.left ? edge : window.innerWidth;
+}
+
+/** What the place of the balloon depends on: when it changes, it moves. */
+function geometry(target: Element): string {
+  const rect = target.getBoundingClientRect();
+  return [
+    rect.left,
+    rect.top,
+    rect.width,
+    rect.height,
+    window.innerWidth,
+    window.innerHeight,
+    rightEdge(rect),
+  ].join();
+}
 
 type TooltipProps = {
   /** Icon variant: the name of the control. Impegno variant: the title. */
@@ -38,7 +60,8 @@ type TooltipProps = {
 /**
  * Balloon with the name of an icon (`.fumetto`), at the side of the control.
  * It appears with the mouse over and with the focus from the keyboard; Esc
- * hides it and leaves the focus where it is (WCAG 1.4.13). It never takes the
+ * hides it, leaves the focus where it is and closes nothing else: a panel or a
+ * window under it needs a second Esc (WCAG 1.4.13). It never takes the
  * focus and is only visual: the accessible name is on the control itself.
  *
  * The balloon is drawn in the body, outside the bar that holds the control:
@@ -52,6 +75,10 @@ type TooltipProps = {
  * `aria-describedby` while it is visible; with the finger (`data-gesto="tocco"`)
  * it never shows. The wrapper has no box of its own (`display: contents`), so
  * an element placed with `position: absolute` keeps its place.
+ * It closes when the element is opened (click, Enter) and comes back with a new
+ * passage of the mouse or a new focus from the keyboard, also the one left on
+ * the element when the panel closes (`aria-current` goes away). While visible
+ * it follows the element if the layout changes, and never covers the panel.
  */
 export function Tooltip({
   label,
@@ -69,6 +96,11 @@ export function Tooltip({
   const timer = useRef<number | undefined>(undefined);
   const balloonId = useId();
   const visible = (hover || focus) && !dismissed && !suppressed;
+  const placedAt = useRef("");
+  const current =
+    isValidElement<{ "aria-current"?: unknown }>(children) &&
+    children.props["aria-current"] === "true";
+  const wasCurrent = useRef(current);
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
@@ -92,10 +124,8 @@ export function Tooltip({
       getComputedStyle(balloon.current).getPropertyValue("--space-1"),
     );
     const below = window.innerHeight - rect.bottom >= box.height + gap;
-    const left = Math.max(
-      0,
-      Math.min(rect.left, window.innerWidth - box.width),
-    );
+    const left = Math.max(0, Math.min(rect.left, rightEdge(rect) - box.width));
+    placedAt.current = geometry(target);
     const balloonEl = balloon.current;
     balloonEl.style.setProperty("--fumetto-x", `${left}px`);
     balloonEl.style.setProperty(
@@ -115,35 +145,89 @@ export function Tooltip({
 
   useEffect(() => {
     if (!visible) return;
+    // The balloon is the innermost layer: Esc removes it and nothing else
+    // (WCAG 1.4.13). Heard in the capture phase, it comes before the panel or
+    // the window it sits on, whenever those were opened.
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setDismissed(true);
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      setDismissed(true);
     };
     // The balloon is fixed: when an area scrolls (also because the focus moved
-    // into it) it follows the element; it goes away only when the element
-    // leaves the window.
-    const onScroll = () => {
+    // into it) or the layout changes it follows the element; it goes away only
+    // when the element leaves the window.
+    const follow = () => {
       const target = anchor.current?.firstElementChild;
       if (!target) return;
       const rect = target.getBoundingClientRect();
-      if (rect.bottom < 0 || rect.top > window.innerHeight) {
+      if (
+        rect.width === 0 ||
+        rect.bottom < 0 ||
+        rect.top > window.innerHeight ||
+        rect.right < 0 ||
+        rect.left > window.innerWidth
+      ) {
         setDismissed(true);
         return;
       }
       place();
     };
-    document.addEventListener("keydown", onKeyDown);
-    if (impegno) window.addEventListener("scroll", onScroll, true);
+    // No event says that the panel opened or that a column changed width: look
+    // at each frame, only while the balloon is visible.
+    let frame = 0;
+    const watch = () => {
+      const target = anchor.current?.firstElementChild;
+      if (target && geometry(target) !== placedAt.current) follow();
+      frame = requestAnimationFrame(watch);
+    };
+    document.addEventListener("keydown", onKeyDown, true);
+    if (impegno) {
+      window.addEventListener("scroll", follow, true);
+      frame = requestAnimationFrame(watch);
+    }
     return () => {
-      document.removeEventListener("keydown", onKeyDown);
-      if (impegno) window.removeEventListener("scroll", onScroll, true);
+      document.removeEventListener("keydown", onKeyDown, true);
+      if (impegno) window.removeEventListener("scroll", follow, true);
+      cancelAnimationFrame(frame);
     };
   }, [visible, impegno, place]);
+
+  // The panel closed and left the focus where it was: no focus event comes.
+  useEffect(() => {
+    const closed = wasCurrent.current && !current;
+    wasCurrent.current = current;
+    if (!impegno || !closed) return;
+    const frame = requestAnimationFrame(() => {
+      // Still open: it only passed to another element.
+      if (document.querySelector(".pannello")) return;
+      const target = anchor.current?.firstElementChild;
+      if (
+        target !== document.activeElement ||
+        !target?.matches(":focus-visible")
+      ) {
+        return;
+      }
+      setDismissed(false);
+      setFocus(true);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [current, impegno]);
 
   const onFocus = (event: FocusEvent<HTMLSpanElement>) => {
     // Only the focus that comes from the keyboard (a click does not show it).
     if (!event.target.matches(":focus-visible")) return;
     setDismissed(false);
     setFocus(true);
+  };
+
+  // Opening the element (click, Enter): its whole title is in the panel.
+  const onClick = (event: MouseEvent<HTMLSpanElement>) => {
+    if (!impegno || !(event.target as Element).closest("a, button")) return;
+    window.clearTimeout(timer.current);
+    setHover(false);
+    setFocus(false);
+    setDismissed(true);
   };
 
   const onMouseEnter = () => {
@@ -183,6 +267,7 @@ export function Tooltip({
       onMouseLeave={onMouseLeave}
       onFocus={onFocus}
       onBlur={() => setFocus(false)}
+      onClick={onClick}
     >
       {control}
       {visible

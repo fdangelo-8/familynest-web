@@ -156,4 +156,96 @@ for (const scheme of ["light", "dark"] as const) {
       await cleanup();
     }
   });
+
+  test(`#1200: axe su «altri N», fumetti e «Occupato» affiancato, 200% (${scheme})`, async ({
+    page,
+    baseURL,
+  }) => {
+    test.setTimeout(240_000);
+    const { nest, cleanup } = await buildConflictNest();
+    const balloon = page.getByRole("tooltip");
+    const busy = () =>
+      dayArea(page)
+        .getByTestId("colonna-Laura")
+        .locator(".blocco-orario--neutro")
+        .filter({ hasText: "15:00–16:00" });
+    const noSidewaysScroll = () =>
+      expect
+        .poll(() =>
+          page.evaluate(
+            () =>
+              document.documentElement.scrollWidth -
+              document.documentElement.clientWidth,
+          ),
+        )
+        .toBeLessThanOrEqual(0);
+    const enlarge = () =>
+      page.evaluate(() => {
+        document.documentElement.style.fontSize = "200%";
+      });
+    try {
+      await page.emulateMedia({
+        colorScheme: scheme,
+        reducedMotion: "reduce",
+      });
+      for (const [width, height] of [
+        [1280, 800],
+        [1440, 900],
+      ] as const) {
+        const size = { width, height };
+        await openComputer(page, baseURL, nest, size);
+        await focusByKeyboard(page, CARD_NAME);
+        await expect(balloon).toContainText("alla stessa ora di");
+        await expectNoViolations(page, `corsie con il fumetto ${width}`);
+
+        await openComputer(page, baseURL, nest, { ...size, path: dayPath(10) });
+        await busy().hover();
+        await expect(balloon).toContainText("Occupato");
+        await expectNoViolations(page, `giorno fumetto Occupato ${width}`);
+        // «Occupato» opens nothing: it takes no focus.
+        await expect(busy()).not.toHaveAttribute("tabindex", /.*/);
+        await page.mouse.move(0, 0);
+      }
+
+      // Week at 1280: «altri 2» keeps its name, takes the keyboard focus with
+      // the ring over the edge, and is 44 px at least.
+      await openComputer(page, baseURL, nest, { lens: "io" });
+      const others = await focusByKeyboard(page, "altri 2, alla stessa ora");
+      expect(await others.evaluate(outlineOf)).toBe("solid");
+      const box = (await others.boundingBox())!;
+      expect(box.width).toBeGreaterThanOrEqual(43.5);
+      expect(box.height).toBeGreaterThanOrEqual(43.5);
+      await expectNoViolations(page, "settimana con «altri 2» col fuoco");
+
+      for (const [state, options] of [
+        ["settimana", { lens: "io" as const }],
+        ["corsie", {}],
+      ] as const) {
+        await openComputer(page, baseURL, nest, options);
+        await enlarge();
+        await noSidewaysScroll();
+        await expectNoViolations(page, `${state} 200%`);
+      }
+
+      await openComputer(page, baseURL, nest, { path: dayPath(10) });
+      await enlarge();
+      await busy().hover();
+      await expect(balloon).toContainText("Occupato");
+      await expect
+        .poll(async () => {
+          const b = (await balloon.boundingBox())!;
+          return (
+            b.x >= 0 &&
+            b.y >= 0 &&
+            b.x + b.width <= 1280 &&
+            b.y + b.height <= 800
+          );
+        })
+        .toBe(true);
+      await noSidewaysScroll();
+      await expectNoViolations(page, "giorno 200% con il fumetto");
+    } finally {
+      await cleanup();
+    }
+  });
 }
