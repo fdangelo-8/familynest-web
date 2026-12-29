@@ -218,6 +218,20 @@ function WeekGrid() {
               Riunione di progetto con le famiglie della classe e le maestre
             </span>
           </a>
+          <a
+            className={`${BLOCK} blocco-orario--affiancato blocco-orario--stessa-ora membro-salvia parte-2-1 ${at(16, 1)}`}
+            href="#calendario-computer"
+          >
+            <span className="blocco-orario__ora">16:00</span>
+            <span className="blocco-orario__titolo">Riunione lunga</span>
+          </a>
+          <a
+            className={`blocco-orario__altri col-1 largo-1 blocco-orario__altri--stessa-ora parte-2-2 ${at(16, 1)}`}
+            href="#calendario-computer"
+            aria-label="altri 2, alla stessa ora"
+          >
+            altri 2
+          </a>
         </div>
         <div className="griglia-settimana__colonna is-oggi ore-24 persone-1">
           <a

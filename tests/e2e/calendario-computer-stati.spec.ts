@@ -541,7 +541,10 @@ test.describe("affiancati e viaggi", () => {
         await openComputer(page, baseURL, nest, { lens: "io" });
         const column = grid(page).getByTestId(`colonna-${day(10)}`);
         const blocks = column.locator("a[data-blocco]");
-        const more = column.getByRole("link", { name: /^altri \d$/ });
+        // All four cross: the name of «altri N» says it too (#1200 CA-1).
+        const more = column.getByRole("link", {
+          name: /^altri \d, alla stessa ora$/,
+        });
         await expect(more).toHaveCount(1);
         const shown = await blocks.count();
         expect(shown).toBeGreaterThanOrEqual(1);

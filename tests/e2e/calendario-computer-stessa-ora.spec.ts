@@ -127,6 +127,8 @@ test("#1190 CA-1 … CA-8: il filo rosso su ogni blocco in conflitto, settimana,
     await expect(call).not.toHaveClass(EDGE);
     await expect(call).not.toHaveAccessibleName(/alla stessa ora/);
     await expect(page.locator(".sovrapposti--settimana")).toHaveCount(0);
+    // #1200 CA-5: at 1440 every part is in view, there is no «altri N».
+    await expect(page.locator(".blocco-orario__altri")).toHaveCount(0);
 
     const red = await colorOf(page, "--color-allerta");
     expect(await shadowOf(accountant)).toContain(red);
@@ -245,7 +247,7 @@ const marcoEvent = (
     participants,
   });
 
-test("#1190 CA-2 a 1280 px: «altri N» non ha filo, chi resta in vista e si scontra con un nascosto lo tiene", async ({
+test("#1200 CA-1, CA-2, CA-3 e CA-5 a 1280 px: «altri N» ha il filo solo se nasconde un conflitto", async ({
   page,
   baseURL,
 }) => {
@@ -263,20 +265,49 @@ test("#1190 CA-2 a 1280 px: «altri N» non ha filo, chi resta in vista e si sco
     await marcoEvent(nest, "Chiamata breve", 11, "10:30", "11:00");
     await marcoEvent(nest, "Chiamata due", 11, "10:45", "11:30");
 
+    // Wednesday: three short ones that only touch, crowded at 44 px high.
+    await marcoEvent(nest, "Telefonata breve", 9, "16:50", "17:00");
+    await marcoEvent(nest, "Caffè con Giorgio", 9, "17:00", "17:10");
+    await marcoEvent(nest, "Spesa", 9, "17:10", "17:20");
+
     await openComputer(page, baseURL, nest, { lens: "io", width: 1280 });
     const red = await colorOf(page, "--color-allerta");
+    const MORE_EDGE = /(^| )blocco-orario__altri--stessa-ora( |$)/;
 
     const thursday = grid(page).getByTestId(`colonna-${day(10)}`);
     const call = thursday.locator("a[data-blocco]", { hasText: "Telefonata" });
-    const others = thursday.getByRole("link", { name: "altri 2" });
-    await expect(others).toBeVisible();
+    const others = thursday.locator(".blocco-orario__altri");
+    await expect(others).toHaveAccessibleName("altri 2, alla stessa ora");
+    await expect(others).toHaveText("altri 2");
     await expect(thursday.locator("a[data-blocco]")).toHaveCount(1);
     await expect(call).not.toHaveClass(EDGE);
     expect(await shadowOf(call)).not.toContain(red);
-    await expect(others).not.toHaveClass(EDGE);
-    expect(await shadowOf(others)).not.toContain(red);
-    expect(await ringWidth(others)).toBe(0);
+    await expect(others).toHaveClass(MORE_EDGE);
+    expect(await shadowOf(others)).toContain(red);
     await expect(page.locator(".sovrapposti--settimana")).toHaveCount(0);
+
+    // CA-5: same box with and without the edge, the focus ring is added.
+    const withEdge = (await others.boundingBox())!;
+    await others.evaluate((node) =>
+      node.classList.remove("blocco-orario__altri--stessa-ora"),
+    );
+    const without = (await others.boundingBox())!;
+    await others.evaluate((node) =>
+      node.classList.add("blocco-orario__altri--stessa-ora"),
+    );
+    for (const side of ["x", "y", "width", "height"] as const) {
+      expect(Math.abs(withEdge[side] - without[side])).toBeLessThan(1);
+    }
+    await focusByKeyboard(page, others);
+    expect(await ringWidth(others)).toBeGreaterThanOrEqual(2);
+    expect(await shadowOf(others)).toContain(red);
+
+    const wednesday = grid(page)
+      .getByTestId(`colonna-${day(9)}`)
+      .locator(".blocco-orario__altri");
+    await expect(wednesday).toHaveAccessibleName("altri 2");
+    await expect(wednesday).not.toHaveClass(MORE_EDGE);
+    expect(await shadowOf(wednesday)).not.toContain(red);
 
     const friday = grid(page).getByTestId(`colonna-${day(11)}`);
     const shown = friday.locator("a[data-blocco]", {
@@ -290,8 +321,55 @@ test("#1190 CA-2 a 1280 px: «altri N» non ha filo, chi resta in vista e si sco
       /alla stessa ora di «Chiamata breve»$/,
     );
     expect(await shadowOf(shown)).toContain(red);
-    await expect(rest).not.toHaveClass(EDGE);
-    expect(await shadowOf(rest)).not.toContain(red);
+    await expect(rest).toHaveAccessibleName("altri 2, alla stessa ora");
+    await expect(rest).toHaveClass(MORE_EDGE);
+    expect(await shadowOf(rest)).toContain(red);
+  });
+});
+
+test("#1200 CA-4: nel giorno, a pannello aperto, «altri N» con un conflitto dentro ha il filo", async ({
+  page,
+  baseURL,
+}) => {
+  test.setTimeout(120_000);
+  await withNest(MEMBERS, async (nest) => {
+    await marcoEvent(nest, "Telefonata", 10, "16:50", "17:00");
+    await marcoEvent(nest, "Commercialista", 10, "17:00", "18:30");
+    await marcoEvent(nest, "Porti Tommaso a calcio", 10, "17:40", "19:00", [
+      "Tommaso",
+      "Marco",
+    ]);
+    // The event that opens the panel sits in another column.
+    await marcoEvent(nest, "Corso di inglese", 10, "10:00", "11:00", ["Laura"]);
+
+    await openComputer(page, baseURL, nest, {
+      path: dayPath(10),
+      width: 1280,
+    });
+    const column = dayArea(page).getByTestId("colonna-Marco");
+    const others = column.locator(".blocco-orario__altri");
+    // With the panel closed the column is wide enough for every part.
+    await expect(column.locator("a[data-blocco]")).toHaveCount(3);
+    await expect(others).toHaveCount(0);
+
+    await dayArea(page)
+      .getByTestId("colonna-Laura")
+      // Alone in its column: the name starts with the whole interval.
+      .getByRole("link", { name: /^10:00–11:00 Corso di inglese, / })
+      .click();
+    await expect(page.getByTestId("impegno-pannello")).toBeVisible();
+
+    await expect(others).toHaveAccessibleName("altri 2, alla stessa ora");
+    await expect(others).toHaveText("altri 2");
+    await expect(others).toHaveClass(
+      /(^| )blocco-orario__altri--stessa-ora( |$)/,
+    );
+    const red = await colorOf(page, "--color-allerta");
+    expect(await shadowOf(others)).toContain(red);
+    const call = column.locator("a[data-blocco]", { hasText: "Telefonata" });
+    await expect(column.locator("a[data-blocco]")).toHaveCount(1);
+    await expect(call).not.toHaveClass(EDGE);
+    expect(await shadowOf(call)).not.toContain(red);
   });
 });
 
