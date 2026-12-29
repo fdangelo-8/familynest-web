@@ -8614,6 +8614,9 @@ body {
 }
 .riga-impegno__testo {
   display: grid;
+  /* #1067: an `auto` column is as wide as the longest word, which at 200%
+     text would slide under the avatars; with a zero minimum the word breaks */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-half);
   min-width: var(--space-0);
 }
@@ -8739,6 +8742,9 @@ a.riga-impegno:active {
 }
 .sovrapposti > .sovrapposti__etichetta + .riga-impegno {
   border-top: 0;
+  /* #1067: half of the label hangs inside the contour; with larger text it
+     grows past the padding of the row (no change at 100%) */
+  padding-top: max(var(--space-3), calc(var(--text-tag-line) / 2));
 }
 /* Nel Giorno (A5, #538): il contorno sta nella griglia delle ore, con le
    classi di posizione dei blocchi del gruppo (`da-*`, `per-*`, `col-*`,
