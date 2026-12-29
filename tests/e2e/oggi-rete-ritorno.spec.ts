@@ -1,6 +1,7 @@
 import type { Page, Request, Route } from "@playwright/test";
 import {
   at,
+  busy,
   ev,
   expect,
   h1,
@@ -616,6 +617,8 @@ test("#1167 §2: rete tornata durante la prima lettura, l'errore non compare tra
   await back(page);
   await answered(page, reads, 2, 1);
   expect(await notices()).toMatchObject({ errorPage: false });
+  // The skeleton is still there, not an empty page.
+  await expect(busy(page).first()).toBeVisible();
   await page.clock.runFor(2100);
   await answered(page, reads, 3, 1);
   await expect(counts(page)).toBeVisible();
