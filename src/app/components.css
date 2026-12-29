@@ -10245,7 +10245,8 @@ ol.novita-uscite {
   margin-block-start: var(--space-6);
 }
 
-/* «Suggerisci una funzione»: --space-4 sotto l'ultimo riquadro o l'avviso */.novita-suggerisci {
+/* «Suggerisci una funzione»: --space-4 sotto l'ultimo riquadro o l'avviso */
+.novita-suggerisci {
   margin-block-start: var(--space-4);
 }
 
