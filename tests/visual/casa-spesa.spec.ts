@@ -17,6 +17,7 @@ import {
   NORMAL_DEADLINES,
   installScadenzeFake,
 } from "../fixtures/scadenze-fake";
+import { isPhone } from "../fixtures/spesa";
 import { NORMAL_TODOS, installTodosFake } from "../fixtures/todos-fake";
 import { waitForAnimationsToEnd } from "../fixtures/animations";
 import { hasTestUser } from "../fixtures/visual-login";
@@ -67,6 +68,10 @@ async function open(page: Page, options: FakeOptions, ready = true) {
   await page.goto("/casa/spesa");
   if (ready) {
     await expect(page.getByRole("region", { name: "Spesa" })).toBeVisible({
+      timeout: 20_000,
+    });
+    // The column is also drawn while it loads: wait until it is read.
+    await expect(page.getByTestId("spesa-caricamento")).toHaveCount(0, {
       timeout: 20_000,
     });
   }
@@ -128,8 +133,9 @@ const field = (page: Page) =>
 
 /** Opens the field on the phone (the computer shows it already). */
 async function showField(page: Page) {
-  const plus = page.getByTestId("spesa-piu");
-  if ((await plus.count()) > 0 && (await plus.isVisible())) await plus.click();
+  // Decided by the width, not by looking for the «+»: the server draws the
+  // phone shape, and on the computer the «+» leaves at hydration (#1085).
+  if (isPhone(page)) await page.getByTestId("spesa-piu").click();
   await expect(field(page)).toBeVisible();
 }
 
@@ -162,9 +168,13 @@ async function expectLoading(page: Page) {
   ).toBeVisible();
   // The page's own loading state (the route frame shows a similar one first):
   // shoot this one, with the title and the rows drawn as skeletons.
-  await expect(page.getByTestId("spesa-caricamento")).toBeVisible();
   await expect(
-    page.locator('[aria-busy="true"][aria-live="polite"]'),
+    page.getByTestId("spesa-caricamento").filter({ visible: true }),
+  ).toBeVisible();
+  await expect(
+    page.locator('[aria-busy="true"][aria-live="polite"]').filter({
+      visible: true,
+    }),
   ).toContainText("Caricamento in corso");
 }
 
@@ -186,16 +196,21 @@ async function goOfflineAndTake(page: Page, context: BrowserContext) {
   const bread: Locator = page.getByRole("checkbox", { name: "Preso: Pane" });
   // The list must be on screen before the connection goes
   await expect(bread).toBeVisible();
+  // The clock stops: the taken row stays where it is, checked, and does not
+  // leave for «Prese» after its short wait. So the references show it; with a
+  // running clock the shot came before or after the move (#1085).
+  await freeze(page);
   await context.setOffline(true);
   await bread.click();
   await expect(
     page.getByRole("status").filter({ hasText: "Sei senza rete." }),
   ).toBeVisible();
-  // The page clock runs on its own here (installed, not paused): the row
-  // leaves for «Prese» after its short wait, with no need to advance it.
   await expect(
     page.getByRole("checkbox", { name: "Rimetti in lista: Pane" }),
   ).toBeVisible();
+  // This line comes a moment after the check and makes the row 9 px taller:
+  // the height of the shot is measured only once it is there.
+  await expect(page.getByText("in attesa di connessione")).toBeVisible();
 }
 
 // --- light ------------------------------------------------------------------

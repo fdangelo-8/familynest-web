@@ -17,6 +17,7 @@ import {
   needsUsers,
   openProfile,
   romeToday,
+  rowOf,
   savedDigestTime,
   withMemberNest,
   withRita,
@@ -256,7 +257,10 @@ test.describe("file «I tuoi dati»", () => {
       page.on("download", () => {
         downloads += 1;
       });
-      await page.getByText("Esporta i miei dati", { exact: true }).click();
+      // Visible only: the hidden streaming copy, as in `downloadData`.
+      await rowOf(page, "Esporta i miei dati")
+        .filter({ visible: true })
+        .click();
       await expect(alertWith(page, DATA_SERVER_ERROR)).toHaveText(
         DATA_SERVER_ERROR,
       );
@@ -277,7 +281,9 @@ test.describe("file «I tuoi dati»", () => {
       page.on("download", () => {
         downloads += 1;
       });
-      await page.getByText("Esporta i miei dati", { exact: true }).click();
+      await rowOf(page, "Esporta i miei dati")
+        .filter({ visible: true })
+        .click();
       await expect(alertWith(page, DATA_NETWORK_ERROR)).toHaveText(
         DATA_NETWORK_ERROR,
       );

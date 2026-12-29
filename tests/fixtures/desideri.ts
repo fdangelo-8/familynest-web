@@ -641,30 +641,52 @@ const TINY_JPEG = Buffer.from(
   "base64",
 );
 
-let shopServer: Promise<void> | null = null;
-/** Paths asked to the test shop by this worker (empty if another one serves). */
+let shopServer: Promise<boolean> | null = null;
+/**
+ * Paths asked to the test shop by ANY test, if this worker is the one that
+ * serves it (empty otherwise): for messages only. To count the requests of one
+ * test use `shopHitsOf`.
+ */
 export const shopHits: string[] = [];
+const HITS_PATH = "/__hits";
 
 /**
  * Serves `/diario` and `/vuota` on the port of the test origin. The port is
- * fixed (the app reads it from the environment) and the tests of the two
- * viewports run in parallel workers, so the server is started once per worker,
- * never closed (it ends with the worker) and an already used port means that
- * another worker already serves the same pages. Returns a handle whose
- * `close` does nothing, so callers keep their try/finally.
+ * fixed (the app reads it from the environment) and the tests run in parallel
+ * workers, so one worker serves all of them; it is never closed (it ends with
+ * the worker). An already used port means that another worker serves the same
+ * pages: the next call tries again, in case that worker has ended. Returns a
+ * handle whose `close` does nothing, so callers keep their try/finally.
  */
 export async function startShop(): Promise<{ close: () => void }> {
   shopServer ??= listenShop();
-  await shopServer;
+  if (!(await shopServer)) shopServer = null;
   return { close: () => {} };
 }
 
-async function listenShop(): Promise<void> {
+/**
+ * The requests of the shop whose path carries `token` (a link like
+ * `/diario?t=<token>`), read from the worker that serves it: the requests of
+ * the tests running beside do not count (#1085).
+ */
+export async function shopHitsOf(token: string): Promise<string[]> {
+  const response = await fetch(`${SHOP_ORIGIN}${HITS_PATH}`);
+  const all = (await response.json()) as string[];
+  return all.filter((hit) => hit.includes(token));
+}
+
+/** True if this worker now serves the shop. */
+async function listenShop(): Promise<boolean> {
   if (!SHOP_ORIGIN) throw new Error("Origine di prova non impostata");
   const port = Number(new URL(SHOP_ORIGIN).port);
   const server = createServer((request, response) => {
+    if (request.url === HITS_PATH) {
+      response.writeHead(200, { "content-type": "application/json" });
+      response.end(JSON.stringify(shopHits));
+      return;
+    }
     shopHits.push(`${request.url} ${request.headers.accept ?? ""}`);
-    if (request.url === "/diario") {
+    if (request.url?.split("?")[0] === "/diario") {
       response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
       response.end(
         `<!doctype html><html><head><title>Diario</title>
@@ -685,12 +707,12 @@ async function listenShop(): Promise<void> {
     response.writeHead(404, { "content-type": "text/plain" });
     response.end("no");
   });
-  await new Promise<void>((resolve, reject) => {
+  return new Promise<boolean>((resolve, reject) => {
     server.once("error", (error: NodeJS.ErrnoException) => {
-      if (error.code === "EADDRINUSE") resolve();
+      if (error.code === "EADDRINUSE") resolve(false);
       else reject(error);
     });
-    server.listen(port, "127.0.0.1", resolve);
+    server.listen(port, "127.0.0.1", () => resolve(true));
   });
 }
 
