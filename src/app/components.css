@@ -3511,9 +3511,10 @@ button.riga-lista {
 
 .avviso {
   display: grid;
-  grid-template-columns: var(--size-icona-m) minmax(0, 1fr) auto; /* #313 */
+  /* #1082: icon and sentence; the action is a link inside the sentence */
+  grid-template-columns: var(--size-icona-m) minmax(0, 1fr); /* #313 */
   gap: var(--space-3);
-  align-items: center;
+  align-items: start; /* the icon sits on the first line */
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-l);
   background: var(--color-superficie);
@@ -3538,9 +3539,6 @@ button.riga-lista {
 }
 .avviso__testo b {
   font-weight: var(--weight-forte);
-}
-.avviso--senza-azione {
-  grid-template-columns: var(--size-icona-m) minmax(0, 1fr); /* #313 */
 }
 
 .errore-pagina {
@@ -7186,25 +7184,6 @@ body {
   container: avviso / inline-size;
 }
 
-/* Avviso: l'azione scende sotto il testo, nella colonna del testo. Testo e
-   azione prendono le colonne 2 e 3 (2 / -1): la terza resta vuota e larga 0,
-   quindi il testo non perde lo spazio della distanza. */
-@container avviso (width < 18rem) {
-  .avviso__testo,
-  .avviso__testo ~ * {
-    grid-column: 2 / -1;
-  }
-  .avviso__testo ~ * {
-    justify-self: start;
-  }
-  .avviso > .icona {
-    align-self: start;
-    margin-block-start: calc(
-      (var(--text-piccolo-line) - var(--size-icona-m)) / 2
-    );
-  }
-}
-
 /* =========================================================
    COMPONENTI 2.0 DI BASE (F4a, #503)
    Regole dopo tutte le altre, sulle stesse classi: a parità di
@@ -7375,13 +7354,31 @@ body {
   border-radius: var(--radius-m);
   background: var(--color-carta-2);
   box-shadow: none;
+  /* 14 above and below: one line is 48 high, two are 68 (cb1-07, cb1-42, #1082) */
+  padding: calc(var(--space-3) + var(--space-half)) var(--space-4);
   /* Testo 14/20 come nelle tavole (cb1-07, cb1-09, cc1-46, ap1-26) (#1033) */
   font-size: var(--text-piccolo-size);
   line-height: var(--text-piccolo-line);
 }
-.avviso .btn-link {
-  font-size: var(--text-piccolo-size);
-  line-height: var(--text-piccolo-line);
+/* The action is a link at the end of the sentence, in the text flow: it moves
+   whole to the next line when it does not fit (cb1-07, cb1-42, #1082). The
+   44 px touch area stays on the ::before of `.btn-link`. */
+.avviso__testo form {
+  display: inline;
+}
+.avviso__testo .btn-link {
+  display: inline-block;
+  min-height: var(--space-0);
+  padding: var(--space-0);
+  font: inherit;
+  font-weight: var(--weight-forte);
+  color: inherit;
+  text-align: inherit;
+}
+/* «Riprova» in progress: the spinner stays in line before the word */
+.avviso__testo .btn-link .spinner {
+  margin-inline-end: var(--space-2);
+  vertical-align: middle;
 }
 .avviso--errore,
 .avviso--offline {
@@ -8437,6 +8434,10 @@ body {
 .settimana .avviso > .icona {
   width: var(--size-icona-l);
   height: var(--size-icona-l);
+  /* centred on the first line (#1082) */
+  margin-block-start: calc(
+    (var(--text-piccolo-line) - var(--size-icona-l)) / 2
+  );
 }
 /* Settimana senza impegni (cb1-06): icona nuda, titolo e frase */
 .settimana__vuoto {
@@ -9289,6 +9290,10 @@ a.blocco-orario.blocco-orario--giorno:active {
 .giorno .avviso > .icona {
   width: var(--size-icona-l);
   height: var(--size-icona-l);
+  /* centred on the first line (#1082) */
+  margin-block-start: calc(
+    (var(--text-piccolo-line) - var(--size-icona-l)) / 2
+  );
 }
 /* Meta della data: «oggi», «domani», «ieri», attenuata */
 .giorno__meta {
@@ -10240,23 +10245,14 @@ ol.novita-uscite {
   margin-block-start: var(--space-6);
 }
 
-/* «Suggerisci una funzione»: --space-4 sotto l'ultimo riquadro o l'avviso */
-.novita-suggerisci {
+/* «Suggerisci una funzione»: --space-4 sotto l'ultimo riquadro o l'avviso */.novita-suggerisci {
   margin-block-start: var(--space-4);
 }
 
-/* Avviso senza rete: --space-6 sotto l'h1 (§4.1), «Riprova» dentro il testo,
-   nel colore del testo e sottolineato; l'avviso scorre con la pagina */
+/* Avviso senza rete: --space-6 sotto l'h1 (§4.1); l'avviso scorre con la
+   pagina */
 .novita-avviso {
   margin-block-start: var(--space-6);
-}
-.novita-avviso .avviso__testo .btn-link {
-  display: inline;
-  min-height: var(--space-0);
-  padding: var(--space-0);
-  font: inherit;
-  font-weight: var(--weight-forte);
-  color: inherit;
 }
 
 /* Scheletro (§4): mese 30%, riquadro con tre barre e il pulsante */
@@ -12228,14 +12224,6 @@ a.conti__conto:active {
   min-width: 0;
 }
 
-/* «Riprova» nell'avviso: sulla riga della frase, dopo il testo (og1-13).
-   L'area di tocco è quella che il link ha già nel suo ::before. */
-.oggi-pagina__riprova.oggi-pagina__riprova {
-  display: inline;
-  min-height: 0;
-  padding: 0;
-}
-
 /* Il sole sopra il titolo della giornata libera (og1-11) */
 .oggi-pagina__vuoto-icona {
   margin-bottom: var(--space-2);
@@ -13356,10 +13344,6 @@ a.conti__conto:active {
 }
 .oggi-pagina__avviso > .avviso.avviso--offline .avviso__testo b {
   font-weight: var(--weight-normale);
-}
-.oggi-pagina__avviso > .avviso.avviso--offline .oggi-pagina__riprova {
-  font-size: inherit;
-  line-height: inherit;
 }
 .oggi-pagina__avviso > .avviso.avviso--bordato > .icona {
   color: var(--color-inchiostro);
@@ -18802,21 +18786,6 @@ a.corsie__scheda[aria-current="true"] {
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
   margin-top: var(--space-6);
-}
-/* «Da ricollegare»: «Collega di nuovo» under the text, in its column, at every
-   width (cb1-42) */
-.collegati__riconnetti > .avviso__testo,
-.collegati__riconnetti > .avviso__testo ~ * {
-  grid-column: 2 / -1;
-}
-.collegati__riconnetti > .avviso__testo ~ * {
-  justify-self: start;
-}
-.collegati__riconnetti > .icona {
-  align-self: start;
-  margin-block-start: calc(
-    (var(--text-piccolo-line) - var(--size-icona-m)) / 2
-  );
 }
 /* One line between two rows: the lists of this page already have the border */
 .collegati .lista--flush > .riga-lista + .riga-lista {

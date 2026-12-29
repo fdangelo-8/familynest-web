@@ -804,7 +804,12 @@ test.describe("CA-11: stessi stili del mockup", () => {
     approved?: Record<string, string>;
   };
   // #1033: the notices have the text of the boards of Fable, 14/20.
-  const NOTICE_TEXT = { "font-size": "14px", "line-height": "20px" };
+  // #1082: and their padding, 14 above and below (cb1-07, cb1-42).
+  const NOTICE_TEXT = {
+    "font-size": "14px",
+    "line-height": "20px",
+    padding: "14px 16px",
+  };
   const STATIC_SECTIONS: Spec[] = [
     // Height follows the wrapping of the sample text (line-height is checked).
     { id: "t-display", selector: ".t-display", skip: ["height"] },
@@ -1058,6 +1063,59 @@ test.describe("CA-11: stessi stili del mockup", () => {
     page,
   }) => {
     await compare(page, 390, STATIC_SECTIONS, async () => {});
+  });
+
+  // Approved difference from the mockup (#1082, decision of the designer of
+  // 27/12, boards cb1-07, cb1-42 and tavola-p5-k3): the mockup has a third
+  // column for the action and centres the icon; the app has two columns, the
+  // icon on the first line and the action as a link at the end of the sentence.
+  test("CA-11 (#1082): forma dell'avviso, differenze approvate", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(BASE_PATH);
+    for (const id of ["avviso-errore", "avviso-ok"]) {
+      const alert = page.getByTestId(id);
+      await alert.evaluate((el) => el.scrollIntoView({ block: "center" }));
+      const shape = await alert.evaluate((el) => {
+        const icon = el.querySelector(":scope > .icona")!;
+        const text = el.querySelector(":scope > .avviso__testo")!;
+        const link = text.querySelector<HTMLElement>(".btn-link")!;
+        const style = getComputedStyle(link);
+        const box = link.getBoundingClientRect();
+        const hit = (offset: number) =>
+          link.contains(
+            document.elementFromPoint(
+              box.x + box.width / 2,
+              box.y + box.height / 2 + offset,
+            ),
+          );
+        return {
+          columns: getComputedStyle(el).gridTemplateColumns.split(" ").length,
+          children: el.children.length,
+          iconOffset:
+            icon.getBoundingClientRect().top - text.getBoundingClientRect().top,
+          display: style.display,
+          padding: style.padding,
+          font: `${style.fontSize}/${style.lineHeight} ${style.fontWeight}`,
+          sameColor: style.color === getComputedStyle(text).color,
+          // 44 px of touch area around a 20 px line
+          hitAbove: hit(-21),
+          hitBelow: hit(21),
+        };
+      });
+      expect(shape, id).toEqual({
+        columns: 2,
+        children: 2,
+        iconOffset: 0,
+        display: "inline-block",
+        padding: "0px",
+        font: "14px/20px 600",
+        sameColor: true,
+        hitAbove: true,
+        hitBelow: true,
+      });
+    }
   });
 
   test("foglio aperto: stessi stili del mockup a 390 px", async ({ page }) => {
