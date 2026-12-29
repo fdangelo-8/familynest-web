@@ -321,7 +321,8 @@ function fullKey(eventId: string, startsAt: string): string {
   return `${eventId}|${ms(startsAt)}`;
 }
 
-function maskedKey(
+/** Key of a masked row in the set of `overlapKeysOf`. */
+export function maskedKey(
   authorId: string | null,
   event: { startsAt: string; endsAt: string },
 ): string {
