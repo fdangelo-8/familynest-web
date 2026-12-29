@@ -117,6 +117,8 @@ export type EventRow = {
   startMs: number;
   endMs: number;
   overlapped: boolean;
+  /** Ids of the people of the row («c'entra») that the filter shows */
+  people: readonly string[];
 };
 
 export type TogetherRow = {
@@ -131,7 +133,7 @@ export type TogetherRow = {
 
 export type NowRow = { kind: "adesso"; key: string; time: string };
 
-/** Rows of one day that overlap and touch each other, in one red contour. */
+/** Rows of one day in conflict, directly or in a chain, in one red contour. */
 export type OverlapGroup = {
   kind: "sovrapposti";
   key: string;
@@ -214,6 +216,12 @@ function buildRow(input: {
   const startMs = new Date(event.startsAt).getTime();
   const endMs = new Date(event.endsAt).getTime();
   const past = endMs <= nowMs;
+  const people = members
+    .map((member) => member.id)
+    .filter(
+      (id) =>
+        (chosen.length === 0 || chosen.includes(id)) && involves(event, id),
+    );
 
   if (event.masked) {
     const author = members.find((member) => member.id === event.authorMemberId);
@@ -238,6 +246,7 @@ function buildRow(input: {
       startMs: startInDay(event, day).getTime(),
       endMs,
       overlapped: overlapKeys.has(maskedKey(event.authorMemberId, event)),
+      people,
     };
   }
 
@@ -298,6 +307,7 @@ function buildRow(input: {
       : startInDay(event, day).getTime(),
     endMs,
     overlapped: overlapKeys.has(fullKey(full.id, full.startsAt)),
+    people,
   };
 }
 
@@ -339,43 +349,48 @@ export function overlapKeysOf(
   return keys;
 }
 
+/** Same person in two places: times that cross and a shown person in common. */
+function inConflict(a: EventRow, b: EventRow): boolean {
+  return (
+    a.startMs < b.endMs &&
+    b.startMs < a.endMs &&
+    a.people.some((id) => b.people.includes(id))
+  );
+}
+
 /**
- * Puts the overlapped rows that touch each other in time and follow each
- * other in the list in one group. A row that is not overlapped in between
- * splits the group in two.
+ * Puts the rows in conflict, directly or in a chain, in one group that sits
+ * where its first row is. A group has at least two rows; any other row stays
+ * out of it and does not split it, even if its time falls in between.
  */
 export function groupOverlaps(rows: readonly DayItem[]): DayItem[] {
-  const result: DayItem[] = [];
-  // One open group at a time; a function call does not narrow it, so the
-  // state sits in an object.
-  const open: { rows: EventRow[]; end: number } = { rows: [], end: 0 };
-  const close = () => {
-    if (open.rows.length > 0) {
-      result.push({
-        kind: "sovrapposti",
-        key: `sovrapposti-${open.rows[0]?.key ?? ""}`,
-        rows: open.rows,
-      });
-    }
-    open.rows = [];
-  };
-  for (const item of rows) {
-    if (item.kind === "event" && item.overlapped && !item.allDay) {
-      if (open.rows.length > 0 && item.startMs < open.end) {
-        open.rows.push(item);
-        open.end = Math.max(open.end, item.endMs);
-      } else {
-        close();
-        open.rows = [item];
-        open.end = item.endMs;
-      }
-    } else {
-      close();
-      result.push(item);
-    }
+  const candidates = rows.filter(
+    (item): item is EventRow =>
+      item.kind === "event" && item.overlapped && !item.allDay,
+  );
+  let groups: EventRow[][] = [];
+  for (const row of candidates) {
+    const linked = groups.filter((group) =>
+      group.some((other) => inConflict(row, other)),
+    );
+    const merged = [...linked.flat(), row];
+    groups = [...groups.filter((group) => !linked.includes(group)), merged];
   }
-  close();
-  return result;
+  const groupOf = new Map<DayItem, EventRow[]>();
+  for (const group of groups) {
+    if (group.length < 2) continue;
+    // Merged chains go back to the order of the list.
+    group.sort((a, b) => candidates.indexOf(a) - candidates.indexOf(b));
+    for (const row of group) groupOf.set(row, group);
+  }
+  return rows.flatMap((item): DayItem[] => {
+    const group = groupOf.get(item);
+    if (!group) return [item];
+    if (group[0] !== item) return [];
+    return [
+      { kind: "sovrapposti", key: `sovrapposti-${item.key}`, rows: group },
+    ];
+  });
 }
 
 /* ---------- Days ---------- */

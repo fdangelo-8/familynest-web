@@ -1294,6 +1294,148 @@ test.describe("privacy: solo i campi mostrati", () => {
   });
 });
 
+/**
+ * The Nest of the drawing `ap1-24` (#1188): Thursday 17 has its five rows,
+ * Thursday 24 the same ones plus two rows of Sofia that cross each other.
+ */
+const DRAWN_EVENTS: EventSpec[] = [17, 24].flatMap((n): EventSpec[] => [
+  {
+    title: "Scuola",
+    day: day(n),
+    from: "8:10",
+    to: "12:30",
+    participants: ["Sofia", "Tommaso"],
+    escort: "Marco",
+  },
+  {
+    title: "Commercialista",
+    day: day(n),
+    from: "17:00",
+    to: "18:30",
+    participants: ["Marco"],
+  },
+  {
+    title: "Toelettatura di Biscotto",
+    day: day(n),
+    from: "17:30",
+    to: "18:30",
+    participants: ["Biscotto"],
+    escort: "Laura",
+  },
+  {
+    title: "Porti Tommaso a calcio",
+    day: day(n),
+    from: "17:40",
+    to: "19:00",
+    participants: ["Tommaso"],
+    escort: "Marco",
+  },
+]);
+
+const SOFIA_EVENTS: EventSpec[] = [
+  {
+    title: "Danza Sofia",
+    day: day(24),
+    from: "17:15",
+    to: "17:50",
+    participants: ["Sofia"],
+  },
+  {
+    title: "Musica Sofia",
+    day: day(24),
+    from: "17:20",
+    to: "17:45",
+    participants: ["Sofia"],
+  },
+];
+
+const drawnTest = test.extend<object, { drawn: CasaNest }>({
+  drawn: [
+    async ({}, provide) => {
+      if (!throwawayConfigured()) {
+        await provide(null as unknown as CasaNest);
+        return;
+      }
+      const { nest, cleanup } = await buildNest(
+        "Casa Tavola",
+        MEMBERS.filter((member) => member.name !== "Miele"),
+      );
+      try {
+        for (const spec of [...DRAWN_EVENTS, ...SOFIA_EVENTS]) {
+          await createEvent(nest, "Marco", spec);
+        }
+        await provide(nest);
+      } finally {
+        await cleanup();
+      }
+    },
+    { scope: "worker", timeout: 240_000 },
+  ],
+});
+
+const contours = (page: Page) => daySection(page).getByTestId("sovrapposti");
+const titlesIn = (target: Locator) => target.locator(".riga-impegno__titolo");
+const DRAWN_PAIR = ["Commercialista", "Porti Tommaso a calcio"];
+
+test.describe("contorno «Alla stessa ora» (ap1-24)", () => {
+  drawnTest(
+    "CA-a, CA-b: un solo contorno e le altre righe dopo",
+    async ({ page, baseURL, drawn }) => {
+      await openMonth(page, baseURL, drawn);
+      await dayCell(page, 17).click();
+      await expect(dayHeading(page)).toHaveText("Giovedì 17");
+      await expect(contours(page)).toHaveCount(1);
+      await expect(contours(page)).toContainText("Alla stessa ora");
+      await expect(titlesIn(contours(page))).toHaveText(DRAWN_PAIR);
+      await expect(titlesIn(daySection(page))).toHaveText([
+        ...DRAWN_PAIR,
+        "Scuola",
+        "Toelettatura di Biscotto",
+        "Liberi insieme",
+      ]);
+    },
+  );
+
+  drawnTest(
+    "CA-c: il contorno segue la persona del filtro",
+    async ({ page, baseURL, drawn }) => {
+      await openMonth(page, baseURL, drawn);
+      await dayCell(page, 17).click();
+      await expect(dayHeading(page)).toHaveText("Giovedì 17");
+      await filterTo(page, ["Marco"]);
+      await expect(contours(page)).toHaveCount(1);
+      await expect(titlesIn(contours(page))).toHaveText(DRAWN_PAIR);
+      // «Marco» off: the filter is «Tutti» again, then only one other person.
+      await person(page, "Marco").click();
+      const alone: [string, string[]][] = [
+        ["Laura", ["Toelettatura di Biscotto", "Liberi insieme"]],
+        ["Tommaso", ["Scuola", "Porti Tommaso a calcio"]],
+      ];
+      for (const [who, titles] of alone) {
+        await filterTo(page, [who]);
+        await expect(titlesIn(daySection(page))).toHaveText(titles);
+        await expect(contours(page)).toHaveCount(0);
+        await person(page, who).click();
+      }
+    },
+  );
+
+  drawnTest(
+    "CA-d: persone diverse con orari che si incrociano, due contorni",
+    async ({ page, baseURL, drawn }) => {
+      await openMonth(page, baseURL, drawn);
+      await dayCell(page, 24).click();
+      await expect(dayHeading(page)).toHaveText("Giovedì 24");
+      await expect(contours(page)).toHaveCount(2);
+      await expect(titlesIn(contours(page).nth(0))).toHaveText(DRAWN_PAIR);
+      await expect(titlesIn(contours(page).nth(1))).toHaveText([
+        "Danza Sofia",
+        "Musica Sofia",
+      ]);
+    },
+  );
+});
+
 test.describe("isolamento tra Nest", () => {
   test("CA-30: Paolo del Nest B non vede nulla del Nest A", async ({
     page,

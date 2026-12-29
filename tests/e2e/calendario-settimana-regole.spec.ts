@@ -423,6 +423,43 @@ test.describe("elenco", () => {
     ).toHaveLength(0);
   });
 
+  test("§4: il contorno sta al posto della sua prima riga, anche a catena", () => {
+    const rows = [
+      full("a", 10, "09:00", "10:00", "Prima", ["marco"]),
+      full("x", 10, "09:15", "09:45", "In mezzo", ["biscotto"]),
+      full("b", 10, "09:30", "11:00", "Seconda", ["marco"]),
+      full("c", 10, "10:30", "12:00", "Terza", ["marco"]),
+    ];
+    const overlaps = rows
+      .filter((row) => row.id !== "x")
+      .map((row) => ({
+        memberId: "marco",
+        day: "2027-06-10",
+        eventId: row.id,
+        startsAt: row.startsAt,
+        endsAt: row.endsAt,
+        masked: false,
+      }));
+    const model = buildWeek({
+      weekKey: WEEK,
+      events: keyEvents(rows),
+      overlaps,
+      members: people,
+      meId: "marco",
+      chosen: [],
+      todayKey: TODAY,
+      nowMs: NOW,
+    });
+    const shape = model.days[3]!.items.flatMap((item) =>
+      item.kind === "sovrapposti"
+        ? [`[${item.rows.map((row) => row.title).join(", ")}]`]
+        : item.kind === "event"
+          ? [item.title]
+          : [],
+    );
+    expect(shape).toEqual(["[Prima, Seconda, Terza]", "In mezzo"]);
+  });
+
   test("§7: la disposizione si sceglie in una sola funzione", () => {
     // Computer (A4c #671): the lens decides, whatever the choice.
     expect(weekArrangement({ wide: true, lens: "io", choice: "corsie" })).toBe(

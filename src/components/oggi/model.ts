@@ -156,6 +156,8 @@ function buildEventRow(input: {
       startMs: startInDay(event, day).getTime(),
       endMs,
       overlapped: false,
+      // Oggi draws no contour: the people serve only the grouping.
+      people: [],
     };
   }
 
@@ -218,6 +220,7 @@ function buildEventRow(input: {
       : startInDay(event, day).getTime(),
     endMs,
     overlapped: false,
+    people: [],
   };
 }
 
