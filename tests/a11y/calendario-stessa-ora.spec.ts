@@ -1,6 +1,7 @@
 import { expect, test as base, type Locator } from "@playwright/test";
 import { waitForAnimationsToEnd } from "../fixtures/animations";
-import type { CasaNest } from "../fixtures/casa";
+import { createEvent } from "../fixtures/calendario";
+import { buildNest, type CasaNest } from "../fixtures/casa";
 import { axeProblems, noDuplicateIds } from "../fixtures/giorno";
 import {
   throwawayConfigured,
@@ -161,3 +162,99 @@ for (const view of ["mese", "settimana"] as const) {
     expect(overflow).toBeLessThanOrEqual(0);
   });
 }
+
+/**
+ * The bike Thursday of #1194: «Ritiro della bici» has no people, Marco wrote it
+ * and Laura takes it, so it belongs to her contour only.
+ */
+const BIKE_ROWS = [
+  { title: "Riunione", from: "17:00", to: "18:00", participants: ["Marco"] },
+  {
+    title: "Ritiro della bici",
+    from: "17:10",
+    to: "17:50",
+    participants: [],
+    escort: "Laura",
+  },
+  { title: "Yoga", from: "17:20", to: "18:00", participants: ["Laura"] },
+  {
+    title: "Chiamata col dentista",
+    from: "17:30",
+    to: "18:30",
+    participants: ["Marco"],
+  },
+];
+const BIKE_PAIRS = [
+  ["Riunione", "Chiamata col dentista"],
+  ["Ritiro della bici", "Yoga"],
+];
+
+base(
+  "#1194: due contorni, ognuno con il suo nome, chiaro e scuro",
+  async ({ page, baseURL }, testInfo) => {
+    base.skip(!throwawayConfigured(), throwawaySkipReason);
+    base.skip(
+      (page.viewportSize()?.width ?? 0) >= 900,
+      "il controllo è sulla forma del telefono",
+    );
+    base.setTimeout(180_000);
+    const { nest, cleanup } = await buildNest("Casa Bici", [
+      { name: "Marco", kind: "adult", color: "pomodoro", account: true },
+      { name: "Laura", kind: "adult", color: "glicine", account: true },
+    ]);
+    try {
+      for (const row of BIKE_ROWS) {
+        await createEvent(nest, "Marco", { ...row, day: "2026-11-19" });
+      }
+      await openDrawn(page, baseURL, nest, MONTH_PATH, { pause: false });
+      for (const view of ["mese", "settimana"] as const) {
+        for (const scheme of ["light", "dark"] as const) {
+          await page.emulateMedia({
+            colorScheme: scheme,
+            reducedMotion: "reduce",
+          });
+          await page.goto(view === "mese" ? MONTH_PATH : WEEK_PATH);
+          if (view === "mese") await chooseDay(page, 19);
+          const contours = page.getByTestId("sovrapposti");
+          await expect(contours).toHaveCount(2);
+          for (const [index, pair] of BIKE_PAIRS.entries()) {
+            const contour = contours.nth(index);
+            await expect(contour).toHaveRole("group");
+            await expect(contour).toHaveAccessibleName(
+              `Alla stessa ora: ${pair.join(" e ")}`,
+            );
+            await expect(contour.locator(".riga-impegno__titolo")).toHaveText(
+              pair,
+            );
+          }
+          await waitForAnimationsToEnd(page);
+          expect(await axeProblems(page)).toEqual([]);
+          expect(await noDuplicateIds(page)).toEqual([]);
+
+          // Keyboard: the four rows are read in order, contour after contour.
+          const rows = contours.getByRole("link");
+          await expect(rows).toHaveCount(4);
+          await rows.first().focus();
+          for (let i = 1; i < 4; i += 1) {
+            await page.keyboard.press("Tab");
+            await expect(rows.nth(i)).toBeFocused();
+          }
+          for (const row of await rows.all()) {
+            const box = await row.boundingBox();
+            expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+          }
+          // Not a reference: kept in the report, to be looked at.
+          await rows.last().blur();
+          const size = page.viewportSize()!;
+          await page.setViewportSize({ width: size.width, height: 1600 });
+          await page.screenshot({
+            path: testInfo.outputPath(`bici-${view}-${scheme}.png`),
+          });
+          await page.setViewportSize(size);
+        }
+      }
+    } finally {
+      await cleanup();
+    }
+  },
+);
