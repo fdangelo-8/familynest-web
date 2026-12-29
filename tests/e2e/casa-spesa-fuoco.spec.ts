@@ -1,7 +1,10 @@
-import { expect } from "@playwright/test";
+import { expect, type Page, type Route } from "@playwright/test";
+import { confirmOf, sheet } from "../fixtures/aggiungi-casa";
 import { signInAs } from "../fixtures/auth";
 import {
   addShopping,
+  isPhone,
+  spesaTitle,
   test,
   waitSpesaReady,
   watchRealtime,
@@ -53,5 +56,152 @@ test.describe("rilettura in sottofondo e fuoco (#1166)", () => {
       page.getByRole("checkbox", { name: "Preso: Uova" }),
     ).toBeVisible({ timeout: 20_000 });
     await expect(chosen).toBeFocused();
+  });
+});
+
+// Casa · Spesa (#1175): the focus placed after an action stays where it is,
+// however late the list is read.
+
+/**
+ * Takes control of the readings of the list (not the other requests on the
+ * same table). From `hold()` on they wait for `release()`.
+ */
+async function controlListReads(page: Page) {
+  let holding = false;
+  const held: Route[] = [];
+  await page.route(
+    /\/rest\/v1\/shopping_items\?.*added_by_member_id/,
+    async (route) => {
+      if (holding && route.request().method() === "GET") held.push(route);
+      else await route.continue();
+    },
+  );
+  return {
+    held,
+    hold: () => {
+      holding = true;
+    },
+    release: async () => {
+      holding = false;
+      for (const route of held.splice(0)) await route.continue();
+    },
+  };
+}
+
+/** Opens «Latte», the only thing, and asks to delete it (up to the confirm). */
+async function askToDeleteLatte(page: Page) {
+  await page
+    .getByRole("button", { name: "Modifica: Latte", exact: true })
+    .click();
+  await sheet(page, "edit").button("Elimina dalla spesa").click();
+  return confirmOf(page, "Latte").getByRole("button", {
+    name: "Elimina dalla spesa",
+    exact: true,
+  });
+}
+
+test.describe("fuoco dopo l'eliminazione e dopo una spunta (#1175)", () => {
+  test("computer: eliminata l'ultima cosa con la rilettura oltre i 3 secondi, il fuoco resta sul titolo", async ({
+    page,
+    baseURL,
+  }) => {
+    test.skip(isPhone(page), "solo computer");
+    await addShopping("A", ["Latte"]);
+    await signInAs(page.context(), baseURL as string, "A");
+    const reads = await controlListReads(page);
+    const listens = watchRealtime(page);
+    await page.goto("/casa/spesa");
+    await waitSpesaReady(page);
+    await expect.poll(listens, { timeout: 20_000 }).toBe(true);
+
+    const confirm = await askToDeleteLatte(page);
+    reads.hold();
+    await confirm.click();
+
+    // The page gives up waiting for the list and places the focus.
+    await expect(spesaTitle(page)).toBeFocused({ timeout: 15_000 });
+    await reads.release();
+    await expect(page.getByTestId("spesa-vuoto")).toBeVisible();
+    await expect(spesaTitle(page)).toBeFocused();
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+  });
+
+  test("computer: eliminata l'ultima cosa con una lettura vecchia in corso, il fuoco resta sul titolo", async ({
+    page,
+    baseURL,
+  }) => {
+    test.skip(isPhone(page), "solo computer");
+    await addShopping("A", ["Latte"]);
+    await signInAs(page.context(), baseURL as string, "A");
+    const reads = await controlListReads(page);
+    const listens = watchRealtime(page);
+    await page.goto("/casa/spesa");
+    await waitSpesaReady(page);
+    await expect.poll(listens, { timeout: 20_000 }).toBe(true);
+
+    const confirm = await askToDeleteLatte(page);
+    // A reading starts before the delete (the page is back on screen) and gets
+    // its answer, «Latte» included, which reaches the page only afterwards.
+    reads.hold();
+    await page.evaluate(() =>
+      document.dispatchEvent(new Event("visibilitychange")),
+    );
+    await expect.poll(() => reads.held.length).toBeGreaterThan(0);
+    const old = reads.held.splice(0);
+    const answers = await Promise.all(old.map((route) => route.fetch()));
+
+    const deleted = page.waitForResponse(
+      (response) =>
+        response.request().method() === "DELETE" &&
+        response.url().includes("/rest/v1/shopping_items"),
+    );
+    await confirm.click();
+    await deleted;
+    for (const [index, route] of old.entries()) {
+      await route.fulfill({ response: answers[index] });
+    }
+
+    // The new reading is still held: the focus is already on the title.
+    await expect(spesaTitle(page)).toBeFocused({ timeout: 15_000 });
+    await reads.release();
+    await expect(page.getByTestId("spesa-vuoto")).toBeVisible();
+    await expect(spesaTitle(page)).toBeFocused();
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+  });
+
+  test("chi si sposta subito dopo una spunta resta dove è andato", async ({
+    page,
+    baseURL,
+  }) => {
+    await addShopping("A", ["Latte", "Pane", "Uova"]);
+    await signInAs(page.context(), baseURL as string, "A");
+    await page.goto("/casa/spesa");
+    await waitSpesaReady(page);
+
+    const milk = page.getByRole("checkbox", { name: "Preso: Latte" });
+    const bread = page.getByRole("checkbox", { name: "Preso: Pane" });
+    await milk.focus();
+    // Tick and move in the same step, well before the row changes list.
+    await milk.evaluate((checkbox) => {
+      const next = [
+        ...document.querySelectorAll<HTMLElement>('[role="checkbox"]'),
+      ].find((node) => node.getAttribute("aria-label") === "Preso: Pane");
+      (checkbox as HTMLElement).click();
+      next?.focus();
+    });
+
+    const taken = page.getByTestId("spesa-presi");
+    await expect(
+      taken.getByRole("checkbox", { name: "Rimetti in lista: Latte" }),
+    ).toBeVisible();
+    await expect(bread).toBeFocused();
+
+    // Who stays on the row still follows it into the other list.
+    await page.keyboard.press("Space");
+    const breadTaken = taken.getByRole("checkbox", {
+      name: "Rimetti in lista: Pane",
+    });
+    await expect(breadTaken).toBeVisible();
+    await expect(breadTaken).toBeFocused();
   });
 });
