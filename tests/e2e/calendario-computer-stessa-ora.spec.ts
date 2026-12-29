@@ -354,7 +354,8 @@ test("#1200 CA-4: nel giorno, a pannello aperto, «altri N» con un conflitto de
 
     await dayArea(page)
       .getByTestId("colonna-Laura")
-      .getByRole("link", { name: /^10:00 Corso di inglese, / })
+      // Alone in its column: the name starts with the whole interval.
+      .getByRole("link", { name: /^10:00–11:00 Corso di inglese, / })
       .click();
     await expect(page.getByTestId("impegno-pannello")).toBeVisible();
 
