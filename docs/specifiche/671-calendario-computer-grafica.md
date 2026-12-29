@@ -178,11 +178,19 @@ Deriva da `.blocco-orario--giorno` (A5): tinta `--c-tinta`, barra sinistra `--bo
 - **Blocco singolo:** riga 1 l'intervallo `HH:MM–HH:MM` (400, `formatTimeRange`), poi il titolo (700)
   che va a capo intero (CA-6). Il blocco è alto quanto la durata, **almeno `--size-tocco` (44)**, e
   cresce se il testo non ci sta.
-- **Affiancati** (`list_event_overlaps`): metà colonna ciascuno (`.parte-N-P` di A5) dentro un solo
-  contorno `--border-medio` `--color-allerta` (raggio `--radius-s`); in ogni parte la sola ora
-  d'inizio e il titolo su una riga con i puntini (CA-7).
+- **Affiancati** (`list_event_overlaps`): metà colonna ciascuno (`.parte-N-P` di A5); in ogni parte
+  la sola ora d'inizio e il titolo su una riga con i puntini (CA-7).
+- **Alla stessa ora** (#1190, variante `.blocco-orario--stessa-ora`): il filo rosso sta **su ogni
+  blocco in conflitto**, uno per uno; non c'è un contorno attorno al gruppo. È in conflitto un blocco
+  i cui orari reali si sovrappongono a quelli di un altro della stessa colonna (stessa persona), chi
+  si tocca soltanto no, mai «Tutto il giorno». Vale per impegni, blocchetti dei viaggi e
+  `Occupato` (nelle corsie `.corsie__scheda--stessa-ora`). Ombra interna `--border-medio`
+  `--color-allerta`, raggio del blocco, con la barra della persona dentro il filo: misure e
+  posizione non cambiano, l'anello del fuoco resta. `Occupato` in conflitto aggiunge al testo
+  nascosto `, alla stessa ora di un altro impegno`; le schede apribili in conflitto aggiungono al
+  nome `, alla stessa ora di «{altro}»`.
 - **Blocco che, cresciuto a 44, toccherebbe il successivo** della stessa colonna: i due si mettono a
-  metà colonna come gli affiancati, **senza** contorno rosso (non sono alla stessa ora).
+  metà colonna come gli affiancati, **senza** filo rosso (non sono alla stessa ora).
 - Più parti di quante ne stiano a 44 di larghezza: si vedono le prime e l'ultima parte diventa
   `altri {n}` (link 600 `--text-tag-*`, area 44 × 44) che apre `/calendario/giorno?giorno=`.
 - Viaggi: blocchetti `Porti` / `Riprendi` di A5 regola 4 all'ora `ride_at`, alti almeno 44.
@@ -412,9 +420,9 @@ Nessuno spostamento con `prefers-reduced-motion`.
 HH:MM–HH:MM`; strisce §4.4; oggi `aria-current="date"`.
 - **Contrasti:** testo `--color-inchiostro` su tinte ≥ 7:1; `--color-inchiostro-2` su
   `--color-premuto` (5,1:1), `--color-carta-2` (5,40:1) e `--color-membro-neutro-tinta` (5,1:1);
-  `--color-latte` su `--color-pieno` e su `--color-fumetto` ≥ 4,5:1; contorno `--color-allerta` e
+  `--color-latte` su `--color-pieno` e su `--color-fumetto` ≥ 4,5:1; filo `--color-allerta` e
   segni `--c-corsia` ≥ 3:1 (decisione del 25/11). Il colore non è mai l'unico segno: stessa ora =
-  contorno + nome accessibile.
+  filo + nome accessibile.
 - **Contrasti delle teste e delle strisce** (chiaro / scuro): nome `--color-inchiostro-2` su
   `--color-carta` 5,86 / 9,42; numero `--color-inchiostro` su `--color-carta` 15,76 / 15,82; nella
   striscia nome e numero `--color-inchiostro-2` su `--color-carta-2` 5,40 / 8,51 e, al passaggio del

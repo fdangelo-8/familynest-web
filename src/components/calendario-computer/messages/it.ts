@@ -15,6 +15,7 @@ export const it = {
   busy: "Occupato",
   busyName: "{name} è occupato, {day}, {time}",
   sameTimeWith: "alla stessa ora di «{title}»",
+  sameTimeOther: "alla stessa ora di un altro impegno",
   detail: "{day}, {time}",
   detailSameTime: "{day}, {time} · alla stessa ora di «{title}»",
   carry: "Porta · {title}",
