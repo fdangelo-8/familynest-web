@@ -35,7 +35,6 @@ export function ReconnectNotice({
     <Alert
       variant="errore"
       icon="triangle-alert"
-      className="collegati__riconnetti"
       action={
         <ConnectForm provider={provider}>
           {(loading) => (
