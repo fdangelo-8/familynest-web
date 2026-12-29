@@ -77,7 +77,10 @@ async function focusField(page: Page) {
     input.setAttribute("aria-label", "Campo di prova");
     input.dataset.testid = "prova-campo";
     input.value = "latte";
-    document.querySelector("main")!.prepend(input);
+    // The `main` on screen: the app keeps the page before, hidden, in the DOM
+    [...document.querySelectorAll("main")]
+      .find((node) => node.checkVisibility())!
+      .prepend(input);
     input.focus();
   });
   await expect(origin(page)).toBeFocused();
@@ -134,7 +137,13 @@ async function saveEvent(
   // «Aggiunto a martedì 20 ottobre.»: the words depend on who and when
   await expect(toastOf(page)).toContainText("Aggiunto");
   await expect(eventDialogOf(page)).toHaveCount(0);
+  // The sheet leaves for the day of the event
+  await expect(page).toHaveURL(/\/calendario\/giorno\?giorno=/);
+  await expect(visibleContent(page)).toBeVisible();
 }
+
+const visibleContent = (page: Page) =>
+  page.locator("main#contenuto").filter({ visible: true });
 
 test.describe("Toast · regione di annuncio", () => {
   test("CA-1: la galleria manda dal server una sola regione, vuota", async ({
@@ -375,7 +384,7 @@ test.describe("Toast · tastiera", () => {
     await expect(origin(page)).toBeFocused();
   });
 
-  test("CA-8: su «Oggi», con l'impegno vero, Invio annulla e senza il campo di partenza il fuoco va su main#contenuto", async ({
+  test("CA-8: nell'app, con l'impegno vero, Invio annulla e senza il campo di partenza il fuoco va su main#contenuto", async ({
     page,
     baseURL,
     casa,
@@ -389,7 +398,37 @@ test.describe("Toast · tastiera", () => {
     await page.keyboard.press("Enter");
     await expect.poll(async () => (await eventsOf(casa)).length).toBe(0);
     await expect(toast(page)).toContainText("Tolto.");
-    await expect(page.locator("main#contenuto")).toBeFocused();
+    await expect(visibleContent(page)).toBeFocused();
+  });
+
+  test("CA-8: dopo un cambio di pagina, con la copia nascosta di quella di prima, il fuoco va sul main#contenuto che si vede", async ({
+    page,
+    baseURL,
+    casa,
+  }) => {
+    await saveEvent(page, baseURL, casa, "Dentista");
+    // The countdown waits while we move to Today
+    await setVisibility(page, "hidden");
+    await page
+      .getByRole("link", { name: "Oggi", exact: true })
+      .filter({ visible: true })
+      .first()
+      .click();
+    await expect(page).toHaveURL(/\/oggi$/);
+    await expect(
+      page.getByRole("heading", {
+        level: 1,
+        name: /^(Buongiorno|Buon pomeriggio|Buona sera|Buona notte|Eccoti)/,
+      }),
+    ).toBeVisible();
+    await expect(toast(page)).toContainText("Aggiunto");
+    await focusField(page);
+    await page.keyboard.press("Alt+z");
+    await expect(undo(page)).toBeFocused();
+    await removeField(page);
+    await page.keyboard.press("Enter");
+    await expect.poll(async () => (await eventsOf(casa)).length).toBe(0);
+    await expect(visibleContent(page)).toBeFocused();
   });
 
   test("CA-9: senza toast e con un toast senza azione Alt+Z resta al browser", async ({
@@ -446,10 +485,10 @@ test.describe("Toast · tastiera", () => {
       window.localStorage.setItem("single-letter-shortcuts", "off");
     });
     await saveEvent(page, baseURL, casa, "Dentista");
+    // Off indeed: «O» does not go to Today
+    await page.keyboard.press("o");
     await focusField(page);
-    await page.getByRole("heading", { level: 1 }).click();
-    await page.keyboard.press("c");
-    await expect(page).toHaveURL(/\/oggi$/);
+    await expect(page).toHaveURL(/\/calendario\/giorno/);
     await page.keyboard.press("Alt+z");
     await expect(undo(page)).toBeFocused();
   });
