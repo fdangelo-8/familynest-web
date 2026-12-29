@@ -8,7 +8,7 @@ Una riga per lezione: `errore → regola`. Lezioni imposte da hook, CI o test: `
 - `ALTER TYPE ... ADD VALUE` con il suo insert, o DDL, estensioni e dati insieme → una migrazione per passo.
 - Nomi di colonne supposti → verifica lo schema nelle migrazioni.
 - Migrazione già unita → mai modificarla: correzioni in nuove migrazioni `db/*`; PR aperta prima del push.
-- Deploy migrazioni fallito → il coordinatore controlla il run `db` su `main`; issue a Francesco.
+- Deploy migrazioni fallito → il coordinatore controlla il run `db` su `main` dopo ogni merge; issue a Francesco.
 - `security definer` con jsonb dal client → fonte lato server in tabella; il client manda solo id; la funzione verifica appartenenza, finestra e stato.
 - Realtime `DELETE` senza filtro né RLS → arriva a tutti con il solo `id`: la pagina ignora gli id sconosciuti.
 - `grant insert` su `id` → mai: lo genera il database; la coda offline usa un id temporaneo e riconcilia con una lettura.
@@ -108,7 +108,7 @@ Una riga per lezione: `errore → regola`. Lezioni imposte da hook, CI o test: `
 - Stili come stringhe (build minificata, commenti `/* */`) → normalizza prima del confronto.
 - Orologio fermo → `page.clock.pauseAt` e `runFor`, anche dopo un dialogo con `setTimeout`; riavvia dopo ogni navigazione.
 - Misura di altezza o posizione → verifica ciò che l'utente vede (testo intero, leggibile); `height` che dipende da font o a capo si esclude solo lì.
-- Riferimento oltre tolleranza o pagina nuova → la PR lo elenca; `visual-baseline` rigenera la spec; colori condivisi o pagina ridisegnata → `update=all`; `update=changed` sotto il 2% nasconde la deriva.
+- Riferimento oltre tolleranza o pagina nuova → la PR lo elenca; `visual-baseline` rigenera la sola spec; colori condivisi o pagina ridisegnata → `update=all`; `update=changed` sotto il 2% nasconde la deriva.
 - Numero di CA nel nome del test → deve esistere nella issue e il test lo copre; un CA non coperto non si cita.
 - Correzione approvata che cambia lo stile del mockup → il test elenca le differenze approvate, con la decisione; mai disattivarlo.
 - Test di UI: toast o `onMouseEnter` che ferma il conto → `page.mouse.move(0, 0)` prima dello scatto; `outline: none` → `:focus-within`; `<main>` doppio in streaming → aspetta l'h1.
