@@ -623,3 +623,31 @@ test("#1167 §2: rete tornata durante la prima lettura, l'errore non compare tra
   expect(await notices()).toMatchObject({ errorPage: false });
   reads.release();
 });
+
+// Same start, then the network drops again during the wait: the round ends, so
+// the skeleton cannot stay there with nothing coming.
+test("#1167 §4: rete ricaduta durante la prima lettura, al posto dello scheletro c'è l'errore di rete", async ({
+  page,
+  baseURL,
+  casa,
+}) => {
+  const reads = await countReads(page, (n) => (n === 1 ? "hold" : "fail"));
+  await open(page, baseURL, casa, "Marco", {
+    lens: "io",
+    pause: false,
+    settle: false,
+  });
+  await expect.poll(() => reads.count).toBe(1);
+  await page.clock.pauseAt(at(T, "15:52"));
+
+  await page.context().setOffline(true);
+  await back(page);
+  await answered(page, reads, 2, 1);
+  await page.context().setOffline(true);
+  await expect(
+    page.getByRole("alert").filter({ hasText: ERROR_TITLE }),
+  ).toContainText("Sembra che manchi la rete.");
+  await page.clock.runFor(10_000);
+  expect(reads.count).toBe(2);
+  reads.release();
+});

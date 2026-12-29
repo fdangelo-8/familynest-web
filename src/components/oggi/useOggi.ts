@@ -78,11 +78,17 @@ export function useOggi(todayKey: string): Oggi {
   const [inRound, setInRound] = useState(false);
   const round = useRef(0);
   const roundTimer = useRef<number | undefined>(undefined);
+  /** A failure of a round was not shown: going offline may have to say it. */
+  const heldBack = useRef(false);
 
-  /** One reading of everything. `quiet`: a failure leaves the page as it is. */
+  /**
+   * One reading of everything. `quiet`: a failure leaves the page as it is
+   * (the skeleton too), unless the round ended while the reading was going on.
+   */
   const read = useCallback(async (quiet: boolean): Promise<ReadOutcome> => {
     clientRef.current ??= createClient();
     const mine = ++sequence.current;
+    const myRound = round.current;
     if (dataRef.current) setReading(true);
     const result = await readOggi(
       clientRef.current,
@@ -105,9 +111,11 @@ export function useOggi(todayKey: string): Oggi {
       });
       return "ok";
     }
+    const roundGoesOn = myRound === round.current;
+    if (quiet && roundGoesOn) heldBack.current = true;
     setState((previous) =>
-      // Before the first answer there is nothing to keep: the error shows.
-      quiet && previous.settled
+      // With data on screen a quiet failure says nothing, even after the round.
+      quiet && (roundGoesOn || previous.settled)
         ? previous
         : {
             ...previous,
@@ -211,9 +219,20 @@ export function useOggi(todayKey: string): Oggi {
       }));
       startRound();
     };
+    // Offline the round ends. With only the skeleton on screen and a failure
+    // held back, it would stay there with nothing coming: the error shows.
+    const onOffline = () => {
+      stopRound();
+      if (!heldBack.current) return;
+      setState((previous) =>
+        previous.settled
+          ? previous
+          : { ...previous, failure: "network", settled: true },
+      );
+    };
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("online", onOnline);
-    window.addEventListener("offline", stopRound);
+    window.addEventListener("offline", onOffline);
     const kinds: ListKind[] = ["todos", "deadlines", "shopping"];
     const stops = kinds.map((kind) => subscribeListsChanged(kind, reload));
     stops.push(subscribeEventsChanged(reload));
@@ -223,7 +242,7 @@ export function useOggi(todayKey: string): Oggi {
     return () => {
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("online", onOnline);
-      window.removeEventListener("offline", stopRound);
+      window.removeEventListener("offline", onOffline);
       stops.forEach((stop) => stop());
       // The page is left: no reading of the round starts after this.
       stopRound();
