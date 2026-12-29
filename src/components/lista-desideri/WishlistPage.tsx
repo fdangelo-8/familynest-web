@@ -155,6 +155,7 @@ export function WishlistPage({ childId }: { childId: string }) {
             computer
             alone
             alsoRetry={children.retry}
+            focusRequest={focusRequest}
           />
         </div>
       </main>
