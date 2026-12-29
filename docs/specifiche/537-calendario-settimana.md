@@ -108,7 +108,11 @@ Andata e ritorno si uniscono con `, ` e la prima lettera diventa maiuscola: `La 
 ## 4. Sovrapposti nell'elenco
 
 - Fonte: `list_event_overlaps(p_from, p_to)` di DB-1 sulla settimana (7 giorni). Una riga dell'elenco è «sovrapposta» se la funzione la restituisce per una persona visibile con il filtro («Tutti» = tutte). Abbinamento: righe intere per `event_id` + `starts_at`; righe mascherate per `member_id` = autore + `starts_at` + `ends_at`.
-- Le righe sovrapposte di uno stesso giorno che si toccano nel tempo e sono consecutive nell'elenco stanno in un solo contorno rosso con l'etichetta `Alla stessa ora` (come `mn1-22`). Una riga non sovrapposta che cade in mezzo divide il contorno in due; ognuna delle parti ha l'etichetta.
+- Contorno rosso con l'etichetta `Alla stessa ora` (tavola `ap1-24`, note `mn1-21`; #1187 e #1188). Vale per Settimana e Mese:
+  - **R1.** Due righe A e B del giorno sono **in conflitto** se sono sovrapposte (punto precedente), nessuna è «Tutto il giorno», `A.inizio < B.fine` e `B.inizio < A.fine`, e hanno almeno una persona in comune tra quelle che il filtro mostra («Tutti» = tutte). Le persone di una riga sono quelle di «c'entra» (sezione 1); per una riga mascherata, l'autore. Due impegni che si toccano soltanto (17:00–18:00 e 18:00–19:00) non sono in conflitto.
+  - **R2.** Un **gruppo** è un insieme di righe collegate da conflitti, anche a catena (A con B, B con C: un solo gruppo). Ogni gruppo è un solo contorno con una sola etichetta e ha sempre almeno 2 righe. Due gruppi di persone diverse, anche se i loro orari si incrociano, sono due contorni.
+  - **R3.** Una riga che non è in conflitto con nessuna riga del gruppo non entra nel contorno e non lo divide, anche se per orario cade in mezzo.
+  - **R4.** Nella Settimana il gruppo sta al posto della sua prima riga, con le righe dentro in ordine d'inizio; le righe che per orario cadevano in mezzo, linea di «adesso» compresa, vengono subito dopo il contorno. Nel Mese: «Tutto il giorno», poi i gruppi (in ordine d'inizio della prima riga), poi le altre righe in ordine d'inizio.
 - Nelle corsie non c'è nessun segno (non disegnato).
 - La lettura dei sovrapposti fa parte della lettura della settimana: se fallisce, fallisce la settimana (LEZIONI: niente `ok: true` con un pezzo mancante).
 
