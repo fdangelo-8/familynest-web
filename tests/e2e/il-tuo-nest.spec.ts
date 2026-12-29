@@ -643,6 +643,32 @@ test.describe("pagina", () => {
     });
   });
 
+  test("#1200 (computer): clic col mouse sul + col fumetto, un solo Esc chiude la finestra", async ({
+    page,
+    baseURL,
+  }, info) => {
+    test.skip(!isComputer(info.project.name), "Il fumetto c'è sul computer");
+    await withNestA(async (nest) => {
+      await openAs(page, nest.marco, baseURL);
+      const add = plus(page, /^Animali/, "Aggiungi un figlio o un animale");
+      const balloon = page.locator(".fumetto");
+      // A hover before the page is ready would be lost: try again from outside.
+      await expect(async () => {
+        await page.mouse.move(0, 0);
+        await add.hover();
+        await expect(balloon).toBeVisible({ timeout: 500 });
+      }).toPass();
+
+      await add.click();
+      await expect(addDialog(page)).toBeVisible();
+      // The window came over the + under the still mouse: no balloon stays to
+      // take the first Esc (Esc removes the balloon alone, #1200).
+      await expect(balloon).toHaveCount(0);
+      await page.keyboard.press("Escape");
+      await expect(addDialog(page)).toHaveCount(0);
+    });
+  });
+
   test("CA-39: da una scheda nuova «Indietro» porta a /spazi e non c'è la barra in basso", async ({
     page,
     baseURL,

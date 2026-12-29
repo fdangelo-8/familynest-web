@@ -327,6 +327,51 @@ test("#1200 CA-1, CA-2, CA-3 e CA-5 a 1280 px: «altri N» ha il filo solo se na
   });
 });
 
+test("#1200 CA-4: nel giorno, a pannello aperto, «altri N» con un conflitto dentro ha il filo", async ({
+  page,
+  baseURL,
+}) => {
+  test.setTimeout(120_000);
+  await withNest(MEMBERS, async (nest) => {
+    await marcoEvent(nest, "Telefonata", 10, "16:50", "17:00");
+    await marcoEvent(nest, "Commercialista", 10, "17:00", "18:30");
+    await marcoEvent(nest, "Porti Tommaso a calcio", 10, "17:40", "19:00", [
+      "Tommaso",
+      "Marco",
+    ]);
+    // The event that opens the panel sits in another column.
+    await marcoEvent(nest, "Corso di inglese", 10, "10:00", "11:00", ["Laura"]);
+
+    await openComputer(page, baseURL, nest, {
+      path: dayPath(10),
+      width: 1280,
+    });
+    const column = dayArea(page).getByTestId("colonna-Marco");
+    const others = column.locator(".blocco-orario__altri");
+    // With the panel closed the column is wide enough for every part.
+    await expect(column.locator("a[data-blocco]")).toHaveCount(3);
+    await expect(others).toHaveCount(0);
+
+    await dayArea(page)
+      .getByTestId("colonna-Laura")
+      .getByRole("link", { name: /^10:00 Corso di inglese, / })
+      .click();
+    await expect(page.getByTestId("impegno-pannello")).toBeVisible();
+
+    await expect(others).toHaveAccessibleName("altri 2, alla stessa ora");
+    await expect(others).toHaveText("altri 2");
+    await expect(others).toHaveClass(
+      /(^| )blocco-orario__altri--stessa-ora( |$)/,
+    );
+    const red = await colorOf(page, "--color-allerta");
+    expect(await shadowOf(others)).toContain(red);
+    const call = column.locator("a[data-blocco]", { hasText: "Telefonata" });
+    await expect(column.locator("a[data-blocco]")).toHaveCount(1);
+    await expect(call).not.toHaveClass(EDGE);
+    expect(await shadowOf(call)).not.toContain(red);
+  });
+});
+
 test("#1190 CA-6, CA-7 e CA-8: «Occupato» da solo senza filo, impegno condiviso col filo solo nella colonna di chi è in conflitto, «Tutto il giorno» fuori", async ({
   page,
   baseURL,
