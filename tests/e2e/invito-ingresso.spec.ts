@@ -1689,6 +1689,28 @@ test.describe("#555: criteri di «Invito ricevuto»", () => {
     });
   });
 
+  test("#1159: la riga legale sta 8 px sotto la nota", async ({
+    page,
+    baseURL,
+  }) => {
+    needsThrowaway();
+    await withDeSantisNest(async (nest) => {
+      await setInviteCookie(page, baseURL as string, nest.invite.token);
+      await page.goto("/invito");
+      const note = page.locator(".invito-ricevuto__nota");
+      const legal = page.locator(".riga-legale");
+      await expect(note).toBeVisible();
+      await expect(legal).toBeVisible();
+      await expect
+        .poll(async () => {
+          const above = (await note.boundingBox())!;
+          const below = (await legal.boundingBox())!;
+          return below.y - (above.y + above.height);
+        })
+        .toBeCloseTo(8, 0);
+    });
+  });
+
   test("#555 CA-6: l'avviso d'errore di Google sta sopra i pulsanti, con «Riprova»", async ({
     page,
     baseURL,
