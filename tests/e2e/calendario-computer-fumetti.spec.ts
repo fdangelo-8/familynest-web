@@ -248,13 +248,19 @@ test("#1200 CA-9, CA-10, CA-11 e CA-12: «Occupato» affiancato", async ({
       "Giovedì 10, 15:00–16:00 · alla stessa ora di un altro impegno",
     );
     await expect(first).not.toHaveAttribute("tabindex", /.*/);
-    await page.keyboard.press("Escape");
-    await expect(balloon).toHaveCount(0);
 
     await openComputer(page, baseURL, nest, {
       path: dayPath(10),
       width: 1280,
     });
+    // Esc with the panel closed: with it open the columns widen under the
+    // pointer and another block may show its own balloon.
+    await page.mouse.move(0, 0);
+    await first.hover();
+    await expect(balloon).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(balloon).toHaveCount(0);
+
     await page.evaluate(() => {
       document.documentElement.style.fontSize = "200%";
     });

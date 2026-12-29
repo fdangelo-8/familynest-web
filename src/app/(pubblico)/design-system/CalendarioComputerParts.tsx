@@ -218,6 +218,13 @@ function WeekGrid() {
               Riunione di progetto con le famiglie della classe e le maestre
             </span>
           </a>
+          <a
+            className={`blocco-orario__altri col-1 largo-1 blocco-orario__altri--stessa-ora ${at(16, 1)}`}
+            href="#calendario-computer"
+            aria-label="altri 2, alla stessa ora"
+          >
+            altri 2
+          </a>
         </div>
         <div className="griglia-settimana__colonna is-oggi ore-24 persone-1">
           <a
@@ -248,15 +255,7 @@ function WeekGrid() {
             <span className="blocco-orario__titolo">Nuoto</span>
           </a>
         </div>
-        <div className="griglia-settimana__colonna ore-24 persone-1">
-          <a
-            className={`blocco-orario__altri col-1 largo-1 blocco-orario__altri--stessa-ora ${at(16, 1)}`}
-            href="#calendario-computer"
-            aria-label="altri 2, alla stessa ora"
-          >
-            altri 2
-          </a>
-        </div>
+        <div className="griglia-settimana__colonna ore-24 persone-1" />
         {/* After Friday in the reading and Tab order; the place is in the CSS */}
         {WEEKEND.map((day) => (
           <button
