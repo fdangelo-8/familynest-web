@@ -71,6 +71,7 @@ import { Toggle } from "@/components/ui/Toggle/Toggle";
 import { useToast } from "@/components/ui/Toast/ToastProvider";
 import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
 import { BenvenutoSection } from "./BenvenutoParts";
+import { InstallSection } from "./InstallParts";
 import { OggiSection } from "./OggiParts";
 import { SplashSceneSection } from "./SplashSceneParts";
 import { OggiA1bSection } from "./OggiA1bParts";
@@ -2095,6 +2096,7 @@ export function Gallery() {
   const barActions = useQueryFlag("barra-azioni");
   const calendarComputer = useQueryFlag("calendario-computer");
   const fieldSuffix = useQueryFlag("campo-suffisso");
+  const installParts = useQueryFlag("app-installabile");
   if (offlineView) return <OfflineNoticeView />;
   if (shellDemo) return <ShellDemo />;
   // Alone on the page: the key «N» presses the first button of the bar, and the
@@ -2151,6 +2153,7 @@ export function Gallery() {
       {deadlineParts ? <DeadlinePartsSection /> : null}
       {calendarComputer ? <CalendarioComputerSection /> : null}
       {fieldSuffix ? <FieldSuffixSection /> : null}
+      {installParts ? <InstallSection /> : null}
     </main>
   );
 }

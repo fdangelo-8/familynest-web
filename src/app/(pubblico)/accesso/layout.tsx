@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
 import { pageTitle } from "@/lib/brand";
+import { installMetadata, themeViewport } from "@/lib/pwa";
 import { Suspense } from "react";
 
 export const metadata: Metadata = {
   title: pageTitle("Accesso"),
+  ...installMetadata,
 };
+
+export const viewport = themeViewport();
 
 // Shared by /accesso, /accesso/mail, /accesso/password-dimenticata,
 // /accesso/nuova-password and /accesso/link-scaduto. Each page checks the

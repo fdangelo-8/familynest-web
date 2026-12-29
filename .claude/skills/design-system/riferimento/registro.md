@@ -253,3 +253,7 @@ Costruiti il 20/12/2026 su `shared/liste-desideri-865` (`docs/specifiche/548-lis
 ## Avvisi: icona sulla prima riga e azione nella frase (#1082)
 
 28/12/2026, `shared/avviso-nel-testo` (nota 6 della #1079). `.avviso` ha sempre due colonne, l'icona in alto e 14 px sopra e sotto; l'azione di `Alert` è un link in fondo alla frase, che va a capo intero (`cb1-07`, `cb1-42`, `tavola-p5-k3`). Tolti la query `@container avviso` e le regole per pagina di Novità, Oggi e Calendari collegati. Nessuna classe e nessun token nuovi.
+
+## App installabile sul telefono (#148)
+
+29/12/2026, `shared/app-installabile-148`. Componente `InstallSheet` e pagina «Senza rete» in `componenti.md`; classi `.invito-icona*`, `.senza-rete`, `.senza-rete__data`; token `--size-icona-app` e `--color-icona-app`; icona `circle-plus` (`share` c'era già da A15: lo sprite passa da 125 a 126 simboli).

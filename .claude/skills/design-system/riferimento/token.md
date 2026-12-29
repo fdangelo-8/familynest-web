@@ -777,3 +777,12 @@ Definiti dal designer il 28/12/2026 in `docs/specifiche/554-primo-avvio-grafica.
 | `--inclinazione-adesivo-lieve`    | `3deg`   | adesivi del tetto in posizione 5, 10                                  |
 
 Nessun colore nuovo. Il titolo di Pronto usa `--text-titolo-pagina-*` (30/36): sta su una riga a 390.
+
+## App installabile (#148)
+
+| Token               | Valore    | Uso                                                                                           |
+| ------------------- | --------- | --------------------------------------------------------------------------------------------- |
+| `--size-icona-app`  | `56px`    | riquadro dell'icona nell'invito «Tieni FamilyNest sulla Home»                                 |
+| `--color-icona-app` | `#0f3d44` | fondo dell'icona dell'app; stesso valore di `--color-logo-a` in chiaro, ma fisso nei due temi |
+
+Icona nuova nello sprite: `circle-plus` (Lucide 0.460.0).
