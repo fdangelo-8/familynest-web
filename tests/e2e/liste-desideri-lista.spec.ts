@@ -617,6 +617,40 @@ test.describe("computer e stati", () => {
     }, BIRTHS);
   });
 
+  test("errore di lettura a 390 px: dopo «Riprova» il fuoco va su «Idee regalo»", async ({
+    page,
+    baseURL,
+  }) => {
+    only390();
+    needsThrowaway();
+    await withFigli(async (ctx) => {
+      await seedSofia(ctx);
+      await page.route("**/rest/v1/wishlists*", async (route) => {
+        if (route.request().method() !== "GET") return route.fallback();
+        return route.fulfill({
+          status: 500,
+          headers: { "access-control-allow-origin": "*" },
+          contentType: "application/json",
+          body: JSON.stringify({ message: "boom" }),
+        });
+      });
+      try {
+        await openLista(page, baseURL, ctx, ctx.mia);
+        await expect(
+          page.getByRole("heading", { name: "Le liste non si sono caricate" }),
+        ).toBeVisible();
+        await page.unrouteAll({ behavior: "ignoreErrors" });
+        await page.getByRole("button", { name: "Riprova" }).click();
+        await expect(rows(page)).toHaveCount(5);
+        await expect(
+          page.getByRole("heading", { name: "Idee regalo" }),
+        ).toBeFocused();
+      } finally {
+        await page.unrouteAll({ behavior: "ignoreErrors" });
+      }
+    }, BIRTHS);
+  });
+
   test("errore di lettura dei figli a 1280 px: la colonna di sinistra dice cosa non va e «Riprova» la riempie", async ({
     page,
     baseURL,

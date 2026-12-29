@@ -148,7 +148,25 @@ test.describe("il foglio «Condividi»", () => {
     });
   });
 
-  test("CA-7: «Senza occasione» accende il link della più vicina (Natale), e la riga lo dice", async ({
+  test("foglio aperto senza fuoco su «Condividi» (tocco in Safari): alla chiusura il fuoco va su «Idee regalo»", async ({
+    page,
+    baseURL,
+  }) => {
+    await withFigli(async (ctx) => {
+      await seedMia(ctx);
+      await open(page, baseURL, ctx);
+      // A dispatched click opens the sheet and leaves the focus on the page.
+      await shareButton(page).dispatchEvent("click");
+      const sheet = shareDialog(page, "Mia");
+      await expect(sheet).toBeVisible();
+      await closeShare(sheet);
+      await expect(
+        page.getByRole("heading", { name: "Idee regalo" }),
+      ).toBeFocused();
+    });
+  });
+
+  test("CA-7:«Senza occasione» accende il link della più vicina (Natale), e la riga lo dice", async ({
     page,
     baseURL,
   }) => {
