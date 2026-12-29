@@ -1,35 +1,37 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { acceptInvitation } from "@/app/(pubblico)/invito/actions";
-import { AccountSentence, SignOutLink } from "@/components/accesso/AccountLine";
-import { Brand, Claim, Stickers } from "@/components/accesso/parts";
-import { Steps } from "@/components/onboarding/Steps";
-import onboardingStyles from "@/components/onboarding/onboarding.module.css";
+import {
+  BackArrow,
+  StepFooter,
+  StepFrame,
+} from "@/components/onboarding/StepFrame";
 import { Alert } from "@/components/ui/Alert/Alert";
 import { Avatar } from "@/components/ui/Avatar/Avatar";
 import { Button } from "@/components/ui/Button/Button";
 import {
-  chosenFirstOrder,
   ColorChoice,
+  firstFreeColor,
   type ChoosableColor,
   type TakenColor,
 } from "@/components/ui/ColorChoice/ColorChoice";
 import { Icon } from "@/components/ui/Icon/Icon";
 import { HOUSEHOLD_FULL_MESSAGE } from "@/lib/household-limits";
+import { t } from "@/lib/i18n";
+import { it } from "@/lib/i18n/messages/it";
 import { colorWithArticle } from "@/lib/member-colors";
-import { colorHelp } from "./invite-text";
+import { invitePhrase } from "./invite-scene";
+import { colorAlreadyTaken, colorPicked } from "./invite-text";
 
 export type InviteColorProps = {
+  nestName: string;
   inviteeName: string;
   /** Colour the inviter gave: chosen at the start */
   inviteeColor: ChoosableColor;
   /** `null` when whoever invited has left the Nest */
   inviterName: string | null;
-  /** Mail of the signed-in account (theirs only); `null` hides «Per l'account» */
-  email: string | null;
   /** Colours of the other members, with their names (only after signing in) */
   taken: TakenColor[];
 };
@@ -39,71 +41,66 @@ type Notice =
   | { kind: "failure"; failure: "network" | "server" }
   | { kind: "full" };
 
-const FAILURE_TEXT = {
-  network:
-    "Non siamo riusciti ad andare avanti. Controlla la connessione e riprova.",
-  server:
-    "Non siamo riusciti ad andare avanti per un problema nostro. Riprova tra qualche minuto.",
-} as const;
+/** The arrow of the colour page: the welcome page, without going back here. */
+export const INVITE_BACK_PATH = "/invito?da=colore";
 
-const GROUP_ERROR = "Scegli un colore per continuare.";
-const TAKEN_FALLBACK =
-  "Qualcuno ha appena preso questo colore. Scegline un altro.";
-const PREFIXES = ["m", "d"] as const;
+const texts = it.invito.color;
+const PREFIX = "colore";
+const HINT_ID = "colore-aiuto";
+const ERROR_ID = "colore-errore";
 
 /**
- * Colour page of an invitation (mockup 08): two layouts in one <main>, one
- * visible at a time, sharing one state. Choosing a colour writes nothing:
- * only «Continua» joins the Nest, in one server action.
+ * «Scegli il tuo colore» of an invitation (A22 #555), in the frame of the
+ * first start. Choosing a colour writes nothing: only «Continua» joins the
+ * Nest, in one server action.
  */
 export function InviteColor({
+  nestName,
   inviteeName,
   inviteeColor,
   inviterName,
-  email,
   taken: initialTaken,
 }: InviteColorProps) {
   const router = useRouter();
   const [taken, setTaken] = useState<TakenColor[]>(initialTaken);
-  // Computed once when the page opens: the circles never move under the finger.
-  const [order] = useState(() => chosenFirstOrder(inviteeColor, initialTaken));
-  const [value, setValue] = useState<ChoosableColor | null>(inviteeColor);
-  // Colour of the preview: stays on the last one shown when none is chosen.
-  const [shown, setShown] = useState<ChoosableColor>(inviteeColor);
+  const [givenAway] = useState(() =>
+    initialTaken.some((entry) => entry.color === inviteeColor),
+  );
+  const [value, setValue] = useState<ChoosableColor | null>(
+    givenAway ? null : inviteeColor,
+  );
   const [groupError, setGroupError] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [sending, setSending] = useState(false);
-  // «Non sei tu? Esci» is working: everything else on the page waits.
-  const [leaving, setLeaving] = useState(false);
   const [focusTarget, setFocusTarget] = useState<{
-    ids: string[];
+    id: string;
     n: number;
   } | null>(null);
   const busy = useRef(false);
-  // The help names the colour the inviter gave: it does not change.
-  const [help] = useState(() => colorHelp(inviterName, inviteeColor));
+  const fullRef = useRef<HTMLDivElement>(null);
+  // The line names the colour the inviter gave: it does not change.
+  const [line] = useState(() =>
+    givenAway
+      ? colorAlreadyTaken(inviteeColor)
+      : colorPicked(inviterName, inviteeColor),
+  );
 
   useEffect(() => {
-    if (!focusTarget) return;
-    // One of the two layouts is hidden: focus() does nothing there.
-    for (const id of focusTarget.ids) document.getElementById(id)?.focus();
+    if (focusTarget) document.getElementById(focusTarget.id)?.focus();
   }, [focusTarget]);
 
-  function focusColor(color: ChoosableColor | null) {
-    if (!color) return;
-    setFocusTarget({
-      ids: PREFIXES.map((p) => `${p}-colore-${color}`),
-      n: Date.now(),
-    });
-  }
+  const full = notice?.kind === "full";
 
-  function firstFree(list: ReadonlyArray<TakenColor>): ChoosableColor | null {
-    return order.find((c) => !list.some((t) => t.color === c)) ?? null;
+  useEffect(() => {
+    if (full) fullRef.current?.focus();
+  }, [full]);
+
+  function focusColor(color: ChoosableColor | null) {
+    if (color) setFocusTarget({ id: `${PREFIX}-${color}`, n: Date.now() });
   }
 
   function choose(color: ChoosableColor) {
     setValue(color);
-    setShown(color);
     setGroupError(false);
     // The warning about the colour taken goes away with the next choice.
     setNotice((current) => (current?.kind === "taken" ? null : current));
@@ -113,10 +110,10 @@ export function InviteColor({
     if (busy.current) return;
     if (!value) {
       setGroupError(true);
-      focusColor(firstFree(taken));
+      focusColor(firstFreeColor(taken));
       return;
     }
-    // A failure notice stays while «Riprova» works, so its button shows the spinner.
+    // A failure notice stays while «Riprova» works, so its button keeps focus.
     setNotice((current) => (current?.kind === "failure" ? current : null));
     if (!navigator.onLine) {
       setNotice({ kind: "failure", failure: "network" });
@@ -143,184 +140,107 @@ export function InviteColor({
       setNotice({ kind: "failure", failure: result.kind });
     } else if (result.status === "full") {
       setNotice({ kind: "full" });
-      setFocusTarget({
-        ids: PREFIXES.map((p) => `${p}-colore-pieno`),
-        n: Date.now(),
-      });
     } else if (result.status === "taken") {
-      const by = result.taken.find((t) => t.color === value)?.by;
+      const by = result.taken.find((entry) => entry.color === value)?.by;
       setTaken(result.taken);
       setNotice({
         kind: "taken",
         text: by
-          ? `${by} ha appena preso ${colorWithArticle(value)}. Scegli un altro colore.`
-          : TAKEN_FALLBACK,
+          ? t(texts.justTaken, { name: by, color: colorWithArticle(value) })
+          : texts.justTakenUnknown,
       });
       // Back to the colour the inviter gave if it is free, otherwise none.
-      const back = result.taken.some((t) => t.color === inviteeColor)
-        ? null
-        : inviteeColor;
-      setValue(back);
-      if (back) setShown(back);
-      focusColor(back ?? firstFree(result.taken));
+      setValue(
+        result.taken.some((entry) => entry.color === inviteeColor)
+          ? null
+          : inviteeColor,
+      );
     }
   }
 
-  const full = notice?.kind === "full";
-  const alert = notice ? (
-    notice.kind === "failure" ? (
-      <Alert
-        variant="errore"
-        icon={notice.failure === "network" ? "wifi-off" : "circle-alert"}
-        action={
-          <Button
-            variant="link"
-            loading={sending}
-            onClick={() => void submit()}
-          >
-            Riprova
-          </Button>
-        }
-      >
-        {FAILURE_TEXT[notice.failure]}
-      </Alert>
-    ) : (
-      <Alert variant="errore" icon="circle-alert">
-        {notice.kind === "full" ? HOUSEHOLD_FULL_MESSAGE : notice.text}
-      </Alert>
-    )
-  ) : null;
-
-  const card = (prefix: (typeof PREFIXES)[number]) => {
-    const helpId = `${prefix}-colore-aiuto`;
-    const errorId = `${prefix}-colore-errore`;
-    return (
-      <div className="scheda anteprima-avatar">
-        <Avatar name={inviteeName} color={shown} size="xl" nameShown />
-        <span className="anteprima-avatar__nome">{inviteeName}</span>
-        <ColorChoice
-          aria-label="Il tuo colore"
-          value={value}
-          onChange={choose}
-          taken={taken}
-          order={order}
-          disabled={sending || leaving || full}
-          invalid={groupError}
-          describedBy={groupError ? `${errorId} ${helpId}` : helpId}
-          idPrefix={`${prefix}-colore`}
-        />
-        {groupError ? (
-          <p className="campo__errore" id={errorId}>
-            <Icon name="triangle-alert" size="s" />
-            {GROUP_ERROR}
-          </p>
-        ) : null}
-        <p className="campo__aiuto" id={helpId}>
-          {help}
-        </p>
-      </div>
-    );
-  };
-
-  const alertBox = (prefix: (typeof PREFIXES)[number]) =>
-    alert ? (
-      full ? (
-        <div id={`${prefix}-colore-pieno`} tabIndex={-1}>
-          {alert}
-        </div>
-      ) : (
-        alert
-      )
-    ) : null;
-
-  const heading = (
-    <div className="intestazione">
-      <p className="intestazione__sopra">Ciao {inviteeName}</p>
-      <h1 className="intestazione__titolo t-titolo-pagina">
-        Scegli il tuo colore
-      </h1>
-      {email ? (
-        <>
-          <p className="intestazione__sotto">
-            <AccountSentence email={email} />
-          </p>
-          <SignOutLink disabled={sending} onPendingChange={setLeaving} />
-        </>
-      ) : null}
-    </div>
+  const alert = !notice ? null : notice.kind === "failure" ? (
+    <Alert
+      variant="errore"
+      icon={notice.failure === "network" ? "wifi-off" : "circle-alert"}
+      action={
+        <Button variant="link" onClick={() => void submit()}>
+          {it.retry}
+        </Button>
+      }
+    >
+      {texts[notice.failure]}
+    </Alert>
+  ) : notice.kind === "full" ? (
+    <Alert variant="errore" alertRef={fullRef} tabIndex={-1}>
+      {HOUSEHOLD_FULL_MESSAGE}
+    </Alert>
+  ) : (
+    <Alert variant="errore">{notice.text}</Alert>
   );
 
   return (
-    <main className={onboardingStyles.root}>
-      <div className={`${onboardingStyles.mobile} passo-onboarding`}>
-        <div className="passo-onboarding__testa">
-          <Link
-            href="/invito"
-            prefetch={false}
-            className="btn-icona"
-            aria-label="Indietro"
-            aria-disabled={sending || leaving || undefined}
-            onClick={(event) => {
-              if (sending || leaving) event.preventDefault();
-            }}
-          >
-            <Icon name="arrow-left" />
-          </Link>
-          <Steps current={1} total={3} />
-          <span className="barra__vuoto" aria-hidden="true" />
-        </div>
-        {heading}
-        <div className="sezione">
-          {card("m")}
-          {alertBox("m")}
-        </div>
-        <div className="dialogo__azioni">
+    <StepFrame
+      phrase={invitePhrase(inviterName, nestName)}
+      sceneTime="giorno"
+      current={1}
+      total={2}
+      back={<BackArrow href={INVITE_BACK_PATH} disabled={sending} />}
+    >
+      <Avatar
+        name={inviteeName}
+        color={value ?? "neutro"}
+        nameShown
+        className="invito-colore__avatar"
+      />
+      <h1 className="passo-avvio__titolo invito-colore__titolo">
+        {texts.title}
+      </h1>
+      <p className="passo-avvio__testo">{line}</p>
+      <div className="invito-colore__colori">
+        <ColorChoice
+          size="grande"
+          aria-label={texts.group}
+          value={value}
+          onChange={choose}
+          taken={taken}
+          disabled={full}
+          busy={sending}
+          invalid={groupError}
+          describedBy={groupError ? ERROR_ID : HINT_ID}
+          idPrefix={PREFIX}
+        />
+      </div>
+      {groupError ? (
+        <p className="campo__errore invito-colore__aiuto" id={ERROR_ID}>
+          <Icon name="circle-alert" size="s" />
+          {texts.required}
+        </p>
+      ) : (
+        <p className="campo__aiuto invito-colore__aiuto" id={HINT_ID}>
+          {texts.hint}
+        </p>
+      )}
+      <div className="invito-colore__fondo">
+        {alert}
+        <StepFooter>
           <Button
-            full
-            disabled={full || leaving}
+            variant="secondary"
+            href={INVITE_BACK_PATH}
+            disabled={sending}
+            className="passo-avvio__solo-computer"
+          >
+            {it.back}
+          </Button>
+          <Button
+            className="passo-avvio__principale"
+            disabled={full}
             loading={sending}
             onClick={() => void submit()}
           >
-            Continua
+            {texts.next}
           </Button>
-        </div>
+        </StepFooter>
       </div>
-
-      <div className={`${onboardingStyles.desktop} split-onboarding`}>
-        <div className="split-onboarding__notte">
-          <Brand />
-          <Stickers />
-          <Claim as="p" />
-        </div>
-        <div className="split-onboarding__passo">
-          <Steps current={1} total={3} />
-          <div className="sezione">
-            {heading}
-            {card("d")}
-            {alertBox("d")}
-          </div>
-          <div className="modale__piede">
-            <Link
-              href="/invito"
-              prefetch={false}
-              className="btn-link btn-link--secondario"
-              aria-disabled={sending || leaving || undefined}
-              onClick={(event) => {
-                if (sending || leaving) event.preventDefault();
-              }}
-            >
-              Indietro
-            </Link>
-            <Button
-              disabled={full || leaving}
-              loading={sending}
-              onClick={() => void submit()}
-            >
-              Continua
-            </Button>
-          </div>
-        </div>
-      </div>
-    </main>
+    </StepFrame>
   );
 }

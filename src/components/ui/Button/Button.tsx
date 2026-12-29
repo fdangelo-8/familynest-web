@@ -60,6 +60,8 @@ export type ButtonProps = {
   inactive?: boolean;
   /** With `href` the button is a link */
   href?: string;
+  /** `false` when opening `href` changes something (a route that deletes a cookie) */
+  prefetch?: false;
   type?: "button" | "submit";
   /** `id` of a form the button submits, when it sits outside that form */
   form?: string;
@@ -105,6 +107,7 @@ export function Button({
   disabled = false,
   inactive: inactiveProp = false,
   href,
+  prefetch,
   type = "button",
   form,
   onClick,
@@ -163,6 +166,7 @@ export function Button({
     return (
       <Link
         href={href}
+        prefetch={prefetch}
         className={classes}
         aria-busy={loading || undefined}
         aria-disabled={inactive || undefined}

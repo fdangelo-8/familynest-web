@@ -249,7 +249,7 @@ test("senza connessione l'avviso lo dice e le righe sono inattive", async ({
   });
 });
 
-test("#37 CA-14..16: chi è entrato con un invito ha «Passo 2 di 3», nessuna freccia e finisce in /oggi", async ({
+test("#37 CA-14..16, #555 CA-28: chi è entrato con un invito ha «Passo 2 di 2», nessuna freccia e finisce in /oggi", async ({
   page,
   baseURL,
 }) => {
@@ -273,7 +273,7 @@ test("#37 CA-14..16: chi è entrato con un invito ha «Passo 2 di 3», nessuna f
       if (accepted.error) throw new Error("Invito di prova non accettato");
       await signIn(page, laura, baseURL);
       await openStep(page, PATH, TITLE);
-      await expect(steps(page, 2, 3)).toBeVisible();
+      await expect(steps(page, 2, 2)).toBeVisible();
       await expect(
         page.getByRole("link", { name: "Indietro" }).filter(visible),
       ).toHaveCount(0);

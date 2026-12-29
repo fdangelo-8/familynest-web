@@ -63,7 +63,8 @@ export async function acceptInvitation(color: string): Promise<AcceptResult> {
       error.code === "P0001" &&
       error.message.includes("invalid invitation")
     ) {
-      await clearInviteCookie();
+      // The welcome page sorts it out: an expired invitation keeps its
+      // cookie, every other one loses it (#555 §4).
       return { status: "go", destination: INVITE_WELCOME_PATH };
     }
     if (
@@ -86,7 +87,6 @@ export async function acceptInvitation(color: string): Promise<AcceptResult> {
         };
       }
       if (preview.status === "invalid" || preview.status === "expired") {
-        await clearInviteCookie();
         return { status: "go", destination: INVITE_WELCOME_PATH };
       }
       return { status: "error", kind: "server" };

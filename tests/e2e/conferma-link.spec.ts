@@ -687,8 +687,10 @@ test.describe("pagina «Mail confermata»", () => {
 
 // ------------------------------------------ invitation, choice of the color
 
-test.describe("riga dell'account su /invito/colore", () => {
-  test("CA-24: sotto «Scegli il tuo colore» ci sono «Per l'account <mail>.» e «Non sei tu? Esci»", async ({
+// A22 (#555 CA-34, §3.1) removed the account line and «Non sei tu? Esci» from
+// the colour page: these tests replace the ones of #419 about that row.
+test.describe("niente riga dell'account su /invito/colore", () => {
+  test("CA-24 (#555 CA-34): sotto «Scegli il tuo colore» non ci sono la mail né «Esci», restano colori e «Continua»", async ({
     page,
     baseURL,
   }) => {
@@ -699,21 +701,22 @@ test.describe("riga dell'account su /invito/colore", () => {
       await setInviteCookie(page, baseURL as string, laura.token);
       await page.goto("/invito/colore");
       await expect(h1(page)).toHaveText("Scegli il tuo colore");
-      await expect(accountRow(page)).toContainText(accountLine(user.email));
-      await expect(accountRow(page).locator("b, strong")).toHaveText(
-        user.email,
-      );
-      await expect(exitButton(page)).toBeVisible();
-      // The choice of the color and «Continua» are still there.
+      // The choice of the color and «Continua» are there.
       await expect(page.getByRole("radio").first()).toBeVisible();
       await expect(continueControl(page)).toBeVisible();
+      await expect(accountRow(page)).toHaveCount(0);
+      await expect(page.getByText("Per l'account")).toHaveCount(0);
+      await expect(page.getByText(user.email)).toHaveCount(0);
+      await expect(exitButton(page)).toHaveCount(0);
     });
   });
 
   // #883 CA-1 supersedes the «il cookie resta» part of CA-25 (#419): after
   // sign-out the invitation cookie is gone, and the other account gets it
   // back by opening the invitation link again (#883 CA-2).
-  test("CA-25 (#883 CA-1, CA-2): «Esci» manda un POST a /auth/signout, porta a /accesso, il cookie è cancellato e un altro account, rimesso il cookie, vede la sua mail", async ({
+  // The page has no button any more: the sign-out is the POST that «Esci» of
+  // the other pages sends (the button itself is checked by CA-20).
+  test("CA-25 (#883 CA-1, CA-2): dopo l'uscita il cookie è cancellato e un altro account, rimesso il cookie, arriva al colore senza la mail del primo", async ({
     page,
     baseURL,
   }) => {
@@ -724,14 +727,11 @@ test.describe("riga dell'account su /invito/colore", () => {
         await signInContext(page.context(), baseURL as string, user);
         await setInviteCookie(page, baseURL as string, laura.token);
         await page.goto("/invito/colore");
-        const posted = page.waitForRequest(
-          (request) =>
-            request.method() === "POST" &&
-            request.url().endsWith("/auth/signout"),
-        );
-        await exitButton(page).click();
-        await posted;
-        await expect(page).toHaveURL(/\/accesso$/);
+        await expect(h1(page)).toHaveText("Scegli il tuo colore");
+        const signedOut = await page.context().request.post("/auth/signout", {
+          maxRedirects: 0,
+        });
+        expect(signedOut.status()).toBe(303);
         expect(await sessionCookieNames(page.context())).toEqual([]);
         expect(await inviteCookie(page)).toBeUndefined();
 
@@ -739,7 +739,7 @@ test.describe("riga dell'account su /invito/colore", () => {
         await setInviteCookie(page, baseURL as string, laura.token);
         await page.goto("/invito/colore");
         await expect(page).toHaveURL(/\/invito\/colore$/);
-        await expect(accountRow(page)).toContainText(accountLine(other.email));
+        await expect(h1(page)).toHaveText("Scegli il tuo colore");
         expect(await page.content()).not.toContain(user.email);
       });
     });
@@ -846,7 +846,7 @@ test.describe("privacy e isolamento", () => {
     });
   });
 
-  test("CA-28: l'invitato senza Nest su /invito/colore vede solo la sua mail, non quelle dei membri del Nest che lo invita", async ({
+  test("CA-28: l'invitato senza Nest su /invito/colore non vede nessuna mail, e le risposte non hanno quelle dei membri del Nest che lo invita", async ({
     page,
     baseURL,
   }) => {
@@ -862,7 +862,14 @@ test.describe("privacy e isolamento", () => {
         bodies.push(await response.text().catch(() => ""));
       });
       await page.goto("/invito/colore");
-      await expect(accountRow(page)).toContainText(accountLine(user.email));
+      await expect(h1(page)).toHaveText("Scegli il tuo colore");
+      await expect(page.getByRole("radio")).toHaveCount(10);
+      await page.waitForLoadState("networkidle");
+      // #555: no mail address at all on the page.
+      await expect(page.locator("body")).not.toContainText("@", {
+        useInnerText: true,
+      });
+      expect(bodies.join("\n")).toContain("Scegli il tuo colore");
       // The members of the Nest that invites (Marco, user A of the seed).
       const memberEmail = process.env.TEST_USER_A_EMAIL as string;
       expect(memberEmail).toBeTruthy();

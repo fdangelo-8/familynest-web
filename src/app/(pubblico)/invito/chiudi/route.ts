@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import {
   INVITE_COOKIE_NAME,
+  INVITE_ENDED_PATH,
   INVITE_WELCOME_PATH,
   clearInviteCookieOptions,
 } from "@/lib/invitations";
@@ -10,8 +11,9 @@ import {
 // invitation is no longer usable: no redirect loop, no stale cookie.
 // `vai` is one of a closed list, never an address.
 const DESTINATIONS: Record<string, string> = {
-  errore: INVITE_WELCOME_PATH,
+  errore: INVITE_ENDED_PATH,
   oggi: "/oggi",
+  onboarding: "/onboarding",
   "altro-nest": `${INVITE_WELCOME_PATH}?stato=altro-nest`,
 };
 

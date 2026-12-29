@@ -3,7 +3,6 @@ import {
   throwawayConfigured,
   throwawaySkipReason,
 } from "../fixtures/throwaway-user";
-import { expectAnonymousGroup } from "../fixtures/invito-ingresso";
 import {
   answerContinue,
   caseNest,
@@ -11,6 +10,7 @@ import {
   fixAccountMail,
   giuliaInOtherNest,
   holdProviderSignIn,
+  inviteFixture,
   openColor,
   openLink,
   removeShared,
@@ -18,6 +18,7 @@ import {
   shown,
   shownText,
   signIn,
+  visitor,
   waitBusyButton,
   waitWelcome,
 } from "./invito-ingresso-helpers";
@@ -63,6 +64,15 @@ test.describe("invito · benvenuto (07)", () => {
     await shot(page, "07-normale.png");
   });
 
+  test("tema scuro", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+    const nest = await caseNest("mockup");
+    await openLink(page, nest.token);
+    await waitWelcome(page);
+    await settle(page);
+    await shot(page, "07-normale-scuro.png");
+  });
+
   test("senza messaggio", async ({ page }) => {
     const nest = await caseNest("senza-messaggio");
     await openLink(page, nest.token);
@@ -71,14 +81,11 @@ test.describe("invito · benvenuto (07)", () => {
     await shot(page, "07-senza-messaggio.png");
   });
 
-  test("molti membri: tre avatar e +N", async ({ page }) => {
+  // Only whoever invites is shown, however many are in the Nest (#555 §5).
+  test("molti membri: solo chi invita", async ({ page }) => {
     const nest = await caseNest("molti");
     await openLink(page, nest.token);
     await waitWelcome(page);
-    // Anonymous visitor (#889, R3 of A22 #555): with the migration the group
-    // is only the «?». The shot below then changes: the reference is renewed
-    // with `visual-baseline` (see the PR), not here.
-    await expectAnonymousGroup(page, { label: "Marco e altri 8 nel Nest" });
     await settle(page);
     await shot(page, "07-molti-membri.png");
   });
@@ -107,15 +114,36 @@ test.describe("invito · benvenuto (07)", () => {
   test("invito scaduto", async ({ page }) => {
     // Any token that is not a live invitation gives the same page.
     await page.goto(`/invito/${"a1".repeat(32)}`);
-    await expect(page).toHaveURL(/\/invito$/);
-    await page.locator("h1:visible").first().waitFor();
-    await expect(
-      page
-        .getByText("Chiedi a chi ti ha mandato il link", { exact: false })
-        .first(),
-    ).toBeAttached();
+    await expect(page).toHaveURL(/\/accesso\/link-scaduto\?tipo=invito$/);
+    await expect(page.locator("h1:visible")).toHaveText(
+      "Questo invito non vale più",
+    );
     await settle(page);
     await shot(page, "07-invito-scaduto.png");
+  });
+
+  // Signed in without a Nest, «Link scaduto» offers to make one's own Nest.
+  test("invito scaduto, con l'accesso fatto", async ({ page, baseURL }) => {
+    const nest = await inviteFixture();
+    const laura = await visitor();
+    try {
+      const { error } = await nest.admin.admin
+        .from("invitations")
+        .update({ expires_at: new Date(Date.now() - 3_600_000).toISOString() })
+        .eq("token", nest.token);
+      expect(error).toBeNull();
+      await signIn(page, baseURL, laura);
+      await page.goto(`/invito/${nest.token}`);
+      await expect(page).toHaveURL(/\/accesso\/link-scaduto\?tipo=invito$/);
+      await expect(
+        page.getByRole("link", { name: "Crea il tuo Nest" }),
+      ).toBeVisible();
+      await settle(page);
+      await shot(page, "07-invito-scaduto-connesso.png");
+    } finally {
+      await laura.remove();
+      await nest.remove();
+    }
   });
 
   test("già in un altro Nest", async ({ page, baseURL }) => {
@@ -175,6 +203,36 @@ test.describe("invito · il tuo colore (08)", () => {
     await openColor(page, baseURL, await caseVisitor("mockup"), nest.token);
     await settle(page);
     await shot(page, "08-normale.png");
+  });
+
+  test("tema scuro", async ({ page, baseURL }) => {
+    await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+    const nest = await caseNest("mockup");
+    await openColor(page, baseURL, await caseVisitor("mockup"), nest.token);
+    await settle(page);
+    await shot(page, "08-normale-scuro.png");
+  });
+
+  // Accepting writes to the database: this test has its own Nest and user.
+  test("calendario di chi è invitato: passo 2 di 2", async ({
+    page,
+    baseURL,
+  }) => {
+    const nest = await inviteFixture();
+    const laura = await visitor();
+    try {
+      await openColor(page, baseURL, laura, nest.token);
+      await shown(page, "button", "Continua").click();
+      await expect(page).toHaveURL(/\/onboarding\/calendario$/);
+      await expect(
+        page.getByRole("progressbar", { name: "Passo 2 di 2" }),
+      ).toBeVisible();
+      await settle(page);
+      await shot(page, "08-calendario-invitato.png");
+    } finally {
+      await laura.remove();
+      await nest.remove();
+    }
   });
 
   test("altro colore scelto", async ({ page, baseURL }) => {

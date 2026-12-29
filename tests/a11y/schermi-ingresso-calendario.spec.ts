@@ -1004,6 +1004,10 @@ const scenes: Scene[] = [
         await signInInvite(page, baseURL, guest);
         await check(async () => {
           await openLink(page, invite.token);
+          // Signed in and without a Nest /invito leads to the colour (#555):
+          // the welcome page is reached the way its arrow reaches it.
+          await expect(page).toHaveURL(/\/invito\/colore$/);
+          await page.goto("/invito?da=colore");
           await waitWelcome(page);
           await ready(page);
         });
@@ -1023,7 +1027,7 @@ const scenes: Scene[] = [
         await signInInvite(page, baseURL, guest);
         await check(async () => {
           await openLink(page, invite.token);
-          await page.goto("/invito/colore");
+          await expect(page).toHaveURL(/\/invito\/colore$/);
           await expect(
             page.getByRole("radiogroup", { name: "Il tuo colore" }).filter({
               visible: true,

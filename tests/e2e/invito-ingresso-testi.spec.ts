@@ -1,41 +1,17 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import type { ChoosableColor } from "../../src/components/ui/ColorChoice/ColorChoice";
 import {
-  avatarGroupLabel,
-  avatarItems,
   claimLead,
-  colorHelp,
+  colorAlreadyTaken,
+  colorPicked,
   expiryLead,
   oneLine,
 } from "../../src/components/invito/invite-text";
 
-// Pure texts of the invitation pages (#16): no browser, no database.
-
-const member = (initial: string) => ({ initial, color: "salvia" as const });
+// Pure texts of the invitation pages (#16, #555): no browser, no database.
 
 test.describe("ingresso con invito: testi", () => {
-  test("gruppo di avatar: mai i nomi degli altri (D-1)", () => {
-    expect(avatarGroupLabel("Marco", 4)).toBe("Marco e altri 3 nel Nest");
-    expect(avatarGroupLabel("Marco", 2)).toBe("Marco e un altro nel Nest");
-    expect(avatarGroupLabel("Marco", 1)).toBe("Marco");
-    expect(avatarGroupLabel(null, 3)).toBe("Già nel Nest: 3");
-    expect(avatarGroupLabel(null, 0)).toBeNull();
-  });
-
-  test("avatar: fino a 4 tutti, da 5 i primi 3 e «+N»", () => {
-    const four = ["M", "S", "T", "B"].map(member);
-    expect(avatarItems(four)).toHaveLength(4);
-    const nine = "ABCDEFGHI".split("").map(member);
-    const items = avatarItems(nine);
-    expect(items).toHaveLength(4);
-    expect(items[3]).toEqual({ kind: "more", count: 6 });
-    expect(avatarItems("ABCDE".split("").map(member))[3]).toEqual({
-      kind: "more",
-      count: 2,
-    });
-  });
-
   test("claim senza chi invita", () => {
     expect(claimLead("Marco")).toBe("Marco ti aspetta");
     expect(claimLead(null)).toBe("Ti aspettano");
@@ -54,33 +30,44 @@ test.describe("ingresso con invito: testi", () => {
     );
   });
 
-  test("messaggio su una riga e aiuto del colore", () => {
+  test("messaggio su una riga e riga del colore", () => {
     expect(oneLine("Entra\nanche  tu!\r\n")).toBe("Entra anche  tu!");
-    expect(colorHelp("Marco", "glicine")).toBe(
-      "Marco ti aveva dato il glicine. I colori spenti sono già di qualcun altro.",
+    expect(colorPicked("Marco", "glicine")).toBe(
+      "Marco ha scelto per te il glicine: puoi tenerlo o cambiarlo.",
     );
-    expect(colorHelp(null, "zafferano")).toBe(
-      "Ti era stata data l'ambra. I colori spenti sono già di qualcun altro.",
+    expect(colorPicked("Marco", "salvia")).toBe(
+      "Marco ha scelto per te la menta: puoi tenerla o cambiarla.",
+    );
+    expect(colorPicked(null, "zafferano")).toBe(
+      "È stata scelta per te l'ambra: puoi tenerla o cambiarla.",
+    );
+    expect(colorAlreadyTaken("glicine")).toBe(
+      "Il glicine che ti avevano dato ora è di qualcun altro: scegline un altro.",
+    );
+    expect(colorAlreadyTaken("zafferano")).toBe(
+      "L'ambra che ti avevano dato ora è di qualcun altro: scegline un altro.",
     );
   });
 
-  test("aiuto del colore: articolo e participio concordano con tutti i 10 colori (#598)", () => {
-    const expected: Record<string, string> = {
-      pomodoro: "Ti era stato dato il corallo.",
-      glicine: "Ti era stato dato il glicine.",
-      salvia: "Ti era stata data la menta.",
-      cobalto: "Ti era stato dato il blu.",
-      zafferano: "Ti era stata data l'ambra.",
-      lampone: "Ti era stata data la sabbia.",
-      ceruleo: "Ti era stato dato l'azzurro.",
-      peonia: "Ti era stato dato il rosa.",
-      basilico: "Ti era stata data l'ardesia.",
-      cannella: "Ti era stata data la cannella.",
+  test("riga del colore: articolo e genere concordano con tutti i 10 colori (#598)", () => {
+    const expected: Record<string, [string, "m" | "f"]> = {
+      pomodoro: ["il corallo", "m"],
+      glicine: ["il glicine", "m"],
+      salvia: ["la menta", "f"],
+      cobalto: ["il blu", "m"],
+      zafferano: ["l'ambra", "f"],
+      lampone: ["la sabbia", "f"],
+      ceruleo: ["l'azzurro", "m"],
+      peonia: ["il rosa", "m"],
+      basilico: ["l'ardesia", "f"],
+      cannella: ["la cannella", "f"],
     };
     expect(Object.keys(expected)).toHaveLength(10);
-    for (const [color, lead] of Object.entries(expected)) {
-      expect(colorHelp(null, color as ChoosableColor)).toBe(
-        `${lead} I colori spenti sono già di qualcun altro.`,
+    for (const [color, [name, gender]] of Object.entries(expected)) {
+      expect(colorPicked(null, color as ChoosableColor)).toBe(
+        gender === "f"
+          ? `È stata scelta per te ${name}: puoi tenerla o cambiarla.`
+          : `È stato scelto per te ${name}: puoi tenerlo o cambiarlo.`,
       );
     }
   });
@@ -102,6 +89,14 @@ test.describe("ingresso con invito: testi", () => {
       const source = readFileSync(file, "utf8");
       expect(source, file).not.toMatch(/^import (?!type)[^;]*ColorChoice/m);
       expect(source, file).not.toContain("CHOOSABLE_COLORS");
+    }
+  });
+
+  test("#555 CA-21: nessun componente dell'invito dice «Questo invito non vale più»", () => {
+    for (const file of readdirSync("src/components/invito")) {
+      const source = readFileSync(`src/components/invito/${file}`, "utf8");
+      expect(source, file).not.toContain("Questo invito");
+      expect(source, file).not.toContain("non vale più");
     }
   });
 });
