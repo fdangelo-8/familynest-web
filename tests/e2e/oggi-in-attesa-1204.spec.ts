@@ -292,7 +292,8 @@ test.describe("senza coda", () => {
       baseURL,
       casa,
     }) => {
-      await ev(casa, "Marco", { title: "Yoga", from: "18:00", to: "19:00" });
+      // Fills the evening: no «Liberi insieme» among the counted rows.
+      await ev(casa, "Marco", { title: "Yoga", from: "18:00", to: "23:00" });
       await openOggi(page, baseURL, casa, "Marco", mode);
       await goOffline(page);
       await expect(offlineNotice(page)).toContainText(NO_QUEUE);
@@ -397,7 +398,8 @@ test.describe("app installata, con la coda", () => {
     const pastClass = (await past.getAttribute("class"))!;
     await goOffline(page);
     await queue(page, entry(casa, { from: "09:00", to: "10:00" }));
-    await expect(waiting(page, "09:00")).toHaveAttribute("class", pastClass);
+    // Times of the page have no leading zero.
+    await expect(waiting(page, "9:00")).toHaveAttribute("class", pastClass);
   });
 
   test("#1199 §2: la riga in attesa conta per «Liberi insieme» di stasera come un impegno salvato", async ({
@@ -419,7 +421,7 @@ test.describe("app installata, con la coda", () => {
     baseURL,
     casa,
   }) => {
-    await ev(casa, "Marco", { title: "Yoga", from: "18:00", to: "19:00" });
+    await ev(casa, "Marco", { title: "Yoga", from: "18:00", to: "23:00" });
     await openOggi(page, baseURL, casa);
     await goOffline(page);
     const written = entry(casa);
@@ -641,7 +643,7 @@ test.describe("«I prossimi giorni» (computer)", () => {
     );
     for (const [day, time, title] of [
       [d(2), "10:00", "Visita"],
-      [d(7), "09:00", "Gita"],
+      [d(7), "9:00", "Gita"],
     ] as const) {
       const block = upcoming(page)
         .locator(":scope > div")
