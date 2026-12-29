@@ -8,7 +8,7 @@ import {
   ideasOfNest,
   openAdd,
   openList,
-  shopHits,
+  shopHitsOf,
   startShop,
   submitIdea,
 } from "../fixtures/desideri";
@@ -32,9 +32,15 @@ const UNREADABLE_ERROR = "Scrivi che cosa vorrebbe Mia.";
 // c_short_max e c_short_window. Se cambia lì, cambia anche questo valore.
 const LIMIT_IN_TEN_MINUTES = 20;
 
-const shopRequests = () => shopHits.filter((hit) => hit.startsWith("/diario"));
+// A link of this test only: the shop is shared by the tests running beside, so
+// its requests are counted by this token (#1085).
+let token = "";
+let link = "";
+const shopRequests = () => shopHitsOf(token);
 
 test.beforeEach(() => {
+  token = randomUUID();
+  link = `${SHOP_ORIGIN}/diario?t=${token}`;
   test.skip(!throwawayConfigured(), throwawaySkipReason);
   test.skip(!SHOP_ORIGIN, "SHOP_LINK_TEST_ORIGIN non è impostata dal workflow");
   test.skip(
@@ -74,19 +80,15 @@ test.describe("limite di lettura dei link dei negozi", () => {
 
           for (const other of [altra.nina, randomUUID()]) {
             replacement = other;
-            const before = shopRequests().length;
             const dialog = await openAdd(page);
-            await fillIdea(dialog, {
-              link: `${SHOP_ORIGIN}/diario`,
-              idea: "Diario altrui",
-            });
+            await fillIdea(dialog, { link, idea: "Diario altrui" });
             await submitIdea(dialog).click();
             await expect(
               dialog.getByText(
                 "Non siamo riusciti a salvare per un problema nostro. Riprova tra qualche minuto.",
               ),
             ).toBeVisible({ timeout: 30_000 });
-            expect(shopRequests()).toHaveLength(before);
+            expect(await shopRequests()).toEqual([]);
             await dialog
               .getByRole("button", { name: "Chiudi", exact: true })
               .click();
@@ -118,11 +120,10 @@ test.describe("limite di lettura dei link dei negozi", () => {
           expect(data).toBe(true);
         }
         await openList(page, baseURL, ctx, "Ugo", ctx.mia, "Mia");
-        const before = shopRequests().length;
 
         // Without a name: the usual error of the unreadable link.
         const dialog = await openAdd(page);
-        await fillIdea(dialog, { link: `${SHOP_ORIGIN}/diario` });
+        await fillIdea(dialog, { link });
         await submitIdea(dialog).click();
         await expect(dialog.getByText(UNREADABLE_ERROR)).toBeVisible({
           timeout: 30_000,
@@ -137,10 +138,10 @@ test.describe("limite di lettura dei link dei negozi", () => {
         const rows = await ideasOfNest(ctx);
         expect(rows).toHaveLength(1);
         expect(rows[0]!.title).toBe("Diario");
-        expect(rows[0]!.url).toBe(`${SHOP_ORIGIN}/diario`);
+        expect(rows[0]!.url).toBe(link);
         expect(rows[0]!.shop_name).toBeNull();
         expect(rows[0]!.price_cents).toBeNull();
-        expect(shopRequests()).toHaveLength(before);
+        expect(await shopRequests()).toEqual([]);
       });
     } finally {
       shop.close();
@@ -157,9 +158,11 @@ test.describe("limite di lettura dei link dei negozi", () => {
       await withFigli(async (ctx) => {
         await openList(page, baseURL, ctx, "Ugo", ctx.mia, "Mia");
         const dialog = await openAdd(page);
-        await fillIdea(dialog, { link: `${SHOP_ORIGIN}/diario` });
+        await fillIdea(dialog, { link });
         await submitIdea(dialog).click();
         await expect(dialog).toBeHidden({ timeout: 30_000 });
+        // The counter works: the «no request» of the other tests means something.
+        expect(await shopRequests()).toHaveLength(1);
         const row = ideaRow(page, T_I1);
         await expect(row).toContainText("circa 18 €");
         const rows = await ideasOfNest(ctx);
