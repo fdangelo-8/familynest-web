@@ -419,6 +419,12 @@ export function useShoppingList({
       // Only this column: Da fare rows carry the same data attributes.
       const root = columnOf(rootRef.current);
       if (root && active && root.contains(active)) {
+        // Others emptied the list: «Svuota» is leaving, as a row would.
+        if (rows.length === 0 && active.matches(CLEAR_FOCUS)) {
+          focusRequest.current = [TITLE_FOCUS];
+          flushSync(draw);
+          return;
+        }
         const row = active.closest<HTMLElement>("[data-item-key]");
         // A row that others take away: the focus goes to the title.
         if (row?.dataset.itemKey) {
