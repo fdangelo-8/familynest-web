@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { waitForAnimationsToEnd } from "../fixtures/animations";
 import { signInAs } from "../fixtures/auth";
 import { describeFindings, scanRepo } from "../fixtures/i18n-scan";
 import {
@@ -144,10 +145,14 @@ test.describe("accessibilità e testi", () => {
     await openProfile(page);
     await expect(page.locator("h1:visible")).toHaveCount(1);
 
-    const violations = async () =>
-      (await new AxeBuilder({ page }).analyze()).violations
+    const violations = async () => {
+      // The window of the computer fades in: axe would measure the contrast of
+      // half transparent text.
+      await waitForAnimationsToEnd(page);
+      return (await new AxeBuilder({ page }).analyze()).violations
         .filter((v) => SEVERE.includes(v.impact ?? ""))
         .map((v) => ({ id: v.id, nodes: v.nodes.map((n) => n.target) }));
+    };
     expect(await violations()).toEqual([]);
 
     await page

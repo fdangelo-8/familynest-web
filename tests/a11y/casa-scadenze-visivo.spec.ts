@@ -449,11 +449,14 @@ test("movimento ridotto: gli scheletri stanno fermi", async ({
   await signInAs(context, baseURL!, "A");
   const page = await context.newPage();
   await open(page, { deadlines: NORMAL_DEADLINES, reads: "slow" }, false);
-  const skeleton = page.locator(".skeleton:visible").first();
+  // The skeleton of the column, not the one of the route (loading.tsx): React
+  // removes the latter when the page arrives, and a detached element has an
+  // empty computed style. The reads are held, so the column one stays.
+  const skeleton = page
+    .locator('[data-casa-column="scadenze"] .skeleton:visible')
+    .first();
   await expect(skeleton).toBeVisible();
-  const name = await skeleton.evaluate(
-    (el) => getComputedStyle(el).animationName,
-  );
-  expect(name).toBe("none");
+  // toHaveCSS finds the element again if React replaces it in the meantime.
+  await expect(skeleton).toHaveCSS("animation-name", "none");
   await context.close();
 });
