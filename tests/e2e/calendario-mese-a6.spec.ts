@@ -1648,10 +1648,11 @@ test.describe("contorno «Alla stessa ora» (ap1-24)", () => {
     },
   );
 
-  // The designer (#1194): on the computer the contour already uses the keys of
+  // The designer (#1194): on the computer the red edge already uses the keys of
   // the database, person by person: checked with CA-3 and CA-4, day columns.
+  // Since #1190 the edge is on each block in conflict, with no group contour.
   drawnTest(
-    "#1194 CA-3, CA-4, CA-5 da computer: un contorno per colonna di persona",
+    "#1194 CA-3, CA-4, CA-5 da computer: il filo rosso sui soli blocchi in conflitto",
     async ({ page, baseURL, drawn }) => {
       test.skip(
         (page.viewportSize()?.width ?? 0) < 900,
@@ -1668,25 +1669,36 @@ test.describe("contorno «Alla stessa ora» (ap1-24)", () => {
           column(who).getByRole("link", {
             name: new RegExp(`^[^«]*${title}, `),
           });
-        for (const [who, shown, absent] of [
+        const edge = /(^| )blocco-orario--stessa-ora( |$)/;
+        for (const [who, inConflict, outside, absent] of [
+          // CA-3: the bike is in Marco's column (he wrote it), without the edge.
           [
             "Marco",
-            ["Riunione", "Chiamata col dentista", "Ritiro della bici"],
+            ["Riunione", "Chiamata col dentista"],
+            ["Ritiro della bici"],
             ["Yoga"],
           ],
+          // CA-4
           [
             "Laura",
             ["Ritiro della bici", "Yoga"],
+            [],
             ["Riunione", "Chiamata col dentista"],
           ],
         ] as const) {
-          for (const title of shown) {
+          for (const title of inConflict) {
+            await expect(block(who, title)).toHaveClass(edge);
+          }
+          for (const title of outside) {
             await expect(block(who, title)).toBeVisible();
+            await expect(block(who, title)).not.toHaveClass(edge);
           }
           for (const title of absent) {
             await expect(block(who, title)).toHaveCount(0);
           }
-          await expect(column(who).locator(".sovrapposti")).toHaveCount(1);
+          await expect(
+            column(who).locator(".blocco-orario--stessa-ora"),
+          ).toHaveCount(inConflict.length);
         }
       }
     },
