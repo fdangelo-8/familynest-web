@@ -1,4 +1,4 @@
-import { expect, test, type Route } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import {
   FIXED_NOW,
   linkBoth,
@@ -7,7 +7,7 @@ import {
 } from "../fixtures/calendari-collegati-visuale";
 
 // TEMPORARY diagnostic for #1207: removed before the pull request is opened.
-// Forces the order of the answers of the refreshes of the account page.
+// Repeats the flow until a full page load happens, then prints the answers.
 test.use({
   locale: "it-IT",
   timezoneId: "Europe/Rome",
@@ -15,58 +15,74 @@ test.use({
 });
 test.describe.configure({ timeout: 120_000 });
 
-const PLANS: Record<string, (n: number) => number> = {
-  // Milliseconds the answer of the n-th refresh is held.
-  none: () => 0,
-  firstSlow: (n) => (n === 1 ? 1500 : 0),
-  firstLate: (n) => (n === 1 ? 400 : 0),
-  secondSlow: (n) => (n === 2 ? 1500 : 0),
-  bothSlow: (n) => (n === 1 ? 800 : n === 2 ? 1200 : 0),
-};
-
-for (const [name, delay] of Object.entries(PLANS)) {
-  for (let run = 0; run < 3; run++) {
-    test(`diag ${name} ${run}`, async ({ page }, testInfo) => {
-      test.skip(testInfo.project.name !== "desktop");
-      await page.clock.setFixedTime(FIXED_NOW);
-      await withUser(page, async (ctx) => {
-        await linkBoth(page, ctx);
-        await openAccount(page, "Google");
-        const log: string[] = [];
-        const start = performance.now();
-        const add = (line: string) =>
-          log.push(`${Math.round(performance.now() - start)} ${line}`);
-        let count = 0;
-        await page.route(
-          /\/calendari-collegati\/account\/[^/]+\?_rsc=/,
-          async (route: Route) => {
-            if (route.request().headers()["next-router-prefetch"]) {
-              return route.continue();
-            }
-            const n = ++count;
-            add(`refresh ${n} asked`);
-            const response = await route.fetch();
-            add(`refresh ${n} read ${response.status()}`);
-            await new Promise((done) => setTimeout(done, delay(n)));
-            await route.fulfill({ response });
-            add(`refresh ${n} answered`);
-          },
+for (let run = 0; run < 200; run++) {
+  test(`diag ${run}`, async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop");
+    await page.clock.setFixedTime(FIXED_NOW);
+    await withUser(page, async (ctx) => {
+      await linkBoth(page, ctx);
+      await openAccount(page, "Google");
+      const log: string[] = [];
+      const bodies: Promise<void>[] = [];
+      const start = performance.now();
+      const add = (line: string) =>
+        log.push(
+          `D1207 ${run} +${Math.round(performance.now() - start)} ${line}`,
         );
-        let hard = 0;
-        page.on("request", (r) => {
-          if (r.isNavigationRequest()) hard++;
-        });
-        await page.getByRole("switch", { name: "Porta Tennis" }).click();
-        await expect.poll(() => count).toBeGreaterThan(0);
-        await page.waitForLoadState("networkidle");
-        await expect
-          .poll(() => page.evaluate(() => document.readyState))
-          .toBe("complete");
-        console.log(
-          `D1207 ${name} ${run} refreshes=${count} hard=${hard} :: ${log.join(" | ")}`,
+      let n = 0;
+      const ids = new Map<object, number>();
+      let hard = 0;
+      const watched = (url: string) =>
+        /calendari-collegati\/(account|sincronizza)/.test(url);
+      page.on("request", (r) => {
+        if (r.isNavigationRequest()) {
+          hard++;
+          add("HARD NAVIGATION");
+        }
+        if (!watched(r.url()) || r.headers()["next-router-prefetch"]) return;
+        ids.set(r, ++n);
+        add(
+          `> ${n} ${r.method()} tree=${decodeURIComponent(r.headers()["next-router-state-tree"] ?? "-")}`,
         );
-        await page.unrouteAll({ behavior: "ignoreErrors" });
       });
+      page.on("response", (r) => {
+        const id = ids.get(r.request());
+        if (!id) return;
+        add(`< ${id} ${r.status()} ${JSON.stringify(r.headers())}`);
+        bodies.push(
+          r
+            .text()
+            .then((body) => add(`body ${id} ${body.length} ${body}`))
+            .catch((e) => add(`body ${id} unreadable ${String(e)}`)),
+        );
+      });
+      page.on("requestfailed", (r) => {
+        const id = ids.get(r);
+        if (id) add(`FAILED ${id} ${r.failure()?.errorText}`);
+      });
+      page.on("console", (m) => add(`console ${m.type()} ${m.text()}`));
+      await page.getByRole("switch", { name: "Porta Tennis" }).click();
+      await page.waitForLoadState("networkidle");
+      // No fixed wait: the last refresh has drawn when the page is at rest.
+      await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
+      await page.evaluate(
+        () =>
+          new Promise<void>((done) => {
+            let quiet = 0;
+            const step = () =>
+              ++quiet >= 40 ? done() : requestAnimationFrame(step);
+            requestAnimationFrame(step);
+          }),
+      );
+      await page.waitForLoadState("networkidle");
+      if (hard > 0 || n > 3) {
+        await Promise.race([
+          Promise.all(bodies),
+          new Promise((done) => setTimeout(done, 3000)),
+        ]);
+        console.log(log.join("\n"));
+        throw new Error(`D1207 found hard=${hard} requests=${n}`);
+      }
     });
-  }
+  });
 }
