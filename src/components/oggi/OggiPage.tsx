@@ -100,17 +100,18 @@ function panelEntries(
 }
 
 /**
- * The `main` of the page. In the installed app on the phone the scene is at
- * the top and the content rises over it (`.foglio-oggi`).
+ * The `main` of the page, one for all its life: what is inside changes, the
+ * element stays, so the focus on it is not lost (#1174). In the installed app
+ * on the phone the scene is at the top and the content rises over it
+ * (`.foglio-oggi`).
  */
 function OggiMain({
   scene,
   children,
 }: {
-  scene?: ReactNode;
+  scene: ReactNode;
   children: ReactNode;
 }) {
-  const content = <div className="oggi-pagina">{children}</div>;
   return (
     <main
       id="contenuto"
@@ -119,14 +120,11 @@ function OggiMain({
         scene ? "pagina pagina-desktop pagina--scena" : "pagina pagina-desktop"
       }
     >
-      {scene ? (
-        <>
-          <SceneTop>{scene}</SceneTop>
-          <div className="foglio-oggi">{content}</div>
-        </>
-      ) : (
-        content
-      )}
+      {scene ? <SceneTop>{scene}</SceneTop> : null}
+      {/* Always there: the content is not remounted when the scene comes */}
+      <div className={scene ? "foglio-oggi" : undefined}>
+        <div className="oggi-pagina">{children}</div>
+      </div>
     </main>
   );
 }
@@ -134,11 +132,11 @@ function OggiMain({
 /** What the server sends: the clock and the data are the browser's. */
 function Waiting() {
   return (
-    <OggiMain>
+    <>
       {/*The place of the date and the greeting: the clock is the browser's */}
       <div className="oggi-pagina__cima-segnaposto" aria-hidden="true" />
       <TodaySkeleton />
-    </OggiMain>
+    </>
   );
 }
 
@@ -150,8 +148,6 @@ function OggiContent({ nowMs }: { nowMs: number }) {
   const tomorrowKey = addDaysToDayKey(todayKey, 1);
   const oggi = useOggi(todayKey);
   const { data } = oggi;
-  const installed = useInstalledApp();
-  const tablet = useTabletPortrait();
   const online = useOnline();
   // The panel of an event and its address (#1024).
   const address = useEventPanelAddress("/oggi");
@@ -344,16 +340,11 @@ function OggiContent({ nowMs }: { nowMs: number }) {
     />
   );
 
-  // The scene: at the top of the installed app on the phone, in the window of
-  // the band on the computer. It follows the moment of the greeting.
-  const moment = dayMoment(nowMs);
-  const phoneScene =
-    !desktop && installed ? (
-      <TodayScene shape={tablet ? "largo" : "telefono"} moment={moment} />
-    ) : null;
+  // The scene in the window of the band on the computer. It follows the moment
+  // of the greeting.
   const sceneWindow = (
     <div className="fascia-oggi__scena" aria-hidden="true">
-      <TodayScene shape="telefono" moment={moment} />
+      <TodayScene shape="telefono" moment={dayMoment(nowMs)} />
     </div>
   );
 
@@ -376,7 +367,7 @@ function OggiContent({ nowMs }: { nowMs: number }) {
   if (!data || !today || !tomorrow || !views) {
     const failed = oggi.settled && oggi.failure ? oggi.failure : null;
     return (
-      <OggiMain scene={phoneScene}>
+      <>
         {desktop ? (
           <div className="fascia-oggi">
             <div>
@@ -400,7 +391,7 @@ function OggiContent({ nowMs }: { nowMs: number }) {
           <TodaySkeleton />
         )}
         {panel([])}
-      </OggiMain>
+      </>
     );
   }
 
@@ -477,8 +468,8 @@ function OggiContent({ nowMs }: { nowMs: number }) {
         />
       </div>
     ) : null;
-  // When the failed update shows, «Aggiorno…» leaves at once, with no fade:
-  // the two are never on screen together.
+  // When the failed update shows, the slow notice leaves at once, with no
+  // fade: the two are never on screen together.
   const slowNotice = updateFailed ? null : (
     <SlowNotice visible={slow} data-testid="rete-lenta">
       {t(it.slowText, { time: formatTime(oggi.lastOkAt || nowMs) })}
@@ -523,7 +514,7 @@ function OggiContent({ nowMs }: { nowMs: number }) {
   if (desktop) {
     // The content comes in over the skeleton with a fade, nothing moves.
     return (
-      <OggiMain>
+      <>
         <div className="fascia-oggi">
           <div>
             {top}
@@ -548,7 +539,7 @@ function OggiContent({ nowMs }: { nowMs: number }) {
           {customizeLink}
         </div>
         {panel(panelEntries(today, starterBlock ? [] : upcoming))}
-      </OggiMain>
+      </>
     );
   }
 
@@ -561,7 +552,7 @@ function OggiContent({ nowMs }: { nowMs: number }) {
     <TomorrowBlock model={tomorrow} tomorrowKey={tomorrowKey} />
   );
   return (
-    <OggiMain scene={phoneScene}>
+    <>
       {top}
       <div className="entra-dissolvenza">
         {counts}
@@ -577,13 +568,28 @@ function OggiContent({ nowMs }: { nowMs: number }) {
         {place === "after-tiles" ? tomorrowBlock : null}
         {customizeLink}
       </div>
-    </OggiMain>
+    </>
   );
 }
 
 /** Oggi (`/oggi`): the home of the Nest. */
 export function OggiPage() {
   const nowMs = useNowMinute();
-  if (nowMs === 0) return <Waiting />;
-  return <OggiContent nowMs={nowMs} />;
+  const desktop = useShellLayout() !== "telefono";
+  const installed = useInstalledApp();
+  const tablet = useTabletPortrait();
+  // The scene at the top of the installed app on the phone. It follows the
+  // moment of the greeting, so it waits for the clock.
+  const scene =
+    nowMs !== 0 && !desktop && installed ? (
+      <TodayScene
+        shape={tablet ? "largo" : "telefono"}
+        moment={dayMoment(nowMs)}
+      />
+    ) : null;
+  return (
+    <OggiMain scene={scene}>
+      {nowMs === 0 ? <Waiting /> : <OggiContent nowMs={nowMs} />}
+    </OggiMain>
+  );
 }
