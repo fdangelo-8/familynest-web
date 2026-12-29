@@ -104,6 +104,10 @@ for (const scheme of ["light", "dark"] as const) {
       const contour = page.getByTestId("sovrapposti");
       if (!month && (page.viewportSize()?.width ?? 0) >= 900) return;
       await expect(contour).toHaveCount(1);
+      await expect(contour).toHaveRole("group");
+      await expect(contour).toHaveAccessibleName(
+        "Alla stessa ora: Commercialista e Porti Tommaso a calcio",
+      );
       await expect(contour).toHaveText(
         /^Alla stessa ora.*Commercialista.*Porti Tommaso a calcio/,
       );
