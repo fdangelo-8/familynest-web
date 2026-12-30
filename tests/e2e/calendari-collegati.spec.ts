@@ -40,7 +40,7 @@ test.use({ locale: "it-IT", timezoneId: "Europe/Rome" });
 test.describe.configure({ timeout: 90_000 });
 
 const INTRO =
-  "Gli impegni che hai già su Google o Outlook compaiono nel calendario di casa, senza riscriverli. Li leggiamo soltanto.";
+  "Gli impegni che hai già su Google, Outlook o iCloud compaiono nel calendario di casa, senza riscriverli. Li leggiamo soltanto.";
 
 /**
  * The title of the empty state, once and visible. While the page is being put
@@ -105,7 +105,7 @@ test.describe("accesso e testa", () => {
 });
 
 test.describe("stato vuoto", () => {
-  test("CA-4: senza account ci sono «Google Calendar» e «Outlook», senza «+»", async ({
+  test("CA-4: senza account ci sono «Google Calendar», «Outlook» e «iCloud», senza «+»", async ({
     page,
     baseURL,
   }) => {
@@ -116,7 +116,7 @@ test.describe("stato vuoto", () => {
       await expectEmptyState(page);
       await expect(
         page.getByText(
-          "Se hai già gli impegni di lavoro su Google o Outlook, collegali: compaiono qui e gli altri sanno quando sei occupato.",
+          "Se hai già gli impegni su Google, Outlook o iCloud, collegali: compaiono qui e gli altri sanno quando sei occupato.",
           { exact: true },
         ),
       ).toBeVisible();
@@ -127,6 +127,7 @@ test.describe("stato vuoto", () => {
       ).toBeVisible();
       await expect(button(page, "Collega Google Calendar")).toBeVisible();
       await expect(button(page, "Collega Outlook")).toBeVisible();
+      await expect(button(page, "Collega iCloud")).toBeVisible();
       await expect(button(page, "Collega un altro calendario")).toHaveCount(0);
       await expect(
         page.getByText("Come li vedono gli altri", { exact: true }),

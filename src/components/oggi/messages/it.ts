@@ -106,6 +106,7 @@ export const it = {
   starterTodo: ", da fare",
   providerGoogle: "Google",
   providerOutlook: "Outlook",
+  providerICloud: "iCloud",
   providerOther: "Il calendario",
 
   // Who joined with an invitation: the sentence under the counts (until B3)

@@ -19,10 +19,12 @@ import { useToast } from "@/components/ui/Toast/ToastProvider";
 import { Toggle } from "@/components/ui/Toggle/Toggle";
 import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
 import { brandText, messages } from "@/lib/brand";
+import { ICloudSheet, useICloudResult } from "./ICloudSheet";
 import {
   OfflineNotice,
   ReconnectNotice,
   announceUnlinked,
+  takeLinked,
   useLinkToast,
 } from "./notices";
 import {
@@ -131,6 +133,23 @@ export function AccountView({
 
   const [notice] = useState(linkNotice);
   useLinkToast(notice, null, () => headingRef.current?.focus());
+
+  /* ---------- iCloud: just linked, or linked again from here ---------- */
+  const [reconnecting, setReconnecting] = useState(false);
+  const onICloudResult = useICloudResult(headingRef);
+  useEffect(() => {
+    // Later than the effects: the page shown again starts over once.
+    const timer = window.setTimeout(() => {
+      if (!takeLinked(account.id)) return;
+      showToast({
+        lead: PROVIDER_NAME.icloud,
+        text: texts.toastLinked,
+        withoutNav: true,
+      });
+      headingRef.current?.focus();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [account.id, showToast]);
 
   /* ---------- saving ---------- */
   const [failed, setFailed] = useState<"toggle" | "visibility" | null>(null);
@@ -246,6 +265,7 @@ export function AccountView({
               provider={account.provider}
               text={account.reconnectText}
               online={online}
+              onReconnectICloud={() => setReconnecting(true)}
             />
           ) : null}
         </div>
@@ -258,7 +278,11 @@ export function AccountView({
             <ListRow
               icon="calendar"
               title={texts.noCalendarsTitle}
-              text={brandText(texts.noCalendarsText, { provider })}
+              text={
+                account.provider === "icloud"
+                  ? texts.icloud.noCalendarsHelp
+                  : brandText(texts.noCalendarsText, { provider })
+              }
             />
           ) : null}
           {calendars.map((calendar) => (
@@ -323,7 +347,14 @@ export function AccountView({
         <h2 className="collegati__sezione">{texts.readSection}</h2>
         <List flush>
           <ValueRow label={texts.readLabel} value={texts.readValue} />
-          <ValueRow label={texts.notReadLabel} value={texts.notReadValue} />
+          <ValueRow
+            label={
+              account.provider === "icloud"
+                ? texts.icloud.notReadLabel
+                : texts.notReadLabel
+            }
+            value={texts.notReadValue}
+          />
           <ValueRow label={texts.writeLabel} value={texts.writeValue} />
         </List>
       </section>
@@ -344,12 +375,14 @@ export function AccountView({
         onClose={closeConfirm}
         title={brandText(texts.unlinkTitle, { email: account.email })}
         text={
-          enabled.length > 0
-            ? brandText(texts.unlinkWithCalendars, {
-                names: joinNames(enabled.map((c) => c.name)),
-                provider,
-              })
-            : brandText(texts.unlinkNothing, { provider })
+          account.provider === "icloud"
+            ? brandText(texts.icloud.unlinkText)
+            : enabled.length > 0
+              ? brandText(texts.unlinkWithCalendars, {
+                  names: joinNames(enabled.map((c) => c.name)),
+                  provider,
+                })
+              : brandText(texts.unlinkNothing, { provider })
         }
         errorText={texts.unlinkError}
         actions={[
@@ -360,6 +393,17 @@ export function AccountView({
           },
         ]}
       />
+
+      {reconnecting ? (
+        <ICloudSheet
+          online={online}
+          reconnectEmail={account.email}
+          onClose={(result) => {
+            setReconnecting(false);
+            if (result) onICloudResult(result);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

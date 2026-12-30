@@ -10,7 +10,7 @@ import { PROVIDER_NAME, type LinkNotice, type ProviderKey } from "./model";
 
 const texts = messages.calendariCollegati;
 
-const bold = { b: (children: ReactNode) => <b>{children}</b> };
+export const bold = { b: (children: ReactNode) => <b>{children}</b> };
 
 /** «Sei offline.»: stays on top; the app retries by itself. */
 export function OfflineNotice({ loadedAt }: { loadedAt: string }) {
@@ -21,33 +21,49 @@ export function OfflineNotice({ loadedAt }: { loadedAt: string }) {
   );
 }
 
-/** The access of an account has expired: «Collega di nuovo» goes straight to the service. */
+/**
+ * The access of an account has expired: «Collega di nuovo» goes straight to the
+ * service; for iCloud, which has no page of its own, it opens its sheet.
+ */
 export function ReconnectNotice({
   provider,
   text,
   online,
+  onReconnectICloud,
 }: {
   provider: ProviderKey;
   text: string;
   online: boolean;
+  onReconnectICloud: () => void;
 }) {
   return (
     <Alert
       variant="errore"
       icon="triangle-alert"
       action={
-        <ConnectForm provider={provider}>
-          {(loading) => (
-            <Button
-              variant="link"
-              type="submit"
-              loading={loading}
-              inactive={!online}
-            >
-              {texts.reconnectAction}
-            </Button>
-          )}
-        </ConnectForm>
+        provider === "icloud" ? (
+          <Button
+            variant="link"
+            inactive={!online}
+            aria-haspopup="dialog"
+            onClick={online ? onReconnectICloud : undefined}
+          >
+            {texts.reconnectAction}
+          </Button>
+        ) : (
+          <ConnectForm provider={provider}>
+            {(loading) => (
+              <Button
+                variant="link"
+                type="submit"
+                loading={loading}
+                inactive={!online}
+              >
+                {texts.reconnectAction}
+              </Button>
+            )}
+          </ConnectForm>
+        )
       }
     >
       {text}
@@ -186,4 +202,17 @@ export function takeUnlinked(): Unlinked | null {
   const value = pending;
   pending = null;
   return value;
+}
+
+/* A new iCloud account is told on its own page, carried in the same way. */
+let linked: string | null = null;
+
+export function announceLinked(accountId: string) {
+  linked = accountId;
+}
+
+export function takeLinked(accountId: string): boolean {
+  if (linked !== accountId) return false;
+  linked = null;
+  return true;
 }

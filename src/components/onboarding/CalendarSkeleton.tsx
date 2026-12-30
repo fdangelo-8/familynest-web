@@ -19,7 +19,7 @@ export function CalendarSkeleton() {
       <SkeletonGroup className="passo-avvio__scheletro">
         <Skeleton className="passo-avvio__sk-sopra" />
         <Skeleton shape="titolo" className="passo-avvio__sk-titolo" />
-        {[0, 1].map((i) => (
+        {[0, 1, 2].map((i) => (
           <div key={i} className="passo-avvio__sk-collega">
             <Skeleton shape="cerchio" />
             <div>
