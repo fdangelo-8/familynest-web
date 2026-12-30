@@ -3,7 +3,7 @@ import { CENA, EVENT_ID, MEMBER, type FakeRow } from "./dettaglio-impegno-fake";
 
 // Helpers of the visual and accessibility tests of the effects of «Calendari
 // collegati» on the other pages (#34 part 2, PR #303): the source label on
-// the rows, an imported event in Dettaglio impegno, the «Anche su» row.
+// the rows, an imported event in Dettaglio impegno.
 //
 // Nothing is written to the database. The label and the link of an event with
 // its calendar are put on the answers of the page by the browser (the database
@@ -98,18 +98,11 @@ export type CalendarSide = {
     provider: "Google" | "Outlook" | null;
     calendarName?: string | null;
   };
-  /** «Dove vanno i nuovi impegni»: the calendar chosen, or nothing */
-  target?: { provider: "google" | "outlook"; name: string } | null;
-  /** The account of the target needs «Ricollega» */
-  reconnect?: boolean;
-  /** `set_event_also_on` fails (the event itself is saved) */
-  alsoOnFails?: boolean;
 };
 
 /**
- * The reads of Dettaglio impegno about linked calendars: where the event
- * comes from, and the calendar of «Dove vanno i nuovi impegni». Install it
- * next to `installEventFake`.
+ * The read of Dettaglio impegno about linked calendars: where the event
+ * comes from. Install it next to `installEventFake`.
  */
 export async function installCalendarSide(
   page: Page,
@@ -129,53 +122,4 @@ export async function installCalendarSide(
       },
     ]);
   });
-
-  // `.maybeSingle()` asks for one object, or nothing.
-  const one = (route: Route, row: Record<string, unknown> | null) => {
-    if (route.request().method() === "OPTIONS") {
-      return route.fulfill({ status: 204, headers: CORS });
-    }
-    if (!row) {
-      // No row: `.maybeSingle()` reads `null`.
-      return route.fulfill({
-        status: 200,
-        contentType: "application/vnd.pgrst.object+json",
-        headers: CORS,
-        body: "null",
-      });
-    }
-    return route.fulfill({
-      status: 200,
-      contentType: "application/vnd.pgrst.object+json",
-      headers: CORS,
-      body: JSON.stringify(row),
-    });
-  };
-  await page.route("**/rest/v1/external_calendars*", (route) =>
-    one(
-      route,
-      side.target
-        ? { name: side.target.name, account_id: "ac000000-0000-4000-8000-0001" }
-        : null,
-    ),
-  );
-  await page.route("**/rest/v1/calendar_accounts*", (route) =>
-    one(
-      route,
-      side.target
-        ? {
-            provider: side.target.provider,
-            status: side.reconnect ? "reconnect" : "active",
-          }
-        : null,
-    ),
-  );
-  if (side.alsoOnFails) {
-    await page.route("**/rest/v1/rpc/set_event_also_on*", (route) => {
-      if (route.request().method() === "OPTIONS") {
-        return route.fulfill({ status: 204, headers: CORS });
-      }
-      return json(route, 500, { code: "XX000", message: "fake failure" });
-    });
-  }
 }
