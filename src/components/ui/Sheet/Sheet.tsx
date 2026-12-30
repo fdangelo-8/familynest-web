@@ -4,12 +4,14 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type PointerEvent,
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
+import { PHONE_QUERY } from "@/lib/breakpoints";
 import { it } from "@/lib/i18n/messages/it";
 import { cx } from "../cx";
 import { Button } from "../Button/Button";
@@ -23,6 +25,7 @@ import {
   useIsDesktop,
   useScrollNeedsFocus,
 } from "../overlay";
+import { useHideToastWithoutAction } from "../Toast/ToastProvider";
 
 /** The written action on the right of the head («Salva»). */
 export type SheetAction = {
@@ -144,6 +147,13 @@ function SheetContent({
   "data-testid": testId,
 }: SheetProps) {
   const windowShape = useIsDesktop();
+  // On the phone a toast already on screen would cover the foot of the sheet
+  // (#1267). Once, on opening: a toast born later stays. A layout effect, so
+  // that it runs before the toasts shown by the effects of the same commit.
+  const hideToastWithoutAction = useHideToastWithoutAction();
+  useLayoutEffect(() => {
+    if (window.matchMedia(PHONE_QUERY).matches) hideToastWithoutAction();
+  }, [hideToastWithoutAction]);
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   const dragStart = useRef<number | null>(null);

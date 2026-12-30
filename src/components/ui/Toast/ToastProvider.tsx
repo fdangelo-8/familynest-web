@@ -79,6 +79,8 @@ type ToastApi = {
   showToast: (options: ToastOptions) => void;
   /** Hides the visible toast, if any */
   hideToast: () => void;
+  /** Hides the visible toast only if it has no button (#1267) */
+  hideToastWithoutAction: () => void;
 };
 
 const ToastContext = createContext<ToastApi | null>(null);
@@ -87,6 +89,17 @@ export function useToast(): ToastApi {
   const api = useContext(ToastContext);
   if (!api) throw new Error("useToast must be used inside <ToastProvider>");
   return api;
+}
+
+const noToast = () => {};
+
+/**
+ * For the shared layers (`Sheet`): closes the toast that would cover them, the
+ * one without a button; «Annulla» and the actions stay (#1267). It does
+ * nothing where there is no provider, as there is no toast there.
+ */
+export function useHideToastWithoutAction(): () => void {
+  return useContext(ToastContext)?.hideToastWithoutAction ?? noToast;
 }
 
 const CONTROLS =
@@ -193,8 +206,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     current.onClose?.();
   }, []);
   const hideToast = useCallback(() => closeToast(), [closeToast]);
+  const hideToastWithoutAction = useCallback(() => {
+    const current = visible.current;
+    if (current && !current.action && !current.onUndo) closeToast(current.id);
+  }, [closeToast]);
 
-  const api = useMemo(() => ({ showToast, hideToast }), [showToast, hideToast]);
+  const api = useMemo(
+    () => ({ showToast, hideToast, hideToastWithoutAction }),
+    [showToast, hideToast, hideToastWithoutAction],
+  );
 
   return (
     <ToastContext.Provider value={api}>
