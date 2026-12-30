@@ -87,6 +87,9 @@ test.describe("accesso e pagine pubbliche", () => {
       name: "Conferma la tua mail",
     });
     await openSignUp(page);
+    // The countdown runs on the clock of the page: stopped before the submit,
+    // so what it reads does not depend on how long the sign-up takes (#1278).
+    await page.clock.pauseAt(new Date(START.getTime() + 60_000));
     // The page may not be hydrated yet: retry the submit until it goes through.
     await expect(async () => {
       await nameField(page).fill("Marco", { timeout: 2000 });
@@ -98,8 +101,14 @@ test.describe("accesso e pagine pubbliche", () => {
       await submitButton(page).click({ timeout: 2000, noWaitAfter: true });
       await expect(heading).toBeVisible({ timeout: 2000 });
     }).toPass({ timeout: 15_000 });
-    // Freeze the countdown: from here on the clock only moves when told to.
-    await page.clock.pauseAt(new Date(START.getTime() + 2000));
+    // The view takes the focus once its countdown is running: one second on.
+    await expect(heading).toBeFocused();
+    await page.clock.runFor(1000);
+    await expect(
+      page
+        .getByText("Puoi chiederla tra 39 secondi", { exact: true })
+        .filter({ visible: true }),
+    ).toBeVisible();
     await expect(
       page.locator("main").getByText(MAIL).filter({ visible: true }),
     ).toBeVisible();
@@ -152,4 +161,115 @@ test.describe("accesso e pagine pubbliche", () => {
       await expect(page).toHaveScreenshot(file, { fullPage: true });
     });
   }
+});
+
+// Entrance of /accesso on the phone (#1254): how it ends must be the still page
+// of «accesso: stato normale», so these tests share its reference. No fake
+// clock here: the positions are read frame by frame.
+type Frame = {
+  running: boolean;
+  sheet: number;
+  brand: number;
+  lines: string;
+  opacity: string;
+};
+
+/** Records every drawn frame of the entrance, from before the first paint. */
+async function recordFrames(page: Page) {
+  await page.addInitScript(() => {
+    const frames: Frame[] = [];
+    (window as unknown as { frames_: Frame[] }).frames_ = frames;
+    const top = (el: Element) =>
+      Math.round(el.getBoundingClientRect().top * 10) / 10;
+    const tick = () => {
+      const sheet = document.querySelector(".entrata__foglio");
+      const brand = document.querySelector(".entrata__marchio");
+      // The page streams in a hidden box first: skip what is not drawn.
+      if (sheet && brand && sheet.getClientRects().length > 0) {
+        const lines = [...document.querySelectorAll(".entrata__frase > span")];
+        frames.push({
+          running: document.documentElement.hasAttribute("data-entrata"),
+          sheet: top(sheet),
+          brand: top(brand),
+          lines: lines.map(top).join(" "),
+          opacity: [brand, ...lines, sheet]
+            .map((el) => getComputedStyle(el).opacity)
+            .join(" "),
+        });
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+}
+
+/** Opens /accesso for the first time and waits for the end of the entrance. */
+async function playEntrance(page: Page) {
+  await recordFrames(page);
+  await page.goto("/accesso");
+  await expect(page.locator("h1:visible")).toHaveCount(1);
+  const html = page.locator("html");
+  await expect(html).not.toHaveAttribute("data-entrata", /.*/, {
+    timeout: 10_000,
+  });
+  // A few frames after the end, to catch a late jump.
+  const read = () =>
+    page.evaluate(() => (window as unknown as { frames_: Frame[] }).frames_);
+  await expect
+    .poll(async () => (await read()).filter((f) => !f.running).length)
+    .toBeGreaterThan(5);
+  return read();
+}
+
+async function expectStillPage(page: Page) {
+  await settle(page);
+  await expect(page).toHaveScreenshot("accesso.png", { fullPage: true });
+}
+
+test.describe("accesso: entrata dal telefono (#1254)", () => {
+  test.beforeEach(({}, info) => {
+    test.skip(info.project.name !== "mobile", "l'entrata è del telefono");
+  });
+
+  test.describe("movimento normale", () => {
+    test.use({ reducedMotion: "no-preference" });
+
+    test("CA-1: il foglio parte sotto lo schermo, sale senza salti e finisce come la pagina ferma", async ({
+      page,
+    }) => {
+      const frames = await playEntrance(page);
+      const height = page.viewportSize()!.height;
+      expect(frames[0]!.running).toBe(true);
+      expect(frames[0]!.sheet).toBeGreaterThanOrEqual(height);
+      for (let i = 1; i < frames.length; i += 1) {
+        expect(
+          frames[i]!.sheet,
+          `il foglio scende al fotogramma ${i}`,
+        ).toBeLessThanOrEqual(frames[i - 1]!.sheet + 0.5);
+      }
+      const after = frames.findIndex((f) => !f.running);
+      const last = frames[after - 1]!;
+      for (const frame of frames.slice(after)) {
+        expect(Math.abs(frame.sheet - last.sheet)).toBeLessThanOrEqual(1);
+        expect(Math.abs(frame.brand - last.brand)).toBeLessThanOrEqual(1);
+      }
+      await expectStillPage(page);
+    });
+  });
+
+  test("CA-7: con il movimento ridotto niente si sposta e la fine è la pagina ferma", async ({
+    page,
+  }) => {
+    const frames = await playEntrance(page);
+    const end = frames.at(-1)!;
+    for (const frame of frames) {
+      expect([frame.sheet, frame.brand, frame.lines]).toEqual([
+        end.sheet,
+        end.brand,
+        end.lines,
+      ]);
+    }
+    expect(end.opacity).toBe("1 1 1 1");
+    await expectStillPage(page);
+  });
 });

@@ -5606,6 +5606,16 @@ export type Database = {
           visibility: Database["public"]["Enums"]["event_visibility"];
         }[];
       };
+      household_stale_calendar_accounts: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          account_id: string;
+          last_synced_at: string;
+          member_id: string;
+          provider: Database["public"]["Enums"]["calendar_provider"];
+          status: Database["public"]["Enums"]["calendar_account_status"];
+        }[];
+      };
       invitation_preview: {
         Args: { p_token: string };
         Returns: {
@@ -5636,6 +5646,23 @@ export type Database = {
           my_answer: Database["public"]["Enums"]["preview_answer"];
           name: string;
           spaces_href: string;
+        }[];
+      };
+      list_calendar_accounts_to_sync: {
+        Args: {
+          p_account_id?: string;
+          p_is_fake?: boolean;
+          p_limit?: number;
+          p_synced_before?: string;
+          p_user_id?: string;
+        };
+        Returns: {
+          credentials_ciphertext: string;
+          id: string;
+          is_fake: boolean;
+          last_synced_at: string;
+          provider: Database["public"]["Enums"]["calendar_provider"];
+          status: Database["public"]["Enums"]["calendar_account_status"];
         }[];
       };
       list_calendar_events: {

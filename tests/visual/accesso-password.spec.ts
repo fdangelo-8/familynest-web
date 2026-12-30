@@ -72,9 +72,41 @@ async function enter(
   await submitMailForm(page, { mode: "Entra", ...fields }, done);
 }
 
-/** Registers with a good password until «Conferma la tua mail» is on screen. */
+/**
+ * Stops the clock of the page. Called before the submit that starts the
+ * countdown of the mail, so what it reads later does not depend on how long
+ * the request takes (#1278).
+ */
+const freezeClock = (page: Page) =>
+  page.clock.pauseAt(new Date(START.getTime() + 60_000));
+
+/**
+ * Moves the stopped clock on by `ms`. The view takes the focus once its
+ * countdown is running.
+ */
+async function passTime(page: Page, title: string, ms: number) {
+  await expect(heading(page, title)).toBeFocused();
+  await page.clock.runFor(ms);
+}
+
+/** `passTime`, then checks the seconds left of the 40 of the countdown. */
+async function countdownAfter(page: Page, title: string, seconds: number) {
+  await passTime(page, title, seconds * 1000);
+  await expect(
+    page
+      .getByText(`Puoi chiederla tra ${40 - seconds} secondi`, { exact: true })
+      .filter({ visible: true }),
+  ).toBeVisible();
+}
+
+/**
+ * Registers with a good password until «Conferma la tua mail» is on screen,
+ * with the clock stopped.
+ */
 async function reachCheckMail(page: Page) {
   await mockAuth(page, "/signup", { kind: "ok" });
+  await openSignUp(page);
+  await freezeClock(page);
   await submitMailForm(
     page,
     { mode: "Registrati", email: MAIL, password: PASSWORD },
@@ -85,8 +117,13 @@ async function reachCheckMail(page: Page) {
 const resendRow = (page: Page) =>
   page.getByRole("button", { name: /^Manda di nuovo la mail/ });
 
-async function sendForgot(page: Page, done: () => Promise<void>) {
+async function sendForgot(
+  page: Page,
+  done: () => Promise<void>,
+  beforeSubmit?: () => Promise<void>,
+) {
   await page.goto("/accesso/password-dimenticata");
+  await beforeSubmit?.();
   await untilHydrated(async () => {
     await mailField(page).fill(MAIL, { timeout: 2000 });
     await submitButton(page).click({ timeout: 2000, noWaitAfter: true });
@@ -290,6 +327,8 @@ test.describe("accesso con mail e password", () => {
     needSupabase();
     await mockAuth(page, "/signup", RATE_LIMIT);
     // The limit looks like a success (CA-S3).
+    await openSignUp(page);
+    await freezeClock(page);
     await submitMailForm(
       page,
       { mode: "Registrati", email: MAIL, password: PASSWORD },
@@ -298,7 +337,7 @@ test.describe("accesso con mail e password", () => {
           timeout: 3000,
         }),
     );
-    await page.clock.pauseAt(new Date(START.getTime() + 5000));
+    await countdownAfter(page, "Conferma la tua mail", 4);
     await shot(page, "registrati-limite.png");
   });
 
@@ -325,7 +364,7 @@ test.describe("accesso con mail e password", () => {
     needSupabase();
     await setInviteCookie(page, baseURL!, "a1".repeat(32));
     await reachCheckMail(page);
-    await page.clock.pauseAt(new Date(START.getTime() + 2000));
+    await countdownAfter(page, "Conferma la tua mail", 1);
     await shot(page, "controlla-la-posta-invito.png");
   });
 
@@ -333,8 +372,7 @@ test.describe("accesso con mail e password", () => {
     needSupabase();
     await mockAuth(page, "/resend", { kind: "abort" });
     await reachCheckMail(page);
-    await page.clock.pauseAt(new Date(START.getTime() + 2000));
-    await page.clock.runFor(40_000);
+    await passTime(page, "Conferma la tua mail", 40_000);
     await resendRow(page).click();
     await expect(
       alertWith(page, "Non siamo riusciti a mandare la mail."),
@@ -346,8 +384,7 @@ test.describe("accesso con mail e password", () => {
     needSupabase();
     await mockAuth(page, "/resend", RATE_LIMIT);
     await reachCheckMail(page);
-    await page.clock.pauseAt(new Date(START.getTime() + 2000));
-    await page.clock.runFor(40_000);
+    await passTime(page, "Conferma la tua mail", 40_000);
     await resendRow(page).click();
     // #461, CA-33 above CA-34: the limit looks like a success (the same toast
     // as «mail rimandata»), so nobody can tell if the address has an account.
@@ -361,8 +398,7 @@ test.describe("accesso con mail e password", () => {
     needSupabase();
     await mockAuth(page, "/resend", { kind: "ok" });
     await reachCheckMail(page);
-    await page.clock.pauseAt(new Date(START.getTime() + 2000));
-    await page.clock.runFor(40_000);
+    await passTime(page, "Conferma la tua mail", 40_000);
     await resendRow(page).click();
     await expect(
       page.getByText("Mail rimandata: usa quella più recente."),
@@ -404,12 +440,15 @@ test.describe("accesso con mail e password", () => {
   test("ti abbiamo scritto", async ({ page }) => {
     needSupabase();
     await mockAuth(page, "/recover", { kind: "ok" });
-    await sendForgot(page, () =>
-      expect(heading(page, "Guarda la posta")).toBeVisible({
-        timeout: 3000,
-      }),
+    await sendForgot(
+      page,
+      () =>
+        expect(heading(page, "Guarda la posta")).toBeVisible({
+          timeout: 3000,
+        }),
+      () => freezeClock(page),
     );
-    await page.clock.pauseAt(new Date(START.getTime() + 2000));
+    await countdownAfter(page, "Guarda la posta", 1);
     await shot(page, "ti-abbiamo-scritto.png");
   });
 
@@ -521,7 +560,7 @@ test.describe("accesso con mail e password: testo al 200%", () => {
   test("controlla la posta con il testo al 200%", async ({ page }) => {
     needSupabase();
     await reachCheckMail(page);
-    await page.clock.pauseAt(new Date(START.getTime() + 2000));
+    await countdownAfter(page, "Conferma la tua mail", 1);
     await shot(page, "testo-200-controlla-la-posta.png");
   });
 

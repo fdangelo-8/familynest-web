@@ -4,6 +4,7 @@ import { IconSprite } from "@/components/ui/Icon/IconSprite";
 import { AppInstallSetup } from "@/components/ui/RootDocument/AppInstallSetup";
 import { Splash } from "@/components/ui/Splash/Splash";
 import { ToastProvider } from "@/components/ui/Toast/ToastProvider";
+import { accessEntranceBootstrapScript } from "@/lib/access-entrance";
 import type { Appearance } from "@/lib/appearance";
 import { BRAND, brandDescription, pageTitle } from "@/lib/brand";
 import { getLocale } from "@/lib/i18n";
@@ -61,6 +62,11 @@ export function RootDocument({
             decides before anything is drawn, only in the installed app, and
             writes `data-splash` on <html> */}
         <script dangerouslySetInnerHTML={{ __html: splashBootstrapScript() }} />
+        {/* First frame of the entrance of `/accesso` (#1254): after the splash,
+            which reads the key that this one writes */}
+        <script
+          dangerouslySetInnerHTML={{ __html: accessEntranceBootstrapScript() }}
+        />
         <Splash />
         <AppInstallSetup />
         <IconSprite />

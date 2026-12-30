@@ -56,7 +56,7 @@ test.describe("adattatori · non configurato e token rinnovato", () => {
       await openCalendars(page);
       const alert = alerts(page).first();
       await expect(alert).toHaveText(
-        "Per ora non è possibile collegare Google o Outlook: il servizio non è ancora attivo su FamilyNest. Intanto puoi aggiungere gli impegni a mano.",
+        "Per ora non è possibile collegare Google, Outlook o iCloud: il servizio non è ancora attivo su FamilyNest. Intanto puoi aggiungere gli impegni a mano.",
       );
       await expect(alert).not.toContainText("connessione");
       await expect(alert.getByRole("button")).toHaveCount(0);
