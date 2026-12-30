@@ -42,10 +42,21 @@ const TABLE: Record<Section, RegExp> = {
 // ------------------------------------------------------------------ helpers
 
 /** The page is drawn: the h1 of the page (never the first `main` seen). */
-async function waitForPage(page: Page): Promise<void> {
+async function waitForTitle(page: Page): Promise<void> {
   await expect(
     page.getByRole("heading", { level: 1, name: "Casa" }),
   ).toBeVisible({ timeout: 20_000 });
+}
+
+/**
+ * After a full load (`goto`): the title, then one `main` only. With React
+ * streaming a second, hidden copy of the page may exist for a moment: role
+ * queries ignore it, `getByText` and `getByTestId` find both (#1287). Not for
+ * client navigation, where Next may keep the previous page hidden.
+ */
+async function waitForPage(page: Page): Promise<void> {
+  await waitForTitle(page);
+  await expect(page.locator("main")).toHaveCount(1);
 }
 
 async function signInAndOpen(
@@ -181,7 +192,7 @@ test.describe("numeri del selettore (mobile)", () => {
     for (const { label, path } of PAGES.slice(1)) {
       await switcherVoice(page, label).click();
       await expect(page).toHaveURL(new RegExp(`${path}$`));
-      await waitForPage(page);
+      await waitForTitle(page);
       await expect(
         switcherVoice(page, "Spesa").locator(".selettore__conteggio"),
       ).toHaveText(String(SHOPPING.length));
