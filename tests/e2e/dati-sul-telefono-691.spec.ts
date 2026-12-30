@@ -4,6 +4,7 @@ import { eventDialogOf, NOW, toastOf } from "../fixtures/aggiungi";
 import { save, title } from "../fixtures/aggiungi-impegno";
 import {
   CREATE_EVENT,
+  DAY_READ,
   fakeSession,
   injectDeviceLib,
   installApp,
@@ -307,11 +308,9 @@ test.describe("senza rete", () => {
     const { queue } = await readDeposit(page);
     expect(queue).toHaveLength(1);
     // Closing the sheet, the day underneath reads itself again (it fails, with
-    // no network): its `list_*` reads are the only calls allowed. Nothing else
-    // leaves, and none of them carries the event.
-    expect(
-      offline.filter(({ call }) => !/^POST \/rest\/v1\/rpc\/list_/.test(call)),
-    ).toEqual([]);
+    // no network): its reads (`DAY_READ`) are the only calls allowed. Nothing
+    // else leaves, and none of them carries the event.
+    expect(offline.filter(({ call }) => !DAY_READ.test(call))).toEqual([]);
     expect(offline.map(({ body }) => body).join("\n")).not.toContain(TITLE);
     counting = false;
 

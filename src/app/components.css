@@ -19701,18 +19701,22 @@ div.corsie__scheda {
   color: var(--color-inchiostro);
 }
 /* Icona, testo e freccia allineati sulla prima riga, anche col testo grande.
-   Dentro `max()` serve `0px`: `--space-0` è senza unità e invaliderebbe tutto */
+   Mezza differenza tra il più alto dei due e sé stesso: non va mai sotto zero
+   e non serve uno zero con unità (`--space-0` dentro `max()` non vale) */
 .ritardi-calendari__riga > .icona:first-child {
-  margin-block-start: max(
-    0px,
-    calc((var(--text-piccolo-line) - var(--size-icona-l)) / 2)
+  margin-block-start: calc(
+    (max(var(--text-piccolo-line), var(--size-icona-l)) - var(--size-icona-l)) /
+      2
   );
   color: var(--color-allerta);
 }
 .ritardi-calendari__testo {
-  padding-block: max(
-    0px,
-    calc((var(--size-icona-l) - var(--text-piccolo-line)) / 2)
+  padding-block: calc(
+    (
+        max(var(--size-icona-l), var(--text-piccolo-line)) -
+          var(--text-piccolo-line)
+      ) /
+      2
   );
   font-size: var(--text-piccolo-size);
   line-height: var(--text-piccolo-line);
