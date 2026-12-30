@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { setAppearance } from "@/app/(app)/impostazioni/actions";
 import { ChoiceGroup } from "@/components/ui/ChoiceGroup/ChoiceGroup";
 import { List, ListRow } from "@/components/ui/List/List";
@@ -11,12 +11,21 @@ import {
   type Appearance,
 } from "@/lib/appearance";
 import { t } from "@/lib/i18n";
+import {
+  getLongToasts,
+  getServerLongToasts,
+  setLongToasts,
+  subscribeLongToasts,
+} from "@/lib/toast-length";
 import { useDevice, useReducedMotion, useSaver } from "./hooks";
 import { it } from "./messages/it";
 import type { Failure } from "./model";
-import { OfflineNotice, SaveAlert } from "./Parts";
+import { OfflineNotice, SaveAlert, SwitchRow } from "./Parts";
 
-/** `/impostazioni/aspetto`: light, dark or like the device, and the movement (§4). */
+/**
+ * `/impostazioni/aspetto`: light, dark or like the device, the movement (§4)
+ * and how long the messages at the bottom stay (#1209).
+ */
 export function AppearanceView({
   appearance: initial,
   otherName,
@@ -28,6 +37,11 @@ export function AppearanceView({
   const router = useRouter();
   const device = useDevice();
   const reduced = useReducedMotion();
+  const longToasts = useSyncExternalStore(
+    subscribeLongToasts,
+    getLongToasts,
+    getServerLongToasts,
+  );
   const [appearance, setLook] = useState(initial);
   const [failure, setFailure] = useState<Failure | null>(null);
   const saver = useSaver();
@@ -95,6 +109,18 @@ export function AppearanceView({
         <ListRow icon="zap" title={it.reduceMotion} text={motionText} />
       </List>
       <p className="impostazioni__nota">{it.motionNote}</p>
+
+      <h2 className="impostazioni__sezione">{it.toastSection}</h2>
+      <List flush>
+        <SwitchRow
+          icon="hourglass"
+          title={it.longToasts}
+          line={computer ? it.longToastsComputer : it.longToastsPhone}
+          checked={longToasts}
+          busy={false}
+          onChange={setLongToasts}
+        />
+      </List>
       {otherName ? (
         <p className="impostazioni__nota">
           {t(it.appearanceOwn, { name: otherName })}

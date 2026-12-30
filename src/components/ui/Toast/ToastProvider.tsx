@@ -15,12 +15,16 @@ import {
   type RefObject,
 } from "react";
 import { it } from "@/lib/i18n/messages/it";
+import { getLongToasts } from "@/lib/toast-length";
 import { cx } from "../cx";
 import { Icon, type IconName } from "../Icon/Icon";
 import { VisuallyHidden } from "../VisuallyHidden/VisuallyHidden";
 
 /** The toast disappears by itself after 5 seconds. */
 const TOAST_DURATION_MS = 5000;
+
+/** With «Messaggi in basso più lunghi» on, every toast stays this long (#1209). */
+const LONG_TOAST_DURATION_MS = 60_000;
 
 /** When the countdown starts again, the toast stays at least this long (#1202). */
 const MIN_RESUME_MS = 3000;
@@ -169,6 +173,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     const next = {
       ...options,
       id: counter.current,
+      // Decided once: a choice changed later counts from the next toast.
+      duration: getLongToasts() ? LONG_TOAST_DURATION_MS : options.duration,
       keyHint:
         Boolean(options.action || options.onUndo) &&
         (keyPressed.current ||
