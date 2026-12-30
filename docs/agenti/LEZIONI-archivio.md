@@ -109,8 +109,8 @@ Le lezioni unite in una regola di `LEZIONI.md` durante la compattazione sono nel
 
 ## Test
 
-- Porta 54322 del database locale occupata sul runner, con il controllo `db` rosso senza bug → `db.yml` riprova una volta dopo uno stop pulito; se il controllo cade per la porta, si rilancia prima di cercare un bug.
-  > Imposta da: `.github/workflows/db.yml` (riprova una volta dopo `supabase stop`).
+- Porta del database locale occupata sul runner, con il controllo `db` rosso senza bug → `db.yml` riprova una volta dopo uno stop pulito; se il controllo cade per la porta, si rilancia prima di cercare un bug.
+  > Imposta da: `.github/workflows/db.yml` (porte spostate a 243xx, #643; riprova una volta dopo `supabase stop`).
 - Tracce con `if: failure()` → perse se il retry passa → `if: always()`.
   > Imposta da: `.github/workflows/ci.yml` (step di traccia con `if: always()`).
 - `node --env-file` che non sovrascrive le variabili della shell → lo script di seed verifica che l'URL sia locale (`127.0.0.1` o `localhost`) prima di scrivere.
