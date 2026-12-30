@@ -364,9 +364,10 @@ test.describe("isolamento", () => {
             page.getByRole("link", { name: /^iCloud di / }),
           ).toHaveCount(0);
         }
-        const response = await page.goto(
-          `/calendari-collegati/account/${accountId}`,
-        );
+        // No check on the HTTP status: with the progressive loading the page
+        // answers 200. Decision on CA-27 in issue #36 (comment of 30/12/2026):
+        // «non trovata» and no account data, email included, are what counts.
+        await page.goto(`/calendari-collegati/account/${accountId}`);
         await expect(
           page.getByText("Pagina non trovata", { exact: true }),
         ).toBeVisible();
@@ -374,8 +375,6 @@ test.describe("isolamento", () => {
           "\n",
         );
         expect(received).not.toContain(ICLOUD.email);
-        // Last, so that everything above is checked in any case.
-        expect(response!.status()).toBe(404);
       });
     });
   }
