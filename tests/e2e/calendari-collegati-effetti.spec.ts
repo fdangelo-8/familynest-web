@@ -91,6 +91,14 @@ async function visitId(u: Linker): Promise<string> {
   return (await u.events(VISITA))[0]!.id;
 }
 
+/**
+ * The row of the linked calendars in the profile. By role: while the page
+ * streams in, React keeps a second copy of it in a hidden `div`, which is not
+ * in the accessibility tree (a selector on the class matches both, #1297).
+ */
+const calendarsRow = (page: Page) =>
+  page.getByRole("link", { name: /^Calendari collegati/ });
+
 test.describe("righe di Profilo e Nest", () => {
   test("CA-54: senza account collegati il profilo dice «Nessuno collegato» senza numero e il Nest non ha più la riga (A13)", async ({
     page,
@@ -100,9 +108,7 @@ test.describe("righe di Profilo e Nest", () => {
     await withLinker(baseURL, async (u) => {
       await u.signIn(page);
       await page.goto("/profilo");
-      const row = page.locator("a.riga-lista", {
-        hasText: "Calendari collegati",
-      });
+      const row = calendarsRow(page);
       await expect(row).toBeVisible();
       await expect(row.locator(".riga-lista__info")).toHaveText(
         "Nessuno collegato",
@@ -133,9 +139,7 @@ test.describe("righe di Profilo e Nest", () => {
 
       await u.signIn(page);
       await page.goto("/profilo");
-      const row = page.locator("a.riga-lista", {
-        hasText: "Calendari collegati",
-      });
+      const row = calendarsRow(page);
       await expect(row.locator(".riga-lista__info")).toHaveText("Google");
       // The simplified profile (#550) shows only the services, with no number.
       await expect(row.locator(".riga-lista__valore")).toHaveCount(0);
