@@ -185,6 +185,8 @@ enable_signup = true
 # Allow/disallow anonymous sign-ins to your project.
 enable_anonymous_sign_ins = false
 # Allow/disallow testing manual linking of accounts
+# Issue #1114 (#552): stays off, also in the dashboard of the project, until #1161 is done.
+# «Collega Apple / Google» (linkIdentity) waits for it.
 enable_manual_linking = false
 # Passwords shorter than this value will be rejected as weak. Minimum 6, recommended 8 or more.
 # Issue #336 (#327): from 8 to 72 characters. There is no setting for the maximum: Supabase
@@ -272,11 +274,37 @@ content_path = "./supabase/templates/conferma.html"
 subject = "Scegli una nuova password per FamilyNest"
 content_path = "./supabase/templates/nuova-password.html"
 
-# Uncomment to customize notification email template
-# [auth.email.notification.password_changed]
-# enabled = true
-# subject = "Your password has been changed"
-# content_path = "./supabase/templates/password_changed_notification.html"
+# Issue #1114 (#552): mail 08 to the new address and mail 09 to the old one, adapted to the
+# double confirmation (double_confirm_changes): the same template goes to both addresses and
+# `.SendingTo` chooses the text. The link is fixed to {{ .SiteURL }}/auth/confirm with
+# token_hash and type=email_change. The same texts are pasted by Francesco in the dashboard.
+[auth.email.template.email_change]
+subject = "{{ if eq .SendingTo .NewEmail }}Conferma il nuovo indirizzo per FamilyNest{{ else }}La mail del tuo account FamilyNest sta per cambiare{{ end }}"
+content_path = "./supabase/templates/cambio-mail.html"
+
+# Issue #1114 (#552): notice to the old address once the change is done (mail 09 without
+# «blocca»).
+[auth.email.notification.email_changed]
+enabled = true
+subject = "La mail del tuo account FamilyNest è cambiata"
+content_path = "./supabase/templates/mail-cambiata.html"
+
+# Issue #1114 (#552): account security notices. They never show the address of a linked
+# identity and say what to do when it was not the person.
+[auth.email.notification.identity_linked]
+enabled = true
+subject = "Un nuovo modo per entrare nel tuo account FamilyNest"
+content_path = "./supabase/templates/accesso-collegato.html"
+
+[auth.email.notification.identity_unlinked]
+enabled = true
+subject = "Un modo per entrare nel tuo account FamilyNest è stato tolto"
+content_path = "./supabase/templates/accesso-scollegato.html"
+
+[auth.email.notification.password_changed]
+enabled = true
+subject = "La password del tuo account FamilyNest è cambiata"
+content_path = "./supabase/templates/password-cambiata.html"
 
 [auth.sms]
 # Allow/disallow new user signups via SMS to your project.

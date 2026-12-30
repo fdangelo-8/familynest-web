@@ -1,0 +1,17 @@
+<h2>Un modo per entrare nel tuo account è stato tolto</h2>
+<p>
+  Dal tuo account FamilyNest è stato tolto l'accesso con {{ if eq .Provider
+  "email" }}mail e password{{ else if eq .Provider "google" }}Google{{ else if
+  eq .Provider "apple" }}Apple{{ else }}un altro servizio{{ end }}.{{ if eq
+  .Provider "email" }} Se Google o Apple usano un indirizzo diverso da questo,
+  da adesso le mail dell'account arrivano lì e questo indirizzo non vale più per
+  entrare.{{ end }}
+</p>
+<p>Sei stato tu? Non devi fare niente.</p>
+<p>
+  Se non sei stato tu, entra subito in FamilyNest e cambia la password, se ne
+  hai una.
+</p>
+<p>
+  È un avviso di sicurezza: lo mandiamo sempre quando cambia il modo di entrare.
+</p>
