@@ -46,13 +46,17 @@ async function shoot(page: Page, name: string, rows: number) {
 const desktop = (name: string) => name === "desktop";
 
 // §2 of the specification: the first line of the text is centred on the icon,
-// at 100% and with the text at 200%.
-for (const size of ["100%", "200%"] as const) {
+// at 100% and with the text at 200%. The offsets that do it are 2 px above the
+// text at 100% and 8 px above the icon at 200%.
+for (const [size, expected] of [
+  ["100%", { textPadding: 2, iconMargin: 0 }],
+  ["200%", { textPadding: 0, iconMargin: 8 }],
+] as const) {
   test(`§2: icona e prima riga allineate, testo al ${size}`, async ({
     page,
     baseURL,
     delays,
-  }) => {
+  }, info) => {
     await delays.state("one");
     await openAt(page, baseURL, delays.nest, {
       who: "Laura",
@@ -60,17 +64,31 @@ for (const size of ["100%", "200%"] as const) {
     });
     await ready(page, 1);
     await page.addStyleTag({ content: `html { font-size: ${size}; }` });
-    const offset = await list(page).evaluate((ul) => {
-      const icon = ul.querySelector("svg")!.getBoundingClientRect();
+    const measured = await list(page).evaluate((ul) => {
+      const svg = ul.querySelector("svg")!;
+      const icon = svg.getBoundingClientRect();
       const text = ul.querySelector(".ritardi-calendari__testo")!;
       const style = getComputedStyle(text);
       const firstLine =
         text.getBoundingClientRect().y +
         parseFloat(style.paddingTop) +
         parseFloat(style.lineHeight) / 2;
-      return firstLine - (icon.y + icon.height / 2);
+      return {
+        offset: firstLine - (icon.y + icon.height / 2),
+        textPadding: parseFloat(style.paddingTop),
+        iconMargin: parseFloat(getComputedStyle(svg).marginTop),
+        rowHeight: ul
+          .querySelector(".ritardi-calendari__riga")!
+          .getBoundingClientRect().height,
+      };
     });
-    expect(Math.abs(offset)).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(measured.offset)).toBeLessThanOrEqual(0.5);
+    expect(measured.textPadding).toBe(expected.textPadding);
+    expect(measured.iconMargin).toBe(expected.iconMargin);
+    // Two lines of text at 390 px, one from 900 px
+    if (size === "100%") {
+      expect(measured.rowHeight).toBe(desktop(info.project.name) ? 48 : 68);
+    }
   });
 }
 
