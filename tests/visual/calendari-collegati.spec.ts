@@ -16,6 +16,7 @@ import {
   withUser,
   type Ctx,
 } from "../fixtures/calendari-collegati-visuale";
+import { waitForStreamReveal } from "../fixtures/stream-reveal";
 import { setAspetto } from "../fixtures/tema";
 
 // «Calendari collegati» (A12, #545; #34 part 1, #35): references of the list,
@@ -85,6 +86,9 @@ test.describe("non collegato", () => {
       await openCalendars(page, "empty");
       await connectFromEmptyState(page, "Outlook");
       await answerConsent(page, "Nega");
+      // The page streams (loading.tsx): until React reveals it, the notice
+      // can be twice in the DOM, one copy hidden.
+      await waitForStreamReveal(page);
       await expect(page.getByText("annullato", { exact: false })).toBeVisible();
       await shoot(page, "calendari-collegati-annullato.png");
     });
@@ -95,6 +99,7 @@ test.describe("non collegato", () => {
       await openCalendars(page, "empty");
       await connectFromEmptyState(page, "Outlook");
       await answerConsent(page, "Serve l'approvazione dell'amministratore");
+      await waitForStreamReveal(page);
       await expect(
         page.getByText("non permette di collegare app esterne", {
           exact: false,
