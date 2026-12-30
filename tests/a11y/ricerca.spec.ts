@@ -148,6 +148,35 @@ test.describe("axe, uno per stato", () => {
   });
 });
 
+test.describe("tema scuro e testo al 200%", () => {
+  for (const text of ["nuoto", "sof", "saggio", "piscina olimpica"]) {
+    test(`tema scuro: axe per «${text}»`, async ({ page }, testInfo) => {
+      await page.emulateMedia({ colorScheme: "dark" });
+      await installRicercaFake(page);
+      await openSearch(page, testInfo);
+      await searchAndWait(page, text);
+      await expectNoBlocking(page);
+    });
+
+    test(`testo al 200% per «${text}»: niente scorrimento di lato, axe`, async ({
+      page,
+    }, testInfo) => {
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send("Page.setFontSizes", { fontSizes: { standard: 32 } });
+      await installRicercaFake(page);
+      await openSearch(page, testInfo);
+      await searchAndWait(page, text);
+      await waitForAnimationsToEnd(page);
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth - window.innerWidth,
+        ),
+      ).toBeLessThanOrEqual(0);
+      await expectNoBlocking(page);
+    });
+  }
+});
+
 test.describe("struttura", () => {
   test("telefono: un solo h1, nessuna barra di navigazione, campo con etichetta e «Indietro»", async ({
     page,
