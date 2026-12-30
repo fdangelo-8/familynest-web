@@ -90,6 +90,11 @@ Una riga per lezione: `errore → regola`. Lezioni imposte da hook, CI o test: `
 - File di corpo PR o issue chiamato `body.md` nello scratchpad → nome unico per agente e PR.
 - Cookie tecnico nuovo → issue a `legale-privacy` per elenco cookie e registro (`docs/legale/`).
 - `test` verde con parti `skipped` → esito non valido: contano solo le sei parti in `success`.
+- `package.json` o lockfile fuori da `shared/*` (o `admin/*`) → guard rosso; anche le PR di sole dipendenze vogliono «Closes #N».
+- CLI `supabase` tra gli aggiornamenti di `shared/*` → cambia `src/types/database.ts`: lasciala fuori, va con un branch `db/*` (che però non può toccare `package.json`: chiedi al coordinatore).
+- `suite-completa` aggiunta senza nuovo push → rilancia l'ultima run della CI.
+- Passi nel pannello Supabase (mail, interruttori) → la PR dice quando farli rispetto al merge della pagina.
+- Mail che il modello usa in casi diversi → ogni frase vera in tutti i casi.
 
 ## Test
 
@@ -121,5 +126,6 @@ Una riga per lezione: `errore → regola`. Lezioni imposte da hook, CI o test: `
 - Test che legge il CSS fino a un'intestazione → metti le sezioni nuove prima dei blocchi testati.
 - Test instabile → prima la causa nel codice (può essere un difetto vero). Poi: (a) aspetta la scrittura prima del controllo; (b) sincronizzazione che riscrive il dato: aspetta la fine; (c) copia nascosta: `toHaveCount(1)`, poi `toBeVisible`.
 - Test che passa sempre → deve fallire senza la correzione.
+- Harness dei componenti montato sotto `/privacy` diventata lunga → lo scenario va in cima al `body` (`prepend`), o il clic scorre e sposta le misure (#1235).
 - Messaggio sotto un piede `sticky` → `scrollIntoView`; `toBeInViewport` non basta: confronta il fondo del messaggio con la cima del piede.
 - Attesa prima del controllo o del clic → `expect.poll` sui conteggi; realtime: `watchRealtime` prima di scrivere da fuori; modulo degli script: aspetta che `data-attesa` lasci il modulo.
