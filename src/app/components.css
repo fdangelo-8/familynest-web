@@ -13063,9 +13063,12 @@ a.conti__conto:active {
   );
 }
 /* Dito premuto: tutto si ferma dov'è, il comando resta sotto il dito fino al
-   tocco completato */
-:root[data-entrata="fermo"] .accesso-cornice--entrata .entrata__marchio,
-:root[data-entrata="fermo"] .accesso-cornice--entrata .entrata__marchio *,
+   tocco completato. I tre tratti del marchio vanno nominati: stessa
+   specificità delle loro regole (0,5,0), e qui dopo */
+:root[data-entrata="fermo"]
+  .accesso-cornice--entrata
+  .entrata__marchio
+  :is(.marchio__tetto, .marchio__secondo, .marchio__lettere),
 :root[data-entrata="fermo"] .accesso-cornice--entrata .entrata__frase > span,
 :root[data-entrata="fermo"] .accesso-cornice--entrata .entrata__foglio {
   animation-play-state: paused;

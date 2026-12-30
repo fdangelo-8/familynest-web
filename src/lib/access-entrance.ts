@@ -17,6 +17,9 @@ export const ACCESS_ENTRANCE_ATTRIBUTE = "data-entrata";
  * nothing moves (the control stays under the finger) and the entrance ends
  * with the click, or just after the finger is lifted.
  *
+ * The media query below is the one of `isComputerShape()`
+ * (`components/accesso/fields.ts`): change the two together.
+ *
  * Self-contained on purpose (no import, no outer variable):
  * `accessEntranceBootstrapScript` writes its source in the first frame.
  */
