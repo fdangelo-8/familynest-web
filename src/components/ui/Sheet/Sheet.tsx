@@ -21,6 +21,7 @@ import {
   useAnimatedClose,
   useDialogFocus,
   useIsDesktop,
+  useScrollNeedsFocus,
 } from "../overlay";
 
 /** The written action on the right of the head («Salva»). */
@@ -167,6 +168,9 @@ function SheetContent({
   }, [closeRequested, startClose]);
 
   useDialogFocus(dialogRef, { onEscape: requestClose, initialFocus: "field" });
+  const contentRef = useRef<HTMLDivElement>(null);
+  // A tall body of text only: it takes the focus, so the keyboard scrolls it.
+  const contentFocus = useScrollNeedsFocus(contentRef);
 
   const onHeadDown = (event: PointerEvent<HTMLDivElement>) => {
     if (lockedRef.current) return;
@@ -288,7 +292,13 @@ function SheetContent({
               <span className="foglio__info">{info}</span>
             ) : null}
           </div>
-          <div className="foglio__contenuto">
+          <div
+            ref={contentRef}
+            className="foglio__contenuto"
+            tabIndex={contentFocus ? 0 : undefined}
+            role={contentFocus ? "group" : undefined}
+            aria-labelledby={contentFocus ? titleId : undefined}
+          >
             {bigTitle ? heading : null}
             {children}
           </div>

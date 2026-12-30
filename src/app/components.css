@@ -3278,6 +3278,58 @@ button.riga-lista {
   align-items: center;
   gap: var(--space-3);
 }
+/* #1290: in the window the head and the foot stay put and only the body
+   scrolls. Only for a window made of `.modale__corpo` alone (not the search
+   palette, not the one with a side column); `--impegno` and `--scadenza` have
+   their own arrangement. `.modale` keeps `overflow-y: auto` as a fallback for
+   a viewport too short for head and foot. */
+.modale:has(> .modale__corpo:only-child):not(
+    .modale--impegno,
+    .foglio--scadenza
+  ) {
+  display: flex;
+  flex-direction: column;
+}
+.modale:has(> .modale__corpo:only-child):not(
+    .modale--impegno,
+    .foglio--scadenza
+  )
+  > .modale__corpo {
+  flex: 1 1 auto;
+  min-height: var(--space-0);
+  display: flex;
+  flex-direction: column;
+}
+.modale:not(.modale--impegno, .foglio--scadenza)
+  > .modale__corpo:only-child
+  > :is(.foglio__testa, .modale__piede) {
+  flex: none;
+}
+.modale:not(.modale--impegno, .foglio--scadenza)
+  > .modale__corpo:only-child
+  > .foglio__contenuto {
+  flex: 1 1 auto;
+  /* No minimum height: a short body keeps the height of its content. The
+     window exists only from 600 px of height (D8), so room is left to scroll. */
+  /* Rows keep the height of their content: the body scrolls, nothing shrinks */
+  grid-auto-rows: max-content;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+/* The single window pads `.modale__corpo`: the scroller reaches its edges, so
+   focus rings are not cut and nothing moves at rest. */
+.modale--singola:not(.modale--impegno, .foglio--scadenza)
+  > .modale__corpo:only-child
+  > .foglio__contenuto {
+  margin: calc(-1 * var(--space-1)) calc(-1 * var(--space-6));
+  padding: var(--space-1) var(--space-6);
+}
+/* A body of text only that scrolls takes the focus (Sheet.tsx): the ring is
+   inside the scroller, so neither the window nor the sheet cuts it. */
+.foglio__contenuto:focus-visible {
+  outline: var(--border-fuoco) solid var(--color-fuoco);
+  outline-offset: calc(-1 * var(--border-fuoco));
+}
 .palette {
   padding: var(--space-3);
   gap: var(--space-3);
@@ -18796,6 +18848,12 @@ a.corsie__scheda.corsie__scheda--stessa-ora[aria-current="true"] {
 /* P3 · foglio che sembra una pagina: il titolo è il primo nel corpo */
 .foglio--titolo-grande .foglio__contenuto {
   gap: var(--space-0);
+}
+/* #1290 (#36): the password field and the notice under it keep their space.
+   Phone only, like the class: the window already has the gap of the body. */
+.foglio--titolo-grande .modulo-foglio > .campo-gruppo,
+.foglio--titolo-grande .modulo-foglio > .campo-gruppo + div {
+  margin-top: var(--space-4);
 }
 .foglio--titolo-grande .foglio__contenuto > .foglio__titolo {
   /* Back in the single column of the body: `.foglio__titolo` places it in the
