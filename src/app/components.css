@@ -7069,9 +7069,16 @@ body {
       )
     );
   }
+  /* Metà dello spazio che avanza, mai sotto zero. Non si scrive con
+     `--space-0` dentro `max()`: uno zero senza unità lì non vale e il foglio
+     si restringeva sul contenuto (#1309) */
   .foglio {
-    left: max(var(--space-0), calc((100% - var(--grid-colonna-stretta)) / 2));
-    right: max(var(--space-0), calc((100% - var(--grid-colonna-stretta)) / 2));
+    left: calc(
+      (max(100%, var(--grid-colonna-stretta)) - var(--grid-colonna-stretta)) / 2
+    );
+    right: calc(
+      (max(100%, var(--grid-colonna-stretta)) - var(--grid-colonna-stretta)) / 2
+    );
   }
 }
 
