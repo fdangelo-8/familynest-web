@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { OfflineView } from "@/components/offline/OfflinePage";
 import { SystemPage } from "@/components/ui/SystemPage/SystemPage";
 import { ErrorPage } from "@/components/ui/SystemPage/ErrorPage";
 import { linkLifetimeText } from "@/lib/auth/link-lifetime";
@@ -32,6 +33,18 @@ export function PaginaSistemaDemo({ example }: { example: SystemPageExample }) {
     );
   }
   if (example === "errore") return <ErrorDemo />;
+  // «Senza rete» (#148): the retry does nothing here
+  if (example === "senza-rete" || example === "senza-rete-installata") {
+    return (
+      <OfflineView
+        form={example === "senza-rete" ? "browser" : "installed"}
+        retrying={false}
+        onRetry={() => undefined}
+        announcement=""
+        today="Mercoledì 17 novembre"
+      />
+    );
+  }
   if (example === "manutenzione") {
     return (
       <SystemPage

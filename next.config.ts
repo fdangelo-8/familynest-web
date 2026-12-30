@@ -63,6 +63,11 @@ const nextConfig: NextConfig = {
         source: "/:path*",
         headers: buildSecurityHeaders(process.env.VERCEL_ENV),
       },
+      // The service worker is checked again at every visit (#148).
+      {
+        source: "/sw.js",
+        headers: [{ key: "Cache-Control", value: "no-cache" }],
+      },
       // The access pages are never kept in a cache (#553 CA-S9). Before the
       // specific rules of single pages below, which keep their own values.
       {

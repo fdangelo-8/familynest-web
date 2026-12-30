@@ -3,7 +3,7 @@ import { buildSecurityHeaders } from "../../src/lib/security-headers";
 
 const STANDARD: Record<string, string> = {
   "content-security-policy":
-    "frame-ancestors 'none'; base-uri 'self'; object-src 'none'",
+    "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; worker-src 'self'; manifest-src 'self'",
   "x-frame-options": "DENY",
   "x-content-type-options": "nosniff",
   "referrer-policy": "strict-origin-when-cross-origin",
