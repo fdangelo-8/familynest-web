@@ -126,9 +126,10 @@ select has_index(
   'the attempts are indexed by instant for the purge'
 );
 select results_eq(
-  $$ select (select c.relname::text from pg_class c where c.oid = k.confrelid and c.relnamespace = 'public'::regnamespace),
-            k.confdeltype::text,
-            (select array_agg(a.attname::text order by u.ord)
+  $$ select (select c.relname::text collate "default" from pg_class c
+             where c.oid = k.confrelid and c.relnamespace = 'public'::regnamespace),
+            k.confdeltype::text collate "default",
+            (select array_agg(a.attname::text collate "default" order by u.ord)
              from unnest(k.conkey) with ordinality u (attnum, ord)
              join pg_attribute a on a.attrelid = k.conrelid and a.attnum = u.attnum)
      from pg_constraint k
@@ -181,9 +182,9 @@ select ok(
                    'public.end_icloud_link_attempt(uuid, uuid, text)'::regprocedure)),
   'begin and end are volatile, security definer with an empty search_path'
 );
-select results_eq(
-  $$ select p.proargnames from pg_proc p where p.oid = 'public.begin_icloud_link_attempt(uuid)'::regprocedure $$,
-  $$ values (array['p_user_id', 'attempt_id', 'allowed', 'retry_after']::text[]) $$,
+select is(
+  (select p.proargnames from pg_proc p where p.oid = 'public.begin_icloud_link_attempt(uuid)'::regprocedure),
+  array['p_user_id', 'attempt_id', 'allowed', 'retry_after']::text[],
   'begin_icloud_link_attempt(p_user_id) returns attempt_id, allowed, retry_after'
 );
 select function_returns(
