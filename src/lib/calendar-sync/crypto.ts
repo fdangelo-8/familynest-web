@@ -1,12 +1,8 @@
 import "server-only";
-import {
-  createCipheriv,
-  createDecipheriv,
-  createHash,
-  randomBytes,
-  timingSafeEqual,
-} from "node:crypto";
+import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { getCalendarEncryptionKey } from "@/lib/env";
+
+export { secretsMatch } from "@/lib/secrets-match";
 
 /*
  * Credentials of the external accounts (#34 §9): AES-256-GCM with a key that
@@ -76,14 +72,4 @@ export function decryptCredentials(stored: string): string {
   } catch {
     throw new CredentialsError();
   }
-}
-
-/**
- * Compares two secrets in constant time: both are hashed first, so the length
- * of the secret does not show in the time either.
- */
-export function secretsMatch(given: string, expected: string): boolean {
-  const a = createHash("sha256").update(given, "utf8").digest();
-  const b = createHash("sha256").update(expected, "utf8").digest();
-  return timingSafeEqual(a, b);
 }
