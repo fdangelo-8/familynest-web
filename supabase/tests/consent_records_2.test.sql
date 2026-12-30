@@ -48,7 +48,14 @@ select lives_ok(
 
 -- Ivo signs in with Apple: the two required consents, then «Novità dell'app per mail».
 set local request.jwt.claims to '{"sub":"dddddddd-0000-4000-8000-000000000021","role":"authenticated"}';
-select lives_ok($$ select public.accept_required_consents(null, null, true) $$, 'Ivo accepts the required consents');
+-- With the versions in force (published since #1232), as the page sends them.
+select lives_ok(
+  $$ select public.accept_required_consents(
+       (select g.version_id from public.get_legal_versions() g where g.document = 'terms'),
+       (select g.version_id from public.get_legal_versions() g where g.document = 'privacy'),
+       true) $$,
+  'Ivo accepts the required consents'
+);
 select lives_ok(
   $$ select public.set_consent('product_news_email', false, 'signup') $$,
   'at sign-up the choice is saved with source signup'
