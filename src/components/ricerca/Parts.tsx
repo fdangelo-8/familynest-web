@@ -102,6 +102,11 @@ export function FilterChips({
   counts: boolean;
 }) {
   const { filter } = ctrl;
+  const keys = filterKeys(counts ? ctrl.counts : null, filter);
+  // Order and numbers of the chips: both move the chosen one along the row.
+  const row = keys
+    .map((key) => (counts ? `${key}:${ctrl.counts[key]}` : key))
+    .join();
   // The chip chosen comes into view if the row scrolls.
   useEffect(() => {
     document
@@ -109,7 +114,7 @@ export function FilterChips({
         '[data-testid="ricerca-filtri"] [aria-pressed="true"]',
       )
       ?.scrollIntoView?.({ inline: "nearest", block: "nearest" });
-  }, [filter]);
+  }, [filter, row]);
 
   return (
     <div className="ricerca__filtri">
@@ -118,7 +123,7 @@ export function FilterChips({
         aria-label={it.filters.label}
         data-testid="ricerca-filtri"
       >
-        {filterKeys(counts ? ctrl.counts : null, filter).map((key) => (
+        {keys.map((key) => (
           <Chip
             key={key}
             pressed={filter === key}

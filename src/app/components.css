@@ -19508,9 +19508,14 @@ div.corsie__scheda {
 /* P8 · La pagina della Ricerca sul telefono: le distanze sono dei pezzi */
 .pagina.ricerca {
   gap: var(--space-0);
-  padding-block: var(--space-3) calc(var(--space-6) + var(--area-sicura-basso));
+  /* --space-1 sotto la testata: il campo sta a 68 px, come nelle tavole */
+  padding-block: var(--space-1) calc(var(--space-6) + var(--area-sicura-basso));
   padding-inline: max(var(--space-6), var(--area-sicura-sinistra))
     max(var(--space-6), var(--area-sicura-destra));
+}
+/* Il segnaposto delle tavole del telefono è in inchiostro */
+.pagina.ricerca .campo-ricerca__input::placeholder {
+  color: var(--color-inchiostro);
 }
 .ricerca__filtri {
   min-width: var(--space-0);
