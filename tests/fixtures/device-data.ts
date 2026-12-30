@@ -168,6 +168,14 @@ export function queuedEvent(input: {
 
 export const CREATE_EVENT = "**/rest/v1/rpc/create_event";
 
+/**
+ * The reads a day of the calendar makes when it reads itself again, as
+ * «METHOD path»: `list_*` and, since #1113, the late linked calendars. Without
+ * network they are the only calls allowed to leave.
+ */
+export const DAY_READ =
+  /^POST \/rest\/v1\/rpc\/(list_\w+|household_stale_calendar_accounts)$/;
+
 /** The bodies of the `create_event` calls that leave the page. */
 export function recordCreates(page: Page): Record<string, unknown>[] {
   const bodies: Record<string, unknown>[] = [];

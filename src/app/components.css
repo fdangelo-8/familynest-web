@@ -19677,3 +19677,78 @@ div.corsie__scheda {
   font-size: var(--text-piccolo-size);
   line-height: var(--text-piccolo-line);
 }
+
+/* =========================================================
+   CALENDARIO · riga «in ritardo» dei calendari collegati (#1113)
+   Specifica: docs/specifiche/1113-in-ritardo-grafica.md. Fondo degli
+   avvisi d'errore, senza la query di `.avviso` (manderebbe la freccia
+   sotto il testo).
+   ========================================================= */
+.ritardi-calendari {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  margin: var(--space-0);
+  padding: var(--space-0);
+  list-style: none;
+}
+/* Da computer il corpo non ha `gap`: lo stacco dall'avviso sta qui */
+.calendario-computer > * + .ritardi-calendari {
+  margin-block-start: var(--space-4);
+}
+.ritardi-calendari__riga {
+  display: grid;
+  grid-template-columns: var(--size-icona-l) minmax(0, 1fr);
+  column-gap: var(--space-3);
+  align-items: start;
+  min-height: var(--size-tocco);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-m);
+  background: var(--color-allerta-fondo);
+  color: var(--color-inchiostro);
+}
+/* Icona, testo e freccia allineati sulla prima riga, anche col testo grande.
+   Mezza differenza tra il più alto dei due e sé stesso: non va mai sotto zero
+   e non serve uno zero con unità (`--space-0` dentro `max()` non vale) */
+.ritardi-calendari__riga > .icona:first-child {
+  margin-block-start: calc(
+    (max(var(--text-piccolo-line), var(--size-icona-l)) - var(--size-icona-l)) /
+      2
+  );
+  color: var(--color-allerta);
+}
+.ritardi-calendari__testo {
+  padding-block: calc(
+    (
+        max(var(--size-icona-l), var(--text-piccolo-line)) -
+          var(--text-piccolo-line)
+      ) /
+      2
+  );
+  font-size: var(--text-piccolo-size);
+  line-height: var(--text-piccolo-line);
+  font-weight: var(--weight-normale);
+}
+.ritardi-calendari__testo b {
+  font-weight: var(--weight-forte);
+}
+.ritardi-calendari__riga--link {
+  grid-template-columns: var(--size-icona-l) minmax(0, 1fr) var(--size-icona-m);
+  text-decoration: none;
+  transition: box-shadow var(--durata-rapida) var(--curva);
+}
+.ritardi-calendari__freccia {
+  margin-block-start: max(
+    calc((var(--size-icona-l) - var(--size-icona-m)) / 2),
+    calc((var(--text-piccolo-line) - var(--size-icona-m)) / 2)
+  );
+  color: var(--color-inchiostro-2);
+}
+@media (hover: hover) {
+  .ritardi-calendari__riga--link:hover {
+    box-shadow: inset 0 0 0 var(--border-medio) var(--color-allerta);
+  }
+}
+.ritardi-calendari__riga--link:active {
+  box-shadow: inset 0 0 0 var(--border-medio) var(--color-allerta);
+}

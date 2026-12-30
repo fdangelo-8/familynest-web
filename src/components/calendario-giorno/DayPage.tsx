@@ -15,6 +15,7 @@ import {
   formatOthersCount,
 } from "@/components/calendario-filtro/model";
 import { it as filterIt } from "@/components/calendario-filtro/messages/it";
+import { LinkedCalendarDelays } from "@/components/calendario/LinkedCalendarDelays";
 import { useNowMinute } from "@/components/calendario/useNowMinute";
 import { DayComputer } from "@/components/calendario-computer/DayComputer";
 import { CalendarOfflineNotice } from "@/components/offline/CalendarOfflineNotice";
@@ -485,6 +486,13 @@ function DayContent({ nowMs }: { nowMs: number }) {
         <CalendarOfflineNotice show={offline} />
         {alert}
         {dayError}
+        <LinkedCalendarDelays
+          accounts={entry?.delays}
+          people={people}
+          chosen={chosen}
+          lastDayKey={dayKey}
+          nowMs={nowMs}
+        />
         {loading ? <LoadingBody hour={hour} /> : null}
         {allDay}
         {empty}

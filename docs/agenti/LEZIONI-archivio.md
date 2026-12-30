@@ -202,3 +202,5 @@ Le prossime non hanno un controllo che le imponga: sono spostate perché tra le 
 
 - Costante col nome del prodotto spostata di file → `brand-static` rosso: aggiorna l'elenco in `docs/specifiche/502-nome-prodotto.md` §3 e nel test.
   > Imposta da: `tests/e2e/brand-static.spec.ts` (CA-1 e CA-2 di #502).
+- Fixture che aggiorna `provider`/`provider_id` di un'identità → rifiutato: inserisci e cancella (#1294).
+  > Imposta da: protezione sul database delle identità dell'account (#1291).

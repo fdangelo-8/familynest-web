@@ -96,6 +96,15 @@ export const it = {
       "{provider} non risponde: riproviamo ogni 15 minuti · ultimo aggiornamento {when}",
     lateNote:
       "Quando un calendario è in ritardo, nel calendario di casa compare una riga che lo dice: così nessuno si fida di un'ora vecchia.",
+    // The rows of Settimana and Giorno (#1113): what follows «Google di Laura».
+    homeDelays: {
+      listLabel: "Calendari collegati in ritardo",
+      late: "è in ritardo: impegni aggiornati {when}.",
+      lateNever: "è in ritardo: gli impegni non sono ancora arrivati.",
+      reconnect: "non si aggiorna più: impegni aggiornati {when}.",
+      reconnectNever:
+        "non si aggiorna più: gli impegni non sono ancora arrivati.",
+    },
     reconnectTag: "Da ricollegare",
     reconnectLine: "Accesso scaduto",
     reconnectNotice:

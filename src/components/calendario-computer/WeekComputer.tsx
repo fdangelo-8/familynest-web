@@ -126,6 +126,8 @@ export type WeekComputerProps = WeekComputerInput & {
   retry: () => void;
   /** Notice above the bar */
   alert: ReactNode;
+  /** Rows «in ritardo» of the linked calendars, under the notice (#1113) */
+  delays: ReactNode;
   evenings: ReadonlyMap<string, FreeEvening>;
   /** Box of the empty week, or of the empty filter */
   weekEmpty: boolean;
@@ -264,6 +266,7 @@ export function WeekComputer(props: WeekComputerProps) {
   return (
     <>
       {props.alert}
+      {props.delays}
       <ViewBar
         title={props.range}
         headingRef={props.headingRef}

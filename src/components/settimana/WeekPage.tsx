@@ -15,6 +15,7 @@ import {
 } from "@/components/calendario-filtro/model";
 import { it as filterIt } from "@/components/calendario-filtro/messages/it";
 import { weekAnnouncement } from "@/components/calendario-settimana/model";
+import { LinkedCalendarDelays } from "@/components/calendario/LinkedCalendarDelays";
 import { useNowMinute } from "@/components/calendario/useNowMinute";
 import { CalendarOfflineNotice } from "@/components/offline/CalendarOfflineNotice";
 import {
@@ -398,6 +399,17 @@ function WeekContent({ nowMs }: { nowMs: number }) {
       : [],
   );
 
+  /** The rows «in ritardo» (#1113); «Io» on the computer shows only one's own. */
+  const delays = (filtered: readonly string[]) => (
+    <LinkedCalendarDelays
+      accounts={entry?.delays}
+      people={people}
+      chosen={filtered}
+      lastDayKey={addDaysToDayKey(weekKey, 6)}
+      nowMs={nowMs}
+    />
+  );
+
   /** Another week; with the panel open it closes first, without a new step. */
   const goWeek = (delta: number) => {
     const next = addDaysToDayKey(weekKey, 7 * delta);
@@ -448,6 +460,7 @@ function WeekContent({ nowMs }: { nowMs: number }) {
             retrying={retrying}
             retry={retry}
             alert={alert}
+            delays={delays(lens === "io" ? (meId ? [meId] : []) : chosen)}
             evenings={evenings}
             weekEmpty={weekEmpty}
             filterEmpty={lens === "nest" && filterEmpty ? emptyState : null}
@@ -553,6 +566,7 @@ function WeekContent({ nowMs }: { nowMs: number }) {
         ) : null}
         {computer ? null : <CalendarOfflineNotice show={offline} />}
         {alert}
+        {delays(chosen)}
         {loading ? <LoadingBody /> : null}
         {weekError}
         {body}

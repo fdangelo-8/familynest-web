@@ -282,6 +282,8 @@ async function open(page: Page, path: string) {
   } else {
     await expect(main(page).getByRole("heading", { level: 1 })).toBeVisible();
   }
+  // The heading can be there before the streamed copy is gone (#1314).
+  await expect(main(page)).toHaveCount(1);
   await waitHydrated(main(page));
 }
 
