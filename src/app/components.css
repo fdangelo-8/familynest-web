@@ -3305,7 +3305,8 @@ button.riga-lista {
   > .modale__corpo:only-child
   > .foglio__contenuto {
   flex: 1 1 auto;
-  min-height: var(--size-tocco);
+  /* No minimum height: a short body keeps the height of its content. The
+     window exists only from 600 px of height (D8), so room is left to scroll. */
   /* Rows keep the height of their content: the body scrolls, nothing shrinks */
   grid-auto-rows: max-content;
   overflow: hidden auto;
