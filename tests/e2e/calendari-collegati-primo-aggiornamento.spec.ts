@@ -319,7 +319,7 @@ test.describe("primo aggiornamento dell'account", () => {
         await expectSwitch(row, "Personale", true);
         await toggle.click();
         await expectSwitch(row, "Personale", false);
-        await expect(rowSummary(row)).toHaveText("Non portato in FamilyNest");
+        await expect(rowSummary(row)).toHaveText("Non portato");
         await expect
           .poll(
             async () =>
