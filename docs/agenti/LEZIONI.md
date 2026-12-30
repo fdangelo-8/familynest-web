@@ -42,7 +42,7 @@ Una riga per lezione: `errore → regola`. Lezioni imposte da hook, CI o test: `
 - Stessa parte d'interfaccia in due disposizioni con lo stesso `id` → un `id` per disposizione (`m-` o `d-`).
 - «Vai al contenuto» con `next/link` che non sposta il focus → `<a href="#contenuto">` con `focus()` sul `main` (`tabIndex={-1}`).
 - Cambia classe, costante, percorso, testo o valore predefinito del database → cerca il vecchio in `src/`, `tests/` e PR aperte.
-- Messaggio con `role="status"` su un nodo che compare dopo → la regione `div.zona-toast` sta sempre nella pagina; il messaggio entra dentro senza ruolo. Nei test usa `tests/fixtures/status.ts` (#1202).
+- `role="status"` su un nodo che compare dopo → `div.zona-toast` sta sempre nella pagina e il messaggio vi entra senza ruolo; nei test `tests/fixtures/status.ts` (#1202).
 - Voci in attesa in una lista → gli stessi giorni della pagina (computer: «I prossimi giorni», 7); mai un numero fisso, mai nei dati letti (#1204).
 - Stato chiuso dal server (lista di partenza) → non lo chiude una voce in coda, ancora annullabile.
 - Dati personali letti o restituiti oltre il necessario → si legge solo ciò che la pagina mostra.
@@ -81,7 +81,7 @@ Una riga per lezione: `errore → regola`. Lezioni imposte da hook, CI o test: `
 ## Processo
 
 - Lista di issue o PR vuota → ricontrolla prima di creare issue.
-- CI: esito solo sul commit pushato, a run completata. Run annullata → il coordinatore rilancia. Rosso di infrastruttura (CodeQL 500, porta `db`, pool saturo) → verifica sulla preview, rilancia una volta, poi segnala. Timeout senza test rossi → misura le ultime run e alzalo.
+- CI: esito solo sul commit pushato, a run completata. Run annullata → il coordinatore rilancia. Rosso di infrastruttura (CodeQL 500, porta `db`, pool saturo, «Data limit exceeded») → verifica sulla preview, `rerun-failed-jobs` una volta, poi segnala. Timeout senza test rossi → misura le ultime run e alzalo.
 - Disco pieno nel worktree → `supabase stop --workdir`; a fine lavoro cancella `node_modules`, `.next`, `test-results`.
 - Criterio scostato (anche privacy) → decidilo per iscritto prima del test; il titolo del test dice la regola nuova.
 - Terzo visivo negativo sulla stessa pagina → Francesco sceglie per iscritto: A chiudi con richiesta condivisa, B altro giro.
@@ -93,7 +93,6 @@ Una riga per lezione: `errore → regola`. Lezioni imposte da hook, CI o test: `
 - Cookie tecnico nuovo → issue a `legale-privacy` per elenco cookie e registro (`docs/legale/`).
 - `test` verde con parti `skipped` → esito non valido: contano solo le sei parti in `success`.
 - CLI `supabase` tra gli aggiornamenti → cambia `src/types/database.ts`: lasciala fuori, va con un branch `db/*` (senza `package.json`: chiedi al coordinatore).
-- CI rossa prima dei test con «Data limit exceeded» (download immagini Docker) → infrastruttura: una sola volta `rerun-failed-jobs`.
 - `suite-completa` aggiunta senza nuovo push → rilancia l'ultima run della CI.
 - Passi nel pannello Supabase → la PR dice quando farli rispetto al merge.
 - Mail che il modello usa in casi diversi → ogni frase vera in tutti i casi.
@@ -104,10 +103,12 @@ Una riga per lezione: `errore → regola`. Lezioni imposte da hook, CI o test: `
 - Stili come stringhe (build minificata, commenti `/* */`) → normalizza prima del confronto.
 - Misura di altezza o posizione → verifica il testo intero e leggibile; `height` che dipende dal font si esclude solo lì; elemento che React sostituisce → `expect.poll` finché stabile; area di tocco nel `::before` → `elementFromPoint`.
 - Riferimento oltre tolleranza o pagina nuova → elencalo nella PR; `visual-baseline` sulla sola spec; colori condivisi o pagina ridisegnata → `update=all`.
-- Pezzo piccolo che cambia (cerchi dei colori, iniziali, badge) → scatto dell'elemento con soglia più stretta (`aggiungi-colori.png`, `maxDiffPixels: 10`); una lettera vale da 38 a 68 px (#957), quindi sulla pagina intera può passare sotto 40.
+- Pezzo piccolo che cambia (colori, iniziali, badge) → scatto dell'elemento con `maxDiffPixels: 10`: sulla pagina intera una lettera (38–68 px, #957) può passare sotto 40.
 - CA nel nome del test → esiste nella issue ed è coperto, o non si cita.
 - Stile del mockup cambiato con approvazione → il test elenca differenze e decisione; mai disattivarlo.
-- UI: toast o `onMouseEnter` che ferma il conto → `page.mouse.move(0, 0)` prima dello scatto; `outline: none` → `:focus-within`; `<main>` doppio in streaming → aspetta l'h1.
+- UI: toast o `onMouseEnter` che ferma il conto → `page.mouse.move(0, 0)` prima dello scatto; `outline: none` → `:focus-within`.
+- Copia nascosta in streaming → la trovano CSS e `getByText`: cerca per ruolo e nome; dopo un `goto` aspetta titolo e un solo `main` (#1288, #1298).
+- `localStorage` fotografato all'arrivo del titolo → gli effetti scrivono dopo: prima aspetta la chiave (#1298).
 - Dati condivisi tra test → utente proprio (usa e getta se in parallelo), cancellato nel `finally`; un seed per sessione; attendi il caricamento prima di un'assenza.
 - `page.route` finto → solo la richiesta simulata (no prefetch, no navigazione); 500 con riprova a 1, 2, 4 s; `unrouteAll()` nel `finally`; con `setOffline` falliscono le scritture se `navigator.onLine` è falso.
 - `route` su una pagina raggiunta con un rimando (3xx) → non la vede: intercetta la richiesta di partenza o ferma la prova prima (#1214, CA-10).
@@ -118,15 +119,16 @@ Una riga per lezione: `errore → regola`. Lezioni imposte da hook, CI o test: `
 - Screenshot a pagina intera → finestra alta fissa prima dello scatto (`100dvh` si taglia); ripeti `fit()` finché l'altezza è stabile.
 - Testo nascosto (`.visivamente-nascosto`) in un nome → spazio prima della virgola: usa `font-size: 0`; test con `toHaveAccessibleName` esatto.
 - Riscrittura di test → elenco dei CA prima e dopo: ognuno resta coperto.
-- Date nei test → data calcolata o `pauseAt`, mai «oggi»; regex con anno facoltativo; `db` rosso per una data passata → PR minima di sblocco, unita per prima.
+- Date nei test → data calcolata o `pauseAt`, mai «oggi»; regex con anno facoltativo; conto alla rovescia: ferma l'orologio prima dell'azione e avanza di un passo esatto; `db` rosso per una data passata → PR minima di sblocco, unita per prima.
 - Fixture con ruolo amministrativo → la scrittura testata passa dalla sessione; admin solo per preparare.
+- Fixture che aggiorna `provider`/`provider_id` di un'identità → rifiutato (#1291): inserisci e cancella (#1294).
 - Privacy solo sul DOM → registra le risposte di rete (documento, fetch, xhr) e cerca nomi, date e id.
 - `goto` annullato dal redirect (`ERR_ABORTED`) → utente con Nest (`withUser({})`); prima di cancellare cookie o dati del telefono, `page.goto("about:blank")`.
 - `test-mirato` con lista lunga → gruppi di 4–5 spec, uno alla volta.
 - Pagina ridisegnata → aggiorna spec a11y e visive delle altre aree che la aprono, prima della suite.
 - Test unitario con oggetto a mano → non prova il lettore reale: una spec E2E per ogni lettore.
 - Test che legge il CSS fino a un'intestazione → metti le sezioni nuove prima dei blocchi testati.
-- Test instabile → prima la causa nel codice (può essere un difetto vero). Poi: (a) aspetta la scrittura prima del controllo; (b) sincronizzazione che riscrive il dato: aspetta la fine; (c) copia nascosta: `toHaveCount(1)`, poi `toBeVisible`.
+- Test instabile → prima la causa nel codice (può essere un difetto vero). Poi: (a) aspetta la scrittura prima del controllo; (b) sincronizzazione che riscrive il dato: aspetta la fine.
 - Test che passa sempre → deve fallire senza la correzione.
 - Harness dei componenti montato sotto `/privacy` diventata lunga → lo scenario va in cima al `body` (`prepend`), o il clic scorre e sposta le misure (#1235).
 - Service worker: bloccato nelle prove (`page.route` non lo vede); con `allow`, dopo `setOffline` aspetta che anche il worker veda la rete.
