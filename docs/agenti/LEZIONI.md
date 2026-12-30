@@ -26,6 +26,7 @@ Una riga per lezione: `errore → regola`. Lezioni imposte da hook, CI o test: `
 - Retry con `p_client_request_id` già visto → risultato salvato prima di ogni controllo di stato.
 - Codice FN nuovo → riservalo nel requisito prima della migrazione; elenco in `DATABASE.md`.
 - Lista con limite ferma sui primi N file non lavorabili → cursore `p_after` su chiave ordinata (`collate "C"`).
+- Valore nuovo di un enum rompe `npm run check` dell'app → prima della PR `db/*`, una `shared/*` che allarga i tipi.
 
 ## Sviluppo
 
@@ -36,7 +37,7 @@ Una riga per lezione: `errore → regola`. Lezioni imposte da hook, CI o test: `
 - `next` controllato come stringa grezza → normalizza con `new URL(raw, base)`, verifica l'origine sul `pathname` e restituisci quello.
 - Cookie cancellati con `maxAge: 0` restano → `expires: new Date(0)` con stessi `path`, `HttpOnly`, `SameSite`; con scadenza, `maxAge` ≥ 1 s.
 - `redirect()` in server action rifiutato dal client o preso da un `try` → la action restituisce la destinazione; nei `catch` prima `unstable_rethrow`.
-- Azione che scrive o cancella un cookie → Next ridisegna la pagina e il rimando gareggia col client: lo cancella una route che porta a destinazione (#1213).
+- Azione che cancella un cookie → Next ridisegna e il rimando gareggia col client: lo cancella una route che porta a destinazione (#1213).
 - Guardia di sessione che mostra il contenuto su errore tecnico, o lettura parziale con `ok: true` → `{ ok: false, reason }` e «Riprova».
 - Stessa parte d'interfaccia in due disposizioni con lo stesso `id` → un `id` per disposizione (`m-` o `d-`).
 - «Vai al contenuto» con `next/link` che non sposta il focus → `<a href="#contenuto">` con `focus()` sul `main` (`tabIndex={-1}`).
@@ -61,10 +62,10 @@ Una riga per lezione: `errore → regola`. Lezioni imposte da hook, CI o test: `
 - Campo che cambia la scelta al solo fuoco → la scelta cambia solo con clic o digitazione (WCAG 3.2.1).
 - Richiesta che deve finire prima del cambio pagina → `fetch` perde il `Set-Cookie`: usa `navigator.sendBeacon`.
 - Con `cacheComponents`, `notFound()` lascia lo stato 200 → testa lo stato HTTP.
-- PR grandi o file JSX riscritti per intero → pochi file per volta, modifiche mirate, commit frequenti.
+- PR grandi o JSX riscritto per intero → pochi file, modifiche mirate, commit frequenti.
 - Rilettura in sottofondo che sposta il fuoco → annotazione, disegno e ripristino in un solo passo con `flushSync` dopo un `await`.
 - Riga con avatar e testo al 200% → il testo resta fuori dall'avatar e dall'etichetta; prova a 200%.
-- Gruppo visivo (contorno su righe o persone) senza `role` né nome → `role="group"` e `aria-label` dal testo della specifica; test su ruolo e nome.
+- Gruppo visivo (contorno) senza `role` né nome → `role="group"` e `aria-label` dalla specifica; test su ruolo e nome.
 - Due `router.refresh()` ravvicinati → Next può ricaricare tutta la pagina: una sola lettura, dopo la sincronizzazione.
 - Fuoco da ridare dopo un re-render con `requestAnimationFrame` → `focusRequest`, passato a ogni montaggio (anche nei rami di errore).
 - Riga in più in un blocco ad altezza fissa (griglia oraria) coperta dal blocco dopo → limita le righe del titolo; prova con titolo lungo.
@@ -80,20 +81,20 @@ Una riga per lezione: `errore → regola`. Lezioni imposte da hook, CI o test: `
 
 - Lista di issue o PR vuota per un istante → ricontrolla prima di creare issue.
 - CI: esito solo sul commit pushato, a run completata. Run annullata → il coordinatore rilancia. Rosso di infrastruttura (CodeQL 500, porta `db`, pool saturo) → verifica sulla preview, rilancia una volta, poi segnala. Timeout senza test rossi → misura le ultime run e alzalo.
-- Stack Supabase o disco pieno nel worktree (`node_modules`, `.next`, `test-results`) → `supabase stop --workdir`; cancella a fine lavoro.
+- Disco pieno nel worktree → `supabase stop --workdir`; a fine lavoro cancella `node_modules`, `.next`, `test-results`.
 - Criterio scostato (anche privacy) → decidilo per iscritto prima del test; il titolo del test dice la regola nuova.
-- Terzo esito visivo negativo sulla stessa pagina → chiedi a Francesco per iscritto: A chiudi con richiesta condivisa, B altro giro.
+- Terzo visivo negativo sulla stessa pagina → Francesco sceglie per iscritto: A chiudi con richiesta condivisa, B altro giro.
 - Analista: criterio oltre i limiti del database → controlla lunghezze e vincoli; checkout vecchio → `git fetch`.
-- PR condivisa con `db/*` dipendenti → unisci in sequenza e rilancia la suite; migrazione che cambia test → prima una `fix/`; pagina che cambia aspetto → riferimenti visivi in una `fix/` subito dopo.
-- Riga in una tabella condivisa (`registro.md`) → conflitto con la PR parallela: in coda, come sezione propria.
+- PR condivisa con `db/*` dipendenti → unisci in sequenza e rilancia la suite; migrazione che cambia test → prima una `fix/`; aspetto cambiato → riferimenti visivi in una `fix/` subito dopo.
+- Riga in una tabella condivisa (`registro.md`) → conflitti: in coda, come sezione propria.
 - Design approvato in ritardo o «da decidere» → un'issue per ogni punto, subito; rileggi i commenti di Francesco.
 - File di corpo PR o issue chiamato `body.md` nello scratchpad → nome unico per agente e PR.
 - Cookie tecnico nuovo → issue a `legale-privacy` per elenco cookie e registro (`docs/legale/`).
 - `test` verde con parti `skipped` → esito non valido: contano solo le sei parti in `success`.
-- `package.json` o lockfile fuori da `shared/*` (o `admin/*`) → guard rosso; anche le PR di sole dipendenze vogliono «Closes #N».
-- CLI `supabase` tra gli aggiornamenti di `shared/*` → cambia `src/types/database.ts`: lasciala fuori, va con un branch `db/*` (che però non può toccare `package.json`: chiedi al coordinatore).
+- CLI `supabase` tra gli aggiornamenti → cambia `src/types/database.ts`: lasciala fuori, va con un branch `db/*` (senza `package.json`: chiedi al coordinatore).
+- Costante col nome del prodotto spostata di file → `brand-static` rosso: aggiorna l'elenco in `docs/specifiche/502-nome-prodotto.md` §3 e nel test.
 - `suite-completa` aggiunta senza nuovo push → rilancia l'ultima run della CI.
-- Passi nel pannello Supabase (mail, interruttori) → la PR dice quando farli rispetto al merge della pagina.
+- Passi nel pannello Supabase → la PR dice quando farli rispetto al merge.
 - Mail che il modello usa in casi diversi → ogni frase vera in tutti i casi.
 
 ## Test
@@ -103,8 +104,8 @@ Una riga per lezione: `errore → regola`. Lezioni imposte da hook, CI o test: `
 - Misura di altezza o posizione → verifica il testo intero e leggibile; `height` che dipende dal font si esclude solo lì; elemento che React sostituisce → `expect.poll` finché stabile; area di tocco nel `::before` → `elementFromPoint`.
 - Riferimento oltre tolleranza o pagina nuova → elencalo nella PR; `visual-baseline` sulla sola spec; colori condivisi o pagina ridisegnata → `update=all`.
 - Pezzo piccolo che cambia (cerchi dei colori, iniziali, badge) → scatto dell'elemento con soglia più stretta (`aggiungi-colori.png`, `maxDiffPixels: 10`); una lettera vale da 38 a 68 px (#957), quindi sulla pagina intera può passare sotto 40.
-- Numero di CA nel nome del test → deve esistere nella issue e il test lo copre; un CA non coperto non si cita.
-- Correzione approvata che cambia lo stile del mockup → il test elenca le differenze approvate, con la decisione; mai disattivarlo.
+- CA nel nome del test → esiste nella issue ed è coperto, o non si cita.
+- Stile del mockup cambiato con approvazione → il test elenca differenze e decisione; mai disattivarlo.
 - UI: toast o `onMouseEnter` che ferma il conto → `page.mouse.move(0, 0)` prima dello scatto; `outline: none` → `:focus-within`; `<main>` doppio in streaming → aspetta l'h1.
 - Dati condivisi tra test → utente proprio (usa e getta se in parallelo), cancellato nel `finally`; un seed per sessione; attendi il caricamento prima di un'assenza.
 - `page.route` finto → solo la richiesta simulata (no prefetch, no navigazione); 500 con riprova a 1, 2, 4 s; `unrouteAll()` nel `finally`; con `setOffline` falliscono le scritture se `navigator.onLine` è falso.
@@ -127,5 +128,6 @@ Una riga per lezione: `errore → regola`. Lezioni imposte da hook, CI o test: `
 - Test instabile → prima la causa nel codice (può essere un difetto vero). Poi: (a) aspetta la scrittura prima del controllo; (b) sincronizzazione che riscrive il dato: aspetta la fine; (c) copia nascosta: `toHaveCount(1)`, poi `toBeVisible`.
 - Test che passa sempre → deve fallire senza la correzione.
 - Harness dei componenti montato sotto `/privacy` diventata lunga → lo scenario va in cima al `body` (`prepend`), o il clic scorre e sposta le misure (#1235).
+- Service worker: bloccato nelle prove (`page.route` non lo vede); con `allow`, dopo `setOffline` aspetta che anche il worker veda la rete.
 - Messaggio sotto un piede `sticky` → `scrollIntoView`; `toBeInViewport` non basta: confronta il fondo del messaggio con la cima del piede.
 - Attesa prima del controllo o del clic → `expect.poll` sui conteggi; realtime: `watchRealtime` prima di scrivere da fuori; modulo degli script: aspetta che `data-attesa` lasci il modulo.
