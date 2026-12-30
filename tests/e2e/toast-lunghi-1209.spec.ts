@@ -16,7 +16,7 @@ import {
 } from "../fixtures/casa";
 import { userWithNest } from "../fixtures/impostazioni";
 import { waitHydrated } from "../fixtures/impostazioni-ca";
-import { openProfile, signOutButton } from "../fixtures/profilo";
+import { openProfile, signOutButton, signOutDialog } from "../fixtures/profilo";
 import { svuotaButton, svuotaSheet, waitSpesaReady } from "../fixtures/spesa";
 import {
   throwawayConfigured,
@@ -268,8 +268,7 @@ test.describe("l'interruttore", () => {
       // Out with «Esci», which clears the data of the person from the browser.
       await openProfile(page);
       await signOutButton(page).click();
-      await page
-        .getByRole("dialog")
+      await signOutDialog(page)
         .getByRole("button", { name: "Esci", exact: true })
         .click();
       await expect(page).toHaveURL(/\/accesso/);
@@ -316,10 +315,8 @@ test.describe("durate", () => {
       await show(page, testId);
       await page.clock.runFor(59_900);
       await expect(toast(page)).toBeVisible();
-      // The toast with an action keeps it until the end
-      await expect(undo(page)).toHaveCount(
-        testId === "toast-mostra-tastiera" ? 1 : 0,
-      );
+      // Both toasts of the gallery have «Annulla», kept until the end
+      await expect(undo(page)).toBeVisible();
       await page.clock.runFor(200);
       await expect(toast(page)).toHaveCount(0);
     });
