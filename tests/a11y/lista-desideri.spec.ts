@@ -882,7 +882,7 @@ test.describe("con un utente usa e getta", () => {
       })
       .locator("visible=true");
     await expect(link).toHaveCount(1);
-    await expect(link).toHaveAttribute("href", "/privacy");
+    await expect(link).toHaveAttribute("href", "/privacy#chi-regala");
     // Last focusable element of the page.
     const last = await page.evaluate(() => {
       const els = Array.from(
@@ -890,7 +890,7 @@ test.describe("con un utente usa e getta", () => {
       ).filter((e) => e.offsetParent !== null);
       return els.at(-1)?.getAttribute("href");
     });
-    expect(last).toBe("/privacy");
+    expect(last).toBe("/privacy#chi-regala");
     await tabTo(page, link, 60);
     expect(await focusRingVisible(page)).toBe(true);
     if (info.project.name === "mobile") {

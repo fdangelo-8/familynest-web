@@ -1,0 +1,55 @@
+/* Layout of the long text of privacy and terms (#147): tokens only. */
+.document,
+.section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+}
+
+.document {
+  gap: var(--space-6);
+}
+
+.section {
+  gap: var(--space-3);
+}
+
+/* Two classes: the size of the shared notice is 14 px, here the text is never
+   under 15 px (CA-18). */
+.document .notice {
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-corpo-line);
+}
+
+.document strong {
+  font-weight: var(--weight-forte);
+}
+
+.heading {
+  font-size: var(--text-titolo-sezione-size);
+  line-height: var(--text-titolo-sezione-line);
+  letter-spacing: var(--text-titolo-sezione-tracking);
+  font-weight: var(--weight-pieno);
+  /* The anchors stop with a little air above the title. */
+  scroll-margin-top: var(--space-4);
+}
+
+.list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  padding-inline-start: var(--space-5);
+  list-style: disc;
+}
+
+.list .list {
+  margin-top: var(--space-2);
+  list-style: circle;
+}
+
+/* Without a size the browser draws monospace text smaller than the rest. */
+.document code {
+  font-family: inherit;
+  font-size: var(--text-corpo-size);
+  overflow-wrap: anywhere;
+}

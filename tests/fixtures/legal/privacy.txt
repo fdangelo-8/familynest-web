@@ -1,0 +1,177 @@
+Ultimo aggiornamento: 29 dicembre 2026
+
+> **Versione di prova.** FamilyNest è in prova e lo usano solo le persone invitate a provarlo. Questa informativa descrive quello che l'app fa oggi. Non riporta ancora nome, indirizzo e mail di chi gestisce il servizio: li aggiungiamo prima di aprire l'app a tutti, e te lo diciamo nell'app.
+
+FamilyNest è un organizer gratuito per la famiglia: calendario, liste e profili dei figli, condivisi solo con le persone del tuo Nest. Qui ti spieghiamo in parole semplici quali dati trattiamo, perché, dove stanno e come puoi controllarli.
+
+#### Chi è il titolare
+
+Il titolare del trattamento, cioè chi decide come e perché si usano i dati, è la persona che gestisce FamilyNest durante la prova. In questa versione di prova non pubblichiamo ancora il suo nome e il suo indirizzo.
+
+Per qualsiasi domanda sui tuoi dati, o per esercitare i tuoi diritti, scrivi a chi ti ha proposto di provare FamilyNest: la tua richiesta arriva al titolare, che ti risponde. Prima del lancio qui ci sarà una mail dedicata.
+
+#### Quali dati trattiamo
+
+**Il tuo account**
+- La tua mail, il tuo nome e la password. La password non la conosciamo: è conservata solo in una forma trasformata che nessuno può rileggere.
+- Se entri con Google o con Apple, riceviamo da loro il tuo nome e la tua mail (con Apple puoi scegliere una mail nascosta). Non riceviamo la tua password Google o Apple.
+- I consensi che dai quando crei l'account: che hai letto l'informativa e accetti i termini, che hai almeno 18 anni e, se lo scegli, che vuoi ricevere le novità per mail. Per ognuno teniamo la scelta, la data e la versione dei testi.
+- Le tue scelte nell'app: colore, aspetto chiaro o scuro, vista iniziale, orario della sintesi del mattino, chi vede i tuoi impegni di solito, notifiche accese o spente, quando hai cambiato la password, quali novità dell'app hai già visto.
+
+**Il tuo Nest**
+- Nome del Nest, chi ne fa parte e chi lo organizza.
+- Le persone che aggiungi: nome, colore, se è un adulto, un figlio o un animale e, se la inserisci, la data di nascita.
+- Gli inviti: il nome e il colore che scegli per chi inviti e, se lo scrivi, un messaggio. Non ci serve la mail di chi inviti: il link lo mandi tu, per esempio con WhatsApp.
+
+**Quello che scrivi nell'app**
+- Impegni, con luogo, note, chi accompagna e chi riprende, e con chi può vederli.
+- Spesa, cose da fare e scadenze.
+- Il profilo dei figli: scuola, classe, orario, nome, materia e telefono delle maestre, taglie e una nota breve.
+- La lista desideri: idee regalo con link, prezzo, nota e una copia ridotta della foto del prodotto. Per leggere nome, prezzo e foto, il nostro server apre la pagina del negozio che hai incollato: il negozio non riceve dati tuoi.
+
+**Dati tecnici**
+- Indirizzo IP, tipo di browser, data e ora delle richieste: li registrano i nostri fornitori per far funzionare e proteggere il servizio.
+- Quando chiedi un link nuovo perché quello di conferma o di nuova password è scaduto, salviamo per poco tempo un'impronta del tuo indirizzo IP, calcolata con una chiave segreta, e l'ora della richiesta. L'IP vero non lo salviamo. Ci serve solo per fermare chi chiede troppi link dalla stessa connessione: al massimo 5 in 10 minuti.
+- Quando incolli il link di un negozio nella lista desideri, contiamo per 24 ore quante volte lo fai, con il codice del tuo account e l'ora, per limitare l'uso eccessivo. Non salviamo il link né il negozio.
+
+**Cosa non chiediamo**
+- Dati sulla salute (tuoi o dei figli), documenti, codice fiscale, posizione. Ti chiediamo di non scriverli neanche nei campi liberi, come le note.
+
+#### Perché li usiamo e su quale base
+
+- **Per darti il servizio** che chiedi accettando i Termini d'uso (contratto, articolo 6, paragrafo 1, lettera b del GDPR): account, Nest, contenuti, mail di conferma e di nuova password, inviti, notifiche nell'app, calendari collegati, copia dei tuoi dati.
+- **Per tenere sicuro il servizio e correggere i guasti** (legittimo interesse, lettera f): dati tecnici, compresa l'impronta dell'IP che usiamo per limitare le richieste di link nuovi, così nessuno può consumare le mail che servono a tutti per entrare, e il conteggio dei link dei negozi.
+- **Per poter dimostrare i consensi e le accettazioni** (legittimo interesse, lettera f, e articolo 7, paragrafo 1 del GDPR): la scelta, la data e la versione dei testi.
+- **Per mandarti le novità dell'app per mail**, solo se lo scegli (consenso, lettera a). È facoltativo, al massimo una mail al mese, e puoi ritirarlo quando vuoi senza conseguenze sul servizio. Oggi queste mail non partono ancora.
+- **Per rispettare la legge** (lettera c): quando una norma ci chiede di conservare o comunicare dati.
+
+Non usiamo i tuoi dati per la pubblicità, non li vendiamo, non li diamo ad altri per i loro scopi e non facciamo profilazione. Non usiamo strumenti di statistica di terze parti. Non prendiamo decisioni automatiche che ti riguardano.
+
+#### I dati dei figli
+
+- I figli (e gli animali) non hanno un account: li aggiunge e li gestisce un adulto del Nest.
+- Li vedono solo le persone del tuo Nest. L'unica eccezione la decidi tu: il link della lista desideri, che mostra solo quello che è scritto nella sezione qui sotto.
+- Inserisci i dati di un bambino solo se ne sei genitore o tutore, o con il loro permesso. Lo stesso vale per i dati di altri adulti, come il telefono di una maestra.
+- Puoi correggerli o cancellarli quando vuoi. Si cancellano anche con il Nest.
+
+#### Se regali qualcosa da una lista desideri
+
+Questa sezione è per chi apre il link di una lista desideri e non ha un account.
+
+- **Cosa vedi:** il nome del bambino, l'occasione con la data e le idee regalo, con foto, link e prezzo indicativo, e quali sono già prese. Non vedi età, cognome, taglie, numero di scarpe, scuola o altre persone. Il link scade il giorno dopo l'occasione, la famiglia può disattivarlo prima e non compare nei motori di ricerca.
+- **Chi decide sui dati:** il titolare è lo stesso di tutta l'app (vedi «Chi è il titolare»). In questa versione di prova, per domande o richieste scrivi alla famiglia che ti ha mandato il link: la richiesta arriva al titolare.
+- **Cosa raccogliamo:** se tocchi «Lo regalo io», il nome che scrivi (fino a 40 caratteri, basta il nome), l'idea che hai scelto e quando. Non ti chiediamo mail, telefono o account e non salviamo il tuo indirizzo IP nella prenotazione. I nostri fornitori registrano i dati tecnici, come per chiunque apre il sito.
+- **Perché e su quale base:** per far sapere alla famiglia chi regala cosa, evitare regali doppi e mostrarti «Lo regali tu». È un legittimo interesse della famiglia e tuo (articolo 6, paragrafo 1, lettera f del GDPR): il dato è minimo e dura poco. Puoi opporti.
+- **Chi vede il tuo nome:** solo gli adulti con un account nel Nest del bambino, di solito i genitori, a volte anche un altro adulto invitato, come un nonno. Lo vedono nella lista, nell'avviso «Regalo preso» e nella copia dei dati che possono scaricare. Non lo vedono il bambino né gli altri che aprono il link.
+- **Per quanto tempo:** il nome e la prenotazione si cancellano nella notte fra il 30° e il 31° giorno dopo l'occasione, oppure prima, se la famiglia cancella l'idea, il profilo del bambino o il Nest. Disattivare il link non li cancella. Se un adulto ha scaricato la copia dei suoi dati, quella copia sta sul suo dispositivo e non possiamo cancellarla noi.
+- **Sul tuo dispositivo:** il browser ricorda il nome che hai scritto e un codice casuale, per riproportelo e per mostrarti «Lo regali tu». Non sono cookie e non servono a seguirti. Non scadono da soli: li togli cancellando i dati del sito dal browser.
+- **I tuoi diritti:** puoi chiedere di vedere, correggere o cancellare il tuo nome, limitarne l'uso o opporti, e fare reclamo al Garante per la protezione dei dati personali. Non puoi togliere da solo la prenotazione: lo fanno gli adulti del Nest, oppure noi su tua richiesta. Per trovarla possiamo chiederti il nome che hai lasciato e di chi era la lista. Rispondiamo entro un mese.
+- **È obbligatorio?** No, ma senza nome non puoi segnare il regalo.
+
+#### Calendari collegati: Google, Outlook e iCloud
+
+Puoi collegare Google Calendar, Outlook di Microsoft o iCloud di Apple. FamilyNest legge e basta: non scrive, non cambia e non cancella niente nei tuoi calendari.
+- **Salviamo:** la mail dell'account collegato, i nomi dei calendari e, solo dei calendari che scegli, titolo, luogo, inizio e fine degli eventi, se sono segnati come liberi o privati e la tua risposta all'invito.
+- **Non salviamo:** descrizioni, partecipanti e le loro mail, organizzatore, allegati, link di videochiamata, promemoria.
+- **Google e Outlook:** chiediamo a Google o a Microsoft il permesso di vedere l'elenco dei tuoi calendari e di leggerne gli eventi. Le loro credenziali sono cifrate e la chiave non sta nel database.
+- **iCloud:** Apple non ha un collegamento con un tocco. Per iCloud ci dai la mail del tuo account Apple e una password per app, che crei tu su Apple solo per FamilyNest. Le conserviamo cifrate, con la chiave fuori dal database, e le usiamo solo per leggere il calendario. Nessuno del Nest vede la password, e non la mostriamo più. Su Apple una password per app vale anche per mail e contatti: FamilyNest usa solo il calendario.
+- **Scollega:** cancelliamo l'account collegato, i suoi calendari e gli impegni importati. Per Google e Outlook chiediamo anche di revocare il permesso entro 24 ore, e puoi revocarlo tu dalle impostazioni del tuo account Google o Microsoft. Per iCloud cancelliamo la mail e la password per app, ma su Apple la password resta finché non la cancelli tu: ti consigliamo di farlo su account.apple.com.
+
+L'uso e il trasferimento ad altre app delle informazioni ricevute dalle API di Google rispettano le Norme sui dati utente dei servizi API di Google, compresi i requisiti di Uso limitato. Usiamo questi dati solo per mostrarti il tuo calendario in FamilyNest: mai per pubblicità, mai venduti, mai letti da persone, salvo tua richiesta, motivi di sicurezza od obbligo di legge. Per i dati di Outlook e di iCloud valgono le stesse regole.
+
+#### Quando i dati escono per una tua scelta
+
+- **Indicazioni:** se tocchi «Indicazioni» in un impegno, il testo del luogo va a Google Maps, che si apre. Da lì vale l'informativa di Google.
+- **Condivisione:** quando mandi un invito, il link della lista desideri o la tua settimana con WhatsApp, Messaggi o un'altra app, il testo lo manda la app che scegli. Da lì valgono le sue regole.
+
+#### Chi ci aiuta e dove stanno i dati
+
+Usiamo questi fornitori, che trattano i dati per nostro conto e secondo le nostre istruzioni:
+- **Supabase:** database, accesso all'app e mail di conferma e di nuova password. Regione dei server: in verifica.
+- **Vercel:** ospita il sito e fa girare l'app, compresi i cookie di accesso. Regione delle funzioni: in verifica.
+
+Usiamo anche servizi di altri, che per i dati che trattano per conto loro seguono le proprie informative:
+- **Google:** per l'accesso, se lo scegli, e per Google Calendar, se lo colleghi.
+- **Apple:** per l'accesso, se lo scegli, e per il calendario iCloud, se lo colleghi.
+- **Microsoft:** per Outlook, se lo colleghi.
+
+Alcuni fornitori hanno sede negli Stati Uniti. Se i dati escono dall'Unione europea, succede con le garanzie del GDPR (decisione di adeguatezza o clausole contrattuali standard della Commissione europea). Stiamo verificando, fornitore per fornitore, quale delle due vale.
+
+Comunichiamo dati alle autorità solo quando una legge ci obbliga, e solo quelli richiesti.
+
+#### Cookie e memoria del dispositivo
+
+Usiamo solo strumenti tecnici, che servono a far funzionare l'app o a ricordare una tua scelta. Per questi non serve il consenso, e per questo non vedi un banner. Nessun cookie di pubblicità o di statistica, nostro o di altri. I caratteri arrivano dal nostro sito: il browser non contatta servizi esterni.
+
+**Cookie**
+- Sessione (`sb-…`): ti tiene dentro dopo l'accesso. Dura finché esci, al massimo 400 giorni. Se all'accesso accendi «Questo telefono non è solo mio», finisce quando chiudi il browser, e un cookie ricorda questa scelta (`fn-telefono-condiviso`).
+- Invito (`familynest_invito`): ricorda l'invito mentre lo accetti, al massimo 24 ore.
+- Nuova password (`familynest_recupero`): 15 minuti, mentre scegli la password nuova.
+- Dopo la conferma della mail (`fn-dopo-conferma`): ricorda il passo successivo, al massimo 1 ora.
+- Link scaduto (`link_indirizzo_richiesto`): ricorda la tua mail e il tipo di link, per mandarti un link nuovo se quello di prima è scaduto. Al massimo 24 ore, e si cancella appena lo usi.
+- Collegamento di un calendario (`fn-calendar-oauth` e `fn-calendar-link`): 10 minuti durante il collegamento e 2 minuti per l'esito, senza mail.
+- Aspetto (`familynest_aspetto`): ricorda se hai scelto chiaro o scuro, per un anno.
+
+**Memoria del browser**
+- Le tue ultime 3 ricerche, la vista scelta in Casa · Da fare e una copia dei testi delle novità dell'app: si cancellano quando esci.
+- La lente Io o Nest e la mail che scrivi nella pagina di accesso: finché la scheda resta aperta.
+- Se hai acceso o spento le scorciatoie da tastiera, e due segni senza dati tuoi: che hai già visto la pagina di benvenuto e quando hai visto l'ultima volta la schermata d'avvio.
+- Il nome e il codice di chi regala da una lista desideri (vedi sopra).
+
+**Sul tuo telefono, nell'app installata**
+- Se aggiungi FamilyNest alla schermata Home, il telefono conta le tue visite e ricorda se hai toccato «Non adesso» o se hai aggiunto l'icona, per non riproporti l'invito troppo spesso. Non contiene il tuo nome né altri dati tuoi e non ci arriva.
+- Il browser tiene una copia della pagina «Senza rete» e dei file per disegnarla, per mostrarla quando manca la connessione. Dentro non c'è niente della tua famiglia.
+- Se usi FamilyNest come app installata e all'accesso non hai acceso «Questo telefono non è solo mio», il telefono tiene due cose, per mostrarti la giornata e farti scrivere un impegno anche senza rete:
+  - una copia di Oggi: gli impegni di oggi e di domani, le cose da fare, la spesa e le scadenze, con i nomi delle persone del Nest, figli compresi, e il codice del tuo account, per controllare che la copia sia tua. La copia vale fino a mezzanotte, e al massimo per 12 ore. Quando è scaduta non si vede più e si cancella la prima volta che riapri l'app;
+  - gli impegni che scrivi senza rete. Partono appena torna la rete. Se dopo 7 giorni non sono partiti, non partono più e si cancellano alla prima apertura dell'app.
+- Questi dati restano sul telefono. Non li mandiamo a nessuno e non contengono la password né i codici di accesso.
+- Si cancellano quando esci, quando elimini l'account, quando apri la pagina di accesso e quando accetti un invito. Se la sessione scade o non fai più parte del Nest, si cancellano appena l'app se ne accorge, con la rete.
+- Se accendi «Questo telefono non è solo mio», sul telefono non resta niente di tutto questo. Nella scheda del browser non resta mai.
+- Chi ha in mano il tuo telefono sbloccato può aprire l'app e vedere la copia di Oggi. Proteggi il telefono con un codice di blocco.
+
+#### Per quanto tempo li teniamo
+
+- **Account:** finché non lo cancelli. Un account mai confermato si cancella dopo 7 giorni. Anche un account creato con Google o Apple senza accettare i termini, e senza un Nest, si cancella dopo 7 giorni.
+- **Prova dei consensi:** finché hai l'account. Dopo la cancellazione, per 5 anni, teniamo solo un'impronta della tua mail, calcolata con una chiave segreta, con le scelte, le date e le versioni dei testi. Niente nome, niente mail leggibile, niente dati della famiglia.
+- **Contenuti del Nest:** finché il Nest esiste. Il Nest si cancella con tutti i suoi dati quando esce l'ultimo adulto con un account.
+- **Calendari collegati:** finché non li scolleghi, insieme alle credenziali e, per iCloud, alla mail e alla password per app.
+- **Cose da fare fatte:** 90 giorni. **Cose prese della spesa:** 12 ore. **Cose tolte dalla spesa:** 10 minuti, per poterle recuperare. **Notifiche:** 30 giorni.
+- **Inviti:** valgono 7 giorni. Il messaggio si cancella entro 24 ore da quando l'invito non vale più. Un invito revocato si cancella 30 giorni dopo.
+- **Lista desideri:** il nome di chi regala e i regali presi si cancellano 30 giorni dopo l'occasione.
+- **Impronta dell'IP per i link nuovi:** conta per 10 minuti e si cancella al più tardi entro 24 ore. **Conteggio dei link dei negozi:** 24 ore.
+- **Sul telefono:** la copia di Oggi fino a mezzanotte, al massimo 12 ore; gli impegni scritti senza rete fino a quando partono, al massimo 7 giorni. In ogni caso si cancellano quando esci.
+- **Copie di sicurezza:** in verifica. **Registri tecnici dei fornitori:** in verifica.
+
+#### I tuoi diritti
+
+Puoi chiederci di vedere i tuoi dati, correggerli, cancellarli, limitarne l'uso, opporti al trattamento per legittimo interesse e riceverli in un formato leggibile da un computer. Se hai dato un consenso, puoi ritirarlo quando vuoi. Una copia di quello che hai inserito la scarichi da solo da Profilo › I tuoi dati.
+
+Per il resto, in questa versione di prova, scrivi a chi ti ha proposto di provare FamilyNest, dalla mail del tuo account. È gratis e ti rispondiamo entro un mese.
+
+Se pensi che trattiamo i tuoi dati in modo scorretto, puoi fare reclamo al Garante per la protezione dei dati personali.
+
+#### Come cancellare l'account
+
+Vai su Profilo › Elimina l'account. La cancellazione è immediata e non si può annullare:
+- esci dal Nest e si cancellano il tuo account, le tue preferenze, i calendari collegati e le cose che vedevi solo tu;
+- quello che avevi condiviso con tutto il Nest resta agli altri adulti, senza il tuo nome;
+- se eri l'ultimo adulto con un account, si cancella il Nest con tutti i suoi dati, compresi quelli dei figli.
+
+Resta solo la prova dei consensi descritta sopra. Le copie di sicurezza si cancellano da sole alla loro scadenza. Se avevi collegato iCloud, cancella anche la password per app su account.apple.com. Se non riesci a entrare, scrivi a chi ti ha proposto di provare FamilyNest.
+
+#### Come proteggiamo i dati
+
+- Ogni Nest è separato dagli altri: il database stesso impedisce a chi non ne fa parte di leggerne i dati.
+- Il sito usa solo connessioni cifrate. I link nelle nostre mail e gli inviti scadono.
+- Le credenziali dei calendari collegati, compresa la password per app di iCloud, sono cifrate.
+- Nei registri tecnici non scriviamo nomi dei figli, date di nascita, mail, password o testi che scrivi tu.
+
+Se succede qualcosa che mette a rischio i tuoi dati, ti avvisiamo come prevede la legge.
+
+#### Modifiche a questa informativa
+
+Se la cambiamo, aggiorniamo la data in cima. Se il cambiamento è importante, te lo diciamo nell'app prima che valga. Prima del lancio pubblicheremo una nuova versione con i dati del titolare e una mail di contatto.
+
+#### Contatti
+
+In questa versione di prova, per domande sulla privacy e per i tuoi diritti scrivi a chi ti ha proposto di provare FamilyNest. Prima del lancio qui ci sarà una mail dedicata.

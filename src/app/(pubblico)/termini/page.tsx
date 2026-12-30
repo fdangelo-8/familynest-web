@@ -1,18 +1,13 @@
 import type { Metadata } from "next";
 import { LegalPage } from "@/components/accesso/LegalPage";
-import { brandText, messages, pageTitle } from "@/lib/brand";
+import { it as texts } from "@/components/legale/messages/it";
+import { pageTitle } from "@/lib/brand";
 
 export const metadata: Metadata = {
-  title: pageTitle("Termini d'uso"),
+  title: pageTitle(texts.terms.title),
 };
 
 // Visible to everyone, with or without a session.
 export default function TerminiPage() {
-  return (
-    <LegalPage
-      title="Termini d'uso"
-      icon="book-open"
-      soonText={brandText(messages.accesso.termsSoon)}
-    />
-  );
+  return <LegalPage kind="terms" />;
 }
