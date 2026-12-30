@@ -23,6 +23,7 @@ import {
   tickRequired,
   untilHydrated,
 } from "../fixtures/accesso-password";
+import { skipEntrance } from "../fixtures/entrata-accesso";
 import { setInviteCookie } from "../fixtures/invito-ingresso";
 
 // Accessibility of the pages of the sign-in with mail and password (#327,
@@ -36,6 +37,10 @@ test.use({
   // Entrance and waits fade in: axe must not read half-transparent colors.
   reducedMotion: "reduce",
 });
+
+// On the phone the first visit of /accesso fades in even so (#1254): no test
+// here is about the entrance, it counts as already seen (#1304).
+test.beforeEach(({ page }) => skipEntrance(page));
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const MAIL = "marco@esempio.test";
@@ -53,6 +58,7 @@ function needSupabase() {
 }
 
 async function expectNoBlocking(page: Page) {
+  await expect(page.locator("html[data-entrata]")).toHaveCount(0);
   const results = await new AxeBuilder({ page }).analyze();
   expect(
     results.violations
