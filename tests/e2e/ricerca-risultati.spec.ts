@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { dayNumber, romeDay } from "../fixtures/casa";
+import { addDays, dayNumber, romeDay } from "../fixtures/casa";
 import {
   changeOccurrence,
   createEvent,
@@ -254,7 +254,10 @@ test.describe("risultati e righe", () => {
     ]);
   });
 
-  test("CA-21: non compaiono gli impegni già finiti né le cose da fare già fatte", async ({
+  // CA-21 of #40 and #1130: true both before and after the migration that adds
+  // the events of the last 3 months to the search. The page of #544 will require
+  // the finished ones to be there.
+  test("CA-21: i finiti, se compaiono, vengono dopo i non finiti; quelli di più di 3 mesi fa e le cose da fare fatte mai", async ({
     page,
     baseURL,
     nest,
@@ -280,13 +283,21 @@ test.describe("risultati e righe", () => {
         to: hhmm(minutes(to)),
         members: ["Sofia"],
       });
-    await createEvent(nest, "Marco", {
-      title: "Nuoto prova",
-      day: d(-9),
-      from: "10:00",
-      to: "11:00",
-      members: ["Sofia"],
-    });
+    // Days counted from the real today: 3 months are 89 to 92 days, so 80 days
+    // ago is inside the window and 100 days ago is outside.
+    const onDay = (title: string, offset: number) =>
+      createEvent(nest, "Marco", {
+        title,
+        day: addDays(romeDay(now), offset),
+        from: "10:00",
+        to: "11:00",
+        members: ["Sofia"],
+      });
+    // Created out of order, so the order on screen is the one of the search.
+    await onDay("Nuoto di tempo fa", -80);
+    await onDay("Nuoto troppo vecchio", -100);
+    await onDay("Nuoto in arrivo", 2);
+    await onDay("Nuoto prova", -9);
     await span("Nuoto appena finito", -65, -5);
     await span("Nuoto in corso", -60, 60);
     await nest.todo("Marco", { title: "Nuoto ieri", doneAt: new Date() });
@@ -294,10 +305,24 @@ test.describe("risultati e righe", () => {
 
     await openSearch(page, baseURL, nest, { clock: false });
     await typeSearch(page, "nuoto");
-    await expect(titlesOf(page, "event")).toHaveText(["Nuoto in corso"]);
+    const upcoming = ["Nuoto in corso", "Nuoto in arrivo"];
+    const finished = [
+      "Nuoto appena finito",
+      "Nuoto prova",
+      "Nuoto di tempo fa",
+    ];
+    const events = titlesOf(page, "event");
+    // All the rows come with one answer: once these two are there, all are.
+    await expect(events.nth(1)).toHaveText("Nuoto in arrivo");
+    // Either no finished one (before the migration) or all of them, after the
+    // ones not finished and from the most recent.
+    expect([upcoming, [...upcoming, ...finished]]).toContainEqual(
+      await events.allTextContents(),
+    );
     await expect(titlesOf(page, "todo")).toHaveText(["Nuoto da fare"]);
-    await expect(surface(page).getByText("Nuoto prova")).toHaveCount(0);
-    await expect(surface(page).getByText("Nuoto appena finito")).toHaveCount(0);
+    await expect(surface(page).getByText("Nuoto troppo vecchio")).toHaveCount(
+      0,
+    );
     await expect(surface(page).getByText("Nuoto ieri")).toHaveCount(0);
   });
 
