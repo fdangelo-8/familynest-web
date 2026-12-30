@@ -13011,7 +13011,8 @@ a.conti__conto:active {
    aspetta gli script (`data-attesa`) il campo in uso non conta: un tocco
    sposterebbe il pulsante prima di arrivarci. Con l'avviso già nella pagina
    al caricamento (`data-raccolta-ferma`) la testa è raccolta e niente si
-   muove (#1254, CA-10); `:where` non cambia la specificità. */
+   muove (#1254, CA-10); `:where` non cambia la specificità. Il movimento è
+   solo del telefono, cioè ogni finestra sotto i 900 × 600 (#1275). */
 .accesso-cornice--entrata:has(
     .entrata__foglio input:focus:not([data-attesa] input),
     .entrata__foglio .avviso
@@ -13025,12 +13026,14 @@ a.conti__conto:active {
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.accesso-cornice--entrata:has(
-    .entrata__foglio input:focus:not([data-attesa] input),
-    .entrata__foglio .avviso
-  )
-  .entrata__foglio:not(:where(:has([data-raccolta-ferma]))) {
-  animation: accesso-raccogli var(--durata-normale) var(--curva) both;
+@media not all and (min-width: 900px) and (min-height: 600px) {
+  .accesso-cornice--entrata:has(
+      .entrata__foglio input:focus:not([data-attesa] input),
+      .entrata__foglio .avviso
+    )
+    .entrata__foglio:not(:where(:has([data-raccolta-ferma]))) {
+    animation: accesso-raccogli var(--durata-normale) var(--curva) both;
+  }
 }
 @keyframes accesso-raccogli {
   from {
@@ -13153,14 +13156,18 @@ a.conti__conto:active {
     .entrata__foglio {
     animation: accesso-dissolvenza var(--durata-rapida) linear both !important;
   }
-  /* Testa raccolta: 150 ms (specifica 553 §3.1) */
-  .accesso-cornice--entrata:has(
-      .entrata__foglio input:focus:not([data-attesa] input),
-      .entrata__foglio .avviso
-    )
-    .entrata__foglio {
-    animation: accesso-dissolvenza var(--durata-salto) linear both;
-    animation-delay: 0s;
+  /* Testa raccolta, solo telefono: dissolvenza di 150 ms (specifica 553
+     §3.1). `!important` per vincere sulla regola globale; il nome è diverso da
+     quello dell'entrata, così riparte anche se il campo prende il fuoco mentre
+     l'entrata è in corso (#1275) */
+  @media not all and (min-width: 900px) and (min-height: 600px) {
+    .accesso-cornice--entrata:has(
+        .entrata__foglio input:focus:not([data-attesa] input),
+        .entrata__foglio .avviso
+      )
+      .entrata__foglio {
+      animation: accesso-raccolta-dissolvenza var(--durata-salto) linear both !important;
+    }
   }
   /* Senza movimento il marchio non si disegna: tratti interi e scritta ferma,
      compare solo con la dissolvenza dell'entrata. */
@@ -13177,6 +13184,11 @@ a.conti__conto:active {
     stroke-dasharray: none;
   }
   @keyframes accesso-dissolvenza {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes accesso-raccolta-dissolvenza {
     from {
       opacity: 0;
     }
@@ -17976,7 +17988,8 @@ a.corsie__scheda.corsie__scheda--stessa-ora[aria-current="true"] {
   .accesso-condiviso + .accesso-dimenticata {
     margin-block-start: var(--space-3);
   }
-  /* La testa raccolta è solo del telefono: qui il gruppo non si muove */
+  /* Il gruppo non sale nemmeno con l'entrata (finestra allargata mentre è in
+     corso). La testa raccolta ha le sue regole solo sotto i 900 × 600 */
   .accesso-cornice.accesso-cornice--entrata:has(.entrata__foglio)
     .accesso-cornice__gruppo.entrata__foglio {
     animation: none;
