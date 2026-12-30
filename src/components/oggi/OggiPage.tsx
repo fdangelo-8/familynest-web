@@ -6,7 +6,6 @@ import {
   useLayoutEffect,
   useMemo,
   useRef,
-  type ReactNode,
 } from "react";
 import { useNowMinute } from "@/components/calendario/useNowMinute";
 import {
@@ -18,9 +17,7 @@ import {
   useEventPanelAddress,
 } from "@/components/impegni/useEventPanelAddress";
 import { withInitials } from "@/components/settimana/model";
-import { Alert } from "@/components/ui/Alert/Alert";
 import { useNest } from "@/components/ui/AppFrame/NestProvider";
-import { SceneTop } from "@/components/ui/AppFrame/SceneTop";
 import {
   usePageShortcuts,
   type PageShortcut,
@@ -45,7 +42,9 @@ import { canKeepLocalCopy } from "@/lib/device-data";
 import { t } from "@/lib/i18n";
 import { useEntryWithPending } from "@/lib/pending-events";
 import { createClient } from "@/lib/supabase/client";
+import { isSnapshotCurrent } from "@/lib/today-snapshot";
 import { useInstalledApp } from "@/lib/use-installed-app";
+import { modelFromSnapshot, viewOfCopyTile } from "./from-snapshot";
 import { it } from "./messages/it";
 import { HomeTile } from "./HomeTiles";
 import {
@@ -54,28 +53,30 @@ import {
   buildSummary,
   buildUpcoming,
   eventRowsOf,
-  tomorrowPlace,
   UPCOMING_DAYS,
   type DayModel,
   type UpcomingDay,
 } from "./model";
-import { buildTiles, enabledTiles, viewOfTile, type TileView } from "./tiles";
+import { OfflineNotice, OggiMain, OggiView, SceneWindow } from "./OggiView";
+import {
+  buildTiles,
+  enabledTiles,
+  isEmptyTile,
+  viewOfTile,
+  type TileView,
+} from "./tiles";
 import { useChecks } from "./useChecks";
 import {
-  Counts,
-  DayBlock,
   LoadFailed,
   CountsPlaceholder,
   OggiSkeletonColumns,
   StarterList,
   Summary,
-  TomorrowBlock,
   Top,
-  UpcomingBlock,
   UpdateFailed,
   type PanelOfRow,
 } from "./Sections";
-import { useOggi } from "./useOggi";
+import { useOggi, type CopyOwner } from "./useOggi";
 
 const SHORTCUTS: PageShortcut[] = [
   { key: "↑", label: it.shortcutPrevious },
@@ -103,36 +104,6 @@ function panelEntries(
   return [...entries.values()];
 }
 
-/**
- * The `main` of the page, one for all its life: what is inside changes, the
- * element stays, so the focus on it is not lost (#1174). In the installed app
- * on the phone the scene is at the top and the content rises over it
- * (`.foglio-oggi`).
- */
-function OggiMain({
-  scene,
-  children,
-}: {
-  scene: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <main
-      id="contenuto"
-      tabIndex={-1}
-      className={
-        scene ? "pagina pagina-desktop pagina--scena" : "pagina pagina-desktop"
-      }
-    >
-      {scene ? <SceneTop>{scene}</SceneTop> : null}
-      {/* Always there: the content is not remounted when the scene comes */}
-      <div className={scene ? "foglio-oggi" : undefined}>
-        <div className="oggi-pagina">{children}</div>
-      </div>
-    </main>
-  );
-}
-
 /** What the server sends: the clock and the data are the browser's. */
 function Waiting() {
   return (
@@ -144,15 +115,32 @@ function Waiting() {
   );
 }
 
-function OggiContent({ nowMs }: { nowMs: number }) {
+function OggiContent({ nowMs, owner }: { nowMs: number; owner: CopyOwner }) {
   const { me } = useNest();
   const [lens] = useLens();
   const desktop = useShellLayout() !== "telefono";
   const todayKey = toDayKey(nowMs);
   const tomorrowKey = addDaysToDayKey(todayKey, 1);
-  const oggi = useOggi(todayKey);
+  const oggi = useOggi(todayKey, owner);
   const { data } = oggi;
   const online = useOnline();
+  // The copy of the phone, while there is no reading (#1008).
+  const copy =
+    !data &&
+    oggi.copy &&
+    oggi.copy.dayKey === todayKey &&
+    isSnapshotCurrent(oggi.copy, new Date(nowMs))
+      ? oggi.copy
+      : null;
+  const fromCopy = useMemo(
+    () => (copy ? modelFromSnapshot(copy, lens, nowMs) : null),
+    [copy, lens, nowMs],
+  );
+  // The reading failed with the copy on screen; during the round after the
+  // network is back nothing is said.
+  const stale = data
+    ? oggi.stale
+    : Boolean(copy && oggi.settled && oggi.failure && !oggi.reading);
   // The panel of an event and its address (#1024).
   const address = useEventPanelAddress("/oggi");
   const opener = useRef<HTMLElement | null>(null);
@@ -173,8 +161,11 @@ function OggiContent({ nowMs }: { nowMs: number }) {
     );
   };
   // With «Aggiornamento non riuscito» on screen the wait is the «Riprova»
-  // spinner: never two notices together.
-  const slow = useSlowAfter(oggi.reading && online && !oggi.stale);
+  // spinner: never two notices together. The first reading counts too: with
+  // the copy on screen it can be slow.
+  const slow = useSlowAfter(
+    online && !stale && (oggi.reading || (!data && !oggi.settled)),
+  );
 
   const members = useMemo(
     () => (data ? withInitials(data.people.members) : []),
@@ -254,7 +245,7 @@ function OggiContent({ nowMs }: { nowMs: number }) {
   const invited = welcome?.status === "named" || welcome?.status === "unnamed";
   const inviter = welcome?.status === "named" ? welcome.inviterName : null;
 
-  const today = useMemo(
+  const liveToday = useMemo(
     () =>
       shown
         ? buildDay({
@@ -269,7 +260,7 @@ function OggiContent({ nowMs }: { nowMs: number }) {
         : null,
     [shown, lens, meId, members, todayKey, nowMs],
   );
-  const tomorrow = useMemo(
+  const liveTomorrow = useMemo(
     () =>
       shown
         ? buildDay({
@@ -285,7 +276,7 @@ function OggiContent({ nowMs }: { nowMs: number }) {
         : null,
     [shown, lens, meId, members, tomorrowKey, nowMs],
   );
-  const upcoming = useMemo(
+  const liveUpcoming = useMemo(
     () =>
       shown && desktop
         ? buildUpcoming({
@@ -299,6 +290,9 @@ function OggiContent({ nowMs }: { nowMs: number }) {
         : [],
     [shown, desktop, lens, meId, members, todayKey, nowMs],
   );
+  const today = liveToday ?? fromCopy?.today ?? null;
+  const tomorrow = liveTomorrow ?? fromCopy?.tomorrow ?? null;
+  const upcoming = fromCopy && desktop ? fromCopy.upcoming : liveUpcoming;
   const summary = useMemo(
     () =>
       shown && invited
@@ -344,24 +338,9 @@ function OggiContent({ nowMs }: { nowMs: number }) {
       }
     })();
   }, [toComplete]);
-  // A completed list stays for 24 hours (A21 #554): `buildStarter` decides.
-  const showStarter = starter !== null;
 
-  const top = (
-    <Top
-      date={formatLongDay(nowMs)}
-      greeting={invited ? it.greetingInvited : formatGreeting(nowMs)}
-      name={me?.name ?? null}
-    />
-  );
-
-  // The scene in the window of the band on the computer. It follows the moment
-  // of the greeting.
-  const sceneWindow = (
-    <div className="fascia-oggi__scena" aria-hidden="true">
-      <TodayScene shape="telefono" moment={dayMoment(nowMs)} />
-    </div>
-  );
+  const greeting = invited ? it.greetingInvited : formatGreeting(nowMs);
+  const name = me?.name ?? null;
 
   // With the computer shape an event opens in the panel on the right (#1024).
   // It is drawn beside the page (a portal of the frame); the key keeps it the
@@ -378,9 +357,13 @@ function OggiContent({ nowMs }: { nowMs: number }) {
       />
     ) : null;
 
-  // Nothing read yet: the date and the greeting are there, the rest is a sketch.
-  if (!data || !today || !tomorrow || !views) {
+  // Nothing read yet and no copy: the date and the greeting are there, the
+  // rest is a sketch.
+  if (!today || !tomorrow || (!views && !fromCopy)) {
     const failed = oggi.settled && oggi.failure ? oggi.failure : null;
+    const top = (
+      <Top date={formatLongDay(nowMs)} greeting={greeting} name={name} />
+    );
     return (
       <>
         {desktop ? (
@@ -389,7 +372,7 @@ function OggiContent({ nowMs }: { nowMs: number }) {
               {top}
               {failed ? null : <CountsPlaceholder />}
             </div>
-            {sceneWindow}
+            <SceneWindow nowMs={nowMs} />
           </div>
         ) : (
           top
@@ -410,71 +393,63 @@ function OggiContent({ nowMs }: { nowMs: number }) {
     );
   }
 
-  // The counts of the top follow the checks at once, like the boxes.
-  const counts = (
-    <Counts
-      events={today.remaining}
-      todos={views.my_things.count}
-      shopping={views.shopping.count}
-      todayKey={todayKey}
-    />
-  );
-  const tileNodes = enabledTiles(data.layout).flatMap((entry) => {
-    const view: TileView = views[entry.tile as keyof typeof views];
-    const empty =
-      entry.size === "count_only"
-        ? view.count === 0
-        : view.count === 0 && view.shown.length === 0;
-    return empty
+  // The boxes, from the reading or from the copy.
+  const boxes = data
+    ? enabledTiles(data.layout).map((entry) => ({
+        size: entry.size,
+        view: views![entry.tile as keyof NonNullable<typeof views>],
+      }))
+    : fromCopy!.tiles.map((entry) => ({
+        size: entry.size,
+        view: viewOfCopyTile(entry, marks),
+      }));
+  const tileNodes = boxes.flatMap(({ size, view }) =>
+    isEmptyTile(view, size)
       ? []
       : [
           <HomeTile
-            key={entry.tile}
+            key={view.tile.key}
             view={view}
-            size={entry.size}
+            size={size}
             onCheck={checks.toggle}
           />,
-        ];
-  });
-  // The tiles stand in a plain box: they touch each other with their own gap.
-  const tilesBlock =
-    tileNodes.length > 0 ? (
-      <div className="riquadri-casa">{tileNodes}</div>
-    ) : null;
-  const customizeLink = (
-    <div>
-      <Button variant="link-secondario" href="/oggi/personalizza">
-        {it.customize}
-      </Button>
-    </div>
+        ],
   );
+  // The counts of the top follow the checks at once, like the boxes.
+  const countOf = (key: TileView["tile"]["key"], otherwise: number) =>
+    boxes.find((box) => box.view.tile.key === key)?.view.count ?? otherwise;
+  const counts = views
+    ? {
+        events: today.remaining,
+        todos: views.my_things.count,
+        shopping: views.shopping.count,
+      }
+    : {
+        events: fromCopy!.counts.events,
+        todos: countOf("my_things", fromCopy!.counts.todos),
+        shopping: countOf("shopping", fromCopy!.counts.shopping),
+      };
+
+  // When the rows on screen were read.
+  const readAt = copy ? Date.parse(copy.savedAt) : oggi.lastOkAt || nowMs;
   // Without a connection that notice takes the place of the failed update.
   // With no queue on this device nothing promises to leave on its own.
-  const offlineText = t(
-    canKeepLocalCopy() ? it.offlineText : it.offlineTextNoQueue,
-    { time: formatTime(oggi.lastOkAt || nowMs) },
-  );
   const offlineNotice = online ? null : (
-    <div className="oggi-pagina__avviso">
-      {desktop ? (
-        <Alert variant="offline" lead={it.offlineLead}>
-          {offlineText}{" "}
-          <Button variant="link" loading={oggi.retrying} onClick={oggi.retry}>
-            {it.retry}
-          </Button>
-        </Alert>
-      ) : (
-        <Alert variant="offline" bordered lead={it.offlineLead}>
-          {offlineText}
-        </Alert>
-      )}
-    </div>
+    <OfflineNotice
+      desktop={desktop}
+      at={readAt}
+      text={canKeepLocalCopy() ? it.offlineText : it.offlineTextNoQueue}
+    >
+      <Button variant="link" loading={oggi.retrying} onClick={oggi.retry}>
+        {it.retry}
+      </Button>
+    </OfflineNotice>
   );
   const updateFailed =
-    online && oggi.stale ? (
+    online && stale ? (
       <div className="oggi-pagina__avviso">
         <UpdateFailed
-          at={oggi.lastOkAt || nowMs}
+          at={readAt}
           retrying={oggi.retrying}
           onRetry={oggi.retry}
         />
@@ -484,18 +459,20 @@ function OggiContent({ nowMs }: { nowMs: number }) {
   // fade: the two are never on screen together.
   const slowNotice = updateFailed ? null : (
     <SlowNotice visible={slow} data-testid="rete-lenta">
-      {t(it.slowText, { time: formatTime(oggi.lastOkAt || nowMs) })}
+      {t(it.slowText, { time: formatTime(readAt) })}
     </SlowNotice>
   );
-  const summaryBlock = summary ? (
-    <Summary
-      view={summary}
-      inviter={inviter}
-      askForCalendar={!data.household.hasLinkedCalendar}
-    />
-  ) : null;
+  const summaryBlock =
+    summary && data ? (
+      <Summary
+        view={summary}
+        inviter={inviter}
+        askForCalendar={!data.household.hasLinkedCalendar}
+      />
+    ) : null;
+  // A completed list stays for 24 hours (A21 #554): `buildStarter` decides.
   const starterBlock =
-    showStarter && starter && !summary ? (
+    starter && !summary ? (
       <StarterList view={starter} desktop={desktop} />
     ) : null;
   const panelOf: PanelOfRow | undefined = desktop
@@ -514,80 +491,40 @@ function OggiContent({ nowMs }: { nowMs: number }) {
         };
       }
     : undefined;
-  const dayBlock = (
-    <DayBlock
-      model={today}
-      tomorrowKey={tomorrowKey}
-      firstDay={starterBlock !== null}
-      panelOf={panelOf}
-    />
-  );
 
-  if (desktop) {
-    // The content comes in over the skeleton with a fade, nothing moves.
-    return (
-      <>
-        <div className="fascia-oggi">
-          <div>
-            {top}
-            <div className="entra-dissolvenza">{counts}</div>
-          </div>
-          {sceneWindow}
-        </div>
-        <div className="entra-dissolvenza">
-          {slowNotice}
-          <div className="colonne colonne--oggi oggi-pagina__colonne">
-            <div className="oggi-pagina__colonna-giornata">
-              {offlineNotice ?? updateFailed}
-              {summaryBlock}
-              {dayBlock}
-            </div>
-            {/* The boxes of the house; the place stays when there are none */}
-            {tilesBlock ?? <div />}
-            {starterBlock ?? (
-              <UpcomingBlock days={upcoming} panelOf={panelOf} />
-            )}
-          </div>
-          {customizeLink}
-        </div>
-        {panel(panelEntries(today, starterBlock ? [] : upcoming))}
-      </>
-    );
-  }
-
-  // On the phone «Domani» sits after the last box of the house in the morning
-  // and in the afternoon, right after «La giornata» from 19:00, and in its
-  // place at night with nothing left today. «Domani» is always there: with
-  // nothing tomorrow it says «Domani è libero».
-  const place = tomorrowPlace(dayMoment(nowMs), today.remaining);
-  const tomorrowBlock = (
-    <TomorrowBlock model={tomorrow} tomorrowKey={tomorrowKey} />
-  );
   return (
     <>
-      {top}
-      <div className="entra-dissolvenza">
-        {counts}
-        {offlineNotice ?? updateFailed}
-        {slowNotice}
-        {summaryBlock ? (
-          <div className="oggi-pagina__sintesi">{summaryBlock}</div>
-        ) : null}
-        {starterBlock}
-        {place === "instead" ? null : dayBlock}
-        {place === "after-tiles" ? null : tomorrowBlock}
-        {tilesBlock}
-        {place === "after-tiles" ? tomorrowBlock : null}
-        {customizeLink}
-      </div>
+      <OggiView
+        desktop={desktop}
+        nowMs={nowMs}
+        greeting={greeting}
+        name={name}
+        today={today}
+        tomorrow={tomorrow}
+        tomorrowKey={tomorrowKey}
+        tomorrowPartial={fromCopy?.tomorrowPartial}
+        upcoming={upcoming}
+        counts={counts}
+        tiles={tileNodes}
+        offlineNotice={offlineNotice}
+        updateFailed={updateFailed}
+        slowNotice={slowNotice}
+        summaryBlock={summaryBlock}
+        starterBlock={starterBlock}
+        panelOf={panelOf}
+      />
       {/* The invite to add the icon (#148): only on the phone shape */}
-      <InstallInvite />
+      {desktop ? (
+        panel(panelEntries(today, starterBlock ? [] : upcoming))
+      ) : (
+        <InstallInvite />
+      )}
     </>
   );
 }
 
 /** Oggi (`/oggi`): the home of the Nest. */
-export function OggiPage() {
+export function OggiPage({ owner }: { owner: CopyOwner }) {
   const nowMs = useNowMinute();
   const desktop = useShellLayout() !== "telefono";
   const installed = useInstalledApp();
@@ -603,7 +540,7 @@ export function OggiPage() {
     ) : null;
   return (
     <OggiMain scene={scene}>
-      {nowMs === 0 ? <Waiting /> : <OggiContent nowMs={nowMs} />}
+      {nowMs === 0 ? <Waiting /> : <OggiContent nowMs={nowMs} owner={owner} />}
     </OggiMain>
   );
 }

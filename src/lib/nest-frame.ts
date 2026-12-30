@@ -16,6 +16,11 @@ export type NestFrameData = NestPreferences & {
   /** First 4 members; the name is set only for the first 3 */
   members: NestMember[];
   me: NestSelf | null;
+  /**
+   * The Nest and the member of the session: Oggi shows the copy of the phone
+   * only when it is theirs (#1008). Not part of what the frame displays.
+   */
+  self: { householdId: string; meId: string } | null;
   /** Unread notifications the bell shows; 0 when they could not be read (no error) */
   unreadNotifications: number;
   /** Look saved in the profile; null when it could not be read (#672) */
@@ -27,6 +32,7 @@ const FAILED: NestFrameData = {
   nestName: null,
   members: [],
   me: null,
+  self: null,
   unreadNotifications: 0,
   appearance: null,
   startLens: "io",
@@ -66,7 +72,7 @@ async function loadNestFrame(): Promise<NestFrameData> {
       .maybeSingle(),
     supabase
       .from("household_members")
-      .select("name, color, user_id")
+      .select("id, name, color, user_id")
       .eq("household_id", householdId)
       .order("created_at", { ascending: true })
       .order("id", { ascending: true }),
@@ -100,6 +106,7 @@ async function loadNestFrame(): Promise<NestFrameData> {
       color: m.color,
     })),
     me: me ? { name: me.name, color: me.color } : null,
+    self: me ? { householdId, meId: me.id } : null,
     unreadNotifications: unread.ok ? unread.count : 0,
     // A failed read leaves the look as it is (cookie or «sistema»): no error.
     appearance:
