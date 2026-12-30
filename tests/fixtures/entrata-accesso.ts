@@ -17,9 +17,6 @@ export type Frame = {
   brandOpacity: number;
   /** Part of the two strokes of the mark still to be drawn */
   dashes: number[];
-  /** The sign of the entrance on <html>, and its animations still going */
-  marked: boolean;
-  animations: number;
 };
 
 /** The keyframes of the entrance (the folding of the head is another thing). */
@@ -32,8 +29,10 @@ type Recording = {
   attributes: (string | null)[];
   /** One entry for each animation of the entrance that started */
   starts: string[];
-  /** Times of the presses and of the keys */
+  /** Times of the presses, of the lifts and of the keys */
   inputs: number[];
+  /** Times at which `data-entrata` was taken away */
+  removals: number[];
   /** Controls that received a click */
   clicked: string[];
 };
@@ -52,6 +51,7 @@ export async function recordEntrance(page: Page) {
       attributes: [],
       starts: [],
       inputs: [],
+      removals: [],
       clicked: [],
     };
     window.__entrance = record;
@@ -59,9 +59,9 @@ export async function recordEntrance(page: Page) {
     new MutationObserver((mutations) => {
       for (const mutation of mutations) {
         if (mutation.target !== document.documentElement) continue;
-        record.attributes.push(
-          document.documentElement.getAttribute("data-entrata"),
-        );
+        const value = document.documentElement.getAttribute("data-entrata");
+        record.attributes.push(value);
+        if (value === null) record.removals.push(performance.now());
       }
     }).observe(document, {
       attributes: true,
@@ -70,7 +70,7 @@ export async function recordEntrance(page: Page) {
     });
 
     // Registered before the listeners of the page: it hears everything first.
-    for (const name of ["pointerdown", "keydown"]) {
+    for (const name of ["pointerdown", "pointerup", "keydown"]) {
       window.addEventListener(
         name,
         () => record.inputs.push(performance.now()),
@@ -127,11 +127,6 @@ export async function recordEntrance(page: Page) {
           ].map((stroke) =>
             parseFloat(getComputedStyle(stroke).strokeDashoffset),
           ),
-          marked: document.documentElement.hasAttribute("data-entrata"),
-          animations: document
-            .getAnimations()
-            .filter((a) => entrance.test((a as CSSAnimation).animationName))
-            .length,
         });
       }
       requestAnimationFrame(sample);
@@ -210,19 +205,19 @@ export const restTop = (page: Page) =>
     return sheet.getBoundingClientRect().top - shift;
   });
 
-/** Milliseconds from the last press or key to the first frame all in place. */
+/**
+ * Milliseconds from the last lift or key to the moment the page takes the sign
+ * of the entrance away: its rules go with it, all is in place at the next
+ * frame. Not measured on the frames, whose pace depends on the machine.
+ */
 export async function settleAfter(page: Page) {
   const handle = await page.waitForFunction(() => {
-    const { inputs, frames } = window.__entrance;
+    const { inputs, removals } = window.__entrance;
     const from = inputs.at(-1);
     if (from === undefined) return false;
-    const settled = frames.find(
-      // No sign and no animation of the entrance left: all is in its place.
-      // (A field with the focus folds the head, specification 553 §3.1.)
-      (frame) => frame.t >= from && !frame.marked && frame.animations === 0,
-    );
+    const removed = removals.find((time) => time >= from);
     // Wrapped: a delay of 0 ms must not read as «not yet».
-    return settled ? { delay: settled.t - from } : false;
+    return removed === undefined ? false : { delay: removed - from };
   });
   return ((await handle.jsonValue()) as { delay: number }).delay;
 }

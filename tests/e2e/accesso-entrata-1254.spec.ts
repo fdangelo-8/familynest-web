@@ -226,6 +226,7 @@ test.describe("entrata di /accesso (#1254)", () => {
         await page.keyboard.press(key);
         expect(await settleAfter(page)).toBeLessThanOrEqual(100);
         await atRest(page);
+        expect(await entranceAnimations(page)).toBe(0);
         await expect(running(page)).toHaveCount(0);
         await expect(page).toHaveURL(/\/accesso$/);
         const clicked = await page.evaluate(() => window.__entrance.clicked);
@@ -265,6 +266,7 @@ test.describe("entrata di /accesso (#1254)", () => {
         await next.mouse.click(x, y);
         expect(await settleAfter(next)).toBeLessThanOrEqual(100);
         await atRest(next);
+        expect(await entranceAnimations(next)).toBe(0);
         await expect(running(next)).toHaveCount(0);
         await expect(next).toHaveURL(/\/accesso$/);
         expect(await next.evaluate(() => window.__entrance.clicked)).toEqual(
