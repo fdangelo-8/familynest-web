@@ -20,7 +20,6 @@ import { Toggle } from "@/components/ui/Toggle/Toggle";
 import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
 import { brandText, messages } from "@/lib/brand";
 import { ICloudSheet, useICloudResult } from "./ICloudSheet";
-import { it as local } from "./messages/it";
 import {
   OfflineNotice,
   ReconnectNotice,
@@ -348,14 +347,7 @@ export function AccountView({
         <h2 className="collegati__sezione">{texts.readSection}</h2>
         <List flush>
           <ValueRow label={texts.readLabel} value={texts.readValue} />
-          <ValueRow
-            label={
-              account.provider === "icloud"
-                ? local.icloudNotReadLabel
-                : texts.notReadLabel
-            }
-            value={texts.notReadValue}
-          />
+          <ValueRow label={texts.notReadLabel} value={texts.notReadValue} />
           <ValueRow label={texts.writeLabel} value={texts.writeValue} />
         </List>
       </section>
