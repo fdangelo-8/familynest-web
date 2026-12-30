@@ -6,7 +6,7 @@ import {
 } from "@playwright/test";
 import { waitHydrated } from "./esplora";
 
-/** No prefetch starting or ending for this long: the queue of Next is empty. */
+/** No new part of the page asked or answered for this long: nothing else is coming. */
 const QUIET_MS = 500;
 
 // Tests of the loading shell of a page (`loading.tsx`): the real navigation to
@@ -29,7 +29,8 @@ export type HeldNavigation = {
   release: () => void;
   /**
    * Clicks `link` when it is safe: the prefetch of the page has been
-   * answered, the link belongs to React and no prefetch is still on its way.
+   * answered, the link belongs to React and no part of that page is still on
+   * its way.
    */
   clickWhenReady: (link: Locator) => Promise<void>;
 };
@@ -45,25 +46,56 @@ export async function holdNavigation(
 ): Promise<HeldNavigation> {
   let release: () => void = () => {};
   const gate = new Promise<void>((resolve) => (release = resolve));
-  // Every prefetch of the page, of any link: they share the same queue.
-  const inFlight = new Set<Request>();
-  let lastChange = Date.now();
-  page.on("request", (request) => {
-    if (!request.headers()["next-router-prefetch"]) return;
-    inFlight.add(request);
-    lastChange = Date.now();
-  });
-  const done = (request: Request) => {
-    if (inFlight.delete(request)) lastChange = Date.now();
+  // What has been prefetched, one entry for each page and part of it (tree,
+  // segment). Next may ask for the same part again and again while the server
+  // completes it, so a repeated request changes nothing here.
+  const parts = new Map<
+    string,
+    { path: string; done: boolean; changed: number }
+  >();
+  const keyOf = (request: Request) => {
+    const headers = request.headers();
+    const prefetch = headers["next-router-prefetch"];
+    if (!prefetch) return null;
+    const { pathname } = new URL(request.url());
+    return {
+      path: pathname,
+      key: `${pathname} ${prefetch} ${headers["next-router-segment-prefetch"]}`,
+    };
   };
-  page.on("requestfinished", done);
-  page.on("requestfailed", done);
-  const prefetchesSettled = () =>
+  page.on("request", (request) => {
+    const part = keyOf(request);
+    if (!part || parts.has(part.key)) return;
+    parts.set(part.key, { path: part.path, done: false, changed: Date.now() });
+  });
+  const answered = (request: Request) => {
+    const part = keyOf(request);
+    const known = part && parts.get(part.key);
+    if (!known || known.done) return;
+    known.done = true;
+    known.changed = Date.now();
+  };
+  page.on("requestfinished", answered);
+  page.on("requestfailed", answered);
+  const prefetchesSettled = (path: string) =>
     expect
-      .poll(() => inFlight.size === 0 && Date.now() - lastChange >= QUIET_MS, {
-        message: "the prefetches of the page have not settled",
-        timeout: 30_000,
-      })
+      .poll(
+        () => {
+          const asked = [...parts.values()].filter(
+            (part) => part.path === path,
+          );
+          return (
+            asked.length > 0 &&
+            asked.every(
+              (part) => part.done && Date.now() - part.changed >= QUIET_MS,
+            )
+          );
+        },
+        {
+          message: `the prefetches of ${path} have not settled`,
+          timeout: 15_000,
+        },
+      )
       .toBe(true);
   const prefetched = page.waitForResponse(
     (response) =>
@@ -88,7 +120,8 @@ export async function holdNavigation(
       // The pointer on the link puts its page first in the queue of Next and
       // asks for what is still missing.
       await link.hover();
-      await prefetchesSettled();
+      const href = await link.getAttribute("href");
+      await prefetchesSettled(new URL(href!, page.url()).pathname);
       await link.click();
     },
   };
