@@ -12954,7 +12954,9 @@ a.conti__conto:active {
 /* Testa raccolta: con un campo in uso o un avviso la frase si ritira (resta
    l'h1, solo non si vede) e il foglio sale sotto il marchio. Finché la pagina
    aspetta gli script (`data-attesa`) il campo in uso non conta: un tocco
-   sposterebbe il pulsante prima di arrivarci. */
+   sposterebbe il pulsante prima di arrivarci. Con l'avviso già nella pagina
+   al caricamento (`data-raccolta-ferma`) la testa è raccolta e niente si
+   muove (#1254, CA-10); `:where` non cambia la specificità. */
 .accesso-cornice--entrata:has(
     .entrata__foglio input:focus:not([data-attesa] input),
     .entrata__foglio .avviso
@@ -12972,7 +12974,7 @@ a.conti__conto:active {
     .entrata__foglio input:focus:not([data-attesa] input),
     .entrata__foglio .avviso
   )
-  .entrata__foglio {
+  .entrata__foglio:not(:where(:has([data-raccolta-ferma]))) {
   animation: accesso-raccogli var(--durata-normale) var(--curva) both;
 }
 @keyframes accesso-raccogli {
@@ -12983,21 +12985,34 @@ a.conti__conto:active {
   }
 }
 /* Prima volta su questo apparecchio: marchio, frase riga per riga, foglio.
-   La classe la mette la pagina; un tocco o un tasto la toglie. */
-.accesso-cornice--animata .entrata__marchio .marchio__tetto,
-.accesso-cornice--animata .entrata__marchio .marchio__secondo {
+   Vale con `data-entrata` su <html>, scritto nel primo fotogramma (#1254,
+   `lib/access-entrance`), o con la classe `--animata`, che la galleria usa per
+   rivederla. Stessi nomi di animazione nei due casi: quando la pagina aggiunge
+   la classe, niente riparte. */
+:is(.accesso-cornice--animata, :root[data-entrata] .accesso-cornice--entrata)
+  .entrata__marchio
+  .marchio__tetto,
+:is(.accesso-cornice--animata, :root[data-entrata] .accesso-cornice--entrata)
+  .entrata__marchio
+  .marchio__secondo {
   stroke-dasharray: 101;
 }
 /* Il marchio si disegna in --durata-entrata-marchio (1100 ms): il tetto da 100
    a 900 ms, il secondo tratto da 400 a 900, la scritta da 700 a 1100. I tempi
    sono percentuali dei keyframe, come nello splash. */
-.accesso-cornice--animata .entrata__marchio .marchio__tetto {
+:is(.accesso-cornice--animata, :root[data-entrata] .accesso-cornice--entrata)
+  .entrata__marchio
+  .marchio__tetto {
   animation: accesso-tetto var(--durata-entrata-marchio) var(--curva) both;
 }
-.accesso-cornice--animata .entrata__marchio .marchio__secondo {
+:is(.accesso-cornice--animata, :root[data-entrata] .accesso-cornice--entrata)
+  .entrata__marchio
+  .marchio__secondo {
   animation: accesso-secondo var(--durata-entrata-marchio) var(--curva) both;
 }
-.accesso-cornice--animata .entrata__marchio .marchio__lettere {
+:is(.accesso-cornice--animata, :root[data-entrata] .accesso-cornice--entrata)
+  .entrata__marchio
+  .marchio__lettere {
   animation: accesso-scritta var(--durata-entrata-marchio) var(--curva) both;
 }
 @keyframes accesso-tetto {
@@ -13029,20 +13044,36 @@ a.conti__conto:active {
     opacity: 1;
   }
 }
-.accesso-cornice--animata .entrata__frase > span {
+:is(.accesso-cornice--animata, :root[data-entrata] .accesso-cornice--entrata)
+  .entrata__frase
+  > span {
   animation: accesso-sale var(--durata-entrata-frase) var(--curva) both;
   animation-delay: var(--durata-entrata-marchio);
 }
-.accesso-cornice--animata .entrata__frase > span:nth-child(2) {
+:is(.accesso-cornice--animata, :root[data-entrata] .accesso-cornice--entrata)
+  .entrata__frase
+  > span:nth-child(2) {
   animation-delay: calc(
     var(--durata-entrata-marchio) + var(--durata-entrata-frase) / 2
   );
 }
-.accesso-cornice--animata .entrata__foglio {
+:is(.accesso-cornice--animata, :root[data-entrata] .accesso-cornice--entrata)
+  .entrata__foglio {
   animation: accesso-foglio var(--durata-entrata-foglio) var(--curva) both;
   animation-delay: calc(
     var(--durata-entrata-marchio) + var(--durata-entrata-frase)
   );
+}
+/* Dito premuto: tutto si ferma dov'è, il comando resta sotto il dito fino al
+   tocco completato. I tre tratti del marchio vanno nominati: stessa
+   specificità delle loro regole (0,5,0), e qui dopo */
+:root[data-entrata="fermo"]
+  .accesso-cornice--entrata
+  .entrata__marchio
+  :is(.marchio__tetto, .marchio__secondo, .marchio__lettere),
+:root[data-entrata="fermo"] .accesso-cornice--entrata .entrata__frase > span,
+:root[data-entrata="fermo"] .accesso-cornice--entrata .entrata__foglio {
+  animation-play-state: paused;
 }
 @keyframes accesso-sale {
   from {
@@ -13056,11 +13087,16 @@ a.conti__conto:active {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .accesso-cornice--animata .entrata__marchio,
-  .accesso-cornice--animata .entrata__frase > span,
-  .accesso-cornice--animata .entrata__foglio {
-    animation: accesso-dissolvenza var(--durata-rapida) linear both;
-    animation-delay: 0s;
+  /* `!important`: vince sulla regola globale che spegne le animazioni, e su
+     tutti i ritardi (anche quello della seconda riga) */
+  :is(.accesso-cornice--animata, :root[data-entrata] .accesso-cornice--entrata)
+    .entrata__marchio,
+  :is(.accesso-cornice--animata, :root[data-entrata] .accesso-cornice--entrata)
+    .entrata__frase
+    > span,
+  :is(.accesso-cornice--animata, :root[data-entrata] .accesso-cornice--entrata)
+    .entrata__foglio {
+    animation: accesso-dissolvenza var(--durata-rapida) linear both !important;
   }
   /* Testa raccolta: 150 ms (specifica 553 §3.1) */
   .accesso-cornice--entrata:has(
@@ -13073,9 +13109,15 @@ a.conti__conto:active {
   }
   /* Senza movimento il marchio non si disegna: tratti interi e scritta ferma,
      compare solo con la dissolvenza dell'entrata. */
-  .accesso-cornice--animata .entrata__marchio .marchio__tetto,
-  .accesso-cornice--animata .entrata__marchio .marchio__secondo,
-  .accesso-cornice--animata .entrata__marchio .marchio__lettere {
+  :is(.accesso-cornice--animata, :root[data-entrata] .accesso-cornice--entrata)
+    .entrata__marchio
+    .marchio__tetto,
+  :is(.accesso-cornice--animata, :root[data-entrata] .accesso-cornice--entrata)
+    .entrata__marchio
+    .marchio__secondo,
+  :is(.accesso-cornice--animata, :root[data-entrata] .accesso-cornice--entrata)
+    .entrata__marchio
+    .marchio__lettere {
     animation: none;
     stroke-dasharray: none;
   }
