@@ -14,6 +14,7 @@ import {
   type CasaNest,
   type Day,
 } from "../fixtures/casa";
+import { mountComponents } from "../fixtures/component-harness";
 import { userWithNest } from "../fixtures/impostazioni";
 import { waitHydrated } from "../fixtures/impostazioni-ca";
 import { openProfile, signOutButton, signOutDialog } from "../fixtures/profilo";
@@ -397,6 +398,64 @@ test.describe("durate", () => {
     await show(page, "toast-mostra-tastiera");
     await lasts(page, 59_900);
   });
+});
+
+// The gallery has no toast that counts its `onClose`, nor toasts of 3 and 10
+// seconds: the harness mounts the real `ToastProvider` with them.
+test.describe("onClose e durate chieste dalla pagina", () => {
+  /** The labels written by the `onClose` of the toasts, in order. */
+  const closed = (page: Page) => page.evaluate(() => window.__ctl.calls);
+
+  async function openHarness(page: Page) {
+    await page.clock.install();
+    await mountComponents(page, "toast");
+    await pauseClock(page);
+  }
+
+  test("CA-15: il toast sostituito chiama onClose una sola volta, il nuovo dura un minuto", async ({
+    page,
+  }) => {
+    await keepLong(page);
+    await openHarness(page);
+    await show(page, "toast-primo");
+    await page.clock.runFor(10_000);
+    expect(await closed(page)).toEqual([]);
+
+    await show(page, "toast-secondo");
+    await expect(toast(page)).toHaveCount(1);
+    await expect(toast(page)).toContainText("Messaggio secondo");
+    expect(await closed(page)).toEqual(["chiuso primo"]);
+
+    // Past the minute of the first one: its countdown closes nothing more
+    await page.clock.runFor(59_900);
+    await expect(toast(page)).toBeVisible();
+    expect(await closed(page)).toEqual(["chiuso primo"]);
+    await page.clock.runFor(200);
+    await expect(toast(page)).toHaveCount(0);
+    expect(await closed(page)).toEqual(["chiuso primo", "chiuso secondo"]);
+  });
+
+  for (const [name, asked] of [
+    ["di 3 secondi", 3000],
+    ["di 10 secondi", 10_000],
+  ] as const) {
+    for (const long of [false, true]) {
+      const duration = long ? 60_000 : asked;
+      test(`CA-${long ? 11 : 9}: il toast ${name}, ${long ? "acceso" : "spento"}, dura ${duration / 1000} secondi e chiama onClose una volta`, async ({
+        page,
+      }) => {
+        if (long) await keepLong(page);
+        await openHarness(page);
+        await show(page, `toast-${name}`);
+        await page.clock.runFor(duration - 100);
+        await expect(toast(page)).toBeVisible();
+        expect(await closed(page)).toEqual([]);
+        await page.clock.runFor(200);
+        await expect(toast(page)).toHaveCount(0);
+        expect(await closed(page)).toEqual([`chiuso ${name}`]);
+      });
+    }
+  }
 });
 
 /** The most recent Wednesday (not in the future) at 10:00 in Rome. */

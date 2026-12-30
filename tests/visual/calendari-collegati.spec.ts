@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { holdNavigation } from "../fixtures/held-navigation";
 import {
   FIXED_NOW,
@@ -14,6 +14,7 @@ import {
   putAccountIn,
   shoot,
   withUser,
+  type Ctx,
 } from "../fixtures/calendari-collegati-visuale";
 import { setAspetto } from "../fixtures/tema";
 
@@ -36,6 +37,32 @@ test.describe.configure({ timeout: 120_000 });
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(FIXED_NOW);
 });
+
+/**
+ * The first synchronisation runs on the server after the answer of the return
+ * route, and the page of the account never reads again by itself: rendered
+ * before the end, it keeps «in attesa del primo aggiornamento» (#1239). The
+ * redirect of that route is handed to the browser only when the
+ * synchronisation is written.
+ */
+async function openAfterFirstSync(page: Page, ctx: Ctx) {
+  await page.route(/\/calendari-collegati\/ritorno\//, async (route) => {
+    const response = await route.fetch({ maxRedirects: 0 });
+    await expect
+      .poll(
+        async () => {
+          const { data } = await ctx.user.client
+            .from("calendar_accounts")
+            .select("last_synced_at")
+            .eq("email", OUTLOOK.email);
+          return data?.[0]?.last_synced_at ?? null;
+        },
+        { timeout: 30_000 },
+      )
+      .not.toBeNull();
+    await route.fulfill({ response });
+  });
+}
 
 test.describe("non collegato", () => {
   test("stato vuoto con «Google Calendar» e «Outlook»", async ({ page }) => {
@@ -196,13 +223,15 @@ test.describe("fogli e dialoghi", () => {
   });
 
   test("toast «collegato» dopo il primo collegamento", async ({ page }) => {
-    await withUser(page, async () => {
+    await withUser(page, async (ctx) => {
       await openCalendars(page, "empty");
       await connectFromEmptyState(page, "Outlook");
+      await openAfterFirstSync(page, ctx);
       await answerConsent(page);
       await expect(
         page.getByText("collegato. Scegli quali calendari"),
       ).toBeVisible();
+      await expect(page.getByText(/· aggiornato adesso$/)).toBeVisible();
       await shoot(page, "calendari-collegati-appena-collegato.png", false);
     });
   });
