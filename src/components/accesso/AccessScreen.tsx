@@ -177,6 +177,21 @@ export function AccessScreen({
   const [arrivedWithNotice] = useState(
     () => initialError !== null || accountDeleted,
   );
+  // A page that opens with a notice has its head already folded: nothing
+  // moves until the head has opened again (#1254, CA-10).
+  const [foldedOnLoad, setFoldedOnLoad] = useState(arrivedWithNotice);
+  const hasNotice = providerError !== null || notice !== null || showDeleted;
+
+  // The head opens with no notice and no field in use.
+  useEffect(() => {
+    if (hasNotice) return;
+    const frame = requestAnimationFrame(() => {
+      if (!(document.activeElement instanceof HTMLInputElement)) {
+        setFoldedOnLoad(false);
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [hasNotice]);
 
   const busy = useRef(false);
   const arrivedWithError = useRef(initialError !== null);
@@ -384,8 +399,18 @@ export function AccessScreen({
           // Without scripts nothing can hold the focus during a tap: the head
           // never folds, or the button would move away from the finger.
           data-attesa={ready ? undefined : ""}
+          data-raccolta-ferma={foldedOnLoad ? "" : undefined}
           noValidate
           onSubmit={handleSubmit}
+          // The last field loses the focus: the head opens.
+          onBlur={(event) => {
+            if (
+              !hasNotice &&
+              !(event.relatedTarget instanceof HTMLInputElement)
+            ) {
+              setFoldedOnLoad(false);
+            }
+          }}
           // A field in use keeps the focus while a control is pressed: on the
           // phone the head would open again and move the sheet under the finger,
           // and the tap would be lost.

@@ -12954,7 +12954,9 @@ a.conti__conto:active {
 /* Testa raccolta: con un campo in uso o un avviso la frase si ritira (resta
    l'h1, solo non si vede) e il foglio sale sotto il marchio. Finché la pagina
    aspetta gli script (`data-attesa`) il campo in uso non conta: un tocco
-   sposterebbe il pulsante prima di arrivarci. */
+   sposterebbe il pulsante prima di arrivarci. Con l'avviso già nella pagina
+   al caricamento (`data-raccolta-ferma`) la testa è raccolta e niente si
+   muove (#1254, CA-10); `:where` non cambia la specificità. */
 .accesso-cornice--entrata:has(
     .entrata__foglio input:focus:not([data-attesa] input),
     .entrata__foglio .avviso
@@ -12972,7 +12974,7 @@ a.conti__conto:active {
     .entrata__foglio input:focus:not([data-attesa] input),
     .entrata__foglio .avviso
   )
-  .entrata__foglio {
+  .entrata__foglio:not(:where(:has([data-raccolta-ferma]))) {
   animation: accesso-raccogli var(--durata-normale) var(--curva) both;
 }
 @keyframes accesso-raccogli {
