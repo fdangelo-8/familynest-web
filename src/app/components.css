@@ -3319,6 +3319,12 @@ button.riga-lista {
   margin: calc(-1 * var(--space-1)) calc(-1 * var(--space-6));
   padding: var(--space-1) var(--space-6);
 }
+/* A body of text only that scrolls takes the focus (Sheet.tsx): the ring is
+   inside the scroller, so neither the window nor the sheet cuts it. */
+.foglio__contenuto:focus-visible {
+  outline: var(--border-fuoco) solid var(--color-fuoco);
+  outline-offset: calc(-1 * var(--border-fuoco));
+}
 .palette {
   padding: var(--space-3);
   gap: var(--space-3);
