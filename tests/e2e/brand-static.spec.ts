@@ -34,8 +34,9 @@ const TECHNICAL: Record<string, string[]> = {
   "src/lib/calendar-sync/fake-provider.ts": [
     "familynest.calendar-fake-provider",
   ],
-  // B5 Novità (#564, #781): the copy of the news kept in this browser.
-  "src/lib/news.ts": ["familynest:news-cache"],
+  // B5 Novità (#564, #781): the copy of the news kept in this browser. The key
+  // is apart from `news.ts`, which brings the Supabase client with it (#1192).
+  "src/lib/news-cache.ts": ["familynest:news-cache"],
 };
 
 function messageStrings(tree: unknown, path = ""): [string, string][] {
