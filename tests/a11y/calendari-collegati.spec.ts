@@ -15,6 +15,7 @@ import {
   putAccountIn,
   withUser,
 } from "../fixtures/calendari-collegati-visuale";
+import { waitForStreamReveal } from "../fixtures/stream-reveal";
 
 // Accessibility of «Calendari collegati» (A12, #545; #34 part 1, #35). axe on
 // every state (empty, notices, list, page of an account, «Da ricollegare»,
@@ -104,6 +105,8 @@ test.describe("non collegato", () => {
       // Denied: the notice is announced at once (CA-7).
       await connectFromEmptyState(page, "Outlook");
       await answerConsent(page, "Nega");
+      // No hidden streaming copy of the notice left (`alerts` is a CSS locator).
+      await waitForStreamReveal(page);
       await expect(alerts(page)).toContainText("annullato");
       await axe(page);
     });
