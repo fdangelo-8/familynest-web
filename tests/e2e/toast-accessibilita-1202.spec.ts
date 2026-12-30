@@ -139,7 +139,12 @@ async function saveEvent(
   await expect(eventDialogOf(page)).toHaveCount(0);
   // The sheet leaves for the day of the event
   await expect(page).toHaveURL(/\/calendario\/giorno\?giorno=/);
-  await expect(visibleContent(page)).toBeVisible();
+  // The URL changes while a skeleton with its own `main#contenuto` is still on
+  // screen: wait for the event in the day, so that `main` is the final one and
+  // what a test puts inside it is not thrown away with the skeleton (#1310).
+  await expect(
+    visibleContent(page).getByRole("link", { name: new RegExp(name) }),
+  ).toBeVisible();
 }
 
 const visibleContent = (page: Page) =>
