@@ -105,6 +105,10 @@ test.describe("pagina «Senza rete» con la copia", () => {
   }) => {
     phoneOnly();
     await keepCopyAt(page, baseURL, nido);
+    // Leave Oggi first: offline it keeps reading the shopping list on its own
+    // (realtime catch-up, fallback poll), and those reads are not of the page
+    // opened below.
+    await page.goto("about:blank");
     await cutNetwork(context);
     await page.clock.setSystemTime(NOW);
     const calls = recordSupabase(page);
