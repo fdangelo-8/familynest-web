@@ -191,8 +191,7 @@ test("CA-1, CA-4: nello stato vuoto l'anello non tocca segno né pillola", async
 });
 
 // The sheet of the «+» is never busy (a tap closes it). The step of the first
-// start is: the pill stays busy until the page of the provider arrives, so the
-// request of that page is held.
+// start is: the pill stays busy until the page of the provider arrives.
 test("CA-3: mentre collega, la pillola con il fuoco mostra l'anello", async ({
   page,
   baseURL,
@@ -206,46 +205,39 @@ test("CA-3: mentre collega, la pillola con il fuoco mostra l'anello", async ({
       "Porta qui il tuo calendario",
     );
     await waitForAnimationsToEnd(page);
-    let release = () => {};
-    const gate = new Promise<void>((resolve) => (release = resolve));
-    await page.route("**/calendari-collegati/collega/google", async (route) => {
-      await gate;
-      await route.abort("aborted").catch(() => undefined);
+    const pill = page.getByRole("button", {
+      name: "Collega Google Calendar",
+      exact: true,
     });
-    try {
-      const pill = page.getByRole("button", {
-        name: "Collega Google Calendar",
-        exact: true,
-      });
-      await expectRings(
-        page,
-        page.getByRole("list", { name: "Calendari da collegare" }),
-      );
-      await expect(pill).toBeFocused();
-      await expect(async () => {
-        if ((await pill.getAttribute("aria-busy")) !== "true") {
-          await page.keyboard.press("Enter");
-        }
-        await expect(pill).toHaveAttribute("aria-busy", "true", {
-          timeout: 2000,
-        });
-      }).toPass({ timeout: 15_000 });
-      await expect(pill).toBeFocused();
-      for (const theme of THEMES) {
-        await setAspetto(page, theme);
-        const ring = await readRing(pill);
-        expect(ring.focusVisible, theme).toBe(true);
-        expect(ring.beforeDisplay, theme).toBe("none");
-        expect(
-          [ring.outlineStyle, ring.outlineWidth, ring.outlineOffset],
-          theme,
-        ).toEqual(["solid", "2px", "2px"]);
-        expect(ring.outlineColor, theme).toBe(ring.focusColor);
-        expect(ring.cut, theme).toEqual([]);
-        expect(ring.outer.right, theme).toBeLessThanOrEqual(ring.viewport);
-      }
-    } finally {
-      release();
+    await expectRings(
+      page,
+      page.getByRole("list", { name: "Calendari da collegare" }),
+    );
+    await expect(pill).toBeFocused();
+    // The form of the row is submitted but the page does not leave. A held
+    // request would not do: locators wait for a pending navigation.
+    await page.evaluate(() =>
+      document.addEventListener(
+        "submit",
+        (event) => event.preventDefault(),
+        true,
+      ),
+    );
+    await page.keyboard.press("Enter");
+    await expect(pill).toHaveAttribute("aria-busy", "true");
+    await expect(pill).toBeFocused();
+    for (const theme of THEMES) {
+      await setAspetto(page, theme);
+      const ring = await readRing(pill);
+      expect(ring.focusVisible, theme).toBe(true);
+      expect(ring.beforeDisplay, theme).toBe("none");
+      expect(
+        [ring.outlineStyle, ring.outlineWidth, ring.outlineOffset],
+        theme,
+      ).toEqual(["solid", "2px", "2px"]);
+      expect(ring.outlineColor, theme).toBe(ring.focusColor);
+      expect(ring.cut, theme).toEqual([]);
+      expect(ring.outer.right, theme).toBeLessThanOrEqual(ring.viewport);
     }
   });
 });
