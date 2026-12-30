@@ -81,6 +81,14 @@ test("CA-1…CA-4 (#1322): senza rete la lettura di riserva della spesa non part
   await page.context().setOffline(true);
   await expect(offline).toBeVisible();
   const cut = reads.count;
+  // TEMPORARY, reverted in the next commit: the fallback timer sees a
+  // connection, as before the fix, to prove that the test fails without it.
+  await page.evaluate(() =>
+    Object.defineProperty(navigator, "onLine", {
+      configurable: true,
+      get: () => true,
+    }),
+  );
   await page.clock.runFor(10_000);
   await reads.settled();
   expect(reads.count).toBe(cut);
