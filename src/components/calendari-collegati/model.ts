@@ -49,6 +49,8 @@ export type AccountDetail = {
   email: string;
   /** «aggiornato 3 minuti fa» */
   updated: string;
+  /** No synchronisation has finished yet: one is asked when the page opens */
+  neverSynced: boolean;
   reconnectText: string | null;
   calendars: CalendarItem[];
 };
