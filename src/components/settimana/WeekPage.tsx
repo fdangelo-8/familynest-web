@@ -399,7 +399,7 @@ function WeekContent({ nowMs }: { nowMs: number }) {
       : [],
   );
 
-  /** The rows «in ritardo» (#1113); «Io» on the computer has no filter. */
+  /** The rows «in ritardo» (#1113); «Io» on the computer shows only one's own. */
   const delays = (filtered: readonly string[]) => (
     <LinkedCalendarDelays
       accounts={entry?.delays}
@@ -460,7 +460,7 @@ function WeekContent({ nowMs }: { nowMs: number }) {
             retrying={retrying}
             retry={retry}
             alert={alert}
-            delays={delays(lens === "io" ? EMPTY_MEMBERS : chosen)}
+            delays={delays(lens === "io" ? (meId ? [meId] : []) : chosen)}
             evenings={evenings}
             weekEmpty={weekEmpty}
             filterEmpty={lens === "nest" && filterEmpty ? emptyState : null}

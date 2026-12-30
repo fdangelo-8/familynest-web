@@ -485,7 +485,7 @@ function DayContent({ nowMs }: { nowMs: number }) {
       <LinkedCalendarDelays
         accounts={entry?.delays}
         people={people}
-        chosen={lens === "io" ? [] : chosen}
+        chosen={lens === "io" ? (meId ? [meId] : []) : chosen}
         lastDayKey={dayKey}
         nowMs={nowMs}
       />
