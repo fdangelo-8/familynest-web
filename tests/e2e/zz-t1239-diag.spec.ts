@@ -1,4 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
+import {
+  FIXED_NOW,
+  answerConsent,
+  connectFromEmptyState,
+  openCalendars,
+  withUser,
+} from "../fixtures/calendari-collegati-visuale";
 import { holdNavigation } from "../fixtures/held-navigation";
 import { withNestA } from "../fixtures/nest-a13";
 import {
@@ -28,6 +35,30 @@ const dump = (page: Page) =>
     ).length,
     nest: document.querySelectorAll(".pagina--nest").length,
   }));
+
+test("diag sync held: what the «collegato» shot would see", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "mobile", "mobile only");
+  await page.clock.setFixedTime(FIXED_NOW);
+  await withUser(page, async () => {
+    let letGo: () => void = () => {};
+    const gate = new Promise<void>((resolve) => (letGo = resolve));
+    await page.route(/\/calendari-collegati\/sincronizza$/, async (route) => {
+      await gate;
+      await route.continue();
+    });
+    await openCalendars(page, "empty");
+    await connectFromEmptyState(page, "Outlook");
+    await answerConsent(page);
+    await expect(
+      page.getByText("collegato. Scegli quali calendari"),
+    ).toBeVisible();
+    console.log(`DIAG sync held: ${await page.locator("main").innerText()}`);
+    letGo();
+    await expect(page.getByText(/· aggiornato adesso$/)).toBeVisible();
+  });
+});
 
 for (const forced of [false, true]) {
   for (let turn = 0; turn < (forced ? 1 : 8); turn += 1) {

@@ -203,6 +203,9 @@ test.describe("fogli e dialoghi", () => {
       await expect(
         page.getByText("collegato. Scegli quali calendari"),
       ).toBeVisible();
+      // The toast is there before the first synchronisation ends: the line under
+      // the title still says «in attesa del primo aggiornamento» (#1239).
+      await expect(page.getByText(/· aggiornato adesso$/)).toBeVisible();
       await shoot(page, "calendari-collegati-appena-collegato.png", false);
     });
   });
