@@ -5,7 +5,7 @@
 -- school (only the word «Scuola», never an address, also for the administrative key), the
 -- limit of 100 places, create_event() and update_event() with p_place_id and as called by
 -- the app today, the rename and the deletion of a place, imported events, the split of a
--- series, the outbox of «Anche su», list_place_events() and the cascades.
+-- series, an event sent with «Anche su», list_place_events() and the cascades.
 -- Seed ids: A = Marco (Casa D'Angelo, admin, only adult with an account), B = Giulia (Casa
 -- Bianchi, admin), B2 = Paolo (Casa Bianchi, not admin), C = Chiara (no household).
 -- Members: Casa D'Angelo Marco a1…01; Casa Bianchi Giulia b1…01, Paolo b1…02. Paolo has the
@@ -15,7 +15,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(148);
+select plan(146);
 
 -- Today and the next days in Europe/Rome, for the repeated events.
 select set_config('test.today', ((now() at time zone 'Europe/Rome')::date)::text, true);
@@ -687,7 +687,6 @@ reset role;
 insert into public.event_external_links (household_id, event_id, calendar_id, origin, provider_event_id)
 values ('22222222-2222-4222-8222-222222222222', current_setting('test.ev_sent')::uuid,
         'e2000000-0000-4000-8000-000000000001', 'sent', 'fake-530-sent');
-delete from public.calendar_outbox o where o.household_id = '22222222-2222-4222-8222-222222222222';
 set local role authenticated;
 set local request.jwt.claims to '{"sub":"bbbbbbbb-0000-4000-8000-000000000002","role":"authenticated"}';
 
@@ -703,15 +702,8 @@ select results_eq(
 );
 reset role;
 -- #1112: the linked calendars are read only and nothing is sent to the providers any more
--- (the triggers that queued the changes are gone), so the rename queues nothing.
-select is_empty(
-  $$ select 1 from public.calendar_outbox o where o.event_id = current_setting('test.ev_sent')::uuid $$,
-  'CA-21, #1112: the renamed place sends nothing to the external calendar …'
-);
-select is_empty(
-  $$ select 1 from public.calendar_outbox o where row_to_json(o)::text ~* '\mvia\M|\mroma\M' $$,
-  'CA-21: … and the outbox contains no address (only references)'
-);
+-- (the triggers that queued the changes are gone; #1318: so is the outbox), so the rename
+-- sends nothing.
 select is_empty(
   $$ select 1 from public.events e where concat_ws(' ', e.location, e.title, e.notes) ~* '\mvia\M' $$,
   'CA-21: no address in the text of any event (what the synchronisation sends)'

@@ -18,7 +18,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(176);
+select plan(175);
 
 -- ---------------------------------------------------------------------------
 -- Data
@@ -52,7 +52,6 @@ insert into public.household_members (id, household_id, kind, name, color, user_
 values ('a1000000-0000-4000-8000-000000000006', '11111111-1111-4111-8111-111111111111', 'adult', 'Davide',
         'lampone', 'aaaaaaaa-0000-4000-8000-000000000003', now() + interval '1 second', now());
 
-select set_config('test.outbox', (select count(*)::text from public.calendar_outbox), true);
 select set_config('test.events', (select count(*)::text from public.events), true);
 
 -- ---------------------------------------------------------------------------
@@ -810,11 +809,7 @@ select is_empty(
   'CA-31: search_household does not find «Nonna Anna»'
 );
 reset role;
-select is(
-  (select count(*)::text from public.calendar_outbox),
-  current_setting('test.outbox'),
-  'CA-31: nothing queued for the linked calendars'
-);
+-- #1318: the outbox of the linked calendars is gone, nothing can be queued there.
 select is(
   (select count(*)::text from public.events),
   current_setting('test.events'),

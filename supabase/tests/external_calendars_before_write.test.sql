@@ -6,8 +6,8 @@
 -- visibility, «Liberi insieme» and «Solo giorni feriali» of its own calendars.
 -- Rewritten for #1112 (CA-4): the tests of #277 that wrote is_new_events_target = true or
 -- direction = 'two_way' and expected the trigger to clear the choice now expect 23514, and
--- the tests of the app that changed direction or called set_new_events_calendar() now
--- expect 42501: those writes no longer exist.
+-- the tests of the app that changed direction now expect 42501: those writes no longer
+-- exist. #1318: set_new_events_calendar() is gone, the test proves that it does not exist.
 -- The administrative key comes first: PL/pgSQL keeps the plan of an expression for the
 -- whole session, so the defect of #277 shows only when service_role is the first role that
 -- runs the trigger in the session.
@@ -18,7 +18,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(32);
+select plan(31);
 
 -- ---------------------------------------------------------------------------
 -- The administrative key (#277, #1112)
@@ -180,15 +180,9 @@ select throws_ok(
   '42501', null,
   'CA-2 #1112: the app no longer changes the direction at all'
 );
-select throws_ok(
-  $$ select public.set_new_events_calendar('e2000000-0000-4000-8000-000000000001') $$,
-  '42501', null,
-  'CA-2 #1112: Paolo cannot execute set_new_events_calendar()'
-);
-select throws_ok(
-  $$ select public.set_new_events_calendar(null) $$,
-  '42501', null,
-  'CA-2 #1112: not even to choose «Nessuno»'
+select ok(
+  to_regprocedure('public.set_new_events_calendar(uuid)') is null,
+  'CA-5 #1318: set_new_events_calendar() no longer exists: nobody chooses «Dove vanno i nuovi impegni»'
 );
 select lives_ok(
   $$ update public.external_calendars set is_enabled = false
