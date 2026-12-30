@@ -6,6 +6,10 @@ import {
   type KeyedEvent,
   type Roster,
 } from "@/components/calendario/model";
+import {
+  readStaleAccounts,
+  type StaleAccount,
+} from "@/components/calendario/staleAccounts";
 import { readRoster } from "@/components/calendario/usePeriodData";
 import { addDaysToDayKey, startOfDay } from "@/lib/datetime";
 import { subscribeEventsChanged } from "@/lib/events-changed";
@@ -24,6 +28,8 @@ type Client = SupabaseClient<Database>;
 export type DayEntry = {
   events: KeyedEvent[];
   overlaps: EventOverlap[];
+  /** Linked accounts not updating (#1113); empty if they could not be read */
+  delays: StaleAccount[];
   /** Epoch ms of the last successful read of this day */
   readAt: number;
 };
@@ -84,6 +90,7 @@ export function useDayData(dayKey: string): DayData {
       let events: KeyedEvent[] | null = null;
       let overlaps: EventOverlap[] | null = null;
       let nextRoster: Roster | null = null;
+      let delays: StaleAccount[] = [];
       let answered = true;
       const onStatus = (status: number) => {
         if (status === 0) answered = false;
@@ -93,7 +100,7 @@ export function useDayData(dayKey: string): DayData {
         const client = clientRef.current;
         const from = startOfDay(key);
         const to = startOfDay(addDaysToDayKey(key, 1));
-        const [result, overlapResult, members] = await Promise.all([
+        const [result, overlapResult, members, stale] = await Promise.all([
           listCalendarEvents(from, to, client, {
             keepLocation: true,
             onStatus,
@@ -102,8 +109,10 @@ export function useDayData(dayKey: string): DayData {
           rosterRef.current
             ? Promise.resolve(rosterRef.current)
             : readRoster(client),
+          readStaleAccounts(client),
         ]);
         if (result.ok && overlapResult.ok && members) {
+          delays = stale;
           events = keyEvents(result.events);
           overlaps = overlapResult.overlaps;
           nextRoster = members;
@@ -125,6 +134,7 @@ export function useDayData(dayKey: string): DayData {
         [key]: {
           events: events as KeyedEvent[],
           overlaps: overlaps as EventOverlap[],
+          delays,
           readAt: Date.now(),
         },
       }));

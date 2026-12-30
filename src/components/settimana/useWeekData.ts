@@ -7,6 +7,10 @@ import {
   type KeyedEvent,
   type Roster,
 } from "@/components/calendario/model";
+import {
+  readStaleAccounts,
+  type StaleAccount,
+} from "@/components/calendario/staleAccounts";
 import { readRoster } from "@/components/calendario/usePeriodData";
 import { addDaysToDayKey, startOfDay } from "@/lib/datetime";
 import { subscribeEventsChanged } from "@/lib/events-changed";
@@ -27,6 +31,8 @@ export type WeekEntry = {
   overlaps: EventOverlap[];
   /** Who takes and picks up, and when; empty unless asked for */
   rides: Ride[];
+  /** Linked accounts not updating (#1113); empty if they could not be read */
+  delays: StaleAccount[];
   /** Epoch ms of the last successful read of this week */
   readAt: number;
 };
@@ -115,6 +121,7 @@ export function useWeekData(
       let overlaps: EventOverlap[] | null = null;
       let nextRoster: Roster | null = null;
       let nextRides: Ride[] = [];
+      let delays: StaleAccount[] = [];
       let answered = true;
       const onStatus = (status: number) => {
         if (status === 0) answered = false;
@@ -124,21 +131,24 @@ export function useWeekData(
         const client = clientRef.current;
         const from = startOfDay(key);
         const to = startOfDay(addDaysToDayKey(key, days));
-        const [result, overlapResult, members, rideRows] = await Promise.all([
-          listCalendarEvents(from, to, client, { onStatus }),
-          listEventOverlaps(from, to, client, { onStatus }),
-          rosterRef.current
-            ? Promise.resolve(rosterRef.current)
-            : readRoster(client),
-          rides
-            ? readRides(client, key, addDaysToDayKey(key, days - 1))
-            : Promise.resolve<Ride[] | null>([]),
-        ]);
+        const [result, overlapResult, members, rideRows, stale] =
+          await Promise.all([
+            listCalendarEvents(from, to, client, { onStatus }),
+            listEventOverlaps(from, to, client, { onStatus }),
+            rosterRef.current
+              ? Promise.resolve(rosterRef.current)
+              : readRoster(client),
+            rides
+              ? readRides(client, key, addDaysToDayKey(key, days - 1))
+              : Promise.resolve<Ride[] | null>([]),
+            readStaleAccounts(client),
+          ]);
         if (result.ok && overlapResult.ok && members && rideRows) {
           events = keyEvents(result.events);
           overlaps = overlapResult.overlaps;
           nextRoster = members;
           nextRides = rideRows;
+          delays = stale;
         }
       } catch {
         events = null;
@@ -158,6 +168,7 @@ export function useWeekData(
           events: events as KeyedEvent[],
           overlaps: overlaps as EventOverlap[],
           rides: nextRides,
+          delays,
           readAt: Date.now(),
         },
       }));
