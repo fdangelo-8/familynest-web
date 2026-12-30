@@ -588,6 +588,23 @@ test.describe("la riga in Settimana e Giorno", () => {
     });
   }
 
+  test("R5: senza rete restano le righe dell'ultima lettura", async ({
+    page,
+    baseURL,
+    nestA,
+  }) => {
+    await lauraGoogle(nestA, { status: "temporary_error" });
+    await visit(page, baseURL, nestA);
+    await expect(rows(page)).toHaveText([LAURA_LATE]);
+    await page.context().setOffline(true);
+    await page.clock.runFor(10_000);
+    await expect(
+      page.getByRole("main").getByText(EVENT_TITLE).first(),
+    ).toBeVisible();
+    await expect(rows(page)).toHaveText([LAURA_LATE]);
+    await page.context().setOffline(false);
+  });
+
   for (const [name, path, lens] of [
     ["Settimana con le ore", WEEK, "io"],
     ["Settimana a corsie", WEEK, "nest"],
