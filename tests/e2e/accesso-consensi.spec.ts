@@ -560,6 +560,20 @@ test.describe("dopo la conferma della mail", () => {
       process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY as string,
       { auth: { persistSession: false, autoRefreshToken: false } },
     );
+    // Empty versions are refused (#1232): without the current ids no consent
+    // is written and the check below would prove nothing.
+    const legal = await admin().rpc("get_legal_versions");
+    expect(legal.error).toBeNull();
+    const versionOf = (document: string) =>
+      (legal.data as { document: string; version_id: string }[]).find(
+        (row) => row.document === document,
+      )?.version_id;
+    const versions = {
+      terms_version_id: versionOf("terms"),
+      privacy_version_id: versionOf("privacy"),
+    };
+    expect(versions.terms_version_id).toEqual(expect.any(String));
+    expect(versions.privacy_version_id).toEqual(expect.any(String));
     const signUp = (name: string, password: string, news: boolean) =>
       client.auth.signUp({
         email,
@@ -567,12 +581,7 @@ test.describe("dopo la conferma della mail", () => {
         options: {
           data: {
             name,
-            consents: {
-              terms_version_id: null,
-              privacy_version_id: null,
-              adult: true,
-              product_news: news,
-            },
+            consents: { ...versions, adult: true, product_news: news },
           },
         },
       });
@@ -593,10 +602,27 @@ test.describe("dopo la conferma della mail", () => {
       });
       expect(confirmed.error).toBeNull();
       expect(await displayName(id)).toBe("Carla");
-      const rows = await readConsents(email, PASSWORD);
-      expect(
-        rows.find((row) => row.kind === "product_news_email")?.granted,
-      ).toBe(false);
+      // The rows themselves: get_my_consents() answers `granted: false` also
+      // for a consent never saved.
+      const saved = await admin()
+        .from("consent_records")
+        .select("kind, granted, source, terms_version_id, privacy_version_id")
+        .eq("user_id", id);
+      expect(saved.error).toBeNull();
+      const row = (kind: string, granted: boolean) => ({
+        kind,
+        granted,
+        source: "signup",
+        ...versions,
+      });
+      expect(saved.data).toHaveLength(3);
+      expect(saved.data).toEqual(
+        expect.arrayContaining([
+          row("terms_and_privacy", true),
+          row("adult", true),
+          row("product_news_email", false),
+        ]),
+      );
       const wrong = await client.auth.signInWithPassword({
         email,
         password: NEW_PASSWORD,
