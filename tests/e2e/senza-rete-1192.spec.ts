@@ -672,7 +672,22 @@ test.describe("memoria dell'invio", () => {
     await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0, {
       timeout: 20_000,
     });
-    expect(await readDeposit(page)).toEqual(EMPTY);
+    // Emptied, and then Oggi keeps the copy of what it has just read (#1008):
+    // the only thing on the phone, without the refused event.
+    await expect
+      .poll(async () => (await readDeposit(page)).snapshot)
+      .toEqual([
+        expect.objectContaining({
+          userId: casa.users.Marco!.id,
+          snapshot: expect.objectContaining({
+            householdId: casa.householdId,
+            meId: casa.members.Marco!,
+          }),
+        }),
+      ]);
+    const deposit = await readDeposit(page);
+    expect(deposit.queue).toEqual([]);
+    expect(JSON.stringify(deposit)).not.toContain(TITLE);
     expect(creates).toHaveLength(1);
     expect(await eventTitles(casa)).toEqual([]);
   });
