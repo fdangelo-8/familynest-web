@@ -88,7 +88,7 @@ Una riga per lezione: `errore → regola`. Lezioni imposte da hook, CI o test: `
 - PR con CA che dipendono da una PR non unita → «Parte di #N», non «Closes».
 - Disco pieno nel worktree → `supabase stop --workdir`; a fine lavoro cancella `node_modules`, `.next`, `test-results`.
 - Criterio scostato (anche privacy) → decidilo per iscritto prima del test; il titolo del test dice la regola nuova.
-- Terzo visivo negativo sulla stessa pagina → Francesco sceglie per iscritto: A richiesta condivisa, B altro giro.
+- Terzo visivo negativo sulla stessa pagina → Francesco sceglie per iscritto: A chiudi con richiesta condivisa, B altro giro.
 - Analista: criterio oltre i limiti del database → controlla lunghezze e vincoli; checkout vecchio → `git fetch`.
 - `shared/*` con `db/*` dipendenti → unisci in sequenza e rilancia la suite; migrazione che cambia test → prima una `fix/`; aspetto cambiato → riferimenti visivi in una `fix/` subito dopo.
 - Riga in tabella condivisa (`registro.md`) → conflitti: sezione propria in coda.
