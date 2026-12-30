@@ -14,6 +14,12 @@
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import {
+  clearNewsCache,
+  defaultNewsStorage,
+  NEWS_CACHE_KEY,
+  type NewsStorage,
+} from "@/lib/news-cache";
 import { createClient as createBrowserClient } from "@/lib/supabase/client";
 import { failureOf, type NotificationFailure } from "@/lib/notifications";
 import type { Database } from "@/types/database";
@@ -232,18 +238,7 @@ export async function markNewsSheetShown(
 // Copy of the texts kept in this browser
 // ---------------------------------------------------------------------------
 
-export const NEWS_CACHE_KEY = "familynest:news-cache";
-
-/** The part of `Storage` the copy uses (tests pass a fake one). */
-export type NewsStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
-
-function defaultStorage(): NewsStorage | null {
-  try {
-    return typeof window !== "undefined" ? window.localStorage : null;
-  } catch {
-    return null;
-  }
-}
+export { clearNewsCache, NEWS_CACHE_KEY, type NewsStorage };
 
 /** The texts of the releases, without the state «new». */
 function toCopy(release: NewsRelease): NewsRelease {
@@ -269,7 +264,7 @@ function toCopy(release: NewsRelease): NewsRelease {
 /** Keeps the texts of the releases read; never throws. */
 export function saveNewsCache(
   news: readonly NewsRelease[],
-  storage: NewsStorage | null = defaultStorage(),
+  storage: NewsStorage | null = defaultNewsStorage(),
 ): void {
   if (!storage) return;
   try {
@@ -281,7 +276,7 @@ export function saveNewsCache(
 
 /** The copy, newest first, or an empty list (nothing kept, or unreadable). */
 export function readNewsCache(
-  storage: NewsStorage | null = defaultStorage(),
+  storage: NewsStorage | null = defaultNewsStorage(),
 ): NewsRelease[] {
   if (!storage) return [];
   try {
@@ -340,16 +335,4 @@ function fromCopy(raw: unknown): NewsRelease | null {
     credit: creditFromCopy(raw.credit),
     highlights,
   };
-}
-
-/** Removes the copy: it leaves the browser with the person. */
-export function clearNewsCache(
-  storage: NewsStorage | null = defaultStorage(),
-): void {
-  if (!storage) return;
-  try {
-    storage.removeItem(NEWS_CACHE_KEY);
-  } catch {
-    // Storage not available: nothing was kept.
-  }
 }

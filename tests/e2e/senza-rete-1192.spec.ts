@@ -1,6 +1,6 @@
 import type { BrowserContext, Page } from "@playwright/test";
 import { buildNest, D_ANGELO, expect, test } from "../fixtures/casa";
-import { NOW, toastOf } from "../fixtures/aggiungi";
+import { eventDialogOf, NOW, toastOf } from "../fixtures/aggiungi";
 import {
   createPasswordUser,
   keysConfigured,
@@ -331,7 +331,7 @@ test.describe("pagina «Senza rete» con la copia", () => {
     expect(calls).toEqual([]);
     expect(JSON.stringify(await readDeposit(page))).not.toMatch(tokens);
     expect(await elsewhere(page)).not.toContain(COPY_TITLE);
-    const response = await page.reload();
+    const response = await page.goto("/oggi");
     expect(response!.fromServiceWorker()).toBe(true);
     const html = await response!.text();
     for (const text of ["Marco", casa.householdId, COPY_TITLE]) {
@@ -625,6 +625,9 @@ test.describe("ricarica senza rete", () => {
       calls = recordSupabase(page);
     });
     await expect(toastOf(page)).toContainText(SAVED);
+    // The sheet closes back to the day: only then the page is loaded again.
+    await expect(page).toHaveURL(address);
+    await expect(eventDialogOf(page)).toBeHidden();
     const [queued] = (await readDeposit(page)).queue;
     await workerNetwork(context, false);
     // Closing the sheet, the day underneath reads itself again (and fails).

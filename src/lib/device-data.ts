@@ -26,7 +26,7 @@ import { clearCasaView } from "@/lib/casa-view";
 import { deleteDeviceDatabase } from "@/lib/device-store";
 import { isInstalledApp } from "@/lib/installed-app";
 import { clearLens } from "@/lib/lens";
-import { clearNewsCache } from "@/lib/news";
+import { clearNewsCache } from "@/lib/news-cache";
 import { forgetQueueIdentity } from "@/lib/offline-identity";
 import { clearAllRecentSearches } from "@/lib/recent-searches";
 
