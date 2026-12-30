@@ -6418,6 +6418,10 @@ export type Database = {
           email: string;
         }[];
       };
+      take_my_account_deletion_cancelled: {
+        Args: Record<PropertyKey, never>;
+        Returns: boolean;
+      };
       turn_off_balance: {
         Args: Record<PropertyKey, never>;
         Returns: undefined;

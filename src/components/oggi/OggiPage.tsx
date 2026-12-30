@@ -26,6 +26,7 @@ import {
   type PageShortcut,
 } from "@/components/ui/AppFrame/Shortcuts";
 import { Button } from "@/components/ui/Button/Button";
+import { InstallInvite } from "@/components/install/InstallInvite";
 import { useLens } from "@/components/ui/Lens/Lens";
 import { TodaySkeleton } from "@/components/ui/Skeleton/TodaySkeleton";
 import { SlowNotice } from "@/components/ui/SlowNotice/SlowNotice";
@@ -579,6 +580,8 @@ function OggiContent({ nowMs }: { nowMs: number }) {
         {place === "after-tiles" ? tomorrowBlock : null}
         {customizeLink}
       </div>
+      {/* The invite to add the icon (#148): only on the phone shape */}
+      <InstallInvite />
     </>
   );
 }

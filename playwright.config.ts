@@ -27,6 +27,10 @@ export default defineConfig({
     baseURL,
     trace: isCI ? "retain-on-failure" : "off",
     screenshot: isCI ? "only-on-failure" : "off",
+    // The app registers a service worker (#148) that answers navigations, and
+    // `page.route` does not see what goes through it. A spec that needs the
+    // worker turns it on with `test.use({ serviceWorkers: "allow" })`.
+    serviceWorkers: "block",
   },
   projects: [
     {

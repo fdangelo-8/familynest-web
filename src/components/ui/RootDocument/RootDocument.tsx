@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Figtree } from "next/font/google";
 import { IconSprite } from "@/components/ui/Icon/IconSprite";
+import { AppInstallSetup } from "@/components/ui/RootDocument/AppInstallSetup";
 import { Splash } from "@/components/ui/Splash/Splash";
 import { ToastProvider } from "@/components/ui/Toast/ToastProvider";
 import type { Appearance } from "@/lib/appearance";
@@ -61,6 +62,7 @@ export function RootDocument({
             writes `data-splash` on <html> */}
         <script dangerouslySetInnerHTML={{ __html: splashBootstrapScript() }} />
         <Splash />
+        <AppInstallSetup />
         <IconSprite />
         <ToastProvider>{children}</ToastProvider>
       </body>

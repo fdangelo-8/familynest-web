@@ -17,11 +17,11 @@ import { SkipLink } from "@/components/ui/AppFrame/SkipLink";
 import { NewsSheet } from "@/components/ui/NewsSheet/NewsSheet";
 import { ArrivalToast } from "@/components/ui/RootDocument/ArrivalToast";
 import { AccountDocument } from "@/components/ui/RootDocument/AccountDocument";
-import {
-  rootMetadata,
-  rootViewport,
-} from "@/components/ui/RootDocument/RootDocument";
+import { rootMetadata } from "@/components/ui/RootDocument/RootDocument";
+import { signedInViewport } from "@/components/ui/RootDocument/signed-in-viewport";
+import { InstallVisit } from "@/components/install/InstallVisit";
 import { requireNest } from "@/lib/nest-frame";
+import { installMetadata } from "@/lib/pwa";
 
 // The layout is NOT a guard for page content: every page that reads data
 // calls `requireNest()` first (see src/lib/nest-frame.ts).
@@ -68,6 +68,8 @@ async function AppFrame({
               {frame.failed ? null : <NewsSheet />}
               {/* What the installed app keeps on the phone (#691) */}
               <DeviceDataWatch />
+              {/* The visits that decide the invite to add the icon (#148) */}
+              <InstallVisit />
             </ShortcutsProvider>
           </BarActionProvider>
         </NewsStateProvider>
@@ -80,8 +82,11 @@ async function AppFrame({
 // the cookie (#672), so blocking is allowed here only; the pages of the other
 // group stay static.
 export const instant = false;
-export const metadata = rootMetadata;
-export const viewport = rootViewport;
+export const metadata = { ...rootMetadata, ...installMetadata };
+
+export async function generateViewport() {
+  return signedInViewport();
+}
 
 export default function AppLayout({
   children,
