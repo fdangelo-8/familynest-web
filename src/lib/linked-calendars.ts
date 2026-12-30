@@ -13,9 +13,10 @@ import type { Database } from "@/types/database";
 
 type Provider = Database["public"]["Enums"]["calendar_provider"];
 
-const PROVIDER_LABEL: Record<Provider, string> = {
+const PROVIDER_LABEL: Record<Provider | "icloud", string> = {
   google: "Google",
   outlook: "Outlook",
+  icloud: "iCloud",
 };
 
 /** «Google», «Outlook»: the name the app uses for a provider. */
