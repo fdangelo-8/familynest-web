@@ -12,6 +12,7 @@ import {
   updatedText,
 } from "@/components/calendari-collegati/times";
 import { brandText, messages } from "@/lib/brand";
+import { isProviderId } from "@/lib/calendar-sync/types";
 import { formatTime } from "@/lib/datetime";
 import { plural } from "@/lib/i18n";
 import { createClient } from "@/lib/supabase/server";
@@ -97,9 +98,15 @@ export async function loadLinkedCalendars(
   ]);
   if (accounts.error || calendars.error || shared.error) return { ok: false };
 
+  // An account of a service this page cannot show yet (iCloud, #1228) is left
+  // out, as if it were not there.
+  const linked = accounts.data.flatMap(({ provider, ...account }) =>
+    isProviderId(provider) ? [{ ...account, provider }] : [],
+  );
+
   // Who has no account sees the empty state, without «Come li vedono gli
   // altri»: nothing of the others is sent to their browser.
-  const rowsSeen = accounts.data.length > 0 ? shared.data : [];
+  const rowsSeen = linked.length > 0 ? shared.data : [];
 
   // Only my name and the names of those who have a calendar to show.
   const others = [...new Set(rowsSeen.map((row) => row.member_id))];
@@ -115,7 +122,7 @@ export async function loadLinkedCalendars(
   const myName = mine?.name ?? fallbackName;
 
   let stale = false;
-  const rows = accounts.data.map((account): AccountRow => {
+  const rows = linked.map((account): AccountRow => {
     const last = account.last_synced_at
       ? Date.parse(account.last_synced_at)
       : null;
@@ -175,7 +182,7 @@ export async function loadLinkedCalendars(
           : [];
       });
 
-  const touched = accounts.data
+  const touched = linked
     .filter((a) => a.provider === alreadyLinkedProvider)
     .sort((a, b) => b.updated_at.localeCompare(a.updated_at))[0];
 
@@ -235,6 +242,9 @@ export async function loadAccount(
   if (!account.data) return { ok: true, data: null };
 
   const row = account.data;
+  const { provider } = row;
+  // No page yet for an iCloud account (#1228): same answer as for no account.
+  if (!isProviderId(provider)) return { ok: true, data: null };
   const name = member.data?.name ?? fallbackName;
   return {
     ok: true,
@@ -242,11 +252,12 @@ export async function loadAccount(
       loadedAt: formatTime(now),
       account: {
         id: row.id,
-        provider: row.provider,
-        title: accountTitle(row.provider, name),
+        provider,
+        title: accountTitle(provider, name),
         email: row.email,
         updated: updatedAgo(row.last_synced_at, now),
-        reconnectText: reconnectText(row, name, now),
+        neverSynced: row.last_synced_at === null,
+        reconnectText: reconnectText({ ...row, provider }, name, now),
         calendars: sortCalendars(
           calendars.data.map((c) => ({
             id: c.id,

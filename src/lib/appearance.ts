@@ -8,6 +8,7 @@
  */
 
 import { BRAND } from "@/lib/brand";
+import { applyThemeColor } from "@/lib/pwa";
 
 export const APPEARANCES = ["chiaro", "scuro", "sistema"] as const;
 export type Appearance = (typeof APPEARANCES)[number];
@@ -61,6 +62,7 @@ export function readAppearanceCookie(cookieString: string): Appearance {
 export function applyAppearance(appearance: Appearance): void {
   const value = parseAppearance(appearance);
   document.documentElement.dataset.aspetto = value;
+  applyThemeColor(value);
   const secure = window.location.protocol === "https:" ? "; secure" : "";
   document.cookie = `${APPEARANCE_COOKIE}=${value}; path=/; max-age=${APPEARANCE_MAX_AGE}; samesite=lax${secure}`;
 }

@@ -82,7 +82,7 @@ export type Household = {
   firstShoppingAt: string | null;
   starterCompletedAt: string | null;
   /** Provider of the first calendar account of the person, if any */
-  calendarProvider: "google" | "outlook" | null;
+  calendarProvider: "google" | "outlook" | "icloud" | null;
   hasLinkedCalendar: boolean;
 };
 

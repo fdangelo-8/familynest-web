@@ -98,7 +98,36 @@ export function AccountView({
     setCalendars((current) =>
       current.map((c) => (c.id === id ? { ...c, ...value } : c)),
     );
-  const refresh = () => startTransition(() => router.refresh());
+  /* ---------- reading again ---------- */
+  // One refresh only, after the synchronisations: a second one asked while the
+  // first is still arriving can make Next load the whole page again, and the
+  // chosen calendar is lost (#1207). So nothing is read while one is running:
+  // the last to finish reads for everyone.
+  const syncing = useRef(0);
+  const unlinked = useRef(false);
+  const refresh = () => {
+    if (syncing.current > 0 || unlinked.current) return;
+    startTransition(() => router.refresh());
+  };
+  const syncThenRefresh = () => {
+    syncing.current += 1;
+    void requestSync(account.id).then(() => {
+      syncing.current -= 1;
+      refresh();
+    });
+  };
+
+  // An account never synchronised (just linked): one attempt when the page
+  // opens, without notices (#1249).
+  const openingRef = useRef(false);
+  useEffect(() => {
+    if (openingRef.current) return;
+    openingRef.current = true;
+    if (!account.neverSynced || account.reconnectText || !navigator.onLine) {
+      return;
+    }
+    syncThenRefresh();
+  });
 
   const [notice] = useState(linkNotice);
   useLinkToast(notice, null, () => headingRef.current?.focus());
@@ -135,10 +164,7 @@ export function AccountView({
       return;
     }
     if (next) {
-      // One refresh only, after the synchronisation: a second one asked while
-      // the first is still arriving can make Next load the whole page again,
-      // and the chosen calendar is lost (#1207).
-      void requestSync(account.id).then(refresh);
+      syncThenRefresh();
       return;
     }
     showToast({
@@ -179,7 +205,6 @@ export function AccountView({
 
   /* ---------- «Scollega» ---------- */
   const [confirming, setConfirming] = useState(false);
-  const unlinked = useRef(false);
   const unlink = async () => {
     const { ok } = await disconnectAccount(account.id);
     unlinked.current = ok;

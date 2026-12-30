@@ -1,7 +1,8 @@
-import type { Page, Request } from "@playwright/test";
+import type { Locator, Page, Request } from "@playwright/test";
 import {
   addDays,
   at1552,
+  buildNest,
   CORS,
   isMobileProject,
   romeDay,
@@ -18,6 +19,10 @@ import {
 import { closeStarterList } from "../fixtures/oggi";
 import { waitHydrated } from "../fixtures/profilo";
 import { palette } from "../fixtures/ricerca";
+import {
+  throwawayConfigured,
+  throwawaySkipReason,
+} from "../fixtures/throwaway-user";
 
 // #330: a page left alone must stay quiet. In production /oggi sent endless
 // RSC requests to `calendario?settimana=…`. Each test opens a page, lets it
@@ -94,9 +99,12 @@ function listen(page: Page): { seen: Seen[]; stop: () => void } {
 async function expectQuiet(
   page: Page,
   label: string,
-  { reads = true }: { reads?: boolean } = {},
+  {
+    reads = true,
+    settleMs = SETTLE_MS,
+  }: { reads?: boolean; settleMs?: number } = {},
 ): Promise<void> {
-  await page.waitForTimeout(SETTLE_MS);
+  await page.waitForTimeout(settleMs);
   const { seen, stop } = listen(page);
   await page.waitForTimeout(WINDOW_MS);
   stop();
@@ -410,4 +418,98 @@ test("#1136 CA-7: chiusa la ricerca, il conto degli impegni apre il giorno", asy
   await expect(
     page.getByText("Riunione di classe").filter({ visible: true }).first(),
   ).toBeVisible({ timeout: 20_000 });
+});
+
+// #1250: with the pointer on the link of a member the segment of
+// `/membri/<id>` was asked for every 15 ms (seen while the test intercepted
+// the requests). No `page.route` here: the requests are only counted.
+
+/** Longer than the 6 s of the retries of Next. */
+const POINTER_SETTLE_MS = 8000;
+/** Most requests of the page of the member from the load (as in #1136). */
+const MAX_MEMBER_REQUESTS = 10;
+
+/** Marco on `/nest`, in a Nest where Laura is an adult with an account. */
+async function onNestWithLaura(
+  page: Page,
+  baseURL: string | undefined,
+  body: (laura: {
+    link: Locator;
+    id: string;
+    /** Every request from before the load of `/nest` */
+    fromLoad: Seen[];
+  }) => Promise<void>,
+): Promise<void> {
+  test.skip(!throwawayConfigured(), throwawaySkipReason);
+  const { nest, cleanup } = await buildNest("Casa D'Angelo", [
+    { name: "Marco", kind: "adult", color: "pomodoro", account: true },
+    { name: "Laura", kind: "adult", color: "glicine", account: true },
+  ]);
+  try {
+    await nest.signIn(page, baseURL, "Marco");
+    const { seen, stop } = listen(page);
+    await ready(page, "/nest");
+    const link = page.getByRole("link", { name: /Laura$/ });
+    await expect(link).toBeVisible();
+    await waitHydrated(link);
+    await body({ link, id: nest.members["Laura"]!, fromLoad: seen });
+    stop();
+  } finally {
+    await cleanup();
+  }
+}
+
+/** CA-2: at most 10 requests to the page of the member from the load. */
+function expectFewMemberRequests(fromLoad: Seen[], id: string): void {
+  const member = fromLoad.filter(({ url }) => url.includes(`/membri/${id}`));
+  console.log(
+    `[nest] ${member.length} richieste a /membri/<id> dal caricamento\n` +
+      member.map(({ kind, url }) => `${kind} ${url}`).join("\n"),
+  );
+  // Positive control: the link does prefetch, and the count sees it.
+  expect(member.length, "richieste contate").toBeGreaterThan(0);
+  expect(member.length, "richieste dal caricamento").toBeLessThanOrEqual(
+    MAX_MEMBER_REQUESTS,
+  );
+}
+
+test("#1250 CA-1, CA-2, CA-4: puntatore fermo sul link di un membro: nessuna richiesta di pagina, poi il clic la apre", async ({
+  page,
+  baseURL,
+}) => {
+  await onNestWithLaura(page, baseURL, async ({ link, id, fromLoad }) => {
+    await link.hover();
+    await expectQuiet(page, "nest, puntatore sul membro", {
+      reads: false,
+      settleMs: POINTER_SETTLE_MS,
+    });
+    // The pointer stayed on the link for the whole window.
+    expect(await link.evaluate((node) => node.matches(":hover"))).toBe(true);
+    expectFewMemberRequests(fromLoad, id);
+
+    await link.click();
+    await expect(page).toHaveURL(new RegExp(`/membri/${id}$`));
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Laura" }),
+    ).toBeVisible({ timeout: 20_000 });
+  });
+});
+
+test("#1250 CA-3: puntatore sul link di un membro e via per 5 volte: nessuna richiesta di pagina", async ({
+  page,
+  baseURL,
+}) => {
+  await onNestWithLaura(page, baseURL, async ({ link, id, fromLoad }) => {
+    for (let time = 0; time < 5; time += 1) {
+      await link.hover();
+      expect(await link.evaluate((node) => node.matches(":hover"))).toBe(true);
+      await page.mouse.move(0, 0);
+      expect(await link.evaluate((node) => node.matches(":hover"))).toBe(false);
+    }
+    await expectQuiet(page, "nest, puntatore tolto", {
+      reads: false,
+      settleMs: POINTER_SETTLE_MS,
+    });
+    expectFewMemberRequests(fromLoad, id);
+  });
 });
