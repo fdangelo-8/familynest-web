@@ -246,6 +246,7 @@ export async function loadAccount(
         title: accountTitle(row.provider, name),
         email: row.email,
         updated: updatedAgo(row.last_synced_at, now),
+        neverSynced: row.last_synced_at === null,
         reconnectText: reconnectText(row, name, now),
         calendars: sortCalendars(
           calendars.data.map((c) => ({
