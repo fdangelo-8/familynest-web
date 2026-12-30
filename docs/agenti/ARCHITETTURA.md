@@ -75,7 +75,7 @@ Etichette di stato (una sola alla volta, le cambia solo il coordinatore):
 
 `da-analizzare` → `in-specifica` → `da-sviluppare` → `in-sviluppo` → `in-revisione` → `in-test` → `pronta-per-francesco` → issue chiusa dal merge
 
-Etichette aggiuntive: `bloccata`, `fondamenta`, `richiesta-db`, `richiesta-condivisa`, `proposta-design`.
+Etichette aggiuntive: `bloccata`, `fondamenta`, `richiesta-db`, `richiesta-condivisa`, `proposta-design`, `allarme` (avviso aperto in automatico dal monitoraggio, §8; il coordinatore assegna la correzione e chiude la issue dopo la verifica).
 
 | Passaggio                  | Riceve                          | Consegna                                                        |
 | -------------------------- | ------------------------------- | --------------------------------------------------------------- |
@@ -160,6 +160,8 @@ Tutte in `.claude/skills/`. Le skill di progetto vincono su quelle esterne (es. 
 | Permessi             | `.claude/settings.json`                                                                                          | Comandi consentiti e negati                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | CI                   | `.github/workflows/ci.yml`, `db.yml`, `guard.yml`, `visual-baseline.yml`, `project-board.yml`, `test-mirato.yml` | Lint, tipi, build, test; database da zero e applicazione al merge; regole su branch, file e PR; screenshot di riferimento nello stesso container della CI; bacheca del project allineata alle etichette                                                                                                                                                                                                                                                                                                                           |
 | Protezione di `main` | GitHub (ruleset `protezione-main`)                                                                               | Configurata ma **non applicata** finché il repo privato resta sul piano GitHub gratuito. Quindi: il coordinatore etichetta `pronta-per-francesco` solo PR con tutti i controlli verdi, e Francesco fa merge solo se vede tutto verde                                                                                                                                                                                                                                                                                              |
+
+**Controllo dei lavori dell'account** (#660, approvato da Francesco il 30/12): il workflow `.github/workflows/account-jobs-health.yml` gira ogni ora al minuto 37, chiama la rotta protetta `POST /api/account-jobs-health` e, se la risposta non è 200, apre una issue con etichetta `allarme` (una sola alla volta). Procedura in `docs/infrastruttura/avvisi-lavori-account.md`.
 
 Modifiche a `.claude/` (configurazione), `.github/` e `CLAUDE.md` si fanno solo in una sessione di manutenzione avviata da Francesco su un branch `admin/*`; `guard.yml` rifiuta le PR che le contengono da altri branch.
 
