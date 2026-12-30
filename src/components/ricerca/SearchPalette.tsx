@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   useCallback,
@@ -11,16 +10,19 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { cx } from "@/components/ui/cx";
-import { Icon } from "@/components/ui/Icon/Icon";
+import { Icon, type IconName } from "@/components/ui/Icon/Icon";
 import { useAnimatedClose } from "@/components/ui/overlay";
-import { Skeleton, SkeletonGroup } from "@/components/ui/Skeleton/Skeleton";
-import type { SearchKind } from "@/lib/search-household";
-import { EXAMPLES, GROUP_TITLES } from "./model";
+import { t } from "@/lib/i18n";
+import type { AddTextHandoff } from "@/lib/add-text-handoff";
+import { it } from "./messages/it";
+import { GROUP_ORDER } from "./model";
 import {
   ClearRecentsButton,
+  LoadingRows,
   NoResults,
   SearchField,
   SearchProblem,
+  WindowNote,
 } from "./Parts";
 import { PaletteRow } from "./Rows";
 import {
@@ -28,121 +30,152 @@ import {
   type SearchController,
 } from "./useSearchController";
 
-const GROUP_ORDER: readonly SearchKind[] = [
-  "event",
-  "deadline",
-  "todo",
-  "shopping_item",
-];
-
-/** Recent searches and examples, before anything is typed. */
+/** Recent searches, before anything is typed. */
 function IdleContent({ ctrl }: { ctrl: SearchController }) {
   const recentsTitle = `${ctrl.uid}-recenti-titolo`;
-  const examplesTitle = `${ctrl.uid}-esempi-titolo`;
+  if (ctrl.recents.length === 0) return null;
   return (
-    <>
-      {ctrl.recents.length > 0 ? (
-        <section className="sezione" data-testid="ricerca-recenti">
-          <div className="sezione__testa">
-            <h2 className="sezione__titolo" id={recentsTitle}>
-              Recenti
-            </h2>
-            <span className="sezione__info">
-              <ClearRecentsButton ctrl={ctrl} />
-            </span>
-          </div>
-          <ul
-            className="scheda lista"
-            role="listbox"
-            id={`${ctrl.uid}-recenti`}
-            aria-labelledby={recentsTitle}
-          >
-            {ctrl.recents.map((recent, index) => {
-              const key = `recent-${index}`;
-              const selected = ctrl.activeKey === key;
-              return (
-                <li role="presentation" key={key}>
-                  <button
-                    type="button"
-                    role="option"
-                    aria-selected={selected}
-                    id={ctrl.itemId(key)}
-                    tabIndex={-1}
-                    className={cx(
-                      "riga-lista",
-                      "riga-lista--cliccabile",
-                      selected && "is-selezionata",
-                    )}
-                    onClick={() => ctrl.setTextNow(recent)}
-                    onMouseMove={() => {
-                      if (!selected) ctrl.select(key);
-                    }}
-                  >
-                    <span className="icona-riquadro">
-                      <Icon name="history" />
-                    </span>
-                    <span className="riga-lista__testo">
-                      <span className="riga-lista__titolo">{recent}</span>
-                    </span>
-                    {selected ? (
-                      <kbd className="kbd" aria-hidden="true">
-                        ↵
-                      </kbd>
-                    ) : (
-                      <Icon name="arrow-up-left" />
-                    )}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      ) : null}
-      <section className="sezione" data-testid="ricerca-esempi">
-        <div className="sezione__testa">
-          <h2 className="sezione__titolo" id={examplesTitle}>
-            Prova a cercare
-          </h2>
-        </div>
-        <div
-          className="gruppo-chip"
-          role="listbox"
-          aria-orientation="horizontal"
-          id={`${ctrl.uid}-esempi`}
-          aria-labelledby={examplesTitle}
-        >
-          {EXAMPLES.map((example, index) => {
-            const key = `example-${index}`;
-            const selected = ctrl.activeKey === key;
-            return (
+    <section className="palette__gruppo" data-testid="ricerca-recenti">
+      <div className="ricerca__testa-recenti">
+        <h2 className="palette__gruppo-titolo" id={recentsTitle}>
+          {it.recents.title}
+        </h2>
+        <ClearRecentsButton ctrl={ctrl} />
+      </div>
+      <ul
+        className="lista"
+        role="listbox"
+        id={`${ctrl.uid}-recenti`}
+        aria-labelledby={recentsTitle}
+      >
+        {ctrl.recents.map((recent, index) => {
+          const key = `recent-${index}`;
+          const selected = ctrl.activeKey === key;
+          return (
+            <li role="presentation" key={key}>
               <button
                 type="button"
                 role="option"
                 aria-selected={selected}
-                key={key}
                 id={ctrl.itemId(key)}
                 tabIndex={-1}
-                className={cx("chip", selected && "is-selezionata")}
-                onClick={() => ctrl.setTextNow(example)}
+                className={cx(
+                  "riga-lista",
+                  "riga-lista--cliccabile",
+                  selected && "is-selezionata",
+                )}
+                onClick={() => ctrl.setTextNow(recent)}
                 onMouseMove={() => {
                   if (!selected) ctrl.select(key);
                 }}
               >
-                {example}
+                <span className="icona-riquadro">
+                  <Icon name="history" />
+                </span>
+                <span className="riga-lista__testo">
+                  <span className="riga-lista__titolo">{recent}</span>
+                </span>
+                {selected ? (
+                  <kbd className="kbd" aria-hidden="true">
+                    ↵
+                  </kbd>
+                ) : (
+                  <Icon name="arrow-up-left" />
+                )}
               </button>
-            );
-          })}
-        </div>
-      </section>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+/** «Aggiungi …»: an option of the list, with or without results. */
+function AddOption({
+  ctrl,
+  optionKey,
+  type,
+  icon,
+  label,
+  testId,
+}: {
+  ctrl: SearchController;
+  optionKey: string;
+  type: AddTextHandoff["type"];
+  icon: IconName;
+  label: string;
+  testId: string;
+}) {
+  const selected = ctrl.activeKey === optionKey;
+  return (
+    <li role="presentation">
+      <button
+        type="button"
+        className={cx(
+          "riga-lista",
+          "riga-lista--cliccabile",
+          selected && "is-selezionata",
+        )}
+        role="option"
+        aria-selected={selected}
+        id={ctrl.itemId(optionKey)}
+        tabIndex={-1}
+        onClick={() => ctrl.goAdd(type)}
+        onMouseMove={() => {
+          if (!selected) ctrl.select(optionKey);
+        }}
+        data-testid={testId}
+      >
+        <span className="icona-riquadro">
+          <Icon name={icon} />
+        </span>
+        <span className="riga-lista__testo">
+          <span className="riga-lista__titolo">{label}</span>
+        </span>
+        {selected ? (
+          <kbd className="kbd" aria-hidden="true">
+            ↵
+          </kbd>
+        ) : null}
+      </button>
+    </li>
+  );
+}
+
+function AddOptions({ ctrl }: { ctrl: SearchController }) {
+  const text = ctrl.shownText;
+  return (
+    <>
+      <AddOption
+        ctrl={ctrl}
+        optionKey="add-todo"
+        type="da-fare"
+        icon="circle-plus"
+        label={t(it.empty.addTodo, { text })}
+        testId="ricerca-azione-da-fare"
+      />
+      <AddOption
+        ctrl={ctrl}
+        optionKey="add-event"
+        type="impegno"
+        icon="calendar"
+        label={t(it.empty.addEvent, { text })}
+        testId="ricerca-azione-impegno"
+      />
     </>
   );
 }
 
 /** Groups of results and the last one, «Azioni». */
-function ResultsContent({ ctrl }: { ctrl: SearchController }) {
-  const addSelected = ctrl.activeKey === "add";
+function ResultsList({ ctrl }: { ctrl: SearchController }) {
   return (
-    <>
+    <div
+      className="ricerca__elenco entra-dissolvenza"
+      role="listbox"
+      aria-label={it.results}
+      id={`${ctrl.uid}-risultati`}
+    >
       {GROUP_ORDER.map((kind) => {
         const rows = ctrl.groups[kind];
         if (rows.length === 0) return null;
@@ -156,7 +189,7 @@ function ResultsContent({ ctrl }: { ctrl: SearchController }) {
             data-testid={`ricerca-gruppo-${kind}`}
           >
             <p className="palette__gruppo-titolo" id={titleId}>
-              {GROUP_TITLES[kind]}
+              {it.groups[kind]}
             </p>
             <ul className="lista" role="presentation">
               {rows.map((row) => (
@@ -173,48 +206,13 @@ function ResultsContent({ ctrl }: { ctrl: SearchController }) {
         data-testid="ricerca-gruppo-azioni"
       >
         <p className="palette__gruppo-titolo" id={`${ctrl.uid}-gruppo-azioni`}>
-          Azioni
+          {it.groups.actions}
         </p>
         <ul className="lista" role="presentation">
-          <li role="presentation">
-            <Link
-              href="/aggiungi"
-              className={cx(
-                "riga-lista",
-                "riga-lista--cliccabile",
-                addSelected && "is-selezionata",
-              )}
-              role="option"
-              aria-selected={addSelected}
-              id={ctrl.itemId("add")}
-              tabIndex={-1}
-              onClick={ctrl.onAddClick}
-              onMouseMove={() => {
-                if (!addSelected) ctrl.select("add");
-              }}
-              data-testid="ricerca-azione-aggiungi"
-            >
-              <span className="icona-riquadro">
-                <Icon name="plus" />
-              </span>
-              <span className="riga-lista__testo">
-                <span className="riga-lista__titolo">
-                  Aggiungi «{ctrl.shownText}» come impegno
-                </span>
-                <span className="riga-lista__info">
-                  Si apre Aggiungi con il testo già scritto
-                </span>
-              </span>
-              {addSelected ? (
-                <kbd className="kbd" aria-hidden="true">
-                  ↵
-                </kbd>
-              ) : null}
-            </Link>
-          </li>
+          <AddOptions ctrl={ctrl} />
         </ul>
       </div>
-    </>
+    </div>
   );
 }
 
@@ -272,18 +270,16 @@ export function SearchPalette({ direct }: { direct: boolean }) {
 
   const { phase } = ctrl;
   const results = phase === "ready" && ctrl.counts.all > 0;
-  // Offline keeps recent searches and examples under the notice.
+  const nothing = phase === "ready" && !results;
+  // Offline keeps the recent searches under the notice.
   const idle = phase === "idle" || phase === "offline";
   const listIds = results
     ? `${ctrl.uid}-risultati`
-    : idle
-      ? [
-          ctrl.recents.length > 0 ? `${ctrl.uid}-recenti` : null,
-          `${ctrl.uid}-esempi`,
-        ]
-          .filter((id) => id !== null)
-          .join(" ")
-      : undefined;
+    : nothing
+      ? `${ctrl.uid}-azioni`
+      : idle && ctrl.recents.length > 0
+        ? `${ctrl.uid}-recenti`
+        : undefined;
 
   const onFieldKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
     if (event.nativeEvent.isComposing) return;
@@ -357,7 +353,7 @@ export function SearchPalette({ direct }: { direct: boolean }) {
         )}
         role="dialog"
         aria-modal="true"
-        aria-label="Cerca nel Nest"
+        aria-label={it.field}
         data-testid="ricerca-palette"
         onKeyDown={onDialogKeyDown}
         onMouseDown={onDialogMouseDown}
@@ -367,7 +363,7 @@ export function SearchPalette({ direct }: { direct: boolean }) {
           inputRef={inputRef}
           end={
             <kbd className="kbd" aria-hidden="true">
-              esc
+              {it.escKey}
             </kbd>
           }
           combobox={{
@@ -385,38 +381,41 @@ export function SearchPalette({ direct }: { direct: boolean }) {
         >
           {ctrl.announcement}
         </p>
-        <div
-          className="palette__risultati"
-          role={results ? "listbox" : undefined}
-          aria-label={results ? "Risultati" : undefined}
-          id={results ? `${ctrl.uid}-risultati` : undefined}
-        >
-          {phase === "loading" ? (
-            <SkeletonGroup aria-live="polite" data-testid="ricerca-caricamento">
-              <Skeleton shape="riga" />
-              <Skeleton shape="riga" />
-            </SkeletonGroup>
-          ) : null}
+        <div className="palette__risultati">
+          {phase === "loading" ? <LoadingRows compact /> : null}
           {phase === "error" || phase === "offline" ? (
             <SearchProblem ctrl={ctrl} offline={phase === "offline"} />
           ) : null}
           {idle ? <IdleContent ctrl={ctrl} /> : null}
-          {phase === "ready" && !results ? <NoResults ctrl={ctrl} /> : null}
-          {results ? <ResultsContent ctrl={ctrl} /> : null}
+          {nothing ? (
+            <>
+              <NoResults ctrl={ctrl} compact />
+              <ul
+                className="lista"
+                role="listbox"
+                aria-label={it.groups.actions}
+                id={`${ctrl.uid}-azioni`}
+              >
+                <AddOptions ctrl={ctrl} />
+              </ul>
+            </>
+          ) : null}
+          {results ? <ResultsList ctrl={ctrl} /> : null}
+          {phase === "idle" || results ? <WindowNote /> : null}
         </div>
         <div className="palette__piede">
           <span>
             <kbd className="kbd">↑</kbd>
             <kbd className="kbd">↓</kbd>
-            per scorrere
+            {it.foot.scroll}
           </span>
           <span>
             <kbd className="kbd">↵</kbd>
-            per aprire
+            {it.foot.open}
           </span>
           <span>
-            <kbd className="kbd">esc</kbd>
-            per chiudere
+            <kbd className="kbd">{it.escKey}</kbd>
+            {it.foot.close}
           </span>
         </div>
       </div>
