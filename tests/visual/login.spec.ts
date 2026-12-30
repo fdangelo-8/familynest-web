@@ -87,6 +87,9 @@ test.describe("accesso e pagine pubbliche", () => {
       name: "Conferma la tua mail",
     });
     await openSignUp(page);
+    // The countdown runs on the clock of the page: stopped before the submit,
+    // so what it reads does not depend on how long the sign-up takes (#1278).
+    await page.clock.pauseAt(new Date(START.getTime() + 60_000));
     // The page may not be hydrated yet: retry the submit until it goes through.
     await expect(async () => {
       await nameField(page).fill("Marco", { timeout: 2000 });
@@ -98,8 +101,14 @@ test.describe("accesso e pagine pubbliche", () => {
       await submitButton(page).click({ timeout: 2000, noWaitAfter: true });
       await expect(heading).toBeVisible({ timeout: 2000 });
     }).toPass({ timeout: 15_000 });
-    // Freeze the countdown: from here on the clock only moves when told to.
-    await page.clock.pauseAt(new Date(START.getTime() + 2000));
+    // The view takes the focus once its countdown is running: one second on.
+    await expect(heading).toBeFocused();
+    await page.clock.runFor(1000);
+    await expect(
+      page
+        .getByText("Puoi chiederla tra 39 secondi", { exact: true })
+        .filter({ visible: true }),
+    ).toBeVisible();
     await expect(
       page.locator("main").getByText(MAIL).filter({ visible: true }),
     ).toBeVisible();
