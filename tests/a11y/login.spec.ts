@@ -181,9 +181,28 @@ test.describe("/accesso", () => {
   });
 });
 
-for (const [route, h1] of [
-  ["/termini", "Termini d'uso"],
-  ["/privacy", "Informativa sulla privacy"],
+// The links of the approved texts (#147), in reading order.
+const PRIVACY_LINK = "Informativa sulla privacy";
+const GARANTE_LINK = "Garante per la protezione dei dati personali";
+for (const [route, h1, links] of [
+  [
+    "/termini",
+    "Termini d'uso",
+    [PRIVACY_LINK, PRIVACY_LINK, "account.apple.com", PRIVACY_LINK],
+  ],
+  [
+    "/privacy",
+    "Informativa sulla privacy",
+    [
+      "Termini d'uso",
+      "Chi è il titolare",
+      GARANTE_LINK,
+      "account.apple.com",
+      "Norme sui dati utente dei servizi API di Google",
+      GARANTE_LINK,
+      "account.apple.com",
+    ],
+  ],
 ] as const) {
   test.describe(route, () => {
     test("axe, un solo h1, ordine del focus", async ({ page }) => {
@@ -191,7 +210,36 @@ for (const [route, h1] of [
       await expectOneH1(page);
       await expect(page.locator("h1:visible")).toHaveText(h1);
       await expectNoBlocking(page);
-      expect(await tabOrder(page)).toEqual(["Torna all'accesso"]);
+      const expected = ["Torna all'accesso", ...links];
+      expect(await tabOrder(page, expected.length, true)).toEqual(expected);
+    });
+
+    test("tema scuro: axe e fuoco visibile (CA-19)", async ({ page }) => {
+      await page.emulateMedia({ colorScheme: "dark" });
+      await page.goto(route);
+      await expectOneH1(page);
+      await expectNoBlocking(page);
+      const expected = ["Torna all'accesso", ...links];
+      expect(await tabOrder(page, expected.length, true)).toEqual(expected);
+    });
+
+    test("testo al 200%: va a capo, niente scorrimento laterale", async ({
+      page,
+    }) => {
+      await page.goto(route);
+      await expectOneH1(page);
+      await page.addStyleTag({ content: "html { font-size: 200%; }" });
+      const overflow = await page.evaluate(() => ({
+        page:
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+        elements: [...document.querySelectorAll("main *")].filter(
+          (el) =>
+            el.getBoundingClientRect().right >
+            document.documentElement.clientWidth + 0.5,
+        ).length,
+      }));
+      expect(overflow).toEqual({ page: 0, elements: 0 });
     });
   });
 }
@@ -225,6 +273,8 @@ test.describe("aree di tocco su mobile", () => {
                 "p.legale, p.riga-legale, p.t-nota, p.intestazione__sotto",
               ),
           )
+          // Same for the links of the legal texts, also in their lists (#147).
+          .filter((el) => !el.matches("p .legale__link, li .legale__link"))
           // The round tick is 26 px with a 44 px touch area (measured with
           // elementFromPoint in pezzi-accesso-888.spec.ts).
           .filter((el) => !el.classList.contains("tondo-spunta"))
