@@ -334,15 +334,38 @@ test.describe("fuoco del campo", () => {
   }) => {
     await openSearch(page, baseURL, nest);
     const container = page.locator(".campo-ricerca");
-    await expect(field(page)).toBeFocused();
-    await expect
-      .poll(() => ringOf(container))
-      .toEqual({ outline: "none", inset: true, width: 2 });
+    // The colour of the line with the focus is the ink token, not any shade.
+    const ink = await page.evaluate(() => {
+      const probe = document.createElement("span");
+      probe.style.color = "var(--color-inchiostro)";
+      document.body.appendChild(probe);
+      const color = getComputedStyle(probe).color;
+      probe.remove();
+      return color;
+    });
+    const expectFocusSign = async () => {
+      await expect(field(page)).toBeFocused();
+      await expect
+        .poll(() => ringOf(container))
+        .toEqual({ outline: "none", inset: true, width: 2 });
+      await expect
+        .poll(() => container.evaluate((e) => getComputedStyle(e).boxShadow))
+        .toContain(ink);
+      // No ring on the input itself either: the line of the box is the sign.
+      await expect(field(page)).toHaveCSS("outline-style", "none");
+      await expect(field(page)).toHaveCSS("box-shadow", "none");
+    };
+    await expectFocusSign();
 
     await field(page).evaluate((input) => (input as HTMLElement).blur());
     await expect(field(page)).not.toBeFocused();
     await expect
       .poll(() => ringOf(container))
       .toEqual({ outline: "none", inset: true, width: 1 });
+
+    // The focus given by the keyboard shows the same sign.
+    await field(page).focus();
+    await page.keyboard.press("n");
+    await expectFocusSign();
   });
 });
