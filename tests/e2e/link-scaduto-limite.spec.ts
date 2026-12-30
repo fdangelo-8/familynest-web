@@ -11,6 +11,7 @@ import {
   encodeLinkAddress,
   type LinkAddressKind,
 } from "../../src/lib/auth/link-address-cookie";
+import { INVITE_COOKIE_NAME } from "../../src/lib/invitations";
 import {
   createPasswordUser,
   expectMailCount,
@@ -153,6 +154,7 @@ test("CA-4: oltre il limite la pagina dice «Richiesta mandata», senza errori",
   const origin = new URL(baseURL!).origin;
   const ip = newClientIp();
   const user = await createPasswordUser({ confirmed: false });
+  const control = await createPasswordUser({ confirmed: false });
   try {
     await exhaust(page.request, origin, ip);
     await remember(page.request, origin, "conferma", user.email);
@@ -173,9 +175,17 @@ test("CA-4: oltre il limite la pagina dice «Richiesta mandata», senza errori",
       "Richiesta mandata. Se l'indirizzo è giusto, il link nuovo arriva tra poco.",
     );
     await expect(main.getByRole("alert")).toHaveCount(0);
+    // Positive control: the same request from a client under the limit, made
+    // after the click, does deliver. Once its mail is in the box, the mail of
+    // the click would be there too if the limit had not stopped it.
+    await remember(page.request, origin, "conferma", control.email);
+    const free = await ask(page.request, origin, newClientIp(), "conferma");
+    expect(free.status()).toBe(200);
+    await waitForMails(control.email);
     await expectMailCount(user.email, 0);
   } finally {
     await user.remove();
+    await control.remove();
   }
 });
 
@@ -233,10 +243,12 @@ async function callRoute(
   answer: () => Answer,
   headers: Record<string, string>,
   onVercel = false,
+  tipo = "password",
 ) {
   const load = createRequire(__filename);
   const asked: unknown[] = [];
   const mails: string[] = [];
+  const invites: string[] = [];
   const stubs: Array<[string, object]> = [
     ["server-only", {}],
     [
@@ -254,6 +266,10 @@ async function callRoute(
       "../../src/lib/supabase/server",
       {
         createClient: async () => ({
+          rpc: async (name: string) => {
+            invites.push(name);
+            return { error: null };
+          },
           auth: {
             resetPasswordForEmail: async () => {
               mails.push("password");
@@ -303,13 +319,13 @@ async function callRoute(
         method: "POST",
         headers: {
           origin: "http://localhost:3000",
-          cookie: `${LINK_ADDRESS_COOKIE_NAME}=${cookie}`,
+          cookie: `${LINK_ADDRESS_COOKIE_NAME}=${cookie}; ${INVITE_COOKIE_NAME}=${"a".repeat(64)}`,
           ...headers,
         },
-        body: JSON.stringify({ tipo: "password" }),
+        body: JSON.stringify({ tipo }),
       }),
     );
-    return { response, asked, mails };
+    return { response, asked, mails, invites };
   } finally {
     if (vercel === undefined) delete process.env.VERCEL;
     else process.env.VERCEL = vercel;
@@ -388,5 +404,45 @@ for (const [title, onVercel, headers, expected] of sources) {
     expect(asked).toEqual([
       ["consume_link_request_slot", { p_client_ip: expected }],
     ]);
+  });
+}
+
+test("CA-7: la richiesta dell'invito non consuma il limite", async () => {
+  const { response, asked, mails, invites } = await callRoute(
+    () => ({ data: false, error: null }),
+    { "x-forwarded-for": "203.0.113.7" },
+    false,
+    "invito",
+  );
+  expect(response.status).toBe(200);
+  expect(asked).toEqual([]);
+  expect(invites).toEqual(["request_invitation_link"]);
+  expect(mails).toEqual([]);
+});
+
+// The answer does not depend on the client: nothing of the IP, nor anything
+// computed from it, can be in it.
+for (const [title, allowed] of [
+  ["ammessa", true],
+  ["oltre il limite", false],
+] as const) {
+  test(`CA-9: se la richiesta è ${title}, la risposta non porta l'IP`, async () => {
+    const seen = [];
+    for (const ip of ["203.0.113.7", "198.51.100.20"]) {
+      const { response, mails } = await callRoute(
+        () => ({ data: allowed, error: null }),
+        { "x-forwarded-for": ip },
+      );
+      expect(mails).toEqual(allowed ? ["password"] : []);
+      const answer = {
+        status: response.status,
+        headers: [...response.headers],
+        body: await response.text(),
+      };
+      expect(JSON.stringify(answer)).not.toContain(ip);
+      seen.push(answer);
+    }
+    expect(seen[0]!.status).toBe(200);
+    expect(seen[0]).toEqual(seen[1]);
   });
 }
