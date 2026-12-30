@@ -7,6 +7,7 @@ import {
 } from "@/components/ui/AppFrame/BarAction";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog/ConfirmDialog";
 import { PageError } from "@/components/ui/PageError/PageError";
+import { ToastProvider, useToast } from "@/components/ui/Toast/ToastProvider";
 
 // Browser harness for the shared components of #165 (ConfirmDialog with async
 // actions, BarAction, PageError with `action`). No page uses them yet, so the
@@ -27,7 +28,7 @@ export type HarnessControl = {
   reject: () => void;
 };
 
-export type Scenario = "dialogo" | "barra" | "errore-pagina";
+export type Scenario = "dialogo" | "barra" | "errore-pagina" | "toast";
 
 declare global {
   interface Window {
@@ -148,6 +149,37 @@ function ErrorScenario() {
   );
 }
 
+/** Toasts whose `onClose` writes «chiuso <name>» in `__ctl.calls` (#1209). */
+function ToastButtons() {
+  const { showToast } = useToast();
+  const toasts: [string, number | undefined][] = [
+    ["primo", undefined],
+    ["secondo", undefined],
+    ["di 3 secondi", 3000],
+    ["di 10 secondi", 10_000],
+  ];
+  return (
+    <div>
+      {toasts.map(([name, duration]) => (
+        <button
+          key={name}
+          type="button"
+          data-testid={`toast-${name}`}
+          onClick={() =>
+            showToast({
+              text: `Messaggio ${name}`,
+              duration,
+              onClose: () => ctl.calls.push(`chiuso ${name}`),
+            })
+          }
+        >
+          {name}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 window.__mount = (scenario) => {
   document.getElementById("harness-root")?.remove();
   const host = document.createElement("div");
@@ -158,6 +190,10 @@ window.__mount = (scenario) => {
       <DialogScenario />
     ) : scenario === "barra" ? (
       <BarScenario />
+    ) : scenario === "toast" ? (
+      <ToastProvider>
+        <ToastButtons />
+      </ToastProvider>
     ) : (
       <ErrorScenario />
     );
