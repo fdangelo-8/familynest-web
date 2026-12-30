@@ -39,6 +39,7 @@ async function shoot(page: Page, name: string, rows: number) {
   await ready(page, rows);
   await expect(page).toHaveScreenshot(`${name}.png`);
   await expect(list(page)).toHaveScreenshot(`${name}-righe.png`, {
+    // tolleranza: #1113 più stretta di quella comune, le righe sono piccole
     maxDiffPixels: 10,
   });
 }
@@ -122,6 +123,7 @@ for (const scheme of ["light", "dark"] as const) {
     await expect(list(page)).toHaveText(LATE_ICLOUD);
     await ready(page, 1);
     await expect(list(page)).toHaveScreenshot(`icloud${suffix}-riga.png`, {
+      // tolleranza: #1113 più stretta di quella comune, l'icona è di pochi pixel
       maxDiffPixels: 10,
     });
   });
@@ -186,6 +188,7 @@ for (const scheme of ["light", "dark"] as const) {
         width: box.width + 16,
         height: box.height + 16,
       },
+      // tolleranza: #1113 più stretta di quella comune, l'anello è sottile
       maxDiffPixels: 10,
     });
   });
