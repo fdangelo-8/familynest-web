@@ -633,6 +633,10 @@ test.describe("[CI-utenti] ritorno e sessione", () => {
         await enter(page, marco.email, bad);
         await expect(page).toHaveURL(/\/oggi$/);
         expect(new URL(page.url()).origin).toBe(new URL(baseURL!).origin);
+        // Leave the app before taking the session away: /oggi, still open,
+        // would notice it and go to /accesso on its own, cutting the next
+        // `goto` short (net::ERR_ABORTED, #1278).
+        await page.goto("about:blank");
         await page.context().clearCookies();
       }
     } finally {

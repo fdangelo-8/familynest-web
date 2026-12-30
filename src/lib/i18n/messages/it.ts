@@ -180,7 +180,7 @@ export const it = {
     adminApproval:
       "Il tuo account di lavoro non permette di collegare app esterne a {name}. Chiedi a chi gestisce gli account in ufficio di approvare {app}, oppure collega un altro calendario.",
     notConfigured:
-      "Per ora non è possibile collegare Google o Outlook: il servizio non è ancora attivo su {app}. Intanto puoi aggiungere gli impegni a mano.",
+      "Per ora non è possibile collegare Google, Outlook o iCloud: il servizio non è ancora attivo su {app}. Intanto puoi aggiungere gli impegni a mano.",
     outlookUnlinked:
       "{app} non può più usare il tuo account <b>Outlook</b>. Se vuoi, togli il permesso anche dalla pagina Microsoft delle app con accesso al tuo account.",
     // iCloud (#36): used by the page when it shows the third service. `intro`
@@ -201,6 +201,8 @@ export const it = {
       beforeReadText: "Dei calendari che scegli tu, dopo",
       beforeNotReadTitle: "Non salviamo invitati, note e allegati",
       beforeNotReadText: "E non scriviamo niente su iCloud",
+      // Account page of an iCloud account, in place of «Non leggiamo».
+      notReadLabel: "Non salviamo",
       beforePasswordTitle: "Usiamo la password solo per il calendario",
       beforePasswordText:
         "Vale anche per mail e contatti di iCloud, ma non li apriamo. La conserviamo cifrata e non la mostriamo più.",
@@ -335,7 +337,7 @@ export const it = {
       noPermission:
         "{name} ci ha dato l'accesso all'account ma non al calendario. Riprova e lascia la spunta su «Calendario».",
       notConfigured:
-        "Per ora non è possibile collegare Google o Outlook. Premi «Continua senza calendario»: potrai collegarlo più avanti da Calendari collegati.",
+        "Per ora non è possibile collegare Google, Outlook o iCloud. Premi «Continua senza calendario»: potrai collegarlo più avanti da Calendari collegati.",
       offline:
         "Sei offline: per collegare un calendario serve la connessione. Puoi saltare questo passo e farlo dopo.",
       without: "Continua senza calendario",

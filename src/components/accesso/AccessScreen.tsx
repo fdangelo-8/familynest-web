@@ -25,7 +25,12 @@ import {
   type AccessError,
   type Provider,
 } from "@/lib/auth/oauth";
-import { ACCESS_ENTRANCE_KEY } from "@/lib/access-entrance-key";
+import {
+  endAccessEntrance,
+  isAccessEntranceRunning,
+  startAccessEntrance,
+  subscribeAccessEntrance,
+} from "@/lib/access-entrance";
 import { ACCESS_MAIL_KEY, markSharedDevice } from "@/lib/device-data";
 import { t as format } from "@/lib/i18n";
 import { it } from "@/lib/i18n/messages/it";
@@ -162,35 +167,49 @@ export function AccessScreen({
   const [fromServer, setFromServer] = useState(initialError !== null);
   const [loadingProvider, setLoadingProvider] = useState<Provider | null>(null);
   const [showDeleted, setShowDeleted] = useState(accountDeleted);
-  // First time on this phone: the entrance.
-  const [entrance, setEntrance] = useState(false);
+  // First time on this phone: the entrance. On a page loaded from the server
+  // the script of the first frame has already started it.
+  const entrance = useSyncExternalStore(
+    subscribeAccessEntrance,
+    isAccessEntranceRunning,
+    () => false,
+  );
+  const [arrivedWithNotice] = useState(
+    () => initialError !== null || accountDeleted,
+  );
+  // A page that opens with a notice has its head already folded: nothing
+  // moves until the head has opened again (#1254, CA-10).
+  const [foldedOnLoad, setFoldedOnLoad] = useState(arrivedWithNotice);
+  const hasNotice = providerError !== null || notice !== null || showDeleted;
+
+  // The head opens with no notice and no field in use.
+  useEffect(() => {
+    if (hasNotice) return;
+    const frame = requestAnimationFrame(() => {
+      if (!(document.activeElement instanceof HTMLInputElement)) {
+        setFoldedOnLoad(false);
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [hasNotice]);
 
   const busy = useRef(false);
   const arrivedWithError = useRef(initialError !== null);
+  const onScreen = useRef(false);
 
+  // Reached with a change of page: the entrance starts before the first paint.
+  // Leaving the page ends it, so that it is not there on the way back.
   useLayoutEffect(() => {
-    if (isComputerShape()) return;
-    try {
-      if (window.localStorage.getItem(ACCESS_ENTRANCE_KEY)) return;
-      window.localStorage.setItem(ACCESS_ENTRANCE_KEY, "1");
-    } catch {
-      return;
-    }
-    // Only the browser knows it, before the first paint of this visit.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setEntrance(true);
-  }, []);
-
-  // A touch, a key or a field with the focus jumps to the end of the entrance.
-  useEffect(() => {
-    if (!entrance) return;
-    const skip = () => setEntrance(false);
-    const events = ["pointerdown", "keydown", "focusin"] as const;
-    for (const name of events) window.addEventListener(name, skip, true);
+    onScreen.current = true;
+    startAccessEntrance(arrivedWithNotice);
     return () => {
-      for (const name of events) window.removeEventListener(name, skip, true);
+      onScreen.current = false;
+      // Not when React only runs the effect again on the same page.
+      queueMicrotask(() => {
+        if (!onScreen.current) endAccessEntrance();
+      });
     };
-  }, [entrance]);
+  }, [arrivedWithNotice]);
 
   // On the computer the mail field starts with the focus, never when the page
   // opens with the error of a provider: that one has it.
@@ -380,8 +399,18 @@ export function AccessScreen({
           // Without scripts nothing can hold the focus during a tap: the head
           // never folds, or the button would move away from the finger.
           data-attesa={ready ? undefined : ""}
+          data-raccolta-ferma={foldedOnLoad ? "" : undefined}
           noValidate
           onSubmit={handleSubmit}
+          // The last field loses the focus: the head opens.
+          onBlur={(event) => {
+            if (
+              !hasNotice &&
+              !(event.relatedTarget instanceof HTMLInputElement)
+            ) {
+              setFoldedOnLoad(false);
+            }
+          }}
           // A field in use keeps the focus while a control is pressed: on the
           // phone the head would open again and move the sheet under the finger,
           // and the tap would be lost.
