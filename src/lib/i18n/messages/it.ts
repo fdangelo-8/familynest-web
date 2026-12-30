@@ -195,7 +195,7 @@ export const it = {
       beforeLabel: "Prima di collegare, che cosa succede",
       beforeReadTitle: "Leggiamo titolo, orario e luogo",
       beforeReadText: "Dei calendari che scegli tu, dopo",
-      beforeNotReadTitle: "Non leggiamo invitati, note e allegati",
+      beforeNotReadTitle: "Non salviamo invitati, note e allegati",
       beforeNotReadText: "E non scriviamo niente su iCloud",
       beforePasswordTitle: "Usiamo la password solo per il calendario",
       beforePasswordText:

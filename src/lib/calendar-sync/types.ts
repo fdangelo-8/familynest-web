@@ -158,8 +158,9 @@ export interface PasswordCalendarProvider extends ProviderBase {
    * `credential` is what the caller encrypts and stores.
    *
    * Throws `ProviderTemporaryError` only when Apple did not answer (network,
-   * time out, 5xx, 429, unreadable answer: the attempt does not count) and
-   * `ProviderAuthError` for a refusal (401, 403: it counts).
+   * time out, 5xx, 429: the attempt does not count) and `ProviderAuthError`
+   * for a refusal, that is 401, 403 and every other unexpected answer: it
+   * counts.
    */
   verifyCredentials(
     email: string,

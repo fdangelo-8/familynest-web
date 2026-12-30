@@ -150,12 +150,36 @@ test.describe("iCloud: collegamento (#36 CA-18)", () => {
     ["500", { status: 500 }, ProviderTemporaryError],
     ["503", { status: 503 }, ProviderTemporaryError],
     ["rete", "network", ProviderTemporaryError],
-    ["risposta illeggibile", { body: "<html>" }, ProviderTemporaryError],
-    ["DOCTYPE", { body: "<!DOCTYPE x><multistatus/>" }, ProviderTemporaryError],
+    ["200, conta come rifiuto", { status: 200 }, ProviderAuthError],
     [
-      "rimando fuori da iCloud",
+      "risposta illeggibile, conta come rifiuto",
+      { body: "<html>" },
+      ProviderAuthError,
+    ],
+    [
+      "DOCTYPE, conta come rifiuto",
+      { body: "<!DOCTYPE x><multistatus/>" },
+      ProviderAuthError,
+    ],
+    [
+      "senza current-user-principal, conta come rifiuto",
+      { body: '<multistatus xmlns="DAV:"/>' },
+      ProviderAuthError,
+    ],
+    [
+      "id troppo lungo, conta come rifiuto",
+      {
+        body: recorded("principal.xml").replaceAll(
+          "100200300",
+          "1".repeat(300),
+        ),
+      },
+      ProviderAuthError,
+    ],
+    [
+      "rimando fuori da iCloud, conta come rifiuto",
       { status: 302, location: "https://example.test/" },
-      ProviderTemporaryError,
+      ProviderAuthError,
     ],
   ];
 
@@ -192,6 +216,28 @@ test.describe("iCloud: collegamento (#36 CA-18)", () => {
       expect(calls).toHaveLength(1);
     });
   }
+
+  test("troppi rimandi: conta come rifiuto", async () => {
+    const hop = { status: 302, location: "https://p01-caldav.icloud.com/" };
+    const { options } = fake(hop, hop, hop, hop);
+    await expect(
+      createICloudProvider(options).verifyCredentials(EMAIL, PASSWORD, USER),
+    ).rejects.toBeInstanceOf(ProviderAuthError);
+  });
+
+  test("mail o password non valide: nessuna richiesta ad Apple", async () => {
+    const { options, calls } = fake();
+    const provider = createICloudProvider(options);
+    for (const [email, password] of [
+      [`${EMAIL}\nx`, PASSWORD],
+      [EMAIL, `${PASSWORD}\nx`],
+    ] as const) {
+      await expect(
+        provider.verifyCredentials(email, password, USER),
+      ).rejects.toBeInstanceOf(ProviderAuthError);
+    }
+    expect(calls).toHaveLength(0);
+  });
 
   test("tempo scaduto: Apple non ha risposto", async () => {
     const options: ICloudOptions = {
@@ -344,6 +390,15 @@ test.describe("iCloud: lettura (#36 CA-21, CA-22)", () => {
     await expect(
       createICloudProvider(options).openSession(credential),
     ).rejects.toBeInstanceOf(ProviderAuthError);
+  });
+
+  test("una risposta illeggibile durante la lettura è temporanea", async () => {
+    for (const reply of [{ status: 200 }, { body: "<html>" }]) {
+      const { options } = fake(reply);
+      await expect(
+        createICloudProvider(options).openSession(credential),
+      ).rejects.toBeInstanceOf(ProviderTemporaryError);
+    }
   });
 
   test("un 404 durante la lettura non chiede di ricollegare", async () => {

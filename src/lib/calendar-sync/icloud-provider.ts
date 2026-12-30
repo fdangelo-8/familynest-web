@@ -1,4 +1,5 @@
 import { toDayKey } from "../datetime";
+import { isAppleEmail, normalizeAppPassword } from "./app-password";
 import { parseCalendarResource } from "./icloud-ics";
 import { childOf, childrenOf, parseXml, type XmlNode } from "./icloud-xml";
 import { REQUEST_TIMEOUT_MS, buildCursor, readCursor } from "./http";
@@ -49,8 +50,9 @@ type Request = {
    */
   syncToken?: boolean;
   /**
-   * While linking: any other answer than network, time out, 5xx and 429 is a
-   * refusal, so that it counts for the limit of the attempts (#36 §3).
+   * While linking: any unexpected answer other than network, time out, 5xx and
+   * 429 is a refusal, so that it counts for the limit of the attempts (#1228).
+   * While synchronising the same answers are temporary.
    */
   linking?: boolean;
 };
@@ -69,7 +71,13 @@ function allowedUrl(value: string, base: string): string | null {
   return url.toString();
 }
 
-async function readLimited(response: Response): Promise<string> {
+/** An answer that was not expected: what it means depends on the caller. */
+function unexpected(linking: boolean | undefined): Error {
+  return linking ? new ProviderAuthError() : new ProviderTemporaryError();
+}
+
+/** The body of the answer, or null when it is too big. */
+async function readLimited(response: Response): Promise<string | null> {
   const reader = response.body?.getReader();
   if (!reader) return "";
   const decoder = new TextDecoder();
@@ -81,7 +89,7 @@ async function readLimited(response: Response): Promise<string> {
     size += value.byteLength;
     if (size > MAX_ANSWER_BYTES) {
       await reader.cancel();
-      throw new ProviderTemporaryError();
+      return null;
     }
     parts.push(decoder.decode(value, { stream: true }));
   }
@@ -95,13 +103,12 @@ async function send(
   request: Request,
 ): Promise<Answer> {
   const signal = AbortSignal.timeout(options.timeoutMs ?? REQUEST_TIMEOUT_MS);
-  const refused = () =>
-    request.linking ? new ProviderAuthError() : new ProviderTemporaryError();
+  const refused = () => unexpected(request.linking);
   let url = request.url;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
     let status: number;
     let location: string | null;
-    let text: string;
+    let text: string | null;
     try {
       const response = await options.fetch(url, {
         method: request.method,
@@ -119,14 +126,19 @@ async function send(
       location = response.headers.get("location");
       text = await readLimited(response);
     } catch {
-      // Network, time out or an answer too big. The cause is dropped on
-      // purpose: it could carry the address or a header.
+      // Network or time out. The cause is dropped on purpose: it could carry
+      // the address or a header.
       throw new ProviderTemporaryError();
     }
 
+    if (text === null) {
+      throw status === 429 || status >= 500
+        ? new ProviderTemporaryError()
+        : refused();
+    }
     if ([301, 302, 307, 308].includes(status)) {
       const next = location ? allowedUrl(location, url) : null;
-      if (!next) throw new ProviderTemporaryError();
+      if (!next) throw refused();
       url = next;
       continue;
     }
@@ -139,16 +151,12 @@ async function send(
     }
     if (status === 401 || status === 403) throw new ProviderAuthError();
     if (status === 429 || status >= 500) throw new ProviderTemporaryError();
-    if (status !== 207) {
-      // A 200 that is not a CalDAV answer is unreadable, not a refusal.
-      if (status >= 200 && status < 300) throw new ProviderTemporaryError();
-      throw refused();
-    }
+    if (status !== 207) throw refused();
     const root = parseXml(text);
-    if (root?.name !== "multistatus") throw new ProviderTemporaryError();
+    if (root?.name !== "multistatus") throw refused();
     return { url, expired: false, responses: root.children };
   }
-  throw new ProviderTemporaryError();
+  throw refused();
 }
 
 // ---------------------------------------------------------------------------
@@ -211,7 +219,7 @@ async function findPrincipal(
     const url = href ? allowedUrl(href, answer.url) : null;
     if (url) return url;
   }
-  throw new ProviderTemporaryError();
+  throw unexpected(linking);
 }
 
 /** The `response` elements of a `multistatus`. */
@@ -301,7 +309,7 @@ async function listCalendars(
   }
   const primary =
     found.find((c) => c.id === defaultPath) ??
-    [...found].sort((a, b) => a.name.localeCompare(b.name))[0];
+    [...found].sort((a, b) => a.name.localeCompare(b.name, "it"))[0];
   if (primary) primary.isPrimary = true;
   return found;
 }
@@ -428,7 +436,11 @@ export function createICloudProvider(
     // copy is deleted.
     canRevoke: false,
 
-    async verifyCredentials(email, appPassword) {
+    async verifyCredentials(rawEmail, rawPassword) {
+      // Cleaned again here: the credential is two lines, whoever calls.
+      const email = isAppleEmail(rawEmail);
+      const appPassword = normalizeAppPassword(rawPassword);
+      if (!email || !appPassword) throw new ProviderAuthError();
       const principal = await findPrincipal(
         options,
         basic(email, appPassword),
@@ -436,7 +448,7 @@ export function createICloudProvider(
       );
       // The path of the principal does not change when the mail does.
       const id = pathOf(principal);
-      if (id.length > 255) throw new ProviderTemporaryError();
+      if (id.length > 255) throw new ProviderAuthError();
       return {
         account: { id, email },
         credential: joinCredential(email, appPassword),
