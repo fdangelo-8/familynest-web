@@ -221,8 +221,6 @@ select ok(
   and not has_function_privilege('authenticated', 'public.sync_external_calendar_events(uuid, jsonb, boolean, text, timestamptz)', 'execute')
   and not has_function_privilege('authenticated', 'public.record_calendar_sync_result(uuid, public.calendar_sync_outcome, timestamptz)', 'execute')
   and not has_function_privilege('authenticated', 'public.mark_external_calendar_failing(uuid, timestamptz)', 'execute')
-  and not has_function_privilege('authenticated', 'public.complete_calendar_outbox_item(uuid, text, text, uuid)', 'execute')
-  and not has_function_privilege('authenticated', 'public.fail_calendar_outbox_item(uuid, timestamptz, uuid)', 'execute')
   and not has_function_privilege('anon', 'public.save_calendar_account(uuid, public.calendar_provider, text, text, text, boolean)', 'execute')
   and not has_function_privilege('anon', 'public.sync_external_calendar_events(uuid, jsonb, boolean, text, timestamptz)', 'execute'),
   'the functions of the synchronisation service are not executable by the app nor by anon'
@@ -231,8 +229,7 @@ select ok(
   has_function_privilege('service_role', 'public.save_calendar_account(uuid, public.calendar_provider, text, text, text, boolean)', 'execute')
   and has_function_privilege('service_role', 'public.save_external_calendars(uuid, jsonb)', 'execute')
   and has_function_privilege('service_role', 'public.sync_external_calendar_events(uuid, jsonb, boolean, text, timestamptz)', 'execute')
-  and has_function_privilege('service_role', 'public.record_calendar_sync_result(uuid, public.calendar_sync_outcome, timestamptz)', 'execute')
-  and has_function_privilege('service_role', 'public.complete_calendar_outbox_item(uuid, text, text, uuid)', 'execute'),
+  and has_function_privilege('service_role', 'public.record_calendar_sync_result(uuid, public.calendar_sync_outcome, timestamptz)', 'execute'),
   'the synchronisation service executes them'
 );
 select ok(
@@ -1340,20 +1337,25 @@ select lives_ok(
   'Marco creates an event'
 );
 -- #1112: the app can no longer send an event «Anche su». The owner prepares the sent copy
--- and the pending change, so that the deletion is still proved with them.
+-- and the pending change, so that the deletion is still proved with them (#1149: the
+-- functions of the synchronisation service on the outbox are gone, the owner writes the
+-- link of the copy and the pending «update» directly).
 reset role;
 select lives_ok(
-  $$ insert into public.calendar_outbox (household_id, calendar_id, action, event_id)
-     select e.household_id, c.id, 'create', e.id
+  $$ insert into public.event_external_links (household_id, event_id, calendar_id, origin, provider_event_id)
+     select e.household_id, e.id, c.id, 'sent', 'g-spesa'
      from public.events e
      join public.external_calendars c on c.account_id = current_setting('test.marco_account')::uuid
      where e.title = 'Spesa grande' $$,
-  'the owner queues its «create» (the app cannot since #1112)'
+  'the owner links the event to its copy at the provider (the app cannot since #1112)'
 );
-select is(
-  public.complete_calendar_outbox_item((select o.id from public.calendar_outbox o), 'g-spesa', null),
-  true,
-  'created at the provider'
+select lives_ok(
+  $$ insert into public.calendar_outbox (household_id, calendar_id, action, event_id, provider_event_id)
+     select l.household_id, l.calendar_id, 'update', l.event_id, l.provider_event_id
+     from public.event_external_links l
+     join public.events e on e.id = l.event_id
+     where e.title = 'Spesa grande' and l.origin = 'sent' $$,
+  'and queues a pending «update» of the copy'
 );
 update public.events set title = 'Spesa grandissima' where title = 'Spesa grande';
 set local role authenticated;
