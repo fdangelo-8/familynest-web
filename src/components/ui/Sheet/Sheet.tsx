@@ -25,7 +25,7 @@ import {
   useIsDesktop,
   useScrollNeedsFocus,
 } from "../overlay";
-import { useToast } from "../Toast/ToastProvider";
+import { useHideToastWithoutAction } from "../Toast/ToastProvider";
 
 /** The written action on the right of the head («Salva»). */
 export type SheetAction = {
@@ -150,7 +150,7 @@ function SheetContent({
   // On the phone a toast already on screen would cover the foot of the sheet
   // (#1267). Once, on opening: a toast born later stays. A layout effect, so
   // that it runs before the toasts shown by the effects of the same commit.
-  const { hideToastWithoutAction } = useToast();
+  const hideToastWithoutAction = useHideToastWithoutAction();
   useLayoutEffect(() => {
     if (window.matchMedia(PHONE_QUERY).matches) hideToastWithoutAction();
   }, [hideToastWithoutAction]);

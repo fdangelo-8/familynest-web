@@ -79,10 +79,7 @@ type ToastApi = {
   showToast: (options: ToastOptions) => void;
   /** Hides the visible toast, if any */
   hideToast: () => void;
-  /**
-   * Hides the visible toast only if it has no button: a sheet that opens on
-   * the phone would be covered by it (#1267). «Annulla» and the actions stay.
-   */
+  /** Hides the visible toast only if it has no button (#1267) */
   hideToastWithoutAction: () => void;
 };
 
@@ -92,6 +89,17 @@ export function useToast(): ToastApi {
   const api = useContext(ToastContext);
   if (!api) throw new Error("useToast must be used inside <ToastProvider>");
   return api;
+}
+
+const noToast = () => {};
+
+/**
+ * For the shared layers (`Sheet`): closes the toast that would cover them, the
+ * one without a button; «Annulla» and the actions stay (#1267). It does
+ * nothing where there is no provider, as there is no toast there.
+ */
+export function useHideToastWithoutAction(): () => void {
+  return useContext(ToastContext)?.hideToastWithoutAction ?? noToast;
 }
 
 const CONTROLS =
