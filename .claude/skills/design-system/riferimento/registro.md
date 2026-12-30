@@ -257,3 +257,7 @@ Costruiti il 20/12/2026 su `shared/liste-desideri-865` (`docs/specifiche/548-lis
 ## Messaggi in basso più lunghi (#1209)
 
 29/12/2026, `shared/toast-lunghi-1209`. Con l'interruttore di Impostazioni › Aspetto acceso ogni `Toast` dura 60 s (preferenza del dispositivo, `src/lib/toast-length.ts`). Il disegno non cambia; nessuna classe e nessun token nuovi.
+
+## iCloud nei Calendari collegati (#36)
+
+29/12/2026, `docs/design-icloud-36`, dopo F2 = A. Specifica `docs/specifiche/36-icloud-grafica.md`. In `componenti.md` la voce nuova «iCloud nei Calendari collegati (#36)»: `List ordered` (N1), `PasswordField autoComplete="off"` (N2), icona `icloud` (N3), forma del foglio «Collega iCloud» e della variante «Ricollega iCloud». Nessuna classe e nessun token nuovi.

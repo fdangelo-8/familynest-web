@@ -1,0 +1,41 @@
+{{ if eq .SendingTo .NewEmail }}
+<h2>Conferma il nuovo indirizzo</h2>
+<p>
+  Hai chiesto di usare questo indirizzo per entrare in FamilyNest, al posto di
+  {{ .Email }}.
+</p>
+<p>
+  <a
+    href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email_change"
+    >Conferma il nuovo indirizzo</a
+  >
+</p>
+<p>
+  Il link vale un'ora e si usa una volta sola. Abbiamo mandato un link anche
+  all'indirizzo di prima: la mail cambia quando li apri tutti e due. Fino ad
+  allora, per entrare vale l'indirizzo di prima.
+</p>
+<p>Non hai chiesto tu il cambio? Ignora questa mail: non cambia niente.</p>
+{{ else }}
+<h2>La mail del tuo account sta per cambiare</h2>
+<p>
+  È stato chiesto di usare un nuovo indirizzo per entrare in FamilyNest, al
+  posto di questo.
+</p>
+<p>
+  <a
+    href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email_change"
+    >Conferma il cambio</a
+  >
+</p>
+<p>
+  Il link vale un'ora e si usa una volta sola. Abbiamo mandato un link anche al
+  nuovo indirizzo: la mail cambia quando li apri tutti e due. Fino ad allora,
+  per entrare vale questo indirizzo.
+</p>
+<p>
+  Non hai chiesto tu il cambio? Ignora questa mail: senza la tua conferma la
+  mail non cambia. Per sicurezza, entra in FamilyNest, cambia la password, se ne
+  hai una, ed esci da tutti gli altri apparecchi.
+</p>
+{{ end }}
