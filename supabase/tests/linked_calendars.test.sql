@@ -16,11 +16,38 @@
 -- Seed: Paolo has the fake Google account e1…01 with «Personale» e2…01 (main, switched on,
 -- «Occupato», «Solo in entrata») and «Festività in Italia» e2…02 (read only, switched off).
 -- No imported event.
--- The instant of the synchronisations is fixed: Monday 9 November 2026, 9:00 in Rome.
+-- The fake calendars are counted from today (#1272): day 0 is the Monday of next week in
+-- Rome, and the instant of the synchronisations is day 0 at 9:00. They used to be fixed in
+-- November 2026: once that month was more than three months in the past (#1130), the
+-- searches of CA-29 would have looked at a period the search no longer covers, and the
+-- isolation test «the search of Marco finds nothing of Paolo» would have passed always.
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(213);
+select plan(214);
+
+select set_config('test.lc_monday', (
+  select (d - extract(isodow from d)::integer + 8)::text
+  from (select (now() at time zone 'Europe/Rome')::date as d) s
+), true);
+-- Day p_days of the fake calendars (0 = the Monday above).
+create function pg_temp.lc_day(p_days integer)
+returns date
+language sql
+stable
+as $$
+  select current_setting('test.lc_monday')::date + p_days;
+$$;
+-- The instant of Rome at p_time of that day (the summer time is handled).
+create function pg_temp.lc_at(p_days integer, p_time time)
+returns timestamptz
+language sql
+stable
+as $$
+  select (pg_temp.lc_day(p_days) + p_time) at time zone 'Europe/Rome';
+$$;
+grant execute on function pg_temp.lc_day(integer) to authenticated, service_role;
+grant execute on function pg_temp.lc_at(integer, time) to authenticated, service_role;
 
 -- ---------------------------------------------------------------------------
 -- Schema
@@ -612,35 +639,37 @@ select throws_ok(
 
 -- ---------------------------------------------------------------------------
 -- Events of a calendar (sync_external_calendar_events), Personale of Paolo (e2…01)
--- Monday 9 November 2026, 9:00 in Rome.
+-- Day 0 (a Monday), 9:00 in Rome. Wednesday is day 2, Saturday day 5, the next Monday day 7.
 -- ---------------------------------------------------------------------------
 select results_eq(
   $$ select * from public.sync_external_calendar_events(
        'e2000000-0000-4000-8000-000000000001',
        jsonb_build_array(
          jsonb_build_object('id', 'ev-banca', 'version', 'v1', 'title', 'Visita  in banca ', 'location', 'Via Roma 1',
-           'starts_at', '2026-11-11 10:00+01', 'ends_at', '2026-11-11 11:00+01', 'status', 'confirmed',
+           'starts_at', pg_temp.lc_at(2, '10:00'), 'ends_at', pg_temp.lc_at(2, '11:00'), 'status', 'confirmed',
            'description', 'Ordine del giorno riservato', 'attendees', '["capo@example.test"]'),
-         jsonb_build_object('id', 'ev-long', 'title', repeat('x', 150), 'starts_at', '2026-11-12 09:00+01', 'ends_at', '2026-11-12 10:00+01'),
-         jsonb_build_object('id', 'ev-empty', 'title', '   ', 'starts_at', '2026-11-12 11:00+01', 'ends_at', '2026-11-12 11:00+01'),
-         jsonb_build_object('id', 'ev-declined', 'title', 'Cena aziendale', 'starts_at', '2026-11-12 20:00+01',
-           'ends_at', '2026-11-12 22:00+01', 'declined', true),
-         jsonb_build_object('id', 'ev-cancelled', 'title', 'Annullato', 'starts_at', '2026-11-12 14:00+01',
-           'ends_at', '2026-11-12 15:00+01', 'status', 'cancelled'),
-         jsonb_build_object('id', 'ev-private', 'title', 'Colloquio', 'starts_at', '2026-11-13 15:00+01',
-           'ends_at', '2026-11-13 16:00+01', 'is_private', true),
-         jsonb_build_object('id', 'ev-free', 'title', 'Pausa', 'starts_at', '2026-11-13 19:00+01',
-           'ends_at', '2026-11-13 20:00+01', 'is_free', true),
-         jsonb_build_object('id', 'ev-allday', 'title', 'Ponte', 'all_day', true, 'start_date', '2026-11-19', 'end_date', '2026-11-21'),
-         jsonb_build_object('id', 'ev-saturday', 'title', 'Pranzo dai nonni', 'starts_at', '2026-11-14 13:00+01', 'ends_at', '2026-11-14 15:00+01'),
-         jsonb_build_object('id', 'ev-corso', 'occurrence_key', '20261116', 'title', 'Corso di inglese',
-           'starts_at', '2026-11-16 19:00+01', 'ends_at', '2026-11-16 20:00+01'),
-         jsonb_build_object('id', 'ev-corso', 'occurrence_key', '20261123', 'title', 'Corso di inglese',
-           'starts_at', '2026-11-23 20:00+01', 'ends_at', '2026-11-23 21:00+01'),
-         jsonb_build_object('id', 'ev-old', 'title', 'Vecchio', 'starts_at', '2026-09-01 10:00+02', 'ends_at', '2026-09-01 11:00+02'),
-         jsonb_build_object('id', 'ev-far', 'title', 'Lontano', 'starts_at', '2027-12-01 10:00+01', 'ends_at', '2027-12-01 11:00+01')
+         jsonb_build_object('id', 'ev-long', 'title', repeat('x', 150), 'starts_at', pg_temp.lc_at(3, '09:00'), 'ends_at', pg_temp.lc_at(3, '10:00')),
+         jsonb_build_object('id', 'ev-empty', 'title', '   ', 'starts_at', pg_temp.lc_at(3, '11:00'), 'ends_at', pg_temp.lc_at(3, '11:00')),
+         jsonb_build_object('id', 'ev-declined', 'title', 'Cena aziendale', 'starts_at', pg_temp.lc_at(3, '20:00'),
+           'ends_at', pg_temp.lc_at(3, '22:00'), 'declined', true),
+         jsonb_build_object('id', 'ev-cancelled', 'title', 'Annullato', 'starts_at', pg_temp.lc_at(3, '14:00'),
+           'ends_at', pg_temp.lc_at(3, '15:00'), 'status', 'cancelled'),
+         jsonb_build_object('id', 'ev-private', 'title', 'Colloquio', 'starts_at', pg_temp.lc_at(4, '15:00'),
+           'ends_at', pg_temp.lc_at(4, '16:00'), 'is_private', true),
+         jsonb_build_object('id', 'ev-free', 'title', 'Pausa', 'starts_at', pg_temp.lc_at(4, '19:00'),
+           'ends_at', pg_temp.lc_at(4, '20:00'), 'is_free', true),
+         jsonb_build_object('id', 'ev-allday', 'title', 'Ponte', 'all_day', true, 'start_date', pg_temp.lc_day(10), 'end_date', pg_temp.lc_day(12)),
+         jsonb_build_object('id', 'ev-saturday', 'title', 'Pranzo dai nonni', 'starts_at', pg_temp.lc_at(5, '13:00'), 'ends_at', pg_temp.lc_at(5, '15:00')),
+         jsonb_build_object('id', 'ev-corso', 'occurrence_key', to_char(pg_temp.lc_day(7), 'YYYYMMDD'), 'title', 'Corso di inglese',
+           'starts_at', pg_temp.lc_at(7, '19:00'), 'ends_at', pg_temp.lc_at(7, '20:00')),
+         jsonb_build_object('id', 'ev-corso', 'occurrence_key', to_char(pg_temp.lc_day(14), 'YYYYMMDD'), 'title', 'Corso di inglese',
+           'starts_at', pg_temp.lc_at(14, '20:00'), 'ends_at', pg_temp.lc_at(14, '21:00')),
+         -- 69 days before the synchronisation (it reads from 30 days before) and 387 after
+         -- (it reads up to 12 months after).
+         jsonb_build_object('id', 'ev-old', 'title', 'Vecchio', 'starts_at', pg_temp.lc_at(-69, '10:00'), 'ends_at', pg_temp.lc_at(-69, '11:00')),
+         jsonb_build_object('id', 'ev-far', 'title', 'Lontano', 'starts_at', pg_temp.lc_at(387, '10:00'), 'ends_at', pg_temp.lc_at(387, '11:00'))
        ),
-       true, 'cursor-1', '2026-11-09 09:00+01') $$,
+       true, 'cursor-1', pg_temp.lc_at(0, '09:00')) $$,
   $$ values (10, 0) $$,
   'ten events imported (not the declined, the cancelled, the too old and the too far ones)'
 );
@@ -651,17 +680,17 @@ select results_eq(
      where l.calendar_id = 'e2000000-0000-4000-8000-000000000001'
      order by e.starts_at, e.title $$,
   $$ values
-       ('Visita in banca'::text, 'Via Roma 1'::text, '2026-11-11 10:00+01'::timestamptz, '2026-11-11 11:00+01'::timestamptz,
+       ('Visita in banca'::text, 'Via Roma 1'::text, pg_temp.lc_at(2, '10:00'), pg_temp.lc_at(2, '11:00'),
         'busy'::public.event_visibility, 'b1000000-0000-4000-8000-000000000002'::uuid, null::text, null::uuid, 'none'::public.event_recurrence, true, false),
-       (repeat('x', 99) || '…', null, '2026-11-12 09:00+01', '2026-11-12 10:00+01', 'busy', 'b1000000-0000-4000-8000-000000000002', null, null, 'none', true, false),
-       ('Senza titolo', null, '2026-11-12 11:00+01', '2026-11-12 11:15+01', 'busy', 'b1000000-0000-4000-8000-000000000002', null, null, 'none', true, false),
-       ('Colloquio', null, '2026-11-13 15:00+01', '2026-11-13 16:00+01', 'busy', 'b1000000-0000-4000-8000-000000000002', null, null, 'none', true, true),
-       ('Pausa', null, '2026-11-13 19:00+01', '2026-11-13 20:00+01', 'busy', 'b1000000-0000-4000-8000-000000000002', null, null, 'none', false, false),
-       ('Pranzo dai nonni', null, '2026-11-14 13:00+01', '2026-11-14 15:00+01', 'busy', 'b1000000-0000-4000-8000-000000000002', null, null, 'none', true, false),
-       ('Corso di inglese', null, '2026-11-16 19:00+01', '2026-11-16 20:00+01', 'busy', 'b1000000-0000-4000-8000-000000000002', null, null, 'none', true, false),
-       ('Ponte', null, '2026-11-19 00:00+01', '2026-11-20 00:00+01', 'busy', 'b1000000-0000-4000-8000-000000000002', null, null, 'none', false, false),
-       ('Ponte', null, '2026-11-20 00:00+01', '2026-11-21 00:00+01', 'busy', 'b1000000-0000-4000-8000-000000000002', null, null, 'none', false, false),
-       ('Corso di inglese', null, '2026-11-23 20:00+01', '2026-11-23 21:00+01', 'busy', 'b1000000-0000-4000-8000-000000000002', null, null, 'none', true, false) $$,
+       (repeat('x', 99) || '…', null, pg_temp.lc_at(3, '09:00'), pg_temp.lc_at(3, '10:00'), 'busy', 'b1000000-0000-4000-8000-000000000002', null, null, 'none', true, false),
+       ('Senza titolo', null, pg_temp.lc_at(3, '11:00'), pg_temp.lc_at(3, '11:15'), 'busy', 'b1000000-0000-4000-8000-000000000002', null, null, 'none', true, false),
+       ('Colloquio', null, pg_temp.lc_at(4, '15:00'), pg_temp.lc_at(4, '16:00'), 'busy', 'b1000000-0000-4000-8000-000000000002', null, null, 'none', true, true),
+       ('Pausa', null, pg_temp.lc_at(4, '19:00'), pg_temp.lc_at(4, '20:00'), 'busy', 'b1000000-0000-4000-8000-000000000002', null, null, 'none', false, false),
+       ('Pranzo dai nonni', null, pg_temp.lc_at(5, '13:00'), pg_temp.lc_at(5, '15:00'), 'busy', 'b1000000-0000-4000-8000-000000000002', null, null, 'none', true, false),
+       ('Corso di inglese', null, pg_temp.lc_at(7, '19:00'), pg_temp.lc_at(7, '20:00'), 'busy', 'b1000000-0000-4000-8000-000000000002', null, null, 'none', true, false),
+       ('Ponte', null, pg_temp.lc_at(10, '00:00'), pg_temp.lc_at(11, '00:00'), 'busy', 'b1000000-0000-4000-8000-000000000002', null, null, 'none', false, false),
+       ('Ponte', null, pg_temp.lc_at(11, '00:00'), pg_temp.lc_at(12, '00:00'), 'busy', 'b1000000-0000-4000-8000-000000000002', null, null, 'none', false, false),
+       ('Corso di inglese', null, pg_temp.lc_at(14, '20:00'), pg_temp.lc_at(14, '21:00'), 'busy', 'b1000000-0000-4000-8000-000000000002', null, null, 'none', true, false) $$,
   'CA-34, CA-35, CA-36, CA-38, §7: titles cut to 100 with «…», «Senza titolo», 15 minutes, each occurrence its own event, «tutto il giorno» 0:00–24:00 of each day, author Paolo, no notes nor people, «Occupato» of the calendar'
 );
 select ok(
@@ -680,7 +709,7 @@ select ok(
 );
 select results_eq(
   $$ select c.sync_cursor, c.last_synced_at from public.external_calendars c where c.id = 'e2000000-0000-4000-8000-000000000001' $$,
-  $$ values ('cursor-1'::text, '2026-11-09 09:00+01'::timestamptz) $$,
+  $$ values ('cursor-1'::text, pg_temp.lc_at(0, '09:00')) $$,
   'the calendar keeps the position at the provider and the time of the synchronisation'
 );
 select is_empty(
@@ -693,7 +722,7 @@ set local role authenticated;
 set local request.jwt.claims to '{"sub":"bbbbbbbb-0000-4000-8000-000000000002","role":"authenticated"}';
 select results_eq(
   $$ select r.title, r.is_masked, r.source_provider, r.is_imported, r.counts_for_free_time
-     from public.list_household_events_with_source('2026-11-11 00:00+01', '2026-11-14 00:00+01') r order by r.starts_at $$,
+     from public.list_household_events_with_source(pg_temp.lc_at(2, '00:00'), pg_temp.lc_at(5, '00:00')) r order by r.starts_at $$,
   $$ values ('Visita in banca'::text, false, 'google'::public.calendar_provider, true, true),
             (repeat('x', 99) || '…', false, 'google', true, true),
             ('Senza titolo', false, 'google', true, true),
@@ -711,7 +740,7 @@ select results_eq(
 set local request.jwt.claims to '{"sub":"bbbbbbbb-0000-4000-8000-000000000001","role":"authenticated"}';
 select results_eq(
   $$ select r.id, r.title, r.location, r.is_masked, r.author_member_id, r.source_provider, r.is_imported, r.counts_for_free_time
-     from public.list_household_events_with_source('2026-11-11 00:00+01', '2026-11-14 00:00+01') r order by r.starts_at $$,
+     from public.list_household_events_with_source(pg_temp.lc_at(2, '00:00'), pg_temp.lc_at(5, '00:00')) r order by r.starts_at $$,
   $$ values (null::uuid, null::text, null::text, true, 'b1000000-0000-4000-8000-000000000002'::uuid, null::public.calendar_provider, null::boolean, true),
             (null, null, null, true, 'b1000000-0000-4000-8000-000000000002', null, null, true),
             (null, null, null, true, 'b1000000-0000-4000-8000-000000000002', null, null, true),
@@ -720,10 +749,10 @@ select results_eq(
   'CA-24: Giulia sees only «Occupato» of Paolo, without title, place, source or id'
 );
 select results_eq(
-  $$ select * from public.list_household_events('2026-11-09 00:00+01', '2026-11-30 00:00+01') $$,
+  $$ select * from public.list_household_events(pg_temp.lc_at(0, '00:00'), pg_temp.lc_at(21, '00:00')) $$,
   $$ select r.id, r.starts_at, r.ends_at, r.visibility, r.author_member_id, r.is_masked, r.title, r.location,
             r.escort_member_id, r.member_ids
-     from public.list_household_events_with_source('2026-11-09 00:00+01', '2026-11-30 00:00+01') r $$,
+     from public.list_household_events_with_source(pg_temp.lc_at(0, '00:00'), pg_temp.lc_at(21, '00:00')) r $$,
   'list_household_events and list_household_events_with_source give the same rows (one source of the rules)'
 );
 select is_empty(
@@ -732,12 +761,12 @@ select is_empty(
 );
 set local request.jwt.claims to '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}';
 select is_empty(
-  $$ select 1 from public.list_household_events('2026-11-09 00:00+01', '2026-11-30 00:00+01') r
+  $$ select 1 from public.list_household_events(pg_temp.lc_at(0, '00:00'), pg_temp.lc_at(21, '00:00')) r
      where r.author_member_id = 'b1000000-0000-4000-8000-000000000002' $$,
   'CA-29: Marco (other household) sees nothing of Paolo'
 );
 select is_empty(
-  $$ select 1 from public.search_household('Visita', null, '2026-11-09', '2026-11-30', null) $$,
+  $$ select 1 from public.search_household('Visita', null, pg_temp.lc_day(0), pg_temp.lc_day(21), null) $$,
   'CA-29: the search of Marco finds nothing of Paolo'
 );
 
@@ -758,20 +787,27 @@ select results_eq(
 set local request.jwt.claims to '{"sub":"bbbbbbbb-0000-4000-8000-000000000001","role":"authenticated"}';
 select results_eq(
   $$ select r.title, r.location, r.is_masked, r.source_provider, r.is_imported
-     from public.list_household_events_with_source('2026-11-11 00:00+01', '2026-11-14 00:00+01') r
-     where r.starts_at in ('2026-11-11 10:00+01', '2026-11-13 15:00+01') order by r.starts_at $$,
+     from public.list_household_events_with_source(pg_temp.lc_at(2, '00:00'), pg_temp.lc_at(5, '00:00')) r
+     where r.starts_at in (pg_temp.lc_at(2, '10:00'), pg_temp.lc_at(4, '15:00')) order by r.starts_at $$,
   $$ values ('Visita in banca'::text, 'Via Roma 1'::text, false, null::public.calendar_provider, true),
             (null, null, true, null, null) $$,
   'CA-26, CA-27: Giulia sees «Visita in banca» with its place but never the label «Google»; «Colloquio» only as «Occupato»'
 );
 select results_eq(
-  -- Fixed period, as the events of the synchronisation above: without it the search looks
-  -- from now() on, and the test failed once 11 November 2026 was past (PR #360).
+  -- The period of the fake calendars (days 0 to 21), counted from today like their events
+  -- (#1272): a fixed period ends up before the three months the search covers (#1130).
   $$ select r.title, r.source_provider
-     from public.search_household('Visita', null, '2026-11-09', '2026-11-30', array['event']::public.search_result_kind[]) r $$,
+     from public.search_household('Visita', null, pg_temp.lc_day(0), pg_temp.lc_day(21), array['event']::public.search_result_kind[]) r $$,
   $$ values ('Visita in banca'::text, null::public.calendar_provider) $$,
   'the search of Giulia finds it, without the label'
 );
+-- The same search, now that Giulia finds the event: Marco still finds nothing of Paolo.
+set local request.jwt.claims to '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}';
+select is_empty(
+  $$ select 1 from public.search_household('Visita', null, pg_temp.lc_day(0), pg_temp.lc_day(21), null) $$,
+  'CA-29: with «Tutti», the search of Marco still finds nothing of Paolo'
+);
+set local request.jwt.claims to '{"sub":"bbbbbbbb-0000-4000-8000-000000000001","role":"authenticated"}';
 select results_eq(
   $$ select l.is_imported, l.is_sent, l.provider, l.calendar_id, l.calendar_name, l.visibility_overridden
      from public.events e cross join lateral public.get_event_calendar_link(e.id) l
@@ -821,7 +857,7 @@ select throws_ok(
   'CA-46: nor its times'
 );
 select throws_ok(
-  $$ select public.delete_event_occurrence((select e.id from public.events e where e.title = 'Visita in banca'), '2026-11-11', 'this') $$,
+  $$ select public.delete_event_occurrence((select e.id from public.events e where e.title = 'Visita in banca'), pg_temp.lc_day(2), 'this') $$,
   '42501', 'imported events are deleted on their calendar',
   'CA-46: «Elimina impegno» is refused for the author too'
 );
@@ -865,11 +901,11 @@ select results_eq(
        'e2000000-0000-4000-8000-000000000001',
        jsonb_build_array(
          jsonb_build_object('id', 'ev-banca', 'version', 'v2', 'title', 'Visita in banca', 'location', 'Via Roma 1',
-           'starts_at', '2026-11-11 12:00+01', 'ends_at', '2026-11-11 13:00+01'),
-         jsonb_build_object('id', 'ev-allday', 'title', 'Ponte', 'all_day', true, 'start_date', '2026-11-19', 'end_date', '2026-11-20'),
+           'starts_at', pg_temp.lc_at(2, '12:00'), 'ends_at', pg_temp.lc_at(2, '13:00')),
+         jsonb_build_object('id', 'ev-allday', 'title', 'Ponte', 'all_day', true, 'start_date', pg_temp.lc_day(10), 'end_date', pg_temp.lc_day(11)),
          jsonb_build_object('id', 'ev-free', 'deleted', true)
        ),
-       false, 'cursor-2', '2026-11-09 09:15+01') $$,
+       false, 'cursor-2', pg_temp.lc_at(0, '09:15')) $$,
   $$ values (0, 2) $$,
   'incremental: one event moved, one day less of «Ponte», one event deleted'
 );
@@ -877,7 +913,7 @@ reset role;
 select results_eq(
   $$ select e.starts_at, e.visibility, (select count(*)::integer from public.events x where x.title = 'Visita in banca')
      from public.events e where e.title = 'Visita in banca' $$,
-  $$ values ('2026-11-11 12:00+01'::timestamptz, 'private'::public.event_visibility, 1) $$,
+  $$ values (pg_temp.lc_at(2, '12:00'), 'private'::public.event_visibility, 1) $$,
   'CA-32, CA-47: still one «Visita in banca», at 12:00, still «Solo io»'
 );
 select results_eq(
@@ -892,16 +928,16 @@ select results_eq(
        'e2000000-0000-4000-8000-000000000001',
        jsonb_build_array(
          jsonb_build_object('id', 'ev-banca', 'version', 'v2', 'title', 'Visita in banca', 'location', 'Via Roma 1',
-           'starts_at', '2026-11-11 12:00+01', 'ends_at', '2026-11-11 13:00+01'),
-         jsonb_build_object('id', 'ev-private', 'title', 'Colloquio', 'starts_at', '2026-11-13 15:00+01',
-           'ends_at', '2026-11-13 16:00+01', 'is_private', true),
-         jsonb_build_object('id', 'ev-saturday', 'title', 'Pranzo dai nonni', 'starts_at', '2026-11-14 13:00+01', 'ends_at', '2026-11-14 15:00+01'),
-         jsonb_build_object('id', 'ev-corso', 'occurrence_key', '20261116', 'title', 'Corso di inglese',
-           'starts_at', '2026-11-16 19:00+01', 'ends_at', '2026-11-16 20:00+01'),
-         jsonb_build_object('id', 'ev-corso', 'occurrence_key', '20261123', 'title', 'Corso di inglese',
-           'starts_at', '2026-11-23 20:00+01', 'ends_at', '2026-11-23 21:00+01')
+           'starts_at', pg_temp.lc_at(2, '12:00'), 'ends_at', pg_temp.lc_at(2, '13:00')),
+         jsonb_build_object('id', 'ev-private', 'title', 'Colloquio', 'starts_at', pg_temp.lc_at(4, '15:00'),
+           'ends_at', pg_temp.lc_at(4, '16:00'), 'is_private', true),
+         jsonb_build_object('id', 'ev-saturday', 'title', 'Pranzo dai nonni', 'starts_at', pg_temp.lc_at(5, '13:00'), 'ends_at', pg_temp.lc_at(5, '15:00')),
+         jsonb_build_object('id', 'ev-corso', 'occurrence_key', to_char(pg_temp.lc_day(7), 'YYYYMMDD'), 'title', 'Corso di inglese',
+           'starts_at', pg_temp.lc_at(7, '19:00'), 'ends_at', pg_temp.lc_at(7, '20:00')),
+         jsonb_build_object('id', 'ev-corso', 'occurrence_key', to_char(pg_temp.lc_day(14), 'YYYYMMDD'), 'title', 'Corso di inglese',
+           'starts_at', pg_temp.lc_at(14, '20:00'), 'ends_at', pg_temp.lc_at(14, '21:00'))
        ),
-       true, 'cursor-3', '2026-11-09 09:30+01') $$,
+       true, 'cursor-3', pg_temp.lc_at(0, '09:30')) $$,
   $$ values (0, 3) $$,
   'complete list: what the provider no longer has is deleted (the long one, «Senza titolo», «Ponte»)'
 );
@@ -932,8 +968,8 @@ select results_eq(
   $$ select * from public.sync_external_calendar_events(
        'e2000000-0000-4000-8000-000000000001',
        jsonb_build_array(jsonb_build_object('id', 'ev-saturday', 'title', 'Pranzo dai nonni',
-         'starts_at', '2026-11-14 13:00+01', 'ends_at', '2026-11-14 15:00+01')),
-       false, 'cursor-4', '2026-11-09 09:45+01') $$,
+         'starts_at', pg_temp.lc_at(5, '13:00'), 'ends_at', pg_temp.lc_at(5, '15:00'))),
+       false, 'cursor-4', pg_temp.lc_at(0, '09:45')) $$,
   $$ values (0, 0) $$,
   'with «Solo giorni feriali» the Saturday event does not come back'
 );
@@ -950,31 +986,31 @@ select results_eq(
   $$ select * from public.sync_external_calendar_events(
        'e2000000-0000-4000-8000-000000000001',
        jsonb_build_array(jsonb_build_object('id', 'ev-saturday', 'title', 'Pranzo dai nonni',
-         'starts_at', '2026-11-14 13:00+01', 'ends_at', '2026-11-14 15:00+01')),
-       false, 'cursor-5', '2026-11-09 10:00+01') $$,
+         'starts_at', pg_temp.lc_at(5, '13:00'), 'ends_at', pg_temp.lc_at(5, '15:00'))),
+       false, 'cursor-5', pg_temp.lc_at(0, '10:00')) $$,
   $$ values (1, 0) $$,
   'CA-21: switched off, the Saturday event comes back with the next synchronisation'
 );
 set local role authenticated;
 set local request.jwt.claims to '{"sub":"bbbbbbbb-0000-4000-8000-000000000001","role":"authenticated"}';
 select results_eq(
-  $$ select bool_or(r.counts_for_free_time) from public.list_household_events_with_source('2026-11-09 00:00+01', '2026-11-30 00:00+01') r
+  $$ select bool_or(r.counts_for_free_time) from public.list_household_events_with_source(pg_temp.lc_at(0, '00:00'), pg_temp.lc_at(21, '00:00')) r
      where r.author_member_id = 'b1000000-0000-4000-8000-000000000002' $$,
   $$ values (false) $$,
   'CA-37: a calendar that does not count for «Liberi insieme» makes Paolo busy for nobody'
 );
 -- The job «Liberi insieme» (#229): an evening «Corso di inglese» of Paolo, 19:00–20:00 of
--- Monday 16 November, counts again after the switch is back on.
+-- the Monday of day 7, counts again after the switch is back on.
 reset role;
 select is(
-  private.free_together_start('b1000000-0000-4000-8000-000000000001', '2026-11-16'),
-  '2026-11-16 18:00+01'::timestamptz,
+  private.free_together_start('b1000000-0000-4000-8000-000000000001', pg_temp.lc_day(7)),
+  pg_temp.lc_at(7, '18:00'),
   'CA-37: for Giulia the evening is free from 18:00 (the course does not count)'
 );
 update public.external_calendars set counts_for_free_time = true where id = 'e2000000-0000-4000-8000-000000000001';
 select is(
-  private.free_together_start('b1000000-0000-4000-8000-000000000001', '2026-11-16'),
-  '2026-11-16 20:00+01'::timestamptz,
+  private.free_together_start('b1000000-0000-4000-8000-000000000001', pg_temp.lc_day(7)),
+  pg_temp.lc_at(7, '20:00'),
   'CA-37: counted again, the evening of Giulia starts at 20:00'
 );
 
@@ -989,7 +1025,7 @@ select is(
 set local role authenticated;
 set local request.jwt.claims to '{"sub":"bbbbbbbb-0000-4000-8000-000000000002","role":"authenticated"}';
 select lives_ok(
-  $$ select public.create_event('Nuoto Sofia', '2026-11-17 17:00+01', '2026-11-17 18:00+01', 'busy',
+  $$ select public.create_event('Nuoto Sofia', pg_temp.lc_at(8, '17:00'), pg_temp.lc_at(8, '18:00'), 'busy',
        array[]::uuid[], 'Piscina', null, 'none', null, null, 'Portare la cuffia') $$,
   'Paolo creates «Nuoto Sofia» in FamilyNest, with notes'
 );
@@ -1016,7 +1052,7 @@ select results_eq(
   'still not sent, no calendar'
 );
 select lives_ok(
-  $$ update public.events set starts_at = '2026-11-17 18:00+01', ends_at = '2026-11-17 19:00+01' where title = 'Nuoto Sofia' $$,
+  $$ update public.events set starts_at = pg_temp.lc_at(8, '18:00'), ends_at = pg_temp.lc_at(8, '19:00') where title = 'Nuoto Sofia' $$,
   'Paolo changes the time'
 );
 select lives_ok(
@@ -1045,7 +1081,7 @@ select throws_ok(
   'CA-2 #1112: «Personale» cannot become «Entrata e uscita»'
 );
 select lives_ok(
-  $$ select public.delete_event_occurrence((select e.id from public.events e where e.title = 'Nuoto Sofia'), '2026-11-17', 'this') $$,
+  $$ select public.delete_event_occurrence((select e.id from public.events e where e.title = 'Nuoto Sofia'), pg_temp.lc_day(8), 'this') $$,
   'Paolo deletes «Nuoto Sofia» in FamilyNest'
 );
 reset role;
@@ -1087,19 +1123,19 @@ set local request.jwt.claims to '{"sub":"bbbbbbbb-0000-4000-8000-000000000002","
 -- Count for Onboarding · Pronto (#37 §6)
 -- ---------------------------------------------------------------------------
 select results_eq(
-  $$ select * from public.count_imported_events('2026-11-12 00:00+01') $$,
+  $$ select * from public.count_imported_events(pg_temp.lc_at(3, '00:00')) $$,
   $$ values ('google'::public.calendar_provider, 4) $$,
-  'Paolo: 4 imported events from 12 November on, only numbers per provider'
+  'Paolo: 4 imported events from day 3 on, only numbers per provider'
 );
 select throws_ok($$ select * from public.count_imported_events(null) $$, '22023', null, 'the instant is required');
 set local request.jwt.claims to '{"sub":"bbbbbbbb-0000-4000-8000-000000000001","role":"authenticated"}';
 select is_empty(
-  $$ select * from public.count_imported_events('2026-01-01 00:00+01') $$,
+  $$ select * from public.count_imported_events(pg_temp.lc_at(-365, '00:00')) $$,
   'Giulia (no account) counts nothing of Paolo'
 );
 set local request.jwt.claims to '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}';
 select results_eq(
-  $$ select * from public.count_imported_events('2026-01-01 00:00+01') $$,
+  $$ select * from public.count_imported_events(pg_temp.lc_at(-365, '00:00')) $$,
   $$ values ('google'::public.calendar_provider, 0) $$,
   'Marco: his Google account, no event'
 );
@@ -1110,17 +1146,17 @@ select results_eq(
 set local role service_role;
 set local request.jwt.claims to '{"role":"service_role"}';
 select lives_ok(
-  $$ select public.record_calendar_sync_result('e1000000-0000-4000-8000-000000000001', 'temporary_error', '2026-11-09 12:00+01') $$,
+  $$ select public.record_calendar_sync_result('e1000000-0000-4000-8000-000000000001', 'temporary_error', pg_temp.lc_at(0, '12:00')) $$,
   'CA-42: the provider does not answer once'
 );
 select lives_ok(
-  $$ select public.record_calendar_sync_result('e1000000-0000-4000-8000-000000000001', 'auth_error', '2026-11-09 13:10+01') $$,
+  $$ select public.record_calendar_sync_result('e1000000-0000-4000-8000-000000000001', 'auth_error', pg_temp.lc_at(0, '13:10')) $$,
   'CA-40: then it refuses the credentials'
 );
 reset role;
 select results_eq(
   $$ select a.status, a.failing_since from public.calendar_accounts a where a.id = 'e1000000-0000-4000-8000-000000000001' $$,
-  $$ values ('reconnect'::public.calendar_account_status, '2026-11-09 12:00+01'::timestamptz) $$,
+  $$ values ('reconnect'::public.calendar_account_status, pg_temp.lc_at(0, '12:00')) $$,
   'CA-40: «Ricollega», failing since the first failed attempt'
 );
 select ok(
@@ -1129,7 +1165,7 @@ select ok(
 );
 set local role service_role;
 select lives_ok(
-  $$ select public.record_calendar_sync_result('e1000000-0000-4000-8000-000000000001', 'temporary_error', '2026-11-09 14:00+01') $$,
+  $$ select public.record_calendar_sync_result('e1000000-0000-4000-8000-000000000001', 'temporary_error', pg_temp.lc_at(0, '14:00')) $$,
   'a temporary error does not hide «Ricollega»'
 );
 select results_eq(
@@ -1186,8 +1222,8 @@ set local request.jwt.claims to '{"role":"service_role"}';
 select results_eq(
   $$ select * from public.sync_external_calendar_events(
        'e2000000-0000-4000-8000-000000000001',
-       jsonb_build_array(jsonb_build_object('id', 'ev-late', 'title', 'Tardi', 'starts_at', '2026-11-11 10:00+01', 'ends_at', '2026-11-11 11:00+01')),
-       true, 'cursor-7', '2026-11-09 15:00+01') $$,
+       jsonb_build_array(jsonb_build_object('id', 'ev-late', 'title', 'Tardi', 'starts_at', pg_temp.lc_at(2, '10:00'), 'ends_at', pg_temp.lc_at(2, '11:00'))),
+       true, 'cursor-7', pg_temp.lc_at(0, '15:00')) $$,
   $$ values (0, 0) $$,
   'a synchronisation that arrives after the switch-off writes nothing'
 );
@@ -1196,10 +1232,10 @@ select results_eq(
   $$ select * from public.sync_external_calendar_events(
        'e2000000-0000-4000-8000-000000000001',
        jsonb_build_array(
-         jsonb_build_object('id', 'ev-banca', 'title', 'Visita in banca', 'starts_at', '2026-11-11 10:00+01', 'ends_at', '2026-11-11 11:00+01'),
-         jsonb_build_object('id', 'ev-pranzo', 'title', 'Pranzo', 'starts_at', '2026-11-11 13:00+01', 'ends_at', '2026-11-11 14:00+01')
+         jsonb_build_object('id', 'ev-banca', 'title', 'Visita in banca', 'starts_at', pg_temp.lc_at(2, '10:00'), 'ends_at', pg_temp.lc_at(2, '11:00')),
+         jsonb_build_object('id', 'ev-pranzo', 'title', 'Pranzo', 'starts_at', pg_temp.lc_at(2, '13:00'), 'ends_at', pg_temp.lc_at(2, '14:00'))
        ),
-       true, 'cursor-8', '2026-11-09 15:00+01') $$,
+       true, 'cursor-8', pg_temp.lc_at(0, '15:00')) $$,
   $$ values (2, 0) $$,
   'switched on again (CA-12): the events arrive with the next synchronisation'
 );
@@ -1262,8 +1298,8 @@ select results_eq(
   $$ select * from public.sync_external_calendar_events(
        (select c.id from public.external_calendars c where c.provider_calendar_id = 'p2-pers'),
        jsonb_build_array(jsonb_build_object('id', 'p2-ev', 'title', 'Riunione di condominio',
-         'starts_at', '2026-11-11 21:00+01', 'ends_at', '2026-11-11 22:00+01')),
-       true, null, '2026-11-09 16:00+01') $$,
+         'starts_at', pg_temp.lc_at(2, '21:00'), 'ends_at', pg_temp.lc_at(2, '22:00'))),
+       true, null, pg_temp.lc_at(0, '16:00')) $$,
   $$ values (1, 0) $$,
   'one «Tutti» event imported'
 );
@@ -1300,7 +1336,7 @@ select lives_ok(
 set local role authenticated;
 set local request.jwt.claims to '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}';
 select lives_ok(
-  $$ select public.create_event('Spesa grande', '2026-11-18 18:00+01', '2026-11-18 19:00+01', 'household', array[]::uuid[]) $$,
+  $$ select public.create_event('Spesa grande', pg_temp.lc_at(9, '18:00'), pg_temp.lc_at(9, '19:00'), 'household', array[]::uuid[]) $$,
   'Marco creates an event'
 );
 -- #1112: the app can no longer send an event «Anche su». The owner prepares the sent copy

@@ -276,20 +276,59 @@ select results_eq(
   'Marco with a past period: the «Occupato» of Laura is only a masked row, her «Solo io» nothing'
 );
 
--- Isolation: nothing of Casa Bianchi.
-select is(
-  (select count(*)::integer from public.search_household('origami') where author_member_id::text like 'b1%'),
-  0,
-  'Marco never finds the past things of Casa Bianchi'
+-- Isolation: nothing of Casa Bianchi. Exact results, every kind: a row of Casa Bianchi
+-- would be one more row, with or without an author (a shopping item has none).
+select results_eq(
+  $$ select kind::text, title from public.search_household('origami') order by 1, 2 $$,
+  $$
+    select v.kind, v.title
+    from (
+      values
+        ('deadline'::text, 'Origami rinnovo'::text),
+        ('event', 'Origami agosto'),
+        ('event', 'Origami in corso'),
+        ('event', 'Origami libero'),
+        ('event', 'Origami saggio'),
+        ('event', 'Origami serie'),
+        ('event', 'Origami serie'),
+        ('event', 'Origami serie'),
+        ('todo', 'Origami da fare')
+    ) as v (kind, title)
+    order by 1, 2
+  $$,
+  'Marco never finds the past things of Casa Bianchi (exactly the rows of Casa D''Angelo)'
 );
-select is(
-  (select count(*)::integer
-   from public.search_household(
-     p_from => current_setting('test.floor')::date - 10,
-     p_to => current_setting('test.today')::date)
-   where author_member_id::text like 'b1%'),
-  0,
-  'Marco with a past period: no row of Casa Bianchi, also masked'
+-- Without a text: also the masked rows. Nothing of the seed is in this period (its things
+-- to do and deadlines are from today on, or without a date).
+select results_eq(
+  $$
+    select kind::text, title, is_masked
+    from public.search_household(
+      p_from => current_setting('test.floor')::date - 10,
+      p_to => current_setting('test.today')::date)
+    order by 1, 2 nulls first
+  $$,
+  $$
+    select v.kind, v.title, v.is_masked
+    from (
+      values
+        ('deadline'::text, 'Origami rinnovo'::text, false),
+        ('event', null, true),
+        ('event', 'Origami agosto', false),
+        ('event', 'Origami in corso', false),
+        ('event', 'Origami libero', false),
+        ('event', 'Origami serie', false),
+        ('event', 'Origami serie', false),
+        ('todo', 'Origami da fare', false)
+    ) as v (kind, title, is_masked)
+    union all
+    -- The first future occurrence of the series, if it is still today (in the last hour
+    -- of the day it is tomorrow, after the period).
+    select 'event', 'Origami serie', false
+    where current_setting('test.d0')::date = current_setting('test.today')::date
+    order by 1, 2 nulls first
+  $$,
+  'Marco with a past period: exactly the rows of Casa D''Angelo (the «Occupato» of Laura masked), nothing of Casa Bianchi'
 );
 
 -- ---------------------------------------------------------------------------
@@ -325,10 +364,28 @@ select results_eq(
   $$ values ('Origami rinnovo'::text, false), ('Origami privata', true) $$,
   'Laura finds her past «Solo io» deadline'
 );
-select is(
-  (select count(*)::integer from public.search_household('origami') where author_member_id::text like 'b1%'),
-  0,
-  'Laura never finds the past things of Casa Bianchi'
+select results_eq(
+  $$ select kind::text, title from public.search_household('origami') order by 1, 2 $$,
+  $$
+    select v.kind, v.title
+    from (
+      values
+        ('deadline'::text, 'Origami privata'::text),
+        ('deadline', 'Origami rinnovo'),
+        ('event', 'Origami agosto'),
+        ('event', 'Origami in corso'),
+        ('event', 'Origami Laura'),
+        ('event', 'Origami libero'),
+        ('event', 'Origami occupato'),
+        ('event', 'Origami saggio'),
+        ('event', 'Origami serie'),
+        ('event', 'Origami serie'),
+        ('event', 'Origami serie'),
+        ('todo', 'Origami da fare')
+    ) as v (kind, title)
+    order by 1, 2
+  $$,
+  'Laura never finds the past things of Casa Bianchi (exactly the rows of Casa D''Angelo)'
 );
 
 -- ---------------------------------------------------------------------------
@@ -342,14 +399,16 @@ select results_eq(
   $$,
   'Giulia finds her past event and deadline, nothing of Casa D''Angelo'
 );
-select is(
-  (select count(*)::integer
-   from public.search_household(
-     p_from => current_setting('test.floor')::date - 10,
-     p_to => current_setting('test.today')::date)
-   where author_member_id::text like 'a1%'),
-  0,
-  'Giulia with a past period: no row of Casa D''Angelo, also masked'
+select results_eq(
+  $$
+    select kind::text, title, is_masked
+    from public.search_household(
+      p_from => current_setting('test.floor')::date - 10,
+      p_to => current_setting('test.today')::date)
+    order by 1, 2 nulls first
+  $$,
+  $$ values ('deadline'::text, 'Origami scadenza Bianchi'::text, false), ('event', 'Origami Bianchi', false) $$,
+  'Giulia with a past period: exactly her two rows, nothing of Casa D''Angelo, also masked'
 );
 select is_empty(
   $$ select 1 from public.search_household(p_member_id => 'a1000000-0000-4000-8000-000000000003') $$,
