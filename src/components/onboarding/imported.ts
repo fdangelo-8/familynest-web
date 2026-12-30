@@ -1,5 +1,4 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { isProviderId } from "@/lib/calendar-sync/types";
 import { addDaysToDayKey, startOfDay, toDayKey } from "@/lib/datetime";
 import type { Database } from "@/types/database";
 
@@ -40,11 +39,9 @@ export async function importedEvents(
       if (read.error || read.data.length === 0) return null;
       accounts = read.data;
       // Wait only for an account that is healthy and has not synced yet: a
-      // failed or paused one will not finish by waiting, nor will one of a
-      // service that is not synchronised yet.
+      // failed or paused one will not finish by waiting.
       const waiting = accounts.some(
         (a) =>
-          isProviderId(a.provider) &&
           a.last_synced_at === null &&
           a.failing_since === null &&
           a.status === "active",

@@ -8,7 +8,7 @@ import {
   isProviderConfigured,
   providerForNewLink,
 } from "@/lib/calendar-sync/providers";
-import { isProviderId } from "@/lib/calendar-sync/types";
+import { isOAuthProviderId } from "@/lib/calendar-sync/types";
 import { createClient } from "@/lib/supabase/server";
 
 /*
@@ -31,7 +31,8 @@ export async function POST(
     return new NextResponse(null, { status: 403, headers: NO_STORE });
   }
   const { provider: providerId } = await params;
-  if (!isProviderId(providerId)) {
+  // iCloud has no consent page to go to: it has its own route (#36).
+  if (!isOAuthProviderId(providerId)) {
     return new NextResponse(null, { status: 404, headers: NO_STORE });
   }
 

@@ -43,7 +43,7 @@ Conferma la tua mail e Consensi al computer non sono disegnate: stessa frase del
 
 - **La scena prende la frase come prop** (richiesta di A22 e A23): un solo componente con `title` e `lead`; A22 passa «Marco ti aspetta in Casa Bianchi.», A23 «Succede.». Vedi richiesta condivisa C1.
 - **Tema scuro:** sul telefono il fondo notte non cambia, il foglio e le pagine bianche seguono il tema; al computer la metà sinistra è il fondo di marca in tutti e due i temi, la destra segue il tema (nota del Passo 14).
-- **App installata e guscio:** la casella «Questo telefono non è solo mio» non c'è (§4.6). Il resto uguale.
+- **App installata e guscio:** la casella «Questo telefono non è solo mio» c'è come nel browser (§4.6; decisione di Francesco del 29/12, #1192). Il resto uguale.
 
 ## 4. Accesso (`/accesso`)
 
@@ -52,7 +52,7 @@ Conferma la tua mail e Consensi al computer non sono disegnate: stessa frase del
 1. Marchio e frase «La casa, / in un posto solo.» (h1 sul telefono).
 2. Avviso di Apple o Google, se c'è (§4.5), in cima al foglio.
 3. Campi uniti «La tua mail» (`type=email`, `autocomplete=username`) e «Password» (`autocomplete=current-password`) con l'occhio («Mostra la password» / «Nascondi la password»).
-4. Sotto i campi, solo nel browser: casella «Questo telefono non è solo mio» con la nota «Non resti dentro a lungo: ti chiediamo di nuovo la password più spesso.», spenta (§4.6; S10).
+4. Sotto i campi: casella «Questo telefono non è solo mio» con la nota «Non resti dentro a lungo: ti chiediamo di nuovo la password più spesso.», spenta (§4.6; S10).
 5. «Password dimenticata?» (link) → `/accesso/password-dimenticata`, con la mail già scritta se c'era (§6.1).
 6. «Entra» (pieno, `type=submit`; anche Invio).
 7. «oppure», poi «Continua con Apple» e «Continua con Google» (contorno, con i marchi ufficiali in produzione).
@@ -100,7 +100,7 @@ La password non passa mai dal nostro server; mail e password mai nell'URL, nei l
 
 ### 4.6 «Questo telefono non è solo mio» (risposta 180)
 
-- C'è solo nel browser: non con `display-mode: standalone` né nel guscio nativo. Solo sotto 900 px (domanda 3).
+- C'è nel browser, nell'app installata (`display-mode: standalone`) e nel guscio nativo (decisione di Francesco del 29/12, #1192). Solo sotto 900 px (domanda 3).
 - Spenta in partenza; si accende con tocco o Spazio (casella vera, nome accessibile «Questo telefono non è solo mio», descrizione «Non resti dentro a lungo: ti chiediamo di nuovo la password più spesso.»). Il testo non promette l'uscita alla chiusura del browser, perché alcuni browser del telefono ripristinano i cookie di sessione alla riapertura (S10).
 - Accesa al momento di entrare (con la mail, Apple o Google):
   - i cookie della sessione di Supabase sono cookie di sessione (senza `Expires` né `Max-Age`): di solito, chiuso il browser, si è fuori; restano tali anche quando la sessione si rinnova;
@@ -268,7 +268,7 @@ Utenti: ogni test crea e cancella il proprio utente (LEZIONI); «Marco» = accou
 - CA-12: Dato `/accesso` con la richiesta al fornitore intercettata, quando si tocca «Continua con Google», allora il pulsante mostra «Accesso con Google in corso» e «Continua con Apple» ed «Entra» sono disattivati.
 - CA-13: Dato `/accesso?errore=google`, quando la pagina si apre, allora prima dei campi c'è l'avviso «Accesso con Google non riuscito. Controlla la connessione e riprova.» con il fuoco; con `&annullato=1` il testo è «Accesso con Google annullato. Riprova o scegli un altro modo per entrare.»
 - CA-14: Dato un telefono senza la chiave `fn-accesso-entrata`, quando si apre `/accesso`, allora la chiave vale `"1"` dopo l'apertura; alla seconda apertura (e sempre con `prefers-reduced-motion: reduce`) il campo della mail è visibile e cliccabile entro 300 ms.
-- CA-15: Dato il telefono nel browser, quando si apre `/accesso`, allora c'è la casella «Questo telefono non è solo mio», non spuntata, con la descrizione «Non resti dentro a lungo: ti chiediamo di nuovo la password più spesso.» (S10); con `display-mode: standalone` non c'è.
+- CA-15: Dato il telefono nel browser o nell'app installata (`display-mode: standalone`), quando si apre `/accesso`, allora c'è la casella «Questo telefono non è solo mio», non spuntata, con la descrizione «Non resti dentro a lungo: ti chiediamo di nuovo la password più spesso.» (S10). Nell'app installata, entrando con la casella accesa, si scrive `fn-telefono-condiviso=1` senza scadenza (decisione del 29/12, #1192).
 - CA-16: Dato Marco che entra con la casella accesa, quando l'accesso riesce, allora i cookie della sessione e `fn-telefono-condiviso=1` non hanno scadenza (cookie di sessione) e `canKeepLocalCopy()` è falsa; con la casella spenta, allora `fn-telefono-condiviso` non c'è e i cookie della sessione hanno una scadenza.
 - CA-17: Data una ricerca recente e un'istantanea di Oggi salvate, quando si apre `/accesso`, allora non ci sono più, e `fn-accesso-entrata` resta.
 

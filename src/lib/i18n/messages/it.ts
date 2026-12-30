@@ -179,6 +179,69 @@ export const it = {
       "Per ora non è possibile collegare Google o Outlook: il servizio non è ancora attivo su {app}. Intanto puoi aggiungere gli impegni a mano.",
     outlookUnlinked:
       "{app} non può più usare il tuo account <b>Outlook</b>. Se vuoi, togli il permesso anche dalla pagina Microsoft delle app con accesso al tuo account.",
+    // iCloud (#36): used by the page when it shows the third service. `intro`
+    // and `emptyText` then take the place of the two texts above.
+    icloud: {
+      service: "iCloud",
+      line: "Calendario di iPhone e Mac",
+      intro:
+        "Gli impegni che hai già su Google, Outlook o iCloud compaiono nel calendario di casa, senza riscriverli. Li leggiamo soltanto.",
+      emptyText:
+        "Se hai già gli impegni su Google, Outlook o iCloud, collegali: compaiono qui e gli altri sanno quando sei occupato.",
+      connect: "Collega iCloud",
+      reconnect: "Ricollega iCloud",
+      sheetText:
+        "Apple non ha un accesso con un tocco: per il calendario di iPhone e Mac serve una password per app. La crei tu su Apple, solo per {app}, e la puoi cancellare quando vuoi.",
+      beforeLabel: "Prima di collegare, che cosa succede",
+      beforeReadTitle: "Leggiamo titolo, orario e luogo",
+      beforeReadText: "Dei calendari che scegli tu, dopo",
+      beforeNotReadTitle: "Non salviamo invitati, note e allegati",
+      beforeNotReadText: "E non scriviamo niente su iCloud",
+      beforePasswordTitle: "Usiamo la password solo per il calendario",
+      beforePasswordText:
+        "Vale anche per mail e contatti di iCloud, ma non li apriamo. La conserviamo cifrata e non la mostriamo più.",
+      beforeUnlinkTitle: "Lo scolleghi quando vuoi",
+      beforeUnlinkText:
+        "Cancelliamo la password e gli impegni spariscono da qui",
+      stepsLabel: "Come creare la password per app",
+      stepOpenTitle: "Apri account.apple.com",
+      stepOpenText: "E accedi con il tuo account Apple.",
+      stepCreateTitle: "Vai su «Accesso e sicurezza»",
+      stepCreateText:
+        "Scegli «Password specifiche per le app» e creane una. Come nome scrivi {app}.",
+      stepCopyTitle: "Copia la password e incollala qui",
+      stepCopyText:
+        "Sono 16 lettere divise da trattini. Apple te la mostra una volta sola.",
+      guide: "Leggi la guida di Apple",
+      guideUrl: "https://support.apple.com/it-it/102654",
+      newTab: " (si apre in una nuova scheda)",
+      emailLabel: "Mail del tuo account Apple",
+      emailHelp: "La stessa con cui accedi a iPhone e Mac.",
+      passwordLabel: "Password per app",
+      passwordHelp:
+        "Non la password del tuo account Apple: quella non te la chiediamo mai.",
+      emailMissing: "Scrivi la mail del tuo account Apple.",
+      emailInvalid:
+        "Questa mail non sembra completa: controlla la @ e il punto.",
+      passwordMissing: "Incolla la password per app che hai creato su Apple.",
+      passwordInvalid:
+        "La password per app ha 16 lettere, come abcd-efgh-ijkl-mnop. Copiala di nuovo da Apple.",
+      refused:
+        "Apple non ha accettato mail e password. Controlla la mail e crea una nuova password per app: la password del tuo account Apple qui non funziona.",
+      unavailable: "iCloud non risponde. Riprova tra qualche minuto.",
+      networkError:
+        "Non siamo riusciti a collegare iCloud. Controlla la connessione e riprova.",
+      tooMany: "Troppi tentativi. Riprova dalle {time}.",
+      offline: "Sei offline: per collegare iCloud serve la connessione.",
+      noCalendarsHelp:
+        "Sul tuo iPhone accendi Calendari in Impostazioni › il tuo nome › iCloud: comparirà qui alla prossima sincronizzazione.",
+      unlinkAction: "Scollega l'account iCloud",
+      unlinkText:
+        "Gli impegni di iCloud spariscono da {app} e cancelliamo la password per app. Su iCloud non cambia niente.",
+      unlinked: "Se vuoi, cancella anche la password per app su Apple.",
+      unlinkedLink: "Apri account.apple.com",
+      unlinkedUrl: "https://account.apple.com/",
+    },
   },
   memberSheet: {
     accountIsAdult: "Chi usa {app} con il suo account è sempre un adulto.",

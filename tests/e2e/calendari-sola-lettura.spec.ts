@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { createGoogleProvider } from "../../src/lib/calendar-sync/google-provider";
 import { createOutlookProvider } from "../../src/lib/calendar-sync/outlook-provider";
-import type { CalendarProvider } from "../../src/lib/calendar-sync/types";
+import type { OAuthCalendarProvider } from "../../src/lib/calendar-sync/types";
 import {
   CLIENT_ID,
   NOW,
@@ -36,7 +36,7 @@ type Mock = ReturnType<typeof createMock>;
 
 const CASES: Array<{
   name: string;
-  create: (mock: Mock) => CalendarProvider;
+  create: (mock: Mock) => OAuthCalendarProvider;
   prepare: (mock: Mock) => void;
   posts: string[];
 }> = [

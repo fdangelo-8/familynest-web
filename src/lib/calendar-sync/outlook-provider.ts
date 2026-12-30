@@ -23,8 +23,8 @@ import {
 import {
   ProviderAuthError,
   ProviderTemporaryError,
-  type CalendarProvider,
   type EventsPage,
+  type OAuthCalendarProvider,
   type ProviderCalendar,
   type ProviderEvent,
   type ProviderSession,
@@ -50,8 +50,9 @@ const CURSOR_PREFIX = "m1";
 
 export function createOutlookProvider(
   options: AdapterOptions,
-): CalendarProvider {
+): OAuthCalendarProvider {
   return {
+    kind: "oauth",
     id: "outlook",
     // Microsoft has no service that revokes a refresh token (#35 §5).
     canRevoke: false,

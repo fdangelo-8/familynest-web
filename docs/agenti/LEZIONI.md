@@ -70,6 +70,7 @@ Una riga per lezione: `errore → regola`. Lezioni imposte da hook, CI o test: `
 - Fuoco da ridare dopo un re-render con `requestAnimationFrame` → `focusRequest`, passato a ogni montaggio (anche nei rami di errore).
 - Riga in più in un blocco ad altezza fissa (griglia oraria) coperta dal blocco dopo → limita le righe del titolo; prova con titolo lungo.
 - Percorso senza rete di un'azione privo di un esito → dà gli stessi riscontri di quello con rete (es. «Tolto.», errore).
+- Pagina leggera (es. «Senza rete») che importa un modulo col client Supabase → sposta il pezzo in un file a sé.
 
 ## Design
 
@@ -92,7 +93,7 @@ Una riga per lezione: `errore → regola`. Lezioni imposte da hook, CI o test: `
 - Cookie tecnico nuovo → issue a `legale-privacy` per elenco cookie e registro (`docs/legale/`).
 - `test` verde con parti `skipped` → esito non valido: contano solo le sei parti in `success`.
 - CLI `supabase` tra gli aggiornamenti → cambia `src/types/database.ts`: lasciala fuori, va con un branch `db/*` (senza `package.json`: chiedi al coordinatore).
-- Costante col nome del prodotto spostata di file → `brand-static` rosso: aggiorna l'elenco in `docs/specifiche/502-nome-prodotto.md` §3 e nel test.
+- CI rossa prima dei test con «Data limit exceeded» (download immagini Docker) → infrastruttura: una sola volta `rerun-failed-jobs`.
 - `suite-completa` aggiunta senza nuovo push → rilancia l'ultima run della CI.
 - Passi nel pannello Supabase → la PR dice quando farli rispetto al merge.
 - Mail che il modello usa in casi diversi → ogni frase vera in tutti i casi.

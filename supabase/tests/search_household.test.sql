@@ -5,7 +5,8 @@
 -- (child), Anna b1…04 (adult without account); Marco a1…01.
 -- The caller is Giulia unless said otherwise; «the others» is Paolo. Every row is
 -- inserted by the database owner with fixed ids and authors, with days counted from
--- today (Europe/Rome), so the default window (from now, 365 days) holds them. The words
+-- today (Europe/Rome), so the default window (from 3 months ago, #1130, to now + 365
+-- days) holds them. The past rows of the window are in search_household_past. The words
 -- «zumba», «ritmo» and «caffe» are not in the seed. No health data (D1).
 begin;
 create extension if not exists pgtap with schema extensions;
@@ -332,9 +333,10 @@ select results_eq(
       ('Zumba insieme', 7),
       ('Zumba occupato con Giulia', 7),
       ('Zumba accompagnata', 8),
-      ('Zumba mia occupata', 9)
+      ('Zumba mia occupata', 9),
+      ('Zumba passata', -1)
   $$,
-  'zumba: 3 occurrences of the series (removed day 2 and renamed day 4 skipped), the «Solo io» with Giulia, her own «Occupato»; never the «Solo io» or «Occupato» of Paolo, nor the past event'
+  'zumba: 3 occurrences of the series (removed day 2 and renamed day 4 skipped), the «Solo io» with Giulia, her own «Occupato», then the event finished yesterday (#1130); never the «Solo io» or «Occupato» of Paolo'
 );
 select is(
   (select count(*)::integer from public.search_household('zumba') where is_masked),
@@ -592,7 +594,7 @@ select results_eq(
 select results_eq(
   $$ select kind, count(*)::integer from public.search_household('zumba') group by kind order by kind $$,
   $$
-    values ('event'::public.search_result_kind, 7), ('deadline', 2), ('todo', 3), ('shopping_item', 20)
+    values ('event'::public.search_result_kind, 8), ('deadline', 2), ('todo', 3), ('shopping_item', 20)
   $$,
   'zumba: counts per kind without the things of the others'
 );

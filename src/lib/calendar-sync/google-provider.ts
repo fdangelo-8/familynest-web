@@ -22,8 +22,8 @@ import {
 import {
   ProviderAuthError,
   ProviderTemporaryError,
-  type CalendarProvider,
   type EventsPage,
+  type OAuthCalendarProvider,
   type ProviderCalendar,
   type ProviderEvent,
   type ProviderSession,
@@ -55,8 +55,9 @@ const CURSOR_PREFIX = "g1";
 
 export function createGoogleProvider(
   options: AdapterOptions,
-): CalendarProvider {
+): OAuthCalendarProvider {
   return {
+    kind: "oauth",
     id: "google",
     canRevoke: true,
 
