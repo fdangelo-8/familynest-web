@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import Link from "next/link";
+import { useEffect, useRef, type MouseEvent, type ReactNode } from "react";
 import { Avatar, type AvatarColor } from "../Avatar/Avatar";
 import { Checkbox } from "../Checkbox/Checkbox";
 import { cx } from "../cx";
@@ -15,19 +16,44 @@ export type CheckRowPerson = {
   initials?: string;
 };
 
-export type CheckRowProps = {
+/**
+ * The title of the row. A node (highlighted words, #544) comes with
+ * `titleText`, the plain text used for the accessible name.
+ */
+type CheckRowTitle =
+  | { title: string; titleText?: undefined }
+  | { title: ReactNode; titleText: string };
+
+/**
+ * What the title does: opens the edit (`onOpen`, a button), leads to a page
+ * (`href`, a link), or nothing. Never both.
+ */
+type CheckRowAction =
+  | {
+      /**
+       * The title opens the edit (`button.riga-lista__titolo`, with the tap
+       * area on the column of the text). Without it and without `href` the
+       * title is plain text (a thing not saved yet).
+       */
+      onOpen?: () => void;
+      href?: undefined;
+      onLinkClick?: undefined;
+    }
+  | {
+      onOpen?: undefined;
+      /** The title is a link (`a.riga-lista__titolo`), same tap area */
+      href: string;
+      onLinkClick?: (event: MouseEvent<HTMLAnchorElement>) => void;
+    };
+
+export type CheckRowProps = CheckRowTitle & CheckRowAction & CheckRowBase;
+
+type CheckRowBase = {
   /** The round tick on the left */
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
   /** Required: «Segna come fatto: Pagare la mensa» / «Rimetti da fare: …» */
   checkLabel: string;
-  title: string;
-  /**
-   * The title opens the edit (`button.riga-lista__titolo`, with the tap area
-   * on the column of the text). Without it the title is plain text (a thing
-   * not saved yet).
-   */
-  onOpen?: () => void;
   /** Accessible name of the title button («Modifica: Pagare la mensa») */
   openLabel?: string;
   /** Line under the title, parts divided by « · » */
@@ -70,7 +96,10 @@ export function CheckRow({
   onCheckedChange,
   checkLabel,
   title,
+  titleText,
   onOpen,
+  href,
+  onLinkClick,
   openLabel,
   info,
   infoTone,
@@ -111,7 +140,7 @@ export function CheckRow({
         "riga-lista",
         "riga-lista--2",
         "riga-lista--spunta",
-        onOpen && "riga-lista--modificabile",
+        (onOpen || href !== undefined) && "riga-lista--modificabile",
         done && "riga-lista--fatto",
         presence === "leaving" && "riga-lista--esce",
         presence === "entering" && "riga-lista--torna",
@@ -134,7 +163,16 @@ export function CheckRow({
         aria-label={checkLabel}
       />
       <span className="riga-lista__testo">
-        {onOpen ? (
+        {href !== undefined ? (
+          <Link
+            href={href}
+            className="riga-lista__titolo"
+            aria-label={titleText}
+            onClick={onLinkClick}
+          >
+            {title}
+          </Link>
+        ) : onOpen ? (
           <button
             type="button"
             className="riga-lista__titolo"

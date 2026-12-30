@@ -1,66 +1,62 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef } from "react";
-import { Button } from "@/components/ui/Button/Button";
-import { Skeleton, SkeletonGroup } from "@/components/ui/Skeleton/Skeleton";
+import { Icon } from "@/components/ui/Icon/Icon";
+import { List } from "@/components/ui/List/List";
 import { takeSearchFromApp } from "./from-app";
-import { GROUP_TITLES } from "./model";
+import { it } from "./messages/it";
+import { GROUP_ORDER, groupTitle } from "./model";
 import {
-  ExamplesSection,
+  AddRows,
   FilterChips,
+  LoadingRows,
   NoResults,
-  PeopleSection,
   RecentsSection,
   SearchField,
   SearchProblem,
+  WindowNote,
 } from "./Parts";
 import { PageRow } from "./Rows";
 import {
   useSearchController,
   type SearchController,
 } from "./useSearchController";
-import type { SearchKind } from "@/lib/search-household";
-
-const GROUP_ORDER: readonly SearchKind[] = [
-  "event",
-  "deadline",
-  "todo",
-  "shopping_item",
-];
 
 function ResultGroups({ ctrl }: { ctrl: SearchController }) {
   const kinds = ctrl.filter === "all" ? GROUP_ORDER : [ctrl.filter];
   return (
-    <>
+    <div className="ricerca__gruppi entra-dissolvenza">
       {kinds.map((kind) => {
         const rows = ctrl.groups[kind];
         if (rows.length === 0) return null;
         return (
           <section
-            className="sezione"
+            className="gruppo-righe"
             key={kind}
             data-testid={`ricerca-gruppo-${kind}`}
           >
-            <div className="sezione__testa">
-              <h2 className="sezione__titolo">{GROUP_TITLES[kind]}</h2>
-              {kind === "event" && ctrl.eventInfo ? (
-                <span className="sezione__info">{ctrl.eventInfo}</span>
-              ) : null}
-            </div>
-            <ul className="scheda lista">
-              {rows.map((row, position) => (
-                <PageRow
-                  key={row.key}
-                  row={row}
-                  position={position}
-                  ctrl={ctrl}
-                />
+            <h2 className="titoletto-gruppo">
+              {groupTitle(kind, ctrl.filter, rows.length)}
+            </h2>
+            <List flush>
+              {rows.map((row) => (
+                <PageRow key={row.key} row={row} ctrl={ctrl} />
               ))}
-            </ul>
+            </List>
           </section>
         );
       })}
+    </div>
+  );
+}
+
+function Nothing({ ctrl }: { ctrl: SearchController }) {
+  return (
+    <>
+      <NoResults ctrl={ctrl} />
+      <AddRows ctrl={ctrl} />
     </>
   );
 }
@@ -72,31 +68,26 @@ function Body({ ctrl }: { ctrl: SearchController }) {
     return (
       <>
         <FilterChips ctrl={ctrl} counts={false} />
-        <PeopleSection ctrl={ctrl} />
         <RecentsSection ctrl={ctrl} />
-        <ExamplesSection ctrl={ctrl} />
+        <WindowNote />
       </>
     );
   }
-
-  // While loading, failing or offline the chips stay only to leave a filter.
-  const chosenFilter = filter !== "all";
+  // While loading, failing or offline the chips stay, without numbers.
   if (phase === "loading") {
     return (
       <>
-        {chosenFilter ? <FilterChips ctrl={ctrl} counts={false} /> : null}
-        <SkeletonGroup aria-live="polite" data-testid="ricerca-caricamento">
-          <Skeleton shape="testo-corto" />
-          <Skeleton shape="riga" />
-          <Skeleton shape="riga" />
-        </SkeletonGroup>
+        <FilterChips ctrl={ctrl} counts={false} />
+        <div className="ricerca__gruppi">
+          <LoadingRows />
+        </div>
       </>
     );
   }
   if (phase === "error") {
     return (
       <>
-        {chosenFilter ? <FilterChips ctrl={ctrl} counts={false} /> : null}
+        <FilterChips ctrl={ctrl} counts={false} />
         <SearchProblem ctrl={ctrl} offline={false} />
       </>
     );
@@ -105,44 +96,39 @@ function Body({ ctrl }: { ctrl: SearchController }) {
     // The notice first, then what is already in the browser.
     return (
       <>
-        {chosenFilter ? <FilterChips ctrl={ctrl} counts={false} /> : null}
+        <FilterChips ctrl={ctrl} counts={false} />
         <SearchProblem ctrl={ctrl} offline />
-        <PeopleSection ctrl={ctrl} />
         <RecentsSection ctrl={ctrl} />
-        <ExamplesSection ctrl={ctrl} />
       </>
     );
   }
 
-  // Answer received.
-  if (counts.all === 0) {
-    return (
-      <>
-        {chosenFilter ? <FilterChips ctrl={ctrl} counts /> : null}
-        <NoResults ctrl={ctrl} />
-      </>
-    );
-  }
+  // Answer received. Nothing at all with «Tutto»: no chips.
+  if (counts.all === 0 && filter === "all") return <Nothing ctrl={ctrl} />;
   return (
     <>
       <FilterChips ctrl={ctrl} counts />
-      {chosenFilter && counts[filter] === 0 ? (
-        <NoResults ctrl={ctrl} />
+      {filter !== "all" && counts[filter] === 0 ? (
+        <Nothing ctrl={ctrl} />
       ) : (
-        <ResultGroups ctrl={ctrl} />
+        <>
+          <ResultGroups ctrl={ctrl} />
+          <WindowNote />
+        </>
       )}
     </>
   );
 }
 
 /**
- * The search as a page, under 1024 px (issue #40): the field with «Annulla»
- * works as the bar, there is no bottom navigation, and the filter chips scroll
- * sideways.
+ * The search as a page, on the phone (issue #40, redrawn by #544): the arrow
+ * «Indietro» above the field, no bottom navigation, and the filter chips scroll
+ * sideways. The arrow is drawn here and not by the frame: the search is loaded
+ * as a page of its own, so the frame does not know there is a page behind.
  */
 export function SearchPage() {
   const router = useRouter();
-  // An app page is behind this one, and «Annulla» goes back to it.
+  // An app page is behind this one, and the arrow goes back to it.
   const fromApp = useRef(false);
   useEffect(() => {
     if (takeSearchFromApp()) fromApp.current = true;
@@ -156,46 +142,66 @@ export function SearchPage() {
   const { ctrl, inputRef } = useSearchController({
     mode: "page",
     onClose: close,
-    addByReplace: () => fromApp.current,
+    // Aggiungi opens over the search: closed without saving, the search is
+    // still there.
+    addByReplace: () => false,
   });
 
   return (
-    <main
-      id="contenuto"
-      tabIndex={-1}
-      className="pagina pagina--stretta-alto"
-      data-testid="ricerca-pagina"
-    >
-      <h1 className="visivamente-nascosto">Cerca nel Nest</h1>
-      <SearchField
-        ctrl={ctrl}
-        inputRef={inputRef}
-        end={
-          <Button
-            variant="link-secondario"
-            href="/oggi"
-            onClick={(event) => {
-              event.preventDefault();
-              close();
-            }}
-          >
-            Annulla
-          </Button>
-        }
-        onSubmit={() => {
-          // Enter saves the search and closes the keyboard.
-          if (ctrl.phase === "ready" && ctrl.counts.all > 0) ctrl.remember();
-          inputRef.current?.blur();
-        }}
-      />
-      <p
-        className="visivamente-nascosto"
-        role="status"
-        data-testid="ricerca-annuncio"
+    <>
+      <header className="testata testata--dettaglio" data-testid="testata">
+        <Link
+          href="/oggi"
+          className="btn-freccia"
+          aria-label={it.back}
+          onClick={(event) => {
+            event.preventDefault();
+            close();
+          }}
+        >
+          <Icon name="arrow-left" size="l" />
+        </Link>
+      </header>
+      <main
+        id="contenuto"
+        tabIndex={-1}
+        className="pagina ricerca"
+        data-testid="ricerca-pagina"
       >
-        {ctrl.announcement}
-      </p>
-      <Body ctrl={ctrl} />
-    </main>
+        <h1 className="visivamente-nascosto">{it.field}</h1>
+        <SearchField
+          ctrl={ctrl}
+          inputRef={inputRef}
+          end={
+            ctrl.text !== "" ? (
+              <button
+                type="button"
+                className="campo-ricerca__svuota"
+                aria-label={it.clear}
+                onClick={() => {
+                  ctrl.setText("");
+                  inputRef.current?.focus();
+                }}
+              >
+                <Icon name="circle-x" />
+              </button>
+            ) : null
+          }
+          onSubmit={() => {
+            // Enter saves the search and closes the keyboard.
+            if (ctrl.phase === "ready" && ctrl.counts.all > 0) ctrl.remember();
+            inputRef.current?.blur();
+          }}
+        />
+        <p
+          className="visivamente-nascosto"
+          role="status"
+          data-testid="ricerca-annuncio"
+        >
+          {ctrl.announcement}
+        </p>
+        <Body ctrl={ctrl} />
+      </main>
+    </>
   );
 }

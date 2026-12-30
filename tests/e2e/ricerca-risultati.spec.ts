@@ -17,6 +17,7 @@ import {
   chipTexts,
   d,
   dayInNextMonth,
+  dayText,
   doneAtOf,
   emptyTitle,
   expect,
@@ -53,12 +54,12 @@ const tick = (page: Page, title = CUFFIA) =>
   page.getByRole("checkbox", { name: `Segna come fatto: ${title}` });
 
 test.describe("risultati e righe", () => {
-  test("CA-14 (mobile): «nuoto» mostra Impegni, Scadenze, Da fare in ordine, tre volte con «ogni martedì e giovedì» e i chip con i conteggi", async ({
+  test("CA-14 (mobile): «nuoto» mostra Impegni, Scadenze, Da fare in ordine, tre volte con giorno e ora e i chip con i conteggi", async ({
     page,
     baseURL,
     nest,
   }) => {
-    test.skip(!isMobile(), "I chip e l'info del gruppo ci sono solo su mobile");
+    test.skip(!isMobile(), "I chip ci sono solo su mobile");
     await seedNuoto(nest);
     await openSearch(page, baseURL, nest);
     await typeSearch(page, "nuoto");
@@ -72,11 +73,11 @@ test.describe("risultati e righe", () => {
       .toEqual(["event", "deadline", "todo"]);
     await expect(heading2(page, "Spesa")).toHaveCount(0);
 
-    await expect(rowsOf(page, "event")).toHaveCount(3);
-    await expect(leadsOf(page)).toHaveText(["Oggi", "Gio", num(7)]);
-    await expect(group(page, "event").locator(".sezione__info")).toHaveText(
-      "ogni martedì e giovedì",
+    await expect(rowsOf(page, "event").locator(".riga-lista__info")).toHaveText(
+      ["Oggi, 17:00", `${dayText(d(2))}, 17:00`, `${dayText(d(7))}, 17:00`],
     );
+    // #544: no repetition note beside the title of the group.
+    await expect(group(page, "event")).not.toContainText("ogni martedì");
     await expect
       .poll(() => chipTexts(page))
       .toEqual(["Tutto 5", "Impegni 3", "Da fare 1", "Scadenze 1"]);
@@ -120,7 +121,9 @@ test.describe("risultati e righe", () => {
         NUOTO,
       );
     }
-    await expect(events.first().locator(".riga-lista__info")).toHaveText(TIME);
+    await expect(events.first().locator(".riga-lista__info")).toHaveText(
+      isMobile() ? "Oggi, 17:00" : TIME,
+    );
 
     const deadline = rowsOf(page, "deadline");
     await expect(deadline.locator("mark.evidenzia")).toHaveText("nuoto");
@@ -206,9 +209,7 @@ test.describe("risultati e righe", () => {
     ]);
 
     await typeSearch(page, "caffe nuoto");
-    await expect(emptyTitle(page)).toHaveText(
-      "Nessun risultato per «caffe nuoto»",
-    );
+    await expect(emptyTitle(page)).toHaveText("Niente con «caffe nuoto»");
     await expect(allRows(page)).toHaveCount(0);
   });
 
@@ -246,7 +247,17 @@ test.describe("risultati e righe", () => {
     await openSearch(page, baseURL, nest);
     await typeSearch(page, "nuoto");
     await expect(rowsOf(page, "event")).toHaveCount(3);
-    await expect(leadsOf(page)).toHaveText(["Oggi", num(7), num(9)]);
+    if (isMobile()) {
+      await expect(
+        rowsOf(page, "event").locator(".riga-lista__info"),
+      ).toHaveText([
+        "Oggi, 17:00",
+        `${dayText(d(7))}, 17:00`,
+        `${dayText(d(9))}, 17:00`,
+      ]);
+    } else {
+      await expect(leadsOf(page)).toHaveText(["Oggi", num(7), num(9)]);
+    }
     await expect(titlesOf(page, "event")).toHaveText([
       NUOTO,
       "Nuoto gara",
@@ -254,10 +265,9 @@ test.describe("risultati e righe", () => {
     ]);
   });
 
-  // CA-21 of #40 and #1130: true both before and after the migration that adds
-  // the events of the last 3 months to the search. The page of #544 will require
-  // the finished ones to be there.
-  test("CA-21: i finiti, se compaiono, vengono dopo i non finiti; quelli di più di 3 mesi fa e le cose da fare fatte mai", async ({
+  // CA-21 of #40, #1130 and #544: the search reaches the last 3 months, and the
+  // events already over are there, after the others and marked «finito».
+  test("CA-21: i finiti vengono dopo i non finiti, dal più recente, con «finito»; quelli di più di 3 mesi fa e le cose da fare fatte mai", async ({
     page,
     baseURL,
     nest,
@@ -312,13 +322,17 @@ test.describe("risultati e righe", () => {
       "Nuoto di tempo fa",
     ];
     const events = titlesOf(page, "event");
-    // All the rows come with one answer: once these two are there, all are.
-    await expect(events.nth(1)).toHaveText("Nuoto in arrivo");
-    // Either no finished one (before the migration) or all of them, after the
-    // ones not finished and from the most recent.
-    expect([upcoming, [...upcoming, ...finished]]).toContainEqual(
-      await events.allTextContents(),
-    );
+    await expect(events).toHaveText([...upcoming, ...finished]);
+    const rows = rowsOf(page, "event");
+    for (const [index] of [...upcoming, ...finished].entries()) {
+      const info = rows.nth(index).locator(".riga-lista__info");
+      if (index < upcoming.length) {
+        await expect(info).not.toContainText("finito");
+      } else {
+        await expect(info).toContainText("· finito");
+        await expect(rows.nth(index)).toHaveClass(/riga-lista--finita/);
+      }
+    }
     await expect(titlesOf(page, "todo")).toHaveText(["Nuoto da fare"]);
     await expect(surface(page).getByText("Nuoto troppo vecchio")).toHaveCount(
       0,
@@ -367,6 +381,16 @@ test.describe("risultati e righe", () => {
     const big = rowsOf(page, "event").filter({
       hasText: "Nuoto in vasca grande",
     });
+    const today = rowsOf(page, "event").filter({ hasText: NUOTO }).first();
+    if (isMobile()) {
+      await expect(big.locator(".riga-lista__info")).toHaveText(
+        `${dayText(other)}, 17:00`,
+      );
+      await expect(today.locator(".riga-lista__info")).toHaveText(
+        "Oggi, 17:00",
+      );
+      return;
+    }
     await expect(big.locator(".riga-lista__ora")).toHaveText("10");
     const year =
       other.slice(0, 4) === T.slice(0, 4) ? "" : ` ${other.slice(0, 4)}`;
@@ -388,14 +412,13 @@ test.describe("risultati e righe", () => {
       `10 ${months[Number(other.slice(5, 7)) - 1]}${year}, 17:00 – 18:30`,
     );
 
-    const today = rowsOf(page, "event").filter({ hasText: NUOTO }).first();
     await expect(today.locator(".riga-lista__ora")).toHaveText("Oggi");
     await expect(today.locator(".riga-lista__info")).toHaveText(TIME);
   });
 });
 
 test.describe("campo e annuncio", () => {
-  test("CA-50: su mobile il campo non ha «name», senza «x» del browser; cancellando tutto tornano Persone e Prova a cercare", async ({
+  test("CA-50: su mobile il campo non ha «name», senza «x» del browser; cancellando tutto tornano i chip senza numeri", async ({
     page,
     baseURL,
     nest,
@@ -450,8 +473,7 @@ test.describe("campo e annuncio", () => {
     await input.press("Control+a");
     await input.press("Backspace");
     await expect(input).toHaveValue("");
-    await expect(page.getByTestId("ricerca-persone")).toBeVisible();
-    await expect(page.getByTestId("ricerca-esempi")).toBeVisible();
+    await expect(surface(page)).toContainText("Cerchi negli ultimi 3 mesi.");
     await expect
       .poll(() => chipTexts(page))
       .toEqual(["Tutto", "Impegni", "Spesa", "Da fare", "Scadenze"]);

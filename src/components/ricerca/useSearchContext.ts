@@ -13,8 +13,6 @@ export type SearchContext = {
   status: "loading" | "ready" | "failed";
   /** In the order of the Nest (adults, children and animals) */
   people: PersonView[];
-  /** The member of the signed-in user */
-  meId: string | null;
   /**
    * Account of the browser, for the recent searches. Known as soon as the
    * session is read, before the people: the recent searches do not wait.
@@ -26,12 +24,11 @@ const NO_PEOPLE: PersonView[] = [];
 const LOADING: SearchContext = {
   status: "loading",
   people: NO_PEOPLE,
-  meId: null,
   userId: null,
 };
 
 /**
- * Reads, in the browser, who lives in the Nest and who is looking: the chips
+ * Reads, in the browser, who lives in the Nest and who is looking: the rows
  * of «Persone», the names of «cose di <Nome>» and the avatars of the rows. The
  * frame only carries the names it shows, not the ids the search needs.
  */
@@ -48,20 +45,11 @@ export function useSearchContext(): SearchContext {
         const { data: sessionData } = await supabase.auth.getSession();
         userId = sessionData.session?.user.id ?? null;
         if (!cancelled) setContext((current) => ({ ...current, userId }));
-        const [household, mine] = await Promise.all([
-          supabase.rpc("current_household_id"),
-          userId
-            ? supabase
-                .from("household_members")
-                .select("id")
-                .eq("user_id", userId)
-                .maybeSingle()
-            : Promise.resolve({ data: null, error: null }),
-        ]);
+        const household = await supabase.rpc("current_household_id");
         if (household.error || !household.data) throw new Error("household");
         const members = await supabase
           .from("household_members")
-          .select("id, name, color")
+          .select("id, name, color, kind")
           .eq("household_id", household.data)
           .order("created_at", { ascending: true })
           .order("id", { ascending: true });
@@ -72,12 +60,12 @@ export function useSearchContext(): SearchContext {
             id: member.id,
             name: member.name,
             color: member.color as MemberColor,
+            kind: member.kind,
           })),
-          meId: mine.error ? null : (mine.data?.id ?? null),
           userId,
         };
       } catch {
-        next = { status: "failed", people: NO_PEOPLE, meId: null, userId };
+        next = { status: "failed", people: NO_PEOPLE, userId };
       }
       if (!cancelled) setContext(next);
     })();

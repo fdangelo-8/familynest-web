@@ -2837,14 +2837,14 @@ button.riga-lista {
 
 .campo-ricerca {
   display: grid;
-  grid-template-columns: var(--size-icona-m) 1fr auto;
+  grid-template-columns: var(--size-icona-m) minmax(0, 1fr) auto;
   gap: var(--space-3);
   align-items: center;
-  height: var(--size-azione);
+  min-height: var(--size-azione); /* #313 */
   padding: var(--space-0) var(--space-4);
-  border-radius: var(--radius-l);
+  border-radius: var(--radius-capsula);
   background: var(--color-superficie);
-  box-shadow: inset 0 0 0 var(--border-medio) var(--color-inchiostro);
+  box-shadow: inset 0 0 0 var(--border-sottile) var(--color-filo-campo);
 }
 .campo-ricerca__input {
   border: 0;
@@ -2858,11 +2858,15 @@ button.riga-lista {
   color: var(--color-inchiostro-2);
 }
 .evidenzia {
-  background: var(--color-insieme);
+  background: var(--color-scelta-tenue);
   color: inherit;
-  border-radius: var(--radius-xs);
+  font-weight: var(--weight-pieno);
   padding: var(--space-0) var(--space-half);
-  box-shadow: inset 0 0 0 var(--border-sottile) var(--color-insieme-bordo);
+  border-radius: var(--space-half) var(--space-half) var(--space-0)
+    var(--space-0);
+  border-bottom: var(--border-scelta) solid var(--color-azione);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 
 .casella {
@@ -6551,11 +6555,10 @@ a.parola--insieme:active {
 
 /* Ricerca (#40) */
 
-/* 1. Anello di focus del campo di ricerca: il bordo di 2 px c'è sempre,
-      senza anello il focus non si vedrebbe */
+/* 1. Fuoco del campo di ricerca (#544): come i campi 2.0, il filo interno
+      passa a 2 px scuri ed è il segno del fuoco, senza anello fuori */
 .campo-ricerca:focus-within {
-  outline: var(--border-fuoco) solid var(--color-fuoco);
-  outline-offset: var(--space-half);
+  box-shadow: inset 0 0 0 var(--border-fuoco) var(--color-inchiostro);
 }
 
 /* 2. Niente crocetta né decorazioni native del campo di ricerca (mockup) */
@@ -19473,4 +19476,184 @@ div.corsie__scheda {
   line-height: var(--text-sottotitolo-line);
   font-weight: var(--weight-normale);
   color: var(--color-inchiostro-2);
+}
+
+/* =========================================================
+   A11 · RICERCA 2.0 (#544). Specifica:
+   docs/specifiche/544-ricerca-grafica.md §2-§7. Solo variabili.
+   ========================================================= */
+
+/* P2 · ⓧ nel campo: icona da 20, area di tocco di 44 con ::before */
+.campo-ricerca__svuota {
+  position: relative;
+  display: inline-flex;
+  padding: var(--space-0);
+  border: 0;
+  border-radius: var(--radius-tondo);
+  background: transparent;
+  color: var(--color-inchiostro);
+  cursor: pointer;
+}
+.campo-ricerca__svuota::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--size-tocco);
+  height: var(--size-tocco);
+  transform: translate(-50%, -50%);
+}
+
+/* P4 · Riga di una cosa finita: titolo quieto, la parola trovata tiene il peso */
+.riga-lista.riga-lista--finita .riga-lista__testo > .riga-lista__titolo {
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+
+/* P6 · Vuoto nudo con il testo a corpo (`cb1-36`): il testo cercato può
+   essere una parola sola di 100 caratteri */
+.vuoto-nudo--corpo .vuoto-nudo__titolo {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.vuoto-nudo--corpo .vuoto-nudo__testo {
+  font-size: var(--text-corpo-size);
+  line-height: var(--text-sezione-line);
+}
+
+/* P7 · Scheletro di due righe: cerchio, due barre, filo tra le righe */
+.gruppo-skeleton.scheletro-righe {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-0);
+}
+.scheletro-righe__riga {
+  display: grid;
+  grid-template-columns: var(--size-avatar-riga) minmax(0, 1fr);
+  column-gap: var(--space-4);
+  align-items: center;
+  min-height: var(--size-riga-alta);
+}
+.scheletro-righe__riga + .scheletro-righe__riga {
+  border-block-start: var(--border-sottile) solid var(--color-filo);
+}
+.scheletro-righe .scheletro-righe__cerchio {
+  width: var(--size-avatar-riga);
+  height: var(--size-avatar-riga);
+}
+.scheletro-righe__barre {
+  display: grid;
+  gap: var(--space-2);
+  min-width: var(--space-0);
+}
+.scheletro-righe .scheletro-righe__barra {
+  width: 58%;
+  height: var(--space-3);
+  border-radius: var(--radius-tondo);
+}
+.scheletro-righe .scheletro-righe__barra--nota {
+  width: 34%;
+  height: var(--size-scheletro-nota);
+}
+.scheletro-righe__riga + .scheletro-righe__riga .scheletro-righe__barra {
+  width: 71%;
+}
+.scheletro-righe__riga + .scheletro-righe__riga .scheletro-righe__barra--nota {
+  width: 51%;
+}
+/* Nella palette: righe basse, il cerchio al posto dell'icona, una barra */
+.scheletro-righe--compatte .scheletro-righe__riga {
+  grid-template-columns: var(--size-icona-m) minmax(0, 1fr);
+  min-height: var(--size-controllo);
+}
+.scheletro-righe--compatte .scheletro-righe__cerchio {
+  width: var(--size-icona-m);
+  height: var(--size-icona-m);
+}
+
+/* P8 · La pagina della Ricerca sul telefono: le distanze sono dei pezzi */
+.pagina.ricerca {
+  gap: var(--space-0);
+  /* --space-1 sotto la testata: il campo sta a 68 px, come nelle tavole */
+  padding-block: var(--space-1) calc(var(--space-6) + var(--area-sicura-basso));
+  padding-inline: max(var(--space-6), var(--area-sicura-sinistra))
+    max(var(--space-6), var(--area-sicura-destra));
+}
+/* Il segnaposto delle tavole del telefono è in inchiostro */
+.pagina.ricerca .campo-ricerca__input::placeholder {
+  color: var(--color-inchiostro);
+}
+.ricerca__filtri {
+  min-width: var(--space-0);
+  margin-block-start: var(--space-4);
+}
+.ricerca__gruppi {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-block-start: var(--space-6);
+}
+.ricerca__recenti {
+  margin-block-start: var(--space-6);
+}
+/* Titoletto e «Cancella» sulla stessa linea; col testo grande vanno a capo */
+.ricerca__testa-recenti {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin-block-end: var(--space-1);
+}
+.ricerca__nota {
+  margin: var(--space-2) var(--space-0) var(--space-0);
+  font-size: var(--text-piccolo-size);
+  line-height: var(--text-piccolo-line);
+  font-weight: var(--weight-normale);
+  color: var(--color-inchiostro-2);
+}
+.ricerca__filtri + .ricerca__nota {
+  margin-block-start: var(--space-6);
+}
+.ricerca__avviso {
+  margin-block-start: var(--space-4);
+}
+.ricerca__vuoto {
+  margin-block-start: var(--space-12);
+}
+.ricerca__filtri + .ricerca__vuoto {
+  margin-block-start: var(--space-8);
+}
+.ricerca__aggiungi {
+  margin-block-start: var(--space-3);
+}
+
+/* La stessa Ricerca dentro la palette: il passo tra le parti è del contenitore */
+.palette .ricerca__elenco {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+.palette .ricerca__testa-recenti {
+  margin-block-end: var(--space-0);
+}
+.palette .ricerca__testa-recenti .palette__gruppo-titolo {
+  margin: var(--space-0);
+}
+.palette .ricerca__nota,
+.palette .ricerca__avviso,
+.palette .ricerca__vuoto {
+  margin-block-start: var(--space-0);
+}
+.palette .ricerca__nota,
+.palette .ricerca__vuoto {
+  padding-inline: var(--space-2);
+}
+.palette .vuoto-nudo--corpo .vuoto-nudo__titolo {
+  margin-block-start: var(--space-2);
+  font-size: var(--text-corpo-forte-size);
+  line-height: var(--text-corpo-forte-line);
+  font-weight: var(--weight-semi);
+}
+.palette .vuoto-nudo--corpo .vuoto-nudo__testo {
+  font-size: var(--text-piccolo-size);
+  line-height: var(--text-piccolo-line);
 }

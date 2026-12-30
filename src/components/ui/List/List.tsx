@@ -79,7 +79,16 @@ type ListRowBase = {
    * Row 2.0: title (600 when the row leads somewhere, 400 when it stays
    * still) and, under it, `text` in the secondary colour.
    */
-  title?: string;
+  /**
+   * A node when a part of the title is highlighted (`mark.evidenzia`, #544).
+   * The name of a link row comes from its content.
+   */
+  title?: ReactNode;
+  /**
+   * A row that is over (an event already finished, #544): title at 400 in the
+   * secondary colour (`.riga-lista--finita`).
+   */
+  finished?: boolean;
   /** A node when a part of the line has its own colour (`.riga-lista__allerta`) */
   text?: ReactNode;
   /** `id` of the line under the title, for an `aria-describedby` that points at it */
@@ -161,7 +170,11 @@ export type ListRowProps = ListRowBase &
     | {
         /** Whole row is one link */
         href: string;
-        onClick?: undefined;
+        /**
+         * Called before the navigation, which it can stop with
+         * `preventDefault()` (#544).
+         */
+        onClick?: (event: MouseEvent<HTMLElement>) => void;
         /** Thin arrow B at the end (the row leads somewhere) */
         arrow?: boolean;
         /** Circle with a plus in place of the icon */
@@ -272,6 +285,7 @@ export function ListRow({
   nameFromTitle,
   replace,
   titleSuffix,
+  finished,
   waiting,
   readyText,
   saving,
@@ -293,6 +307,7 @@ export function ListRow({
     title !== undefined && avatar && "riga-lista--avatar",
     title !== undefined && date && "riga-lista--data",
     tone === "danger" && "riga-lista--pericolo",
+    finished && "riga-lista--finita",
     modifier,
     className,
   );
@@ -391,6 +406,7 @@ export function ListRow({
         <Link
           href={href}
           replace={replace}
+          onClick={onClick}
           className={cx(
             rowClasses,
             "riga-lista--cliccabile",

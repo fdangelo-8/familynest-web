@@ -33,8 +33,9 @@ Escono: «Persone» a pastiglie, «Prova a cercare», «Annulla», `.icona-riqua
 
 Sotto 900 px, e sempre con la finestra alta meno di 600 (D8), la pagina `/ricerca` senza barra in basso.
 
-Distanze: margini laterali `--space-6`; testata → campo `--space-3`; campo → pastiglie `--space-4`; pastiglie → primo titoletto `--space-6`; tra due gruppi `--space-5` (`.gruppo-righe`); ultima riga → riga dei 3 mesi `--space-2`; campo → avviso `--space-4`, avviso → titoletto «Ricerche recenti» `--space-6`; campo → lente del vuoto `--space-12` (senza pastiglie) o pastiglie → lente `--space-8` (filtro scelto a zero); testo del vuoto → righe «Aggiungi …» `--space-3`.
+Distanze: margini laterali `--space-6`; testata → campo `--space-1` (nelle tavole il campo sta a 68 px); campo → pastiglie `--space-4`; pastiglie → primo titoletto `--space-6`; tra due gruppi `--space-5` (`.gruppo-righe`); ultima riga → riga dei 3 mesi `--space-2`; campo → avviso `--space-4`, avviso → titoletto «Ricerche recenti» `--space-6`; campo → lente del vuoto `--space-12` (senza pastiglie) o pastiglie → lente `--space-8` (filtro scelto a zero); testo del vuoto → righe «Aggiungi …» `--space-3`.
 
+- **Segnaposto del campo:** «Cerca in casa» in `--color-inchiostro`, come nelle tavole, solo su questa pagina; la palette al computer non cambia.
 - **Seconda riga e ordine:** formati di `544-ricerca.md` §2 e ordine di §3 (Passo 5, domanda 7). In «Tutto» i gruppi seguono Impegni, Scadenze, Da fare, Spesa, Persone, non l'ordine delle pastiglie.
 - **Impegno finito:** titolo 400 `--color-inchiostro-2`, la parola evidenziata resta 700 con lo stesso colore; seconda riga già `--color-inchiostro-2`; pallino pieno, non attenuato (tavola).
 - **Testo lungo:** titoli e seconde righe vanno a capo, mai puntini; il pallino e la freccia restano centrati sulla riga come in `ListRow`.

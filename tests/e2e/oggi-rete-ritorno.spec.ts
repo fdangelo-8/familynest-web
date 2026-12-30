@@ -567,6 +567,12 @@ test("#1167 CA-19: il giro non salva niente nel browser e non scrive nomi in con
   await casa.signIn(page, baseURL, "Marco");
   await page.goto("/profilo");
   await expect(h1(page)).toBeVisible();
+  // Every page of the app counts its own load for the install invite (#148),
+  // in an effect that may run after the title is on screen: `before` is taken
+  // only once that key is there, so the round is not blamed for it (#1297).
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem("install-invite")))
+    .not.toBeNull();
   const before = await keys();
 
   // No lens kept by the test: nothing in the browser comes from here.

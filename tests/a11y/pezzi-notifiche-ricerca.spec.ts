@@ -134,39 +134,37 @@ test.describe("galleria: esempi nuovi", () => {
     await page.mouse.move(0, 0);
   });
 
-  test("#40: anello del campo di ricerca con il fuoco, sul contenitore", async ({
+  test("#544: il fuoco del campo di ricerca è il filo interno di 2 px sul contenitore", async ({
     page,
   }) => {
     const form = page.locator('[data-testid="ricerca-pezzi"] .campo-ricerca');
     await form.scrollIntoViewIfNeeded();
-    const before = await form.evaluate(
-      (el) => getComputedStyle(el).outlineStyle,
-    );
-    expect(before).toBe("none");
+    const read = () =>
+      form.evaluate((el) => {
+        const s = getComputedStyle(el);
+        return { outline: s.outlineStyle, shadow: s.boxShadow };
+      });
+    const colorOf = (token: string) =>
+      page.evaluate((name) => {
+        const probe = document.createElement("i");
+        probe.style.backgroundColor = `var(${name})`;
+        document.body.append(probe);
+        const c = getComputedStyle(probe).backgroundColor;
+        probe.remove();
+        return c;
+      }, token);
+    const line = await colorOf("--color-filo-campo");
+    const ink = await colorOf("--color-inchiostro");
+
+    expect(await read()).toEqual({
+      outline: "none",
+      shadow: `${line} 0px 0px 0px 1px inset`,
+    });
     await page.getByRole("searchbox", { name: "Cerca nel Nest" }).focus();
-    const ring = await form.evaluate((el) => {
-      const s = getComputedStyle(el);
-      return {
-        style: s.outlineStyle,
-        width: s.outlineWidth,
-        offset: s.outlineOffset,
-        color: s.outlineColor,
-      };
+    await expect.poll(read).toEqual({
+      outline: "none",
+      shadow: `${ink} 0px 0px 0px 2px inset`,
     });
-    // F4a (#503): the focus ring is --color-azione, no longer --color-info.
-    const azione = await page.evaluate(() => {
-      const probe = document.createElement("i");
-      probe.style.backgroundColor = "var(--color-azione)";
-      document.body.append(probe);
-      const c = getComputedStyle(probe).backgroundColor;
-      probe.remove();
-      return c;
-    });
-    expect(ring.style).toBe("solid");
-    // --border-medio is 1.5px; Chromium snaps outline widths to whole pixels.
-    expect(parseFloat(ring.width)).toBeGreaterThanOrEqual(1);
-    expect(ring.offset).toBe("2px");
-    expect(ring.color).toBe(azione);
   });
 
   test("#40 P1: il numero dei chip non scelti è a piena opacità", async ({
@@ -279,23 +277,22 @@ test.describe("/ricerca a 390 px (utente A)", () => {
     test.skip(!signedIn, "utente di test A non ancora creato");
   });
 
-  test("pagina vera: niente barra in alto, campo e «Annulla», axe pulito", async ({
+  test("pagina vera: solo la freccia «Indietro», il campo, axe pulito", async ({
     page,
   }) => {
     await page.goto("/ricerca");
     await expect(page.getByRole("main")).toBeVisible();
     await expect(
-      page.getByRole("searchbox", { name: "Cerca nel Nest" }),
+      page.getByRole("searchbox", { name: "Cerca in casa" }),
     ).toBeVisible();
-    const cancel = page.getByRole("link", { name: "Annulla" });
-    await expect(cancel).toBeVisible();
+    await expect(page.getByRole("link", { name: "Indietro" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Torna a Oggi" })).toHaveCount(
       0,
     );
-    expect(await page.locator(".testata").count()).toBe(0);
+    expect(await page.locator(".testata").count()).toBe(1);
     await expect(page.locator("h1:visible")).toHaveCount(1);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      "Cerca nel Nest",
+      "Cerca in casa",
     );
     await expectNoBlocking(page);
   });

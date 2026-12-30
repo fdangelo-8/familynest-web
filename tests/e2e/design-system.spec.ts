@@ -307,13 +307,14 @@ test.describe("icone", () => {
   // piece P1 of the graphic specification).
   // Then «circle-plus» of the invite to add the icon (#148).
   // Then «icloud», the sign of the third linked service (#1228).
-  test("CA-12: uno sprite con 127 simboli, senza stethoscope", async ({
+  // Then «circle-x», the ⓧ that empties the field of the search (#544).
+  test("CA-12: uno sprite con 128 simboli, senza stethoscope", async ({
     page,
   }) => {
     await expect(
       page.locator('svg.sprite-icone[aria-hidden="true"]'),
     ).toHaveCount(1);
-    await expect(page.locator("svg.sprite-icone symbol")).toHaveCount(127);
+    await expect(page.locator("svg.sprite-icone symbol")).toHaveCount(128);
     await expect(page.locator("#i-stethoscope")).toHaveCount(0);
     await expect(page.locator("#i-calendar")).toHaveCount(1);
   });

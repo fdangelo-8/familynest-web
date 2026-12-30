@@ -252,7 +252,28 @@ function datasets(ids: Ids) {
     }),
   ];
 
-  return { nuoto, auto, weekend };
+  // «saggio»: one to come and one finished, last in the order of the database.
+  const saggio: Raw[] = [
+    event({
+      id: next(),
+      title: "Saggio di teatro",
+      day: "2026-12-12",
+      start: "2026-12-12T14:00:00Z",
+      end: "2026-12-12T16:00:00Z",
+      location: "teatro comunale",
+      members: [ids.sofia],
+    }),
+    event({
+      id: next(),
+      title: "Saggio di danza",
+      day: "2026-09-12",
+      start: "2026-09-12T14:00:00Z",
+      end: "2026-09-12T16:00:00Z",
+      members: [ids.marco],
+    }),
+  ];
+
+  return { nuoto, auto, weekend, saggio };
 }
 
 /**
@@ -327,7 +348,7 @@ export async function installRicercaFake(
       rows = last.p_from ? sets.weekend : [];
     } else {
       const words = text.split(" ");
-      rows = [...sets.nuoto, ...sets.auto].filter(
+      rows = [...sets.nuoto, ...sets.auto, ...sets.saggio].filter(
         (row) =>
           !row.is_masked &&
           words.every((word) => flat(row.title ?? "").includes(word)),
