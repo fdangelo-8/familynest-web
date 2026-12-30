@@ -118,10 +118,20 @@ Pezzi condivisi di Oggi A1a (#820 per #534, PR #831), senza pagina nuova: saluto
 - `/api/storage-cleanup` (POST, #764 · PR #843): pulizia dei file dei documenti. Con il bearer di `STORAGE_CLEANUP_SECRET` risponde 202 e lavora dopo la risposta (100 file alla volta, fino a lista vuota o 50 secondi); senza segreto 503, bearer sbagliato 401 a corpo vuoto. Risponde solo a POST: gli altri metodi non eseguono nulla. Il job `storage-cleanup` di `pg_cron` è in migrazione `20261211195256` (PR #790).
 - `/fornitore-finto/<fornitore>`: pagina di consenso del fornitore finto per i test; dove il fornitore finto è spento (in produzione) risponde 404.
 - `/desideri` senza codice: 404 (#33).
+- `/manifest.webmanifest` e `/sw.js` (F7a #148 · PR #1226): route, non `app/manifest.ts` (si collegherebbe anche a `/desideri`). `/sw.js` è `no-cache`, cambia nome della cache a ogni build (`src/lib/service-worker.ts`).
+
+## App installabile e «Senza rete» (F7a #148 · PR #1226)
+
+- Meta e manifest in `(app)`, `onboarding`, `/accesso`, `/invito/*`, `/senza-rete`; niente su `/desideri`, dove il service worker non si registra.
+- Il service worker tiene solo `/senza-rete`, i suoi file statici e il favicon (cache `fn-shell-*`, senza cookie). Non risponde a richieste non GET, di altra origine, `/api/`, `/auth/`, `/desideri/`; le navigazioni vanno sempre in rete.
+- `/senza-rete` (statica): nel browser usa `SystemPage`, nell'app installata `PageError`.
+- Invito «Tieni FamilyNest sulla Home» (`InstallSheet`, forme Android e iPhone): solo telefono, dalla terza visita, «Non adesso» rinvia di 30 giorni; visite e date in `localStorage` `install-invite`. Il segno è `BrandSign` di `Brand`.
+- Nei test il service worker è bloccato (`serviceWorkers: "block"` in `playwright.config.ts`); chi lo prova usa `test.use({ serviceWorkers: "allow" })`. Prove: `tests/e2e/app-installabile-148.spec.ts`, `tests/a11y/app-installabile.spec.ts`, `tests/visual/app-installabile.spec.ts`.
+- Da fare a mano su iPhone e Android: elenco nel commento del tester sulla PR #1226. `cookie.md` e informativa (`docs/legale/`) devono citare `install-invite` e `fn-shell-*`.
 
 ## Dati sul telefono (F7b #691)
 
-Un solo database IndexedDB dell'origine, `familynest-device` (nome scritto a mano, versione 1), con gli archivi `snapshot` (una voce, chiave `today`) e `queue` (chiave `id`). Niente in `caches`, cache HTTP, cookie, `localStorage` o `sessionStorage`; niente token.
+Un solo database IndexedDB dell'origine, `familynest-device` (nome scritto a mano, versione 1), con gli archivi `snapshot` (una voce, chiave `today`) e `queue` (chiave `id`). I dati di F7b non vanno in `caches`, cache HTTP, cookie, `localStorage` o `sessionStorage`; niente token (la cache `fn-shell-*` e `install-invite` di F7a non hanno dati del Nest).
 
 - `canKeepLocalCopy()` (`src/lib/device-data.ts`): app installata **e** senza il cookie `fn-telefono-condiviso`. La casella «Questo telefono non è solo mio» c'è all'accesso anche nell'app installata (decisione di Francesco del 29/12, #1192) e passa da `markSharedDevice(on)`, che scrive quel cookie e, acceso, cancella il database.
 - `clearDeviceData()`: cancella il database, le ricerche recenti, il testo passato ad Aggiungi, gli altri dati locali e, tramite `onDeviceCleared`, ciò che coda e invio tengono in memoria (annullate, partite, cancellazioni da riprovare). La chiamano tutte le uscite, le pagine che aprono una sessione (`/accesso`, `/accesso/mail-confermata`, `/accesso/nuova-password`), il primo avvio (persona senza Nest), l'accettazione di un invito e, dal client Supabase del browser (`src/lib/supabase/session-guard.ts`), ogni **lettura** (`GET` o RPC `list_*`, `get_*`, `search_*`) che risponde 401, `PGRST301` o `42501`. Una scrittura rifiutata non cancella.
@@ -268,3 +278,7 @@ type SnapshotTile = {
 - Testi legali, versione di prova (#1232 · PR #1236): `legal_document_versions` ha informativa e termini del 29/12/2026 con `notify_users = false`; i consensi nuovi registrano queste versioni.
 - iCloud nei Calendari collegati (#36 · PR #1233): solo specifiche (`docs/specifiche/36-calendari-icloud.md`, `36-icloud-grafica.md`), non ancora nel codice.
 - Utente di prova D (#930 · PR #1230): i tre workflow dei test lo generano come A, B, B2 e C; il seed lo crea senza Nest né consensi, solo nel database locale.
+- Calendari collegati, primo aggiornamento (#1249 · PR #1252): la pagina dell'account mai sincronizzato, con rete e non da ricollegare, chiede all'apertura una sola sincronizzazione e poi rilegge; se fallisce non mostra nulla. Intanto le altre riletture sono saltate (`AccountView.tsx`). Prova: `tests/e2e/calendari-collegati-primo-aggiornamento.spec.ts`.
+- Link di un membro in `/nest` (#1250 · PR #1253): solo test, `tests/e2e/richieste-ferme.spec.ts` (col puntatore sul link la pagina non ripete richieste; solo desktop).
+- Dipendenze (#1242 · PR #1241): Next 16.5.3, `supabase-js` 2.121.0. CLI `supabase` ferma a 2.121.0 (la 2.122.1 cambia i tipi generati: va con un branch `db/*`). Playwright fermo a 1.64.1: serve aggiornare insieme pacchetto e immagine in `.github/workflows/ci.yml` (modifica admin).
+- Fornitore `icloud` nei tipi (#1256 · PR #1257): `ProviderKey` e `ProviderId` restano `google | outlook`; un account `icloud` è filtrato (non compare, non si sincronizza, nei riepiloghi si chiama «iCloud»). Da riprendere nella #1228: `syncAllAccounts` lo tiene in testa alla coda, Oggi lo chiama «Il calendario», manca un test.

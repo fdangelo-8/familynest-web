@@ -6,6 +6,8 @@ Le lezioni unite in una regola di `LEZIONI.md` durante la compattazione sono nel
 
 ## Database e Supabase
 
+- `package.json` o lockfile fuori da `shared/*` (o `admin/*`) → guard rosso; anche le PR di sole dipendenze vogliono «Closes #N».
+  > Imposta da: `.github/workflows/guard.yml`.
 - Test pgTAP in `supabase/tests/` scritti dal tester o dal coordinatore → li scrive solo l'architetto dati nel branch `db/*`, perché gli hook lo impongono; il tester funzionale indica i casi mancanti nella PR, senza scriverli.
   > Imposta da: `.claude/hooks/guard-files.mjs` (`supabase/` si modifica solo da `architetto-dati` su `db/*`) e `.claude/agents/architetto-dati.md`.
 - PR di sola documentazione bloccate perché la verifica `db` non partiva mai → la verifica `db` parte sempre; se la PR tocca solo `docs/**` o `*.md` salta i passi del database e finisce verde.

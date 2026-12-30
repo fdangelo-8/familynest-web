@@ -332,7 +332,11 @@ test.describe("pagina", () => {
                 .getByRole("main")
                 .getByRole("link", { name: /^Il tuo Nest/ }),
         );
-        await expect(page.getByText("Caricamento in corso")).toBeAttached();
+        // The shell of this page: /spazi and the group of routes have a
+        // «Caricamento in corso» of their own (#1239).
+        await expect(
+          page.locator("main.pagina--nest").getByText("Caricamento in corso"),
+        ).toBeAttached();
         const skeleton = page.getByTestId("barra-alto-sotto-scheletro");
         if (shown) {
           await expect(skeleton).toBeVisible();
