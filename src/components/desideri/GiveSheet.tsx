@@ -146,7 +146,7 @@ export function GiveSheet({
           Chi siamo e i tuoi diritti:{" "}
           <a
             className="legale__link"
-            href="/privacy"
+            href="/privacy#chi-regala"
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Informativa sulla privacy, si apre in una nuova scheda"

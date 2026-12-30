@@ -184,7 +184,9 @@ window.__mount = (scenario) => {
   document.getElementById("harness-root")?.remove();
   const host = document.createElement("div");
   host.id = "harness-root";
-  document.body.append(host);
+  // At the top, not after the page: the scenario must be in the viewport however
+  // long the hosting page is, or a click scrolls and moves what was measured.
+  document.body.prepend(host);
   const node =
     scenario === "dialogo" ? (
       <DialogScenario />
