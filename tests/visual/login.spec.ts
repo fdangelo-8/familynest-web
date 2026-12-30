@@ -136,4 +136,20 @@ test.describe("accesso e pagine pubbliche", () => {
     await settle(page);
     await expect(page).toHaveScreenshot("privacy.png", { fullPage: true });
   });
+
+  // The dark theme follows the device setting (#147, CA-19).
+  for (const [route, title, file] of [
+    ["/termini", "Termini d'uso", "termini-scuro.png"],
+    ["/privacy", "Informativa sulla privacy", "privacy-scuro.png"],
+  ] as const) {
+    test(`${route}: tema scuro`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: "dark" });
+      await page.goto(route);
+      await expect(
+        page.getByRole("heading", { level: 1, name: title }),
+      ).toBeVisible();
+      await settle(page);
+      await expect(page).toHaveScreenshot(file, { fullPage: true });
+    });
+  }
 });

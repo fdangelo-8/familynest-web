@@ -213,6 +213,34 @@ for (const [route, h1, links] of [
       const expected = ["Torna all'accesso", ...links];
       expect(await tabOrder(page, expected.length, true)).toEqual(expected);
     });
+
+    test("tema scuro: axe e fuoco visibile (CA-19)", async ({ page }) => {
+      await page.emulateMedia({ colorScheme: "dark" });
+      await page.goto(route);
+      await expectOneH1(page);
+      await expectNoBlocking(page);
+      const expected = ["Torna all'accesso", ...links];
+      expect(await tabOrder(page, expected.length, true)).toEqual(expected);
+    });
+
+    test("testo al 200%: va a capo, niente scorrimento laterale", async ({
+      page,
+    }) => {
+      await page.goto(route);
+      await expectOneH1(page);
+      await page.addStyleTag({ content: "html { font-size: 200%; }" });
+      const overflow = await page.evaluate(() => ({
+        page:
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+        elements: [...document.querySelectorAll("main *")].filter(
+          (el) =>
+            el.getBoundingClientRect().right >
+            document.documentElement.clientWidth + 0.5,
+        ).length,
+      }));
+      expect(overflow).toEqual({ page: 0, elements: 0 });
+    });
   });
 }
 
