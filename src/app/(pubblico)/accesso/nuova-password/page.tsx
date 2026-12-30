@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
+import { ClearRecentSearches } from "@/components/accesso/ClearRecentSearches";
 import { NewPasswordScreen } from "@/components/accesso/NewPasswordScreen";
 import { readAfterConfirmStep } from "@/lib/auth/after-confirm-step";
 import { consentsPath } from "@/lib/auth/consents-path";
@@ -44,10 +45,14 @@ export default async function NuovaPasswordPage({
   // redirect() throws: it stays outside the try block.
   if (!email) redirect(RECOVERY_EXPIRED_PATH);
   return (
-    <NewPasswordScreen
-      email={email}
-      choose={choose}
-      next={choose ? safeNext : null}
-    />
+    <>
+      {/* The link of the mail opened a session: nothing of the person before stays (#1192). */}
+      <ClearRecentSearches />
+      <NewPasswordScreen
+        email={email}
+        choose={choose}
+        next={choose ? safeNext : null}
+      />
+    </>
   );
 }

@@ -41,6 +41,48 @@ export async function openDeviceLib(page: Page, path = "/privacy") {
   await injectDeviceLib(page);
 }
 
+const emptyLens = {
+  counts: { events: 0, todos: 0, shopping: 0 },
+  dayTitle: "",
+  day: [],
+  tomorrow: [],
+  tiles: [],
+};
+
+/** A valid copy of Oggi (#691 CA-2), saved at `savedAt` for three hours. */
+export function snapshotOf(householdId: string, meId: string, savedAt: Date) {
+  return {
+    version: 1,
+    savedAt: savedAt.toISOString(),
+    expiresAt: new Date(savedAt.getTime() + 3 * 3600_000).toISOString(),
+    dayKey: savedAt.toISOString().slice(0, 10),
+    householdId,
+    meId,
+    people: [{ id: meId, name: "Marco", color: "pomodoro", initials: "M" }],
+    lenses: { io: emptyLens, nest: emptyLens },
+  };
+}
+
+/** The entry `today` as the app writes it: the owner beside the copy (#1192). */
+export function storedCopy(userId: string, snapshot: unknown) {
+  return { userId, snapshot };
+}
+
+/**
+ * A saved session of `userId` that only the browser reads: for the tests that
+ * call the functions of the phone with no account. It is not a real token.
+ */
+export async function fakeSession(page: Page, userId: string) {
+  const host = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!).hostname;
+  const session = JSON.stringify({ user: { id: userId } });
+  await page.evaluate(
+    (cookie) => {
+      document.cookie = cookie;
+    },
+    `sb-${host.split(".")[0]}-auth-token=base64-${Buffer.from(session).toString("base64url")}; Path=/`,
+  );
+}
+
 export type Deposit = { snapshot: unknown[]; queue: Record<string, unknown>[] };
 
 /** What the phone holds. Call it from any page of the app's origin. */

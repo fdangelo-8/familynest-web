@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { it as texts } from "@/app/(pubblico)/senza-rete/messages/it";
+import { OfflineToday } from "@/components/offline/OfflineToday";
 import { PageError } from "@/components/ui/PageError/PageError";
 import { SystemPage } from "@/components/ui/SystemPage/SystemPage";
 import { brandText } from "@/lib/brand";
@@ -9,6 +10,7 @@ import { formatLongDay } from "@/lib/datetime";
 import { it } from "@/lib/i18n/messages/it";
 import { isInstalledApp } from "@/lib/installed-app";
 import { MANIFEST_PATH } from "@/lib/pwa";
+import { readTodaySnapshot, type TodaySnapshotV1 } from "@/lib/today-snapshot";
 
 /** How the app was opened does not change while the page is up. */
 const subscribe = () => () => {};
@@ -35,8 +37,9 @@ async function hasNetwork(): Promise<boolean> {
 
 /**
  * «Senza rete» (#148, point 5): what the service worker shows, at the asked
- * address, when a page cannot be loaded. It reads nothing about people or the
- * Nest. «Riprova» and the return of the network load that address again.
+ * address, when a page cannot be loaded. The server reads nothing about people
+ * or the Nest; in the installed app the browser reads the copy of the phone.
+ * «Riprova» and the return of the network load that address again.
  */
 export function OfflinePage() {
   const form = useSyncExternalStore(subscribe, readForm, serverForm);
@@ -63,14 +66,35 @@ export function OfflinePage() {
     });
   }, []);
 
+  const [copy, setCopy] = useState<TodaySnapshotV1 | null>(null);
+
+  // Only in the installed app: on Android a browser tab shares the database
+  // with it, and reading from a tab would remove its copy. The queue is never
+  // sent from here: the frame of the app does it once the page loads again.
+  useEffect(() => {
+    if (form !== "installed") return;
+    let alive = true;
+    void readTodaySnapshot().then((read) => {
+      if (alive) setCopy(read);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [form]);
+
   if (form === null) return <main id="contenuto" />;
 
   return (
-    <OfflineView
-      form={form}
-      retrying={retrying}
-      onRetry={retry}
-      announcement={announcement}
+    <OfflineToday
+      copy={copy}
+      fallback={
+        <OfflineView
+          form={form}
+          retrying={retrying}
+          onRetry={retry}
+          announcement={announcement}
+        />
+      }
     />
   );
 }

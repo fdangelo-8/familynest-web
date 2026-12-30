@@ -58,12 +58,24 @@ export function markSharedDevice(on: boolean): void {
   if (on) void deleteDeviceDatabase();
 }
 
+const forgetters = new Set<() => void>();
+
 /**
- * Removes everything at once. The storage of the browser is cleared before the
- * function returns; the promise resolves when the database is gone too.
+ * For what a module keeps in memory about the person (#1192): `forget` runs on
+ * every clearing. A registry, so that this file does not import its users.
+ */
+export function onDeviceCleared(forget: () => void): void {
+  forgetters.add(forget);
+}
+
+/**
+ * Removes everything at once. The storage of the browser and what is kept in
+ * memory are cleared before the function returns; the promise resolves when the
+ * database is gone too.
  */
 export function clearDeviceData(): Promise<void> {
   clearedAt = Date.now();
+  for (const forget of forgetters) forget();
   clearAllRecentSearches();
   clearLens();
   clearNewsCache();

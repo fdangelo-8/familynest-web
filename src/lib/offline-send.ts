@@ -6,10 +6,15 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isSharedDevice } from "@/lib/auth/shared-device";
-import { canKeepLocalCopy, clearDeviceData } from "@/lib/device-data";
+import {
+  canKeepLocalCopy,
+  clearDeviceData,
+  deviceClearedAt,
+  onDeviceCleared,
+} from "@/lib/device-data";
 import { deleteDeviceDatabase } from "@/lib/device-store";
 import { notifyEventsChanged } from "@/lib/events-changed";
-import { readQueueIdentity } from "@/lib/offline-identity";
+import { readQueueIdentity, type QueueIdentity } from "@/lib/offline-identity";
 import {
   cancel,
   QUEUE_EVENT,
@@ -18,6 +23,7 @@ import {
   rememberSent,
   removePending,
   sentEventOf,
+  sentOwnerOf,
   wasCancelled,
   type QueuedOp,
 } from "@/lib/offline-queue";
@@ -40,13 +46,20 @@ export type FlushReport = {
 
 type SendOutcome = "sent" | "undo-failed" | "retry" | "signed-out" | "rejected";
 
-/** Events taken back that could not be deleted yet: tried again later. */
-const toDelete = new Set<string>();
+/**
+ * Events taken back that could not be deleted yet, with who took them back:
+ * tried again later, only for the same person in the same Nest.
+ */
+const toDelete = new Map<string, QueueIdentity>();
+
+onDeviceCleared(() => toDelete.clear());
 
 async function deleteCreated(
   supabase: SupabaseClient<Database>,
   eventId: string,
+  owner: QueueIdentity,
 ): Promise<boolean> {
+  const clearedBefore = deviceClearedAt();
   try {
     const { error } = await supabase.from("events").delete().eq("id", eventId);
     if (!error) {
@@ -57,8 +70,34 @@ async function deleteCreated(
   } catch {
     // Same as an error answer.
   }
-  toDelete.add(eventId);
+  // The device was cleared while the call travelled: nothing is kept.
+  if (deviceClearedAt() === clearedBefore) toDelete.set(eventId, owner);
   return false;
+}
+
+/**
+ * Tries again what could not be deleted, after checking who is signed in: what
+ * belongs to someone else is dropped without any call. True when something is
+ * left for a later try.
+ */
+async function retryDeletions(
+  supabase: SupabaseClient<Database>,
+): Promise<boolean> {
+  const read = await readQueueIdentity(supabase);
+  if (read.status === "retry") return true;
+  let left = false;
+  for (const [eventId, owner] of [...toDelete]) {
+    if (
+      read.status !== "ok" ||
+      read.identity.householdId !== owner.householdId ||
+      read.identity.meId !== owner.meId
+    ) {
+      toDelete.delete(eventId);
+    } else if (!(await deleteCreated(supabase, eventId, owner))) {
+      left = true;
+    }
+  }
+  return left;
 }
 
 /**
@@ -72,8 +111,9 @@ export async function undoQueued(
 ): Promise<boolean> {
   await cancel(id);
   const eventId = sentEventOf(id);
-  if (!eventId) return true;
-  const done = await deleteCreated(supabase, eventId);
+  const owner = sentOwnerOf(id);
+  if (!eventId || !owner) return true;
+  const done = await deleteCreated(supabase, eventId, owner);
   if (!done) window.dispatchEvent(new Event(QUEUE_EVENT));
   return done;
 }
@@ -92,10 +132,13 @@ async function send(
       // Taken back while it was travelling: what it created goes away.
       // No `await` between this check and `rememberSent`: «Annulla» lands on
       // one side or the other.
+      const owner = { householdId: op.householdId, meId: op.meId };
       if (wasCancelled(op.id)) {
-        return (await deleteCreated(supabase, data)) ? "sent" : "undo-failed";
+        return (await deleteCreated(supabase, data, owner))
+          ? "sent"
+          : "undo-failed";
       }
-      rememberSent(op.id, data);
+      rememberSent(op.id, data, owner);
       return "sent";
     }
     if (status === 401 || error.code === "42501" || error.code === "PGRST301") {
@@ -129,10 +172,8 @@ export async function flushQueue(
   }
   const ready = () =>
     navigator.onLine && document.visibilityState === "visible";
-  for (const eventId of [...toDelete]) {
-    if (ready() && !(await deleteCreated(supabase, eventId))) {
-      report.retry = true;
-    }
+  if (toDelete.size > 0 && ready() && (await retryDeletions(supabase))) {
+    report.retry = true;
   }
   let entries = await readQueue();
   const limit = Date.now() - QUEUE_MAX_AGE_MS;
