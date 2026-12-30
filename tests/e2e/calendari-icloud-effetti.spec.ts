@@ -156,6 +156,18 @@ test.describe("lettura", () => {
       await linkByRoute(page, u);
       await createNestEvent(u, "Nuoto", today(), [17, 0], [18, 0]);
       const id = (await u.events("Nuoto"))[0]!.id;
+      // A sync never links a FamilyNest event to iCloud: it is not sent. Read
+      // before the deletion, which would drop the links anyway.
+      const expectNotSent = async () => {
+        expect((await u.fake.sync(u.user.id)).results).toEqual(["ok"]);
+        const links = await u.user.admin
+          .from("event_external_links")
+          .select("id")
+          .eq("event_id", id);
+        expect(links.error).toBeNull();
+        expect(links.data).toHaveLength(0);
+      };
+      await expectNotSent();
 
       await page.goto(detailPath(id));
       await waitHydrated(page.getByRole("heading", { level: 1 }));
@@ -165,7 +177,7 @@ test.describe("lettura", () => {
       await fieldOf(dialog, "Titolo").fill("Nuoto 2");
       await pressSave(page);
       await expect(toastOf(page, "Modifiche salvate")).toBeVisible();
-      await u.fake.sync(u.user.id);
+      await expectNotSent();
 
       const removal = await u.user.client.from("events").delete().eq("id", id);
       expect(removal.error).toBeNull();
@@ -175,12 +187,6 @@ test.describe("lettura", () => {
       const log = await u.fake.log(u.user.id);
       expect(log.filter((entry) => entry.action !== "login")).toEqual([]);
       expect(await logins(u)).toBe(1);
-      const queued = await u.user.admin
-        .from("calendar_outbox")
-        .select("id")
-        .eq("household_id", u.householdId);
-      expect(queued.error).toBeNull();
-      expect(queued.data).toHaveLength(0);
     });
   });
 });

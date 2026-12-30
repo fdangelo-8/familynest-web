@@ -194,7 +194,6 @@ test.describe("Outlook · collegamento", () => {
             "calendar_id",
             calendars.map((c) => c.id),
           ),
-        admin.from("calendar_outbox").select("*"),
       ]);
       for (const { error } of tables) expect(error).toBeNull();
       const dump = JSON.stringify(tables.map(({ data }) => data));
