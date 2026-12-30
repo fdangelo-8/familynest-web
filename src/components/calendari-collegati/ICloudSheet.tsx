@@ -174,6 +174,7 @@ export function ICloudSheet({
       outcome?: unknown;
       accountId?: unknown;
       retryAt?: unknown;
+      fields?: unknown;
     } | null = null;
     try {
       const response = await fetch(
@@ -219,9 +220,19 @@ export function ICloudSheet({
     inFlight.current = false;
     setSending(false);
     if (outcome === "invalid") {
-      setErrors({ email: icloud.emailInvalid });
-      setFocusRequest({ to: "email" });
-      return;
+      const fields = Array.isArray(body?.fields) ? body.fields : [];
+      // «Ricollega» has no mail field: a mail refused there has no place to
+      // be told, so the notice of the sheet takes it (below).
+      const wrongEmail = !reconnect && fields.includes("email");
+      const wrongPassword = fields.includes("password");
+      if (wrongEmail || wrongPassword) {
+        setErrors({
+          email: wrongEmail ? icloud.emailInvalid : undefined,
+          password: wrongPassword ? icloud.passwordInvalid : undefined,
+        });
+        setFocusRequest({ to: wrongEmail ? "email" : "password" });
+        return;
+      }
     }
     setProblem({
       text:
@@ -353,7 +364,8 @@ export function ICloudSheet({
             />
           </div>
         )}
-        <div className="campo">
+        {/* Field and hint together: `PasswordField` has its own `.campo`. */}
+        <div className="campo-gruppo">
           <PasswordField
             inputRef={passwordRef}
             autoComplete="off"

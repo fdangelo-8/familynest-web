@@ -10,7 +10,10 @@ import {
   providerForNewLink,
 } from "@/lib/calendar-sync/providers";
 import { refreshCalendarList, syncAccount } from "@/lib/calendar-sync/sync";
-import { ProviderTemporaryError } from "@/lib/calendar-sync/types";
+import {
+  ProviderTemporaryError,
+  type PasswordCalendarProvider,
+} from "@/lib/calendar-sync/types";
 import { formatTime } from "@/lib/datetime";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -150,15 +153,29 @@ async function link(userId: string, email: string, password: string) {
       retryAt: formatTime(attempt.retry_after),
     });
   }
-  // A row left behind goes away by itself after 15 minutes.
-  const end = (outcome: "refused" | "unavailable" | "linked") =>
-    admin.rpc("end_icloud_link_attempt", {
+  // A row left behind goes away by itself after 15 minutes (until then it
+  // counts for the limit): the answer stays the same, the log gets a fixed
+  // message and the code, never a value.
+  const end = async (outcome: "refused" | "unavailable" | "linked") => {
+    const { error } = await admin.rpc("end_icloud_link_attempt", {
       p_user_id: userId,
       p_attempt_id: attempt.attempt_id,
       p_outcome: outcome,
     });
+    if (error) {
+      console.error("icloud-link: attempt not ended", error.code);
+    }
+  };
 
-  const { provider, isFake } = providerForNewLink("icloud");
+  let selected: { provider: PasswordCalendarProvider; isFake: boolean };
+  try {
+    selected = providerForNewLink("icloud");
+  } catch {
+    // Apple has not been asked: the attempt does not count.
+    await end("unavailable");
+    return answer({ outcome: "error" }, 500);
+  }
+  const { provider, isFake } = selected;
   let verified: Awaited<ReturnType<typeof provider.verifyCredentials>>;
   try {
     verified = await provider.verifyCredentials(email, password, { userId });
