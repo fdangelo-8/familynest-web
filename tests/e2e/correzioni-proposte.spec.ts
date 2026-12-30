@@ -513,11 +513,15 @@ test.describe("punto 8: Vai al contenuto", () => {
       await expect(page.getByRole("main")).toHaveCount(1);
       if (route === "/ricerca" && info.project.name === "mobile") {
         // on a phone it is the real page (#40, section 3): by specification
-        // the focus opens inside the search field, so the first Tab goes on
-        // to «Annulla». The skip link is still the first stop of the page:
-        // Shift+Tab from the field must land on it, and it must come before
-        // the only <main>.
+        // the focus opens inside the search field. Above it there is only the
+        // arrow «Indietro» (#544), and the skip link is still the first stop
+        // of the page: Shift+Tab goes to the arrow and then to the link, which
+        // comes before the only <main>.
         await expect(page.getByRole("searchbox")).toBeFocused();
+        await page.keyboard.press("Shift+Tab");
+        await expect(
+          page.getByRole("link", { name: "Indietro", exact: true }),
+        ).toBeFocused();
         await page.keyboard.press("Shift+Tab");
         await expect(
           page.getByRole("link", { name: "Vai al contenuto" }),
