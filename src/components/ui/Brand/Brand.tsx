@@ -15,6 +15,48 @@ const LETTERING_1 =
 const LETTERING_2 =
   "M87.42 19V9.5H90.22L90.33 10.72Q90.79 10.02 91.48 9.65Q92.17 9.27 93.02 9.27Q94.17 9.27 94.94 9.73Q95.72 10.2 96.12 11.15Q96.51 12.1 96.5 13.59V19H93.54V14.14Q93.54 13.38 93.37 12.94Q93.2 12.49 92.88 12.28Q92.56 12.07 92.11 12.05Q91.26 12.02 90.82 12.51Q90.38 13 90.38 13.98V19ZM102.56 19.23Q101.08 19.23 99.94 18.6Q98.8 17.96 98.16 16.84Q97.51 15.72 97.51 14.25Q97.51 12.78 98.16 11.66Q98.81 10.54 99.96 9.9Q101.1 9.27 102.59 9.27Q103.95 9.27 105.04 9.92Q106.12 10.56 106.76 11.84Q107.39 13.12 107.39 15.01H100.59Q100.69 15.84 101.26 16.32Q101.83 16.81 102.64 16.81Q103.34 16.81 103.82 16.49Q104.3 16.18 104.49 15.69L107.12 16.6Q106.75 17.49 106.05 18.08Q105.36 18.67 104.46 18.95Q103.56 19.23 102.56 19.23ZM100.67 13.03H104.3Q104.22 12.47 103.93 12.14Q103.65 11.81 103.27 11.66Q102.89 11.51 102.51 11.51Q102.14 11.51 101.74 11.66Q101.35 11.8 101.05 12.13Q100.75 12.46 100.67 13.03ZM111.92 19.23Q110.99 19.23 110.18 18.96Q109.37 18.69 108.78 18.18Q108.18 17.68 107.9 16.96L110.33 15.93Q110.58 16.42 111.02 16.65Q111.45 16.89 111.92 16.89Q112.38 16.89 112.65 16.73Q112.92 16.58 112.92 16.28Q112.92 15.98 112.64 15.81Q112.37 15.64 111.86 15.51L111.03 15.3Q109.71 14.96 109 14.17Q108.28 13.38 108.28 12.33Q108.28 10.87 109.29 10.07Q110.29 9.27 112.08 9.27Q113.09 9.27 113.86 9.54Q114.63 9.81 115.15 10.3Q115.67 10.78 115.91 11.42L113.55 12.4Q113.42 12.02 113.01 11.81Q112.59 11.61 112.11 11.61Q111.69 11.61 111.46 11.79Q111.23 11.98 111.23 12.27Q111.23 12.51 111.5 12.67Q111.78 12.83 112.31 12.97L113.31 13.21Q114.22 13.43 114.82 13.9Q115.42 14.36 115.73 14.99Q116.04 15.61 116.04 16.31Q116.04 17.2 115.51 17.86Q114.99 18.52 114.06 18.87Q113.13 19.23 111.92 19.23ZM121.22 19.23Q119.55 19.23 118.72 18.42Q117.88 17.61 117.88 16.11V11.99H116.41V9.5H117.88V6.54H120.85V9.5H123.02V11.99H120.85V15.37Q120.85 15.94 121.06 16.21Q121.27 16.48 121.71 16.48Q121.88 16.48 122.1 16.39Q122.33 16.3 122.52 16.17L123.54 18.34Q123.09 18.71 122.46 18.97Q121.83 19.23 121.22 19.23Z";
 
+/** The two strokes of the sign, in the units of `SIGN_VIEWBOX`. */
+function SignPaths({ pathLength }: { pathLength?: string }) {
+  return (
+    <>
+      <path className="marchio__tetto" d={SIGN_ROOF} pathLength={pathLength} />
+      <path
+        className="marchio__secondo"
+        d={SIGN_SECOND}
+        pathLength={pathLength}
+      />
+    </>
+  );
+}
+
+/**
+ * The sign alone, cropped to its strokes: every place that draws it on its own
+ * uses this (the marks below and the invite to add the icon, #148). Size and
+ * `--color-logo-a`/`-b` come from the place where it is used.
+ */
+export function BrandSign({
+  pathLength,
+  ...props
+}: {
+  pathLength?: string;
+  className?: string;
+  x?: string;
+  y?: string;
+  width?: string;
+  height?: string;
+}) {
+  return (
+    <svg
+      {...props}
+      viewBox="15.5 14.5 65 67"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <SignPaths pathLength={pathLength} />
+    </svg>
+  );
+}
+
 /**
  * The written mark: «family» (400) and «nest» (700), in the colour of the text
  * around it, so it works on light and dark backgrounds. The accessible name is
@@ -51,19 +93,7 @@ export function Brand({
         role="img"
         aria-label={BRAND.full}
       >
-        <svg
-          className="marchio__segno"
-          viewBox="15.5 14.5 65 67"
-          aria-hidden="true"
-          focusable="false"
-        >
-          <path className="marchio__tetto" d={SIGN_ROOF} pathLength={length} />
-          <path
-            className="marchio__secondo"
-            d={SIGN_SECOND}
-            pathLength={length}
-          />
-        </svg>
+        <BrandSign className="marchio__segno" pathLength={length} />
         <span className="marchio__nome">
           <span className="marchio__famiglia">{BRAND.wordmark.family}</span>
           <span className="marchio__nido">{BRAND.wordmark.nest}</span>
@@ -118,25 +148,14 @@ export function Brand({
           aria-hidden="true"
           focusable="false"
         >
-          <svg
+          <BrandSign
             className="marchio__segno"
             x="0"
             y="0"
             width="25.22"
             height="26"
-            viewBox="15.5 14.5 65 67"
-          >
-            <path
-              className="marchio__tetto"
-              d={SIGN_ROOF}
-              pathLength={length}
-            />
-            <path
-              className="marchio__secondo"
-              d={SIGN_SECOND}
-              pathLength={length}
-            />
-          </svg>
+            pathLength={length}
+          />
           <svg
             className="marchio__parole"
             x="41.22"
@@ -165,32 +184,11 @@ export function Brand({
           focusable="false"
         >
           <g transform="scale(0.270833)">
-            <path
-              className="marchio__tetto"
-              d={SIGN_ROOF}
-              pathLength={length}
-            />
-            <path
-              className="marchio__secondo"
-              d={SIGN_SECOND}
-              pathLength={length}
-            />
+            <SignPaths pathLength={length} />
           </g>
           {lettering}
         </svg>
-        <svg
-          className="marchio__segno"
-          viewBox="15.5 14.5 65 67"
-          aria-hidden="true"
-          focusable="false"
-        >
-          <path className="marchio__tetto" d={SIGN_ROOF} pathLength={length} />
-          <path
-            className="marchio__secondo"
-            d={SIGN_SECOND}
-            pathLength={length}
-          />
-        </svg>
+        <BrandSign className="marchio__segno" pathLength={length} />
       </span>
     );
   }

@@ -11,6 +11,7 @@ import {
   parseAppearance,
   readAppearanceCookie,
 } from "../../src/lib/appearance";
+import { THEME_COLOR_DARK } from "../../src/lib/pwa";
 
 // Pieces of the look and of the version (#672, part 1 of #623): the cookie
 // `familynest_aspetto`, `data-aspetto` on <html>, `applyAppearance`,
@@ -50,8 +51,23 @@ test.describe("funzioni pure dell'aspetto", () => {
   test("CA-12: applyAppearance cambia html e scrive il cookie, senza ricaricare", () => {
     const globals = globalThis as unknown as Record<string, unknown>;
     const written: string[] = [];
+    // The two `meta name="theme-color"` of an app page (#148): they follow the
+    // look too, without a reload.
+    const themeMetas = ["light", "dark"].map((scheme) => {
+      const attributes: Record<string, string> = {
+        media: `(prefers-color-scheme: ${scheme})`,
+      };
+      return {
+        getAttribute: (name: string) => attributes[name] ?? null,
+        setAttribute: (name: string, value: string) => {
+          attributes[name] = value;
+        },
+      };
+    });
     const doc = {
       documentElement: { dataset: {} as Record<string, string> },
+      querySelectorAll: (selector: string) =>
+        selector === 'meta[name="theme-color"]' ? themeMetas : [],
       set cookie(value: string) {
         written.push(value);
       },
@@ -74,6 +90,10 @@ test.describe("funzioni pure dell'aspetto", () => {
     expect(written[0]).toContain("path=/");
     expect(written[0]).toContain("samesite=lax");
     expect(written[0]).toContain("secure");
+    expect(themeMetas.map((meta) => meta.getAttribute("content"))).toEqual([
+      THEME_COLOR_DARK,
+      THEME_COLOR_DARK,
+    ]);
   });
 });
 
