@@ -19700,17 +19700,18 @@ div.corsie__scheda {
   background: var(--color-allerta-fondo);
   color: var(--color-inchiostro);
 }
-/* Icona, testo e freccia allineati sulla prima riga, anche col testo grande */
+/* Icona, testo e freccia allineati sulla prima riga, anche col testo grande.
+   Dentro `max()` serve `0px`: `--space-0` è senza unità e invaliderebbe tutto */
 .ritardi-calendari__riga > .icona:first-child {
   margin-block-start: max(
-    var(--space-0),
+    0px,
     calc((var(--text-piccolo-line) - var(--size-icona-l)) / 2)
   );
   color: var(--color-allerta);
 }
 .ritardi-calendari__testo {
   padding-block: max(
-    var(--space-0),
+    0px,
     calc((var(--size-icona-l) - var(--text-piccolo-line)) / 2)
   );
   font-size: var(--text-piccolo-size);
