@@ -8231,13 +8231,14 @@ body {
 .pillola-collega::before {
   content: "";
   position: absolute;
-  inset: var(--space-0);
+  /* Wider than the row, so the focus ring stays clear of sign and pill (#1311) */
+  inset: var(--space-0) calc(-1 * var(--space-1));
 }
 .pillola-collega:focus-visible {
   outline: none;
 }
 .pillola-collega:focus-visible::before {
-  outline: var(--border-fuoco) solid var(--color-info);
+  outline: var(--border-fuoco) solid var(--color-fuoco);
   outline-offset: calc(-1 * var(--space-half));
   border-radius: var(--radius-m);
 }
@@ -8258,6 +8259,11 @@ body {
 }
 .pillola-collega[aria-busy="true"]::before {
   display: none;
+}
+/* Busy: no row overlay, so the pill itself shows the global ring (#1311) */
+.pillola-collega[aria-busy="true"]:focus-visible {
+  outline: var(--border-fuoco) solid var(--color-fuoco);
+  outline-offset: var(--space-half);
 }
 .riga-collega__stato {
   display: inline-flex;
