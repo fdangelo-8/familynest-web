@@ -140,7 +140,7 @@ const budget = () => ({
 });
 
 const notFound = (page: Page) =>
-  page.getByText("Pagina non trovata", { exact: true });
+  page.getByRole("main").getByText("Pagina non trovata", { exact: true });
 
 async function openAccountById(page: Page, id: string) {
   await page.goto(`${PATH}/account/${id}`);
@@ -335,7 +335,10 @@ test.describe("A12 (#545) · accesso ed elenco", () => {
 
       // CA-17: the whole row answers, not only the pill.
       // A real click on the line of text: the hit area of the pill covers it.
-      const line = await page
+      // By role: while the page streams in, React keeps a second copy of it in
+      // a hidden `div`, which is not in the accessibility tree (#1300).
+      const line = await main
+        .getByRole("listitem")
         .getByText("Lavoro e calendari condivisi", { exact: true })
         .boundingBox();
       await page.mouse.click(line!.x + 4, line!.y + line!.height / 2);

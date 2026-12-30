@@ -5,7 +5,6 @@ import {
   CLOCK,
   addShopping,
   d,
-  example,
   expect,
   expectReady,
   field,
@@ -157,7 +156,9 @@ test.describe("recenti", () => {
 
     await page.reload();
     await expectReady(page);
-    await expect(example(page, "questo weekend")).toBeVisible();
+    await expect(
+      surface(page).getByText("Cerchi negli ultimi 3 mesi."),
+    ).toBeVisible();
     await expect(page.getByTestId("ricerca-recenti")).toHaveCount(0);
     expect(await storedRecents(page, nest.users["Marco"]!.id)).toEqual([]);
   });
@@ -202,7 +203,9 @@ test.describe("recenti", () => {
     await nest.signInContext(page.context(), baseURL, "Laura");
     await page.goto("/ricerca");
     await expectReady(page);
-    await expect(example(page, "questo weekend")).toBeVisible();
+    await expect(
+      surface(page).getByText("Cerchi negli ultimi 3 mesi."),
+    ).toBeVisible();
     await expect(page.getByTestId("ricerca-recenti")).toHaveCount(0);
     await expect(surface(page).getByText("nuoto")).toHaveCount(0);
   });
@@ -224,7 +227,7 @@ test.describe("recenti", () => {
     expect(sent.filter((line) => line.includes("parolasegreta"))).toEqual([]);
   });
 
-  test("CA-59: su desktop le frecce partono dal campo senza scelta, passano dalle recenti ai chip e ↵ scrive il testo", async ({
+  test("CA-59: su desktop le frecce partono dal campo senza scelta, scorrono le recenti senza andare oltre l'ultima e ↵ scrive il testo", async ({
     page,
     baseURL,
     nest,
@@ -255,12 +258,11 @@ test.describe("recenti", () => {
       await idOf(second),
     );
     await input.press("ArrowDown");
-    const weekend = example(page, "questo weekend");
     await expect(input).toHaveAttribute(
       "aria-activedescendant",
-      (await weekend.getAttribute("id")) ?? "",
+      await idOf(second),
     );
     await input.press("Enter");
-    await expect(input).toHaveValue("questo weekend");
+    await expect(input).toHaveValue("due");
   });
 });

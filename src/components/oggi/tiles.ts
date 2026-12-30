@@ -53,6 +53,8 @@ export type TileRow = {
   /** The line under the title, if any */
   info: string | null;
   people: AvatarStackPerson[];
+  /** Ids of `people`, for the copy of the phone (#1008); never shown */
+  peopleIds: string[];
   /** Deadlines only: the block of the date (`mar` over `23`) */
   date: { weekday: string; day: string } | null;
   /** Where the text of the row leads */
@@ -176,6 +178,7 @@ export function buildTiles(input: TileInput): Record<HomeTile, TileModel> {
         title: source.title,
         info: info ? info.text : null,
         people: peopleOf(source.assigneeIds, byId),
+        peopleIds: source.assigneeIds.filter((id) => byId.has(id)),
         date: null,
         href: editHref("da-fare", source.id),
       };
@@ -186,6 +189,7 @@ export function buildTiles(input: TileInput): Record<HomeTile, TileModel> {
     title: item.name,
     info: item.quantity,
     people: peopleOf(item.assigneeIds, byId),
+    peopleIds: item.assigneeIds.filter((id) => byId.has(id)),
     date: null,
     href: editHref("spesa", item.id),
   }));
@@ -199,6 +203,7 @@ export function buildTiles(input: TileInput): Record<HomeTile, TileModel> {
         title: deadline.title,
         info: deadlineInfo(deadline),
         people: who ? peopleOf([who], byId) : [],
+        peopleIds: who && byId.has(who) ? [who] : [],
         date: {
           weekday: formatWeekdayShortLower(deadline.dueDate),
           day: String(Number(deadline.dueDate.slice(8, 10))),
@@ -207,31 +212,42 @@ export function buildTiles(input: TileInput): Record<HomeTile, TileModel> {
       };
     });
 
-  const tile = (
-    key: HomeTile,
-    title: string,
-    rows: TileRow[],
-    checkable: boolean,
-  ): TileModel => ({
+  return {
+    my_things: tileModel(
+      "my_things",
+      lens === "io" ? it.tileMine : it.tileHouse,
+      todoRows,
+    ),
+    shopping: tileModel("shopping", it.tileShopping, shoppingRows),
+    deadlines: tileModel("deadlines", it.tileDeadlines, deadlineRows),
+  };
+}
+
+/** A box of the house with its links: only the deadlines cannot be checked. */
+export function tileModel(
+  key: HomeTile,
+  title: string,
+  rows: TileRow[],
+): TileModel {
+  return {
     key,
     title,
     rows,
     addHref: `/aggiungi?tipo=${ADD_KIND[key]}`,
     addLabel: t(it.tileAdd, { title }),
     href: TILE_HREF[key],
-    checkable,
-  });
-
-  return {
-    my_things: tile(
-      "my_things",
-      lens === "io" ? it.tileMine : it.tileHouse,
-      todoRows,
-      true,
-    ),
-    shopping: tile("shopping", it.tileShopping, shoppingRows, true),
-    deadlines: tile("deadlines", it.tileDeadlines, deadlineRows, false),
+    checkable: key !== "deadlines",
   };
+}
+
+/** A box with nothing to say is not drawn. */
+export function isEmptyTile(
+  view: TileView,
+  size: LayoutEntry["size"],
+): boolean {
+  return size === "count_only"
+    ? view.count === 0
+    : view.count === 0 && view.shown.length === 0;
 }
 
 /** How a row that was just checked stands: barred (waiting) or gone. */

@@ -13,6 +13,47 @@ const EXIT_MS = 200;
 const FOCUSABLE =
   'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
+/**
+ * True while the element scrolls and holds nothing that can take the focus:
+ * only then it has to take it itself, or the keyboard cannot scroll it.
+ */
+export function useScrollNeedsFocus(
+  ref: React.RefObject<HTMLElement | null>,
+): boolean {
+  const [needsFocus, setNeedsFocus] = useState(false);
+
+  useEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    const update = () =>
+      setNeedsFocus(
+        element.scrollHeight > element.clientHeight &&
+          element.querySelector(FOCUSABLE) === null,
+      );
+    // The box of the scroller and of each child: either one can change.
+    const resize = new ResizeObserver(update);
+    const observeSizes = () => {
+      resize.disconnect();
+      resize.observe(element);
+      for (const child of element.children) resize.observe(child);
+      update();
+    };
+    const mutations = new MutationObserver(observeSizes);
+    mutations.observe(element, {
+      childList: true,
+      subtree: true,
+      attributeFilter: ["disabled"],
+    });
+    observeSizes();
+    return () => {
+      resize.disconnect();
+      mutations.disconnect();
+    };
+  }, [ref]);
+
+  return needsFocus;
+}
+
 /** Subscribes to a CSS media query. False on the server. */
 export function useMediaQuery(query: string): boolean {
   return useSyncExternalStore(

@@ -5,9 +5,17 @@ import {
   subscribeListsChanged,
   type ListKind,
 } from "@/components/aggiungi/coordination";
+import { toDayKey } from "@/lib/datetime";
+import { canKeepLocalCopy, onDeviceCleared } from "@/lib/device-data";
 import { subscribeEventsChanged } from "@/lib/events-changed";
 import { subscribePendingChecks } from "@/lib/pending-checks";
 import { createClient } from "@/lib/supabase/client";
+import {
+  readTodaySnapshot,
+  saveTodaySnapshot,
+  type TodaySnapshotV1,
+} from "@/lib/today-snapshot";
+import { buildTodaySnapshot } from "./snapshot";
 import {
   readOggi,
   readShopping,
@@ -48,7 +56,27 @@ const START: State = {
   settled: false,
 };
 
+/**
+ * The copy of the phone after a reading that fully worked (#1008). Only where
+ * the device may keep it: in a browser tab nothing is written or removed.
+ */
+function keepCopy(data: OggiData, readAt: Date, dayKey: string): void {
+  // A reading across midnight holds the rows of the day before: not written.
+  if (!canKeepLocalCopy() || toDayKey(readAt) !== dayKey) return;
+  void saveTodaySnapshot(buildTodaySnapshot(data, readAt, dayKey)).catch(
+    () => undefined,
+  );
+}
+
+/** Whose copy of the phone the page may show: decided by the server. */
+export type CopyOwner = { householdId: string; meId: string };
+
 export type Oggi = State & {
+  /**
+   * The copy of the phone, to show while there is no reading; `null` when
+   * there is none that can be used (#1008)
+   */
+  copy: TodaySnapshotV1 | null;
   /** A new reading is going on while the page already shows data */
   reading: boolean;
   retrying: boolean;
@@ -66,8 +94,10 @@ export type Oggi = State & {
  * the failure of the last one is shown (#1167). Going offline, leaving the page
  * or any other full reading ends the round.
  */
-export function useOggi(todayKey: string): Oggi {
+export function useOggi(todayKey: string, owner: CopyOwner): Oggi {
   const [state, setState] = useState<State>(START);
+  const [copy, setCopy] = useState<TodaySnapshotV1 | null>(null);
+  const { householdId: ownerHousehold, meId: ownerId } = owner;
   const [retrying, setRetrying] = useState(false);
   const [reading, setReading] = useState(false);
   const clientRef = useRef<Client | null>(null);
@@ -90,9 +120,11 @@ export function useOggi(todayKey: string): Oggi {
     const mine = ++sequence.current;
     const myRound = round.current;
     if (dataRef.current) setReading(true);
+    const readAt = new Date();
+    const dayKey = todayKeyRef.current;
     const result = await readOggi(
       clientRef.current,
-      todayKeyRef.current,
+      dayKey,
       dataRef.current?.welcome ?? null,
     );
     // A newer reading wins.
@@ -102,6 +134,7 @@ export function useOggi(todayKey: string): Oggi {
     if (result.ok || !quiet) setInRound(false);
     if (result.ok) {
       dataRef.current = result.data;
+      keepCopy(result.data, readAt, dayKey);
       setState({
         data: result.data,
         failure: null,
@@ -197,6 +230,32 @@ export function useOggi(todayKey: string): Oggi {
     refreshRef.current = refresh;
     refreshShoppingRef.current = refreshShopping;
   }, [refresh, refreshShopping]);
+
+  // The copy of the phone, read while the first reading is on its way. One
+  // that cannot be used (another day, person or Nest, too old) is removed by
+  // the reader and never given. When the device is cleared it leaves the
+  // screen too, and a reading of it still on its way is not taken.
+  useEffect(() => {
+    if (!canKeepLocalCopy()) return;
+    let alive = true;
+    const stopForgetting = onDeviceCleared(() => {
+      alive = false;
+      setCopy(null);
+    });
+    void readTodaySnapshot({
+      householdId: ownerHousehold,
+      meId: ownerId,
+    }).then(
+      (read) => {
+        if (alive) setCopy(read);
+      },
+      () => undefined,
+    );
+    return () => {
+      alive = false;
+      stopForgetting();
+    };
+  }, [ownerHousehold, ownerId]);
 
   // First reading, and again when the day changes.
   useEffect(() => {
@@ -343,5 +402,5 @@ export function useOggi(todayKey: string): Oggi {
   }, []);
 
   // The whole round, waits included, is one reading for who looks at the page.
-  return { ...state, reading: reading || inRound, retrying, retry };
+  return { ...state, copy, reading: reading || inRound, retrying, retry };
 }

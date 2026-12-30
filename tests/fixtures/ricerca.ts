@@ -70,6 +70,18 @@ export function yearOfNovember(day: Day): number {
   return Number(day.slice(5, 7)) <= 11 ? year : year + 1;
 }
 
+/** «Giovedì 22 ottobre», with the year when it is not the one of T (#544 §2). */
+export function dayText(day: Day): string {
+  const text = new Intl.DateTimeFormat("it-IT", {
+    timeZone: "UTC",
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  }).format(new Date(`${day}T12:00:00Z`));
+  const year = day.slice(0, 4) === T.slice(0, 4) ? "" : ` ${day.slice(0, 4)}`;
+  return `${text.charAt(0).toUpperCase()}${text.slice(1)}${year}`;
+}
+
 // ------------------------------------------------------------------------ Nest
 
 /** Casa D'Angelo with two accounts (Marco and Laura), as the criteria need. */
@@ -167,13 +179,13 @@ export const isMobile = () => isMobileProject();
 
 /** The palette (desktop). */
 export const palette = (page: Page) =>
-  page.getByRole("dialog", { name: "Cerca nel Nest" });
+  page.getByRole("dialog", { name: "Cerca in casa" });
 
 /** The search field: a searchbox on the page (mobile), the combobox of the palette (desktop). */
 export const field = (page: Page) =>
   isMobile()
-    ? page.getByRole("searchbox", { name: "Cerca nel Nest" })
-    : palette(page).getByRole("combobox", { name: "Cerca nel Nest" });
+    ? page.getByRole("searchbox", { name: "Cerca in casa" })
+    : palette(page).getByRole("combobox", { name: "Cerca in casa" });
 
 /** The page (mobile) or the palette (desktop). */
 export const surface = (page: Page) =>
@@ -182,7 +194,7 @@ export const surface = (page: Page) =>
 /**
  * Signs `who` in with the clock at T 15:52 and opens `/ricerca` by address:
  * the page (mobile) or the palette over Today (desktop). Returns when the field
- * has the focus (the page is hydrated) and, on mobile, the people are known.
+ * has the focus (the page is hydrated).
  */
 export async function openSearch(
   page: Page,
@@ -197,14 +209,9 @@ export async function openSearch(
   await expectReady(page);
 }
 
-/** The field has the focus (hydrated); on mobile also the people of the Nest are there. */
+/** The field has the focus: the page is hydrated. */
 export async function expectReady(page: Page): Promise<void> {
   await expect(field(page)).toBeFocused({ timeout: 20_000 });
-  if (isMobile()) {
-    await expect(page.getByTestId("ricerca-persone")).toBeVisible({
-      timeout: 20_000,
-    });
-  }
 }
 
 /** Types the text in the field in one go and waits for it to be there. */
@@ -228,7 +235,12 @@ export const toast = (page: Page) => page.getByTestId("toast");
 /** The empty state: title and text (the hidden announcement says the same, so no getByText). */
 export const empty = (page: Page) => page.getByTestId("ricerca-vuoto");
 export const emptyTitle = (page: Page) =>
-  empty(page).locator(".stato-vuoto__titolo");
+  empty(page).locator(".vuoto-nudo__titolo");
+/** The two rows «Aggiungi …» under an empty result (in the palette always there). */
+export const addTodoRow = (page: Page) =>
+  page.getByTestId("ricerca-azione-da-fare");
+export const addEventRow = (page: Page) =>
+  page.getByTestId("ricerca-azione-impegno");
 export const heading2 = (page: Page, name: string) =>
   page.getByRole("heading", { level: 2, name, exact: true });
 
@@ -288,12 +300,6 @@ export async function pressedChips(page: Page): Promise<string[]> {
 /** A filter chip by its label (any number after it is ignored). */
 export const filterChip = (page: Page, label: string) =>
   filters(page).getByRole("button", { name: new RegExp(`^${label}\\s*\\d*$`) });
-
-/** A chip of «Prova a cercare»: a button on the page, an option in the palette. */
-export const example = (page: Page, text: string) =>
-  page
-    .getByTestId("ricerca-esempi")
-    .getByRole(isMobile() ? "button" : "option", { name: text, exact: true });
 
 /** The titles of the rows of a group (the text of the title, marks included). */
 export const titlesOf = (page: Page, kind: string) =>
@@ -458,15 +464,21 @@ export async function expectNoBlockingViolations(page: Page): Promise<void> {
   ).toEqual([]);
 }
 
-/** The computed outline of the container of the field. */
+/**
+ * The inner line of the container of the field, that is its focus sign (#544):
+ * the width of the inset shadow, and whether there is an outline too.
+ */
 export async function ringOf(
   container: Locator,
-): Promise<{ style: string; width: number }> {
+): Promise<{ outline: string; inset: boolean; width: number }> {
   return container.evaluate((element) => {
     const computed = getComputedStyle(element);
+    // «rgb(…) 0px 0px 0px 2px inset»: the fourth length is the line.
+    const lengths = computed.boxShadow.match(/-?[\d.]+px/g) ?? [];
     return {
-      style: computed.outlineStyle,
-      width: parseFloat(computed.outlineWidth),
+      outline: computed.outlineStyle,
+      inset: computed.boxShadow.includes("inset"),
+      width: parseFloat(lengths[3] ?? "0"),
     };
   });
 }

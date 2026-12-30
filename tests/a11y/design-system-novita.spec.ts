@@ -60,6 +60,33 @@ test("#781: foglio delle novità, fuoco su «Ho capito», ordine e ritorno del f
   await expect(open).toBeFocused();
 });
 
+test("#1290: finestra di solo testo alta, scorre da tastiera senza violazioni", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "finestra: computer");
+  // Short window and text at 200%: the body of the news does not fit.
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await page.goto("/design-system");
+  await page.addStyleTag({ content: "html { font-size: 200%; }" });
+  await page.getByTestId("ds-novita-foglio-apri").click();
+  const dialog = page.getByRole("dialog", { name: "Che cosa c'è di nuovo" });
+  const body = dialog.getByRole("group", { name: "Che cosa c'è di nuovo" });
+  await expect(body).toBeVisible();
+  expect(
+    await body.evaluate((el) => el.scrollHeight - el.clientHeight),
+  ).toBeGreaterThan(0);
+  expect(await blocking(page)).toEqual([]);
+
+  // Initial focus on «Ho capito», then X and the body.
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await expect(body).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect
+    .poll(() => body.evaluate((el) => el.scrollTop))
+    .toBeGreaterThan(0);
+});
+
 test("#781: foglio lento senza violazioni", async ({ page }) => {
   await page.goto("/design-system");
   await page.getByTestId("ds-novita-lento-apri").click();

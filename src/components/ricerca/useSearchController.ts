@@ -11,7 +11,7 @@ import {
   type MouseEvent,
 } from "react";
 import { useToast } from "@/components/ui/Toast/ToastProvider";
-import { setAddText } from "@/lib/add-text-handoff";
+import { setAddText, type AddTextHandoff } from "@/lib/add-text-handoff";
 import {
   addRecentSearch,
   cleanSearchText,
@@ -22,13 +22,12 @@ import {
 import { failureOf } from "@/lib/notifications";
 import { createClient } from "@/lib/supabase/client";
 import { readDraft, releaseDraft, writeDraft } from "./draft";
+import { it } from "./messages/it";
 import {
-  EXAMPLES,
-  RECENTS_CLEARED_TEXT,
-  SAVE_FAILED_TEXT,
+  GROUP_ORDER,
   buildGroups,
+  buildPersonRows,
   countRows,
-  eventGroupInfo,
   resultsAnnouncement,
   type FilterKey,
   type RowGroups,
@@ -42,9 +41,6 @@ export type SurfaceMode = "page" | "palette";
 /** Something the arrows can select in the palette. */
 export type NavItem = { key: string; activate: () => void };
 
-/** Order of the groups on screen. */
-const GROUP_ORDER = ["event", "deadline", "todo", "shopping_item"] as const;
-
 /**
  * Everything the search does, for the page (mobile) and for the palette
  * (desktop) alike (issue #40). The two shapes only differ in how they draw it
@@ -56,7 +52,7 @@ export function useSearchController({
   addByReplace,
 }: {
   mode: SurfaceMode;
-  /** Leaves the search (Annulla, Esc, the veil) */
+  /** Leaves the search (the arrow, Esc, the veil) */
   onClose: () => void;
   /** Aggiungi takes the place of the search in the history (read when used) */
   addByReplace: () => boolean;
@@ -66,7 +62,7 @@ export function useSearchController({
   const { showToast } = useToast();
   const uid = useId();
   const context = useSearchContext();
-  const { people, userId, meId } = context;
+  const { people, userId } = context;
 
   const [text, setTextState] = useState(() => readDraft());
   const [filter, setFilter] = useState<FilterKey>("all");
@@ -90,7 +86,7 @@ export function useSearchController({
     writeDraft(value);
     setTextState(value);
   }, []);
-  /** An example, a recent search or a person was chosen: no waiting. */
+  /** A recent search was chosen: no waiting. */
   const setTextNow = useCallback(
     (value: string) => {
       immediateRef.current = true;
@@ -129,20 +125,18 @@ export function useSearchController({
     [people],
   );
 
+  // The members found by name are in the browser already: no request.
+  const persons = useMemo(() => buildPersonRows(people, text), [people, text]);
   const groups: RowGroups = useMemo(
     () =>
-      buildGroups(search.hits, {
+      buildGroups(search.hits, persons, {
         now: search.now,
         words: search.words,
         people: peopleById,
       }),
-    [search.hits, search.now, search.words, peopleById],
+    [search.hits, search.now, search.words, persons, peopleById],
   );
   const counts = useMemo(() => countRows(groups), [groups]);
-  const eventInfo = useMemo(
-    () => eventGroupInfo(search.hits, search.now),
-    [search.hits, search.now],
-  );
 
   const searchable = text.replace(/\s/g, "").length >= 2;
   const announcement =
@@ -175,7 +169,7 @@ export function useSearchController({
     setRecentsTick((value) => value + 1);
     inputRef.current?.focus();
     showToast({
-      text: RECENTS_CLEARED_TEXT,
+      text: it.recents.cleared,
       withoutNav: mode === "page",
       onUndo: () => {
         restoreRecentSearches(userId, previous);
@@ -214,29 +208,15 @@ export function useSearchController({
     [open],
   );
 
-  const goAdd = useCallback(() => {
-    remember();
-    setAddText({ text: cleanSearchText(text), type: "impegno" });
-    if (addByReplace()) router.replace("/aggiungi");
-    else router.push("/aggiungi");
-  }, [addByReplace, remember, router, text]);
-
-  const onAddClick = useCallback(
-    (event: MouseEvent<HTMLElement>) => {
-      if (
-        event.defaultPrevented ||
-        event.button !== 0 ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.shiftKey ||
-        event.altKey
-      ) {
-        return;
-      }
-      event.preventDefault();
-      goAdd();
+  /** «Aggiungi …»: opens Aggiungi with the text and the type; nothing is saved. */
+  const goAdd = useCallback(
+    (type: AddTextHandoff["type"]) => {
+      remember();
+      setAddText({ text: cleanSearchText(text), type });
+      if (addByReplace()) router.replace("/aggiungi");
+      else router.push("/aggiungi");
     },
-    [goAdd],
+    [addByReplace, remember, router, text],
   );
 
   // ---- things to do ticked from the page (mobile) ----
@@ -294,7 +274,7 @@ export function useSearchController({
       }
       pending.current.delete(id);
       changeTickedRef.current(id, !done);
-      showToast({ text: SAVE_FAILED_TEXT, icon: null, withoutNav: true });
+      showToast({ text: it.saveFailed, icon: null, withoutNav: true });
       return false;
     },
     [showToast, writeDone],
@@ -310,7 +290,7 @@ export function useSearchController({
   }, [sendDone]);
 
   const toggleTodo = useCallback(
-    async (row: RowModel, position: number) => {
+    async (row: RowModel) => {
       const id = row.todoId;
       if (id === null || saving.current.has(id)) return;
       const markDone = !doneIds.has(id);
@@ -321,7 +301,7 @@ export function useSearchController({
       // Refused by the server: the box is back and the toast said so.
       if (!markDone || !kept) return;
       showToast({
-        text: "Fatto:",
+        text: it.todoDone,
         emphasis: row.titleText,
         after: ".",
         withoutNav: true,
@@ -332,7 +312,7 @@ export function useSearchController({
             window.requestAnimationFrame(() => {
               document
                 .querySelector<HTMLElement>(
-                  `[data-todo-position="${position}"] [role="checkbox"]`,
+                  `[data-item-key="${row.key}"] [role="checkbox"]`,
                 )
                 ?.focus();
             });
@@ -355,26 +335,22 @@ export function useSearchController({
           list.push({ key: row.key, activate: () => open(row) });
         }
       }
-      if (list.length > 0 || counts.all > 0) {
-        list.push({ key: "add", activate: goAdd });
-      }
+      // With or without results, the arrows reach the two «Aggiungi …».
+      list.push(
+        { key: "add-todo", activate: () => goAdd("da-fare") },
+        { key: "add-event", activate: () => goAdd("impegno") },
+      );
       return list;
     }
-    // Offline keeps recent searches and examples under the notice.
+    // Offline keeps the recent searches under the notice.
     if (phase === "idle" || phase === "offline") {
-      return [
-        ...recents.map((recent, index) => ({
-          key: `recent-${index}`,
-          activate: () => setTextNow(recent),
-        })),
-        ...EXAMPLES.map((example, index) => ({
-          key: `example-${index}`,
-          activate: () => setTextNow(example),
-        })),
-      ];
+      return recents.map((recent, index) => ({
+        key: `recent-${index}`,
+        activate: () => setTextNow(recent),
+      }));
     }
     return [];
-  }, [mode, phase, groups, counts.all, recents, open, goAdd, setTextNow]);
+  }, [mode, phase, groups, recents, open, goAdd, setTextNow]);
 
   const scope = `${phase}:${search.version}`;
   const [selected, setSelected] = useState<{
@@ -421,7 +397,6 @@ export function useSearchController({
     uid,
     people,
     peopleById,
-    meId,
     text,
     setText,
     setTextNow,
@@ -432,14 +407,13 @@ export function useSearchController({
     retry: search.retry,
     groups,
     counts,
-    eventInfo,
     announcement,
     shownText: cleanSearchText(text),
     recents,
     clearRecents,
     remember,
     onRowClick,
-    onAddClick,
+    goAdd,
     doneIds,
     toggleTodo,
     items,

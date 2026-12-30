@@ -4955,6 +4955,10 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: Database["public"]["Enums"]["after_confirm_step"];
       };
+      allow_identity_change: {
+        Args: { p_action: string; p_identity_id?: string; p_provider?: string };
+        Returns: boolean;
+      };
       answer_balance: { Args: { p_yes: boolean }; Returns: undefined };
       answer_preview: {
         Args: {

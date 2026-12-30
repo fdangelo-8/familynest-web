@@ -1,9 +1,7 @@
 "use client";
 
 import {
-  createContext,
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -11,20 +9,10 @@ import {
   type ReactNode,
 } from "react";
 import { countUnreadNotifications } from "@/lib/notifications";
+import { NotificationCountContext } from "./notification-count-context";
 import { useFramePathname } from "./useFramePathname";
 
-type NotificationCountValue = {
-  /** Unread notifications the bell shows. 0 = no number, no dot. */
-  count: number;
-  /** Reads the number again (after «Segna tutte come lette», or on demand) */
-  refresh: () => Promise<void>;
-  /** Sets the number without asking (after «Segna tutte come lette»: 0) */
-  setCount: (count: number) => void;
-};
-
-const NotificationCountContext = createContext<NotificationCountValue | null>(
-  null,
-);
+export { useNotificationCount } from "./notification-count-context";
 
 /**
  * The number of unread notifications for the bell (#39). The first value
@@ -77,15 +65,4 @@ export function NotificationCountProvider({
       {children}
     </NotificationCountContext.Provider>
   );
-}
-
-/** The number for the bell, and how to change it. Inside the app frame only. */
-export function useNotificationCount(): NotificationCountValue {
-  const value = useContext(NotificationCountContext);
-  if (!value) {
-    throw new Error(
-      "useNotificationCount must be used inside <NotificationCountProvider>",
-    );
-  }
-  return value;
 }
