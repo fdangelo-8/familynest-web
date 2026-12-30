@@ -4,6 +4,9 @@ import {
   ProviderTemporaryError,
   type CalendarProvider,
   type EventsPage,
+  type OAuthCalendarProvider,
+  type OAuthProviderId,
+  type PasswordCalendarProvider,
   type ProviderEvent,
   type ProviderId,
   type ProviderSession,
@@ -21,6 +24,10 @@ import {
  * register (`log`) says which tokens it issued and which were revoked. As the
  * real providers in FamilyNest (#545), it can only be read.
  *
+ * The iCloud version (#36 §6) has no consent page and no tokens: it accepts the
+ * prepared mail with exactly the canonical app password, and its register
+ * notes every attempt to link (`login`: mail and outcome, never the password).
+ *
  * Tests prepare it through `/api/calendar-sync/fake` (see `applyFakeControl`).
  */
 
@@ -36,6 +43,8 @@ type FakeCalendar = {
   name: string;
   isPrimary: boolean;
   isReadOnly: boolean;
+  /** A list of Reminders: iCloud never shows it. */
+  todoOnly: boolean;
   events: Map<string, FakeEventInput>;
   revision: number;
 };
@@ -50,6 +59,8 @@ type FakeAccount = {
   slowMs: number;
   /** Every renewal issues a new refresh token (as Outlook does). */
   rotateTokens: boolean;
+  /** iCloud only: the right app password, in its canonical form. */
+  appPassword: string | null;
 };
 
 type FakeUser = {
@@ -73,11 +84,13 @@ type FakeCode = {
 
 export type FakeLogEntry = {
   at: string;
-  action: "token" | "revoke";
+  action: "token" | "revoke" | "login";
   userId: string;
   email: string;
   /** Token issued or revoked by the fake (it means nothing elsewhere). */
   token?: string;
+  /** Of a `login` (iCloud). */
+  outcome?: "ok" | "refused" | "unavailable";
 };
 
 type FakeStore = {
@@ -188,12 +201,14 @@ function openFakeSession(
   return {
     rotatedRefreshToken,
     async listCalendars() {
-      return [...account.calendars.values()].map((c) => ({
-        id: c.id,
-        name: c.name,
-        isPrimary: c.isPrimary,
-        isReadOnly: c.isReadOnly,
-      }));
+      return [...account.calendars.values()]
+        .filter((c) => !c.todoOnly)
+        .map((c) => ({
+          id: c.id,
+          name: c.name,
+          isPrimary: c.isPrimary,
+          isReadOnly: c.isReadOnly,
+        }));
     },
     async listEvents(calendar, _window, cursor): Promise<EventsPage> {
       const found = calendarOf(calendar.id);
@@ -207,8 +222,67 @@ function openFakeSession(
   };
 }
 
-export function createFakeProvider(id: ProviderId): CalendarProvider {
+const refusesNow = (account: FakeAccount) =>
+  account.authFailsFrom !== null && Date.now() >= account.authFailsFrom;
+
+// The credential of a fake iCloud account: mail, app password and the user of
+// the test that prepared it (the same mail is used by many tests at once).
+function createFakeICloudProvider(): PasswordCalendarProvider {
+  const accountOf = (userId: string, email: string) =>
+    user(userId).accounts.get(accountKey("icloud", email));
   return {
+    kind: "password",
+    id: "icloud",
+    canRevoke: false,
+    async verifyCredentials(email, appPassword, { userId }) {
+      const account = accountOf(userId, email);
+      if (account && account.slowMs > 0) await sleep(account.slowMs);
+      const note = (outcome: "ok" | "refused" | "unavailable") =>
+        record({ action: "login", userId, email, outcome });
+      if (account?.unreachable) {
+        note("unavailable");
+        throw new ProviderTemporaryError();
+      }
+      if (
+        !account ||
+        account.appPassword !== appPassword ||
+        refusesNow(account)
+      ) {
+        note("refused");
+        throw new ProviderAuthError();
+      }
+      note("ok");
+      return {
+        account: { id: account.id, email: account.email },
+        credential: [email, appPassword, userId].join("\n"),
+      };
+    },
+    async openSession(credential) {
+      const [email = "", appPassword, userId = ""] = credential.split("\n");
+      const account = accountOf(userId, email);
+      if (
+        !account ||
+        account.appPassword !== appPassword ||
+        refusesNow(account)
+      ) {
+        throw new ProviderAuthError();
+      }
+      if (account.slowMs > 0) await sleep(account.slowMs);
+      if (account.unreachable) throw new ProviderTemporaryError();
+      return openFakeSession(account, null);
+    },
+    // Apple has no service that revokes an app password.
+    async revoke() {},
+  };
+}
+
+export function createFakeProvider(id: OAuthProviderId): OAuthCalendarProvider;
+export function createFakeProvider(id: "icloud"): PasswordCalendarProvider;
+export function createFakeProvider(id: ProviderId): CalendarProvider;
+export function createFakeProvider(id: ProviderId): CalendarProvider {
+  if (id === "icloud") return createFakeICloudProvider();
+  return {
+    kind: "oauth",
     id,
     // Microsoft has no service that revokes a credential (#35): as the real one.
     canRevoke: id !== "outlook",
@@ -248,12 +322,7 @@ export function createFakeProvider(id: ProviderId): CalendarProvider {
     },
     async openSession(refreshToken) {
       const { token, account } = findAccount(refreshToken);
-      if (
-        account.authFailsFrom !== null &&
-        Date.now() >= account.authFailsFrom
-      ) {
-        throw new ProviderAuthError();
-      }
+      if (refusesNow(account)) throw new ProviderAuthError();
       if (account.slowMs > 0) await sleep(account.slowMs);
       if (account.unreachable) throw new ProviderTemporaryError();
       let rotated: string | null = null;
@@ -295,7 +364,7 @@ export function createFakeProvider(id: ProviderId): CalendarProvider {
  * «Consenti senza calendario» use. Null when the user has no prepared account.
  */
 export function mintFakeConsentCodes(
-  provider: ProviderId,
+  provider: OAuthProviderId,
   userId: string,
   challenge: string,
 ): { full: string; withoutCalendar: string } | null {
@@ -324,6 +393,8 @@ export type FakeCalendarInput = {
   name: string;
   primary?: boolean;
   readOnly?: boolean;
+  /** iCloud: a list of Reminders, which must never appear. */
+  todoOnly?: boolean;
   events?: FakeEventInput[];
 };
 
@@ -335,6 +406,8 @@ export type FakeControl =
       provider?: ProviderId;
       email: string;
       calendars: FakeCalendarInput[];
+      /** Required for iCloud: the right app password, canonical form. */
+      appPassword?: string;
       /** This account is the one the next consent page grants. */
       nextConsent?: boolean;
     }
@@ -353,6 +426,8 @@ export type FakeControl =
       email: string;
       /** Credentials refused from this instant on (ISO), or never. */
       authFailsFrom?: string | null;
+      /** The same, under the name of the iCloud specification (#36 §6). */
+      refuseFrom?: string | null;
       unreachable?: boolean;
       slowMs?: number;
       /** Every renewal gives back a new refresh token. */
@@ -376,6 +451,7 @@ function toCalendar(input: FakeCalendarInput): FakeCalendar {
     name: input.name,
     isPrimary: input.primary === true,
     isReadOnly: input.readOnly === true,
+    todoOnly: input.todoOnly === true,
     events,
     revision: 1,
   };
@@ -412,6 +488,9 @@ export function applyFakeControl(body: unknown): {
       return { ok: true };
     }
     case "setup": {
+      if (control.provider === "icloud" && !control.appPassword) {
+        return { ok: false };
+      }
       const key = accountKey(provider(control.provider), control.email);
       const calendars = new Map<string, FakeCalendar>();
       for (const calendar of control.calendars) {
@@ -427,6 +506,7 @@ export function applyFakeControl(body: unknown): {
         unreachable: false,
         slowMs: 0,
         rotateTokens: false,
+        appPassword: control.appPassword ?? null,
       });
       if (control.nextConsent) u.nextConsentKey = key;
       return { ok: true };
@@ -446,11 +526,13 @@ export function applyFakeControl(body: unknown): {
         accountKey(provider(control.provider), control.email),
       );
       if (!account) return { ok: false };
-      if (control.authFailsFrom !== undefined) {
+      const refuseFrom =
+        control.refuseFrom !== undefined
+          ? control.refuseFrom
+          : control.authFailsFrom;
+      if (refuseFrom !== undefined) {
         account.authFailsFrom =
-          control.authFailsFrom === null
-            ? null
-            : Date.parse(control.authFailsFrom);
+          refuseFrom === null ? null : Date.parse(refuseFrom);
       }
       if (control.unreachable !== undefined) {
         account.unreachable = control.unreachable;

@@ -7,9 +7,13 @@ import {
 import { createFakeProvider } from "./fake-provider";
 import { createGoogleProvider } from "./google-provider";
 import { createOutlookProvider } from "./outlook-provider";
+import { createICloudProvider } from "./icloud-provider";
 import {
   ProviderUnavailableError,
   type CalendarProvider,
+  type OAuthCalendarProvider,
+  type OAuthProviderId,
+  type PasswordCalendarProvider,
   type ProviderId,
 } from "./types";
 
@@ -32,6 +36,12 @@ const REAL: Partial<Record<ProviderId, () => CalendarProvider | null>> = {
     const client = getMicrosoftCalendarClient();
     return client ? createOutlookProvider(realDeps(client)) : null;
   },
+  // No OAuth client: the adult's own app password is the credential.
+  icloud: () =>
+    createICloudProvider({
+      fetch: (input, init) => fetch(input, init),
+      now: () => new Date(),
+    }),
 };
 
 function realDeps(client: { clientId: string; clientSecret: string }) {
@@ -45,14 +55,18 @@ function realDeps(client: { clientId: string; clientSecret: string }) {
 }
 
 /**
- * Whether a link to this provider can start: the fake one is on, or the two
- * keys of the OAuth client and the key that encrypts the credentials exist.
+ * Whether a link to this provider can start: the fake one is on, or the key
+ * that encrypts the credentials exists and, for Google and Outlook, the two
+ * keys of the OAuth client too (iCloud has none).
  */
 export function isProviderConfigured(id: ProviderId): boolean {
   if (isFakeCalendarProviderEnabled()) return true;
-  const client =
-    id === "google" ? getGoogleCalendarClient() : getMicrosoftCalendarClient();
-  if (!client) return false;
+  if (
+    (id === "google" && !getGoogleCalendarClient()) ||
+    (id === "outlook" && !getMicrosoftCalendarClient())
+  ) {
+    return false;
+  }
   try {
     getCalendarEncryptionKey();
   } catch {
@@ -61,6 +75,15 @@ export function isProviderConfigured(id: ProviderId): boolean {
   return true;
 }
 
+export function providerFor(
+  id: OAuthProviderId,
+  isFake: boolean,
+): OAuthCalendarProvider;
+export function providerFor(
+  id: "icloud",
+  isFake: boolean,
+): PasswordCalendarProvider;
+export function providerFor(id: ProviderId, isFake: boolean): CalendarProvider;
 export function providerFor(id: ProviderId, isFake: boolean): CalendarProvider {
   if (isFake) {
     if (!isFakeCalendarProviderEnabled()) throw new ProviderUnavailableError();
@@ -75,6 +98,14 @@ export function providerFor(id: ProviderId, isFake: boolean): CalendarProvider {
  * The provider for a new link: the fake when it is switched on, otherwise the
  * real one. Returns also whether the account it creates is a fake one.
  */
+export function providerForNewLink(id: OAuthProviderId): {
+  provider: OAuthCalendarProvider;
+  isFake: boolean;
+};
+export function providerForNewLink(id: "icloud"): {
+  provider: PasswordCalendarProvider;
+  isFake: boolean;
+};
 export function providerForNewLink(id: ProviderId): {
   provider: CalendarProvider;
   isFake: boolean;

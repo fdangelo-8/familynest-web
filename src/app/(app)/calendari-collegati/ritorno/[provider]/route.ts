@@ -13,7 +13,10 @@ import {
   providerForNewLink,
 } from "@/lib/calendar-sync/providers";
 import { refreshCalendarList, syncAccount } from "@/lib/calendar-sync/sync";
-import { isProviderId, type CalendarProvider } from "@/lib/calendar-sync/types";
+import {
+  isOAuthProviderId,
+  type OAuthCalendarProvider,
+} from "@/lib/calendar-sync/types";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -50,7 +53,7 @@ export async function GET(
 ) {
   const { origin, searchParams } = request.nextUrl;
   const { provider: providerId } = await params;
-  if (!isProviderId(providerId)) {
+  if (!isOAuthProviderId(providerId)) {
     return new NextResponse(null, {
       status: 404,
       headers: { "Cache-Control": "no-store" },
@@ -63,8 +66,10 @@ export async function GET(
   let destination: LinkDestination = "page";
   const finish = (result: LinkResult, accountId?: string) =>
     redirectToDestination(origin, destination, providerId, result, accountId);
-  let issued: { provider: CalendarProvider; refreshToken: string } | null =
-    null;
+  let issued: {
+    provider: OAuthCalendarProvider;
+    refreshToken: string;
+  } | null = null;
   const revokeIssued = async () => {
     if (!issued) return;
     const { provider, refreshToken } = issued;

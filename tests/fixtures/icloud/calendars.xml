@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<multistatus xmlns="DAV:" xmlns:C="urn:ietf:params:xml:ns:caldav">
+  <response>
+    <href>/100200300/calendars/</href>
+    <propstat>
+      <prop>
+        <resourcetype><collection/></resourcetype>
+      </prop>
+      <status>HTTP/1.1 200 OK</status>
+    </propstat>
+  </response>
+  <response>
+    <href>/100200300/calendars/inbox/</href>
+    <propstat>
+      <prop>
+        <resourcetype><collection/><C:schedule-inbox/></resourcetype>
+        <C:schedule-default-calendar-URL>
+          <href>/100200300/calendars/casa/</href>
+        </C:schedule-default-calendar-URL>
+      </prop>
+      <status>HTTP/1.1 200 OK</status>
+    </propstat>
+  </response>
+  <response>
+    <href>/100200300/calendars/famiglia/</href>
+    <propstat>
+      <prop>
+        <displayname>Famiglia &amp; amici</displayname>
+        <resourcetype><collection/><C:calendar/></resourcetype>
+        <C:supported-calendar-component-set><C:comp name='VEVENT'/></C:supported-calendar-component-set>
+        <current-user-privilege-set>
+          <privilege><read/></privilege>
+          <privilege><write/></privilege>
+        </current-user-privilege-set>
+      </prop>
+      <status>HTTP/1.1 200 OK</status>
+    </propstat>
+  </response>
+  <response>
+    <href>/100200300/calendars/casa/</href>
+    <propstat>
+      <prop>
+        <displayname>Casa</displayname>
+        <resourcetype><collection/><C:calendar/></resourcetype>
+        <C:supported-calendar-component-set><C:comp name="VEVENT"/></C:supported-calendar-component-set>
+        <current-user-privilege-set>
+          <privilege><read/></privilege>
+          <privilege><write-content/></privilege>
+        </current-user-privilege-set>
+      </prop>
+      <status>HTTP/1.1 200 OK</status>
+    </propstat>
+  </response>
+  <response>
+    <href>/100200300/calendars/anna/</href>
+    <propstat>
+      <prop>
+        <displayname>Condiviso da Anna</displayname>
+        <resourcetype><collection/><C:calendar/></resourcetype>
+        <C:supported-calendar-component-set><C:comp name="VEVENT"/></C:supported-calendar-component-set>
+        <current-user-privilege-set>
+          <privilege><read/></privilege>
+        </current-user-privilege-set>
+      </prop>
+      <status>HTTP/1.1 200 OK</status>
+    </propstat>
+  </response>
+  <response>
+    <href>/100200300/calendars/spesa/</href>
+    <propstat>
+      <prop>
+        <displayname>Spesa</displayname>
+        <resourcetype><collection/><C:calendar/></resourcetype>
+        <C:supported-calendar-component-set><C:comp name="VTODO"/></C:supported-calendar-component-set>
+      </prop>
+      <status>HTTP/1.1 200 OK</status>
+    </propstat>
+  </response>
+</multistatus>

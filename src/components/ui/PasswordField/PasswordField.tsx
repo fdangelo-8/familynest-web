@@ -25,8 +25,12 @@ export type PasswordFieldProps = Omit<
   label: string;
   /** Always controlled: the rules read it while the person types */
   value: string;
-  /** `current-password` to sign in, `new-password` to register or change it */
-  autoComplete: "current-password" | "new-password";
+  /**
+   * `current-password` to sign in, `new-password` to register or change it,
+   * `off` for the secret of another service (the app password of Apple, #36):
+   * the browser neither offers nor saves the password of this app.
+   */
+  autoComplete: "current-password" | "new-password" | "off";
   /** Error text. The page decides when to show it (after submit, not while typing). */
   error?: string;
   /** Shows the visible rule «Da 8 a 72 caratteri» under the field */

@@ -1,17 +1,30 @@
 /*
  * What the synchronisation service needs from a calendar provider (Google,
- * Outlook, or the fake provider of the tests). No "use client": server only.
+ * Outlook, iCloud, or the fake provider of the tests). No "use client": server
+ * only.
  *
  * Only the fields of #34 §7 exist here. Descriptions, participants, organiser,
  * attachments, video call links, reminders and colours have no place in these
  * types: even when a provider sends them, `toSyncEvent` (sync.ts) drops them.
  */
 
-export type ProviderId = "google" | "outlook";
+/** The services linked through their own consent page. */
+export type OAuthProviderId = "google" | "outlook";
 
-export const PROVIDER_IDS: readonly ProviderId[] = ["google", "outlook"];
+/** iCloud has no consent page: the mail and an app password (#36). */
+export type ProviderId = OAuthProviderId | "icloud";
+
+export const PROVIDER_IDS: readonly ProviderId[] = [
+  "google",
+  "outlook",
+  "icloud",
+];
 
 export function isProviderId(value: unknown): value is ProviderId {
+  return (PROVIDER_IDS as readonly unknown[]).includes(value);
+}
+
+export function isOAuthProviderId(value: unknown): value is OAuthProviderId {
   return value === "google" || value === "outlook";
 }
 
@@ -103,10 +116,20 @@ export interface ProviderSession {
   ): Promise<EventsPage>;
 }
 
-export interface CalendarProvider {
-  readonly id: ProviderId;
+interface ProviderBase {
   /** True when the provider has a service that revokes a credential. */
   readonly canRevoke: boolean;
+  /**
+   * Opens a session with the stored credential (a refresh token, or what
+   * `verifyCredentials` gave): the caller does not know what it holds.
+   */
+  openSession(credential: string): Promise<ProviderSession>;
+  revoke(credential: string): Promise<void>;
+}
+
+export interface OAuthCalendarProvider extends ProviderBase {
+  readonly kind: "oauth";
+  readonly id: OAuthProviderId;
   /** The address of the consent page, in the same window. */
   authorizationUrl(params: {
     state: string;
@@ -123,7 +146,26 @@ export interface CalendarProvider {
     /** The user left the calendar permission off on the consent page. */
     calendarGranted: boolean;
   }>;
-  /** Asks for a short-lived access token with the refresh token. */
-  openSession(refreshToken: string): Promise<ProviderSession>;
-  revoke(refreshToken: string): Promise<void>;
 }
+
+export interface PasswordCalendarProvider extends ProviderBase {
+  readonly kind: "password";
+  readonly id: "icloud";
+  /**
+   * Checks the mail and the app password (already cleaned, see
+   * `app-password.ts`). `userId` is the adult of the verified session, read by
+   * the server, never from the request: only the fake provider uses it.
+   * `credential` is what the caller encrypts and stores.
+   *
+   * Throws `ProviderTemporaryError` only when Apple did not answer (network,
+   * time out, 5xx, 429, unreadable answer: the attempt does not count) and
+   * `ProviderAuthError` for a refusal (401, 403: it counts).
+   */
+  verifyCredentials(
+    email: string,
+    appPassword: string,
+    context: { userId: string },
+  ): Promise<{ account: ProviderAccount; credential: string }>;
+}
+
+export type CalendarProvider = OAuthCalendarProvider | PasswordCalendarProvider;

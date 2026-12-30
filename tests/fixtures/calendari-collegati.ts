@@ -74,6 +74,28 @@ export const OUTLOOK: AccountSpec = {
   ],
 };
 
+/**
+ * The «iCloud finto standard» (#36). The name of the list of Reminders must
+ * never appear. Prepare it with `fake.setup({ userId, ...ICLOUD })`.
+ */
+export const ICLOUD = {
+  provider: "icloud" as const,
+  email: "u.apple@example.test",
+  appPassword: "abcd-efgh-ijkl-mnop",
+  calendars: [
+    { id: "casa", name: "Casa", primary: true },
+    { id: "famiglia", name: "Famiglia" },
+    { id: "anna", name: "Condiviso da Anna", readOnly: true },
+    { id: "spesa", name: "Spesa", todoOnly: true },
+  ] satisfies FakeCalendar[],
+};
+
+/** The attempts to link iCloud the register of the fake holds for the user. */
+export async function loginLog(fake: Fake, userId: string) {
+  const log = await fake.log(userId);
+  return log.filter((entry) => entry.action === "login");
+}
+
 /** The same account with events in some of its calendars (by calendar id). */
 export function withEvents(
   spec: AccountSpec,

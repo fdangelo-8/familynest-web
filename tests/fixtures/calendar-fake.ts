@@ -41,15 +41,19 @@ export type FakeCalendar = {
   name: string;
   primary?: boolean;
   readOnly?: boolean;
+  /** iCloud: a list of Reminders, which must never appear. */
+  todoOnly?: boolean;
   events?: FakeEvent[];
 };
 
 export type FakeLogEntry = {
   at: string;
-  action: "token" | "revoke";
+  action: "token" | "revoke" | "login";
   userId: string;
   email: string;
   token?: string;
+  /** Of a `login` (iCloud); the register never holds a password. */
+  outcome?: "ok" | "refused" | "unavailable";
 };
 
 /** The «Google finto standard» of the specification (#34 §CA). */
@@ -100,7 +104,9 @@ export function fakeCalendar(baseURL: string) {
       userId: string;
       email: string;
       calendars: FakeCalendar[];
-      provider?: "google" | "outlook";
+      provider?: "google" | "outlook" | "icloud";
+      /** Required for iCloud: the right app password, canonical form. */
+      appPassword?: string;
       /** The next consent page grants this account. */
       nextConsent?: boolean;
     }) {
@@ -112,7 +118,7 @@ export function fakeCalendar(baseURL: string) {
       email: string;
       calendarId: string;
       events: FakeEvent[];
-      provider?: "google" | "outlook";
+      provider?: "google" | "outlook" | "icloud";
     }) {
       return call<{ ok: boolean }>(baseURL, {
         action: "set-events",
@@ -124,11 +130,13 @@ export function fakeCalendar(baseURL: string) {
       userId: string;
       email: string;
       authFailsFrom?: string | null;
+      /** The same, for iCloud: the password is refused from this instant. */
+      refuseFrom?: string | null;
       unreachable?: boolean;
       slowMs?: number;
       /** Every renewal gives back a new refresh token (as Outlook does). */
       rotateTokens?: boolean;
-      provider?: "google" | "outlook";
+      provider?: "google" | "outlook" | "icloud";
     }) {
       return call<{ ok: boolean }>(baseURL, { action: "fail", ...params });
     },

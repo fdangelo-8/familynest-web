@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<multistatus xmlns="DAV:">
+  <response>
+    <href>/100200300/calendars/casa/</href>
+    <propstat>
+      <prop>
+        <sync-token>FT=-@RU=token-1@S=10</sync-token>
+      </prop>
+      <status>HTTP/1.1 200 OK</status>
+    </propstat>
+  </response>
+</multistatus>
