@@ -70,6 +70,10 @@ export const it = {
   offlineLead: "Senza rete.",
   offlineText:
     "Vedi le cose com'erano alle {time}; quello che aggiungi parte appena torna.",
+  // The computer in the page «Senza rete», from the copy of the phone
+  // (`computer/oggi/07`, `offline.todayDesktop` of #691 §4.1).
+  offlineTextCopyDesktop:
+    "Vedi Oggi com'era alle {time}; quello che aggiungi parte appena torna.",
   // Where the device keeps no queue: browser tab, shared phone (#1199).
   offlineTextNoQueue:
     "Vedi le cose com'erano alle {time}; per aggiungere aspetta che torni.",
