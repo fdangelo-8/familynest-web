@@ -195,6 +195,31 @@ test.describe("fogli e dialoghi", () => {
     });
   });
 
+  // #1311: the ring of the keyboard focus on a row, clear of sign and pill.
+  test("«Collega un altro calendario» con il fuoco da tastiera", async ({
+    page,
+  }) => {
+    await withUser(page, async (ctx) => {
+      await linkBoth(page, ctx);
+      const sheet = await openConnectSheet(page);
+      const outlook = sheet.getByRole("button", { name: "Collega Outlook" });
+      await expect(
+        sheet.getByRole("button", { name: "Collega Google Calendar" }),
+      ).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(outlook).toBeFocused();
+      await page.mouse.move(0, 0);
+      await shoot(page, "calendari-collegati-foglio-collega-fuoco.png", false);
+      await setAspetto(page, "scuro");
+      await expect(outlook).toBeFocused();
+      await shoot(
+        page,
+        "calendari-collegati-foglio-collega-fuoco-scuro.png",
+        false,
+      );
+    });
+  });
+
   test("dialogo «Scollega»", async ({ page }) => {
     await withUser(page, async (ctx) => {
       await linkBoth(page, ctx);
