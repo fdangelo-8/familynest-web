@@ -5,11 +5,13 @@ import { isFakeCalendarProviderEnabled } from "@/lib/env";
 import { decryptCredentials, encryptCredentials } from "./crypto";
 import { providerFor } from "./providers";
 import {
+  isProviderId,
   ProviderAuthError,
   ProviderTemporaryError,
   ProviderUnavailableError,
   type ProviderCalendar,
   type ProviderEvent,
+  type ProviderId,
   type ProviderSession,
 } from "./types";
 
@@ -50,7 +52,8 @@ export type AccountSyncResult =
 
 type AccountRow = {
   id: string;
-  provider: "google" | "outlook";
+  // `icloud` is in the database but has no adapter yet (#1228).
+  provider: ProviderId | "icloud";
   is_fake: boolean;
   status: "active" | "reconnect" | "temporary_error";
   credentials_ciphertext: string;
@@ -240,6 +243,8 @@ async function syncOne(
   now: Date,
   tally?: Tally,
 ): Promise<AccountSyncResult> {
+  // No adapter for this service yet: the account is left as it is.
+  if (!isProviderId(account.provider)) return "skipped";
   let session: ProviderSession;
   try {
     const provider = providerFor(account.provider, account.is_fake);
@@ -400,9 +405,12 @@ export async function processRevocations(
   await inPool(data, 4, options.deadline, async (row) => {
     let done = false;
     try {
-      const provider = providerFor(row.provider, row.is_fake);
-      if (provider.canRevoke) {
-        await provider.revoke(decryptCredentials(row.credentials_ciphertext));
+      // A service without adapter has nothing to ask: only our copy is deleted.
+      if (isProviderId(row.provider)) {
+        const provider = providerFor(row.provider, row.is_fake);
+        if (provider.canRevoke) {
+          await provider.revoke(decryptCredentials(row.credentials_ciphertext));
+        }
       }
       done = true;
     } catch (caught) {
