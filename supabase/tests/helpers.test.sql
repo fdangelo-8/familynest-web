@@ -92,6 +92,9 @@ begin
     join pg_namespace n on n.oid = c.relnamespace
     where n.nspname = 'public'
       and c.relkind in ('r', 'v', 'm', 'p')
+      -- The versions of the legal documents are public by decision of #513 (not personal
+      -- data, read by the public legal pages); they have rows since #1232.
+      and c.relname <> 'legal_document_versions'
     order by c.relname
   loop
     begin

@@ -258,8 +258,10 @@ select is(
 );
 insert into public.legal_document_versions (id, document, effective_from)
 values
-  ('d6620000-0000-4000-8000-000000000c01', 'terms', (now() at time zone 'Europe/Rome')::date - 30),
-  ('d6620000-0000-4000-8000-000000000c02', 'privacy', (now() at time zone 'Europe/Rome')::date - 30);
+  -- A fixed day with no published version: today - 30 would be 29 December 2026, the day of
+  -- the versions of #1232 (one version per document and day), on 28 January 2027.
+  ('d6620000-0000-4000-8000-000000000c01', 'terms', date '2026-11-30'),
+  ('d6620000-0000-4000-8000-000000000c02', 'privacy', date '2026-11-30');
 insert into public.consent_records (user_id, kind, granted, terms_version_id, privacy_version_id, source, created_at)
 values ('cccccccc-0000-4000-8000-000000000001', 'terms_and_privacy', true, 'd6620000-0000-4000-8000-000000000c01',
         'd6620000-0000-4000-8000-000000000c02', 'signup', now() - interval '10 days');
