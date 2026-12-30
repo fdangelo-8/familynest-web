@@ -429,6 +429,9 @@ export const button = (scope: Page | Locator, name: string) =>
 /** Opens the page and waits until it is hydrated (a click before is lost). */
 export async function openCalendars(page: Page) {
   await page.goto(PATH);
+  // While the page streams, the fallback and the hidden real page are both in
+  // the document, with the same texts: one `main` means the swap is done.
+  await expect(page.locator("main")).toHaveCount(1);
   await expect(h1(page)).toHaveText("Calendari collegati");
   await waitHydrated(h1(page));
 }

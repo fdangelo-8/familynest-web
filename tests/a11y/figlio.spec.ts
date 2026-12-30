@@ -163,6 +163,8 @@ test.describe("con un utente usa e getta", () => {
       );
       await page.goto(`/figli/${nest.childId}`);
       await asked;
+      // The hidden streamed copy has its own skeleton until React swaps it in.
+      await expect(page.locator("main")).toHaveCount(1);
       await expect(page.getByText("Caricamento in corso")).toBeAttached();
       await expect(page.locator('[aria-busy="true"]').first()).toBeAttached();
       await axe(page);

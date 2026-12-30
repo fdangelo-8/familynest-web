@@ -94,6 +94,8 @@ for (const which of ["light", "dark"] as const) {
         );
         await page.goto(`/figli/${nest.childId}`);
         await asked;
+        // The hidden streamed copy has its own skeleton until React swaps it in.
+        await expect(page.locator("main")).toHaveCount(1);
         await expect(page.getByText("Caricamento in corso")).toBeAttached();
         await page.evaluate(() => document.fonts.ready);
         await shoot(page, png("figlio-caricamento"));
