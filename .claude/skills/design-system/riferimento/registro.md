@@ -253,3 +253,7 @@ Costruiti il 20/12/2026 su `shared/liste-desideri-865` (`docs/specifiche/548-lis
 ## Avvisi: icona sulla prima riga e azione nella frase (#1082)
 
 28/12/2026, `shared/avviso-nel-testo` (nota 6 della #1079). `.avviso` ha sempre due colonne, l'icona in alto e 14 px sopra e sotto; l'azione di `Alert` è un link in fondo alla frase, che va a capo intero (`cb1-07`, `cb1-42`, `tavola-p5-k3`). Tolti la query `@container avviso` e le regole per pagina di Novità, Oggi e Calendari collegati. Nessuna classe e nessun token nuovi.
+
+## iCloud nei Calendari collegati (#36)
+
+29/12/2026, `docs/design-icloud-36`, dopo F2 = A. Specifica `docs/specifiche/36-icloud-grafica.md`. In `componenti.md` la voce nuova «iCloud nei Calendari collegati (#36)»: `List ordered` (N1), `PasswordField autoComplete="off"` (N2), icona `icloud` (N3), forma del foglio «Collega iCloud» e della variante «Ricollega iCloud». Nessuna classe e nessun token nuovi.
