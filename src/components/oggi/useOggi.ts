@@ -382,8 +382,9 @@ export function useOggi(todayKey: string, owner: CopyOwner): Oggi {
   useEffect(() => {
     if (!householdId || realtimeOk) return;
     const timer = window.setInterval(() => {
-      // Not while the tab is hidden: nobody sees the list.
-      if (document.visibilityState === "visible") {
+      // Not while the tab is hidden: nobody sees the list. Not without a
+      // connection either: back online the round of readings reads it at once.
+      if (document.visibilityState === "visible" && navigator.onLine) {
         void refreshShoppingRef.current();
       }
     }, FALLBACK_POLL_MS);
