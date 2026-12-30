@@ -107,24 +107,20 @@ test.describe("tema scuro", () => {
 });
 
 test.describe("testo al 200%", () => {
-  test.beforeEach(async ({ page }) => {
-    const cdp = await page.context().newCDPSession(page);
-    await cdp.send("Page.setFontSizes", { fontSizes: { standard: 32 } });
-  });
-
-  test("ricerca 200%: risultati", async ({ page }, testInfo) => {
-    await installRicercaFake(page);
-    await openSearch(page, testInfo);
-    await searchAndWait(page, "nuoto");
-    await shot(page, testInfo, "testo200-risultati.png");
-  });
-
-  test("ricerca 200%: nessun risultato", async ({ page }, testInfo) => {
-    await installRicercaFake(page);
-    await openSearch(page, testInfo);
-    await searchAndWait(page, "piscina olimpica");
-    await shot(page, testInfo, "testo200-vuoto.png");
-  });
+  for (const [name, text] of [
+    ["risultati", "nuoto"],
+    ["vuoto", "piscina olimpica"],
+  ] as const) {
+    test(`ricerca 200%: ${name}`, async ({ page }, testInfo) => {
+      await installRicercaFake(page);
+      await openSearch(page, testInfo);
+      // The text sizes are in rem: the root size doubles them on both layouts.
+      await page.addStyleTag({ content: "html { font-size: 200% }" });
+      await expect(page.locator("html")).toHaveCSS("font-size", "32px");
+      await searchAndWait(page, text);
+      await shot(page, testInfo, `testo200-${name}.png`);
+    });
+  }
 });
 
 test("ricerca: stato iniziale con ricerche recenti", async ({

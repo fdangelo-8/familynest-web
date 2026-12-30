@@ -161,10 +161,10 @@ test.describe("tema scuro e testo al 200%", () => {
     test(`testo al 200% per «${text}»: niente scorrimento di lato, axe`, async ({
       page,
     }, testInfo) => {
-      const cdp = await page.context().newCDPSession(page);
-      await cdp.send("Page.setFontSizes", { fontSizes: { standard: 32 } });
       await installRicercaFake(page);
       await openSearch(page, testInfo);
+      await page.addStyleTag({ content: "html { font-size: 200% }" });
+      await expect(page.locator("html")).toHaveCSS("font-size", "32px");
       await searchAndWait(page, text);
       await waitForAnimationsToEnd(page);
       expect(
@@ -175,6 +175,22 @@ test.describe("tema scuro e testo al 200%", () => {
       await expectNoBlocking(page);
     });
   }
+
+  test("il filtro scelto resta in vista anche quando i numeri lo spostano in coda", async ({
+    page,
+  }, testInfo) => {
+    test.skip(isDesktop(testInfo), "i filtri sono solo su telefono");
+    await installRicercaFake(page);
+    await openSearch(page, testInfo);
+    await page.getByRole("button", { name: "Spesa", exact: true }).click();
+    await searchAndWait(page, "nuoto");
+    await waitForAnimationsToEnd(page);
+    await expect(
+      page
+        .getByRole("group", { name: "Filtra i risultati" })
+        .locator('[aria-pressed="true"]'),
+    ).toBeInViewport({ ratio: 1 });
+  });
 });
 
 test.describe("struttura", () => {
