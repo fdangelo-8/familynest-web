@@ -1,4 +1,5 @@
 import { toDayKey } from "../datetime";
+import { compareText } from "../i18n/format";
 import { isAppleEmail, normalizeAppPassword } from "./app-password";
 import { parseCalendarResource } from "./icloud-ics";
 import { childOf, childrenOf, parseXml, type XmlNode } from "./icloud-xml";
@@ -309,7 +310,7 @@ async function listCalendars(
   }
   const primary =
     found.find((c) => c.id === defaultPath) ??
-    [...found].sort((a, b) => a.name.localeCompare(b.name, "it"))[0];
+    [...found].sort((a, b) => compareText(a.name, b.name))[0];
   if (primary) primary.isPrimary = true;
   return found;
 }
