@@ -8,7 +8,7 @@
  */
 
 import type { createEventArgs } from "@/lib/create-event";
-import { canKeepLocalCopy } from "@/lib/device-data";
+import { canKeepLocalCopy, onDeviceCleared } from "@/lib/device-data";
 import { inStore, QUEUE_STORE } from "@/lib/device-store";
 import { knownQueueIdentity, type QueueIdentity } from "@/lib/offline-identity";
 
@@ -52,15 +52,29 @@ export function wasCancelled(id: string): boolean {
 }
 
 /** What each entry sent by this page created: «Annulla» may come after. */
-const sent = new Map<string, string>();
+const sent = new Map<string, { eventId: string; owner: QueueIdentity }>();
 
-export function rememberSent(id: string, eventId: string): void {
-  sent.set(id, eventId);
+export function rememberSent(
+  id: string,
+  eventId: string,
+  owner: QueueIdentity,
+): void {
+  sent.set(id, { eventId, owner });
 }
 
 export function sentEventOf(id: string): string | undefined {
-  return sent.get(id);
+  return sent.get(id)?.eventId;
 }
+
+/** Who wrote the entry that was sent. */
+export function sentOwnerOf(id: string): QueueIdentity | undefined {
+  return sent.get(id)?.owner;
+}
+
+onDeviceCleared(() => {
+  cancelled.clear();
+  sent.clear();
+});
 
 function changed(): void {
   if (typeof window !== "undefined") {

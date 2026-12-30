@@ -14,6 +14,7 @@ import {
   deviceClearedAt,
 } from "@/lib/device-data";
 import { inStore, SNAPSHOT_STORE } from "@/lib/device-store";
+import { savedSessionUserId } from "@/lib/offline-identity";
 
 export type SnapshotRow = {
   kind: "event" | "masked" | "together";
@@ -214,9 +215,23 @@ export async function clearTodaySnapshot(): Promise<void> {
 }
 
 /**
+ * The entry `today`: the copy and, beside it (never inside), the user of the
+ * session that saved it (#1192). The id stays in the database.
+ */
+type StoredCopy = { userId: string; snapshot: unknown };
+
+function storedCopy(value: unknown): StoredCopy | null {
+  if (typeof value !== "object" || value === null) return null;
+  const entry = value as Partial<StoredCopy>;
+  return typeof entry.userId === "string" && entry.userId
+    ? { userId: entry.userId, snapshot: entry.snapshot }
+    : null;
+}
+
+/**
  * Writes the copy over the old one. False when the device may not keep it (the
- * old one is removed), when the shape is wrong or when it was read before the
- * device was last cleared.
+ * old one is removed), when the shape is wrong, when it was read before the
+ * device was last cleared or when no session is saved in this browser.
  */
 export async function saveTodaySnapshot(
   snapshot: TodaySnapshotV1,
@@ -227,8 +242,11 @@ export async function saveTodaySnapshot(
   }
   const clean = parseTodaySnapshot(snapshot);
   if (!clean || Date.parse(clean.savedAt) < deviceClearedAt()) return false;
+  const userId = await savedSessionUserId();
+  if (!userId) return false;
+  const entry: StoredCopy = { userId, snapshot: clean };
   const result = await inStore(SNAPSHOT_STORE, "readwrite", (store) => {
-    store.put(clean, ENTRY);
+    store.put(entry, ENTRY);
     return () => undefined;
   });
   return result.ok;
@@ -236,9 +254,10 @@ export async function saveTodaySnapshot(
 
 /**
  * The copy, or null. A copy that cannot be used is removed: not allowed here,
- * wrong shape, not of today, expired. Who it belongs to is checked when the
- * caller knows the session: another Nest or person clears the whole device.
- * The offline page has no session and passes nothing.
+ * wrong shape, no owner, not of today, expired. It is given only to the user of
+ * the session saved in this browser: with another one, or none, the whole
+ * device is cleared. A page that knows the session also passes its Nest and
+ * member, checked too; the offline page passes nothing.
  */
 export async function readTodaySnapshot(session?: {
   householdId: string;
@@ -253,7 +272,16 @@ export async function readTodaySnapshot(session?: {
     return () => request.result as unknown;
   });
   if (!result.ok || result.value === undefined) return null;
-  const snapshot = parseTodaySnapshot(result.value);
+  const entry = storedCopy(result.value);
+  if (!entry) {
+    await clearTodaySnapshot();
+    return null;
+  }
+  if ((await savedSessionUserId()) !== entry.userId) {
+    await clearDeviceData();
+    return null;
+  }
+  const snapshot = parseTodaySnapshot(entry.snapshot);
   if (!snapshot || !isSnapshotCurrent(snapshot, new Date())) {
     await clearTodaySnapshot();
     return null;
