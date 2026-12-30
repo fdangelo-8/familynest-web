@@ -21,12 +21,12 @@ import {
   at,
   linkInBackground,
   needsFake,
-  today,
   watchBodies,
   withEvents,
   withLinkerRita,
   type RitaLinker,
 } from "../fixtures/calendari-collegati";
+import { romeDay, romeInstant } from "../fixtures/casa";
 import { LENS_KEY } from "../fixtures/giorno";
 import { mondayOf } from "../fixtures/oggi";
 
@@ -39,6 +39,13 @@ desktopOnly();
 
 const VISITA = "Visita in banca";
 const VIA = "Via Roma 1";
+
+// TEMPORARY (#1338): a test clock that starts 2 seconds before last midnight.
+let shift = 0;
+const startBeforeMidnight = () => {
+  shift = romeInstant(romeDay(), 0, 0).getTime() - 2_000 - Date.now();
+};
+const today = () => romeDay(new Date(Date.now() + shift));
 
 /** Documents, fetch and xhr the page receives, and its HTML. */
 function watch(page: Page) {
@@ -128,6 +135,7 @@ test.describe("calendari collegati da computer", () => {
   }) => {
     needsFake();
     test.setTimeout(150_000);
+    startBeforeMidnight();
     await withLinkerRita(baseURL, async (u) => {
       await link(browser, u, "busy");
       const [row] = await u.events(VISITA);
@@ -180,6 +188,7 @@ test.describe("calendari collegati da computer", () => {
   }) => {
     needsFake();
     test.setTimeout(150_000);
+    startBeforeMidnight();
     await withLinkerRita(baseURL, async (u) => {
       await link(browser, u, "household");
       await asRita(page, baseURL, u);

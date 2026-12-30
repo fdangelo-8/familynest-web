@@ -722,7 +722,11 @@ test.describe("spuntare", () => {
     bianchi,
   }) => {
     const title = "Rinnovare il passaporto";
-    const doneAt = new Date(Date.now() - 20_000);
+    // TEMPORARY (#1338): as if the test started 10 seconds after midnight.
+    const today = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Europe/Rome",
+    }).format(new Date());
+    const doneAt = new Date(romeInstant(today, 0, 0).getTime() - 10_000);
     await bianchi.todo("Paolo", { title, assignee: "Paolo", doneAt });
     await open(page, baseURL, bianchi, {
       who: "Giulia",
