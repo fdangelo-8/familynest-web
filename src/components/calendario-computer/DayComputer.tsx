@@ -26,6 +26,7 @@ import {
   othersNothingText,
   visiblePeople,
 } from "@/components/calendario-giorno/model";
+import { LinkedCalendarDelays } from "@/components/calendario/LinkedCalendarDelays";
 import { NowLine } from "@/components/calendario/NowLine";
 import { useNowMinute } from "@/components/calendario/useNowMinute";
 import { EventDetailPanel } from "@/components/impegni/EventDetailPanel";
@@ -481,6 +482,13 @@ function DayContent({ nowMs }: { nowMs: number }) {
           </Button>
         </Alert>
       ) : null}
+      <LinkedCalendarDelays
+        accounts={entry?.delays}
+        people={people}
+        chosen={lens === "io" ? (meId ? [meId] : []) : chosen}
+        lastDayKey={dayKey}
+        nowMs={nowMs}
+      />
       <ViewBar
         title={formatDayNumber(day.start)}
         headingRef={headingRef}

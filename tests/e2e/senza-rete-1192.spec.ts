@@ -13,6 +13,7 @@ import {
 import { confirmButton, CONFIRMED, linkFor } from "../fixtures/conferma-link";
 import {
   CREATE_EVENT,
+  DAY_READ,
   fakeSession,
   injectDeviceLib,
   installApp,
@@ -729,9 +730,7 @@ test.describe("ricarica senza rete", () => {
     const [queued] = (await readDeposit(page)).queue;
     await workerNetwork(context, false);
     // Closing the sheet, the day underneath reads itself again (and fails).
-    expect(
-      calls.filter(({ call }) => !/^POST \/rest\/v1\/rpc\/list_/.test(call)),
-    ).toEqual([]);
+    expect(calls.filter(({ call }) => !DAY_READ.test(call))).toEqual([]);
     expect(calls.map(({ body }) => body).join("\n")).not.toContain(TITLE);
 
     await page.reload();
@@ -745,9 +744,7 @@ test.describe("ricarica senza rete", () => {
     expect(waiting[0]!.params).toMatchObject({ p_title: TITLE });
     // The reload included: without network only the reads of the day, asked
     // before it, and none of them carries the title.
-    expect(
-      calls.filter(({ call }) => !/^POST \/rest\/v1\/rpc\/list_/.test(call)),
-    ).toEqual([]);
+    expect(calls.filter(({ call }) => !DAY_READ.test(call))).toEqual([]);
     expect(calls.map(({ body }) => body).join("\n")).not.toContain(TITLE);
     expect(waiting[0]!.clientRequestId).toBe(queued!.clientRequestId);
     expect(JSON.stringify(waiting)).not.toMatch(tokens);
