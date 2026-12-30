@@ -449,6 +449,14 @@ test.describe("ancore e link", () => {
     }) => {
       for (const { path, h1: title } of PAGES) {
         await page.goto(from);
+        // The server page shows the link where it will not stay: when the
+        // scripts take over, the first visit on the phone starts the entrance
+        // and the sheet leaves the screen. A click across that moment is lost
+        // (#1238), so wait for the scripts and then for the entrance.
+        await expect(
+          page.locator("#accesso-mail-modulo:not([data-attesa])"),
+        ).toBeVisible();
+        await waitForAnimationsToEnd(page);
         await page
           .getByRole("link", { name: title, exact: true })
           .filter({ visible: true })
