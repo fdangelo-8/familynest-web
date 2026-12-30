@@ -209,7 +209,8 @@ test.describe("struttura", () => {
     await installRicercaFake(page);
     await openSearch(page, testInfo);
     await searchAndWait(page, "questo weekend");
-    const masked = page.locator('[data-masked="true"]');
+    // The option of the palette, or the still row of the page (#544).
+    const masked = page.locator('[data-masked="true"], .riga-lista--occupata');
     await expect(masked).toHaveCount(1);
     await expect(masked).toContainText("Laura ha un impegno");
     const focusable = await masked.evaluate(
@@ -461,8 +462,9 @@ test.describe("aree di tocco", () => {
         const tall = Math.max(r.height, 44);
         // A wide field covers the 12 px gap before the end control on purpose
         // and that control (with its own 44 px area) sits on top of it, so the
-        // horizontal samples stay 12 px inside the field.
-        const inset = r.width > 88 ? 12 : 1;
+        // horizontal samples stay inside what is left of the field: the area of
+        // the ⓧ (#544) reaches exactly 12 px into it.
+        const inset = r.width > 88 ? 13 : 1;
         const points: Array<[number, number]> = [
           [cx - wide / 2 + inset, cy],
           [cx + wide / 2 - inset, cy],
