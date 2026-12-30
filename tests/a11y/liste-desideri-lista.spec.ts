@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { waitForAnimationsToEnd } from "../fixtures/animations";
 import { setClock } from "../fixtures/casa";
 import { createList, insertIdea, listPath } from "../fixtures/desideri";
 import { withFigli } from "../fixtures/figlio";
@@ -56,6 +57,9 @@ for (const scheme of ["light", "dark"] as const) {
         await expect(
           page.getByRole("dialog", { name: "Nuova idea per Mia" }),
         ).toBeVisible();
+        // «Visible» is true from the first frame of the entrance: the window
+        // of a computer fades in, and axe would measure blended colours.
+        await waitForAnimationsToEnd(page);
         expect(await seriousViolations(page)).toEqual([]);
       },
       { Mia: "2017-05-14", Nico: "2020-02-09" },

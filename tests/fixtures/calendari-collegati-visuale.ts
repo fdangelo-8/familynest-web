@@ -6,6 +6,7 @@ import {
   fakeCalendarSkipReason,
   type FakeCalendar,
 } from "./calendar-fake";
+import { waitForStreamReveal } from "./stream-reveal";
 import {
   createThrowawayUser,
   throwawayConfigured,
@@ -169,6 +170,9 @@ export async function answerConsent(
   await page.waitForURL((url) =>
     /^\/calendari-collegati(\/account\/[0-9a-f-]+)?$/.test(url.pathname),
   );
+  // The way back is a full load of a page that streams (loading.tsx): until
+  // React reveals it, the notice can be twice in the DOM, one copy hidden.
+  await waitForStreamReveal(page);
 }
 
 /** The page of the account of a provider, from the list. */
