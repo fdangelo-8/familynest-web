@@ -6,6 +6,7 @@ import {
 import {
   DAY_PATH,
   LATE_GOOGLE,
+  LATE_ICLOUD,
   LIST,
   openAt,
   STUCK_OUTLOOK,
@@ -15,8 +16,7 @@ import {
 
 // Rows «in ritardo» of the linked calendars (#1113), at 390 and 1280 px
 // (projects), light and dark: the position in the page (whole window) and the
-// rows themselves (element, tight tolerance). iCloud has no reference yet: it
-// comes with the realignment after #1282.
+// rows themselves (element, tight tolerance).
 // The references are generated in the CI container (workflow visual-baseline).
 
 test.use({ locale: "it-IT", timezoneId: "Europe/Rome" });
@@ -92,6 +92,20 @@ for (const scheme of ["light", "dark"] as const) {
     });
     await expect(list(page)).toHaveText(LATE_GOOGLE);
     await shoot(page, `settimana-una${suffix}`, 1);
+  });
+
+  test(`giorno, riga iCloud${suffix}`, async ({ page, baseURL, delays }) => {
+    await delays.state("icloud");
+    await openAt(page, baseURL, delays.nest, {
+      who: "Laura",
+      path: DAY_PATH,
+      scheme,
+    });
+    await expect(list(page)).toHaveText(LATE_ICLOUD);
+    await ready(page, 1);
+    await expect(list(page)).toHaveScreenshot(`icloud${suffix}-riga.png`, {
+      maxDiffPixels: 10,
+    });
   });
 
   test(`settimana a corsie, due righe${suffix}`, async ({

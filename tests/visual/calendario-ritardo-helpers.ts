@@ -21,6 +21,8 @@ const YESTERDAY_SYNC = "2021-06-08T16:20:00Z";
 
 export const LATE_GOOGLE =
   "Google di Laura è in ritardo: impegni aggiornati alle 14:20.";
+export const LATE_ICLOUD =
+  "iCloud di Laura è in ritardo: impegni aggiornati alle 14:20.";
 export const STUCK_OUTLOOK =
   "Outlook di Marco non si aggiorna più: impegni aggiornati ieri alle 18:20.";
 export const LIST = "Calendari collegati in ritardo";
@@ -33,14 +35,17 @@ const MEMBERS: MemberSpec[] = [
 
 export type DelayNest = {
   nest: CasaNest;
-  /** «one»: only the Google of Laura is late; «two»: Marco's Outlook too */
-  state: (which: "none" | "one" | "two") => Promise<void>;
+  /**
+   * «one»: only the Google of Laura is late; «two»: Marco's Outlook too;
+   * «icloud»: only the iCloud of Laura is late
+   */
+  state: (which: "none" | "one" | "two" | "icloud") => Promise<void>;
 };
 
 async function addAccount(
   nest: CasaNest,
   who: "Marco" | "Laura",
-  provider: "google" | "outlook",
+  provider: "google" | "outlook" | "icloud",
 ): Promise<string> {
   const admin = nest.users[who]!.admin;
   const owner = {
@@ -106,6 +111,7 @@ async function buildDelayNest() {
     });
     const google = await addAccount(nest, "Laura", "google");
     const outlook = await addAccount(nest, "Marco", "outlook");
+    const icloud = await addAccount(nest, "Laura", "icloud");
     const admin = nest.users.Marco!.admin;
     const put = async (
       id: string,
@@ -125,7 +131,12 @@ async function buildDelayNest() {
     const state: DelayNest["state"] = async (which) => {
       await put(
         google,
-        which === "none" ? "active" : "temporary_error",
+        which === "one" || which === "two" ? "temporary_error" : "active",
+        TODAY_SYNC,
+      );
+      await put(
+        icloud,
+        which === "icloud" ? "temporary_error" : "active",
         TODAY_SYNC,
       );
       await put(
