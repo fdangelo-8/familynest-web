@@ -79,7 +79,7 @@ Una riga per lezione: `errore → regola`. Lezioni imposte da hook, CI o test: `
 
 ## Processo
 
-- Lista di issue o PR vuota per un istante → ricontrolla prima di creare issue.
+- Lista di issue o PR vuota → ricontrolla prima di creare issue.
 - CI: esito solo sul commit pushato, a run completata. Run annullata → il coordinatore rilancia. Rosso di infrastruttura (CodeQL 500, porta `db`, pool saturo) → verifica sulla preview, rilancia una volta, poi segnala. Timeout senza test rossi → misura le ultime run e alzalo.
 - Disco pieno nel worktree → `supabase stop --workdir`; a fine lavoro cancella `node_modules`, `.next`, `test-results`.
 - Criterio scostato (anche privacy) → decidilo per iscritto prima del test; il titolo del test dice la regola nuova.
