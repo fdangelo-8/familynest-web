@@ -331,14 +331,15 @@ test.describe("sola lettura (#545)", () => {
       await fieldOf(dialog, "Titolo").fill(`${NUOTO} 2`);
       await pressSave(page);
       await expect(toastOf(page, "Modifiche salvate")).toBeVisible();
-      // Nothing waits to be sent; the adapters themselves cannot write (#1139,
-      // `calendari-sola-lettura.spec.ts`).
-      const { data: queued, error } = await u.user.admin
-        .from("calendar_outbox")
+      // The event is not sent, not even by a sync; the adapters themselves
+      // cannot write (#1139, `calendari-sola-lettura.spec.ts`).
+      expect((await u.fake.sync(u.user.id)).results).toEqual(["ok"]);
+      const links = await u.user.admin
+        .from("event_external_links")
         .select("id")
-        .eq("household_id", u.householdId);
-      expect(error).toBeNull();
-      expect(queued).toHaveLength(0);
+        .eq("event_id", id);
+      expect(links.error).toBeNull();
+      expect(links.data).toHaveLength(0);
     });
   });
 });
