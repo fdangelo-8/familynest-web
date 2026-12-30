@@ -74,12 +74,30 @@ async function keepCopyAt(
   return copySaved(page);
 }
 
+/**
+ * While a page is left, the offline emulation may give the old one a false
+ * `online` with the network still down: «Senza rete» would reload over the
+ * navigation that is leaving it. For the tests where the network never comes
+ * back, or must not reload the page by itself; call it before the page that
+ * has to ignore the event is loaded.
+ */
+async function ignoreOnlineEvents(page: Page) {
+  await page.addInitScript(() =>
+    window.addEventListener("online", (event) => {
+      if (event.isTrusted) event.stopImmediatePropagation();
+    }),
+  );
+}
+
 /** Network down, then «now», then `/oggi` again. */
 async function openOffline(
   page: Page,
   context: BrowserContext,
   now: Date = NOW,
 ) {
+  // Leave the page first: still open, it would see the network go and read on
+  // its own over the navigation below.
+  await page.goto("about:blank");
   await cutNetwork(context);
   await page.clock.setSystemTime(now);
   await page.goto("/oggi");
@@ -207,11 +225,7 @@ test.describe("pagina «Senza rete» con la copia", () => {
   }) => {
     computerOnly();
     // The return of the network must not reload by itself: «Riprova» does.
-    await page.addInitScript(() =>
-      window.addEventListener("online", (event) => {
-        if (event.isTrusted) event.stopImmediatePropagation();
-      }),
-    );
+    await ignoreOnlineEvents(page);
     await keepCopyAt(page, baseURL, nido);
     await openOffline(page, context);
     await expect(h1(page)).toHaveText(GREETING);
@@ -256,14 +270,8 @@ test.describe("pagina «Senza rete» con la copia", () => {
     phoneOnly();
     const copy = await keepCopyAt(page, baseURL, nido);
     const swim = copy.lenses.io.day.find((row) => row.title === "Nuoto Sofia")!;
-    // While a page is left, the offline emulation gives the old one a false
-    // `online` with the network still down: the page would reload over the
-    // navigation of the click. The network never comes back in this test.
-    await page.addInitScript(() =>
-      window.addEventListener("online", (event) => {
-        if (event.isTrusted) event.stopImmediatePropagation();
-      }),
-    );
+    // The network never comes back in this test.
+    await ignoreOnlineEvents(page);
     await openOffline(page, context);
     await dayRegion(page)
       .getByRole("link", { name: /Nuoto Sofia/ })
@@ -341,6 +349,9 @@ test.describe("pagina «Senza rete» con la copia", () => {
   }) => {
     computerOnly();
     await keepCopyAt(page, baseURL, nido);
+    // Ten pages are left without network and it never comes back: a false
+    // `online` reloads the old page over the navigation of the key.
+    await ignoreOnlineEvents(page);
     await openOffline(page, context);
     await expect(h1(page)).toHaveText(GREETING);
     for (const [key, path] of [

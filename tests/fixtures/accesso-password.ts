@@ -11,8 +11,8 @@ import { statusMessages } from "./status";
 //
 // Mailpit is the mail inbox of the local Supabase stack: the app sends real
 // mails to it and the tests read them through its HTTP API. It does not exist
-// in the remote project, so the tests that need it are skipped there
-// (`mailpitReachable`). In the local stack `site_url` is 127.0.0.1:3000 while
+// in the remote project, so the tests that need it are skipped there, never in
+// CI (`mailpitReachable`). In the local stack `site_url` is 127.0.0.1:3000 while
 // the browser of the tests is on localhost:3000: the links of the mails are
 // rewritten to the host of `baseURL` before they are opened, otherwise the
 // cookies of the two hosts would be separate (PR #340).
@@ -37,15 +37,49 @@ export function keysConfigured(): boolean {
 export const keysSkipReason =
   "Chiavi Supabase (URL, chiave pubblica, chiave amministrativa) non impostate";
 
-let reachable: Promise<boolean> | undefined;
-/** True when Mailpit answers (local stack and CI; false on the remote project). */
-export function mailpitReachable(): Promise<boolean> {
-  reachable ??= fetch(`${MAILPIT_URL}/api/v1/info`, {
-    signal: AbortSignal.timeout(3000),
-  })
-    .then((response) => response.ok)
-    .catch(() => false);
-  return reachable;
+/** How long Mailpit is asked again before it counts as not there. */
+const MAILPIT_WAIT_MS = 20_000;
+/** Outside CI, how long a «not there» is trusted before asking again. */
+const MAILPIT_ABSENT_MS = 60_000;
+
+let mailpitProbe: Promise<boolean> | undefined;
+let mailpitAbsentAt = 0;
+
+/** Asks until Mailpit answers or the time is over, waiting longer each time. */
+async function probeMailpit(): Promise<boolean> {
+  const deadline = Date.now() + MAILPIT_WAIT_MS;
+  for (let pause = 250; ; pause = Math.min(pause * 2, 4000)) {
+    const left = deadline - Date.now();
+    try {
+      const response = await fetch(`${MAILPIT_URL}/api/v1/info`, {
+        signal: AbortSignal.timeout(Math.max(1, Math.min(left, 5000))),
+      });
+      if (response.ok) return true;
+    } catch {
+      // Not answering yet.
+    }
+    if (Date.now() + pause >= deadline) return false;
+    await new Promise((resolve) => setTimeout(resolve, pause));
+  }
+}
+
+/**
+ * True when Mailpit answers. In CI it must be there: the test fails instead of
+ * being skipped (#1330). Outside CI false lets the test be skipped (remote
+ * project, or local stack without Mailpit). Only a «yes» is kept for good.
+ */
+export async function mailpitReachable(): Promise<boolean> {
+  if (Date.now() - mailpitAbsentAt < MAILPIT_ABSENT_MS) return false;
+  mailpitProbe ??= probeMailpit();
+  if (await mailpitProbe) return true;
+  mailpitProbe = undefined;
+  if (process.env.CI) {
+    throw new Error(
+      `Mailpit non risponde a ${MAILPIT_URL} dopo ${MAILPIT_WAIT_MS / 1000} secondi: in CI i test delle email non si saltano`,
+    );
+  }
+  mailpitAbsentAt = Date.now();
+  return false;
 }
 export const mailpitSkipReason =
   "Mailpit (casella del Supabase locale) non raggiungibile";
