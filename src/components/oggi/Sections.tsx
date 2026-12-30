@@ -241,9 +241,12 @@ export function DayBlock({
 export function TomorrowBlock({
   model,
   tomorrowKey,
+  partial = false,
 }: {
   model: DayModel;
   tomorrowKey: string;
+  /** Not all the rows of tomorrow are known (copy): no number (#1008) */
+  partial?: boolean;
 }) {
   const titleId = useId();
   const rows = eventRowsOf(model);
@@ -253,7 +256,7 @@ export function TomorrowBlock({
         <h2 className="domani__titolo" id={titleId}>
           {it.tomorrow}
         </h2>
-        {rows.length > 0 ? (
+        {rows.length > 0 && !partial ? (
           <p className="domani__meta">{plural(it.dayCount, rows.length)}</p>
         ) : null}
       </div>
@@ -304,6 +307,10 @@ export function UpcomingBlock({
               {day.isTomorrow ? " " : null}
               {day.isTomorrow ? <span>{it.upcomingTomorrow}</span> : null}
             </h3>
+            {/* Only from the copy of the phone: a day with no rows (#1008) */}
+            {day.rows.length === 0 ? (
+              <p className="prossimi-giorni__vuoto">{it.tomorrowFree}</p>
+            ) : null}
             {day.rows.map((row) => (
               <EventRowView key={row.key} row={row} panel={panelOf?.(row)} />
             ))}

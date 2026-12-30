@@ -105,9 +105,14 @@ export async function signedClient(
 }
 
 /**
- * Turns the identity of the account into one of Apple or Google. The local
- * stack has no providers and the administrative API cannot write identities:
- * the SQL goes to the meta service of the LOCAL stack only.
+ * Replaces the mail identity of the account with one of Apple or Google. The
+ * local stack has no providers and the administrative API cannot write
+ * identities: the SQL goes to the meta service of the LOCAL stack only.
+ *
+ * It inserts and deletes, never updates: `provider` and `provider_id` of an
+ * existing identity cannot change (#1161). Where the grants table of that
+ * protection exists, the link and the unlink are authorised first; all the
+ * statements run in one request.
  */
 export async function setProviderIdentity(
   userId: string,
@@ -116,6 +121,25 @@ export async function setProviderIdentity(
   assertLocalSupabase();
   if (!/^[0-9a-f-]{36}$/.test(userId)) throw new Error("Id non valido");
   const key = process.env.SUPABASE_SECRET_KEY as string;
+  const providerId = randomUUID();
+  const query = `
+    do $$
+    begin
+      if to_regclass('private.identity_change_grants') is not null then
+        insert into private.identity_change_grants (user_id, action, provider, expires_at)
+          values ('${userId}', 'link', '${provider}', now() + interval '1 minute');
+        insert into private.identity_change_grants (user_id, action, identity_id, expires_at)
+          select i.user_id, 'unlink', i.id, now() + interval '1 minute'
+          from auth.identities i where i.user_id = '${userId}' and i.provider = 'email';
+      end if;
+    end;
+    $$;
+    insert into auth.identities (provider_id, user_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
+      select '${providerId}', u.id, jsonb_build_object('sub', '${providerId}', 'email', u.email), '${provider}', now(), now(), now()
+      from auth.users u where u.id = '${userId}';
+    delete from auth.identities where user_id = '${userId}' and provider = 'email';
+    select provider from auth.identities where user_id = '${userId}';
+  `;
   const response = await fetch(
     `${process.env.NEXT_PUBLIC_SUPABASE_URL}/pg/query`,
     {
@@ -125,13 +149,17 @@ export async function setProviderIdentity(
         Authorization: `Bearer ${key}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({
-        query: `update auth.identities set provider = '${provider}', provider_id = '${randomUUID()}' where user_id = '${userId}' returning provider`,
-      }),
+      body: JSON.stringify({ query }),
     },
   );
   const rows = (await response.json().catch(() => null)) as unknown;
-  if (!response.ok || !Array.isArray(rows) || rows.length !== 1) {
+  // The account is left with the identity of the provider and nothing else.
+  if (
+    !response.ok ||
+    !Array.isArray(rows) ||
+    rows.length !== 1 ||
+    (rows[0] as { provider?: unknown }).provider !== provider
+  ) {
     throw new Error(`Identità di prova non scritta (${response.status})`);
   }
 }

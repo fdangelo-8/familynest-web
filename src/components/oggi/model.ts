@@ -39,7 +39,7 @@ import {
   type CalendarDay,
   type DayMoment,
 } from "@/lib/datetime";
-import { eventHref } from "@/lib/household-events";
+import { eventHref } from "@/lib/event-href";
 import { plural, t } from "@/lib/i18n";
 import type { Lens } from "@/lib/lens";
 import { it } from "./messages/it";
@@ -70,6 +70,7 @@ export type TogetherRow = {
   /** The week of the evening, in the calendar */
   href: string;
   startMs: number;
+  endMs: number;
 };
 
 export type NowRow = { kind: "adesso"; key: string; time: string };
@@ -119,6 +120,30 @@ function tripLeg(
     return person ? { kind: "member", name: person.name } : null;
   }
   return undecided ? { kind: "undecided" } : null;
+}
+
+/**
+ * The people of a row, as its circles show them: the participants, who takes
+ * them, who picks them up; for a masked row, its author.
+ */
+export function rowPeopleIds(
+  event: KeyedEvent,
+  members: readonly WeekPerson[],
+): string[] {
+  const known = (id: string) => members.some((member) => member.id === id);
+  if (event.masked) {
+    const author = event.authorMemberId;
+    return author && known(author) ? [author] : [];
+  }
+  const full = event as KeyedFullEvent;
+  const ids: string[] = [];
+  for (const member of members) {
+    if (full.memberIds.includes(member.id)) ids.push(member.id);
+  }
+  for (const id of [full.escortMemberId, full.pickupMemberId]) {
+    if (id && !ids.includes(id)) ids.push(id);
+  }
+  return ids.filter(known);
 }
 
 function buildEventRow(input: {
@@ -190,15 +215,7 @@ function buildEventRow(input: {
     }
   }
 
-  // Dots: the people, who takes them, who picks them up.
-  const ids: string[] = [];
-  for (const member of members) {
-    if (full.memberIds.includes(member.id)) ids.push(member.id);
-  }
-  for (const id of [full.escortMemberId, full.pickupMemberId]) {
-    if (id && !ids.includes(id)) ids.push(id);
-  }
-  const dots = ids.flatMap((id) => {
+  const dots = rowPeopleIds(event, members).flatMap((id) => {
     const person = members.find((member) => member.id === id);
     return person ? [memberDot(person)] : [];
   });
@@ -277,12 +294,31 @@ export function buildDay(input: {
         time: formatTime(evening.start),
         second: formatWithYou(eveningOthers(adults, meId)),
         dots: adults.map(memberDot),
-        href: `/calendario?settimana=${getWeekStartKey(evening.dayKey)}`,
+        href: togetherHref(evening.dayKey),
         startMs,
+        endMs: evening.end.getTime(),
       });
     }
   }
 
+  return closeDay(dayKey, items, nowMs, live);
+}
+
+/** The week of an evening free together, in the calendar. */
+export function togetherHref(dayKey: string): string {
+  return `/calendario?settimana=${getWeekStartKey(dayKey)}`;
+}
+
+/**
+ * The rows of a day in order, made into the day: the counts and, today
+ * (`live`), the line of «adesso».
+ */
+export function closeDay(
+  dayKey: string,
+  items: DayItem[],
+  nowMs: number,
+  live: boolean,
+): DayModel {
   const timed = items.flatMap((item) =>
     item.kind === "event" && !item.allDay
       ? [item.startMs]

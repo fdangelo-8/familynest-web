@@ -1,9 +1,7 @@
 "use client";
 
 import {
-  createContext,
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -20,30 +18,16 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { hasOpenOverlay } from "../overlay";
 import { useFramePathname } from "./useFramePathname";
+import { NewsStateContext } from "./news-state-context";
+
+export {
+  useNews,
+  useNewsState,
+  type NewsStateValue,
+} from "./news-state-context";
 
 /** Wait after arriving on Today before the sheet comes up (§5.4, requirement). */
 export const NEWS_SHEET_DELAY_MS = 480;
-
-export type NewsStateValue = {
-  /** How many releases are new for the reader. 0 = no dot. */
-  newCount: number;
-  /** Short line of the newest release, or empty */
-  headline: string;
-  /**
-   * The release whose sheet is to be shown now, or null. It is set once for
-   * an arrival on Today, when every condition holds (§4 of #564), and is
-   * already written as «shown» in the database.
-   */
-  sheet: NewsRelease | null;
-  /**
-   * The page of the news was opened: the dot goes off at once, without
-   * reloading, and the database remembers it. A failed write changes nothing
-   * on the screen.
-   */
-  markOpened: () => void;
-};
-
-const NewsStateContext = createContext<NewsStateValue | null>(null);
 
 type Counts = { newCount: number; headline: string };
 const OFF: Counts = { newCount: 0, headline: "" };
@@ -186,18 +170,4 @@ export function NewsStateProvider({
       {children}
     </NewsStateContext.Provider>
   );
-}
-
-/** The state of the news, or null outside the frame (the gallery). */
-export function useNewsState(): NewsStateValue | null {
-  return useContext(NewsStateContext);
-}
-
-/** The state of the news. Inside the app frame only. */
-export function useNews(): NewsStateValue {
-  const value = useContext(NewsStateContext);
-  if (!value) {
-    throw new Error("useNews must be used inside <NewsStateProvider>");
-  }
-  return value;
 }

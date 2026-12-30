@@ -11,7 +11,7 @@ import {
   NotificationsLink,
   SearchLink,
 } from "./IconLinks";
-import { useNotificationCount } from "./NotificationCount";
+import { useNotificationCount } from "./notification-count-context";
 import { useSceneShown } from "./scene-presence";
 import { useFramePathname } from "./useFramePathname";
 

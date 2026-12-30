@@ -66,7 +66,10 @@ export function OfflinePage() {
     });
   }, []);
 
-  const [copy, setCopy] = useState<TodaySnapshotV1 | null>(null);
+  // `undefined` while the copy is being read: neither form is drawn yet.
+  const [copy, setCopy] = useState<TodaySnapshotV1 | null | undefined>(
+    undefined,
+  );
 
   // Only in the installed app: on Android a browser tab shares the database
   // with it, and reading from a tab would remove its copy. The queue is never
@@ -74,19 +77,29 @@ export function OfflinePage() {
   useEffect(() => {
     if (form !== "installed") return;
     let alive = true;
-    void readTodaySnapshot().then((read) => {
-      if (alive) setCopy(read);
-    });
+    void readTodaySnapshot().then(
+      (read) => {
+        if (alive) setCopy(read);
+      },
+      () => {
+        if (alive) setCopy(null);
+      },
+    );
     return () => {
       alive = false;
     };
   }, [form]);
 
-  if (form === null) return <main id="contenuto" />;
+  if (form === null || (form === "installed" && copy === undefined)) {
+    return <main id="contenuto" />;
+  }
 
   return (
     <OfflineToday
-      copy={copy}
+      copy={copy ?? null}
+      retrying={retrying}
+      onRetry={retry}
+      announcement={announcement}
       fallback={
         <OfflineView
           form={form}
