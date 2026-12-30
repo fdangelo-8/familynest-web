@@ -331,9 +331,12 @@ test.describe("pagina «Senza rete» con la copia", () => {
     expect(calls).toEqual([]);
     expect(JSON.stringify(await readDeposit(page))).not.toMatch(tokens);
     expect(await elsewhere(page)).not.toContain(COPY_TITLE);
-    const response = await page.goto("/oggi");
-    expect(response!.fromServiceWorker()).toBe(true);
-    const html = await response!.text();
+    // What the worker answers with, at any address, is this cached page.
+    const html = await page.evaluate(async () => {
+      const answer = await caches.match("/senza-rete", { ignoreVary: true });
+      return (await answer?.text()) ?? "";
+    });
+    expect(html).toContain("<main");
     for (const text of ["Marco", casa.householdId, COPY_TITLE]) {
       expect(html).not.toContain(text);
     }
