@@ -9,8 +9,12 @@
 -- every 15 minutes.
 -- #1112 (CA-4): the tests that set «Entrata e uscita», chose «Dove vanno i nuovi impegni»
 -- or sent an event «Anche su» now expect those writes to be refused (42501 for the app,
--- which can no longer update the direction nor execute the two functions; 23514 for every
--- other role): the linked calendars are read only.
+-- which can no longer update the direction; 23514 for every other role): the linked
+-- calendars are read only.
+-- #1318: the outbox (calendar_outbox and its type) and the two functions of «Anche su» and
+-- «Dove vanno i nuovi impegni» (set_event_also_on, set_new_events_calendar) are gone; the
+-- tests prove that they do not exist and that Dettaglio impegno reads the same rows
+-- (CA-7 … CA-12).
 -- Seed ids: A = Marco (Casa D'Angelo, admin, member a1…01), B = Giulia (Casa Bianchi, admin,
 -- b1…01), B2 = Paolo (Casa Bianchi, not admin, b1…02), C = Chiara (no household).
 -- Seed: Paolo has the fake Google account e1…01 with «Personale» e2…01 (main, switched on,
@@ -24,7 +28,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(214);
+select plan(199);
 
 select set_config('test.lc_monday', (
   select (d - extract(isodow from d)::integer + 8)::text
@@ -56,13 +60,12 @@ select has_table('public', 'calendar_accounts', 'calendar_accounts exists');
 select has_table('public', 'external_calendars', 'external_calendars exists');
 select has_table('public', 'event_external_links', 'event_external_links exists');
 select has_table('public', 'calendar_credential_revocations', 'calendar_credential_revocations exists');
-select has_table('public', 'calendar_outbox', 'calendar_outbox exists');
+select hasnt_table('public', 'calendar_outbox', 'CA-5 #1318: calendar_outbox is gone');
 select ok(
   (select bool_and(c.relrowsecurity) from pg_class c
    where c.oid in ('public.calendar_accounts'::regclass, 'public.external_calendars'::regclass,
-                   'public.event_external_links'::regclass, 'public.calendar_credential_revocations'::regclass,
-                   'public.calendar_outbox'::regclass)),
-  'RLS enabled on the five tables'
+                   'public.event_external_links'::regclass, 'public.calendar_credential_revocations'::regclass)),
+  'RLS enabled on the four tables'
 );
 select columns_are(
   'public', 'calendar_accounts',
@@ -89,17 +92,11 @@ select columns_are(
   array['id', 'provider', 'is_fake', 'credentials_ciphertext', 'created_at'],
   'the revocation queue holds only provider and credentials (no person, no email, no household)'
 );
-select columns_are(
-  'public', 'calendar_outbox',
-  array['id', 'household_id', 'calendar_id', 'action', 'event_id', 'provider_event_id', 'attempts',
-        'next_attempt_at', 'created_at', 'claimed_until', 'claim_token', 'changed_while_claimed'],
-  'the outbox holds no text of the events (claim columns of #373 included)'
-);
 select enum_has_labels('public', 'calendar_provider', array['google', 'outlook', 'icloud'], 'providers: Google, Outlook and iCloud (#36, #1227)');
 select enum_has_labels('public', 'calendar_account_status', array['active', 'reconnect', 'temporary_error'], 'calendar_account_status labels');
 select enum_has_labels('public', 'calendar_direction', array['two_way', 'incoming'], 'calendar_direction labels');
 select enum_has_labels('public', 'external_event_origin', array['imported', 'sent'], 'external_event_origin labels');
-select enum_has_labels('public', 'calendar_outbox_action', array['create', 'update', 'delete'], 'calendar_outbox_action labels');
+select hasnt_type('public', 'calendar_outbox_action', 'CA-5 #1318: the type calendar_outbox_action is gone');
 select col_default_is('public', 'external_calendars', 'visibility', 'busy'::public.event_visibility, 'F5: every new calendar starts «Occupato»');
 select col_default_is('public', 'external_calendars', 'counts_for_free_time', 'true', 'a new calendar counts for «Liberi insieme»');
 select col_default_is('public', 'external_calendars', 'weekdays_only', 'false', 'a new calendar keeps every day');
@@ -128,14 +125,12 @@ select has_index('public', 'calendar_accounts', 'calendar_accounts_household_id_
 select has_index('public', 'external_calendars', 'external_calendars_member_id_idx', 'index on external_calendars.member_id');
 select has_index('public', 'external_calendars', 'external_calendars_household_id_idx', 'index on external_calendars.household_id');
 select has_index('public', 'event_external_links', 'event_external_links_household_id_idx', 'index on event_external_links.household_id');
-select has_index('public', 'calendar_outbox', 'calendar_outbox_calendar_id_idx', 'index on calendar_outbox.calendar_id');
-select has_index('public', 'calendar_outbox', 'calendar_outbox_household_id_idx', 'index on calendar_outbox.household_id');
 select ok(
   not exists (
     select 1 from pg_publication_tables p
     where p.pubname = 'supabase_realtime'
       and p.tablename in ('calendar_accounts', 'external_calendars', 'event_external_links',
-                          'calendar_credential_revocations', 'calendar_outbox')
+                          'calendar_credential_revocations')
   ),
   'no table of the linked calendars is sent in real time'
 );
@@ -154,7 +149,6 @@ select ok(
   and not has_table_privilege('anon', 'public.external_calendars', 'select, insert, update, delete')
   and not has_table_privilege('anon', 'public.event_external_links', 'select, insert, update, delete')
   and not has_table_privilege('anon', 'public.calendar_credential_revocations', 'select, insert, update, delete')
-  and not has_table_privilege('anon', 'public.calendar_outbox', 'select, insert, update, delete')
   and not has_any_column_privilege('anon', 'public.calendar_accounts', 'select')
   and not has_any_column_privilege('anon', 'public.external_calendars', 'select'),
   'anon has no privilege on the linked calendars'
@@ -202,18 +196,15 @@ select ok(
 select ok(
   not has_table_privilege('authenticated', 'public.event_external_links', 'select, insert, update, delete')
   and not has_any_column_privilege('authenticated', 'public.event_external_links', 'select')
-  and not has_table_privilege('authenticated', 'public.calendar_outbox', 'select, insert, update, delete')
-  and not has_any_column_privilege('authenticated', 'public.calendar_outbox', 'select')
   and not has_table_privilege('authenticated', 'public.calendar_credential_revocations', 'select, insert, update, delete')
   and not has_any_column_privilege('authenticated', 'public.calendar_credential_revocations', 'select'),
-  'links, outbox and revocation queue: no privilege for the app'
+  'links and revocation queue: no privilege for the app'
 );
 select ok(
   has_table_privilege('service_role', 'public.calendar_credential_revocations', 'select')
   and has_table_privilege('service_role', 'public.calendar_credential_revocations', 'delete')
-  and has_table_privilege('service_role', 'public.calendar_outbox', 'select')
   and has_table_privilege('service_role', 'public.calendar_accounts', 'select'),
-  'the synchronisation service (service_role) reads the queues and the credentials'
+  'the synchronisation service (service_role) reads the revocation queue and the credentials'
 );
 select ok(
   not has_function_privilege('authenticated', 'public.save_calendar_account(uuid, public.calendar_provider, text, text, text, boolean)', 'execute')
@@ -233,21 +224,20 @@ select ok(
   'the synchronisation service executes them'
 );
 select ok(
-  not has_function_privilege('authenticated', 'public.set_new_events_calendar(uuid)', 'execute')
-  and not has_function_privilege('authenticated', 'public.set_event_also_on(uuid, boolean)', 'execute')
-  and not has_function_privilege('service_role', 'public.set_new_events_calendar(uuid)', 'execute')
-  and not has_function_privilege('service_role', 'public.set_event_also_on(uuid, boolean)', 'execute')
-  and has_function_privilege('authenticated', 'public.get_event_calendar_link(uuid)', 'execute')
+  to_regprocedure('public.set_new_events_calendar(uuid)') is null
+  and to_regprocedure('public.set_event_also_on(uuid, boolean)') is null,
+  'CA-5 #1318: «Dove vanno i nuovi impegni» and «Anche su» are gone (set_new_events_calendar, set_event_also_on)'
+);
+select ok(
+  has_function_privilege('authenticated', 'public.get_event_calendar_link(uuid)', 'execute')
   and has_function_privilege('authenticated', 'public.count_imported_events(timestamptz, timestamptz)', 'execute')
-  and not has_function_privilege('anon', 'public.set_new_events_calendar(uuid)', 'execute')
-  and not has_function_privilege('anon', 'public.set_event_also_on(uuid, boolean)', 'execute')
   and not has_function_privilege('anon', 'public.get_event_calendar_link(uuid)', 'execute')
   and not has_function_privilege('anon', 'public.count_imported_events(timestamptz, timestamptz)', 'execute')
   and not has_function_privilege('anon', 'public.list_household_events_with_source(timestamptz, timestamptz)', 'execute')
   and has_function_privilege('authenticated', 'public.list_household_events_with_source(timestamptz, timestamptz)', 'execute')
   and not has_function_privilege('anon', 'public.search_household(text, uuid, date, date, public.search_result_kind[])', 'execute')
   and has_function_privilege('authenticated', 'public.search_household(text, uuid, date, date, public.search_result_kind[])', 'execute'),
-  'the page functions: signed-in users only (also the calendar and the search, created again); CA-2 #1112: «Dove vanno i nuovi impegni» and «Anche su» for nobody'
+  'the page functions: signed-in users only (also the calendar and the search, created again)'
 );
 select ok(
   not has_function_privilege('authenticated', 'private.run_scheduled_calendar_jobs(timestamptz)', 'execute')
@@ -289,7 +279,6 @@ select throws_ok(
 );
 select throws_ok($$ select c.sync_cursor from public.external_calendars c $$, '42501', null, 'the app cannot read the position at the provider');
 select throws_ok($$ select 1 from public.event_external_links $$, '42501', null, 'the app cannot read the links');
-select throws_ok($$ select 1 from public.calendar_outbox $$, '42501', null, 'the app cannot read the outbox');
 select throws_ok($$ select 1 from public.calendar_credential_revocations $$, '42501', null, 'the app cannot read the revocation queue');
 select throws_ok(
   $$ insert into public.calendar_accounts (household_id, member_id, provider, provider_account_id, email, credentials_ciphertext)
@@ -319,20 +308,11 @@ select throws_ok(
   'CA-15, CA-2 #1112: the app cannot set a calendar to «Entrata e uscita»'
 );
 
--- #1112: the two functions are no longer executable by the app, whatever the method (the
--- privilege is checked before the body, so «use POST» is never reached).
-set local request.method to 'GET';
-select throws_ok($$ select public.set_new_events_calendar(null) $$, '42501', null, 'set_new_events_calendar: GET refused');
-select throws_ok($$ select public.set_event_also_on(gen_random_uuid(), true) $$, '42501', null, 'set_event_also_on: GET refused');
-set local request.method to 'HEAD';
-select throws_ok($$ select public.set_new_events_calendar(null) $$, '42501', null, 'set_new_events_calendar: HEAD refused');
-select throws_ok($$ select public.set_event_also_on(gen_random_uuid(), true) $$, '42501', null, 'set_event_also_on: HEAD refused');
-set local request.method to 'POST';
-select throws_ok($$ select public.set_new_events_calendar(null) $$, '42501', null, 'CA-2 #1112: set_new_events_calendar: POST refused too');
-select throws_ok($$ select public.set_event_also_on(gen_random_uuid(), true) $$, '42501', null, 'CA-2 #1112: set_event_also_on: POST refused too');
+-- #1318: set_new_events_calendar() and set_event_also_on() no longer exist (checked with the
+-- schema above); the calendars stay as #1112 left them.
 select is_empty(
   $$ select c.name from public.external_calendars c where c.is_new_events_target or c.direction <> 'incoming' $$,
-  'the refused calls changed nothing (no «Dove vanno i nuovi impegni», every calendar «Solo in entrata»)'
+  'no «Dove vanno i nuovi impegni», every calendar «Solo in entrata»'
 );
 
 -- Giulia: same household, administrator.
@@ -346,11 +326,6 @@ select is_empty(
 select is_empty(
   $$ delete from public.calendar_accounts returning id $$,
   'Giulia deletes no account of Paolo (0 rows)'
-);
-select throws_ok(
-  $$ select public.set_new_events_calendar('e2000000-0000-4000-8000-000000000001') $$,
-  '42501', null,
-  'Giulia cannot choose a calendar of Paolo for her new events (#1112: nobody can)'
 );
 
 -- Marco: another household.
@@ -728,11 +703,12 @@ select results_eq(
   'CA-45 (author): Paolo reads his imported events with the label «Google»; a free event does not count for «Liberi insieme»'
 );
 select results_eq(
-  $$ select l.is_imported, l.is_sent, l.provider, l.calendar_name, l.visibility_overridden
+  $$ select l.is_imported, l.is_sent, l.provider, l.calendar_id, l.calendar_name, l.visibility_overridden
      from public.events e cross join lateral public.get_event_calendar_link(e.id) l
      where e.title = 'Visita in banca' $$,
-  $$ values (true, false, 'google'::public.calendar_provider, 'Personale'::text, false) $$,
-  'Dettaglio impegno (author): imported, from «Personale» of Google'
+  $$ values (true, false, 'google'::public.calendar_provider, 'e2000000-0000-4000-8000-000000000001'::uuid,
+             'Personale'::text, false) $$,
+  'CA-7 #1318, Dettaglio impegno (author): imported, from «Personale» of Google'
 );
 set local request.jwt.claims to '{"sub":"bbbbbbbb-0000-4000-8000-000000000001","role":"authenticated"}';
 select results_eq(
@@ -810,8 +786,38 @@ select results_eq(
      from public.events e cross join lateral public.get_event_calendar_link(e.id) l
      where e.title = 'Visita in banca' $$,
   $$ values (true, null::boolean, null::public.calendar_provider, null::uuid, null::text, null::boolean) $$,
-  'CA-48: Giulia learns only that it is read only, never the provider nor the calendar'
+  'CA-48, CA-8 #1318: Giulia learns only that it is read only, never the provider nor the calendar'
 );
+-- CA-10, CA-11 (#1318): no row for whoever does not see the event in full, an error for anon.
+-- The ids are read by the owner: the callers below cannot read these events.
+reset role;
+select set_config('test.lc_banca', (select e.id::text from public.events e where e.title = 'Visita in banca'), true);
+select set_config('test.lc_colloquio', (select e.id::text from public.events e where e.title = 'Colloquio'), true);
+set local role authenticated;
+select is_empty(
+  $$ select * from public.get_event_calendar_link(current_setting('test.lc_colloquio')::uuid) $$,
+  'CA-10 #1318: Giulia, who sees «Colloquio» only as «Occupato», gets no row'
+);
+select is_empty(
+  $$ select * from public.get_event_calendar_link(gen_random_uuid()) $$,
+  'CA-11 #1318: an unknown id gives no row'
+);
+set local request.jwt.claims to '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}';
+select is_empty(
+  $$ select * from public.get_event_calendar_link(current_setting('test.lc_banca')::uuid) $$,
+  'CA-10 #1318: Marco (other household) gets no row for «Visita in banca»'
+);
+reset role;
+set local role anon;
+set local request.jwt.claims to '{"role":"anon"}';
+select throws_ok(
+  $$ select * from public.get_event_calendar_link(current_setting('test.lc_banca')::uuid) $$,
+  '42501', null,
+  'CA-11 #1318: anon cannot call it'
+);
+reset role;
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"bbbbbbbb-0000-4000-8000-000000000001","role":"authenticated"}';
 -- CA-48: nobody but the provider changes or deletes an imported event.
 select throws_ok(
   $$ update public.events set title = 'Altro' where title = 'Visita in banca' $$,
@@ -833,11 +839,6 @@ select throws_ok(
   $$ update public.events set visibility = 'private' where title = 'Visita in banca' $$,
   '42501', 'only the author can change who sees an event',
   'only the author changes its visibility'
-);
-select throws_ok(
-  $$ select public.set_event_also_on((select e.id from public.events e where e.title = 'Visita in banca'), true) $$,
-  '42501', null,
-  'CA-51: «Anche su» is not for an event of someone else (#1112: no longer for anybody)'
 );
 
 -- Paolo: content read only, visibility only, never «Tutti» for a private one.
@@ -862,11 +863,6 @@ select throws_ok(
   $$ update public.events set visibility = 'household' where title = 'Colloquio' $$,
   '42501', 'an event private on its calendar is never shown to everyone',
   'CA-27: an event private at the provider never becomes «Tutti»'
-);
-select throws_ok(
-  $$ select public.set_event_also_on((select e.id from public.events e where e.title = 'Visita in banca'), true) $$,
-  '42501', null,
-  'CA-51: an imported event is never sent with «Anche su» (#1112: refused by the privilege)'
 );
 select lives_ok(
   $$ update public.events set visibility = 'private' where title = 'Visita in banca' $$,
@@ -1017,8 +1013,9 @@ select is(
 -- Before #1112 this part sent «Nuoto Sofia» to «Personale» with set_event_also_on(),
 -- followed its rows in the outbox (create, update, delete) and chose «Dove vanno i nuovi
 -- impegni» with set_new_events_calendar() and the direction (CA-16, CA-22, CA-23, CA-49,
--- CA-50 of #34). Those writes no longer exist: the same steps are refused, and a change or
--- a deletion of an event of FamilyNest queues nothing for the providers (CA-1 … CA-3).
+-- CA-50 of #34). Those writes no longer exist (#1318: the functions and the outbox are gone):
+-- the direction is refused, and a change or a deletion of an event of FamilyNest links
+-- nothing to the providers (CA-1 … CA-3).
 set local role authenticated;
 set local request.jwt.claims to '{"sub":"bbbbbbbb-0000-4000-8000-000000000002","role":"authenticated"}';
 select lives_ok(
@@ -1027,26 +1024,11 @@ select lives_ok(
   'Paolo creates «Nuoto Sofia» in FamilyNest, with notes'
 );
 select results_eq(
-  $$ select l.is_imported, l.is_sent from public.events e cross join lateral public.get_event_calendar_link(e.id) l
+  $$ select l.is_imported, l.is_sent, l.provider, l.calendar_id, l.calendar_name, l.visibility_overridden
+     from public.events e cross join lateral public.get_event_calendar_link(e.id) l
      where e.title = 'Nuoto Sofia' $$,
-  $$ values (false, false) $$,
-  'born in FamilyNest, not sent'
-);
-select throws_ok(
-  $$ select public.set_event_also_on((select e.id from public.events e where e.title = 'Nuoto Sofia'), true) $$,
-  '42501', null,
-  'CA-2 #1112: Paolo can no longer send «Nuoto Sofia» «Anche su Google»'
-);
-select throws_ok(
-  $$ select public.set_event_also_on((select e.id from public.events e where e.title = 'Nuoto Sofia'), false) $$,
-  '42501', null,
-  'CA-2 #1112: nor switch it off'
-);
-select results_eq(
-  $$ select l.is_sent, l.provider, l.calendar_name from public.events e cross join lateral public.get_event_calendar_link(e.id) l
-     where e.title = 'Nuoto Sofia' $$,
-  $$ values (false, null::public.calendar_provider, null::text) $$,
-  'still not sent, no calendar'
+  $$ values (false, false, null::public.calendar_provider, null::uuid, null::text, false) $$,
+  'CA-9 #1318: born in FamilyNest, the author gets (false, false, null, null, null, false)'
 );
 select lives_ok(
   $$ update public.events set starts_at = pg_temp.lc_at(8, '18:00'), ends_at = pg_temp.lc_at(8, '19:00') where title = 'Nuoto Sofia' $$,
@@ -1055,16 +1037,6 @@ select lives_ok(
 select lives_ok(
   $$ update public.events set location = 'Piscina comunale' where title = 'Nuoto Sofia' $$,
   'and the place'
-);
-select throws_ok(
-  $$ select public.set_new_events_calendar('e2000000-0000-4000-8000-000000000001') $$,
-  '42501', null,
-  'CA-2 #1112: «Personale» cannot become «Dove vanno i nuovi impegni»'
-);
-select throws_ok(
-  $$ select public.set_new_events_calendar(null) $$,
-  '42501', null,
-  'CA-2 #1112: «Nessuno» is not a choice either'
 );
 select throws_ok(
   $$ update public.external_calendars set direction = 'incoming'
@@ -1083,12 +1055,8 @@ select lives_ok(
 );
 reset role;
 select is_empty(
-  $$ select 1 from public.calendar_outbox $$,
-  'CA-3 #1112: changing and deleting an event of FamilyNest queues nothing for the providers'
-);
-select is_empty(
   $$ select 1 from public.event_external_links l where l.origin = 'sent' $$,
-  '#1112: no event is linked as sent to a provider'
+  'CA-3 #1112: after changing and deleting an event of FamilyNest no event is linked as sent to a provider'
 );
 select throws_ok(
   $$ update public.external_calendars set direction = 'two_way' where id = 'e2000000-0000-4000-8000-000000000001' $$,
@@ -1197,13 +1165,14 @@ set local request.jwt.claims to '{"sub":"bbbbbbbb-0000-4000-8000-000000000002","
 select lives_ok($$ update public.external_calendars set visibility = 'household' where id = 'e2000000-0000-4000-8000-000000000001' $$, 'Personale «Tutti»');
 select lives_ok(
   $$ update public.external_calendars set is_enabled = false where id = 'e2000000-0000-4000-8000-000000000001' $$,
-  'CA-13: Paolo switches «Personale» off'
+  'CA-13, CA-12 #1318: Paolo switches «Personale» off (the trigger no longer touches the outbox)'
 );
 reset role;
 select is_empty(
   $$ select 1 from public.events e join public.event_external_links l on l.event_id = e.id
-     where l.calendar_id = 'e2000000-0000-4000-8000-000000000001' $$,
-  'CA-13: every event imported from it is gone at once, «Tutti» included'
+     where l.calendar_id = 'e2000000-0000-4000-8000-000000000001'
+     union all select 1 from public.event_external_links l where l.calendar_id = 'e2000000-0000-4000-8000-000000000001' $$,
+  'CA-13, CA-12 #1318: every event imported from it and every link are gone at once, «Tutti» included'
 );
 select is_empty(
   $$ select 1 from public.events e where e.title in ('Colloquio', 'Corso di inglese', 'Visita in banca') $$,
@@ -1323,8 +1292,8 @@ select is_empty(
 delete from public.calendar_credential_revocations;
 
 -- CA-44: the account is deleted (delete_own_account); Marco is the last adult with an
--- account of Casa D'Angelo, so the household goes too. A sent event and a pending change
--- left from before #1112 do not stop the deletion.
+-- account of Casa D'Angelo, so the household goes too. A sent event left from before #1112
+-- does not stop the deletion (#1318: the outbox of its pending changes is gone).
 select lives_ok(
   $$ select public.save_external_calendars(current_setting('test.marco_account')::uuid,
        '[{"id":"cal-pers","name":"Personale","is_primary":true}]'::jsonb) $$,
@@ -1336,10 +1305,9 @@ select lives_ok(
   $$ select public.create_event('Spesa grande', pg_temp.lc_at(9, '18:00'), pg_temp.lc_at(9, '19:00'), 'household', array[]::uuid[]) $$,
   'Marco creates an event'
 );
--- #1112: the app can no longer send an event «Anche su». The owner prepares the sent copy
--- and the pending change, so that the deletion is still proved with them (#1149: the
--- functions of the synchronisation service on the outbox are gone, the owner writes the
--- link of the copy and the pending «update» directly).
+-- #1112: the app can no longer send an event «Anche su». The owner prepares the sent copy,
+-- so that the deletion is still proved with it (the owner writes the link of the copy
+-- directly).
 reset role;
 select lives_ok(
   $$ insert into public.event_external_links (household_id, event_id, calendar_id, origin, provider_event_id)
@@ -1348,14 +1316,6 @@ select lives_ok(
      join public.external_calendars c on c.account_id = current_setting('test.marco_account')::uuid
      where e.title = 'Spesa grande' $$,
   'the owner links the event to its copy at the provider (the app cannot since #1112)'
-);
-select lives_ok(
-  $$ insert into public.calendar_outbox (household_id, calendar_id, action, event_id, provider_event_id)
-     select l.household_id, l.calendar_id, 'update', l.event_id, l.provider_event_id
-     from public.event_external_links l
-     join public.events e on e.id = l.event_id
-     where e.title = 'Spesa grande' and l.origin = 'sent' $$,
-  'and queues a pending «update» of the copy'
 );
 update public.events set title = 'Spesa grandissima' where title = 'Spesa grande';
 set local role authenticated;
@@ -1373,7 +1333,6 @@ select results_eq(
 select is_empty(
   $$ select 1 from public.calendar_accounts a where a.household_id = '11111111-1111-4111-8111-111111111111'
      union all select 1 from public.external_calendars c where c.household_id = '11111111-1111-4111-8111-111111111111'
-     union all select 1 from public.calendar_outbox o where o.household_id = '11111111-1111-4111-8111-111111111111'
      union all select 1 from public.event_external_links l where l.household_id = '11111111-1111-4111-8111-111111111111' $$,
   'nothing of the linked calendars of Casa D''Angelo is left'
 );

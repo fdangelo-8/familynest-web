@@ -2,10 +2,10 @@
 -- - CA-1: no calendar is «Entrata e uscita» or «Dove vanno i nuovi impegni», and every
 --   insert or update that asks for it fails, for every role (app, administrative key,
 --   database owner); a new calendar starts «Solo in entrata» and «Occupato»;
--- - CA-2: authenticated executes neither set_new_events_calendar() nor set_event_also_on()
---   and cannot change the direction;
--- - CA-3: calendar_outbox is empty, no event is linked as sent, and the changes of the app
---   queue nothing;
+-- - CA-2: the app cannot change the direction; set_new_events_calendar() and
+--   set_event_also_on() no longer exist (#1318, CA-5);
+-- - CA-3: no event is linked as sent, and nothing is left that could queue the changes of
+--   the app (#1318: calendar_outbox is gone);
 -- - isolation between Nest A (Casa D'Angelo) and Nest B (Casa Bianchi) in reading and in
 --   writing, also through household_member_calendars() (R3), the calendars «Solo io»
 --   (private) of the other adults never shown by R3, anon.
@@ -19,7 +19,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(44);
+select plan(38);
 
 -- ---------------------------------------------------------------------------
 -- CA-1, CA-3: the state after the migrations (seed included)
@@ -28,7 +28,7 @@ select is_empty(
   $$ select 1 from public.external_calendars c where c.direction <> 'incoming' or c.is_new_events_target $$,
   'CA-1: no calendar is «Entrata e uscita» or «Dove vanno i nuovi impegni»'
 );
-select is_empty($$ select 1 from public.calendar_outbox $$, 'CA-3: calendar_outbox is empty');
+select ok(to_regclass('public.calendar_outbox') is null, 'CA-3, CA-5 #1318: calendar_outbox is gone');
 select is_empty(
   $$ select 1 from public.event_external_links l where l.origin = 'sent' $$,
   'CA-3: no event is linked as sent to a provider'
@@ -140,21 +140,14 @@ select ok(
   'CA-2: the app reads the direction but cannot change it; the other choices stay'
 );
 select ok(
-  not has_function_privilege('authenticated', 'public.set_new_events_calendar(uuid)', 'execute')
-  and not has_function_privilege('authenticated', 'public.set_event_also_on(uuid, boolean)', 'execute')
-  and not has_function_privilege('anon', 'public.set_new_events_calendar(uuid)', 'execute')
-  and not has_function_privilege('anon', 'public.set_event_also_on(uuid, boolean)', 'execute')
-  and not has_function_privilege('service_role', 'public.set_new_events_calendar(uuid)', 'execute')
-  and not has_function_privilege('service_role', 'public.set_event_also_on(uuid, boolean)', 'execute')
-  and not has_function_privilege('public', 'public.set_new_events_calendar(uuid)', 'execute')
-  and not has_function_privilege('public', 'public.set_event_also_on(uuid, boolean)', 'execute'),
-  'CA-2: set_new_events_calendar() and set_event_also_on() are executable by no API role'
+  to_regprocedure('public.set_new_events_calendar(uuid)') is null
+  and to_regprocedure('public.set_event_also_on(uuid, boolean)') is null,
+  'CA-2, CA-5 #1318: set_new_events_calendar() and set_event_also_on() no longer exist'
 );
 select ok(
   has_function_privilege('authenticated', 'public.household_member_calendars()', 'execute')
-  and has_function_privilege('authenticated', 'public.get_event_calendar_link(uuid)', 'execute')
-  and not has_any_column_privilege('authenticated', 'public.calendar_outbox', 'select, insert, update'),
-  'R3 and the link of an event stay for the app; the outbox stays closed'
+  and has_function_privilege('authenticated', 'public.get_event_calendar_link(uuid)', 'execute'),
+  'R3 and the link of an event stay for the app'
 );
 
 -- ---------------------------------------------------------------------------
@@ -174,29 +167,19 @@ select lives_ok(
      where id = 'e2000000-0000-4000-8000-000000000001' $$,
   'Paolo still saves the other choices of his calendar'
 );
-select throws_ok(
-  $$ select public.set_new_events_calendar('e2000000-0000-4000-8000-000000000001') $$,
-  '42501', null,
-  'CA-2: Paolo cannot execute set_new_events_calendar()'
-);
 select lives_ok(
   $$ select set_config('test.event', public.create_event(
        'Riunione 1112', '2027-02-10 09:00+01', '2027-02-10 10:00+01', 'busy', array[]::uuid[])::text, true) $$,
   'Paolo creates an event in FamilyNest'
 );
--- A link «sent» as one left from before #1112 (prepared by the owner): even then, a change
--- or a deletion of the event queues nothing.
+-- A link «sent» as one left from before #1112 (prepared by the owner): even then, the event
+-- still changes and is deleted (#1318: there is no outbox left to queue anything).
 reset role;
 insert into public.event_external_links (household_id, event_id, calendar_id, origin, provider_event_id)
 values ('22222222-2222-4222-8222-222222222222', current_setting('test.event')::uuid,
         'e2000000-0000-4000-8000-000000000001', 'sent', 'fake-1112-sent');
 set local role authenticated;
 set local request.jwt.claims to '{"sub":"bbbbbbbb-0000-4000-8000-000000000002","role":"authenticated"}';
-select throws_ok(
-  $$ select public.set_event_also_on(current_setting('test.event')::uuid, true) $$,
-  '42501', null,
-  'CA-2: Paolo cannot execute set_event_also_on()'
-);
 select lives_ok(
   $$ update public.events set title = 'Riunione 1112 spostata', starts_at = '2027-02-10 11:00+01',
        ends_at = '2027-02-10 12:00+01' where id = current_setting('test.event')::uuid $$,
@@ -231,17 +214,9 @@ select is_empty(
   'Paolo deletes no account of Nest A (0 rows)'
 );
 reset role;
-select is_empty(
-  $$ select 1 from public.calendar_outbox $$,
-  'CA-3: creating and changing an event queues nothing for the providers'
-);
 select lives_ok(
   $$ delete from public.events where id = current_setting('test.event')::uuid $$,
   'the event is deleted'
-);
-select is_empty(
-  $$ select 1 from public.calendar_outbox $$,
-  'CA-3: deleting it queues nothing either'
 );
 select results_eq(
   $$ select count(*)::integer from public.external_calendars c
@@ -284,11 +259,6 @@ select throws_ok(
   '42501', null,
   'CA-2: nor of his own calendars'
 );
-select throws_ok(
-  $$ select public.set_new_events_calendar('e2000000-0000-4000-8000-000000000001') $$,
-  '42501', null,
-  'CA-2: nor choose a calendar of Nest B for his new events'
-);
 
 -- ---------------------------------------------------------------------------
 -- «Solo io» of another adult of the same Nest (Giulia, Nest B)
@@ -319,11 +289,6 @@ set local role anon;
 set local request.jwt.claims to '{"role":"anon"}';
 select throws_ok($$ select 1 from public.external_calendars $$, '42501', null, 'anon reads no calendar');
 select throws_ok($$ select * from public.household_member_calendars() $$, '42501', null, 'anon cannot call R3');
-select throws_ok(
-  $$ select public.set_event_also_on(gen_random_uuid(), true) $$,
-  '42501', null,
-  'anon cannot execute set_event_also_on()'
-);
 
 select * from finish();
 rollback;

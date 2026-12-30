@@ -19,7 +19,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(240);
+select plan(239);
 
 -- ---------------------------------------------------------------------------
 -- Data
@@ -1391,9 +1391,9 @@ select is(
 );
 
 -- ---------------------------------------------------------------------------
--- CA-34: nothing goes to the linked calendars
+-- CA-34: nothing goes to the linked calendars (#1318: the outbox is gone, so the rides are
+-- only saved; they have no way out)
 -- ---------------------------------------------------------------------------
-select set_config('test.outbox', (select count(*)::text from public.calendar_outbox), true);
 set local role authenticated;
 set local request.jwt.claims to '{"sub":"bbbbbbbb-0000-4000-8000-000000000001","role":"authenticated"}';
 set local request.method to 'POST';
@@ -1412,11 +1412,6 @@ select lives_ok(
   'CA-34: and undoes it'
 );
 reset role;
-select is(
-  (select count(*)::text from public.calendar_outbox),
-  current_setting('test.outbox'),
-  'CA-34: calendar_outbox has no new rows'
-);
 
 -- ---------------------------------------------------------------------------
 -- CA-29: Casa Bianchi sees nothing of Casa D'Angelo

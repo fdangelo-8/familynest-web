@@ -330,74 +330,6 @@ export type Database = {
           },
         ];
       };
-      calendar_outbox: {
-        Row: {
-          action: Database["public"]["Enums"]["calendar_outbox_action"];
-          attempts: number;
-          calendar_id: string;
-          changed_while_claimed: boolean;
-          claim_token: string | null;
-          claimed_until: string | null;
-          created_at: string;
-          event_id: string | null;
-          household_id: string;
-          id: string;
-          next_attempt_at: string;
-          provider_event_id: string | null;
-        };
-        ComputedFields: never;
-        Insert: {
-          action: Database["public"]["Enums"]["calendar_outbox_action"];
-          attempts?: number;
-          calendar_id: string;
-          changed_while_claimed?: boolean;
-          claim_token?: string | null;
-          claimed_until?: string | null;
-          created_at?: string;
-          event_id?: string | null;
-          household_id: string;
-          id?: string;
-          next_attempt_at?: string;
-          provider_event_id?: string | null;
-        };
-        Update: {
-          action?: Database["public"]["Enums"]["calendar_outbox_action"];
-          attempts?: number;
-          calendar_id?: string;
-          changed_while_claimed?: boolean;
-          claim_token?: string | null;
-          claimed_until?: string | null;
-          created_at?: string;
-          event_id?: string | null;
-          household_id?: string;
-          id?: string;
-          next_attempt_at?: string;
-          provider_event_id?: string | null;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "calendar_outbox_calendar_fkey";
-            columns: ["calendar_id", "household_id"];
-            isOneToOne: false;
-            referencedRelation: "external_calendars";
-            referencedColumns: ["id", "household_id"];
-          },
-          {
-            foreignKeyName: "calendar_outbox_event_fkey";
-            columns: ["event_id", "household_id"];
-            isOneToOne: false;
-            referencedRelation: "events";
-            referencedColumns: ["id", "household_id"];
-          },
-          {
-            foreignKeyName: "calendar_outbox_household_id_fkey";
-            columns: ["household_id"];
-            isOneToOne: false;
-            referencedRelation: "households";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
       challenge_participants: {
         Row: {
           challenge_id: string;
@@ -6299,10 +6231,6 @@ export type Database = {
         };
         Returns: undefined;
       };
-      set_event_also_on: {
-        Args: { p_enabled: boolean; p_event_id: string };
-        Returns: undefined;
-      };
       set_event_helper: {
         Args: {
           p_event_id: string;
@@ -6329,10 +6257,6 @@ export type Database = {
         Returns: undefined;
       };
       set_my_emergency_phone: { Args: { p_phone: string }; Returns: undefined };
-      set_new_events_calendar: {
-        Args: { p_calendar_id: string };
-        Returns: undefined;
-      };
       set_notification_options: {
         Args: {
           p_delivery_mode?: Database["public"]["Enums"]["notification_delivery_mode"];
@@ -6653,7 +6577,6 @@ export type Database = {
         | "birthdays_gifts";
       calendar_account_status: "active" | "reconnect" | "temporary_error";
       calendar_direction: "two_way" | "incoming";
-      calendar_outbox_action: "create" | "update" | "delete";
       calendar_provider: "google" | "outlook" | "icloud";
       calendar_sync_outcome: "ok" | "auth_error" | "temporary_error";
       challenge_response: "pending" | "accepted";
@@ -7044,7 +6967,6 @@ export const Constants = {
       ],
       calendar_account_status: ["active", "reconnect", "temporary_error"],
       calendar_direction: ["two_way", "incoming"],
-      calendar_outbox_action: ["create", "update", "delete"],
       calendar_provider: ["google", "outlook", "icloud"],
       calendar_sync_outcome: ["ok", "auth_error", "temporary_error"],
       challenge_response: ["pending", "accepted"],

@@ -431,7 +431,6 @@ select results_eq(
 reset role;
 
 -- CA-10, CA-11, CA-18: «Borsa nuoto» attached to Nuoto.
-select set_config('test.outbox', (select count(*)::text from public.calendar_outbox), true);
 set local role authenticated;
 set local request.jwt.claims to '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}';
 select set_config('test.l4', public.create_reusable_list('Borsa nuoto')::text, true);
@@ -453,10 +452,10 @@ select results_eq(
 update public.event_reusable_lists el set created_at = now() - interval '1 day'
 where el.event_id = 'd1300000-0000-4000-8000-000000000001';
 select results_eq(
-  $$ select e.updated_at < now(), (select count(*)::text from public.calendar_outbox) = current_setting('test.outbox')
+  $$ select e.updated_at < now()
      from public.events e where e.id = 'd1300000-0000-4000-8000-000000000001' $$,
-  $$ values (true, true) $$,
-  'CA-18: the event is not written (updated_at unchanged, no row in calendar_outbox)'
+  $$ values (true) $$,
+  'CA-18: the event is not written (updated_at unchanged)'
 );
 
 set local role authenticated;
@@ -580,9 +579,9 @@ select lives_ok(
 );
 reset role;
 select results_eq(
-  $$ select e.updated_at < now(), (select count(*)::text from public.calendar_outbox) = current_setting('test.outbox')
+  $$ select e.updated_at < now()
      from public.events e where e.id = 'd1300000-0000-4000-8000-000000000001' $$,
-  $$ values (true, true) $$,
+  $$ values (true) $$,
   'CA-18: after every change the event is still not written'
 );
 set local role authenticated;
