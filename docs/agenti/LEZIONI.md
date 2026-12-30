@@ -116,6 +116,7 @@ Una riga per lezione: `errore → regola`. Lezioni imposte da hook, CI o test: `
 - Date nei test → calcolate o `pauseAt`, mai «oggi»; regex con anno facoltativo; conti alla rovescia: orologio fermo prima dell'azione, passo esatto; `db` rosso per data passata: PR minima, unita per prima.
 - `goto` annullato dal redirect (`ERR_ABORTED`) → utente con Nest (`withUser({})`); prima di cancellare cookie o dati, o togliere la rete, `about:blank` (la pagina vecchia legge ancora).
 - `test-mirato` con lista lunga → gruppi di 4–5 spec, uno alla volta.
+- Porta 543xx scritta in un test → in CI è 243xx: indirizzi locali dalle variabili di `test.env`.
 - Pagina ridisegnata → aggiorna spec a11y e visive delle altre aree che la aprono, prima della suite.
 - Test che non prova nulla → deve fallire senza la correzione; un unitario con oggetto a mano non prova il lettore reale: una spec E2E per lettore.
 - Test che legge il CSS fino a un'intestazione → sezioni nuove prima dei blocchi testati.
