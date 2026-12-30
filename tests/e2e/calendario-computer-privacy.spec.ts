@@ -68,38 +68,30 @@ function expectNone(text: string, forbidden: string[]) {
   }
 }
 
-/** Ilaria links the fake Google, with one event today 10:00–11:00. */
+/**
+ * Ilaria links the fake Google, with one event on `visitDay`, 10:00–11:00.
+ * A test reads `today()` once and passes that day everywhere: read again after
+ * midnight, it would open the day after the one of the event (#1338).
+ */
 async function link(
   browser: Browser,
   u: RitaLinker,
   visibility: "busy" | "household",
+  visitDay: string,
 ) {
-  await u.prepare(
-    withEvents(GOOGLE, {
-      personale: [
-        {
-          id: "visita",
-          title: VISITA,
-          location: VIA,
-          startsAt: at(today(), 10),
-          endsAt: at(today(), 11),
-        },
-      ],
-    }),
-  );
+  const visit = {
+    id: "visita",
+    title: VISITA,
+    location: VIA,
+    startsAt: at(visitDay, 10),
+    endsAt: at(visitDay, 11),
+  };
+  await u.prepare(withEvents(GOOGLE, { personale: [visit] }));
   await linkInBackground(browser, u, "google");
   if (visibility === "household") {
     await u.setCalendar("Personale", { visibility });
     // Events already read keep the old choice: read them again.
-    await u.provide(GOOGLE, "personale", [
-      {
-        id: "visita",
-        title: VISITA,
-        location: VIA,
-        startsAt: at(today(), 10),
-        endsAt: at(today(), 11),
-      },
-    ]);
+    await u.provide(GOOGLE, "personale", [visit]);
   }
   await u.fake.sync(u.user.id);
   await u.waitForEvents(VISITA, 1);
@@ -108,7 +100,7 @@ async function link(
     .toBe(visibility);
 }
 
-/** Rita on the computer, lens «Nest», at the real time of today. */
+/** Rita on the computer, lens «Nest», at the real time. */
 async function asRita(page: Page, baseURL: string | undefined, u: RitaLinker) {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.addInitScript(
@@ -124,8 +116,9 @@ async function goTo(page: Page, path: string) {
   await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
 }
 
-const todayColumn = () =>
-  (new Date(`${today()}T12:00:00Z`).getUTCDay() + 6) % 7;
+/** Column of the lanes (Monday first) that holds the day. */
+const columnOf = (key: string) =>
+  (new Date(`${key}T12:00:00Z`).getUTCDay() + 6) % 7;
 
 test.describe("calendari collegati da computer", () => {
   test("A4c CA-21 e CA-48, #34 CA-24: «Occupato» nel giorno, nelle corsie e nel pannello non porta titolo, luogo, «Personale» né mail", async ({
@@ -137,13 +130,14 @@ test.describe("calendari collegati da computer", () => {
     test.setTimeout(150_000);
     startBeforeMidnight();
     await withLinkerRita(baseURL, async (u) => {
-      await link(browser, u, "busy");
+      const visitDay = today();
+      await link(browser, u, "busy", visitDay);
       const [row] = await u.events(VISITA);
       await asRita(page, baseURL, u);
       const seen = watch(page);
       const secrets = [VISITA, VIA, "Personale", GOOGLE.email];
 
-      await goTo(page, `/calendario/giorno?giorno=${today()}`);
+      await goTo(page, `/calendario/giorno?giorno=${visitDay}`);
       const block = dayArea(page).locator(".blocco-orario--neutro");
       await expect(block).toHaveCount(1);
       await expect(block).toContainText("Occupato");
@@ -151,12 +145,12 @@ test.describe("calendari collegati da computer", () => {
       await expect(block.locator("a, button, [tabindex]")).toHaveCount(0);
       await seen.collect();
 
-      await goTo(page, `/calendario?settimana=${mondayOf(today())}`);
+      await goTo(page, `/calendario?settimana=${mondayOf(visitDay)}`);
       const card = lanes(page)
         .locator("tbody tr")
         .filter({ hasText: "Ilaria" })
         .locator("td")
-        .nth(todayColumn())
+        .nth(columnOf(visitDay))
         .locator(".corsie__scheda");
       await expect(card).toHaveCount(1);
       await expect(card).toContainText("Occupato");
@@ -166,7 +160,7 @@ test.describe("calendari collegati da computer", () => {
       // The address of the panel written by hand: the «occupato» view.
       await goTo(
         page,
-        `/calendario?settimana=${mondayOf(today())}&impegno=${row!.id}&giorno-impegno=${today()}`,
+        `/calendario?settimana=${mondayOf(visitDay)}&impegno=${row!.id}&giorno-impegno=${visitDay}`,
       );
       await expect(panelTitle(page)).toHaveText("Occupato · Ilaria");
       await expect(
@@ -190,11 +184,12 @@ test.describe("calendari collegati da computer", () => {
     test.setTimeout(150_000);
     startBeforeMidnight();
     await withLinkerRita(baseURL, async (u) => {
-      await link(browser, u, "household");
+      const visitDay = today();
+      await link(browser, u, "household", visitDay);
       await asRita(page, baseURL, u);
       const seen = watch(page);
 
-      await goTo(page, `/calendario/giorno?giorno=${today()}`);
+      await goTo(page, `/calendario/giorno?giorno=${visitDay}`);
       const block = dayArea(page).getByRole("link", {
         name: /Visita in banca/,
       });
@@ -203,7 +198,7 @@ test.describe("calendari collegati da computer", () => {
       await expect(main(page)).not.toContainText("Google");
       await seen.collect();
 
-      await goTo(page, `/calendario?settimana=${mondayOf(today())}`);
+      await goTo(page, `/calendario?settimana=${mondayOf(visitDay)}`);
       const card = lanes(page).getByRole("link", { name: /Visita in banca/ });
       await expect(card).toHaveCount(1);
       await expect(main(page)).not.toContainText("Google");

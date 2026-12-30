@@ -722,19 +722,15 @@ test.describe("spuntare", () => {
     bianchi,
   }) => {
     const title = "Rinnovare il passaporto";
-    // TEMPORARY (#1338): as if the test started 10 seconds after midnight.
-    const today = new Intl.DateTimeFormat("en-CA", {
-      timeZone: "Europe/Rome",
-    }).format(new Date());
-    const doneAt = new Date(romeInstant(today, 0, 0).getTime() - 10_000);
+    // Done at 9:59:40 of T, seen 10 seconds later: taken from the real clock,
+    // the two instants could fall on two different days («ieri», #1338).
+    const doneAt = new Date(at10.getTime() - 20_000);
     await bianchi.todo("Paolo", { title, assignee: "Paolo", doneAt });
     await open(page, baseURL, bianchi, {
       who: "Giulia",
       time: new Date(doneAt.getTime() + 10_000),
     });
-    await expect(infoOf(page, title)).toHaveText(
-      /^Fatta da Paolo alle \d{1,2}:\d{2}$/,
-    );
+    await expect(infoOf(page, title)).toHaveText("Fatta da Paolo alle 9:59");
   });
 
   test("Extra (come oggi): «Annulla» rimette la riga al suo posto, il numero torna 6 e il database non cambia", async ({
