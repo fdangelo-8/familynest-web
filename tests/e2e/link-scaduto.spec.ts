@@ -10,6 +10,7 @@ import {
   mailpitReachable,
   mailpitSkipReason,
   newAddress,
+  newClientIp,
   removeByEmail,
   signInContext,
   submitButton,
@@ -159,6 +160,8 @@ test.describe("link scaduto: password e conferma", () => {
     await needStack();
     const user = await createPasswordUser();
     try {
+      // A client of its own for the limit per IP (#1087)
+      await page.setExtraHTTPHeaders({ "x-forwarded-for": newClientIp() });
       await remember(page, baseURL!, "password", user.email);
       const seen = record(page);
       let requests = 0;
@@ -239,6 +242,7 @@ test.describe("link scaduto: password e conferma", () => {
     await needStack();
     const address = newAddress();
     try {
+      await page.setExtraHTTPHeaders({ "x-forwarded-for": newClientIp() });
       await page.goto("/accesso");
       await submitMailForm(
         page,

@@ -54,6 +54,16 @@ export function newAddress(prefix = "accesso"): string {
   return `${prefix}-${randomUUID()}@example.test`;
 }
 
+/**
+ * A client of its own for the limit of «link scaduto» (#1087), sent in
+ * `x-forwarded-for`: a documentation IPv6 with a random /64, so no other test
+ * or earlier run shares its count. Ignored by the app on Vercel.
+ */
+export function newClientIp(): string {
+  const [a, b] = [randomUUID().slice(0, 4), randomUUID().slice(0, 4)];
+  return `2001:db8:${a}:${b}::1`;
+}
+
 export function admin(): SupabaseClient {
   // Refuses any Supabase URL that is not local (#931).
   return createLocalAdminClient({ autoRefreshToken: false });
