@@ -36,4 +36,7 @@ export async function openSpace(page: Page, slug: string, name: string) {
   await expect(h1(page)).toHaveText(name);
   await expect(notifyButton(page)).toBeVisible({ timeout: 20_000 });
   await waitHydrated(notifyButton(page));
+  // While the page arrives there is for a moment a second, hidden copy (#817,
+  // #1314): the callers that look for `main` by tag need it gone.
+  await expect(page.locator("main")).toHaveCount(1);
 }
