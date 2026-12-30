@@ -76,7 +76,7 @@ Una riga per lezione: `errore → regola`. Lezioni imposte da hook, CI o test: `
 
 - Grafiche «fatte dall'AI» o testi generici → mockup alla lettera; testi di bottoni specifici («Aggiungi», non «Scrivi»).
 - Finestra lunga → «Salva» esce dallo schermo: le finestre di `Sheet` hanno testata e piede fissi (#1295), quelle con colonna laterale no.
-- `max()`/`min()`/`clamp()` con `var(--space-0)` (`0` senza unità) → dichiarazione scartata, e `0px` è vietato (CA-10): `calc((max(A, B) - B) / 2)`.
+- `max()`/`min()`/`clamp()` con `var(--space-0)` (`0` senza unità) → scartata, e `0px` è vietato (CA-10, `design-system-static`): `calc((max(A, B) - B) / 2)`.
 - Valore non approvato nel codice o nei dati → resta vuoto finché approvato; un test lo verifica.
 
 ## Processo
