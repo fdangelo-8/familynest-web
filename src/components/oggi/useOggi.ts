@@ -6,7 +6,7 @@ import {
   type ListKind,
 } from "@/components/aggiungi/coordination";
 import { toDayKey } from "@/lib/datetime";
-import { canKeepLocalCopy } from "@/lib/device-data";
+import { canKeepLocalCopy, onDeviceCleared } from "@/lib/device-data";
 import { subscribeEventsChanged } from "@/lib/events-changed";
 import { subscribePendingChecks } from "@/lib/pending-checks";
 import { createClient } from "@/lib/supabase/client";
@@ -233,10 +233,15 @@ export function useOggi(todayKey: string, owner: CopyOwner): Oggi {
 
   // The copy of the phone, read while the first reading is on its way. One
   // that cannot be used (another day, person or Nest, too old) is removed by
-  // the reader and never given.
+  // the reader and never given. When the device is cleared it leaves the
+  // screen too, and a reading of it still on its way is not taken.
   useEffect(() => {
     if (!canKeepLocalCopy()) return;
     let alive = true;
+    const stopForgetting = onDeviceCleared(() => {
+      alive = false;
+      setCopy(null);
+    });
     void readTodaySnapshot({
       householdId: ownerHousehold,
       meId: ownerId,
@@ -248,6 +253,7 @@ export function useOggi(todayKey: string, owner: CopyOwner): Oggi {
     );
     return () => {
       alive = false;
+      stopForgetting();
     };
   }, [ownerHousehold, ownerId]);
 

@@ -63,9 +63,13 @@ const forgetters = new Set<() => void>();
 /**
  * For what a module keeps in memory about the person (#1192): `forget` runs on
  * every clearing. A registry, so that this file does not import its users.
+ * Returns how to leave it, for what lives as long as a component.
  */
-export function onDeviceCleared(forget: () => void): void {
+export function onDeviceCleared(forget: () => void): () => void {
   forgetters.add(forget);
+  return () => {
+    forgetters.delete(forget);
+  };
 }
 
 /**

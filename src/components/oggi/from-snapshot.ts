@@ -19,6 +19,7 @@ import { editHref } from "@/components/aggiungi/coordination";
 import {
   closeDay,
   togetherHref,
+  TOMORROW_MAX_ROWS,
   type DayItem,
   type DayModel,
   type UpcomingDay,
@@ -178,7 +179,7 @@ export function modelFromSnapshot(
   return {
     today,
     tomorrow,
-    tomorrowPartial: copy.tomorrow.length >= 3,
+    tomorrowPartial: copy.tomorrow.length >= TOMORROW_MAX_ROWS,
     upcoming: [
       {
         dayKey: tomorrowKey,
