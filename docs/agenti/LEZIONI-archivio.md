@@ -197,3 +197,8 @@ Le prossime non hanno un controllo che le imponga: sono spostate perché tra le 
 - Middleware Edge che rompe i redirect → sessione controllata lato server nei layout e nelle route.
 - Selettori di data nativi del browser → componente del design system.
 - Galleria diversa dalla pagina → stessa struttura e testo; il tester visivo confronta con la pagina.
+
+## Spostate il 30/12
+
+- Costante col nome del prodotto spostata di file → `brand-static` rosso: aggiorna l'elenco in `docs/specifiche/502-nome-prodotto.md` §3 e nel test.
+  > Imposta da: `tests/e2e/brand-static.spec.ts` (CA-1 e CA-2 di #502).

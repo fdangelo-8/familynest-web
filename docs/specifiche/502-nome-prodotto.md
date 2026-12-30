@@ -78,6 +78,7 @@ Cambiarli farebbe perdere dati salvati, sessioni o credenziali cifrate. Restano 
 | `src/lib/calendar-sync/oauth.ts`          | `familynest:calendar-oauth-cookie`                                |
 | `src/lib/calendar-sync/crypto.ts`         | `familynest:calendar-credentials:v`                               |
 | `src/lib/calendar-sync/fake-provider.ts`  | `familynest.calendar-fake-provider`                               |
+| `src/lib/news-cache.ts`                   | `familynest:news-cache`                                           |
 
 Nessuno di questi usa `BRAND.slug`: un commento in `src/lib/brand.ts` lo dice. I commenti del codice e delle migrazioni che nominano FamilyNest restano (non si vedono).
 
