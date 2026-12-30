@@ -8,6 +8,7 @@ import {
   openCalendars,
   openConnectSheet,
   openSheet,
+  putAccountIn,
   settled,
   shoot,
   withUser,
@@ -100,7 +101,11 @@ test("foglio «Collega iCloud»: vuoto, errori dei campi, rifiuto", async ({
     const sheet = await openICloudSheet(page);
     // As it opens: the focus is on the mail.
     await shootBoth(page, "icloud-foglio-apertura");
-    await sheet.getByRole("heading", { level: 2 }).scrollIntoViewIfNeeded();
+    // The top of the body: on the computer the title is in the fixed head, so
+    // the first thing that scrolls is the sentence under it.
+    await sheet
+      .locator(".foglio__contenuto")
+      .evaluate((node) => (node.scrollTop = 0));
     await shootBoth(page, "icloud-foglio-cima");
 
     await sheet
@@ -177,15 +182,11 @@ async function openCalendarsWithICloud(page: Page) {
 test("«Ricollega iCloud»: avviso e foglio", async ({ page }) => {
   await withUser(page, async (ctx) => {
     await linkICloud(page, ctx);
-    const { error } = await ctx.user.admin
-      .from("calendar_accounts")
-      .update({
-        status: "reconnect",
-        failing_since: new Date(Date.now() - 300_000).toISOString(),
-      })
-      .eq("email", ICLOUD.email)
-      .eq("provider", "icloud");
-    expect(error).toBeNull();
+    // Only this user's account: the other tests link the same fake mail.
+    await putAccountIn(ctx, ICLOUD.email, {
+      status: "reconnect",
+      failingMinutesAgo: 5,
+    });
     await page.context().clearCookies({ name: "fn-calendar-link" });
     await openCalendarsWithICloud(page);
     await shootBoth(page, "icloud-da-ricollegare", true);

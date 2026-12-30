@@ -5,6 +5,7 @@ import {
   FIXED_NOW,
   openCalendars,
   openSheet,
+  putAccountIn,
   withUser,
   type Ctx,
 } from "../fixtures/calendari-collegati-visuale";
@@ -101,6 +102,39 @@ async function expectTouchArea(page: Page, target: Locator) {
   expect(hit, String(target)).toBe(true);
 }
 
+/**
+ * Head and foot stay put (#1290): the X and the button are whole on screen at
+ * the top and at the bottom of the body.
+ */
+async function expectHeadAndFootFixed(sheet: Locator) {
+  const close = sheet.getByRole("button", { name: "Chiudi", exact: true });
+  const submit = sheet.getByRole("button", {
+    name: "Collega iCloud",
+    exact: true,
+  });
+  const body = sheet.locator(".foglio__contenuto");
+  const scroll = await body.evaluate((node) => node.scrollTop);
+  for (const top of [0, 10_000, scroll]) {
+    await body.evaluate((node, value) => (node.scrollTop = value), top);
+    await expect(close).toBeInViewport({ ratio: 1 });
+    await expect(submit).toBeInViewport({ ratio: 1 });
+  }
+}
+
+/** The `--space-4` above the password block and above the notice (spec §2). */
+async function expectSpaceAbove(block: Locator) {
+  await expect
+    .poll(() =>
+      block.evaluate((node) =>
+        Math.round(
+          node.getBoundingClientRect().top -
+            node.previousElementSibling!.getBoundingClientRect().bottom,
+        ),
+      ),
+    )
+    .toBe(16);
+}
+
 /** Tabs through the controls in the order given, then back to the first. */
 async function expectTabCycle(page: Page, controls: Locator[], start: number) {
   for (let step = 1; step <= controls.length; step += 1) {
@@ -128,6 +162,7 @@ test("«Collega iCloud»: nomi, fuoco, axe, Esc e aree di tocco", async ({
       }),
     ).toBeVisible();
     await axeBoth(page);
+    await expectHeadAndFootFixed(sheet);
 
     const controls = [
       sheet.getByRole("button", { name: "Chiudi", exact: true }),
@@ -174,6 +209,10 @@ test("«Collega iCloud»: errori dei campi e rifiuto di Apple", async ({
     await expect(passwordField(sheet)).toHaveAccessibleDescription(
       /Apple non ha accettato/,
     );
+    const block = sheet.locator(".modulo-foglio > .campo-gruppo");
+    await expectSpaceAbove(block);
+    await expectSpaceAbove(sheet.locator(".campo-gruppo + div"));
+    await expectHeadAndFootFixed(sheet);
     await axeBoth(page);
   });
 });
@@ -192,15 +231,11 @@ test("pagina dell'account e «Ricollega iCloud»: axe, fuoco, aree", async ({
     await ctx.fake.sync(ctx.user.id);
     await axeBoth(page);
 
-    const { error } = await ctx.user.admin
-      .from("calendar_accounts")
-      .update({
-        status: "reconnect",
-        failing_since: new Date(Date.now() - 300_000).toISOString(),
-      })
-      .eq("email", ICLOUD.email)
-      .eq("provider", "icloud");
-    expect(error).toBeNull();
+    // Only this user's account: the other tests link the same fake mail.
+    await putAccountIn(ctx, ICLOUD.email, {
+      status: "reconnect",
+      failingMinutesAgo: 5,
+    });
     await page.context().clearCookies({ name: "fn-calendar-link" });
     await page.reload();
     const again = page.getByRole("button", {
