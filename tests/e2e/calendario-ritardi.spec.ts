@@ -886,15 +886,11 @@ test.describe("chi non deve comparire", () => {
 
 // ------------------------------------------------------------------- iCloud
 
-// CA-23, CA-24 and CA-25 need «iCloud» among the services of
-// `src/components/calendari-collegati/model.ts`, which belongs to #1282 (iCloud,
-// #36). The branch of this page is realigned after that merge: then `fixme`
-// becomes `test`, here and nowhere else.
-test.describe("iCloud (in attesa di #1282)", () => {
+test.describe("iCloud", () => {
   const icloud = (nest: CasaNest, state: Parameters<typeof lauraGoogle>[1]) =>
     linkAccount(nest, "Laura", "icloud", [{ name: "Casa" }], state);
 
-  test.fixme("CA-23: la riga di iCloud, con l'icona, è un collegamento all'account", async ({
+  test("CA-23:la riga di iCloud, con l'icona, è un collegamento all'account", async ({
     page,
     baseURL,
     nestA,
@@ -904,11 +900,12 @@ test.describe("iCloud (in attesa di #1282)", () => {
     await visit(page, baseURL, nestA);
     await expect(rows(page)).toHaveText([ICLOUD_LATE]);
     await expect(rows(page).locator('use[href="#i-icloud"]')).toHaveCount(1);
+    await page.clock.resume();
     await rowLink(page, ICLOUD_LATE).click();
     await expect(page).toHaveURL(ACCOUNT_PATH(account.id));
   });
 
-  test.fixme("CA-24: per Marco la riga di iCloud è solo testo e `account_id` è nullo", async ({
+  test("CA-24:per Marco la riga di iCloud è solo testo e `account_id` è nullo", async ({
     page,
     baseURL,
     nestA,
@@ -926,7 +923,7 @@ test.describe("iCloud (in attesa di #1282)", () => {
     ]);
   });
 
-  test.fixme("CA-25: iCloud da ricollegare e mai aggiornato, per Laura e per Marco", async ({
+  test("CA-25:iCloud da ricollegare e mai aggiornato, per Laura e per Marco", async ({
     page,
     browser,
     baseURL,
