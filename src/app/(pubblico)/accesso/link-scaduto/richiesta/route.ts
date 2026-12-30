@@ -6,6 +6,7 @@ import {
   decodeLinkAddress,
   type LinkAddressKind,
 } from "@/lib/auth/link-address-cookie";
+import { consumeLinkRequestSlot } from "@/lib/auth/link-request-limit";
 import { isSameOriginPost } from "@/lib/auth/same-origin-post";
 import { readInviteToken } from "@/lib/invitations";
 import { buildAuthCallbackLink } from "@/lib/origin";
@@ -15,6 +16,7 @@ import { createClient } from "@/lib/supabase/server";
 // page it is: the address and the invitation token come from HttpOnly cookies.
 // The answer never carries them, and never says whether an account exists.
 //  200 asked · 409 nothing remembered to ask with · 500 technical error.
+// The requests that lead to a mail are limited per IP (#1087).
 // Never log the address or the token.
 
 function empty(status: number) {
@@ -72,10 +74,16 @@ export async function POST(request: NextRequest) {
       request.cookies.get(LINK_ADDRESS_COOKIE_NAME)?.value,
     );
     if (remembered?.kind !== tipo) return empty(409);
-    const sent = await sendLink(tipo, remembered.email, request.nextUrl.origin);
-    if (!sent) return empty(500);
+    // Only a request that would lead to a mail is counted. Over the limit no
+    // mail is asked for, and the answer is that of a link that left (#1087).
+    const slot = await consumeLinkRequestSlot(request.headers);
+    if (slot === "error") return empty(500);
+    if (slot === "allowed") {
+      const origin = request.nextUrl.origin;
+      if (!(await sendLink(tipo, remembered.email, origin))) return empty(500);
+    }
     const response = empty(200);
-    // The new link has left: the address is no longer needed.
+    // The address is no longer needed.
     clearLinkAddressCookie(response, request.nextUrl.origin);
     return response;
   } catch {
