@@ -68,7 +68,7 @@ select columns_are(
         'next_attempt_at', 'created_at', 'claimed_until', 'claim_token', 'changed_while_claimed'],
   'the outbox holds no text of the events (claim columns of #373 included)'
 );
-select enum_has_labels('public', 'calendar_provider', array['google', 'outlook'], 'providers: Google and Outlook (iCloud waits for #36)');
+select enum_has_labels('public', 'calendar_provider', array['google', 'outlook', 'icloud'], 'providers: Google, Outlook and iCloud (#36, #1227)');
 select enum_has_labels('public', 'calendar_account_status', array['active', 'reconnect', 'temporary_error'], 'calendar_account_status labels');
 select enum_has_labels('public', 'calendar_direction', array['two_way', 'incoming'], 'calendar_direction labels');
 select enum_has_labels('public', 'external_event_origin', array['imported', 'sent'], 'external_event_origin labels');

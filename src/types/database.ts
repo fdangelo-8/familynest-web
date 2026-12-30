@@ -290,6 +290,46 @@ export type Database = {
         };
         Relationships: [];
       };
+      calendar_link_attempts: {
+        Row: {
+          created_at: string;
+          household_id: string;
+          id: string;
+          member_id: string;
+          member_kind: Database["public"]["Enums"]["member_kind"];
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          household_id: string;
+          id?: string;
+          member_id: string;
+          member_kind?: Database["public"]["Enums"]["member_kind"];
+        };
+        Update: {
+          created_at?: string;
+          household_id?: string;
+          id?: string;
+          member_id?: string;
+          member_kind?: Database["public"]["Enums"]["member_kind"];
+        };
+        Relationships: [
+          {
+            foreignKeyName: "calendar_link_attempts_household_id_fkey";
+            columns: ["household_id"];
+            isOneToOne: false;
+            referencedRelation: "households";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "calendar_link_attempts_member_fkey";
+            columns: ["member_id", "household_id", "member_kind"];
+            isOneToOne: false;
+            referencedRelation: "household_members";
+            referencedColumns: ["id", "household_id", "kind"];
+          },
+        ];
+      };
       calendar_outbox: {
         Row: {
           action: Database["public"]["Enums"]["calendar_outbox_action"];
@@ -4927,6 +4967,14 @@ export type Database = {
         Args: { p_continue_event_ids?: string[]; p_school_year: number };
         Returns: number;
       };
+      begin_icloud_link_attempt: {
+        Args: { p_user_id: string };
+        Returns: {
+          allowed: boolean;
+          attempt_id: string;
+          retry_after: string;
+        }[];
+      };
       cancel_account_deletion: {
         Args: Record<PropertyKey, never>;
         Returns: undefined;
@@ -5180,6 +5228,10 @@ export type Database = {
           p_other_event_id?: string;
           p_subject_member_id?: string;
         };
+        Returns: undefined;
+      };
+      end_icloud_link_attempt: {
+        Args: { p_attempt_id: string; p_outcome: string; p_user_id: string };
         Returns: undefined;
       };
       end_my_other_sessions: {
@@ -6601,7 +6653,7 @@ export type Database = {
       calendar_account_status: "active" | "reconnect" | "temporary_error";
       calendar_direction: "two_way" | "incoming";
       calendar_outbox_action: "create" | "update" | "delete";
-      calendar_provider: "google" | "outlook";
+      calendar_provider: "google" | "outlook" | "icloud";
       calendar_sync_outcome: "ok" | "auth_error" | "temporary_error";
       challenge_response: "pending" | "accepted";
       challenge_status: "active" | "succeeded" | "ended";
@@ -6992,7 +7044,7 @@ export const Constants = {
       calendar_account_status: ["active", "reconnect", "temporary_error"],
       calendar_direction: ["two_way", "incoming"],
       calendar_outbox_action: ["create", "update", "delete"],
-      calendar_provider: ["google", "outlook"],
+      calendar_provider: ["google", "outlook", "icloud"],
       calendar_sync_outcome: ["ok", "auth_error", "temporary_error"],
       challenge_response: ["pending", "accepted"],
       challenge_status: ["active", "succeeded", "ended"],
