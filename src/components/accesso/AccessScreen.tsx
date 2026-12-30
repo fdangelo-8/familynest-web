@@ -25,13 +25,11 @@ import {
   type AccessError,
   type Provider,
 } from "@/lib/auth/oauth";
-import { writeSharedDeviceChoice } from "@/lib/auth/shared-device";
 import { ACCESS_ENTRANCE_KEY } from "@/lib/access-entrance-key";
-import { ACCESS_MAIL_KEY } from "@/lib/device-data";
+import { ACCESS_MAIL_KEY, markSharedDevice } from "@/lib/device-data";
 import { t as format } from "@/lib/i18n";
 import { it } from "@/lib/i18n/messages/it";
 import { createClient } from "@/lib/supabase/client";
-import { useInstalledApp } from "@/lib/use-installed-app";
 import { BackToAccessFooter, CheckMailView } from "./CheckMailView";
 import {
   callbackUrl,
@@ -139,7 +137,6 @@ export function AccessScreen({
   accountDeleted?: boolean;
 }) {
   const router = useRouter();
-  const installed = useInstalledApp();
   // False in the page of the server and until the scripts take over.
   const ready = useSyncExternalStore(
     subscribeNever,
@@ -231,7 +228,7 @@ export function AccessScreen({
     busy.current = true;
     setPending(true);
     clearNotices();
-    writeSharedDeviceChoice(sharedDevice && !installed);
+    markSharedDevice(sharedDevice);
     const outcome = await signIn(address, secret);
     busy.current = false;
 
@@ -281,7 +278,7 @@ export function AccessScreen({
     }
     busy.current = true;
     setLoadingProvider(provider);
-    writeSharedDeviceChoice(sharedDevice && !installed);
+    markSharedDevice(sharedDevice);
     const result = await startOAuthSignIn(provider);
     // `started`: the browser is going to the provider's page, the loading state stays.
     if (result === "failed") {
@@ -430,22 +427,21 @@ export function AccessScreen({
               onShownChange={setShown}
             />
           </FieldGroup>
-          {!installed ? (
-            <div className="accesso-solo-telefono accesso-condiviso">
-              <ConsentGroup
-                items={[
-                  {
-                    id: "accesso-telefono-condiviso",
-                    checked: sharedDevice,
-                    onChange: setSharedDevice,
-                    title: it.accesso.sharedDevice,
-                    note: it.accesso.sharedDeviceNote,
-                    disabled: readOnly,
-                  },
-                ]}
-              />
-            </div>
-          ) : null}
+          {/* Also in the installed app (decision of 29/12, #1192). */}
+          <div className="accesso-solo-telefono accesso-condiviso">
+            <ConsentGroup
+              items={[
+                {
+                  id: "accesso-telefono-condiviso",
+                  checked: sharedDevice,
+                  onChange: setSharedDevice,
+                  title: it.accesso.sharedDevice,
+                  note: it.accesso.sharedDeviceNote,
+                  disabled: readOnly,
+                },
+              ]}
+            />
+          </div>
           <div className="accesso-dimenticata">
             <Button
               variant="link"

@@ -4,6 +4,7 @@ import { eventDialogOf, NOW, toastOf } from "../fixtures/aggiungi";
 import { save, title } from "../fixtures/aggiungi-impegno";
 import {
   CREATE_EVENT,
+  fakeSession,
   injectDeviceLib,
   installApp,
   openDeviceLib,
@@ -12,8 +13,17 @@ import {
   recordCreates,
   refuse,
   seedDeposit,
+  snapshotOf as buildSnapshot,
+  storedCopy,
   TITLE,
 } from "../fixtures/device-data";
+import {
+  DAY,
+  eventTitles,
+  openDay,
+  openSheet,
+  saveOffline,
+} from "../fixtures/device-data-app";
 import {
   continueButton,
   colorPageReady,
@@ -40,30 +50,13 @@ test.use({ locale: "it-IT", timezoneId: "Europe/Rome" });
 
 const SAVED = "Salvato sul telefono: parte appena torna la rete.";
 const OFFLINE = "Sei senza rete: non è salvato.";
-const DAY = "2026-10-22";
 const HOME = "11111111-1111-4111-8111-111111111111";
 const ME = "a1000000-0000-4000-8000-000000000001";
+/** The user of the saved session of the tests with no account. */
+const USER = "b1000000-0000-4000-8000-000000000001";
 
-const emptyLens = {
-  counts: { events: 0, todos: 0, shopping: 0 },
-  dayTitle: "",
-  day: [],
-  tomorrow: [],
-  tiles: [],
-};
-
-function snapshotOf(householdId: string, meId: string, savedAt: Date = NOW) {
-  return {
-    version: 1,
-    savedAt: savedAt.toISOString(),
-    expiresAt: new Date(savedAt.getTime() + 3 * 3600_000).toISOString(),
-    dayKey: "2026-10-20",
-    householdId,
-    meId,
-    people: [{ id: meId, name: "Marco", color: "pomodoro", initials: "M" }],
-    lenses: { io: emptyLens, nest: emptyLens },
-  };
-}
+const snapshotOf = (householdId: string, meId: string, savedAt: Date = NOW) =>
+  buildSnapshot(householdId, meId, savedAt);
 
 const EMPTY = { snapshot: [], queue: [] };
 
@@ -128,6 +121,7 @@ test.describe("permesso e deposito", () => {
   }) => {
     await installApp(page);
     await openDeviceLib(page);
+    await fakeSession(page, USER);
     const copy = snapshotOf(HOME, ME);
     const read = await page.evaluate(async (value) => {
       const device = window.__device;
@@ -163,6 +157,7 @@ test.describe("permesso e deposito", () => {
   }) => {
     await installApp(page);
     await openDeviceLib(page);
+    await fakeSession(page, USER);
     const copy = snapshotOf(HOME, ME);
     const threeInTheMorning = new Date("2026-10-20T03:00:00+02:00");
     const bad = [
@@ -176,7 +171,7 @@ test.describe("permesso e deposito", () => {
       { ...copy, lenses: undefined },
     ];
     for (const value of bad) {
-      await seedDeposit(page, { snapshot: value });
+      await seedDeposit(page, { snapshot: storedCopy(USER, value) });
       expect(
         await page.evaluate(() => window.__device.readTodaySnapshot()),
       ).toBeNull();
@@ -273,60 +268,6 @@ test.describe("permesso e deposito", () => {
 
 // ------------------------------------------------------------------ the app
 
-/** Marco, installed app, on the Giorno of Thursday 22 October. */
-async function openDay(
-  page: Page,
-  baseURL: string | undefined,
-  casa: CasaNest,
-  options: { installed?: boolean } = {},
-) {
-  await setClock(page, NOW);
-  if (options.installed !== false) await installApp(page);
-  await casa.signIn(page, baseURL, "Marco");
-  await page.goto(`/calendario/giorno?giorno=${DAY}`);
-  await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0, {
-    timeout: 20_000,
-  });
-}
-
-/** «Nuovo impegno» of the day, ready to be written. */
-async function openSheet(page: Page) {
-  // The «+» of the day differs by width: the app router, as its link does.
-  await expect(async () => {
-    await page.evaluate(
-      (href) =>
-        (
-          window as unknown as {
-            next: { router: { push: (to: string) => void } };
-          }
-        ).next.router.push(href),
-      `/aggiungi?giorno=${DAY}`,
-    );
-    await expect(eventDialogOf(page)).toBeVisible({ timeout: 3_000 });
-  }).toPass();
-  await expect(
-    eventDialogOf(page).getByRole("button", { name: "Marco", exact: true }),
-  ).toHaveAttribute("aria-pressed", "true");
-}
-
-/** Opens «Nuovo impegno», writes the title, then loses the network and saves. */
-async function saveOffline(page: Page, beforeSave: () => void = () => {}) {
-  await openSheet(page);
-  await title(page).fill(TITLE);
-  await page.context().setOffline(true);
-  beforeSave();
-  await save(page).click();
-}
-
-const eventTitles = async (casa: CasaNest) => {
-  const { data, error } = await casa.users
-    .Marco!.admin.from("events")
-    .select("title")
-    .eq("household_id", casa.householdId);
-  if (error) throw new Error("Lettura degli impegni di prova fallita");
-  return (data ?? []).map((row) => row.title as string);
-};
-
 const mine = (casa: CasaNest, createdAt: Date = NOW) =>
   queuedEvent({
     householdId: casa.householdId,
@@ -411,7 +352,10 @@ test.describe("senza rete", () => {
       (value) => window.__device.saveTodaySnapshot(value as never),
       {
         ...copy,
-        lenses: { io: { ...emptyLens, day: [masked] }, nest: emptyLens },
+        lenses: {
+          io: { ...copy.lenses.io, day: [masked] },
+          nest: copy.lenses.nest,
+        },
       },
     );
     expect(saved).toBe(true);
@@ -806,8 +750,12 @@ test.describe("invio della coda", () => {
     await installApp(page);
     await bianchi.signIn(page, baseURL, "Giulia");
     await openDeviceLib(page);
+    // Owned by the user signed in: only the Nest is someone else's.
     await seedDeposit(page, {
-      snapshot: snapshotOf(casa.householdId, casa.members.Marco!),
+      snapshot: storedCopy(
+        bianchi.users.Giulia!.id,
+        snapshotOf(casa.householdId, casa.members.Marco!),
+      ),
     });
     await page.goto(`/calendario/giorno?giorno=${DAY}`);
     await expect.poll(() => readDeposit(page)).toEqual(EMPTY);
