@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { pointsOutsideTouchArea } from "../fixtures/area-tocco";
 import { installApp } from "../fixtures/device-data";
+import { skipEntrance } from "../fixtures/entrata-accesso";
 import { splash } from "../fixtures/splash";
 
 // Accessibility of /accesso in the installed app, where the box «Questo telefono
@@ -16,7 +17,10 @@ test.use({
 
 async function openInstalled(page: Page) {
   await installApp(page);
+  // This installApp does not mark the entrance as seen
+  await skipEntrance(page);
   await page.goto("/accesso");
+  await expect(page.locator("html[data-entrata]")).toHaveCount(0);
   await expect(page.locator("h1:visible")).toHaveCount(1);
   await expect(splash(page)).toBeHidden({ timeout: 10_000 });
   // The form is read-only until the scripts take over

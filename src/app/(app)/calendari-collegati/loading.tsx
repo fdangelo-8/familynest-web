@@ -11,7 +11,7 @@ export default function Loading() {
         <h1 className="collegati__titolo collegati__titolo--barra">
           {texts.title}
         </h1>
-        <p className="collegati__frase">{texts.intro}</p>
+        <p className="collegati__frase">{texts.icloud.intro}</p>
         <SkeletonGroup className="collegati__gruppo collegati__scheletro">
           <Skeleton className="scheletro-barra--40" />
           {[0, 1].map((row) => (

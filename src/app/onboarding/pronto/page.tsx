@@ -15,6 +15,7 @@ import {
 } from "@/components/onboarding/ReadyScreen";
 import { requireUser } from "@/lib/auth/require-user";
 import { pageTitle } from "@/lib/brand";
+import { PROVIDER_IDS } from "@/lib/calendar-sync/types";
 import { plural, t } from "@/lib/i18n";
 import { it } from "@/lib/i18n/messages/it";
 import { createClient } from "@/lib/supabase/server";
@@ -28,18 +29,24 @@ export const metadata: Metadata = {
 /** «12 impegni arrivati da Google e Outlook»; null with nothing to say. */
 function importedText(imported: Imported | null): string | null {
   if (!imported) return null;
-  const providers = (["google", "outlook"] as const).filter((provider) =>
+  const providers = PROVIDER_IDS.filter((provider) =>
     imported.counts.has(provider),
   );
   const total = providers.reduce(
     (sum, provider) => sum + (imported.counts.get(provider) ?? 0),
     0,
   );
-  const [first, last] = providers.map(
-    (provider) => it.onboarding.calendar.providerNames[provider],
+  const names = providers.map((provider) =>
+    provider === "icloud"
+      ? it.calendariCollegati.icloud.service
+      : it.onboarding.calendar.providerNames[provider],
   );
-  if (total === 0 || !first) return null;
-  const sources = last ? t(text.sourcesJoin, { first, last }) : first;
+  const last = names.pop();
+  if (total === 0 || !last) return null;
+  // «Google», «Google e Outlook», «Google, Outlook e iCloud»
+  const sources = names.length
+    ? t(text.sourcesJoin, { first: names.join(", "), last })
+    : last;
   return plural(text.imported, total, { sources });
 }
 

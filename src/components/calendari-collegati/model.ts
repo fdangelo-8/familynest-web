@@ -1,5 +1,6 @@
 import { messages } from "@/lib/brand";
 import type { LinkResult } from "@/lib/calendar-sync/oauth";
+import type { OAuthProviderId, ProviderId } from "@/lib/calendar-sync/types";
 import type { IconName } from "@/components/ui/Icon/Icon";
 
 /*
@@ -13,7 +14,7 @@ import type { IconName } from "@/components/ui/Icon/Icon";
  * adults only the first name and the calendars of `household_member_calendars()`.
  */
 
-export type ProviderKey = "google" | "outlook";
+export type ProviderKey = ProviderId;
 export type Visibility = "private" | "busy" | "household";
 export type AccountStatus = "active" | "reconnect" | "temporary_error";
 
@@ -39,6 +40,8 @@ export type AccountRow = {
   status: AccountStatus;
   /** The sentence of the notice on top (only with `reconnect`) */
   reconnectText: string | null;
+  /** Only iCloud waiting to be linked again: «Ricollega» writes the mail */
+  reconnectEmail?: string;
 };
 
 /** The page of one account. */
@@ -55,22 +58,24 @@ export type AccountDetail = {
   calendars: CalendarItem[];
 };
 
-/** What `parseLinkResult` gives, plus the provider's name. */
-export type LinkNotice = { provider: ProviderKey; result: LinkResult };
+/** What `parseLinkResult` gives: only the services with a consent page. */
+export type LinkNotice = { provider: OAuthProviderId; result: LinkResult };
 
-/** Name of the brand («Google», «Outlook»). */
+/** Name of the brand («Google», «Outlook», «iCloud»). */
 export const PROVIDER_NAME: Record<ProviderKey, string> = {
   google: "Google",
   outlook: "Outlook",
+  icloud: "iCloud",
 };
 
 export const PROVIDER_ICON: Record<ProviderKey, IconName> = {
   google: "google",
   outlook: "outlook",
+  icloud: "icloud",
 };
 
 /** Who asks for the password («Continua su Microsoft»). */
-export const PROVIDER_COMPANY: Record<ProviderKey, string> = {
+export const PROVIDER_COMPANY: Record<OAuthProviderId, string> = {
   google: "Google",
   outlook: "Microsoft",
 };
@@ -81,15 +86,21 @@ const texts = messages.calendariCollegati;
 export const PROVIDER_SERVICE: Record<ProviderKey, string> = {
   google: texts.googleService,
   outlook: texts.outlookService,
+  icloud: texts.icloud.service,
 };
 
 export const PROVIDER_LINE: Record<ProviderKey, string> = {
   google: texts.googleLine,
   outlook: texts.outlookLine,
+  icloud: texts.icloud.line,
 };
 
-/** Order of the two services in every list. */
-export const PROVIDERS: readonly ProviderKey[] = ["google", "outlook"];
+/** Order of the services in every list. */
+export const PROVIDERS: readonly ProviderKey[] = [
+  "google",
+  "outlook",
+  "icloud",
+];
 
 const COLLATOR = new Intl.Collator("it", { sensitivity: "base" });
 

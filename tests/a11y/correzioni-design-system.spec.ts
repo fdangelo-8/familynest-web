@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { skipEntrance } from "../fixtures/entrata-accesso";
 
 // #52: measured contrast of the approved design-system corrections.
 
@@ -99,7 +100,11 @@ test("bottone rosso pieno al passaggio: bianco su rosso scuro >= 4,5:1", async (
 test("axe senza violazioni serious/critical su /accesso/mail con campo a riposo", async ({
   page,
 }) => {
+  // On the phone the first visit is an entrance (#1254) that axe could read
+  // halfway: it counts as already seen (#1304).
+  await skipEntrance(page);
   await page.goto("/accesso");
+  await expect(page.locator("html[data-entrata]")).toHaveCount(0);
   const results = await new AxeBuilder({ page }).analyze();
   expect(
     results.violations.filter((v) =>
