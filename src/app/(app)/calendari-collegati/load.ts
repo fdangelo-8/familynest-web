@@ -12,7 +12,7 @@ import {
   updatedText,
 } from "@/components/calendari-collegati/times";
 import { brandText, messages } from "@/lib/brand";
-import { isProviderId } from "@/lib/calendar-sync/types";
+import { isOAuthProviderId } from "@/lib/calendar-sync/types";
 import { formatTime } from "@/lib/datetime";
 import { plural } from "@/lib/i18n";
 import { createClient } from "@/lib/supabase/server";
@@ -98,10 +98,10 @@ export async function loadLinkedCalendars(
   ]);
   if (accounts.error || calendars.error || shared.error) return { ok: false };
 
-  // An account of a service this page cannot show yet (iCloud, #1228) is left
+  // An account of a service this page cannot show yet (iCloud, #36) is left
   // out, as if it were not there.
   const linked = accounts.data.flatMap(({ provider, ...account }) =>
-    isProviderId(provider) ? [{ ...account, provider }] : [],
+    isOAuthProviderId(provider) ? [{ ...account, provider }] : [],
   );
 
   // Who has no account sees the empty state, without «Come li vedono gli
@@ -243,8 +243,8 @@ export async function loadAccount(
 
   const row = account.data;
   const { provider } = row;
-  // No page yet for an iCloud account (#1228): same answer as for no account.
-  if (!isProviderId(provider)) return { ok: true, data: null };
+  // No page yet for an iCloud account (#36): same answer as for no account.
+  if (!isOAuthProviderId(provider)) return { ok: true, data: null };
   const name = member.data?.name ?? fallbackName;
   return {
     ok: true,

@@ -5,7 +5,6 @@ import { isFakeCalendarProviderEnabled } from "@/lib/env";
 import { decryptCredentials, encryptCredentials } from "./crypto";
 import { providerFor } from "./providers";
 import {
-  isProviderId,
   ProviderAuthError,
   ProviderTemporaryError,
   ProviderUnavailableError,
@@ -52,8 +51,7 @@ export type AccountSyncResult =
 
 type AccountRow = {
   id: string;
-  // `icloud` is in the database but has no adapter yet (#1228).
-  provider: ProviderId | "icloud";
+  provider: ProviderId;
   is_fake: boolean;
   status: "active" | "reconnect" | "temporary_error";
   credentials_ciphertext: string;
@@ -243,8 +241,6 @@ async function syncOne(
   now: Date,
   tally?: Tally,
 ): Promise<AccountSyncResult> {
-  // No adapter for this service yet: the account is left as it is.
-  if (!isProviderId(account.provider)) return "skipped";
   let session: ProviderSession;
   try {
     const provider = providerFor(account.provider, account.is_fake);
@@ -387,7 +383,9 @@ export async function syncAllAccounts(
 /**
  * The revocation queue (#34 §9): asks the provider to revoke each credential
  * and deletes the row. A revocation that fails stays for the next run; the job
- * of the database deletes every row after 23 hours anyway.
+ * of the database deletes every row after 23 hours anyway. Where the provider
+ * has no such service (Outlook, iCloud) only our encrypted copy is deleted,
+ * without decrypting it and without calling anyone.
  */
 export async function processRevocations(
   admin: Admin,
@@ -405,12 +403,9 @@ export async function processRevocations(
   await inPool(data, 4, options.deadline, async (row) => {
     let done = false;
     try {
-      // A service without adapter has nothing to ask: only our copy is deleted.
-      if (isProviderId(row.provider)) {
-        const provider = providerFor(row.provider, row.is_fake);
-        if (provider.canRevoke) {
-          await provider.revoke(decryptCredentials(row.credentials_ciphertext));
-        }
+      const provider = providerFor(row.provider, row.is_fake);
+      if (provider.canRevoke) {
+        await provider.revoke(decryptCredentials(row.credentials_ciphertext));
       }
       done = true;
     } catch (caught) {

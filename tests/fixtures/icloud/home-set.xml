@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<multistatus xmlns="DAV:" xmlns:C="urn:ietf:params:xml:ns:caldav">
+  <response>
+    <href>/100200300/principal/</href>
+    <propstat>
+      <prop>
+        <C:calendar-home-set>
+          <href xmlns="DAV:">https://p42-caldav.icloud.com:443/100200300/calendars/</href>
+        </C:calendar-home-set>
+      </prop>
+      <status>HTTP/1.1 200 OK</status>
+    </propstat>
+    <propstat>
+      <prop>
+        <C:schedule-default-calendar-URL/>
+      </prop>
+      <status>HTTP/1.1 404 Not Found</status>
+    </propstat>
+  </response>
+</multistatus>

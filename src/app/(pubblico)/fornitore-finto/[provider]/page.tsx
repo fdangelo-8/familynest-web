@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { brandText, messages, pageTitle } from "@/lib/brand";
 import { mintFakeConsentCodes } from "@/lib/calendar-sync/fake-provider";
 import { ADMIN_APPROVAL_ERROR } from "@/lib/calendar-sync/oauth";
-import { isProviderId } from "@/lib/calendar-sync/types";
+import { isOAuthProviderId } from "@/lib/calendar-sync/types";
 import { isFakeCalendarProviderEnabled } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 
@@ -45,7 +45,7 @@ export default function FakeProviderPage(props: PageProps) {
 
 async function FakeProviderConsent({ params, searchParams }: PageProps) {
   const { provider } = await params;
-  if (!isProviderId(provider)) notFound();
+  if (!isOAuthProviderId(provider)) notFound();
   const query = await searchParams;
   const state = first(query.state);
   const challenge = first(query.code_challenge);

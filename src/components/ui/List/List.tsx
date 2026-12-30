@@ -20,28 +20,39 @@ export type ListProps = {
   flush?: boolean;
   /** Accessible name of the list («Persone del Nest») */
   "aria-label"?: string;
+  /** `id` of the visible text that names the list */
+  "aria-labelledby"?: string;
   /**
    * `false`, with `flush`: no line between the rows (`.lista--senza-filo`,
    * A12 #545). Only for still rows that explain and are not touched.
    */
   lines?: boolean;
+  /**
+   * `<ol>` in place of `<ul>`, same classes and rows (#36): only for a real
+   * sequence of steps. No visible number.
+   */
+  ordered?: boolean;
   className?: string;
   "data-testid"?: string;
 };
 
-/** `<ul class="lista">`. Put `ListRow` children inside. */
+/** `<ul class="lista">` (or `<ol>`). Put `ListRow` children inside. */
 export function List({
   children,
   night,
   flush,
   "aria-label": ariaLabel,
+  "aria-labelledby": ariaLabelledby,
   lines = true,
+  ordered,
   className,
   "data-testid": testId,
 }: ListProps) {
+  const Element = ordered ? "ol" : "ul";
   return (
-    <ul
+    <Element
       aria-label={ariaLabel}
+      aria-labelledby={ariaLabelledby}
       className={cx(
         "lista",
         night && "lista--notte",
@@ -52,7 +63,7 @@ export function List({
       data-testid={testId}
     >
       {children}
-    </ul>
+    </Element>
   );
 }
 
