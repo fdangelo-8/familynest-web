@@ -467,9 +467,59 @@ test.describe("service worker bloccato", () => {
 
 // ----------------------------------------------------------------- senza rete
 
+/**
+ * The worker has its own network emulation, applied a moment after the one of
+ * the page: a load made in between is still answered by the network (or, on
+ * the way back, by the offline page). This waits for what the worker sees.
+ */
+async function workerNetwork(context: BrowserContext, online: boolean) {
+  await expect
+    .poll(() =>
+      context.serviceWorkers()[0]!.evaluate(() =>
+        fetch("/manifest.webmanifest", { cache: "no-store" }).then(
+          () => true,
+          () => false,
+        ),
+      ),
+    )
+    .toBe(online);
+}
+
+async function cutNetwork(context: BrowserContext) {
+  await context.setOffline(true);
+  await workerNetwork(context, false);
+}
+
+/**
+ * Keeps the `online` event of the browser from the app (see `restoreNetwork`).
+ * To call before the page loads: on `window` the listeners run in the order in
+ * which they were added.
+ */
+function holdOnlineEvent(page: Page) {
+  return page.addInitScript(() =>
+    window.addEventListener("online", (event) => {
+      if (event.isTrusted) event.stopImmediatePropagation();
+    }),
+  );
+}
+
+/**
+ * The network comes back and the page hears it (`online`) only once the worker
+ * has it too: the event of the browser is held, then one is sent. No touch.
+ */
+async function restoreNetwork(page: Page, context: BrowserContext) {
+  await context.setOffline(false);
+  await workerNetwork(context, true);
+  // Sent after `evaluate` has answered: the page loads again at once, and the
+  // context of a synchronous send would be gone before the answer.
+  await page.evaluate(() => {
+    setTimeout(() => window.dispatchEvent(new Event("online")));
+  });
+}
+
 async function goOffline(page: Page, context: BrowserContext) {
   await underWorker(page);
-  await context.setOffline(true);
+  await cutNetwork(context);
   const response = await page.reload();
   return response!;
 }
@@ -512,6 +562,7 @@ test.describe("senza rete", () => {
       baseURL,
       casa,
     }) => {
+      await holdOnlineEvent(page);
       await openOggi(page, baseURL, casa);
       await goOffline(page, context);
       await expectBrowserForm(page);
@@ -525,7 +576,7 @@ test.describe("senza rete", () => {
       await expectBrowserForm(page);
       expect(new URL(page.url()).pathname).toBe("/oggi");
 
-      await context.setOffline(false);
+      await restoreNetwork(page, context);
       await expect(h1(page)).toContainText("Marco", { timeout: 5_000 });
       await expect(h1(page)).toHaveText(GREETING);
       expect(new URL(page.url()).pathname).toBe("/oggi");
@@ -540,7 +591,7 @@ test.describe("senza rete", () => {
       await installApp(page);
       await openOggi(page, baseURL, casa);
       await underWorker(page);
-      await context.setOffline(true);
+      await cutNetwork(context);
       const at = new Date("2027-11-17T15:52:00+01:00");
       await page.clock.install({ time: new Date(at.getTime() - MINUTE) });
       await page.clock.pauseAt(at);
@@ -600,15 +651,22 @@ test.describe("senza rete", () => {
     await openOggi(page, baseURL, casa);
     await underWorker(page);
     await oggiReady(page);
-    await page.evaluate(() =>
-      fetch("/auth/signout", { method: "POST", redirect: "manual" }),
+    // Signs out from a document of the origin with no script: on Oggi the app
+    // notices the end of the session and navigates by itself, which aborts the
+    // next `goto` (ERR_ABORTED).
+    await page.goto("/manifest.webmanifest");
+    const signedOut = await page.evaluate(() =>
+      fetch("/auth/signout", { method: "POST", redirect: "manual" }).then(
+        (response) => response.type,
+      ),
     );
+    expect(signedOut).toBe("opaqueredirect");
     await page.goto("/oggi");
     await expect(page).toHaveURL(/\/accesso/);
 
     await openOggi(page, baseURL, bianchi, "Paolo");
     await expect(h1(page)).toContainText("Paolo");
-    await context.setOffline(true);
+    await cutNetwork(context);
     const response = await page.reload();
     await expectBrowserForm(page);
 
@@ -747,7 +805,9 @@ test.describe("invito", () => {
     await startInvite(page, baseURL, casa);
   });
 
-  test("CA-15: compare alla terza visita con i testi di mn1-41, non prima", async ({
+  // The sentence of the body is the one decided on 29/12 (no word of the
+  // notifications until F8), not the one still written in the issue.
+  test("CA-15: compare alla terza visita con i testi di mn1-41 (senza gli avvisi), non prima", async ({
     page,
   }) => {
     await visit(page, minutes(0));
