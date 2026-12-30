@@ -313,9 +313,7 @@ test.describe("collegare", () => {
     });
   });
 
-  // Il testo arriva con la richiesta condivisa #1283: oggi la pagina scrive
-  // «Non leggiamo».
-  test.fixme("spec §2 (#1283): per iCloud la riga è «Non salviamo» · «Invitati, note, allegati»", async ({
+  test("spec §2 (#1283): per iCloud la riga è «Non salviamo» · «Invitati, note, allegati»", async ({
     page,
     baseURL,
   }) => {

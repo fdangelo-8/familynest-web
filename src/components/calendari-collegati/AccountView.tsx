@@ -347,7 +347,14 @@ export function AccountView({
         <h2 className="collegati__sezione">{texts.readSection}</h2>
         <List flush>
           <ValueRow label={texts.readLabel} value={texts.readValue} />
-          <ValueRow label={texts.notReadLabel} value={texts.notReadValue} />
+          <ValueRow
+            label={
+              account.provider === "icloud"
+                ? texts.icloud.notReadLabel
+                : texts.notReadLabel
+            }
+            value={texts.notReadValue}
+          />
           <ValueRow label={texts.writeLabel} value={texts.writeValue} />
         </List>
       </section>
