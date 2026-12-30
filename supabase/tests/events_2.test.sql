@@ -7,7 +7,8 @@
 -- Tommaso a1…04 (child), Biscotto a1…05 (pet).
 -- This test gives Laura an account (user aaaaaaaa…02) and adds a third adult, Davide
 -- (a1…06, user aaaaaaaa…03). The dates are fixed: no rule tested here depends on the
--- real clock. No health data (D1).
+-- real clock, except «Festa di Tommaso», counted from today because the search finds
+-- events only from 3 months ago on (#1130). No health data (D1).
 begin;
 create extension if not exists pgtap with schema extensions;
 
@@ -450,16 +451,29 @@ select throws_ok(
 -- ---------------------------------------------------------------------------
 set local role authenticated;
 set local request.jwt.claims to '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}';
+-- The day of «Festa di Tommaso», counted from today: the search finds it only from 3 months
+-- ago on (#1130). The first Wednesday from day 200 on: far from the fixed days of this file
+-- (the evening of 13 January 2027 below) and never a Tuesday, the day of the series «Nuoto»
+-- that Laura picks up (split below), so the search by person finds this event only.
+select set_config('test.festa_day', (
+  select (d + (3 - extract(isodow from d)::integer + 7) % 7)::text
+  from (select (now() at time zone 'Europe/Rome')::date + 200 as d) s
+), true);
 select lives_ok(
   $$ select set_config('test.ritorno', public.create_event(
-       'Festa di Tommaso', '2026-12-05 16:00+01', '2026-12-05 18:00+01', 'household',
+       'Festa di Tommaso',
+       (current_setting('test.festa_day')::date + time '16:00') at time zone 'Europe/Rome',
+       (current_setting('test.festa_day')::date + time '18:00') at time zone 'Europe/Rome',
+       'household',
        array['a1000000-0000-4000-8000-000000000004']::uuid[],
        p_pickup_member_id => 'a1000000-0000-4000-8000-000000000002'
      )::text, true) $$,
   'CA-15: an event of Tommaso picked up by Laura'
 );
 select lives_ok(
-  $$ update public.events set starts_at = '2026-12-05 16:30+01', ends_at = '2026-12-05 18:30+01'
+  $$ update public.events
+     set starts_at = (current_setting('test.festa_day')::date + time '16:30') at time zone 'Europe/Rome',
+         ends_at = (current_setting('test.festa_day')::date + time '18:30') at time zone 'Europe/Rome'
      where id = current_setting('test.ritorno')::uuid $$,
   'CA-15: Marco changes its times'
 );
@@ -597,10 +611,12 @@ select results_eq(
   'the part before keeps its own'
 );
 
--- The search finds the events of the person who picks up (risposta 81).
+-- The search finds the events of the person who picks up (risposta 81), and only those: the
+-- day of «Festa di Tommaso» is a Wednesday, so no occurrence of the split series is in it.
 select results_eq(
   $$ select s.id from public.search_household(p_member_id => 'a1000000-0000-4000-8000-000000000002',
-       p_from => '2026-12-05', p_to => '2026-12-05', p_kinds => array['event']::public.search_result_kind[]) s $$,
+       p_from => current_setting('test.festa_day')::date, p_to => current_setting('test.festa_day')::date,
+       p_kinds => array['event']::public.search_result_kind[]) s $$,
   $$ values (current_setting('test.ritorno')::uuid) $$,
   'the filter by person of the search finds the events Laura picks up'
 );
