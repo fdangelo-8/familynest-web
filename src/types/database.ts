@@ -5606,6 +5606,16 @@ export type Database = {
           visibility: Database["public"]["Enums"]["event_visibility"];
         }[];
       };
+      household_stale_calendar_accounts: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          account_id: string;
+          last_synced_at: string;
+          member_id: string;
+          provider: Database["public"]["Enums"]["calendar_provider"];
+          status: Database["public"]["Enums"]["calendar_account_status"];
+        }[];
+      };
       invitation_preview: {
         Args: { p_token: string };
         Returns: {
