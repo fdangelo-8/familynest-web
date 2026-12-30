@@ -145,6 +145,8 @@ test.describe("scrivere la copia", () => {
     nido,
   }) => {
     await setLayout(nido, "Marco", [
+      // The database wants «La giornata» first, always.
+      { tile: "day", size: "expanded" },
       { tile: "my_things", size: "expanded" },
       { tile: "deadlines", size: "count_only" },
     ]);
@@ -345,7 +347,8 @@ test.describe("mostrare la copia con la rete", () => {
     await expect(dayRegion(page)).toContainText("Nuoto Sofia");
     await expect(busy(page)).toHaveCount(0);
     await expect(slowNotice(page)).toContainText(
-      "Aggiorno… Intanto vedi le cose com'erano alle 08:10.",
+      // The app writes the hour without a leading zero (`formatTime`).
+      "Aggiorno… Intanto vedi le cose com'erano alle 8:10.",
     );
     gate.release();
     await expect(slowNotice(page)).toHaveCount(0);
@@ -426,7 +429,7 @@ test.describe("mostrare la copia con la rete", () => {
 
     await context.setOffline(true);
     drop();
-    await expect(offlineNotice(page)).toContainText("08:10");
+    await expect(offlineNotice(page)).toContainText("alle 8:10;");
     await tickTodo(page).click();
     await expect(tickTodo(page)).toBeChecked();
     await expect(countLink(page, "1 da fare")).toBeVisible();

@@ -134,7 +134,9 @@ async function seedDay(nest: CasaNest) {
     members: ["Sofia", "Tommaso"],
     escort: "Marco",
   });
-  await addEvent(nest, "Marco", {
+  // By Laura: the author of an event sees it in «Io», and the criteria want
+  // this one out of Marco's lens.
+  await addEvent(nest, "Laura", {
     title: "Toelettatura di Biscotto",
     on: day(1),
     from: "17:30",
