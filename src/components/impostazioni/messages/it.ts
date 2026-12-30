@@ -50,6 +50,12 @@ export const it = {
   motionComputerOn: "Segue il computer: adesso è acceso",
   motionNote:
     "Con il movimento ridotto restano solo dissolvenze brevi: niente rimbalzi, niente festa.",
+  toastSection: "Messaggi in basso",
+  longToasts: "Messaggi in basso più lunghi",
+  longToastsPhone:
+    "Restano un minuto invece di pochi secondi. Vale su questo telefono.",
+  longToastsComputer:
+    "Restano un minuto invece di pochi secondi. Vale su questo computer.",
   appearanceOwn: "L'aspetto è una scelta tua: {name} può tenere il suo.",
   appearanceFailedNetwork:
     "Non siamo riusciti a salvare la scelta. Controlla la connessione e riprova.",
