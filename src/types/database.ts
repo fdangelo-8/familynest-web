@@ -4983,23 +4983,6 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: undefined;
       };
-      claim_calendar_outbox_items: {
-        Args: {
-          p_at?: string;
-          p_is_fake: boolean;
-          p_limit: number;
-          p_user_id?: string;
-        };
-        Returns: {
-          action: Database["public"]["Enums"]["calendar_outbox_action"];
-          attempts: number;
-          calendar_id: string;
-          claim_token: string;
-          event_id: string;
-          id: string;
-          provider_event_id: string;
-        }[];
-      };
       claim_push_deliveries: {
         Args: { p_at?: string; p_limit: number };
         Returns: {
@@ -5050,15 +5033,6 @@ export type Database = {
           isOneToOne: false;
           isSetofReturn: true;
         };
-      };
-      complete_calendar_outbox_item: {
-        Args: {
-          p_claim_token?: string;
-          p_id: string;
-          p_provider_event_id?: string;
-          p_provider_version?: string;
-        };
-        Returns: boolean;
       };
       complete_deadline: {
         Args: { p_deadline_id: string; p_due_date?: string };
@@ -5243,10 +5217,6 @@ export type Database = {
         Returns: number;
       };
       end_my_session: { Args: { p_session_id: string }; Returns: undefined };
-      fail_calendar_outbox_item: {
-        Args: { p_claim_token?: string; p_id: string; p_retry_at: string };
-        Returns: undefined;
-      };
       fail_data_export: { Args: { p_id: string }; Returns: undefined };
       fail_push_delivery: {
         Args: {
