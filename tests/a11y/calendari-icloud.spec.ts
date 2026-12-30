@@ -112,10 +112,17 @@ async function expectHeadAndFootFixed(sheet: Locator) {
     name: "Collega iCloud",
     exact: true,
   });
-  const body = sheet.locator(".foglio__contenuto");
-  const scroll = await body.evaluate((node) => node.scrollTop);
-  for (const top of [0, 10_000, scroll]) {
-    await body.evaluate((node, value) => (node.scrollTop = value), top);
+  // Every box around the sentence: if the whole window scrolled, head and
+  // foot would move with it and the check would fail.
+  const sentence = sheet.getByText("Apple non ha un accesso con un tocco", {
+    exact: false,
+  });
+  for (const top of [10_000, 0]) {
+    await sentence.evaluate((node, value) => {
+      for (let el = node.parentElement; el; el = el.parentElement) {
+        el.scrollTop = value;
+      }
+    }, top);
     await expect(close).toBeInViewport({ ratio: 1 });
     await expect(submit).toBeInViewport({ ratio: 1 });
   }

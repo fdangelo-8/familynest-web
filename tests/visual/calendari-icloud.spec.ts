@@ -101,11 +101,16 @@ test("foglio «Collega iCloud»: vuoto, errori dei campi, rifiuto", async ({
     const sheet = await openICloudSheet(page);
     // As it opens: the focus is on the mail.
     await shootBoth(page, "icloud-foglio-apertura");
-    // The top of the body: on the computer the title is in the fixed head, so
-    // the first thing that scrolls is the sentence under it.
+    // The top of the body. Which box scrolls differs between the sheet and
+    // the window, and the title of the window never moves: every box around
+    // the sentence under it goes back to the start.
     await sheet
-      .locator(".foglio__contenuto")
-      .evaluate((node) => (node.scrollTop = 0));
+      .getByText("Apple non ha un accesso con un tocco", { exact: false })
+      .evaluate((node) => {
+        for (let el = node.parentElement; el; el = el.parentElement) {
+          el.scrollTop = 0;
+        }
+      });
     await shootBoth(page, "icloud-foglio-cima");
 
     await sheet
