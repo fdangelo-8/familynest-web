@@ -1,5 +1,13 @@
-import type { Locator, Page } from "@playwright/test";
+import {
+  expect,
+  type Locator,
+  type Page,
+  type Request,
+} from "@playwright/test";
 import { waitHydrated } from "./esplora";
+
+/** No prefetch starting or ending for this long: the queue of Next is empty. */
+const QUIET_MS = 500;
 
 // Tests of the loading shell of a page (`loading.tsx`): the real navigation to
 // the page is held, so the shell stays on screen.
@@ -10,13 +18,18 @@ import { waitHydrated } from "./esplora";
 // through `?_rsc=`) finds nothing to show and the page just waits: the test
 // then looked for «Caricamento in corso» for 5 seconds and failed, and passed
 // when run again with the prefetch done (issues #253, #353).
+//
+// The first answer is not the whole prefetch: it is the tree of the route, and
+// the segments that carry the shell may be asked for later, because Next keeps
+// few prefetches in flight and queues the others. A click in between showed the
+// shell of the group of routes instead of the one of the page (#1239).
 
 export type HeldNavigation = {
   /** Lets the held navigation go on. */
   release: () => void;
   /**
    * Clicks `link` when it is safe: the prefetch of the page has been
-   * answered and the link belongs to React.
+   * answered, the link belongs to React and no prefetch is still on its way.
    */
   clickWhenReady: (link: Locator) => Promise<void>;
 };
@@ -32,6 +45,26 @@ export async function holdNavigation(
 ): Promise<HeldNavigation> {
   let release: () => void = () => {};
   const gate = new Promise<void>((resolve) => (release = resolve));
+  // Every prefetch of the page, of any link: they share the same queue.
+  const inFlight = new Set<Request>();
+  let lastChange = Date.now();
+  page.on("request", (request) => {
+    if (!request.headers()["next-router-prefetch"]) return;
+    inFlight.add(request);
+    lastChange = Date.now();
+  });
+  const done = (request: Request) => {
+    if (inFlight.delete(request)) lastChange = Date.now();
+  };
+  page.on("requestfinished", done);
+  page.on("requestfailed", done);
+  const prefetchesSettled = () =>
+    expect
+      .poll(() => inFlight.size === 0 && Date.now() - lastChange >= QUIET_MS, {
+        message: "the prefetches of the page have not settled",
+        timeout: 30_000,
+      })
+      .toBe(true);
   const prefetched = page.waitForResponse(
     (response) =>
       address.test(response.url()) &&
@@ -52,6 +85,10 @@ export async function holdNavigation(
     clickWhenReady: async (link) => {
       await (await prefetched).finished();
       await waitHydrated(link);
+      // The pointer on the link puts its page first in the queue of Next and
+      // asks for what is still missing.
+      await link.hover();
+      await prefetchesSettled();
       await link.click();
     },
   };
