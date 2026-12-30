@@ -2,10 +2,13 @@ import type { BrowserContext, Page } from "@playwright/test";
 import { buildNest, D_ANGELO, expect, test } from "../fixtures/casa";
 import { eventDialogOf, NOW, toastOf } from "../fixtures/aggiungi";
 import {
+  admin,
+  cookieNames,
   createPasswordUser,
   keysConfigured,
   keysSkipReason,
   openRecoveryLink,
+  submitMailForm,
 } from "../fixtures/accesso-password";
 import { confirmButton, CONFIRMED, linkFor } from "../fixtures/conferma-link";
 import {
@@ -120,6 +123,61 @@ function elsewhere(page: Page) {
 }
 
 const tokens = /access_token|refresh_token|eyJ/;
+
+// --------------------------------------------- the session of a real sign-in
+
+// `savedSessionUserId` reads the cookie of `@supabase/ssr` by itself (two
+// internal helpers of the library): after an update of the library this is
+// what fails first. No cookie here is written by the test.
+test.describe("lettura della sessione di un accesso vero", () => {
+  test.skip(!keysConfigured(), keysSkipReason);
+
+  // A long profile makes the library split the session in more cookies.
+  for (const [form, padding] of [
+    ["in un cookie o più", 0],
+    ["spezzata in più cookie", 2500],
+  ] as const) {
+    test(`#1192: nell'app installata, dopo l'accesso da /accesso, l'utente si legge dalla sessione ${form}`, async ({
+      page,
+      context,
+    }) => {
+      const user = await createPasswordUser({ nest: true });
+      try {
+        if (padding) {
+          const { error } = await admin().auth.admin.updateUserById(user.id, {
+            user_metadata: { note: "a".repeat(padding) },
+          });
+          expect(error).toBeNull();
+        }
+        await installApp(page);
+        await page.goto("/accesso");
+        await submitMailForm(
+          page,
+          { mode: "Entra", email: user.email, password: user.password },
+          () => expect(page).toHaveURL(/\/oggi$/, { timeout: 8000 }),
+        );
+        if (padding) {
+          expect(await cookieNames(context)).toEqual(
+            expect.arrayContaining([
+              expect.stringMatching(/^sb-.+-auth-token\.0$/),
+              expect.stringMatching(/^sb-.+-auth-token\.1$/),
+            ]),
+          );
+        }
+        await openDeviceLib(page);
+        expect(
+          await page.evaluate(() => window.__device.savedSessionUserId()),
+        ).toBe(user.id);
+        expect(await save(page, copyOf(HOME, ME))).toBe(true);
+        expect((await readDeposit(page)).snapshot).toEqual([
+          storedCopy(user.id, copyOf(HOME, ME)),
+        ]);
+      } finally {
+        await user.remove();
+      }
+    });
+  }
+});
 
 // ------------------------------------------------------------ owner of the copy
 
@@ -321,6 +379,8 @@ test.describe("pagina «Senza rete» con la copia", () => {
     await casa.signIn(page, baseURL, "Marco");
     await keepCopy(page, casa.householdId, casa.members.Marco!);
     await expireToken(context);
+    // Two hours later, still before the copy expires (three hours).
+    await page.clock.setFixedTime(new Date(NOW.getTime() + 2 * 3600_000));
     const calls = recordSupabase(page);
     await openOffline(page, context);
     await injectDeviceLib(page);
@@ -421,6 +481,22 @@ test.describe("pagina «Senza rete» con la copia", () => {
     await openOffline(page, context);
     await expect(page.getByRole("button", { name: "Riprova" })).toBeVisible();
     expect(errors).toEqual([]);
+  });
+});
+
+test.describe("pagina «Senza rete» nella scheda del browser", () => {
+  // On Android the tab shares the database with the installed app: opening the
+  // page there must not remove its copy.
+  test("#1192: nella scheda del browser la copia non si legge e non si tocca", async ({
+    page,
+  }) => {
+    await openDeviceLib(page);
+    const entry = storedCopy(USER, copyOf(HOME, ME));
+    await seedDeposit(page, { snapshot: entry });
+    await page.goto("/senza-rete");
+    await expect(h1(page)).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    expect((await readDeposit(page)).snapshot).toEqual([entry]);
   });
 });
 
@@ -647,6 +723,13 @@ test.describe("ricarica senza rete", () => {
     expect(calls.slice(atReload)).toEqual([]);
     const waiting = (await readDeposit(page)).queue;
     expect(waiting).toHaveLength(1);
+    expect(waiting[0]!.params).toMatchObject({ p_title: TITLE });
+    // The reload included: without network only the reads of the day, asked
+    // before it, and none of them carries the title.
+    expect(
+      calls.filter(({ call }) => !/^POST \/rest\/v1\/rpc\/list_/.test(call)),
+    ).toEqual([]);
+    expect(calls.map(({ body }) => body).join("\n")).not.toContain(TITLE);
     expect(waiting[0]!.clientRequestId).toBe(queued!.clientRequestId);
     expect(JSON.stringify(waiting)).not.toMatch(tokens);
     expect(await elsewhere(page)).not.toContain(TITLE);
