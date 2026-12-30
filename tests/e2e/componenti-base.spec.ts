@@ -1450,6 +1450,9 @@ test.describe("isolamento tra Nest", () => {
       }
     });
     await page.goto("/nest");
+    // #1306: while the page streams, a hidden copy of the server `main` (phone
+    // rows) sits next to the client one (computer tiles): `getByText` sees both.
+    await expect(page.locator("main")).toHaveCount(1);
     // A13 (#546): «Persone» (Paolo, Giulia, Leo) and «In attesa» (Anna).
     const main = page.locator("main");
     await expect(
