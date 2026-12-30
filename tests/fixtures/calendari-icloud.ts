@@ -1,4 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
+import { waitForAnimationsToEnd } from "./animations";
 import {
   ICLOUD,
   button,
@@ -68,6 +69,9 @@ export async function openSheet(page: Page) {
   await button(page, "Collega iCloud").click();
   const sheet = sheetOf(page);
   await expect(mailField(sheet)).toBeFocused();
+  // The focus arrives while the sheet is still sliding in: a forced click,
+  // which does not wait for the element to be still, would miss it (#1314).
+  await waitForAnimationsToEnd(page);
   return sheet;
 }
 
