@@ -252,29 +252,15 @@ test.describe("pagina «Senza rete» con la copia", () => {
     phoneOnly();
     const copy = await keepCopyAt(page, baseURL, nido);
     const swim = copy.lenses.io.day.find((row) => row.title === "Nuoto Sofia")!;
-    // TEMPORARY: who asks for `/oggi` again after the click.
-    await page.addInitScript(() => {
-      const log = (text: string) => console.log(`NAVDBG ${text}`);
-      (
-        window as unknown as { navigation: EventTarget }
-      ).navigation.addEventListener("navigate", (event) => {
-        const e = event as Event & {
-          navigationType: string;
-          destination: { url: string; sameDocument: boolean };
-        };
-        if (e.destination.sameDocument) return;
-        log(
-          `${e.navigationType} from ${location.pathname} to ${e.destination.url} ${new Error().stack}`,
-        );
-      });
-      window.addEventListener("online", () => log("online"));
-      window.addEventListener("click", () => log("click reached window"));
-    });
-    page.on("console", (message) => {
-      if (message.text().startsWith("NAVDBG")) console.log(message.text());
-    });
+    // While a page is left, the offline emulation gives the old one a false
+    // `online` with the network still down: the page would reload over the
+    // navigation of the click. The network never comes back in this test.
+    await page.addInitScript(() =>
+      window.addEventListener("online", (event) => {
+        if (event.isTrusted) event.stopImmediatePropagation();
+      }),
+    );
     await openOffline(page, context);
-    console.log("NAVDBG --- before click");
     await dayRegion(page)
       .getByRole("link", { name: /Nuoto Sofia/ })
       .click();
