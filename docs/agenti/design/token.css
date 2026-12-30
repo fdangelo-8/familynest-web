@@ -339,6 +339,8 @@
   --size-icona-m: 20px;
   --size-icona-l: 24px;
   --size-icona-xl: 32px; /* icona nuda dello stato vuoto di Novità (B5 #564) */
+  --size-icona-app: 56px; /* icona dell'app nell'invito (#148) */
+  --color-icona-app: #0f3d44; /* fondo dell'icona dell'app, fisso nei due temi */
   --size-avatar-xs: 18px;
   --size-avatar-s: 24px;
   --size-avatar-m: 32px;

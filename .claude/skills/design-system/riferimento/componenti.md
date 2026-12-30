@@ -1068,6 +1068,14 @@ Specifica: `docs/specifiche/1113-in-ritardo-grafica.md` (§2–§5). Nessuna tav
 - **`.ritardi-calendari__riga--link`** (solo gli account di chi guarda): `a` su tutta la riga, terza colonna `var(--size-icona-m)` con `__freccia` (`chevron-right` 20, `--color-inchiostro-2`, `aria-hidden`), testo non sottolineato. Mouse (in `@media (hover: hover)`) e premuto: filo interno `--border-medio` `--color-allerta`, il fondo non cambia. Fuoco: anello globale. La riga di un altro adulto è un `div` senza fuoco, senza freccia e senza effetti al mouse.
 - Testo al 200%: va a capo nella sua colonna; icona e freccia restano in alto. Nessuna query di contenitore.
 
+## App installabile (F7a, #148) · costruito
+
+Specifica: `docs/specifiche/148-app-installabile-grafica.md`.
+
+- **`InstallSheet`** (`src/components/ui/InstallSheet/`): foglio di F4c «Tieni {app} sulla Home», `variant` `android` (`mn1-41`, piede «Non adesso» + «Aggiungi alla Home», in attesa con spinner e foglio bloccato) o `ios` (`mn1-42`, «Ho capito» a tutta larghezza). Classi `.invito-icona` (`__riquadro`, `__icona`, `__nome`, `__riga`, `__testo`, `__passi` con `role="list"`, `__passo`). Chi lo vede e quando lo decide `InstallInvite` (`src/components/install/`), montato in Oggi nella forma del telefono. Galleria `?app-installabile=1`.
+- **`BrandSign`** (esportato da `src/components/ui/Brand/Brand.tsx`): il segno da solo, con le classi `.marchio__tetto` e `.marchio__secondo`; lo usano `Brand` e il riquadro `.invito-icona__icona`. Il logo vero si cambia solo lì; misura e `--color-logo-a`/`-b` li dà il posto dove sta.
+- **Pagina «Senza rete»** (`OfflineView` in `src/components/offline/OfflinePage.tsx`): nella scheda del browser è `SystemPage` (D-A23-1); nell'app installata `main.senza-rete` con `.senza-rete__data` e `PageError` (`headingLevel={1}`, icona in `--color-inchiostro` e non rossa, `rt1-24`). Galleria `/design-system/pagine-sistema/senza-rete` e `/senza-rete-installata`.
+
 ## iCloud nei Calendari collegati (#36) · da costruire
 
 Specifica: `docs/specifiche/36-icloud-grafica.md` (decisione F2 = A di Francesco del 29/12; requisito `36-calendari-icloud.md`). Nessuna tavola: il foglio «Collega iCloud» segue «Prima di collegare» (`cb1-40`) con i campi di F4a. I pezzi entrano nella `richiesta-condivisa` della #36. Nessun token e nessuna classe CSS nuovi.

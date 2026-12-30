@@ -6,6 +6,8 @@ export const SYSTEM_PAGE_EXAMPLES = [
   "link-scaduto",
   "link-scaduto-password",
   "link-scaduto-errore",
+  "senza-rete",
+  "senza-rete-installata",
 ] as const;
 
 export type SystemPageExample = (typeof SYSTEM_PAGE_EXAMPLES)[number];

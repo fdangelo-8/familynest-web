@@ -5,8 +5,8 @@
 -- private.has_consent().
 -- Seed ids: Marco (Casa D'Angelo, admin, user aaaaaaaa…01), Laura (member a1…02, no
 -- account in the seed); Giulia (Casa Bianchi, admin, bbbbbbbb…01). This test gives Laura an
--- account (user aaaaaaaa…02). The table of the versions is empty at the start (it is born
--- empty): the versions are inserted here. Dates: 2 October and 2 November 2026 (always in
+-- account (user aaaaaaaa…02). The table of the versions is emptied at the start (as it was
+-- born, before the versions of #1232): the versions are inserted here. Dates: 2 October and 2 November 2026 (always in
 -- the past), today and today + 30 days in Europe/Rome.
 -- Sign-ups of this test (users e5130000-…): 01 before any version, 02 valid (CA-1), 03 without
 -- consents, 04 with an old version, 05 with an id that is a number, 06 with a future
@@ -21,6 +21,15 @@ select plan(90);
 delete from public.consent_records c
 where c.user_id in ('aaaaaaaa-0000-4000-8000-000000000001', 'bbbbbbbb-0000-4000-8000-000000000001',
                     'bbbbbbbb-0000-4000-8000-000000000002', 'cccccccc-0000-4000-8000-000000000001');
+
+-- The migration legal_versions_trial_data (#1232) publishes the versions of 29 December 2026
+-- (tested in legal_document_versions_trial.test.sql). This test checks the rules from a
+-- table without versions, as it was born (#513): those rows, and any consent that points to
+-- them, are set aside here (rolled back at the end).
+delete from public.consent_records c
+where c.terms_version_id in (select v.id from public.legal_document_versions v)
+   or c.privacy_version_id in (select v.id from public.legal_document_versions v);
+delete from public.legal_document_versions;
 
 insert into auth.users (instance_id, id, aud, role, email, raw_user_meta_data, created_at, updated_at)
 values ('00000000-0000-0000-0000-000000000000', 'aaaaaaaa-0000-4000-8000-000000000002', 'authenticated',
@@ -62,7 +71,7 @@ select enum_has_labels('public', 'consent_source', array['signup', 'settings', '
 select has_index('public', 'consent_records', 'consent_records_user_kind_created_idx', 'index on the user (foreign key, RLS)');
 select has_index('public', 'consent_records', 'consent_records_terms_version_id_idx', 'index on the terms version (foreign key)');
 select has_index('public', 'consent_records', 'consent_records_privacy_version_id_idx', 'index on the privacy version (foreign key)');
-select is_empty($$ select 1 from public.legal_document_versions $$, 'rule 1: the table of the versions is born empty');
+select is_empty($$ select 1 from public.legal_document_versions $$, 'rule 1: no version published (set aside above)');
 
 -- ---------------------------------------------------------------------------
 -- No version published yet: the consents are taken with null versions
