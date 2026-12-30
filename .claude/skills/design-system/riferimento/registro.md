@@ -257,3 +257,7 @@ Costruiti il 20/12/2026 su `shared/liste-desideri-865` (`docs/specifiche/548-lis
 ## App installabile sul telefono (#148)
 
 29/12/2026, `shared/app-installabile-148`. Componente `InstallSheet` e pagina «Senza rete» in `componenti.md`; classi `.invito-icona*`, `.senza-rete`, `.senza-rete__data`; token `--size-icona-app` e `--color-icona-app`; icona `circle-plus` (`share` c'era già da A15: lo sprite passa da 125 a 126 simboli). Dopo la revisione il segno 5A dell'invito viene da `BrandSign` (esportato da `Brand`), non da una copia.
+
+## iCloud nei Calendari collegati (#36)
+
+29/12/2026, `docs/design-icloud-36`, dopo F2 = A. Specifica `docs/specifiche/36-icloud-grafica.md`. In `componenti.md` la voce nuova «iCloud nei Calendari collegati (#36)»: `List ordered` (N1), `PasswordField autoComplete="off"` (N2), icona `icloud` (N3), forma del foglio «Collega iCloud» e della variante «Ricollega iCloud». Nessuna classe e nessun token nuovi.
