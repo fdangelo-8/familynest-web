@@ -27,6 +27,11 @@ on:
         required: false
         default: false
         type: boolean
+      pulisci:
+        description: "true = also delete references no test used: only inside the specs that ran (removed specs only with the default spec)"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   # write only for the riferimenti/<branch>-<run> push below; nothing else is written.
@@ -134,12 +139,29 @@ jobs:
         env:
           SPEC: ${{ inputs.spec || 'tests/visual' }}
           UPDATE: ${{ inputs.update || 'changed' }}
+          PULISCI: ${{ inputs.pulisci }}
         run: |
+          # With `pulisci`, record which references the tests ask for (#682).
+          mkdir -p "$RUNNER_TEMP/tracking"
           docker run --rm --network host --ipc host \
-            --env-file "$RUNNER_TEMP/test.env" -e CI=true -e SPEC -e UPDATE \
+            --env-file "$RUNNER_TEMP/test.env" -e CI=true -e SPEC -e UPDATE -e PULISCI \
             -v "$GITHUB_WORKSPACE:/work" -w /work \
+            -v "$RUNNER_TEMP/tracking:/tracking" \
             "mcr.microsoft.com/playwright:v${{ steps.pw.outputs.version }}-noble" \
-            bash -c 'npx playwright test $SPEC --update-snapshots=$UPDATE'
+            bash -c '
+              if [ "$PULISCI" = "true" ]; then
+                export SNAPSHOT_LOG=/tracking/used.log
+                export NODE_OPTIONS="--import /work/.github/scripts/track-snapshots.mjs"
+              fi
+              npx playwright test $SPEC --update-snapshots=$UPDATE'
+
+      # Only after a fully successful run: a failed or interrupted test may not
+      # have reached its references, so nothing is deleted then (#682).
+      - name: Delete unused references
+        if: ${{ inputs.pulisci }}
+        env:
+          SPEC: ${{ inputs.spec || 'tests/visual' }}
+        run: node .github/scripts/visual-orphans.mjs "$RUNNER_TEMP/tracking/used.log"
 
       # Upload even when unrelated specs fail, so the references of the passing ones are not lost.
       - uses: actions/upload-artifact@v4
