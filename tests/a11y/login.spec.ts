@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { pointsOutsideTouchArea } from "../fixtures/area-tocco";
+import { skipEntrance } from "../fixtures/entrata-accesso";
 
 // Accessibility of the public sign-in screens (#11), at 390 and 1280 px (the
 // two projects): axe on every state, one visible h1, focus order and visible
@@ -12,6 +13,10 @@ test.use({
   // The stickers fade in: axe must not read half-transparent colors.
   reducedMotion: "reduce",
 });
+
+// On the phone the first visit of /accesso fades in even so (#1254): no test
+// here is about the entrance, it counts as already seen (#1304).
+test.beforeEach(({ page }) => skipEntrance(page));
 
 async function expectNoBlocking(page: Page) {
   const results = await new AxeBuilder({ page }).analyze();
@@ -81,6 +86,7 @@ test.describe("/accesso", () => {
     page,
   }, info) => {
     await page.goto("/accesso");
+    await expect(page.locator("html[data-entrata]")).toHaveCount(0);
     await expectOneH1(page);
     await expectNoBlocking(page);
     if (info.project.name === "mobile") {
@@ -155,6 +161,7 @@ test.describe("/accesso", () => {
       route.fulfill({ status: 204 }),
     );
     await page.goto("/accesso");
+    await expect(page.locator("html[data-entrata]")).toHaveCount(0);
     // While the browser is being sent to the provider locators wait for that
     // navigation: the clicks and the state go straight through the DOM.
     const state = () =>
