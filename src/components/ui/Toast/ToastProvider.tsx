@@ -79,6 +79,11 @@ type ToastApi = {
   showToast: (options: ToastOptions) => void;
   /** Hides the visible toast, if any */
   hideToast: () => void;
+  /**
+   * Hides the visible toast only if it has no button: a sheet that opens on
+   * the phone would be covered by it (#1267). «Annulla» and the actions stay.
+   */
+  hideToastWithoutAction: () => void;
 };
 
 const ToastContext = createContext<ToastApi | null>(null);
@@ -193,8 +198,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     current.onClose?.();
   }, []);
   const hideToast = useCallback(() => closeToast(), [closeToast]);
+  const hideToastWithoutAction = useCallback(() => {
+    const current = visible.current;
+    if (current && !current.action && !current.onUndo) closeToast(current.id);
+  }, [closeToast]);
 
-  const api = useMemo(() => ({ showToast, hideToast }), [showToast, hideToast]);
+  const api = useMemo(
+    () => ({ showToast, hideToast, hideToastWithoutAction }),
+    [showToast, hideToast, hideToastWithoutAction],
+  );
 
   return (
     <ToastContext.Provider value={api}>
