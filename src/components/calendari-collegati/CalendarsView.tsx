@@ -16,10 +16,12 @@ import { Icon } from "@/components/ui/Icon/Icon";
 import { IconButton } from "@/components/ui/IconButton/IconButton";
 import { List, ListRow } from "@/components/ui/List/List";
 import { useToast } from "@/components/ui/Toast/ToastProvider";
+import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
 import { brandRich, messages } from "@/lib/brand";
 import { useShellLayout } from "@/lib/breakpoints";
 import { ConnectForm } from "./ConnectForm";
 import { ConnectSheet } from "./ConnectSheet";
+import { ICloudSheet, useICloudResult } from "./ICloudSheet";
 import {
   LinkAlert,
   OfflineNotice,
@@ -89,6 +91,9 @@ export function CalendarsView({
   const [unlinked, setUnlinked] = useState<Unlinked | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const { showToast } = useToast();
+  /** «Ricollega iCloud»: the mail of that account */
+  const [reconnectEmail, setReconnectEmail] = useState<string>();
+  const onICloudResult = useICloudResult(headingRef);
 
   // An account just unlinked must not come back from a copy read before.
   const accounts = allAccounts.filter((a) => a.id !== unlinked?.accountId);
@@ -133,7 +138,8 @@ export function CalendarsView({
     !online ||
     (problem !== null && inRow === null) ||
     reconnect.length > 0 ||
-    unlinked?.provider === "outlook";
+    unlinked?.provider === "outlook" ||
+    unlinked?.provider === "icloud";
 
   return (
     <div className="collegati">
@@ -157,8 +163,28 @@ export function CalendarsView({
               provider={account.provider}
               text={account.reconnectText ?? ""}
               online={online}
+              onReconnectICloud={() => {
+                setReconnectEmail(account.reconnectEmail);
+                setSheet("icloud");
+              }}
             />
           ))}
+          {unlinked?.provider === "icloud" ? (
+            <Alert variant="info">
+              {texts.icloud.unlinked}
+              <span className="avviso__azioni">
+                <a
+                  className="btn-link"
+                  href={texts.icloud.unlinkedUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {texts.icloud.unlinkedLink}
+                  <VisuallyHidden>{texts.icloud.newTab}</VisuallyHidden>
+                </a>
+              </span>
+            </Alert>
+          ) : null}
           {unlinked?.provider === "outlook" ? (
             <Alert variant="info">
               {brandRich(texts.outlookUnlinked, {
@@ -186,7 +212,7 @@ export function CalendarsView({
           ) : null}
         </div>
       ) : !empty ? (
-        <p className="collegati__frase">{texts.intro}</p>
+        <p className="collegati__frase">{texts.icloud.intro}</p>
       ) : null}
 
       {empty ? (
@@ -194,7 +220,7 @@ export function CalendarsView({
           <div className="vuoto-nudo collegati__vuoto">
             <Icon name="calendar" size="xl" className="vuoto-nudo__icona" />
             <h2 className="vuoto-nudo__titolo">{texts.emptyTitle}</h2>
-            <p className="vuoto-nudo__testo">{texts.emptyText}</p>
+            <p className="vuoto-nudo__testo">{texts.icloud.emptyText}</p>
           </div>
           <div className="collegati__collega">
             <ConnectList
@@ -215,6 +241,7 @@ export function CalendarsView({
                     inactive={!online}
                     onConnect={() => {
                       if (!failed) {
+                        setReconnectEmail(undefined);
                         setSheet(provider);
                         return;
                       }
@@ -315,13 +342,29 @@ export function CalendarsView({
       )}
 
       {sheet === "choose" ? (
-        <ConnectSheet online={online} onClose={(chosen) => setSheet(chosen)} />
+        <ConnectSheet
+          online={online}
+          onClose={(chosen) => {
+            setReconnectEmail(undefined);
+            setSheet(chosen);
+          }}
+        />
       ) : null}
       {sheet === "google" || sheet === "outlook" ? (
         <PreConnectSheet
           provider={sheet}
           online={online}
           onClose={() => setSheet(null)}
+        />
+      ) : null}
+      {sheet === "icloud" ? (
+        <ICloudSheet
+          online={online}
+          reconnectEmail={reconnectEmail}
+          onClose={(result) => {
+            setSheet(null);
+            if (result) onICloudResult(result);
+          }}
         />
       ) : null}
     </div>

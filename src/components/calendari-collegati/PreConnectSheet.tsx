@@ -6,8 +6,9 @@ import type { IconName } from "@/components/ui/Icon/Icon";
 import { List, ListRow } from "@/components/ui/List/List";
 import { Sheet } from "@/components/ui/Sheet/Sheet";
 import { brandText, messages } from "@/lib/brand";
+import type { OAuthProviderId } from "@/lib/calendar-sync/types";
 import { ConnectForm } from "./ConnectForm";
-import { PROVIDER_COMPANY, PROVIDER_SERVICE, type ProviderKey } from "./model";
+import { PROVIDER_COMPANY, PROVIDER_SERVICE } from "./model";
 
 const texts = messages.calendariCollegati;
 
@@ -21,7 +22,7 @@ export function PreConnectSheet({
   online,
   onClose,
 }: {
-  provider: ProviderKey;
+  provider: OAuthProviderId;
   online: boolean;
   onClose: () => void;
 }) {

@@ -8,6 +8,7 @@ import {
   useSyncExternalStore,
   type Ref,
 } from "react";
+import { ICloudSheet } from "@/components/calendari-collegati/ICloudSheet";
 import { Alert } from "@/components/ui/Alert/Alert";
 import { Button } from "@/components/ui/Button/Button";
 import {
@@ -16,6 +17,7 @@ import {
 } from "@/components/ui/ConnectRow/ConnectRow";
 import { brandText, messages } from "@/lib/brand";
 import type { LinkResult } from "@/lib/calendar-sync/oauth";
+import type { OAuthProviderId, ProviderId } from "@/lib/calendar-sync/types";
 import { plural, t } from "@/lib/i18n";
 import { it } from "@/lib/i18n/messages/it";
 import { CalendarPromises, calendarPhrase } from "./CalendarParts";
@@ -24,9 +26,7 @@ import styles from "./onboarding.module.css";
 
 const text = it.onboarding;
 
-type ProviderId = "google" | "outlook";
-
-/** Google first, then Outlook (R§4). */
+/** Google first, then Outlook (R§4), then iCloud (#36). */
 const ROWS: ReadonlyArray<{ id: ProviderId; name: string; line: string }> = [
   { id: "google", name: text.calendar.google, line: text.calendar.googleLine },
   {
@@ -34,11 +34,16 @@ const ROWS: ReadonlyArray<{ id: ProviderId; name: string; line: string }> = [
     name: text.calendar.outlook,
     line: text.calendar.outlookLine,
   },
+  {
+    id: "icloud",
+    name: messages.calendariCollegati.icloud.service,
+    line: messages.calendariCollegati.icloud.line,
+  },
 ];
 
 /** How the last link ended (the short cookie of #34 §10). */
 export type CalendarNotice = {
-  provider: ProviderId;
+  provider: OAuthProviderId;
   result: LinkResult;
 };
 
@@ -123,9 +128,10 @@ function Notice({
 }
 
 /**
- * Step 3 of the first start (A21 #554 §5): link Google or Outlook, or skip.
- * The link itself is a plain form post to the route of #34 §10 and a full page
- * trip to the provider, so nothing here ever sees a code or a token.
+ * Step 3 of the first start (A21 #554 §5): link Google, Outlook or iCloud, or
+ * skip. For Google and Outlook the link is a plain form post to the route of
+ * #34 §10 and a full page trip to the provider, so nothing here ever sees a
+ * code or a token; iCloud has its own sheet on top of the step (#36).
  */
 export function CalendarStep({
   linked,
@@ -139,6 +145,7 @@ export function CalendarStep({
   // The result cookie is deleted after the first read; the notice stays here.
   const [notice] = useState(initialNotice);
   const [connecting, setConnecting] = useState<ProviderId | null>(null);
+  const [appleSheet, setAppleSheet] = useState(false);
   const [going, setGoing] = useState(false);
   const [counts, setCounts] = useState<CalendarCounts | null>(null);
   const online = useSyncExternalStore(
@@ -196,6 +203,10 @@ export function CalendarStep({
 
   function connect(provider: ProviderId) {
     if (connecting !== null) return;
+    if (provider === "icloud") {
+      setAppleSheet(true);
+      return;
+    }
     setConnecting(provider);
     forms.current[provider]?.requestSubmit();
   }
@@ -231,7 +242,7 @@ export function CalendarStep({
     >
       <StepHeading above={text.calendar.above} title={text.calendar.title} />
       {/* One form per provider: the pill of the row submits it. */}
-      {ROWS.map((row) => (
+      {ROWS.filter((row) => row.id !== "icloud").map((row) => (
         <form
           key={row.id}
           ref={(node) => {
@@ -260,7 +271,9 @@ export function CalendarStep({
                 status={statusOf(row.id)}
                 connectedLine={connectedLine(row.id)}
                 lineLoading={
-                  linked.includes(row.id) && pending !== null && counts === null
+                  linked.includes(row.id) &&
+                  pending !== null &&
+                  counts?.[row.id] === undefined
                 }
                 inactive={offline}
                 onConnect={() => connect(row.id)}
@@ -316,6 +329,17 @@ export function CalendarStep({
           </>
         )}
       </StepFooter>
+      {appleSheet ? (
+        <ICloudSheet
+          online={online}
+          destination="onboarding"
+          onClose={(result) => {
+            setAppleSheet(false);
+            // The row says «Collegato» once the server has read the account.
+            if (result) router.refresh();
+          }}
+        />
+      ) : null}
     </StepFrame>
   );
 }

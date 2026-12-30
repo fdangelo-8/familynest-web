@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import type { ProviderKey } from "./model";
+import type { OAuthProviderId } from "@/lib/calendar-sync/types";
 
 /**
  * The way to a provider (#34 §10): a plain form that sends the browser, in the
@@ -21,7 +21,7 @@ export function ConnectForm({
   onSubmitting,
   children,
 }: {
-  provider: ProviderKey;
+  provider: OAuthProviderId;
   /** For a button outside the form (`form="<id>"`), as in the foot of a sheet */
   id?: string;
   className?: string;

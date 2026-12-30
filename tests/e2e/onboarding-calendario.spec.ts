@@ -88,7 +88,9 @@ test("CA-11: righe, promesse, «Più tardi» e «Continua senza calendario»", a
     await expect(page).toHaveTitle(`FamilyNest · ${TITLE}`);
     await expect(text(page, "Le tue giornate")).toBeVisible();
     await expect(steps(page, 3, 4)).toBeVisible();
-    await expect(rows(page)).toHaveCount(2);
+    await expect(rows(page)).toHaveCount(3);
+    await expect(rows(page).nth(2)).toContainText("iCloud");
+    await expect(rows(page).nth(2)).toContainText("Calendario di iPhone e Mac");
     await expect(rows(page).nth(0)).toContainText("Google Calendar");
     await expect(rows(page).nth(0)).toContainText("Calendario personale");
     await expect(rows(page).nth(1)).toContainText("Outlook");

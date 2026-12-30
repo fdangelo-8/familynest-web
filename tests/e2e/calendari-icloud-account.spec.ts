@@ -8,7 +8,6 @@ import {
   openCalendars,
   test,
   tomorrow,
-  waitHydrated,
   watchBodies,
   withLinker,
   type Linker,
@@ -232,36 +231,48 @@ test("una riga iCloud in coda di revoca si cancella senza decifrarla né chiamar
   });
 });
 
-test("finché non c'è la pagina di #36, un account iCloud non compare e non rompe «Calendari collegati»", async ({
+test("#36 CA-4, CA-8, CA-15: «Collega iCloud» dal foglio porta alla pagina dell'account, senza la password nelle risposte", async ({
   page,
   baseURL,
 }) => {
   needsFake();
   await withLinker(baseURL, async (u) => {
-    const accountId = await linkICloud(u);
-    await u.fake.sync(u.user.id);
+    await u.fake.setup({
+      userId: u.user.id,
+      ...ICLOUD,
+      calendars: calendars(),
+    });
     await u.signIn(page);
     const bodies = watchBodies(page);
 
     await openCalendars(page);
-    await expect(
-      page.getByRole("button", {
-        name: "Collega Google Calendar",
-        exact: true,
-      }),
-    ).toBeVisible();
-    await expect(page.getByRole("link", { name: /^iCloud di / })).toHaveCount(
-      0,
-    );
+    await page
+      .getByRole("button", { name: "Collega iCloud", exact: true })
+      .click();
+    const sheet = page.getByRole("dialog", {
+      name: "Collega iCloud",
+      exact: true,
+    });
+    const mail = sheet.getByLabel("Mail del tuo account Apple", {
+      exact: true,
+    });
+    const password = sheet.getByLabel("Password per app", { exact: true });
+    await expect(mail).toBeFocused();
+    await expect(sheet.locator("input[name]")).toHaveCount(0);
 
-    await page.goto(`/calendari-collegati/account/${accountId}`);
-    await expect(h1(page)).toBeVisible();
-    await waitHydrated(h1(page));
-    await expect(h1(page)).not.toContainText("iCloud");
+    await mail.fill(` ${ICLOUD.email} `);
+    await password.fill("ABCD EFGH IJKL MNOP");
+    await sheet
+      .getByRole("button", { name: "Collega iCloud", exact: true })
+      .click();
+
+    await expect(page).toHaveURL(/\/calendari-collegati\/account\/[0-9a-f-]+$/);
+    await expect(h1(page)).toContainText("iCloud di ");
+    await expect(
+      page.getByText("iCloud collegato. Scegli quali calendari portare qui."),
+    ).toBeVisible();
 
     const received = (await bodies.texts()).join("\n");
-    for (const secret of [...SECRETS, ICLOUD.email]) {
-      expect(received).not.toContain(secret);
-    }
+    for (const secret of SECRETS) expect(received).not.toContain(secret);
   });
 });

@@ -22,6 +22,7 @@ import { OnboardingError } from "@/components/onboarding/OnboardingError";
 import { requireUser } from "@/lib/auth/require-user";
 import { pageTitle } from "@/lib/brand";
 import { LINK_RESULT_COOKIE, parseLinkResult } from "@/lib/calendar-sync/oauth";
+import { PROVIDER_IDS, type ProviderId } from "@/lib/calendar-sync/types";
 import { it } from "@/lib/i18n/messages/it";
 import { createClient } from "@/lib/supabase/server";
 
@@ -32,7 +33,7 @@ export const metadata: Metadata = {
 /** Count of one provider; null while it is not known. */
 function countOf(
   imported: Imported | null,
-  provider: "google" | "outlook",
+  provider: ProviderId,
 ): number | null {
   if (!imported || imported.unsynced.has(provider)) return null;
   return imported.counts.get(provider) ?? 0;
@@ -91,7 +92,7 @@ async function Calendar() {
     : // Invited: colour and calendar (#555 §3.5).
       { current: 2, total: 2 };
 
-  const linked = (["google", "outlook"] as const).filter((provider) =>
+  const linked = PROVIDER_IDS.filter((provider) =>
     accounts.data.some((account) => account.provider === provider),
   );
   // Not awaited: the page shows «Collegato» at once and the number follows.
@@ -99,6 +100,7 @@ async function Calendar() {
     ? importedEvents(supabase).then((imported) => ({
         google: countOf(imported, "google"),
         outlook: countOf(imported, "outlook"),
+        icloud: countOf(imported, "icloud"),
       }))
     : null;
 

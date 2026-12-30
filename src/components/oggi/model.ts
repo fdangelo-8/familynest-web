@@ -428,6 +428,7 @@ export type StarterView = {
 function providerName(provider: Household["calendarProvider"]): string {
   if (provider === "google") return it.providerGoogle;
   if (provider === "outlook") return it.providerOutlook;
+  if (provider === "icloud") return it.providerICloud;
   return it.providerOther;
 }
 
