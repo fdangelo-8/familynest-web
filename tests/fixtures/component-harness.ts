@@ -88,8 +88,15 @@ function buildBundle(entryFile: string = ENTRY): string {
   };
 
   const entry = visit(entryFile);
+  // The public variables the app reads in the browser (never a secret one).
+  const env = JSON.stringify({
+    NODE_ENV: "production",
+    NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL ?? "",
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "",
+  });
   return `(function(){
-var process={env:{NODE_ENV:"production"}};
+var process={env:${env}};
 var defs={${bodies.join(",")}};var cache={};
 function load(id){
   if(cache[id])return cache[id].exports;

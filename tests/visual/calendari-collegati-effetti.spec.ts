@@ -35,6 +35,8 @@ import {
   FIXED_NOW,
 } from "../fixtures/calendari-collegati-visuale";
 import { waitForAnimationsToEnd } from "../fixtures/animations";
+import { waitForHydratedRows } from "../fixtures/profilo-visuale";
+import { waitForStreamReveal } from "../fixtures/stream-reveal";
 import { hasTestUser } from "../fixtures/visual-login";
 import { signInAsCached } from "../fixtures/visual-login-cached";
 
@@ -231,6 +233,13 @@ test.describe("righe «Calendari collegati» di Profilo e Nest", () => {
         page.getByRole("heading", { level: 1 }).locator("visible=true").first(),
       ).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
+      // Write on the rows only once React owns them: the hydration puts back
+      // the server text over anything written before it (#1055, #1266).
+      await waitForStreamReveal(page);
+      await expect(page.locator(".riga-dato__valore-testo")).toContainText([
+        "@example.test",
+      ]);
+      await waitForHydratedRows(page);
       // The throwaway user has a random mail: put back the one of the mockup.
       await page.evaluate(() => {
         for (const el of document.querySelectorAll("main *")) {

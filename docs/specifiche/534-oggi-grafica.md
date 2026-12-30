@@ -87,7 +87,7 @@ La barra dell'app resta in basso; dove la barra del browser sta in basso, quella
 | Vuoto: niente più oggi, di notte         | Dalle 22:00, se oggi non restano impegni, al posto della giornata il riquadro «Domani» (`og1-07`); se anche domani è vuoto, il riquadro dice «Domani è libero» senza righe.                                                                                                                                                                                                            |
 | Primo giorno                             | `og1-10` (telefono), `computer/oggi/05`. Su computer il saluto è «Ciao, Marco» e i conti mostrano `0`: vale la tavola del computer lì e `og1-10` sul telefono («Nessun impegno», «Niente da fare», «Spesa vuota»).                                                                                                                                                                     |
 | Aggiornamento non riuscito               | `og1-13`: avviso d'errore pieno `--color-allerta-fondo` sotto i conti, icona `triangle-alert` `--color-allerta`, «Riprova» `.lk2` in linea. La pagina resta usabile.                                                                                                                                                                                                                   |
-| Senza rete, con dati salvati             | `rt1-23`: avviso **bordato** (aspetto nella descrizione unica di `.avviso--bordato` in `componenti.md`, `Alert bordered`; icona `wifi-off`), fermo sotto i conti, senza «Riprova». Le cose aggiunte compaiono con «In attesa di connessione» sotto la riga (F7, #148). Computer: `07` (lì fondo rosa e «Riprova», come disegnato).                                                     |
+| Senza rete, con dati salvati             | `rt1-23`: avviso **bordato** (aspetto nella descrizione unica di `.avviso--bordato` in `componenti.md`, `Alert bordered`; icona `wifi-off`), fermo sotto i conti, senza «Riprova». Le cose aggiunte compaiono con «In attesa di connessione» sotto la riga (F7, #148). Computer: `07` (lì fondo rosa e «Riprova», come disegnato). Aperta già senza rete (pagina «Senza rete»): §10.   |
 | Senza rete e niente di salvato           | `rt1-24`: cima com'è, sotto l'errore di pagina 2.0 con `wifi-off` e «Riprova» secondario.                                                                                                                                                                                                                                                                                              |
 | Errore senza dati, con la rete           | Stesso schema di `rt1-24` con icona `circle-alert` e i testi della sezione 4.                                                                                                                                                                                                                                                                                                          |
 | Spunta in un riquadro                    | `4-6-la-spunta`: la riga diventa «Fatto da te alle 19:22», resta `--durata-ampia` e scende in fondo; titolo `--color-inchiostro-2` non barrato, riga sotto e avatar come nelle righe non fatte, nessuna opacità (#1023, `componenti.md`).                                                                                                                                              |
@@ -175,3 +175,62 @@ Da chiedere con `richiesta-condivisa` (il designer le definisce nella skill nell
 - I conti a filo al posto delle schede; la giornata con il + quadrato; i riquadri di casa a tutta larghezza al posto della griglia; nuova pagina Personalizza con il foglio della misura.
 - Quattro momenti con la notte e la scena notturna; la campanella senza punto di notte.
 - Computer: fascia con la scena a destra e colonne (non più la colonna del telefono centrata).
+
+## 10. Oggi dalla copia nella pagina «Senza rete» (A1d, #1008)
+
+Designer, 30/12/2026. Vale solo per la forma (b) della verifica dell'analista sulla #1008 (30/12): l'app installata si apre già senza rete su `/oggi`, il service worker dà la pagina «Senza rete» e `OfflineToday` riceve una copia valida. Nella forma (a), cioè Oggi vero con la lettura lenta o fallita, la cornice è quella dell'app e vale il resto di questa specifica. Fonti: `rt1-23`, `computer/oggi/07`, `691-dati-telefono-grafica.md` §3.1, `148-app-installabile-grafica.md` §8 e D-F7a-4. Nessun token, icona, classe o testo nuovo.
+
+**Decisione presa (modificabile da Francesco): la vista dalla copia ha la stessa cornice di Oggi**, come in `rt1-23` (telefono) e in `07` (computer). Confermo il default dell'analista, con le precisazioni che seguono. Le due tavole disegnano la cornice intera e non distinguono (a) da (b): togliere la cornice in (b) sarebbe una reinterpretazione del mockup.
+
+### 10.1 Cornice
+
+Stessi componenti, classi e posizioni della cornice dell'app (testata e scena del telefono, `.nav-basso`, barra laterale e barra in alto di F5). Cambia solo cosa fanno i controlli senza rete.
+
+- **Regola dei collegamenti.** Ogni collegamento della vista (cima, barra, righe, conti, riquadri) apre il suo indirizzo con una navigazione del documento, non con quella interna di Next. Senza rete risponde il service worker con la pagina «Senza rete» sull'indirizzo chiesto. Lì si vede la forma `rt1-24` con la barra (691 §3.1, D-F7a-4), e con «Oggi» si torna alla copia (#1008 CA-20). Vale per Cerca, Notifiche, «Nuovo impegno», il + della giornata e i + dei riquadri (`addHref`), le voci della barra, le righe impegno e dei riquadri, i conti, «Altre {count} cose», il riquadro «Solo il conto», «Personalizza», «Apri il calendario» e il profilo. È la decisione della #1192 (domanda 2). La riga mascherata e «Liberi insieme» restano senza collegamento, come sempre.
+- **Scena e saluto.** Scena del telefono (`rt1-23`) o della fascia del computer (`07`). Il momento della scena e del saluto è quello dell'ora attuale (`dayMoment`), non quello di `savedAt`. Valgono le regole della notte del §2. La data è quella del telefono, che coincide con `dayKey` perché una copia vale solo per il suo giorno.
+- **Lente «Io · Nest».** Sulla scena (telefono) o in cima alla barra laterale (computer). Parte sempre da «Io»: la lente scelta nel profilo sta sul server, e la copia non la porta. Al tocco mostra l'altra lente della copia (conti, giornata, «Domani», riquadri), senza salvare la scelta e senza toast (#1008 CA-9).
+- **Notifiche.** Sempre senza pallino e senza numero, con il nome «Notifiche»: senza rete non sappiamo se ce ne sono di nuove. Vale anche di notte.
+- **Spazi.** Senza pallino delle novità e con il nome «Spazi», per lo stesso motivo.
+- **Spunta nei riquadri.** La casella resta vuota e compare il toast «Serve la rete: riprova appena torna.» (`offline.needsNetwork`, 691 §4.3). Non parte nessuna richiesta (#1008 CA-21).
+- **«Chiedi a Nest».** Disco nella barra del telefono, voce nella barra laterale del computer: come nella cornice dell'app, nascosto finché B15 (#386) non c'è (`ASSISTANT_AVAILABLE`). Quando ci sarà, apre il suo indirizzo.
+- **Barra laterale del computer.** Marchio, lente, voci con «Oggi» corrente (`aria-current="page"`), «Di casa», profilo in fondo con avatar e nome della persona presi da `people` (`meId`) e «Il tuo Nest». Da 900 a 1279 px è la barra a icone, come nella cornice dell'app.
+- **Barra in alto del computer.** «Oggi» 700 26/32, campo «Cerca» con il tasto «/», Notifiche, «Nuovo impegno» con il tasto N. Le scorciatoie aprono gli stessi indirizzi dei controlli: nella vista non ci sono campi in cui scrivere.
+- **Barra in basso del telefono.** `.nav-basso` di F5 con «Oggi» corrente. La pagina tiene in fondo lo spazio della barra.
+- **Cima raccolta** (`og1-03`) quando si scorre, come in Oggi.
+- **Pannello del dettaglio (#1024).** In (b) non c'è. Sul computer le righe aprono il loro indirizzo come sul telefono.
+- **Computer, copia valida su un indirizzo diverso da `/oggi`.** _Decisione presa (modificabile da Francesco):_ è la regola D-F7a-4 con la barra laterale al posto della barra in basso. La forma `rt1-24` del computer (148 §8) ha la barra laterale, così con «Oggi» si torna alla copia. Senza, dopo un clic su una riga sul computer resterebbe solo «Riprova».
+
+### 10.2 Avviso «Senza rete»
+
+- **Telefono:** avviso bordato di `rt1-23` con `offline.today`, senza «Riprova» (691 §3.2).
+- **Computer:** avviso a fondo pieno di `07` con `offline.todayDesktop` e «Riprova» `.lk2` in linea. In (b) «Riprova» fa quello che fa già la pagina «Senza rete» (148 §8, «Stati comuni»): controlla la rete e, se c'è, ricarica `/oggi`. Se manca, un testo nascosto in `role="status"` dice «Ancora senza rete», senza nessun messaggio visibile. Mentre controlla, il collegamento ha `aria-disabled="true"` e nessun cambio visivo: è in linea, quindi niente rotella.
+- Quando la rete torna, la pagina si ricarica da sola, senza animazioni proprie (148 §8).
+- La seconda metà dell'avviso («quello che aggiungi parte appena torna») resta come nella tavola. Vale per ciò che si aggiunge dopo che l'app si è aperta con la rete (#1192, domanda 2).
+
+### 10.3 «I prossimi giorni» dalla copia (domanda 1 della #1008)
+
+**Confermato il default dell'analista** (CA-13). Vale ovunque la colonna venga dalla copia, in (a) e in (b).
+
+- Testa «I prossimi giorni» con «da domani», come in `07`.
+- Un solo gruppo: il giorno dopo («Giovedì 18») con «domani», poi le righe di `tomorrow` (al massimo 3, righe impegno 2.0 come nella tavola). Se `tomorrow` è vuoto, sotto la testa del gruppo c'è «Domani è libero» (`tomorrow.empty`), 400 `--color-inchiostro-2`.
+- Niente «Venerdì 20» e nessun segno dei giorni che mancano. Sotto c'è «Apri il calendario» (pulsante quieto, `/calendario`). «Stasera si mangia» non c'è finché Pasti non esiste (default 8).
+- Da 900 a 1279 px la colonna scende sotto la giornata, come nella pagina vera.
+- Perché: la tavola mostra la colonna anche senza rete, quindi toglierla sarebbe un'altra pagina. Il formato v1 porta solo `tomorrow`, e un avviso sui giorni mancanti sarebbe un testo che il mockup non ha.
+
+### 10.4 Stati della pagina «Senza rete» con Oggi
+
+- **Copia valida su `/oggi`:** la vista di §10.1, con l'avviso di §10.2.
+- **Prima di sapere se la copia c'è:** non si disegna nessuna delle due forme. Il `main` resta vuoto sul fondo `--color-carta` finché `readTodaySnapshot()` non risponde (una lettura locale di pochi millisecondi). Non deve comparire `rt1-24` per un attimo prima di Oggi, né Oggi prima di `rt1-24` (691 §3.1, «mai nemmeno per un fotogramma»). Niente scheletro: non c'è nulla che carichi dalla rete.
+- **Nessuna copia valida:** `rt1-24`, invariata (148 §8).
+- **Copia valida su un altro indirizzo:** `rt1-24` con la barra in basso, o con la barra laterale sul computer (§10.1).
+- **Titolo del documento.** _Decisione presa (modificabile da Francesco):_ con la vista dalla copia è «Oggi · FamilyNest» (`pageTitle("Oggi")`), perché la pagina è Oggi e l'h1 è il saluto. Nelle altre forme resta «Senza rete · FamilyNest».
+- **Testo al 200 %, tema scuro, movimento ridotto:** come Oggi (§5, §7, §8). La pagina usa solo token semantici.
+
+### 10.5 Accessibilità
+
+- Un solo `h1`: il saluto (#1008 CA-7). La data è un `p`.
+- **Ordine del fuoco sul telefono:** «Vai al contenuto» → lente → Cerca → Notifiche → + della giornata → righe → riquadri (+, righe, «Altre cose») → «Personalizza» → barra in basso.
+- **Ordine del fuoco sul computer:** «Vai al contenuto» → barra laterale (lente, voci, profilo) → barra in alto (Cerca, Notifiche, «Nuovo impegno») → «Riprova» dell'avviso → giornata → riquadri → «I prossimi giorni» → «Apri il calendario».
+- L'avviso ha `role="status"` e non prende il fuoco. Il toast entra nella regione `div.zona-toast`, che sta sempre nella pagina, come nella cornice dell'app (`LEZIONI.md`).
+- **Contrasti:** nessuna coppia nuova. Testo dell'avviso bordato 15,76:1; testo dell'avviso del computer 13,92:1 e icona 5,78:1; toast 15,11:1; testo secondario 5,86:1; voce scelta della lente 15,76:1.
+- **Aree di tocco:** quelle di Oggi e della cornice (§8, ≥ 44 px). Nessun controllo nuovo.

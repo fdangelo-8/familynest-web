@@ -316,16 +316,30 @@ test.describe("/accesso", () => {
     await expect(mailField(page)).toBeVisible();
   });
 
-  test("#553 CA-15: nell'app installata la casella del telefono condiviso non c'è", async ({
+  // Decision of Francesco of 29/12 (#1192): it replaces CA-15 of #553.
+  test("#1192: anche nell'app installata c'è la casella del telefono condiviso, e accesa segna il telefono", async ({
     page,
+    context,
   }) => {
     await page.setViewportSize(PHONE);
     await installApp(page);
     await page.goto("/accesso");
     await waitHydrated(submitButton(page));
-    await expect(
-      page.getByRole("checkbox", { name: "Questo telefono non è solo mio" }),
-    ).toHaveCount(0);
+    const box = page.getByRole("checkbox", {
+      name: "Questo telefono non è solo mio",
+    });
+    await expect(box).not.toBeChecked();
+    await box.check();
+    await mailField(page).fill("nessuno@example.test");
+    await passwordField(page).fill("una-password-sbagliata");
+    await submitButton(page).click();
+    await expect
+      .poll(async () =>
+        (await context.cookies()).find(
+          (cookie) => cookie.name === "fn-telefono-condiviso",
+        ),
+      )
+      .toMatchObject({ value: "1", expires: -1 });
   });
 
   test("#553 CA-17: aprendo /accesso spariscono i dati locali della persona, non l'entrata già vista", async ({

@@ -4,8 +4,50 @@
  * there, so that something can be queued when it is gone.
  */
 
+// Two helpers of the library, taken one by one: the index would bring the
+// whole client into the offline page.
+import { stringFromBase64URL } from "@supabase/ssr/dist/main/utils/base64url";
+import { combineChunks } from "@supabase/ssr/dist/main/utils/chunker";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { getPublicEnv } from "@/lib/env";
 import type { Database } from "@/types/database";
+
+/** The browser client writes the session as `base64-<JSON>` cookies. */
+const BASE64_PREFIX = "base64-";
+
+function cookieValue(name: string): string | null {
+  for (const part of document.cookie.split(";")) {
+    const index = part.indexOf("=");
+    if (index < 0 || part.slice(0, index).trim() !== name) continue;
+    return decodeURIComponent(part.slice(index + 1).trim());
+  }
+  return null;
+}
+
+/**
+ * The user (`auth.uid`) of the session saved in this browser, read without the
+ * network and without renewing it (#1192): an expired token is still the same
+ * person. Null when there is no session or it cannot be read. It says who the
+ * device data belongs to, never what that person may do.
+ */
+export async function savedSessionUserId(): Promise<string | null> {
+  try {
+    const host = new URL(getPublicEnv().supabaseUrl).hostname;
+    // The storage key of the library.
+    const key = `sb-${host.split(".")[0]}-auth-token`;
+    const saved = await combineChunks(key, cookieValue);
+    if (!saved) return null;
+    const session = JSON.parse(
+      saved.startsWith(BASE64_PREFIX)
+        ? stringFromBase64URL(saved.slice(BASE64_PREFIX.length))
+        : saved,
+    ) as { user?: { id?: unknown } } | null;
+    const id = session?.user?.id;
+    return typeof id === "string" && id ? id : null;
+  } catch {
+    return null;
+  }
+}
 
 export type QueueIdentity = { householdId: string; meId: string };
 
