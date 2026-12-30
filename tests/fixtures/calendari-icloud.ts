@@ -104,7 +104,11 @@ export async function postRoute(
   };
 }
 
-/** Signs `page` in as `who` and links the fake iCloud through the route. */
+/**
+ * Signs `page` in as `who` and links the fake iCloud through the route. It
+ * returns after the first synchronisation, which the route runs after the
+ * answer: a failure caused before its end would be overwritten by it.
+ */
 export async function linkByRoute(
   page: Page,
   who: Linker,
@@ -114,6 +118,12 @@ export async function linkByRoute(
   await who.signIn(page);
   const { body } = await postRoute(page, who);
   expect(body.outcome).toBe("linked");
+  await expect
+    .poll(async () => (await who.accounts())[0]?.last_synced_at ?? null, {
+      timeout: 30_000,
+      message: "Primo aggiornamento di iCloud",
+    })
+    .not.toBeNull();
   return body.accountId!;
 }
 

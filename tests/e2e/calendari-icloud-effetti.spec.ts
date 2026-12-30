@@ -352,9 +352,13 @@ test.describe("isolamento", () => {
         const bodies = watchBodies(page);
         if (viewer === "Rita") {
           await openCalendars(page);
-          await expect(
-            page.getByText("Nessun calendario collegato", { exact: true }),
-          ).toBeVisible();
+          // A hidden copy of the content can be there for a moment while the
+          // page is put on screen: the count waits for the final state.
+          const empty = page.getByText("Nessun calendario collegato", {
+            exact: true,
+          });
+          await expect(empty).toHaveCount(1);
+          await expect(empty).toBeVisible();
           await expect(accountLinks(page)).toHaveCount(0);
           await expect(
             page.getByRole("link", { name: /^iCloud di / }),
