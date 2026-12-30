@@ -6,6 +6,19 @@ import { expect, type Page } from "@playwright/test";
 export const ENTRANCE_KEY = "fn-accesso-entrata";
 export const SHEET = ".entrata__foglio";
 
+/**
+ * For the specs that are not about the entrance: it counts as already seen, so
+ * axe never reads the page while it fades in (#1304). Call before `goto`.
+ */
+export async function skipEntrance(page: Page) {
+  await page.addInitScript((key) => {
+    // Not every document has a storage (about:blank).
+    try {
+      localStorage.setItem(key, "1");
+    } catch {}
+  }, ENTRANCE_KEY);
+}
+
 export type Frame = {
   t: number;
   /** Top of the sheet in the window, and how far it is from its place */

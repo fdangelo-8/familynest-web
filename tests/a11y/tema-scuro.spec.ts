@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { ENTRANCE_KEY } from "../fixtures/entrata-accesso";
 import { setAspetto } from "../fixtures/tema";
 
 // #634, CA-24: the gallery and the sign-in page at night, at 390 and 1280 px
@@ -15,7 +16,14 @@ for (const path of PAGES) {
       page,
     }) => {
       if (mode === "sistema") await page.emulateMedia({ colorScheme: "dark" });
+      // On the phone the first visit of /accesso is an entrance (#1254) that
+      // axe could read halfway: it counts as already seen (#1304).
+      await page.addInitScript(
+        (key) => localStorage.setItem(key, "1"),
+        ENTRANCE_KEY,
+      );
       await page.goto(path);
+      await expect(page.locator("html[data-entrata]")).toHaveCount(0);
       await expect(page.locator("h1:visible").first()).toBeVisible();
       if (mode === "attributo") await setAspetto(page, "scuro");
       const background = await page.evaluate(

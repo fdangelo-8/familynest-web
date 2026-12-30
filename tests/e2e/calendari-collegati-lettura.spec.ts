@@ -267,13 +267,14 @@ test.describe("A12 (#545) · accesso ed elenco", () => {
         "Conta per",
         "Solo giorni feriali",
         "Solo io",
-        "iCloud",
         "Sincronizza",
         "Anche su",
       ]) {
         expect(listText, `elenco: «${gone}»`).not.toContain(gone);
         expect(accountText, `account: «${gone}»`).not.toContain(gone);
       }
+      // #36: the intro of the list names iCloud; a Google account never does.
+      expect(accountText).not.toContain("iCloud");
 
       // CA-36
       const title = await page.title();

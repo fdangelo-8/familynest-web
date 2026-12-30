@@ -45,7 +45,7 @@ test.describe.configure({ timeout: 90_000 });
 const MAIL = OUTLOOK.email;
 
 test.describe("Outlook · collegamento", () => {
-  test("CA-1: lo stato vuoto ha «Google Calendar» e poi «Outlook»", async ({
+  test("CA-1: lo stato vuoto ha «Google Calendar», poi «Outlook», poi «iCloud»", async ({
     page,
     baseURL,
   }) => {
@@ -54,11 +54,12 @@ test.describe("Outlook · collegamento", () => {
       await u.signIn(page);
       await openCalendars(page);
       const pills = page.getByRole("button", { name: /^Collega / });
-      await expect(pills).toHaveCount(2);
+      await expect(pills).toHaveCount(3);
       await expect(pills.nth(0)).toHaveAccessibleName(
         "Collega Google Calendar",
       );
       await expect(pills.nth(1)).toHaveAccessibleName("Collega Outlook");
+      await expect(pills.nth(2)).toHaveAccessibleName("Collega iCloud");
     });
   });
 

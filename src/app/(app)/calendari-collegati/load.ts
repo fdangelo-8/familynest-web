@@ -12,7 +12,6 @@ import {
   updatedText,
 } from "@/components/calendari-collegati/times";
 import { brandText, messages } from "@/lib/brand";
-import { isOAuthProviderId } from "@/lib/calendar-sync/types";
 import { formatTime } from "@/lib/datetime";
 import { plural } from "@/lib/i18n";
 import { createClient } from "@/lib/supabase/server";
@@ -98,11 +97,7 @@ export async function loadLinkedCalendars(
   ]);
   if (accounts.error || calendars.error || shared.error) return { ok: false };
 
-  // An account of a service this page cannot show yet (iCloud, #36) is left
-  // out, as if it were not there.
-  const linked = accounts.data.flatMap(({ provider, ...account }) =>
-    isOAuthProviderId(provider) ? [{ ...account, provider }] : [],
-  );
+  const linked = accounts.data;
 
   // Who has no account sees the empty state, without «Come li vedono gli
   // altri»: nothing of the others is sent to their browser.
@@ -159,6 +154,9 @@ export async function loadLinkedCalendars(
       line,
       status: account.status,
       reconnectText: reconnectText(account, myName, now),
+      ...(account.provider === "icloud" && account.status === "reconnect"
+        ? { reconnectEmail: account.email }
+        : {}),
     };
   });
 
@@ -243,8 +241,6 @@ export async function loadAccount(
 
   const row = account.data;
   const { provider } = row;
-  // No page yet for an iCloud account (#36): same answer as for no account.
-  if (!isOAuthProviderId(provider)) return { ok: true, data: null };
   const name = member.data?.name ?? fallbackName;
   return {
     ok: true,

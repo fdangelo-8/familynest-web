@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { hasBottomNav } from "../../src/lib/app-routes";
+import { ENTRANCE_KEY } from "../fixtures/entrata-accesso";
 import { hasTestUser, signInAs } from "../fixtures/visual-login";
 
 // Accessibility of the frame (#10, F5 #506): axe on every route at the sizes
@@ -43,7 +44,14 @@ test.describe("pagine pubbliche", () => {
     test(`${route}: axe, un solo h1, focus visibile`, async ({ page }) => {
       // The stickers fade in on /accesso: axe must not read half-transparent colors.
       await page.emulateMedia({ reducedMotion: "reduce" });
+      // On the phone the first visit of /accesso fades in even so (#1254): the
+      // entrance counts as already seen (#1304).
+      await page.addInitScript(
+        (key) => localStorage.setItem(key, "1"),
+        ENTRANCE_KEY,
+      );
       await page.goto(route);
+      await expect(page.locator("html[data-entrata]")).toHaveCount(0);
       await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
       expect(await visibleH1Count(page)).toBe(1);
       await expectNoBlocking(page);
