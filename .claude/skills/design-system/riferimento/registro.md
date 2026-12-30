@@ -265,3 +265,11 @@ Costruiti il 20/12/2026 su `shared/liste-desideri-865` (`docs/specifiche/548-lis
 ## iCloud nei Calendari collegati (#36)
 
 29/12/2026, `docs/design-icloud-36`, dopo F2 = A. Specifica `docs/specifiche/36-icloud-grafica.md`. In `componenti.md` la voce nuova «iCloud nei Calendari collegati (#36)»: `List ordered` (N1), `PasswordField autoComplete="off"` (N2), icona `icloud` (N3), forma del foglio «Collega iCloud» e della variante «Ricollega iCloud». Nessuna classe e nessun token nuovi.
+
+## Formule della riga «in ritardo» (#1113, #1309)
+
+30/12/2026, `admin/componenti-regole-2026-12-30`, approvato da Francesco il 30/12 (#3). In `componenti.md`, voce `.ritardi-calendari__riga`: tolta la formula sbagliata `max(var(--space-0), calc(…))` e scritte quelle di `src/app/components.css` (icona, testo, freccia), nella forma `calc((max(a, b) - b) / 2)` della correzione dei fogli sul tablet (PR #1313). Nessuna classe e nessun token nuovi.
+
+## Toast e fogli sul telefono (#1267)
+
+30/12/2026, `admin/componenti-regole-2026-12-30`, approvato da Francesco il 30/12 (#3). In `componenti.md`, «Comportamenti che il mockup non scrive», la voce nuova «Toast e fogli sul telefono»: con la forma telefono, aprendo un `Sheet` il toast già visibile senza pulsante si chiude e non ritorna; restano quelli con «Annulla» o un'azione, quelli nati a foglio aperto, il computer e i dialoghi. Descrive quanto è su `main` con la PR #1308. Nessuna classe e nessun token nuovi.
