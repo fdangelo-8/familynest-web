@@ -1,18 +1,13 @@
 import type { Metadata } from "next";
 import { LegalPage } from "@/components/accesso/LegalPage";
-import { brandText, messages, pageTitle } from "@/lib/brand";
+import { it as texts } from "@/components/legale/messages/it";
+import { pageTitle } from "@/lib/brand";
 
 export const metadata: Metadata = {
-  title: pageTitle("Informativa sulla privacy"),
+  title: pageTitle(texts.privacy.title),
 };
 
 // Visible to everyone, with or without a session.
 export default function PrivacyPage() {
-  return (
-    <LegalPage
-      title="Informativa sulla privacy"
-      icon="shield"
-      soonText={brandText(messages.accesso.privacySoon)}
-    />
-  );
+  return <LegalPage kind="privacy" />;
 }
