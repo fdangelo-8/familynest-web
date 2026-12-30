@@ -133,10 +133,6 @@ test.describe("axe, uno per stato", () => {
         "Sei offline: la ricerca riparte appena torna la connessione.",
       );
       await expect(page.getByTestId("ricerca-recenti")).toBeVisible();
-      await expect(page.getByTestId("ricerca-esempi")).toBeVisible();
-      if (!isDesktop(testInfo)) {
-        await expect(page.getByTestId("ricerca-persone")).toBeVisible();
-      }
       await expectNoBlocking(page);
     } finally {
       await context.setOffline(false);
@@ -153,7 +149,7 @@ test.describe("axe, uno per stato", () => {
 });
 
 test.describe("struttura", () => {
-  test("telefono: un solo h1, nessuna barra, campo con etichetta e Annulla", async ({
+  test("telefono: un solo h1, nessuna barra di navigazione, campo con etichetta e «Indietro»", async ({
     page,
   }, testInfo) => {
     test.skip(isDesktop(testInfo), "solo telefono");
@@ -161,15 +157,15 @@ test.describe("struttura", () => {
     await openSearch(page, testInfo);
     await expect(page.locator("h1")).toHaveCount(1);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      "Cerca nel Nest",
+      "Cerca in casa",
     );
-    expect(await page.locator("header.testata").count()).toBe(0);
+    expect(await page.locator("header.testata").count()).toBe(1);
     await expect(page.locator("nav:visible")).toHaveCount(0);
     await expect(page.getByRole("search")).toBeVisible();
     await expect(
-      page.getByRole("searchbox", { name: "Cerca nel Nest" }),
+      page.getByRole("searchbox", { name: "Cerca in casa" }),
     ).toBeFocused();
-    await expect(page.getByRole("link", { name: "Annulla" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Indietro" })).toBeVisible();
     await expect(page.getByTestId("ricerca-annuncio")).toHaveAttribute(
       "role",
       "status",
@@ -185,13 +181,13 @@ test.describe("struttura", () => {
     ).toHaveAttribute("aria-pressed", "true");
   });
 
-  test("computer: finestra «Cerca nel Nest» modale, piede, nessun filtro", async ({
+  test("computer: finestra «Cerca in casa» modale, piede, nessun filtro", async ({
     page,
   }, testInfo) => {
     test.skip(!isDesktop(testInfo), "solo computer");
     await installRicercaFake(page);
     await openSearch(page, testInfo);
-    const dialog = page.getByRole("dialog", { name: "Cerca nel Nest" });
+    const dialog = page.getByRole("dialog", { name: "Cerca in casa" });
     await expect(dialog).toBeVisible();
     await expect(dialog).toHaveAttribute("aria-modal", "true");
     await expect(dialog.getByRole("combobox")).toBeFocused();
@@ -201,7 +197,6 @@ test.describe("struttura", () => {
     await expect(
       page.getByRole("group", { name: "Filtra i risultati" }),
     ).toHaveCount(0);
-    await expect(page.getByTestId("ricerca-persone")).toHaveCount(0);
     await expect(page.getByTestId("ricerca-annuncio")).toHaveAttribute(
       "role",
       "status",
@@ -287,7 +282,7 @@ test.describe("tastiera", () => {
     return order;
   }
 
-  test("telefono, prima di scrivere: campo, Annulla, filtri, persone, Cancella, recenti, esempi", async ({
+  test("telefono, prima di scrivere: campo, filtri, Cancella, recenti", async ({
     page,
     context,
   }, testInfo) => {
@@ -295,23 +290,16 @@ test.describe("tastiera", () => {
     await installRicercaFake(page);
     await seedRecents(page, context, ["nuoto", "bollo auto", "questo weekend"]);
     await openSearch(page, testInfo);
-    const order = await tabOrder(page, 16);
+    const order = await tabOrder(page, 9);
     expect(order).toEqual([
-      "Annulla",
       "Tutto",
       "Impegni",
       "Spesa",
       "Da fare",
       "Scadenze",
-      "Tu",
-      "Laura",
-      "Sofia",
-      "Tommaso",
-      "Biscotto",
       "Cancella le ricerche recenti",
       "nuoto",
       "bollo auto",
-      "questo weekend",
       "questo weekend",
     ]);
   });
@@ -323,8 +311,8 @@ test.describe("tastiera", () => {
     await installRicercaFake(page);
     await openSearch(page, testInfo);
     await searchAndWait(page, "nuoto");
-    const order = await tabOrder(page, 12);
-    expect(order.slice(0, 2)).toEqual(["Annulla", "Tutto5"]);
+    const order = await tabOrder(page, 13);
+    expect(order.slice(0, 2)).toEqual(["Cancella il testo", "Tutto5"]);
     const box = order.findIndex((l) =>
       l.startsWith("Segna come fatto: Comprare la cuffia da nuoto"),
     );
@@ -333,7 +321,7 @@ test.describe("tastiera", () => {
     expect(title).toBe(box + 1);
   });
 
-  test("telefono, errore: campo, Annulla, Riprova", async ({
+  test("telefono, errore: campo, «Cancella il testo», filtri, Riprova", async ({
     page,
   }, testInfo) => {
     test.skip(isDesktop(testInfo), "solo telefono");
@@ -341,17 +329,29 @@ test.describe("tastiera", () => {
     await openSearch(page, testInfo);
     await searchField(page).fill("nuoto");
     await expect(page.getByTestId("ricerca-errore")).toBeVisible();
-    expect(await tabOrder(page, 2)).toEqual(["Annulla", "Riprova"]);
+    expect(await tabOrder(page, 7)).toEqual([
+      "Cancella il testo",
+      "Tutto",
+      "Impegni",
+      "Spesa",
+      "Da fare",
+      "Scadenze",
+      "Riprova",
+    ]);
   });
 
-  test("telefono, nessun risultato: campo, Annulla, «aggiungilo»", async ({
+  test("telefono, nessun risultato: campo, «Cancella il testo», le due righe «Aggiungi»", async ({
     page,
   }, testInfo) => {
     test.skip(isDesktop(testInfo), "solo telefono");
     await installRicercaFake(page);
     await openSearch(page, testInfo);
     await searchAndWait(page, "piscina olimpica");
-    expect(await tabOrder(page, 2)).toEqual(["Annulla", "aggiungilo"]);
+    expect(await tabOrder(page, 3)).toEqual([
+      "Cancella il testo",
+      "Aggiungi «piscina olimpica» alle cose da fare",
+      "Aggiungi «piscina olimpica» come impegno",
+    ]);
   });
 
   test("telefono: Shift+Tab dal campo porta fuori dalla pagina, senza trappole", async ({
@@ -401,18 +401,20 @@ test.describe("tastiera", () => {
     expect(await tabOrder(page, 3)).toEqual(["Riprova", "INPUT", "Riprova"]);
   });
 
-  test("computer, nessun risultato: campo, «aggiungilo», campo", async ({
+  test("computer, nessun risultato: solo il campo; le righe «Aggiungi» si scelgono con le frecce", async ({
     page,
   }, testInfo) => {
     test.skip(!isDesktop(testInfo), "solo computer");
     await installRicercaFake(page);
     await openSearch(page, testInfo);
     await searchAndWait(page, "piscina olimpica");
-    expect(await tabOrder(page, 3)).toEqual([
-      "aggiungilo",
-      "INPUT",
-      "aggiungilo",
-    ]);
+    expect(await tabOrder(page, 3)).toEqual(["INPUT", "INPUT", "INPUT"]);
+    await page.keyboard.press("ArrowDown");
+    await expect(searchField(page)).toHaveAttribute(
+      "aria-activedescendant",
+      (await page.getByTestId("ricerca-azione-impegno").getAttribute("id")) ??
+        "",
+    );
   });
 
   test("computer: Esc chiude la palette anche con del testo; le frecce spostano la scelta e il fuoco resta nel campo", async ({

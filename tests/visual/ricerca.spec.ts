@@ -127,7 +127,6 @@ test("ricerca: offline, con le sezioni sotto l'avviso", async ({
     await searchField(page).fill("nuoto");
     await expect(page.getByTestId("ricerca-offline")).toBeVisible();
     await expect(page.getByTestId("ricerca-recenti")).toBeVisible();
-    await expect(page.getByTestId("ricerca-esempi")).toBeVisible();
     await shot(page, testInfo, "offline.png");
   } finally {
     await context.setOffline(false);

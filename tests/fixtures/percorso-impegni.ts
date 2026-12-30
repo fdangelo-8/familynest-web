@@ -199,10 +199,10 @@ export async function searchFor(page: Page, text: string) {
   await page.goto("/ricerca");
   const isMobile = (page.viewportSize()?.width ?? 0) < 1024;
   const field = isMobile
-    ? page.getByRole("searchbox", { name: "Cerca nel Nest" })
+    ? page.getByRole("searchbox", { name: "Cerca in casa" })
     : page
-        .getByRole("dialog", { name: "Cerca nel Nest" })
-        .getByRole("combobox", { name: "Cerca nel Nest" });
+        .getByRole("dialog", { name: "Cerca in casa" })
+        .getByRole("combobox", { name: "Cerca in casa" });
   await expect(field).toBeFocused({ timeout: 20_000 });
   await field.fill(text);
   await expect(field).toHaveValue(text);

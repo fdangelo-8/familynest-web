@@ -35,7 +35,7 @@ const PAGES = [
   {
     route: "/ricerca",
     file: "ricerca",
-    h1: "Cerca nel Nest",
+    h1: "Cerca in casa",
     h1Desktop: /^Buon pomeriggio/,
   },
   { route: "/profilo", file: "profilo", h1: "Marco D'Angelo" },

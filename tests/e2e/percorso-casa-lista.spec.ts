@@ -386,13 +386,9 @@ test.describe("percorso della casa", () => {
       rowsOf(page, "todo").locator("xpath=self::a | descendant::a"),
     ).toHaveAttribute("href", "/casa/da-fare");
     await typeSearch(page, "latte");
-    await expect(emptyTitle(page)).toContainText(
-      "Nessun risultato per «latte»",
-    );
+    await expect(emptyTitle(page)).toContainText("Niente con «latte»");
     await typeSearch(page, "nonna");
-    await expect(emptyTitle(page)).toContainText(
-      "Nessun risultato per «nonna»",
-    );
+    await expect(emptyTitle(page)).toContainText("Niente con «nonna»");
     await typeSearch(page, "bollo");
     await expect(rowsOf(page, "deadline")).toHaveCount(1);
     await expect(rowsOf(page, "deadline")).toContainText(BOLLO);
@@ -459,9 +455,7 @@ test.describe("percorso della casa", () => {
         "assicurazione",
       ]) {
         await typeSearch(other, word);
-        await expect(emptyTitle(other)).toContainText(
-          `Nessun risultato per «${word}»`,
-        );
+        await expect(emptyTitle(other)).toContainText(`Niente con «${word}»`);
         await expect(allRows(other)).toHaveCount(0);
       }
 

@@ -96,7 +96,6 @@ export const LEGACY_AREAS: readonly string[] = [
   "src/components/notifiche",
   "src/components/onboarding",
   "src/components/profilo",
-  "src/components/ricerca",
   "src/components/ui",
   "src/lib",
 ];

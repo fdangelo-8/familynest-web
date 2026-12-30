@@ -8,8 +8,8 @@ import {
   allRows,
   chipTexts,
   d,
+  dayText,
   emptyTitle,
-  example,
   expect,
   field,
   group,
@@ -70,14 +70,14 @@ async function seedWeekend(nest: CasaNest) {
 }
 
 test.describe("espressioni", () => {
-  test("CA-24: il chip «questo weekend» scrive il testo e mostra sabato e domenica, senza Spesa e senza evidenziazioni", async ({
+  test("CA-24: «questo weekend» mostra sabato e domenica, senza Spesa e senza evidenziazioni", async ({
     page,
     baseURL,
     nest,
   }) => {
     await seedWeekend(nest);
     await openSearch(page, baseURL, nest);
-    await example(page, "questo weekend").click();
+    await typeSearch(page, "questo weekend");
 
     await expect(field(page)).toHaveValue("questo weekend");
     await expect(titlesOf(page, "event")).toHaveText(["Pizza dai nonni"]);
@@ -175,9 +175,7 @@ test.describe("espressioni", () => {
     await seedNuoto(nest);
     await openSearch(page, baseURL, nest);
     await typeSearch(page, "cose di Giulia");
-    await expect(emptyTitle(page)).toHaveText(
-      "Nessun risultato per «cose di Giulia»",
-    );
+    await expect(emptyTitle(page)).toHaveText("Niente con «cose di Giulia»");
     await expect(allRows(page)).toHaveCount(0);
   });
 });
@@ -331,7 +329,9 @@ test.describe("privacy e isolamento", () => {
         "Laura ha un impegno",
       );
       await expect(row.locator(".riga-lista__info")).toHaveText(
-        `${dayPrefix(SAT)}10:00 – 11:00`,
+        isMobile()
+          ? `${dayText(SAT)}, 10:00`
+          : `${dayPrefix(SAT)}10:00 – 11:00`,
       );
       await expect(row.locator(".avatar.membro-glicine")).toHaveCount(1);
       await expect(row.locator("a, button, [tabindex]")).toHaveCount(0);
@@ -368,7 +368,8 @@ test.describe("privacy e isolamento", () => {
     const row = rowsOf(page, "event");
     await expect(row).toHaveCount(1);
     await expect(row).toHaveAttribute("href", new RegExp(`^/impegni/${id}\\?`));
-    await expect(row).toContainText("Visibile solo a te");
+    // Page: «, visibile solo a te» after the title; palette: «Visibile solo a te».
+    await expect(row).toContainText(/visibile solo a te/i);
     await expect(row.locator(".riga-lista__titolo")).toContainText(
       "Nuoto insieme",
     );
@@ -409,14 +410,10 @@ test.describe("privacy e isolamento", () => {
     for (const title of nestB) {
       await expect(surface(page).getByText(title), title).toHaveCount(0);
     }
-    if (isMobile()) {
-      for (const name of ["Giulia", "Paolo", "Leo", "Anna"]) {
-        await expect(
-          page
-            .getByTestId("ricerca-persone")
-            .getByRole("button", { name, exact: true }),
-        ).toHaveCount(0);
-      }
+    for (const name of ["Giulia", "Paolo", "Anna"]) {
+      await typeSearch(page, name);
+      await expect(emptyTitle(page), name).toHaveText(`Niente con «${name}»`);
+      await expect(group(page, "person"), name).toHaveCount(0);
     }
 
     const viewport = page.viewportSize();

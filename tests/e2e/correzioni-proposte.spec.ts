@@ -529,7 +529,7 @@ test.describe("punto 8: Vai al contenuto", () => {
         // the focus opens in the field and is trapped inside the dialog, so
         // Tab never reaches the skip link behind it (same as /aggiungi)
         await expect(
-          page.getByRole("dialog", { name: "Cerca nel Nest" }),
+          page.getByRole("dialog", { name: "Cerca in casa" }),
         ).toBeVisible();
         await page.keyboard.press("Tab");
         expect(
