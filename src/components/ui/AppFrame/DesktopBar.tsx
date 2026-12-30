@@ -14,7 +14,7 @@ import {
   useHasShortcutAction,
 } from "./BarAction";
 import { BackLink, BarIconLink, NotificationsLink } from "./IconLinks";
-import { useNotificationCount } from "./NotificationCount";
+import { useNotificationCount } from "./notification-count-context";
 import { useFramePathname } from "./useFramePathname";
 
 /**

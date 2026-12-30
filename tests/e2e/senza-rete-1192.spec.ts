@@ -382,7 +382,11 @@ test.describe("pagina «Senza rete» con la copia", () => {
     // Two hours later, still before the copy expires (three hours).
     await page.clock.setFixedTime(new Date(NOW.getTime() + 2 * 3600_000));
     const calls = recordSupabase(page);
-    await openOffline(page, context);
+    // With a valid copy the page is Oggi drawn from it (#1008).
+    await cutNetwork(context);
+    await page.goto("/oggi");
+    await expect(h1(page)).toContainText("Marco");
+    await expect(page.locator("main")).toContainText(COPY_TITLE);
     await injectDeviceLib(page);
     expect(await read(page)).toEqual(
       copyOf(casa.householdId, casa.members.Marco!),

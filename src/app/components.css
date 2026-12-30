@@ -13386,6 +13386,13 @@ a.conti__conto:active {
 .oggi-pagina__colonna-giornata > .oggi-pagina__avviso {
   margin: var(--space-0) var(--space-0) var(--space-4);
 }
+/* «Riprova» della pagina «Senza rete» mentre controlla: inattivo ma senza
+   cambio visivo, è in linea (534 grafica §10.2). Con la rotella (`aria-busy`)
+   resta com'era. */
+.oggi-pagina__avviso .btn-link[aria-disabled="true"]:not([aria-busy]) {
+  opacity: 1;
+  cursor: pointer;
+}
 
 /* =========================================================
    A14 · PROFILO DEL FIGLIO (#547). Specifica:

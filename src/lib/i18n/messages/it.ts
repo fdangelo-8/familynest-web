@@ -28,6 +28,10 @@ export const it = {
   open: "Apri",
   showPassword: "Mostra la password",
   offlineLead: "Sei offline.",
+  // A control that cannot work without network (#691 §4.3)
+  offline: {
+    needsNetwork: "Serve la rete: riprova appena torna.",
+  },
   // The phrase of the brand, in one place (#507): the access pages and the
   // long splash show it on two lines
   claim: {

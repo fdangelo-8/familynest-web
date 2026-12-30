@@ -10,7 +10,7 @@ import {
 import { it } from "@/lib/i18n/messages/it";
 import { cx } from "../cx";
 import { Icon } from "../Icon/Icon";
-import { useNewsState } from "./NewsState";
+import { useNewsState } from "./news-state-context";
 import { useFramePathname } from "./useFramePathname";
 
 /**

@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient as createBrowserClient } from "@/lib/supabase/client";
 import type { Database } from "@/types/database";
 import { providerName } from "@/lib/linked-calendars";
+import { eventHref } from "@/lib/event-href";
 import { isValidDayKey, toDayKey, type Instant } from "@/lib/datetime";
 import { isPendingDeletion } from "@/lib/pending-deletions";
 
@@ -392,14 +393,8 @@ export async function listEventOverlaps(
   return { ok: true, overlaps };
 }
 
-/**
- * Address of the detail page of one occurrence of an event (#19, #165):
- * `/impegni/<id>?giorno=<Rome day the occurrence starts>`. Every link to the
- * detail goes through here. Nothing else (title, names, place) is put in it.
- */
-export function eventHref(id: string, startsAt: Instant): string {
-  return `/impegni/${encodeURIComponent(id)}?giorno=${toDayKey(startsAt)}`;
-}
+/** The address of an occurrence, from `event-href.ts`. */
+export { eventHref };
 
 type Recurrence = Database["public"]["Enums"]["event_recurrence"];
 

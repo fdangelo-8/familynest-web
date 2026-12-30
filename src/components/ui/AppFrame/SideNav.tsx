@@ -19,7 +19,7 @@ import { Tooltip } from "../Tooltip/Tooltip";
 import { VisuallyHidden } from "../VisuallyHidden/VisuallyHidden";
 import { cx } from "../cx";
 import { useNest } from "./NestProvider";
-import { useNewsState } from "./NewsState";
+import { useNewsState } from "./news-state-context";
 import { useShell } from "./Shell";
 import { useFramePathname } from "./useFramePathname";
 
