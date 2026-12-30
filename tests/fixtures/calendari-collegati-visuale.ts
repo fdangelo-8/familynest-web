@@ -218,11 +218,16 @@ export async function linkBoth(page: Page, ctx: Ctx) {
 
 /**
  * Synchronises now (so the page does not start a synchronisation when it
- * opens) and reads the page again with every calendar there.
+ * opens) and reads the page again with every calendar there, without the toast
+ * of the way back (#1264). The page deletes the cookie of the outcome only once
+ * React has taken over: a reload that comes first would show «Google collegato»
+ * again, so the test deletes it itself before reading the page.
  */
 export async function settled(page: Page, ctx: Ctx) {
   await ctx.fake.sync(ctx.user.id);
+  await page.context().clearCookies({ name: "fn-calendar-link" });
   await openCalendars(page, "linked");
+  await expect(page.getByTestId("toast")).toHaveCount(0);
 }
 
 /** Id of the account with this mail, read with the session of the user. */
