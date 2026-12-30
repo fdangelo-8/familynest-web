@@ -265,3 +265,7 @@ Costruiti il 20/12/2026 su `shared/liste-desideri-865` (`docs/specifiche/548-lis
 ## iCloud nei Calendari collegati (#36)
 
 29/12/2026, `docs/design-icloud-36`, dopo F2 = A. Specifica `docs/specifiche/36-icloud-grafica.md`. In `componenti.md` la voce nuova «iCloud nei Calendari collegati (#36)»: `List ordered` (N1), `PasswordField autoComplete="off"` (N2), icona `icloud` (N3), forma del foglio «Collega iCloud» e della variante «Ricollega iCloud». Nessuna classe e nessun token nuovi.
+
+## Riga «in ritardo»: dati della funzione e iCloud (#1113)
+
+30/12/2026, `docs/design-1113-riga-ritardo` (solo documentazione). Nella specifica `docs/specifiche/1113-in-ritardo-grafica.md` il §10 nuovo: campi di `household_stale_calendar_accounts()` (#1284) → riga, `account_id` e `last_synced_at` nulli, account iCloud con icona `icloud` e marchio «iCloud». Nella voce di `componenti.md` aggiunta l'icona `icloud`. Disegno, classi e token invariati.
