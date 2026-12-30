@@ -13,7 +13,6 @@ import {
   surface,
   test,
   typeSearch,
-  example,
   filters,
   pressedChips,
   chipTexts,
@@ -34,7 +33,7 @@ test.describe("accesso e apertura", () => {
     await expect(page).toHaveURL(/\/accesso$/);
   });
 
-  test("CA-2: da /calendario la lente apre la pagina: titolo, campo vuoto con il fuoco, h1 nascosto, nessuna barra", async ({
+  test("CA-2: da /calendario la lente apre la pagina: titolo, campo vuoto con il fuoco, h1 nascosto, «Indietro» e nessuna barra di navigazione", async ({
     page,
     baseURL,
     nest,
@@ -56,11 +55,15 @@ test.describe("accesso e apertura", () => {
     await expect(field(page)).toHaveValue("");
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
     await expect(
-      page.getByRole("heading", { level: 1, name: "Cerca nel Nest" }),
+      page.getByRole("heading", { level: 1, name: "Cerca in casa" }),
     ).toHaveCount(1);
     await expect(page.getByRole("navigation", MAIN_NAV)).toHaveCount(0);
-    await expect(page.locator("header.testata")).toHaveCount(0);
-    for (const name of ["Indietro", "Notifiche", "Cerca"]) {
+    // #544: the header holds only the arrow «Indietro».
+    await expect(page.locator("header.testata")).toHaveCount(1);
+    await expect(
+      page.getByRole("link", { name: "Indietro", exact: true }),
+    ).toHaveCount(1);
+    for (const name of ["Notifiche", "Cerca", "Annulla"]) {
       await expect(
         page.getByRole("link", { name, exact: true }),
         name,
@@ -183,12 +186,12 @@ test.describe("accesso e apertura", () => {
     await expect(page).toHaveURL(/\/ricerca$/);
   });
 
-  test("CA-8: su mobile «Annulla» torna alla pagina di partenza; aperta a mano porta a /oggi", async ({
+  test("CA-8: su mobile «Indietro» torna alla pagina di partenza; aperta a mano porta a /oggi, anche con Esc", async ({
     page,
     baseURL,
     nest,
   }) => {
-    test.skip(!isMobile(), "«Annulla» c'è solo su mobile (390 px)");
+    test.skip(!isMobile(), "La freccia «Indietro» c'è solo su mobile (390 px)");
     await nest.signIn(page, baseURL, "Marco");
     await page.goto("/casa/da-fare");
     const lens = page.getByRole("link", {
@@ -199,23 +202,28 @@ test.describe("accesso e apertura", () => {
     await lens.click();
     await expect(page).toHaveURL(/\/ricerca$/);
     await expectReady(page);
-    await page.getByRole("link", { name: "Annulla", exact: true }).click();
+    await page.getByRole("link", { name: "Indietro", exact: true }).click();
     await expect(page).toHaveURL(/\/casa\/da-fare$/);
 
     await page.goto("/ricerca");
     await expectReady(page);
-    await page.getByRole("link", { name: "Annulla", exact: true }).click();
+    await page.getByRole("link", { name: "Indietro", exact: true }).click();
+    await expect(page).toHaveURL(/\/oggi$/);
+
+    await page.goto("/ricerca");
+    await expectReady(page);
+    await page.keyboard.press("Escape");
     await expect(page).toHaveURL(/\/oggi$/);
   });
 });
 
 test.describe("stato normale", () => {
-  test("CA-9: su mobile a campo vuoto: chip dei filtri senza numeri, Persone nell'ordine del Nest, Prova a cercare", async ({
+  test("CA-9: su mobile a campo vuoto: chip dei filtri senza numeri e la riga dei 3 mesi; niente Persone né Prova a cercare (#544 CA-1)", async ({
     page,
     baseURL,
     nest,
   }) => {
-    test.skip(!isMobile(), "I chip e le Persone ci sono solo su mobile");
+    test.skip(!isMobile(), "I chip ci sono solo su mobile");
     await openSearch(page, baseURL, nest);
     await expect
       .poll(() => chipTexts(page))
@@ -226,99 +234,83 @@ test.describe("stato normale", () => {
     for (const index of [1, 2, 3, 4]) {
       await expect(chips.nth(index)).toHaveAttribute("aria-pressed", "false");
     }
-
-    const people = page.getByTestId("ricerca-persone").getByRole("button");
-    const names = ["Tu", "Laura", "Sofia", "Tommaso", "Biscotto"];
-    await expect(people).toHaveCount(names.length);
-    for (const [index, name] of names.entries()) {
-      await expect(people.nth(index)).toHaveAccessibleName(name);
-      await expect(people.nth(index)).not.toHaveAttribute("aria-pressed");
-    }
-
-    const examples = page.getByTestId("ricerca-esempi");
-    await expect(
-      examples.getByRole("heading", { level: 2, name: "Prova a cercare" }),
-    ).toBeVisible();
-    const texts = ["questo weekend", "cose di Sofia", "scade a novembre"];
-    const buttons = examples.getByRole("button");
-    await expect(buttons).toHaveCount(texts.length);
-    for (const [index, text] of texts.entries()) {
-      await expect(buttons.nth(index)).toHaveAccessibleName(text);
-      await expect(buttons.nth(index)).not.toHaveAttribute("aria-pressed");
+    await expect(surface(page)).toContainText("Cerchi negli ultimi 3 mesi.");
+    await expect(page.getByTestId("ricerca-recenti")).toHaveCount(0);
+    for (const gone of ["Persone", "Prova a cercare", "Annulla"]) {
+      await expect(surface(page).getByText(gone), gone).toHaveCount(0);
     }
   });
 
-  test("CA-10: su desktop a campo vuoto non ci sono chip dei filtri né Persone; c'è Prova a cercare", async ({
+  test("CA-10: su desktop a campo vuoto non ci sono chip dei filtri né esempi; c'è la riga dei 3 mesi", async ({
     page,
     baseURL,
     nest,
   }) => {
     test.skip(isMobile(), "La palette c'è solo su desktop (1280 px)");
     await openSearch(page, baseURL, nest);
-    await expect(example(page, "questo weekend")).toBeVisible();
-    await expect(palette(page).getByText("Prova a cercare")).toBeVisible();
+    await expect(
+      palette(page).getByText("Cerchi negli ultimi 3 mesi."),
+    ).toBeVisible();
     await expect(page.getByTestId("ricerca-filtri")).toHaveCount(0);
-    await expect(page.getByTestId("ricerca-persone")).toHaveCount(0);
+    await expect(palette(page).getByText("Prova a cercare")).toHaveCount(0);
     await expect(palette(page).getByText("Persone")).toHaveCount(0);
   });
 
-  test("CA-11: su mobile il chip di una persona scrive «cose di <Nome>» e cerca; «Tu» scrive il proprio nome", async ({
+  test("CA-11: il nome di una persona fa trovare il gruppo «Persone», mai gli animali (#544 CA-15, CA-16)", async ({
     page,
     baseURL,
     nest,
   }) => {
-    test.skip(!isMobile(), "Le Persone ci sono solo su mobile");
-    await createEvent(nest, "Marco", {
-      title: "Nuoto Sofia",
-      day: T,
-      from: "17:00",
-      to: "18:30",
-      members: ["Sofia"],
-    });
-    await nest.todo("Marco", {
-      title: "Comprare le scarpe",
-      assignee: "Tommaso",
-    });
-    await nest.deadline("Marco", {
-      title: "Iscrizione al corso di nuoto",
-      due: T,
-      forMember: "Sofia",
-    });
     await openSearch(page, baseURL, nest);
-    const people = page.getByTestId("ricerca-persone");
+    await typeSearch(page, "sof");
+    const people = page.getByTestId("ricerca-gruppo-person");
+    await expect(people.locator(".riga-lista__titolo")).toHaveText(["Sofia"]);
+    await expect(people.locator("a")).toHaveAttribute(
+      "href",
+      `/figli/${nest.members["Sofia"]}`,
+    );
 
-    await people.getByRole("button", { name: "Sofia", exact: true }).click();
-    await expect(field(page)).toHaveValue("cose di Sofia");
-    await expect(
-      page.getByTestId("ricerca-gruppo-event").getByText("Nuoto Sofia"),
-    ).toBeVisible();
-    await expect(
-      page
-        .getByTestId("ricerca-gruppo-deadline")
-        .getByText("Iscrizione al corso di nuoto"),
-    ).toBeVisible();
-    await expect(surface(page).getByText("Comprare le scarpe")).toHaveCount(0);
+    // «Biscotto» is the pet of the Nest: no row for him.
+    await typeSearch(page, "biscot");
+    await expect(page.getByTestId("ricerca-vuoto")).toBeVisible();
+    await expect(people).toHaveCount(0);
 
-    await field(page).fill("");
-    await people.getByRole("button", { name: "Tu", exact: true }).click();
-    await expect(field(page)).toHaveValue("cose di Marco");
+    await typeSearch(page, "laur");
+    await expect(people.locator(".riga-lista__titolo")).toHaveText(["Laura"]);
+    await expect(people.locator("a")).toHaveAttribute("href", "/nest");
   });
 
-  test("CA-12: con un solo carattere non parte nessuna richiesta e restano Persone e Prova a cercare", async ({
+  test("CA-12: con un solo carattere non parte nessuna richiesta e restano i chip e la riga dei 3 mesi", async ({
     page,
     baseURL,
     nest,
   }) => {
-    test.skip(!isMobile(), "Le Persone ci sono solo su mobile");
+    test.skip(!isMobile(), "I chip ci sono solo su mobile");
     await openSearch(page, baseURL, nest);
     const search = recordSearch(page);
     await typeSearch(page, "n");
     // The clock is installed by openSearch: this moves it past the 250 ms of the wait.
     await page.clock.runFor(2000);
-    await expect(page.getByTestId("ricerca-persone")).toBeVisible();
-    await expect(page.getByTestId("ricerca-esempi")).toBeVisible();
+    await expect(filters(page)).toBeVisible();
+    await expect(surface(page)).toContainText("Cerchi negli ultimi 3 mesi.");
     await expect(page.getByTestId("ricerca-caricamento")).toHaveCount(0);
     expect(search.calls).toEqual([]);
+  });
+
+  test("CA-6 (#544): «Cancella il testo» c'è solo con del testo, svuota il campo e il fuoco resta lì", async ({
+    page,
+    baseURL,
+    nest,
+  }) => {
+    test.skip(!isMobile(), "La ⓧ c'è solo sul telefono");
+    await openSearch(page, baseURL, nest);
+    const clear = page.getByRole("button", { name: "Cancella il testo" });
+    await expect(clear).toHaveCount(0);
+    await typeSearch(page, "nuoto");
+    await clear.click();
+    await expect(field(page)).toHaveValue("");
+    await expect(field(page)).toBeFocused();
+    await expect(clear).toHaveCount(0);
   });
 
   test("CA-13: il campo accetta al massimo 100 caratteri", async ({
@@ -335,28 +327,45 @@ test.describe("stato normale", () => {
 });
 
 test.describe("fuoco del campo", () => {
-  test("CA-61: il contenitore .campo-ricerca ha l'anello di fuoco visibile solo con il fuoco nel campo", async ({
+  test("CA-61: con il fuoco nel campo il filo interno di .campo-ricerca passa da 1 a 2 px, senza anello fuori (#544)", async ({
     page,
     baseURL,
     nest,
   }) => {
     await openSearch(page, baseURL, nest);
     const container = page.locator(".campo-ricerca");
-    await expect(field(page)).toBeFocused();
-    await expect
-      .poll(async () => {
-        const ring = await ringOf(container);
-        return ring.style !== "none" && ring.width > 0;
-      })
-      .toBe(true);
+    // The colour of the line with the focus is the ink token, not any shade.
+    const ink = await page.evaluate(() => {
+      const probe = document.createElement("span");
+      probe.style.color = "var(--color-inchiostro)";
+      document.body.appendChild(probe);
+      const color = getComputedStyle(probe).color;
+      probe.remove();
+      return color;
+    });
+    const expectFocusSign = async () => {
+      await expect(field(page)).toBeFocused();
+      await expect
+        .poll(() => ringOf(container))
+        .toEqual({ outline: "none", inset: true, width: 2 });
+      await expect
+        .poll(() => container.evaluate((e) => getComputedStyle(e).boxShadow))
+        .toContain(ink);
+      // No ring on the input itself either: the line of the box is the sign.
+      await expect(field(page)).toHaveCSS("outline-style", "none");
+      await expect(field(page)).toHaveCSS("box-shadow", "none");
+    };
+    await expectFocusSign();
 
     await field(page).evaluate((input) => (input as HTMLElement).blur());
     await expect(field(page)).not.toBeFocused();
     await expect
-      .poll(async () => {
-        const ring = await ringOf(container);
-        return ring.style === "none" || ring.width === 0;
-      })
-      .toBe(true);
+      .poll(() => ringOf(container))
+      .toEqual({ outline: "none", inset: true, width: 1 });
+
+    // The focus given by the keyboard shows the same sign.
+    await field(page).focus();
+    await page.keyboard.press("n");
+    await expectFocusSign();
   });
 });

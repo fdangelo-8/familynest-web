@@ -410,8 +410,9 @@ test("CA-1 (Ricerca, telefono): riaperta ha il fuoco nel campo; il testo rimasto
   await field(page).fill("nuoto");
   await expect(allRows(page).first()).toBeVisible({ timeout: 20_000 });
 
-  // 2. Leave with «Annulla».
-  await page.getByRole("link", { name: "Annulla", exact: true }).click();
+  // 2. Leave with the arrow «Indietro» (#544 CA-5: it took the place of
+  // «Annulla» and goes back to the page the search was opened from).
+  await page.getByRole("link", { name: "Indietro", exact: true }).click();
   await expect(page).toHaveURL(/\/calendario/);
 
   // 3. Come back with the magnifier.

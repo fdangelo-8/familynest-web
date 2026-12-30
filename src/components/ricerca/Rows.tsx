@@ -3,12 +3,15 @@
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
 import { Avatar } from "@/components/ui/Avatar/Avatar";
-import { Checkbox } from "@/components/ui/Checkbox/Checkbox";
 import { cx } from "@/components/ui/cx";
-import { Icon } from "@/components/ui/Icon/Icon";
+import { Icon, type IconName } from "@/components/ui/Icon/Icon";
+import { CheckRow } from "@/components/ui/List/CheckRow";
+import { ListRow } from "@/components/ui/List/List";
 import { VisuallyHidden } from "@/components/ui/VisuallyHidden/VisuallyHidden";
 import { SourceLabel } from "@/components/calendario/SourceLabel";
+import { t } from "@/lib/i18n";
 import type { TitlePart } from "./highlight";
+import { it } from "./messages/it";
 import type { RowModel } from "./model";
 import type { SearchController } from "./useSearchController";
 
@@ -26,6 +29,142 @@ function Title({ parts }: { parts: TitlePart[] }) {
         ),
       )}
     </>
+  );
+}
+
+const PAGE_ICONS: Record<"event" | "deadline" | "shopping_item", IconName> = {
+  event: "calendar",
+  deadline: "alarm-clock",
+  shopping_item: "shopping-cart",
+};
+
+/** The second line of a row of the page. */
+function pageText(row: RowModel): ReactNode {
+  if (row.line === null) return undefined;
+  if (row.sourceLabel) {
+    return (
+      <>
+        <SourceLabel label={row.sourceLabel} /> {row.line}
+      </>
+    );
+  }
+  if (row.urgent && row.kind === "deadline") {
+    return (
+      <>
+        <span className="riga-lista__allerta">{row.line}</span>
+        <VisuallyHidden>{it.urgent}</VisuallyHidden>
+      </>
+    );
+  }
+  return row.line;
+}
+
+/** A row of the groups of the page (inside a `List flush`). */
+export function PageRow({
+  row,
+  ctrl,
+}: {
+  row: RowModel;
+  ctrl: SearchController;
+}) {
+  const person = row.avatarMemberId
+    ? ctrl.peopleById.get(row.avatarMemberId)
+    : undefined;
+
+  if (row.lead.type === "person") {
+    const member = ctrl.peopleById.get(row.lead.memberId);
+    if (!member || row.href === null) return null;
+    return (
+      <ListRow
+        href={row.href}
+        onClick={(event) => ctrl.onRowClick(row, event)}
+        avatar={{ name: member.name, color: member.color }}
+        title={<Title parts={row.title} />}
+        arrow
+        data-testid="ricerca-riga"
+      />
+    );
+  }
+
+  if (row.masked || row.href === null) {
+    // «Occupato» of someone else: not a link, not a button, no focus.
+    return (
+      <ListRow
+        icon="calendar"
+        title={<Title parts={row.title} />}
+        text={pageText(row)}
+        finished={row.finished}
+        modifier="riga-lista--occupata"
+        trailing={
+          person ? (
+            <Avatar
+              name={person.name}
+              color={person.color}
+              size="pila"
+              nameShown
+            />
+          ) : null
+        }
+        data-testid="ricerca-riga"
+      />
+    );
+  }
+
+  if (row.kind === "todo" && row.todoId !== null) {
+    const done = ctrl.doneIds.has(row.todoId);
+    const hidden = [
+      row.locked ? it.privateSuffix : "",
+      person ? t(it.assignee, { name: person.name }) : "",
+    ].join("");
+    return (
+      <CheckRow
+        checked={done}
+        onCheckedChange={() => void ctrl.toggleTodo(row)}
+        checkLabel={t(it.todoCheck, { title: row.titleText })}
+        title={<Title parts={row.title} />}
+        titleText={row.titleText}
+        href={row.href}
+        onLinkClick={(event) => ctrl.onRowClick(row, event)}
+        info={row.line ?? undefined}
+        infoTone={row.urgent ? "allerta" : undefined}
+        hiddenText={hidden === "" ? undefined : hidden}
+        locked={row.locked}
+        people={person ? [{ name: person.name, color: person.color }] : []}
+        done={done}
+        itemKey={row.key}
+        data-testid="ricerca-riga"
+      />
+    );
+  }
+
+  const lock = row.locked ? (
+    <span className="riga-lista__lucchetto" aria-hidden="true">
+      <Icon name="lock" size="s" />
+    </span>
+  ) : null;
+  return (
+    <ListRow
+      href={row.href}
+      onClick={(event) => ctrl.onRowClick(row, event)}
+      icon={PAGE_ICONS[row.kind as keyof typeof PAGE_ICONS]}
+      title={<Title parts={row.title} />}
+      titleSuffix={row.locked ? it.privateSuffix : undefined}
+      text={pageText(row)}
+      finished={row.finished}
+      trailing={
+        lock || person ? (
+          <>
+            {lock}
+            {person ? (
+              // The name of the dot is part of the name of the link.
+              <Avatar name={person.name} color={person.color} size="pila" />
+            ) : null}
+          </>
+        ) : undefined
+      }
+      arrow
+      data-testid="ricerca-riga"
+    />
   );
 }
 
@@ -57,33 +196,54 @@ function Info({ row }: { row: RowModel }) {
       {row.sourceLabel && row.info ? " " : null}
       {row.info}
       {row.urgent && row.kind === "deadline" ? (
-        <VisuallyHidden>, urgente</VisuallyHidden>
+        <VisuallyHidden>{it.urgent}</VisuallyHidden>
       ) : null}
     </span>
   );
 }
 
-/** Day or icon, title and information: the same on mobile and in the palette. */
-function RowBody({ row, trailing }: { row: RowModel; trailing: ReactNode }) {
+/** Day, icon or dot of the person, at the left of a row of the palette. */
+function Lead({ row, ctrl }: { row: RowModel; ctrl: SearchController }) {
+  const { lead } = row;
+  if (lead.type === "day") {
+    return <span className="riga-lista__ora">{lead.text}</span>;
+  }
+  if (lead.type === "icon") {
+    return (
+      <span className="icona-riquadro">
+        <Icon name={lead.icon} />
+      </span>
+    );
+  }
+  const person = ctrl.peopleById.get(lead.memberId);
+  return person ? (
+    <Avatar name={person.name} color={person.color} nameShown />
+  ) : null;
+}
+
+/** Day or icon, title and information of a row of the palette. */
+function RowBody({
+  row,
+  ctrl,
+  trailing,
+}: {
+  row: RowModel;
+  ctrl: SearchController;
+  trailing: ReactNode;
+}) {
   return (
     <>
-      {row.lead.type === "day" ? (
-        <span className="riga-lista__ora">{row.lead.text}</span>
-      ) : (
-        <span className="icona-riquadro">
-          <Icon name={row.lead.icon} />
-        </span>
-      )}
+      <Lead row={row} ctrl={ctrl} />
       <span className="riga-lista__testo">
         <span
           className={cx("riga-lista__titolo", row.masked && "t-secondario")}
         >
           <Title parts={row.title} />
-          {row.locked ? (
+          {row.locked && row.kind === "event" ? (
             <>
               {" "}
               <Icon name="lock" size="s" />
-              <VisuallyHidden>Visibile solo a te</VisuallyHidden>
+              <VisuallyHidden>{it.privateRead}</VisuallyHidden>
             </>
           ) : null}
         </span>
@@ -91,81 +251,6 @@ function RowBody({ row, trailing }: { row: RowModel; trailing: ReactNode }) {
       </span>
       {trailing}
     </>
-  );
-}
-
-/** A row of the groups on mobile (inside `ul.scheda.lista`). */
-export function PageRow({
-  row,
-  position,
-  ctrl,
-}: {
-  row: RowModel;
-  /** Place among the things to do, to find the box again */
-  position: number;
-  ctrl: SearchController;
-}) {
-  const avatar = <RowAvatar row={row} ctrl={ctrl} />;
-
-  if (row.masked) {
-    // «Occupato» of someone else: not a link, not a button, no focus.
-    return (
-      <li
-        className="riga-lista"
-        data-testid="ricerca-riga"
-        data-kind={row.kind}
-        data-masked="true"
-      >
-        <RowBody row={row} trailing={avatar} />
-      </li>
-    );
-  }
-
-  if (row.kind === "todo" && row.todoId !== null && row.href !== null) {
-    const done = ctrl.doneIds.has(row.todoId);
-    return (
-      <li
-        className={cx(
-          "riga-lista",
-          "riga-lista--modificabile",
-          done && "riga-lista--fatto",
-        )}
-        data-testid="ricerca-riga"
-        data-kind="todo"
-        data-todo-position={position}
-      >
-        <Checkbox
-          checked={done}
-          onChange={() => void ctrl.toggleTodo(row, position)}
-          aria-label={`Segna come fatto: ${row.titleText}`}
-        />
-        <span className="riga-lista__testo">
-          <Link
-            href={row.href}
-            className="riga-lista__titolo"
-            onClick={(event) => ctrl.onRowClick(row, event)}
-          >
-            <Title parts={row.title} />
-          </Link>
-          <Info row={row} />
-        </span>
-        {avatar}
-      </li>
-    );
-  }
-
-  return (
-    <li>
-      <Link
-        href={row.href ?? "/oggi"}
-        className="riga-lista riga-lista--cliccabile"
-        onClick={(event) => ctrl.onRowClick(row, event)}
-        data-testid="ricerca-riga"
-        data-kind={row.kind}
-      >
-        <RowBody row={row} trailing={avatar} />
-      </Link>
-    </li>
   );
 }
 
@@ -184,16 +269,15 @@ export function PaletteRow({
     return (
       <li role="presentation">
         <div
-          className="riga-lista"
+          className={cx("riga-lista", row.finished && "riga-lista--finita")}
           role="option"
           aria-selected="false"
           aria-disabled="true"
           id={ctrl.itemId(row.key)}
           data-testid="ricerca-riga"
-          data-kind={row.kind}
           data-masked="true"
         >
-          <RowBody row={row} trailing={avatar} />
+          <RowBody row={row} ctrl={ctrl} trailing={avatar} />
         </div>
       </li>
     );
@@ -206,6 +290,7 @@ export function PaletteRow({
         className={cx(
           "riga-lista",
           "riga-lista--cliccabile",
+          row.finished && "riga-lista--finita",
           selected && "is-selezionata",
         )}
         role="option"
@@ -217,10 +302,10 @@ export function PaletteRow({
           if (!selected) ctrl.select(row.key);
         }}
         data-testid="ricerca-riga"
-        data-kind={row.kind}
       >
         <RowBody
           row={row}
+          ctrl={ctrl}
           trailing={
             selected ? (
               <kbd className="kbd" aria-hidden="true">

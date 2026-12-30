@@ -7,55 +7,58 @@ import {
   daysUntilDay,
   formatDaysUntil,
   formatDeadline,
+  formatFieldDay,
   formatShortWeekday,
+  formatTime,
   formatTimeRange,
   isUrgent,
   startOfDay,
   toDayKey,
 } from "@/lib/datetime";
-import { formatRecurrence } from "@/lib/event-texts";
+import { plural, t } from "@/lib/i18n";
 import {
   SEARCH_KINDS,
   eventHitHref,
   type SearchHit,
   type SearchKind,
 } from "@/lib/search-household";
+import type { Database } from "@/types/database";
 import { highlightParts, type TitlePart } from "./highlight";
+import { it } from "./messages/it";
+import { normalizeSearchText } from "./parse-query";
 
 /** What the page knows of a member of the Nest. */
 export type PersonView = {
   id: string;
   name: string;
   color: MemberColor;
+  kind: Database["public"]["Enums"]["member_kind"];
 };
 
-/** Filter chips (mobile): everything, or one kind. */
-export type FilterKey = "all" | SearchKind;
+/** The kinds of the database, and the members of the Nest found by name. */
+export type RowKind = SearchKind | "person";
 
-/** Order of the chips, as in the mockup. */
+/** Filter chips (mobile): everything, or one kind. */
+export type FilterKey = "all" | RowKind;
+
+/** Order of the chips when there are no numbers, and at equal numbers. */
 export const FILTER_ORDER: readonly FilterKey[] = [
   "all",
   "event",
   "shopping_item",
   "todo",
   "deadline",
+  "person",
 ];
 
-export const FILTER_LABELS: Record<FilterKey, string> = {
-  all: "Tutto",
-  event: "Impegni",
-  shopping_item: "Spesa",
-  todo: "Da fare",
-  deadline: "Scadenze",
-};
-
-/** Titles of the groups of results. */
-export const GROUP_TITLES: Record<SearchKind, string> = {
-  event: "Impegni",
-  deadline: "Scadenze",
-  todo: "Da fare",
-  shopping_item: "Spesa",
-};
+/** Order of the groups on screen. */
+export const GROUP_ORDER: readonly RowKind[] = [
+  "event",
+  "deadline",
+  "todo",
+  "shopping_item",
+  "person",
+];
 
 /** Where the rows that are not events lead. */
 export const KIND_HREFS = {
@@ -67,15 +70,16 @@ export const KIND_HREFS = {
 /** A thing to do is red up to today + 3 days: the rule of Casa · Da fare (not the 14 days of the deadlines). */
 const TODO_URGENT_DAYS = 3;
 
-export const FIELD_PLACEHOLDER = "Cerca nel Nest";
-
+/** What stands at the left of a row of the palette. */
 export type RowLead =
-  { type: "day"; text: string } | { type: "icon"; icon: IconName };
+  | { type: "day"; text: string }
+  | { type: "icon"; icon: IconName }
+  | { type: "person"; memberId: string };
 
 /** Everything a row shows, ready to be drawn on mobile or in the palette. */
 export type RowModel = {
   key: string;
-  kind: SearchKind;
+  kind: RowKind;
   /** «Occupato» of another person: not a link, nothing but time and author */
   masked: boolean;
   /** null for the masked rows */
@@ -83,8 +87,13 @@ export type RowModel = {
   lead: RowLead;
   title: TitlePart[];
   titleText: string;
+  /** Second line in the palette */
   info: string | null;
+  /** Second line of the page (mobile) */
+  line: string | null;
   urgent: boolean;
+  /** Events only: already over */
+  finished: boolean;
   /** Events only: a «Solo io» the reader sees in full */
   locked: boolean;
   /** Events only: «Google», «Outlook»… for an imported event of the reader */
@@ -101,27 +110,57 @@ type BuildContext = {
   people: ReadonlyMap<string, PersonView>;
 };
 
+type EventTimes = { startsAt: string; endsAt: string; occurrenceDay: string };
+
 function capitalizeFirst(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 function dayLead(dayKey: string, now: Date): string {
   const days = daysUntilDay(dayKey, now);
-  if (days === 0) return "Oggi";
+  if (days === 0) return it.today;
   if (days >= 1 && days <= 6) return formatShortWeekday(startOfDay(dayKey));
   return String(Number(dayKey.slice(8, 10)));
 }
 
-/** «17:00 – 18:30», with the day first when it is not in this month. */
-function timeInfo(
-  hit: { startsAt: string; endsAt: string; occurrenceDay: string },
-  now: Date,
-): string {
-  const range = formatTimeRange(hit.startsAt, hit.endsAt);
-  const sameMonth = hit.occurrenceDay.slice(0, 7) === toDayKey(now).slice(0, 7);
+function isFinished(times: EventTimes, now: Date): boolean {
+  return Date.parse(times.endsAt) < now.getTime();
+}
+
+/** Palette: «17:00 – 18:30», with the day first when it is not in this month. */
+function timeInfo(times: EventTimes, now: Date): string {
+  const range = formatTimeRange(times.startsAt, times.endsAt);
+  const sameMonth =
+    times.occurrenceDay.slice(0, 7) === toDayKey(now).slice(0, 7);
   return sameMonth
     ? range
-    : `${dayAndMonth(startOfDay(hit.occurrenceDay), now)}, ${range}`;
+    : `${dayAndMonth(startOfDay(times.occurrenceDay), now)}, ${range}`;
+}
+
+/**
+ * Page: «Oggi, 17:00 · Piscina comunale», «Sabato 30 ottobre · finito». An
+ * event of the whole day goes from midnight to midnight (the database keeps it
+ * so, and the search does not give the flag back): no time.
+ */
+function eventLine(
+  times: EventTimes,
+  location: string | null,
+  now: Date,
+): string {
+  const today = toDayKey(now);
+  const day =
+    times.occurrenceDay === today
+      ? it.today
+      : formatFieldDay(times.occurrenceDay, today);
+  if (isFinished(times, now)) return `${day} · ${it.finished}`;
+  const start = formatTime(times.startsAt);
+  const allDay = start === "0:00" && formatTime(times.endsAt) === "0:00";
+  const head = allDay ? day : `${day}, ${start}`;
+  return location ? `${head} · ${location}` : head;
+}
+
+function withFinished(info: string, finished: boolean): string {
+  return finished ? `${info} · ${it.finished}` : info;
 }
 
 function buildRow(
@@ -131,6 +170,11 @@ function buildRow(
 ): RowModel | null {
   const { now, words, people } = context;
   if (hit.kind === "event") {
+    const finished = isFinished(hit, now);
+    const lead: RowLead = {
+      type: "day",
+      text: dayLead(hit.occurrenceDay, now),
+    };
     if (hit.masked) {
       const author = people.get(hit.authorMemberId);
       // Without the author's name there is nothing honest to say.
@@ -141,11 +185,13 @@ function buildRow(
         kind: "event",
         masked: true,
         href: null,
-        lead: { type: "day", text: dayLead(hit.occurrenceDay, now) },
+        lead,
         title: [{ text: label, mark: false }],
         titleText: label,
-        info: timeInfo(hit, now),
+        info: withFinished(timeInfo(hit, now), finished),
+        line: eventLine(hit, null, now),
         urgent: false,
+        finished,
         locked: false,
         avatarMemberId: author.id,
         todoId: null,
@@ -157,11 +203,13 @@ function buildRow(
       kind: "event",
       masked: false,
       href: eventHitHref(hit),
-      lead: { type: "day", text: dayLead(hit.occurrenceDay, now) },
+      lead,
       title: highlightParts(hit.title, words),
       titleText: hit.title,
-      info: `${timeInfo(hit, now)}${place}`,
+      info: withFinished(`${timeInfo(hit, now)}${place}`, finished),
+      line: eventLine(hit, hit.location, now),
       urgent: false,
+      finished,
       locked: hit.visibility === "private",
       sourceLabel: hit.sourceLabel ?? null,
       avatarMemberId: hit.memberIds[0] ?? hit.authorMemberId,
@@ -177,7 +225,8 @@ function buildRow(
         capitalizeFirst(formatDaysUntil(startOfDay(hit.dueDate), now)),
       );
     }
-    if (hit.isPrivate) parts.push("solo tu");
+    if (hit.isPrivate) parts.push(it.privateDeadline);
+    const info = parts.length > 0 ? parts.join(", ") : null;
     return {
       key: `deadline-${index}`,
       kind: "deadline",
@@ -186,8 +235,10 @@ function buildRow(
       lead: { type: "icon", icon: "file-clock" },
       title: highlightParts(hit.title, words),
       titleText: hit.title,
-      info: parts.length > 0 ? parts.join(", ") : null,
+      info,
+      line: info,
       urgent: days !== null && isUrgent(days),
+      finished: false,
       locked: false,
       avatarMemberId: hit.forMemberId ?? hit.assigneeMemberId,
       todoId: null,
@@ -205,7 +256,8 @@ function buildRow(
         formatDeadline(startOfDay(hit.dueDate), now, { capitalized: false }),
       );
     }
-    if (hit.isPrivate) parts.push("solo tu");
+    if (hit.isPrivate) parts.push(it.privateDeadline);
+    const info = parts.length > 0 ? capitalizeFirst(parts.join(", ")) : null;
     return {
       key: `todo-${index}`,
       kind: "todo",
@@ -214,11 +266,13 @@ function buildRow(
       lead: { type: "icon", icon: "square-check" },
       title: highlightParts(hit.title, words),
       titleText: hit.title,
-      info: parts.length > 0 ? capitalizeFirst(parts.join(", ")) : null,
+      info,
+      line: info,
       urgent:
         hit.dueDate !== null &&
         hit.dueDate <= addDaysToDayKey(toDayKey(now), TODO_URGENT_DAYS),
-      locked: false,
+      finished: false,
+      locked: hit.isPrivate,
       avatarMemberId: hit.assigneeMemberId,
       todoId: hit.id,
     };
@@ -233,18 +287,55 @@ function buildRow(
     title: highlightParts(hit.title, words),
     titleText: hit.title,
     info: hit.quantity,
+    line: hit.quantity,
     urgent: false,
+    finished: false,
     locked: false,
     avatarMemberId: null,
     todoId: null,
   };
 }
 
-export type RowGroups = Record<SearchKind, RowModel[]>;
+/**
+ * The members of the Nest (adults and children, never the animals) whose name
+ * holds the text typed, whatever the case and the accents.
+ */
+export function buildPersonRows(
+  people: readonly PersonView[],
+  text: string,
+): RowModel[] {
+  const needle = normalizeSearchText(text);
+  if (needle.replace(/\s/g, "").length < 2) return [];
+  return people
+    .filter(
+      (person) =>
+        person.kind !== "pet" &&
+        normalizeSearchText(person.name).includes(needle),
+    )
+    .map((person) => ({
+      key: `person-${person.id}`,
+      kind: "person" as const,
+      masked: false,
+      href: person.kind === "child" ? `/figli/${person.id}` : "/nest",
+      lead: { type: "person" as const, memberId: person.id },
+      title: highlightParts(person.name, [needle]),
+      titleText: person.name,
+      info: null,
+      line: null,
+      urgent: false,
+      finished: false,
+      locked: false,
+      avatarMemberId: null,
+      todoId: null,
+    }));
+}
+
+export type RowGroups = Record<RowKind, RowModel[]>;
 
 /** Rows of the hits, grouped by kind in the order the database gave them. */
 export function buildGroups(
   hits: readonly SearchHit[],
+  persons: RowModel[],
   context: BuildContext,
 ): RowGroups {
   const groups: RowGroups = {
@@ -252,6 +343,7 @@ export function buildGroups(
     deadline: [],
     todo: [],
     shopping_item: [],
+    person: persons,
   };
   hits.forEach((hit, index) => {
     const row = buildRow(hit, index, context);
@@ -267,41 +359,42 @@ export function countRows(groups: RowGroups): Record<FilterKey, number> {
     deadline: groups.deadline.length,
     todo: groups.todo.length,
     shopping_item: groups.shopping_item.length,
+    person: groups.person.length,
   };
   return {
     ...counts,
-    all: SEARCH_KINDS.reduce((sum, kind) => sum + counts[kind], 0),
+    all: [...SEARCH_KINDS, "person" as const].reduce(
+      (sum, kind) => sum + counts[kind],
+      0,
+    ),
   };
 }
 
 /**
- * Info of the group of events: the rule of the series («ogni martedì e
- * giovedì») when every row is an occurrence of the same repeated event.
+ * The chips to draw. Without numbers (`counts` null) the base order, with
+ * «Persone» only if chosen. With the numbers: «Tutto», then from the highest
+ * number (at equal numbers the base order); the ones at zero go, unless chosen.
  */
-export function eventGroupInfo(
-  hits: readonly SearchHit[],
-  now: Date,
-): string | null {
-  const events = hits.filter((hit) => hit.kind === "event");
-  if (events.length === 0) return null;
-  const first = events[0];
-  if (!first || first.kind !== "event" || first.masked) return null;
-  if (first.recurrence === "none") return null;
-  const same = events.every(
-    (hit) => hit.kind === "event" && !hit.masked && hit.id === first.id,
-  );
-  if (!same) return null;
-  const text = formatRecurrence(
-    {
-      recurrence: first.recurrence,
-      weekdays: first.recurrenceWeekdays,
-      seriesDay: first.seriesStartsOn,
-      until: null,
-    },
-    now,
-    { capitalized: false, withUntil: false },
-  );
-  return text === "" ? null : text;
+export function filterKeys(
+  counts: Record<FilterKey, number> | null,
+  chosen: FilterKey,
+): FilterKey[] {
+  if (!counts) {
+    return FILTER_ORDER.filter((key) => key !== "person" || chosen === key);
+  }
+  const others = FILTER_ORDER.filter(
+    (key) => key !== "all" && (counts[key] > 0 || key === chosen),
+  ).sort((a, b) => counts[b] - counts[a]);
+  return ["all", ...others];
+}
+
+/** The title of a group: its name with «Tutto», the count with its filter. */
+export function groupTitle(
+  kind: RowKind,
+  filter: FilterKey,
+  rows: number,
+): string {
+  return filter === "all" ? it.groups[kind] : plural(it.count[kind], rows);
 }
 
 /** The sentence of the hidden live region, said when the results arrive. */
@@ -310,29 +403,20 @@ export function resultsAnnouncement(
   total: number,
   filter: FilterKey,
 ): string {
-  const where = filter === "all" ? "" : ` in ${FILTER_LABELS[filter]}`;
-  if (total === 0) return `Nessun risultato${where} per «${text}»`;
-  const word = total === 1 ? "risultato" : "risultati";
-  return `${total} ${word}${where} per «${text}»`;
+  if (filter === "all") {
+    return total === 0
+      ? t(it.announce.none, { text })
+      : plural(it.announce.results, total, { text });
+  }
+  const params = { text, filter: it.filters[filter] };
+  return total === 0
+    ? t(it.announce.noneInFilter, params)
+    : plural(it.announce.resultsInFilter, total, params);
 }
 
-export const ERROR_TEXT =
-  "Non siamo riusciti a cercare. Controlla la connessione e riprova.";
-export const OFFLINE_TEXT =
-  "Sei offline: la ricerca riparte appena torna la connessione.";
-export const SAVE_FAILED_TEXT =
-  "Non siamo riusciti a salvare la modifica. Riprova tra qualche secondo.";
-export const RECENTS_CLEARED_TEXT = "Ricerche recenti cancellate.";
-
-/** Examples of the mockup: fixed texts, whoever lives in the Nest. */
-export const EXAMPLES: readonly string[] = [
-  "questo weekend",
-  "cose di Sofia",
-  "scade a novembre",
-];
-
+/** «Niente con «x»», or «Niente in Spesa con «x»» when a filter hides the rest. */
 export function emptyTitle(text: string, filter: FilterKey): string {
   return filter === "all"
-    ? `Nessun risultato per «${text}»`
-    : `Nessun risultato in ${FILTER_LABELS[filter]} per «${text}»`;
+    ? t(it.empty.title, { text })
+    : t(it.empty.titleInFilter, { text, filter: it.filters[filter] });
 }

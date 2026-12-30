@@ -25,7 +25,7 @@ export function SearchPageSwitch({ today }: { today: ReactNode }) {
  * Opened from a page of the app under 1024 px, the search is not a layer: the
  * page is loaded as a normal page (the intercepted route would leave the page
  * below, its bars and its title under the search). The flag tells the new
- * page that «Annulla» can go back.
+ * page that the arrow «Indietro» can go back.
  */
 export function SearchOverlay({ direct }: { direct: boolean }) {
   const desktop = useIsDesktop();

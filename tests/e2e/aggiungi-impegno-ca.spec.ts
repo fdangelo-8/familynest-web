@@ -25,7 +25,7 @@ import {
 import { dateField, expectDay, pickDay } from "../fixtures/campi-data-ora";
 import { LEGACY_AREAS } from "../fixtures/i18n-scan";
 import { setPreferences } from "../fixtures/preferenze";
-import { empty, openSearch, typeSearch } from "../fixtures/ricerca";
+import { addEventRow, openSearch, typeSearch } from "../fixtures/ricerca";
 import {
   throwawayConfigured,
   throwawaySkipReason,
@@ -776,7 +776,7 @@ test.describe("A2 · frase e «Controlla e aggiungi»", () => {
   }) => {
     await openSearch(page, baseURL, casa, { clock: false });
     await typeSearch(page, "cena da Anna venerdì");
-    await empty(page).getByRole("link", { name: "aggiungilo" }).click();
+    await addEventRow(page).click();
     await expect(eventDialogOf(page)).toBeVisible();
     await expect(phraseOf(page)).toHaveValue("cena da Anna venerdì");
     expect(page.url()).not.toContain("cena");

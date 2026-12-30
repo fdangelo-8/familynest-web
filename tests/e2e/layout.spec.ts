@@ -1387,7 +1387,7 @@ test.describe("computer", () => {
       .getByTestId("barra-alto")
       .getByRole("link", { name: "Cerca" })
       .click();
-    const dialog = page.getByRole("dialog", { name: "Cerca nel Nest" });
+    const dialog = page.getByRole("dialog", { name: "Cerca in casa" });
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole("combobox")).toBeFocused();
     expect(new URL(page.url()).search).toBe("");
@@ -1409,7 +1409,7 @@ test.describe("computer", () => {
     withUser("A");
     await openReady(page, baseURL, "/oggi");
     await page.keyboard.press("/");
-    const search = page.getByRole("dialog", { name: "Cerca nel Nest" });
+    const search = page.getByRole("dialog", { name: "Cerca in casa" });
     await expect(search.getByRole("combobox")).toBeFocused();
     await page.keyboard.press("c");
     await expect(search.getByRole("combobox")).toHaveValue("c");
@@ -1447,11 +1447,11 @@ test.describe("computer", () => {
     await expect(async () => {
       await page.keyboard.press("/");
       await expect(
-        page.getByRole("dialog", { name: "Cerca nel Nest" }),
+        page.getByRole("dialog", { name: "Cerca in casa" }),
       ).toBeVisible({ timeout: 1000 });
     }).toPass();
     await expect(
-      page.getByRole("combobox", { name: "Cerca nel Nest" }),
+      page.getByRole("combobox", { name: "Cerca in casa" }),
     ).toHaveValue("");
   });
 

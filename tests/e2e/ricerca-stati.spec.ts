@@ -1,6 +1,8 @@
 import type { Page } from "@playwright/test";
 import { dialogOf, eventDialogOf, phraseOf } from "../fixtures/aggiungi";
 import {
+  addEventRow,
+  addTodoRow,
   alerts,
   allRows,
   announcement,
@@ -18,7 +20,6 @@ import {
   holdSearch,
   isMobile,
   openSearch,
-  palette,
   pressedChips,
   rowsOf,
   SEARCH_RPC,
@@ -43,8 +44,12 @@ const ERROR_TEXT =
 const OFFLINE_TEXT =
   "Sei offline: la ricerca riparte appena torna la connessione.";
 
-test.describe("vuoto e «aggiungilo»", () => {
-  test("CA-41: senza risultati: titolo, testo con «aggiungilo», niente chip su mobile e niente riga «Aggiungi» su desktop", async ({
+const EMPTY_TEXT =
+  "Abbiamo cercato tra impegni, cose da fare, spesa e persone, anche nei mesi passati.";
+const emptyText = (page: Page) => empty(page).locator(".vuoto-nudo__testo");
+
+test.describe("vuoto e «Aggiungi …»", () => {
+  test("CA-41: senza risultati: titolo, testo, le due righe «Aggiungi …», niente chip su mobile e niente titolo «Azioni» su desktop", async ({
     page,
     baseURL,
     nest,
@@ -53,38 +58,50 @@ test.describe("vuoto e «aggiungilo»", () => {
     await openSearch(page, baseURL, nest);
     await typeSearch(page, "piscina olimpica");
 
-    await expect(emptyTitle(page)).toHaveText(
-      "Nessun risultato per «piscina olimpica»",
+    await expect(emptyTitle(page)).toHaveText("Niente con «piscina olimpica»");
+    await expect(emptyText(page)).toHaveText(EMPTY_TEXT);
+    await expect(addTodoRow(page)).toContainText(
+      "Aggiungi «piscina olimpica» alle cose da fare",
     );
-    await expect(empty(page).locator(".stato-vuoto__testo")).toHaveText(
-      /^Prova con un.altra parola, oppure aggiungilo\.$/,
+    await expect(addEventRow(page)).toContainText(
+      "Aggiungi «piscina olimpica» come impegno",
     );
-    await expect(
-      empty(page).getByRole("link", { name: "aggiungilo", exact: true }),
-    ).toBeVisible();
     if (isMobile()) {
       await expect(filters(page)).toHaveCount(0);
     } else {
-      await expect(
-        palette(page).getByText("Aggiungi «piscina olimpica» come impegno"),
-      ).toHaveCount(0);
       await expect(page.getByTestId("ricerca-gruppo-azioni")).toHaveCount(0);
     }
   });
 
-  test("CA-42: «aggiungilo» apre «Nuovo impegno» sul passo frase con il testo già scritto, e l'indirizzo non lo contiene", async ({
+  test("CA-42: «Aggiungi … come impegno» apre «Nuovo impegno» con il testo già scritto, e l'indirizzo non lo contiene", async ({
     page,
     baseURL,
     nest,
   }) => {
     await openSearch(page, baseURL, nest);
     await typeSearch(page, "piscina olimpica");
-    await empty(page).getByRole("link", { name: "aggiungilo" }).click();
+    await addEventRow(page).click();
 
     await expect(eventDialogOf(page)).toBeVisible();
     await expect(phraseOf(page)).toHaveValue("piscina olimpica");
     await expect(page).toHaveURL(/\/aggiungi$/);
     expect(page.url()).not.toContain("piscina");
+  });
+
+  test("#544 CA-18: «Aggiungi … alle cose da fare» apre Aggiungi con il testo scritto e non salva niente", async ({
+    page,
+    baseURL,
+    nest,
+  }) => {
+    await openSearch(page, baseURL, nest);
+    await typeSearch(page, "idraulico");
+    await addTodoRow(page).click();
+
+    await expect(page).toHaveURL(/\/aggiungi$/);
+    await expect(dialogOf(page).getByRole("textbox").first()).toHaveValue(
+      "idraulico",
+    );
+    expect(await nest.todoRows()).toEqual([]);
   });
 });
 
@@ -107,10 +124,11 @@ test.describe("tastiera sulla palette (desktop)", () => {
       .toEqual(["event", "deadline", "todo", "azioni"]);
 
     const input = field(page);
-    // Three events, a deadline, a thing to do and the action: the first is chosen, five steps
-    // reach the action and a sixth stays on it (the last one does not wrap).
-    for (let step = 0; step < 6; step++) await input.press("ArrowDown");
-    const action = page.getByTestId("ricerca-azione-aggiungi");
+    // Three events, a deadline, a thing to do and the two actions: the first
+    // row is chosen, six steps reach the last action and a seventh stays on it
+    // (the last one does not wrap).
+    for (let step = 0; step < 7; step++) await input.press("ArrowDown");
+    const action = addEventRow(page);
     await expect(action).toContainText("Aggiungi «nuoto» come impegno");
     await expect(input).toHaveAttribute(
       "aria-activedescendant",
@@ -263,7 +281,7 @@ test.describe("caricamento, errore, offline", () => {
     await expect(announcement(page)).toHaveText("5 risultati per «nuoto»");
   });
 
-  test("CA-52: con un filtro senza risultati il chip resta scelto, gli altri hanno i numeri e c'è «Nessun risultato in Spesa»", async ({
+  test("CA-52: con un filtro senza risultati il chip resta scelto, gli altri hanno i numeri e c'è «Niente in Spesa con …»", async ({
     page,
     baseURL,
     nest,
@@ -276,17 +294,12 @@ test.describe("caricamento, errore, offline", () => {
 
     await expect
       .poll(() => chipTexts(page))
-      .toEqual(["Tutto 5", "Impegni 3", "Spesa", "Da fare 1", "Scadenze 1"]);
+      .toEqual(["Tutto 5", "Impegni 3", "Da fare 1", "Scadenze 1", "Spesa"]);
     await expect.poll(() => pressedChips(page)).toEqual(["Spesa"]);
-    await expect(emptyTitle(page)).toHaveText(
-      "Nessun risultato in Spesa per «nuoto»",
-    );
-    await expect(empty(page).locator(".stato-vuoto__testo")).toHaveText(
-      /^Prova con un.altra parola, oppure aggiungilo\.$/,
-    );
-    await expect(
-      empty(page).getByRole("link", { name: "aggiungilo", exact: true }),
-    ).toBeVisible();
+    await expect(emptyTitle(page)).toHaveText("Niente in Spesa con «nuoto»");
+    await expect(emptyText(page)).toHaveText(EMPTY_TEXT);
+    await expect(addTodoRow(page)).toBeVisible();
+    await expect(addEventRow(page)).toBeVisible();
 
     await filterChip(page, "Tutto").click();
     await expect
@@ -294,14 +307,14 @@ test.describe("caricamento, errore, offline", () => {
       .toEqual(["event", "deadline", "todo"]);
   });
 
-  test("CA-54: offline compare l'avviso con «Riprova» (e restano gli esempi); tornata la rete l'avviso sparisce e i risultati compaiono da soli", async ({
+  test("CA-54: offline compare l'avviso con «Riprova»; tornata la rete l'avviso sparisce e i risultati compaiono da soli", async ({
     page,
     baseURL,
     nest,
   }) => {
     await seedNuoto(nest);
     await openSearch(page, baseURL, nest);
-    // A first search shows the people of the Nest are read: only then the connection goes.
+    // A first search shows the Nest is read: only then the connection goes.
     await typeSearch(page, "nu");
     await expect(rowsOf(page, "event").first()).toBeVisible();
     await page.context().setOffline(true);
@@ -312,10 +325,6 @@ test.describe("caricamento, errore, offline", () => {
       inSearch(page).getByRole("button", { name: "Riprova" }),
     ).toBeVisible();
     await expect(allRows(page)).toHaveCount(0);
-    await expect(page.getByTestId("ricerca-esempi")).toBeVisible();
-    if (isMobile()) {
-      await expect(page.getByTestId("ricerca-persone")).toBeVisible();
-    }
 
     await page.context().setOffline(false);
     await expect(inSearch(page)).toHaveCount(0);
@@ -340,9 +349,7 @@ test.describe("accessibilità (axe)", () => {
     await expectNoBlockingViolations(page);
 
     await typeSearch(page, "piscina olimpica");
-    await expect(emptyTitle(page)).toHaveText(
-      "Nessun risultato per «piscina olimpica»",
-    );
+    await expect(emptyTitle(page)).toHaveText("Niente con «piscina olimpica»");
     await expectNoBlockingViolations(page);
   });
 
