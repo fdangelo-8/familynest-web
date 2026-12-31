@@ -1,8 +1,7 @@
 /**
  * Privacy notice and terms of use, «versione di prova» (#147). The words are
  * the ones approved in the comment 8203270488 of the issue: they change only
- * with a new approval. Keys in English, values in Italian. The corrections of
- * #1351 (register §6 and #1229) wait for the approval in #1261.
+ * with a new approval. Keys in English, values in Italian.
  *
  * Inside a section the key says what the block is: `title` the `h2`, `sub…` an
  * `h3`, `p…` a paragraph, `list…` a bulleted list (an item with `text` and
@@ -173,7 +172,7 @@ export const it = {
           i1: "<b>Account:</b> finché non lo cancelli. Un account mai confermato si cancella dopo 7 giorni. Anche un account senza i consensi obbligatori e senza un {nest}, di solito creato con Google o Apple, si cancella dopo 7 giorni.",
           i2: "<b>Prova dei consensi:</b> finché hai l'account. Dopo la cancellazione, per 5 anni, teniamo solo un'impronta della tua mail, calcolata con una chiave segreta, con le scelte, le date e le versioni dei testi. Niente nome, niente mail leggibile, niente dati della famiglia.",
           i3: "<b>Contenuti del {nest}:</b> finché il {nest} esiste. Il {nest} si cancella con tutti i suoi dati quando esce l'ultimo adulto con un account.",
-          i4: "<b>Calendari collegati:</b> finché non li scolleghi, insieme alle credenziali e, per iCloud, alla mail e alla password per app. Degli impegni importati si tengono solo quelli tra 30 giorni prima e 12 mesi dopo.",
+          i4: "<b>Calendari collegati:</b> finché non li scolleghi, insieme alle credenziali e, per iCloud, alla mail e alla password per app.",
           i5: "<b>Cose da fare fatte:</b> 90 giorni. <b>Cose prese della spesa:</b> 12 ore. <b>Cose tolte dalla spesa:</b> 10 minuti, per poterle recuperare. <b>Notifiche:</b> 30 giorni.",
           i6: "<b>Inviti:</b> valgono 7 giorni. Un invito revocato si cancella 30 giorni dopo.",
           i7: "<b>Lista desideri:</b> il nome di chi regala e i regali presi si cancellano 30 giorni dopo l'occasione.",
