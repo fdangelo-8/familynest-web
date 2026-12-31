@@ -102,6 +102,8 @@ Una riga per lezione: `errore → regola`. Lezioni imposte da hook, CI o test: `
 - Misure → testo intero e leggibile; escludi `height` solo dove dipende dal font; elemento che React sostituisce: `expect.poll`; area di tocco nel `::before`: `elementFromPoint`; sotto un piede `sticky`: `scrollIntoView` e confronta il fondo con la cima del piede (`toBeInViewport` non basta).
 - Screenshot oltre tolleranza o pagina nuova → elencalo nella PR; `visual-baseline` sulla sola spec (`update=all` per colori condivisi o pagina ridisegnata). Pezzo piccolo (colori, iniziali, badge): scatto dell'elemento con `maxDiffPixels: 10` (a pagina intera passa sotto 40). Pagina intera: finestra alta fissa (`100dvh` si taglia), ripeti `fit()` finché l'altezza è stabile.
 - Toast o `onMouseEnter` che ferma il conto → `page.mouse.move(0, 0)` prima dello scatto; `outline: none` → `:focus-within`.
+- Riferimenti visivi orfani → mai cancellarli a mano: `visual-baseline` con `pulisci=true` e `commit=true`, poi controlla l'elenco delle cancellazioni.
+- Salto per un servizio di prova assente → una sola funzione decide: in CI il test fallisce, non salta; il «non risponde» non si ricorda per sempre.
 - CA nel nome del test → esiste nella issue ed è coperto, o non si cita; test riscritti: stessi CA coperti, elenco prima e dopo.
 - Stile del mockup cambiato con approvazione → il test elenca differenze e decisione; mai disattivarlo.
 - Copia nascosta o scheletro con un suo `main` (streaming, `loading.tsx`) → ruolo e nome; dopo `goto` o salvataggio aspetta un solo `main` o un elemento solo della pagina vera. Stile calcolato `""` = elemento staccato: `toHaveCSS` nel contenitore.
