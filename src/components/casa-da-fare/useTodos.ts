@@ -705,7 +705,9 @@ export function useTodos({
           );
           requestFocus(lastOne ? [TITLE_FOCUS] : [checkboxSelector(key)]);
         }
-        setSettling((set) => set.delete(key));
+        // Drawn in this same step, as in `applyRead`: a read that arrives
+        // before the render would replace the focus request (#1347).
+        flushSync(() => setSettling((set) => set.delete(key)));
       };
 
       if (waiting) {
