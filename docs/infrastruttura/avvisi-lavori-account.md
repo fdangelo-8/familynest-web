@@ -66,7 +66,9 @@ La rotta risponde, ma non riesce a leggere i tre controlli. Controlla la pagina 
 
 Controlla le pagine di stato di Vercel e Supabase. Se sono verdi, il coordinatore guarda gli errori del progetto su Vercel. Se un fornitore è giù, si aspetta: i lavori riprendono da soli al primo giro utile.
 
-Se lo stato nella issue è 401, il segreto di GitHub è diverso da quello di Vercel: rifai i passi 3 e 4 di «Configurazione e prova».
+Se lo stato nella issue è 401, prima di rifare i passi 3 e 4 di «Configurazione e prova» apri il link al giro e controlla che non sia un giro manuale con `url` compilato (nel registro, `TEST_URL` non è vuoto): in quel caso il segreto vero non viene inviato, il 401 è atteso e la issue è di prova. Altrimenti il segreto di GitHub è diverso da quello di Vercel: rifai i passi 3 e 4.
+
+Se lo stato è 503, il segreto su Vercel può anche mancare, essere più corto di 32 caratteri o non essere ancora attivo perché manca il **Redeploy**: controlla il passo 3.
 
 ### Giro rosso senza issue: «Configurazione del monitoraggio mancante»
 
@@ -101,7 +103,7 @@ Il valore del segreto non va scritto da nessuna parte, tranne nei due pannelli e
 8. In alto nella pagina del repository, **Watch › Custom** → spunta **Issues**.
 9. Conferma che il valore di `consent_evidence_hmac_key` è nel gestore di password, fuori da Supabase (`chiave-prova-consensi.md`).
 
-**Prova dell'avviso senza toccare la produzione:** in **Run workflow** il campo `url` sostituisce l'indirizzo solo per quel giro. A quell'indirizzo non viene mandato il segreto vero. Dopo la prova il coordinatore chiude la issue.
+**Prova dell'avviso senza toccare la produzione:** in **Run workflow** il campo `url` sostituisce l'indirizzo solo per quel giro. A quell'indirizzo non viene mandato il segreto vero. Per un 401, prima di rifare i passi 3 e 4, controlla nel link al giro che non sia un giro manuale con `url` compilato: in quel caso il segreto vero non viene inviato e il 401 è atteso. Dopo la prova il coordinatore chiude subito la issue: finché resta aperta, un guasto vero non ne apre un'altra.
 
 Costo: nessuno. Il repository è pubblico, quindi i minuti di GitHub Actions sui runner standard sono gratuiti. Se il repository tornasse privato, il controllo orario userebbe circa 720 minuti al mese sui 2.000 del piano gratuito: in quel caso si passa a un controllo ogni 3 ore.
 
