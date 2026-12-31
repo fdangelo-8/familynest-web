@@ -16,10 +16,13 @@ on:
   push:
     branches: [main]
 
-# A new push cancels the run still in progress for the same pull request or branch.
+# A new push to a pull request cancels the run of that pull request still in progress.
+# On main the group is the commit, so every merge keeps its own run: the full suite after
+# each merge is the safety net. One shared group for main would not do it, even without
+# cancel-in-progress: GitHub keeps only one pending run per group and cancels the older
+# pending one, so the merges in between never got the suite (#1359).
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  # On main every merge keeps its own run: the full suite after each merge is the safety net.
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
