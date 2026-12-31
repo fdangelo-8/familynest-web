@@ -12,7 +12,8 @@
       "worktree-**": false,
       "feat/**": false,
       "shared/**": false,
-      "test/**": false
+      "test/**": false,
+      "riferimenti/**": false
     }
   }
 }
