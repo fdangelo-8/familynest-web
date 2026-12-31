@@ -1,9 +1,12 @@
 // Deletes the visual references that no test used in this run (#682). Run from
 // the repository root, only after a fully successful test run:
 //   SPEC="..." node .github/scripts/visual-orphans.mjs <log of track-snapshots>
+//     <Playwright JSON report of the same run>
 // It deletes:
 // - inside a spec folder, only if the run used at least one reference of that
-//   folder (so a spec that was not launched, or was wholly skipped, is kept);
+//   folder (so a spec that was not launched, or was wholly skipped, is kept)
+//   and skipped no test of it: a skip can depend on the run (a failed test
+//   login), so those folders are only listed;
 // - the folder of a spec file that no longer exists, only on a full run.
 // When in doubt it keeps the file, or stops without deleting anything.
 import { execFileSync } from "node:child_process";
@@ -34,6 +37,42 @@ const used = new Set(
     .map((line) => line.slice(line.indexOf(`${ROOT}/`))),
 );
 if (used.size === 0) fail("Nessun riferimento usato risulta registrato.");
+
+/**
+ * Reference folders (`<root>/<project>/<spec path>`) with a skipped test. An
+ * attempt that skipped counts too: fail, then skip on retry, ends as `flaky`.
+ */
+function readSkippedFolders(report) {
+  const folders = new Set();
+  let tests = 0;
+  const visit = (suite, file) => {
+    for (const spec of suite.specs ?? []) {
+      for (const test of spec.tests) {
+        tests += 1;
+        const skipped =
+          test.status === "skipped" ||
+          test.results.some((result) => result.status === "skipped");
+        if (!skipped) continue;
+        if (!test.projectName || !file) throw new Error("unknown test");
+        folders.add(`${ROOT}/${test.projectName}/${file}`);
+      }
+    }
+    for (const child of suite.suites ?? []) visit(child, file);
+  };
+  // The top level suites are the spec files, relative to `testDir`.
+  for (const suite of report.suites) visit(suite, suite.file);
+  if (tests === 0) throw new Error("no tests");
+  return folders;
+}
+
+let skippedFolders;
+try {
+  skippedFolders = readSkippedFolders(
+    JSON.parse(readFileSync(process.argv[3], "utf8")),
+  );
+} catch {
+  fail("Rapporto dei test mancante o illeggibile.");
+}
 
 // Sanity check of the tracking: whatever the run wrote must be in the list.
 const written = execFileSync(
@@ -72,6 +111,7 @@ const fullRun = /^tests\/visual\/?$/.test((process.env.SPEC ?? "").trim());
 
 const deleted = [];
 const kept = [];
+const keptSkipped = [];
 for (const entry of readdirSync(ROOT, {
   recursive: true,
   withFileTypes: true,
@@ -84,7 +124,9 @@ for (const entry of readdirSync(ROOT, {
   const orphan = existsSync(owner.spec)
     ? usedFolders.has(owner.folder)
     : fullRun;
-  if (orphan) {
+  if (skippedFolders.has(owner.folder)) {
+    keptSkipped.push(file);
+  } else if (orphan) {
     unlinkSync(file);
     deleted.push(file);
   } else if (fullRun) {
@@ -98,8 +140,15 @@ const report = [
   fullRun
     ? "Giro completo."
     : "Giro parziale: pulite solo le spec che hanno usato almeno un riferimento.",
-  "Un test saltato non usa il suo riferimento: controlla ogni cancellazione prima di unirla.",
+  "Controlla ogni cancellazione prima di unirla.",
   ...list(deleted),
+  ...(keptSkipped.length
+    ? [
+        "",
+        "Tenuti, perché nella spec ci sono test saltati in questo progetto:",
+        ...list(keptSkipped),
+      ]
+    : []),
   ...(kept.length
     ? [
         "",

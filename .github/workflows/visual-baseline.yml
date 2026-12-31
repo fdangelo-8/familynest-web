@@ -28,7 +28,7 @@ on:
         default: false
         type: boolean
       pulisci:
-        description: "true = also delete references no test used: only inside the specs that ran (removed specs only with the default spec)"
+        description: "true = also delete references no test used: only inside the specs that ran with no skipped test (removed specs only with the default spec)"
         required: false
         default: false
         type: boolean
@@ -141,7 +141,9 @@ jobs:
           UPDATE: ${{ inputs.update || 'changed' }}
           PULISCI: ${{ inputs.pulisci }}
         run: |
-          # With `pulisci`, record which references the tests ask for (#682).
+          # With `pulisci`, record which references the tests ask for and which
+          # tests were skipped (#682). NODE_OPTIONS also reaches the web server
+          # build: harmless, only `/__screenshots__/` paths are recorded.
           mkdir -p "$RUNNER_TEMP/tracking"
           docker run --rm --network host --ipc host \
             --env-file "$RUNNER_TEMP/test.env" -e CI=true -e SPEC -e UPDATE -e PULISCI \
@@ -149,11 +151,14 @@ jobs:
             -v "$RUNNER_TEMP/tracking:/tracking" \
             "mcr.microsoft.com/playwright:v${{ steps.pw.outputs.version }}-noble" \
             bash -c '
+              reporter=""
               if [ "$PULISCI" = "true" ]; then
                 export SNAPSHOT_LOG=/tracking/used.log
                 export NODE_OPTIONS="--import /work/.github/scripts/track-snapshots.mjs"
+                export PLAYWRIGHT_JSON_OUTPUT_FILE=/tracking/report.json
+                reporter="--reporter=list,json"
               fi
-              npx playwright test $SPEC --update-snapshots=$UPDATE'
+              npx playwright test $SPEC --update-snapshots=$UPDATE $reporter'
 
       # Only after a fully successful run: a failed or interrupted test may not
       # have reached its references, so nothing is deleted then (#682).
@@ -161,7 +166,9 @@ jobs:
         if: ${{ inputs.pulisci }}
         env:
           SPEC: ${{ inputs.spec || 'tests/visual' }}
-        run: node .github/scripts/visual-orphans.mjs "$RUNNER_TEMP/tracking/used.log"
+        run: >-
+          node .github/scripts/visual-orphans.mjs
+          "$RUNNER_TEMP/tracking/used.log" "$RUNNER_TEMP/tracking/report.json"
 
       # Upload even when unrelated specs fail, so the references of the passing ones are not lost.
       - uses: actions/upload-artifact@v4
