@@ -1,7 +1,8 @@
 /**
  * Privacy notice and terms of use, «versione di prova» (#147). The words are
  * the ones approved in the comment 8203270488 of the issue: they change only
- * with a new approval. Keys in English, values in Italian.
+ * with a new approval. Keys in English, values in Italian. The corrections of
+ * #1351 (register §6 and #1229) wait for the approval in #1261.
  *
  * Inside a section the key says what the block is: `title` the `h2`, `sub…` an
  * `h3`, `p…` a paragraph, `list…` a bulleted list (an item with `text` and
@@ -39,7 +40,7 @@ export const it = {
         list2: {
           i1: "Nome del {nest}, chi ne fa parte e chi lo organizza.",
           i2: "Le persone che aggiungi: nome, colore, se è un adulto, un figlio o un animale e, se la inserisci, la data di nascita.",
-          i3: "Gli inviti: il nome e il colore che scegli per chi inviti e, se lo scrivi, un messaggio. Non ci serve la mail di chi inviti: il link lo mandi tu, per esempio con WhatsApp.",
+          i3: "Gli inviti: il nome e il colore che scegli per chi inviti. Il messaggio che scrivi lo manda l'app che scegli, e noi non lo salviamo. Non ci serve la mail di chi inviti: il link lo mandi tu, per esempio con WhatsApp.",
         },
         sub3: "Quello che scrivi nell'app",
         list3: {
@@ -102,7 +103,7 @@ export const it = {
           i2: "<b>Non salviamo:</b> descrizioni, partecipanti e le loro mail, organizzatore, allegati, link di videochiamata, promemoria.",
           i3: "<b>Google e Outlook:</b> chiediamo a Google o a Microsoft il permesso di vedere l'elenco dei tuoi calendari e di leggerne gli eventi. Le loro credenziali sono cifrate e la chiave non sta nel database.",
           i4: "<b>iCloud:</b> Apple non ha un collegamento con un tocco. Per iCloud ci dai la mail del tuo account Apple e una password per app, che crei tu su Apple solo per {app}. Le conserviamo cifrate, con la chiave fuori dal database, e le usiamo solo per leggere il calendario. Nessuno del {nest} vede la password, e non la mostriamo più. Su Apple una password per app vale anche per mail e contatti: {app} usa solo il calendario.",
-          i5: "<b>Scollega:</b> cancelliamo l'account collegato, i suoi calendari e gli impegni importati. Per Google e Outlook chiediamo anche di revocare il permesso entro 24 ore, e puoi revocarlo tu dalle impostazioni del tuo account Google o Microsoft. Per iCloud cancelliamo la mail e la password per app, ma su Apple la password resta finché non la cancelli tu: ti consigliamo di farlo su <apple>account.apple.com</apple>.",
+          i5: "<b>Scollega:</b> cancelliamo l'account collegato, i suoi calendari e gli impegni importati. Per Google chiediamo anche a Google di revocare il permesso entro 24 ore. Per Outlook il permesso resta su Microsoft finché non lo revochi tu, dalle impostazioni del tuo account Microsoft. Per iCloud cancelliamo la mail e la password per app, ma su Apple la password resta finché non la cancelli tu: ti consigliamo di farlo su <apple>account.apple.com</apple>.",
         },
         p2: "L'uso e il trasferimento ad altre app delle informazioni ricevute dalle API di Google rispettano le <google>Norme sui dati utente dei servizi API di Google</google>, compresi i requisiti di Uso limitato. Usiamo questi dati solo per mostrarti il tuo calendario in {app}: mai per pubblicità, mai venduti, mai letti da persone, salvo tua richiesta, motivi di sicurezza od obbligo di legge. Per i dati di Outlook e di iCloud valgono le stesse regole.",
       },
@@ -169,14 +170,14 @@ export const it = {
       retention: {
         title: "Per quanto tempo li teniamo",
         list1: {
-          i1: "<b>Account:</b> finché non lo cancelli. Un account mai confermato si cancella dopo 7 giorni. Anche un account creato con Google o Apple senza accettare i termini, e senza un {nest}, si cancella dopo 7 giorni.",
+          i1: "<b>Account:</b> finché non lo cancelli. Un account mai confermato si cancella dopo 7 giorni. Anche un account senza i consensi obbligatori e senza un {nest}, di solito creato con Google o Apple, si cancella dopo 7 giorni.",
           i2: "<b>Prova dei consensi:</b> finché hai l'account. Dopo la cancellazione, per 5 anni, teniamo solo un'impronta della tua mail, calcolata con una chiave segreta, con le scelte, le date e le versioni dei testi. Niente nome, niente mail leggibile, niente dati della famiglia.",
           i3: "<b>Contenuti del {nest}:</b> finché il {nest} esiste. Il {nest} si cancella con tutti i suoi dati quando esce l'ultimo adulto con un account.",
-          i4: "<b>Calendari collegati:</b> finché non li scolleghi, insieme alle credenziali e, per iCloud, alla mail e alla password per app.",
+          i4: "<b>Calendari collegati:</b> finché non li scolleghi, insieme alle credenziali e, per iCloud, alla mail e alla password per app. Degli impegni importati si tengono solo quelli tra 30 giorni prima e 12 mesi dopo.",
           i5: "<b>Cose da fare fatte:</b> 90 giorni. <b>Cose prese della spesa:</b> 12 ore. <b>Cose tolte dalla spesa:</b> 10 minuti, per poterle recuperare. <b>Notifiche:</b> 30 giorni.",
-          i6: "<b>Inviti:</b> valgono 7 giorni. Il messaggio si cancella entro 24 ore da quando l'invito non vale più. Un invito revocato si cancella 30 giorni dopo.",
+          i6: "<b>Inviti:</b> valgono 7 giorni. Un invito revocato si cancella 30 giorni dopo.",
           i7: "<b>Lista desideri:</b> il nome di chi regala e i regali presi si cancellano 30 giorni dopo l'occasione.",
-          i8: "<b>Impronta dell'IP per i link nuovi:</b> conta per 10 minuti e si cancella al più tardi entro 24 ore. <b>Conteggio dei link dei negozi:</b> 24 ore.",
+          i8: "<b>Impronta dell'IP per i link nuovi:</b> conta per 10 minuti e si cancella al più tardi entro un'ora e dieci minuti. <b>Conteggio dei link dei negozi:</b> 24 ore.",
           i9: "<b>Sul telefono:</b> la copia di Oggi fino a mezzanotte, al massimo 12 ore; gli impegni scritti senza rete fino a quando partono, al massimo 7 giorni. In ogni caso si cancellano quando esci.",
           i10: "<b>Copie di sicurezza:</b> in verifica. <b>Registri tecnici dei fornitori:</b> in verifica.",
         },
