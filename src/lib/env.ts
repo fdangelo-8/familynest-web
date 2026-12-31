@@ -68,6 +68,14 @@ export function getStorageCleanupSecret(): string | null {
   return value && value.length >= 32 ? value : null;
 }
 
+// Bearer secret of the monitoring of the account jobs (#660): the scheduled
+// workflow sends it to `api/account-jobs-health`. It is used by nothing else.
+// At least 32 characters.
+export function getAccountJobsHealthSecret(): string | null {
+  const value = process.env.ACCOUNT_JOBS_HEALTH_SECRET;
+  return value && value.length >= 32 ? value : null;
+}
+
 // Key that encrypts the credentials of the external accounts: 32 random bytes
 // in base64. It never enters the database. `CALENDAR_ENCRYPTION_KEY_VERSION`
 // (1-999, default 1) is the version written in front of every new ciphertext
