@@ -2,7 +2,7 @@
 
 Procedura operativa dell'agente `infrastruttura` (#660). Descrive il controllo dei lavori dell'account (#657, #659), chi riceve l'avviso e cosa fare quando arriva.
 
-**Stato:** in costruzione. La parte del database è fatta (#663): il giro scrive come è andato e una funzione riassume i tre controlli. Mancano la rotta del server (`sviluppatore`) e il workflow di GitHub Actions (coordinatore, `admin/*`): i pezzi sono in fondo. Finché non ci sono, nessuno riceve l'avviso: un guasto di questi lavori si vede solo controllando a mano.
+**Stato:** attivo. Il controllo è fatto di tre pezzi: il database (#663), la rotta del server `POST /api/account-jobs-health` e il workflow `.github/workflows/account-jobs-health.yml`. Per funzionare servono il segreto e l'indirizzo impostati da Francesco (in fondo, «Configurazione e prova»): senza, ogni giro finisce rosso e nessuno sa se i lavori girano.
 
 ## Cosa si controlla
 
@@ -23,7 +23,11 @@ Un errore singolo non fa scattare l'avviso: il giro dopo riprova da solo.
 1. Alla fine di ogni giro, il database scrive nella tabella privata `private.account_job_runs` quando ha girato, quanti errori ha avuto e se la chiave c'era. Le righe oltre 30 giorni le cancella il giro stesso. Fatto (#663).
 2. La funzione `public.get_account_jobs_health()` riassume la tabella in tre risposte sì o no (`key_present`, `repeated_errors`, `not_running`), una per controllo. Le soglie stanno solo lì. La può chiamare solo la chiave amministrativa. Fatto (#663).
 3. Una rotta del server su Vercel, protetta da un segreto dedicato, chiama quella funzione con la chiave amministrativa e risponde «tutto bene» (200) o «qualcosa non va» (503), con il nome del controllo fallito.
-4. Un workflow di GitHub Actions chiama la rotta ogni ora, al minuto 37 (mezz'ora dopo il giro). Se la risposta non è 200, o la rotta non risponde, il workflow fallisce e apre una issue con etichetta `allarme`. Se una issue `allarme` è già aperta non ne apre un'altra.
+4. Un workflow di GitHub Actions chiama la rotta ogni ora, al minuto 37 (mezz'ora dopo il giro), aspettando al massimo 30 secondi. Se la risposta non è 200, riprova una volta dopo 60 secondi: conta il secondo esito. Se anche quello non è 200, il giro fallisce e apre la issue «Allarme: lavori automatici dell'account» con etichetta `allarme`. Se è già aperta non ne apre un'altra e non scrive commenti.
+
+Il workflow non chiude la issue quando il problema si risolve: la chiude il coordinatore dopo aver verificato.
+
+Con la manutenzione accesa la rotta risponde 503 e parte l'avviso «La rotta non risponde»: si chiude a mano.
 
 Il controllo fa anche da controllo esterno che l'app risponda: se Vercel o Supabase sono giù, l'avviso arriva lo stesso.
 
@@ -32,7 +36,7 @@ Il controllo fa anche da controllo esterno che l'app risponda: se Vercel o Supab
 - **Francesco:** notifica di GitHub per la issue `allarme` (mail e app di GitHub sul telefono). Deve seguire il repository (pulsante **Watch** in alto nella pagina del repository, scelta **All Activity** oppure **Custom › Issues**).
 - **Coordinatore:** al giro successivo (ogni 2-3 ore) vede la issue `allarme` e la assegna.
 
-La issue `allarme` è pubblica: contiene solo il nome del controllo fallito e l'ora. Mai indirizzi, id, nomi, messaggi d'errore del database o dettagli tecnici.
+La issue `allarme` è pubblica: contiene solo i controlli falliti, l'ora in Italia, il link al giro e il rimando a questo file. Mai indirizzi email, id, nomi, messaggi d'errore del database o intestazioni. Lo stesso vale per il registro del giro, che riporta lo stato HTTP e i nomi dei controlli.
 
 ## Cosa fare quando arriva l'avviso
 
@@ -54,19 +58,52 @@ La issue `allarme` è pubblica: contiene solo il nome del controllo fallito e l'
 1. Controlla la pagina di stato di Supabase e se il progetto è in pausa (pannello, pagina del progetto). Un progetto in pausa si riattiva con **Restore project**.
 2. Se il progetto è attivo, nel pannello **Integrations › Cron** controlla che il lavoro `account-jobs` esista e sia attivo. Se manca, il coordinatore apre una issue `richiesta-db`.
 
+### «Il database non risponde»
+
+La rotta risponde, ma non riesce a leggere i tre controlli. Controlla la pagina di stato di Supabase e se il progetto è in pausa. Se è tutto a posto, il coordinatore guarda gli errori del progetto su Vercel.
+
 ### La rotta non risponde
 
 Controlla le pagine di stato di Vercel e Supabase. Se sono verdi, il coordinatore guarda gli errori del progetto su Vercel. Se un fornitore è giù, si aspetta: i lavori riprendono da soli al primo giro utile.
 
-## Pezzi da costruire
+Se lo stato nella issue è 401, prima di rifare i passi 3 e 4 di «Configurazione e prova» apri il link al giro e controlla che non sia un giro manuale con `url` compilato (nel registro, `TEST_URL` non è vuoto): in quel caso il segreto vero non viene inviato, il 401 è atteso e la issue è di prova. Altrimenti il segreto di GitHub è diverso da quello di Vercel: rifai i passi 3 e 4.
 
-Fatto: tabella dei giri con pulizia oltre 30 giorni, scrittura a fine giro e funzione di riepilogo `public.get_account_jobs_health()` per la sola `service_role` (`architetto-dati`, #663, con test pgTAP).
+Se lo stato è 503, il segreto su Vercel può anche mancare, essere più corto di 32 caratteri o non essere ancora attivo perché manca il **Redeploy**: controlla il passo 3.
 
-| Pezzo                                                                                                     | Chi                                             | Dove                                   |
-| --------------------------------------------------------------------------------------------------------- | ----------------------------------------------- | -------------------------------------- |
-| Rotta del server protetta che chiama `get_account_jobs_health()`, lettura del segreto in `src/lib/env.ts` | `sviluppatore`, con issue `richiesta-condivisa` | `src/app/api/`, `src/lib/env.ts`       |
-| Workflow orario ed etichetta `allarme`                                                                    | coordinatore                                    | branch `admin/*`, `.github/workflows/` |
-| Segreto del monitoraggio su Vercel e su GitHub; Watch del repository                                      | Francesco                                       | pannelli di Vercel e GitHub            |
+### Giro rosso senza issue: «Configurazione del monitoraggio mancante»
+
+Manca il segreto o la variabile su GitHub (il registro del giro dice quale). GitHub manda la mail del giro fallito. Si sistema con i passi 4 e 5 qui sotto.
+
+## Pezzi del controllo
+
+| Pezzo                                                                                                     | Chi            | Dove                                                                 | Stato       |
+| --------------------------------------------------------------------------------------------------------- | -------------- | -------------------------------------------------------------------- | ----------- |
+| Tabella dei giri (pulizia oltre 30 giorni) e funzione `public.get_account_jobs_health()`                  | Architetto     | `supabase/migrations/`, con test pgTAP                               | Fatto, #663 |
+| Rotta del server protetta che chiama `get_account_jobs_health()`, lettura del segreto in `src/lib/env.ts` | `sviluppatore` | `src/app/api/account-jobs-health/`, `src/lib/`                       | Fatto, #660 |
+| Workflow orario ed etichetta `allarme` (la crea il workflow se manca)                                     | coordinatore   | `.github/workflows/account-jobs-health.yml`                          | Fatto, #660 |
+| Segreto e indirizzo del monitoraggio su Vercel e su GitHub; Watch del repository                          | Francesco      | pannelli di Vercel e GitHub, passi in «Configurazione e prova» sotto | Da fare     |
+
+## Configurazione e prova
+
+Il valore del segreto non va scritto da nessuna parte, tranne nei due pannelli e nel gestore di password.
+
+| Nome                         | Dove                                        | Valore                                                        |
+| ---------------------------- | ------------------------------------------- | ------------------------------------------------------------- |
+| `ACCOUNT_JOBS_HEALTH_SECRET` | Vercel (solo Production, **Sensitive**)     | password casuale di 64 caratteri, solo lettere e numeri       |
+| `ACCOUNT_JOBS_HEALTH_SECRET` | GitHub, **Secrets and variables › Actions** | lo stesso valore                                              |
+| `ACCOUNT_JOBS_HEALTH_URL`    | GitHub, stessa pagina, scheda **Variables** | indirizzo di produzione seguito da `/api/account-jobs-health` |
+
+1. Unione della rotta. Fino al passo 3 risponde 503 vuoto: è normale.
+2. Nel gestore di password crea il segreto e salvalo come «FamilyNest – segreto del monitoraggio».
+3. Vercel: **Settings › Environment Variables › Add**, poi **Deployments** → ultimo di produzione → **⋯ › Redeploy**.
+4. GitHub: **Settings › Secrets and variables › Actions › Secrets › New repository secret**.
+5. Stessa pagina, **Variables › New repository variable**. Al cambio di dominio va aggiornata (#413).
+6. Unione del workflow.
+7. **Actions** → «account-jobs-health» → **Run workflow**: il giro deve diventare verde. Scrivi al coordinatore che è fatto.
+8. In alto nella pagina del repository, **Watch › Custom** → spunta **Issues**.
+9. Conferma che il valore di `consent_evidence_hmac_key` è nel gestore di password, fuori da Supabase (`chiave-prova-consensi.md`).
+
+**Prova dell'avviso senza toccare la produzione:** in **Run workflow** il campo `url` sostituisce l'indirizzo solo per quel giro. A quell'indirizzo non viene mandato il segreto vero. Per un 401, prima di rifare i passi 3 e 4, controlla nel link al giro che non sia un giro manuale con `url` compilato: in quel caso il segreto vero non viene inviato e il 401 è atteso. Dopo la prova il coordinatore chiude subito la issue: finché resta aperta, un guasto vero non ne apre un'altra.
 
 Costo: nessuno. Il repository è pubblico, quindi i minuti di GitHub Actions sui runner standard sono gratuiti. Se il repository tornasse privato, il controllo orario userebbe circa 720 minuti al mese sui 2.000 del piano gratuito: in quel caso si passa a un controllo ogni 3 ore.
 

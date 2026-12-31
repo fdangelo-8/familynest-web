@@ -1,0 +1,128 @@
+# Hourly check of the account jobs (#660): deletions, clean-ups and the consent
+# evidence key. It calls the protected route POST /api/account-jobs-health and,
+# when the answer is not 200, opens one `allarme` issue.
+# Procedure: docs/infrastruttura/avvisi-lavori-account.md
+# The repository is public, so are the run logs and the issue: they carry only the
+# HTTP status and the names of the failed checks, never headers or response bodies.
+name: account-jobs-health
+
+on:
+  schedule:
+    # Every hour at minute 37, half an hour after the pg_cron job (UTC).
+    - cron: "37 * * * *"
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "Test only: address to call instead of the configured one. The real secret is NOT sent to it."
+        required: false
+        type: string
+
+permissions:
+  issues: write
+
+concurrency:
+  group: account-jobs-health
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the account jobs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SECRET: ${{ secrets.ACCOUNT_JOBS_HEALTH_SECRET }}
+          URL: ${{ inputs.url || vars.ACCOUNT_JOBS_HEALTH_URL }}
+          TEST_URL: ${{ inputs.url }}
+        run: |
+          set -euo pipefail
+
+          # Not configured yet: fail the run with a clear message, without raising an alarm.
+          if [ -z "$SECRET" ] || [ -z "$URL" ]; then
+            echo "::error::Configurazione del monitoraggio mancante"
+            if [ -z "$SECRET" ]; then echo "Manca il segreto ACCOUNT_JOBS_HEALTH_SECRET."; fi
+            if [ -z "$URL" ]; then echo "Manca la variabile ACCOUNT_JOBS_HEALTH_URL."; fi
+            echo "Vedi docs/infrastruttura/avvisi-lavori-account.md."
+            exit 1
+          fi
+
+          # A hand-typed address must never receive the real secret.
+          token="$SECRET"
+          if [ -n "$TEST_URL" ]; then token="manual-test-without-secret"; fi
+
+          body_file="$RUNNER_TEMP/health.json"
+
+          # Sets `status` to the HTTP status, 0 when there is no answer within 30 seconds.
+          call_route() {
+            : > "$body_file"
+            local code
+            # The header goes through stdin, so the secret is never a command argument.
+            # No -S: curl error messages would print the address.
+            code="$(printf 'Authorization: Bearer %s\n' "$token" |
+              curl -s -X POST -H @- -H 'Content-Length: 0' \
+                --proto '=http,https' --max-time 30 \
+                -o "$body_file" -w '%{http_code}' --url "$URL")" || code=0
+            status=$((10#$code))
+          }
+
+          call_route
+          echo "Primo tentativo: stato $status"
+          if [ "$status" != 200 ]; then
+            # The server may only be slow to start: the second attempt decides.
+            sleep 60
+            call_route
+            echo "Secondo tentativo: stato $status"
+          fi
+
+          if [ "$status" = 200 ]; then
+            echo "Lavori dell'account: tutto bene."
+            exit 0
+          fi
+
+          # Only the known names are read: nothing else from the body reaches the log or the issue.
+          names="$(jq -r 'select(.job == "account-jobs") | .failing[]' "$body_file" 2>/dev/null || true)"
+          failing=()
+          lines=()
+          add_check() {
+            if grep -qx "$1" <<< "$names"; then
+              failing+=("$1")
+              lines+=("- $2")
+            fi
+          }
+          add_check consent_key "Chiave della prova dei consensi assente"
+          add_check repeated_errors "Errori nei lavori per 3 giri di fila"
+          add_check not_running "Il lavoro non gira da più di 2 ore"
+          add_check database "Il database non risponde"
+          if [ ${#lines[@]} -eq 0 ]; then
+            lines+=("- La rotta non risponde (stato $status o tempo scaduto)")
+          fi
+          echo "Controlli falliti: ${failing[*]:-nessuna risposta valida}"
+
+          title="Allarme: lavori automatici dell'account"
+          open_issues="$(TITLE="$title" gh api --paginate \
+            "repos/$GITHUB_REPOSITORY/issues?state=open&labels=allarme&per_page=100" \
+            --jq '.[] | select(.pull_request == null and .title == env.TITLE) | .number')"
+          if [ -n "$open_issues" ]; then
+            echo "::error::Controllo non riuscito. L'avviso è già aperto."
+            exit 1
+          fi
+
+          if ! gh api "repos/$GITHUB_REPOSITORY/labels/allarme" > /dev/null 2>&1; then
+            # Not fatal: the alarm matters more than the label colour.
+            gh api --method POST "repos/$GITHUB_REPOSITORY/labels" \
+              -f name=allarme -f color=B60205 \
+              -f description="Avviso automatico del monitoraggio" > /dev/null ||
+              echo "::warning::Etichetta allarme non creata."
+          fi
+
+          body="$(
+            printf '%s\n' "${lines[@]}"
+            printf '\nOra: %s\n' "$(TZ=Europe/Rome date '+%d/%m/%Y %H:%M')"
+            printf 'Giro: %s\n' "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            printf 'Cosa fare: `docs/infrastruttura/avvisi-lavori-account.md`\n'
+          )"
+          gh api --method POST "repos/$GITHUB_REPOSITORY/issues" \
+            -f title="$title" -f body="$body" -f "labels[]=allarme" > /dev/null
+          echo "::error::Controllo non riuscito. Avviso aperto."
+          exit 1
