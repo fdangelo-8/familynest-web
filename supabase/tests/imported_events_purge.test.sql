@@ -1,7 +1,8 @@
 -- Purge by age of the imported events (issue #1353): private.purge_old_imported_events()
 -- and its pg_cron job purge-old-imported-events.
 -- - it deletes only the imported events that ended at or before p_now - 30 days, in every
---   household, also for an account in «Ricollega» (no synchronisation works);
+--   household, also for an account in «Ricollega» (no synchronisation works) and for an
+--   adult whose synchronisation is suspended by a deletion request (#1244, issue #1355);
 -- - it keeps the imported events inside the window (one second after the edge, recent,
 --   future);
 -- - it never touches the events created in FamilyNest, however old;
@@ -15,7 +16,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(25);
+select plan(29);
 
 -- ---------------------------------------------------------------------------
 -- Catalogue, privileges, schedule
@@ -43,11 +44,18 @@ select ok(
   ),
   'no API role (anon, authenticated, service_role) nor public can execute it'
 );
+-- Only the text of the function, not the behaviour (issue #1355). To see «skip locked» at
+-- work, a second session must hold the lock of a calendar row (as a synchronisation in
+-- progress does) while the purge runs. pgTAP runs the whole file in one connection and one
+-- transaction: a row locked by this same transaction is never skipped (a transaction does
+-- not conflict with its own locks), so the purge would delete the events anyway and the
+-- test would prove nothing. Without dblink or a second connection, the check stays on the
+-- text: it fails if the clause is removed or changed to a lock that waits.
 select ok(
   position('for update skip locked' in (
     select p.prosrc from pg_proc p where p.oid = 'private.purge_old_imported_events(timestamptz)'::regprocedure
   )) > 0,
-  'a calendar locked by a synchronisation in progress is skipped, not waited for'
+  'the text of the purge locks each calendar with «for update skip locked» (not a behaviour test)'
 );
 select results_eq(
   $$ select j.schedule, j.command, j.active from cron.job j where j.jobname = 'purge-old-imported-events' $$,
@@ -138,6 +146,25 @@ select lives_ok(
   'Paolo''s account is in «Ricollega»'
 );
 
+-- Marco asks to delete his account (#1244): from now on the synchronisation of his
+-- calendars is suspended, as long as the request row exists (issue #1355).
+insert into private.account_deletion_requests (user_id, household_id, delete_on, deletes_household)
+values ('aaaaaaaa-0000-4000-8000-000000000001', '11111111-1111-4111-8111-111111111111',
+        (now() at time zone 'Europe/Rome')::date + 14, false);
+select ok(
+  private.external_calendar_sync_suspended(current_setting('test.marco_calendar')::uuid),
+  'Marco''s calendar: synchronisation suspended by his deletion request'
+);
+set local role service_role;
+set local request.jwt.claims to '{"role":"service_role"}';
+select throws_ok(
+  $$ select * from public.sync_external_calendar_events(
+       current_setting('test.marco_calendar')::uuid, '[]'::jsonb, true) $$,
+  '55000', 'calendar sync suspended',
+  'no synchronisation of Marco''s calendar can remove his old events any more'
+);
+reset role;
+
 -- Events created in FamilyNest, much older than 30 days, in both households.
 select lives_ok(
   $$ insert into public.events (household_id, author_member_id, title, starts_at, ends_at, visibility)
@@ -221,7 +248,23 @@ select is(
 select is(
   private.purge_old_imported_events(now()),
   3,
-  'the purge deletes three imported events: two of Paolo (in «Ricollega») and one of Marco'
+  'the purge deletes three imported events: two of Paolo (in «Ricollega») and one of Marco (suspended)'
+);
+select results_eq(
+  $$ select l.provider_event_id
+     from public.event_external_links l
+     join public.events e on e.id = l.event_id
+     where l.origin = 'imported'
+       and l.calendar_id = current_setting('test.marco_calendar')::uuid
+     order by l.provider_event_id $$,
+  $$ values ('m-soon'::text) $$,
+  'synchronisation suspended (#1244): Marco''s old imported event is gone, the one inside the window stays'
+);
+select ok(
+  exists (select 1 from private.account_deletion_requests r
+          where r.user_id = 'aaaaaaaa-0000-4000-8000-000000000001')
+  and private.external_calendar_sync_suspended(current_setting('test.marco_calendar')::uuid),
+  'the purge leaves the deletion request alone: the synchronisation stays suspended'
 );
 select results_eq(
   $$ select l.provider_event_id
