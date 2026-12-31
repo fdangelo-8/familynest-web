@@ -61,7 +61,7 @@ Una riga per lezione: `errore → regola`. Lezioni imposte da hook, CI o test: `
 - Richiesta che deve finire prima del cambio pagina → `fetch` perde il `Set-Cookie`: usa `navigator.sendBeacon`.
 - Con `cacheComponents`, `notFound()` lascia lo stato 200 → testa lo stato HTTP.
 - PR grandi o JSX riscritto per intero → pochi file, modifiche mirate, commit frequenti.
-- Fuoco perso al re-render → rilettura in sottofondo: annota, disegna e ripristina in un passo (`flushSync` dopo un `await`); invece di `requestAnimationFrame`, `focusRequest` passato a ogni montaggio (anche nei rami di errore).
+- Fuoco perso al re-render → rilettura in sottofondo: annota, disegna e ripristina in un passo (`flushSync` dopo un `await` o in un timer); invece di `requestAnimationFrame`, `focusRequest` passato a ogni montaggio (anche nei rami di errore).
 - Riga con avatar → testo fuori da avatar ed etichetta; prova a 200%.
 - Contorno di gruppo senza `role` né nome → `role="group"` e `aria-label` dalla specifica; test su ruolo e nome.
 - Due `router.refresh()` ravvicinati possono ricaricare la pagina → una sola lettura, dopo la sincronizzazione.
@@ -102,7 +102,7 @@ Una riga per lezione: `errore → regola`. Lezioni imposte da hook, CI o test: `
 - Misure → testo intero e leggibile; escludi `height` solo dove dipende dal font; elemento che React sostituisce: `expect.poll`; area di tocco nel `::before`: `elementFromPoint`; sotto un piede `sticky`: `scrollIntoView` e confronta il fondo con la cima del piede (`toBeInViewport` non basta).
 - Screenshot oltre tolleranza o pagina nuova → elencalo nella PR; `visual-baseline` sulla sola spec (`update=all` per colori condivisi o pagina ridisegnata). Pezzo piccolo (colori, iniziali, badge): scatto dell'elemento con `maxDiffPixels: 10` (a pagina intera passa sotto 40). Pagina intera: finestra alta fissa (`100dvh` si taglia), ripeti `fit()` finché l'altezza è stabile.
 - Toast o `onMouseEnter` che ferma il conto → `page.mouse.move(0, 0)` prima dello scatto; `outline: none` → `:focus-within`.
-- Riferimenti visivi orfani → mai cancellarli a mano: `visual-baseline` con `pulisci=true` e `commit=true`, poi controlla l'elenco delle cancellazioni.
+- Riferimenti visivi orfani → mai cancellarli a mano: `visual-baseline` con `pulisci=true` e `commit=true`, poi controlla l'elenco delle cancellazioni; quelli delle spec con test saltati restano anche così.
 - Salto per un servizio di prova assente → una sola funzione decide: in CI il test fallisce, non salta; il «non risponde» non si ricorda per sempre.
 - CA nel nome del test → esiste nella issue ed è coperto, o non si cita; test riscritti: stessi CA coperti, elenco prima e dopo.
 - Stile del mockup cambiato con approvazione → il test elenca differenze e decisione; mai disattivarlo.
@@ -115,7 +115,7 @@ Una riga per lezione: `errore → regola`. Lezioni imposte da hook, CI o test: `
 - Dati condivisi tra test → utente proprio (usa e getta se in parallelo), cancellato nel `finally`; un seed per sessione; attendi il caricamento prima di un'assenza; admin solo per preparare, la scrittura testata passa dalla sessione.
 - Controllo o clic troppo presto → `expect.poll` sui conteggi; `watchRealtime` prima di scrivere da fuori; aspetta che `data-attesa` lasci il modulo; `networkidle` a pagina caricata non attende (`waitForResponse`); `localStorage` si scrive dopo il titolo (effetti): aspetta la chiave.
 - `.visivamente-nascosto` in un nome mette uno spazio prima della virgola → usa `font-size: 0`; `toHaveAccessibleName` esatto.
-- Date nei test → calcolate o `pauseAt`, mai «oggi»; regex con anno facoltativo; conti alla rovescia: orologio fermo prima dell'azione, passo esatto; `db` rosso per data passata: PR minima, unita per prima.
+- Date nei test → calcolate o `pauseAt`, mai «oggi» (`today()` letto una volta per test); regex con anno facoltativo; conti alla rovescia: orologio fermo prima dell'azione, passo esatto; `db` rosso per data passata: PR minima, unita per prima.
 - `goto` annullato dal redirect (`ERR_ABORTED`) → utente con Nest (`withUser({})`); prima di cancellare cookie o dati, o togliere la rete, `about:blank` (la pagina vecchia legge ancora).
 - `test-mirato` con lista lunga → gruppi di 4–5 spec, uno alla volta.
 - Porta 543xx scritta in un test → in CI è 243xx: indirizzi locali dalle variabili di `test.env`.
